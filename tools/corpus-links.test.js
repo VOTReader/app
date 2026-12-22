@@ -151,6 +151,7 @@ const DEFECTS = [
   ['attribution', (g) => { g.WTLB_ONE[0].paragraphs[0].text = g.WTLB_ONE[0].paragraphs[0].text.replace('~ Volume 1]', '~ Letters to the Flock]'); }, 'Letters to the Flock::Alpha’s Letter', undefined],
   ['holy-days-source', (g) => { g.HOLY_DAYS[0].sourceLabel = 'Volume Two'; }, 'Volume Two::Beta', undefined],
   ['footnote', (g) => { g.LETTERS_V1[0].footnotes[1].ref = 'John 3:17 (CJB)'; }, 'John 3:17 (CJB)', undefined],
+  ['footnote', (g) => { g.WTLB_ONE[0].paragraphs[0].text += '{{nav:note:*}}'; }, 'footnote *', undefined],
   ['inline-cite', (g) => { g.WTLB_ONE[0].paragraphs[0].text = g.WTLB_ONE[0].paragraphs[0].text.replace('{{ref:John 3:17}}', '{{ref:Genesis 1:1 (CJB)}}'); }, 'Genesis 1:1 (CJB)', undefined],
   ['bible-nav', (g) => { g.WTLB_ONE[0].paragraphs[0].text = g.WTLB_ONE[0].paragraphs[0].text.replace('{{nav:genesis:1}}', '{{nav:genesis:2}}'); }, '{{nav:genesis:2}}', undefined],
   ['matthew-note', (g) => { g.MATTHEW.chapters[0].votNotes[0].letter = 'Gamma'; }, 'Volume One::Gamma', undefined],

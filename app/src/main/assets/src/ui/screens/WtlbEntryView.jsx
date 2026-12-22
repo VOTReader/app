@@ -6,7 +6,7 @@
 
 import { h, Fragment } from '../jsx-h.js';
 import { splitFormatBInline } from '../../utils/format-b-inline.js';
-import { formatBOffsetMap, formatBRefScan } from '../../utils/format-b-dom-text.js';
+import { formatBOffsetMap, formatBRefScan, NOTE_RE } from '../../utils/format-b-dom-text.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { excerptLanding } from '../../utils/excerpt-landing.js';
 import { landingRange, scrollLandingIntoView, markLanding, clearLanding } from '../../utils/landing-mark.js';
@@ -208,8 +208,8 @@ export function WtlbEntryView(props) {
   const refAnalysis = React.useMemo(() => formatBRefScan(entry.paragraphs, footnotesMode),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- identity-based cache key: entry.paragraphs is corpus data (read-only after boot); entry.id uniquely identifies the entry, so [entry.id, footnotesMode] is sufficient. Using [entry, ...] would force re-memoize on any parent re-render that hands a fresh object literal.
     [entry.id, footnotesMode]);
-  /* The numbered passages as a letter keeps its footnotes. */
-  const footnotes = React.useMemo(() => Object.fromEntries(refAnalysis.orderedRefs.map((ref) => [refAnalysis.refNumMap[ref], { type: 'scripture', ref }])), [refAnalysis]);
+  /* The numbered passages as a letter keeps its footnotes, and the entry's own: a letter the website links to there, under a star. */
+  const footnotes = React.useMemo(() => ({ ...Object.fromEntries(refAnalysis.orderedRefs.map((ref) => [refAnalysis.refNumMap[ref], { type: 'scripture', ref }])), ...entry.footnotes }), [refAnalysis, entry.footnotes]);
 
   // One projection per paragraph, rebuilt only when something the render
   // branches on actually changes. refAnalysis is the same pre-scan the renderer
@@ -282,6 +282,29 @@ export function WtlbEntryView(props) {
     return out;
   };
 
+  /** The mark a footnote opens from: its number, or the star of a note of the entry's own. @param {string | number} n @param {any} key */
+  const footnoteMark = (n, key) => (
+    <span
+      key={key}
+      className="fn-ref"
+      data-fn-num={n}
+      role="button"
+      tabIndex={0}
+      aria-haspopup="dialog"
+      aria-label={n === '*' ? 'Footnote' : `Footnote ${n}`}
+      onClick={() => setNote({ num: n })}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setNote({ num: n });
+        }
+      }}
+      title={n === '*' ? 'Footnote' : `Footnote ${n}`}
+    >
+      {n}
+    </span>
+  );
+
   // `line` is now the WHOLE paragraph text (with \n soft breaks), not one line —
   // so _italic_/**bold** markers that close after a line break still pair (the
   // splitter matches across \n). renderText turns the breaks back into <br/>.
@@ -336,28 +359,7 @@ export function WtlbEntryView(props) {
         const ref = refMatch[1].trim();
         const info = consumeRef();
         if (info && footnotesMode && !info.trailing && info.num != null) {
-          const n = info.num;
-          return (
-            <span
-              key={si}
-              className="fn-ref"
-              data-fn-num={n}
-              role="button"
-              tabIndex={0}
-              aria-haspopup="dialog"
-              aria-label={`Footnote ${n}`}
-              onClick={() => setNote({ num: n })}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setNote({ num: n });
-                }
-              }}
-              title={`Footnote ${n}`}
-            >
-              {n}
-            </span>
-          );
+          return footnoteMark(info.num, si);
         }
         return (
           <a key={si} className="wtlb-cite" href="#" aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); openCite(ref); }}>
@@ -365,6 +367,8 @@ export function WtlbEntryView(props) {
           </a>
         );
       }
+      const noteMatch = seg.match(NOTE_RE);
+      if (noteMatch) return footnoteMark(noteMatch[1], si);
       const navMatch = seg.match(/^\{\{nav:([^:]+):(\d+)\}\}$/);
       if (navMatch) {
         const bookId = navMatch[1], ch = parseInt(navMatch[2], 10);
@@ -508,7 +512,8 @@ export function WtlbEntryView(props) {
       {!inert && <ReadAlongHighlight volKey={volKey} letterId={entry.id} mainRef={wtlbMainRef} onListen={AudioPlayer.hasAudio(volKey, entry.id) ? () => AudioPlayer.playLetter({ volKey, letter: entry, collectionLabel: partLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} offsetMapFn={paraOffsetMap} seekTo={landedPara >= 0 ? paraKey(entry, landedPara) : null} seekOffset={landedOff} />}
 
       {/* The card floats on <body>, so a page beside the one being read would put a second one there. */}
-      {!inert && <NoteCard id="wtlb-note" item={note} footnotes={footnotes} lookup={lookupVerse} onClose={() => setNote(null)} onGoToRef={goToScriptureRef} />}
+      {!inert && <NoteCard id="wtlb-note" item={note} footnotes={footnotes} lookup={lookupVerse} onClose={() => setNote(null)} onGoToRef={goToScriptureRef}
+        onInAppLink={onInAppLink ? (/** @type {any} */ link) => { setNote(null); onInAppLink(link, { sourceLetterTitle: entry.title, sourceVolumeLabel: partLabel || null }); } : null} />}
     </ScreenLayout>
   );
 }

@@ -3,7 +3,8 @@
    ═══════════════════════════════════════════════════════════════════════
    Splits a paragraph's `text` into the alternating plain-text / markup
    segments that WtlbEntryView.renderLine classifies (**bold**, _italic_,
-   {{ref:…}}, {{nav:…}}, [From "…" ~ Volume N]).
+   {{ref:…}}, {{nav:…}} ({{nav:note:*}} is a footnote of
+   the entry's own), [From "…" ~ Volume N]).
 
    The emphasis patterns use `[\s\S]*?` (NOT `.*?`) on purpose: a `_italic_`
    or `**bold**` span may wrap a whole poetic stanza, so its closing marker

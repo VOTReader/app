@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { entryOf } from './letter.mjs';
 import { carry } from './carry.mjs';
-import { proveLetter } from './proof.mjs';
+import { proveLetter, proveCompilationEntry } from './proof.mjs';
 import { parse, findVar, valueOf, patchValue, applyEdits } from './patch.mjs';
 import { carryRows } from './audio-offsets.mjs';
 
@@ -93,6 +93,16 @@ describe('the proof reads the page the site renders', () => {
   });
 });
 
+describe('a numbered link in Words To Live By', () => {
+  const page = '<p style="text-align:center"><b>I AM COME!<a rel="nofollow" class="external autonumber" href="https://www.thevolumesoftruth.com/I_AM_COME">[1]</a> THE TIME</b></p>';
+  const entry = (text, url) => ({ paragraphs: [{ align: 'center', text }], footnotes: { '*': { type: 'note', text: 'See: "I AM COME"', url } } });
+  it('is a star that opens the same page', () => {
+    expect(proveCompilationEntry(entry('**I AM COME!{{nav:note:*}} THE TIME**', 'https://www.thevolumesoftruth.com/I_AM_COME'), page)).toEqual([]);
+    expect(proveCompilationEntry(entry('**I AM COME!{{nav:note:*}} THE TIME**', 'https://www.thevolumesoftruth.com/Hear_Me'), page).map((d) => d.kind)).toEqual(['note']);
+    expect(proveCompilationEntry(entry('**I AM COME! THE TIME**', ''), page)).toHaveLength(1);
+  });
+});
+
 describe('a file is changed in its own hand', () => {
   const turn = (src, now) => { const n = findVar(parse(src), 'L'); return applyEdits(src, patchValue(src, n, valueOf(n), now(valueOf(n)))); };
   it('bare keys on one line, quoted keys on many', () => {
@@ -103,6 +113,9 @@ describe('a file is changed in its own hand', () => {
 });
 
 describe('read-along follows', () => {
+  it('a mark put against a row\'s last word is not lit', () => {
+    expect(carryRows('[[1, 0, 0, 10, 0], [2, 0, 11, 23, 0]]', { was: ['I AM COME! The time is.'], now: ['I AM COME!{{nav:note:*}} The time is.'] })).toBe('[[1, 0, 0, 10, 0], [2, 0, 25, 37, 0]]');
+  });
   it('a dash drawn tight, a paragraph put in before', () => {
     const was = ['Who I am - the Call. Amen.'], now = ['A new paragraph stands here first.', 'Who I am—the Call. Amen.'];
     expect(carryRows('[[1.50, 0, 0, 10, 0], [2, 0, 11, 20, 0], [3, 0, 21, 26, 0]]', { was, now })).toBe('[[1.50, 1, 0, 9, 0], [2, 1, 9, 18, 0], [3, 1, 19, 24, 0]]');

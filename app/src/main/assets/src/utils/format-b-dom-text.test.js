@@ -134,6 +134,11 @@ describe('formatBDomText — the renderer\'s four rules', () => {
       .toBe('So it is said. (Matthew 4:4)');
   });
 
+  it('renders a footnote of the entry\'s own as its star, footnotes on or off', () => {
+    expect(formatBDomText('I AM COME!{{nav:note:*}} THE TIME', { footnotesMode: true })).toBe('I AM COME!* THE TIME');
+    expect(formatBDomText('I AM COME!{{nav:note:*}} THE TIME', { footnotesMode: false })).toBe('I AM COME!* THE TIME');
+  });
+
   it('renders a nav link as the book title, which depends on load order', () => {
     const raw = 'see {{nav:songofsolomon:3}} for this';
     expect(formatBDomText(raw, { bookTitle: () => 'Songofsolomon' })).toBe('see [Songofsolomon 3] for this');
@@ -243,9 +248,9 @@ describe('formatBRefScan and formatBDomPieces — the excerpt picker\'s view of 
     }
   });
 
-  it.each([true, false])('joins to the rendered text, a number piece only in footnotesMode, footnotesMode=%s', (footnotesMode) => {
+  it.each([true, false])('joins to the rendered text, a number piece only in footnotesMode and a star in both, footnotesMode=%s', (footnotesMode) => {
     const bad = [];
-    let fnPieces = 0;
+    let fnPieces = 0, stars = 0;
     for (const entry of entries) {
       const scan = formatBRefScan(entry.paragraphs, footnotesMode);
       entry.paragraphs.forEach((p, pi) => {
@@ -253,7 +258,8 @@ describe('formatBRefScan and formatBDomPieces — the excerpt picker\'s view of 
         const pieces = formatBDomPieces(p.text, opts);
         const joined = pieces.map((x) => x.text).join('');
         if (joined !== formatBDomText(p.text, opts)) bad.push(entry.id + ' p' + pi);
-        const numbers = pieces.filter((x) => x.fn).map((x) => x.text);
+        const marks = pieces.filter((x) => x.fn).map((x) => x.text), numbers = marks.filter((x) => x !== '*');
+        stars += marks.length - numbers.length;
         fnPieces += numbers.length;
         const want = scan.perParagraph[pi].filter((r) => footnotesMode && !r.trailing).map((r) => String(r.num));
         if (numbers.join(',') !== want.join(',')) bad.push(entry.id + ' p' + pi + ' numbers ' + numbers + ' != ' + want);
@@ -262,6 +268,7 @@ describe('formatBRefScan and formatBDomPieces — the excerpt picker\'s view of 
     expect(bad.slice(0, 5)).toEqual([]);
     if (footnotesMode) expect(fnPieces).toBeGreaterThan(500);
     else expect(fnPieces).toBe(0);
+    expect(stars).toBeGreaterThan(10);                          // the letters Words To Live By links to
   });
 });
 

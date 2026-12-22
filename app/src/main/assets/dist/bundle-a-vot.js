@@ -108,7 +108,7 @@ Are the words \u201CI\u2019m sorry\u201D...
 
 Says The Lord.`}]},{id:"yahuwah-is-one-and-his-word-one",num:6,title:"YAHUWAH Is One; And His Word, One",paragraphs:[{align:"justify",text:"The Old Testament is The Father revealing Himself, while pointing to The Son. The New Testament is The Son revealing Himself while pointing to The Father, also fulfilling the Messianic prophecies of the Old Testament in Himself. The Letters are The Father and The Son revealing themselves as One, even as the Word of God is one, with The Letters being the culmination of the whole - not separate, but one."},{align:"center",text:`Therefore, to reject any part of
 
-The Lord\u2019s Word is to reject the whole.`},{align:"center",text:"The three books are one..."},{align:"center",text:"One on-going testament to God\u2019s glory."},{align:"justify",text:"_(\u201CThe Letters\u201D refers to The Volumes of Truth.)_"}]},{id:"removing-the-veil",num:7,title:"Removing The Veil",paragraphs:[{align:"justify",text:`_Thus says The Lord:_ Those who receive of Me begin to see with eyes wide open, with the deafness of their ears healing quickly.
+The Lord\u2019s Word is to reject the whole.`},{align:"center",text:"The three books are one..."},{align:"center",text:"One on-going testament to God\u2019s glory."},{align:"justify",text:"_(\u201CThe Letters\u201D refers to The Volumes of Truth.)_"}]},{id:"removing-the-veil",num:7,title:"Removing The Veil",footnotes:{"*":{type:"note",text:'See: "I AM COME"',url:"https://www.thevolumesoftruth.com/I_AM_COME",link:{collection:"Volume Five",letterTitle:"I AM COME"}}},paragraphs:[{align:"justify",text:`_Thus says The Lord:_ Those who receive of Me begin to see with eyes wide open, with the deafness of their ears healing quickly.
 
 Yet those who have not received rely upon the spirit of men to discern, and stumble greatly; rejecting My Word spoken to this generation, while at the same time polluting My Word from aforetime; firmly securing the veil which remains atop their heads, covering their faces in an attempt to hide their shame.`},{align:"center",text:`Therefore, I have spoken it and shall
 
@@ -116,7 +116,7 @@ Say it again before this perverse
 
 And most wicked generation,
 
-Though they can in no wise bear to hear it...`},{align:"center",text:"I AM COME! THE TIME IS HERE!"},{align:"center",text:`And behold I, The Lord your God,
+Though they can in no wise bear to hear it...`},{align:"center",text:"I AM COME!{{nav:note:*}} THE TIME IS HERE!"},{align:"center",text:`And behold I, The Lord your God,
 
 Will do nothing until I have revealed
 
@@ -868,7 +868,7 @@ My everlasting treasure, even as I shall be yours also.
 
 
 
-For I know My own, says The Lord.`}]},{id:"grace-and-the-moral-law",num:77,title:"Grace AND The Moral Law",paragraphs:[{align:"justify",text:`Hear and understand: Salvation can in no wise depart from you, once received. Therefore, seek to please The Father AND keep The Law.
+For I know My own, says The Lord.`}]},{id:"grace-and-the-moral-law",num:77,title:"Grace AND The Moral Law",footnotes:{"*":{type:"note",text:'See: "Salvation Is Given and Must Be Received; Once Received, Forever Shall It Belong to the Redeemed"',url:"https://www.thevolumesoftruth.com/Salvation_Is_Given_and_Must_Be_Received;_Once_Received,_Forever_Shall_It_Belong_to_the_Redeemed",link:{collection:"Volume Seven",letterTitle:"Salvation Is Given and Must Be Received; Once Received, Forever Shall It Belong to the Redeemed"}}},paragraphs:[{align:"justify",text:`Hear and understand: Salvation can in no wise depart from you, once received.{{nav:note:*}} Therefore, seek to please The Father AND keep The Law.
 
 For how can one who walks in Me by grace also walk in that which had condemned them? Shall My people reach toward Heaven with their hands, while their feet continue to tread the wide path which leads to destruction? And how shall one who loves Me take My hand and walk beside Me, with one foot on the good ground and the other in the grave?
 
@@ -1413,7 +1413,7 @@ In whom My spirit dwells...
 
 Says The Lord.`}]},{id:"uncovered",num:123,title:"Uncovered",paragraphs:[{align:"justify",text:`Truth is evident in My eyes, and a lie is never hidden. Therefore, let no one place their unrighteous cause upon the backs of the children, when a wrong is accounted only to the one who performed it. Neither let the disobedience of the one be covered over by the needs of the many. For I have seen it; lo, all is known to Me.
 
-Therefore let My people be tested, let them be refined in the fire, that the quality of their trust and the endurance of their belief may be revealed, says The Holy One of Israel.`}]},{id:"the-holy-place",num:124,title:"The Holy Place",paragraphs:[{align:"center",text:`Beloved, there is a language of which
+Therefore let My people be tested, let them be refined in the fire, that the quality of their trust and the endurance of their belief may be revealed, says The Holy One of Israel.`}]},{id:"the-holy-place",num:124,title:"The Holy Place",footnotes:{"*":{type:"note",text:'See: "In The Bosom of The Father"',url:"https://www.thevolumesoftruth.com/In_The_Bosom_of_The_Father",link:{collection:"Volume Six",letterTitle:"In The Bosom of The Father"}}},paragraphs:[{align:"center",text:`Beloved, there is a language of which
 
 You know nothing about, says The Lord...
 
@@ -1469,7 +1469,7 @@ Where you shall be also...
 
 A place without time, The Eternal,
 
-The Bosom of The Father, of which I AM...
+The Bosom of The Father{{nav:note:*}}, of which I AM...
 
 
 
@@ -1881,7 +1881,7 @@ I want Your life!`},{align:"center",text:`My Lord and my God, I am yours!
 
 Do with me as You please, according to
 
-The good pleasure of Your will...`},{align:"center",text:"I give myself away..."},{align:"center",text:"Amen."}]},{id:"the-bridegroom-approaches",num:3,title:"The Bridegroom Approaches",paragraphs:[{align:"justify",text:`Thus says The Lord: I AM COME!\u2026
+The good pleasure of Your will...`},{align:"center",text:"I give myself away..."},{align:"center",text:"Amen."}]},{id:"the-bridegroom-approaches",num:3,title:"The Bridegroom Approaches",footnotes:{"*":{type:"note",text:'See: "I AM COME"',url:"https://www.thevolumesoftruth.com/I_AM_COME",link:{collection:"Volume Five",letterTitle:"I AM COME"}}},paragraphs:[{align:"justify",text:`Thus says The Lord: I AM COME!{{nav:note:*}}\u2026
 
 
 
@@ -2645,7 +2645,7 @@ Whether for a moment or for the hour,
 
 That you may be renewed in My presence...`},{align:"center",text:`Looking always to The Blessed Hope,
 
-Having tasted of it while in waiting...`},{align:"center",text:"Says The Lord."}]},{id:"history-has-an-end",num:73,title:"History Has an End",paragraphs:[{align:"center",text:"I AM COME..."},{align:"center",text:`The One who was has come;
+Having tasted of it while in waiting...`},{align:"center",text:"Says The Lord."}]},{id:"history-has-an-end",num:73,title:"History Has an End",footnotes:{"*":{type:"note",text:'See: "I AM COME"',url:"https://www.thevolumesoftruth.com/I_AM_COME",link:{collection:"Volume Five",letterTitle:"I AM COME"}}},paragraphs:[{align:"center",text:"I AM COME{{nav:note:*}}..."},{align:"center",text:`The One who was has come;
 
 The One who is, is come;
 
@@ -2681,13 +2681,13 @@ The One who sees, The One who knows!
 
 No matter the time or the season,
 
-In every moment of your life, I AM HE!...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"choose",num:75,title:"Choose",paragraphs:[{align:"center",text:`Beloved, it is time to choose,
+In every moment of your life, I AM HE!...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"choose",num:75,title:"Choose",footnotes:{"*":{type:"note",text:'See: "Regarding True Repentance"',url:"https://answersonlygodcangive.com/Regarding_True_Repentance"}},paragraphs:[{align:"center",text:`Beloved, it is time to choose,
 
 To make your decision...`},{align:"center",text:`It is time to bring your
 
 Heart forward, and be healed,
 
-To make your repentance full...`},{align:"center",text:`It is time to fall into Me unreservedly;
+To make your repentance full{{nav:note:*}}...`},{align:"center",text:`It is time to fall into Me unreservedly;
 
 Or to depart, and walk through dry places...`},{align:"center",text:"Says The Lord."}]},{id:"gifts-of-the-spirit",num:76,title:"Gifts of the Spirit",paragraphs:[{align:"center",text:`I call My servants out from among them,
 
@@ -2851,7 +2851,7 @@ And awe over the works of My hands...`},{align:"center",text:`For even The Lord 
 
 Creator of Heaven and Earth,
 
-Rested on the seventh day {{ref:Genesis 2:3}}...`},{align:"center",text:"Says The Lord."}]},{id:"prepare-and-watch",num:89,title:"Prepare and Watch",paragraphs:[{align:"justify",text:`I am indeed coming down to shake the heavens and the earth, to move all from its place; to bring forth that which was hidden and to reveal that which was misplaced; to open that which was shut and to shut that which was opened.
+Rested on the seventh day {{ref:Genesis 2:3}}...`},{align:"center",text:"Says The Lord."}]},{id:"prepare-and-watch",num:89,title:"Prepare and Watch",footnotes:{"*":{type:"note",text:'See: "Follow Me"',url:"https://www.thevolumesoftruth.com/Follow_Me#:~:text=And%20of%20My%20gifts%2C%20what%20have%20you%20done%20with%20them%3F%20My%20lost%20sheep%2C%20where%20have%20you%20laid%20them%3F%20They%20lie%20next%20to%20your%20faith%2C%20which%20has%20also%20been%20misplaced.",link:{collection:"Volume Three",letterTitle:"Follow Me",excerpt:"And of My gifts, what have you done with them? My lost sheep, where have you laid them? They lie next to your faith, which has also been misplaced."}}},paragraphs:[{align:"justify",text:`I am indeed coming down to shake the heavens and the earth, to move all from its place; to bring forth that which was hidden and to reveal that which was misplaced{{nav:note:*}}; to open that which was shut and to shut that which was opened.
 
 Therefore prepare, My people, for the time has come; yes, today is the day of salvation! Go forth, beloved ones, and set all these crooked paths straight; regain the line, prepare and watch. For the leaves of the fig tree are upon its branches; summer is near! {{ref:Matthew 24:32-34}}`},{align:"center",text:"Again I say, watch!..."},{align:"center",text:`For The One who ascended
 
@@ -2859,7 +2859,7 @@ Is about to descend...`},{align:"center",text:`_And lo, I am come, in the Volume
 
 _Of the Book it is written of Me,_
 
-_To accomplish The Father\u2019s will {{ref:Psalm 40:7-8}} \xB7 {{ref:Hebrews 10:7}}..._`},{align:"center",text:"Says The Lord."}]},{id:"the-first-harvest",num:90,title:"The First Harvest",paragraphs:[{align:"center",text:`It is written, _all shall lie down in death {{ref:Ecclesiastes 9:2-3}}..._
+_To accomplish The Father\u2019s will {{ref:Psalm 40:7-8}} \xB7 {{ref:Hebrews 10:7}}..._`},{align:"center",text:"Says The Lord."}]},{id:"the-first-harvest",num:90,title:"The First Harvest",footnotes:{"*":{type:"note",text:'See: "The Judgment of God Is True and Without Question, Yet the Error of the People Is Great"',url:"https://www.thevolumesoftruth.com/The_Judgment_of_God_Is_True_and_Without_Question,_Yet_the_Error_of_the_People_Is_Great#:~:text=Thus%20says%20The%20Lord%3A%20The%20penalty%20of%20sin%20is%20death.%20Thus%20all%20who%20have%20sinned%20shall%20surely%20die%2C%20all%20shall%20lie%20down%20in%20death.",link:{collection:"Volume Two",letterTitle:"The Judgment of God Is True and Without Question, Yet the Error of the People Is Great",excerpt:"Thus says The Lord: The penalty of sin is death. Thus all who have sinned shall surely die, all shall lie down in death."}}},paragraphs:[{align:"center",text:`It is written, _all shall lie down in death{{nav:note:*}} {{ref:Ecclesiastes 9:2-3}}..._
 
 
 
@@ -3511,7 +3511,7 @@ Made with the finest stone, to protect you,
 
 Even from yourselves...`},{align:"center",text:`Engraven stones,
 
-Touched by the finger of God...`},{align:"center",text:"Says The Lord."}]},{id:"my-spirit-dwells-in-my-own",num:144,title:"My Spirit Dwells in My Own",paragraphs:[{align:"justify",text:"Beloved ones, I tell you the truth, the people of this world do not know Me. Therefore I have come close, to unstop the ears of all who long to hear My voice and obey it; I have drawn near, to open the eyes of all who desire to look upon My face and partake of My glory; and behold, I have poured out My spirit to restore the hearts of the penitent, to breathe new life into all those who embrace My words and seek to remain in My love."},{align:"center",text:`For I am come, and have come already;
+Touched by the finger of God...`},{align:"center",text:"Says The Lord."}]},{id:"my-spirit-dwells-in-my-own",num:144,title:"My Spirit Dwells in My Own",footnotes:{"*":{type:"note",text:'See: "I AM COME"',url:"https://www.thevolumesoftruth.com/I_AM_COME",link:{collection:"Volume Five",letterTitle:"I AM COME"}}},paragraphs:[{align:"justify",text:"Beloved ones, I tell you the truth, the people of this world do not know Me. Therefore I have come close, to unstop the ears of all who long to hear My voice and obey it; I have drawn near, to open the eyes of all who desire to look upon My face and partake of My glory; and behold, I have poured out My spirit to restore the hearts of the penitent, to breathe new life into all those who embrace My words and seek to remain in My love."},{align:"center",text:`For I am come{{nav:note:*}}, and have come already;
 
 And behold, I shall also return
 
@@ -3718,7 +3718,7 @@ Which those who call of themselves
 
 Christian pollute My name and mar
 
-My image before the people...`},{align:"center",text:"Says The Lord."}]},{id:"my-hand-is-removed",num:161,title:"My Hand Is Removed",paragraphs:[{align:"center",text:`The penitent wait and
+My image before the people...`},{align:"center",text:"Says The Lord."}]},{id:"my-hand-is-removed",num:161,title:"My Hand Is Removed",footnotes:{"*":{type:"note",text:'See: "The One Who Stays, Lets"',url:"https://answersonlygodcangive.com/The_One_Who_Stays,_Lets"}},paragraphs:[{align:"center",text:`The penitent wait and
 
 Bow down in thanksgiving.`},{align:"center",text:`Yet the arrogant and false righteous
 
@@ -3728,7 +3728,7 @@ Deliverance, a deliverance which has
 
 Already passed and shall not come.`},{align:"center",text:`For My hand is removed
 
-And My spirit taken.`},{align:"center",text:`For only those in whom I see of Myself
+And My spirit taken.{{nav:note:*}}`},{align:"center",text:`For only those in whom I see of Myself
 
 Shall escape, and only those caught
 
@@ -3828,7 +3828,7 @@ See the way ahead clearly and
 
 Without obstruction, and follow it.`},{align:"center",text:`And those who have received ears to hear,
 
-Hear the Truth and obey it...`},{align:"center",text:"Says The Lord."}]},{id:"a-welcomed-rain",num:168,title:"A Welcomed Rain",paragraphs:[{align:"justify",text:`Beloved, I have poured out My spirit on all flesh, even as I was poured out for you from the beginning. Yet no one comes to drink, not one is willing to receive of Me as I truly am. Therefore I shall indeed remove My hand, and My spirit shall return to Me. Behold, from every individual who refuses to give heed to My voice and embrace My correction has it departed already.
+Hear the Truth and obey it...`},{align:"center",text:"Says The Lord."}]},{id:"a-welcomed-rain",num:168,title:"A Welcomed Rain",footnotes:{"*":{type:"note",text:'See: "I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly"',url:"https://www.thevolumesoftruth.com/I_Shall_Remove_My_Hand_and_My_Spirit_Shall_Be_Withdrawn..._And_That_Purposed_from_the_Beginning_Shall_Be_Done,_It_Shall_Be_Accomplished_Swiftly#I_Shall_Remove_My_Hand_and_My_Spirit_Shall_Be_Withdrawn...",link:{collection:"Volume Seven",letterTitle:"I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly"}}},paragraphs:[{align:"justify",text:`Beloved, I have poured out My spirit on all flesh, even as I was poured out for you from the beginning. Yet no one comes to drink, not one is willing to receive of Me as I truly am. Therefore I shall indeed remove My hand, and My spirit shall return to Me.{{nav:note:*}} Behold, from every individual who refuses to give heed to My voice and embrace My correction has it departed already.
 
 Yet let all those who remain in My love understand and have peace. For though My spirit departs from the multitudes and the ensuing darkness be thick, though wickedness overflows and every man of pride who being wise in his own eyes is left confounded, I shall not make a total end.`},{align:"center",text:`For My hand shall remain with the faithful,
 

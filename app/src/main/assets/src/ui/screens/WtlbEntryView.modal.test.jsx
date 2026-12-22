@@ -152,6 +152,23 @@ describe('WtlbEntryView note card: modal registry [C1]', () => {
   });
 });
 
+describe('WtlbEntryView: a footnote of the entry\'s own', () => {
+  it('a star in the text opens a card that names the letter, and Open goes there', () => {
+    const link = { collection: 'Volume Five', letterTitle: 'I AM COME' }, onInAppLink = vi.fn();
+    renderEntry({ onInAppLink, entry: { ...ENTRY, footnotes: { '*': { type: 'note', text: 'See: "I AM COME"', url: 'https://www.thevolumesoftruth.com/I_AM_COME', link } },
+      paragraphs: [{ align: 'justify', text: 'I AM COME!{{nav:note:*}} {{ref:Matthew 4:4}}' }] } });
+    const star = document.querySelector('.fn-ref');
+    expect(star.textContent).toBe('*');
+    expect(document.querySelector('p[data-hl-key]').textContent).toBe('I AM COME!* (Matthew 4:4)');
+    fireEvent.click(star);
+    expect(sheet().className).toContain('open');
+    expect(sheet().textContent).toContain('I AM COME');
+    fireEvent.click([...sheet().querySelectorAll('.note-acts button')].find((b) => b.textContent === 'Read letter'));
+    expect(onInAppLink).toHaveBeenCalledWith(expect.objectContaining(link), { sourceLetterTitle: ENTRY.title, sourceVolumeLabel: 'Part Two' });
+    expect(modalRegistry.isAnyOpen()).toBe(false);
+  });
+});
+
 describe('WtlbEntryView back affordance [C3]', () => {
   const backBtn = () => document.querySelector('.nav-back-icon');
 

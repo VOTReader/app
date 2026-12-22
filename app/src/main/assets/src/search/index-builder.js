@@ -62,7 +62,7 @@ function formatBReadText(text) {
     if (!seg) return '';
     if (seg.startsWith('**') && seg.endsWith('**')) return formatBReadText(seg.slice(2, -2));
     if (seg.startsWith('_') && seg.endsWith('_')) return formatBReadText(seg.slice(1, -1));
-    return seg.replace(/\{\{[^}]+\}\}/g, ' ');
+    return seg.startsWith('{{nav:note:') ? '' : seg.replace(/\{\{[^}]+\}\}/g, ' ');   // a footnote's star stands against its word
   }).join('');
 }
 

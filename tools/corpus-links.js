@@ -49,6 +49,7 @@
                      untagged ref. A ref tagged with another translation and
                      missing from those dicts shows NKJV text under the tag.
      bible-nav       {{nav:bookId:chapter}} → BOOKS[bookId] has that chapter.
+                     ({{nav:note:*}} is an entry's own footnote: see footnote.)
      matthew-note    a Matthew Study Bible VOT note → resolveVotLetter(vol,
                      letter): a note that misses renders as a plain row.
      matthew-cite    a Matthew scripture row whose cite is a reference → a
@@ -771,6 +772,7 @@ export function checkCorpusLinks(corpus) {
         if (!n || typeof n !== 'object') return;
         if (Array.isArray(n)) { n.forEach(collectFn); return; }
         if (n.t === 'fn' && typeof n.v === 'string') fnUsed.push(n.v);
+        if (o.fmt === 'B' && typeof n.text === 'string') for (const m of n.text.matchAll(NAV_RE)) if (m[1].startsWith('note:')) fnUsed.push(m[1].slice(5));
         for (const k of Object.keys(n)) if (k !== 'nkjv' && k !== 'footnotes' && k !== 'scriptures') collectFn(n[k]);
       })(L);
       for (const v of fnUsed) {
@@ -801,6 +803,7 @@ export function checkCorpusLinks(corpus) {
             if (why) brk({ kind: 'inline-cite', where, target: ref, why });
           }
           for (const m of n.matchAll(NAV_RE)) {
+            if (m[1].startsWith('note:')) continue;           // a footnote of the entry's own, checked above
             checked['bible-nav']++;
             const [bookId, ch, ...rest] = m[1].split(':');
             const book = (g.BOOKS || {})[bookId];

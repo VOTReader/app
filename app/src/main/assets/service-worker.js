@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-1811bc3ab9';
+const CACHE_VERSION = 'v1.0.2-b2769bd29a';
 const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: the two websites brought level (Answers' new topics and edits, the letters' edits). Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '726054bf092d';
+const WORKER_FINGERPRINT = '3c2c5c9f0c65';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -326,12 +326,12 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '21ded4ca575c1d2e19eb51e163a54f7afdc7eb80918d1a1cf48dd408d58ea8b5',
-  './dist/app.min.css': 'f4e655416b5adac9835f9e7bca4ec9dcb26cdf15aa98d303c8010b6ed96b1ac2',
+  './dist/app.min.css': 'f752e76fe2a9090ca30c631e024ea5abe4ef6780b9208424bdd98f5e1c2a1392',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': 'dc59663d8f5a73bba9a5929eedf3e403c6450bedbaccbc16ae6ac99bb5ce83f8',
+  './dist/bundle-b.js': '3e86cd3274769519fcbf3a7a871b6006ebc5543d52a960f3aee34f56195961ee',
   './dist/bundle-c.js': 'e63250fee907cc3756d0903514b8da0992dd1c836169399087df0408d8570d36',
-  './dist/bundle-d.js': 'a2bf86eafbe86ec5411b137fc0f1d77b9616f262f6a8a5d485519e03c5940abd',
-  './dist/bundle-w.js': '27c06be96a08fcd39c80a236a8b3e269710ed130070e3f0183d29a005d963a35',
+  './dist/bundle-d.js': 'b8a4407d0fcbf2a187cbabf4450e0a37d47ade8fea2f2a3456a908ea249f7952',
+  './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './index.html': '21ded4ca575c1d2e19eb51e163a54f7afdc7eb80918d1a1cf48dd408d58ea8b5',
@@ -354,7 +354,7 @@ const ASSET_REVISIONS = {
   './answers-holidays-vs-holy-days.jpg': '808b401358f38faf6d1667cb5097e70661b06076ecd53324100c7959bd06fe6e',
   './dist/bundle-a-bible.js': 'e811e8814a927e0447a3aebca8a7c751ad5e3b8923715840e285259586c73e52',
   './dist/bundle-a-matthew.js': 'e88268c42ae19fca4c02ac78177a47602936a0313ca59f3e6cc25a9c7976e58c',
-  './dist/bundle-a-vot.js': '609647b069a2a783c220eafc155bd7b4bd195c2dbe2e030eb8bafd42a8319d8e',
+  './dist/bundle-a-vot.js': '48e2e11ac52a547d0ccea6be6126fde48028f81815f495198ce5f9d63e650b25',
   './fonts/eb-garamond-latin-wght-italic.woff2': 'db33b9782c179176a605f32f73f570d2d2d248336b158751563d269da44dcc68',
   './fonts/eb-garamond-latin-wght-normal.woff2': '06a500fa681930a277281821b8b30e3af9ecd882e933ffe7c851cae410f6579d',
   './fonts/reading/alegreya-latin-wght-italic.woff2': 'd59e0fe386637fa9111ab7d7d4879b6592d3b53ad127b2f9ac1c38ceeae99bb8',
@@ -427,8 +427,8 @@ const ASSET_REVISIONS = {
   './src/data/answers-meta.js': 'db8fd22e41504b46ab12460879f42b6bdd6123455a1b7ef7556313039848ecc8',
   './src/data/answers.js': '9a2795a0e8bb72b53c36383bbf79aed94373b652d88e2fea01b797c10929a2b1',
   './src/data/audio-lengths.js': 'c0476aeafb8e2e5a892d63b072943ad1b6dd4648b8f9b1d5cefb29ccb510055a',
-  './src/data/audio-sync-sections.js': 'a48bd0c2f2352ca5ef21b903fe0f5dc9a6048f0b0492b6cf15d845edd54547ac',
-  './src/data/audio-sync.js': '3b82dcd4f6961b856dee28168b409b5ef16b769edb579f82d9c8ab051537d675',
+  './src/data/audio-sync-sections.js': 'b492396d8bc92821c2fc0af0698da783051d10e4207833df6c2a81bd25e5b3d0',
+  './src/data/audio-sync.js': 'a0ece003c28a655ef14ce0344415a976cb73d67d3ffff0fed5f8f112a4645818',
   './src/data/bible-asv.js': '552b7ae92a206f103f53f51f33cc8b90365156244aab6b7c47f8da5d16d6a34b',
   './src/data/bible-bsb.js': 'c6298eeaaba6bf491a0cbfe6f22ba3d19357ad29c6c88acd6f5bf4791347a6bd',
   './src/data/bible-hnv.js': '582c866ccba90aa63170c958bda79d554f32dc5749a6949bb289aa51f96eeead',
@@ -1172,6 +1172,7 @@ function openAppDb() {
     req.onsuccess = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('meta')) { db.close(); resolve(null); return; }
+      db.onversionchange = () => { try { db.close(); } catch (_e) { /* closing */ } };
       resolve(db);
     };
     req.onerror = () => resolve(null);
@@ -1190,56 +1191,124 @@ function metaOp(db, mode, fn) {
   });
 }
 
+const SONG_VOTE_CHUNK_SEP = '#chunk:';
+const SONG_VOTE_CHUNK_CHARS = 16000;
+const SONG_VOTE_TIMEOUT_MS = 10000;
+
+function readMetaEntry(store, key, done) {
+  const r = store.get(key);
+  r.onsuccess = () => {
+    const v = r.result;
+    if (!v || typeof v !== 'object' || Array.isArray(v) || v.__votChunks !== 1 || typeof v.gen !== 'string' || typeof v.n !== 'number' || typeof v.len !== 'number') {
+      done(v);
+      return;
+    }
+    if (v.n === 0) {
+      try { done(v.len === 0 ? JSON.parse('') : null); } catch (_e) { done(null); }
+      return;
+    }
+    const parts = new Array(v.n);
+    let left = v.n;
+    let bad = false;
+    for (let i = 0; i < v.n; i++) {
+      const pReq = store.get(key + SONG_VOTE_CHUNK_SEP + v.gen + ':' + String(i).padStart(5, '0'));
+      pReq.onsuccess = () => {
+        if (bad) return;
+        if (typeof pReq.result !== 'string') { bad = true; done(null); return; }
+        parts[i] = pReq.result;
+        if (--left === 0) {
+          const text = parts.join('');
+          if (text.length !== v.len) { done(null); return; }
+          try { done(JSON.parse(text)); } catch (_e) { done(null); }
+        }
+      };
+    }
+  };
+}
+
+function writeMetaEntry(store, key, value) {
+  let json = '';
+  try { json = JSON.stringify(value); } catch (_e) { json = ''; }
+  if (!json || json.length <= SONG_VOTE_CHUNK_CHARS) {
+    if (typeof IDBKeyRange !== 'undefined') {
+      store.delete(IDBKeyRange.bound(key + SONG_VOTE_CHUNK_SEP, key + SONG_VOTE_CHUNK_SEP + '\uffff'));
+    }
+    store.put(value, key);
+    return;
+  }
+  const gen = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const n = Math.ceil(json.length / SONG_VOTE_CHUNK_CHARS);
+  for (let i = 0; i < n; i++) {
+    store.put(json.slice(i * SONG_VOTE_CHUNK_CHARS, (i + 1) * SONG_VOTE_CHUNK_CHARS), key + SONG_VOTE_CHUNK_SEP + gen + ':' + String(i).padStart(5, '0'));
+  }
+  if (typeof IDBKeyRange !== 'undefined') {
+    store.delete(IDBKeyRange.bound(key + SONG_VOTE_CHUNK_SEP, key + SONG_VOTE_CHUNK_SEP + gen + ':', false, true));
+    store.delete(IDBKeyRange.bound(key + SONG_VOTE_CHUNK_SEP + gen + ':\uffff', key + SONG_VOTE_CHUNK_SEP + '\uffff', true, false));
+  }
+  store.put({ __votChunks: 1, gen, n, len: json.length }, key);
+}
+
 async function postSongVote(body) {
   if (!body || Date.now() - Number(body.at) > SONG_VOTE_MAX_AGE_MS) return 'drop';
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_e) { /* aborted */ } }, SONG_VOTE_TIMEOUT_MS) : 0;
   try {
     const res = await fetch(SONG_VOTE_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       credentials: 'omit', cache: 'no-store',
+      ...(ctl ? { signal: ctl.signal } : {}),
     });
     if (res.status >= 200 && res.status < 300) return 'sent';
     return res.status === 400 ? 'drop' : 'keep';
   } catch (_e) {
     return 'keep';
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
 async function drainSongVotes() {
   const db = await openAppDb();
   if (!db) return;
+  let outbox;
   try {
-    const outbox = await metaOp(db, 'readonly', (store, done) => {
-      const r = store.get(SONG_VOTE_OUTBOX);
-      r.onsuccess = () => done(r.result);
-    });
-    if (!outbox || typeof outbox !== 'object') return;
-    const list = Object.values(outbox).filter((b) => b && typeof b.song === 'string').sort((a, b) => a.at - b.at);
-    const settled = [];
-    let kept = false;
-    for (const body of list) {
-      const r = await postSongVote(body);
-      if (r === 'keep') { kept = true; break; }
-      settled.push(body);
-    }
-    if (settled.length) {
-      // Remove what was sent, unless a newer vote for the song took its place meanwhile.
-      await metaOp(db, 'readwrite', (store) => {
-        const r = store.get(SONG_VOTE_OUTBOX);
-        r.onsuccess = () => {
-          const cur = r.result && typeof r.result === 'object' ? r.result : {};
-          for (const b of settled) {
-            const c = cur[b.song];
-            if (c && c.at === b.at && c.v === b.v) delete cur[b.song];
-          }
-          store.put(cur, SONG_VOTE_OUTBOX);
-        };
-      });
-    }
-    // A rejection asks the browser to fire the sync again later (its own backoff).
-    if (kept) throw new Error('song votes wait for the network');
+    outbox = await metaOp(db, 'readonly', (store, done) => readMetaEntry(store, SONG_VOTE_OUTBOX, done));
   } finally {
-    db.close();
+    try { db.close(); } catch (_e) { /* closed */ }
   }
+  if (!outbox || typeof outbox !== 'object') return;
+  const list = Object.values(outbox).filter((b) => b && typeof b.song === 'string').sort((a, b) => a.at - b.at);
+  const settled = [];
+  let kept = false;
+  for (const body of list) {
+    const r = await postSongVote(body);
+    if (r === 'keep') { kept = true; break; }
+    settled.push(body);
+  }
+  if (settled.length) {
+    const db2 = await openAppDb();
+    if (db2) {
+      try {
+        // Remove what was sent, unless a newer vote for the song took its place meanwhile.
+        await metaOp(db2, 'readwrite', (store, done) => {
+          readMetaEntry(store, SONG_VOTE_OUTBOX, (curRaw) => {
+            if (curRaw === null) { done(undefined); return; }
+            const cur = curRaw && typeof curRaw === 'object' ? { ...curRaw } : {};
+            for (const b of settled) {
+              const c = cur[b.song];
+              if (c && c.at === b.at && c.v === b.v) delete cur[b.song];
+            }
+            writeMetaEntry(store, SONG_VOTE_OUTBOX, cur);
+            done(undefined);
+          });
+        });
+      } finally {
+        try { db2.close(); } catch (_e) { /* closed */ }
+      }
+    }
+  }
+  // A rejection asks the browser to fire the sync again later (its own backoff).
+  if (kept) throw new Error('song votes wait for the network');
 }
 
 self.addEventListener('sync', (event) => {
@@ -1557,7 +1626,7 @@ async function runSongThumbWarm(catalogResponse) {
   let next = 0;
   let offline = false;
   const worker = async () => {
-    while (!offline && next < todo.length) {
+    while (!offline && !meteredLink() && next < todo.length) {
       const url = todo[next++];
       try {
         const response = await fetch(url);

@@ -92,6 +92,7 @@ the letter body (`LetterView.jsx`, class `section-intro-quote`). It is read-trac
 - `**bold**` (double asterisk)
 - `{{ref:Book Chapter:Verse}}` — tappable scripture popup
 - `{{nav:bookId:chapter}}` — navigate to Bible chapter (e.g. `{{nav:esther:7}}`)
+- `{{nav:note:*}}` — a footnote of the entry's own, drawn as a star; its card is `entry.footnotes["*"]` (`{ type: "note", text, url, link }`, as in Format A). For a letter or an Answers topic the website links to by number
 - `†` — section divider character (The Blessed)
 - `~ [From "Letter Title" ~ Volume X]` — attribution at end of WTLB entry (tap-through wired)
 

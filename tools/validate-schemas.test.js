@@ -615,6 +615,12 @@ describe('validateFormatB', () => {
       expect(validateFormatB([e]).errors).toEqual([]);
     });
 
+    it('a footnote of the entry\'s own has to be there', () => {
+      const e = validEntry({ paragraphs: [{ align: 'center', text: 'I AM COME{{nav:note:*}}' }] });
+      expect(validateFormatB([{ ...e, footnotes: { '*': { type: 'note', text: 'See: "I AM COME"' } } }]).errors).toEqual([]);
+      expect(validateFormatB([e]).errors[0]).toContain('names a footnote the entry does not have');
+    });
+
     it('detects a malformed nav link (missing chapter)', () => {
       const e = validEntry({ paragraphs: [{ align: 'center', text: '{{nav:esther}}' }] });
       expect(validateFormatB([e]).errors[0]).toContain('malformed nav link');

@@ -599,7 +599,7 @@ function validateFormatBEntry(entry, prefix, errors, warnings, scriptures) {
     if (typeof para.text !== 'string') {
       errors.push(`${pp}: missing "text" (string)`);
     } else {
-      validateInlineRefs(para.text, pp, errors, warnings, refDict);
+      validateInlineRefs(para.text, pp, errors, warnings, refDict, entry.footnotes);
       // Marker-balance guard: after consuming every _italic_/**bold** span the
       // way the renderer does, no literal `_` or `**` may remain — an unpaired
       // marker renders on screen (the underscore-"underline" bug). Catches a
@@ -615,15 +615,20 @@ function validateFormatBEntry(entry, prefix, errors, warnings, scriptures) {
 /**
  * Validate inline {{nav:…}} and {{ref:…}} patterns in Format B text.
  * - {{nav:bookId:chapter}} → must be 2 colon-separated parts, chapter numeric (ERROR if not)
+ * - {{nav:note:*}} → a footnote of the entry's own, which must exist (ERROR if not)
  * - {{ref:Book Ch:V}} → non-empty (ERROR if empty); existence checked against
  *   the scriptures dict only when one is provided AND non-empty (WARNING on miss,
  *   since some refs may resolve through a global resolver rather than the dict).
  */
-function validateInlineRefs(text, prefix, errors, warnings, scriptures) {
+function validateInlineRefs(text, prefix, errors, warnings, scriptures, footnotes = {}) {
   const navRe = /\{\{nav:([^}]*)\}\}/g;
   let m;
   while ((m = navRe.exec(text)) !== null) {
     const parts = m[1].split(':');
+    if (parts[0] === 'note') {
+      if (!parts[1] || !footnotes[parts[1]]) errors.push(`${prefix}: "{{nav:${m[1]}}}" names a footnote the entry does not have`);
+      continue;
+    }
     if (parts.length !== 2 || parts[0].length === 0 || !/^\d+$/.test(parts[1])) {
       errors.push(`${prefix}: malformed nav link "{{nav:${m[1]}}}" (expected {{nav:bookId:chapter}})`);
     }

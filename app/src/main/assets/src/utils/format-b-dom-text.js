@@ -44,6 +44,8 @@ import { splitFormatBInline } from './format-b-inline.js';
 const ATTR_RE = /^\[From ["“”](.+?)["“”]\s*~\s*Volume\s+(\d+|[A-Za-z]+)\]$/;
 const REF_RE = /^\{\{ref:(.+)\}\}$/;
 const NAV_RE = /^\{\{nav:([^:]+):(\d+)\}\}$/;
+/** `{{nav:note:*}}`: the entry's own footnote of that name (`entry.footnotes`), drawn as its mark. */
+export const NOTE_RE = /^\{\{nav:note:([^}:]+)\}\}$/;
 
 /**
  * The book name a nav link shows, mirroring WtlbEntryView exactly: the lazy
@@ -116,6 +118,8 @@ function walk(text, opts) {
         push(start, seg.length, asNumber ? String(info.num) : '(' + ref[1].trim() + ')', false, asNumber ? 'fn' : undefined);
         continue;
       }
+      const note = seg.match(NOTE_RE);
+      if (note) { push(start, seg.length, note[1], false, 'fn'); continue; }
       const nav = seg.match(NAV_RE);
       if (nav) {
         const title = opts.bookTitle ? opts.bookTitle(nav[1]) : defaultBookTitle(nav[1]);

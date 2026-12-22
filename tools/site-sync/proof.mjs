@@ -133,7 +133,8 @@ export const unnamed = (found, accepted) => found.filter((d) => !((accepted && a
 
 /**
  * An entry of a compilation (Words To Live By, The Blessed) against its section of the page. A reference is a mark in the
- * app ({{ref:Matthew 4:4}}, drawn "(Matthew 4:4)") and a numbered link, a named link or bracketed words on the page.
+ * app ({{ref:Matthew 4:4}}, drawn "(Matthew 4:4)"; {{nav:note:*}}, drawn as a footnote's star) and a numbered link, a named
+ * link or bracketed words on the page.
  * @param {any} e @param {string} html its section @returns {{ kind: string, app: string, site: string }[]}
  */
 export function proveCompilationEntry(e, html) {
@@ -142,6 +143,11 @@ export function proveCompilationEntry(e, html) {
   for (const [x, y] of pairs) {
     const mark = mine[x].fn, to = page[y].fn;
     if (mark === undefined || !to || /^r/.test(to)) continue;
+    if (mark.startsWith('note ')) {                             // a note of the entry's own: the letter or topic the page's number opens
+      const f = (e.footnotes || {})[mark.slice(5)];
+      if (!f || f.url !== to) out.push({ kind: 'note', app: f ? f.url : mark, site: to });
+      continue;
+    }
     const want = refOfUrl(to);
     if (want && plainRef(want) !== plainRef(mark)) out.push({ kind: 'note', app: mark, site: want });
   }

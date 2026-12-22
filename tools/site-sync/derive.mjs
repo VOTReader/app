@@ -7,7 +7,7 @@
  *   derive({ root, was, ... })            and everything else
  *   gates({ root, run })
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
@@ -46,7 +46,7 @@ export function drawnTexts(root) {
 }
 
 /** Read-along's rows follow the words they light. @param {string} root @param {Map<string, string[]>} was */
-function carryAudio(root, was) {
+export function carryAudio(root, was) {
   /** @type {Map<string, { was: string[], now: string[] }>} */ const changed = new Map();
   for (const [k, now] of drawnTexts(root)) { const w = was.get(k); if (w && w.join('\n') !== now.join('\n')) changed.set(k, { was: w, now }); }
   if (!changed.size) return 0;
@@ -55,8 +55,11 @@ function carryAudio(root, was) {
   /** Another reader's recording is under its own name. @type {Map<string, string>} */ const owner = new Map();
   for (const [k, readers] of Object.entries(ctx.AUDIO_ALTERNATES || {})) for (const [, parts] of /** @type {any[]} */ (readers || [])) for (const p of parts || []) { const id = Array.isArray(p) ? p[0] : p; if (typeof id === 'string') owner.set(id, k); }
   let n = 0;
-  for (const f of ['audio-sync.js', 'audio-sync-sections.js']) {
-    const file = resolve(root, DATA, f), src = readFileSync(file, 'utf8'), r = carryTimelines(src, changed, (k) => owner.get(k));
+  // (the fixture is a copy of some of the rows, and is checked against the letters as they are)
+  for (const f of [DATA + 'audio-sync.js', DATA + 'audio-sync-sections.js', 'tools/fixtures/audio-sync-sections.fixture.js']) {
+    const file = resolve(root, f);
+    if (!existsSync(file)) continue;
+    const src = readFileSync(file, 'utf8'), r = carryTimelines(src, changed, (k) => owner.get(k));
     if (r.src !== src) { writeFileSync(file, r.src); n += r.letters.length; }
   }
   return n;

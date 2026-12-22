@@ -48,8 +48,9 @@ export function carryRows(rows, t) {
       s = map[i]; e = map[j] + 1;
       // What the edit put against the row's first or last word is the row's too: a curly quote for a straight one,
       // a note's new number, the dash that closes "who I really am—" (the word after a dash starts the next row).
-      while (s > 0 && from[s - 1] < 0 && !/[\s—]/.test(now[s - 1])) s--;
-      while (e < now.length && from[e] < 0 && !/\s/.test(now[e])) e++;
+      // A mark of Words To Live By ({{nav:note:*}}) is no word: nothing of it is lit.
+      while (s > 0 && from[s - 1] < 0 && !/[\s—}]/.test(now[s - 1])) s--;
+      while (e < now.length && from[e] < 0 && !/\s/.test(now[e]) && !now.startsWith('{{', e)) e++;
     }
     out.push('[' + m[1] + ', ' + nb + ', ' + s + ', ' + e + ', ' + m[5] + ']');
   }

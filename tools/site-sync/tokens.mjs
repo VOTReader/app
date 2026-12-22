@@ -81,7 +81,7 @@ export function headerLines(e) {
 }
 
 /**
- * The words of a Format B entry's paragraphs: **bold**, _italic_ and {{ref:...}} read as WtlbPara draws them.
+ * The words of a Format B entry's paragraphs: **bold**, _italic_, {{ref:...}} and {{nav:note:...}} read as WtlbEntryView draws them.
  * @param {Array<{ align?: string, text: string }>} paragraphs @returns {Token[]}
  */
 export function formatBTokens(paragraphs) {
@@ -94,6 +94,7 @@ export function formatBTokens(paragraphs) {
       if (s.startsWith('**', k)) { bold = !bold; k += 2; continue; }
       if (s[k] === '_') { ital = !ital; k++; continue; }
       if (s.startsWith('{{ref:', k)) { const e = s.indexOf('}}', k); t.mark(s.slice(k + 6, e).trim(), { p: pi, k, n: e + 2 - k }); k = e + 2; blank = 0; continue; }
+      if (s.startsWith('{{nav:note:', k)) { const e = s.indexOf('}}', k); t.mark('note ' + s.slice(k + 11, e), { p: pi, k, n: e + 2 - k }); k = e + 2; blank = 0; continue; }
       if (s[k] === '\n') { blank++; if (blank === 1) t.break(LINE); else if (blank > 2) t.break(STANZA); k++; continue; }
       if (!/\s/.test(s[k])) blank = 0;
       const at = k;
