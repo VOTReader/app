@@ -77,3 +77,9 @@ describe('#9 the journal is written on a page, not across a window', () => {
     expect(rule).toContain('body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 22px); }');
   });
 });
+
+describe('#4 a root\'s bar stands over its cards', () => {
+  it('Home, Listen and Library: the bar is as wide as their column, on a window with room only', () => {
+    expect(RAW).toContain('@media (min-width: 768px) and (min-height: 500px) { .screen-layout > .top-nav-root { --col-max: 36rem; } }');
+  });
+});

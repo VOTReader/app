@@ -8953,6 +8953,9 @@ body.light .install-ask-go { color: #fff; }
       .fn-sheet.open:not(.rail) { transform: none; opacity: 1; visibility: visible; }
       :is(.select-sheet, .note-sheet, .rd-nb-sheet, .link-sidebar, .fn-sheet) .sheet-handle-grab, .jrn-rec-sheet::before { visibility: hidden; }
     }
+    /* A root's bar (Home, Listen, Library) is as wide as the column under it, so its title and its gear stand over the cards'
+       edges; a page with a Back keeps the reader's width, so Back is in one place all the way home. */
+    @media (min-width: 768px) and (min-height: 500px) { .screen-layout > .top-nav-root { --col-max: 36rem; } }
     /* The journal's page (journal-styles.js, which loads later: hence the body): the words start under their title, the grip stands
        in the margin, and Insert, Photo and Voice stand under the page instead of at the window's far left. A mouse's scroll bar keeps 10 px at each side. */
     @media (min-width: 900px) and (min-height: 500px) {
