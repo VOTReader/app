@@ -8971,7 +8971,8 @@ body.light .install-ask-go { color: #fff; }
        pressed (a card its outline too), a link its underline, a gold button a little more light, and a mark shows the hand.
        What is already chosen stays as it is. A finger has no pointer, so a phone and a tablet see none of this. ── */
     @media (hover: hover) and (pointer: fine) {
-      body { --hover: var(--surface-2); }
+      :where(*) { scrollbar-width: thin; }   /* every box that scrolls wears the page's own bar; the browser's was a white strip on the black */
+      body { --hover: var(--surface-2); scrollbar-color: var(--gold-border) transparent; }
       [role="dialog"], [role="menu"] { --hover: var(--surface-3); }   /* a sheet's rows lie on the step below already */
       mark.hl-mark { cursor: pointer; }
       :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool:not(.is-link), .hlx-row, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .ch-num, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,

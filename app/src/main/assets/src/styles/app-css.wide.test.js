@@ -59,7 +59,10 @@ describe('#3 a mouse can turn the page', () => {
 });
 
 describe('#7 what can be clicked answers the mouse', () => {
-  const MOUSE = block('@media (hover: hover) and (pointer: fine) {\n      body { --hover');
+  const MOUSE = block('@media (hover: hover) and (pointer: fine) {\n      :where(*)');
+  it('a box that scrolls wears the page\'s scroll bar, not the browser\'s white one', () => {
+    expect(MOUSE).toMatch(/body \{ [^}]*scrollbar-color: var\(--gold-border\) transparent; \}/);
+  });
   it('a mark shows the hand, a row its ground, a link its underline', () => {
     expect(MOUSE).toContain('mark.hl-mark { cursor: pointer; }');
     expect(MOUSE).toMatch(/\.book-cell[\s\S]*:hover:not\([\s\S]*\{ background-color: var\(--hover\); \}/);
