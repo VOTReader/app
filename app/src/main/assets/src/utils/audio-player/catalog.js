@@ -376,15 +376,18 @@ export function renditionsFor(volKey, item, collectionLabel) {
 /**
  * The tracks a row's own Play starts with for `item`: the listener's chosen reader where that reader read it, else
  * the manifest's primary reading (the unit a download saves, item 8). [] when the item has no recording.
+ * `voice` is the one picked for this run (a voice switch in the player), which goes before the Letter voice.
  *
  * @param {string} volKey
  * @param {{ id?: string, title?: string } | null | undefined} item
  * @param {string | null | undefined} collectionLabel
+ * @param {string | null} [voice]
  * @returns {Track[]}
  */
-export function playbackTracks(volKey, item, collectionLabel) {
-  const reader = _preferredReaderFor(volKey, item, collectionLabel);
-  const chosen = reader ? _renditionByReader(volKey, item, collectionLabel, reader) : null;
+export function playbackTracks(volKey, item, collectionLabel, voice) {
+  const picked = voice ? _renditionByReader(volKey, item, collectionLabel, voice) : null;
+  const reader = picked ? null : _preferredReaderFor(volKey, item, collectionLabel);
+  const chosen = picked || (reader ? _renditionByReader(volKey, item, collectionLabel, reader) : null);
   return chosen ? chosen.tracks : _tracksFor(volKey, item, collectionLabel);
 }
 

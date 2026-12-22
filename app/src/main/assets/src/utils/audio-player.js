@@ -46,6 +46,7 @@
      seam / wait   Chrome on Android's session across a chapter's end / a lost connection waited for
      engine        the element (or the native stand-in), _start, status, errors, prewarm, seek-on-metadata
      songs         songs queues, shuffle, repeat, version switch
+     voice-place   where another voice says the same words
      queue         the play* entry points, the site order, queue edits
      restore       rebuild a restored bar, resume across the update reload and a close
      transport     toggle, next/prev, playAt, seek, skip, speed, stop, stopWithUndo/undoStop, finished/replayFinished, pauseIfPlaying

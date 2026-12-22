@@ -37,6 +37,7 @@ import { LiveLine } from './LiveLine.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { WAITING_LINE } from './player-open.js';
+import { loadAudioSync, loadBibleSync } from '../../utils/sync-loaders.js';
 
 /** @returns {any | null} */
 function libraryStore() {
@@ -101,7 +102,7 @@ function chapterOfTrack(track) {
  * false when the phone refuses it offline. swap() makes the switch in place on a queue the listener made, keeping its
  * shape: false when it cannot (the sheet then asks to rebuild), 'refused' when the phone refuses the edition offline, true when made.
  *
- * @returns {{ kind: 'reader'|'edition', activeLabel: string, chips: Array<{ id: string, label: string, active: boolean, select: () => boolean | void, swap: () => boolean | 'refused' }> } | null}
+ * @returns {{ kind: 'reader'|'edition', activeLabel: string, ready: () => void, chips: Array<{ id: string, label: string, active: boolean, select: () => boolean | void, swap: () => boolean | 'refused' }> } | null}
  */
 function voiceChoices(current) {
   const split = splitTrackKey(current);
@@ -119,6 +120,7 @@ function voiceChoices(current) {
     return {
       kind: 'edition',
       activeLabel: active ? (active[1].short || active[1].label) : 'This voice',
+      ready: () => { for (const [, edition] of editions) void loadBibleSync(edition.volKey); },
       chips: editions.map(([id, edition]) => ({
         id,
         label: edition.short || edition.label,
@@ -154,13 +156,14 @@ function voiceChoices(current) {
   return {
     kind: 'reader',
     activeLabel: (activeRendition && AudioPlayer.readerLabel(activeRendition.reader)) || 'This voice',
+    ready: () => { void loadAudioSync(); },
     chips: renditions.map((rendition) => ({
       id: rendition.reader || 'primary',
       label: AudioPlayer.readerLabel(rendition.reader) || 'This voice',
       active: rendition.reader === current.readerCode,
       select: () => {
-        // The s4 album machinery: the chosen letter restarts in the chosen
-        // voice and the rest of the collection follows behind it.
+        // When the switch cannot be made in place (swap): the s4 album machinery, the chosen letter from its top in
+        // the chosen voice with the rest of the collection behind it.
         const items = collectionItems(split.volKey);
         if (items && items.some((item) => item && item.id === split.id)) {
           AudioPlayer.playCollection({
@@ -525,7 +528,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
 
         {sheet === 'speed' ? <SpeedSheet rate={songId ? AudioPlayer.readingRate() : state.rate} song={!!songId} onClose={closeSheet} /> : null}
         {sheet === 'sleep' ? <SleepSheet state={state} noun={sleepNoun(current, !!songId)} onClose={closeSheet} /> : null}
-        {sheet === 'voice' && voices ? <VoiceSheet voices={voices} title={heading || ''} noun={sleepNoun(current, !!songId)} needsConfirm={needsVoiceConfirm} single={single} onClose={closeSheet} /> : null}
+        {sheet === 'voice' && voices ? <VoiceSheet voices={voices} title={heading || ''} needsConfirm={needsVoiceConfirm} single={single} onClose={closeSheet} /> : null}
         {sheet === 'upnext' ? <UpNextSheet state={state} onClose={closeSheet} /> : null}
         {sheet === 'versions' && fam ? (
           <ChoiceSheet

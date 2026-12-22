@@ -1,7 +1,7 @@
 // @ts-nocheck -- hand-made voices and stores
 /* listen side job, item 1 (Corbin 2026-12-15, "merge listening screens that genuinely need it"): four sheets asked
    "which voice?" with different words, orders and behaviour: Letter voice on the Listen root and in Settings, the
-   player's Voice for this letter (a Use this voice button), and Which voice to download in the Downloads chooser and
+   player's Voice, and Which voice to download in the Downloads chooser and
    a collection's Download sheet ("Benjamin", "With music"). They are one sheet now: the same reader names in the same
    order, the same rows, picked on a tap. Each door keeps its own title, setting and first option. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -36,7 +36,7 @@ describe('one voice list', () => {
   });
 });
 
-describe('the player door: Voice for this letter', () => {
+describe('the player door: Voice', () => {
   globalThis.ReactDOM = ReactDOM;
   const chip = (id, label, active, extra = {}) => ({ id, label, active, select: vi.fn(), swap: vi.fn(() => true), ...extra });
 
@@ -46,11 +46,12 @@ describe('the player door: Voice for this letter', () => {
     render(<VoiceSheet voices={voices} title="The Wide Path" needsConfirm={false} single={false} onClose={onClose} />);
     const sheet = openSheet();
     expect(sheet).toBeTruthy();
-    expect(sheet.textContent).toMatch(/Voice for this letter/);
+    expect(sheet.textContent).toMatch(/It goes on from the same words/);
     expect(names(sheet)).toEqual(['Read by Benjamin', 'Read by Timothy', 'Text-to-speech']);
     expect(within(sheet).queryByRole('button', { name: /^Use this/ })).toBeNull();
     fireEvent.click(within(sheet).getByRole('radio', { name: /Read by Timothy/ }));
-    expect(voices.chips[1].select).toHaveBeenCalledTimes(1);
+    expect(voices.chips[1].swap).toHaveBeenCalledTimes(1);
+    expect(voices.chips[1].select).not.toHaveBeenCalled();   // the rebuild is for a switch that cannot be made in place
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

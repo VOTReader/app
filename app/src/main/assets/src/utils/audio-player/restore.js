@@ -65,7 +65,7 @@ function _withRestoredAlternate(restore, queue) {
 
 /**
  * One item's tracks in the rebuilt queue, in the reading the play that built the queue gave it: the start letter in
- * the voice it was started in (startReader), every other letter in the listener's Letter Voice where that reader
+ * the voice it was started in (startReader), every other letter in the voice picked for the run, else the listener's Letter Voice where that reader
  * recorded it, else its primary reading (playbackTracks, as playCollection and _extendQueue queue; ra5).
  *
  * @param {any} r - the pending-restore descriptor
@@ -75,7 +75,7 @@ function _withRestoredAlternate(restore, queue) {
 function _rebuiltTracks(r, item) {
   const start = r.startReader && r.startKey === r.volKey + ':' + item.id
     ? _renditionByReader(r.volKey, item, r.label, r.startReader) : null;
-  return start ? start.tracks : playbackTracks(r.volKey, item, r.label);
+  return start ? start.tracks : playbackTracks(r.volKey, item, r.label, r.reader);
 }
 
 /**
@@ -323,7 +323,7 @@ async function _rebuild() {
   // A songs source keeps the session's repeat (_applySnapshot restored it).
   _setSource(r.mode === 'songs'
     ? { mode: 'songs', volKey: 'song', label: r.label, startKey: r.startKey || null, filter: r.filter, one: !!r.one, seed: r.seed, shuffle: !!r.shuffle, ids: r.ids, wrap: !!r.wrap, swaps: r.swaps || null, down: r.down || null }
-    : { mode: r.mode, volKey: r.volKey, label: r.label, startKey: r.startKey || null, startIndex: r.startIndex, startReader: r.startReader || null, startPartIndex: r.startPartIndex || null, portion: !!r.portion });
+    : { mode: r.mode, volKey: r.volKey, label: r.label, startKey: r.startKey || null, startIndex: r.startIndex, startReader: r.startReader || null, reader: r.reader || null, startPartIndex: r.startPartIndex || null, portion: !!r.portion });
   _state.queue = queue;
   _watchSectionTitles();
   _state.qi = qi;

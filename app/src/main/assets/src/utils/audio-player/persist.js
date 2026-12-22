@@ -237,6 +237,7 @@ function _snapshot() {
     startIndex: typeof src.startIndex === 'number' ? src.startIndex : undefined,
     startPartIndex: src.startPartIndex ? src.startPartIndex : undefined,
     startReader: src.startReader || undefined,
+    reader: src.reader || undefined,
     portion: src.portion ? true : undefined,
     filter: songs ? songs.filter : undefined,
     one: songs && songs.one ? true : undefined,
@@ -415,6 +416,7 @@ function _applySnapshot(s) {
       // null keeps the two readings from being confused later.
       startPartIndex: Number.isInteger(s.startPartIndex) && s.startPartIndex > 0 ? s.startPartIndex : null,
       startReader: typeof s.startReader === 'string' ? s.startReader : null,
+      reader: typeof s.reader === 'string' ? s.reader : null,
       portion: mode === 'custom' && s.portion === true,
       filter: mode === 'songs' && !songIds ? normalizeSongFilter(s.filter) : null,
       one: mode === 'songs' && !songIds && s.one === true,

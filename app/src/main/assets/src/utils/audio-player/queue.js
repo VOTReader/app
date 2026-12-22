@@ -12,6 +12,7 @@ import {
   playbackTracks,
   _preferredReaderFor,
   _renditionByReader,
+  renditionsFor,
   sectionTracks,
   _slicePartHorizon,
   _studyOfChapter,
@@ -35,15 +36,19 @@ import {
   _state,
   _toast,
 } from './core.js';
-import { _countPlay } from './credit.js';
+import { _countPlay, _placeMovesFrom } from './credit.js';
 import { _seekOnMetadata, _start, _startAt } from './engine.js';
 import { _syncMediaSessionActions } from './media-session.js';
-import { _offlineNotice, _offlineRefuses } from './offline.js';
-import { _persist, _rememberOutgoingPosition, _resumeAt, _setLastPersistSec } from './persist.js';
+import { _offlineNotice, _offlineRefuses, _unreachable } from './offline.js';
+import { _forgetPosition, _persist, _rememberOutgoingPosition, _resumeAt, _setLastPersistSec } from './persist.js';
 import { _watchSectionTitles } from './sections.js';
 import { playSongs } from './songs.js';
+import { chapterPlace, letterPlace, placesReady } from './voice-place.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
+
+/** How long a voice switch waits for the timings that say where to go on (switchVoiceInPlace). */
+const PLACES_WAIT_MS = 4000;
 
 /**
  * Play a recorded Bible book, queueing THAT BOOK's chapters from the one
@@ -541,7 +546,7 @@ function _extendQueue() {
     /** @type {Track[]} */
     const tracks = [];
     // In the listener's Letter Voice where that reader recorded it, as playCollection queues (ra5).
-    for (const item of unit.items) for (const t of playbackTracks(unit.volKey, item, unit.label)) tracks.push(t);
+    for (const item of unit.items) for (const t of playbackTracks(unit.volKey, item, unit.label, _source.reader)) tracks.push(t);
     if (!tracks.length) continue;   // carded, but nothing recorded yet — pass over it
     _state.queue = _state.queue.concat(tracks);
     return true;
@@ -576,7 +581,7 @@ function _commitQueueEdit(queue, ends = false) {
     // The edited queue persists as it is (custom), and still names the collection it came out of, so the site order
     // goes on after it (s31.1): taking one letter out of the run is not asking for the run to end. Clear upcoming is.
     const volKey = !ends && _continues() ? _source.volKey || '' : '';
-    _setSource({ mode: 'custom', volKey, label: current ? current.sub : null });
+    _setSource({ mode: 'custom', volKey, label: current ? current.sub : null, reader: (_source && _source.reader) || null });
     // The order joins a run when its last track STARTS; an edit that leaves the playing track last is that moment.
     if (volKey && _state.qi + 1 >= queue.length) _extendQueue();
   }
@@ -723,29 +728,62 @@ export function playNext(tracks) { return _enqueue(tracks, 'next'); }
 export function addToQueue(tracks) { return _enqueue(tracks, 'end'); }
 
 /**
- * The desk's voice or edition switch on a queue the listener made (edited, or a plan's portion): the playing item
- * goes to the chosen recordings IN PLACE and starts again, and the rest of the queue stays as the listener made it.
- * A letter swaps its own parts for the chosen reader's; a Bible edition swaps this chapter and every chapter of the
- * old edition after it, each to the same chapter. The desk used to rebuild the queue from the corpus, which dropped
- * the edits and turned a plan's portion into a whole book (player brief 2026-10-22, section 7).
+ * The letters after the playing one, in the voice just picked, where that reader recorded them: a voice changed in the
+ * middle of a volume is the voice for the rest of it. A letter the listener took a part out of stays as it is.
+ * @param {Track[]} rest @param {string} reader @returns {Track[]}
+ */
+function _inVoice(rest, reader) {
+  /** @type {Track[]} */
+  const out = [];
+  for (let i = 0; i < rest.length;) {
+    const { key, title, sub } = rest[i];
+    let j = i + 1;
+    while (j < rest.length && key && rest[j].key === key) j++;
+    const run = rest.slice(i, j);
+    const volKey = _volKeyOf(key);
+    const all = volKey && !_isBibleVol(volKey) && !_isSong(rest[i])
+      ? renditionsFor(volKey, { id: String(key).slice(volKey.length + 1), title }, sub) : [];
+    const theirs = all.find((r) => r.reader === reader);
+    const whole = all.some((r) => r.tracks.length === run.length && r.tracks.every((t, n) => t.url === run[n].url));
+    out.push(...(theirs && whole ? theirs.tracks : run));
+    i = j;
+  }
+  return out;
+}
+
+/**
+ * The player's voice or edition switch. The playing item goes on in the chosen voice from the same words (a letter's
+ * clause, a chapter's verse: voice-place.js), what was heard stays in the list, and what comes next takes the voice too:
+ * a letter's parts and the letters after it the chosen reader's, where there are any; a chapter and every chapter of
+ * the old edition after it the same chapters of the new one. A plain run stays one, and rebuilds in that voice at the
+ * next boot; a queue the listener made keeps its shape (player brief 2026-10-22, section 7). On a bar the boot restored,
+ * the run is rebuilt first.
  *
- * @param {{ volKey: string, reader?: string | null, label?: string | null }} opts a Bible switch names the edition's
- *   volKey and label; a letter switch names its own volKey and the reader
+ * @param {{ volKey: string, reader?: string | null, label?: string | null, settled?: boolean }} opts a Bible switch
+ *   names the edition's volKey and label; a letter switch names its own volKey and the reader
  * @returns {boolean | 'refused'} false when nothing could be switched in place (the caller rebuilds instead); 'refused'
  *   when the phone cannot play the new voice offline: the notice has shown, nothing changed, and the caller must not
  *   save the choice
  */
 export function switchVoiceInPlace(opts) {
   const o = opts || /** @type {any} */ ({});
+  if (_pendingRestore && o.volKey) {
+    void late._rebuildRestoredQueue().then((/** @type {boolean} */ ok) => { if (ok) switchVoiceInPlace(o); });
+    return true;
+  }
   const q = _state.queue;
   const cur = q[_state.qi];
-  if (_pendingRestore || !cur || !o.volKey) return false;
+  if (!cur || !o.volKey) return false;
   const oldVol = _volKeyOf(cur.key);
   if (!oldVol) return false;   // a section run's track names no item
   const itemId = cur.key.slice(oldVol.length + 1);
+  const chapter = _chapterOfTrack(cur);
+  let a = _state.qi;
+  let b = _state.qi;
+  /** @type {Track[]} */
+  let run;
   let queue;
-  let qi = _state.qi;
-  if (_chapterOfTrack(cur) > 0) {
+  if (chapter > 0) {
     if (!_isBibleVol(o.volKey)) return false;
     const books = Array.isArray(_g().BIBLE_AUDIO_BOOKS) ? _g().BIBLE_AUDIO_BOOKS : [];
     /** @type {Map<string, Track[]>} */
@@ -753,7 +791,7 @@ export function switchVoiceInPlace(opts) {
     const chapterIn = (/** @type {Track} */ t) => {
       const id = t.key.slice(oldVol.length + 1);
       if (!byBook.has(id)) {
-        const book = books.find((b) => b[0] === id);
+        const book = books.find((x) => x[0] === id);
         byBook.set(id, _tracksFor(o.volKey, { id, title: book ? book[1] : '' }, o.label || null));
       }
       const n = _chapterOfTrack(t);
@@ -761,26 +799,58 @@ export function switchVoiceInPlace(opts) {
     };
     const first = chapterIn(cur);
     if (!first) return false;
+    run = [first];
     queue = q.map((t, i) => (i > _state.qi && _volKeyOf(t.key) === oldVol && _chapterOfTrack(t) > 0 ? chapterIn(t) || t : t));
     queue[_state.qi] = first;
   } else {
     const item = { id: itemId, title: cur.title };
     const chosen = o.reader ? _renditionByReader(o.volKey, item, cur.sub, o.reader) : null;
-    const run = chosen ? chosen.tracks : _tracksFor(o.volKey, item, cur.sub);
+    run = chosen ? chosen.tracks : _tracksFor(o.volKey, item, cur.sub);
     if (!run.length) return false;
-    let a = _state.qi;
     while (a > 0 && q[a - 1].key === cur.key) a--;
-    let b = _state.qi;
     while (b + 1 < q.length && q[b + 1].key === cur.key) b++;
-    queue = q.slice(0, a).concat(run, q.slice(b + 1));
-    qi = a;
+    const after = q.slice(b + 1);
+    queue = q.slice(0, a).concat(run, o.reader ? _inVoice(after, o.reader) : after);
   }
-  if (_offlineRefuses([queue[qi]])) { _offlineNotice(queue[qi]); return 'refused'; }
-  _rememberOutgoingPosition();   // R8: the clock belongs to the recording leaving
-  if (_source && oldVol !== o.volKey && _source.volKey === oldVol) _setSource({ ..._source, volKey: o.volKey });
-  _state.qi = qi;
-  _commitQueueEdit(queue);
-  _start();
+  if (run.every((t) => _unreachable(t))) { _offlineNotice(run[0]); return 'refused'; }
+  // The timings say where to go on. While they load the old voice reads on, and the switch is made from where it is by
+  // then; a page that cannot get them within a few seconds goes by the share heard.
+  const loading = o.settled ? null : placesReady([oldVol, o.volKey]);
+  if (loading) {
+    void Promise.race([loading, new Promise((r) => { setTimeout(r, PLACES_WAIT_MS); })]).then(() => {
+      const now = _state.queue[_state.qi];
+      if (now && now.url === cur.url) switchVoiceInPlace({ ...o, settled: true });
+    });
+    return true;
+  }
+  const from = chapter > 0 ? [cur] : (renditionsFor(oldVol, { id: itemId, title: cur.title }, cur.sub)
+    .find((r) => r.tracks.some((t) => t.url === cur.url)) || { tracks: [cur] }).tracks;
+  const place = chapter > 0 ? { part: 0, at: chapterPlace(cur, chapter, _state.time, run[0]) }
+    : letterPlace(from, from.findIndex((t) => t.url === cur.url), _state.time, run);
+  // The place goes with the voice: nothing is left behind in the recording it came from.
+  _forgetPosition(cur.url);
+  _placeMovesFrom(cur.url);
+  _state.qi = a + place.part;
+  if (_source && (_source.mode === 'collection' || _source.mode === 'letter')) {
+    const start = _source.startKey;
+    const source = { ..._source };
+    if (chapter > 0) {
+      Object.assign(source, { volKey: o.volKey, label: o.label || null,
+        startKey: start && _volKeyOf(start) === oldVol ? o.volKey + start.slice(oldVol.length) : start });
+    } else {
+      source.reader = o.reader || null;
+      if (start === cur.key) Object.assign(source, { startReader: o.reader || null, startPartIndex: 0 });
+    }
+    _setSource(source);
+    _state.queue = queue;
+    _syncMediaSessionActions();
+  } else {
+    if (_source && oldVol !== o.volKey && _source.volKey === oldVol) _setSource({ ..._source, volKey: o.volKey });
+    if (_source && chapter <= 0) _setSource({ ..._source, reader: o.reader || null });
+    _commitQueueEdit(queue);
+  }
+  const url = run[place.part].url;
+  _startAt((t) => (t.url === url ? place.at : 0));
   _setLastPersistSec(-1);
   _persist();
   return true;

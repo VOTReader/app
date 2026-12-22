@@ -146,6 +146,9 @@ function _hasPlace(url) {
   return !!at && at.t >= AUDIO_RESUME_MIN_SEC && !(at.d > 0 && at.t >= at.d * AUDIO_RESUME_END_FRACTION);
 }
 
+/** The voice changed: the row of the recording left moves to the one that goes on in its place. @param {string} url */
+export function _placeMovesFrom(url) { _placeMoves = url; }
+
 /**
  * A reading sounds that is not the one the shelf names for this run: it went on by itself, or by Next, or a restored
  * bar plays again. The shelf used to keep only what the listener PUT ON, so a run stopped with the bar's ✕ in its

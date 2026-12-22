@@ -1012,7 +1012,7 @@ describe('AudioManagerSheet — Voice: letter readers', () => {
     expect(document.querySelector('.audio-manager-voice-top')).toBeNull();   // the byline's chip is gone
   });
 
-  it('lists every reader, marks the current one, and restarts the letter in the chosen voice', () => {
+  it('lists every reader, marks the current one, and goes on in the chosen voice', () => {
     startCollection();
     openSheet();
     fireEvent.click(nextTrack());                         // The Wide Path — two readings
@@ -1025,20 +1025,19 @@ describe('AudioManagerSheet — Voice: letter readers', () => {
     expect(voiceNames()).toEqual(['Read by Benjamin', 'Text-to-speech']);
     expect(voiceChecked()).toEqual(['true', 'false']);
     expect(subSheet('np-voice-sheet').querySelector('.select-sheet-note').textContent)
-      .toBe('This recording starts again in the voice you pick. Up next stays as it is.');
+      .toBe('It goes on from the same words. Up next uses this voice too, wherever it has a recording.');
 
     setDuration(300);
     drive(() => AudioPlayer.seek(120));
     pickVoice(/Text-to-speech/);
 
     const state = AudioPlayer.getState();
-    // The s4 album machinery: the chosen letter in the chosen voice, the rest
-    // of the collection still behind it, and the queue still forward-only.
-    expect(state.queue.map((t) => t.url)).toEqual([URL_OF('idAv'), URL_OF('idB'), URL_OF('idC')]);
-    expect(state.qi).toBe(0);
-    expect(state.queue[0].readerCode).toBe('V');
+    // The chosen voice takes the letter's place: what was heard before it and what comes after it stay.
+    expect(state.queue.map((t) => t.url)).toEqual([URL_OF('idPreface'), URL_OF('idAv'), URL_OF('idB'), URL_OF('idC')]);
+    expect(state.qi).toBe(1);
+    expect(state.queue[1].readerCode).toBe('V');
     expect(el().src).toBe(URL_OF('idAv'));
-    expect(el().currentTime).toBe(0);                     // restarted, never spliced
+    expect(el().currentTime).toBe(0);                     // no timings here to place it by (audio-player.voice.test.js)
     expect(subSheet('np-voice-sheet')).toBeNull();        // the sheet closed on the switch
     expect(voiceChip().getAttribute('aria-label')).toBe('Voice, Text-to-speech');
     // Row ORDER is the manifest's (primary first) so the list never reshuffles
@@ -1079,7 +1078,7 @@ describe('AudioManagerSheet — Voice: letter readers', () => {
     expect(subSheet('np-voice-sheet')).toBeNull();
   });
 
-  it('falls back to the lone letter when the collection registry has not landed', () => {
+  it('switches in place without the collection registry too', () => {
     delete globalThis.COL_BY_KEY;
     delete globalThis.colLetterArr;
     startCollection();
@@ -1087,7 +1086,7 @@ describe('AudioManagerSheet — Voice: letter readers', () => {
     fireEvent.click(nextTrack());
     openVoice();
     pickVoice(/Text-to-speech/);
-    expect(AudioPlayer.getState().queue.map((t) => t.url)).toEqual([URL_OF('idAv')]);
+    expect(AudioPlayer.getState().queue.map((t) => t.url)).toEqual([URL_OF('idPreface'), URL_OF('idAv'), URL_OF('idB'), URL_OF('idC')]);
   });
 });
 
@@ -1135,9 +1134,9 @@ describe('AudioManagerSheet — Voice: Bible editions', () => {
     window.__setBibleAudioEdition = setEdition;
     startGenesis2();
     openSheet();
-    // Refused offline: playBibleBook has said why (its toast) and returned false, so the choice is not saved and the
-    // next Listen pill still plays the edition the listener had.
-    const refused = vi.spyOn(AudioPlayer, 'playBibleBook').mockReturnValue(false);
+    // Refused offline: the switch has said why (its notice), so the choice is not saved and the next Listen pill still
+    // plays the edition the listener had.
+    const refused = vi.spyOn(AudioPlayer, 'switchVoiceInPlace').mockReturnValue('refused');
     try {
       openVoice();
       pickVoice(/^NKJV · Dramatized$/);
@@ -1164,7 +1163,7 @@ describe('AudioManagerSheet — Voice: Bible editions', () => {
     expect(voiceNames()).toEqual(['KJV · Biblical Restoration', 'NKJV · Dramatized']);
     expect(voiceChecked()).toEqual(['true', 'false']);
     expect(subSheet('np-voice-sheet').querySelector('.select-sheet-note').textContent)
-      .toBe('The chapter starts again in the voice you pick. Up next stays as it is.');
+      .toBe('It goes on from the same verse. The chapters after it use this voice too.');
 
     pickVoice(/^NKJV · Dramatized$/);
     const state = AudioPlayer.getState();
@@ -1471,7 +1470,7 @@ describe('AudioManagerSheet — switching voice keeps a queue the listener made'
     openVoice();
     pickVoice(/Text-to-speech/);
     expect(confirmStrip()).toBeNull();
-    expect(AudioPlayer.getState().queue[0].url).toBe(URL_OF('idAv'));
+    expect(AudioPlayer.getState().queue[1].url).toBe(URL_OF('idAv'));
   });
 
   it('an edited queue switches in place: the chosen voice starts, the edit stays, nothing asks', () => {

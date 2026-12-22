@@ -169,7 +169,8 @@ function _syncNativeUpcoming() {
  * listener chose to begin), so a rebuilt queue never regrows the tracks that
  * were deliberately left behind it. `startReader` records the voice chosen for
  * the start letter, so the rebuild resumes on that rendition and not the
- * manifest's primary one.
+ * manifest's primary one. `reader` is the voice picked in the middle of the run,
+ * for the letters after it (switchVoiceInPlace).
  *
  * `startPartIndex` is the same promise ONE LEVEL DOWN, and it used to stop at
  * the boundary of this object: a multi-part letter shares one key across its
@@ -182,7 +183,7 @@ function _syncNativeUpcoming() {
  * is a few dozen bytes here, where a `custom` queue would re-serialize 900
  * tracks into IDB every second. song-catalog.js's songQueue() turns it back
  * into the same queue.
- * @type {{ mode: 'letter'|'collection'|'section'|'custom'|'songs', volKey: string, label: string|null, startKey?: string|null, startIndex?: number|null, startReader?: string|null, startPartIndex?: number|null, portion?: boolean, filter?: any, one?: boolean, seed?: number, shuffle?: boolean, ids?: string[] | null, wrap?: boolean, swaps?: Record<string, string> | null, down?: string[] | null, fromSection?: any } | null} */
+ * @type {{ mode: 'letter'|'collection'|'section'|'custom'|'songs', volKey: string, label: string|null, startKey?: string|null, startIndex?: number|null, startReader?: string|null, reader?: string|null, startPartIndex?: number|null, portion?: boolean, filter?: any, one?: boolean, seed?: number, shuffle?: boolean, ids?: string[] | null, wrap?: boolean, swaps?: Record<string, string> | null, down?: string[] | null, fromSection?: any } | null} */
 export let _source = null;
 /** Descriptor waiting for its queue rebuild (set only by _restoreFromSaved). */
 export let _pendingRestore = /** @type {any} */ (null);

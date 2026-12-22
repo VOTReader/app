@@ -178,15 +178,17 @@ export function SleepSheet({ state, noun, onClose }) {
  * chapter's editions) as the sheet's rows, the reader rows in the registry's order, and a tap switches, as at every
  * other door ("Use this voice" is gone). The one ask that stays: on a queue the listener made, a switch that cannot be
  * made in place rebuilds the queue and drops their changes to it, so that one asks first (Cancel goes back to the
- * voices). A switch starts the recording again from its top, which the note under the rows says before the tap.
- * @param {{ voices: { kind: 'reader'|'edition', chips: Array<{ id: string, label: string, active: boolean, select: () => boolean | void, swap: () => boolean | 'refused' }> },
- *   title: string, noun?: string, needsConfirm: boolean, single: boolean, onClose: () => void }} props noun names what
- *   the voice is for ("Voice for this letter"): letter, chapter or recording; title is the recording's name
+ * voices). A switch goes on from the same words, and the note under the rows says so before the tap.
+ * @param {{ voices: { kind: 'reader'|'edition', ready?: () => void, chips: Array<{ id: string, label: string, active: boolean, select: () => boolean | void, swap: () => boolean | 'refused' }> },
+ *   title: string, needsConfirm: boolean, single: boolean, onClose: () => void }} props title is the recording's name;
+ *   single: nothing comes after it
  */
-export function VoiceSheet({ voices, noun = 'letter', needsConfirm, single, onClose }) {
+export function VoiceSheet({ voices, needsConfirm, single, onClose }) {
   const edition = voices.kind === 'edition';
   const active = voices.chips.find((c) => c.active);
   const [asking, setAsking] = React.useState('');
+  // The timings a switch goes on by are fetched while the listener chooses, so the tap finds them here.
+  React.useEffect(() => { if (voices.ready) voices.ready(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // A tap that opens the ask must not let the sheet's own close (SelectSheet closes after every pick) close the player's.
   const held = React.useRef(false);
   const chips = edition ? voices.chips : voices.chips.slice().sort((a, b) => voiceRank(a.id) - voiceRank(b.id));
@@ -199,10 +201,10 @@ export function VoiceSheet({ voices, noun = 'letter', needsConfirm, single, onCl
     const chip = voices.chips.find((c) => c.id === id);
     // The voice already playing switches nothing: a rebuild would start the letter again from its top (sweep v003).
     if (!chip || chip.active) return;
-    // A queue the listener made switches IN PLACE and keeps its shape; only when that cannot be done does the
-    // rebuild, which would drop the edits, ask first. Plain queues rebuild to themselves.
-    if (!needsConfirm) { chip.select(); return; }
+    // The switch is made in place, from the same words. When it cannot be, a plain queue rebuilds to itself, and one
+    // the listener made asks first: the rebuild would drop their edits.
     if (chip.swap()) return;
+    if (!needsConfirm) { chip.select(); return; }
     held.current = true;
     setAsking(chip.id);
   };
@@ -221,12 +223,10 @@ export function VoiceSheet({ voices, noun = 'letter', needsConfirm, single, onCl
     );
   }
   return (
-    // listen.html au-voice: "Voice for this letter" says what it is for; the letter's name is on the player behind it.
-    <VoicePickSheet open portal id="np-voice" className="np-voice-sheet" title={'Voice for this ' + (edition ? 'chapter' : noun)}
+    <VoicePickSheet open portal id="np-voice" className="np-voice-sheet" title="Voice"
       value={active ? active.id : ''} options={options} onChange={pick} onClose={close}
-      note={edition
-        ? 'The chapter starts again in the voice you pick. Up next stays as it is.'
-        : 'This recording starts again in the voice you pick. Up next stays as it is.'} />
+      note={(edition ? 'It goes on from the same verse.' : 'It goes on from the same words.') + (single ? ''
+        : edition ? ' The chapters after it use this voice too.' : ' Up next uses this voice too, wherever it has a recording.')} />
   );
 }
 

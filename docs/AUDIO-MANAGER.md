@@ -23,16 +23,20 @@ that engine rather than creating independent `<audio>` elements or queues.
   letter with more than one complete reading offers a chip per reader; a Bible
   chapter offers a chip per recorded edition (short labels — `KJV · BRM`,
   `NKJV · Dramatized`, `WEB`), and only for editions that actually ship that
-  book. One explicit rule either way: **choosing a voice restarts the
-  recording.** Position is deliberately not carried across — two readers never
-  reach the same words at the same second, so a "seamless" switch would drop
-  the listener mid-sentence. A recording with only one voice shows no row.
-  Switching Bible edition also moves `settings.bibleAudio`, so the Listen pills
-  on chapter indexes follow the choice instead of snapping back. A switch
-  REBUILDS the queue from the corpus, so the two queues that cannot survive it
-  ask first, through the app's standard confirm strip: one the listener
-  reordered or pruned, and a lone recording about to become a whole collection.
-  Every plain queue rebuilds to itself and switches on the first tap.
+  book. **The new voice goes on from the same words** (12-22;
+  `audio-player/voice-place.js`): the read-along's timings place every clause
+  of a letter's text, and every verse of a chapter, in both recordings, so the
+  switch starts at the beginning of the sentence or verse being read. A reading
+  with no timings is placed by the share heard, ten seconds early. The place
+  moves with the voice, and what comes next takes the voice too: the letters
+  after it wherever that reader recorded them (`reader` in the source
+  descriptor, saved with it), the chapters after it in that edition. What was
+  heard stays in the list, and a queue the listener made keeps its shape. A
+  recording with only one voice shows no row. Switching Bible edition also moves
+  `settings.bibleAudio`, so the Listen pills on chapter indexes follow the
+  choice instead of snapping back; a letter's voice does not move the Letter
+  Voice setting. Only when a switch cannot be made in place does the queue
+  rebuild, and one the listener made asks first.
 - Set a DEFAULT voice for the Letters in **Settings → Reading → Letter Voice**.
   `auto` (the default) uses each recording's primary reading; a reader code
   starts every letter that reader has recorded in their voice, and letters they

@@ -1102,7 +1102,7 @@ Three refinements sit on top, applied in this order inside the `startKey` block:
 
 - **`startReader`** swaps the START item for another reader's complete rendition (`:1665-1679`) — the rest of the collection keeps the manifest's primary reading. Renditions are never interleaved.
 - **`startPartIndex`** advances the horizon INTO the start item's parts (`:1682-1687`) — same rule, chapter/part-grained. It is applied **after** the voice swap (2026-08-10): the older order let the rendition swap re-grow the parts the index had just trimmed, so "Part 2, read by Timothy" rebuilt as Part 1.
-- **`noResume`** suppresses the durable resume for this start (`:1704`) — the desk's voice switch promises "starts this again", and a remembered position from a DIFFERENT recording's pacing would drop the listener mid-sentence.
+- **`noResume`** suppresses the durable resume for this start. A voice switch that has to rebuild the queue uses it: a remembered position from a DIFFERENT recording's pacing would drop the listener mid-sentence. The usual switch is made in place and goes on from the same words (`switchVoiceInPlace`, `audio-player/voice-place.js`).
 
 `_rememberOutgoingPosition()` fires first (`:1692`): a new queue replacing the old one is a boundary like a track change, or the outgoing recording loses up to the throttle window.
 
