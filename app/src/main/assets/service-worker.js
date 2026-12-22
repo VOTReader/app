@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-7066acce13';
+const CACHE_VERSION = 'v1.0.2-04b8b1c0c3';
 const CORPUS_VERSION = 'c81'; // c80->c81 (2026-12-02): reading2-6 -- Volume Two's two Lamb of God "Bible Study" rows gain the in-app link to the study the app ships. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'd1fc7e72a11d';
+const WORKER_FINGERPRINT = '3e1c0c395117';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -322,12 +322,12 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '3f0e8852b92f1480bcad5d481467ac8cf7c72416623f4033005f02536ffb9452',
-  './dist/app.min.css': '644f07cf7f286624b63df044817c1e9c21891126331c8f20a331eedbb6df1519',
+  './dist/app.min.css': '27a4b7e774499f77defb41ce27c06426683b6271eff62e61182c93d81d1c29e6',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '423f5528d973568157771d7b567903ca8235e5af4fd8a69a4f029c8884bdcc27',
+  './dist/bundle-b.js': '54854355a789bf3bc2d26d2d2be2e3ff9f685289f7d22c9918503229a63c4eed',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',
-  './dist/bundle-d.js': '6a6c4e36b35c9209aeae5b469efcdd9eea11d8d92f1f10469929a8551843299d',
-  './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',
+  './dist/bundle-d.js': 'b2a7e16dcd40076271cd0a9d3d145f99fa26c94602085139dcaee4dd003b7d5a',
+  './dist/bundle-w.js': '2220e19cff0a7c53220106fe1add654add06e361f5e714725070a6e7807dfc0d',
   './index.html': '3f0e8852b92f1480bcad5d481467ac8cf7c72416623f4033005f02536ffb9452',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': '6cd0eafda9add519132a5c0e4c21380a520fe002bdf5308d70a2d2cb56d9bc83',
@@ -1169,7 +1169,6 @@ function openAppDb() {
     req.onsuccess = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('meta')) { db.close(); resolve(null); return; }
-      db.onversionchange = () => { try { db.close(); } catch (_e) { /* closing */ } };
       resolve(db);
     };
     req.onerror = () => resolve(null);
@@ -1188,124 +1187,56 @@ function metaOp(db, mode, fn) {
   });
 }
 
-const SONG_VOTE_CHUNK_SEP = '#chunk:';
-const SONG_VOTE_CHUNK_CHARS = 16000;
-const SONG_VOTE_TIMEOUT_MS = 10000;
-
-function readMetaEntry(store, key, done) {
-  const r = store.get(key);
-  r.onsuccess = () => {
-    const v = r.result;
-    if (!v || typeof v !== 'object' || Array.isArray(v) || v.__votChunks !== 1 || typeof v.gen !== 'string' || typeof v.n !== 'number' || typeof v.len !== 'number') {
-      done(v);
-      return;
-    }
-    if (v.n === 0) {
-      try { done(v.len === 0 ? JSON.parse('') : null); } catch (_e) { done(null); }
-      return;
-    }
-    const parts = new Array(v.n);
-    let left = v.n;
-    let bad = false;
-    for (let i = 0; i < v.n; i++) {
-      const pReq = store.get(key + SONG_VOTE_CHUNK_SEP + v.gen + ':' + String(i).padStart(5, '0'));
-      pReq.onsuccess = () => {
-        if (bad) return;
-        if (typeof pReq.result !== 'string') { bad = true; done(null); return; }
-        parts[i] = pReq.result;
-        if (--left === 0) {
-          const text = parts.join('');
-          if (text.length !== v.len) { done(null); return; }
-          try { done(JSON.parse(text)); } catch (_e) { done(null); }
-        }
-      };
-    }
-  };
-}
-
-function writeMetaEntry(store, key, value) {
-  let json = '';
-  try { json = JSON.stringify(value); } catch (_e) { json = ''; }
-  if (!json || json.length <= SONG_VOTE_CHUNK_CHARS) {
-    if (typeof IDBKeyRange !== 'undefined') {
-      store.delete(IDBKeyRange.bound(key + SONG_VOTE_CHUNK_SEP, key + SONG_VOTE_CHUNK_SEP + '\uffff'));
-    }
-    store.put(value, key);
-    return;
-  }
-  const gen = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const n = Math.ceil(json.length / SONG_VOTE_CHUNK_CHARS);
-  for (let i = 0; i < n; i++) {
-    store.put(json.slice(i * SONG_VOTE_CHUNK_CHARS, (i + 1) * SONG_VOTE_CHUNK_CHARS), key + SONG_VOTE_CHUNK_SEP + gen + ':' + String(i).padStart(5, '0'));
-  }
-  if (typeof IDBKeyRange !== 'undefined') {
-    store.delete(IDBKeyRange.bound(key + SONG_VOTE_CHUNK_SEP, key + SONG_VOTE_CHUNK_SEP + gen + ':', false, true));
-    store.delete(IDBKeyRange.bound(key + SONG_VOTE_CHUNK_SEP + gen + ':\uffff', key + SONG_VOTE_CHUNK_SEP + '\uffff', true, false));
-  }
-  store.put({ __votChunks: 1, gen, n, len: json.length }, key);
-}
-
 async function postSongVote(body) {
   if (!body || Date.now() - Number(body.at) > SONG_VOTE_MAX_AGE_MS) return 'drop';
-  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-  const timer = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_e) { /* aborted */ } }, SONG_VOTE_TIMEOUT_MS) : 0;
   try {
     const res = await fetch(SONG_VOTE_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       credentials: 'omit', cache: 'no-store',
-      ...(ctl ? { signal: ctl.signal } : {}),
     });
     if (res.status >= 200 && res.status < 300) return 'sent';
     return res.status === 400 ? 'drop' : 'keep';
   } catch (_e) {
     return 'keep';
-  } finally {
-    if (timer) clearTimeout(timer);
   }
 }
 
 async function drainSongVotes() {
   const db = await openAppDb();
   if (!db) return;
-  let outbox;
   try {
-    outbox = await metaOp(db, 'readonly', (store, done) => readMetaEntry(store, SONG_VOTE_OUTBOX, done));
-  } finally {
-    try { db.close(); } catch (_e) { /* closed */ }
-  }
-  if (!outbox || typeof outbox !== 'object') return;
-  const list = Object.values(outbox).filter((b) => b && typeof b.song === 'string').sort((a, b) => a.at - b.at);
-  const settled = [];
-  let kept = false;
-  for (const body of list) {
-    const r = await postSongVote(body);
-    if (r === 'keep') { kept = true; break; }
-    settled.push(body);
-  }
-  if (settled.length) {
-    const db2 = await openAppDb();
-    if (db2) {
-      try {
-        // Remove what was sent, unless a newer vote for the song took its place meanwhile.
-        await metaOp(db2, 'readwrite', (store, done) => {
-          readMetaEntry(store, SONG_VOTE_OUTBOX, (curRaw) => {
-            if (curRaw === null) { done(undefined); return; }
-            const cur = curRaw && typeof curRaw === 'object' ? { ...curRaw } : {};
-            for (const b of settled) {
-              const c = cur[b.song];
-              if (c && c.at === b.at && c.v === b.v) delete cur[b.song];
-            }
-            writeMetaEntry(store, SONG_VOTE_OUTBOX, cur);
-            done(undefined);
-          });
-        });
-      } finally {
-        try { db2.close(); } catch (_e) { /* closed */ }
-      }
+    const outbox = await metaOp(db, 'readonly', (store, done) => {
+      const r = store.get(SONG_VOTE_OUTBOX);
+      r.onsuccess = () => done(r.result);
+    });
+    if (!outbox || typeof outbox !== 'object') return;
+    const list = Object.values(outbox).filter((b) => b && typeof b.song === 'string').sort((a, b) => a.at - b.at);
+    const settled = [];
+    let kept = false;
+    for (const body of list) {
+      const r = await postSongVote(body);
+      if (r === 'keep') { kept = true; break; }
+      settled.push(body);
     }
+    if (settled.length) {
+      // Remove what was sent, unless a newer vote for the song took its place meanwhile.
+      await metaOp(db, 'readwrite', (store) => {
+        const r = store.get(SONG_VOTE_OUTBOX);
+        r.onsuccess = () => {
+          const cur = r.result && typeof r.result === 'object' ? r.result : {};
+          for (const b of settled) {
+            const c = cur[b.song];
+            if (c && c.at === b.at && c.v === b.v) delete cur[b.song];
+          }
+          store.put(cur, SONG_VOTE_OUTBOX);
+        };
+      });
+    }
+    // A rejection asks the browser to fire the sync again later (its own backoff).
+    if (kept) throw new Error('song votes wait for the network');
+  } finally {
+    db.close();
   }
-  // A rejection asks the browser to fire the sync again later (its own backoff).
-  if (kept) throw new Error('song votes wait for the network');
 }
 
 self.addEventListener('sync', (event) => {
@@ -1623,7 +1554,7 @@ async function runSongThumbWarm(catalogResponse) {
   let next = 0;
   let offline = false;
   const worker = async () => {
-    while (!offline && !meteredLink() && next < todo.length) {
+    while (!offline && next < todo.length) {
       const url = todo[next++];
       try {
         const response = await fetch(url);

@@ -780,7 +780,10 @@ if [ -n "$bundle_source_changed" ]; then
           app/src/main/assets/dist/bundle-w.js \
           app/src/main/assets/dist/app.min.css \
           app/src/main/assets/index.html \
-          app/src/main/assets/service-worker.js
+          app/src/main/assets/service-worker.js \
+          app/src/main/assets/src/data/reading-index.js
+  # reading-index.js: the build's first step writes it from the data files (tools/gen-reading-index.mjs), so a commit
+  # that adds a letter carries the letter's place in the reading order without anyone listing it.
   # index.html is re-staged because `npm run build` runs build:csp, which
   # re-derives the CSP script-src sha256 allow-list from index.html's inline
   # <script> blocks (U10). If an inline script changed, the hashes are rewritten

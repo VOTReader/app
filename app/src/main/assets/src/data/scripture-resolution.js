@@ -79,6 +79,10 @@ COLLECTIONS.forEach(c => {
 /* Reading chain — order in which collections appear in the prev/next nav.
    Optional members (blessed) are skipped when their global is empty. */
 export const READING_CHAIN = ['one','two','three','four','five','six','seven','rebuke','wtlb1','wtlb2','blessed','flock','timothy','holydays'];
+/** The collections the reading order never holds, each with its reason (utils/reading-order.js). */
+export const NOT_IN_READING_ORDER = Object.freeze({
+  hm: 'Hidden Manna is reached only from the Matthew study, never from a list, a search or a Next button (owner policy)',
+});
 export function _isWtlbFamily(col) { return !!col && (col.kind === 'wtlb' || col.kind === 'blessed'); }
 export function _boundaryShort(sourceCol, targetCol) {
   if (targetCol.shortFromOutside && _isWtlbFamily(sourceCol) !== _isWtlbFamily(targetCol)) return targetCol.shortFromOutside;

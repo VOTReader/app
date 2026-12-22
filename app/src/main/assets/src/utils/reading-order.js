@@ -1,0 +1,307 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   reading-order — every page there is to read, in the one order it is read
+   ═══════════════════════════════════════════════════════════════════════
+   Start at Genesis 1, press Next until there is no Next, and you have read
+   everything in the app. This file is that order, and the only place that
+   says what comes before or after a page.
+
+   Nothing in it is a list of pages. The Bible is its table of books; the rest
+   is data/reading-index.js, which the build writes from the data files
+   (tools/gen-reading-index.mjs). A letter added to its data file, or a
+   collection added to the registry, is in the order with no other edit.
+
+   THE ORDER (Corbin 2026-12-21: "someone could start at Genesis and then go all the way to the end"):
+     the Bible, then the site's own order. Every index page of
+     thevolumesoftruth.com ends in "Proceed to ...", and those links are one
+     unbroken line: Volumes One to Seven, The Lord's Rebuke, Words To Live By
+     One and Two, The Blessed, the Little Flock, Timothy, The Holy Days, A
+     Return to the Garden, the Bible/Letter Studies (in their page's order,
+     the Matthew Study Bible last), then AnswersOnlyGodCanGive.com.
+     Hidden Manna is in no order: it is reached only from the Matthew study
+     (NOT_IN_READING_ORDER in data/scripture-resolution.js).
+
+   A PLACE is one page a reader can be on (D:/Swarm/lanes/vot-overhaul/CONTRACT.md):
+     { kind: 'bible',  bookId, chapter }       Matthew in the Bible is 'matthew-plain'
+     { kind: 'letter', col, id }               col = volKey; prefaces and Answers topics included
+     { kind: 'study',  studyId, chapterId }    'matthew-study' with a chapter NUMBER is the Matthew Study Bible
+     { kind: 'garden', page }
+     { kind: 'plan-end', runId, day }          a page plans put after a day's last reading; in no order
+
+   It answers the same before and after the text files load, so a next page
+   has its name on the first frame. It never touches the text.
+
+   Pure: no React, no storage, no globals. The order is built once, on first
+   use, from constant data.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { BIBLE_BOOKS } from '../data/canon-books.js';
+import { READING_INDEX } from '../data/reading-index.js';
+import { COL_BY_KEY, COL_BY_LETTER_SC, COL_BY_READ_KEY, READING_CHAIN } from '../data/scripture-resolution.js';
+import { GARDEN_TOTAL } from './garden.js';
+import { itemNumber } from './item-noun.js';
+import { scrollKeyForTabWith } from './scroll-key.js';
+import { chapterTitleParts, studyTitleParts } from './study-titles.js';
+import { titleSlug } from './title-slug.js';
+
+/**
+ * @typedef {{ kind: 'bible', bookId: string, chapter: number }} BiblePlace
+ * @typedef {{ kind: 'letter', col: string, id: string }} LetterPlace
+ * @typedef {{ kind: 'study', studyId: string, chapterId: string | number }} StudyPlace
+ * @typedef {{ kind: 'garden', page: number }} GardenPlace
+ * @typedef {{ kind: 'plan-end', runId: string, day: number }} PlanEndPlace
+ * @typedef {BiblePlace | LetterPlace | StudyPlace | GardenPlace | PlanEndPlace} Place
+ *
+ * The app's nav fields for a page (use-tabs.js Tab).
+ * @typedef {{ screen: string, bookId: string | null, chapterNum: number | null, letterId: string | null,
+ *   studyId: string | null, studyChapterId: string | null, gardenPage: number | null }} PlaceNav
+ *
+ * A run of the order that belongs together: a book of the Bible, a collection, a study, the Garden.
+ *   part: which shelf it stands on; at: its first page's index in readingOrder(); count: its pages
+ * @typedef {{ id: string, part: 'bible' | 'volumes' | 'garden' | 'studies' | 'answers', label: string, at: number, count: number }} ReadingSection
+ */
+
+/** The Matthew Study Bible's id among the studies (use-bible-studies.js), and its read key and book id in the app. */
+export const MATTHEW_STUDY = 'matthew-study';
+const MATTHEW = 'matthew';
+const ANSWERS = 'answers';
+/** A study's read key is this and its id (use-bible-studies.js studyReadKey). */
+const STUDY_READ = 'bible-study-';
+
+const BOOKS = new Map(BIBLE_BOOKS.map((b) => [String(b[0]), { title: String(b[1]), chapters: Number(b[2]) }]));
+
+/** An index row as { id, title }. @param {any} row */
+const pageOf = (row) => (Array.isArray(row) ? { id: String(row[1]), title: String(row[0]) } : { id: titleSlug(row), title: String(row) });
+
+/** @typedef {{ place: Place, title: string, num: number | null }} Page  num: its number in its own collection (0 = the preface) */
+
+/** Every section with its pages, in reading order. @param {typeof READING_INDEX} index */
+function build(index) {
+  /** @type {{ section: ReadingSection, pages: Page[] }[]} */
+  const out = [];
+  let at = 0;
+  /** @param {string} id @param {ReadingSection['part']} part @param {string} label @param {Page[]} pages */
+  const add = (id, part, label, pages) => {
+    pages.forEach((p) => Object.freeze(p.place));
+    out.push({ section: Object.freeze({ id, part, label, at, count: pages.length }), pages });
+    at += pages.length;
+  };
+  /** @param {string} volKey @param {any[]} rows @param {boolean} prefaced @returns {Page[]} */
+  const letters = (volKey, rows, prefaced) => rows.map((r, i) => {
+    const p = pageOf(r);
+    return { place: { kind: 'letter', col: volKey, id: p.id }, title: p.title, num: prefaced ? i : i + 1 };
+  });
+  for (const [bookId, b] of BOOKS) {
+    add(bookId, 'bible', b.title, Array.from({ length: b.chapters }, (_, i) => ({
+      place: { kind: 'bible', bookId, chapter: i + 1 }, title: b.title + ' ' + (i + 1), num: i + 1 })));
+  }
+  for (const volKey of READING_CHAIN) {
+    add(volKey, 'volumes', COL_BY_KEY.get(volKey).label, letters(volKey, index.letters[volKey] || [], index.prefaced.includes(volKey)));
+  }
+  add('garden', 'garden', GARDEN_NAME, Array.from({ length: GARDEN_TOTAL }, (_, i) => ({ place: { kind: 'garden', page: i + 1 }, title: GARDEN_NAME, num: i + 1 })));
+  for (const [id, title, first, , chapters] of index.studies) {
+    add(id, 'studies', studyTitleParts(title).head, chapters.map((/** @type {any} */ row, /** @type {number} */ i) => {
+      const num = first + i;
+      const [name, own] = Array.isArray(row) ? row : [row, id + '-ch' + num];
+      return { place: { kind: 'study', studyId: id, chapterId: own }, title: name, num };
+    }));
+  }
+  const matthew = BOOKS.get('matthew-plain');
+  add(MATTHEW_STUDY, 'studies', 'Matthew Study Bible', Array.from({ length: matthew ? matthew.chapters : 0 }, (_, i) => ({
+    place: { kind: 'study', studyId: MATTHEW_STUDY, chapterId: i + 1 }, title: 'Matthew ' + (i + 1), num: i + 1 })));
+  add(ANSWERS, 'answers', COL_BY_KEY.get(ANSWERS).label, letters(ANSWERS, index.answers, true));
+  return out;
+}
+
+const GARDEN_NAME = 'A Return to the Garden';
+
+/**
+ * The order an index gives: its sections, its places, and where each stands. The app reads the one below; a test hands in
+ * an index with one more letter in it.
+ * @param {typeof READING_INDEX} index
+ * @returns {{ sections: ReadingSection[], order: Place[], pages: Page[], at: Map<string, number> }}
+ */
+export function orderFrom(index) {
+  const parts = build(index);
+  const pages = parts.flatMap((p) => p.pages);
+  return {
+    sections: parts.map((p) => p.section),
+    order: pages.map((p) => p.place),
+    pages,
+    at: new Map(pages.map((p, i) => [/** @type {string} */ (placeKey(p.place)), i])),
+  };
+}
+
+/** @type {ReturnType<typeof orderFrom> | null} */
+let _built = null;
+const built = () => _built || (_built = orderFrom(READING_INDEX));
+
+/**
+ * Every page in reading order, Genesis 1 to the last page of Answers. The same frozen places every time, so they can be
+ * compared with === and used as they are. Do not change the array: slice it.
+ * @returns {Place[]}
+ */
+export function readingOrder() { return built().order; }
+
+/** The order's sections, each with where it starts and how long it is. @returns {ReadingSection[]} */
+export function readingSections() { return built().sections; }
+
+/** The section a page stands in, or null for a page in no order. @param {Place | null} place @returns {ReadingSection | null} */
+export function sectionOf(place) {
+  const i = indexOfPlace(place);
+  if (i < 0) return null;
+  return built().sections.find((s) => i >= s.at && i < s.at + s.count) || null;
+}
+
+/** Where a page stands in the order, or -1 (Hidden Manna, a plan's own page, a page that is gone). @param {Place | null} place */
+export function indexOfPlace(place) {
+  const k = placeKey(place);
+  const i = k ? built().at.get(k) : undefined;
+  return i === undefined ? -1 : i;
+}
+
+/** @param {Place | null} place @param {number} by @returns {Place | null} */
+function step(place, by) {
+  const i = indexOfPlace(place);
+  return i < 0 ? null : built().order[i + by] || null;
+}
+
+/** The page after this one; null at the last page of all, and for a page in no order. @param {Place | null} place */
+export function nextPlace(place) { return step(place, 1); }
+
+/** The page before this one; null at Genesis 1, and for a page in no order. @param {Place | null} place */
+export function prevPlace(place) { return step(place, -1); }
+
+/**
+ * The read record's name for a page, as isRead, markRead and a plan item have it: { bid, cid }. Null for a page nothing
+ * records (the Garden, a plan's own page).
+ * @param {Place | null} place @returns {{ bid: string, cid: string | number } | null}
+ */
+export function readRefOf(place) {
+  if (!place) return null;
+  if (place.kind === 'bible') return { bid: place.bookId, cid: place.chapter };
+  if (place.kind === 'letter') { const c = COL_BY_KEY.get(place.col); return c ? { bid: c.readKey, cid: place.id } : null; }
+  if (place.kind === 'study') return { bid: place.studyId === MATTHEW_STUDY ? MATTHEW : STUDY_READ + place.studyId, cid: place.chapterId };
+  return null;
+}
+
+/**
+ * A page's one name as a string: "genesis:17", "volume-one:chosen-by-god", "bible-study-purity:purity-ch1", "matthew:5"
+ * (the study), "garden:12". For a page that can be read it is the read record's own key (without its "v1:") and a plan
+ * item's `k`, so the three never need translating. It is NOT the key a scroll place is saved under: that one is shared by
+ * the two Introductions of Words To Live By (scrollKeyOfPlace).
+ * @param {Place | null} place @returns {string | null}
+ */
+export function placeKey(place) {
+  if (!place) return null;
+  if (place.kind === 'garden') return 'garden:' + place.page;
+  if (place.kind === 'plan-end') return 'plan-end:' + place.runId + ':' + place.day;
+  const r = readRefOf(place);
+  return r ? r.bid + ':' + r.cid : null;
+}
+
+/** The page a key names (placeKey's inverse, for a plan item or a read mark), or null when it names none. @param {string | null} key @returns {Place | null} */
+export function placeOfKey(key) {
+  const s = String(key || '');
+  const i = s.indexOf(':');
+  if (i < 1 || i === s.length - 1) return null;
+  const bid = s.slice(0, i), cid = s.slice(i + 1);
+  if (bid === 'plan-end') { const j = cid.lastIndexOf(':'); return j > 0 ? { kind: 'plan-end', runId: cid.slice(0, j), day: Number(cid.slice(j + 1)) } : null; }
+  if (bid === 'garden') return { kind: 'garden', page: Number(cid) };
+  if (bid === MATTHEW) return { kind: 'study', studyId: MATTHEW_STUDY, chapterId: Number(cid) };
+  if (BOOKS.has(bid)) return { kind: 'bible', bookId: bid, chapter: Number(cid) };
+  if (bid.startsWith(STUDY_READ)) return { kind: 'study', studyId: bid.slice(STUDY_READ.length), chapterId: cid };
+  const c = COL_BY_READ_KEY.get(bid);
+  return c ? { kind: 'letter', col: c.volKey, id: cid } : null;
+}
+
+/** Are these the same page? @param {Place | null} a @param {Place | null} b */
+export function samePlace(a, b) {
+  const k = placeKey(a);
+  return k !== null && k === placeKey(b);
+}
+
+/**
+ * The page the app's nav fields show, or null when the screen is not a reading page.
+ * @param {{ screen?: string | null, bookId?: string | null, chapterNum?: number | null, letterId?: string | null,
+ *   studyId?: string | null, studyChapterId?: string | null, gardenPage?: number | null } | null} nav
+ * @returns {Place | null}
+ */
+export function placeOfNav(nav) {
+  if (!nav || !nav.screen) return null;
+  if (nav.screen === 'bible-ch') return nav.bookId && nav.chapterNum ? { kind: 'bible', bookId: nav.bookId, chapter: Number(nav.chapterNum) } : null;
+  if (nav.screen === 'matthew-ch') return nav.chapterNum ? { kind: 'study', studyId: MATTHEW_STUDY, chapterId: Number(nav.chapterNum) } : null;
+  if (nav.screen === 'bible-study-chapter') return nav.studyId && nav.studyChapterId ? { kind: 'study', studyId: nav.studyId, chapterId: nav.studyChapterId } : null;
+  if (nav.screen === 'garden-view') return { kind: 'garden', page: Number(nav.gardenPage) || 1 };
+  const c = COL_BY_LETTER_SC.get(nav.screen);
+  return c && nav.letterId ? { kind: 'letter', col: c.volKey, id: nav.letterId } : null;
+}
+
+/** The nav fields that open a page (every field, so none is left over from the page before), or null. @param {Place | null} place @returns {PlaceNav | null} */
+export function navOfPlace(place) {
+  /** @type {PlaceNav} */
+  const none = { screen: '', bookId: null, chapterNum: null, letterId: null, studyId: null, studyChapterId: null, gardenPage: null };
+  if (!place) return null;
+  if (place.kind === 'bible') return { ...none, screen: 'bible-ch', bookId: place.bookId, chapterNum: place.chapter };
+  if (place.kind === 'garden') return { ...none, screen: 'garden-view', gardenPage: place.page };
+  if (place.kind === 'letter') { const c = COL_BY_KEY.get(place.col); return c ? { ...none, screen: c.letterScreen, letterId: place.id } : null; }
+  if (place.kind === 'study') {
+    return place.studyId === MATTHEW_STUDY
+      ? { ...none, screen: 'matthew-ch', bookId: MATTHEW, chapterNum: Number(place.chapterId) }
+      : { ...none, screen: 'bible-study-chapter', studyId: place.studyId, studyChapterId: String(place.chapterId) };
+  }
+  return null;   // a plan's own page has no screen here: its owner opens it
+}
+
+/** The key this page's reading place is saved under (utils/scroll-key.js, the one the reader restores from). @param {Place | null} place */
+export function scrollKeyOfPlace(place) {
+  const nav = navOfPlace(place);
+  return nav ? scrollKeyForTabWith(nav, COL_BY_LETTER_SC) : null;
+}
+
+/**
+ * Which text file a page is written in, so it can be fetched before the page is needed: 'bible', 'letters', 'studies',
+ * 'matthew' or 'answers'; null for a page that needs none (the Garden, a plan's own page).
+ * @param {Place | null} place
+ */
+export function textOfPlace(place) {
+  if (!place) return null;
+  if (place.kind === 'bible') return 'bible';
+  if (place.kind === 'letter') return place.col === ANSWERS ? 'answers' : 'letters';
+  if (place.kind === 'study') return place.studyId === MATTHEW_STUDY ? 'matthew' : 'studies';
+  return null;
+}
+
+/**
+ * A page's name in the words the app uses.
+ *   title       "Genesis 17", "The Wide Path", "YahuShua The Messiah, God With Us", "A Return to the Garden"
+ *   sub         where it stands in its collection: "Chapter 17", "Letter 1", "Preface", "Entry 31", "Section One", "Page 12 of 209";
+ *               '' for an Answers topic, whose number means nothing to a reader
+ *   collection  "The Bible", "Volume Two", "Matthew Study Bible", "The Garden", "Answers Only God Can Give"
+ * `collection + ' · ' + sub` is the quiet line under a title ("Volume Seven · Letter 62"); a chapter's title has said its
+ * number already, so there the line is the collection alone. A page that is not in the order (gone from the site, or Hidden
+ * Manna) gets its collection's name and an empty title, never a made-up one.
+ * @param {Place | null} place @returns {{ title: string, sub: string, collection: string }}
+ */
+export function placeName(place) {
+  const none = { title: '', sub: '', collection: '' };
+  if (!place || place.kind === 'plan-end') return none;
+  const i = indexOfPlace(place);
+  const page = i < 0 ? null : built().pages[i];
+  if (place.kind === 'bible') return { title: page ? page.title : '', sub: 'Chapter ' + place.chapter, collection: 'The Bible' };
+  if (place.kind === 'garden') return { title: GARDEN_NAME, sub: 'Page ' + place.page + ' of ' + GARDEN_TOTAL, collection: 'The Garden' };
+  if (place.kind === 'letter') {
+    const c = COL_BY_KEY.get(place.col);
+    const collection = c ? c.label : '';
+    if (!page) return { ...none, collection };
+    return { title: page.title, sub: page.num === 0 && place.col !== ANSWERS ? 'Preface' : itemNumber(c, page.num) || '', collection };
+  }
+  if (place.studyId === MATTHEW_STUDY) return { title: page ? page.title : '', sub: 'Chapter ' + place.chapterId, collection: 'Matthew Study Bible' };
+  const study = READING_INDEX.studies.find((s) => s[0] === place.studyId);
+  if (!study || !page) return { ...none, collection: study ? studyTitleParts(study[1]).head : '' };
+  const whole = studyTitleParts(study[1]);
+  // A one-page study is its own only chapter, titled as the study is: the name is the rest of the title.
+  if (page.title === study[1]) return { title: whole.tail || whole.head, sub: '', collection: whole.head };
+  const { over, name } = chapterTitleParts(page.title, whole.head);
+  const sub = over || (page.num === 0 ? 'Preface' : (study[3] ? 'Chapter ' : 'Part ') + page.num);
+  return { title: name, sub: sub === name ? '' : sub, collection: whole.head };
+}
