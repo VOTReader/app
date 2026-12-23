@@ -235,6 +235,12 @@ describe('LinkPicker search scope toggle (Titles & refs / Full text)', () => {
     };
   }
 
+  it('has the caret in its search as it opens, with no wait (an iPhone brings its keyboard up for no later focus)', () => {
+    stubGlobals();
+    const { container } = render(<LinkPicker {...baseProps} />);
+    expect(document.activeElement).toBe(container.querySelector('.navpick-search-input'));
+  });
+
   it('defaults to Titles & refs — the engine is NOT queried and no text group renders', async () => {
     vi.useFakeTimers();
     stubGlobals();

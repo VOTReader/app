@@ -163,7 +163,8 @@ export function useFocusTrap(active, opts) {
       // giving focus back took it away, so the first letters typed went nowhere. The next sheet gives it back.
       const cur = document.activeElement;
       const next = cur && !root.contains(cur) ? cur.closest('[aria-modal="true"]') : null;
-      if (next && !_trapStack.some((r) => r === next || r.contains(next))) { offerFocusReturn(prev && prev !== document.body && prev.isConnected ? prev : offered); return; }
+      // (A trap set on a wrapper has its dialog inside it. The tab page is a dialog itself, and the sheets inside it are others.)
+      if (next && !_trapStack.some((r) => r === next || (r.contains(next) && !r.matches('[aria-modal="true"]')))) { offerFocusReturn(prev && prev !== document.body && prev.isConnected ? prev : offered); return; }
       const to = (typeof ask === 'function' && ask()) || prev;
       if (to && to !== document.body && to.isConnected && document.contains(to)) {
         try { to.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }

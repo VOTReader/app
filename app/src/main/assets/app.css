@@ -1555,7 +1555,7 @@
         margin: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent;
         color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; min-height: 38px;
       }
-      .audio-speed-readout input { width: 4.2em; border-color: var(--accent); cursor: text; -moz-appearance: textfield; }
+      .audio-speed-readout input { width: 4.2em; border-color: var(--accent); outline: 2px solid transparent; cursor: text; -moz-appearance: textfield; }   /* its gold border is its mark: Safari drew a square ring round it as well */
       .audio-speed-readout input::-webkit-outer-spin-button, .audio-speed-readout input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
       .audio-speed-row, .np-custom {
         display: flex; align-items: center; gap: var(--sp-2); min-height: 56px; margin-top: var(--sp-2); padding: 0 var(--sp-2) 0 var(--sp-3);
@@ -3825,6 +3825,7 @@
     @media (hover:hover){ .settings-select-trigger:hover .settings-row-value{ color:var(--gold-bright); } }
     /* Skip Buttons (player-1025): − [10] s + */
     .settings-step-input { width:2.2em; min-height:44px; text-align:right; font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; color:var(--text-1); background:transparent; border:0; border-radius:6px; padding:0; -moz-appearance:textfield; appearance:textfield; }
+    .settings-step-input:focus-visible { outline:2px solid transparent; box-shadow:inset 0 -2px 0 var(--accent-ring); border-radius:0; }   /* a line under the number: a ring ran through the "s" beside it */
     .settings-step-input::-webkit-inner-spin-button, .settings-step-input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
     .settings-step-unit { font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; color:var(--text-1); margin:0 0.3em 0 0.25em; }
     /* max-width + shrinkable label: 300%-cap spill fix (chip must never run
@@ -3846,9 +3847,10 @@
     .select-sheet-backdrop.open { display:block; }
     @keyframes selectSheetBackdropIn { from { opacity:0; } to { opacity:1; } }
     .select-sheet {
-      position:fixed; bottom:0; left:0; right:0;
+      /* Above a keyboard that covers the page (a browser's): Save stood under it. The room left for the home bar goes too. */
+      position:fixed; bottom:max(0px, calc(var(--keyboard-height, 0px) - var(--dock-sys, 0px))); left:0; right:0;
       z-index:251; 
-      max-height:75vh; overflow-y:auto; overscroll-behavior:contain;
+      max-height:min(75vh, calc(100dvh - var(--keyboard-height, 0px) - var(--inset-top, 0px))); overflow-y:auto; overscroll-behavior:contain;
       scrollbar-width:thin; scrollbar-color:var(--gold-border) transparent;
       transform:translateY(100%);
       animation:selectSheetSlideUp 0.3s cubic-bezier(0.32,0.72,0,1) forwards;

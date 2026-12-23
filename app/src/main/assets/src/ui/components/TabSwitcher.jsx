@@ -495,7 +495,7 @@ function Sheets({ sheet, setSheet, tabs, actions, twice, loose, close, note }) {
   /** @type {any[]} */
   const one = [
     { id: 'pin', icon: 'pin', label: t && t.pinned ? 'Unpin' : 'Pin', sub: t && t.pinned ? undefined : 'First in the list, and stays when you close all', onSelect: () => { note(); actions.togglePinTab(i); } },
-    { id: 'name', icon: 'pen', label: t && t.customTitle ? 'Change its name' : 'Give it a name', onSelect: () => { setName((t && t.customTitle) || ''); setTimeout(() => setSheet({ kind: 'name', id: sheet.id }), 0); } },
+    { id: 'name', icon: 'pen', label: t && t.customTitle ? 'Change its name' : 'Give it a name', keepOpen: true, onSelect: () => { setName((t && t.customTitle) || ''); setSheet({ kind: 'name', id: sheet.id }); } },   // in the tap itself: an iPhone brings its keyboard up for no other focus
     i > 0 && { id: 'up', icon: 'back', label: 'Move earlier', keepOpen: true, onSelect: () => shift(-1) },
     i >= 0 && i < tabs.length - 1 && { id: 'down', icon: 'chev', label: 'Move later', keepOpen: true, onSelect: () => shift(1) },
     others > 0 && { id: 'others', icon: 'x', label: others === 1 ? 'Close the other tab' : `Close the ${others} other tabs`, onSelect: () => { note(); actions.closeOtherTabs(i); } },

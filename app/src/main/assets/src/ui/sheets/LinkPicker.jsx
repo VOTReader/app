@@ -105,10 +105,8 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   const bumpRecent = React.useCallback(() => setRecentTick(t => t + 1), []);
   const recent = RecentNavStore.list();
   React.useEffect(() => {
-    // Guard INSIDE the timeout + clear it on unmount — the callback fires
-    // 50ms later, by which point a fast close would have nulled the ref.
-    const t = setTimeout(() => { if (inputRef.current) inputRef.current.focus(); }, 50);
-    return () => clearTimeout(t);
+    // In the tap that opened it, not after a wait: an iPhone brings its keyboard up for no later focus.
+    if (inputRef.current) inputRef.current.focus();
   }, []);
 
   // Warm everything the picker's three modes depend on. The corpora loaders

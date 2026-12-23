@@ -58,6 +58,13 @@ it('two tabs on the same page: their buttons say which', async () => {
   expect(screen.getByRole('button', { name: 'Move, pin or name Page a, tab 2' })).toBeTruthy();
 });
 
+it('naming a tab has its field ready within the tap (an iPhone brings its keyboard up for no later focus)', async () => {
+  render(<Tabs ids="ab" />); act(() => setTabsOpen(true)); await settled();
+  fireEvent.click(screen.getByRole('button', { name: 'Move, pin or name Page a' }));
+  fireEvent.click(screen.getByText('Give it a name'));
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }));
+});
+
 describe('quicker than the app draws', () => {
   it('two cards closed one after the other are both gone, and only they', async () => {
     render(<Tabs ids="abcde" />); act(() => setTabsOpen(true)); await settled();
