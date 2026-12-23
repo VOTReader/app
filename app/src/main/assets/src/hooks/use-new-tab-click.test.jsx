@@ -1,0 +1,110 @@
+/* useNewTabClick: Ctrl-click and the wheel's button open a place in a new tab, behind this one, on real tab state. */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, act } from '@testing-library/react';
+import { unlessAside, useNewTabClick } from './use-new-tab-click.js';
+import { _resetToasts } from '../utils/toast.js';
+import { navHandoff } from '../utils/nav-handoff.js';
+
+vi.mock('../utils/tabs.js', () => ({ tabContentKey: (/** @type {any} */ t) => t.screen + '|' + (t.letterId || ''), tabLabel: (/** @type {any} */ t) => ({ title: 'Page ' + (t.letterId || t.screen), subtitle: '' }) }));
+
+/** @type {any} */ let now;
+/** @type {string[]} */ let drawn;
+const arm = vi.fn(); const cancelDwell = vi.fn();
+function App({ on = true, max = 50, start = [{ id: 'a', screen: 'list' }] }) {
+  const [tabs, setTabs] = React.useState(/** @type {any[]} */ (start)); const [activeTabIdx, setActiveTabIdx] = React.useState(0);
+  useNewTabClick({ tabState: { tabs, activeTabIdx, setTabs, setActiveTabIdx }, switchToTab: setActiveTabIdx, cancelDwell, max, on });
+  const [plays, setPlays] = React.useState(0);
+  now = { tabs, activeTabIdx, plays };
+  const t = tabs[activeTabIdx]; drawn.push(t.screen + (t.letterId || ''));
+  const go = (/** @type {any} */ patch) => setTabs((p) => p.map((x, i) => (i === activeTabIdx ? { ...x, ...patch } : x)));
+  return <div>
+    <button id="letter" onClick={() => { unlessAside(arm)('vol:x'); go({ screen: 'letter' }); go({ letterId: 'x' }); }}><svg><path /></svg></button>
+    <button id="verse" onClick={() => { navHandoff.set('pendingScrollHlKey', 'letter:x:3'); go({ screen: 'letter', letterId: 'x' }); }}>A verse</button>
+    <button id="play" onClick={() => setPlays((n) => n + 1)}>Play</button>
+    <button id="tab" onClick={() => setTabs((p) => [...p, { id: 'new', screen: 'home' }])}>New tab</button>
+    <p id="words">Words</p><a id="link" href="#x">Site</a>
+  </div>;
+}
+const mouse = (/** @type {string} */ sel, /** @type {string} */ type, over = {}) => {
+  const e = new MouseEvent(type, { bubbles: true, cancelable: true, detail: 1, ...over });
+  act(() => { /** @type {Element} */ (document.querySelector(sel)).dispatchEvent(e); });
+  act(() => { vi.advanceTimersByTime(20); });
+  return e;
+};
+const notice = () => document.querySelector('.vot-toast.show')?.textContent || '';
+
+beforeEach(() => { vi.useFakeTimers(); drawn = []; arm.mockClear(); cancelDwell.mockClear(); navHandoff._resetForTests(); });
+afterEach(() => { _resetToasts(); vi.useRealTimers(); });
+
+describe('a place opened in a new tab', () => {
+  it('by Ctrl, by ⌘ and by the wheel\'s button: this tab stays, and the page under the reader is never drawn as another', () => {
+    render(<App />);
+    mouse('#letter', 'click', { ctrlKey: true });
+    mouse('#letter path', 'click', { metaKey: true });
+    mouse('#letter', 'auxclick', { button: 1 });
+    expect(now.tabs.map((/** @type {any} */ t) => t.screen)).toEqual(['list', 'letter', 'letter', 'letter']);
+    expect(now.tabs[0]).toEqual({ id: 'a', screen: 'list' });
+    expect(new Set(now.tabs.map((/** @type {any} */ t) => t.id)).size).toBe(4);
+    expect(now.activeTabIdx).toBe(0);
+    expect(new Set(drawn)).toEqual(new Set(['list']));
+    expect(arm).not.toHaveBeenCalled();   // a page nobody has seen is no resume place
+  });
+  it('the notice names it and goes there', () => {
+    render(<App />);
+    mouse('#letter', 'click', { ctrlKey: true });
+    expect(notice()).toContain('“Page x” is open in a new tab.');
+    mouse('.vot-toast.show .vot-undo-btn', 'click');
+    expect(now.activeTabIdx).toBe(1);
+  });
+  it('a place that opens at a line opens in front: what waits for the next page is that page\'s, not this one\'s', () => {
+    render(<App />);
+    mouse('#verse', 'click', { ctrlKey: true });
+    expect(now.tabs.map((/** @type {any} */ t) => t.screen)).toEqual(['list', 'letter']);
+    expect(now.activeTabIdx).toBe(1);
+    expect(new Set(drawn)).toEqual(new Set(['list', 'letterx']));
+    expect(cancelDwell).toHaveBeenCalledTimes(1);
+    expect(notice()).toBe('');
+  });
+  it('a pin and a name given to this tab stay with it', () => {
+    render(<App start={[{ id: 'a', screen: 'list', pinned: true, customTitle: 'Mine' }]} />);
+    mouse('#letter', 'click', { ctrlKey: true });
+    expect(now.tabs[0]).toMatchObject({ pinned: true, customTitle: 'Mine' });
+    expect(now.tabs[1]).toMatchObject({ screen: 'letter', pinned: false, customTitle: null });
+  });
+});
+
+describe('what stays as it was', () => {
+  it('a click without the key goes there in this tab', () => {
+    render(<App />);
+    mouse('#letter', 'click');
+    expect(now.tabs).toEqual([{ id: 'a', screen: 'letter', letterId: 'x' }]);
+    expect(arm).toHaveBeenCalledTimes(1);
+    expect(notice()).toBe('');
+  });
+  it('a button that goes nowhere does its own work, once', () => {
+    render(<App />);
+    mouse('#play', 'click', { ctrlKey: true });
+    expect(now.plays).toBe(1);
+    expect(now.tabs).toHaveLength(1);
+    mouse('#tab', 'click', { ctrlKey: true });
+    expect(now.tabs.map((/** @type {any} */ t) => t.id)).toEqual(['a', 'new']);
+    expect(notice()).toBe('');
+  });
+  it('a real link, bare words and the right button are the browser\'s', () => {
+    render(<App />);
+    expect(mouse('#link', 'click', { ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(mouse('#words', 'mousedown', { button: 1 }).defaultPrevented).toBe(false);
+    expect(mouse('#letter', 'mousedown', { button: 1 }).defaultPrevented).toBe(true);
+    mouse('#letter', 'auxclick', { button: 2 });
+    expect(now.tabs).toEqual([{ id: 'a', screen: 'list' }]);
+  });
+  it('with no room for a tab it opens here; with Tabs off in Settings nothing is changed', () => {
+    const full = render(<App max={1} />);
+    mouse('#letter', 'click', { ctrlKey: true });
+    expect(now.tabs).toEqual([{ id: 'a', screen: 'letter', letterId: 'x' }]);
+    full.unmount();
+    render(<App on={false} />);
+    mouse('#letter', 'click', { ctrlKey: true });
+    expect(now.tabs).toEqual([{ id: 'a', screen: 'letter', letterId: 'x' }]);
+  });
+});

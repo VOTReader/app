@@ -30,6 +30,7 @@ import { ReaderPager } from './ui/pager/ReaderPager.jsx';
 import { usePageTurns } from './hooks/use-page-turns.js';
 import { useTour } from './hooks/use-tour.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
+import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
 
 const { useState, useEffect } = React;
 
@@ -310,10 +311,11 @@ function App() {
   /* useReadingDwell — the resume cursor (commits IMMEDIATELY at arm,
      2026-07-19) + the dwellMs timer that gates only the reading-streak
      day record. src/hooks/use-reading-dwell.js (P6f). */
-  const { activeReadKey, setActiveReadKey, cancelDwell } = useReadingDwell({
+  const { activeReadKey, setActiveReadKey: armReading, cancelDwell } = useReadingDwell({
     dwellMs: settings.dwellMs,
     initialActiveReadKey: saved.activeReadKey || null,
   });
+  const setActiveReadKey = unlessAside(armReading);
 
   /* Bible Studies domain — STUDIES + lookups + study
      nav. Called HERE (right after useReadingDwell, so setActiveReadKey
@@ -367,6 +369,7 @@ function App() {
      Called here, after useReadingDwell, so cancelDwell is in scope as a
      plain param. See src/hooks/use-tab-actions.js. */
   const tabActions = useTabActions({ tabState, cancelDwell, withLivePlace });
+  useNewTabClick({ tabState, switchToTab: tabActions.switchToTab, cancelDwell, max: tabActions.MAX_TABS, on: !!settings.tabsEnabled });   // Ctrl-click, the wheel's button
 
   /* vot-state persistence sink → src/hooks/use-persisted-state.js (P6k+1).
      8 params: tabs/activeTabIdx (useTabs), activeReadKey (useReadingDwell),
