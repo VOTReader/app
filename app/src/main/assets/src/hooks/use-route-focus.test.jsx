@@ -618,3 +618,36 @@ describe('a page that focuses its own place on open keeps it', () => {
     expect(desc(active())).toBe('H2:The section linked to');
   });
 });
+
+/* The lead, 12-23: Safari 16.4 counts what a script focuses after a tap as the keyboard's (:focus-visible), so every page
+   opened by a tap had a gold frame round its title. The root says which came last, and app.css draws no ring after a tap. */
+describe('html.by-tap: a tap was the last thing he did', () => {
+  const byTap = () => document.documentElement.classList.contains('by-tap');
+  beforeEach(() => { document.documentElement.classList.remove('by-tap'); });
+  it('a tap says so, the next key takes it back', async () => {
+    await boot();
+    expect(byTap()).toBe(false);
+    const row = named(/^Volumes$/)[0];
+    fireEvent.pointerDown(row);
+    expect(byTap()).toBe(true);
+    fireEvent.keyDown(row, { key: 'Tab' });
+    expect(byTap()).toBe(false);
+  });
+  it('letters typed in a field leave it, Tab out of the field does not; a click alone (a screen reader) sets nothing', async () => {
+    await boot();
+    const field = document.body.appendChild(document.createElement('input'));
+    fireEvent.click(field);
+    expect(byTap()).toBe(false);
+    fireEvent.pointerDown(field);
+    fireEvent.keyDown(field, { key: 'a' });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(byTap()).toBe(true);
+    fireEvent.keyDown(field, { key: 'Tab' });
+    expect(byTap()).toBe(false);
+    field.remove();
+  });
+  it('app.css takes the ring from everything but a field while it stands', () => {
+    const css = src('../app.css');
+    expect(css).toContain('html.by-tap :focus-visible:not(input, textarea, select, [contenteditable]) { outline-color: transparent !important; }');
+  });
+});

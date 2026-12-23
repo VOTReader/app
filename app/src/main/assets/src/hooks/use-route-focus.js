@@ -21,7 +21,7 @@
      further down (a Home tab from deep in) is a new open. navOrigin is one slot and stays as it is.
    - Invisible to a touch or mouse reader: focus({ preventScroll: true }) always, never an input (no keyboard
      pops up), nothing before the reader's first key or touch (boot, an update reload), and the ring is
-     :focus-visible only (app.css). It writes no scrollTop: .screen-scroll keeps its five sanctioned writers
+     :focus-visible only (app.css), and only after a key: html.by-tap (onInput below). It writes no scrollTop: .screen-scroll keeps its five sanctioned writers
      (use-autoscroll.js, THE SCROLLTOP LEASE).
    - It never takes focus from an open sheet or dialog or from a field being typed in, nor while the tab
      switcher is open. (The pages of its cards are documents of their own: no query here finds them.)
@@ -202,7 +202,17 @@ export function createRouteFocus(doc, opts = {}) {
       if (same || !t.isConnected) lastFocus = rec;
     });
   };
-  const onInput = () => { interacted = true; };
+  /** Which came last, a tap or a key: after a tap no ring is drawn (html.by-tap, app.css). Safari 16 gives a tapped button no
+   *  focus and takes what a script focuses next for the keyboard's, so every page opened by a tap stood with a gold frame round
+   *  its title, and every sheet with one round its first row (12-23). Letters typed in a field say nothing of how he goes about,
+   *  an on-screen keyboard has them too. A screen reader's double tap that comes as a click alone leaves the ring as it was.
+   *  @param {Event} e */
+  const onInput = (e) => {
+    interacted = true;
+    const on = doc.documentElement.classList;
+    if (e.type === 'pointerdown') on.add('by-tap');
+    else if (/** @type {KeyboardEvent} */ (e).key === 'Tab' || !(e.target instanceof Element && e.target.matches(EDITABLE))) on.remove('by-tap');
+  };
 
   /** A press that takes its own control away ("Show all", the last check of a plan's day, a row put away) left a keyboard
    *  and a voice on nothing, at the top of everything (2026-12-22). What stands in its place has the focus then, or what the

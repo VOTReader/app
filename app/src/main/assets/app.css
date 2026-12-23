@@ -896,6 +896,9 @@
       [role="tab"]:focus-visible, [role="switch"]:focus-visible,
       [role="radio"]:focus-visible, [role="slider"]:focus-visible,
       [role="combobox"]:focus-visible, [role="dialog"] [tabindex="-1"]:focus-visible, h1[tabindex="-1"]:not([data-turned]):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+      /* After a tap no ring at all, whatever the browser thinks: Safari 16 drew one round the title of every page opened by a
+         tap (hooks/use-route-focus.js, onInput). A field keeps its own; the next key brings the rings back. */
+      html.by-tap :focus-visible:not(input, textarea, select, [contenteditable]) { outline-color: transparent !important; }
       /* Native text selection in the app's own gold, everywhere (the picker used to paint Chrome's
          blue, the reader whatever the engine chose). Text over the band is forced to the theme's body
          ink so the gold description text keeps AA: computed on the blended band, dark #4a3d1a white
