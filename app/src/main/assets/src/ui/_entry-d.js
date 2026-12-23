@@ -65,6 +65,7 @@ import {
   gardenCacheKey, gardenPreload, gardenIsCached, gardenTierLimits, gardenClearCache,
 } from '../utils/garden.js';
 import { describeTab, tabContentKey, tabHasProgressBar, tabLabel, scrollKeyForTab } from '../utils/tabs.js';
+import { lastPlace, withPlacesOf } from '../utils/tab-places.js';
 import { createPressDrag } from '../utils/press-drag.js';
 import {
   buildNavIndex, searchNavIndex, navItemPreview, navItemToEndpoint, buildSourceEndpoint,
@@ -281,7 +282,7 @@ Object.assign(window, {
   scrollBehavior, onIdle, normalizeExcerptDisplay,
   GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled,
   getGardenTier, gardenUrl, gardenCacheKey, gardenPreload, gardenIsCached, gardenTierLimits, gardenClearCache,
-  describeTab, tabContentKey, tabHasProgressBar, tabLabel, scrollKeyForTab,
+  describeTab, tabContentKey, tabHasProgressBar, tabLabel, scrollKeyForTab, lastPlace, withPlacesOf,
   createPressDrag,
   buildNavIndex, searchNavIndex, navItemPreview, navItemToEndpoint, buildSourceEndpoint,
   contentDocToNavItem, buildNavTree,

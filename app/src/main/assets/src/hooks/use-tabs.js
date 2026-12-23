@@ -109,7 +109,7 @@ import { AboutSeenFlagStore } from '../stores/app-flag-stores.js';
  * @property {{ stack: any[], kept: any[], draft: any } | null} plansAt  the pages of Reading plans it is in, or will come back to (utils/plan-nav.js)
  * @property {Record<string, Record<string, any>>} views  what its screens were showing: a list's words and filters, the page of Settings (utils/tab-view.js)
  * @property {Record<string, number>} scrollPositions
- * @property {Record<string, any>} [placesLeft]  where he was in the pages read in tabs since closed (use-scroll-memory.js withPlacesOf)
+ * @property {Record<string, any>} [placesLeft]  where he was in the pages read in tabs since closed (utils/tab-places.js)
  * @property {string | null} title
  * @property {string | null} subtitle
  */

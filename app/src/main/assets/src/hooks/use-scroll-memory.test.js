@@ -28,6 +28,9 @@ import { useScrollMemory, SCROLL_DISK_MS, SCROLL_RUN_DISK_MS } from './use-scrol
 import { usePersistedState } from './use-persisted-state.js';
 import { StateStore } from '../stores/state-store.js';
 import { navHandoff } from '../utils/nav-handoff.js';
+import { lastPlace } from '../utils/tab-places.js';
+
+/** @type {any} */ (globalThis).lastPlace = lastPlace;   // bundle-d's, called by name
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_LETTER_SC() { return /** @type {any} */ (globalThis).COL_BY_LETTER_SC; } }; });

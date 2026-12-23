@@ -5,6 +5,7 @@ import { useTabActions } from './use-tab-actions.js';
 import { tabActionCount } from './use-navigate-to-link.js';
 import { useReadingDwell } from './use-reading-dwell.js';
 import { _resetToasts } from '../utils/toast.js';
+import { withPlacesOf } from '../utils/tab-places.js';
 
 // useReadingDwell reads ReadingStreakStore as a global (the same idiom as use-reading-dwell.test.js).
 vi.mock('../stores/reading-streak-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get ReadingStreakStore() { return /** @type {any} */ (globalThis).ReadingStreakStore; } }; });
@@ -27,9 +28,10 @@ const press = () => { act(() => { /** @type {HTMLElement} */ (document.querySele
 beforeEach(async () => {
   vi.useFakeTimers();
   G.tabContentKey = (/** @type {any} */ t) => [t.screen, t.letterId, t.searchQuery].join('|');
+  G.withPlacesOf = withPlacesOf;
   G.tabLabel = (/** @type {any} */ t) => ({ title: t.customTitle || 'Page ' + (t.letterId || t.screen), subtitle: '' });
 });
-afterEach(() => { _resetToasts(); vi.useRealTimers(); document.body.innerHTML = ''; delete G.tabContentKey; delete G.tabLabel; });
+afterEach(() => { _resetToasts(); vi.useRealTimers(); document.body.innerHTML = ''; delete G.tabContentKey; delete G.tabLabel; delete G.withPlacesOf; });
 
 describe('where the study notes are shown', () => {
   it('a new tab keeps the view of the tab it was opened from; so does the Home that stands in for the last one', () => {

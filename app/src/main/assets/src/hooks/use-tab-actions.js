@@ -34,7 +34,6 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { newTab, studyNotesOf } from './use-tabs.js';
-import { withPlacesOf } from './use-scroll-memory.js';
 import { showToast, showUndoToast, hideToast } from '../utils/toast.js';
 import { noteTabAction } from './use-navigate-to-link.js';
 import { useRefMirror } from './use-ref-mirror.js';
@@ -137,7 +136,7 @@ export function useTabActions({ tabState, cancelDwell, withLivePlace = (tab) => 
       });
       const stack = closedRef.current;
       if (!stack.includes(entry)) { stack.push(entry); if (stack.length > CLOSED_UNDO_DEPTH) stack.shift(); }
-      // What was read in them opens where it was left, whichever tab it is opened in (use-scroll-memory.js lastPlace).
+      // What was read in them opens where it was left, whichever tab it is opened in (utils/tab-places.js).
       return [withPlacesOf(next[0], entry.tabs.map((t) => t.tab)), ...next.slice(1)];
     });
     // The macrotask runs once React has flushed the updater above, so the close is on the stack.

@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 515 distinct identifiers.
+// Total: 517 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -387,6 +387,7 @@ declare const isNewerBackup: any;
 declare const isStoreWriteFenced: any;
 declare const jrnPinIcon: any;
 declare const jrnRenderInline: any;
+declare const lastPlace: any;
 declare const letterHlKey: any;
 declare const loadBibleStudies: any;
 declare const loadTranslation: any;
@@ -471,6 +472,7 @@ declare const validateStorePayload: any;
 declare const votNoteVolLabel: any;
 declare const withBackupLock: any;
 declare const withImportLock: any;
+declare const withPlacesOf: any;
 declare const writeContainer: any;
 declare const wtlbHlKey: any;
 
@@ -946,6 +948,7 @@ interface Window {
   isStoreWriteFenced: any;
   jrnPinIcon: any;
   jrnRenderInline: any;
+  lastPlace: any;
   letterHlKey: any;
   loadBibleStudies: any;
   loadTranslation: any;
@@ -1075,6 +1078,7 @@ interface Window {
   votNoteVolLabel: any;
   withBackupLock: any;
   withImportLock: any;
+  withPlacesOf: any;
   writeContainer: any;
   wtlbHlKey: any;
 }
