@@ -373,7 +373,7 @@
 
     var LEGS = [
       { screen: 'notes-index', label: 'Library tab → Notes',
-        open: async function () { await goHome(); openTab('Library'); await sleep(340); return clickByText(/My Notes|^\s*Notes(?![a-z])/); },
+        open: async function () { await goHome(); openTab('Yours'); await sleep(340); return clickByText(/My Notes|^\s*Notes(?![a-z])/); },
         // The utility bar titles the screen "Notes" (the UI pass, W2); any pager peek of the
         // Library beside it is titled "Library", so match the title exactly.
         there: function () {
@@ -441,7 +441,7 @@
     }
     async function lib(tileRe) {
       // The Library is a tab since the three tabs (2026-11-10).
-      openTab('Library'); await sleep(320);
+      openTab('Yours'); await sleep(320);
       clickByText(tileRe); await sleep(340);
     }
 
@@ -587,7 +587,7 @@
     await step('Library hub', async function () {
       // "Personal Study" (the card's eyebrow) — a bare /Library/ would match
       // the Listening Library card that now sits before it on Home.
-      openTab('Library'); await sleep(320);
+      openTab('Yours'); await sleep(320);
       // The Library tab's root (2026-11-10): Reading plans, Progress, and the Yours tiles.
       var t = document.body.textContent || '';
       return /Reading plans/.test(t) && /Bookmarks/.test(t) && /Journal/.test(t);

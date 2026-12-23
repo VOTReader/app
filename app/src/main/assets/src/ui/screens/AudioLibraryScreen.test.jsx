@@ -100,7 +100,7 @@ afterEach(() => {
   localStorage.removeItem('vot-audio-recent-open');
 });
 
-/* The LISTEN tab's root (THE LOOK, 12-22): the card, the four doors, Yours, Recently played. */
+/* The LISTEN tab's root (THE LOOK, 12-22): the card, the four doors, Your listening, Recently played. */
 
 describe('AudioLibraryScreen -- the Listen root', () => {
   it('is a root titled Listen; Continue listening plays the newest recording; the saved row opens the shelf', () => {
@@ -112,7 +112,7 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     expect(document.querySelector('.is-primary'), 'a quiet card, no filled button (Corbin 12-22)').toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Play: The Narrow Path' }));
     expect(player.playTrack).toHaveBeenCalledWith(recentTrack);
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Continue listening', 'Listen to', 'Yours']);   // the card's recording is not listed again under it
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Continue listening', 'Listen to', 'Your listening']);   // the card's recording is not listed again under it
     expect([...document.querySelectorAll('button.ui-door .ui-door-name')].map((n) => n.textContent)).toEqual(['The Volumes of Truth', 'The Bible']);
     // The saved shelf is a doorway, with its count.
     expect(screen.queryByText('The Wide Path')).toBeNull();

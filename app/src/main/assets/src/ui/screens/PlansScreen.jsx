@@ -42,7 +42,7 @@ function PlansList({ running, earlier, now }) {
 /**
  * @param {{ onBack: () => void, backLabel?: string, isRead: (bid: string, cid: any) => boolean }} props
  */
-export function PlansScreen({ onBack, backLabel = 'Library', isRead }) {
+export function PlansScreen({ onBack, backLabel = 'Yours', isRead }) {
   React.useState(() => { planNavMounted(); return 0; });   // before the first paint: at the pages this tab kept, or the bottom one
   React.useLayoutEffect(() => planNavGone, []);   // a layout effect: before use-page-turns.js looks whether the pages are still wanted
   const stack = usePlanNav(), now = useNow(), { running, earlier } = usePlans();

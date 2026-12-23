@@ -1,11 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   LibraryScreen — the LIBRARY tab's root (esbuild bundle-d.js)
+   LibraryScreen — the YOURS tab's root (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
    Built as Home and Listen are (THE LOOK, 12-22), top to bottom:
      two doors    Reading plans (the plan that runs and its day) and Progress
                   (what is read, days in a row)
-     Yours        Notes, Highlights, Bookmarks, Journal, Links: how many, and
-                  the newest one by name, so what was just made is seen to be
+     Notes and    Notes, Highlights, Bookmarks, Journal, Links: how many, and
+     marks        the newest one by name, so what was just made is seen to be
                   there; an empty one says what it holds
      History      the three newest places, and See all (gone with History
                   switched off)
@@ -148,7 +148,7 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
   const newestWords = (it) => (it ? dotLine(['Newest: ' + it.name], readWhen(it.ts, now)) : null);
 
   const openList = useOpenList();
-  // "Yours" (mock v2 l-root): five rows, the live count at the right. intuit-fix #59: an empty one says what the list
+  // "Notes and marks" (mock v2 l-root): five rows, the live count at the right. intuit-fix #59: an empty one says what the list
   // holds (a reader new to the app met five "None yet"s and no word of what a Link or the Journal is); Highlights
   // wears a marker, since the pen is Edit everywhere else.
   const ROWS = [
@@ -162,14 +162,14 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
   const recent = historyEnabled !== false && Array.isArray(history) ? recentPlaces(history) : [];
 
   return (
-    <ScreenLayout root navChildren={rootNavStart({ title: 'Library', onSearch })} navEnd={<RootGear onSettings={onSettings} />}>
+    <ScreenLayout root navChildren={rootNavStart({ title: 'Yours', onSearch })} navEnd={<RootGear onSettings={onSettings} />}>
       <div className="root-screen library-root">
         <div className="ui-doors">
           <DoorCard icon="plan-day" name="Reading plans" line={plansLine(runningPlans, now)} onClick={onOpenPlans} />
           <DoorCard icon="progress" name="Progress" line={progressLine(totalReadCount, streak, readKind)} onClick={onOpenProgress} />
         </div>
 
-        <ListGroup label="Yours" className="lib-yours">
+        <ListGroup label="Notes and marks" className="lib-yours">
           {ROWS.map((r) => (
             r.n > 0
               ? <ListRow key={r.id} icon={r.icon} title={r.title} className="lib-row" meta={newestWords(/** @type {any} */ (latest)[r.id])} value={r.n.toLocaleString('en-US')} onClick={r.onClick}

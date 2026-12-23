@@ -7,7 +7,7 @@
                   the player on this root (no mini player here), so its words open the full player, where the letter's
                   own card opens the text; with nothing in the player they play it, as every recording's row does
      four doors   the Volumes, the Bible, Studies, Songs of the Letters, with the pictures those places wear on Home
-     Yours        Saved, and Downloads with its live line
+     Your listening  Saved, and Downloads with its live line
      Recently     played: a tap on a row plays it, as in every list of recordings; the one in the card is not repeated
    The Letter voice left this page: it is said where it applies, on the Volumes' own listening page (and in Settings).
 
@@ -245,7 +245,7 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
         </div>
 
         {/* walk #50: "On this phone" is kept for files on the phone, so it does not name this group. */}
-        <ListGroup label="Yours">
+        <ListGroup label="Your listening">
           <ListRow icon="star" title="Saved" meta={savedCount ? 'Recordings and songs you starred' : 'What you star is listed here'} value={savedCount ? savedCount.toLocaleString('en-US') : null} onClick={onOpenSaved} />
           {offline ? (
             <ListRow icon="dl" title="Downloads" className="listen-downloads" meta={downloadsLine(offline, queueLine, busy, downloads)} onClick={() => { if (onOpenOffline) onOpenOffline(); }} />

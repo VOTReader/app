@@ -433,7 +433,7 @@ try {
   // a reading view hides the tab bar: its Home button first (lesson: a walk that only taps the bar is trapped there)
   if (!(await jr.evaluate(() => !!document.querySelector('.tabbar-tab')))) { await tapIn(jr, /^Home$/, 'button[title="Home"], button[aria-label="Home"]'); await sleep(1200); }
   await tapIn(jr, /^Maybe later$/);
-  let opened8 = (await tapWait(jr, /^Library$/, '.tabbar-tab, button')) && (await tapWait(jr, /^Journal/, '.lib-row, button, [role=button]')) && (await tapWait(jr, /New entry|Write your first entry/, 'button'));
+  let opened8 = (await tapWait(jr, /^(Yours|Library)$/, '.tabbar-tab, button')) && (await tapWait(jr, /^Journal/, '.lib-row, button, [role=button]')) && (await tapWait(jr, /New entry|Write your first entry/, 'button'));
   if (opened8) opened8 = !!(await jr.waitForSelector('textarea.jrn-block-textarea', { timeout: 8000 }).catch(() => null));
   if (!opened8) fail('8 the bench never got a new journal entry open by hand (Library > Journal > New entry); buttons: ' + (await jr.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => (b.textContent || b.getAttribute('aria-label') || b.title || '').trim().slice(0, 24)).join(' | '))).slice(0, 600));
   else {
@@ -485,7 +485,7 @@ try {
         if (!ok(onScreen)) {
           how8 = 'Library > Journal > the entry';
           if (!(await jr.evaluate(() => !!document.querySelector('.tabbar-tab')))) { await tapIn(jr, /^Home$/, 'button[title="Home"], button[aria-label="Home"]'); await sleep(1200); }
-          if (await tapWait(jr, /^Library$/, '.tabbar-tab, button')) await tapWait(jr, /^Journal/, '.lib-row, button, [role=button]');
+          if (await tapWait(jr, /^(Yours|Library)$/, '.tabbar-tab, button')) await tapWait(jr, /^Journal/, '.lib-row, button, [role=button]');
           await tapWait(jr, /.*/, '.jrn-card-open');
           await sleep(800);
           onScreen = await edText();
@@ -510,7 +510,7 @@ try {
     for (const re of [/Continue/, /Begin Reading/, /^Maybe later$/]) { if (await tapIn(pg, re)) await sleep(800); }
     if (!(await pg.evaluate(() => !!document.querySelector('.tabbar-tab')))) { await tapIn(pg, /^Home$/, 'button[title="Home"], button[aria-label="Home"]'); await sleep(1200); }
     await tapIn(pg, /^Maybe later$/);
-    let ok = (await tapWait(pg, /^Library$/, '.tabbar-tab, button')) && (await tapWait(pg, /^Journal/, '.lib-row, button, [role=button]')) && (await tapWait(pg, /New entry|Write your first entry/, 'button'));
+    let ok = (await tapWait(pg, /^(Yours|Library)$/, '.tabbar-tab, button')) && (await tapWait(pg, /^Journal/, '.lib-row, button, [role=button]')) && (await tapWait(pg, /New entry|Write your first entry/, 'button'));
     if (ok) ok = !!(await pg.waitForSelector('textarea.jrn-block-textarea', { timeout: 8000 }).catch(() => null));
     if (!ok) { fail(`${n}: the bench never got a new journal entry open (Library > Journal > New entry); buttons: ` + (await pg.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => (b.textContent || b.getAttribute('aria-label') || b.title || '').trim().slice(0, 24)).join(' | ')))); return null; }
     await pg.type('textarea.jrn-block-textarea', line);
@@ -560,7 +560,7 @@ try {
     if (!got) {
       how = 'Library > Journal > the entry';
       if (!(await pg.evaluate(() => !!document.querySelector('.tabbar-tab')))) { await tapIn(pg, /^Home$/, 'button[title="Home"], button[aria-label="Home"]'); await sleep(1200); }
-      if (await tapWait(pg, /^Library$/, '.tabbar-tab, button')) await tapWait(pg, /^Journal/, '.lib-row, button, [role=button]');
+      if (await tapWait(pg, /^(Yours|Library)$/, '.tabbar-tab, button')) await tapWait(pg, /^Journal/, '.lib-row, button, [role=button]');
       await tapWait(pg, new RegExp(entryText.slice(0, 12)), '.jrn-card-open');
       await sleep(800);
       got = await offer();

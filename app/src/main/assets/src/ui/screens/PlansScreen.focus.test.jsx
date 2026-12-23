@@ -20,7 +20,7 @@ function App() {
   return (
     <RouteFocusScope screen={at} tab="0">
       {at === 'library' ? (
-        <div className="screen-layout"><nav className="top-nav"><h1>Library</h1></nav>
+        <div className="screen-layout"><nav className="top-nav"><h1>Yours</h1></nav>
           <button type="button">Notes</button><button type="button" onClick={() => go('reading-plans')}>Reading plans</button></div>
       ) : <PlansScreen isRead={() => false} onBack={() => go('library')} />}
     </RouteFocusScope>
@@ -50,7 +50,7 @@ describe('focus follows the reader through Reading plans', () => {
     await press(button('Back'));
     expect(document.activeElement).toBe(button('Change plan'));
     // out of the screen: the start page was between, and is gone; the row that opened Reading plans has it again
-    await press(button(/^Back to Library|^Library/));
+    await press(button(/^Back to Yours|^Yours/));
     expect(document.activeElement).toBe(button('Reading plans'));
   });
 

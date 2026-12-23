@@ -9,9 +9,9 @@ American spelling, "A, B and C". A sentence ends with a period; a button, label 
 A place in Settings is written "in Settings, under Your data" (no arrows). "Tap", and "press and hold" (not click, press, long-press, hold down).
 
 ## Places
-- **Read, Listen, Library**: the three tabs. Never "Home". "the Read tab" in a sentence.
+- **Read, Listen, Yours**: the three tabs. Never "Home". "the Read tab" in a sentence. (Yours was "Library" until 2026-12-23: a library is where the books are, and the tab holds the plans, progress, notes, marks and history. Its id in the code is still `library`.)
 - **The Volumes of Truth**, **The Bible**, **Answers** (its full title, Answers Only God Can Give, only as a title), **Studies**, **the Garden** (full title A Return to The Garden on its door), **Songs of the Letters**.
-- **Library** is only the tab. What a reader made is **your data**; everything there is to read is "everything" or "the books and letters".
+- **Yours** is only the tab; a group of rows is not called so. In a line that says where a thing went: "In Yours, under Notes." What a reader made is **your data**; everything there is to read is "everything" or "the books and letters".
 - **Notes, Highlights, Bookmarks, Journal, Links, History, Progress, Reading plans**: no "My". Only **My Web** keeps it, as a name.
 - **the Scripture Web** and **My Web**. The line that is drawn is a **thread**; what is counted is a **connection** (Corbin). Never line, arc, cross-reference. **link**: two passages the reader joined.
 

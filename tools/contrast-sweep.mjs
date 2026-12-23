@@ -139,7 +139,7 @@ try {
   await page.evaluate(() => { const b = document.querySelector('.book-cell'); b && b.click(); }); await sleep(600);
   await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][0]; b && b.click(); }); await sleep(900);
   await stop('bible-chapter');
-  await tab('Library'); await stop('library');
+  await tab('Yours'); await stop('library');
   await libRow('Notes');
   await stop('notes-index');
   await click('Back'); await libRow('Journal');

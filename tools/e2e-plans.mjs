@@ -220,7 +220,7 @@ const CASES = {
       await d.open(); await d.plans();
       const more = await d.find('Your plans'); if ((await d.where()).h1 === 'A reading plan' && more) { await d.tap('Your plans'); await sleep(300); await d.tap('', '.pl-rows button, .pl-rows .ui-row'); await sleep(300); }
       const kept = (await d.runs()).find((/** @type {any} */ r) => Object.keys(was.ticks).every((k) => k in r.ticks)), read = await d.has('', '.pl-today .ui-btn.is-go');
-      let to = ''; if (read) { await go(); const a = await d.where(); await readOn(); const b = await d.where(); to = a.plan && b.plan ? 'opened ' + (a.h1 || a.screen) + ', on to ' + (b.h1 || b.screen) : 'NOT IN THE PLAN'; await d.root('Library'); }
+      let to = ''; if (read) { await go(); const a = await d.where(); await readOn(); const b = await d.where(); to = a.plan && b.plan ? 'opened ' + (a.h1 || a.screen) + ', on to ' + (b.h1 || b.screen) : 'NOT IN THE PLAN'; await d.root('Yours'); }
       check(kept && !/^NOT/.test(to) && !/undefined|NaN|null/.test(await page()), one + (to ? ': ' + to : ': shows its page'), { to, page: (await page()).slice(0, 200) });
     }
     // rp1 was a plan kept as a saved place of the first version: it moves over, so it is checked by its page alone.

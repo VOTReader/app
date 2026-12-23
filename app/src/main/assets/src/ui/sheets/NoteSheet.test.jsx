@@ -183,7 +183,7 @@ describe('NoteSheet honest-Save close semantics (2026-07-12)', () => {
     expect(window.AnnotationStore.removeGroup).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
     // the sheet is gone and a small sign is all the text shows: the app says it is kept, and where
-    expect(document.getElementById('vot-toast-note-saved').textContent).toBe('Note saved. In Library, under Notes.');
+    expect(document.getElementById('vot-toast-note-saved').textContent).toBe('Note saved. In Yours, under Notes.');
   });
 
   it('the Escape/Android-back dispatcher routes through the SAME cancel semantics (registry-owned dismissal)', () => {

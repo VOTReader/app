@@ -13,7 +13,7 @@
  * WHAT. The built app (its own tree, an OS-assigned port), a fresh profile at 360x800 (and 412x915 for the
  * highlight bar), walked through onboarding, Home, the volumes, a letter top and end, the More menu, History,
  * Open tabs, Search, Settings, Library, Listening, the Bible and a chapter end, and the highlight bar on a
- * selected passage. The walk drives the three-tab layout (2026-11-10): Home is the Read tab, Library and Listening
+ * selected passage. The walk drives the three-tab layout (2026-11-10): Home is the Read tab, Yours and Listening
  * are tabs, Settings is the last row of the gear's Quick settings, History is the Library's "Recently read" See all, and the ⋯ menu is a reader's. On each screen it asks Chrome (CDP CSS.getPlatformFontsForNode) which faces painted every
  * visible text run, and asserts:
  *   F1  every face is one the app ships (isCustomFont: a bundled @font-face), never a system fallback;
@@ -275,7 +275,7 @@ async function main() {
     // The three-tab bar is the replacement for Home's old More menu: three tabs, none a stub, Read lit on Home.
     await step('tab-bar', async () => {
       const tabs = await page.evaluate(() => [...document.querySelectorAll('.tabbar-tab')].map((b) => ({ t: (b.textContent || '').trim(), on: b.classList.contains('is-on') })));
-      if (tabs.map((t) => t.t).join() !== 'Read,Listen,Library') throw new Error(`tab bar shows ${JSON.stringify(tabs)}, wanted Read, Listen, Library`);
+      if (tabs.map((t) => t.t).join() !== 'Read,Listen,Yours') throw new Error(`tab bar shows ${JSON.stringify(tabs)}, wanted Read, Listen, Yours`);
       if (!tabs[0].on) throw new Error('the Read tab is not lit on Home');
       const more = await page.evaluate(() => !!document.querySelector('.top-nav .nav-more-btn') && getComputedStyle(document.querySelector('.top-nav .nav-more-btn')).display !== 'none');
       if (more) throw new Error('Home still shows the More menu (the menu is for readers only)');
@@ -317,7 +317,7 @@ async function main() {
       if (!(await toEnd())) throw new Error('no end of text'); await sleep(700); await toEnd(); await check('letter-end');
     });
     await step('history', async () => {
-      await goHome(); await clickText(/^Library$/, '.tabbar-tab'); await clickText(/^See all$/); await check('history');
+      await goHome(); await clickText(/^Yours$/, '.tabbar-tab'); await clickText(/^See all$/); await check('history');
       // The utility bar (rule 11, mock v2 l-hist): Back (named by where it goes), Tabs, the screen's own menu.
       const bar = await page.evaluate(() => [...document.querySelectorAll('.top-nav button')]
         .filter((b) => b.getClientRects().length > 0 && getComputedStyle(b).display !== 'none')
@@ -338,7 +338,7 @@ async function main() {
       await check('search');
     });
     await step('settings', async () => { await goHome(); await clickText(/^Quick settings$/); await clickText(/^Settings$/); await check('settings'); });
-    await step('library', async () => { await goHome(); await clickText(/^Library$/, '.tabbar-tab'); await check('library'); });
+    await step('library', async () => { await goHome(); await clickText(/^Yours$/, '.tabbar-tab'); await check('library'); });
     await step('listening', async () => { await goHome(); await clickText(/^Listen$/, '.tabbar-tab'); await check('listening'); });
     await step('bible', async () => {
       await goHome(); await clickText(/^Holy Scripture/); await check('bible');

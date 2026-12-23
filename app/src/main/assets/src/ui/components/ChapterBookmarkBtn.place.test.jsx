@@ -66,7 +66,7 @@ describe('top-bar bookmark: saves the place on the tap', () => {
     expect(showUndoToast).toHaveBeenCalledTimes(1);
     const [id, text, undo] = showUndoToast.mock.calls[0];
     expect(id).toBe('vot-toast-bookmark-added');
-    expect(text).toBe('Bookmarked this place. In Library, under Bookmarks.');
+    expect(text).toBe('Bookmarked this place. In Yours, under Bookmarks.');
     undo();
     expect(BookmarkStore.remove).toHaveBeenCalledWith('bkm_new');
   });

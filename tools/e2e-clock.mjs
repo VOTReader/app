@@ -97,7 +97,7 @@ try {
     out.home = await page.evaluate(() => (document.querySelector('.home-root') || document.body).innerText.replace(/\n+/g, ' | ').slice(0, 900));
     await shot('home');
 
-    await clickText(/^Library$/, '.tabbar-tab, button');
+    await clickText(/^Yours$/, '.tabbar-tab, button');
     await page.waitForSelector('.library-root');
     await clickText(/^See all$/);
     await page.waitForSelector('button[aria-label$=" from history"]');

@@ -159,7 +159,7 @@ try {
   await declineTourOffer(page); await sleep(300);
 
   /* ── the rest of the app ── */
-  await step('roots', async () => { await tab('Read'); await check('read'); await tab('Listen'); await check('listen'); await tab('Library'); await check('library'); });
+  await step('roots', async () => { await tab('Read'); await check('read'); await tab('Listen'); await check('listen'); await tab('Yours'); await check('library'); });
   await step('settings', async () => {
     await tab('Read'); await tap('^quick settings$'); await tap('^settings$'); await sleep(800); await check('settings');
     await ev(() => { const s = [...document.querySelectorAll('.screen-scroll')].filter((e) => e.getBoundingClientRect().width > 0).pop(); if (s) s.scrollTop = s.scrollHeight; }); await sleep(400);

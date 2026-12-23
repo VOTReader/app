@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   TabBar — Read / Listen / Library at the bottom (the layout pass, 2026-11-10)
+   TabBar — Read / Listen / Yours at the bottom (the layout pass, 2026-11-10)
    ═══════════════════════════════════════════════════════════════════════
    The kept Home mockup's bar (12-22): the page's own black or parchment
    over a hairline, a 26 px icon and its word. Which tab a screen lights and
@@ -60,8 +60,8 @@ export function TabBarView({ lit, onTab = () => {} }) {
       {TABS.map((tab) => (
         <button key={tab} type="button" className={'tabbar-tab' + (tab === lit ? ' is-on' : '')} aria-current={tab === lit ? 'page' : undefined}
           onClick={() => onTab(tab)}>
-          {/* the lit tab's icon is solid, the others are lines (UiIcon PLACE_ICONS); books on a shelf for Library, so the
-              ribbon means only "bookmark" (walk #5) */}
+          {/* the lit tab's icon is solid, the others are lines (UiIcon PLACE_ICONS); a page and a pen for Yours, what a reader
+              wrote and marked (the ribbon means only "bookmark", walk #5) */}
           <UiIcon name={tab === lit ? tab + '-on' : tab} />
           <span className="tabbar-label">{TAB_LABELS[tab]}</span>
         </button>

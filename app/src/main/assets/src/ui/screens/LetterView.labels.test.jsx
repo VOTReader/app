@@ -97,10 +97,10 @@ describe('LetterView — the collection label is never invented [C2]', () => {
     expect(eyebrow()).toContain('Letter 1');
   });
 
-  it('says "Library" — not "Volume Two" — when no collection is known', () => {
+  it('says "Read" — not "Volume Two" — when no collection is known', () => {
     renderLetter();
-    expect(backBtn().getAttribute('aria-label')).toBe('Back to Library');
-    expect(backBtn().getAttribute('title')).toBe('← Library');
+    expect(backBtn().getAttribute('aria-label')).toBe('Back to Read');
+    expect(backBtn().getAttribute('title')).toBe('← Read');
   });
 
   it('omits the collection half of the eyebrow rather than guessing it', () => {

@@ -381,7 +381,7 @@ export function JournalHubScreen(props) {
   var showPill = !!onCreateEntry && allEntries.length > 0;
 
   return (
-    <ScreenLayout utility={{ title: 'Journal', onBack: onBack, backLabel: 'Back to Library' }}>
+    <ScreenLayout utility={{ title: 'Journal', onBack: onBack, backLabel: 'Back to Yours' }}>
       <div className="jrn-hub lib-screen">
         {/* POL5: no switch while there is nothing to switch between (mock v2 l-jrn0 draws none) */}
         {allEntries.length > 0 ? <Segmented label="Show" options={[{ id: 'all', label: 'All entries' }, { id: 'pinned', label: 'Pinned' }]} value={tab} onChange={setTab} /> : null}

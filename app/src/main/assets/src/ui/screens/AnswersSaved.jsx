@@ -83,7 +83,7 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
             </div>
           </section>
         ) : null}
-        {sum ? <p className="ans-saved-note">{sum + ', in the site’s order. They are also in the Library, with your other highlights.'}</p> : marked.length ? null : (
+        {sum ? <p className="ans-saved-note">{sum + ', in the site’s order. They are also in the Yours tab, with your other highlights.'}</p> : marked.length ? null : (
           <EmptyState icon="mark" title="No saved answers yet" text="Tap the bookmark at the top of an answer, or press and hold a line and tap a color. You find both here."
             action={{ label: 'Open the “Start here” page', onClick: () => onOpenTopic(ANSWERS_MAIN_PAGE_ID, null, 'Saved answers') }} />
         )}

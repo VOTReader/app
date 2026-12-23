@@ -1,6 +1,6 @@
 // @ts-nocheck — free-var globals stubbed per test (bundle-d screen contract)
-/* LibraryScreen — the LIBRARY tab's root (the UI pass, mock v2 library.html l-root): Reading plans and
-   Progress rows; "Yours" rows with a real count from each store at the right, "None yet" while one is empty;
+/* LibraryScreen — the YOURS tab's root (the UI pass, mock v2 library.html l-root): Reading plans and
+   Progress rows; "Notes and marks" rows with a real count from each store at the right, "None yet" while one is empty;
    "History" with the three newest places (one row each) and See all. Scripture Web left for Read. */
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -47,12 +47,12 @@ const tile = (title) => [...document.querySelectorAll('.lib-row')].find((t) => t
 const tileLine = (title) => (tile(title).querySelector('.ui-row-value') || tile(title).querySelector('.ui-row-meta')).textContent;
 
 describe('LibraryScreen — the Library root', () => {
-  it('is a root titled Library, with Search and the gear', () => {
+  it('is a root titled Yours, with Search and the gear', () => {
     setupGlobals();
     const onSettings = vi.fn();
     renderLibrary({ onSettings });
     expect(screen.getByTestId('screen-layout').getAttribute('data-root')).toBe('1');
-    expect(screen.getByRole('heading', { level: 1, name: 'Library' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Yours' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(onSettings).toHaveBeenCalledTimes(1);
   });
@@ -68,7 +68,7 @@ describe('LibraryScreen — the Library root', () => {
     expect(screen.getByRole('button', { name: /Reading plans/ }).textContent).toContain('A little each day, in order');
   });
 
-  it('Yours: five rows in the mock order, each opening its list; no Scripture Web', () => {
+  it('Notes and marks: five rows in the mock order, each opening its list; no Scripture Web', () => {
     setupGlobals();
     const handlers = { onOpenNotes: vi.fn(), onOpenHighlights: vi.fn(), onOpenBookmarks: vi.fn(), onOpenJournal: vi.fn(), onOpenLinks: vi.fn() };
     renderLibrary(handlers);

@@ -157,13 +157,13 @@ export async function openReader(o = {}) {
     outside: () => d.page.evaluate(outside),
     text: (/** @type {string} */ sel) => d.page.evaluate((/** @type {string} */ s) => { const e = /** @type {any} */ ([...document.querySelectorAll(s)].find((x) => x.getClientRects().length && !x.closest('[inert]'))); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, sel),
     runs: () => d.page.evaluate(() => /** @type {any} */ (window).ReadingPlanStore.all()),
-    /** To a main tab, from wherever the app is. @param {'Read' | 'Listen' | 'Library'} name */
+    /** To a main tab, from wherever the app is. @param {'Read' | 'Listen' | 'Yours'} name */
     async root(name) {
       for (let i = 0; i < 8 && !(await d.has(name, '.tabbar-tab')); i++) await d.back();
       await d.tap(name, '.tabbar-tab');
     },
-    /** Reading plans, by its door in the Library. */
-    async plans() { await d.root('Library'); await d.tap('Reading plans'); await d.page.waitForSelector('.plans-screen'); await sleep(250); },
+    /** Reading plans, by its door in the Yours tab. */
+    async plans() { await d.root('Yours'); await d.tap('Reading plans'); await d.page.waitForSelector('.plans-screen'); await sleep(250); },
     /** @param {string} name */
     async shot(name) { if (!out) return ''; const f = join(out, name + '.png'); await d.page.screenshot({ path: f }); return f; },
     async close() { await browser.close().catch(() => {}); server.close(); try { rmSync(profile, { recursive: true, force: true }); } catch (_e) { /* Windows still holds a file */ } },

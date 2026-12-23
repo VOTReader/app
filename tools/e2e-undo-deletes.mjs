@@ -74,19 +74,19 @@ async function main() {
     }));
     const reload = async () => { await sleep(1500); await page.reload({ waitUntil: 'domcontentloaded' }); await loaded(); await sleep(1200); };
     // The Library root, from anywhere: a reader screen has no tab bar, so step back (Home, then the back arrow) until
-    // the Library tab can be pressed.
+    // the Yours tab can be pressed.
     const library = async () => {
       for (let i = 0; i < 8; i++) {
         if (await page.evaluate(() => !!document.querySelector('.library-root'))) return;
         await page.evaluate(() => {
-          const b = [...document.querySelectorAll('.tabbar-tab')].find((x) => /^Library$/.test((x.textContent || '').trim()))
+          const b = [...document.querySelectorAll('.tabbar-tab')].find((x) => /^Yours$/.test((x.textContent || '').trim()))
             || document.querySelector('button[title="Home"]')
             || [...document.querySelectorAll('button')].find((x) => /back/i.test(x.getAttribute('aria-label') || ''));
           if (b) b.click(); else history.back();
         });
         await sleep(900);
       }
-      throw new Error('could not reach the Library root');
+      throw new Error('could not reach the Yours root');
     };
     const toastUndo = async (id) => {
       await page.waitForSelector(`#${id} .vot-undo-btn`, { timeout: 5000 }).catch(() => {});

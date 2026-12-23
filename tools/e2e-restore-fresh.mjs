@@ -186,13 +186,13 @@ async function openYourData(page) {
 /** Library tab -> Bookmarks tile -> the seeded bookmark (Home's own Bookmarks shortcut went with the home trim, and the Library is a tab since the three-tab layout, 2026-11-10). Returns the text the reading view then shows ('' when
  *  the row was missing). A reader's route, so the app records the reading position itself. */
 async function openSeededBookmark(page) {
-  // From a reader the bar is hidden: its Home button (or the Read tab) comes first, then the Library tab.
-  if (!(await openTab(page, 'Library'))) {
+  // From a reader the bar is hidden: its Home button (or the Read tab) comes first, then the Yours tab.
+  if (!(await openTab(page, 'Yours'))) {
     await page.evaluate(() => { const h = document.querySelector('[aria-label="Home"]'); if (h) /** @type {HTMLElement} */ (h).click(); });
     await sleep(700);
-    need(await openTab(page, 'Library'), 'no Library tab on Home');
+    need(await openTab(page, 'Yours'), 'no Yours tab on Home');
   }
-  need(await clickIf(page, 'Bookmarks'), 'no Bookmarks tile in the Library');
+  need(await clickIf(page, 'Bookmarks'), 'no Bookmarks tile in the Yours tab');
   const listed = await page.waitForFunction(() => [...document.querySelectorAll('.bkm-row')].some((r) => /B2 bookmark/.test(r.textContent || '')), { timeout: 8000 }).then(() => true, () => false);
   if (!listed) return '';
   await page.evaluate(() => {

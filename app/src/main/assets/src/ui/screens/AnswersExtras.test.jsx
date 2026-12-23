@@ -56,7 +56,7 @@ describe('Saved answers (O5)', () => {
     const onOpenTopic = vi.fn();
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={onOpenTopic} />);
     expect(document.querySelector('h1').textContent).toBe('Saved answers');
-    expect(NB(document.querySelector('.ans-saved-note').textContent)).toBe('3 highlights and notes in 2 topics, in the site’s order. They are also in the Library, with your other highlights.');
+    expect(NB(document.querySelector('.ans-saved-note').textContent)).toBe('3 highlights and notes in 2 topics, in the site’s order. They are also in the Yours tab, with your other highlights.');
     expect([...document.querySelectorAll('.ans-sechead .ans-h2')].map((n) => n.textContent)).toEqual(['THERE IS NO OTHER', 'God Speaks About The Sabbath']);
     const hits = [...document.querySelectorAll('.ans-hit')];
     expect(hits.map((h) => h.querySelector('.ans-hit-snip').textContent)).toEqual(['“there is no other”', '“Thus says The Lord”', '“My Sabbaths”']);

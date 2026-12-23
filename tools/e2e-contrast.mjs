@@ -351,7 +351,7 @@ async function runTheme(theme) {
   await declineTourOffer(page); await sleep(300);
 
   // the three roots
-  await step('roots', async () => { await tab('Read'); await stop('read-root'); await tab('Listen'); await stop('listen-root'); await tab('Library'); await stop('library-root'); });
+  await step('roots', async () => { await tab('Read'); await stop('read-root'); await tab('Listen'); await stop('listen-root'); await tab('Yours'); await stop('library-root'); });
 
   // a letter, its menu, selection, note, highlight marks in every colour and style, tabs
   await step('letter', async () => {
@@ -419,7 +419,7 @@ async function runTheme(theme) {
     await esc(2);
     await ev(() => window.__screenBack && window.__screenBack()); await sleep(800);
   });
-  await step('plans', async () => { await tab('Library'); await tap('^reading plans'); await sleep(800); await stop('plans'); });
+  await step('plans', async () => { await tab('Yours'); await tap('^reading plans'); await sleep(800); await stop('plans'); });
 
   // Settings, its sheets, About, a dialog
   await step('settings', async () => {
@@ -517,7 +517,7 @@ async function runTheme(theme) {
   for (const [id, re] of LISTS) {
     if (!want(`lib-${id}`, `lib-${id}-menu`)) continue;
     await step(`lib-${id}`, async () => {
-      await tab('Library'); await tap(re); await sleep(900); await top(); await stop(`lib-${id}`);
+      await tab('Yours'); await tap(re); await sleep(900); await top(); await stop(`lib-${id}`);
       if (id === 'progress') { await scrollTo('end'); await stop('lib-progress-2'); return; }
       if (await click(ROW_MENU)) { await sleep(900); await stop(`lib-${id}-menu`); await esc(); }
       else if (/^(highlights|bookmarks|links|journal)$/.test(id)) throw new Error(`no row menu in ${id}`);   // it passed over the sheet in silence once its name said which row
@@ -533,10 +533,10 @@ async function runTheme(theme) {
   }
   // the note editor and the journal: viewer, editor, insert sheet
   if (want('note-edit', 'journal-view', 'journal-edit', 'journal-insert')) await step('editors', async () => {   // they open what 'seed' wrote
-    await tab('Library'); await tap('^notes'); await sleep(600); await click('button, [role="tab"]', '^all notes'); await sleep(900);
+    await tab('Yours'); await tap('^notes'); await sleep(600); await click('button, [role="tab"]', '^all notes'); await sleep(900);
     await must(click('.screen-scroll .ui-row-menu, .screen-scroll [aria-label*="option" i], .screen-scroll [aria-label^="More" i]'), 'a note menu'); await sleep(900);
     await tap('^edit note'); await sleep(1200); await stop('note-edit'); await esc(2);
-    await tab('Library'); await tap('^journal'); await tap('^morning reading'); await sleep(1200); await stop('journal-view');
+    await tab('Yours'); await tap('^journal'); await tap('^morning reading'); await sleep(1200); await stop('journal-view');
     await tap('^edit$'); await sleep(1200); await stop('journal-edit');
     await tap('^insert$'); await sleep(900); await stop('journal-insert'); await esc();
     await tap('^done$'); await esc(2);
@@ -544,7 +544,7 @@ async function runTheme(theme) {
 
   // a reading plan: the start page, choosing, the plan's page, what counts, Change plan, reading in it
   await step('plan', async () => {
-    await tab('Library'); await tap('^reading plans'); await sleep(900); await top(); await stop('plan-start');
+    await tab('Yours'); await tap('^reading plans'); await sleep(900); await top(); await stop('plan-start');
     await scrollTo('end'); await stop('plan-start-2');
     await tap('^start$'); await sleep(1200); await top(); await stop('plan-page');
     await tap('^change$'); await sleep(900); await stop('plan-counts'); await tap('^done$');

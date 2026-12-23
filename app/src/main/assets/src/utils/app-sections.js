@@ -18,18 +18,19 @@
    Tapping a tab opens its root (TAB_ROOTS); tapping the lit tab on its root
    scrolls that page to the top (tabTap). There are no per-tab history
    stacks: Back keeps working as it always has, and Back from the Listen or
-   Library root goes to Read (use-android-back).
+   Yours root goes to Read (use-android-back).
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** @typedef {'read' | 'listen' | 'library'} SectionTab */
 /** @typedef {{ tab: SectionTab | 'keep' | null, bar: boolean }} Section */
 
-/** The tabs, left to right, with their roots and their labels. */
+/** The tabs, left to right, with their roots and their labels. The third holds what is the reader's own; its id is 'library', the name
+ *  it wore until 12-23 (a library is where the books are), and saved tabs and settings know it by that. */
 export const TABS = Object.freeze(/** @type {const} */ (['read', 'listen', 'library']));
 /** @type {Readonly<Record<SectionTab, string>>} */
 export const TAB_ROOTS = Object.freeze({ read: 'home', listen: 'audio-library', library: 'library' });
 /** @type {Readonly<Record<SectionTab, string>>} */
-export const TAB_LABELS = Object.freeze({ read: 'Read', listen: 'Listen', library: 'Library' });
+export const TAB_LABELS = Object.freeze({ read: 'Read', listen: 'Listen', library: 'Yours' });
 
 /** @param {SectionTab} tab @returns {Section} */
 const on = (tab) => Object.freeze({ tab, bar: true });

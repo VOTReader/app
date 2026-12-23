@@ -59,7 +59,7 @@ export function useChapterBookmark(chapterBookmark) {
       ...(here && here.words ? { text: here.words } : {}),
     };
     BookmarkStore.add(rec);
-    showUndoToast('vot-toast-bookmark-added', 'Bookmarked this place. In Library, under Bookmarks.', () => BookmarkStore.remove(rec.id));
+    showUndoToast('vot-toast-bookmark-added', 'Bookmarked this place. In Yours, under Bookmarks.', () => BookmarkStore.remove(rec.id));
   };
 
   return { isBookmarked, press };

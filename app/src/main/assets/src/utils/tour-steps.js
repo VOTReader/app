@@ -149,7 +149,7 @@ const STOPS = [
     target: { selector: '.letter-para' }, act: 'highlightDemo',
     label: 'Highlight',
     title: 'Mark what speaks to you',
-    text: HIGHLIGHT_GESTURE_WORDS + ' You find your highlights and notes in the Library.',
+    text: HIGHLIGHT_GESTURE_WORDS + ' You find your highlights and notes in the Yours tab.',
     tip: 'Try it now, or tap Next and I will show you.',
     after: 'See the color? Press and hold any line to do this yourself, any time. Tap Next when you are ready.',
     primary: 'Next',
@@ -188,17 +188,17 @@ const STOPS = [
     target: { selector: '.jrn-fab-newentry, .jrn-hub .ui-empty .ui-btn' }, act: null,
     label: 'Journal',
     title: 'Keep your own notes in the Journal',
-    text: 'Your Journal is in the Library. Tap here to write an entry. It saves by itself as you write.',
+    text: 'Your Journal is in the Yours tab. Tap here to write an entry. It saves by itself as you write.',
     primary: 'Next',
   },
-  /* READING PLANS GET A STOP (mw18 C8, the hub 2026-10-23): after the Journal, the other Library stop, so the tour
+  /* READING PLANS GET A STOP (mw18 C8, the hub 2026-10-23): after the Journal, the other Yours stop, so the tour
      goes there with one navigation. Rings what there is to read on the start page (a reader with no plan lands on it), or the plan's own day. */
   {
     id: 'plans', screen: 'reading-plans', enter: 'goReadingPlans',
     target: { selector: '.pl-pick, .pl-today, .plans-screen .ui-row' }, act: null,
     label: 'Reading plans',
     title: 'Read a little each day',
-    text: 'Reading plans are in the Library. Choose what to read and how much a day. Each day\'s reading then waits for you there.',
+    text: 'Reading plans are in the Yours tab. Choose what to read and how much a day. Each day\'s reading then waits for you there.',
     primary: 'Next',
   },
   {

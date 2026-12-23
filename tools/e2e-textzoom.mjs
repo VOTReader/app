@@ -129,7 +129,7 @@ try {
     await setScale();
     // A control that is not there fails: a click that missed kept the walk on the page before, measured twice under two names.
     const click = async (l) => { const hit = await page.evaluate((l) => { const b = [...document.querySelectorAll('button,[role=button]')].find((b) => (b.getAttribute('aria-label') || b.textContent.trim().replace(/\s+/g, ' ')).startsWith(l) && b.getBoundingClientRect().width > 0); if (b) b.click(); return !!b; }, l); if (!hit) fail(`${scale} ${width}: nothing to press is named "${l}"`); await sleep(600); await setScale(); await sleep(150); };
-    // The three-tab layout (Read, Listen, Library; Settings is the gear): a tab by its label, else the reader's Home.
+    // The three-tab layout (Read, Listen, Yours; Settings is the gear): a tab by its label, else the reader's Home.
     const tab = async (l) => { const hit = await page.evaluate((l) => { const t = [...document.querySelectorAll('.tabbar-tab')].find((b) => b.textContent.trim() === l); if (t) t.click(); return !!t; }, l); if (!hit && l === 'Read') await click('Home'); else { await sleep(600); await setScale(); await sleep(150); } };
     const libTile = async (id) => { await page.evaluate((id) => { const t = [...document.querySelectorAll('.lib-row')].find((r) => r.querySelector('.ui-row-title').textContent.toLowerCase() === id); t && t.click(); }, id); await sleep(700); await setScale(); };
     const measure = (name) => page.evaluate((name, more) => {
@@ -326,7 +326,7 @@ try {
     const nextCard = await page.evaluate(() => { const n = document.querySelector('.sty-next'); return n ? n.textContent : ''; });
     if (!/% read/.test(nextCard)) fail(`${scale} bible-next: no Next card with progress after reading part of a chapter (${nextCard || 'none'})`);
     await stop('bible-next');
-    await tab('Read'); await tab('Library'); await stop('library');
+    await tab('Read'); await tab('Yours'); await stop('library');
     await libTile('notes');
     await stop('notes-index');
     await click('Back'); await libTile('journal');
@@ -458,7 +458,7 @@ async function walkMore(page, { scale, setScale, stop, key }) {
   // Library rows' More menus (the highlight and the bookmark seeded above)
   for (const [id, re] of [['highlights', '^highlights'], ['bookmarks', '^bookmarks']]) {
     await step(`lib-${id}`, async () => {
-      await tab('Library'); await tap(re); await top(); await stop(`lib-${id}`);
+      await tab('Yours'); await tap(re); await top(); await stop(`lib-${id}`);
       if (!(await clickSel(ROW_MENU))) throw new Error(`no row More menu in ${id}`);
       await settle(); await stop(`lib-${id}-menu`); await esc();
     });

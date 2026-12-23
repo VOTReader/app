@@ -47,7 +47,7 @@ describe('annotation undo', () => {
     const hl = (id) => ({ id, groupId: id, kind: 'highlight', color: 'yellow' });
     G.AnnotationStore.all = () => ({ 'bible:john:3:16': [hl('g')] });
     offerUndoAdded('g');
-    expect(document.getElementById('vot-toast-mark-added').textContent).toBe('Highlighted. In Library, under Highlights.Undo');
+    expect(document.getElementById('vot-toast-mark-added').textContent).toBe('Highlighted. In Yours, under Highlights.Undo');
     G.AnnotationStore.all = () => ({ 'bible:john:3:16': [hl('g'), hl('g2')] });
     offerUndoAdded('g2');
     expect(document.getElementById('vot-toast-mark-added').textContent).toBe('HighlightedUndo');

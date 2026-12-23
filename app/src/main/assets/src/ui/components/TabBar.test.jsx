@@ -18,18 +18,18 @@ afterEach(() => {
 const tabs = () => [...document.querySelectorAll('.tabbar-tab')].map((b) => b.textContent);
 
 describe('TabBar', () => {
-  it('draws Read, Listen and Library, lights the screen’s tab, and lifts the dock', () => {
+  it('draws Read, Listen and Yours, lights the screen’s tab, and lifts the dock', () => {
     render(<TabBar screen="notes-index" onOpen={vi.fn()} />);
-    expect(tabs()).toEqual(['Read', 'Listen', 'Library']);
-    const on = screen.getByRole('button', { name: 'Library' });
+    expect(tabs()).toEqual(['Read', 'Listen', 'Yours']);
+    const on = screen.getByRole('button', { name: 'Yours' });
     expect(on.getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('button', { name: 'Read' }).getAttribute('aria-current')).toBeNull();
     expect(document.body.classList.contains('tabbar-on')).toBe(true);
   });
 
-  it('draws Library as books on a shelf, not the bookmark ribbon (walk #5: the ribbon means "bookmark" only)', () => {
+  it('draws Yours as a page and a pen, not the bookmark ribbon (walk #5: the ribbon means "bookmark" only)', () => {
     render(<TabBar screen="library" onOpen={vi.fn()} />);
-    const svg = screen.getByRole('button', { name: 'Library' }).querySelector('svg');
+    const svg = screen.getByRole('button', { name: 'Yours' }).querySelector('svg');
     // the ribbon the tab used to share with the Bookmarks row and "Bookmark this chapter"
     expect(svg.innerHTML).not.toContain('M6 3h12v18l-6-4-6 4z');
     expect(svg.getAttribute('data-icon')).toBe('library-on');
@@ -38,13 +38,13 @@ describe('TabBar', () => {
   it('the lit tab is drawn solid, the other two as lines', () => {
     render(<TabBar screen="notes-index" onOpen={vi.fn()} />);
     const icon = (name) => screen.getByRole('button', { name }).querySelector('svg').getAttribute('data-icon');
-    expect([icon('Read'), icon('Listen'), icon('Library')]).toEqual(['read', 'listen', 'library-on']);
+    expect([icon('Read'), icon('Listen'), icon('Yours')]).toEqual(['read', 'listen', 'library-on']);
   });
 
   it('Settings keeps the tab you came from lit; a reader has no bar and no tabbed top bar', () => {
     const { rerender } = render(<TabBar screen="library" onOpen={vi.fn()} />);
     rerender(<TabBar screen="settings" onOpen={vi.fn()} />);
-    expect(document.querySelector('[aria-current]').textContent).toBe('Library');
+    expect(document.querySelector('[aria-current]').textContent).toBe('Yours');
     expect(document.body.classList.contains('nav-tabbed')).toBe(true);
     rerender(<TabBar screen="bible-ch" onOpen={vi.fn()} />);
     expect(document.querySelector('.tabbar')).toBeNull();

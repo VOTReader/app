@@ -362,7 +362,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
   })();
 
   return (
-    <ScreenLayout utility={{ title: 'Progress', onBack, backLabel: 'Back to Library',
+    <ScreenLayout utility={{ title: 'Progress', onBack, backLabel: 'Back to Yours',
       actions: onSearch ? [<BarAction key="s" icon="search" label="Search" onClick={onSearch} />] : [] }}>
       <div className="prg-screen lib-screen">
         {isEmpty ? (

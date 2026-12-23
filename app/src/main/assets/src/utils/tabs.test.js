@@ -199,7 +199,7 @@ describe('describeTab', () => {
       expect(describeTab({ screen: 'links-index' })).toEqual({ title: 'Links', subtitle: 'Passages you joined', resolved: true });
       expect(describeTab({ screen: 'bookmarks-index' })).toEqual({ title: 'Bookmarks', subtitle: 'Places you marked', resolved: true });
       expect(describeTab({ screen: 'highlights-index' })).toEqual({ title: 'Highlights', subtitle: 'The words you marked', resolved: true });
-      expect(describeTab({ screen: 'library' })).toEqual({ title: 'Library', subtitle: 'What you wrote and marked', resolved: true });
+      expect(describeTab({ screen: 'library' })).toEqual({ title: 'Yours', subtitle: 'What you wrote and marked', resolved: true });
       expect(describeTab({ screen: 'my-progress' })).toEqual({ title: 'Progress', subtitle: 'How far you are', resolved: true });
       expect(describeTab({ screen: 'about' })).toEqual({ title: 'About', subtitle: 'VOTReader', resolved: true });
       expect(describeTab({ screen: 'audio-library' })).toEqual({ title: 'Listen', subtitle: 'What you saved and played last', resolved: true });

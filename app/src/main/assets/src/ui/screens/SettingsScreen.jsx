@@ -844,7 +844,7 @@ const BACKUP_WORDS = 'keep backup back up export save copy safe restore';
 /** What people look for in Settings and is somewhere else: its name, the place, the words it is asked for with, and the
     prop that opens it (none: the row only says where it is). Shown under Also while finding. */
 const ELSEWHERE = [
-  { title: 'Reading plans', where: 'In the Library', opens: 'onOpenPlans', find: 'reading plans plan schedule daily year reminder remind notification notifications alarm' },
+  { title: 'Reading plans', where: 'In the Yours tab', opens: 'onOpenPlans', find: 'reading plans library yours plan schedule daily year reminder remind notification notifications alarm' },
   { title: 'History', where: 'What you have opened', opens: 'onHistory', find: 'see history recent recently read opened last visited' },
   { title: 'Sleep timer', where: 'In the player, while something plays', opens: null, find: 'sleep timer stop playing bedtime night' },
   { title: 'Highlight colors', where: 'Press and hold words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
@@ -1467,7 +1467,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               <div className="ui-group ws1-door">
                 <ListRow noLead title="Mark as read" meta="Settings · Reading progress" onClick={() => openScreen('progress')} />
                 {typeof onOpenPlans === 'function'
-                  ? <ListRow noLead title="Reading plans" meta="In the Library" onClick={onOpenPlans} /> : null}
+                  ? <ListRow noLead title="Reading plans" meta="In the Yours tab" onClick={onOpenPlans} /> : null}
               </div>
             </>
           )}
@@ -1989,7 +1989,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onToggle={() => onToggle("markAsRead")}
             />
             {typeof onOpenProgress === 'function' ? (
-              <SettingsNavRow icon="chart" label="See your progress" desc="In the Library" find="progress totals streaks statistics stats days in a row library" onClick={onOpenProgress} />
+              <SettingsNavRow icon="chart" label="See your progress" desc="In the Yours tab" find="progress totals streaks statistics stats days in a row library yours" onClick={onOpenProgress} />
             ) : null}
           </div>
           {settings.markAsRead && !searching && (

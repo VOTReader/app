@@ -85,12 +85,12 @@ export function deleteNoteWithUndo(groupId, keep) {
 export function offerUndoAdded(groupId, text) {
   const ann = _ann();
   const first = !!ann && typeof ann.all === 'function' && countMarks(ann.all()) === 1;
-  showUndoToast('vot-toast-mark-added', (text || 'Highlighted') + (first ? '. In Library, under Highlights.' : ''), () => _ann().removeGroup(groupId));
+  showUndoToast('vot-toast-mark-added', (text || 'Highlighted') + (first ? '. In Yours, under Highlights.' : ''), () => _ann().removeGroup(groupId));
 }
 
 /** A new note is saved, and where it is found again: its sheet closes, and in the text only a small sign is left. */
 export function sayNoteSaved() {
-  showToast({ id: 'vot-toast-note-saved', className: 'vot-toast', text: 'Note saved. In Library, under Notes.' });
+  showToast({ id: 'vot-toast-note-saved', className: 'vot-toast', text: 'Note saved. In Yours, under Notes.' });
 }
 
 /** Where a note went that was just put in other notebooks: out of the list it was in, it is out of sight.
