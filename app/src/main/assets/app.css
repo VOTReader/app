@@ -3389,7 +3389,8 @@
     .ui-tool.is-chip .ui-tool-name { font-size: var(--ts-value); font-weight: 400; }
     .ui-tool.is-chip .ui-tool-value { color: var(--accent); font-size: var(--ts-value); font-weight: 500; }
     .ui-tool.is-chip svg { width: var(--icon-sm); height: var(--icon-sm); }
-    .ui-tool.is-link { min-height: 32px; padding: 0 2px; border: 0; background: none; flex-direction: row; gap: 3px; }
+    .ui-tool.is-link { position: relative; min-height: 34px; padding: 0 9px 0 13px; border-radius: var(--r-pill); flex-direction: row; gap: 5px; }
+    .ui-tool.is-link::after { content: ''; position: absolute; inset: -6px -2px; }
     .ui-tool.is-link .ui-tool-name { display: none; }
     .ui-tool.is-link .ui-tool-value { color: var(--accent); font-size: var(--ts-meta); font-weight: 500; }
     .ui-tool.is-link svg { width: 16px; height: 16px; order: 2; }
@@ -4096,7 +4097,10 @@
     .srch-groups.is-lone > .srch-group:not(.collapsed) > .srch-group-h { display:none; }
     /* ── end WA3 search ── */
     /* ── FA search: the order as one "Relevance ⌄" control (mock search.html s-results) ── */
-    .srch-sort-btn.srch-sort-pick { display:inline-flex; align-items:center; gap:4px; margin-right:-18px; color:var(--accent); font-weight:500; }
+    /* a small control that opens a choice wears a thin outline, as the translation's does (Corbin 12-23: "small, hard to find/anticipate elements") */
+    .srch-sort-btn.srch-sort-pick { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 9px 0 13px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--accent); font-weight: 500; }
+    .srch-sort-btn.srch-sort-pick::after { content: ''; position: absolute; inset: -6px -2px; }
+    .srch-sort-btn.srch-sort-pick:active { background: var(--pressed); }
     /* ── end FA search ── */
     .nav-search-btn { background:none; border:none; cursor:pointer; color:var(--gold); display:flex; align-items:center; justify-content:center; border-radius:var(--radius); transition:color 0.2s; min-width:44px; min-height:44px; flex-shrink:0; }
     .top-nav :is(.nav-search-btn,.settings-gear-btn,.nav-theme-btn):active { background:var(--gold-faint); }
@@ -8344,7 +8348,6 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 /* A10. Running head under the READING top bar: topic pages carry the kit bookmark button (a 48px box, app.css 7031),
    so their bar is 71.4px, 4px below --dock-nav-bottom (67.4). Without the bookmark it is 67.4 again. */
 /* (the top sits in the running head's base rule) */
-body.no-bookmark-nav .ans-runhead{top:calc(var(--dock-nav-bottom) + var(--offline-strip-h,0px))}
 
 /* A12. Link rows (Main Page :2, :78, :80): the paragraph's own link fills the whole row (one tap target)
    and wears the row's look, not the kit's inline-link look (app.css 4193) */
@@ -8518,7 +8521,6 @@ a[target="_blank"]:has(svg.ans-ico,svg.ans-ext)::after,:is(.ans-linkrow,.ans-als
 /* T2. The running head steps aside while auto-scroll or find runs; while it shows, a toast that drops in under the nav
    sits under it instead (the dock lane, cz1); a sheet keeps its own height */
 :is(body.autoscroll-on,body:has(.find-pill)) .ans-runhead{visibility:hidden}
-@media (max-width:1023px){body:has(.ans-runhead:not(.is-hidden)):not(:has(.ans-sheet)){--dock-under-nav:calc(var(--dock-nav-bottom) + var(--offline-strip-h,0px) + 56px)}}
 
 /* A search landing in a Format B entry (WtlbEntryView landedPara): the matched
    paragraph glows twice in the letters' highlight gold and fades back out
@@ -8607,11 +8609,12 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-ask .ans-ask-label{display:block;margin:0 0 6px}
 .ans-group-all{margin:2px 0 0 28px}
 /* 0125 D: the topic's one quiet line under its title, which opens the parts; a part's foot names it and goes on */
-.ans-hero .ans-contents-line{display:inline-flex;align-items:center;gap:2px;width:auto;min-height:var(--tap);margin:2px 0 0;padding:0;border:0;background:none;color:var(--text-2);font-family:var(--font-ui);font-size:var(--ts-meta);text-align:left}
-.ans-hero .ans-contents-line .ans-chev{color:var(--text-3)}
+.ans-hero .ans-contents-line{display:inline-flex;align-items:center;gap:4px;width:auto;min-height:var(--chip-h);margin:8px 0 0;padding:var(--sp-1) 10px var(--sp-1) 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:none;color:var(--text-2);font-family:var(--font-ui);font-size:var(--ts-meta);text-align:left}
+.ans-hero .ans-contents-line:active{background:var(--pressed)}
+.ans-hero .ans-contents-line .ans-chev{color:var(--accent)}
 .ans-part-foot{margin:28px 0 4px;padding-top:12px;border-top:1px solid var(--hairline)}
 .ans-part-at{margin:0;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
-.ans-part-foot .ans-part-next{color:var(--accent)}
+.ans-part-foot .ans-part-next,.ans-group-all{min-height:var(--tap);padding:0 10px 0 16px;border:1px solid var(--line);border-radius:var(--r-pill);color:var(--accent)}
 .ans-bar-field{position:relative;flex:1;min-width:0;margin:0 var(--sp-4) 0 4px}
 .ans-bar-field .ans-search-input{display:block;width:100%;height:var(--tap);padding:0 44px 0 16px;border: 1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-1);color:var(--text-1);font-family:var(--font-ui);font-size:var(--ts-control);outline:none;-webkit-appearance:none}
 .ans-bar-field .ans-search-btn{position:absolute;top:0;right:0;width:44px;height:var(--tap);padding:0;border:0;background:none;color:var(--text-2)}
@@ -8630,7 +8633,13 @@ nav:has(.ans-bar-field) .tabs-nav-btn{display:none}
 .ans-hero .ans-label{font-family:var(--font-ui);font-size:var(--ts-label);font-weight:500;letter-spacing:var(--track-label);color:var(--accent)}
 .ans-hero .ans-display{font-weight:500}
 .ans-hero .ans-meta{font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}
-.ans-runhead{top:calc(var(--dock-nav-bottom) - var(--bar-h) + var(--offline-strip-h,0px));left:var(--rh-left,52px);right:var(--rh-right,184px);width:auto;gap:4px;height:var(--bar-h);padding:0 4px;border:0;background:var(--bg);font-family:var(--font-serif);font-weight:500;color:var(--text-1);transition:opacity var(--press),visibility var(--press)}
+/* the section being read, in the bar between its buttons: a small control that opens a choice wears a thin outline, as the translation's
+   does (Corbin 12-23: "hard to see, looks weird, like an invisible rectangle"). It is as wide as its words; a page it only names has no line. */
+.ans-runhead{top:calc(var(--dock-nav-bottom) - var(--bar-h) + var(--offline-strip-h,0px) + 8px);left:var(--rh-left,52px);right:var(--rh-right,184px);width:fit-content;max-width:calc(100% - var(--rh-left,52px) - var(--rh-right,184px));margin:0 auto;gap:4px;height:calc(var(--bar-h) - 16px);box-sizing:border-box;padding:0 9px 0 13px;border:1px solid var(--btn-line);border-radius:var(--r-pill);background:var(--bg);font-family:var(--font-serif);font-weight:500;color:var(--text-1);text-align:center;transition:opacity var(--press),visibility var(--press)}
+button.ans-runhead::after{content:"";position:absolute;inset:-9px -4px}
+button.ans-runhead:active{background:var(--pressed)}
+div.ans-runhead{border-color:transparent}
+.ans-runhead > .ans-runhead-bar{display:none}
 .ans-runhead.is-hidden{transform:none;opacity:0}
 .ans-runhead :is(.ans-runhead-num,.ans-runhead-t){display:none}
 .ans-runhead .ans-ico{width:var(--icon-sm);height:var(--icon-sm);color:var(--accent)}
@@ -8639,16 +8648,16 @@ nav:has(.ans-bar-field) .tabs-nav-btn{display:none}
    buttons (AnswersTopic measures them into --rh-left / --rh-right). The section name is cut by letters on one line, so
    its chevron follows the words; the bar titles keep the bar's capped 18 px at every text size, as bar titles do. */
 .ans-runhead:not(.is-hidden){z-index:101}
-.ans-runhead{font-size:var(--fsc-18)}
+.ans-runhead{font-size:var(--fsc-16)}
 .ans-runhead .ans-runhead-s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ans4: the head's visible name wraps instead of being cut by letters (it read 'Answer…' at 360): one line at 18 px when it
    fits, else two at 16 px (is-two), then at 14 px (is-small), past that a whole word + '…' (AnswersTopic fits it). Under two sections the page's own
    name is the visible one. */
 .ans-runhead .ans-runhead-text{display:block;height:auto;max-height:none;min-width:0}
 .ans-runhead .ans-runhead-s,.ans-runhead-text:not(:has(.ans-runhead-s)) .ans-runhead-t{display:block;white-space:normal;overflow:hidden;text-overflow:clip;overflow-wrap:normal;line-height:22px;max-height:22px}
-.ans-runhead.is-two{font-size:var(--fsc-16)}
-.ans-runhead.is-two :is(.ans-runhead-s,.ans-runhead-t){line-height:19px;max-height:38px}
-.ans-runhead.is-small{font-size:var(--fsc-14)}
+.ans-runhead.is-two{font-size:var(--fsc-14)}
+.ans-runhead.is-two :is(.ans-runhead-s,.ans-runhead-t){line-height:17px;max-height:34px}
+.ans-runhead.is-small{font-size:var(--fsc-13)}
 .ans-runhead.is-small :is(.ans-runhead-s,.ans-runhead-t){line-height:17px;max-height:34px;hyphens:auto}
 /* ── WA2 answers (AnswersSheets.jsx, AnswersContents.jsx: a-onpage, a-cmd, a-more, a-card, a-about; mock v2 answers.html, WA2-answers 2026-11-11) ──
    Every Answers sheet: grab bar, then × | title | count on one row; rows in one inset card. */

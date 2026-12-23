@@ -18,3 +18,14 @@ describe('the top bar stays on the screen', () => {
     expect(CSS).toContain('--inset-top: env(safe-area-inset-top, 0px);');
   });
 });
+
+/* Corbin 12-23, a picture of Answers on his phone: "sections (ie section one) is hard to see, looks weird, like an invisible rectangle".
+   With the bookmark button switched off a leftover rule hung the section's name one bar lower, a black box over the words. */
+describe('the section name of an Answers page stands in the bar', () => {
+  it('no setting moves it out of the bar, and as a button it wears an outline', () => {
+    expect(CSS).not.toMatch(/no-bookmark-nav \.ans-runhead/);
+    const tops = [...CSS.matchAll(/^[^\n{]*\.ans-runhead[^\n{]*\{([^}]*)\}/gm)].map((m) => m[1].match(/(?:^|;)top:([^;]+)/)).filter(Boolean).map((m) => m[1]);
+    expect(tops).toEqual(['calc(var(--dock-nav-bottom) - var(--bar-h) + var(--offline-strip-h,0px) + 8px)']);
+    expect(CSS).toMatch(/\n\.ans-runhead\{top:[^}]*border:1px solid var\(--btn-line\);border-radius:var\(--r-pill\)/);
+  });
+});
