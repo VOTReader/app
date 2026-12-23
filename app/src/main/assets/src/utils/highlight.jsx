@@ -6,8 +6,9 @@
    Bundled helpers (P5e):
    - normalizeForHighlight
    - splitWithHighlight  (returns JSX)
-   - highlightExcerptInDom (imperative DOM mutation)
+   - highlightExcerptInDom (finds the paragraphs, marks their place)
    ═══════════════════════════════════════════════════════════════════════ */
+import { markPlace } from './landing-mark.js';
 
 /**
  * Normalize text for highlight-matching: smart quotes → ASCII, en/em dash
@@ -59,13 +60,12 @@ export function splitWithHighlight(text, needle, keyPrefix) {
  * Imperatively highlight an excerpt inside a rendered letter/body DOM tree.
  * Run AFTER React paints. Tokenizes paragraphs, finds an anchor (longest-
  * prefix match falling back from 8 → 6 → 4 tokens), walks forward through
- * the excerpt with limited drift tolerance, then wraps matching text nodes
- * in `<mark class="letter-highlight">`. Auto-clears after 8.4s by unwrapping
- * the marks. Skips footnote refs / inline scrip refs / pre-existing marks.
+ * the excerpt with limited drift tolerance, then stands the landing's line
+ * beside the paragraphs it reached (landing-mark.js markPlace).
  *
- * Returns the paragraph elements that ended up wrapped (for scrollIntoView
+ * Returns those paragraph elements (for scrollIntoView
  * inspection in callers). Returns [] when the anchor isn't found or the
- * match was too broad (≥85% of paragraphs would be wrapped — likely a bad
+ * match was too broad (≥85% of paragraphs would be marked — likely a bad
  * normalization, not a real excerpt match).
  *
  * @param {HTMLElement | null | undefined} mainEl
@@ -155,46 +155,8 @@ export function highlightExcerptInDom(mainEl, excerpt) {
   if (hits.length === 0) return [];
   if (hits.length >= ranges.length || hits.length / ranges.length >= 0.85) return [];
 
-  const wrapped = [];
-  const isSkippable = (n) => {
-    let p = n.parentNode;
-    while (p && p.nodeType === 1) {
-      if (p.classList) {
-        if (p.classList.contains('fn-ref')) return true;
-        if (p.classList.contains('inline-scrip-ref')) return true;
-        if (p.tagName === 'MARK' && p.classList.contains('letter-highlight')) return true;
-      }
-      p = p.parentNode;
-    }
-    return false;
-  };
-  hits.forEach((r) => {
-    const tw = document.createTreeWalker(r.el, NodeFilter.SHOW_TEXT);
-    const textNodes = [];
-    let n;
-    while ((n = tw.nextNode())) {
-      if (!n.nodeValue || !n.nodeValue.trim()) continue;
-      if (isSkippable(n)) continue;
-      textNodes.push(n);
-    }
-    textNodes.forEach((tn) => {
-      const m = document.createElement('mark');
-      m.className = 'letter-highlight';
-      tn.parentNode.insertBefore(m, tn);
-      m.appendChild(tn);
-      wrapped.push(m);
-    });
-  });
-  if (wrapped.length === 0) return [];
-  hits[0].el.scrollIntoView({ block: "center" });
-  setTimeout(() => {
-    wrapped.forEach((m) => {
-      const parent = m.parentNode;
-      if (!parent) return;
-      while (m.firstChild) parent.insertBefore(m.firstChild, m);
-      parent.removeChild(m);
-      parent.normalize();
-    });
-  }, 8400);
-  return hits.map((r) => r.el);
+  const els = hits.map((r) => r.el);
+  els[0].scrollIntoView({ block: "center" });
+  markPlace(els);
+  return els;
 }

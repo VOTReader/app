@@ -78,7 +78,7 @@ export function settleAddress(win = _win()) {
 function sameLine(o, doc) {
   const app = doc.querySelector('#root .pager-page.is-active .screen-scroll');
   if (!app) return;
-  app.querySelectorAll('.shared-flash').forEach((/** @type {HTMLElement} */ e) => { e.style.animation = 'none'; });   // it has pulsed once already
+  app.querySelectorAll('[data-led-to]').forEach((e) => e.setAttribute('data-led-to', 'still'));   // its line is drawn already
   // The first block that begins on the screen; where one fills it, that one.
   const box = o.words.getBoundingClientRect();
   let line = null, at = 0;

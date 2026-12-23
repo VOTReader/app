@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { landingRange, scrollLandingIntoView, fillsPage } from './landing-mark.js';
+import { landingRange, scrollLandingIntoView, fillsPage, markPlace } from './landing-mark.js';
 
 const block = (html) => { const el = document.createElement('p'); el.innerHTML = html; return el; };
 
@@ -131,5 +131,42 @@ describe('landingRange: the landed sentence in a block\'s DOM text', () => {
     expect(landingRange(block('Nothing here.'), 'zebra crossing at dawn')).toBeNull();
     expect(landingRange(block('Nothing here.'), '')).toBeNull();
     expect(landingRange(null, 'x')).toBeNull();
+  });
+});
+
+describe('markPlace: the line beside the place a link led to', () => {
+  /** @type {any} */ let io;
+  const setup = () => {
+    globalThis.IntersectionObserver = /** @type {any} */ (class { constructor(cb) { io = { cb, on: new Set() }; } observe(e) { io.on.add(e); } unobserve(e) { io.on.delete(e); } disconnect() { io.on.clear(); } });
+    document.body.innerHTML = '<span class="verse" id="v-1"><i>1</i><b id="w">words</b></span><p id="p">more</p>';
+  };
+  const landed = () => [...document.querySelectorAll('[data-led-to]')].map((e) => e.id);
+  const seen = (id, isIntersecting) => io.cb([{ target: document.getElementById(id), isIntersecting }]);
+
+  it('stands beside the whole verse, and beside a paragraph as it is; the words are not touched', () => {
+    setup();
+    const before = document.getElementById('w').outerHTML;
+    markPlace([document.getElementById('w'), document.getElementById('p')]);
+    expect(landed()).toEqual(['v-1', 'p']);
+    expect(document.getElementById('w').outerHTML).toBe(before);
+    delete globalThis.IntersectionObserver;
+  });
+
+  it('waits for the page to reach the place, stays while it shows, and goes when he has read past it', () => {
+    setup();
+    markPlace([document.getElementById('w')]);
+    seen('v-1', false);            // the page is still on its way there
+    expect(landed()).toEqual(['v-1']);
+    seen('v-1', true); seen('v-1', false);
+    expect(landed()).toEqual([]);
+    expect(io.on.size).toBe(0);
+    delete globalThis.IntersectionObserver;
+  });
+
+  it('is taken down at once by who put it there', () => {
+    setup();
+    markPlace([document.getElementById('w'), document.getElementById('p')])();
+    expect(landed()).toEqual([]);
+    delete globalThis.IntersectionObserver;
   });
 });

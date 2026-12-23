@@ -9,7 +9,7 @@ import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
-import { scrollLandingIntoView } from '../../utils/landing-mark.js';
+import { scrollLandingIntoView, markPlace } from '../../utils/landing-mark.js';
 import { tapToggle } from '../../utils/tap-guard.js';
 import { getEchoesForVerse, getNotesForVerse } from '../../utils/scripture-parse.js';
 import { studyHlKey } from '../../utils/hl-keys.js';
@@ -35,7 +35,8 @@ export function ChapterView(props) {
   const openCite = (/** @type {{ cite: string }} */ s) => setNote({ ref: s.cite });
   /* A reference opened from a note's commentary ("(Matthew 11:14)") need not be among the study's own passages. */
   const lookupVerse = (/** @type {string} */ ref) => MATTHEW_NKJV[ref] || (typeof lookupVersesFromBooks === 'function' ? lookupVersesFromBooks(ref) : null) || null;
-  const [highlightedVerses, setHighlightedVerses] = React.useState([]);
+  const [highlightedVerses, setHighlightedVerses] = React.useState([]);   // the landed verses, 4 s: where a read-along starts
+  const unmark = React.useRef(() => {});   // takes the landing's line down (markPlace)
   /* "At the end": the verses whose notes are open under them (VerseNotes.jsx). */
   const [openNotes, toggleNotes] = useOpenVerseNotes(book.id + '-' + chapter.num);
   /* C2-C [C2]: this screen said "Matthew" in five places — three of them
@@ -60,20 +61,22 @@ export function ChapterView(props) {
     if (!surpriseAnchor || surpriseAnchor.landed || surpriseAnchor.type !== "verse") return;
     const vs = surpriseAnchor.verses;
     setHighlightedVerses(vs);
+    const verseEls = () => vs.map((n) => bodyRef.current && bodyRef.current.querySelector('#v-' + n)).filter(Boolean);   // this page's own: its neighbours have a verse 1 too
+    unmark.current = markPlace(verseEls());
     const timer = setTimeout(() => {
-      const el = bodyRef.current && bodyRef.current.querySelector('#v-' + vs[0]);   // this page's own verse: its neighbours have a verse 1 too
+      const el = verseEls()[0];
       if (el) scrollLandingIntoView(el, null, scrollBehavior());
     }, 150);
     const fadeTimer = setTimeout(() => setHighlightedVerses([]), 4000);
-    // v01-02: the cleanup cancels the fade, so it must also clear the flash: the
+    // v01-02: the cleanup cancels the fade, so it must also clear the landing: the
     // anchor only changes with navigation, and this instance is reused (no key) for
     // the next chapter, where the same verse numbers would light up and the
     // read-along would seek to them. (BibleChapterView carries the same pair.)
-    return () => { clearTimeout(timer); clearTimeout(fadeTimer); setHighlightedVerses([]); };
+    return () => { clearTimeout(timer); clearTimeout(fadeTimer); setHighlightedVerses([]); unmark.current(); };
   }, [surpriseAnchor]);
   // v01-02: a landing belongs to the chapter it landed in, even on a way of moving
   // that leaves the anchor set.
-  React.useEffect(() => () => setHighlightedVerses([]), [book.id, chapter.num]);
+  React.useEffect(() => () => { setHighlightedVerses([]); unmark.current(); }, [book.id, chapter.num]);
   const verses = chapter.verses || [];
 
   // Only the page being read counts as read.
@@ -164,7 +167,7 @@ export function ChapterView(props) {
                   const notesOpen = !!here && here.count > 0 && openNotes.includes(v.n);
                   return (
                     <React.Fragment key={vi}>
-                    <span id={`v-${v.n}`} className={`verse${highlightedVerses.includes(v.n) ? " verse-surprise" : ""}`}>
+                    <span id={`v-${v.n}`} className="verse">
                       {/* The space ends the number's word (rs1), as in BibleChapterView. */}
                       <span className="verse-num">{v.n}{' '}</span>
                       <HighlightableText text={v.text} hlKey={vHlKey} />
@@ -197,7 +200,7 @@ export function ChapterView(props) {
                 const hasEchoes = echoes.scriptures.length > 0 || echoes.votNotes.length > 0;
                 const vHlKey = studyHlKey(book.id + '-' + chapter.num, v.n);
                 return (
-                  <div key={vi} id={`v-${v.n}`} className={`verse-row${highlightedVerses.includes(v.n) ? " verse-surprise" : ""}`}>
+                  <div key={vi} id={`v-${v.n}`} className="verse-row">
                     <div className="verse-line">
                       {/* The space ends the number's word (rs1), as in BibleChapterView. */}
                       <span className="verse-num">{v.n}{' '}</span>

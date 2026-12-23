@@ -70,7 +70,7 @@ import { LinkStore } from '../stores/link-store.js';
 import { NoteStore } from '../stores/note-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { useStoreVersion, useStoreVersionByName } from './use-store-version.js';
-import { landingRange, scrollLandingIntoView, fillsPage } from '../utils/landing-mark.js';
+import { landingRange, scrollLandingIntoView, fillsPage, markPlace } from '../utils/landing-mark.js';
 
 /** @typedef {{ key: string, place: string, stop: () => void }} ScrollWait */
 
@@ -159,15 +159,9 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
   }
 }
 
-/** The pulse a shared passage gets on arrival (U07.6): the letters' tap-through highlight, one 8.4 s cycle. */
-const FLASH_MS = 8400;
-/** @param {Element} el */
+/** The line beside a passage somebody was sent (U07.6; landing-mark.js markPlace). @param {Element} el */
 function flashBlock(el) {
-  try {
-    if (fillsPage(el)) return;
-    el.classList.add('letter-highlight', 'shared-flash');
-    setTimeout(() => { el.classList.remove('letter-highlight', 'shared-flash'); }, FLASH_MS);
-  } catch (_e) { /* the jump itself already happened */ }
+  try { if (!fillsPage(el)) markPlace([el]); } catch (_e) { /* the jump itself already happened */ }
 }
 
 /**

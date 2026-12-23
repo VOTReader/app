@@ -58,11 +58,11 @@ const at = (num, anchor) => (
 );
 
 describe('BibleChapterView — a verse landing does not follow the reader to the next chapter (v01-02)', () => {
-  it('flashes the landed verse, then lets go after 4 s (unchanged)', () => {
+  it('marks the landed verse, and the mark waits for a late look', () => {
     render(at(2, { type: 'verse', verses: [2] }));
-    expect(document.querySelector('#v-2').className).toContain('verse-surprise');
-    act(() => { vi.advanceTimersByTime(4000); });
-    expect(document.querySelector('.verse-surprise')).toBeNull();
+    expect(document.querySelector('#v-2').hasAttribute('data-led-to')).toBe(true);
+    act(() => { vi.advanceTimersByTime(60000); });
+    expect(document.querySelectorAll('[data-led-to]')).toHaveLength(1);
   });
 
   it('a landing made before (the tab reopened after a restart) neither scrolls nor flashes', () => {
@@ -70,20 +70,20 @@ describe('BibleChapterView — a verse landing does not follow the reader to the
     render(at(2, { type: 'verse', verses: [2], landed: true }));
     act(() => { vi.advanceTimersByTime(4000); });
     expect(to).not.toHaveBeenCalled();
-    expect(document.querySelector('.verse-surprise')).toBeNull();
+    expect(document.querySelector('[data-led-to]')).toBeNull();
   });
 
   it('moving to the next chapter inside the 4 s does not carry the flash there', () => {
     const { rerender } = render(at(2, { type: 'verse', verses: [2] }));
-    expect(document.querySelector('#v-2').className).toContain('verse-surprise');
+    expect(document.querySelector('#v-2').hasAttribute('data-led-to')).toBe(true);
     rerender(at(3, null));                       // the chapter nav clears the anchor, then moves
-    expect(document.querySelector('.verse-surprise')).toBeNull();
+    expect(document.querySelector('[data-led-to]')).toBeNull();
   });
 
   it('nor when the way it moved left the anchor set', () => {
     const anchor = { type: 'verse', verses: [2] };
     const { rerender } = render(at(2, anchor));
     rerender(at(3, anchor));
-    expect(document.querySelector('.verse-surprise')).toBeNull();
+    expect(document.querySelector('[data-led-to]')).toBeNull();
   });
 });

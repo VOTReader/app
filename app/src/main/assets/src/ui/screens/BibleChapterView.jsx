@@ -8,7 +8,7 @@ import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
-import { scrollLandingIntoView } from '../../utils/landing-mark.js';
+import { scrollLandingIntoView, markPlace } from '../../utils/landing-mark.js';
 import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { tapToggle } from '../../utils/tap-guard.js';
 import { bibleHlKey } from '../../utils/hl-keys.js';
@@ -152,7 +152,8 @@ export function BibleChapterView(props) {
   );
   // The book as its recordings name it: they have one Matthew (utils/audio-track.js recordedBookId).
   const heard = bibleAudio && bibleAudio.bookId && bibleAudio.bookId !== book.id ? { ...book, id: bibleAudio.bookId } : book;
-  const [highlightedVerses, setHighlightedVerses] = React.useState([]);
+  const [highlightedVerses, setHighlightedVerses] = React.useState([]);   // the landed verses, 4 s: where a read-along starts
+  const unmark = React.useRef(() => {});   // takes the landing's line down (markPlace)
   // Restored-Name chrome lookup. When settings.restoredNames is on and
   // books-restored.js has an entry for this chapter, swap the chrome.
   // Fall back silently to the standard chrome otherwise.
@@ -173,20 +174,22 @@ export function BibleChapterView(props) {
     setVisit(surpriseAnchor.edition ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0] } : null);
     if (surpriseAnchor.landed) return;   // made before: the page opens where it was left (utils/scroll-key.js)
     setHighlightedVerses(vs);
+    const verseEls = () => vs.map((n) => bodyRef.current && bodyRef.current.querySelector('#v-' + n)).filter(Boolean);   // this page's own: its neighbours have a verse 1 too
+    unmark.current = markPlace(verseEls());
     const timer = setTimeout(() => {
-      const el = bodyRef.current && bodyRef.current.querySelector('#v-' + vs[0]);   // this page's own verse: its neighbours have a verse 1 too
+      const el = verseEls()[0];
       if (el) scrollLandingIntoView(el, null, scrollBehavior());
     }, 150);
     const fadeTimer = setTimeout(() => setHighlightedVerses([]), 4000);
-    // v01-02: the cleanup cancels the fade, so it must also clear the flash: the
+    // v01-02: the cleanup cancels the fade, so it must also clear the landing: the
     // anchor only changes with navigation, and this instance is reused (no key) for
     // the next chapter, where the same verse numbers would light up and the
     // read-along would seek to them.
-    return () => { clearTimeout(timer); clearTimeout(fadeTimer); setHighlightedVerses([]); };
+    return () => { clearTimeout(timer); clearTimeout(fadeTimer); setHighlightedVerses([]); unmark.current(); };
   }, [surpriseAnchor]);
   // v01-02: a landing belongs to the chapter it landed in, even on a way of moving
   // that leaves the anchor set.
-  React.useEffect(() => () => { setHighlightedVerses([]); setVisit(null); }, [book.id, chapter.num]);
+  React.useEffect(() => () => { setHighlightedVerses([]); setVisit(null); unmark.current(); }, [book.id, chapter.num]);
   const isPoetry = POETIC_BOOKS.has(book.id);
   /* A tap on one heading hides every heading of the chapter, and the button that brings them back stands at its top,
      out of sight from the middle: the tap says what it did and offers it back where the reader is. */
@@ -329,7 +332,7 @@ export function BibleChapterView(props) {
               // answers with the English NKJV).
               const verseLang = translationLang(shownTranslation, vText);
               return (
-                <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} className={`verse${highlightedVerses.includes(v.n) ? " verse-surprise" : ""}`}>
+                <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} className="verse">
                   {/* The space ends the number's word (rs1): "16For" was one word, so a long-press on a verse's
                       first word took its number too. app.css keeps it from collapsing at the end of the gutter
                       box (white-space: pre), where it shows nothing. */}

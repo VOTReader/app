@@ -72,7 +72,6 @@ async function copyPage(key) {
   const end = c.querySelector('.reading-end');
   if (!end) return null;
   for (let e = /** @type {Element} */ (end); e !== c; e = /** @type {Element} */ (e.parentElement)) while (e.nextSibling) e.nextSibling.remove();
-  c.querySelectorAll('.shared-flash').forEach((e) => e.classList.remove('shared-flash', 'letter-highlight'));
   c.querySelectorAll('.mini-title').forEach((e) => e.classList.remove('shown'));
   c.querySelectorAll('button').forEach((e) => { e.tabIndex = -1; });
   // what only the app can answer keeps its room and is not shown; a chapter's own headings, notes and cards are words

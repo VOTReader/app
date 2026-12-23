@@ -60,10 +60,8 @@ describe('highlightExcerptInDom', () => {
         '<p>Behold I stand at the door and knock today.</p>';
       const hits = highlightExcerptInDom(root, 'Behold I stand at the door and knock');
       expect(hits.length).toBe(1);                                            // only the matching paragraph
-      expect(root.querySelectorAll('mark.letter-highlight').length).toBeGreaterThan(0);
-      expect(root.textContent).toContain('Behold I stand at the door and knock today.'); // content intact under the marks
-      vi.runAllTimers();                                                      // the 8.4s auto-clear
-      expect(root.querySelectorAll('mark.letter-highlight').length).toBe(0);  // unwrapped
+      expect([...root.querySelectorAll('[data-led-to]')]).toEqual(hits);
+      expect(root.querySelector('mark')).toBeNull();                          // the words themselves are not touched: a choice of words made over them holds
     } finally {
       vi.useRealTimers();
     }
@@ -95,7 +93,7 @@ describe('highlightExcerptInDom — the anchor, the drift walk and the guards', 
       '<div class="letter-closing">Sincerely, your servant always.</div>';
     return root;
   }
-  const marked = (root) => Array.from(root.querySelectorAll('mark.letter-highlight')).map((m) => m.textContent).join('|');
+  const marked = (root) => Array.from(root.querySelectorAll('[data-led-to]')).map((m) => m.textContent).join('|');
 
   it('an excerpt with no word characters highlights nothing', () => {
     expect(highlightExcerptInDom(letter('<p>Some text here</p>'), '— … —')).toEqual([]);
@@ -168,23 +166,12 @@ describe('highlightExcerptInDom — the anchor, the drift walk and the guards', 
     const root = document.createElement('div');
     root.innerHTML = '<p>alpha beta gamma delta</p><p>epsilon zeta eta theta</p>';
     expect(highlightExcerptInDom(root, 'alpha beta gamma delta epsilon zeta eta theta')).toEqual([]);
-    expect(root.querySelector('mark')).toBeNull();
+    expect(root.querySelector('[data-led-to]')).toBeNull();
   });
 
-  it('never marks inside footnote refs, inline scripture refs or an existing highlight', () => {
-    const root = letter(
-      '<p>For God so loved<sup class="fn-ref">12</sup> the world ' +
-      '<a class="inline-scrip-ref">John 3:16</a> that He gave ' +
-      '<mark class="letter-highlight">His only</mark> Son.</p>',
-    );
-    const hits = highlightExcerptInDom(root, 'For God so loved the world that He gave');
-    expect(hits).toHaveLength(1);
-    const marks = marked(root);
-    expect(marks).toContain('For God so loved');
-    expect(marks).not.toContain('12');
-    expect(marks).not.toContain('John 3:16');
-    // the footnote number did not break the anchor: it is replaced by a space
-    expect(root.querySelector('sup.fn-ref').parentElement.tagName).toBe('P');
+  it('a footnote number inside the words does not break the match', () => {
+    const root = letter('<p>For God so loved<sup class="fn-ref">12</sup> the world that He gave His only Son.</p>');
+    expect(highlightExcerptInDom(root, 'For God so loved the world that He gave')).toHaveLength(1);
   });
 
   it('matches through poetry and closing blocks, not only <p>', () => {
@@ -194,24 +181,5 @@ describe('highlightExcerptInDom — the anchor, the drift walk and the guards', 
     const hits = highlightExcerptInDom(root, 'Sing to the Lord a new song');
     expect(hits).toHaveLength(1);
     expect(hits[0].className).toBe('letter-poetry');
-  });
-
-  it('the auto-clear restores the original text nodes, even if a mark was removed meanwhile', () => {
-    const root = letter('<p>Grace and <b>peace</b> be multiplied to you.</p>');
-    const before = root.innerHTML;
-    highlightExcerptInDom(root, 'Grace and peace be multiplied');
-    const marks = root.querySelectorAll('mark.letter-highlight');
-    // one mark per text node: "Grace and ", "peace", " be multiplied to you."
-    expect(Array.from(marks, (m) => m.textContent)).toEqual(['Grace and ', 'peace', ' be multiplied to you.']);
-    marks[0].remove();            // e.g. React re-rendered that node away
-    expect(() => vi.advanceTimersByTime(8400)).not.toThrow();
-    expect(root.querySelector('mark')).toBeNull();
-    expect(root.innerHTML).toBe(before.replace('Grace and ', ''));
-  });
-
-  it('a hit paragraph whose text is all inside skipped refs wraps nothing and returns []', () => {
-    const root = letter('<p><a class="inline-scrip-ref">Romans eight twenty eight</a></p>');
-    expect(highlightExcerptInDom(root, 'Romans eight twenty eight')).toEqual([]);
-    expect(scrolled).toHaveLength(0);
   });
 });

@@ -18,7 +18,6 @@
       #opening { position: fixed; inset: 0; z-index: 10000; background: var(--bg); }
       .top-nav.opening-bar { justify-content: center; font-family: var(--font-ui); font-size: var(--fsc-18); letter-spacing: 0.05em; color: var(--gold); }
       .opening-bar::after { content: ''; width: 0; height: 54px; }   /* the room its buttons will take */
-      #opening .letter-highlight { animation-iteration-count: 1; }
       #opening .screen-scroll { outline: none; padding-bottom: 60vh; }   /* the room of all that follows the words, so a landing near their end stands where the app's does */
       .opening-note { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); background: var(--bg); }
       .opening-note .boot-failed-text { flex: 1 1 11rem; padding: 0; text-align: start; }
@@ -2406,34 +2405,21 @@
       .verse-row { margin-bottom: 0.15rem; }
       .verse-line { display: inline; }
 
-      /* ── Scroll-to-verse flash (verse-surprise) ─────────────────────────
-         The transient anchor highlight BibleChapterView/ChapterView apply on
-         a verse-targeted arrival (Surprise button, library/link deep-links,
-         the scripture-sheet "Go to Scripture" action) and clear after 4s.
-         The look is the letters' tap-through highlight (.letter-highlight
-         below — same palette vars, same double-pulse keyframes) applied to
-         the verse's TEXT: the styling sits on the inner [data-hl-key] span
-         (the HighlightableText root, which wraps exactly the verse text and
-         hugs its line boxes like a real highlighter) — NOT on the block
-         container, whose full-width wash read as a lit-up square. The
-         transition fades the 4s clear out; under prefers-reduced-motion the
-         pulse collapses and the base wash remains as a static highlight. */
-      .verse [data-hl-key], .verse-row [data-hl-key] { transition: background-color 0.5s ease; }
-      .verse-surprise [data-hl-key] {
-        --hl-r: 200; --hl-g: 164; --hl-b: 86;
-        --hl-peak-r: 255; --hl-peak-g: 235; --hl-peak-b: 180;
-        --hl-base-a: 0.38; --hl-peak-a: 0.60; --hl-glow-a: 0.40;
-        background: rgba(var(--hl-r), var(--hl-g), var(--hl-b), var(--hl-base-a));
-        color: inherit;
-        border-radius: 3px;
-        padding: 0 0.12em;
-        animation: letter-highlight-pulse 8.4s ease;
+      /* ── THE PLACE A LINK LED TO ──
+         A thin gold line down the margin beside the words: a passage somebody was sent, a verse a reference or a search opened,
+         the paragraphs a letter pointed to (utils/landing-mark.js markPlace; it stays until the place has left the screen), and
+         an entry's landed paragraph (.pulse, WtlbEntryView, 4 s). It stands in the gutter and takes no room, so no line of the
+         text moves when it comes or goes, and it lies over no word. Drawn once, from the top down. */
+      [data-led-to], .letter-para.pulse, .letter-poetry.pulse { position: relative; }
+      [data-led-to]::before, .letter-para.pulse::before, .letter-poetry.pulse::before {
+        content: ''; position: absolute; inset-block: 0.35em; inset-inline-start: -12px; width: 2px;
+        background: var(--accent); transform-origin: top; pointer-events: none;
+        animation: landed-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
       }
-      body.light .verse-surprise [data-hl-key] {
-        --hl-r: 168; --hl-g: 126; --hl-b: 40;
-        --hl-peak-r: 255; --hl-peak-g: 230; --hl-peak-b: 150;
-        --hl-base-a: 0.32; --hl-peak-a: 0.58; --hl-glow-a: 0.35;
-      }
+      .letter-para.pulse::before, .letter-poetry.pulse::before { animation: landed-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both, landed-out 0.5s ease-in 3.5s forwards; }
+      [data-led-to="still"]::before { animation: none; }   /* the app taking over from a page that shows the line already (utils/opening.js) */
+      @keyframes landed-in { from { transform: scaleY(0); } }
+      @keyframes landed-out { to { opacity: 0; } }
 
     /* ── LETTER META ── */
     .letter-meta { padding:0 0 0.25rem; margin-bottom:2.5rem; }
@@ -2909,51 +2895,9 @@
     .back-hint-pill .back-hint-title.is-pair { display:flex; flex-wrap:wrap; align-content:flex-end; height:1.5em; line-height:1.5em; }
     .back-hint-title.is-pair > span { overflow:hidden; text-overflow:ellipsis; white-space:pre; max-width:100%; }
 
-    /* ── Tap-through highlight ── two quick pulses, 5s rest, forever.
-       The browser's default <mark> style sets color:marktext (dark text). We
-       override with color:inherit so the highlighted text stays readable.
-
-       Theme switching MUST NOT restart the animation. To achieve that, we
-       keep a single animation-name and drive theme changes through CSS
-       custom properties (--hl-r/g/b + alpha) that update in-place without
-       resetting the timeline. Previously we swapped animation-name on theme
-       toggle, which reset the timer to 0.
-
-       Cycle (8.4s total, infinite):
-         0s  → base
-         0.85s → peak  (pulse 1)
-         1.7s → base
-         2.55s → peak  (pulse 2)
-         3.4s → base
-         3.4s–8.4s → hold (5s rest)
-    */
-    .letter-highlight {
-      /* Base (resting): strong gold — easily visible in both themes.
-         Peak (pulse): lighter warm-cream flash for the breath-in moment. */
-      --hl-r: 200; --hl-g: 164; --hl-b: 86;
-      --hl-peak-r: 255; --hl-peak-g: 235; --hl-peak-b: 180;
-      --hl-base-a: 0.38; --hl-peak-a: 0.60; --hl-glow-a: 0.40;
-      background: rgba(var(--hl-r), var(--hl-g), var(--hl-b), var(--hl-base-a));
-      color: inherit;
-      border-radius: 3px;
-      padding: 0 0.12em;
-      animation: letter-highlight-pulse 8.4s ease infinite;
-    }
-    body.light .letter-highlight {
-      --hl-r: 168; --hl-g: 126; --hl-b: 40;
-      --hl-peak-r: 255; --hl-peak-g: 230; --hl-peak-b: 150;
-      --hl-base-a: 0.32; --hl-peak-a: 0.58; --hl-glow-a: 0.35;
-    }
-    @keyframes letter-highlight-pulse {
-      0%, 20.24%, 40.48%, 100% {
-        background: rgba(var(--hl-r), var(--hl-g), var(--hl-b), var(--hl-base-a));
-        box-shadow: 0 0 0 transparent;
-      }
-      10.12%, 30.36% {
-        background: rgba(var(--hl-peak-r), var(--hl-peak-g), var(--hl-peak-b), var(--hl-peak-a));
-        box-shadow: 0 0 10px rgba(var(--hl-peak-r), var(--hl-peak-g), var(--hl-peak-b), var(--hl-glow-a));
-      }
-    }
+    /* The very words an excerpt names, found in a text the app draws (utils/highlight.jsx): gold on a thin line, as a landed
+       sentence (::highlight(vot-landing) below). The browser's own <mark> colours stand down. */
+    .letter-highlight { background: none; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
     .sc-sheet-loading { color:var(--gold-dim); font-size:var(--fs-14); font-style:italic; animation:pulse 1.4s ease infinite; }
     /* screen-routes _fallbackView (mw17 s17.3): loading, failed loads, stale tabs. */
     .route-fallback { display:flex; flex-direction:column; align-items:center; justify-content:center; height:60vh; gap:14px; text-align:center; padding:0 24px; }
@@ -2975,10 +2919,10 @@
     body.light ::highlight(vot-find) { color: currentColor; background-color: rgba(128,87,15,0.19); text-decoration: none; }
     body.light ::highlight(vot-find-current) { color: currentColor; background-color: rgba(128,87,15,0.38); text-decoration-color: #75500d; }
     /* The landed sentence (utils/landing-mark.js): Scripture Web's Open letter marks the words
-       that cite the verse for the landing's 4 s, between the find wash and the current place. */
+       that cite the verse for the landing's 4 s, and Search the passage it quoted. No wash under them in either theme. */
     ::highlight(vot-landing), ::highlight(vot-find-passage) { color: #ebc96f; text-decoration: underline; text-decoration-color: #d6b35f; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
     body.light ::highlight(vot-find-passage),
-    body.light ::highlight(vot-landing) { color: currentColor; background-color: rgba(128,87,15,0.26); text-decoration: none; }
+    body.light ::highlight(vot-landing) { color: currentColor; text-decoration-color: #75500d; }
     body.light ::highlight(vot-find-related) { text-decoration-color: #705c26; }
     /* Find in the unit (FindInUnit): every place the searched words appear, and,
        stronger and underlined, the place being looked at. Gold like the result
@@ -8564,19 +8508,6 @@ a[target="_blank"]:has(svg.ans-ico,svg.ans-ext)::after,:is(.ans-linkrow,.ans-als
    opens it, so a landing would name no topic); while it shows, a toast that drops in under the nav
    sits under it instead (the dock lane, cz1); a sheet keeps its own height */
 body.autoscroll-on .ans-runhead{visibility:hidden}
-
-/* A search landing in a Format B entry (WtlbEntryView landedPara): the matched
-   paragraph glows twice in the letters' highlight gold and fades back out
-   before the 4 s clear. The class was always set; it had no style. */
-.letter-para.pulse, .letter-poetry.pulse { --land-base:200,164,86; --land-peak:255,235,180; border-radius:4px; animation:wtlb-land-pulse 4s ease forwards; }
-body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168,126,40; --land-peak:214,168,62; }
-@keyframes wtlb-land-pulse {
-  0% { background:rgba(var(--land-base),0); }
-  15% { background:rgba(var(--land-peak),0.30); }
-  35% { background:rgba(var(--land-base),0.22); }
-  55% { background:rgba(var(--land-peak),0.30); }
-  100% { background:rgba(var(--land-base),0); }
-}
 
 /* ── WA1 answers (AnswersHome.jsx: a-land, a-contents, a-az; mock v2 answers.html, WA1-answers 2026-11-11) ──
    The landing as cards on the UI pass tokens; Contents | A-Z and its strip pinned under the bar while the page scrolls. */

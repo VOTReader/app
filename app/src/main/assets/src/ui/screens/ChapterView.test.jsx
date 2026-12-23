@@ -106,14 +106,14 @@ describe('ChapterView — beside the page being read it claims nothing', () => {
 
 /* ── the surprise anchor ──────────────────────────────────────────── */
 
-describe('ChapterView — the Surprise anchor flashes a verse, then lets go', () => {
-  it('marks the anchored verses and clears the flash after 4s', () => {
+describe('ChapterView — the Surprise anchor marks a verse', () => {
+  it('marks the anchored verses, and the mark waits for a late look', () => {
     vi.useFakeTimers();
     renderCh({ surpriseAnchor: { type: 'verse', verses: [2] } });
-    expect(document.querySelector('#v-2').className).toContain('verse-surprise');
-    expect(document.querySelector('#v-1').className).not.toContain('verse-surprise');
-    act(() => { vi.advanceTimersByTime(4000); });
-    expect(document.querySelector('#v-2').className).not.toContain('verse-surprise');
+    expect(document.querySelector('#v-2').hasAttribute('data-led-to')).toBe(true);
+    expect(document.querySelector('#v-1').hasAttribute('data-led-to')).toBe(false);
+    act(() => { vi.advanceTimersByTime(60000); });
+    expect(document.querySelectorAll('[data-led-to]')).toHaveLength(1);
   });
 
   it('scrolls the first anchored verse into view once the DOM has settled', () => {
@@ -128,7 +128,7 @@ describe('ChapterView — the Surprise anchor flashes a verse, then lets go', ()
 
   it('ignores an anchor of another kind', () => {
     renderCh({ surpriseAnchor: { type: 'letter', letterId: 'x' } });
-    expect(document.querySelector('.verse-surprise')).toBeNull();
+    expect(document.querySelector('[data-led-to]')).toBeNull();
   });
 
   // v01-02 (improvement sweep 2026-09-22): the chapter nav clears the anchor and shows the next
@@ -143,9 +143,9 @@ describe('ChapterView — the Surprise anchor flashes a verse, then lets go', ()
     vi.useFakeTimers();
     const bk = book();
     const { rerender } = render(at(bk, 2, { type: 'verse', verses: [2] }));
-    expect(document.querySelector('#v-2').className).toContain('verse-surprise');
+    expect(document.querySelector('#v-2').hasAttribute('data-led-to')).toBe(true);
     rerender(at(bk, 3, null));
-    expect(document.querySelector('.verse-surprise')).toBeNull();
+    expect(document.querySelector('[data-led-to]')).toBeNull();
   });
 
   it('nor when the way it moved left the anchor set (v01-02)', () => {
@@ -154,7 +154,7 @@ describe('ChapterView — the Surprise anchor flashes a verse, then lets go', ()
     const anchor = { type: 'verse', verses: [2] };
     const { rerender } = render(at(bk, 2, anchor));
     rerender(at(bk, 3, anchor));
-    expect(document.querySelector('.verse-surprise')).toBeNull();
+    expect(document.querySelector('[data-led-to]')).toBeNull();
   });
 });
 

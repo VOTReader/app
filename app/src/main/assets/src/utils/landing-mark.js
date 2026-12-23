@@ -132,6 +132,26 @@ export function markLanding(range) {
   reg.set(HIGHLIGHT, new Highlight(range));
 }
 
+const PLACE = 'data-led-to';
+/**
+ * The place a link, a search or a letter led to: a thin gold line down the margin beside it (app.css [data-led-to]).
+ * It stays while the place is on the screen, so a reader who looks up late still sees which words were meant, and goes
+ * once it has left (read past, or the page turned). An attribute, not a class or a <mark>: React rewrites a class, and
+ * a mark taken out again takes the words he has chosen with it. The words themselves are never touched.
+ * @param {Iterable<Element>} els @returns {() => void} takes it down now (the same nodes may show another chapter next)
+ */
+export function markPlace(els) {
+  const on = new Set(Array.from(els, (el) => el.closest('.verse, .verse-row') || el));
+  /** @type {Set<Element>} */ const seen = new Set();
+  /** @param {Element} el */
+  const drop = (el) => { el.removeAttribute(PLACE); on.delete(el); if (io) io.unobserve(el); };
+  const io = typeof IntersectionObserver !== 'function' ? null : new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) seen.add(e.target); else if (seen.has(e.target)) drop(e.target);
+  });
+  on.forEach((el) => { el.setAttribute(PLACE, ''); if (io) io.observe(el); });
+  return () => { on.forEach(drop); if (io) io.disconnect(); };
+}
+
 /** Take the mark down: the landing has faded, or the view has gone. */
 export function clearLanding() {
   const reg = registry();

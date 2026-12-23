@@ -72,7 +72,7 @@ describe('what is asked for, and what is not', () => {
 describe('what he sees', () => {
   it('the words, with the block the link names marked; no such file: the splash waits, as before', async () => {
     await open('?p=letter:x:1', SITE);
-    expect(document.querySelector('#opening .shared-flash').textContent).toBe('Two');
+    expect(document.querySelector('#opening [data-led-to]').textContent).toBe('Two');
     expect(document.querySelector('#opening .opening-bar').textContent).toBe('VOTReader');
     expect(document.querySelector('#opening .hydration-loading')).toBeNull();
     window.__votOpening.close();

@@ -69,7 +69,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-ccrDPgpyV2F+AUk/XznsSyb+NrjzlnSSrdbua/vQOJk=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-b4DrG/oH4G/4EN0quqqdPSPRaNl1a0bcywofPsK7X2U=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-Wg2xOsdGSE0+WZPj9EywMelm5q66l7j57Y8AR4nooAI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-NoOXlCfn/01sxImnOjDbKjmvfX4AmlCAaDYYC9HsYRU=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-ccrDPgpyV2F+AUk/XznsSyb+NrjzlnSSrdbua/vQOJk=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-UJKq9SPsCzWfVoYK+aJUd858Jom7KE2X1jwAyXdI6yU=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-Wg2xOsdGSE0+WZPj9EywMelm5q66l7j57Y8AR4nooAI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-NoOXlCfn/01sxImnOjDbKjmvfX4AmlCAaDYYC9HsYRU=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -250,7 +250,7 @@
       mark();
     }
     land();
-    if (at && at.offsetHeight <= sc.clientHeight) at.className += ' letter-highlight shared-flash';
+    if (at && at.offsetHeight <= sc.clientHeight) (at.closest('.verse, .verse-row') || at).setAttribute('data-led-to', '');
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(land);
     ['touchstart', 'touchend', 'touchcancel', 'wheel', 'keydown', 'mousedown'].forEach(function (t) {
       sc.addEventListener(t, function (e) { own = true; o.held = !!(e.touches && e.touches.length); o.moved = Date.now(); }, { passive: true });
