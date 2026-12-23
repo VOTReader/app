@@ -281,7 +281,7 @@ export function useTabs({ saved }) {
     for (var key in cur) {
       if (prev[key] && prev[key] !== cur[key]) {
         // breaks child component stability and triggers cascading re-mounts
-        console.error('[tabField] setter identity changed: ' + key);
+        console.error('tabField setter changed: ' + key);
       }
       prev[key] = cur[key];
     }

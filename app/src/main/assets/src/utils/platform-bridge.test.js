@@ -456,7 +456,7 @@ describe('PlatformBridge — Web setImmersiveMode (Fullscreen API)', () => {
     expect(() => bridge.setImmersiveMode(true)).not.toThrow();
     await new Promise((r) => setTimeout(r, 0));
     expect(warnSpy).toHaveBeenCalledTimes(1);
-    expect(warnSpy.mock.calls[0][0]).toMatch(/setImmersiveMode\(true\)/);
+    expect(warnSpy.mock.calls[0][0]).toMatch(/requestFullscreen blocked/);
   });
 
   /* #59's console-clean found it in the Scripture Web (use-forced-landscape.js), and platform-bridge already noted

@@ -380,7 +380,7 @@ function webSetImmersiveMode(immersive) {
     }
   } catch (e) {
     if (typeof console !== 'undefined' && console.warn) {
-      console.warn('[PlatformBridge] setImmersiveMode unexpected error:', /** @type {any} */ (e).message || e);
+      console.warn('[PlatformBridge] setImmersiveMode failed:', /** @type {any} */ (e).message || e);
     }
   }
 }
