@@ -3413,7 +3413,7 @@
     :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool, .ui-row-press, .ui-row-main, .ui-row-menu, .ui-link, .bar-action, .bar-text-action, .ui-door, .home-half, .home-surprise, .ui-stepper > button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* the empty state: a thin gold icon, the title, one sentence on how it fills, one button that goes there */
     .ui-empty { display: flex; flex-direction: column; align-items: center; padding: 64px var(--gutter) 0; text-align: center; } #dl-tabpanel > .ui-empty { padding-top: 44px; }
-    .ui-empty .ui-btn { max-width: 100%; height: auto; min-height: var(--btn-h); white-space: normal; }
+    .ui-empty .ui-btn { max-width: 100%; height: auto; min-height: var(--btn-h); padding-block: 6px; white-space: normal; }
     .library-root .ui-row-title, .library-root .ui-row-meta { white-space: normal; }
     /* Settings' first screen, like the Library's: a group's name and its line wrap at their spaces instead of ending in an
        ellipsis. "A Return to The Garden" was cut from 130 % on a 360 px phone and "Install VOTReader" from 160 %; at

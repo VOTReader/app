@@ -304,7 +304,7 @@
 
   // Floating Action Buttons
   //   .jrn-fab            — base FAB (gold filled, bottom-right by default)
-  R('.jrn-fab { position: fixed; bottom: calc(16px + max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px)); right: calc(22px + env(safe-area-inset-right)); width: 56px; height: 56px; border-radius: 50%; background: var(--btn); color: var(--btn-ink); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-float); z-index: 35; transition: transform 0.15s, background 0.15s, box-shadow 0.15s; padding: 0; }');
+  R('.jrn-fab { position: fixed; bottom: calc(16px + max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px)); right: calc(22px + env(safe-area-inset-right)); width: 56px; height: 56px; border-radius: 50%; background: var(--btn); color: var(--btn-ink); border: 1.3px solid var(--btn-edge); cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-float); box-sizing: border-box; z-index: 35; transition: transform 0.15s, background 0.15s, box-shadow 0.15s; padding: 0; }');
   R('.jrn-fab:hover { transform: scale(1.05); }');
   R('.jrn-fab:active { transform: scale(0.96); }');
   R('.jrn-fab svg { width: 24px; height: 24px; display: block; }');
