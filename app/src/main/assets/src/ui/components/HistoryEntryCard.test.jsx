@@ -100,6 +100,11 @@ describe('HistoryEntryCard — chapter and study rows', () => {
     expect(label()).toBe('The Lord Is My Shepherd');
   });
 
+  it('Matthew in the Study Bible says so: the Bible has a Matthew 5 of its own', () => {
+    show({ type: 'chapter', key: 'st', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: 5, chapterTitle: 'The Beatitudes', ts: Date.now() });
+    expect([title(), label()]).toEqual(['Matthew 5', 'Matthew Study Bible\u00a0· The Beatitudes']);
+  });
+
   it('a chapter with no title of its own is "John 3", once, on one line', () => {
     show({ type: 'chapter', key: 'ch', bookId: 'john', bookTitle: 'John', chapterNum: 3, chapterTitle: null, ts: Date.now() });
     expect(title()).toBe('John 3');

@@ -28,7 +28,7 @@ export function PlaceContinue({ place, history, onOpen }) {
   const ref = entryReadRef(entry);
   const at = ref ? readingProgress(ref.key, readingChipWpm()) : null;
   return (
-    <NextCard step="Continue" title={lab.title} meta={[place === 'bible' ? '' : continueWhere(entry, lab), leftWords(at)].filter(Boolean).join(' · ')}
+    <NextCard step="Continue" title={lab.title} meta={[place === 'bible' ? lab.place : continueWhere(entry, lab), leftWords(at)].filter(Boolean).join(' · ')}
       onClick={() => onOpen(entry)} />
   );
 }

@@ -2,6 +2,9 @@
    HistoryEntryCard — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
+/** The Study Bible's name for a visit to it, '' for any other place. @param {any} entry */
+export const studyBibleOf = (entry) => (entry.type === 'chapter' && entry.bookId === 'matthew' ? 'Matthew Study Bible' : '');
+
 /* `chip` is the shared reading chip (components/ReadingMinChip.jsx), passed
    in rather than derived here: the corpus lookup it needs belongs to the
    screen, which can resolve one book per render instead of one per row. */
@@ -16,7 +19,8 @@ import { chapterName } from '../../utils/chapter-name.js';
  * (continueLabel), so the three say the same words (visual2-8). A letter's number takes its collection's own noun:
  * "Entry 31" in Words To Live By, and no number for an Answers topic, whose number is only its place in the file
  * (reader-behaviour-n3, audit 11-23).
- * A Bible chapter is "John 3" there and here, with its heading in the line under it.
+ * A Bible chapter is "John 3" there and here, with its heading in the line under it. Matthew stands in the app twice, so
+ * the Study Bible's says so: both were "Matthew 5".
  * @param {any} entry
  * @returns {{ title: string | null, label: string, num: string | null, fallback: string }}
  *   title: the place's own title (null when it has none); label: its collection, book or study ('' when unknown);
@@ -27,7 +31,7 @@ export function historyEntryWords(entry) {
   const isStudy = entry.type === 'study-chapter';
   const n = isLetter ? entry.letterNum : entry.chapterNum;
   // A Bible chapter is named as readers name it, "John 3", its heading in the line under it.
-  if (!isLetter && !isStudy && entry.bookTitle && n) return { title: chapterName(entry.bookTitle, n), label: entry.chapterTitle || '', num: null, fallback: '' };
+  if (!isLetter && !isStudy && entry.bookTitle && n) return { title: chapterName(entry.bookTitle, n), label: [studyBibleOf(entry), entry.chapterTitle].filter(Boolean).join('\u00a0· '), num: null, fallback: '' };
   const col = isLetter && entry.volumeScreen && typeof COL_BY_INDEX_SC !== 'undefined' ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
   // A letter goes by the name and number it has now: a new letter before it moves its number, and the author may rename it.
   // A study's page is what the page says of itself: "Section Five", "Chapter 13", not "Part 5" of a study in three parts.

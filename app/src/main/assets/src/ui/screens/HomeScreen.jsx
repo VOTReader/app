@@ -28,7 +28,7 @@ import { useHoldToMove } from '../components/use-hold-to-move.js';
 import { editionShownLabel, useOfflineEditions } from '../../utils/offline-editions.js';
 import { HomeOrder } from '../components/HomeOrder.jsx';
 import { altArrowReorder, swapShown } from '../../utils/keyboard-reorder.js';
-import { entryReadRef, historyEntryWords } from '../components/HistoryEntryCard.jsx';
+import { entryReadRef, historyEntryWords, studyBibleOf } from '../components/HistoryEntryCard.jsx';
 import { readingChipWpm, readingProgress } from '../components/ReadingMinChip.jsx';
 import { DoorCard } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -53,7 +53,7 @@ export function continueLabel(entry) {
     const title = w.title || w.fallback;
     return { title, place: [w.label, w.title ? w.num : null].filter((p) => p && p !== title).join(', ') };
   }
-  return entry.bookTitle ? { title: entry.chapterNum ? chapterName(entry.bookTitle, entry.chapterNum) : entry.bookTitle, place: '' } : null;
+  return entry.bookTitle ? { title: entry.chapterNum ? chapterName(entry.bookTitle, entry.chapterNum) : entry.bookTitle, place: studyBibleOf(entry) } : null;
 }
 
 /** The visit Continue goes on with: the newest. A page a link opened from the middle of another (aside,
@@ -138,7 +138,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
 
   /** The halves of the reader's own row. `more` is what a half leaves unsaid to the eye: a screen reader still hears it. */
   const halves = [
-    place ? { id: 'now', label: 'Continue reading', name: place.title, more: [continueWhere(newest, place), leftWords(at)].filter(Boolean).join(' · '), open: () => onContinue && onContinue(newest) }
+    place ? { id: 'now', label: 'Continue reading', name: place.title + (studyBibleOf(newest) ? ' \u00b7 Study\u00a0Bible' : ''), more: [studyBibleOf(newest) ? '' : continueWhere(newest, place), leftWords(at)].filter(Boolean).join(' · '), open: () => onContinue && onContinue(newest) }
       : nothingRead && !plan && onStartHere ? { id: 'now', label: 'Start here', name: 'Chosen by God', more: 'Volume One · Letter 1', open: onStartHere } : null,
     plan ? { id: 'plan', label: plan.label.replace(/ · Day [\d,]+$/, ''), name: plan.title, more: [(plan.label.match(/Day [\d,]+$/) || [])[0], plan.sub].filter(Boolean).join(' · '), open: plan.open } : null,
   ].filter((half) => half !== null);

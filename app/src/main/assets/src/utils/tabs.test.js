@@ -178,7 +178,7 @@ describe('describeTab', () => {
     /** @type {any} */ (globalThis).MATTHEW = { id: 'matthew', title: 'Matthew', chapters: [] };
     /** @type {any} */ (globalThis).OT_BOOK_IDS = new Set();
     expect(describeTab({ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 5 }))
-      .toEqual({ title: 'Matthew 5', subtitle: 'New Testament · Gospels', resolved: true });
+      .toEqual({ title: 'Matthew 5', subtitle: 'Matthew Study Bible', resolved: true });
     delete (/** @type {any} */ (globalThis)).MATTHEW;
     delete (/** @type {any} */ (globalThis)).OT_BOOK_IDS;
   });
@@ -282,7 +282,7 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
     g.MATTHEW_PLAIN = { id: 'matthew-plain', title: 'Matthew (plain)' };
     g.OT_BOOK_IDS = new Set();
     expect(describeTab({ screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 2 }))
-      .toEqual({ title: 'Matthew (plain) 2', subtitle: 'New Testament · Gospels', resolved: true });
+      .toEqual({ title: 'Matthew (plain) 2', subtitle: 'New Testament', resolved: true });
   });
 
   it('book index screens name the book and its testament, or fall back unresolved', () => {

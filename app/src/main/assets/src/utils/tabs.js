@@ -79,13 +79,13 @@ export function describeTab(tab) {
     const title = book ? chapterName(book.title, tab.chapterNum ?? '').trim() : 'Reading';
     const ot = book && OT_BOOK_IDS && OT_BOOK_IDS.has(book.id);
     const subtitle = book ?
-    book.id === 'matthew' || book.id === 'matthew-plain' ? 'New Testament · Gospels' : ot ? 'Old Testament' : 'New Testament' :
+    book.id === 'matthew' ? 'Matthew Study Bible' : ot ? 'Old Testament' : 'New Testament' :
     'Scripture';
     return { title, subtitle, resolved: !!book };
   }
   if (s === 'bible-idx' || s === 'matthew-idx') {
     const title = book ? book.title : 'Book';
-    return { title, subtitle: book && OT_BOOK_IDS && OT_BOOK_IDS.has(book.id) ? 'Old Testament' : 'New Testament', resolved: !!book };
+    return { title, subtitle: book && book.id === 'matthew' ? 'Matthew Study Bible' : book && OT_BOOK_IDS && OT_BOOK_IDS.has(book.id) ? 'Old Testament' : 'New Testament', resolved: !!book };
   }
   // 'scripture-genre': a tab from before 12-22, left on one group's books; it opens the Bible's page.
   if (s === 'scriptures-home' || s === 'scripture-genre') return { title: 'The Bible', subtitle: 'Genesis to Revelation', resolved: true };
