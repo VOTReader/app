@@ -10,6 +10,7 @@
 import { kjvEncode } from './tokenize.js';
 import { joinApostropheS } from './ranking.js';
 import { accumulate } from './stage-match.js';
+import { topicVerses } from './worth.js';
 
 /** Search each word nothing of its own found as its nearest spelling. @param {any} ctx */
 export async function typoFallback(ctx) {
@@ -52,6 +53,8 @@ export async function typoFallback(ctx) {
     if (spent()) { const r = await pause(); if (r) return r; }
     if (/\d/.test(unit.term)) continue;   // a number is not a typo: "316" is not "16"
     const typed = kjvEncode(unit.term);
+    // a word readers have voted verses for is a word (worth.js), no slip of another: "insecure" is not "secure"
+    if (!heard[unit.origin] && topicVerses(unit.term).length) { absent.push(typed[0]); continue; }
     let fixed;
     try { fixed = searchCorrected(unit.term, unitOpts(unit), keyword, heard[unit.origin] ? (w) => formMisspelt(typed, w) : undefined); } catch { continue; }
     if (!fixed.res.length) {

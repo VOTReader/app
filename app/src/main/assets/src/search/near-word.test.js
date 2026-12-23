@@ -42,6 +42,9 @@ describe('a real word as a slip, by the words beside it', () => {
 describe('the nearest word to a misspelt one', () => {
   it('by the slip, then by the texts; heard by three consonants or more', () => {
     expect(nearestWord('wrold', { world: 5, would: 90 }, 1)).toBe('world');
+    // but not to a word next to nobody says, when a likely slip away stands one they do
+    expect(nearestWord('sabath', { sabtah: 1, sabbath: 160 }, 1)).toBe('sabbath');
+    expect(nearestWord('erath', { earth: 700, wrath: 300 }, 1)).toBe('earth');
     expect(nearestWord('shepard', { shepherd: 3 }, 1)).toBe('shepherd');
     expect(nearestWord('tiene', { then: 900 }, 1)).toBeNull();
     expect(nearestWord('fath', { faith: 40, bath: 2 }, 1, (w) => w !== 'faith')).toBe('bath');

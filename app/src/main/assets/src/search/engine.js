@@ -587,6 +587,12 @@ function searchCorrected(term, opts, keyword, accept) {
   };
   if (!weakSplit && !accept) { const s = split(); if (s) return s; }
   if (realWord(REAL_WORDS, word) !== null) return { res: [], to: null, real: true };
+  const budget = slipBudget(word);
+  const docs = Object.create(null);
+  for (const h of nearHits(word, opts, budget)) for (const t of h.terms || []) docs[t] = (docs[t] || 0) + 1;
+  const best = nearestWord(word, docs, budget, accept);
+  // one slip from a word is that word, not two others run together ("pasover" is Passover, not "was over")
+  if (best && slipRank(word, best) < 4) return { res: searchUnit(best, opts, keyword), to: best };
   /* A name the text splits, typed whole AND a letter off: "abednigo" (Abed-Nego) is a split
      plus a slip, beyond either alone (search benchmark, 2026-10-05). Two parts, one of them an
      indexed word and the other one slip from one, both of three letters or more. */
@@ -613,10 +619,6 @@ function searchCorrected(term, opts, keyword, accept) {
       }
     }
   }
-  const budget = slipBudget(word);
-  const docs = Object.create(null);
-  for (const h of nearHits(word, opts, budget)) for (const t of h.terms || []) docs[t] = (docs[t] || 0) + 1;
-  const best = nearestWord(word, docs, budget, accept);
   if (best) return { res: searchUnit(best, opts, keyword), to: best };
   return (weakSplit && !accept && split()) || { res: [], to: null };
 }
@@ -2523,7 +2525,7 @@ const ENGINE = {
  * `nearWords`: a near spelling the search did not use ({ from, to }), for the screen to offer as "Did you mean".
  * `absent`: each typed word that is a real word no text holds; the results are what the other words found.
  * `instead`: for an absent word that may be a slip of a held one ({ from, to }), that word, for the screen to offer.
- * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, _topic?:boolean, _story?:boolean,  _typed?:string, signal?:{aborted:boolean}}} [options]
+ * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, _topic?:boolean, _story?:boolean, _side?:string|null, _what?:boolean, _typed?:string, signal?:{aborted:boolean}}} [options]
  * `signal`: when it is aborted the search stops at its next turn and returns `aborted: true`, no results (sr7).
  * `corrections` lists each typed word that found nothing of its own and was
  * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
@@ -2553,7 +2555,8 @@ async function searchWords(query, options) {
   query = expandContractions(query);
   await readerWords(); // the named passages it may be: a small file, waited for once
   setSearchEdition(editionOf(options)); // a Spanish edition reads its own small words, synonyms and books (search-data.js)
-  let parsed = readReference(query, { corpus });
+  // (what something is, "what is pentecost", asks for no place by that name: its texts, not the card)
+  let parsed = options._what ? parseTextQuery(query) : readReference(query, { corpus });
   if (!parsed) return { parsed: null, results: [] };
   // Command + structured references (bible / book / letter / named-passage) are
   // answered by a direct-nav card built in the UI — skip text search entirely.
@@ -2804,7 +2807,8 @@ async function searchWords(query, options) {
   const meaningLater = ctx.meaningLater;
   if (meaningLater && meaningHeld) { meaningHeld = false; void startSemantic(); }
   // THE ORIGINAL BEFORE ITS REPRINT, the collections' caps, Matthew once: search/stage-originals.js
-  Object.assign(ctx, { typedQ, topical: !!options._topic, inScope, perVolume, capped });
+  // ("a letter about ..." describes the letter: its original leads, as for a quote)
+  Object.assign(ctx, { typedQ, topical: !!options._topic && options._side !== 'volumes', inScope, perVolume, capped });
   originalsStage(ctx);
   // THE RESULTS FINISHED, cut to the limit, landed and marked: search/stage-finish.js
   Object.assign(ctx, { limit, phraseToks, S, sem, byWords });
@@ -2841,28 +2845,57 @@ const docKey = (d) => (d.kind === 'verse' ? 'v|' + (d.bookId === 'matthew-plain'
 const nameWords = (t) => String(t || '').toLowerCase().replace(/['‘’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ');
 
 /**
- * Execute a search: a question about a topic as the topic (ask.js), any other as typed.
- * `asked`: the topic searched in place of the typed question, and the side it named, whose texts come first; the
- * screen says so. `options.asTyped` searches the typed words themselves.
+ * EVERYDAY WORDS (2026-12-23). "horoscope", "gambling", "purgatory" are in no letter, which say new age, covetousness
+ * and the state of the dead: a search for one is a search for the other (search-words.json `everyday`), the verses the
+ * typed word's own (worth.js `_typed`). The whole search only: inside a longer one the meaning reads the word.
+ * @param {string} q @returns {string|undefined}
+ */
+const everyday = (q) => (searchData().EVERYDAY || {})[q.toLowerCase().replace(/['\u2018\u2019.?!]/g, '').replace(/-/g, ' ').trim().replace(/\s+/g, ' ')];
+
+const ASKS = /^(?:who|what) (?:is|are|was|were) /;
+/** Whether a text is titled with the question typed, or nearly ("who was first": the letter "Who Is First"; "what is
+ *  purity": "What Is Pure?"): it is that text, not a topic. @param {string} q @returns {boolean} */
+function titleAsks(q) {
+  const read = (/** @type {string} */ s) => { const t = s.toLowerCase(); return ASKS.test(t) ? kjvEncode(t.replace(ASKS, '')).filter((w) => !isStopTerm(w)) : []; };
+  const typed = read(q);
+  const near = (/** @type {string} */ a, /** @type {string} */ b) => { const n = Math.min(a.length, b.length); let i = 0; while (i < n && a[i] === b[i]) i++; return a === b || (n >= 4 && i >= n * 0.75); };
+  for (const f of typed.length ? msIndex._storedFields.values() : []) {
+    if (!f || f.kind === 'verse' || !f.title) continue;
+    const t = read(f.title);
+    if (t.length === typed.length && t.every((w, i) => near(w, typed[i]))) return true;
+  }
+  return false;
+}
+
+/**
+ * Execute a search: a question about a topic as the topic (ask.js), an everyday word as the letters' own for it, any
+ * other as typed. `asked`: the topic searched in place of what was typed (`from`: the everyday word it stands for), and
+ * the side it named, which the page shows first (page-order.js); the screen says so. `options.asTyped` searches the typed words themselves.
  * @param {string} query
  * @param {Parameters<typeof searchWords>[1] & { asTyped?: boolean }} [options]
- * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null } }>}
+ * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string } }>}
  */
 async function search(query, options) {
-  const ask = options && (options.asTyped || options.scope) ? null : readAsk(expandContractions(query));
-  if (ask && !isStopTerm(ask.topic)) {
+  const plain = expandContractions(query);
+  const free = !(options && (options.asTyped || options.scope));
+  const ask = free ? readAsk(plain) : null;
+  if (free) await readerWords();
+  const topic = ask && !isStopTerm(ask.topic) ? ask.topic : plain;
+  const said = free ? everyday(topic) : undefined;
+  if (said || topic !== plain) {
     await ensureReady(options);
     await warmOriginals();
     // a text holding the typed words in a row is what was typed ("what is truth"); a run too common to tell is left too
-    const holders = runHolders(joinApostropheS(kjvEncode(expandContractions(query))));
-    if (holders && !holders.size) {
-      const r = await searchNamed(ask.topic, { ...options, _topic: ask.kind === 'topic', _story: ask.kind === 'story' });
+    const holders = said ? null : runHolders(joinApostropheS(kjvEncode(plain)));
+    if (said || (holders && !holders.size && !(ask && ask.kind === 'what' && titleAsks(plain)))) {
+      const kind = ask ? ask.kind : 'topic';
+      const side = ask ? ask.side : null;
+      const r = await searchNamed(said || topic, { ...options, _topic: kind === 'topic' || kind === 'what', _what: kind === 'what', _story: kind === 'story', _side: side, _typed: topic });
       if (r.aborted) return r;
-      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) {
-        const on = (/** @type {any} */ e) => sideOf(e.doc) === ask.side;
-        if (ask.side) r.results = r.results.filter(on).concat(r.results.filter((e) => !on(e)));
-        return { ...r, asked: { topic: ask.topic, side: ask.side } };
-      }
+      // "letters about ..." are letters, whatever verse says it best
+      const on = (/** @type {any} */ e) => sideOf(e.doc) === side;
+      if (side === 'volumes') r.results = r.results.filter(on).concat(r.results.filter((e) => !on(e)));
+      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) return { ...r, asked: { topic: said || topic, side, ...(said ? { from: topic } : {}) } };
     }
   }
   return searchNamed(query, options);

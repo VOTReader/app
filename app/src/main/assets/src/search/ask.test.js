@@ -24,23 +24,28 @@ describe('readAsk: the topic a question asks for', () => {
     expect(topic('the verse that says be still and know')).toBe('be still and know');
   });
   it('who or what something is', () => {
-    expect(topic('who is melchizedek')).toBe('melchizedek');
+    expect(readAsk('who is melchizedek')).toEqual({ topic: 'melchizedek', side: null, kind: 'what' });
     expect(topic('what is the unforgivable sin')).toBe('unforgivable sin');
     expect(topic('meaning of selah')).toBe('selah');
     expect(topic('selah meaning')).toBe('selah');
     expect(topic('tell me about hell')).toBe('hell');
+    expect(readAsk('show me verses about hell')).toEqual({ topic: 'hell', side: 'scriptures', kind: 'topic' });
   });
   it('a book or writer asked about stays with the topic', () => {
     expect(topic('what does revelation say about the beast')).toBe('revelation the beast');
     expect(topic('what did paul say about marriage')).toBe('paul marriage');
   });
   it('a story asked for by the word', () => {
-    expect(readAsk('the story of noah')).toEqual({ topic: 'noah', side: 'scriptures', kind: 'story' });
+    expect(readAsk('the bible story of noah')).toEqual({ topic: 'noah', side: 'scriptures', kind: 'story' });
+    expect(readAsk('the story of noah')).toEqual({ topic: 'noah', side: null, kind: 'story' });
     expect(readAsk('story about the talking donkey')).toMatchObject({ topic: 'the talking donkey', kind: 'story' });
     expect(readAsk('verses about noah').kind).toBe('topic');
   });
   it('leaves every other query as typed: a line, a title, a question with no such frame, a word on its way', () => {
     for (const q of ['be still and know that i am god', 'do pets go to heaven', 'find peace', 'love', 'the love of money', 'psalms about fear', 'what does the bible say',
+      'who is responsible for the death of jesus', 'does science contradict the bible', 'is the king james the only correct bible',
+      'if you did a search for hell in the complete jewish bible', 'the lord says that truth is made plain in scripture',
+      'give me wisdom and an understanding heart', 'teach me your ways', 'show me your glory', 'tell me the old old story',
       'letters about', 'letter about m', 'the letter sent', '"verses about" tithing', 'verses about tithing -money', '']) {
       expect(readAsk(q), q).toBeNull();
     }

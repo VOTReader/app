@@ -62,6 +62,17 @@ describe('readerWords: the file is fetched once, when first needed', () => {
 });
 
 describe('the shipped search-words.json', () => {
+  it('an everyday word leads to one word or title, and is typed in lower case without apostrophes', () => {
+    takeReaderWords(WORDS);
+    const seen = new Set();
+    for (const [to, names] of WORDS.everyday) for (const n of names.split(',').map((x) => x.trim())) {
+      expect(seen.has(n), n).toBe(false);
+      seen.add(n);
+      expect(n).toMatch(/^[a-z0-9 ]+$/);
+      expect(searchData().EVERYDAY[n]).toBe(to);
+    }
+    expect(searchData().EVERYDAY.constructor).toBeUndefined();
+  });
   it('every passage is a reference, and every name leads to one passage', () => {
     takeReaderWords(WORDS);
     expect(searchData().NAMED_PASSAGES).toHaveLength(WORDS.passages.length);

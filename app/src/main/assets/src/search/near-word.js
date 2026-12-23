@@ -30,6 +30,9 @@ export function slipRank(word, cand) {
   return 4;
 }
 
+/** nearestWord's: how many times the texts one step of slipRank is worth. */
+const FAR_MORE = 40;
+
 /** A word's consonants as heard: vowels and h dropped, doubles single ("shepard" and "shepherd": sprd). */
 export function skeleton(/** @type {string} */ w) {
   return w.replace(/[aeiouyh]/g, '').replace(/(.)\1+/g, '$1');
@@ -37,7 +40,9 @@ export function skeleton(/** @type {string} */ w) {
 
 /**
  * The nearest of the words `docs` counts (word -> texts holding it) to a misspelt one: by the slip that makes it
- * (slipRank), and among words at the same slip the one in the most texts (ties alphabetical). Beyond one slip for a
+ * (slipRank), and among words at the same slip the one in the most texts (ties alphabetical). A word a likelier slip
+ * away gives way to one in FAR_MORE times as many texts for each step ("sabath" is the Sabbath, not Sabtah of Genesis
+ * 10:7). Beyond one slip for a
  * word of seven letters or fewer (`budget` 1), unless it is the same word by ear: the same first letter and the same
  * three consonants or more ("shepard" is shepherd, sprd). Fewer say too little to hear a word by: "tiene" is no "then"
  * (tn), "oiga" no "og" (g) (search W2, the UX walk's Spanish, 2026-12-02).
@@ -49,14 +54,15 @@ export function skeleton(/** @type {string} */ w) {
  */
 export function nearestWord(word, docs, budget, accept) {
   let best = null;
-  let bestRank = 9;
+  let bestCost = Infinity;
   for (const w in docs) {
     if (w === word || (accept && !accept(w))) continue;
     const rank = slipRank(word, w);
     if (rank === 4 && budget < 2 && !(word[0] === w[0] && skeleton(word) === skeleton(w) && skeleton(w).length >= 3)) continue;
-    if (best === null || rank < bestRank || (rank === bestRank && (docs[w] > docs[best] || (docs[w] === docs[best] && w < best)))) {
+    const cost = (rank === 4 ? 99 : rank) * Math.log(FAR_MORE) - Math.log(docs[w]);
+    if (best === null || cost < bestCost || (cost === bestCost && w < best)) {
       best = w;
-      bestRank = rank;
+      bestCost = cost;
     }
   }
   return best;

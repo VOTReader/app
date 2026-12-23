@@ -2,7 +2,8 @@
    scores it, so what is measured is what a reader sees.
 
    All has two sides, the Bible and the Volumes. The FIRST texts that lead the whole search are on the first screen,
-   grouped by side, at least LEAST of each; the side of the very first one comes first. The rest of a side is one tap
+   grouped by side, at least LEAST of each; the side of the very first one comes first, or the side the reader named
+   ("bible verses about peace": engine.js `asked`), with one text more than its share. The rest of a side is one tap
    away ("All 144"). A side alone is all of its texts, in the same order. */
 
 /** How many of a search's texts its first screen shows, and the fewest of a side that has any. */
@@ -17,7 +18,7 @@ export const withPassage = (verses, passage) => (passage ? [...verses.slice(0, p
 
 /**
  * The page's sides, first one first, each with how many of its texts the first screen shows.
- * @param {{ results?: any[], passage?: any }} r a search's answer (engine.js search) @param {string} [corpus]
+ * @param {{ results?: any[], passage?: any, asked?: { side?: string|null } }} r a search's answer (engine.js search) @param {string} [corpus]
  * @returns {Array<{ side: 'scriptures'|'volumes', entries: any[], shown: number }>}
  */
 export function pageSides(r, corpus = 'all') {
@@ -31,13 +32,15 @@ export function pageSides(r, corpus = 'all') {
   const texts = results.filter((e) => sideOf(e.doc) === 'volumes');
   const first = results.slice(0, FIRST);
   const most = Math.max(LEAST, FIRST - Math.min(LEAST, texts.length));
-  const nVerses = Math.min(verses.length, most, Math.max(LEAST, first.filter((e) => sideOf(e.doc) === 'scriptures').length));
+  const named = r.asked && r.asked.side;
+  const lead = first.filter((e) => sideOf(e.doc) === 'scriptures').length;
+  const nVerses = Math.min(verses.length, most, Math.max(LEAST, named === 'scriptures' ? Math.max(lead, FIRST - LEAST) : named ? Math.min(lead, LEAST) : lead));
   /** @type {Array<{ side: 'scriptures'|'volumes', entries: any[], shown: number }>} */
   const sides = [
     { side: 'scriptures', entries: withPassage(verses, passage), shown: nVerses + (passage && passage.place <= nVerses ? 1 : 0) },
     { side: 'volumes', entries: texts, shown: Math.min(texts.length, FIRST - nVerses) },
   ];
-  if (results.length && sideOf(results[0].doc) === 'volumes') sides.reverse();
+  if (named ? named === 'volumes' : results.length && sideOf(results[0].doc) === 'volumes') sides.reverse();
   return sides.filter((s) => s.entries.length);
 }
 
