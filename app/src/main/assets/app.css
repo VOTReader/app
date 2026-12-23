@@ -8052,9 +8052,10 @@
       .tour-head { display: flex; align-items: center; gap: var(--sp-2); }
       .tour-head .tour-eyebrow { flex: 1; min-width: 0; }
       .tour-card .tour-eyebrow { margin: 4px 0; font-family: var(--font-ui); font-weight: 500; letter-spacing: var(--track-label); color: var(--accent); }
-      .tour-card .tour-btn.tour-skip { flex: 0 0 auto; min-height: var(--tap); margin: -8px -8px -8px 0; padding: 0 8px; background: none;
+      .tour-card .tour-btn.tour-skip { position: relative; flex: 0 0 auto; min-height: 36px; margin: 0; padding: 0 12px; background: none;
         color: var(--text-2); font-size: min(var(--fs-13), 16px); font-weight: 400; }
-      .tour-progress { display: flex; gap: 3px; margin: 2px 0 12px; }
+      .tour-card .tour-btn.tour-skip::after { content: ''; position: absolute; inset: -4px 0; }   /* 44 high to the finger, 36 to the eye */
+      .tour-progress { display: flex; gap: 3px; margin: 10px 0 12px; }
       .tour-progress span { flex: 1; height: 3px; border-radius: 2px; background: var(--surface-3); }
       .tour-progress span.is-on { background: var(--accent); }
       .tour-card .tour-title { margin: 2px 0 6px; font-family: var(--font-serif); font-size: min(var(--fs-18), 26px); font-weight: 500; color: var(--text-1); }
@@ -8064,8 +8065,8 @@
       .tour-card.has-more .tour-row { box-shadow: 0 -14px 14px -12px var(--sheet); }
       .tour-card .tour-btn { min-height: var(--tap); padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--surface-2);
         color: var(--text-1); font-family: var(--font-ui); letter-spacing: 0; text-transform: none; font-weight: 500; }
-      .tour-card .tour-btn.primary { flex: 0 0 auto; max-width: 100%; white-space: normal; background: var(--btn); color: var(--btn-ink); font-weight: 500; }
-      .tour-card .tour-btn.quiet { background: none; color: var(--text-2); padding: 0 10px 0 2px; }
+      .tour-card .tour-btn.primary { flex: 0 0 auto; max-width: 100%; white-space: normal; border: 1.3px solid var(--btn-edge); background: var(--btn); color: var(--btn-ink); font-weight: 500; }
+      .tour-card .tour-btn.quiet:not(.tour-skip) { background: none; color: var(--text-2); padding: 0 16px; }
       /* The offer: label and × on one line, the title, one meta line, then the two buttons. */
       .tour-prompt.tour-strip.tour-inline { display: block; padding: 12px var(--card-pad) 14px; }
       .tour-inline .tour-prompt-kicker { margin: 0 40px 4px 0; color: var(--accent); }
