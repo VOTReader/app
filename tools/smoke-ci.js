@@ -106,8 +106,9 @@ async function auditCompactReadingNav(page) {
   }
   await clickButton(/Prophetic Letters/);
   await clickButton(/^Words To Live By:\s*Part One/);   // the row: a "Continue" card names the collection too, and opens the entry
-  // The first entry's row: its number in the left column ("Entry" is there for a screen reader), then its name.
-  await clickButton(/^Entry\s*1\s*Introduction\b/);
+  // The first entry's row: its number in the left column ("Entry" is there for a screen reader), its name, then
+  // its time with nothing between ("Introduction1 min"), so no \b after the name.
+  await clickButton(/^Entry\s*1\s*Introduction/);
 
   return page.evaluate(() => {
     const nav = document.querySelector('.top-nav');
