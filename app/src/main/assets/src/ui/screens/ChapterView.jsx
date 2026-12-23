@@ -105,7 +105,7 @@ export function ChapterView(props) {
   const heroRef = React.useRef(null);
   const heroPlace = bookLabel ? bookLabel + ' Study Bible' : 'Study Bible';
   const heroName = (bookLabel || book.title || '') + ' ' + chapter.num;
-  const pick = useChapterPicker({ name: heroName, bookId: book.id, chapter: chapter.num, onPick: onPickChapter });
+  const pick = useChapterPicker({ name: heroName, bookId: book.id, chapter: chapter.num, onPick: onPickChapter, onBook: onIndex });
   const miniTitle = (
     <MiniTitleBand heroRef={heroRef} pageKey={(book && book.id) + ':' + chapter.num} eyebrow={heroPlace} title={heroName} onOpen={pick.open} />
   );
@@ -136,7 +136,7 @@ export function ChapterView(props) {
               study edition (A02.2), so it never reads as the plain Matthew. */}
           {/* r-study (W2h): place "Matthew Study Bible", title "Matthew 1", the chapter's summary in italics under it
               (tap to hide; the book's subtitle stands in), then Listen and the study-notes switch in words. */}
-          <HeroPlace onOpen={onIndex} opens={'All chapters of ' + book.title}>{heroPlace}</HeroPlace>
+          <HeroPlace>{heroPlace}</HeroPlace>
           <h1 className="hero-title">{pick.title}</h1>
           {chapter.title && showChapterTitle && !titleFocusHidden ? (
             <button type="button" className="hero-title-action rd-hero-sub"

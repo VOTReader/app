@@ -4176,7 +4176,7 @@
     /* the sheet of chapters: its name and its one button stand still, the numbers or the books move under them */
     .chap-pick.ui-sheet { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
     .chap-pick > .ui-sheet-body { display: flex; flex-direction: column; min-height: 0; margin: 0; }
-    .chap-pick .ui-link { align-self: flex-start; }
+    .chap-pick-ways { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
     .chap-pick .ui-seg { flex: none; }
     .chap-pick-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: var(--sp-3); padding-bottom: calc(var(--dock-sys) + var(--sp-6)); }
     .chap-pick-list > .book-groups { margin-top: 0; }

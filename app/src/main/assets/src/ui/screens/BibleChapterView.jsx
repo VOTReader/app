@@ -206,7 +206,7 @@ export function BibleChapterView(props) {
      every part of the chapter that ran to two under it). */
   const heroRef = React.useRef(null);
   const heroTitle = showChapterTitle && !titleFocusHidden && displayChapterTitle ? displayChapterTitle : book.subtitle;
-  const pick = useChapterPicker({ name: chapterName(book.title, chapter.num), bookId: book.id, chapter: chapter.num, onPick: onPickChapter });
+  const pick = useChapterPicker({ name: chapterName(book.title, chapter.num), bookId: book.id, chapter: chapter.num, onPick: onPickChapter, onBook: onIndex });
   const miniTitle = (
     <MiniTitleBand heroRef={heroRef} pageKey={chapterKey} title={chapterName(book.title, chapter.num)} onOpen={pick.open} />
   );
@@ -264,7 +264,7 @@ export function BibleChapterView(props) {
             <div className="hero-content">
               {/* r-bible (W2h): "John 3" is the title; the chapter's headings are the italic line under it (tap it to
                   hide it; the book's subtitle stands in). */}
-              <HeroPlace onOpen={onIndex} opens={book.chapters.length > 1 ? 'All chapters of ' + book.title : ''} holds={book.chapters.length > 1 ? book.title + '\u00a0· ' + book.chapters.length + (book.id === 'psalms' ? ' psalms' : ' chapters') : ''}>The Bible</HeroPlace>
+              <HeroPlace>The Bible</HeroPlace>
               {/* Corbin 11-16: no translation picker in a chapter's header. The recording's edition says itself here and
                   offers the one tap back (as the search visit's row does); picking any other stays in the ⋯ menu. */}
               {recordingTextShown && (

@@ -11,10 +11,10 @@ afterEach(() => { cleanup(); setReadingHost(prior); });
 describe('HeroPlace', () => {
   it('opens the contents, and says so', () => {
     const onOpen = vi.fn();
-    render(<HeroPlace onOpen={onOpen} opens="All chapters of John" holds="John · 21 chapters">The Bible</HeroPlace>);
+    render(<HeroPlace onOpen={onOpen} opens="All of Volume Two">Volume Two</HeroPlace>);
     const line = document.querySelector('button.hero-eyebrow');
-    expect(line.textContent).toBe('John · 21 chapters');
-    expect(line.title).toBe('All chapters of John');
+    expect(line.textContent).toBe('Volume Two');
+    expect(line.title).toBe('All of Volume Two');
     fireEvent.click(line);
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
@@ -41,7 +41,7 @@ describe('HeroPlace', () => {
   it('is only words on a page of a plan\u2019s day: the plan\u2019s own bar is the way on', () => {
     registerReadingList('heroplace', (id) => ({ id, next: () => null, prev: () => null, Bar: () => null }));
     setReadingHost({ tab: () => ({ screen: 'bible-ch', bookId: 'john', chapterNum: 3, listId: 'heroplace:1', listAt: 'john:3' }) });
-    render(<HeroPlace onOpen={() => {}} holds="John · 21 chapters">The Bible</HeroPlace>);
+    render(<HeroPlace onOpen={() => {}}>The Bible</HeroPlace>);
     expect(document.querySelector('button')).toBe(null);
     expect(document.querySelector('.hero-eyebrow').textContent).toBe('The Bible');
   });

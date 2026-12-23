@@ -64,6 +64,17 @@ describe('ChapterPicker', () => {
     expect([...document.querySelectorAll('[aria-current]')].map((e) => e.textContent)).toEqual(['Obadiah']);
   });
 
+  it('the page of the book he is in, with its headings, is one tap away; another book\'s is not offered', () => {
+    const onBook = vi.fn();
+    const onPick = at({ onBook });
+    tap('John 3'); tap('Another book'); tap('Matthew');
+    expect(screen.queryByRole('button', { name: 'Chapter headings' })).toBeNull();
+    tap('Another book'); tap('John'); tap('Chapter headings');
+    expect(onBook).toHaveBeenCalledTimes(1);
+    expect(onPick).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('the Matthew Study Bible stays the study for its own chapters', () => {
     const onPick = at({ name: 'Matthew 3', bookId: 'matthew', chapter: 3 });
     tap('Matthew 3'); tap('Matthew 5');
