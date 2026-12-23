@@ -233,6 +233,19 @@ describe('matchWords', () => {
     expect(ctx.heard).toEqual({});
   });
 
+  /* 2026-12-23: "the" is in 26,000 texts; a text that says only the small words of a search is no answer. */
+  it('the small words add to the texts the others found, and find none of their own', async () => {
+    const units = [{ term: 'the', origin: 0, literal: true }, { term: 'shepherd', origin: 1, literal: true }];
+    const ctx = makeCtx({ units, byTerm: { the: [hit({ score: 1, terms: ['the'] }), hit({ id: 'd2', score: 1, terms: ['the'] })], shepherd: [hit()] } });
+    await matchWords(ctx);
+    expect(ctx.scoreMap).toEqual({ d1: 11 });
+    expect([ctx.termMask.d1, ctx.heard, ctx.matchedTerms.d1]).toEqual([0b11, { 0: true, 1: true }, ['shepherd']]);
+    // with nothing found by the others they are all there is
+    const alone = makeCtx({ units, byTerm: { the: [hit({ score: 1, terms: ['the'] })] } });
+    await matchWords(alone);
+    expect([alone.scoreMap, alone.unheard.map((u) => u.term)]).toEqual([{ d1: 1 }, ['shepherd']]);
+  });
+
   /* 2026-12-23: "protection" is in no letter, which say "protect". */
   it('a word one side lacks is searched in its other form, for that side alone', async () => {
     const verse = hit({ id: 'v1', kind: 'verse', terms: ['protection'] });

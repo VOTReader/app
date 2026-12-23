@@ -13,14 +13,15 @@ import { MS_SEARCH_DEFAULTS } from './search-config.js';
 import { SYNONYM_WEIGHT, FORM_WEIGHT } from './ranking.js';
 import { sideOf } from './page-order.js';
 
-/** One unit's hits added to the run's tables. @param {any} ctx @param {any} unit @param {any[]} res */
-export function accumulate(ctx, unit, res) {
+/** One unit's hits added to the run's tables (`among`: to the texts there already). @param {any} ctx @param {any} unit @param {any[]} res @param {boolean} [among] */
+export function accumulate(ctx, unit, res, among) {
   const { scoreMap, termMask, literalHit, matchedTerms, answersHits, kjvScore, kjvMask, docLookup, contentTyped, saidIn } = ctx;
   const { isStopTerm } = ctx.eng;
   const weight = unit.literal || unit.joined ? 1 : unit.form || unit.other ? FORM_WEIGHT : SYNONYM_WEIGHT;
   for (let r = 0; r < res.length; r++) {
     const hit = res[r];
     const id = hit.id;
+    if (among && scoreMap[id] === undefined) continue;
     scoreMap[id] = (scoreMap[id] || 0) + hit.score * weight;
     if (!docLookup[id]) docLookup[id] = hit;
     if (unit.literal || unit.joined) literalHit[id] = true;   // a text found only through a form or a synonym is demoted below: the typed form first
@@ -80,13 +81,19 @@ export async function matchWords(ctx) {
   const heard = Object.create(null);   // origin -> some unit of that word found something
   const heardOwn = Object.create(null); // origin -> a unit other than its word forms found something
   const unheard = [];                  // literal units that found nothing as typed
-  for (let u = 0; u < units.length; u++) {
-    if (spent()) { const r = await pause(); if (r) return r; }
-    const unit = units[u];
+  const run = (/** @type {any} */ unit, /** @type {boolean} */ among) => {
     let res;
-    try { res = searchUnit(unit.term, unitOpts(unit), keyword); } catch { continue; }
-    if (res && res.length) { heard[unit.origin] = true; if (!unit.form) heardOwn[unit.origin] = true; accumulate(ctx, unit, res); continue; }
-    if (unit.literal) unheard.push(unit);
+    try { res = searchUnit(unit.term, unitOpts(unit), keyword); } catch { return; }
+    if (res && res.length) { heard[unit.origin] = true; if (!unit.form) heardOwn[unit.origin] = true; accumulate(ctx, unit, res, among); } else if (unit.literal) unheard.push(unit);
+  };
+  /* THE SMALL WORDS LAST (2026-12-23): "the" is in 26,000 texts, and a text that holds only the small words of a search is
+     no answer (engine.js `small`). They add their part to the texts the other words found, and none of their own. */
+  const little = new Set(contentTyped ? units.filter((/** @type {any} */ u) => u.literal && isStopTerm(u.term)).map((/** @type {any} */ u) => u.origin) : []);
+  const isLittle = (/** @type {any} */ u) => !u.joined && little.has(u.origin);
+  for (const unit of units) {
+    if (isLittle(unit)) continue;
+    if (spent()) { const r = await pause(); if (r) return r; }
+    run(unit, false);
   }
   /* A WORD ONE SIDE SAYS ONLY IN ANOTHER FORM (2026-12-23). "protection", "revival" and "encouragement" are in no letter,
      which say protect, revived and encourage: the Volumes had nothing. The other form is searched too, for that side.
@@ -99,6 +106,12 @@ export async function matchWords(ctx) {
     if (!res.length) continue;
     heard[unit.origin] = heardOwn[unit.origin] = true;
     accumulate(ctx, { term, origin: unit.origin, other: true }, res);
+  }
+  const found = Object.keys(heard).length > 0;
+  for (const unit of units) {
+    if (!isLittle(unit)) continue;
+    if (spent()) { const r = await pause(); if (r) return r; }
+    run(unit, found);
   }
   Object.assign(ctx, { heard, heardOwn, unheard });
   return null;

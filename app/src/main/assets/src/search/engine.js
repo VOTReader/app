@@ -329,10 +329,31 @@ function storyWindow(ids, lookup, mask, wanted, score) {
  * @returns {any[]}
  */
 function searchUnit(term, opts, keyword) {
+  const V = twinNow();
+  if (KEPT.ms !== msIndex || KEPT.twin !== V || KEPT.docs !== msIndex.documentCount) KEPT = { ms: msIndex, twin: V, docs: msIndex.documentCount, units: new Map(), n: 0 };
+  const key = [!!keyword, !!opts.prefix, opts.fuzzy || 0, opts.combineWith || '', term].join('|');
+  let hits = KEPT.units.get(key);
+  clearTimeout(LET_GO);
+  LET_GO = setTimeout(() => { KEPT = { ms: null, twin: null, docs: 0, units: new Map(), n: 0 }; }, KEPT_MS);
+  if (hits) { KEPT.units.delete(key); KEPT.units.set(key, hits); return hits; }
+  hits = readUnit(term, opts, keyword, V);
+  KEPT.units.set(key, hits);
+  KEPT.n += hits.length;
+  for (const [k, v] of KEPT.units) { if (KEPT.n <= KEPT_HITS) break; KEPT.units.delete(k); KEPT.n -= v.length; }
+  return hits;
+}
+/* THE SAME WORD, KEY AFTER KEY (2026-12-23). A line typed on holds the words of the key before it and one letter more:
+   each word's hits are kept for the next key ("lord" has 8,000), the last asked for, so many in all, and let go once
+   the typing rests. A stage adds to its own tables, never to a hit. */
+const KEPT_HITS = 50000;
+const KEPT_MS = 30000;
+/** @type {any} */ let LET_GO = 0;
+/** @type {{ ms: any, twin: any, docs: number, units: Map<string, any[]>, n: number }} */
+let KEPT = { ms: null, twin: null, docs: 0, units: new Map(), n: 0 };
+function readUnit(/** @type {string} */ term, /** @type {any} */ opts, /** @type {boolean|undefined} */ keyword, /** @type {any} */ V) {
   const bm25 = keyword ? KEYWORD_BM25 : BM25_PARAMS;
   const body = msIndex.search(term, { ...opts, fields: ['text'], bm25 }) || [];
   // a verse's KJV wording, read on its own beside its edition's (kjv-twin.js; the search keeps the better reading)
-  const V = twinNow();
   if (V) kjvReading(V, body, term, opts, bm25, (id) => msIndex.getStoredFields(id));
   const title = msIndex.search(term, { ...opts, fields: ['title'], bm25 }) || [];
   if (!title.length) return body;
@@ -589,6 +610,12 @@ function searchCorrected(term, opts, keyword, accept) {
   };
   if (!weakSplit && !accept) { const s = split(); if (s) return s; }
   if (realWord(REAL_WORDS, word) !== null) return { res: [], to: null, real: true };
+  // Two letters are a small word swapped ("fo") or a word still being typed ("be still and kn"): every short word is
+  // near them, and looking through its texts took half a second a key.
+  if (word.length < 3) {
+    const turned = word.slice(1) + word.slice(0, 1);
+    return turned !== word && termExists(turned) ? { res: searchUnit(turned, opts, keyword), to: turned } : { res: [], to: null };
+  }
   const budget = slipBudget(word);
   const docs = Object.create(null);
   for (const h of nearHits(word, opts, budget)) for (const t of h.terms || []) docs[t] = (docs[t] || 0) + 1;

@@ -65,7 +65,7 @@ export async function typoFallback(ctx) {
       if (heard[unit.origin]) continue;
       const to = !fixed.real && readersWord && typed.length === 1 ? readersWord(typed[0]) : null;
       if (to) { found.push({ unit, typed, fixed: { res: [], to } }); continue; }
-      if (fixed.real) absent.push(typed[0]); else { lost.add(unit.origin); if (typed.length === 1) lostWords.push(typed[0]); }
+      if (fixed.real) absent.push(typed[0]); else { lost.add(unit.origin); if (typed.length === 1 && typed[0].length > 2) lostWords.push(typed[0]); }
       if (fixed.far) far = { from: typed[0], to: fixed.far };
       continue;
     }

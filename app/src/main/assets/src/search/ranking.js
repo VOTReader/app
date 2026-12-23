@@ -127,34 +127,29 @@ export const REPRINT_KINDS = new Set(['answers', 'holy-day', 'bible-study']);
 export function nearPhrase(toks, qTokens, stop) {
   const m = qTokens.length;
   if (!toks || m < 2) return 0;
-  /** @type {Map<string, number[]>} */
-  const pairAt = new Map();
-  /** @type {Map<string, number[]>} the typed word at i, for a form of i + 1 met before i + 2 */
-  const bridgeAt = new Map();
+  /** @type {Map<string, number[]>} where each typed word opens a pair: a text's words are looked up one at a time (a
+   *  key made of each two of them was a third of a typed line's time) */
+  const opens = new Map();
   const weight = [];
   let total = 0;
   for (let i = 0; i + 1 < m; i++) {
     const w = stop && stop.has(qTokens[i]) && stop.has(qTokens[i + 1]) ? 0.35 : 1;
     weight.push(w);
     total += w;
-    const key = qTokens[i] + ' ' + qTokens[i + 1];
-    const list = pairAt.get(key);
-    if (list) list.push(i); else pairAt.set(key, [i]);
-    if (i + 2 < m) {
-      const from = bridgeAt.get(qTokens[i]);
-      if (from) from.push(i); else bridgeAt.set(qTokens[i], [i]);
-    }
+    const list = opens.get(qTokens[i]);
+    if (list) list.push(i); else opens.set(qTokens[i], [i]);
   }
   /** @type {Array<{j: number, i: number, w: number}>} text pair j holds typed pair i, worth w */
   const found = [];
   let bridged = false;
   for (let j = 0; j + 1 < toks.length; j++) {
-    const list = pairAt.get(toks[j] + ' ' + toks[j + 1]);
-    if (list) for (const i of list) found.push({ j, i, w: weight[i] });
-    const from = j + 2 < toks.length ? bridgeAt.get(toks[j]) : undefined;
-    if (from) {
+    const from = opens.get(toks[j]);
+    if (!from) continue;
+    for (const i of from) if (toks[j + 1] === qTokens[i + 1]) found.push({ j, i, w: weight[i] });
+    // a form of the typed word at i + 1, between the words typed round it
+    if (j + 2 < toks.length) {
       for (const i of from) {
-        if (toks[j + 2] !== qTokens[i + 2] || !isForm(toks[j + 1], qTokens[i + 1])) continue;
+        if (i + 2 >= m || toks[j + 2] !== qTokens[i + 2] || !isForm(toks[j + 1], qTokens[i + 1])) continue;
         found.push({ j, i, w: weight[i] / 2 }, { j: j + 1, i: i + 1, w: weight[i + 1] / 2 });
         bridged = true;
       }
