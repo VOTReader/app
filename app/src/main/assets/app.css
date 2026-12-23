@@ -5742,7 +5742,9 @@
     .vot-large-text .rd-menu-sheet .more-menu-hint .more-menu-item-sub { margin-left: auto; }
     .rd-menu-sheet .more-menu-item > svg:last-child:not(:first-child) { width: 18px; height: 18px; margin-left: auto; color: var(--text-3); }
     .rd-menu-sheet .more-menu-seg { padding: 2px; border-radius: var(--r-field); background: var(--surface-1); }
-    .rd-menu-sheet .more-menu-seg button, .rd-menu-sheet .more-menu-step button { border-radius: var(--r-chip); background: var(--surface-1); }
+    /* the boxes stand clear of the card's own line: 38 to the eye, 48 to the finger (the card's full height) */
+    .rd-menu-sheet .more-menu-seg button, .rd-menu-sheet .more-menu-step button { position: relative; min-height: 38px; border-radius: var(--r-chip); background: var(--surface-1); }
+    .rd-menu-sheet .more-menu-seg button::before, .rd-menu-sheet .more-menu-step button::before { content: ''; position: absolute; inset: -5px 0; }
     .rd-menu-sheet .more-menu-seg button { background: none; }
     /* ── end W2g readers (r-foot, r-menu) ── */
     /* ── WS1 settings (st-root, st-find, st-look, st-read): each group its own screen ── */
