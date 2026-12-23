@@ -76,7 +76,7 @@
        source position.
 
    RETURNS: { fromLetterStack, setFromLetterStack, pushFromLetter,
-              tapThroughBack, fromLetterRef, backHint, backActive, backAt }
+              tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside }
 
    STORAGE: none directly. fromLetterStack is a tabField, so it rides along
             in the vot-state tab persistence (usePersistedState, P6k+1).
@@ -88,6 +88,14 @@
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { anchorAfterBack } from '../utils/scroll-key.js';
+import { atTextEnd } from '../utils/scroll-place.js';
+import { readingPlaceKey } from '../utils/search-visit.js';
+
+/** Is the page on the screen a page being read whose last line he has not come to? Asked as a link in it is followed. @param {any} place */
+function midPage(place) {
+  const col = typeof __scrollEl === 'undefined' ? null : /** @type {any} */ (__scrollEl);
+  return !!col && !!readingPlaceKey(place) && !atTextEnd(col, col.scrollTop);
+}
 
 /**
  * share-fn: the footnote a tap-through left from, handed back to the page it lives on
@@ -138,7 +146,8 @@ export function reopenFootnoteOf(entry) {
  *   fromLetterRef: { current: any[] },
  *   backHint: any,
  *   backActive: boolean,
- *   backAt: (place: any, top?: any) => { backHint: any, backActive: boolean }
+ *   backAt: (place: any, top?: any) => { backHint: any, backActive: boolean },
+ *   aside: boolean
  * }}
  */
 export function useFromLetterStack({
@@ -155,7 +164,11 @@ export function useFromLetterStack({
   // async, so a stale closure would pop the wrong entry.
   const fromLetterRef = useRefMirror(fromLetterStack);
 
-  const pushFromLetter = (entry) => setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
+  // midway: he left the page in the middle of reading it (aside, below).
+  const pushFromLetter = (pushed) => {
+    const entry = midPage({ screen, bookId, chapterNum, letterId, studyId, studyChapterId }) ? { ...pushed, midway: true } : pushed;
+    setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
+  };
 
   // Tap-through "Back to …" pill handler: pops the top of the from-letter
   // stack and restores the captured screen + IDs. tabField setters run
@@ -263,6 +276,8 @@ export function useFromLetterStack({
   const _hintOf = (e) => (e && !e.silent ? { title: e.sourceLetterTitle || "previous", volumeLabel: e.sourceVolumeLabel || null, ...(e.turned ? { turned: true } : null) } : null);
   const backHint = _hintOf(_liveTop);
   const backActive = !!_liveTop;
+  // A page a link opened from the middle of another, not turned from since: a look at something in the page he is reading.
+  const aside = !!_liveTop && !!_liveTop.midway && !_liveTop.turned;
   // TABS3: the same two for ANOTHER place of this tab (a swipe neighbour, drawn as it will be): top is the entry as
   // the turn there would hand it on.
   /** @param {any} place @param {any} [top] @returns {{ backHint: any, backActive: boolean }} */
@@ -274,6 +289,6 @@ export function useFromLetterStack({
 
   return {
     fromLetterStack, setFromLetterStack, pushFromLetter,
-    tapThroughBack, fromLetterRef, backHint, backActive, backAt,
+    tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside,
   };
 }

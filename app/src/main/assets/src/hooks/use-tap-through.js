@@ -27,7 +27,7 @@
        text on next mount.
      - Branch on dest.isStudy: route into bible-study-chapter (study)
        OR the letter screen (volume); set studyId/studyChapterId OR
-       letterId + activeReadKey + last-read for the volume.
+       letterId.
 
    OWNS:
      - goToLetterFromMatthew (returned)
@@ -38,8 +38,9 @@
        useFromLetterStack (P6i). This hook receives pushFromLetter as
        a PARAM and calls it.
      - resolveVotLetter — cross-bundle global (letter-linking.js).
-     - setLastReadForVol — App-local helper (a #5 useReadingPositionNav
-       candidate); passed as PARAM.
+     - Where Continue reading stands: useReadingPositionNav arms it from the
+       place on screen, and leaves it alone when the link was followed from the
+       middle of a page.
      - The destination screens themselves — render tree.
 
    PARAMS:
@@ -57,11 +58,6 @@
                        came from); the hook clears it once the reader
                        is on matthew-ch again.
      fromMatthewCh     That breadcrumb's value (read to know it is set).
-     setActiveReadKey  From useReadingDwell. Sets the dwell-timer's
-                       active key for the destination + a last-read
-                       commit callback (for non-study destinations).
-     setLastReadForVol App-local helper. The commit-callback writes
-                       through this for non-study destinations.
 
    RETURNS: { goToLetterFromMatthew, openInAppLetter }
 
@@ -99,8 +95,6 @@
  *   setStudyId: (v: any) => void,
  *   setStudyChapterId: (v: any) => void,
  *   setFromMatthewCh: (v: any) => void,
- *   setActiveReadKey: (key: string, commitFn?: (() => void) | null) => void,
- *   setLastReadForVol: (volKey: string, letterId: string) => void,
  *   fromMatthewCh?: { chapterNum: number | null } | null
  * }} args
  * @returns {{
@@ -121,7 +115,7 @@ export function useTapThrough({
   screen, bookId, chapterNum, letterId, studyId, studyChapterId,
   pushFromLetter,
   setScreen, setLetterId, setStudyId, setStudyChapterId,
-  setFromMatthewCh, setActiveReadKey, setLastReadForVol,
+  setFromMatthewCh,
   fromMatthewCh = null,
 }) {
   // The breadcrumb a Matthew card leaves (fromMatthewCh) says "this letter was
@@ -166,10 +160,8 @@ export function useTapThrough({
     if (dest.isStudy) {
       setStudyId(dest.studyId);
       setStudyChapterId(dest.studyChapterId);
-      setActiveReadKey(dest.activeReadKey);
     } else {
       setLetterId(dest.id);
-      setActiveReadKey('vol:' + dest.volKey, () => setLastReadForVol(dest.volKey, dest.id));
     }
     setScreen(dest.screen);
   };
@@ -218,10 +210,8 @@ export function useTapThrough({
     if (dest.isStudy) {
       setStudyId(dest.studyId);
       setStudyChapterId(dest.studyChapterId);
-      setActiveReadKey(dest.activeReadKey);
     } else {
       setLetterId(dest.id);
-      setActiveReadKey('vol:' + dest.volKey, () => setLastReadForVol(dest.volKey, dest.id));
     }
     setScreen(dest.screen);
   };

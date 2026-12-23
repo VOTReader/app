@@ -11,8 +11,7 @@
         (the destSnapshot is what the prune effect uses).
 
      B) Study vs non-study branching. Both openers branch on dest.isStudy
-        to choose between studyId+studyChapterId+activeReadKey (study)
-        OR letterId+activeReadKey(commit-fn for last-read-for-vol)
+        to choose between studyId+studyChapterId (study) OR letterId
         (volume). A crossed-wires bug here routes the user to the
         wrong screen with a phantom letterId.
 
@@ -76,8 +75,6 @@ const baseProps = () => ({
   setStudyId: vi.fn(),
   setStudyChapterId: vi.fn(),
   setFromMatthewCh: vi.fn(),
-  setActiveReadKey: vi.fn(),
-  setLastReadForVol: vi.fn(),
 });
 
 const setup = (overrides = {}) => {
@@ -89,7 +86,7 @@ const setup = (overrides = {}) => {
 // ── goToLetterFromMatthew ───────────────────────────────────────────────
 
 describe('useTapThrough — goToLetterFromMatthew', () => {
-  it('non-study dest: pushes Matthew source + setLetterId + activeReadKey w/ commit-fn + setScreen', () => {
+  it('non-study dest: pushes Matthew source + setLetterId + setScreen', () => {
     const { result, props } = setup({ chapterNum: 5 });
     act(() => { result.current.goToLetterFromMatthew('two', 'The Wide Path', 'wide path excerpt'); });
 
@@ -110,21 +107,15 @@ describe('useTapThrough — goToLetterFromMatthew', () => {
     });
     expect(props.setFromMatthewCh).toHaveBeenCalledWith({ chapterNum: 5 });
     expect(props.setLetterId).toHaveBeenCalledWith('wide-path');
-    expect(props.setActiveReadKey).toHaveBeenCalledWith('vol:two', expect.any(Function));
     expect(props.setScreen).toHaveBeenCalledWith('vot-letter');
-    // commit-fn calls setLastReadForVol with (volKey, id)
-    const commitFn = props.setActiveReadKey.mock.calls[0][1];
-    commitFn();
-    expect(props.setLastReadForVol).toHaveBeenCalledWith('two', 'wide-path');
   });
 
-  it('study dest: setStudyId + setStudyChapterId + activeReadKey (no commit-fn)', () => {
+  it('study dest: setStudyId + setStudyChapterId', () => {
     const { result, props } = setup({ chapterNum: 7 });
     act(() => { result.current.goToLetterFromMatthew('study-bundle', 'The Lamb of God'); });
 
     expect(props.setStudyId).toHaveBeenCalledWith('lamb-of-god');
     expect(props.setStudyChapterId).toHaveBeenCalledWith('lamb-1');
-    expect(props.setActiveReadKey).toHaveBeenCalledWith('bible-study-lamb-of-god');
     // Critical: must NOT touch setLetterId on the study branch
     expect(props.setLetterId).not.toHaveBeenCalled();
     expect(props.pushFromLetter.mock.calls[0][0].destSnapshot).toEqual({ screen: 'bible-study-chapter', bookId: null, chapterNum: null, letterId: null, studyId: 'lamb-of-god', studyChapterId: 'lamb-1' });
@@ -206,7 +197,6 @@ describe('useTapThrough — openInAppLetter', () => {
     // Side effects: highlight + nav
     expect(navHandoff.peek('pendingHighlight')).toEqual({ excerpt: 'find me', letterId: 'wide-path' });
     expect(props.setLetterId).toHaveBeenCalledWith('wide-path');
-    expect(props.setActiveReadKey).toHaveBeenCalledWith('vol:two', expect.any(Function));
     expect(props.setScreen).toHaveBeenCalledWith('vot-letter');
   });
 

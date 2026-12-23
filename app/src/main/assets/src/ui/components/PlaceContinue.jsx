@@ -9,7 +9,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { NextCard } from './UiParts.jsx';
-import { continueLabel, continueWhere, leftWords } from '../screens/HomeScreen.jsx';
+import { continueEntry, continueLabel, continueWhere, leftWords } from '../screens/HomeScreen.jsx';
 import { entryReadRef } from './HistoryEntryCard.jsx';
 import { readingChipWpm, readingProgress } from './ReadingMinChip.jsx';
 
@@ -22,7 +22,7 @@ const HERE = {
 
 /** @param {{ place: 'bible' | 'volumes' | 'studies', history?: any[] | null, onOpen?: (entry: any) => void }} props */
 export function PlaceContinue({ place, history, onOpen }) {
-  const entry = Array.isArray(history) && onOpen ? history.find((e) => e && HERE[place](e) && continueLabel(e)) : null;
+  const entry = Array.isArray(history) && onOpen ? continueEntry(history.filter((e) => e && HERE[place](e) && continueLabel(e))) : null;
   if (!entry || !onOpen) return null;
   const lab = /** @type {{ title: string, place: string }} */ (continueLabel(entry));
   const ref = entryReadRef(entry);

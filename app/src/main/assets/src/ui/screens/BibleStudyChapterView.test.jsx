@@ -39,7 +39,7 @@ const renderView = (id = 'ch2') => render(
     getStudyChapter={(s, id) => s.chapters.find((c) => c.id === id)}
     studiesLoading={false}
     setStudyChapterId={noop} setScreen={noop} setBookId={noop} setChapterNum={noop}
-    setFromStudies={noop} setLetterId={noop} setActiveReadKey={noop} setSurpriseAnchor={noop}
+    setFromStudies={noop} setLetterId={noop} setSurpriseAnchor={noop}
     markRead={noop} unmarkRead={noop} isRead={() => false} studyReadKey={(s) => 'study-' + s}
     prophecyCardStatesRef={{ current: {} }} saveProphecyCardStates={noop}
     selectStudy={noop} selectStudyChapter={noop}

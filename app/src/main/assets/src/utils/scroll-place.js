@@ -160,9 +160,9 @@ export function captureAnchor(el) {
   return past ? { ...at, anchorTail: Math.round(el.scrollHeight - el.scrollTop + cRect.top - foundRect.bottom) } : at;
 }
 
-/** Has he read to the end of the text at this place: is its last line on the screen, or above it? @param {any} el @param {number} y */
+/** Has he come to the end of the text at this place: is its last line on the screen, or above it? @param {any} el @param {number} y */
 export function atTextEnd(el, y) {
-  const end = y > 0 && el ? el.querySelector('.reading-end') : null;
+  const end = el ? el.querySelector('.reading-end') : null;
   return !!end && end.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop <= y + el.clientHeight;
 }
 

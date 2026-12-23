@@ -55,6 +55,14 @@ export function continueLabel(entry) {
   return entry.bookTitle ? { title: entry.bookTitle + (entry.chapterNum ? ' ' + entry.chapterNum : ''), place: '' } : null;
 }
 
+/** The visit Continue goes on with: the newest. A page a link opened from the middle of another (aside,
+ *  hooks/use-nav-history-tracking.js) was a look at something in the page he was reading: that page. @param {any[]} visits */
+export function continueEntry(visits) {
+  let i = 0;
+  while (visits[i] && visits[i].aside && visits[i + 1]) i++;
+  return visits[i] || null;
+}
+
 /** Where that place belongs, as Home and the Library say it: "Volume Seven · Letter 62", "The Bible". @param {any} entry @param {any} lab */
 export function continueWhere(entry, lab) {
   // the place's own comma reads as one more dot
@@ -82,7 +90,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
   // U09.2: the Bible's door names the edition the Bible shows ("WEB · NKJV until it downloads").
   useOfflineEditions(translation);
   const plan = usePlanLine();
-  const newest = Array.isArray(history) ? history[0] || null : null;
+  const newest = Array.isArray(history) ? continueEntry(history) : null;
   // With History switched off the app keeps no newest place: no Continue, and no "Start here" that would never go away.
   const place = historyEnabled !== false && onContinue && newest ? continueLabel(newest) : null;
   const nothingRead = historyEnabled !== false && !newest;

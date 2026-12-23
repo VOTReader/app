@@ -1866,7 +1866,6 @@ export function buildScreenRoutes({
           setScreen={setScreen}
           setFromStudies={setFromStudies}
           setLetterId={setLetterId}
-          setActiveReadKey={setActiveReadKey}
           setSurpriseAnchor={setSurpriseAnchor}
           markRead={markRead}
           getReadKey={getReadKey}

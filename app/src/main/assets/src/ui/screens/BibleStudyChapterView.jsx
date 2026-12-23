@@ -10,7 +10,7 @@
    the study/chapter lookup fails. Shows a centered "Loading…" placeholder
    when studiesLoading is true and the lookup hasn't resolved yet.
 
-   Free-variable references (COL_BY_LETTER_SC, studyShortTitle, LetterView)
+   Free-variable references (studyShortTitle, LetterView)
    resolve from window at call time — same convention as the rest of this
    cluster.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -22,7 +22,7 @@ export function BibleStudyChapterView({
   getStudyById, getStudyChapter, studiesLoading,
   // Tab-state setters (study + Matthew + letter handoff)
   setStudyChapterId, setScreen,
-  setFromStudies, setLetterId, setActiveReadKey, setSurpriseAnchor,
+  setFromStudies, setLetterId, setSurpriseAnchor,
   // Read progress (from useReadProgress)
   markRead, unmarkRead, isRead, getReadKey, studyReadKey,
   // Reading position (from useReadingPositionNav)
@@ -107,8 +107,6 @@ export function BibleStudyChapterView({
       pushFromLetter(pillSource({ screen: sc, bookId: null, chapterNum: null, letterId: lid, studyId: null, studyChapterId: null }));
     }
     setLetterId(lid);
-    const _col = COL_BY_LETTER_SC.get(sc);
-    if (_col) setActiveReadKey(_col.readKey);
     setScreen(sc);
   };
   return (

@@ -374,6 +374,19 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     expect(container.textContent).not.toContain('Start here');
   });
 
+  it('goes on with the page he was reading, not the one a link in it opened', () => {
+    setupGlobals();
+    globalThis.COL_BY_INDEX_SC = new Map([['vot-one-index', { label: 'Volume One', readKey: 'volume-one' }]]);
+    const onContinue = vi.fn();
+    const john = { type: 'chapter', bookId: 'john', bookTitle: 'John', chapterNum: 3, ts: 5, aside: true };
+    renderHome({ history: [{ ...john, chapterNum: 4 }, john, LETTER], onContinue });
+    fireEvent.click(document.querySelector('.home-now'));
+    expect(onContinue).toHaveBeenCalledWith(LETTER);
+    cleanup();
+    renderHome({ history: [john], onContinue });   // the page it was opened from is gone from the History
+    expect(document.querySelector('.home-now').textContent).toContain('John 3');
+  });
+
   it('says what is left, from the read tracker\'s own record', () => {
     setupGlobals();
     globalThis.COL_BY_INDEX_SC = new Map([['vot-one-index', { label: 'Volume One', readKey: 'volume-one' }]]);

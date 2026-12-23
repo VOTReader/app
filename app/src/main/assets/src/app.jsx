@@ -196,7 +196,7 @@ function App() {
   const [journalEntryId, setJournalEntryId] = tabField('journalEntryId');
   const {
     setFromLetterStack, pushFromLetter,
-    tapThroughBack, fromLetterRef, backHint, backActive, backAt,
+    tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside,
   } = useFromLetterStack({
     tabField,
     screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId,
@@ -347,20 +347,18 @@ function App() {
     setLetterId, setBookId, setChapterNum, setScreen, setGenreId,
     setActiveReadKey,
     setLastReadLetterMap, setLastReadChapters,
-    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList: !!under,
+    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList: !!under, aside,
   });
 
   /* Tap-through openers (P7f). goToLetterFromMatthew + openInAppLetter
-     both push onto fromLetterStack (from useFromLetterStack above) AND
-     consume setActiveReadKey (from useReadingDwell) + setLastReadForVol
-     (from useReadingPositionNav just above). The fromMatthewCh tabField
-     is hoisted with it so setFromMatthewCh is in scope. */
+     both push onto fromLetterStack (from useFromLetterStack above). The
+     fromMatthewCh tabField is hoisted with it so setFromMatthewCh is in scope. */
   const [fromMatthewCh, setFromMatthewCh] = tabField('fromMatthewCh');
   const { goToLetterFromMatthew, openInAppLetter } = useTapThrough({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
     pushFromLetter,
     setScreen, setLetterId, setStudyId, setStudyChapterId,
-    setFromMatthewCh, setActiveReadKey, setLastReadForVol, fromMatthewCh,
+    setFromMatthewCh, fromMatthewCh,
   });
 
   /* useTabActions — tab open/close/switch operations (P6k Commit B).
@@ -576,7 +574,7 @@ function App() {
      have to live below the Bible Studies block for the same TDZ reason. */
   useNavHistoryTracking({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-    addToHistory, _findLetter, getStudyById, getStudyChapter, inList: !!under,
+    addToHistory, _findLetter, getStudyById, getStudyChapter, inList: !!under, aside,
   });
 
   /* ── Ephesians / Hebrews ── */

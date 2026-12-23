@@ -101,6 +101,32 @@ const entry = (over = {}) => ({
 
 // ── A) the 50-entry cap ─────────────────────────────────────────────────
 
+describe('useFromLetterStack — a link followed from the middle of a page', () => {
+  afterEach(() => { delete (/** @type {any} */ (globalThis).__scrollEl); });
+
+  const col = document.createElement('div');
+  const john = { screen: 'bible-ch', bookId: 'john', chapterNum: 3 };
+  /** @param {any} from @param {any} [over] */
+  const follow = (from, over) => {
+    /** @type {any} */ (globalThis).__scrollEl = col;
+    const h = setup(from);
+    act(() => { h.result.current.pushFromLetter(entry(over)); });
+    return h.result.current;
+  };
+
+  it('the page it opens is an aside; not from a page read to its end, nor from a list', () => {
+    expect(follow(john).aside).toBe(true);
+    expect(follow({ screen: 'highlights-index' }).aside).toBe(false);
+    col.innerHTML = '<div class="reading-end"></div>';   // no layout here: its end is in sight
+    expect(follow(john).aside).toBe(false);
+    col.innerHTML = '';
+  });
+
+  it('a page turned to from there is reading on', () => {
+    expect(follow(john, { turned: true }).aside).toBe(false);
+  });
+});
+
 describe('useFromLetterStack — pushFromLetter', () => {
   it('caps the stack at 50, keeping the MOST RECENT entries', () => {
     const { result } = setup();

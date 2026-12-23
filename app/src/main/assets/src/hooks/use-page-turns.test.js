@@ -75,9 +75,9 @@ describe('a page in a list keeps to itself', () => {
     const h = renderHook((/** @type {any} */ p) => useNavHistoryTracking({ ...args, ...p }), { initialProps: { inList: true } });
     expect(add).not.toHaveBeenCalled(); h.rerender({ inList: false }); expect(add).toHaveBeenCalledTimes(1);
   });
-  it('leaves Continue reading where it was, and the day still counts', () => {
+  it.each(['inList', 'aside'])('%s: leaves Continue reading where it was, and the day still counts', (how) => {
     const setKey = vi.fn(); const setLast = vi.fn();
-    renderHook(() => useReadingPositionNav(/** @type {any} */ ({ ...nav, inList: true, activeReadKey: 'exodus', lastReadLetterMap: {}, lastReadChapters: { exodus: 4 }, setActiveReadKey: setKey, setLastReadChapters: setLast, setLastReadLetterMap: setLast, getStudyById: () => null })));
+    renderHook(() => useReadingPositionNav(/** @type {any} */ ({ ...nav, [how]: true, activeReadKey: 'exodus', lastReadLetterMap: {}, lastReadChapters: { exodus: 4 }, setActiveReadKey: setKey, setLastReadChapters: setLast, setLastReadLetterMap: setLast, getStudyById: () => null })));
     expect(setKey).toHaveBeenCalledTimes(1); expect(setKey.mock.calls[0][2]).toBe(true); expect(setLast).not.toHaveBeenCalled();
     const d = renderHook(() => useReadingDwell({ dwellMs: 1000, initialActiveReadKey: 'exodus' }));
     act(() => d.result.current.setActiveReadKey('list:genesis-16', null, true)); expect(d.result.current.activeReadKey).toBe('exodus');

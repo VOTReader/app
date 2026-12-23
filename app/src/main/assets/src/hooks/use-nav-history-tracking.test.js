@@ -113,6 +113,18 @@ const baseProps = () => ({
   getStudyChapter: vi.fn(() => null),
 });
 
+describe('useNavHistoryTracking — a page a link opened', () => {
+  it('from the middle of another is recorded as an aside; any other visit says nothing of it', () => {
+    const visit = (/** @type {any} */ aside) => {
+      const props = { ...baseProps(), screen: 'matthew-ch', chapterNum: 5, aside };
+      renderHook(() => useNavHistoryTracking(props));
+      return props.addToHistory.mock.calls[0][0];
+    };
+    expect(visit(true).aside).toBe(true);
+    expect(visit(false)).not.toHaveProperty('aside');
+  });
+});
+
 describe('useNavHistoryTracking — matthew-ch branch', () => {
   it('records a chapter entry with the matched MATTHEW chapter title', () => {
     const props = { ...baseProps(), screen: 'matthew-ch', chapterNum: 5 };

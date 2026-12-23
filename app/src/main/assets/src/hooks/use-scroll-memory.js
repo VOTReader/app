@@ -245,7 +245,7 @@ function startRestore(saved, onRead) {
   // the DOM (precise), else the saved pixel y.
   function best() {
     var t = placeTarget(__scrollEl, saved);
-    if (!onRead || !t.anchored || !atTextEnd(__scrollEl, t.y)) return t;
+    if (!onRead || !t.anchored || !t.y || !atTextEnd(__scrollEl, t.y)) return t;
     saved = null; onRead();
     return { y: 0, anchored: true };
   }

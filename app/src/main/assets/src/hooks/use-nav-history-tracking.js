@@ -52,6 +52,10 @@
      getStudyChapter(study, chId) → chapter | null
        App()-local closure: study.chapters.find(...) helper. Stateless lookup
        — depends only on its arguments.
+     aside (optional)
+       A link in the middle of another page opened this one (useFromLetterStack).
+       The visit is recorded `aside`: Continue reading goes on with the page he
+       left, not with it (HomeScreen continueEntry).
 
    READS FROM GLOBAL SCOPE (cross-bundle, like the rest of the app):
      MATTHEW              — _matthew() result, attached via _entry-b
@@ -85,7 +89,9 @@
  *   addToHistory: (entry: HistoryEntry) => void,
  *   _findLetter: (volKey: string) => any,
  *   getStudyById: (id: string) => any,
- *   getStudyChapter: (study: any, chId: string) => any
+ *   getStudyChapter: (study: any, chId: string) => any,
+ *   inList?: boolean,
+ *   aside?: boolean
  * }} args
  * @returns {void}
  */
@@ -93,8 +99,9 @@ import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
 export function useNavHistoryTracking({
   screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-  addToHistory, _findLetter, getStudyById, getStudyChapter, inList = false,
+  addToHistory: add, _findLetter, getStudyById, getStudyChapter, inList = false, aside = false,
 }) {
+  const addToHistory = (/** @type {HistoryEntry} */ entry) => add(aside ? { ...entry, aside: true } : entry);
   /* The nav position this hook has already written a history entry for.
      Set ONLY on a successful record, which is what makes the retry below
      safe: an unrecorded position keeps re-evaluating on later renders. */
