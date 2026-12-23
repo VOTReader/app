@@ -103,12 +103,13 @@ service worker plays them back (`offline-audio-web.js`). Songs are kept the
 same way through `utils/song-keep.js` (the `offline-songs` IDB store on the
 web). A saved recording plays, seeks and reads along with no signal, and the
 player's offline gate refuses only what is not on the phone. There is no
-arbitrary remote URL loader and no second media player. One refinement rides
-the HTTP cache: when the current track is fully buffered on a healthy connection, the
-player quietly warms the next two queued tracks through a detached,
-never-playing element (`_maybePrefetchNext` in `audio-player/prefetch.js`), so track
-boundaries start near-instantly. Save-Data or 2g-class connections disable
-it; the cache — not the app — owns eviction.
+arbitrary remote URL loader and no second media player. One refinement: when the
+current track is fully buffered on a healthy connection, a second, detached element
+loads the next queued recording and holds it (`_maybePrefetchNext` in
+`audio-player/prefetch.js`). At the seam that element plays it and the one that has
+played loads the recording after, so the next letter starts at once, and starts with
+no signal when it had come in whole. Save-Data or 2g-class connections disable it;
+Safari loads ahead but starts each recording in the one element.
 
 **A lost connection is waited for** (`audio-player/wait.js`, 12-22). When what is playing or starting cannot be
 reached, because a request failed, the next recording is not on the phone, or a recording ran dry for 20 s, the

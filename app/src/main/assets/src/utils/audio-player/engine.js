@@ -59,7 +59,7 @@ import {
   _setFinishedUrl,
   _setLastPersistSec,
 } from './persist.js';
-import { _maybePrefetchNext } from './prefetch.js';
+import { _giveSpare, _maybePrefetchNext, _takeAhead } from './prefetch.js';
 import { _seamHold, _seamStop, _seamTick } from './seam.js';
 import { _followSectionLetter, _resetSectionFollow, _setSecLastT } from './sections.js';
 import { _sleepAtTrackEndFire, _sleepEnded, _sleepOnPlay, _sleepTimerFire, _sleepsAtThisEnd, _syncSleepVolume } from './sleep.js';
@@ -179,7 +179,24 @@ function _ensureEl() {
   // and don't guarantee Access-Control-Allow-Origin (so CORS mode could be
   // rejected). no-cors is the mode that always works here.
 
-  el.addEventListener('playing', () => {
+  _setEl(el);
+  _listen(el);
+  return el;
+}
+
+/** Elements that have the player's listeners: two take turns once a recording is loaded ahead (prefetch.js). */
+const _listened = new WeakSet();
+
+/**
+ * The player follows this element for as long as it is the one that plays; while it loads the next recording ahead,
+ * nothing it says is the player's.
+ * @param {HTMLAudioElement} el
+ */
+function _listen(el) {
+  if (_listened.has(el)) return;
+  _listened.add(el);
+  const on = (/** @type {string} */ type, /** @type {() => void} */ fn) => el.addEventListener(type, () => { if (el === _el) fn(); });
+  on('playing', () => {
     _setStatus('playing');
     _noteGood();
     _recordSongStart();
@@ -187,10 +204,10 @@ function _ensureEl() {
     // A streamed recording playing is the network answering (NetStatus: the app's own requests are the probe).
     if (_streamed(_state.queue[_state.qi])) NetStatus.reportOk();
   });
-  el.addEventListener('waiting', () => { _setStatus('loading'); _watchDry(); });
+  on('waiting', () => { _setStatus('loading'); _watchDry(); });
   // Only downgrade a genuinely-playing element: our own stop()/track-switch
   // pauses fire this too, and they've already set the status they want.
-  el.addEventListener('pause', () => {
+  on('pause', () => {
     // A recording's END fires 'pause' too (the spec: paused, then 'pause' with ended already true, then 'ended'):
     // a seam, not the listener's pause. Filed as one, it told native "not playing" at every seam, the keep-alive
     // left the foreground and, with the screen off, could not come back, so Android 17 muted the next chapter
@@ -198,7 +215,7 @@ function _ensureEl() {
     if (el.ended || _state.waiting) return;   // waiting: nothing plays, and a listener's pause says so itself (toggle)
     _markPaused();
   });
-  el.addEventListener('durationchange', () => {
+  on('durationchange', () => {
     if (_state.status === 'idle') return;   // prewarm fetch — nothing to show
     if (_state.waiting && !(el.duration > 0)) return;   // a try's src swap: the bar keeps the length it had
     _state.duration = el.duration || 0;
@@ -207,8 +224,8 @@ function _ensureEl() {
   });
   // A seek from outside the page (native: the lock screen, Bluetooth, a car) never went through seek(): a jump is
   // never heard time, so the compilation follower re-bases on the next tick (sweep n1-07).
-  el.addEventListener('seeking', () => _setSecLastT(-1));
-  el.addEventListener('timeupdate', () => {
+  on('seeking', () => _setSecLastT(-1));
+  on('timeupdate', () => {
     if (_state.waiting) return;   // a try's src swap reads 0: the place is what the listener waits at
     // A src swap and a pause fire one too (the HTML spec): with nothing loaded its 0 is no place, and the clock keeps
     // the one asked for. Pause in a slow load lost the listener's place, in the bar and in what the next visit reads.
@@ -243,10 +260,10 @@ function _ensureEl() {
   });
   // Fires while the CURRENT track buffers, including when paused — the last
   // one lands right as it finishes, which is exactly when warming may begin.
-  el.addEventListener('progress', () => { _lastData = Date.now(); _maybePrefetchNext(); });
+  on('progress', () => { _lastData = Date.now(); _maybePrefetchNext(); });
   // Both the listen-count bridge and the position map read PRE-advance state,
   // so they run in this slot, before next() moves qi.
-  el.addEventListener('ended', () => {
+  on('ended', () => {
     // An 'ended' always belongs to queue[qi]: a src swap fires 'emptied', never 'ended', so no url
     // guard is needed here — and none would work, el.src being the RESOLVED absolute URL.
     const finished = _state.queue[_state.qi];
@@ -266,10 +283,7 @@ function _ensureEl() {
       else late.next(true);
     } finally { _setFinishedUrl(null); }
   });
-  el.addEventListener('error', _onError);
-
-  _setEl(el);
-  return el;
+  on('error', _onError);
 }
 
 /* ── the native player's seam (m3) ─────────────────────────────────────── */
@@ -600,7 +614,7 @@ export function _start(placeOf) {
   // warmed during this track instead of played cold at the seam.
   late._crossInto(track);
   if (_state.qi === _state.queue.length - 1) late._extendQueue();
-  const el = _ensureEl();
+  let el = _ensureEl();
   _clearStallWatchdog();
   // The preference store hydrates independently in bundle-b. Pull its latest
   // value at a real playback boundary so a delayed IDB hydrate still affects
@@ -617,6 +631,15 @@ export function _start(placeOf) {
   _state.time = 0;
   // A kept song on the web plays from its stored bytes; leaving one lets its object URL go.
   const src = _srcFor(track);
+  // Loaded ahead (prefetch.js): the element that holds it plays it, and this one is the next to load ahead.
+  const spent = el;
+  const ahead = el.src !== src || el.error ? _takeAhead(src) : null;
+  if (ahead) {
+    ahead.volume = el.volume;   // a sleep timer may be fading it
+    _setEl(ahead);
+    _listen(ahead);
+    el = ahead;
+  }
   if (src === track.url) SongKeep.releaseObjectUrl();
   _state.duration = el.src === src ? (el.duration || 0) : 0;
   _lastTick = -1;
@@ -625,6 +648,7 @@ export function _start(placeOf) {
   // Chrome on Android: hold the media session from here to the first sound. Next on the lock screen or a headset (the
   // screen off) ends one recording with nothing after it yet, and so does a phone locked right after Play.
   _seamHold();
+  if (ahead) _giveSpare(spent);
   // A prewarm(…) already pointed the element at THIS url and buffered its
   // head — reassigning src would throw that away and restart the fetch. A warm
   // whose load FAILED (el.error set, NO_SOURCE) is re-pointed instead: nothing
@@ -785,10 +809,8 @@ export function _seekOnMetadata(at, placed = false) {
      promise it exists to keep is precisely "start this again".
      The generation is captured here and compared inside the handler, so a
      start that happened in between makes this a no-op.
-     REMOVING the listener instead was the other option and is not done: `_el`
-     is assigned exactly once (see _ensureEl) so removal by reference would
-     work today, but it would make correctness depend on the element never
-     being replaced, and two mechanisms deciding which seek is current is one
+     REMOVING the listener instead was the other option and is not done: the
+     element is replaced when a recording was loaded ahead (_start), and two mechanisms deciding which seek is current is one
      more than can be kept in step. `{ once: true }` means a stale listener
      costs one no-op call and then unregisters itself. */
   const gen = _seekGen;

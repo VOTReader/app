@@ -1886,30 +1886,76 @@ describe('audio-player — gentle queue prefetch', () => {
     return main;
   }
 
-  it('warms the next two queued tracks once the current one is fully buffered', () => {
+  /** Chrome: a second element may sound without a tap of its own (jsdom calls itself Apple's). */
+  const inChrome = () => Object.defineProperty(window.navigator, 'vendor', { configurable: true, value: 'Google Inc.' });
+  afterEach(() => { delete window.navigator.vendor; });
+
+  /** The next recording has come in whole. */
+  function loaded(warm) {
+    warm.duration = 60;
+    warm.buffered = buffered(60);
+    warm.readyState = 4;
+    warm.dispatchEvent(new Event('canplaythrough'));
+  }
+
+  it('loads the next queued track once the current one is fully buffered, and holds it', () => {
     const main = primeFullyBuffered();
     const warm = FakeAudio.last;
     expect(warm).not.toBe(main);            // a second, detached element
     expect(warm.preload).toBe('auto');
-    expect(warm.played).toBe(false);        // a warmer, never a player
+    expect(warm.played).toBe(false);        // silent until its turn
     expect(warm.src).toBe(URL_OF('idA1'));  // first upcoming after the preface
+    loaded(warm);
+    main.dispatchEvent(new Event('progress'));
+    expect(FakeAudio.last).toBe(warm);
+    expect(warm.srcHistory).toEqual([URL_OF('idA1')]);   // one, and not let go of
+  });
 
-    warm.dispatchEvent(new Event('canplaythrough'));
-    expect(FakeAudio.last).toBe(warm);      // element reused for the chain
-    expect(warm.src).toBe(URL_OF('idA2')); // chain walked to the second target
+  it('at the seam the element that holds the next recording plays it, and the two take turns', () => {
+    inChrome();
+    const main = primeFullyBuffered();
+    const warm = FakeAudio.last;
+    loaded(warm);
+    main.volume = 0.4;                       // a sleep timer fading
+    main.dispatchEvent(new Event('ended'));
+    expect(AudioPlayer.getState().queue[AudioPlayer.getState().qi].url).toBe(URL_OF('idA1'));
+    expect([warm.paused, warm.srcHistory.length, warm.volume]).toEqual([false, 1, 0.4]);   // not asked for again
+    expect(main.src).toBe('');
+    expect(AudioPlayer.getState().duration).toBe(60);
+    warm.dispatchEvent(new Event('playing'));
+    expect(AudioPlayer.getState().status).toBe('playing');
+    // the element that is done says nothing more to the player
+    main.dispatchEvent(new Event('pause'));
+    main.dispatchEvent(new Event('error'));
+    main.dispatchEvent(new Event('ended'));
+    expect([AudioPlayer.getState().status, AudioPlayer.getState().qi]).toEqual(['playing', 1]);
+    warm.currentTime = 1;
+    warm.dispatchEvent(new Event('timeupdate'));
+    expect(AudioPlayer.getState().time).toBe(1);
+    expect(main.src).toBe(URL_OF('idA2'));   // and loads the one after
+    loaded(main);
+    AudioPlayer.next();                      // a Next in the middle of it
+    expect([main.paused, warm.paused, warm.src]).toEqual([false, true, '']);
+    main.dispatchEvent(new Event('playing'));
+    expect([AudioPlayer.getState().qi, AudioPlayer.getState().status]).toEqual([2, 'playing']);
+  });
 
-    warm.dispatchEvent(new Event('canplaythrough'));
-    expect(warm.src).toBe('');              // window exhausted — connection released
-    // Window is 2: the third upcoming track (idC) is NOT warmed yet.
-    expect(warm.srcHistory).not.toContain(URL_OF('idC'));
+  it('with no signal at the seam, a next recording that came in whole plays on', () => {
+    inChrome();
+    const main = primeFullyBuffered();
+    const warm = FakeAudio.last;
+    loaded(warm);
+    setOnline(false);
+    main.dispatchEvent(new Event('ended'));
+    expect([warm.paused, warm.srcHistory.length, AudioPlayer.getState().waiting]).toEqual([false, 1, false]);
+  });
 
-    // Advancing shifts the window: idC becomes warm-eligible on the next tick.
-    AudioPlayer.next();
-    main.duration = 100;
-    main.buffered = buffered(100);
-    main.currentTime = 2;
-    main.dispatchEvent(new Event('timeupdate'));
-    expect(warm.src).toBe(URL_OF('idC'));
+  it('in Safari the one element goes on by itself, as each needs a tap of its own', () => {
+    const main = primeFullyBuffered();
+    const warm = FakeAudio.last;
+    loaded(warm);
+    main.dispatchEvent(new Event('ended'));
+    expect([main.src, main.paused, warm.played]).toEqual([URL_OF('idA1'), false, false]);
   });
 
   it('never warms while the current track is still buffering', () => {
@@ -1940,7 +1986,7 @@ describe('audio-player — gentle queue prefetch', () => {
     expect(warm.src).toBe('');
     main.dispatchEvent(new Event('progress'));   // the next tick does not ask for it again at once
     expect(warm.src).not.toBe(URL_OF('idA1'));
-    warm.dispatchEvent(new Event('error'));      // its neighbour in the window, if it took one
+    warm.dispatchEvent(new Event('error'));      // its neighbour, if it took one
     const now = Date.now();
     const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 60000);
     try {

@@ -10,6 +10,8 @@ import { songIdOfKey } from '../audio-track.js';
 import { bibleChapterOfTrack, renditionsFor, _volKeyOf } from './catalog.js';
 import { NetStatus } from '../net-status.js';
 import {
+  _ahead,
+  _canHandOver,
   _isSong,
   _native,
   _el,
@@ -21,14 +23,21 @@ import {
 /** @typedef {import('../audio-player.js').Track} Track */
 /** @typedef {import('../audio-player.js').Rendition} Rendition */
 
+/** All of this recording is in the element that loads ahead: it plays with no signal. @param {string} url @returns {boolean} */
+function _heldWhole(url) {
+  if (!_ahead || _ahead.url !== url || !_canHandOver()) return false;
+  const { duration, buffered, error } = _ahead.el;
+  return !error && duration > 0 && !!buffered && buffered.length === 1 && buffered.end(0) >= duration - 0.5;
+}
+
 /**
- * Offline, and this recording is not downloaded to the phone, so it cannot load (listening item 8: the Android app
- * answers a downloaded one from disk; on the web nothing is ever downloaded).
+ * Offline, and this recording is neither downloaded to the phone nor loaded ahead whole, so it cannot load (listening
+ * item 8: the Android app answers a downloaded one from disk).
  * @param {Track | null | undefined} track
  * @returns {boolean}
  */
 export function _unreachable(track) {
-  return _offline() && !(track && typeof track.url === 'string' && (OfflineAudio.isSaved(track.url) || _songKept(track)));
+  return _offline() && !(track && typeof track.url === 'string' && (OfflineAudio.isSaved(track.url) || _songKept(track) || _heldWhole(track.url)));
 }
 
 /**

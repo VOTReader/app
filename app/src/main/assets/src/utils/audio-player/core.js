@@ -57,6 +57,14 @@ export function trackUrl(id) {
 export let _el = null;
 /** Write from another module of the player (the binding is read-only outside this one). @param {typeof _el} v */
 export function _setEl(v) { _el = v; }
+/** The recording that comes next, loaded ahead in an element of its own (prefetch.js); that element plays it when its
+ *  turn comes. */
+export let _ahead = /** @type {{ el: HTMLAudioElement, url: string } | null} */ (null);
+/** Write from another module of the player (the binding is read-only outside this one). @param {typeof _ahead} v */
+export function _setAhead(v) { _ahead = v; }
+/** A recording loaded ahead can be played by the element that holds it. Not in Safari and on an iPhone: there every
+ *  element needs a tap of its own before it may sound. @returns {boolean} */
+export function _canHandOver() { return typeof navigator !== 'undefined' && !/^Apple/.test(navigator.vendor || ''); }
 /** True once _ensureEl chose the native stand-in (native-audio.js, m3). */
 export let _native = false;
 /** Write from another module of the player (the binding is read-only outside this one). @param {typeof _native} v */

@@ -6,6 +6,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   el: /** @type {any} */ (null),
+  ahead: /** @type {any} */ (null),
+  handOver: true,
   native: false,
   offline: false,
   netOffline: false,
@@ -56,6 +58,8 @@ vi.mock('./core.js', () => ({
   _isSong: (/** @type {any} */ t) => !!t && typeof t.key === 'string' && t.key.startsWith('song:'),
   get _native() { return h.native; },
   get _el() { return h.el; },
+  get _ahead() { return h.ahead; },
+  _canHandOver: () => h.handOver,
   _offline: () => h.offline,
   OFFLINE_MSG: 'OFFLINE',
   _toast: h.toast,
@@ -78,6 +82,8 @@ beforeEach(async () => {
   vi.clearAllMocks();
   O = await import('./offline.js');
   h.el = null;
+  h.ahead = null;
+  h.handOver = true;
   h.native = false;
   h.offline = false;
   h.netOffline = false;
@@ -123,6 +129,19 @@ describe('audio-player offline', () => {
     expect(O._unreachable(letterTrack)).toBe(true);
     expect(O._unreachable(null)).toBe(true);
     expect(O._unreachable(/** @type {any} */ ({ key: 'vol1:x' }))).toBe(true);
+  });
+
+  it('_unreachable is false offline for the next recording once all of it is loaded ahead', () => {
+    h.offline = true;
+    const upTo = (/** @type {number} */ end) => ({ length: 1, end: () => end });
+    h.ahead = { url: letterTrack.url, el: { duration: 100, buffered: upTo(100), error: null } };
+    expect(O._unreachable(letterTrack)).toBe(false);
+    expect(O._unreachable({ ...letterTrack, url: 'https://cdn.example/other.mp3' })).toBe(true);
+    h.ahead.el.buffered = upTo(60);              // the rest of it would need the signal
+    expect(O._unreachable(letterTrack)).toBe(true);
+    h.ahead.el.buffered = upTo(100);
+    h.handOver = false;                          // Safari: another element would have to ask for it again
+    expect(O._unreachable(letterTrack)).toBe(true);
   });
 
   it('_songKept needs a song that is kept', () => {
