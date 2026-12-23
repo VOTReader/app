@@ -65,6 +65,19 @@ afterEach(() => {
   delete window.relativeDate;
 });
 
+describe('NoteSheet while writing', () => {
+  it('the box is as tall as its words, and Save stands outside what scrolls', () => {
+    setupStores({ body: 'Saved note' });
+    const { container } = render(<NoteSheet groupId="g1" startInEditMode onClose={() => {}} />);
+    const box = /** @type {HTMLElement} */ (container.querySelector('.note-sheet-grow'));
+    fireEvent.change(screen.getByLabelText('Note text'), { target: { value: 'One line\nand another' } });
+    expect(box.getAttribute('data-rep')).toBe('One line\nand another');
+    const middle = /** @type {HTMLElement} */ (container.querySelector('.rd-note-middle'));
+    expect(middle.contains(box)).toBe(true);
+    expect(middle.contains(screen.getByRole('button', { name: 'Save' }))).toBe(false);
+  });
+});
+
 describe('NoteSheet empty-note action', () => {
   it('is exposed as a labelled modal dialog', () => {
     setupStores({ body: 'Saved note' });

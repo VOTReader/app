@@ -7,7 +7,6 @@ import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { noteCanKeepHighlight, deleteNoteWithUndo, sayNoteSaved } from '../../utils/annotation-undo.js';
 import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
-import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { shareText, shareLinkSetting, LINK_NAME, offerOtherLink } from '../../utils/copy-share.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText, canSwapLink } from '../../utils/share-ending.js';
@@ -45,21 +44,23 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   //   'cancel' — the footer Cancel button (existing note → back to read mode)
   //   'close'  — backdrop / Escape / Android back (sheet closes entirely)
   const [confirmingDiscard, setConfirmingDiscard] = React.useState(/** @type {null | 'cancel' | 'close'} */ (null));
-  const textareaRef = React.useRef(null);
-  // The textarea's focus → scroll-into-view delays, stopped when the sheet closes (leak hunt 2026-11-01).
-  const focusScrollsRef = React.useRef(/** @type {Set<ReturnType<typeof setTimeout>>} */ (new Set()));
-  React.useEffect(() => {
-    const pending = focusScrollsRef.current;   // one Set for the sheet's life
-    return () => { pending.forEach((t) => clearTimeout(t)); pending.clear(); };
-  }, []);
+  const textareaRef = React.useRef(/** @type {HTMLTextAreaElement | null} */ (null));
+  const middleRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
 
   React.useEffect(() => {
-    if (mode === 'edit' && textareaRef.current) {
-      textareaRef.current.focus();
-      // Move cursor to end so Edit-after-existing-content lands at the tail
-      const len = textareaRef.current.value.length;
-      textareaRef.current.setSelectionRange(len, len);
-    }
+    const ta = textareaRef.current, middle = middleRef.current;
+    if (mode !== 'edit' || !ta || !middle) return undefined;
+    ta.focus();
+    // Move cursor to end so Edit-after-existing-content lands at the tail
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    // The box is as tall as its words, so what scrolls is the middle of the sheet: when the keyboard comes up under it,
+    // the end he is writing at stays in sight.
+    if (typeof ResizeObserver !== 'function') return undefined;
+    const ro = new ResizeObserver(() => {
+      if (document.activeElement === ta && ta.selectionEnd === ta.value.length) middle.scrollTop += Math.max(0, ta.getBoundingClientRect().bottom + 4 - middle.getBoundingClientRect().bottom);
+    });
+    ro.observe(middle);
+    return () => ro.disconnect();
   }, [mode]);
 
   // The sheet owns its OWN modal-registry entry (moved out of AppShellSheets
@@ -284,22 +285,18 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
             <div className="ui-sheet-head">
               <h2 className="ui-sheet-title" id="note-sheet-title">{note.body ? 'Edit note' : 'New note'}</h2>
             </div>
+            <div className="rd-note-middle" ref={middleRef}>
             <div className="rd-quote note-sheet-anchor">{truncatedAnchor}</div>
-            <textarea
-              ref={textareaRef}
-              className="note-sheet-textarea"
-              value={body}
-              onChange={e => setBody(e.target.value)}
-              placeholder="Write your note (optional)"
-              aria-label="Note text"
-              onFocus={() => {
-                const t = setTimeout(() => {
-                  focusScrollsRef.current.delete(t);
-                  try { textareaRef.current && textareaRef.current.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() }); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
-                }, 220);
-                focusScrollsRef.current.add(t);
-              }}
-            />
+            <div className="note-sheet-grow" data-rep={body}>
+              <textarea
+                ref={textareaRef}
+                className="note-sheet-textarea"
+                value={body}
+                onChange={e => setBody(e.target.value)}
+                placeholder="Write your note (optional)"
+                aria-label="Note text"
+              />
+            </div>
             {/* intuit-fix #78: the switch and the colours under it change how the marked words look, not only their colour */}
             <div className="rd-label">How it looks in the text</div>
             <div className="ui-seg rd-seg" role="radiogroup" aria-label="Style">
@@ -314,6 +311,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
                 <span className={'ui-row-value' + (nbNames.length ? '' : ' is-none')}>{nbNames.length ? nbNames.join(', ') : 'Not in one'}</span>
                 <UiIcon name="chev" size="sm" className="ui-row-chev" />
               </button>
+            </div>
             </div>
             {confirmingDiscard ? (
               <ConfirmStrip
@@ -339,12 +337,14 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
               <h2 className="ui-sheet-title" id="note-sheet-title">Note</h2>
               <button type="button" className="rd-field-clear rd-note-close" onClick={requestClose} aria-label="Close"><UiIcon name="x" /></button>
             </div>
+            <div className="rd-note-middle">
             {showColors && colours}
             <div className="rd-quote note-sheet-anchor">{truncatedAnchor}</div>
             {note.body
               ? <div className="note-sheet-body">{note.body}</div>
               : <button type="button" className="ui-btn is-text note-sheet-empty-btn" onClick={() => setMode('edit')}><UiIcon name="pen" size="sm" />Write a note</button>}
             <div className="note-sheet-date">{[when, where].filter(Boolean).join(' · ')}</div>
+            </div>
             {confirmDelete ? (
               <div className="note-sheet-menu">
                 <NoteDeleteChoice question="Delete this note?" canKeep={canKeep} uncovered={canKeep ? uncovered : ''} back

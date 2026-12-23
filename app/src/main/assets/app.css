@@ -5688,6 +5688,11 @@
        surface-2, a worded row for the notebook, Cancel | Save; a note read shows four worded buttons. ── */
     .rd-note-sheet, .rd-nb-sheet { box-sizing: border-box; border: 0; border-top: 1px solid var(--line); border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--sheet); }
     .rd-nb-sheet { width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; animation: sheetRiseIn 0.28s cubic-bezier(0.32,0.72,0,1); }
+    /* The title and the buttons stay; the middle scrolls: Save stands over the keyboard, and Delete's question never opens below the edge. */
+    .rd-note-sheet { display: flex; flex-direction: column; overflow: hidden; }
+    .rd-note-sheet > * { flex: none; }
+    .rd-note-sheet > .rd-note-middle { flex: 0 1 auto; min-height: 0; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); overflow-y: auto; overscroll-behavior: contain; }
+    .rd-note-sheet > .rd-note-middle + * { margin: 0 calc(-1 * var(--gutter)); padding: 12px var(--gutter) 0; border-top: 1px solid var(--hairline); }
     .rd-note-head { display: flex; align-items: center; gap: 4px; margin: 0 0 12px; }
     .rd-note-head .ui-sheet-title { flex: 1; min-width: 0; margin: 0; }
     .note-sheet-color-hit { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -13px; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -5698,7 +5703,11 @@
     .note-sheet-body { margin: 0 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-sheet); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
     .note-sheet-empty-btn { justify-content: flex-start; min-height: var(--tap); padding: 0 2px; color: var(--accent); }
     .note-sheet-date { margin: 8px 2px 16px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-    .note-sheet-textarea { display: block; width: 100%; min-height: 104px; box-sizing: border-box; padding: 12px 14px; resize: vertical; border: 1px solid var(--accent-ring); border-radius: var(--r-field); background: var(--surface-2); color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.45; }
+    /* As tall as its words, with no measuring (the journal's .jrn-grow): the words again, unseen, share the box's cell. The type is .note-sheet-body's. */
+    .note-sheet-grow { display: grid; min-height: calc(5.6em + 26px); font-family: var(--font-serif); font-size: var(--ts-sheet); line-height: 1.4; }
+    .note-sheet-grow::after { content: attr(data-rep) " "; visibility: hidden; pointer-events: none; }
+    .note-sheet-grow::after, .note-sheet-textarea { grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid var(--accent-ring); font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .note-sheet-textarea { overflow: hidden; resize: none; border-radius: var(--r-field); background: var(--surface-2); color: var(--text-1); }
     .note-sheet-textarea:focus { outline: none; border-color: var(--accent); }
     .rd-label { margin: 16px 2px 8px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .rd-note-sheet .rd-colors { margin: 12px 1px 14px; }

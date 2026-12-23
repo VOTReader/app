@@ -4,7 +4,7 @@
    go by where they start. */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-await import('../../../search-data.js');
+import '../../../search-data.js';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { LinksScreen } from './LinksScreen.jsx';
