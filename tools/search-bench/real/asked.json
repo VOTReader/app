@@ -1,0 +1,1331 @@
+{
+ "about": "The recon's own searches of 2026-12-22, all open: what a reader types, and what should come (e: a pattern over the results' names). famous: a word whose Bible side should show one of the verses people read most (Bible Gateway 2019). frames: a topic asked in a sentence should find what the topic alone finds.",
+ "topic": [
+  {
+   "q": "tithing",
+   "e": "Tithing"
+  },
+  {
+   "q": "sabbath",
+   "e": "Sabbath|Seventh Day"
+  },
+  {
+   "q": "hell",
+   "e": "Hell"
+  },
+  {
+   "q": "christmas",
+   "e": "Christmas"
+  },
+  {
+   "q": "marriage",
+   "e": "Marriage"
+  },
+  {
+   "q": "divorce",
+   "e": "Adultery Committed in Marriage|Regarding Marriage|matthew.* 19:[3-9]|malachi 2:16|Reconciliation in Marriage|matthew.* 5:3[12]"
+  },
+  {
+   "q": "abortion",
+   "e": "Abortion"
+  },
+  {
+   "q": "homosexuality",
+   "e": "Homosexuality|leviticus 18:22|romans 1:2[67]"
+  },
+  {
+   "q": "rapture",
+   "e": "Rapture|Gathering Up|Ascension"
+  },
+  {
+   "q": "mark of the beast",
+   "e": "The Mark|Mark of the Beast|revelation 13:1[678]"
+  },
+  {
+   "q": "antichrist",
+   "e": "Antichrist|1john 2:18"
+  },
+  {
+   "q": "144000",
+   "e": "144,000|revelation (7|14):"
+  },
+  {
+   "q": "two witnesses",
+   "e": "Two Witnesses|revelation 11"
+  },
+  {
+   "q": "baptism",
+   "e": "Baptism|Baptized"
+  },
+  {
+   "q": "fasting",
+   "e": "Fasting"
+  },
+  {
+   "q": "prayer",
+   "e": "Prayer"
+  },
+  {
+   "q": "healing",
+   "e": "Healing"
+  },
+  {
+   "q": "forgiveness",
+   "e": "Forgive"
+  },
+  {
+   "q": "repentance",
+   "e": "Repentance"
+  },
+  {
+   "q": "holy spirit",
+   "e": "Holy Spirit"
+  },
+  {
+   "q": "trinity",
+   "e": "Trinity|Three Aspects"
+  },
+  {
+   "q": "catholic church",
+   "e": "Catholic"
+  },
+  {
+   "q": "mormons",
+   "e": "Mormons"
+  },
+  {
+   "q": "jehovah's witness",
+   "e": "Jehovah"
+  },
+  {
+   "q": "aliens",
+   "e": "Aliens"
+  },
+  {
+   "q": "dinosaurs",
+   "e": "Dinosaurs"
+  },
+  {
+   "q": "flat earth",
+   "e": "Flat Earth"
+  },
+  {
+   "q": "suicide",
+   "e": "Suicide"
+  },
+  {
+   "q": "demons",
+   "e": "Demons"
+  },
+  {
+   "q": "angels",
+   "e": "Angels"
+  },
+  {
+   "q": "america",
+   "e": "United States|Under God"
+  },
+  {
+   "q": "israel",
+   "e": "Israel"
+  },
+  {
+   "q": "easter",
+   "e": "Holidays of Men|RISEN|Deplorable Traditions"
+  },
+  {
+   "q": "halloween",
+   "e": "Day of the Dead|Holidays of Men"
+  },
+  {
+   "q": "tattoos",
+   "e": "leviticus 19:28|Jewelry"
+  },
+  {
+   "q": "alcohol",
+   "e": "."
+  },
+  {
+   "q": "pork",
+   "e": "leviticus 11:7|isaiah 6[56]"
+  },
+  {
+   "q": "jewelry",
+   "e": "Jewelry"
+  },
+  {
+   "q": "anxiety",
+   "e": "philippians 4:6|1peter 5:7|matthew.* 6:"
+  },
+  {
+   "q": "depression",
+   "e": "."
+  },
+  {
+   "q": "lonely",
+   "e": "."
+  },
+  {
+   "q": "money",
+   "e": "1timothy 6:10|Materialism|matthew.* 6:24"
+  },
+  {
+   "q": "pornography",
+   "e": "Sex|Adultery of the Heart|Purity"
+  },
+  {
+   "q": "drugs",
+   "e": "."
+  },
+  {
+   "q": "trump",
+   "e": "Trump"
+  },
+  {
+   "q": "war",
+   "e": "War"
+  },
+  {
+   "q": "angel numbers",
+   "e": "."
+  },
+  {
+   "q": "zodiac",
+   "e": "New Age"
+  },
+  {
+   "q": "covid",
+   "e": "."
+  },
+  {
+   "q": "racism",
+   "e": "."
+  }
+ ],
+ "story": [
+  {
+   "q": "prodigal son",
+   "e": "luke 15"
+  },
+  {
+   "q": "good samaritan",
+   "e": "luke 10"
+  },
+  {
+   "q": "ten commandments",
+   "e": "exodus 20|Ten Commandments|deuteronomy 5"
+  },
+  {
+   "q": "lord's prayer",
+   "e": "matthew.* 6|luke 11"
+  },
+  {
+   "q": "woman at the well",
+   "e": "john 4"
+  },
+  {
+   "q": "burning bush",
+   "e": "exodus 3"
+  },
+  {
+   "q": "david and goliath",
+   "e": "1samuel 17"
+  },
+  {
+   "q": "daniel in the lions den",
+   "e": "daniel 6"
+  },
+  {
+   "q": "noah's ark",
+   "e": "genesis [678]"
+  },
+  {
+   "q": "tower of babel",
+   "e": "genesis 11"
+  },
+  {
+   "q": "parting of the red sea",
+   "e": "exodus 14"
+  },
+  {
+   "q": "golden calf",
+   "e": "exodus 32"
+  },
+  {
+   "q": "four horsemen",
+   "e": "revelation 6"
+  },
+  {
+   "q": "seven churches",
+   "e": "revelation [123]"
+  },
+  {
+   "q": "lake of fire",
+   "e": "revelation (19|20|21)"
+  },
+  {
+   "q": "valley of dry bones",
+   "e": "ezekiel 37"
+  },
+  {
+   "q": "doubting thomas",
+   "e": "john 20"
+  },
+  {
+   "q": "lazarus",
+   "e": "john 11|luke 16|Lazarus"
+  },
+  {
+   "q": "wheat and tares",
+   "e": "matthew.* 13"
+  },
+  {
+   "q": "ten virgins",
+   "e": "matthew.* 25"
+  },
+  {
+   "q": "parable of the talents",
+   "e": "matthew.* 25"
+  },
+  {
+   "q": "mustard seed",
+   "e": "matthew.* 13:31|matthew.* 17:20|mark 4:31|luke 13:19|luke 17:6"
+  },
+  {
+   "q": "jesus walks on water",
+   "e": "matthew.* 14|mark 6|john 6"
+  },
+  {
+   "q": "feeding the 5000",
+   "e": "matthew.* 14|mark 6|luke 9|john 6"
+  },
+  {
+   "q": "last supper",
+   "e": "matthew.* 26|luke 22|mark 14|1corinthians 11"
+  },
+  {
+   "q": "garden of gethsemane",
+   "e": "matthew.* 26|mark 14"
+  },
+  {
+   "q": "road to damascus",
+   "e": "acts (9|22|26)"
+  },
+  {
+   "q": "jonah and the whale",
+   "e": "jonah [12]|matthew.* 12:40"
+  },
+  {
+   "q": "samson and delilah",
+   "e": "judges 16"
+  },
+  {
+   "q": "cain and abel",
+   "e": "genesis 4"
+  },
+  {
+   "q": "jacob's ladder",
+   "e": "genesis 28"
+  },
+  {
+   "q": "coat of many colors",
+   "e": "genesis 37"
+  },
+  {
+   "q": "walls of jericho",
+   "e": "joshua 6|hebrews 11:30"
+  },
+  {
+   "q": "elijah chariot of fire",
+   "e": "2kings 2"
+  },
+  {
+   "q": "shadrach meshach and abednego",
+   "e": "daniel 3"
+  },
+  {
+   "q": "writing on the wall",
+   "e": "daniel 5"
+  },
+  {
+   "q": "nicodemus",
+   "e": "john 3|john 19|john 7"
+  },
+  {
+   "q": "pilate washed his hands",
+   "e": "matthew.* 27:24"
+  },
+  {
+   "q": "rich young ruler",
+   "e": "matthew.* 19|luke 18|mark 10"
+  },
+  {
+   "q": "sermon on the mount",
+   "e": "matthew.* [567]"
+  },
+  {
+   "q": "proverbs 31 woman",
+   "e": "proverbs 31"
+  },
+  {
+   "q": "crossing the jordan",
+   "e": "joshua [34]"
+  },
+  {
+   "q": "birth of jesus",
+   "e": "luke 2|matthew.* [12]|Birth of YahuShua|Christmas"
+  },
+  {
+   "q": "crucifixion",
+   "e": "Crucifixion|matthew.* 27"
+  }
+ ],
+ "question": [
+  {
+   "q": "what does god say about tithing",
+   "e": "Tithing"
+  },
+  {
+   "q": "do pets go to heaven",
+   "e": "Pets"
+  },
+  {
+   "q": "is hell real",
+   "e": "Hell"
+  },
+  {
+   "q": "will i see my family in heaven",
+   "e": "Children|Kingdom|Heaven"
+  },
+  {
+   "q": "why does god allow suffering",
+   "e": "Suffering"
+  },
+  {
+   "q": "how do i get saved",
+   "e": "Salvation|romans 10:|acts 16:3[01]|acts 2:38"
+  },
+  {
+   "q": "who is timothy",
+   "e": "Timothy"
+  },
+  {
+   "q": "what are the volumes of truth",
+   "e": "Volumes of Truth|The Volumes"
+  },
+  {
+   "q": "is jesus god",
+   "e": "Father and The Son|I AM|Messiah|john 10:30|john 1:1"
+  },
+  {
+   "q": "what happens when you die",
+   "e": "First Death|State of the Dead|Death and Awakening|ecclesiastes 9:5"
+  },
+  {
+   "q": "can christians eat pork",
+   "e": "leviticus 11|isaiah 6|Health|acts 10"
+  },
+  {
+   "q": "when is jesus coming back",
+   "e": "Day and Hour|Coming of The Lord|matthew.* 24:36"
+  },
+  {
+   "q": "what day is the sabbath",
+   "e": "Sabbath|Seventh Day"
+  },
+  {
+   "q": "should i go to church",
+   "e": "Churches of Men|Church Without Walls|hebrews 10:25|Come Out|True Church"
+  },
+  {
+   "q": "how should i pray",
+   "e": "Prayer|matthew.* 6:[5-9]|luke 11:"
+  },
+  {
+   "q": "does god hate gay people",
+   "e": "Homosexuality"
+  },
+  {
+   "q": "is it a sin to drink alcohol",
+   "e": "Health|ephesians 5:18|proverbs 20:1"
+  },
+  {
+   "q": "what is god's name",
+   "e": "Name|exodus 3:1[45]"
+  },
+  {
+   "q": "who killed jesus",
+   "e": "Killed The Messiah"
+  },
+  {
+   "q": "should we celebrate christmas",
+   "e": "Christmas|Holidays of Men"
+  },
+  {
+   "q": "what is the unforgivable sin",
+   "e": "matthew.* 12:3[12]|mark 3:29|Unforgiv|luke 12:10"
+  },
+  {
+   "q": "will everyone be saved",
+   "e": "Salvation|Second Death|Final Judgment|matthew.* 7:2|Saved"
+  },
+  {
+   "q": "are there aliens",
+   "e": "Aliens"
+  },
+  {
+   "q": "did dinosaurs exist",
+   "e": "Dinosaurs"
+  },
+  {
+   "q": "how to forgive someone who hurt you",
+   "e": "Forgiv"
+  },
+  {
+   "q": "what does the bible say about divorce",
+   "e": "matthew.* (19|5):|malachi 2|1corinthians 7|deuteronomy 24|mark 10|Marriage"
+  },
+  {
+   "q": "why do bad things happen to good people",
+   "e": "Suffering"
+  },
+  {
+   "q": "where do we go when we die",
+   "e": "First Death|State of the Dead|Death and Awakening|Heaven|ecclesiastes"
+  },
+  {
+   "q": "am i going to hell",
+   "e": "Hell|Fate of the Wicked"
+  },
+  {
+   "q": "what is the mark of the beast",
+   "e": "The Mark|Mark of the Beast|revelation 13"
+  }
+ ],
+ "letter": [
+  {
+   "q": "letter about christmas",
+   "e": "Christmas"
+  },
+  {
+   "q": "the wide path",
+   "e": "The Wide Path"
+  },
+  {
+   "q": "who is first",
+   "e": "Who Is First"
+  },
+  {
+   "q": "last trump",
+   "e": "Last Trump"
+  },
+  {
+   "q": "women in mourning",
+   "e": "Women in Mourning"
+  },
+  {
+   "q": "the vineyard",
+   "e": "The Vineyard"
+  },
+  {
+   "q": "megachurches",
+   "e": "Megachurches"
+  },
+  {
+   "q": "las vegas",
+   "e": "Las Vegas"
+  },
+  {
+   "q": "letter to the jehovahs witnesses",
+   "e": "Jehovah"
+  },
+  {
+   "q": "one who stays lets",
+   "e": "Stays, Lets"
+  },
+  {
+   "q": "roaring lions",
+   "e": "Roaring Lions"
+  },
+  {
+   "q": "captive children",
+   "e": "Captive Children"
+  },
+  {
+   "q": "reed in the wind",
+   "e": "Bruised Reed"
+  },
+  {
+   "q": "whitewashed wall",
+   "e": "Whitewashed"
+  },
+  {
+   "q": "my bride is chosen",
+   "e": "Bride Is Chosen"
+  },
+  {
+   "q": "run from the forest",
+   "e": "Run from the Forest"
+  },
+  {
+   "q": "two lampstands",
+   "e": "Two Lampstands"
+  },
+  {
+   "q": "no mans subject",
+   "e": "Subject to No Man"
+  },
+  {
+   "q": "watchman",
+   "e": "Watchm"
+  },
+  {
+   "q": "the letter where god talks about las vegas",
+   "e": "Las Vegas"
+  },
+  {
+   "q": "letter about the roman catholic church",
+   "e": "Catholic"
+  },
+  {
+   "q": "letter for people who lost someone",
+   "e": "Mourning|Death"
+  },
+  {
+   "q": "letter about babies in heaven",
+   "e": "Innocent|Children"
+  },
+  {
+   "q": "god speaks to america",
+   "e": "United States|Under God"
+  },
+  {
+   "q": "timothys vision",
+   "e": "Timothy’s Vision"
+  },
+  {
+   "q": "the day god will judge the churches",
+   "e": "Church"
+  },
+  {
+   "q": "come out of the churches",
+   "e": "Come Out|Calling You Out"
+  },
+  {
+   "q": "is timothy a prophet",
+   "e": "Prophet|Timothy"
+  }
+ ],
+ "verse": [
+  {
+   "q": "plans to prosper you and not to harm you",
+   "e": "jeremiah 29:11"
+  },
+  {
+   "q": "love is patient love is kind",
+   "e": "1corinthians 13:4"
+  },
+  {
+   "q": "be still and know that i am god",
+   "e": "psalms 46:10"
+  },
+  {
+   "q": "i can do all things through christ",
+   "e": "philippians 4:13"
+  },
+  {
+   "q": "the truth will set you free",
+   "e": "john 8:32"
+  },
+  {
+   "q": "they that wait upon the lord shall renew their strength",
+   "e": "isaiah 40:31"
+  },
+  {
+   "q": "do not be anxious about anything",
+   "e": "philippians 4:6"
+  },
+  {
+   "q": "cast all your anxiety on him",
+   "e": "1peter 5:7"
+  },
+  {
+   "q": "no weapon formed against me shall prosper",
+   "e": "isaiah 54:17"
+  },
+  {
+   "q": "the wages of sin",
+   "e": "romans 6:23"
+  },
+  {
+   "q": "all things work together for good",
+   "e": "romans 8:28"
+  },
+  {
+   "q": "faith is the substance of things hoped for",
+   "e": "hebrews 11:1$"
+  },
+  {
+   "q": "where two or three are gathered",
+   "e": "matthew.* 18:20"
+  },
+  {
+   "q": "for such a time as this",
+   "e": "esther 4:14"
+  },
+  {
+   "q": "as for me and my house",
+   "e": "joshua 24:15"
+  },
+  {
+   "q": "create in me a clean heart",
+   "e": "psalms 51:10"
+  },
+  {
+   "q": "your word is a lamp",
+   "e": "psalms 119:105"
+  },
+  {
+   "q": "god is not the author of confusion",
+   "e": "1corinthians 14:33"
+  },
+  {
+   "q": "a time for everything",
+   "e": "ecclesiastes 3:1$"
+  },
+  {
+   "q": "iron sharpens iron",
+   "e": "proverbs 27:17"
+  },
+  {
+   "q": "vengeance is mine",
+   "e": "Vengeance|romans 12:19|deuteronomy 32:35|hebrews 10:30"
+  },
+  {
+   "q": "jesus wept",
+   "e": "john 11:35"
+  },
+  {
+   "q": "my people perish for lack of knowledge",
+   "e": "hosea 4:6"
+  },
+  {
+   "q": "depart from me i never knew you",
+   "e": "matthew.* 7:23|Depart from Me"
+  },
+  {
+   "q": "eye has not seen nor ear heard",
+   "e": "1corinthians 2:9"
+  },
+  {
+   "q": "neither hot nor cold",
+   "e": "revelation 3:1[56]"
+  },
+  {
+   "q": "spare the rod",
+   "e": "proverbs 13:24|Rod"
+  },
+  {
+   "q": "this is the day the lord has made",
+   "e": "psalms 118:24"
+  },
+  {
+   "q": "train up a child",
+   "e": "proverbs 22:6"
+  },
+  {
+   "q": "the harvest is plentiful but the workers are few",
+   "e": "matthew.* 9:37|luke 10:2"
+  },
+  {
+   "q": "trust in the lord with all your heart",
+   "e": "proverbs 3:5"
+  },
+  {
+   "q": "the lord is my shepherd",
+   "e": "psalms 23:1"
+  },
+  {
+   "q": "valley of the shadow of death",
+   "e": "psalms 23:4"
+  },
+  {
+   "q": "lean not on your own understanding",
+   "e": "proverbs 3:5"
+  },
+  {
+   "q": "turn the other cheek",
+   "e": "matthew.* 5:39|luke 6:29"
+  },
+  {
+   "q": "give us this day our daily bread",
+   "e": "matthew.* 6:11"
+  },
+  {
+   "q": "ask and it shall be given",
+   "e": "matthew.* 7:7|luke 11:9"
+  },
+  {
+   "q": "greater is he that is in me",
+   "e": "1john 4:4"
+  },
+  {
+   "q": "if my people who are called by my name",
+   "e": "2chronicles 7:14"
+  },
+  {
+   "q": "i am the way the truth and the life",
+   "e": "john 14:6"
+  },
+  {
+   "q": "every knee shall bow",
+   "e": "romans 14:11|philippians 2:10|isaiah 45:23"
+  },
+  {
+   "q": "dont worry about tomorrow",
+   "e": "matthew.* 6:34"
+  },
+  {
+   "q": "fearfully and wonderfully made",
+   "e": "psalms 139:14"
+  },
+  {
+   "q": "the love of money is the root of all evil",
+   "e": "1timothy 6:10"
+  },
+  {
+   "q": "be fruitful and multiply",
+   "e": "genesis 1:28|genesis 1:22|genesis 9:"
+  },
+  {
+   "q": "by his stripes we are healed",
+   "e": "isaiah 53:5|1peter 2:24"
+  }
+ ],
+ "typo": [
+  {
+   "q": "sabath",
+   "e": "Sabbath"
+  },
+  {
+   "q": "forgivness",
+   "e": "Forgiv"
+  },
+  {
+   "q": "armagedon",
+   "e": "revelation 16:16|Armageddon"
+  },
+  {
+   "q": "nebuchadnezar",
+   "e": "daniel"
+  },
+  {
+   "q": "jeruselum",
+   "e": "."
+  },
+  {
+   "q": "antichrsit",
+   "e": "Antichrist"
+  },
+  {
+   "q": "rightousness",
+   "e": "."
+  },
+  {
+   "q": "beleive",
+   "e": "Believ"
+  },
+  {
+   "q": "christmass",
+   "e": "Christmas"
+  },
+  {
+   "q": "batism",
+   "e": "Baptism"
+  },
+  {
+   "q": "the lord is my shepard",
+   "e": "psalms 23:1"
+  },
+  {
+   "q": "prodical son",
+   "e": "luke 15"
+  },
+  {
+   "q": "passover lam",
+   "e": "Passover"
+  },
+  {
+   "q": "yeshua",
+   "e": "YahuShua|."
+  },
+  {
+   "q": "yahushua",
+   "e": "YahuShua"
+  },
+  {
+   "q": "yahusha",
+   "e": "YahuShua"
+  },
+  {
+   "q": "homosexualty",
+   "e": "Homosexuality"
+  },
+  {
+   "q": "tything",
+   "e": "Tithing"
+  },
+  {
+   "q": "repentence",
+   "e": "Repentance"
+  },
+  {
+   "q": "judgement day",
+   "e": "Judgment|Day of The Lord"
+  },
+  {
+   "q": "saviour",
+   "e": "Savior"
+  },
+  {
+   "q": "holy gost",
+   "e": "Holy Spirit|holy"
+  }
+ ],
+ "side": [
+  {
+   "q": "psalms about fear",
+   "e": "psalms"
+  },
+  {
+   "q": "proverbs about anger",
+   "e": "proverbs"
+  },
+  {
+   "q": "verses about love",
+   "e": "1corinthians 13|1john 4|john 3:16|john 13|john 15"
+  },
+  {
+   "q": "bible verses for anxiety",
+   "e": "philippians 4|1peter 5|matthew.* 6"
+  },
+  {
+   "q": "scriptures on healing",
+   "e": "isaiah 53|james 5|psalms|matthew|Healing"
+  },
+  {
+   "q": "letters about america",
+   "e": "United States|Under God"
+  },
+  {
+   "q": "what does revelation say about the beast",
+   "e": "revelation 1[3-9]"
+  },
+  {
+   "q": "jesus parables about money",
+   "e": "matthew|luke"
+  },
+  {
+   "q": "paul on marriage",
+   "e": "1corinthians 7|ephesians 5"
+  },
+  {
+   "q": "old testament sabbath",
+   "e": "exodus|leviticus|deuteronomy|genesis|isaiah|nehemiah"
+  },
+  {
+   "q": "new testament sabbath",
+   "e": "matthew|mark|luke|john|acts|hebrews|colossians"
+  },
+  {
+   "q": "isaiah comfort",
+   "e": "isaiah"
+  },
+  {
+   "q": "timothy letters tithing",
+   "e": "timothy L7"
+  },
+  {
+   "q": "volume 2 abortion",
+   "e": "v2 L17"
+  },
+  {
+   "q": "answers about angels",
+   "e": "Angels"
+  },
+  {
+   "q": "words to live by forgiveness",
+   "e": "wtlb"
+  },
+  {
+   "q": "what did jesus say about divorce",
+   "e": "matthew.* (5|19)|mark 10|luke 16"
+  },
+  {
+   "q": "moses 40 days",
+   "e": "exodus (24|34)|deuteronomy 9"
+  }
+ ],
+ "frames": {
+  "topics": [
+   "tattoos",
+   "divorce",
+   "money",
+   "tithing",
+   "marriage",
+   "homosexuality",
+   "hell",
+   "worry",
+   "forgiveness",
+   "fasting",
+   "angels",
+   "baptism",
+   "lying",
+   "anger",
+   "prayer",
+   "healing",
+   "witchcraft",
+   "sabbath",
+   "adultery",
+   "idols"
+  ],
+  "forms": [
+   "what does the bible say about X",
+   "bible verses about X",
+   "verses about X",
+   "what does god say about X",
+   "scriptures on X",
+   "X in the bible",
+   "letters about X"
+  ]
+ },
+ "everyday": [
+  "america",
+  "usa",
+  "united states",
+  "new york",
+  "california",
+  "alcohol",
+  "beer",
+  "drunk",
+  "drinking",
+  "pork",
+  "bacon",
+  "shrimp",
+  "unclean food",
+  "drugs",
+  "marijuana",
+  "smoking",
+  "addiction",
+  "vaccine",
+  "covid",
+  "pandemic",
+  "plague",
+  "racism",
+  "black people",
+  "white people",
+  "slavery",
+  "immigrants",
+  "zodiac",
+  "astrology",
+  "horoscope",
+  "tarot",
+  "psychic",
+  "yoga",
+  "meditation",
+  "karma",
+  "reincarnation",
+  "ghosts",
+  "witchcraft",
+  "magic",
+  "santa",
+  "easter bunny",
+  "valentines day",
+  "birthday",
+  "thanksgiving",
+  "new years",
+  "president",
+  "trump",
+  "politics",
+  "voting",
+  "government",
+  "russia",
+  "china",
+  "ukraine",
+  "iran",
+  "palestine",
+  "gaza",
+  "9/11",
+  "twin towers",
+  "hurricane",
+  "earthquake",
+  "tsunami",
+  "volcano",
+  "climate change",
+  "ai",
+  "artificial intelligence",
+  "microchip",
+  "cashless society",
+  "nuclear",
+  "world war 3",
+  "new world order",
+  "illuminati",
+  "freemasons",
+  "muslim",
+  "islam",
+  "allah",
+  "buddha",
+  "pope",
+  "priest",
+  "pastor",
+  "rosary",
+  "mary",
+  "saints",
+  "lent",
+  "ash wednesday",
+  "good friday",
+  "sunday",
+  "saturday",
+  "dating",
+  "boyfriend",
+  "sex before marriage",
+  "virgin",
+  "masturbation",
+  "porn",
+  "gay",
+  "lesbian",
+  "transgender",
+  "gender",
+  "abuse",
+  "rape",
+  "domestic violence",
+  "single mother",
+  "infertility",
+  "miscarriage",
+  "stillborn",
+  "grief",
+  "death of a parent",
+  "cancer",
+  "sick",
+  "disability",
+  "autism",
+  "mental illness",
+  "stress",
+  "panic",
+  "anxious",
+  "depressed",
+  "lonely",
+  "insecure",
+  "self worth",
+  "body image",
+  "bullying",
+  "revenge",
+  "jealousy",
+  "gambling",
+  "lottery",
+  "debt",
+  "taxes",
+  "rich",
+  "bills",
+  "job loss",
+  "career",
+  "school",
+  "college",
+  "evolution",
+  "big bang",
+  "space",
+  "moon landing",
+  "ufo",
+  "giants",
+  "nephilim",
+  "enoch",
+  "apocrypha",
+  "lost books",
+  "dead sea scrolls",
+  "constantine",
+  "council of nicaea",
+  "crusades",
+  "holocaust",
+  "jews",
+  "hebrew",
+  "greek",
+  "yahweh",
+  "yhwh",
+  "tetragrammaton",
+  "elohim",
+  "emmanuel",
+  "holy ghost",
+  "speaking in tongues",
+  "slain in the spirit",
+  "prosperity gospel",
+  "once saved always saved",
+  "predestination",
+  "purgatory",
+  "limbo",
+  "confession",
+  "communion",
+  "church attendance",
+  "women pastors",
+  "women preachers",
+  "head covering",
+  "modesty",
+  "makeup",
+  "tattoo",
+  "piercing",
+  "circumcision",
+  "dietary laws",
+  "kosher",
+  "fast food",
+  "vegetarian",
+  "vegan",
+  "animals",
+  "dogs",
+  "cats",
+  "gratitude",
+  "thankfulness",
+  "kindness",
+  "honesty",
+  "integrity",
+  "self control",
+  "discipline",
+  "laziness",
+  "procrastination"
+ ],
+ "famous": [
+  "love",
+  "peace",
+  "hope",
+  "joy",
+  "faith",
+  "pray",
+  "spirit",
+  "light",
+  "heart",
+  "holy spirit",
+  "fear",
+  "grace",
+  "truth",
+  "children",
+  "god",
+  "worship",
+  "forgive",
+  "heaven",
+  "father",
+  "trust",
+  "strength",
+  "salvation",
+  "mercy",
+  "rest",
+  "comfort",
+  "prayer",
+  "sin",
+  "friend",
+  "anxiety",
+  "healing",
+  "stress",
+  "marriage",
+  "psalm 91"
+ ],
+ "famousVerses": [
+  "John 3:16",
+  "Jer 29:11",
+  "Phil 4:13",
+  "Ps 23:4",
+  "Rom 8:28",
+  "Rom 12:2",
+  "Ps 23:6",
+  "Ps 23:5",
+  "Ps 23:1",
+  "Ps 23:3",
+  "Ps 23:2",
+  "Matt 6:33",
+  "Isa 41:10",
+  "Phil 4:6",
+  "John 14:6",
+  "Phil 4:7",
+  "Josh 1:9",
+  "Phil 4:8",
+  "2Tim 1:7",
+  "2Cor 5:17",
+  "Eph 6:12",
+  "Jer 11:11",
+  "Eph 2:10",
+  "John 16:33",
+  "Gal 5:22",
+  "Isa 40:31",
+  "John 10:10",
+  "Eph 3:20",
+  "Matt 28:19",
+  "Matt 11:28",
+  "Prov 3:6",
+  "Prov 22:6",
+  "Prov 3:5",
+  "1Cor 10:13",
+  "1Cor 13:7",
+  "2Tim 3:16",
+  "1Cor 13:4",
+  "Matt 28:20",
+  "2Cor 12:9",
+  "Gal 5:23",
+  "1Cor 13:5",
+  "1John 1:9",
+  "Heb 11:1",
+  "Eph 2:8",
+  "Ps 139:14",
+  "1Pet 5:7",
+  "John 14:27",
+  "1Cor 13:6",
+  "Gen 1:27",
+  "Isa 53:5",
+  "2Chr 7:14",
+  "Rom 5:8",
+  "Rom 3:23",
+  "Rom 12:1",
+  "1Pet 2:9",
+  "Gal 6:9",
+  "Phil 4:19",
+  "Phil 1:6",
+  "Ps 1:3",
+  "2Cor 10:5",
+  "Ps 91:11",
+  "1Cor 13:13",
+  "1Thess 5:18",
+  "Heb 12:2",
+  "Acts 1:8",
+  "Heb 4:12",
+  "Isa 54:17",
+  "Ps 91:1",
+  "Col 3:23",
+  "Ps 46:10",
+  "Ps 91:4",
+  "1Cor 13:8",
+  "Matt 11:29",
+  "1Pet 5:8",
+  "Prov 4:23",
+  "Gal 2:20",
+  "Ps 1:1",
+  "Rom 10:9",
+  "Heb 11:6",
+  "Ps 1:2",
+  "Jas 5:16",
+  "Matt 5:16",
+  "Rom 6:23",
+  "Ps 91:2",
+  "Eph 2:9",
+  "Isa 9:6",
+  "John 15:13",
+  "Ps 91:12",
+  "Ps 91:7",
+  "Rom 8:39",
+  "Ps 91:15",
+  "Ps 91:9",
+  "Ps 91:16",
+  "Ps 91:14",
+  "Ps 91:8",
+  "Ps 91:10",
+  "Isa 43:19",
+  "Heb 13:5",
+  "Gen 1:26",
+  "Ps 37:4"
+ ]
+}
