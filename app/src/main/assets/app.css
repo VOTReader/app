@@ -4461,7 +4461,7 @@
 
     /* ── the tab switcher (TabSwitcher.jsx): every tab as a card in the screen's own shape ── */
     .tab-switcher { position:fixed; inset:0; z-index:400; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
-    .tab-switcher-bar { flex:none; position:relative; z-index:2; }
+    .tab-switcher-bar { flex:none; position:relative; z-index:2; margin-inline:max(0px, calc((100% - 64rem) / 2)); }   /* as wide as the tiles under it */
     .tab-switcher-scroll { flex:1; min-height:0; overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:none; }
     .tab-switcher-scroll::-webkit-scrollbar { display:none; }
     .tab-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:22px 16px; box-sizing:border-box; width:100%; max-width:64rem; margin:0 auto; padding:14px var(--gutter) calc(112px + var(--dock-sys)); list-style:none; }
@@ -9039,10 +9039,12 @@ body.light .install-ask-go { color: #fff; }
     /* A root's bar (Home, Listen, Library) is as wide as the column under it, so its title and its gear stand over the cards'
        edges; a page with a Back keeps the reader's width, so Back is in one place all the way home. */
     @media (min-width: 768px) and (min-height: 500px) { .screen-layout > .top-nav-root { --col-max: 36rem; } }
+    @media (min-width: 600px) and (max-width: 767.98px) and (min-height: 500px) { .screen-layout > .top-nav-root { margin-inline: max(0px, calc((100% - 36rem) / 2)); } }   /* half a laptop's window, a small tablet */
     /* The journal's page (journal-styles.js, which loads later: hence the body): Insert, Photo and Voice stand under the page
        instead of at the window's far left. A mouse's scroll bar keeps 10 px at each side. */
     @media (min-width: 900px) and (min-height: 500px) {
       body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 22px); }
+      body .jrn-fab { right: max(22px, calc((100% - 45rem) / 2 + var(--gutter))); }   /* under the entries' right edge (.lib-screen) */
     }
     /* On its side a phone's keyboard leaves room for the words only. */
     @media (orientation: landscape) and (max-height: 500px) { html.kb-up .jrn-ebar { display: none; } }
