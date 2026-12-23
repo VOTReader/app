@@ -10,7 +10,7 @@ const METHODS = [
   'hasAudio', 'prewarm', 'firstReaderCode', 'collectionHasAudio', 'sectionsFor', 'sectionTracks',
   'readerLabel', 'renditionsFor', 'setPreferredReader', 'playbackTracks', 'playableNow', 'listenResume', 'listenHere', 'goesOnWith',
   'playLetter', 'playCollection', 'playSection', 'playBibleBook', 'playPortion', 'portionTracks', 'playSongs',
-  'setShuffle', 'switchSongVersion', 'setRepeat', 'setLoop', 'clearLoop', 'canLoop', 'isNative',
+  'setShuffle', 'switchSongVersion', 'setRepeat',
   'bibleChapterStart', 'bibleChapterOfTrack', 'sectionLetterKeyAt', 'sectionOpeningKey', 'liveLetter', 'sectionMarks',
   'playTrack', 'toggle', 'next', 'prev', 'seek', 'skip', 'skipSeconds', 'setSkipSeconds', 'clampSkipSeconds', 'setPlaybackRate',
   'readingRate',   // fix list 14: the Speed sheet shows the reading speed while a song plays
@@ -36,7 +36,7 @@ describe('audio-player public surface', () => {
   it('starts idle with the documented state shape', async () => {
     const { AudioPlayer } = await import('./audio-player.js');
     const s = AudioPlayer.getState();
-    expect(Object.keys(s).sort()).toEqual(['duration', 'failed', 'loop', 'qi', 'queue', 'rate', 'repeat', 'restoring', 'shuffle',
+    expect(Object.keys(s).sort()).toEqual(['duration', 'failed', 'qi', 'queue', 'rate', 'repeat', 'restoring', 'shuffle',
       'sleepAtQueueEnd', 'sleepAtTrackEnd', 'sleepEndsAt', 'sleepMinutes', 'sourceMode', 'status', 'time', 'waiting']);
     expect(s.status).toBe('idle');
     expect(AudioPlayer.getState()).toBe(s);   // the live object, never a copy

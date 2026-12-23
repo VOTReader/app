@@ -848,36 +848,9 @@ function listenPartTarget(rows, hlKey, offset, letterId, hlKeyFn, offsetMapFn, m
 }
 
 const LISTEN_PART_MSG = 'Couldn’t start the recording here.';
-const REPEAT_TOAST_ID = 'vot-repeat-toast';
-const REPEAT_FAIL_MSG = 'These words can’t be repeated: this recording doesn’t follow them.';
-const REPEAT_PART_MSG = 'Select words in the part that is playing now, then tap Repeat.';
-/** How long a Repeat or a Listen from here waits for the unit it started (and its timings) before it is dropped. */
-const REPEAT_WAIT_MS = 20000;
-
-/**
- * REPEAT THIS PASSAGE's span (rp1 part 3, 2026-09-25): the seconds a run of blocks covers in this recording, from
- * the first timed clause of any of them to the first clause after the last of them (the rows hold starts only).
- * Untimed blocks in the run are carried by their neighbours; a run that ends the recording ends at Infinity (the
- * player then loops at 'ended'). Null when none of the blocks is timed.
- *
- * @param {any[] | null} frags
- * @param {string[]} keys
- * @param {string} letterId
- * @param {(id: string, i: number) => string} hlKeyFn
- * @returns {{ start: number, end: number } | null}
- */
-export function repeatSpanOf(frags, keys, letterId, hlKeyFn) {
-  if (!frags || !frags.length || !keys || !keys.length) return null;
-  const want = new Set(keys);
-  let first = -1, last = -1;
-  for (let i = 0; i < frags.length; i++) {
-    if (!want.has(hlKeyFn(letterId, frags[i][1]))) continue;
-    if (first < 0) first = i;
-    last = i;
-  }
-  if (first < 0) return null;
-  return { start: frags[first][0], end: last + 1 < frags.length ? frags[last + 1][0] : Infinity };
-}
+const LISTEN_TOAST_ID = 'vot-listen-toast';
+/** How long a Listen from here waits for the unit it started (and its timings) before it is dropped. */
+const LISTEN_WAIT_MS = 20000;
 
 /**
  * @param {object} props
@@ -1354,14 +1327,13 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   // and with the wash off they are never fetched: start() could only fall back
   // to the host's plain Listen, which played from the top or the resume point
   // (and restarted a unit already playing), while the landing waited for rows
-  // that never came and lapsed with no word. Repeat stood behind the same gate.
+  // that never came and lapsed with no word.
   const listenOffered = typeof onListen === 'function' && readAlongOn;
   const onListenRef = React.useRef(onListen);
   onListenRef.current = onListen;
   const listenCtx = React.useRef(/** @type {{ frags: any, loaded: boolean, status: string, rows: any[] | null, part: number, perAsset: boolean, queue: any[] }} */ ({ frags: null, loaded: false, status: 'idle', rows: null, part: 0, perAsset: false, queue: [] }));
   listenCtx.current = { frags, loaded, status: st.status, rows, part, perAsset, queue: st.queue || [] };
   const pendingListen = React.useRef(/** @type {{ hlKey: string, offset: number | null, at: number, hops?: number } | null} */ (null));
-  const pendingRepeat = React.useRef(/** @type {{ keys: string[], label: string, times: number, at: number } | null} */ (null));
   /** Land a Listen from here: a seek when the place is in the playing part. In another part of a multi-part letter
    *  (sweep W62) the queue moves to that part (playAt), starting at the place: 'unreachable' when this queue does
    *  not hold the part (a start past it), or a move through the host's Listen already happened and missed;
@@ -1385,23 +1357,6 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   };
   const landRef = React.useRef(_land);
   landRef.current = _land;
-  const repeatTimer = React.useRef(/** @type {any} */ (null));
-  /** Loop the passage's span (repeatSpanOf) through the player; a paused bar resumes, as start() does. A passage
-   *  this recording cannot loop says so (a toast), never nothing: one in, or reaching into, another part of a
-   *  multi-part letter (the timings in hand are the playing part's), or one with no timed verse. */
-  const _startRepeat = (/** @type {any[]} */ fr, /** @type {{ keys: string[], label: string, times: number }} */ r, /** @type {string} */ status) => {
-    const want = new Set(r.keys);
-    const elsewhere = !perAsset && !!rows && rows.some((f) => (f[4] || 0) !== part && want.has(hlKeyFn(letterId, f[1])));
-    const span = elsewhere ? null : repeatSpanOf(fr, r.keys, letterId, hlKeyFn);
-    if (!span || !AudioPlayer.setLoop({ start: span.start, end: span.end, times: r.times, label: r.label })) {
-      showToast({ id: REPEAT_TOAST_ID, className: 'vot-toast', text: elsewhere ? REPEAT_PART_MSG : REPEAT_FAIL_MSG });
-      return false;
-    }
-    if (status === 'paused') AudioPlayer.toggle();
-    return true;
-  };
-  const startRepeatRef = React.useRef(_startRepeat);
-  startRepeatRef.current = _startRepeat;
   React.useEffect(() => {
     if (!listenOffered || typeof window === 'undefined') return undefined;
     const w = /** @type {any} */ (window);
@@ -1413,8 +1368,6 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       has,
       start: (/** @type {string} */ hlKey, /** @type {number | null} */ offset) => {
         if (!has(hlKey)) return false;
-        pendingRepeat.current = null;
-        AudioPlayer.clearLoop();   // listening on from a place ends a repeating passage
         const off = offset == null || !Number.isFinite(Number(offset)) ? null : Number(offset);
         userScrollAt.current = Date.now();
         const c = listenCtx.current;
@@ -1432,32 +1385,6 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
         if (typeof go === 'function') go();
         return true;
       },
-      // REPEAT THIS PASSAGE (rp1 part 3): loop these blocks `times` times under `label`. Offered wherever the
-      // player can loop: the web's, and the APK's native one since ra2 (an older APK's cannot). And only with the
-      // read-along on, as the whole entry is (listenOffered): the span comes from the timings.
-      repeat: !AudioPlayer.canLoop() ? undefined : (/** @type {string[]} */ keys, /** @type {string} */ label, /** @type {number} */ times) => {
-        const mine = (Array.isArray(keys) ? keys : []).filter(has);
-        if (!mine.length) return false;
-        userScrollAt.current = Date.now();
-        const c = listenCtx.current;
-        if (c.loaded && c.frags) return startRepeatRef.current(c.frags, { keys: mine, label, times }, c.status);
-        pendingListen.current = null;
-        const armed = { keys: mine, label, times, at: Date.now() };
-        pendingRepeat.current = armed;
-        // Timings that never come drop the Repeat with a word, not silently (sweep W62, low). A start the host
-        // refused (offline) already said why, so the unit must be the loaded one for this one to speak.
-        clearTimeout(repeatTimer.current);
-        repeatTimer.current = setTimeout(() => {
-          if (pendingRepeat.current !== armed) return;
-          pendingRepeat.current = null;
-          if (listenCtx.current.loaded) showToast({ id: REPEAT_TOAST_ID, className: 'vot-toast', text: REPEAT_FAIL_MSG });
-        }, REPEAT_WAIT_MS);
-        // Loaded with its timings still on the way: they land in a moment; the unit is not started again.
-        if (c.loaded) return true;
-        const go = onListenRef.current;
-        if (typeof go === 'function') go();
-        return true;
-      },
     };
     w.__votListenFrom = entry;
     return () => { if (w.__votListenFrom === entry) w.__votListenFrom = null; };
@@ -1465,36 +1392,22 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   // The landing a start() through the host's Listen is waiting for: applied
   // once, the moment this unit is the loaded track with its timings in memory.
   React.useEffect(() => {
-    const r = pendingRepeat.current;
-    // A Repeat whose start never came (the host's Listen refused offline, say) is dropped, not applied to a later,
-    // unrelated play of this unit.
-    if (r && Date.now() - r.at > REPEAT_WAIT_MS) pendingRepeat.current = null;
-    else if (r && loaded && frags) {
-      pendingRepeat.current = null;
-      startRepeatRef.current(frags, r, listenCtx.current.status);
-      userScrollAt.current = Date.now();
-      return;
-    }
     const p = pendingListen.current;
-    // Likewise a Listen from here whose start never came: left armed, it hijacked the next plain Listen of this
+    // A Listen from here whose start never came (the host's Listen refused offline, say): left armed, it hijacked the next plain Listen of this
     // unit, minutes later, to that old place (sweep n1-11).
-    if (p && Date.now() - p.at > REPEAT_WAIT_MS) { pendingListen.current = null; return; }
+    if (p && Date.now() - p.at > LISTEN_WAIT_MS) { pendingListen.current = null; return; }
     const c = listenCtx.current;
     if (!p || !loaded || !(frags || (c.rows && c.rows.length))) return;
     pendingListen.current = null;
     // A move to another part re-arms the landing (_land); a part it cannot reach says so.
-    if (landRef.current(c, p) === 'unreachable') showToast({ id: REPEAT_TOAST_ID, className: 'vot-toast', text: LISTEN_PART_MSG });
+    if (landRef.current(c, p) === 'unreachable') showToast({ id: LISTEN_TOAST_ID, className: 'vot-toast', text: LISTEN_PART_MSG });
     userScrollAt.current = Date.now();
     // `track`: the host's Listen can start the very part that was playing (same rows, same frags), and the landing
     // still has to run to say it could not reach the place.
   }, [loaded, frags, rows, track, letterId, hlKeyFn, offsetMapFn, mainRef]);
-  // A Repeat or Listen from here armed for one letter or chapter goes when the pane moves to another: left armed,
+  // A Listen from here armed for one letter or chapter goes when the pane moves to another: left armed,
   // the next one's play landed it there or spoke its failure (W62 refuter round 1). Unmount too.
-  React.useEffect(() => () => {
-    pendingRepeat.current = null;
-    pendingListen.current = null;
-    clearTimeout(repeatTimer.current);
-  }, [key, chapter]);
+  React.useEffect(() => () => { pendingListen.current = null; }, [key, chapter]);
 
   // Unmount / letter change: clear the wash and drop any glide we still own.
   React.useEffect(() => () => {

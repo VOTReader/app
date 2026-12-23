@@ -1286,7 +1286,6 @@
       /* Beside the chips a part that does not fit goes too, not "2…": the nothing in front of it holds the line. */
       :root:not(.vot-large-text) .audio-bar-chip ~ .audio-bar-line2::before { content: '\200b'; }
       :root:not(.vot-large-text) .audio-bar-chip ~ .audio-bar-line2 .audio-bar-seg { max-width: none; }
-      .audio-bar-line2.is-loop { color: var(--gold); }
       .audio-bar-line2.is-offline { color: var(--cream-dim); }
       .audio-bar-line2.is-failed .audio-bar-seg { white-space: normal; text-wrap: balance; }   /* "You're offline. / Your place is kept.": a line for each sentence */
       .audio-bar-line2.is-failed .audio-bar-seg::before {
@@ -4697,7 +4696,7 @@
     .rd-tile { flex-direction: column; gap: 5px; min-height: 58px; padding: 6px 4px; font-size: var(--ts-meta); }
     .rd-pair { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
     .rd-pair-btn, .sel-link-choice-btn { flex: 1 1 40%; gap: 7px; min-height: var(--tap); padding: 0 12px; font-size: var(--ts-value); white-space: nowrap; }
-    .rd-pair-btn:is(.sel-listen-btn, .sel-repeat-btn) { flex: 1 1 auto; }   /* side by side, or a full row each: no hole beside either */
+    .rd-pair-btn.sel-listen-btn { flex: 1 1 auto; }   /* a full row where it stands alone */
     .rd-tile svg, .rd-pair-btn svg { flex-shrink: 0; color: var(--accent); }
     .rd-pair-btn svg { width: 18px; height: 18px; }
     .rd-tile:active, .rd-pair-btn:active, .sel-link-choice-btn:active { background: var(--surface-3); }

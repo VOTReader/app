@@ -65,7 +65,7 @@ export function _setNative(v) { _native = v; }
 const _listeners = new Set();
 let _version = 0;
 /** @type {AudioPlayerState} */
-export const _state = { status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, sleepEndsAt: 0, sleepMinutes: 0, sleepAtTrackEnd: false, sleepAtQueueEnd: false, restoring: false, sourceMode: /** @type {'letter'|'collection'|'section'|'custom'|'songs'|''} */ (''), shuffle: false, repeat: /** @type {'off'|'one'|'all'} */ ('off'), loop: null, failed: null, waiting: false };
+export const _state = { status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, sleepEndsAt: 0, sleepMinutes: 0, sleepAtTrackEnd: false, sleepAtQueueEnd: false, restoring: false, sourceMode: /** @type {'letter'|'collection'|'section'|'custom'|'songs'|''} */ (''), shuffle: false, repeat: /** @type {'off'|'one'|'all'} */ ('off'), failed: null, waiting: false };
 /** The READING speed — the listener's chosen rate for letters and chapters.
  *  `_state.rate` is the EFFECTIVE rate of what is playing, which is 1 for a
  *  song: the reader's 1.5× must not warp music (W3-05), and it must come back
@@ -265,7 +265,7 @@ export function getState() { return _state; }
    The player is mutually recursive: a recording's end calls next(), next()
    starts a recording, a start that cannot play stops. smoke-lite forbids
    import cycles, so the modules are ordered (core, catalog, offline, prefetch,
-   sections, credit, persist, sleep, loop, media-session, engine, songs,
+   sections, credit, persist, sleep, media-session, engine, songs,
    queue, restore, transport) and a module calls a function of one ABOVE it
    through this table, which that module fills when it loads. Every module
    has loaded before anything plays (utils/audio-player.js imports them all

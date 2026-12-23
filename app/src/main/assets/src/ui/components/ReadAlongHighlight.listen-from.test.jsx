@@ -16,8 +16,8 @@ import { act, cleanup, render } from '@testing-library/react';
 import React from 'react';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { letterHlKey } from '../../utils/hl-keys.js';
-import { listenFromTarget, startListenFrom, repeatTarget } from '../../utils/listen-from.js';
-import { ReadAlongHighlight, repeatSpanOf } from './ReadAlongHighlight.jsx';
+import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
+import { ReadAlongHighlight } from './ReadAlongHighlight.jsx';
 
 class FakeAudio extends EventTarget {
   constructor() {
@@ -177,102 +177,6 @@ describe('window.__votListenFrom: play the unit on screen from a chosen clause',
   });
 });
 
-/* REPEAT THIS PASSAGE (rp1 part 3, 2026-09-25): repeat(keys, label, times) loops the selected blocks. The span is
-   the first timed clause of the first block to the start of the first clause after the last block (the timing
-   rows hold starts only); a passage that runs to the recording's end has no clause after it and loops at 'ended'. */
-describe('repeatSpanOf: the seconds a run of blocks covers', () => {
-  const rows = [[12.0, 0, 0, 28, 0], [30.0, 1, 0, 31, 0], [36.5, 1, 32, 64, 0], [50.0, 2, 0, 10, 0]];
-  it('from the first clause of the first block to the first clause after the last', () => {
-    expect(repeatSpanOf(rows, [letterHlKey(ID, 0), letterHlKey(ID, 1)], ID, letterHlKey)).toEqual({ start: 12, end: 50 });
-    expect(repeatSpanOf(rows, [letterHlKey(ID, 1)], ID, letterHlKey)).toEqual({ start: 30, end: 50 });
-  });
-  it('the last block of the recording runs to its end', () => {
-    expect(repeatSpanOf(rows, [letterHlKey(ID, 2)], ID, letterHlKey)).toEqual({ start: 50, end: Infinity });
-  });
-  it('untimed blocks inside the run are carried; a run with nothing timed is null', () => {
-    expect(repeatSpanOf(rows, [letterHlKey(ID, 1), letterHlKey(ID, 7)], ID, letterHlKey)).toEqual({ start: 30, end: 50 });
-    expect(repeatSpanOf(rows, [letterHlKey(ID, 7)], ID, letterHlKey)).toBeNull();
-    expect(repeatSpanOf(null, [letterHlKey(ID, 1)], ID, letterHlKey)).toBeNull();
-  });
-});
-
-describe('window.__votListenFrom.repeat: loop the selected blocks three times', () => {
-  it('the unit playing: loops paragraph 1 alone, labelled, and resumes a paused bar', () => {
-    render(<Host />);
-    act(() => { AudioPlayer.playLetter({ volKey: 'one', letter: { id: ID, title: 'A Long Letter' }, collectionLabel: 'Volume One' }); });
-    tick(40);
-    act(() => { AudioPlayer.toggle(); });
-    let ok;
-    act(() => { ok = LF().repeat([letterHlKey(ID, 0)], 'A Long Letter', 3); });
-    expect(ok).toBe(true);
-    expect(AudioPlayer.getState().time).toBe(12);
-    expect(AudioPlayer.getState().loop).toMatchObject({ start: 12, end: 30, times: 3, pass: 1, label: 'A Long Letter' });
-    expect(AudioPlayer.getState().status).toBe('playing');
-  });
-
-  it('nothing playing: starts through the host\'s Listen, then loops once the timings are in', () => {
-    const spy = vi.fn();
-    render(<Host onListenSpy={spy} />);
-    act(() => { LF().repeat([letterHlKey(ID, 1)], 'Paragraph 2', 3); });
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(AudioPlayer.getState().loop).toMatchObject({ start: 30, end: Infinity, label: 'Paragraph 2' });
-    expect(AudioPlayer.getState().time).toBe(30);
-  });
-
-  it('in the APK, Repeat is offered where its native player loops (ra2), and not on an older one', () => {
-    window.AndroidBridge = { audioLoad() {}, audioJournal() { return ''; } };   // native audio, no loop yet
-    try {
-      render(<Host />);
-      expect(LF().has(letterHlKey(ID, 1))).toBe(true);
-      expect(LF().repeat).toBeUndefined();
-      cleanup();
-      window.AndroidBridge.audioLoop = () => {};
-      render(<Host />);
-      expect(typeof LF().repeat).toBe('function');
-    } finally { delete window.AndroidBridge; }
-  });
-
-  it('no Repeat with the read-along off (the span comes from the timings it does not fetch)', () => {
-    render(<Host readAlongOn={false} />);
-    expect(repeatTarget([letterHlKey(ID, 1)])).toBeNull();
-  });
-
-  it('Listen from here ends a repeating passage', () => {
-    render(<Host />);
-    act(() => { AudioPlayer.playLetter({ volKey: 'one', letter: { id: ID, title: 'A Long Letter' }, collectionLabel: 'Volume One' }); });
-    tick(13);
-    act(() => { LF().repeat([letterHlKey(ID, 1)], 'x', 3); });
-    expect(AudioPlayer.getState().loop).not.toBeNull();
-    act(() => { LF().start(letterHlKey(ID, 1), 40); });
-    expect(AudioPlayer.getState().loop).toBeNull();
-  });
-
-  it('a multi-part letter: a passage in (or reaching into) a part that is not playing is refused, not half-looped', () => {
-    globalThis.AUDIO_MANIFEST = { ['one:' + ID]: [['idLong1', 'B'], ['idLong2', 'B']] };
-    globalThis.AUDIO_SYNC = { ['one:' + ID]: [[12.0, 0, 0, 28, 0], [3.0, 1, 0, 31, 1], [9.5, 1, 32, 64, 1]] };
-    render(<Host />);
-    act(() => { AudioPlayer.playLetter({ volKey: 'one', letter: { id: ID, title: 'A Long Letter' }, collectionLabel: 'Volume One' }); });
-    tick(13);
-    let ok;
-    act(() => { ok = LF().repeat([letterHlKey(ID, 1)], 'x', 3); });
-    expect(ok).toBe(false);
-    act(() => { ok = LF().repeat([letterHlKey(ID, 0), letterHlKey(ID, 1)], 'x', 3); });
-    expect(ok).toBe(false);
-    expect(AudioPlayer.getState().loop).toBeNull();
-    act(() => { ok = LF().repeat([letterHlKey(ID, 0)], 'x', 3); });
-    expect(ok, 'inside the playing part it loops').toBe(true);
-  });
-
-  it('blocks that are not this unit\'s: nothing happens', () => {
-    const spy = vi.fn();
-    render(<Host onListenSpy={spy} />);
-    let ok;
-    act(() => { ok = LF().repeat(['letter:elsewhere:0'], 'x', 3); });
-    expect(ok).toBe(false);
-    expect(spy).not.toHaveBeenCalled();
-  });
-});
-
 /* Sweep W62 (2026-10-13): the timings in hand while a part plays are that part's alone, so a Listen from here on a
    block in the OTHER part found no clause (the bar just resumed) or fell forward to the playing part's next block (the
    wrong part). Four letters ship in parts (four:obey-god, one:christmas among them). */
@@ -283,7 +187,7 @@ describe('Listen from here in a multi-part letter lands in the part that holds t
   };
   const playLetter = () => act(() => { AudioPlayer.playLetter({ volKey: 'one', letter: { id: ID, title: 'A Long Letter' }, collectionLabel: 'Volume One' }); });
   const playing = () => { const s = AudioPlayer.getState(); return String((s.queue[s.qi] || {}).url || ''); };
-  beforeEach(() => { document.getElementById('vot-repeat-toast')?.remove(); });
+  beforeEach(() => { document.getElementById('vot-listen-toast')?.remove(); });
 
   it('part 1 playing, the place in part 2: moves to part 2 and lands on the clause', () => {
     twoParts();
@@ -345,43 +249,6 @@ describe('Listen from here in a multi-part letter lands in the part that holds t
     expect(spy).toHaveBeenCalledTimes(1);
     expect(playing()).toMatch(/idLong2/);
     expect(AudioPlayer.getState().time, 'not part 2\'s next block (3.0)').not.toBe(3);
-    expect(document.getElementById('vot-repeat-toast')?.textContent).toBe('Couldn’t start the recording here.');
-  });
-
-  it('a Repeat whose timings never arrive says so once its wait runs out (W62, low)', () => {
-    globalThis.AUDIO_SYNC = {};   // this unit has a recording but no timings
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      render(<Host />);
-      let ok;
-      act(() => { ok = LF().repeat([letterHlKey(ID, 1)], 'x', 3); });
-      expect(ok).toBe(true);
-      expect(document.getElementById('vot-repeat-toast')?.textContent || '').toBe('');
-      act(() => { vi.advanceTimersByTime(20_001); });
-      expect(document.getElementById('vot-repeat-toast')?.textContent).toBe('These words can’t be repeated: this recording doesn’t follow them.');
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  // W62 refuter round 1: a Repeat armed on letter A (its start refused offline) stayed armed when the pane moved to
-  // letter B, so B's play spoke A's failure: at once when B's timings landed, or when A's wait ran out.
-  it.each([['with timings', true], ['without timings', false]])('a Repeat armed on one letter says nothing on the next letter the pane moves to (%s)', (_label, timed) => {
-    const OTHER = 'another-letter';
-    globalThis.AUDIO_MANIFEST = { ...MANIFEST, ['one:' + OTHER]: [['idOther', 'B']] };
-    globalThis.AUDIO_SYNC = timed ? { ...SYNC, ['one:' + OTHER]: [[5.0, 0, 0, 28, 0]] } : { ...SYNC };
-    delete globalThis.AUDIO_SYNC['one:' + ID];   // A has no timings in memory: the Repeat waits for them
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      const view = render(<Host refuse />);
-      act(() => { LF().repeat([letterHlKey(ID, 1)], 'x', 3); });
-      view.rerender(<Host refuse id={OTHER} />);
-      act(() => { AudioPlayer.playLetter({ volKey: 'one', letter: { id: OTHER, title: 'Another Letter' }, collectionLabel: 'Volume One' }); });
-      act(() => { vi.advanceTimersByTime(20_001); });
-      expect(document.getElementById('vot-repeat-toast')?.textContent || '').toBe('');
-      expect(AudioPlayer.getState().loop || null).toBe(null);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(document.getElementById('vot-listen-toast')?.textContent).toBe('Couldn’t start the recording here.');
   });
 });

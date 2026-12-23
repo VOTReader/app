@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   native: false,
-  state: /** @type {any} */ ({ status: 'idle', queue: [], qi: 0, sleepAtTrackEnd: false, sleepAtQueueEnd: false, loop: null }),
+  state: /** @type {any} */ ({ status: 'idle', queue: [], qi: 0, sleepAtTrackEnd: false, sleepAtQueueEnd: false }),
 }));
 
 vi.mock('./core.js', () => ({
@@ -70,7 +70,7 @@ beforeEach(async () => {
   h.native = false;
   h.state = {
     status: 'playing', queue: [trackA], qi: 0,
-    sleepAtTrackEnd: false, sleepAtQueueEnd: false, loop: null,
+    sleepAtTrackEnd: false, sleepAtQueueEnd: false,
   };
 });
 
@@ -104,16 +104,13 @@ describe('audio-player seam', () => {
     expect(keeper.pause).not.toHaveBeenCalled();
   });
 
-  it('_seamTick does nothing while paused, sleeping, looping, or at the queue end', () => {
+  it('_seamTick does nothing while paused, sleeping, or at the queue end', () => {
     h.state.status = 'paused';
     M._seamTick(makeEl());
     h.state.status = 'playing';
     h.state.sleepAtTrackEnd = true;
     M._seamTick(makeEl());
     h.state.sleepAtTrackEnd = false;
-    h.state.loop = { id: 1 };
-    M._seamTick(makeEl());
-    h.state.loop = null;
     h.state.sleepAtQueueEnd = true;
     M._seamTick(makeEl());
     expect(MockAudio).not.toHaveBeenCalled();

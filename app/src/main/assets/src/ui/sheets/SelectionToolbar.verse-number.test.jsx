@@ -4,7 +4,7 @@
    ────────────────────────────────────────────────────────────────────────────
    A verse number sits in the gutter BESIDE its verse's [data-hl-key] block (BibleChapterView, ChapterView), not in
    it. A selection that started on one started outside every block: listenFromTarget found no block, so the toolbar
-   offered no Listen from here (and Repeat only ever sits beside it); one verse took the multi-verse branch, so the
+   offered no Listen from here; one verse took the multi-verse branch, so the
    swatch of a highlight already there lost its ring; and a selection with both ends on numbers, or of a number
    alone (a long-press on "16"), raised the browser's own menu instead of the toolbar. A boundary on a verse number
    now belongs to that verse (utils/reading-range.js): an end on a number stops before its verse, a start on one
@@ -84,7 +84,7 @@ beforeEach(() => {
   g._bookTitle = (/** @type {string} */ id) => (id === 'john' ? 'John' : id);
   g.StateStore = { get: () => ({ settings: { translation: 'nkjv' } }) };
   g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }];
-  lf = { has: vi.fn((/** @type {string} */ k) => k.startsWith('bible:john:3:')), start: vi.fn(() => true), repeat: vi.fn(() => true) };
+  lf = { has: vi.fn((/** @type {string} */ k) => k.startsWith('bible:john:3:')), start: vi.fn(() => true) };
   window.__votListenFrom = lf;
   chapter();
   render(<SelectionToolbar onLinkRequest={vi.fn()} onNoteRequest={vi.fn()} />);
@@ -101,17 +101,22 @@ afterEach(() => {
   delete window.__votListenFrom;
 });
 
+/** Copy, and the reference the copied words end with: which verses the menu acts on. */
+const copiedRef = () => {
+  const copy = [...document.querySelectorAll('.sel-action-btn')].find((b) => b.textContent === 'Copy');
+  act(() => { /** @type {any} */ (copy).dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+  return String(written[written.length - 1]).split('\n').pop();
+};
+
 describe('rs1 - a selection that takes in a verse number keeps the whole menu', () => {
-  it('from 16\'s number into 17\'s words: Listen from here and Repeat stay, and act on 16-17', () => {
+  it('from 16\'s number into 17\'s words: Listen from here stays, and the menu acts on 16-17', () => {
     selectAndPress(numText(16), 0, verseText(17), 10);
     expect(toolbar()).not.toBeNull();
     expect(document.querySelector('.sel-listen-btn'), 'Listen from here').not.toBeNull();
-    expect(document.querySelector('.sel-repeat-btn'), 'Repeat').not.toBeNull();
     click('.sel-listen-btn');
     expect(lf.start).toHaveBeenCalledWith(KEY(16), 0);
     selectAndPress(numText(16), 0, verseText(17), 10);
-    click('.sel-repeat-btn');
-    expect(lf.repeat).toHaveBeenCalledWith([KEY(16), KEY(17)], 'John 3:16-17', 3);
+    expect(copiedRef()).toBe('John 3:16-17');
   });
 
   it('the number and its words offer exactly what the words alone offer (the live colour keeps its ring)', () => {
@@ -123,11 +128,10 @@ describe('rs1 - a selection that takes in a verse number keeps the whole menu', 
     expect(offered()).toEqual(wordsAlone);
   });
 
-  it('a number alone (a long-press on "16") is its verse: the toolbar, not the browser\'s menu, with Listen and Repeat', () => {
+  it('a number alone (a long-press on "16") is its verse: the toolbar, not the browser\'s menu, with Listen from here', () => {
     const ev = selectAndPress(numText(16), 0, numText(16), 2);
     expect(ev.defaultPrevented, 'the browser\'s own menu stays down').toBe(true);
     expect(toolbar()).not.toBeNull();
-    expect(document.querySelector('.sel-repeat-btn')).not.toBeNull();
     click('.sel-listen-btn');
     expect(lf.start).toHaveBeenCalledWith(KEY(16), 0);
     selectAndPress(numText(16), 0, numText(16), 2);
@@ -140,8 +144,7 @@ describe('rs1 - a selection that takes in a verse number keeps the whole menu', 
     const ev = selectAndPress(numText(16), 0, numText(18), 1);
     expect(ev.defaultPrevented).toBe(true);
     expect(toolbar()).not.toBeNull();
-    click('.sel-repeat-btn');
-    expect(lf.repeat).toHaveBeenCalledWith([KEY(16), KEY(17)], 'John 3:16-17', 3);
+    expect(copiedRef()).toBe('John 3:16-17');
   });
 
   it('an end on the next verse\'s number stops before that verse', () => {
@@ -149,8 +152,7 @@ describe('rs1 - a selection that takes in a verse number keeps the whole menu', 
     click('.sel-listen-btn');
     expect(lf.start).toHaveBeenCalledWith(KEY(15), 5);
     selectAndPress(verseText(15), 5, numText(17), 1);
-    click('.sel-repeat-btn');
-    expect(lf.repeat).toHaveBeenCalledWith([KEY(15), KEY(16)], 'John 3:15-16', 3);
+    expect(copiedRef()).toBe('John 3:15-16');
   });
 
   it('a start in the space after a verse begins at the next verse', () => {

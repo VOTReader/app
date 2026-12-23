@@ -14,7 +14,7 @@ const h = vi.hoisted(() => ({
   filterSongs: /** @type {any[]} */ ([]),
   songsById: /** @type {any} */ ({}),
   offlineRefuses: false,
-  state: /** @type {any} */ ({ status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, loop: null, failed: null, repeat: 'off' }),
+  state: /** @type {any} */ ({ status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, failed: null, repeat: 'off' }),
   late: /** @type {any} */ ({}),
   songUrl: (/** @type {string} */ id) => 'https://cdn.example/songs/' + id + '.mp3',
   notify: vi.fn(),
@@ -132,7 +132,7 @@ beforeEach(async () => {
     [E]: { id: E, f: 'fam-01' },
   };
   h.offlineRefuses = false;
-  h.state = { status: 'playing', queue: [], qi: 0, time: 0, duration: 0, rate: 1, loop: null, failed: null, repeat: 'off' };
+  h.state = { status: 'playing', queue: [], qi: 0, time: 0, duration: 0, rate: 1, failed: null, repeat: 'off' };
 });
 
 afterEach(() => {

@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   el: /** @type {any} */ (null),
-  state: /** @type {any} */ ({ status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, loop: null, failed: null }),
+  state: /** @type {any} */ ({ status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, failed: null }),
   late: /** @type {any} */ ({}),
   notify: vi.fn(),
   toast: vi.fn(),
@@ -48,7 +48,7 @@ beforeEach(async () => {
   h.el = makeEl();
   h.state = {
     status: 'playing', queue: [track], qi: 0, time: 0, duration: 60, rate: 1,
-    loop: null, failed: null, sleepEndsAt: 0, sleepMinutes: 0,
+    failed: null, sleepEndsAt: 0, sleepMinutes: 0,
     sleepAtTrackEnd: false, sleepAtQueueEnd: false,
   };
 });

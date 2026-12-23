@@ -16,7 +16,7 @@ import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
 import { isVerseKey, passageCopy, passageLabel, passageSourceFor, editionOf } from '../../utils/passage-copy.js';
 import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
-import { listenFromTarget, startListenFrom, repeatTarget, startRepeat, REPEAT_TIMES } from '../../utils/listen-from.js';
+import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
 import { startSelectionDrag, selectionDragging, liveColumnOf } from './selection-drag.js';
 import { hasWordChar, nearestWordRange } from './selection-word.js';
@@ -149,7 +149,7 @@ function webDoorOf(selInfo) {
   return null;
 }
 
-/* The reference a shared or repeated passage carries (passageLabel: "John
+/* The reference a shared passage carries (passageLabel: "John
    3:16-18", "John 3:36-4:2") and the reader's translation after it
    (translationTag, n6-10) live in utils/passage-copy.js with Copy's: one
    definition of how a passage is named. */
@@ -420,7 +420,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     return () => { ro.disconnect(); document.body.style.removeProperty('--sel-sheet-h'); };
   });
   const suppressRef = React.useRef(false);
-  // What a tap chose (verse-tap.js): its first verse, its words, and when. While that sheet is up a tap on another verse takes it in, and
+  // What a tap chose (verse-tap.js): its verse, its words, and when. While that sheet is up a tap on another verse moves it there, and
   // the page scrolls under the sheet. Any other selection ends it (computeAndShow). `back`: the page's place before it
   // made room for the sheet, for a double tap that meant full screen.
   const pickRef = React.useRef(/** @type {{ first: Node, words: string, at: number, back: { col: HTMLElement, top: number } | null } | null} */ (null));
@@ -704,8 +704,6 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         // 130 beside). Note icons carry their block's key as well.
         const allHlContainers = covered ? covered.blocks : readingBlocksIn(range);
         if (allHlContainers.length === 0) { setVisible(false); return; }
-        // REPEAT THIS PASSAGE (rp1 part 3): the blocks the pane can loop, taken with Listen's target.
-        const repeat = listen ? repeatTarget(allHlContainers.map((c) => c.getAttribute('data-hl-key') || '')) : null;
         // sweep v32: each block's part of the selection, measured NOW, as the
         // single-block path keeps start/end. A tap on the toolbar can collapse
         // the live selection before its click runs (onSelectionChange's 150 ms
@@ -718,7 +716,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
           start: c.contains(range.startContainer) ? computeOffset(c, range.startContainer, range.startOffset) : 0,
           end: c.contains(range.endContainer) ? computeOffset(c, range.endContainer, range.endOffset) : c.textContent.length,
         }));
-        setSelInfo({ hlKey: null, start: 0, end: 0, text, copyText: selCopyText, shareText: selShareText, share: selShare, existingHl: null, multiVerse: true, multiContainers: allHlContainers, multiSpans, listen, repeat });
+        setSelInfo({ hlKey: null, start: 0, end: 0, text, copyText: selCopyText, shareText: selShareText, share: selShare, existingHl: null, multiVerse: true, multiContainers: allHlContainers, multiSpans, listen });
       } else {
         const hlKey = container.dataset.hlKey;
         const start = computeOffset(container, range.startContainer, range.startOffset);
@@ -726,8 +724,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         if (start >= end) { setVisible(false); return; }
         const existing = HighlightStore.get(hlKey).find(h => h.start <= start && h.end >= end);
         if (existing && pickRef.current && !visibleRef.current) setActiveStyle(existing.kind || 'highlight');   // the mark's own style is the one lit
-        const repeat = listen ? repeatTarget([hlKey]) : null;
-        setSelInfo({ hlKey, start, end, text, copyText: selCopyText, shareText: selShareText, share: selShare, existingHl: existing || null, multiVerse: false, listen, repeat });
+        setSelInfo({ hlKey, start, end, text, copyText: selCopyText, shareText: selShareText, share: selShare, existingHl: existing || null, multiVerse: false, listen });
       }
       shownRangeRef.current = live.cloneRange();
       if (!visibleRef.current && !takeFocusRef.current && handRef.current === 'touch') takeFocusRef.current = 'sheet';
@@ -922,7 +919,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       pressedAt = performance.now();
       noTap = e.isPrimary === false || Date.now() - lastScroll.at < ROLLING_MS;
       refusedAt = -Infinity;
-      // While verses are being chosen the sheet stays: this is the next verse, or the page being scrolled to it.
+      // While a verse is chosen by a tap the sheet stays: this is the next one it goes to, or the page being scrolled to it.
       mouseHeld = handRef.current === 'mouse';
       mayChoose = choosing();
       if (mayChoose) return;
@@ -1471,17 +1468,6 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     startListenFrom(target);
   }, [selInfo]);
 
-  // REPEAT THIS PASSAGE (rp1 part 3): the selected blocks, three times, under
-  // the passage's own reference (the Share label: "Psalm 23:1–3").
-  const handleRepeat = React.useCallback(() => {
-    if (!selInfo || !selInfo.repeat) return;
-    const target = selInfo.repeat;
-    const keys = target.keys;
-    window.getSelection().removeAllRanges();
-    setVisible(false);
-    startRepeat(target, passageLabel(keys[0], keys.length > 1 ? keys[keys.length - 1] : null));
-  }, [selInfo]);
-
 
   // feat-audit 1 (hub ruling 11-28): no Bookmark here. A bookmark is a place, made from the top bar; marking a line
   // is what a highlight is for and saying something about it is what a note is for. Old line bookmarks keep their
@@ -1663,15 +1649,12 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
           <button type="button" className="rd-tile" onClick={() => openAbout('compare')} aria-haspopup="dialog" aria-label="Compare translations"><UiIcon name="list" /><span>Compare</span></button>
         </div>
       )}
-      {/* The pair row: Listen from here (only on text with a recording) and its Repeat, a letter's
+      {/* The pair row: Listen from here (only on text with a recording), a letter's
           door to its scriptures, an Answers card, and Remove when the words already carry a mark. */}
       {hasPair && (
         <div className="rd-pair">
           {selInfo.listen && (
             <button type="button" className="rd-pair-btn sel-listen-btn" onClick={handleListen}><UiIcon name="play" filled /><span>Listen from here</span></button>
-          )}
-          {selInfo.listen && selInfo.repeat && (
-            <button type="button" className="rd-pair-btn sel-repeat-btn" onClick={handleRepeat} aria-label={'Repeat this passage ' + REPEAT_TIMES + ' times'}><UiIcon name="repeat" /><span>{'Play ' + REPEAT_TIMES + ' times'}</span></button>
           )}
           {webDoor && !verses && (
             <button type="button" className="rd-pair-btn sel-web-btn" data-door="web" onClick={handleWeb}><UiIcon name="web" /><span>{webDoor.label}</span></button>

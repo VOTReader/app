@@ -34,7 +34,6 @@ import {
   WAIT_MSG,
 } from './core.js';
 import { _notifyListened, _recordPlace, _recordSongStart } from './credit.js';
-import { _clearLoop, _loopEnded, _loopTick, _loopToNative } from './loop.js';
 import {
   _cardAlbum,
   _cardArt,
@@ -224,7 +223,6 @@ function _ensureEl() {
       _lastGood.duration = _state.duration; _lastGood.source = _source;
     }
     if (_state.sleepEndsAt && Date.now() >= _state.sleepEndsAt) { _sleepTimerFire(); return; }   // an overdue timeout
-    if (_state.loop && _loopTick()) return;   // a repeated passage wrapped (or ended): the seek notified
     _syncSleepVolume();       // the sleep fade (a no-op unless a sleep mode is in its last stretch)
     _followSectionLetter();   // a compilation: name the letter, credit the one heard (cheap: ~30 keys)
     _seamTick(el);            // Chrome on Android: hold the media session across the coming seam (rv4)
@@ -254,11 +252,6 @@ function _ensureEl() {
     const finished = _state.queue[_state.qi];
     // Heard to its end: an advance that fails is not undone onto it (U04.2).
     if (_lastGood && finished && finished.url === _lastGood.url) _lastGood.ended = true;
-    // A repeated passage that runs to the recording's end wraps here, before anything counts the recording finished.
-    // The last pass pauses at the end, and it is not the whole recording heard: no listen credit.
-    const looped = _state.loop ? _loopEnded() : '';
-    if (looped === 'wrap') return;
-    if (looped === 'done') { _markPaused(); return; }
     _notifyListened();
     // A recording heard to its end has no place to return to. Drop the record,
     // and flag the URL so the advance can't write the ending clock back in.
@@ -286,12 +279,11 @@ function _ensureEl() {
  * What native plays after this recording without the page: exactly what the 'ended' handler would start, when that
  * is a plain step it can take alone. Nothing when the end must stop (sleep at the end of this recording, the end of
  * the order) or needs the page (a recording not on the phone while offline: the page substitutes or pauses).
- * Repeat 'one' is this recording again. A song plays at 1x; a reading at the reading speed. Nothing while a passage
- * repeats (ra2): one that runs to the recording's end goes round from there, it does not cross into the next.
+ * Repeat 'one' is this recording again. A song plays at 1x; a reading at the reading speed.
  * @returns {{ url: string, title: string, artist: string, album: string, art: string, kind: string, rate: number }[]}
  */
 function _nativeUpcoming() {
-  if (_sleepsAtThisEnd() || _pendingRestore || _state.loop) return [];
+  if (_sleepsAtThisEnd() || _pendingRestore) return [];
   const cur = _state.queue[_state.qi];
   if (!cur) return [];
   let t = null;
@@ -349,12 +341,12 @@ export function _setPausedAt(v) { _pausedAt = v; }
 
 /**
  * How many seconds before the pause Play picks up: what was being said when the room was left is gone by the time the
- * listener is back, and a sleep timer's last words were too quiet to hear. A song, a repeated passage and a place the
- * listener chose go on exactly where they are.
+ * listener is back, and a sleep timer's last words were too quiet to hear. A song and a place the listener chose go on
+ * exactly where they are.
  * @returns {number}
  */
 export function _stepBack() {
-  if (!_pausedAt || _state.loop || _isSong(_state.queue[_state.qi])) return 0;
+  if (!_pausedAt || _isSong(_state.queue[_state.qi])) return 0;
   return Math.max(_sleepEnded() ? SLEEP_REWIND_SEC : 0, rewindAfter(Date.now() - _pausedAt));
 }
 
@@ -569,12 +561,6 @@ export function _start(placeOf) {
   _state.failed = null;    // the bar's failure line belongs to the start that failed
   const track = _state.queue[_state.qi];
   if (!track) { late.stop(); return; }
-  // A repeated passage belongs to the play that set it: any new start ends it, except the first start of a
-  // restored bar that took the loop before it had an element (setLoop's `waits`), which is that play.
-  if (_state.loop) {
-    if (_state.loop.waits && _state.loop.url === track.url) _state.loop = { ..._state.loop, waits: false };
-    else _clearLoop(false);
-  }
   if (!isVotAudioUrl(track.url)) {
     late.stop();
     _toast(LOAD_FAIL_MSG);
@@ -678,8 +664,6 @@ export function _start(placeOf) {
   if (_native && at > 0) {
     try { el.currentTime = at; _nativePlaced = at; } catch (_e) { /* the seek after the load still lands it */ }
   }
-  // A restored bar's repeated passage (setLoop's `waits`, taken above): native gets it with this load (ra2).
-  if (_native && _state.loop) _loopToNative();
   const p = el.play();
   // play() rejects on autoplay policy / load failure; the 'error' listener owns
   // the load-failure message. A policy refusal fires no 'error' at all, so it

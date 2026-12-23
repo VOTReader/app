@@ -37,8 +37,8 @@ describe('the hold menu tiles leave no hole in their last row', () => {
     expect(css.slice(row, row + 420)).toContain('.rd-tiles.sel-toolbar-actions > .rd-tile.sel-action-btn:nth-child(n) { grid-column: auto; }');
     expect(has('.vot-large-text .rd-tiles.sel-toolbar-actions', 'grid-auto-flow: row')).toBeGreaterThan(row);
   });
-  it('the pair row leaves no hole either: Listen from here and Repeat share a row or fill one each', () => {
-    has('.rd-pair-btn:is(.sel-listen-btn, .sel-repeat-btn)', 'flex: 1 1 auto');
+  it('the pair row leaves no hole either: Listen from here fills its row', () => {
+    has('.rd-pair-btn.sel-listen-btn', 'flex: 1 1 auto');
   });
 });
 

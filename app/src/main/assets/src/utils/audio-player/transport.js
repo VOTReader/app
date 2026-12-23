@@ -46,7 +46,6 @@ import {
   _startAt,
   _stepBack,
 } from './engine.js';
-import { _clearLoop, _clearLoopTimer, LOOP_SLACK_S } from './loop.js';
 import { _clearMediaSession, _setAudioActive, _syncMediaSessionPosition, _syncNative } from './media-session.js';
 import { _holdsOtherForm, _offlineRefuses, _srcFor, _unreachable } from './offline.js';
 import {
@@ -219,9 +218,6 @@ export function prev() {
 export function seek(seconds) {
   _setPausedAt(0);   // the place is the listener's own now: Play starts at it (_stepBack)
   _setSecLastT(-1);   // a jump is never "heard": the compilation follower re-bases on the next tick
-  _clearLoopTimer();   // the timed wrap was for the old clock; the next timeupdate re-arms it
-  const lp = _state.loop;
-  if (lp && !(seconds >= lp.start - LOOP_SLACK_S && seconds <= lp.end + LOOP_SLACK_S)) _clearLoop(false);   // left the passage
   if (!_el || _pendingRestore) {
     /* THE BOOT-RESTORED BAR HAS NO ELEMENT YET, and returning silently here
        was read-along-4: a reader who opens a timed chapter after a cold boot
@@ -364,7 +360,6 @@ export function setPlaybackRate(rate) {
   const effective = _isSong(_state.queue[_state.qi]) ? 1 : next;
   const changed = _state.rate !== effective;
   _state.rate = effective;
-  if (changed) _clearLoopTimer();   // a repeated passage's timed wrap was set for the old speed
   if (_el) {
     // Default too: the next load algorithm resets playbackRate to default.
     try { _el.defaultPlaybackRate = effective; _el.playbackRate = effective; } catch (_e) { /* unsupported engines retain normal speed */ }
@@ -434,7 +429,6 @@ export function stop() {
   _stopWarming();
   _clearOfflineSkip();
   _setSongRecordPending(false);
-  _clearLoop(false);
   _endWait();
   _seamStop();
   if (_el) {

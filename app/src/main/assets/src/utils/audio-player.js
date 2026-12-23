@@ -41,7 +41,7 @@
      sections      WTLB compilations: the letter under the clock, and its follower
      credit        listen credit and play counts
      persist       the boot snapshot (LS + IDB) and the per-recording positions
-     sleep / loop  the sleep timer and its fade / repeat this passage
+     sleep         the sleep timer and its fade
      media-session keep-alive, web Media Session, native card and commands, the audio arbiter
      seam / wait   Chrome on Android's session across a chapter's end / a lost connection waited for
      engine        the element (or the native stand-in), _start, status, errors, prewarm, seek-on-metadata
@@ -68,7 +68,6 @@ import {
 import { _g, getShapeVersion, getState, getVersion, subscribe } from './audio-player/core.js';
 import { playableNow } from './audio-player/offline.js';
 import { getPreciseTime, prewarm } from './audio-player/engine.js';
-import { canLoop, clearLoop, isNative, setLoop } from './audio-player/loop.js';
 import { _onVisible, syncKeepAlive } from './audio-player/media-session.js';
 import { _adoptDurableSnapshot, _restoreFromSaved } from './audio-player/persist.js';
 import {
@@ -152,8 +151,6 @@ import {
  * @property {boolean} shuffle - a songs queue plays in a seeded shuffle (songs only)
  * @property {'off'|'one'|'all'} repeat - a songs queue replays its song or wraps
  *   at its end; reset to 'off' by any queue that is not songs, so a letter never loops
- * @property {{ id: number, url: string, start: number, end: number, times: number, pass: number, label: string, waits: boolean } | null} loop
- *   - REPEAT THIS PASSAGE (setLoop): the span of the playing recording heard `times` times; null when none
  * @property {'load'|'offline'|'signal'|null} failed - why the last start failed to play (the bar's failure line,
  *   player brief 3g); null from the next start, the first 'playing' or a stop
  * @property {boolean} waiting - the connection went and the player is waiting for it (audio-player/wait.js): status is
@@ -234,10 +231,6 @@ export const AudioPlayer = {
   setShuffle,
   switchSongVersion,
   setRepeat,
-  setLoop,
-  clearLoop,
-  canLoop,
-  isNative,
   bibleChapterStart,
   bibleChapterOfTrack,
   sectionLetterKeyAt,

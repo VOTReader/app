@@ -417,11 +417,7 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   /** @type {string} */
   let line2;
   let lineClass = '';
-  if (st.loop) {
-    // REPEAT THIS PASSAGE (rp1 part 3): which and how far, in gold.
-    line2 = 'Repeating ' + (st.loop.label || 'this passage') + ' · ' + st.loop.pass + ' of ' + st.loop.times;
-    lineClass = ' is-loop';
-  } else if (failLine) {
+  if (failLine) {
     line2 = failLine;
     lineClass = st.waiting ? ' is-failed is-waiting' : ' is-failed';
   } else if (starting) {

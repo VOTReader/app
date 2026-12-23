@@ -26,7 +26,7 @@ const h = vi.hoisted(() => ({
   library: /** @type {any} */ (null),
   undoSnapshot: /** @type {any} */ (null),
   applyUndo: true,
-  state: /** @type {any} */ ({ status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, loop: null, failed: null }),
+  state: /** @type {any} */ ({ status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, failed: null }),
   notify: vi.fn(),
   toast: vi.fn(),
   setPendingRestore: vi.fn((v) => { h.pendingRestore = v || null; h.state.restoring = !!h.pendingRestore; }),
@@ -42,8 +42,6 @@ const h = vi.hoisted(() => ({
   startAt: vi.fn(),
   seekOnMetadata: vi.fn(),
   reloadCurrent: vi.fn(),
-  clearLoop: vi.fn(),
-  clearLoopTimer: vi.fn(),
   clearMediaSession: vi.fn(),
   setAudioActive: vi.fn(),
   syncMediaSessionPosition: vi.fn(),
@@ -114,12 +112,6 @@ vi.mock('./engine.js', () => ({
   _setPrewarmKey: h.setPrewarmKey,
   _start: h.start,
   _startAt: h.startAt,
-}));
-
-vi.mock('./loop.js', () => ({
-  LOOP_SLACK_S: 0.5,
-  _clearLoop: h.clearLoop,
-  _clearLoopTimer: h.clearLoopTimer,
 }));
 
 vi.mock('./media-session.js', () => ({
@@ -224,7 +216,7 @@ beforeEach(async () => {
   h.undoSnapshot = null;
   h.applyUndo = true;
   h.el = new FakeAudio();
-  h.state = { status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, loop: null, failed: null };
+  h.state = { status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, failed: null };
 });
 
 afterEach(() => {
@@ -449,15 +441,6 @@ describe('audio-player transport', () => {
     expect(h.el.currentTime).toBe(0);
   });
 
-  it('leaving a looped passage clears the loop', () => {
-    h.state = { ...h.state, status: 'playing', queue: [track('a')], qi: 0, duration: 120, time: 15, loop: { start: 10, end: 20 } };
-    h.el.duration = 120;
-    T.seek(15);
-    expect(h.clearLoop).not.toHaveBeenCalled();
-    T.seek(30);
-    expect(h.clearLoop).toHaveBeenCalledWith(false);
-  });
-
   it('skip moves relative to the clock', () => {
     h.state = { ...h.state, status: 'playing', queue: [track('a')], qi: 0, duration: 120, time: 30 };
     h.el.duration = 120;
@@ -514,7 +497,6 @@ describe('audio-player transport', () => {
     expect(h.state.rate).toBe(1.5);
     expect(h.el.playbackRate).toBe(1.5);
     expect(setPlaybackRate).toHaveBeenCalledWith(1.5);
-    expect(h.clearLoopTimer).toHaveBeenCalled();
     expect(h.notify).toHaveBeenCalled();
   });
 
