@@ -72,6 +72,14 @@ import { useLinkPickerOrchestration } from './use-link-picker-orchestration.js';
 import { BookmarkStore } from '../stores/bookmark-store.js';
 import { opensAtLine } from '../ui/components/bookmark-place.js';
 
+/** The box being written in keeps its caret: what this returns puts it back. @returns {() => void} */
+function caretKeeper() {
+  const box = /** @type {HTMLTextAreaElement | null} */ (document.activeElement);
+  if (!box || !/^(TEXTAREA|INPUT)$/.test(box.tagName)) return () => {};
+  const { selectionStart: from, selectionEnd: to } = box;   // null in a box that has none (a date, a slider)
+  return () => { if (from != null) box.setSelectionRange(from, to); };
+}
+
 /**
  * Sheet/overlay state container + window-bridge wirings. Owns the transient
  * overlay state slots (annChip / noteSheetTarget / notebookPickerTarget /
@@ -172,7 +180,11 @@ export function useSheetOrchestration({
   // same reason — this consolidates the auto-dismiss-on-navigation
   // policy for all floating overlays in one place.
   React.useEffect(() => {
+    // A page that opens ready to write (a new journal entry, Search) has its caret in the box by now, and clearing the
+    // chosen words takes that caret too. In Safari Backspace then did nothing and the page did not follow the writing.
+    const keepCaret = caretKeeper();
     if (typeof window.__hideSelectionToolbar === 'function') window.__hideSelectionToolbar();
+    keepCaret();
     setNoteSheetTarget(null);
     setAnnChip(null);
     setMultiNotePayload(null);

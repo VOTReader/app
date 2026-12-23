@@ -114,6 +114,20 @@ describe('auto-dismiss on navigation', () => {
     expect(result.current.bookmarkPopoverPayload).toBeNull();
     expect(window.__hideSelectionToolbar).toHaveBeenCalled();
   });
+
+  it('leaves the caret in the box a new page opened with (Safari: without it Backspace did nothing)', () => {
+    const { rerender } = setup();
+    const box = document.createElement('textarea');
+    box.value = 'First line.';
+    document.body.appendChild(box);
+    box.focus();
+    box.setSelectionRange(5, 7);
+    window.__hideSelectionToolbar = vi.fn(() => box.setSelectionRange(0, 0));   // what clearing the selection does to it there
+    act(() => rerender(baseArgs({ screen: 'journal-edit' })));
+    expect(window.__hideSelectionToolbar).toHaveBeenCalled();
+    expect([box.selectionStart, box.selectionEnd]).toEqual([5, 7]);
+    box.remove();
+  });
 });
 
 describe('extracted link-picker surface is spread into the return', () => {
