@@ -318,6 +318,22 @@ describe('openSharedPassage — W41: the key outlives every mount that is replac
     expect(nav2).toHaveBeenCalledTimes(1);
   });
 
+  it('the way back is named after the page the tab was on, by the name it remembers while that page\'s text is not loaded', async () => {
+    const nav = vi.fn();
+    const w = /** @type {any} */ (window);
+    const realLoad = w.__loadBibleCorpus;
+    w.__loadBibleCorpus = () => { /** @type {any} */ (globalThis).BOOKS = JOHN; return Promise.resolve(); };
+    try {
+      renderHook(() => useSharedPassageLink(nav, { screen: 'bible-ch', bookId: 'romans', chapterNum: 8, title: 'Romans 8', customTitle: 'Morning' }));
+      expect(w.__votOpenSharedPassage('bible:john:3:16')).toBe(true);
+      await flush();
+      expect(nav.mock.calls[0][1]).toEqual({ silent: true, sourceLetterTitle: 'Romans 8' });
+    } finally {
+      w.__loadBibleCorpus = realLoad;
+      delete w.__votOpenSharedPassage;
+    }
+  });
+
   it('useSharedPassageLink takes "final" from the gate at the first render, never at effect time', async () => {
     /** @type {any} */ (globalThis).BOOKS = JOHN;
     // the gate will replace this mount; by the effect every store has landed (refuter rounds 1 and 2)

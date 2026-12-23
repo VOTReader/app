@@ -160,17 +160,23 @@ export function installSharedPassageHook(win, navigateToLink, final = true) {
 
 /**
  * @param {(endpoint: any, meta?: any) => void} navigateToLink  identity-stable (use-navigate-to-link.js)
+ * @param {any} [tab]  the tab the words open in: the way back is named after the page it was on, by the name it
+ *   remembers (use-tab-title-memo.js): that page's text is often not loaded now, and the arrow said "Back to Letter"
  * @returns {void}
  */
-export function useSharedPassageLink(navigateToLink) {
+export function useSharedPassageLink(navigateToLink, tab) {
+  const tabRef = React.useRef(tab);
+  tabRef.current = tab;
   // W41: final = HydrationGate will not replace this mount, as the gate decided
   // when it rendered it (read at the FIRST render, never at effect time).
   const finalRef = React.useRef(/** @type {boolean | null} */ (null));
   if (finalRef.current === null) finalRef.current = !appWillBeReplaced();
   React.useEffect(() => {
     const final = finalRef.current !== false;
-    installSharedPassageHook(window, navigateToLink, final);
-    openSharedPassage(window, navigateToLink, final);
+    const open = (/** @type {any} */ endpoint, /** @type {any} */ meta) => navigateToLink(endpoint,
+      { ...meta, sourceLetterTitle: (tabRef.current && tabRef.current.title) || null });
+    installSharedPassageHook(window, open, final);
+    openSharedPassage(window, open, final);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at boot; navigateToLink never changes identity
   }, []);
 }

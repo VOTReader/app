@@ -431,7 +431,7 @@ function App() {
   });
   // A8: a shared link (…/app/?p=<public passage key>) opens that passage once,
   // at boot, over whatever route the app restored.
-  useSharedPassageLink(navigateToLink);
+  useSharedPassageLink(navigateToLink, activeTab);
   // songs-sort: a shared playlist link (…/app/?songs=<key>) opens Songs on it, once, at boot.
   useSharedSongsLink();
 
