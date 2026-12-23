@@ -55,10 +55,14 @@ function DayRow({ run, day, when, label, done, now }) {
   );
 }
 
+/** A week and a day of rows is a list; more of them stood between the reader and today, the oldest first. */
+const LONG_PAST = 8, RECENT = 6;
+const daysText = (/** @type {number} */ n) => (n === 1 ? 'Day 1' : 'Days 1-' + n.toLocaleString('en-US'));
+
 /** @param {{ run: PlanRun, now: Date, onAll: () => void, onStarted: (id: string) => void }} props */
 export function PlanPage({ run, now, onAll, onStarted }) {
   const v = planNow(run, now), days = React.useMemo(() => planDaysView(run, now), [run, now]);
-  const [pastOpen, setPastOpen] = useKept('past', false), [allOpen, setAllOpen] = useKept('all', false), [counts, setCountsOpen] = React.useState(false);
+  const [pastOpen, setPastOpen] = useKept('past', false), [pastAll, setPastAll] = useKept('past-all', false), [allOpen, setAllOpen] = useKept('all', false), [counts, setCountsOpen] = React.useState(false);
   const open = (/** @type {string} */ k) => openReading(run.id, readDay, k);
   // The day the card's button reads: the one shown, or after a day done the next one.
   const readDay = v.state === 'done' ? (days.nextDay ?? v.day) : v.day;
@@ -66,6 +70,8 @@ export function PlanPage({ run, now, onAll, onStarted }) {
   const waits = v.state === 'paused' || v.state === 'stopped';
   const list = v.state === 'today' || waits;
   const ahead = allOpen ? days.ahead : days.ahead.slice(0, 6);
+  const past = days.past ? days.past.rows : [], recent = pastAll || past.length <= LONG_PAST ? past : past.slice(-RECENT);
+  const before = past.slice(0, past.length - recent.length).reduce((n, r) => ('gap' in r ? n : r.day + 1), 0);
   const facts = v.state === 'finished' ? finishedFacts(run, now) : null;
   // A day done, a plan begun or gone on with: the card says something new and the control that did it is gone. The card has
   // the focus then, so "Day 1 is done" is the next thing a voice says.
@@ -82,10 +88,11 @@ export function PlanPage({ run, now, onAll, onStarted }) {
       {days.past && !facts ? (
         <div className="ui-group pl-days">
           <button type="button" className="pl-day-row" aria-expanded={pastOpen} onClick={() => setPastOpen(!pastOpen)}>
-            <span className="pl-day-when">{days.past.days === 1 ? 'Day 1' : 'Days 1 to ' + days.past.days}</span><span className="pl-day-what">{whole(days.past.label)}</span><span className="ws1-sr-only">, read</span>
+            <span className="pl-day-when">{whole(daysText(days.past.days))}</span><span className="pl-day-what">{whole(days.past.label)}</span><span className="ws1-sr-only">, read</span>
             <UiIcon name="check" size="sm" className="pl-day-ok" /><UiIcon name={pastOpen ? 'up' : 'down'} size="sm" className="pl-chev" />
           </button>
-          {pastOpen ? <ul className="pl-day-list">{days.past.rows.map((r) => ('gap' in r
+          {pastOpen && before ? <button type="button" className="pl-day-row pl-all" onClick={() => setPastAll(true)}><span className="pl-day-what">{whole(daysText(before))}</span><UiIcon name="down" size="sm" className="pl-chev" /></button> : null}
+          {pastOpen ? <ul className="pl-day-list">{recent.map((r) => ('gap' in r
             ? <li key={'gap' + r.gap} className="pl-day pl-gap"><span className="pl-day-when">{r.gap}</span><span className="pl-day-what">No reading</span></li>
             : <DayRow key={r.day} run={run} now={now} {...r} />))}</ul> : null}
         </div>
