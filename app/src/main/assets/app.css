@@ -1267,6 +1267,7 @@
         color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; line-height: 1.25;
         overflow-wrap: break-word;   /* no text-wrap: balance: it evens out all the lines of a long name, and the clamp then shows less of it */
       }
+      .vot-large-text .audio-bar-title { font-size: min(var(--ts-body), 22px); hyphens: auto; hyphenate-limit-chars: 12 5 5; }   /* on a 360 px phone "Recompense" broke inside the word */
       .audio-bar-part { color: var(--cream-muted); }
       /* Line 2 is one line of whole parts: what has no room wraps to a second line nobody sees (on a 360 px phone it
          read "1 of 28 · 2 min le…"), at large text too: three lines of it took a fifth of the page. Each part's dot hangs in front of it, and the
@@ -1410,7 +1411,7 @@
         margin: 0; max-width: 100%; color: var(--cream); font-family: var(--font-ui); font-size: min(var(--fs-20), 26px); font-weight: 500; line-height: 1.25;
         overflow-wrap: anywhere; text-wrap: balance;
       }
-      .np-title-song { font-size: var(--fs-30); line-height: 1.12; }
+      .np-title-song { font-size: min(var(--fs-30), 38px); line-height: 1.12; }
       .np-byrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
       .np-byrow .np-byline { font-size: min(var(--fs-16), 21px); }
       .np-byline { margin: 0; color: var(--cream-dim); font-family: var(--font-ui); font-size: var(--fs-18); font-style: italic; line-height: 1.35; }
@@ -1439,6 +1440,8 @@
       .now-playing .np-cover .song-cover-note { font-size: var(--fs-48); }
       .np-version { font-size: var(--fs-15); }
       .np-from em { font-style: normal; }
+      .vot-large-text .np-from { font-size: min(var(--ts-meta), 19px); border-radius: var(--r-card); }
+      .vot-large-text .np-body:not(.np-body-spoken) > .np-byline { font-size: min(var(--fs-18), 22px); }
       .np-lyrics-head { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; }
       .now-playing .np-cover-small { width: 52px; height: 52px; flex: 0 0 52px; border-radius: 8px; }
       .np-lyrics-meta { margin: 2px 0 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
@@ -1525,6 +1528,7 @@
       @media (max-height: 330px) and (min-width: 600px) {   /* a browser tab on its side: the Voice tile names the voice, and the words take the room */
         .np-byrow { display: none; }
         .np-body-spoken > .song-lyrics-card { padding: 0; border: 0; background: none; }
+        .now-playing .np-body > .np-cover { display: none; }   /* a song's letter and "Do you like this song?" fit in its room */
       }
 
       /* ── W3e listen: the player's small sheets (PlayerSheets.jsx; listen.html au-speed, au-sleep, au-voice, au-upnext).

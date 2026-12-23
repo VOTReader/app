@@ -227,6 +227,8 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     expect(continueTitle({ title: 'Genesis 1', partLabel: 'Chapter 1' })).toBe('Genesis 1');
     expect(continueTitle({ title: 'The Wide Path', partLabel: 'Part 2' })).toBe('The Wide Path · Part 2');
     expect(continueTitle({ title: 'The Narrow Path', partLabel: null })).toBe('The Narrow Path');
+    // a song's label is its sounds, take and songwriter: the card's second line names who made it
+    expect(continueTitle({ key: 'song:aaaaaaaaaaa1', title: 'I AM', partLabel: 'Rock · Take 2 · Yah’s Beats' })).toBe('I AM');
   });
 
   it('drops one recent row without clearing the whole trail', () => {

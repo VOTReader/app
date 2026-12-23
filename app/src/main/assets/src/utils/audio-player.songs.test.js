@@ -264,7 +264,7 @@ describe('the boot snapshot of a songs queue', () => {
 
   it('a restore rebuilds the songs queue from the descriptor, at the saved song', async () => {
     await load(bigSongCatalog(120));
-    AudioPlayer.playSongs({ filter: {}, shuffle: true, seed: 777 });
+    AudioPlayer.playSongs({ filter: {}, shuffle: true, seed: 777, label: 'Pop' });
     const original = AudioPlayer.getState().queue.map((t) => t.url);
     AudioPlayer.next(); AudioPlayer.next(); AudioPlayer.next();
     AudioPlayer.setRepeat('all');
@@ -276,6 +276,7 @@ describe('the boot snapshot of a songs queue', () => {
     expect(restored.queue).toHaveLength(1);        // the placeholder bar
     expect(restored.shuffle).toBe(true);
     expect(restored.repeat).toBe('all');
+    expect(restored.sourceLabel).toBe('Pop');      // the player's top line, before and after the rebuild
     AudioPlayer.toggle();                          // the first tap rebuilds
     await vi.waitFor(() => expect(AudioPlayer.getState().sourceMode).toBe('songs'));
     const s = AudioPlayer.getState();
@@ -283,6 +284,7 @@ describe('the boot snapshot of a songs queue', () => {
     expect(s.sourceMode).toBe('songs');
     expect(s.queue.map((t) => t.url)).toEqual(original);
     expect(s.qi).toBe(3);
+    expect(s.sourceLabel).toBe('Pop');
     expect(el().src).toBe(original[3]);
     expect(s.repeat).toBe('all');
   });

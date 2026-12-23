@@ -32,6 +32,8 @@ import { DoorCard, LeadCard, ListGroup, ListRow, RowPlay } from '../components/U
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { audioPositionsStore, remainingLabel, relativePlayedAt } from '../components/AudioShelf.jsx';
 import { requestFullPlayer, playerFailLine } from '../components/player-open.js';
+import { songwriterOf } from '../components/SongParts.jsx';
+import { songIdOfKey } from '../../utils/audio-track.js';
 import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
@@ -104,7 +106,7 @@ const editionShort = (edition) => String(edition.short || edition.label || '').s
  *  Bible edition titles "Genesis 1"; its "Chapter 1" would say it twice). @param {any} track @returns {string} */
 export function continueTitle(track) {
   const name = trackName(track);
-  const part = track && track.partLabel;
+  const part = songIdOfKey(track && track.key) ? '' : track && track.partLabel;   // a song's is its sounds
   const ch = part ? /^Chapter (\d+)$/.exec(part) : null;
   if (!part || (ch && name.endsWith(' ' + ch[1]))) return name;
   return name + ' · ' + part;
@@ -211,7 +213,7 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
 
   let lead = null;
   if (resume) {
-    const title = continueTitle(resume), facts = failLine || resume.sub || trackMeta(resume);
+    const title = continueTitle(resume), facts = failLine || (songIdOfKey(resume.key) ? songwriterOf(resume) || 'Songs of the Letters' : resume.sub || trackMeta(resume));
     const says = [title, facts, failLine ? '' : left].filter(Boolean).join(', ').replace(/ · /g, ', ').replace(/\.$/, '');
     const play = () => (current ? AudioPlayer.toggle() : AudioPlayer.playTrack(resume));
     lead = (

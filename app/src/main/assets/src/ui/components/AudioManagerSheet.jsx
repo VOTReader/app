@@ -339,7 +339,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const entry = live && marks ? marks.findIndex((m) => m.key === live.key) : -1;
   const heading = liveTitle || current.title;
   const kickerAt = placeWord(current, queue, qi);
-  const kickerFrom = songId ? (current.sub || 'Songs of the Letters') : (current.sub || (kickerAt ? '' : 'The Volumes of Truth'));
+  const kickerFrom = songId ? (state.sourceLabel || 'Songs of the Letters') : (current.sub || (kickerAt ? '' : 'The Volumes of Truth'));
   // Suppressed when it would only echo the title: a per-chapter Bible track is titled "Genesis 2" and labelled
   // "Chapter 2" (2026-08-10). The label itself is untouched; see displayPartLabel.
   const part = liveTitle ? current.title : displayPartLabel(current.title, current.partLabel);
@@ -446,7 +446,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
                   ) : current.partLabel ? <p className="np-byline">{current.partLabel}</p> : null}
                   {letter && canRead ? (
                     <button type="button" className="ui-link np-from" onClick={openReading} aria-label={fromWords + ' — ' + (letter.title || '') + '; the song keeps playing'}>
-                      {fromWords} <em>{letter.title}</em><UiIcon name="chev" size="sm" className="ui-inline-chev" />
+                      <span>{fromWords} <em>{letter.title}</em></span><UiIcon name="chev" size="sm" className="ui-inline-chev" />
                     </button>
                   ) : null}
                 </>

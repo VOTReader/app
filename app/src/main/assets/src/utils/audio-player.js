@@ -149,6 +149,7 @@ import {
  *   has not been rebuilt yet, so its SHAPE is unknown (see _pendingRestore)
  * @property {'letter'|'collection'|'section'|'custom'|'songs'|''} sourceMode - how this
  *   queue was built; 'custom' means a user-edited queue or a lone recording
+ * @property {string} sourceLabel - the list of songs playing, by name ("Pop"); '' for any other queue
  * @property {boolean} shuffle - a songs queue plays in a seeded shuffle (songs only)
  * @property {'off'|'one'|'all'} repeat - a songs queue replays its song or wraps
  *   at its end; reset to 'off' by any queue that is not songs, so a letter never loops

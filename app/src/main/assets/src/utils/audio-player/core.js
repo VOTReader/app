@@ -65,7 +65,7 @@ export function _setNative(v) { _native = v; }
 const _listeners = new Set();
 let _version = 0;
 /** @type {AudioPlayerState} */
-export const _state = { status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, sleepEndsAt: 0, sleepMinutes: 0, sleepAtTrackEnd: false, sleepAtQueueEnd: false, restoring: false, sourceMode: /** @type {'letter'|'collection'|'section'|'custom'|'songs'|''} */ (''), shuffle: false, repeat: /** @type {'off'|'one'|'all'} */ ('off'), failed: null, waiting: false };
+export const _state = { status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, sleepEndsAt: 0, sleepMinutes: 0, sleepAtTrackEnd: false, sleepAtQueueEnd: false, restoring: false, sourceMode: /** @type {'letter'|'collection'|'section'|'custom'|'songs'|''} */ (''), sourceLabel: '', shuffle: false, repeat: /** @type {'off'|'one'|'all'} */ ('off'), failed: null, waiting: false };
 /** The READING speed — the listener's chosen rate for letters and chapters.
  *  `_state.rate` is the EFFECTIVE rate of what is playing, which is 1 for a
  *  song: the reader's 1.5× must not warp music (W3-05), and it must come back
@@ -195,10 +195,14 @@ export let _pendingRestore = /** @type {any} */ (null);
    gets one writer that mirrors the fact the desk needs into public state, so
    the mirror cannot drift from the descriptor. */
 
+/** The list of songs playing, by its name ("Pop", "Saved"); '' for anything else. @param {any} next @returns {string} */
+function _songsLabel(next) { return (next && next.mode === 'songs' && next.label) || ''; }
+
 /** @param {typeof _source} next @returns {void} */
 export function _setSource(next) {
   _source = next;
   _state.sourceMode = next ? next.mode : '';
+  _state.sourceLabel = _songsLabel(next);
   // Shuffle is a fact about the songs descriptor; repeat is a songs-session
   // setting that no other queue may inherit (a letter must never loop).
   _state.shuffle = !!(next && next.mode === 'songs' && next.shuffle);
@@ -209,6 +213,7 @@ export function _setSource(next) {
 export function _setPendingRestore(next) {
   _pendingRestore = next || null;
   _state.restoring = !!_pendingRestore;
+  if (next) _state.sourceLabel = _songsLabel(next);
 }
 /* A paused restore puts the desk up before any track loads, and _load is where
    the rate is pulled from the library — so the readout said 1× over a store

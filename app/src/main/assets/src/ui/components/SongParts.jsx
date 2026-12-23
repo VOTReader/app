@@ -221,6 +221,12 @@ export function SongListRow({ song, title, mark = false, line = '', versions = 0
   );
 }
 
+/** Who made the song a track is, '' for a reading or before the catalog is here. @param {any} track @returns {string} */
+export function songwriterOf(track) {
+  const song = songById(songIdOfKey(track && track.key) || '');
+  return (song && song.cr) || '';
+}
+
 /** The listen store (Saved, Recently played), or null before it is published. @returns {any} */
 function songLibrary() {
   return typeof audioLibraryStore === 'function' ? audioLibraryStore() : null;

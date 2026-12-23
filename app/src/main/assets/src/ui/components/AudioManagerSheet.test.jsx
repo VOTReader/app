@@ -25,6 +25,10 @@ import * as ReactDOM from 'react-dom';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { AUDIO_PLAYBACK_RATES } from '../../utils/audio-track.js';
 import { AudioManagerSheet } from './AudioManagerSheet.jsx';
+import { queueRowWords } from './PlayerSheets.jsx';
+import { formatClock } from './AudioSeekSlider.jsx';
+import { SongCatalog, adoptSongCatalog, songTrack, _resetSongCatalogForTests } from '../../utils/song-catalog.js';
+import { SONG_FIXTURE } from '../../utils/song-catalog.fixture.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { _resetDeviceWord } from '../../utils/device-word.js';
 
@@ -1418,6 +1422,21 @@ describe('AudioManagerSheet — a restored bar describes nothing it does not kno
     unmount();
     render(<AudioManagerSheet open state={restoredState({ queue: [song], sourceMode: 'songs', repeat: 'off', restoring: false })} onClose={() => {}} />);
     expect(screen.getByRole('button', { name: 'Next song' }).disabled).toBe(true);
+  });
+
+  it('names the list of songs playing, and a song row says who made it and how long it is, not its sounds', () => {
+    adoptSongCatalog(SONG_FIXTURE);
+    const made = SongCatalog.songs().find((s) => s.cr && s.d), unnamed = SongCatalog.songs().find((s) => !s.cr && s.d);
+    const queue = [made, unnamed].map((s) => songTrack(s));
+    const props = { queue, sourceMode: 'songs', repeat: 'off', restoring: false };
+    const { unmount } = render(<AudioManagerSheet open state={restoredState({ ...props, sourceLabel: 'Pop' })} onClose={() => {}} />);
+    expect(document.querySelector('.np-kicker-from').textContent).toBe('Pop');
+    expect(queueRowWords(queue[0])).toEqual({ title: made.t, sub: made.cr + ' · ' + formatClock(made.d) });
+    expect(queueRowWords(queue[1])).toEqual({ title: unnamed.t, sub: formatClock(unnamed.d) });
+    unmount();
+    render(<AudioManagerSheet open state={restoredState({ ...props, sourceLabel: '' })} onClose={() => {}} />);
+    expect(document.querySelector('.np-kicker-from').textContent).toBe('Songs of the Letters');
+    _resetSongCatalogForTests();
   });
 
   it('calls a genuine queue of one what it is', () => {

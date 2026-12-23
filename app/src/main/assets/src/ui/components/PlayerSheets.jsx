@@ -30,7 +30,8 @@ import { PlayIcon, PauseIcon, chapterTitleOf } from './AudioShelf.jsx';
 
 export { chapterTitleOf };
 import { formatClock } from './AudioSeekSlider.jsx';
-import { NextIcon } from './SongParts.jsx';
+import { NextIcon, songwriterOf } from './SongParts.jsx';
+import { songById } from '../../utils/song-catalog.js';
 import { UiIcon } from './UiIcon.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 
@@ -262,16 +263,24 @@ export function queueTime(seconds) {
   return h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
 }
 
+/** A recording's length in seconds: a song's from its catalog, a reading's from the table of lengths. @param {any} track @returns {number | null} */
+function trackSeconds(track) {
+  const id = songIdOfKey(track.key);
+  return (id && Number((songById(id) || {}).d)) || secondsOf(track.url);
+}
+
 /**
- * A row's two lines: "Christmas, part 2" over "Volume One · 7:08"; a chapter "Genesis 3" over "The Fall · 4:40".
+ * A row's two lines: a song "I AM" over its songwriter and length, as every song row reads (its sounds and its volume
+ * filled the row, with no length); "Christmas, part 2" over "Volume One · 7:08"; a chapter "Genesis 3" over "The Fall · 4:40".
  * @param {any} track @returns {{ title: string, sub: string }}
  */
 export function queueRowWords(track) {
+  const secs = trackSeconds(track);
+  if (songIdOfKey(track.key)) return { title: trackLabel(track.title), sub: [songwriterOf(track), secs ? formatClock(secs) : ''].filter(Boolean).join(' · ') };
   const part = typeof track.partLabel === 'string' ? track.partLabel : '';
   const n = part.match(/^Part (\d+)$/);
   const title = trackLabel(track.title) + (n && Number(n[1]) > 1 ? ', part ' + n[1] : '');
   const label = n ? '' : displayPartLabel(track.title, track.partLabel);
-  const secs = secondsOf(track.url);
   const sub = [label, chapterTitleOf(track) || track.sub, secs ? formatClock(secs) : ''].filter(Boolean).join(' · ');
   return { title, sub };
 }
@@ -449,8 +458,8 @@ export function UpNextSheet({ state, onClose }) {
   const place = placeWord(current, queue, qi);
   const playing = state.status === 'playing' || state.status === 'loading';
   // Time left in the queue: the playing one's rest and every upcoming row's length, when all of them are known.
-  let left = Math.max(0, (Number(state.duration) || secondsOf(current.url) || 0) - (Number(state.time) || 0));
-  for (let i = qi + 1; i < queue.length && left >= 0; i++) { const s = secondsOf(queue[i].url); left = s ? left + s : -1; }
+  let left = Math.max(0, (Number(state.duration) || trackSeconds(current) || 0) - (Number(state.time) || 0));
+  for (let i = qi + 1; i < queue.length && left >= 0; i++) { const s = trackSeconds(queue[i]); left = s ? left + s : -1; }
   const sub = !known ? '' : [upcoming > 0 ? upNextWord(queue, qi) : 'Nothing after this one', upcoming > 0 && left > 0 ? queueTime(left) : ''].filter(Boolean).join(' · ');
   const curLeft = Math.max(0, (Number(state.duration) || 0) - (Number(state.time) || 0));
   const windowed = queue.length > QUEUE_WINDOW_MIN;
@@ -476,7 +485,7 @@ export function UpNextSheet({ state, onClose }) {
       <div className="np-upnext-now" aria-current="true">
         <span className="np-upnext-now-copy">
           <strong>{queueRowWords(current).title}</strong>
-          <small>{[known ? place : '', current.sub, curLeft > 0 ? formatClock(curLeft) + ' left' : ''].filter(Boolean).join(' · ')}<TrackOnPhone url={current.url} /></small>
+          <small>{[known ? place : '', songIdOfKey(current.key) ? songwriterOf(current) : current.sub, curLeft > 0 ? formatClock(curLeft) + ' left' : ''].filter(Boolean).join(' · ')}<TrackOnPhone url={current.url} /></small>
         </span>
         <button type="button" className="audio-manager-round np-upnext-play" onClick={() => AudioPlayer.toggle()} aria-label={playing ? 'Pause' : 'Play'}>
           {playing ? <PauseIcon /> : <PlayIcon />}
