@@ -634,7 +634,7 @@ async function checkBible(page, spec, failures, report, ctx, syncHits) {
       await sleep(260);
       const proof = await pixelProof(page, spec.replace(/[:/]/g, '__'), shotDir);
       if (!proof.ok) failures.push({ key: spec, kind: 'NOT-VISIBLE', detail: proof.reason || 'wash registered but did not render' });
-      else console.log(`    pixel proof: +${proof.delta.dR.toFixed(1)}R +${proof.delta.dG.toFixed(1)}G over the verse block`);
+      else console.log(`    pixel proof: blue/red ${proof.delta.gold.toFixed(2)} on the words read, ${proof.delta.less.toFixed(2)} under the rest of the verse block`);
     }
   }
   // The FLOOR under the untimed arm's zero, and it is not tidiness: if a timed
@@ -667,8 +667,11 @@ async function pixelProof(page, label, shotDir) {
   // rect read mid-glide puts the screenshot clip beside the wash, not on it
   // (seen as a negative dR on the second key of a run). Wait for scrollTop to
   // hold still for three reads 50 ms apart, 2 s at most.
+  // The scroller is the one the words stand in: a reader keeps the pages beside this one drawn, each with its own.
   await page.evaluate(async () => {
-    const sc = document.querySelector('.screen-scroll');
+    const r = CSS.highlights && CSS.highlights.get('vot-reading') && [...CSS.highlights.get('vot-reading')][0];
+    const at = r && (r.startContainer.nodeType === 3 ? r.startContainer.parentElement : r.startContainer);
+    const sc = at && at.closest('.screen-scroll');
     if (!sc) return;
     let last = -1, still = 0;
     for (let i = 0; i < 40 && still < 3; i++) {
@@ -696,12 +699,14 @@ async function pixelProof(page, label, shotDir) {
 
   const clip = { x: Math.round(box.block.x), y: Math.round(box.block.y), width: Math.round(box.block.w), height: Math.round(box.block.h) };
   if (clip.width < 4 || clip.height < 4) return { ok: false, reason: 'degenerate clip' };
-  const png = await page.screenshot({ clip, encoding: 'base64' });
+  // Not beyond the viewport: that resizes the window for the picture, and the page keeps its line by scrolling, under the clip.
+  const png = await page.screenshot({ clip, encoding: 'base64', captureBeyondViewport: false });
   if (shotDir) writeFileSync(resolve(shotDir, label + '.png'), Buffer.from(png, 'base64'));
 
-  // Compare mean colour INSIDE the washed rectangle against the rest of the
-  // block. The gold is rgba(232,192,80,0.20) over the dark page: a clear lift
-  // in red and green that plain text cannot produce.
+  // In dark the words being read turn gold (#ebc96f, blue about half of red) among cream ones (blue near red): the colour of
+  // the INK inside the rectangle says it, its mean brightness only says how close the words stand (a short line in an entry
+  // of verse read as "not rendered", 2026-12-23). In light the words keep their colour on a tinted ground, so there the
+  // PAPER is compared, inside against the rest of the block.
   const delta = await page.evaluate(async (b64, cl, wash) => {
     // atob, not fetch('data:...'): the app's CSP connect-src does not allow
     // data: URLs, and this analysis has to run inside the page's own origin.
@@ -715,19 +720,23 @@ async function pixelProof(page, label, shotDir) {
     const img = cx.getImageData(0, 0, bmp.width, bmp.height).data;
     const sx = bmp.width / cl.width, sy = bmp.height / cl.height;
     const inside = { x0: (wash.x - cl.x) * sx, x1: (wash.x + wash.w - cl.x) * sx, y0: (wash.y - cl.y) * sy, y1: (wash.y + wash.h - cl.y) * sy };
-    let inR = 0, inG = 0, inN = 0, outR = 0, outG = 0, outN = 0;
+    const light = document.body.classList.contains('light');
+    let inR = 0, inB = 0, inN = 0, outR = 0, outB = 0, outN = 0;
     for (let y = 0; y < bmp.height; y++) {
       for (let x = 0; x < bmp.width; x++) {
         const i = (y * bmp.width + x) * 4;
         const within = x >= inside.x0 && x < inside.x1 && y >= inside.y0 && y < inside.y1;
-        if (within) { inR += img[i]; inG += img[i + 1]; inN++; } else { outR += img[i]; outG += img[i + 1]; outN++; }
+        if (Math.max(img[i], img[i + 1], img[i + 2]) < (light ? 170 : 130)) continue;   // dark: the page; light: the words
+        if (within) { inR += img[i]; inB += img[i + 2]; inN++; } else { outR += img[i]; outB += img[i + 2]; outN++; }
       }
     }
-    if (!inN || !outN) return null;
-    return { dR: inR / inN - outR / outN, dG: inG / inN - outG / outN };
+    if (!inN) return null;
+    // blue over red, inside; and how much lower than in the rest of the block (nothing else in it: against plain ink or paper)
+    const inside_ = inB / inR, rest = outN ? outB / outR : 0.88;
+    return { gold: inside_, less: rest - inside_, light };
   }, png, clip, box.wash);
   if (!delta) return { ok: false, reason: 'could not sample the image' };
-  return { ok: delta.dR > 6 || delta.dG > 6, delta, clip };
+  return { ok: delta.light ? delta.less > 0.03 : delta.gold < 0.68 && delta.less > 0.12, delta, clip };
 }
 
 async function run() {
@@ -990,8 +999,8 @@ async function run() {
         await page.evaluate((t, lead) => AudioPlayer.seek(Math.max(0, t - lead + 0.02)), at[0], LEAD_S);
         await sleep(260);
         const proof = await pixelProof(page, key.replace(/[:/]/g, '__'), shotDir);
-        if (!proof.ok) failures.push({ key, kind: 'NOT-VISIBLE', detail: proof.reason || `wash registered but did not render (dR=${proof.delta && proof.delta.dR.toFixed(1)})` });
-        else console.log(`    pixel proof: +${proof.delta.dR.toFixed(1)}R +${proof.delta.dG.toFixed(1)}G over the block`);
+        if (!proof.ok) failures.push({ key, kind: 'NOT-VISIBLE', detail: proof.reason || `wash registered but did not render (blue/red ${proof.delta && proof.delta.gold.toFixed(2)}, ${proof.delta && proof.delta.less.toFixed(2)} under the rest)` });
+        else console.log(`    pixel proof: blue/red ${proof.delta.gold.toFixed(2)} on the words read, ${proof.delta.less.toFixed(2)} under the rest of the block`);
       }
       report.push({ key, rows: rows.length, sampled: sampled.length, painted, domainBad: domCheck.bad.length });
       if (!barProbed) {
