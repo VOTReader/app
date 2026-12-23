@@ -48,8 +48,11 @@ writes a new floor. Record only on main's engine, right after a landing.
 | `npm run bench:answers` | the Answers screen's search on the Answers question set | `tools/answers-questions/` | no |
 | `node tools/search-bench/real.mjs` | 657 short searches for a known text (243 held), and 800 topics, stories, slips, questions and everyday words | `tools/search-bench/real/baseline.json` | no |
 
-Two more print numbers and hold no floor: `node tools/search-bench/real.mjs --seen` (what a reader's own history does for
-them) and `node tools/search-bench/suggest.mjs` (how many letters until the thing itself is offered).
+Three more print numbers and hold no floor: `node tools/search-bench/real.mjs --seen` (what a reader's own history does
+for them), `node tools/search-bench/suggest.mjs` (how many letters until the thing itself is offered) and
+`node tools/search-bench/keys.mjs` (what a key costs, and where the time goes). On the S22 on 2026-12-23 a key took a
+median of 3 to 24 ms in a word, 73 in "be still and know that i am god" (354 on the live site that day) and 185 in "the lord is my
+shepherd" (421): 8,000 texts say Lord.
 
 The pass rule is in the header of `tools/search-bench.mjs`: what the screen shows first is the right text (the
 original, not a reprint), and a sentence target lands on its sentence. The ladder's own notes are in

@@ -109,9 +109,9 @@ BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
 - **Consumers:** `ui/components/HomeBtn.jsx:9`, `ui/components/FootnoteListSection.jsx:71`
 
 ### `__goSearch`
-- **Setter:** `src/hooks/use-search.js:361` (useEffect with no deps, cleanup `= null` at :362)
+- **Setter:** `src/hooks/use-search.js:381` (useEffect with no deps, cleanup `= null` at :383)
 - **Cleanup:** `window.__goSearch = null` on effect re-run
-- **Consumers:** `ui/sheets/SelectionToolbar.jsx:1196` (Search-selection action), `hooks/use-desktop-keyboard.js` (`/`, and Ctrl/Cmd+F where the page has nothing of its own to find in)
+- **Consumers:** `ui/sheets/SelectionToolbar.jsx:1475` (Search-selection action), `hooks/use-desktop-keyboard.js` (`/`, and Ctrl/Cmd+F where the page has nothing of its own to find in)
 - **Search switched off** (product-3): the setter leaves it `null`, so the keys find no way in.
 
 ### `__searchOff`

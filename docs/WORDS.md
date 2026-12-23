@@ -32,6 +32,12 @@ A place in Settings is written "in Settings, under Your data" (no arrows). "Tap"
 - **offline / online / connection**. Not signal. The app knows it is offline: "You’re offline. Go online to …". A load failed and it cannot know why: "Check your connection, then try again."
 - **this phone**, through deviceCopy() so a tablet or computer is named right. Not device.
 
+## Search
+- **All, Bible, Volumes**: the tabs, and the page the reader came from by its own name. Over their texts: **The Bible**, **The Volumes**. "All 144" opens the rest.
+- What was searched when it is not what was typed: "Showing **new age** for “horoscope”." and "Search “horoscope” itself"; a question, "Showing **forgiveness**." and "Search all the words".
+- What is not there: "No verse has the word “rapture”." "Nothing in the Volumes has the word “zacchaeus”." "No text has the word “…”." Then what is shown instead: "These verses are about it." "Showing results for the other words." Never "0 results", "no matches found".
+- Why a text is there when it does not say the word: "on this topic", "protection → protect", "opened yesterday". Never a score or how sure the search is.
+
 ## Verbs
 - **Delete**: something the reader made is gone. **Remove**: it comes off a list or off the phone; a highlight comes off the words. **Clear**: a list or a field is emptied. **Discard**: changes not saved yet.
 - **Try again** (not Retry), **Continue** (not Resume, Go on), **Start again** (not Restart), **Open**, **Save**, **Cancel**, **Done**, **Not now**, **Close**, **Undo**.
