@@ -344,8 +344,8 @@ describe('AudioCollectionScreen -- a Bible edition', () => {
   });
 
   it('a book opens its chapters from its menu and starts AT the tapped one; its length is in hours and minutes', () => {
-    globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:jonah': perChapter('jonah', 4) };
-    globalThis.BIBLE_AUDIO_BOOKS = [['jonah', 'Jonah']];
+    globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:jonah': perChapter('jonah', 4), 'bible-brm-kjv:micah': perChapter('micah', 2) };
+    globalThis.BIBLE_AUDIO_BOOKS = [['jonah', 'Jonah'], ['micah', 'Micah']];
     globalThis.AUDIO_LENGTHS = Object.fromEntries(perChapter('jonah', 4).map(([id]) => [id, [1e6, 3240]]));
     renderScreen('bible-brm-kjv');
     expect(metas()[0]).toBe('4 chapters · 3 h 36 min');
@@ -358,8 +358,8 @@ describe('AudioCollectionScreen -- a Bible edition', () => {
   });
 
   it('a book row opens its chapters under it (au-chapters): number, length, the first seven then Show all', () => {
-    globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:jonah': perChapter('jonah', 9) };
-    globalThis.BIBLE_AUDIO_BOOKS = [['jonah', 'Jonah']];
+    globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:jonah': perChapter('jonah', 9), 'bible-brm-kjv:micah': perChapter('micah', 2) };
+    globalThis.BIBLE_AUDIO_BOOKS = [['jonah', 'Jonah'], ['micah', 'Micah']];
     renderScreen('bible-brm-kjv');
     expect(screen.queryByRole('button', { name: /Save Jonah/ })).toBeNull();          // the mock's book row: no star
     fireEvent.click(screen.getByRole('button', { name: 'Show the chapters of Jonah' }));
@@ -367,6 +367,16 @@ describe('AudioCollectionScreen -- a Bible edition', () => {
     expect(screen.queryByText('Chapter 8')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show all 9 chapters' }));
     expect(screen.getByText('Chapter 9')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the chapters of Jonah' }));
+    expect(screen.queryByText('Chapter 1')).toBeNull();
+  });
+
+  it('an edition of one book opens on its chapters, all of them, and the row still puts them away', () => {
+    globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:jonah': perChapter('jonah', 9) };
+    globalThis.BIBLE_AUDIO_BOOKS = [['jonah', 'Jonah']];
+    renderScreen('bible-brm-kjv');
+    expect(screen.getByText('Chapter 9')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Show all/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Hide the chapters of Jonah' }));
     expect(screen.queryByText('Chapter 1')).toBeNull();
   });

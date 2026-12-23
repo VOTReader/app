@@ -172,18 +172,20 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
     const id = now && typeof now.key === 'string' && now.key.indexOf(volKey + ':') === 0 ? now.key.slice(volKey.length + 1) : '';
     return id && bookHalf(id) === 'nt' ? 'nt' : 'ot';
   });
-  // The half he chose, the one book whose chapters are open (never uninvited: Psalms alone has 150 rows), and the book whose
+  // The half he chose, the one book whose chapters are open (never uninvited among other books: Psalms alone has 150 rows), and the book whose
   // chapters past the first seven are shown ("Show all N chapters", au-chapters). Kept with the tab, so a book opened to
   // read comes Back to its row; the chosen half until the listening has moved to the other one.
   const [kept, setKept] = useListView('audio-library-collection', { of: '', start: '', half: '', book: /** @type {string | null} */ (null), all: /** @type {string | null} */ (null) });
   const mine = kept.of === volKey;
   const half = mine && kept.start === start && kept.half ? kept.half : start;
-  const openChapters = mine ? kept.book : null, allChapters = mine ? kept.all : null;
+  const { label, items, col } = resolveSource(volKey);
+  const playable = items.filter((item) => item && item.id && AudioPlayer.hasAudio(srcKey, item.id));
+  // An edition of one book (Matthew, John) opens on its chapters, all of them: its page held one row to tap again.
+  const only = bible && playable.length === 1 ? playable[0].id : null;
+  const openChapters = mine ? kept.book : only, allChapters = mine ? kept.all : only;
   /** @param {{ half?: string, book?: string | null, all?: string | null }} patch */
   const show = (patch) => setKept({ of: volKey, start, half, book: openChapters, all: allChapters, ...patch });
 
-  const { label, items, col } = resolveSource(volKey);
-  const playable = items.filter((item) => item && item.id && AudioPlayer.hasAudio(srcKey, item.id));
   const missing = items.length - playable.length;
   const sections = useSyncedSections(bible || study ? null : AudioPlayer.sectionsFor(volKey));
   // Per ROW, through the one rule every Listening Library surface uses: a
@@ -384,7 +386,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const remaining = read ? '' : left;
               // Begun, a row says what is left of it and not its length too ("7:24 · 6:48 left" ran onto a second line); a
               // Bible book's rest is one chapter's, so its length stays.
-              const meta = [parts > 1 ? parts + (bible ? ' chapters' : ' parts') : null, reader === mostly ? null : reader, remaining && parts === 1 ? null : length].filter(Boolean).join(' · ');
+              const meta = [parts > 1 ? parts + (bible ? ' chapters' : ' parts') : null, reader === mostly || only ? null : reader, remaining && parts === 1 ? null : length].filter(Boolean).join(' · ');
               // A Bible book whose read-along ships before every chapter is aligned says how far it goes (Corbin 10-23).
               const partly = bible ? bibleBookPartialDetail(volKey, item.id) : null;
               const own = offline ? plays : [];
