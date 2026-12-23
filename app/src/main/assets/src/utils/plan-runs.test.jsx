@@ -100,6 +100,13 @@ describe('planLine: Home\'s own row for the plan', () => {
     act(() => ReadingPlanStore.replaceAll([clone(R.donetoday)]));
     expect(result.current.read).toBe(null);
   });
+  it('names the plan that still waits, past the one whose day has ended', () => {
+    ReadingPlanStore.replaceAll([clone(R.partway), clone(R.ontrack)]);
+    const next = (/** @type {string} */ except) => renderHook(() => usePlanLine(except)).result.current;
+    expect([next('st-partway').id, next('st-ontrack').id]).toEqual(['st-ontrack', 'st-partway']);
+    ReadingPlanStore.replaceAll([clone(R.partway)]);
+    expect(next('st-partway')).toBe(null);
+  });
   it('opens the plan\'s own page', () => {
     ReadingPlanStore.replaceAll([clone(R.ontrack)]);
     const { result } = renderHook(() => usePlanLine());

@@ -31,7 +31,7 @@
 import { dayItems, totalDays, isDayDone, tickItem, untickItem, dayNum, todayKey } from '../data/plan-engine.js';
 import { placeKey, placeOfKey } from './reading-order.js';
 import { readingHost, readingOf, openReadingList, turnPatch } from './reading-list.js';
-import { keepPlanNav } from './plan-nav.js';
+import { keepPlanNav, openPlanNav, planNavKept } from './plan-nav.js';
 import { readingName } from './plan-now.js';
 import { runName } from '../data/plan-catalog.js';
 
@@ -214,7 +214,10 @@ export function openReading(runId, day, k) {
   _held.delete(runId + '|' + k);
   if (!place || !host || !run) return;
   const id = planListId(runId, day);
-  if (planOnScreen()) { host.patch((/** @type {any} */ t) => turnPatch(t, { place, list: id })); return; }
+  const at = planOnScreen();
+  // Out of one plan's day into another's: the way out of it is the page of the plan being read now.
+  if (at && at.runId !== runId && planNavKept()) openPlanNav([{ v: 'home' }, { v: 'plan', id: runId }]);
+  if (at) { host.patch((/** @type {any} */ t) => turnPatch(t, { place, list: id })); return; }
   if (host.tab().screen === 'reading-plans') keepPlanNav(runId);
   openReadingList(id, place, runName(run));
 }

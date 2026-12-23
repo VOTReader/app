@@ -143,6 +143,17 @@ describe('in and out', () => {
     expect(planOnScreen()).toMatchObject({ runId: 'r1', day: 1, sideTrip: false });
   });
 
+  it('from the end of one plan\'s day into the other plan: the way out is then the other plan\'s page', () => {
+    plan(); plan({ id: 'r2', name: 'Other' });
+    pushPlanView({ v: 'plan', id: 'r1' });
+    openReading('r1', 0, 'genesis:1');
+    const ways = tab.fromLetterStack.length;
+    openReading('r2', 0, 'genesis:2');
+    expect([planOnScreen()?.runId, tab.fromLetterStack.length]).toEqual(['r2', ways]);
+    planNavMounted();
+    expect(planNavStack()).toEqual([{ v: 'home' }, { v: 'plan', id: 'r2' }]);
+  });
+
   it('Listen plays from the page on screen to the end of the day', () => {
     plan();
     expect(listenInPlan()).toBe(false);

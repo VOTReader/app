@@ -22,7 +22,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
-import { whole } from './UiParts.jsx';
+import { whole, ListGroup, ListRow } from './UiParts.jsx';
 import { ActionSheet } from './SelectField.jsx';
 import { DayReadings, Ornament } from './PlanParts.jsx';
 import { DayStrip } from './DayStrip.jsx';
@@ -30,7 +30,7 @@ import { MoreMenuBtn } from './MoreMenu.jsx';
 import { useChapterBookmark } from './ChapterBookmarkBtn.jsx';
 import { planNow, dayOf, finishedFacts, planDaysView } from '../../utils/plan-now.js';
 import { planHost, planStore, planOnScreen, planOfList, planListId, planDayList, toggleCheck, openReading, checkOff, canListenInPlan, listenInPlan } from '../../utils/plan-mode.js';
-import { useNow, usePlanVersion, saveRun } from '../../utils/plan-runs.js';
+import { useNow, usePlanVersion, usePlanLine, saveRun } from '../../utils/plan-runs.js';
 import { usePageMenu } from '../../utils/page-menu.js';
 import { registerReadingList } from '../../utils/reading-list.js';
 import { registerPageKind, turnPage } from '../../utils/page-turn.js';
@@ -121,13 +121,13 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
 
 /**
  * The page after a day's last reading. It tells the truth: a day with a reading left is "The end of day 6", names it and
- * opens it. `active` is false while the page is only the next one in the pager.
+ * opens it. A day that is done names the other plan still waiting today, if the reader keeps two. `active` is false while the page is only the next one in the pager.
  * @param {{ place: { runId: string, day: number }, active: boolean }} props
  */
 export function PlanDayPage({ place, active }) {
   usePlanVersion();
   const now = useNow(), store = planStore(), run = store ? store.get(place.runId) : null;
-  const finished = !!run && run.status === 'finished';
+  const finished = !!run && run.status === 'finished', other = usePlanLine(place.runId);
   React.useEffect(() => { if (active && run && finished && run.seen === false) saveRun({ ...run, seen: true }); }, [active, finished, run]);
   if (!run) return null;
   const host = planHost(), d = dayOf(run, place.day), day = 'day ' + (place.day + 1).toLocaleString('en-US');
@@ -149,6 +149,7 @@ export function PlanDayPage({ place, active }) {
           <button type="button" className="ui-btn is-primary is-go" onClick={() => openReading(run.id, place.day, left[0].k)}>{left[0].name.length <= 26 ? 'Read ' + left[0].name : 'Read it'}<UiIcon name="go" /></button>
           <button type="button" className="ui-link pm-under" onClick={() => left.forEach((r) => checkOff(run.id, r.k))}>{left.length === 1 ? 'I have read it' : 'I have read them'}</button>
         </>) : (<>
+          {other && other.read ? <ListGroup label="Also today"><ListRow noLead title={whole(other.title)} meta={other.sub} onClick={other.read} /></ListGroup> : null}
           <button type="button" className="ui-btn is-primary is-wide" onClick={leavePlan}>Done</button>
           {last ? <button type="button" className="ui-link pm-under" onClick={() => { if (host) host.openPlans([{ v: 'home' }, { v: 'start' }]); }}>Start another plan</button>
             : v.state !== 'finished' && next ? <button type="button" className="ui-link pm-under" onClick={() => turnPage('next')}>Keep reading</button> : null}

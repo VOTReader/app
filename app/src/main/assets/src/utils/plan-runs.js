@@ -110,10 +110,11 @@ export function planLine(running, now) {
   return { id, label: 'Reading plan', title: v.title, sub: v.name + ' · ' + v.when, done: false };
 }
 
-/** planLine for a component, with its two taps: open, the plan's own page; read, today's next reading, in the plan (null: none waits). */
-export function usePlanLine() {
+/** planLine for a component, with its two taps: open, the plan's own page; read, today's next reading, in the plan (null: none waits).
+ * @param {string} [except] a plan left out: the one whose day has just ended */
+export function usePlanLine(except = '') {
   const now = useNow(), { running } = usePlans();
-  const line = planLine(running, now);
+  const line = planLine(except ? running.filter((r) => r.id !== except) : running, now);
   if (!line) return null;
   const { id, next } = line;
   return { ...line, open: () => { const h = planHost(); if (h) h.openPlans([{ v: 'home' }, { v: 'plan', id }]); }, read: next ? () => openReading(id, next.day, next.k) : null };
