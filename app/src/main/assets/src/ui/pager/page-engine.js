@@ -26,6 +26,8 @@ import { settle, keyframes, fingerSpeed, releaseTo, give, SLOP } from './page-mo
 /** Closer than this to a side edge (px), a finger may be the system's Back swipe. */
 const EDGE = 24;
 const SILENT_MS = 15000;
+/** On a whole pixel of the glass: a slide the finger caught stood on a part of one, and its letters were soft while it was held. */
+const onPixel = (/** @type {number} */ x) => { const r = window.devicePixelRatio || 1; return Math.round(x * r) / r; };
 
 /**
  * @param {{
@@ -131,7 +133,7 @@ export function createPageEngine(io) {
     const w = io.width(); const base = home(rest);
     const x = touch.from + t.clientX - touch.grab;
     const way = x < base ? 1 : -1;
-    held = x === base ? x : !touch.still && io.mount(rest + way) ? Math.min(base + w, Math.max(base - w, x)) : base + give(x - base, w);
+    held = onPixel(x === base ? x : !touch.still && io.mount(rest + way) ? Math.min(base + w, Math.max(base - w, x)) : base + give(x - base, w));
     put('translate3d(' + held + 'px,0,0)');
     touch.seen.push({ x: t.clientX, t: e.timeStamp || 0 });
     if (touch.seen.length > 8) touch.seen.shift();

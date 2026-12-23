@@ -461,16 +461,10 @@ async function main() {
       const on = document.querySelector('.pager-page.is-active'); const v = document.querySelector('.pager-viewport');
       return on && v ? on.getBoundingClientRect().left - v.getBoundingClientRect().left - v.clientLeft : null;
     });
-    let stoodAt = await standsAt();
-    // A page caught on the move stands on a part of a pixel, and the runner's Chrome draws that part: the same page then
-    // differed from itself (S1 mad 0.5 at 217.6 px, 2.62 at 234.6 and 247.5; 0 here, 12-23). The finger gives way by it,
-    // so both pictures stand on whole pixels.
-    const part = stoodAt == null ? 0 : stoodAt - Math.round(stoodAt);
-    if (Math.abs(part) > 0.01) {
-      await touch('touchMove', x0 + dx - part); log.push({ t: wall(), dx });
-      await finished();
-      stoodAt = await standsAt();
-    }
+    const stoodAt = await standsAt();
+    // A slide caught on the move used to stand on a part of a pixel, and the runner's Chrome drew that part: the same page
+    // then differed from itself (S1 mad 2.62 at 234.6 px, 12-23). page-engine.js keeps a held page on whole pixels.
+    need(stoodAt == null || Math.abs(stoodAt - Math.round(stoodAt)) < 0.01, `S1 the held page stands on a part of a pixel (${stoodAt} px)`);
     await markBeside();
     let peekSig = await pageSig(besideSel(dir) + ' .screen-scroll');
     // It becomes the page that fills most of the screen. A finger that caught a slide with far to go (`pre`: a quick machine) can

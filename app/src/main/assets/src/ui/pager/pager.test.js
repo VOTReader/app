@@ -92,6 +92,17 @@ describe('page-engine', () => {
     for (const x of [270, 230, 190]) { pass(8); eng.move(ev(x, 300)); } eng.end(ev(190, 300)); pass(400); expect(seen()).toBe(-2);
     eng.turn('next'); pass(60); swipe(100, 260, 60); pass(400); expect(seen()).toBe(-2); expect(io.turned).toHaveBeenLastCalledWith(2, false);
   });
+  it('a slide the finger caught stands on whole pixels of the glass, so the letters are sharp while it is held', () => {
+    const px = () => +/** @type {any} */ (/\((-?[\d.]+)px/.exec(strip.style.transform))[1];
+    for (const dpr of [1, 2.625]) {
+      vi.stubGlobal('devicePixelRatio', dpr);
+      eng.reset(); eng.turn('next'); pass(60);
+      eng.start(ev(300, 300)); pass(8); eng.move(ev(280, 300)); eng.move(ev(273.3, 300));
+      expect(px() * dpr).toBeCloseTo(Math.round(px() * dpr), 6);
+      eng.end(ev(273.3, 300)); pass(400);
+    }
+    vi.unstubAllGlobals();
+  });
   it('reading comes first: a slanted move is never taken, whatever the finger does after', () => {
     eng.start(ev(300, 300)); eng.move(ev(290, 292)); eng.move(ev(150, 280)); expect(strip.style.transform).toBe('');
   });
