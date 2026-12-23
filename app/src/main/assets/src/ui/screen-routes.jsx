@@ -77,6 +77,7 @@ import { PANEL_MODES } from './scripture-web/use-web-selection.js';
 import { pageEnds } from './pager/page-ends.js';
 import { openYourData } from '../utils/your-data-link.js';
 import { readKind, countedReads } from '../utils/read-kind.js';
+import { deviceCopy } from '../utils/device-word.js';
 
 /** Where the reader is in this book or study, whatever they have read since (as a volume's contents, 586528dcf). */
 export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
@@ -840,9 +841,9 @@ export function buildScreenRoutes({
    */
   const _fallbackView = ({ say, label, onGo, nav, bar, role }) => {
     const body = (
-      <div className="sc-sheet-loading route-fallback" role={role}>
+      <div className={'route-fallback' + (role === 'status' ? ' sc-sheet-loading' : '')} role={role}>
         <div>{say}</div>
-        {label ? <button type="button" className="route-fallback-btn" onClick={onGo}>{label}</button> : null}
+        {label ? <button type="button" className="ui-btn" onClick={onGo}>{label}</button> : null}
       </div>
     );
     if (typeof ScreenLayout !== 'function') return body;
@@ -865,10 +866,14 @@ export function buildScreenRoutes({
     title: '', onBack, backLabel: 'Back to ' + backLabel,
     actions: [searchDoor ? <BarAction key="s" icon="search" label="Search" onClick={searchDoor} /> : null],
   });
+  /** Why a page is not here, as far as the app can know (12-23: it said "Couldn’t load this section." on a plane). */
+  const _notHere = () => (typeof navigator !== 'undefined' && navigator.onLine === false
+    ? deviceCopy('You’re offline, and this isn’t on this phone yet. Go online to read it.')
+    : 'Couldn’t load this. Check your connection, then try again.');
   const _corpusView = (corpus, loadFn, loadingLabel, nav = _navTo(goHome, 'Read'), bar = null) => {
     if (corpus && corpus.error) {
       return _fallbackView({
-        say: 'Couldn’t load this section.', label: 'Try again', role: 'alert', nav, bar,
+        say: _notHere(), label: 'Try again', role: 'alert', nav, bar,
         onGo: () => { if (typeof loadFn === 'function') loadFn(true); },   // an explicit retry (h1104-19: a render's ask waits out a fresh failure)
       });
     }
@@ -919,7 +924,7 @@ export function buildScreenRoutes({
     if (!failed && (studiesLoading || typeof BIBLE_STUDIES === 'undefined')) {
       return _fallbackView({ say: 'Loading…', role: 'status', nav: _navTo(goStudiesHome, 'Studies') });
     }
-    const say = failed ? 'Couldn’t load the studies.' : partGone ? 'This part is no longer available.' : 'This study is no longer available.';
+    const say = failed ? _notHere() : partGone ? 'This part is no longer available.' : 'This study is no longer available.';
     const label = failed ? 'Try again' : partGone ? 'Back to the study' : 'Back to Studies';
     const go = failed ? retryStudies : partGone ? () => setScreen('bible-study-index') : goStudiesHome;
     return _fallbackView({ say, label, onGo: go, role: failed ? 'alert' : undefined, nav: _navTo(goStudiesHome, 'Studies') });

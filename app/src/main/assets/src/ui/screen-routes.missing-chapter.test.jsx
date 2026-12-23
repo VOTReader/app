@@ -116,8 +116,21 @@ describe('corpus loading and error views (mw17 s17.2)', () => {
     window.__bibleCorpus = { loaded: false, error: true };
     render(makeRoutes({ bookId: 'john', book: null, chapterNum: 3, chapter: undefined }).routes['bible-ch']());
     expect(screen.getByTestId('nav')).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toMatch(/Couldn’t load this section/);
+    expect(screen.getByRole('alert').textContent).toMatch(/Couldn’t load this\. Check your connection, then try again\./);
+    expect(screen.getByRole('alert').className, 'what is not coming does not pulse as if it were').not.toMatch(/sc-sheet-loading/);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(window.__loadBibleCorpus).toHaveBeenCalled();
+  });
+
+  it('offline it says so, and that this page is not here yet (12-23)', () => {
+    globalThis.ScreenLayout = ({ children }) => <div>{children}</div>;
+    globalThis.LibraryNav = () => null;
+    window.__bibleCorpus = { loaded: false, error: true };
+    window.__loadBibleCorpus = vi.fn();
+    const line = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      render(makeRoutes({ bookId: 'john', book: null, chapterNum: 3, chapter: undefined }).routes['bible-ch']());
+      expect(screen.getByRole('alert').textContent).toContain('You’re offline, and this isn’t on this phone yet. Go online to read it.');
+    } finally { line.mockRestore(); }
   });
 });

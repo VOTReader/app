@@ -112,7 +112,7 @@ describe('W28: when the studies failed to load, both routes offer Try again', ()
       delete G.BIBLE_STUDIES;
       const { routes, props } = makeRoutes({ studyId: 'purity', studyChapterId: 'purity-ch1', studiesError: true });
       const out = routes[route]();
-      expect(text(out)).toContain('Couldn’t load the studies.');
+      expect(text(out)).toContain('Couldn’t load this. Check your connection, then try again.');
       find(out, 'button').props.onClick();
       expect(props.retryStudies).toHaveBeenCalledTimes(1);
     });
