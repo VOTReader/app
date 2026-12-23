@@ -84,6 +84,71 @@ describe('useDesktopKeyboard — search', () => {
   });
 });
 
+/* 2026-12-23: Ctrl+F in a letter opened the search of everything. */
+describe('useDesktopKeyboard — Ctrl+F finds on this page', () => {
+  const page = (html) => { document.body.innerHTML = '<main class="screen-scroll">' + html + '</main>'; document.querySelector('main').getClientRects = () => /** @type {any} */ ([{}]); };
+  afterEach(() => { delete /** @type {any} */ (globalThis).__votPageMenu; });
+
+  it('in a letter it is Find in this letter; "/" is still the search of everything', () => {
+    const open = vi.fn();
+    /** @type {any} */ (globalThis).__votPageMenu = [[{ key: 'find-in-unit', label: 'Find in this letter', onSelect: open }]];
+    page('');
+    mount();
+    press('f', { ctrlKey: true });
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(window.__goSearch).not.toHaveBeenCalled();
+    press('/');
+    expect(window.__goSearch).toHaveBeenCalledTimes(1);
+  });
+
+  it('on a list it is the list\'s own field', () => {
+    page('<input type="search" id="own">');
+    mount();
+    press('f', { metaKey: true });
+    expect(document.activeElement.id).toBe('own');
+    expect(window.__goSearch).not.toHaveBeenCalled();
+  });
+
+  it('pressed again in the open field, it picks the words there', () => {
+    page('');
+    const field = document.body.appendChild(document.createElement('input'));
+    field.className = 'find-pill-input'; field.value = 'faith'; field.focus();
+    mount();
+    press('f', { ctrlKey: true, target: field });
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 5]);
+  });
+});
+
+/* 2026-12-23: with the focus on a title or a button in the bar, the keys that scroll did nothing. */
+describe('useDesktopKeyboard — the keys that scroll', () => {
+  const draw = () => {
+    document.body.innerHTML = '<header><h1 tabindex="-1" id="t">Notes</h1><button id="b">Bookmark</button></header><div inert><main class="screen-scroll" id="old"></main></div><main class="screen-scroll" id="page"><button id="row">A note</button></main>';
+    for (const m of document.querySelectorAll('main')) m.getClientRects = () => /** @type {any} */ ([{}]);
+  };
+  const from = (id, key, opts) => { const el = id ? document.getElementById(id) : document.body; if (id) el.focus(); else /** @type {any} */ (document.activeElement).blur(); press(key, { target: el, ...opts }); return document.activeElement.id; };
+
+  it('go to the page on screen from the bar and from nowhere', () => {
+    mount(); draw();
+    for (const key of ['ArrowDown', 'PageDown', ' ', 'End']) expect(from('t', key)).toBe('page');
+    expect(from('b', 'PageDown')).toBe('page');
+    expect(from('', 'ArrowDown')).toBe('page');
+  });
+
+  it('leave a control in the page, a button\'s Space and a held Ctrl as they are', () => {
+    mount(); draw();
+    expect(from('row', 'ArrowDown')).toBe('row');
+    expect(from('b', ' ')).toBe('b');
+    expect(from('b', 'ArrowDown', { ctrlKey: true })).toBe('b');
+  });
+
+  it('and stay with an open sheet', () => {
+    mount(); draw();
+    modalRegistry.register({ id: 'more-menu', dismiss: vi.fn() });
+    expect(from('b', 'ArrowDown')).toBe('b');
+    modalRegistry._reset();
+  });
+});
+
 describe('useDesktopKeyboard — chapter arrows', () => {
   /** A reading page on screen, and the page-turn engine's one call. */
   function mountReader(turns = true) {

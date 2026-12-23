@@ -54,7 +54,6 @@ const STUBS = {
   useKeyboardInset: noop,
   useDocumentTitle: noop,
   useTabTitleMemo: noop,
-  useDesktopKeyboard: noop,
   useFullscreenGesture: noop,
   useReadProgress: () => ({
     readItems: {},

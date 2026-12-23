@@ -881,7 +881,7 @@
       button:focus:not(:focus-visible), a:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible),
       [role="tab"]:focus:not(:focus-visible), [role="switch"]:focus:not(:focus-visible),
       [role="radio"]:focus:not(:focus-visible), [role="slider"]:focus:not(:focus-visible),
-      [role="combobox"]:focus:not(:focus-visible), .ui-sheet-title:focus:not(:focus-visible), [data-landed]:focus, h1[tabindex="-1"]:focus:not(:focus-visible), h1[data-turned]:focus { outline: none; }
+      [role="combobox"]:focus:not(:focus-visible), .ui-sheet-title:focus:not(:focus-visible), [data-landed]:focus, .screen-scroll:focus, h1[tabindex="-1"]:focus:not(:focus-visible), h1[data-turned]:focus { outline: none; }
       button:focus-visible, a:focus-visible, [role="button"]:focus-visible,
       [role="tab"]:focus-visible, [role="switch"]:focus-visible,
       [role="radio"]:focus-visible, [role="slider"]:focus-visible,

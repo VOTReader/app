@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useDesktopKeyboard — keyboard shortcuts for the desktop PWA (W4.2)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Imported by app.jsx (bundle-d), which reads the one modalRegistry bundle-b lends (tools/esbuild-lent.mjs).
 
    Desktop users expect a keyboard. Mobile has its own gestures, so this is
    gated behind !PlatformBridge.isAndroid and never registers in the APK.
@@ -13,8 +13,13 @@
    W42: and whenever a sheet or menu is open over the page, a control already handled the
    key, or focus sits in a dialog/menu/radiogroup/tablist/listbox, whose
    arrows move within it):
-     /  or  Ctrl/Cmd+F   → open the app's full-text search (window.__goSearch)
+     /                   → open the app's full-text search (window.__goSearch)
+     Ctrl/Cmd+F          → find on this page: Find in this letter where the ⋯ menu has it, the page's own
+                           search field (Notes, Songs, Settings), else the full-text search
      ArrowLeft/Right     → previous/next chapter
+     the keys that scroll (Up, Down, Page Up, Page Down, Space, Home, End) → the page, wherever the focus is.
+                           The browser scrolls the box the focus is in. A title or a button in a bar is in none,
+                           so on Notes, Songs and History, and anywhere after a click in the bar, they did nothing.
 
    Everywhere, the phone app too (a keyboard or a switch may be on it): the arrows,
    Home and End move focus among the choices of a radiogroup, wherever a group does
@@ -28,6 +33,7 @@
 
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import { modalRegistry } from './use-modal-registry.js';
+import { pageMenu } from '../utils/page-menu.js';
 
 /* W42: focus inside a dialog or menu owns every key; inside these groups, the arrows. */
 const _OWNS_ALL_KEYS = '[role="dialog"], [role="alertdialog"], [role="menu"]';
@@ -50,6 +56,38 @@ export function moveInRadios(e) {
 /* A footnote that stands beside its line (NoteCard, use-rail-mode.js) covers no words: the keys stay with the page. */
 const _CARD_BESIDE = '.note-card.rail.open';
 
+/** The page on screen, which scrolls: not one kept beside it for the swipe. @returns {HTMLElement | null} */
+function livePage() {
+  return Array.from(document.querySelectorAll('main.screen-scroll, .screen-scroll[role="main"]'), (el) => /** @type {HTMLElement} */ (el))
+    .filter((el) => !el.closest('[inert]') && el.getClientRects().length > 0).pop() || null;
+}
+
+/** Ctrl+F. @returns {boolean} whether anything here can find */
+function findOnPage() {
+  const inUnit = (pageMenu() || []).find((it) => it.key === 'find-in-unit');
+  if (inUnit) { inUnit.onSelect(); return true; }
+  const page = livePage();
+  const field = page && /** @type {HTMLInputElement | null} */ (page.querySelector('input[type="search"], input[enterkeyhint="search"]'));
+  if (field) { field.focus(); field.select(); return true; }
+  if (typeof window.__goSearch !== 'function') return false;
+  window.__goSearch();
+  return true;
+}
+
+const _SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+const _PRESSED_BY_SPACE = 'button, a[href], summary, select, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"]';
+
+/** Gives the focus to the page when a key that scrolls has nowhere to go; the browser then scrolls it as ever.
+ *  @param {KeyboardEvent} e @param {(sel: string) => boolean} inside */
+function scrollThePage(e, inside) {
+  if (!_SCROLL_KEYS.includes(e.key) || e.ctrlKey || e.metaKey || e.altKey || (e.shiftKey && e.key !== ' ')) return;
+  if (inside('.screen-scroll') || inside(_OWNS_ARROWS) || inside('select, [role="slider"]') || (e.key === ' ' && inside(_PRESSED_BY_SPACE))) return;
+  const page = livePage();
+  if (!page) return;
+  page.tabIndex = -1;
+  page.focus({ preventScroll: true });
+}
+
 /** @returns {void} */
 export function useDesktopKeyboard() {
   React.useEffect(() => {
@@ -62,6 +100,8 @@ export function useDesktopKeyboard() {
     const onKey = (e) => {
       const el = /** @type {any} */ (e.target);
       const tag = el && el.tagName;
+      const find = (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'f' || e.key === 'F');
+      if (find && el && el.matches && el.matches('.find-pill-input')) { e.preventDefault(); el.select(); return; }   // asked again: the words are ready to be typed over
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable)) return;
       // W42: a key a control already handled, or one meant for an open sheet or
       // menu, never also turns the chapter or opens Search behind it.
@@ -69,8 +109,11 @@ export function useDesktopKeyboard() {
       const inside = (/** @type {string} */ sel) => !!(el && typeof el.closest === 'function' && el.closest(sel));
       if (inside(_OWNS_ALL_KEYS)) return;
 
-      // '/' (vim-style) or Ctrl/Cmd+F → open the app's full-text search.
-      if (e.key === '/' || ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F'))) {
+      if (find) { if (findOnPage()) e.preventDefault(); return; }
+      scrollThePage(e, inside);
+
+      // '/' (vim-style) → open the app's full-text search.
+      if (e.key === '/') {
         if (typeof window.__goSearch === 'function') {
           e.preventDefault();
           window.__goSearch();

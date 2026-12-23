@@ -29,6 +29,7 @@ import { resolveActiveContent } from './utils/active-content.js';
 import { ReaderPager } from './ui/pager/ReaderPager.jsx';
 import { usePageTurns } from './hooks/use-page-turns.js';
 import { useTour } from './hooks/use-tour.js';
+import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 
 const { useState, useEffect } = React;
 
@@ -158,7 +159,7 @@ function App() {
   // reverts a viewed tab to a generic "Reading"/"Entry" when its lazy corpus
   // isn't loaded this session.
   useTabTitleMemo({ activeTab, updateActiveTab });
-  // Desktop keyboard shortcuts (web only): / + Ctrl+F search, arrows = chapter nav (W4.2).
+  // Desktop keyboard shortcuts (web only): / searches, Ctrl+F finds on the page, arrows = chapter nav (W4.2).
   useDesktopKeyboard();
   /* __bookmarkEdit, auto-dismiss effect → src/hooks/use-sheet-orchestration.js (P6h) */
   /* DOM annotation re-apply layer → mounted as <AnnotationDomSync/> in the

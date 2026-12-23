@@ -136,7 +136,6 @@ import { useKeyboardInset } from '../hooks/use-keyboard-inset.js';
 import { useDocumentTitle } from '../hooks/use-document-title.js';
 import { useTabTitleMemo } from '../hooks/use-tab-title-memo.js';
 import { useLazyBundles } from '../hooks/use-lazy-bundles.js';
-import { useDesktopKeyboard } from '../hooks/use-desktop-keyboard.js';
 import { useSharedPassageLink } from '../hooks/use-shared-passage-link.js';
 import { useSharedSongsLink } from '../hooks/use-shared-songs-link.js';
 import { useStorageInfo } from '../hooks/use-storage-info.js';
@@ -293,7 +292,6 @@ Object.assign(window, {
   useDocumentTitle,
   useTabTitleMemo,
   useLazyBundles,
-  useDesktopKeyboard,
   useSharedPassageLink,
   useSharedSongsLink,
   useStorageInfo,
