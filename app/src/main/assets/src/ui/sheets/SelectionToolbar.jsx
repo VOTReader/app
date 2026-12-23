@@ -722,7 +722,10 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         const start = computeOffset(container, range.startContainer, range.startOffset);
         const end = computeOffset(container, endNode, endOff);
         if (start >= end) { setVisible(false); return; }
-        const existing = HighlightStore.get(hlKey).find(h => h.start <= start && h.end >= end);
+        // By its words, as a mark is kept: a tap chooses the verse with its full stop, which is in no mark, so a
+        // highlighted verse had no Remove and none of its colors lit.
+        const marks = HighlightStore.get(hlKey), words = marks.length ? snapSelectionRange(container, container.textContent, start, end) : null;
+        const existing = words && marks.find(h => h.start <= words.start && h.end >= Math.max(words.end, words.start + 1));
         if (existing && pickRef.current && !visibleRef.current) setActiveStyle(existing.kind || 'highlight');   // the mark's own style is the one lit
         setSelInfo({ hlKey, start, end, text, copyText: selCopyText, shareText: selShareText, share: selShare, existingHl: existing || null, multiVerse: false, listen });
       }

@@ -5,6 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, screen, fireEvent, within } from '@testing-library/react';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
+import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 
 const V = ['There was a man of the Pharisees named Nicodemus.', 'This man came to Jesus by night.', 'Jesus answered and said to him.', 'Nicodemus said to Him.'];
@@ -249,5 +250,18 @@ describe('what a tap already does stays as it was', () => {
     tap(/** @type {Element} */ (verse(3).querySelector('mark')));
     expect(window.__showAnnChip).toHaveBeenCalledTimes(1);
     expect(name()).toBe('John 3:3-4');
+  });
+
+  it('a verse all in one color: its sheet has Remove, and the color it has is lit', () => {
+    g.snapSelectionRange = snapSelectionRange;
+    const ann = { start: 0, end: V[1].length - 1, groupId: 'g', kind: 'highlight', color: 'green' };   // as it is kept: without the full stop
+    g.HighlightStore.get = (/** @type {string} */ k) => (k === KEY(2) ? [ann] : []);
+    render(<Reader />);
+    tap(verse(2));
+    expect(has('Remove highlight')).toBe(true);
+    expect(within(/** @type {HTMLElement} */ (sheet())).getByRole('radio', { name: 'green highlight' }).getAttribute('aria-checked')).toBe('true');
+    tap(verse(3));
+    expect(has('Remove highlight')).toBe(false);
+    delete g.snapSelectionRange;
   });
 });
