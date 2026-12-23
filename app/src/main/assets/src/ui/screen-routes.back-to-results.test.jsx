@@ -164,7 +164,7 @@ describe('a letter opened from a search hit backs to the results', () => {
   it('a tap-through pill on top of the search visit wins (the system back pops it first)', () => {
     const { routes } = makeRoutes({ fromLetterRef: { current: [{ sourceScreen: 'vot-letter' }] }, backHint: PILL, backActive: true });
     const v = find(routes['vot-letter'](), G.LetterView);
-    expect(v.props.navBack).toBe(null);
+    expect(v.props.navBack.label).toBe('Volume Two · The Last Trump');
     expect(v.props.backHint).toBe(PILL);
   });
 });
@@ -221,9 +221,50 @@ describe('a chapter a link opened: the ‹ goes back where the pill and the phon
     expect(props.tapThroughBack).toHaveBeenCalledTimes(1);
   });
 
+  it('a page Surprise me picked: back Home, the surprise spent', () => {
+    const { routes, props } = at({ fromSurprise: true, fromLetterRef: { current: [] } });
+    const { navBack } = find(routes['bible-ch'](), G.BibleChapterView).props;
+    expect(navBack.label).toBe('Read');
+    navBack.onBack();
+    expect(props.setFromSurprise).toHaveBeenCalledWith(false);
+    expect(props.goHome).toHaveBeenCalledTimes(1);
+  });
+
   it('opened from its own book, or with the way back gone: up to the chapters', () => {
     const { routes } = at({ fromLetterRef: { current: [] } });
     expect(find(routes['bible-ch'](), G.BibleChapterView).props.navBack).toBe(null);
+  });
+});
+
+describe('a letter-shaped page a link opened: its ‹ goes back there too, and the line over its title goes up', () => {
+  const letterAt = (over = {}) => makeRoutes({ fromSearch: false, searchLanding: null, backHint: PILL, backActive: true,
+    fromLetterRef: { current: [{ sourceScreen: 'vot-letter', sourceLetterTitle: 'The Last Trump' }] }, ...over });
+
+  it('from a footnote: back to the letter he left; the volume is one tap up', () => {
+    const { routes, props } = letterAt();
+    const v = find(routes['vot-letter'](), G.LetterView);
+    expect(v.props.navBack.label).toBe('Volume Two · The Last Trump');
+    v.props.navBack.onBack();
+    expect(props.tapThroughBack).toHaveBeenCalledTimes(1);
+    v.props.onHome();
+    expect(props.goColIdx).toHaveBeenCalledWith('two');
+  });
+
+  it('from Continue reading, which has no pill: back to Read', () => {
+    const { routes } = letterAt({ backHint: null, fromLetterRef: { current: [{ sourceScreen: 'home', silent: true }] } });
+    expect(find(routes['vot-letter'](), G.LetterView).props.navBack.label).toBe('Read');
+  });
+
+  it('Words To Live By and a study part do the same', () => {
+    const w = letterAt({ screen: 'wtlb-one-entry', letterId: 'faith-and-works', activeVolKey: 'wtlb1', activeLetter: ENTRY });
+    expect(find(w.routes['wtlb-one-entry'](), G.WtlbEntryView).props.navBack.label).toBe('Volume Two · The Last Trump');
+    const s = letterAt({ screen: 'bible-study-chapter', studyId: 'purity', studyChapterId: 'purity-ch1', letterId: null });
+    expect(find(s.routes['bible-study-chapter'](), G.BibleStudyChapterView).props.sharedViewProps.navBack.label).toBe('Volume Two · The Last Trump');
+  });
+
+  it('picked from its own contents: up to them', () => {
+    const { routes } = letterAt({ backHint: null, backActive: false, fromLetterRef: { current: [] } });
+    expect(find(routes['vot-letter'](), G.LetterView).props.navBack).toBe(null);
   });
 });
 

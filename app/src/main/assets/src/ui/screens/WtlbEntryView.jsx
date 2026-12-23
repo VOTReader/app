@@ -432,7 +432,7 @@ export function WtlbEntryView(props) {
         // its book). 'Index' described a generic noun, not a place — the
         // index this returns to is Part One / Part Two / The Blessed /
         // Regarding The Holy Days, which partLabel already carries.
-        // navBack (search200 UX B1): from a search hit the ‹ returns to the results.
+        // navBack (screen-routes _navBack): back to the results, or to the page that opened this one; else up to the contents.
         onBack: ansBack ? ansBack.onBack : navBack ? navBack.onBack : onHome,
         backLabel: ansBack ? ansBack.label : navBack ? navBack.label : (partLabel || 'Index'),
         arrows: pageArrows(ends),

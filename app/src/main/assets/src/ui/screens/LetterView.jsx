@@ -298,8 +298,8 @@ export function LetterView(props) {
         // (the misattribution class) for any caller that forgets the prop.
         // Every route now passes volumeLabel explicitly, so this only fires
         // for a future caller, and it says the one thing that is always true.
-        // navBack (search200 UX B1): from a search hit the ‹ returns to the results
-        // (screen-routes' searchBackActive), named so; the collection still heads the page.
+        // navBack (screen-routes _navBack): back to the results, or to the page that opened this one, named so; else up
+        // to the contents, where the line over the title always leads.
         onBack: navBack ? navBack.onBack : onHome, backLabel: navBack ? navBack.label : (volumeLabel || "Read"),
         arrows: pageArrows(ends),   // they say the page's unit (chapter, part, letter), as its end cards do
         reading: true,

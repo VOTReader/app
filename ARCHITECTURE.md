@@ -521,7 +521,7 @@ Two consumers:
 
 **A page turn carries it (12-22).** Following a link and turning two pages lost the way back, so the turn now moves the top entry to the new page itself (`wayAfterTurn` in `utils/reading-list.js`; the swipe neighbour is drawn with it, `ui/pager/beside.js`). What the feedback above asked for still holds: on a turned page the row stands at the head and goes up with the page (`turned`, `.back-hint-row.at-head`), pinned only on the page the link opened; more than `WAY_KEPT` (20) turns on, it stays behind; and any other way out (an index, Home, a picked chapter) prunes it as before.
 
-**The ‹ of a chapter goes the same way (12-23).** While the entry is live, the arrow at the top of a Bible or Matthew chapter pops it (`_chapterNavBack` in `ui/screen-routes.jsx`), as the pill, the phone's Back and the ‹ of a letter page do. It used to climb to the book's chapters. With no live entry it still does.
+**The ‹ of every reading page goes the same way (12-23).** `_navBack` in `ui/screen-routes.jsx` is the one rule, in the order the phone's Back keeps: the search results; the live entry (the arrow pops it, as the pill does); Home, for a page Surprise me picked. With none of them it is null and the page goes up to its own contents, where the line over its title always leads (`onHome`, `HeroPlace`). It used to climb to the contents whatever had opened the page.
 
 Legacy push paths (like `openInAppLetter` used by letter→letter footnote tap-throughs) don't set `destSnapshot`, so they keep the existing multi-level back behavior — only paths that opt in get single-shot semantics.
 

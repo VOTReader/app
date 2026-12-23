@@ -535,17 +535,22 @@ export function buildScreenRoutes({
     backActive, fromSearchIndex: _fromSearchIndex,
   });
   const _backToResults = () => { setFromSearch(false); setSurpriseAnchor(null); setScreen('search'); };
-  const _navBack = _searchBack ? { onBack: _backToResults, label: RESULTS_LABEL } : null;
-  // A chapter opened by a link (a footnote, a note, a list, History): its ‹ goes back there, as its pill and the phone's
-  // Back do and as the ‹ of every letter page does. It climbed to the book's chapters, two screens from the letter the
-  // reader had left, with "Back to Volume Two" written right under it.
-  const _chapterNavBack = () => {
-    if (_navBack || !backActive) return _navBack;
-    const top = (fromLetterRef && Array.isArray(fromLetterRef.current) ? fromLetterRef.current : []).slice(-1)[0] || {};
-    const place = backHint ? (backHint.volumeLabel ? backHint.volumeLabel + ' · ' : '') + backHint.title
-      : top.sourceScreen === 'home' ? 'Read' : top.sourceLetterTitle || 'previous';
-    return { onBack: tapThroughBack, label: place };
-  };
+  const _resultsBack = _searchBack ? { onBack: _backToResults, label: RESULTS_LABEL } : null;
+  // THE ONE ‹ OF A READING PAGE goes back where the reader came from, by the rule the phone's Back keeps and in its order:
+  // the results; then the page a link, a note, a list, History or Continue reading opened this one from; then Home, for
+  // a page Surprise me picked. With none of them (picked from its own contents) it is null, and the page goes up to its
+  // contents. The line over a title ("Volume Two · Letter 1") is always the way up. Until 12-23 a letter's ‹ went up
+  // whatever had opened it: a footnote's letter offered "Back to Volume Three" over a pill that led to the letter left.
+  const _navBack = (() => {
+    if (_resultsBack) return _resultsBack;
+    if (backActive) {
+      const top = (fromLetterRef && Array.isArray(fromLetterRef.current) ? fromLetterRef.current : []).slice(-1)[0] || {};
+      const place = backHint ? (backHint.volumeLabel ? backHint.volumeLabel + ' · ' : '') + backHint.title
+        : top.sourceScreen === 'home' ? 'Read' : top.sourceLetterTitle || 'previous';
+      return { onBack: tapThroughBack, label: place };
+    }
+    return fromSurprise ? { onBack: () => { _leaveSurprise(); goHome(); }, label: 'Read' } : null;
+  })();
   // `plain`: "results" is a word, not a title, so the pill reads it in its label's case (Track D).
   const _readerBackHint = _searchBack ? { title: RESULTS_LABEL, volumeLabel: null, plain: true } : backHint;
   const _searchLook = isSearchLook({ fromSearch, searchLanding, screen, bookId, chapterNum, letterId, studyId, studyChapterId });
@@ -568,7 +573,7 @@ export function buildScreenRoutes({
     onInAppLink: openInAppLetter, backHint: _readerBackHint, navBack: _navBack,
     onNavigateToLink: navigateToLink,
     onLinkOpen: openLinkSidebar,
-    onBack: _navBack ? _navBack.onBack : () => window.handleAndroidBack && window.handleAndroidBack(),
+    onBack: _resultsBack ? _resultsBack.onBack : () => window.handleAndroidBack && window.handleAndroidBack(),
     markAsReadEnabled: _readerMarkAsRead,
     // Read-along (ui/components/ReadAlongHighlight.jsx). Two independent
     // gates: the sentence wash, and the follow-scroll that writes scrollTop
@@ -1763,7 +1768,7 @@ export function buildScreenRoutes({
         onHistory={goHistory}
         theme={theme} onThemeChange={setTheme}
         surpriseAnchor={surpriseAnchor}
-        backHint={_readerBackHint} onTapThroughBack={_navBack ? _navBack.onBack : tapThroughBack} navBack={_chapterNavBack()}
+        backHint={_readerBackHint} onTapThroughBack={_resultsBack ? _resultsBack.onBack : tapThroughBack} navBack={_navBack}
         onLinkOpen={openLinkSidebar}
         readAlongOn={sharedViewProps.readAlongOn}
         readAlongFollow={sharedViewProps.readAlongFollow}
@@ -1811,7 +1816,7 @@ export function buildScreenRoutes({
           goMatthewIdx={_fromSearchIndex ? _backToIndex(goMatthewIdx) : goMatthewIdx} goSearch={searchDoor} goSettings={goSettings} goHistory={goHistory}
           goToLetterFromMatthew={goToLetterFromMatthew}
           theme={theme} setTheme={setTheme} surpriseAnchor={surpriseAnchor}
-          backHint={_readerBackHint} tapThroughBack={_navBack ? _navBack.onBack : tapThroughBack} navBack={_chapterNavBack()}
+          backHint={_readerBackHint} tapThroughBack={_resultsBack ? _resultsBack.onBack : tapThroughBack} navBack={_navBack}
           markAsReadEnabled={_readerMarkAsRead}
           openLinkSidebar={openLinkSidebar}
           onNavigateToLink={navigateToLink}

@@ -102,7 +102,7 @@ export function ChapterView(props) {
       placeKey={(book && book.id) + '-' + (chapter && chapter.num)}
       navChildren={LibraryNav({
         // onIndex — NOT onBack. onBack is the in-content back-hint pill.
-        // navBack (search200 UX B1): from a search hit the ‹ returns to the results.
+        // navBack (screen-routes _navBack): back to the results, or to the page that opened this one; else up to the book.
         onBack: navBack ? navBack.onBack : onIndex, backLabel: navBack ? navBack.label : book.title,
         arrows: pageArrows(ends),
         reading: true,
