@@ -89,7 +89,8 @@ export function LinkRow({ href, title, meta }) {
     <div className="ui-row no-lead ws3-link-row">
       <a className="ui-row-main" href={href} target="_blank" rel="noopener noreferrer">
         <span className="ui-row-text">
-          <span className="ui-row-title">{title}</span>
+          {/* At the largest text the address takes two lines: it breaks between words, not one letter short. */}
+          <span className="ui-row-title">{title.split(/(?=truth\.com)/).map((s, i) => <React.Fragment key={s}>{i ? <wbr /> : null}{s}</React.Fragment>)}</span>
           {meta ? <span className="ui-row-meta">{meta}</span> : null}
         </span>
         <UiIcon name="out" className="ui-row-chev" />

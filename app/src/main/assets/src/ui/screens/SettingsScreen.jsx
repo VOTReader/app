@@ -1006,16 +1006,18 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     return () => { alive = false; };
   }, []);
   // WS3 settings (st-data): Protection is a line and a pill; "Protect now" stays the button where the browser can be asked.
+  // Somebody who looks for "privacy" or "account" lands on this row, so it answers that too.
+  const priv = ' There is no account, and nobody else sees your notes.';
   const protection = (() => {
     if (storageInfo.status === 'loading') return { line: 'Checking…', pill: null };
     if (storageInfo.status === 'unavailable') return { line: 'This browser may clear your data by itself. Back up regularly to keep it safe.', pill: null };
-    if (storageInfo.persisted) return { line: 'The browser will not clear your data by itself.', pill: 'Protected' };
+    if (storageInfo.persisted) return { line: 'The browser will not clear your data by itself.' + priv, pill: 'Protected' };
     if (storageInfo.persistDenied) return { line: 'The browser said no. Back up regularly to keep your data safe.', pill: 'Not protected' };
     if (storageInfo.persistable) return { line: 'Ask the browser never to clear your data by itself.', pill: null };
     // No lever here (installed app / Android APK / a Chromium browser that auto-decided / Safari): the data still
-    // lives on this device; the honest guidance is to keep a backup.
+    // lives on this device, and the card above says to keep a backup.
     // The pill names where the data is, not a protection: this row cannot see whether anything backs it up.
-    return { line: deviceCopy('Your data is saved on this phone. Back up regularly to keep it safe.'), pill: deviceCopy('On this phone') };
+    return { line: deviceCopy('Your data is kept on this phone.') + priv, pill: deviceCopy('On this phone') };
   })();
   const showProtectButton = storageInfo.status === 'ready' && storageInfo.persistable;
 
