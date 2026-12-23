@@ -16,21 +16,28 @@ const ADDRESS = PUBLIC_APP_URL.replace(/^https:\/\//, '').replace(/\/$/, '');
 /** What is moved to: a phone, or on a tablet or a computer the word that fits any of them. */
 export const moveTitle = () => 'Move to a new ' + (deviceWord() === 'phone' ? 'phone' : 'device');
 
-/** @param {{ open: boolean, onClose: () => void, empty: boolean, backedUp?: boolean, busy?: boolean, onBackUp: () => void, onRestore: () => void }} props
+/** @param {{ open: boolean, onClose: () => void, empty: boolean, backedUp?: boolean, busy?: boolean, onBackUp: () => void, onSend?: () => void, onRestore: () => void }} props
     `empty`: this phone holds nothing the reader made, so it is the new one. `backedUp`: a backup was made today; the
-    sheet stays open through it, so the next step is in sight. */
-export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = false, onBackUp, onRestore }) {
+    sheet stays open through it, so the next step is in sight. `onSend`: this browser can hand the file to his email or
+    Drive itself, so the old phone's two steps are one. */
+export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = false, onBackUp, onSend, onRestore }) {
   const it = deviceWord() === 'phone' ? 'phone' : 'device';
-  const steps = [
+  const later = ' Past that page, restore in Settings, under Your data.';
+  const done = backedUp ? <p className="move-step-done"><UiIcon name="check" size="sm" />Backed up today</p> : null;
+  const steps = !empty && onSend ? [
+    ['On this ' + it, 'Send yourself one file of everything you made and set. Choose your email, or Google Drive.',
+      <UiButton key="send" kind="primary" icon="share" disabled={busy} onClick={onSend}>Send a copy</UiButton>],
+    ['On the new ' + it, 'Save the file you sent. Open VOTReader (' + ADDRESS + '), tap “I have used VOTReader before” and pick the file.' + later, null],
+  ] : [
     ['On the old ' + it, empty ? 'In Settings, under Your data, tap Back up now. It makes one file of everything you made and set.' : 'Make one file of everything you made and set.',
       empty ? null : (
         <>
-          {backedUp ? <p className="move-step-done"><UiIcon name="check" size="sm" />Backed up today</p> : null}
+          {done}
           <UiButton kind={backedUp ? 'secondary' : 'primary'} icon="dl" disabled={busy} onClick={onBackUp}>Back up now</UiButton>
         </>
       )],
     ['Send the file across', (empty ? '' : 'It is where you saved it, or in Downloads. ') + 'Email it to yourself, or put it in Google Drive or iCloud.', null],
-    ['On the new ' + it, empty ? 'Save the file here, then pick it.' : 'Open VOTReader (' + ADDRESS + ') and tap “I have used VOTReader before”. Past that page, restore in Settings, under Your data.',
+    ['On the new ' + it, empty ? 'Save the file here, then pick it.' : 'Open VOTReader (' + ADDRESS + ') and tap “I have used VOTReader before”.' + later,
       empty ? <UiButton kind="primary" icon="reset" disabled={busy} onClick={() => { onClose(); onRestore(); }}>Restore from a backup</UiButton> : null],
   ];
   return (

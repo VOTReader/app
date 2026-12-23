@@ -15,7 +15,7 @@
    stubbed at the far boundary, and the real container codec, envelope
    validator and verify formatter are used wherever the flow reads a file. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { createBackupFlow, _savedBackupToast } from './backup-flow.js';
+import { createBackupFlow, canSendBackup, _savedBackupToast, LAST_EXPORT_KEY } from './backup-flow.js';
 import { IDBFactory, IDBKeyRange as FakeKeyRange } from 'fake-indexeddb';
 import { readMergeUndo, MERGE_RESULT_KEY } from './merge-undo.js';
 // held4: Clear all's downloaded-audio switch passes the remover in; the store side is downloaded-audio.test.js
@@ -251,6 +251,9 @@ describe('Import: Replace keeps Undo', () => {
     expect(copyAtWrite.pre['vot-bookmarks']).toEqual(PHONE['vot-bookmarks']);
     expect(copyAtWrite.pre['vot-welcomed']).toBe(true);
     expect(copyAtWrite.ls['vot-note-draft']).toBe('{"n":"half"}');
+    // What is here is now what the file holds: its day is the last backup's, and Undo puts the old one back.
+    expect(LAST_EXPORT_KEY in copyAtWrite.ls).toBe(true);
+    expect(localStorage.getItem(LAST_EXPORT_KEY)).toBe(String(Date.parse(FILE.exportDate)));
     expect(copyAtWrite.mediaBefore).toEqual(['m-phone']);
     const result = JSON.parse(localStorage.getItem(MERGE_RESULT_KEY));
     expect(result).toMatchObject({ kind: 'replace', token: copyAtWrite.token, failed: false, date: FILE.exportDate,
@@ -426,6 +429,68 @@ describe('Export (web)', () => {
     bridge.openExportSink.mockRejectedValue(new Error('x'));
     await createBackupFlow(ctx).exportPersonalData();
     expect(lastToast()).toBe('Couldn’t save the backup. Try again.');
+  });
+});
+
+/* 2026-12-23: a backup left on the phone is lost with the phone. "Send a copy" hands the same file to an app the reader
+   picks. Chrome's share sheet refuses .votbak (NotAllowedError, Galaxy S22), so the file is sent as .votbak.txt. */
+describe('Send a copy (web)', () => {
+  const refusal = (name) => Object.assign(new Error(name), { name });
+  let share;
+  beforeEach(() => {
+    share = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'share', { configurable: true, writable: true, value: share });
+    Object.defineProperty(navigator, 'canShare', { configurable: true, writable: true, value: (d) => !!(d && d.files) });
+  });
+  afterEach(() => { delete navigator.share; delete navigator.canShare; document.body.innerHTML = ''; });
+
+  it('hands over the whole backup as a file other apps take, and it reads back as the backup', async () => {
+    expect(canSendBackup()).toBe(true);
+    await createBackupFlow(ctx).sendPersonalData();
+    const file = share.mock.calls[0][0].files[0];
+    expect(file.name).toMatch(/^votreader-backup-\d{4}-\d\d-\d\d\.votbak\.txt$/);
+    expect(file.type).toBe('text/plain');
+    expect((await readContainer(file)).manifest).toEqual(MANIFEST);
+    expect(lastToast()).toBe('Your backup went to the app you chose.');
+    expect(Number(localStorage.getItem(LAST_EXPORT_KEY))).toBeGreaterThan(0);
+  });
+
+  it('a share sheet closed without a choice says nothing and marks no backup', async () => {
+    share.mockRejectedValue(refusal('AbortError'));
+    await createBackupFlow(ctx).sendPersonalData();
+    expect(toasts).toEqual(['Getting your backup ready…']);
+    expect(localStorage.getItem(LAST_EXPORT_KEY)).toBe(null);
+  });
+
+  it('a backup that took longer than the tap lasts asks for another tap, and sends the same file', async () => {
+    share.mockRejectedValueOnce(refusal('NotAllowedError'));
+    put('showToast', (o) => {
+      toasts.push(o.text || o.html);
+      if (o.html) { const el = document.createElement('div'); el.id = o.id; el.innerHTML = o.html; document.body.appendChild(el); }
+    });
+    await createBackupFlow(ctx).sendPersonalData();
+    expect(lastToast()).toContain('Your backup is ready.');
+    document.querySelector('.vot-escape-btn').click();
+    await settle();
+    expect(share).toHaveBeenCalledTimes(2);
+    expect(share.mock.calls[1][0].files[0]).toBe(share.mock.calls[0][0].files[0]);
+    expect(lastToast()).toBe('Your backup went to the app you chose.');
+  });
+
+  it('a backup over what a browser hands over is not tried, and says what to do', async () => {
+    put('writeContainer', async (_m, _e, write) => { for (let i = 0; i < 60; i++) await write({ length: 1048576 }); });
+    vi.stubGlobal('Blob', class { });
+    try { await createBackupFlow(ctx).sendPersonalData(); } finally { vi.unstubAllGlobals(); }
+    expect(share).not.toHaveBeenCalled();
+    expect(lastToast()).toContain('60 MB, too big to send from here. Tap Back up now');
+  });
+
+  it('is not offered in the Android app, nor where files cannot be shared', () => {
+    bridge.isAndroid = true;
+    expect(canSendBackup()).toBe(false);
+    bridge.isAndroid = false;
+    navigator.canShare = () => false;
+    expect(canSendBackup()).toBe(false);
   });
 });
 

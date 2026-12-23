@@ -842,7 +842,7 @@ describe('export/import copy names the real .votbak artifact', () => {
 
   it('ORDER-merge: the Restore row offers both answers, not only Replace', () => {
     renderSettings();
-    expect(descOf('Restore from a backup')).toBe('Pick a .votbak file. Add what is missing here, or replace what is here.');
+    expect(descOf('Restore from a backup')).toBe('Pick the backup file (.votbak). Add what is missing here, or replace what is here.');
   });
 });
 

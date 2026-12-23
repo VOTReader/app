@@ -60,6 +60,20 @@ describe('Move to a new phone', () => {
     expect(within(sheet()).queryByRole('button', { name: 'Restore from a backup' })).toBeNull();
   });
 
+  it('where the browser can hand the file to his email or Drive, the old phone has one step, and the card has the button too', () => {
+    navigator.share = () => Promise.resolve();
+    navigator.canShare = () => true;
+    try {
+      phone({ NoteStore: { n: { body: 'x' } } });
+      renderSettings();
+      expect(within(card()).getByRole('button', { name: 'Send a copy' })).toBeTruthy();
+      expect(gold(card())).toEqual(['Back up now']);
+      fireEvent.click(screen.getByRole('button', { name: /^Move to a new phone/ }));
+      expect([...sheet().querySelectorAll('.move-step b')].map((b) => b.textContent)).toEqual(['On this phone', 'On the new phone']);
+      expect(gold(sheet())).toEqual(['Send a copy']);
+    } finally { delete navigator.share; delete navigator.canShare; }
+  });
+
   it('a backup made today is said, and its button steps back', () => {
     phone({ NoteStore: { n: { body: 'x' } } });
     localStorage.setItem('vot-last-export', String(Date.now()));

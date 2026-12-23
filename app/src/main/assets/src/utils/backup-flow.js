@@ -109,9 +109,10 @@ const VERIFY_TOO_LARGE_TEXT = 'That file is too large to be a VOTReader backup (
  * @param {string[]|undefined} problems
  * @param {boolean} nearLimit
  * @param {string[]} [unreadable]
+ * @param {string} [did]  the words it starts with: a saved file's, or a sent one's
  * @returns {{ text: string, sticky: boolean }}
  */
-export function _savedBackupToast(problems, nearLimit, unreadable) {
+export function _savedBackupToast(problems, nearLimit, unreadable, did = 'Backup saved') {
   const n = problems ? problems.length : 0;
   const lost = unreadable && unreadable.length
     ? ' without your ' + storeNames(unreadable) + deviceCopy(' (this phone couldn’t read ') + (unreadable.length === 1 ? 'it' : 'them') + '); everything else is in it'
@@ -123,7 +124,7 @@ export function _savedBackupToast(problems, nearLimit, unreadable) {
     // id-datasafe 158: this file restores; it is the NEXT export the 16 MiB gate refuses.
     ? ' This backup is good, but your data is close to the most one backup can hold (16 MB).'
     : '';
-  return { text: 'Backup saved' + lost + stale + '.' + limit, sticky: !!(n || nearLimit || lost) };
+  return { text: did + lost + stale + '.' + limit, sticky: !!(n || nearLimit || lost) };
 }
 
 /**
@@ -153,6 +154,19 @@ export function _mediaNotSaved(n, noRoom, how) {
   if (!noRoom) return what + ' couldn’t be saved';
   return what + deviceCopy(' couldn’t be saved because this phone’s storage is full. Free some space, then ')
     + (how === 'merge' ? 'restore the same file again and choose Add what is missing' : 'restore the same file again');
+}
+
+/** The most a browser hands to another app in one share (Chrome's limit; Safari names none). */
+const SHARE_MAX_BYTES = 50 * 1024 * 1024;
+
+/** A backup as a file other apps accept. Chrome shares only the kinds of file it knows and refuses .votbak, .zip and
+ *  .json (Galaxy S22, 2026-12-23), so the name ends in .txt; what is in it is the same. @param {BlobPart[]} parts */
+const _shareFile = (parts) => new File(parts, `votreader-backup-${_localStamp(new Date())}.votbak.txt`, { type: 'text/plain' });
+
+/** Can a backup go straight to another app from here? The Android app saves to Google Drive from its own picker. */
+export function canSendBackup() {
+  if (typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid) return false;
+  try { return typeof navigator.share === 'function' && navigator.canShare({ files: [_shareFile(['x'])] }); } catch (_e) { return false; }
 }
 
 /** datasafe 10-05: stamp a finished export, for the "Last backup" line in Your Data. */
@@ -478,7 +492,8 @@ export function createBackupFlow(ctx) {
    *  @returns {true | 'session' | 'partial'}  'session' (lw-engine-19): the file holds this session's additions only, not
    *  the library; 'partial' (lw-data-18): it lacks part of the library (unreadable photos/voice notes or stores, or
    *  recent changes that had not reached the disk). Only `true` is the whole library. */
-  const _finishV3Export = (/** @type {any} */ built) => {
+  /** @param {any} built @param {string} [did] */
+  const _finishV3Export = (built, did) => {
     hideToast(_TOAST_ID);
     // lw-engine-17d: the library never opened, so the file holds this session's additions only: say so, and how they
     // go back. It is not a backup of the library, so the backup reminders are not reset by it.
@@ -490,7 +505,7 @@ export function createBackupFlow(ctx) {
     // lw-engine-19 (review LOW 4): a file without the journal's photos and voice notes (they could not be read) is not
     // the whole backup either, so it leaves the backup reminders running; the toast names what it lacks.
     if (!(Array.isArray(built.unreadable) && built.unreadable.includes('journal media'))) _markExported();
-    const saved = _savedBackupToast(built.problems, built.manifestBytes > MANIFEST_WARN_BYTES, built.unreadable);
+    const saved = _savedBackupToast(built.problems, built.manifestBytes > MANIFEST_WARN_BYTES, built.unreadable, did);
     if (saved.sticky) _showToast(saved.text, 0); else _showToast(saved.text);
     const lacks = (Array.isArray(built.unreadable) && built.unreadable.length > 0) || (Array.isArray(built.problems) && built.problems.length > 0);
     return lacks ? 'partial' : true;
@@ -647,6 +662,50 @@ export function createBackupFlow(ctx) {
     // nobody can confirm finished. Neither is `true`.
     const saved = PlatformBridge.isAndroid ? await _exportV3Android() : await _exportV3Web();
     return saved === true || saved === 'session' || saved === 'partial' || saved === 'download' ? saved : false;
+  };
+
+  /** The same backup, handed to an app the reader picks (his email, his Drive), so a copy leaves this phone in one step. */
+  const sendPersonalData = async () => {
+    try {
+      const built = await _prepareV3Export();
+      if (!built) return;
+      // Each piece goes into a Blob of its own, which the browser may keep on disk: never the whole backup in memory.
+      /** @type {Blob[]} */ const parts = [];
+      let size = 0;
+      await writeContainer(built.manifest, built.mediaEntries, (/** @type {any} */ chunk) => {
+        size += chunk.length;
+        if (size <= SHARE_MAX_BYTES) parts.push(new Blob([chunk]));
+      });
+      hideToast(_TOAST_ID);
+      if (size > SHARE_MAX_BYTES) {
+        _showToast('With its photos and voice notes this backup is ' + Math.round(size / 1048576) + ' MB, too big to send from here. Tap Back up now, then send the file from where you saved it.', 0);
+        return;
+      }
+      const file = _shareFile(parts);
+      /** @param {boolean} late  the tap is used up, so a refusal offers another */
+      const send = async (late) => {
+        try {
+          await navigator.share({ files: [file] });
+          _finishV3Export(built, 'Your backup went to the app you chose');
+        } catch (e) {
+          const name = e && /** @type {any} */ (e).name;
+          if (name === 'AbortError') return; // closed without choosing
+          backupWarn('send failed', e);
+          if (name !== 'NotAllowedError' || !late) { _showToast('Couldn’t send the backup. Tap Back up now, then send the file from where you saved it.'); return; }
+          // The browser opens its share sheet only soon after a tap, and a big backup takes longer than that to make.
+          showToast({ id: _ESCAPE_TOAST_ID, className: 'vot-toast vot-toast-action', durationMs: 0,
+            html: 'Your backup is ready. <button type="button" class="vot-escape-btn">Send it</button>' });
+          const el = document.getElementById(_ESCAPE_TOAST_ID);
+          const btn = el && el.querySelector('.vot-escape-btn');
+          if (btn) btn.addEventListener('click', () => { hideToast(_ESCAPE_TOAST_ID); send(false); }, { once: true });
+        }
+      };
+      await send(true);
+    } catch (e) {
+      backupWarn('send failed', e);
+      hideToast(_TOAST_ID);
+      _showToast('Couldn’t make the backup. Try again.');
+    }
   };
 
   const importPersonalData = async () => {
@@ -857,7 +916,7 @@ export function createBackupFlow(ctx) {
       // corrupt section can't overwrite good data.
       let applied;
       const undoNames = Object.keys(storesMap).concat(Object.keys(flagMap));
-      const run = _underImportLock(undoNames, { kind: 'replace', lsKeys: REPLACE_UNDO_LS_KEYS, file: parsed && parsed.exportDate },
+      const run = _underImportLock(undoNames, { kind: 'replace', lsKeys: [...REPLACE_UNDO_LS_KEYS, LAST_EXPORT_KEY], file: parsed && parsed.exportDate },
         (rec) => { undoToken = rec.id; wasKinds = _kindsOf(rec.pre, rec.mediaBefore.length); },
         () => applyFn(storesMap, flagMap, { manifest: parsed, merge: null, keepPhoneMedia: true, lockHeld: true }));
       try { applied = await run.result; }
@@ -965,6 +1024,12 @@ export function createBackupFlow(ctx) {
       // choice - the data-health check must not call it a loss against an older
       // automatic snapshot (utils/data-safety.js HEALTH_SKIP_KEY).
       try { localStorage.setItem('vot-health-skip', '1'); } catch (_e) { /* no storage: at worst a restore offer */ }
+      // What is here now is what the file holds, so its day is this phone's last backup ("Not backed up from this
+      // phone yet" met a reader who had just restored one). Undo puts the old day back with the rest.
+      const made = Date.parse(parsed.exportDate || '');
+      if (!problems.length && made > 0 && made <= Date.now()) {
+        try { localStorage.setItem(LAST_EXPORT_KEY, String(made)); } catch (_e) { /* no storage: the line says never */ }
+      }
       // The next boot shows what was replaced, with Undo (MergeResultSheet).
       _leaveResult(false, { date: parsed.exportDate || null, now: _kindsOfFile(parsed), problems });
       // A clean import reloads fast; problems get reading time first — a 600ms
@@ -1626,6 +1691,7 @@ export function createBackupFlow(ctx) {
     _runBackupOperation,
     _runLockedBackupOperation,
     exportPersonalData,
+    sendPersonalData,
     importPersonalData,
     verifyBackupFile,
     clearAllPersonalData,

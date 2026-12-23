@@ -5,7 +5,7 @@
 import { settingsGlance, daysAgo } from '../../utils/settings-glance.js';
 import { letterVoiceOptions } from './AudioLibraryScreen.jsx';
 import { VoicePickSheet, LETTER_VOICE_NOTE } from '../components/VoicePicker.jsx';
-import { createBackupFlow } from '../../utils/backup-flow.js';
+import { createBackupFlow, canSendBackup } from '../../utils/backup-flow.js';
 import { OfflineAudio } from '../../utils/offline-audio.js';
 import { canTell } from '../../utils/download-gate.js';
 import { downloadedAudioSummary, downloadedAudioWords, clearDownloadedAudio } from '../../utils/downloaded-audio.js';
@@ -1172,7 +1172,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // screen hands them its state and renders their rows and dialogs.
   const {
     _runBackupOperation, _runLockedBackupOperation,
-    exportPersonalData, importPersonalData, verifyBackupFile, clearAllPersonalData,
+    exportPersonalData, sendPersonalData, importPersonalData, verifyBackupFile, clearAllPersonalData,
   } = createBackupFlow({
     busyRef: backupBusyRef,
     reloadPendingRef: backupReloadPendingRef,
@@ -1189,6 +1189,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   });
 
   const doBackUp = () => { _runLockedBackupOperation(exportPersonalData); };
+  const doSend = () => { _runLockedBackupOperation(sendPersonalData); };
+  const canSend = React.useMemo(canSendBackup, []);
   const doRestore = () => { _runBackupOperation(importPersonalData); };
   const nothingHere = !_lastBackupAt() && phoneIsEmpty();
 
@@ -1770,16 +1772,19 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 <>
                   <p className="ws3-backup-line">One file (.votbak) with everything you made and set here: notes, highlights, journal, check marks, history, settings and the rest.</p>
                   <UiButton kind="primary" wide icon="dl" disabled={backupBusy} onClick={doBackUp}>Back up now</UiButton>
+                  {canSend ? <UiButton wide icon="share" className="ws3-backup-second" disabled={backupBusy} onClick={doSend}>Send a copy</UiButton> : null}
                   {/* intuit-fix #28: where it goes (a save picker where the phone or browser has one, else Downloads) and how to keep it */}
-                  <p className="ws3-backup-line ws3-backup-where">{deviceCopy("It is saved where you choose, or in your Downloads folder. Send yourself a copy too, in case this phone is lost.")}</p>
+                  <p className="ws3-backup-line ws3-backup-where">{deviceCopy(canSend
+                    ? 'Back up now saves the file where you choose, or in Downloads. Send a copy hands it to your email or Google Drive, so you have it if this phone is lost.'
+                    : 'It is saved where you choose, or in your Downloads folder. Send yourself a copy too, in case this phone is lost.')}</p>
                 </>
               )}
             </div>
           </Findable>}
           <div className="settings-card">
-            {nothingHere && mode !== 'search' ? null : <SettingsNavRow icon="reset" label="Restore from a backup" desc={deviceCopy("Pick a .votbak file. Add what is missing here, or replace what is here.")}
+            {nothingHere && mode !== 'search' ? null : <SettingsNavRow icon="reset" label="Restore from a backup" desc={deviceCopy("Pick the backup file (.votbak). Add what is missing here, or replace what is here.")}
               find="import restore votbak load lost lose missing gone deleted notes undo recover get back bring back" disabled={backupBusy} onClick={doRestore} />}
-            <SettingsNavRow icon="phone" label={moveTitle()} desc="Three steps: back up, send the file, restore"
+            <SettingsNavRow icon="phone" label={moveTitle()} desc={canSend && !nothingHere ? 'Send yourself a backup, then open it there' : 'Three steps: back up, send the file, restore'}
               find="new phone another other old change changed switch switching move moving transfer copy over sync device tablet computer laptop cloud icloud google drive" onClick={() => setMoving(true)} />
             <SettingsNavRow icon="check" label="Check a backup file" desc={deviceCopy("What is in it, and whether it is good. Nothing on this phone changes.")}
               find="verify check test votbak" disabled={backupBusy} onClick={() => { setVerifyReport(null); _runLockedBackupOperation(verifyBackupFile); }} />
@@ -1848,7 +1853,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         </SettingsGroup>
 
         <MovePhoneSheet open={moving} onClose={() => setMoving(false)} empty={nothingHere} busy={backupBusy}
-          backedUp={!!_lastBackupAt() && _daysAgo(_lastBackupAt()) === 'today'} onBackUp={doBackUp} onRestore={doRestore} />
+          backedUp={!!_lastBackupAt() && _daysAgo(_lastBackupAt()) === 'today'} onBackUp={doBackUp} onSend={canSend ? doSend : undefined} onRestore={doRestore} />
         {/* The wipe dialog and the two backup sheets live OUTSIDE the groups (redesign 2026-07-31): their mount
             must not depend on a group's open state; the restore confirm arrives ASYNC after a native file picker. */}
         {wipeConfirm && (

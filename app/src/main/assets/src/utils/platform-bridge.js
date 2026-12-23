@@ -617,7 +617,8 @@ function webPickImportFile() {
     try {
       input = document.createElement('input');
       input.type = 'file';
-      input.accept = '.votbak,application/octet-stream,application/json,.json';
+      // .txt: a backup sent from the app is named .votbak.txt (backup-flow.js _shareFile).
+      input.accept = '.votbak,application/octet-stream,application/json,.json,.txt,text/plain';
       input.onchange = (/** @type {any} */ ev) => {
         const file = ev.target && ev.target.files && ev.target.files[0];
         done(file || null);
