@@ -51,7 +51,7 @@ describe('RouteSlot', () => {
 
   it('App renders the route through RouteSlot inside the keyed screen boundary', () => {
     const app = readFileSync(resolve(HERE, '..', 'app.jsx'), 'utf-8');
-    expect(app).toMatch(/<ErrorBoundary key=\{screen\}><RouteSlot route=\{ROUTES\[screen\] \|\| ROUTES\.home\} \/><\/ErrorBoundary>/);
+    expect(app).toMatch(/<ErrorBoundary key=\{activeTab\.id \+ ':' \+ screen\}><RouteSlot route=\{ROUTES\[screen\] \|\| ROUTES\.home\} \/><\/ErrorBoundary>/);
     expect(app).not.toMatch(/\(ROUTES\[screen\] \|\| ROUTES\.home\)\?\.\(\)/); // the route is never called in App's own render
   });
 });
