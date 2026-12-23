@@ -313,7 +313,7 @@ function Hero({ entry, entries, meta, pending, heroRef, onEyebrow, onContents, h
         {/* no line once the sidecars are in without this topic's row, or could not load. 0125 D: one quiet line,
             "22 min · 7 parts", that opens the parts (the row of part chips is gone; the bar's parts button stays). */}
         {meta ? (n >= 2
-          ? <button type="button" className="ans-meta ans-contents-line" aria-haspopup="dialog" onClick={onContents}>{line}{SEP}<span className="ans-more">Contents</span><Chev dir="down" /></button>
+          ? <button type="button" className="ans-meta ans-contents-line" aria-haspopup="dialog" onClick={onContents}>{line}<span className="ans-sep">{SEP}</span><span className="ans-more">Contents</span><Chev dir="down" /></button>
           : <p className="ans-meta">{line}</p>) : pending ? <p className="ans-meta"><em>Loading contents…</em></p> : null}
       </header>
     </>

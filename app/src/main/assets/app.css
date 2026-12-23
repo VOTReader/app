@@ -101,6 +101,7 @@
          already sits at z-index 9998, above the tabs overview (z-index 400). */
       /* the words at the left, Undo at the right on their middle line: it stood alone on a line of its own under a longer sentence */
       .vot-toast-undo { pointer-events:auto; display:flex; align-items:center; justify-content:space-between; gap:0.4em; padding-top:4px; padding-bottom:4px; padding-right:8px; }
+      .vot-large-text .vot-toast-undo { flex-wrap:wrap; }   /* Undo goes under the words where both have no room (300 %, 360 px: it stood on the edge) */
       /* n4-06: hideToast only drops .show, so a faded Undo stayed tappable; a late tap
          restored a block whose marks were already gone. */
       .vot-toast-undo:not(.show) { pointer-events:none; }
@@ -1607,6 +1608,7 @@
       .audio-manager-queue-main strong { overflow: hidden; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
       /* look-6 (11-26): one line cut 26 of Volume Seven's 67 queue titles and two still cut 15; three lines is the
          real minimum. Rows now differ in height, so a grip drag counts the rows it passes by their own heights. */
+      .vot-large-text .audio-manager-queue-main strong { -webkit-line-clamp: unset; }   /* at 300 % three lines hold "Bear Much Fruit,": the whole name, as Songs' rows */
       .audio-manager-queue-main small { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
       @media (hover: hover) { .audio-manager-queue-main:hover strong { color: var(--accent); } }
       .audio-manager-queue li.is-played .audio-manager-queue-main strong { color: var(--text-2); }
@@ -2594,6 +2596,7 @@
     .note-card-num, .note-card-title { padding:11px 0 7px; font-size:var(--ts-headline); line-height:1.35; }
     .note-card-num { flex:none; color:var(--accent); font-family:var(--font-ui); font-weight:600; font-variant-numeric:tabular-nums lining-nums; }
     .note-card-title { flex:1; min-width:0; font-family:var(--font-serif); font-weight:600; overflow-wrap:break-word; text-wrap:pretty; }
+    .vot-large-text .note-card-num, .vot-large-text .note-card-title { font-size:min(var(--ts-headline), 10vw); }   /* "Proverb / s 16:17": a book's name stays whole on a phone */
     .note-card-title.is-plain { color:var(--text-2); font-weight:500; }
     .note-card-tag { display:inline-block; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); font-weight:400; }
     .ref-verses { white-space:nowrap; }
@@ -3132,11 +3135,15 @@
     .ui-field svg { flex: none; width: 22px; height: 22px; color: var(--accent); }
     .ui-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; outline: none; }
     .ui-field input::placeholder { color: var(--text-2); }
+    .vot-large-text .ui-field { height: auto; min-height: var(--field-h); }   /* its words are taller than the field from about 260 %: g and y lost their tails */
+    .vot-large-text .ui-field input { height: auto; min-height: calc(var(--field-h) - 2px); }
     .ui-field:focus-within { outline: none; border-color: var(--accent); box-shadow: inset 0 0 0 0.5px var(--accent); color: var(--text-1); }
     /* the section label: small, letterspaced, gold; 26 above, 10 below. Its aside is a muted count or a gold link. */
     .ui-label { margin: var(--label-above) 2px var(--label-below); color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; line-height: var(--lh-label); }
     .ui-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); margin: var(--label-above) 2px var(--label-below); }
     .ui-label-row .ui-label { flex: 1; margin: 0; }
+    .vot-large-text .ui-label-row { flex-wrap: wrap; }   /* at 300 % "Shuffle all" ran off the side and the whole page slid with it */
+    .vot-large-text .ui-label-row .ui-label { flex: 1 1 min-content; }
     .ui-label-row:has(> button) { align-items: center; margin-top: calc(var(--label-above) - 8px); margin-bottom: 8px; }   /* the control is 34 px tall, the words 17: the label keeps its place */
     .ui-label-aside { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
     /* THE SMALL WORDED CONTROL (See all, Change, A-Z, Try again ...). Gold words alone are what a label looks like too, so whatever is pressed
@@ -3391,8 +3398,7 @@
     .ui-btn.is-go { justify-content: space-between; }
     .ui-btn.is-danger { border-color: currentColor; color: var(--tone-danger); }
     .ui-btn.is-wide { width: 100%; }
-    .vot-large-text .song-keep-remove-all { max-width: 100%; }
-    .vot-large-text :is(.ui-btn.is-wide, .song-keep-remove-all) { white-space: normal; text-align: center; padding-block: 6px; }   /* "Open A Return to The Garden" ran out of both its sides */
+    .vot-large-text .ui-btn { max-width: 100%; white-space: normal; text-align: center; padding-block: 6px; }   /* "Open A Return to The Garden", "Check for updates", "All 16 sounds" ran out of their sides */
     .ui-btn:disabled { opacity: 0.5; cursor: default; }
     /* the check: a round 22 px mark, a quiet ring when off, filled accent with an ink tick (or dash, part of it) when on; .is-radio
        shows an accent ring and dot instead (Build a plan, Downloads; vot-ui 11-16 sweep item 1+2) */
@@ -4471,7 +4477,7 @@
 
     .tab-switcher-foot { position:absolute; left:0; right:0; bottom:0; z-index:3; display:flex; justify-content:center; padding:28px var(--gutter) calc(20px + var(--dock-sys)); background:linear-gradient(to top, var(--bg) 45%, transparent); pointer-events:none; }
     .tab-switcher-foot > * { pointer-events:auto; }
-    .tab-switcher-new { min-width:11rem; }
+    .tab-switcher-new { min-width:min(11rem, 100%); }
     /* What was closed is said above the New tab button, never over it. */
     #root:has(> .tab-switcher) ~ .vot-toast { bottom:calc(88px + var(--dock-sys)); top:auto; }
 
@@ -5896,6 +5902,7 @@
     .ws2-nav.settings-row-head { width:100%; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
     .ws2-nav .settings-row-text { flex:1; min-width:0; }
     .ws2-nav .settings-row-value { white-space:nowrap; }
+    .vot-large-text .ws2-nav .settings-row-value { flex:1 1 calc(100% - 44px); min-width:0; text-align:left; white-space:normal; }   /* "16 lines a minute": on its own line, its arrow beside it, as the choices above */
     .ws1-settings .settings-select-trigger { flex:none; max-width:52%; min-height:var(--tap); padding:0 0 0 var(--sp-2); border:0; border-radius:0; background:none; box-shadow:none; color:var(--text-1); text-align:right; }
     .select-sheet-option.has-lead { position:relative; padding-left:calc(var(--icon-chip) + var(--sp-4) + var(--sp-3)); }
     .select-sheet-option.has-lead .ws2-opt-lead { position:absolute; left:var(--sp-4); top:50%; margin:0; transform:translateY(-50%); }
@@ -6595,7 +6602,8 @@
     /* Settings at large text (Text Size 1.8 and up, the root class vot-large-text; U05.3): px gutters, no group icon,
        the value buttons take the full row and wrap, so nothing is cut at the card edge at 300%. */
     .vot-large-text .settings-screen { padding-left: 12px; padding-right: 12px; }
-    .vot-large-text .settings-group-head .settings-section-label { overflow-wrap: anywhere; }
+    .vot-large-text .settings-group-head .settings-section-label { overflow-wrap: anywhere; font-size: min(var(--ts-headline), 11vw); }   /* 300 % on a phone: "Appearan / ce" */
+    .vot-large-text .jrn-grow-title { font-size: min(var(--ts-display), 17vw); }   /* and the journal's "(option / al)" */
     .vot-large-text .settings-row-head { padding-left: var(--card-pad); padding-right: var(--card-pad); }
     .vot-large-text .settings-select-trigger { max-width: 100%; flex: 1 1 100%; justify-content: space-between; text-align: left; }
     .vot-large-text .ws1-settings .settings-select-trigger { padding-left: 0; }   /* under the name, in line with it */
@@ -8667,6 +8675,8 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-group-all{margin:2px 0 0 28px}
 /* 0125 D: the topic's one quiet line under its title, which opens the parts; a part's foot names it and goes on */
 .ans-hero .ans-contents-line{display:inline-flex;align-items:center;gap:4px;width:auto;min-height:var(--chip-h);margin:8px 0 0;padding:var(--sp-1) 10px var(--sp-1) 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:none;color:var(--text-2);font-family:var(--font-ui);font-size:var(--ts-meta);text-align:left}
+.vot-large-text .ans-hero .ans-contents-line{flex-wrap:wrap;max-width:100%;border-radius:var(--r-card)}
+.vot-large-text .ans-contents-line .ans-sep{display:none}   /* Contents has a line of its own: no dot hangs before it */
 .ans-hero .ans-contents-line:active{background:var(--pressed)}
 .ans-hero .ans-contents-line .ans-chev{color:var(--accent)}
 .ans-part-foot{margin:28px 0 4px;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
@@ -8800,6 +8810,7 @@ button.ans-runhead.is-under::after{content:none}
 .ans-media-page .ans-thumb .ans-thumb-t{display:block;padding:10px 12px 0;font-family:var(--font-serif);font-size:var(--ts-body);line-height:1.25;font-weight:var(--fw-name)}
 .ans-media-page .ans-thumb .ans-row-sub{display:block;padding:4px 12px 12px;font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}
 :is(.ans-media-page,.ans-foot) .ans-box .ans-media{display:flex;align-items:center;gap:12px;min-height:var(--row-h);padding:10px 12px 10px 14px;color:var(--text-1)}
+.ans-media-sub{overflow-wrap:anywhere}
 :is(.ans-media-page,.ans-foot) .ans-disc{display:flex;align-items:center;justify-content:center;flex:none;width:var(--icon-chip);height:var(--icon-chip);border-radius:50%;background:var(--surface-2);color:var(--accent)}
 .ans-media-page .ans-media-sub{display:block;font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}
 .ans-media-page .ans-box>.ans-row{gap:12px;padding-left:14px}
@@ -8816,9 +8827,11 @@ button.ans-runhead.is-under::after{content:none}
 .ans-foot-nav .ans-foot-k{margin:24px 0 10px}
 .ans-foot-nav>.ans-row{padding:14px 12px 14px 16px;border: 1px solid var(--line);border-radius:var(--r-card);background:var(--surface-1)}
 .ans-foot-nav>.ans-row .ans-row-sub:first-child{font-family:var(--font-ui);font-size:var(--ts-label);font-weight:500;letter-spacing:var(--track-label);text-transform:uppercase;color: var(--label)}
+.vot-large-text .ans-foot-nav>.ans-row .ans-row-sub:first-child{font-size:min(var(--ts-label),7.4vw);overflow-wrap:break-word}   /* COMMANDMENT stood past its card at 300 % */
 .ans-foot-nav>.ans-row .ans-row-title{margin-top:5px;font-size:var(--ts-sheet);font-weight:500}
 .ans-foot-nav>.ans-row+.ans-row{margin-top:10px}
 .ans-end-step{margin-top:10px}
+.vot-large-text .ans-end-step{grid-template-columns:minmax(0,1fr)}   /* 300 %: "All answers" stood off the side */
 .ans-end-step .ans-tile-btn{border-radius:var(--r-pill)}
 .ans-end-step .ans-tile-btn:only-child{grid-column:1/-1}
 /* ── FA answers (FLAGS-answers-search: the bar title whole, the lead words lighter, the topic and commandment titles

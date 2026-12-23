@@ -56,4 +56,19 @@ describe('300 % leftovers (lw-ui-13)', () => {
     // and still never breaks inside the word
     expect(RAW).not.toMatch(/history-month-label[^{}]*\{[^}]*(overflow-wrap|word-break|min-width:\s*0)/);
   });
+
+  /* access (12-23): walked at 360 px and 412 px, 200 % and 300 %, dark and light. */
+  it('a button, a section\'s own control and a field keep their words inside the page', () => {
+    expect(rule('.vot-large-text .ui-btn')).toMatch(/max-width:\s*100%[\s\S]*white-space:\s*normal/);
+    expect(rule('.vot-large-text .ui-label-row')).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule('.vot-large-text .ui-label-row .ui-label')).toMatch(/flex:\s*1 1 min-content/);
+    expect(rule('.vot-large-text .ui-field')).toMatch(/height:\s*auto;\s*min-height:\s*var\(--field-h\)/);
+    expect(rule('.tab-switcher-new')).toMatch(/min-width:\s*min\(11rem,\s*100%\)/);
+  });
+  it('a title that is one long word stays whole on a phone', () => {
+    for (const sel of ['.vot-large-text .note-card-num, .vot-large-text .note-card-title', '.vot-large-text .settings-group-head .settings-section-label', '.vot-large-text .jrn-grow-title']) expect(rule(sel), sel).toMatch(/font-size:\s*min\(var\(--ts-[a-z]+\),\s*\d+vw\)/);
+  });
+  it('a name in Up next is never cut at large text', () => {
+    expect(rule('.vot-large-text .audio-manager-queue-main strong')).toMatch(/-webkit-line-clamp:\s*unset/);
+  });
 });

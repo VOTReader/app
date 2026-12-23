@@ -77,8 +77,7 @@
   R('.jrn-grow-p { font-family: var(--font-body); font-size: calc(var(--fs-16) * 1.1875); line-height: 1.53; margin: 4px 0; }');
   R('.jrn-grow-h2 { font-family: var(--font-ui); font-size: var(--fs-18); font-weight: 500; text-transform: uppercase; letter-spacing: var(--track-label); margin: 18px 0 4px; }');
   R('.jrn-grow-quote { font-family: var(--font-body); font-style: italic; font-size: var(--fs-16); line-height: 1.6; }');
-  R('.jrn-grow-title { font-family: var(--font-serif); font-size: var(--ts-display); line-height: 1.2; font-weight: 500; }');
-  R('.jrn-block-textarea { background: none; color: var(--text-1); outline: none; }');
+  R('.jrn-grow-title { font-family: var(--font-serif); font-size: var(--ts-display); line-height: 1.2; font-weight: 500; }');  R('.jrn-block-textarea { background: none; color: var(--text-1); outline: none; }');
   R('.jrn-block-textarea.h2 { color: var(--label); }');
   R('.jrn-block-quote { border-left: 3px solid var(--gold); padding: 10px 0 10px 18px; margin: 4px 0; }');
   R('.jrn-block-quote textarea { background: none; color: var(--cream); outline: none; }');
