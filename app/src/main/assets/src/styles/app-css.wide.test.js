@@ -69,6 +69,13 @@ describe('#7 what can be clicked answers the mouse', () => {
     expect(MOUSE).toMatch(/\.ui-link[^{]*:hover[^{]*\{ border-color: var\(--btn-line\)/);
     expect(MOUSE).toMatch(/\.srch-more-link[^{]*:hover[^{]*\{ text-decoration: underline/);
   });
+  it('the ground a pointer brings is one a reader can see in both themes', () => {   // 2026-12-23: --surface-2 had become the page's own black, so in dark no list answered
+    expect(MOUSE).toContain('body { --hover: var(--pressed);');
+    const token = (name) => [...RAW.matchAll(new RegExp('^ {8}--' + name + ': +(#[0-9a-f]{6});', 'gm'))].map((m) => m[1]);
+    const [pressed, ground] = [token('pressed'), token('surface-1')];
+    expect(pressed.length).toBeGreaterThanOrEqual(2);
+    pressed.forEach((p, i) => expect(p).not.toBe(ground[i]));
+  });
   it('what is chosen already keeps its look', () => {
     for (const on of ['.is-on', '.selected', '[aria-checked="true"]', '[aria-selected="true"]', '[aria-pressed="true"]']) expect(MOUSE).toContain(on);
   });
