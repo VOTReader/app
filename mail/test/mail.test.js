@@ -1,3 +1,4 @@
+import { ReadableStream } from 'node:stream/web';   // its own: a file run before this one in the same worker may have left jsdom's globals, which have none
 import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
