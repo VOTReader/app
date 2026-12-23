@@ -35,6 +35,8 @@ describe('BackHintPill', () => {
     expect(pill.getAttribute('aria-label')).toBe('Back to Volume Two · The Last Trump');
     expect(pill.querySelector('.back-hint-lead').textContent).toBe('Back to');
     expect(pill.querySelector('.back-hint-title').textContent).toBe('Volume Two · The Last Trump');
+    /* The letter is a part of its own, so a narrow line can drop the volume and keep the letter's name. */
+    expect([...pill.querySelectorAll('.back-hint-title.is-pair > span')].map((s) => s.textContent)).toEqual(['Volume Two · ', 'The Last Trump']);
   });
 
   it('on a page turned to since the link, it stands at the head and goes up with the page; the title band keeps its own anchor', () => {

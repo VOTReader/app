@@ -2909,7 +2909,10 @@
     @media (hover: hover) { .back-hint-pill:hover { color:var(--text-1); } }
     .back-hint-pill .back-hint-arrow { color:var(--accent); margin:0 -0.1rem 0 -0.2rem; }   /* the kit back icon (vot-ui) */
     .back-hint-pill .back-hint-lead { display:inline-flex; align-items:center; gap:0.35rem; flex:0 0 auto; }
-    .back-hint-pill .back-hint-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:60vw; }
+    .back-hint-pill .back-hint-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:max(56vw, 100% - 6.2em); }
+    /* The volume and the letter: on one line where both fit, else the letter alone (the line above it, with the volume, is out of the box). */
+    .back-hint-pill .back-hint-title.is-pair { display:flex; flex-wrap:wrap; align-content:flex-end; height:1.5em; line-height:1.5em; }
+    .back-hint-title.is-pair > span { overflow:hidden; text-overflow:ellipsis; white-space:pre; max-width:100%; }
 
     /* ── Tap-through highlight ── two quick pulses, 5s rest, forever.
        The browser's default <mark> style sets color:marktext (dark text). We

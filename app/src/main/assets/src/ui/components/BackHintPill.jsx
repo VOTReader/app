@@ -11,6 +11,9 @@
    its own span so it can ellipsize, and a destination named by a word
    (`plain`: the results) reads whole in the lead.
 
+   A LETTER'S NAME BEFORE ITS VOLUME'S: where the two do not fit on the line together (a long title, a large Text
+   Size) the volume goes and the name stands alone (`WayBackTitle`). It read "Back to Volume Two · Th…" (12-23).
+
    CHILDREN ride in the row after the pill: the reading views hang their
    MiniTitleBand there, so the band pins under the "Back to" row (B10 item 1).
 
@@ -22,6 +25,12 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
+
+/** The page the way back leads to, as its pill shows it. @param {{ title: string, volumeLabel?: string | null }} props */
+export function WayBackTitle({ title, volumeLabel }) {
+  if (!volumeLabel) return <span className="back-hint-title">{title}</span>;
+  return <span className="back-hint-title is-pair"><span>{volumeLabel + ' · '}</span><span>{title}</span></span>;
+}
 
 /**
  * @param {{ backHint: { title: string, volumeLabel?: string | null, plain?: boolean, turned?: boolean } | null | undefined,
@@ -35,7 +44,7 @@ export function BackHintPill({ backHint, onClick, children }) {
       {backHint.plain
         ? <span className="back-hint-lead"><UiIcon name="back" size="sm" className="back-hint-arrow" />Back to {place}</span>
         : <><span className="back-hint-lead"><UiIcon name="back" size="sm" className="back-hint-arrow" />Back to</span>{' '}
-          <span className="back-hint-title">{place}</span></>}
+          <WayBackTitle title={backHint.title} volumeLabel={backHint.volumeLabel} /></>}
     </button>
   );
   if (backHint.turned) return <><div className="back-hint-row at-head">{pill}</div>{children ? <div className="mini-title-anchor">{children}</div> : null}</>;
