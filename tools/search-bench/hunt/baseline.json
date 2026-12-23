@@ -1,17 +1,17 @@
 {
- "pass": 1256,
- "strict": 1172,
- "top5": 1326,
- "found": 1414,
+ "pass": 1275,
+ "strict": 1193,
+ "top5": 1344,
+ "found": 1413,
  "family": {
   "parallel": 64,
-  "paraphrase": 67,
+  "paraphrase": 68,
   "r1-rt": 33,
   "redteam": 71,
   "refwords": 70,
-  "reprintpairs": 59,
+  "reprintpairs": 60,
   "rt1-editions": 50,
-  "rt1-rules": 56,
+  "rt1-rules": 57,
   "rt1-shapes": 47,
   "rt2": 65,
   "rt3": 43,
@@ -22,11 +22,11 @@
   "sw-gist": 36,
   "sw-names": 41,
   "sw-phone": 45,
-  "sw-questions": 28,
-  "sw-short": 33,
-  "titles": 66,
-  "topical": 33,
+  "sw-questions": 32,
+  "sw-short": 35,
+  "titles": 68,
+  "topical": 40,
   "w3-rt": 20,
-  "wording": 73
+  "wording": 74
  }
 }

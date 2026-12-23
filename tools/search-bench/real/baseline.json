@@ -1,0 +1,114 @@
+{
+ "refindOpen": {
+  "n": 414,
+  "first": 306,
+  "top3": 354,
+  "top5": 375,
+  "top10": 395,
+  "none": 0
+ },
+ "refindHeld": {
+  "n": 243,
+  "first": 174,
+  "top3": 205,
+  "top5": 221,
+  "top10": 230,
+  "none": 0
+ },
+ "topic": {
+  "n": 50,
+  "first": 47,
+  "top3": 49,
+  "top5": 49,
+  "top10": 50,
+  "none": 0
+ },
+ "story": {
+  "n": 44,
+  "first": 43,
+  "top3": 44,
+  "top5": 44,
+  "top10": 44,
+  "none": 0
+ },
+ "question": {
+  "n": 30,
+  "first": 21,
+  "top3": 22,
+  "top5": 26,
+  "top10": 28,
+  "none": 0
+ },
+ "letter": {
+  "n": 28,
+  "first": 25,
+  "top3": 26,
+  "top5": 27,
+  "top10": 27,
+  "none": 0
+ },
+ "verse": {
+  "n": 46,
+  "first": 41,
+  "top3": 46,
+  "top5": 46,
+  "top10": 46,
+  "none": 0
+ },
+ "typo": {
+  "n": 22,
+  "first": 19,
+  "top3": 21,
+  "top5": 22,
+  "top10": 22,
+  "none": 0
+ },
+ "side": {
+  "n": 18,
+  "first": 10,
+  "top3": 13,
+  "top5": 17,
+  "top10": 17,
+  "none": 0
+ },
+ "frame": {
+  "n": 140,
+  "first": 61,
+  "top3": 62,
+  "top5": 140,
+  "top10": 140,
+  "none": 0
+ },
+ "frame-bible": {
+  "n": 140,
+  "first": 140,
+  "top3": 140,
+  "top5": 140,
+  "top10": 140,
+  "none": 0
+ },
+ "famous": {
+  "n": 33,
+  "first": 14,
+  "top3": 27,
+  "top5": 29,
+  "top10": 32,
+  "none": 1
+ },
+ "known": {
+  "n": 60,
+  "first": 58,
+  "top3": 60,
+  "top5": 60,
+  "top10": 60,
+  "none": 0
+ },
+ "everyday": {
+  "n": 190,
+  "first": 190,
+  "top3": 190,
+  "top5": 190,
+  "top10": 190,
+  "none": 0
+ }
+}
