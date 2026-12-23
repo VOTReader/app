@@ -16,7 +16,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   //   charStart: offset within verseStart's text where the selection begins
   //   charEnd: offset within verseEnd's text where the selection ends
   //   text: the actual selected substring (used for preview + Journal excerpt)
-  const [selInfo, setSelInfo] = React.useState(null);
+  // It opens on the verse that was asked for ("John 3:16"), below.
 
   // Resolve chapter object
   const chapter = React.useMemo(() => {
@@ -35,6 +35,26 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     if (chapter.sections) return chapter.sections.flatMap(s => s.verses);
     return [];
   }, [chapter]);
+
+  // Whole verses, first to last. `whole` marks the rows (.is-selected): with no native selection they would show
+  // nothing at all. A drag selection replaces selInfo without this flag, so its own highlight is the mark.
+  const wholeVerses = React.useCallback((lo, hi) => {
+    const span = verses.filter(v => v.n >= lo && v.n <= hi);
+    return span.length ? {
+      verseStart: lo,
+      verseEnd: span[span.length - 1].n,
+      charStart: 0,
+      charEnd: (span[span.length - 1].text || '').length,
+      text: span.map(v => v.text || '').join(' '),
+      whole: true
+    } : null;
+  }, [verses]);
+  const [selInfo, setSelInfo] = React.useState(/** @returns {any} */ () => (target.verse ? wholeVerses(target.verse, target.verseEnd || target.verse) : null));
+  React.useLayoutEffect(() => {
+    const row = target.verse && bodyRef.current && bodyRef.current.querySelector('[data-verse="' + Number(target.verse) + '"]');
+    const box = row && row.closest('.picker-body');
+    if (box) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * 0.3;
+  }, [target]);
 
   // Full-screen picker over the still-mounted app — same dialog treatment as
   // the sheets: contain Tab, restore focus on close (Escape already routes
@@ -220,47 +240,26 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     // way; a tap once a range is picked starts over on that verse alone. A range
     // that would take in verses the filter hides starts over too (s29.3 would
     // drop it at once). A drag selection is never an anchor.
-    const v = verses.find(x => x.n === vn);
-    if (!v) return;
-    const single = () => ({
-      verseStart: vn,
-      verseEnd: vn,
-      charStart: 0,
-      charEnd: (v.text || '').length,
-      text: v.text || '',
-      // Marks the row (.is-selected): with the native selection cleared below,
-      // the verse would otherwise show nothing at all. A drag selection
-      // replaces selInfo without this flag, so its own highlight is the mark.
-      whole: true
-    });
+    if (!verses.some(x => x.n === vn)) return;
     setSelInfo((prev) => {
       const anchored = prev && prev.whole && prev.verseStart === prev.verseEnd;
-      if (!anchored) return single();
+      if (!anchored) return wholeVerses(vn, vn);
       if (prev.verseStart === vn) return prev;
       const lo = Math.min(prev.verseStart, vn);
       const hi = Math.max(prev.verseStart, vn);
-      const span = verses.filter(x => x.n >= lo && x.n <= hi);
       const shown = new Set(shownVerses.map(x => x.n));
-      if (span.some(x => !shown.has(x.n))) return single();
-      const last = span[span.length - 1];
-      return {
-        verseStart: lo,
-        verseEnd: hi,
-        charStart: 0,
-        charEnd: (last.text || '').length,
-        text: span.map(x => x.text || '').join(' '),
-        whole: true
-      };
+      return verses.some(x => x.n >= lo && x.n <= hi && !shown.has(x.n)) ? wholeVerses(vn, vn) : wholeVerses(lo, hi);
     });
     // Clear any native selection so the visual is purely the .is-selected ring.
     try {
       const sel = window.getSelection();
       sel && sel.removeAllRanges && sel.removeAllRanges();
     } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
-  }, [verses, shownVerses]);
+  }, [verses, shownVerses, wholeVerses]);
 
   const confirmLink = React.useCallback(() => {
     const refinedTarget = { ...target };
+    delete refinedTarget.verseEnd;   // the range asked for, not the one chosen
     // Fall back to a fresh synchronous capture so a tap-confirm-faster-than-
     // 150ms doesn't lose the excerpt.
     const info = selInfo || captureSelectionSync();

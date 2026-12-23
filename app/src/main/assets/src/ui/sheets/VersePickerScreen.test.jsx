@@ -477,6 +477,32 @@ describe('VersePickerScreen: a second verse number makes a range (n172)', () => 
     expect(t.partial).toBeUndefined();
   });
 
+  it('opens on the verse that was asked for, chosen already ("John 3:16" opened at verse 1 with nothing chosen)', () => {
+    stubFive();
+    const onClose = vi.fn();
+    const asked = { ...refineRequest, target: { ...refineRequest.target, verse: 4, label: 'Genesis 1:4', key: 'bible:genesis:1:4' } };
+    const { container } = render(<VersePickerScreen {...baseProps} refineRequest={asked} returnTargetInsteadOfLink={true} onClose={onClose} />);
+    expect(ringed(container)).toEqual([4]);
+    expect(container.querySelector('.picker-footer-btn').textContent).toBe('Insert Genesis 1:4');
+    fireEvent.click(container.querySelector('.picker-footer-btn'));
+    expect(onClose.mock.calls[0][0]).toMatchObject({ verse: 4, label: 'Genesis 1:4', key: 'bible:genesis:1:4', text: 'Verse 4 text.' });
+    fireEvent.click(nums(container)[2]);   // another number widens it
+    expect(ringed(container)).toEqual([3, 4]);
+  });
+
+  it('a range that was asked for is chosen whole, and one verse taken instead keeps nothing of it', () => {
+    stubFive();
+    const onClose = vi.fn();
+    const asked = { ...refineRequest, target: { ...refineRequest.target, verse: 2, verseEnd: 4, label: 'Genesis 1:2-4', key: 'bible:genesis:1:2' } };
+    const { container } = render(<VersePickerScreen {...baseProps} refineRequest={asked} returnTargetInsteadOfLink={true} onClose={onClose} />);
+    expect(ringed(container)).toEqual([2, 3, 4]);
+    fireEvent.click(nums(container)[2]);
+    expect(ringed(container)).toEqual([3]);
+    fireEvent.click(container.querySelector('.picker-footer-btn'));
+    expect(onClose.mock.calls[0][0]).toMatchObject({ verse: 3, label: 'Genesis 1:3', key: 'bible:genesis:1:3' });
+    expect(onClose.mock.calls[0][0].verseEnd).toBeUndefined();
+  });
+
   it('works backwards too: 4 then 2 is 2-4', () => {
     stubFive();
     const { container } = render(<VersePickerScreen {...baseProps} />);
