@@ -46,4 +46,14 @@ describe('useRailMode', () => {
     act(() => fire());
     expect(result.current).toBe(false);
   });
+
+  it('at large text it waits for a wider gutter: two words a line is no note', () => {
+    vi.stubGlobal('matchMedia', vi.fn((q) => ({ matches: Number(q.match(/(\d+)px/)[1]) <= 1440, addEventListener() {}, removeEventListener() {} })));
+    const { result, rerender } = renderHook(() => useRailMode());
+    expect(result.current).toBe(true);
+    document.documentElement.classList.add('vot-large-text');
+    rerender();
+    expect(result.current).toBe(false);
+    document.documentElement.classList.remove('vot-large-text');
+  });
 });

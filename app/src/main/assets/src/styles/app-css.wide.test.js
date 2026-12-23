@@ -95,6 +95,7 @@ describe('#9 the journal is written on a page, not across a window', () => {
 
 describe('#4 a root\'s bar stands over its cards', () => {
   it('Home, Listen and Library: the bar is as wide as their column, on a window with room only', () => {
-    expect(RAW).toContain('@media (min-width: 768px) and (min-height: 500px) { .screen-layout > .top-nav-root { --col-max: 36rem; } }');
+    expect(RAW).toContain('@media (min-width: 768px) and (min-height: 500px) { .screen-layout > .top-nav-root { --col-max: var(--root-col); } }');
+    expect(RAW).toContain('--root-col: min(36rem, var(--col-max));');   // at text size 1.8, 36rem is wider than the column of cards
   });
 });

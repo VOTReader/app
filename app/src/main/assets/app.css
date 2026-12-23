@@ -1020,7 +1020,7 @@
          is so centered on the WINDOW, with the rail or without: a list and the
          page it opens, the sheets and the player all share one middle. */
       @media (min-width: 768px) {
-        :root { --col-max: 760px; }
+        :root { --col-max: 760px; --root-col: min(36rem, var(--col-max)); }
         .screen-layout > .top-nav, .screen-scroll { --side: max(var(--tabbar-rail, 0px), calc((100% - var(--col-max)) / 2)); }
         .screen-layout > .top-nav { margin-left: var(--side); margin-right: max(0px, calc(100% - var(--col-max) - var(--side))); }
         .screen-scroll { padding-left: var(--side); padding-right: max(0px, calc(100% - var(--col-max) - var(--side))); }
@@ -2636,6 +2636,12 @@
     .note-act:active, .note-act[aria-expanded="true"] { color:var(--accent); }
     .note-acts:has(> :nth-child(3)) .note-act { flex-direction:column; justify-content:flex-start; gap:4px; min-height:56px; padding:8px 2px; }
     @media (min-width: 600px) { :is(.note-card:not(.rail), .footnote-list-more) .note-acts:has(> :nth-child(3)) .note-act { flex-direction:row; justify-content:center; gap:8px; min-height:48px; padding:6px 4px; } }
+    /* Beside the page at a larger text size three columns have no room and their words ran into each other: a line for each. */
+    .note-card.rail .note-card-foot { container:note-foot / inline-size; }
+    @container note-foot (max-width: 12.9rem) {
+      .note-acts:has(> :nth-child(3)) { flex-direction:column; padding-block:4px; }
+      .note-acts:has(> :nth-child(3)) .note-act { flex:none; flex-direction:row; gap:10px; min-height:44px; padding:6px 10px; text-align:left; }
+    }
     .note-card-picks { display:flex; flex-wrap:wrap; gap:8px; padding:12px 12px 4px; }
 
     /* a prose note's own markers [A], the lines they point at, its references and its source letter (share-fn, FootnoteNoteText.jsx) */
@@ -3470,7 +3476,7 @@
     .listen-root .ui-row-value, .dl-voice-group .ui-row-value { white-space: normal; text-align: right; flex-shrink: 1; min-width: 0; }
     .ui-empty-icon { display: grid; place-items: center; margin-bottom: 14px; color: var(--accent); }
     .ui-empty-icon svg { width: 44px; height: 44px; }
-    .ui-empty-title { margin: 0; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-title); font-weight: 500; line-height: 1.25; }
+    .ui-empty-title { margin: 0; color: var(--text-1); font-family: var(--font-ui); font-size: max(var(--ts-title), var(--ts-control)); font-weight: 500; line-height: 1.25; }   /* the bar's title stops growing at 22 px; the words under this one do not */
     .ui-empty-text { max-width: 300px; margin: 6px 0 20px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-control); font-style: italic; line-height: 1.5; }
     /* the one notice: a card, an icon, title and lines, its actions; danger and warn colour the line and the icon */
     .ui-notice { display: flex; align-items: flex-start; gap: var(--sp-3); padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--sheet); color: var(--text-1); font-family: var(--font-ui); text-align: left; }
@@ -8994,13 +9000,18 @@ body.light .install-ask-go { color: #fff; }
     }
     /* A root's bar (Home, Listen, Library) is as wide as the column under it, so its title and its gear stand over the cards'
        edges; a page with a Back keeps the reader's width, so Back is in one place all the way home. */
-    @media (min-width: 768px) and (min-height: 500px) { .screen-layout > .top-nav-root { --col-max: 36rem; } }
+    @media (min-width: 768px) and (min-height: 500px) { .screen-layout > .top-nav-root { --col-max: var(--root-col); } }   /* never wider than the column: at large text 36rem is */
+    /* The bars' names stop growing at 22 px for a phone's sake; here they have room to be larger than the rows under them. */
+    @media (min-width: 768px) and (min-height: 500px) {
+      :root.vot-large-text { --ts-title: min(var(--fs-22), 32px); }
+      .vot-large-text .audio-bar-title { font-size: var(--ts-body); }
+    }
     @media (min-width: 600px) and (max-width: 767.98px) and (min-height: 500px) { .screen-layout > .top-nav-root { margin-inline: max(0px, calc((100% - 36rem) / 2)); } }   /* half a laptop's window, a small tablet */
     /* The journal's page (journal-styles.js, which loads later: hence the body): Insert, Photo and Voice stand under the page
        instead of at the window's far left. A mouse's scroll bar keeps 10 px at each side. */
     @media (min-width: 900px) and (min-height: 500px) {
       body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 22px); }
-      body .jrn-fab { right: max(22px, calc((100% - 45rem) / 2 + var(--gutter))); }   /* under the entries' right edge (.lib-screen) */
+      body .jrn-fab { right: max(22px, calc((100% - min(45rem, var(--col-max))) / 2 + var(--gutter))); }   /* under the entries' right edge (.lib-screen) */
     }
     /* On its side a phone's keyboard leaves room for the words only. */
     @media (orientation: landscape) and (max-height: 500px) { html.kb-up .jrn-ebar { display: none; } }

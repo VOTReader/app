@@ -22,6 +22,8 @@
    words; the owner's (≈2048 CSS px) gets a ~420px rail. KEEP IN SYNC with
    the `@media (min-width: 1420px)` blocks in app.css — a
    test pins this constant so the pair can't drift silently.
+   At large text (.vot-large-text) 280px holds two words a line, so there the
+   panel waits for a gutter of 380px (1800); below it the sheet stays.
 
    Escape/Back dismissal is unchanged in rail mode — the sheets' existing
    registrations still close them; only the MODALITY is dropped.
@@ -29,6 +31,7 @@
 
 export var RAIL_MIN_WIDTH_PX = 1420;
 var QUERY = '(min-width: ' + RAIL_MIN_WIDTH_PX + 'px)';
+var LARGE_TEXT_QUERY = '(min-width: 1800px)';
 
 /**
  * True when the viewport has a usable right-hand gutter for docked
@@ -38,26 +41,14 @@ var QUERY = '(min-width: ' + RAIL_MIN_WIDTH_PX + 'px)';
  * @returns {boolean}
  */
 export function useRailMode() {
-  var get = function() {
-    return typeof window !== 'undefined'
-      && typeof window.matchMedia === 'function'
-      && window.matchMedia(QUERY).matches;
-  };
-  var state = React.useState(get);
-  var rail = state[0], setRail = state[1];
+  var again = React.useReducer(function(/** @type {number} */ n) { return n + 1; }, 0)[1];
+  var can = typeof window !== 'undefined' && typeof window.matchMedia === 'function';
   React.useEffect(function() {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
-    var mql = window.matchMedia(QUERY);
-    var onChange = function() { setRail(mql.matches); };
-    onChange(); // resync after mount (SSR-safe init above may be stale)
-    if (typeof mql.addEventListener === 'function') {
-      mql.addEventListener('change', onChange);
-      return function() { mql.removeEventListener('change', onChange); };
-    }
-    // chrome108 supports addEventListener; addListener kept for jsdom stubs.
-    mql.addListener(onChange);
-    return function() { mql.removeListener(onChange); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- setRail is a useState setter (stable identity); QUERY is module-constant.
-  }, []);
-  return rail;
+    if (!can) return undefined;
+    var lists = [QUERY, LARGE_TEXT_QUERY].map(function(q) { return window.matchMedia(q); });
+    lists.forEach(function(l) { l.addEventListener('change', again); });
+    return function() { lists.forEach(function(l) { l.removeEventListener('change', again); }); };
+  }, [can, again]);
+  // Asked at each render: the text size may have changed since the last one.
+  return can && window.matchMedia(document.documentElement.classList.contains('vot-large-text') ? LARGE_TEXT_QUERY : QUERY).matches;
 }
