@@ -69,7 +69,7 @@ describe('heart-5: a drawing keeps only the readers, named one by one', () => {
   // Every dep is classified by a person: a reader (BG_READERS, runs in the drawing) or not (a value, or an action
   // the drawing no-ops). A dep added to app.jsx without a decision fails here instead of silently going inert.
   const NOT_READERS = new Set([
-    'activeLetter', 'activeReadKey', 'activeVolKey', 'audioColKey', 'backActive', 'backAt',
+    'activeLetter', 'activeVolKey', 'audioColKey', 'backActive', 'backAt',
     'backHint', 'book', 'bookId', 'chapter', 'chapterNum', 'clearAllProgress', 'clearHistory',
     'clearReadForBook', 'createAndEditJournal', 'fromLetterRef', 'fromMatthewChRef', 'fromSearch', 'fromSearchIndex',
     'fromStudies', 'fromSurprise', 'fromWtlb', 'gardenPage', 'genreId', 'goAbout', 'goBibleIdx', 'goBookmarksIndex',
