@@ -57,6 +57,26 @@ describe('warmSearchAtLaunch', () => {
     } finally { delete /** @type {any} */ (window).__votOpening; }
   });
 
+  it('a first visit: not before the letters are here, or will not come; cancelled meanwhile, never (12-23)', async () => {
+    const w = /** @type {any} */ (window);
+    try {
+      for (const [answer, cancelled] of /** @type {Array<['resolve' | 'reject', boolean]>} */ ([['resolve', false], ['reject', false], ['resolve', true]])) {
+        engine.init.mockClear();
+        /** @type {any} */ let settle;
+        w.__votCorpus = { loaded: false, error: false };
+        w.__loadVotCorpus = vi.fn(() => new Promise((resolve, reject) => { settle = { resolve, reject }; }));
+        const cancel = warmSearchAtLaunch({ engine: () => engine, translation: () => 'nkjv' });
+        await vi.advanceTimersByTimeAsync(WARM_DELAY_MS * 5);
+        expect([w.__loadVotCorpus.mock.calls.length, idle.length], answer).toEqual([1, 0]);
+        if (cancelled) cancel();
+        settle[answer](new Error('gone'));
+        await vi.advanceTimersByTimeAsync(WARM_DELAY_MS + 100);
+        runIdle();
+        expect(engine.init, answer + ' cancelled ' + cancelled).toHaveBeenCalledTimes(cancelled ? 0 : 1);
+      }
+    } finally { delete w.__votCorpus; delete w.__loadVotCorpus; }
+  });
+
   it('does nothing once cancelled', async () => {
     const cancel = warmSearchAtLaunch({ engine: () => engine, translation: () => 'nkjv' });
     await vi.advanceTimersByTimeAsync(WARM_DELAY_MS + 100);

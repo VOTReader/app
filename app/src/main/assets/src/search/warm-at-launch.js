@@ -10,9 +10,11 @@
    joins it and takes it to full speed. Reference jumps never waited for it.
    Opened by a link somebody sent, it waits until that link's words are on the page
    (utils/opening.js, 12-22): on a slow line it loaded the whole library beside them.
+   On a very first visit it waits until the letters are here, or will not come (12-23): the first
+   letter took 25 s beside it at 700 kbps, and 6 s without. Search opened meanwhile builds at once.
    A failed build says nothing here: Search builds again, and reports, when it opens. */
 import { onIdle } from '../utils/on-idle.js';
-import { whenOpened } from '../utils/opening.js';
+import { whenLineFree } from '../utils/opening.js';
 
 /** The pause after the first paint before the idle wait starts. */
 export const WARM_DELAY_MS = 3000;
@@ -45,7 +47,7 @@ export function warmSearchAtLaunch(deps) {
     if (cancelled) return;
     timer = setTimeout(() => { timer = null; if (!cancelled) cancelIdle = onIdle(start, { timeout: IDLE_TIMEOUT_MS, fallbackDelay: 2000 }); }, WARM_DELAY_MS);
   };
-  whenOpened(() => {
+  whenLineFree(() => {
     const raf = /** @type {any} */ (globalThis).requestAnimationFrame;
     if (typeof raf === 'function') raf(() => setTimeout(afterPaint, 0));
     else setTimeout(afterPaint, 0);
