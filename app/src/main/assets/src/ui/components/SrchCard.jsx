@@ -74,6 +74,12 @@ function cardPlaceStart(entry, doc) {
     entry.placeStart < String(doc.text || '').length ? entry.placeStart : undefined;
 }
 
+/** Where a card found by its words quotes its text, which is where its tap opens it (snippet.js landingSpot, 2026-12-23):
+ *  a unit's own words, never a place the engine named (cardPlaceStart). @param {any} sm @param {any} entry @param {any} doc @param {string[]} terms */
+function cardSpot(sm, entry, doc, terms) {
+  return doc && PLACE_UNIT[doc.kind] && doc.text && sm && typeof sm.landingSpot === 'function' ? sm.landingSpot(doc.text, terms || [], entry.terms) : null;
+}
+
 /** @type {Record<string, 1>} */
 const TITLED = { heading: 1, 'chapter-title': 1, 'letter-title': 1, 'wtlb-title': 1, 'blessed-title': 1, 'holy-day-title': 1, 'answers-title': 1 };
 
@@ -124,7 +130,8 @@ export function cardPassage(entry, terms, stopTyped) {
   if (!doc || !sm || typeof sm.snippet !== 'function') return '';
   const { titled, body } = cardBody(doc);
   if (!body) return '';
-  return snippetText(sm, body, cardTerms(entry, terms, stopTyped), titled ? undefined : cardPlaceStart(entry, doc), 180) || '';
+  const at = titled ? undefined : cardPlaceStart(entry, doc);
+  return snippetText(sm, body, cardTerms(entry, terms, stopTyped), at, 180, titled || at !== undefined ? null : cardSpot(sm, entry, doc, terms)) || '';
 }
 
 /**
@@ -220,12 +227,15 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   // matched: the snippet quotes the window that opens there, where the reader will land, and
   // not the typed words' densest window further on (sweep W33), which the places list offers.
   const placeStart = cardPlaceStart(entry, doc);
+  const spot = React.useMemo(() => (placeStart === undefined ? cardSpot(/** @type {any} */ (window).VotSearchMini, entry, doc, terms) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- termsKey and typedKey are the term lists by value.
+    [doc, termsKey, typedKey, placeStart]);
   const places = React.useMemo(() => {
     const sm = /** @type {any} */ (window).VotSearchMini;
     if (!placeText || !sm || typeof sm.morePlaces !== 'function') return [];
-    return sm.morePlaces(placeText, hlTerms || [], undefined, typeof sm.snippetAt === 'function' ? placeStart : undefined);
+    return sm.morePlaces(placeText, hlTerms || [], undefined, typeof sm.snippetAt === 'function' ? placeStart : undefined, spot);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- termsKey is hlTerms by value; the array is rebuilt every render.
-  }, [placeText, termsKey, placeStart]);
+  }, [placeText, termsKey, placeStart, spot]);
   // `memo` names the search: a "more places" list the reader opened is open again on Back.
   // `where` is the row the card sits in: a letter in Best Matches and in its group is two
   // cards, and opening one opened both on Back.
@@ -334,7 +344,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
       </div>
       {!isVerse && metaLine ? <div className="srch-card-loc">{metaLine}</div> : null}
       <div className="srch-card-snippet">
-        <SrchSnippet text={body || ''} terms={hlTerms} typed={terms} start={titled ? undefined : placeStart} />
+        <SrchSnippet text={body || ''} terms={hlTerms} typed={terms} start={titled ? undefined : placeStart} around={titled || kjv ? null : spot} />
       </div>
       {why || reason ? <div className="srch-card-why">{why || reason}</div> : null}
     </button>

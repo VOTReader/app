@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
-import { FindInUnit, readUnitText, rangeFor, locate, placeAt } from './FindInUnit.jsx';
+import { FindInUnit, readUnitText, rangeFor, locate, placeIn } from './FindInUnit.jsx';
 import { findPlaces } from '../../search/snippet.js';
 
 // ReactDOM is a runtime global in the app (bundle-a UMD); the pill portals through it.
@@ -89,15 +89,18 @@ describe('readUnitText with a key prefix — the unit’s own blocks only', () =
   });
 });
 
-describe('placeAt — the place the landing is in', () => {
+describe('placeIn — the place the landing\u2019s own words hold', () => {
   it('the place whose span holds the landing, even when it does not start there (review of b3841d3e)', () => {
-    // a card grouped its places around its snippet: the tapped one starts at 100,
-    // inside this list's first place (0-105), not at the second's start (130)
-    const places = [{ start: 0, span: 105 }, { start: 130, span: 5 }, { start: 250, span: 5 }];
-    expect(placeAt(places, 100)).toBe(0);
-    expect(placeAt(places, 131)).toBe(1);
-    expect(placeAt(places, 200)).toBe(2);   // in none: the nearest start
-    expect(placeAt(places, -1)).toBe(0);
+    // a card grouped its places around its snippet: the tapped one starts at 100, inside this list's first place (0-105)
+    expect(placeIn([{ start: 0, span: 105 }, { start: 130, span: 5 }], 100, 48)).toBe(0);
+  });
+  it('the place the excerpt overlaps, the one holding its start first; -1 when it holds none', () => {
+    const places = [{ start: 0, span: 5 }, { start: 130, span: 5 }, { start: 170, span: 5 }];
+    expect(placeIn(places, 100, 48)).toBe(1);
+    expect(placeIn(places, 131, 48)).toBe(1);
+    expect(placeIn(places, 171, 48)).toBe(2);
+    expect(placeIn(places, 40, 48)).toBe(-1);
+    expect(placeIn(places, -1, 48)).toBe(-1);
   });
 });
 
@@ -163,6 +166,45 @@ describe('FindInUnit', () => {
     expect(next.disabled).toBe(false);
     fireEvent.click(next);
     expect(pill().querySelector('.find-pill-count').textContent).toBe('1 of 1');
+  });
+
+  /* THE TAP STAYS WHERE THE CARD SAID (2026-12-23). A passage found by its meaning may hold none of the typed words. The pill
+     took the nearest place that does as the one landed on and scrolled there: "what happens when we die" opened Death and
+     Awakening at the right sentence, and a second later the page went 1,900 px down to the word "when". */
+  it('a landing on a passage holding none of the words: no place is current, the page does not move, the passage is marked', () => {
+    vi.useFakeTimers();
+    try {
+      render(<Host anchor={anchor('and the word went on. and the word went on. and')} />);
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalled();
+      expect(pill().textContent).toBe('flood3 placesDone');
+      expect(marked('vot-find-current')).toEqual([]);
+      expect(marked('vot-find-passage')).toEqual(['and the word went on.']);
+      // a step leaves the passage for a place, and its mark with it
+      fireEvent.click(pill().querySelector('[aria-label="Next place"]'));
+      expect(pill().textContent).toContain('1 of 3');
+      expect(marked('vot-find-passage')).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('a landing that holds the words a little further on is on that place', () => {
+    render(<Host anchor={anchor('For that which I pour out shall not Be a flood of')} />);
+    expect(pill().textContent).toContain('3 of 3');
+    expect(marked('vot-find-passage')).toBeNull();
+  });
+
+  /* The excerpt is not in the page as the pill reads it, but the page landed (excerptLanding also reads its tail): the pill
+     takes the place in view, or none, and never moves the page. */
+  it('a landing the pill cannot place, on a page that moved: the page stays', () => {
+    vi.useFakeTimers();
+    try {
+      render(<Host anchor={anchor('words the page does not hold anywhere at all, not one')} />);
+      act(() => { vi.advanceTimersByTime(150); });
+      document.querySelector('.screen-scroll').scrollTop = 1200;
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalled();
+      expect(pill().textContent).toBe('flood3 placesDone');
+    } finally { vi.useRealTimers(); }
   });
 
   it('...and from the top, ‹ goes to the last place', () => {

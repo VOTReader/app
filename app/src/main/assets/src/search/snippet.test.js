@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
-import { snippet, snippetAt, highlightSpans, matchExcerpt, morePlaces, findPlaces } from './snippet.js';
+import { snippet, snippetAt, snippetAround, landingSpot, highlightSpans, matchExcerpt, morePlaces, findPlaces } from './snippet.js';
 
 describe('snippet', () => {
   it('returns short text unchanged when no terms', () => {
@@ -542,9 +542,10 @@ describe('search200 B7: marks for what was typed, a run as one, never a dateline
     expect(clips.some((c) => c.includes('Return to the Lord'))).toBe(true);
   });
 
-  // matchExcerpt is the engine's (engine.js lands and ranks by it): the screen's marks must not move the search
-  it('the engine’s landing is left as it was', () => {
-    expect(matchExcerpt(TOPIC, ['lord']).startsWith('Lord, Our God')).toBe(true);
+  // matchExcerpt is the engine's (engine.js lands and ranks by it): it opened on the dateline's Lord until 2026-12-23
+  it('the landing is never a dateline either, while the words stand in the text', () => {
+    expect(matchExcerpt(TOPIC, ['lord']).startsWith('Lord, Our God')).toBe(false);
+    expect(matchExcerpt(TOPIC, ['lord'])).toMatch(/^Lord/i);
   });
 });
 
@@ -583,5 +584,53 @@ describe('accent fold (audit 2026-11-23 heart-2)', () => {
   it('KJV text marks as before', () => {
     const text = 'For God so loved the world, that he gave his only begotten Son.';
     expect(highlightSpans(text, ['loved']).filter((s) => s.hit).map((s) => s.text)).toEqual(['loved']);
+  });
+});
+
+/* THE CARD QUOTES WHERE THE TAP OPENS (2026-12-23). The card took the words' best 180 characters and the landing their best
+   48: on 212 of 873 cards found by their words, two different passages of the same letter. */
+describe('landingSpot: one place for a card and its landing', () => {
+  const FAR = 'The nation was very old, and of its people the sins were great, of every kind. ' + 'And the word went on. '.repeat(20);
+  const NEAR = 'Woe to you, great nation! For the wicked have become a sore.';
+  const text = FAR + NEAR + ' ' + 'And the word went on. '.repeat(20);
+
+  it('the words side by side place it, and the quote is centred there, not on a wider stretch holding them apart', () => {
+    const spot = landingSpot(text, ['great', 'nation']);
+    expect(text.slice(spot.start, spot.start + spot.span)).toBe('great nation');
+    expect(snippetAround(text, spot)).toContain('great nation! For the wicked');
+    expect(snippet(text, ['great', 'nation'], 180)).toContain('its people the sins were great');   // what the card quoted
+  });
+  it('is where matchExcerpt lands, by the typed words, or the engine\'s own where the text holds none of them', () => {
+    const at = (t, own, hit) => { const s = landingSpot(t, own, hit); return s ? t.slice(s.start, s.start + 48) : ''; };
+    expect(at(text, ['great', 'nation'], ['nations'])).toBe(matchExcerpt(text, ['great', 'nation'], undefined, ['nations']));
+    expect(at('A flood came upon them.', ['deluge'], ['flood'])).toBe(matchExcerpt('A flood came upon them.', ['deluge', 'flood']));
+    expect(landingSpot('A flood came upon them.', ['deluge'], [])).toBeNull();
+    expect(landingSpot('', ['deluge'])).toBeNull();
+  });
+  it('never opens on a dateline while the words stand in the text itself', () => {
+    const dated = 'Regarding Fire 7/5/10 From The Lord, Our God and Savior The Word of The Lord Spoken to Timothy For All Those Who Have Ears to Hear '
+      + 'Thus says The Lord: My word is a fire. ' + 'And the word went on. '.repeat(8) + 'And God shall speak it.';
+    const spot = landingSpot(dated, ['god', 'word']);
+    expect(spot.start).toBeGreaterThan(dated.indexOf('Ears to Hear'));
+  });
+  it('opens on a topic\'s title line when that is what was typed; its card quotes the first words under it', () => {
+    const dated = 'The Fire of His Word 7/5/10 From The Lord, Our God and Savior The Word of The Lord Spoken to Timothy For All Those Who Have Ears to Hear '
+      + 'Thus says The Lord: Behold, it shall burn. ' + 'And the word went on. '.repeat(8);
+    const spot = landingSpot(dated, ['fire', 'word']);
+    expect(spot.start).toBe(dated.indexOf('Fire'));
+    expect(snippetAround(dated, spot)).toMatch(/^Thus says The Lord/);
+  });
+  it('and the same at a heading further down the topic', () => {
+    const topic = 'Of Capital Punishment 7/5/10 From The Lord, Our God and Savior The Word of The Lord Spoken to Timothy For All Those Who Have Ears to Hear '
+      + 'Thus says The Lord: Behold. ' + 'And the word went on. '.repeat(12) + 'Suicide 9/3/05 From YahuShua HaMashiach, Our Lord and Savior The Word of The Lord Spoken to Timothy For All Those Who Have Ears to Hear '
+      + 'Thus says The Lord: No man may take his own life. ' + 'And the word went on. '.repeat(8);
+    const spot = landingSpot(topic, ['suicide']);
+    expect(topic.slice(spot.start, spot.start + spot.span)).toBe('Suicide');
+    expect(snippetAround(topic, spot)).toMatch(/^Thus says The Lord: No man may take/);
+  });
+  it('the places it lists besides leave that one out', () => {
+    const spot = landingSpot(text, ['great', 'nation']);
+    const more = morePlaces(text, ['great', 'nation'], undefined, undefined, spot);
+    expect(more.some((p) => p.start === spot.start)).toBe(false);
   });
 });

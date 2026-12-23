@@ -211,7 +211,7 @@ describe('Find in this letter: it closes, and leaves nothing behind', () => {
   it('closing it does not bring back the search pill it replaced', () => {
     const anchor = { type: 'excerpt', text: 'nor shall I flood the face', letterId: 'vengeance', find: { terms: ['deluge'], label: 'deluge' } };
     render(<Host anchor={anchor} />);
-    expect(count()).toBe('1 of 1');
+    expect(count()).toBe('1 place');   // the sentence landed on does not hold it
     openFromMenu();
     expect(field()).not.toBeNull();
     typeIn('flood');

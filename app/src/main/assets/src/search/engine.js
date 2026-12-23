@@ -55,7 +55,7 @@ import { titlesStage } from './stage-titles.js';
 import { wordForms } from './word-forms.js';
 import { slipRank, nearestWord, realWord, mayBeSlip, standsBeside } from './near-word.js';
 import { kjvEncode, kjvEncodeAt, negationOf, PRONOUN_BARE, PRONOUN_PIECE } from './tokenize.js';
-import { snippet, snippetAt, highlightSpans, matchExcerpt, morePlaces, findPlaces, whyMatched } from './snippet.js';
+import { snippet, snippetAt, snippetAround, landingSpot, highlightSpans, matchExcerpt, morePlaces, findPlaces, whyMatched } from './snippet.js';
 import {
   coverageMultiplier, popcount,
   BM25_PARAMS, KEYWORD_BM25, KEYWORD_CONTENT_WORDS, KEYWORD_WORDS, joinApostropheS, NEAR_PHRASE_MIN,
@@ -3102,6 +3102,9 @@ export const VotSearchMini = {
   suggest,
   snippet,
   snippetAt,
+  // one place for a card's quote and its landing (2026-12-23)
+  landingSpot,
+  snippetAround,
   matchExcerpt,
   morePlaces,
   findPlaces,

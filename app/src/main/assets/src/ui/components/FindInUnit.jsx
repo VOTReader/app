@@ -37,6 +37,9 @@
    one the reader tapped; once the host's landing scroll has settled (and no
    scroll restore is running) it is brought into view only if the landing
    left it out, which a long block does (the landing centres its middle).
+   A passage found by its meaning may hold none of the words: then no place is
+   the one tapped, the page stays where it landed, and the passage's sentence is
+   marked as a landing is (::highlight(vot-find-passage)) until the first step.
 
    Live pane only (never an inert peek: one registration per highlight name),
    portaled to <body> like the autoscroll pill, so the strip of pages
@@ -68,6 +71,8 @@ const HL_ALL = 'vot-find';
 const HL_CURRENT = 'vot-find-current';
 /** What search matched for a typed word (a form, a synonym, one of His names): a dotted underline, no wash (search200 ideas D). */
 const HL_REL = 'vot-find-related';
+/** The passage a card quoted that holds none of the typed words (it was found by its meaning): marked as a landing is. */
+const HL_PASSAGE = 'vot-find-passage';
 /** Text in these is not the unit's words: footnote numbers, controls, icons. */
 const SKIP = '.fn-ref, sup, button, svg, [aria-hidden="true"], script, style';
 const PLACE_LEN = 120;
@@ -198,24 +203,33 @@ function wordEnd(flat, i) {
 }
 
 /**
- * The place the landing is in: the one whose span holds `at` (a few characters of
- * slack for the index-vs-page drift), else the one starting nearest it. A card
- * groups its places around what its snippet already shows, so a tapped place can
- * start inside one of these rather than at its start (review of b3841d3e).
+ * The place the landing's own words hold: the one its excerpt overlaps, the one holding its start first (a few characters
+ * of slack for the index-vs-page drift; a card groups its places around what its snippet already shows, so a tapped place
+ * can start inside one of these rather than at its start: review of b3841d3e). -1 when it holds none of the words found: a
+ * passage found by its meaning, which no place stands for. The nearest place stood for it until 2026-12-23, and the page
+ * scrolled away to it.
  * @param {Array<{ start: number, span: number }>} places
- * @param {number} at
- * @returns {number} 0 when `at` is unknown
+ * @param {number} at   where the excerpt starts
+ * @param {number} len  its length
+ * @returns {number}
  */
-export function placeAt(places, at) {
-  if (at < 0 || !places.length) return 0;
-  for (let i = 0; i < places.length; i++) {
-    if (at >= places[i].start - 3 && at <= places[i].start + places[i].span + 3) return i;
-  }
-  let best = 0;
-  for (let i = 1; i < places.length; i++) {
-    if (Math.abs(places[i].start - at) < Math.abs(places[best].start - at)) best = i;
-  }
-  return best;
+export function placeIn(places, at, len) {
+  if (at < 0) return -1;
+  const holds = (/** @type {number} */ a, /** @type {number} */ b) => places.findIndex((p) => a <= p.start + p.span + 3 && b >= p.start - 3);
+  const own = holds(at, at);
+  return own >= 0 ? own : holds(at, at + Math.max(0, len));
+}
+
+/** The longest stretch marked as the passage landed on. */
+const PASSAGE_MAX = 240;
+/** The sentence at `at`, as a range: what a landing that holds none of the words found is marked by. */
+function passageAt(/** @type {string} */ flat, /** @type {Array<{ node: Text, start: number, end: number }>} */ segs, /** @type {number} */ at) {
+  const stop = Math.min(flat.length, at + PASSAGE_MAX);
+  let end = at;
+  while (end < stop && !/[.!?…]/.test(flat[end])) end++;
+  while (end < stop && /[.!?…"”’)\]]/.test(flat[end])) end++;
+  if (end === stop && stop < flat.length) end = Math.max(at + 1, flat.lastIndexOf(' ', stop));
+  return rangeFor(segs, at, end);
 }
 
 /**
@@ -269,14 +283,16 @@ function unmark() {
   /** @type {any} */ (CSS).highlights.delete(HL_ALL);
   /** @type {any} */ (CSS).highlights.delete(HL_CURRENT);
   /** @type {any} */ (CSS).highlights.delete(HL_REL);
+  /** @type {any} */ (CSS).highlights.delete(HL_PASSAGE);
 }
 
 /**
  * @param {Array<{ ranges: Range[], rel: Range[], near?: boolean }>} places  the places the pill steps through
  * @param {number} cur
  * @param {Range[]} [related]  the related words of the places it does not step through
+ * @param {Range | null} [passage]  the passage landed on, while no place is current
  */
-function mark(places, cur, related = []) {
+function mark(places, cur, related = [], passage = null) {
   if (!canMark()) return;
   const H = /** @type {any} */ (window).Highlight;
   const rest = [];
@@ -295,6 +311,8 @@ function mark(places, cur, related = []) {
   /** @type {any} */ (CSS).highlights.set(HL_ALL, all);
   /** @type {any} */ (CSS).highlights.set(HL_CURRENT, now);
   /** @type {any} */ (CSS).highlights.set(HL_REL, near);
+  if (passage) /** @type {any} */ (CSS).highlights.set(HL_PASSAGE, new H(passage));
+  else /** @type {any} */ (CSS).highlights.delete(HL_PASSAGE);
 }
 
 /**
@@ -422,6 +440,10 @@ export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix
   /** @type {{ current: Range[] }} the related words of the places the pill does not step through */
   const asideRef = React.useRef([]);
   const curRef = React.useRef(0);
+  /** the landing's passage, where it holds none of the words found; null once a place is stepped to */
+  const passageRef = React.useRef(/** @type {Range | null} */ (null));
+  /** the reader has stepped to a place since the landing */
+  const steppedRef = React.useRef(false);
   /** where the reader was reading as the field opened (a flat offset): a typed find starts there */
   const fromRef = React.useRef(0);
   const inputRef = React.useRef(/** @type {HTMLInputElement | null} */ (null));
@@ -491,6 +513,9 @@ export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix
     const sm = /** @type {any} */ (window).VotSearchMini;
     if (!root || !sm || typeof sm.findPlaces !== 'function') return undefined;
     let first = true;
+    steppedRef.current = false;
+    // a landing whose excerpt this text does not hold: where the page came to rest says which place it is on (below)
+    let unplaced = false;
     const build = () => {
       const { flat, segs } = readUnitText(root, keyPrefix);
       /** @type {Array<{ start: number, span: number, ranges: Range[], rel: Range[] }>} */
@@ -519,12 +544,17 @@ export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix
         show = places.length > 0;
       } else if (first) {
         // A landing at the unit's top (a title named, search200 B5) is on no place: none is current until a step.
+        // Nor is one on a passage holding none of the words: it was found by its meaning, and the page stays on it.
         first = false;
-        curRef.current = anchor.top ? -1 : placeAt(places, locate(flat, anchor.text));
+        const at = anchor.top ? -1 : locate(flat, anchor.text);
+        unplaced = !anchor.top && at < 0;
+        curRef.current = placeIn(places, at, String(anchor.text || '').length);
       } else if (curRef.current >= places.length) curRef.current = Math.max(0, places.length - 1);
       setCount(places.length);
       setCur(curRef.current);
-      mark(places, curRef.current, asideRef.current);
+      const passage = fromSearch && !anchor.top && !steppedRef.current && curRef.current < 0 ? locate(flat, anchor.text) : -1;
+      passageRef.current = passage >= 0 ? passageAt(flat, segs, passage) : null;
+      mark(places, curRef.current, asideRef.current, passageRef.current);
       // the reader's own typing: one write, and only when the place is out of the comfortable view
       if (show && !inView(root, places[curRef.current])) reveal(root, places[curRef.current]);
     };
@@ -555,6 +585,13 @@ export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix
       last = top;
       if (still >= 2) {
         clearInterval(settle);
+        if (unplaced && curRef.current < 0 && placesRef.current.length) {
+          // The place in view, else none on a page that landed somewhere; on one still at its top, the first.
+          const seen = placesRef.current.findIndex((p) => inView(root, p));
+          curRef.current = seen >= 0 ? seen : top > 0 ? -1 : 0;
+          setCur(curRef.current);
+          mark(placesRef.current, curRef.current, asideRef.current, passageRef.current);
+        }
         const place = placesRef.current[curRef.current];
         if (place && !inView(root, place)) reveal(root, place);
       } else if (tries > 40) {
@@ -584,6 +621,8 @@ export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix
     // from the top (no place current), › goes to the first place and ‹ to the last
     const from = curRef.current < 0 ? (delta > 0 ? -1 : 0) : curRef.current;
     curRef.current = (from + delta + places.length) % places.length;
+    steppedRef.current = true;
+    passageRef.current = null;
     setCur(curRef.current);
     mark(places, curRef.current, asideRef.current);
     reveal(mainRef.current, places[curRef.current]);

@@ -58,10 +58,11 @@ const HEAD_REACH = 320;
 const HEAD_ENDS = ['ears to hear', 'spoken to timothy'];
 const TITLE_REACH = 100;
 /** The last text asked about: one card asks four times (its hits, its window, its places). */
-let headMemo = { text: '', ranges: /** @type {Array<{ start: number, end: number }>} */ ([]) };
+let headMemo = { text: '', ranges: /** @type {Array<{ start: number, date: number, end: number }>} */ ([]) };
 /**
+ * `date`: where the dateline itself begins (the first header's `start` takes in the topic's title before it).
  * @param {string} text
- * @returns {Array<{ start: number, end: number }>}
+ * @returns {Array<{ start: number, date: number, end: number }>}
  */
 function headerRanges(text) {
   if (!text || text.indexOf('/') < 0) return [];
@@ -81,7 +82,7 @@ function headerRanges(text) {
       let end = -1;
       for (const k of HEAD_ENDS) { const i = within.indexOf(k); if (i >= 0) { end = after + i + k.length; break; } }
       if (end < 0) continue;
-      out.push({ start: out.length || m.index > TITLE_REACH ? m.index : 0, end });
+      out.push({ start: out.length || m.index > TITLE_REACH ? m.index : 0, date: m.index, end });
       DATE_AT.lastIndex = end;
     }
   }
@@ -284,11 +285,17 @@ function joinedNames(lower) {
  * @param {string[]} terms
  */
 function cardOccurrences(text, terms) {
-  const occ = occurrences(text, terms, true);
-  if (!occ.length) return occ;
-  const heads = headerRanges(text);
-  if (!heads.length) return occ;
-  const body = occ.filter((o) => !heads.some((h) => o.idx >= h.start && o.idx < h.end));
+  return outside(occurrences(text, terms, true), headerRanges(text), 'start');
+}
+/**
+ * The hits outside every header, read from its `from` (`start`: the topic's title too; `date`: the dateline alone), or all
+ * of them where only a header holds the words.
+ * @template {{ idx: number }} O
+ * @param {O[]} occ @param {Array<{ start: number, date: number, end: number }>} heads @param {'start'|'date'} from @returns {O[]}
+ */
+function outside(occ, heads, from) {
+  if (!occ.length || !heads.length) return occ;
+  const body = occ.filter((o) => !heads.some((h) => o.idx >= h[from] && o.idx < h.end));
   return body.length ? body : occ;
 }
 
@@ -472,14 +479,52 @@ function closeBetweenWords(text, start, end, floor) {
  */
 export function matchExcerpt(text, terms, len, hitTerms) {
   len = len || 48;
+  const m = excerptSpot(text, terms, len, hitTerms);
+  return m ? text.slice(m.start, m.start + len) : '';
+}
+
+/** matchExcerpt's window. @returns {{ start: number, span: number, count: number } | null} */
+function excerptSpot(/** @type {string} */ text, /** @type {string[]} */ terms, /** @type {number} */ len, /** @type {string[]|undefined} */ hitTerms) {
   const forms = formsAmong(terms, hitTerms);
-  const occ = occurrences(text, terms.concat(forms));
+  /* never on a dateline while the words stand elsewhere (12-23: "tried to stop speaking god's word" opened a topic at "God
+     and Savior The Word of The Lord Spoken to Timothy"); a topic's title line, typed, is what was typed */
+  const occ = outside(occurrences(text, terms.concat(forms)), headerRanges(text), 'date');
   if (forms.length) {
     const isForm = new Set(forms.map((f) => String(f).toLowerCase()));
     for (const o of occ) if (isForm.has(text.slice(o.idx, o.idx + o.len).toLowerCase())) o.form = true;
   }
-  const m = bestIn(occ, len);
-  return m ? text.slice(m.start, m.start + len) : '';
+  return bestIn(occ, len);
+}
+
+/**
+ * WHERE A HIT FOUND BY ITS WORDS OPENS, AND WHAT ITS CARD QUOTES (2026-12-23). The card quoted the words' best 180
+ * characters and the tap opened the letter at their best 48: two rules, and on 212 of 873 such cards two different
+ * passages ("great nation" quoted "the sins of this people are very great" and opened at "great nation! For the wicked").
+ * The reader looks for the passage the card showed. One place now, the tighter window: the card's quote is centred on it
+ * (snippetAround) and the landing reads the text from it (use-search.js excerptAnchor). The typed words place it; the
+ * engine's own for this hit do where the text holds none of them. Null when it holds neither.
+ * @param {string} text
+ * @param {string[]} terms       the typed words (and their synonyms), as the screen passes them
+ * @param {string[]} [hitTerms]  the engine's matched words for this hit (entry.terms)
+ * @returns {{ start: number, span: number } | null}
+ */
+export function landingSpot(text, terms, hitTerms) {
+  const own = Array.isArray(terms) ? terms : [];
+  const hit = Array.isArray(hitTerms) ? hitTerms.filter((t) => own.indexOf(t) < 0) : [];
+  if (!text) return null;
+  return (own.length ? excerptSpot(text, own, 48, hit) : null) || (hit.length ? excerptSpot(text, own.concat(hit), 48, undefined) : null);
+}
+
+/**
+ * The ~maxLen-char excerpt centred on a landing (landingSpot), opened and closed between words.
+ * @param {string} text @param {{ start: number, span: number }} spot @param {number} [maxLen=180]
+ */
+export function snippetAround(text, spot, maxLen) {
+  if (!text || !spot) return '';
+  // opened at a heading (a topic's title, which the card's headline says already, or one further down it), whose dateline
+  // follows on the same line: the first words under it
+  const head = headerRanges(text).find((h) => spot.start < h.date && h.date - spot.start <= TITLE_REACH && !/[.!?;\]]/.test(text.slice(spot.start, h.date)));
+  return head ? snippetAt(text, head.date, maxLen) : clipAround(text, spot, maxLen || 180);
 }
 
 /** The words of `hitTerms` that are another form of a typed word and no extension of one. */
@@ -582,20 +627,21 @@ const SHOWN_FROM = 60;
  *
  * `shownAt` is where a placed card's snippet opens (snippetAt): the words'
  * best place, which that card does not quote, is offered like any other
- * (placesBesides, sweep W33).
+ * (placesBesides, sweep W33). `spot` is where the snippet of a card found by its words stands (landingSpot).
  * @param {string} text
  * @param {string[]} terms
  * @param {number} [maxLen=120]
  * @param {number} [shownAt]
+ * @param {{ start: number, span: number } | null} [spot]
  * @returns {Array<{ start: number, clip: string }>}
  */
-export function morePlaces(text, terms, maxLen, shownAt) {
+export function morePlaces(text, terms, maxLen, shownAt, spot) {
   maxLen = maxLen || 120;
   const occ = cardOccurrences(text, terms);
   if (!occ.length) return [];
   const freq = familyCounts(occ);
   if (typeof shownAt === 'number') return placesBesides(text, occ, freq, maxLen, shownAt);
-  const best = bestIn(occ, 180);
+  const best = spot || bestIn(occ, 180);
   const shownFrom = best ? best.start - SHOWN_BEFORE : -1;
   const shownTo = best ? best.start + SHOWN_FROM : -1;
   const shown = (/** @type {{ idx: number, len: number }} */ h) => h.idx >= shownFrom && h.idx + h.len <= shownTo;

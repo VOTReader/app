@@ -44,9 +44,10 @@ export function leadMark(marks) {
  * Shared with SrchCard's cardPassage, which Best Matches compares to fold a reprint (B10 2).
  * @param {any} sm window.VotSearchMini @param {string} text @param {string[]} terms
  * @param {number | undefined} start @param {number} maxLen
+ * @param {{ start: number, span: number } | null} [around]  where a card found by its words opens (snippet.js landingSpot)
  */
-export function snippetText(sm, text, terms, start, maxLen) {
-  return typeof start !== 'number' ? sm.snippet(text, terms || [], maxLen) :
+export function snippetText(sm, text, terms, start, maxLen, around) {
+  return typeof start !== 'number' ? (around && typeof sm.snippetAround === 'function' ? sm.snippetAround(text, around, maxLen) : sm.snippet(text, terms || [], maxLen)) :
     typeof sm.snippetAt === 'function' ? sm.snippetAt(text, start, maxLen) :
     sm.snippet(text.slice(start), terms || [], maxLen);
 }
@@ -68,8 +69,9 @@ export function markSpans(spans) {
 }
 
 /** `start` (a placed hit's placeStart): the snippet opens there, where the tap lands (sweep W33).
- *  `typed`: the words the reader typed, apart from the engine's forms in `terms` (search200 B7). */
-export function SrchSnippet({ text, terms, start = undefined, typed = undefined }) {
+ *  `typed`: the words the reader typed, apart from the engine's forms in `terms` (search200 B7).
+ *  `around`: the place a card found by its words opens at (landingSpot): the quote is centred on it (2026-12-23). */
+export function SrchSnippet({ text, terms, start = undefined, typed = undefined, around = null }) {
   const ref = React.useRef(null);
 
   /* THE FIRST MARK IN VIEW, IN WHOLE LINES (search200 UX D5). The box scrolled to put
@@ -114,7 +116,7 @@ export function SrchSnippet({ text, terms, start = undefined, typed = undefined 
   });
 
   if (!text) return null;
-  const snippet = snippetText(window.VotSearchMini, text, terms, start, 180);
+  const snippet = snippetText(window.VotSearchMini, text, terms, start, 180, around);
   const spans = window.VotSearchMini.highlightSpans(snippet, terms || [], typed);
   return (
     <div ref={ref} className="srch-snippet-scroll">

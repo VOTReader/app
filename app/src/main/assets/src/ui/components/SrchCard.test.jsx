@@ -11,7 +11,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } 
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { SrchCard } from './SrchCard.jsx';
 import { SrchSnippet } from './SrchSnippet.jsx';
-import { snippet, snippetAt, highlightSpans, morePlaces } from '../../search/snippet.js';
+import { snippet, snippetAt, snippetAround, landingSpot, matchExcerpt, highlightSpans, morePlaces } from '../../search/snippet.js';
 
 beforeEach(() => {
   // SrchCard / SrchSnippet read these as free-var globals (window-attached in prod).
@@ -451,5 +451,27 @@ describe('a reference card (half-baked 7)', () => {
     cleanup();
     const label = render(<SrchCard entry={{ __direct: true, __label: 'John 3', __sub: 'Open chapter', ref: {} }} terms={[]} onSelect={() => {}} isDirect />);
     expect(label.container.querySelector('.srch-card-snippet').classList.contains('is-quote')).toBe(false);
+  });
+});
+
+/* 2026-12-23: a letter found by its words quoted one passage and opened at another (212 of 873 cards): the quote took the
+   words' best 180 characters, the landing (use-search.js, matchExcerpt) their best 48. */
+describe('a card found by its words quotes where its tap opens', () => {
+  beforeEach(() => { /** @type {any} */ (globalThis).VotSearchMini = { snippet, snippetAt, snippetAround, landingSpot, highlightSpans, morePlaces }; });
+  const filler = 'And the word went on. '.repeat(20);
+  const LETTER = 'The nation was very old, and of its people the sins were great, of every kind. ' + filler + 'Woe to you, great nation! For the wicked have become a sore. ' + filler;
+  const hit = { score: 1, terms: ['great', 'nation'], doc: { kind: 'letter', ref: 'Volume One · Letter 1', title: 'A Letter', text: LETTER } };
+
+  it('the letter: the words side by side, not a wider stretch that holds them apart', () => {
+    const { container } = render(<SrchCard entry={hit} terms={['great', 'nation']} onSelect={() => {}} isDirect={false} />);
+    const said = container.querySelector('.srch-card-snippet').textContent;
+    const lands = matchExcerpt(LETTER, ['great', 'nation'], undefined, []);
+    expect(lands.startsWith('great nation! For the wicked')).toBe(true);
+    expect(said).toContain(lands.slice(0, 40));
+    expect(said).not.toContain('sins were great');
+  });
+  it('and counts the other stretch among its places', () => {
+    const { container } = render(<SrchCard entry={hit} terms={['great', 'nation']} onSelect={() => {}} isDirect={false} />);
+    expect(container.textContent).toMatch(/1 more passage in this letter/);
   });
 });
