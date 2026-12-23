@@ -198,7 +198,7 @@ const STOPS = [
     target: { selector: '.pl-pick, .pl-today, .plans-screen .ui-row' }, act: null,
     label: 'Reading plans',
     title: 'Read a little each day',
-    text: 'Reading plans are in the Yours tab. Choose what to read and how much a day. Each day\'s reading then waits for you there.',
+    text: 'Reading plans are in the Yours tab. Choose what to read and how much a day. Each day’s reading then waits for you there.',
     primary: 'Next',
   },
   {
@@ -206,7 +206,7 @@ const STOPS = [
     target: { selector: '[data-settings-group="data"] button', text: 'Back up now' }, act: null,
     label: 'Your data',
     title: 'Keep a backup',
-    text: 'Your notes stay on your device. One tap on Back up now saves a backup file. Restore from a backup brings it back.',
+    text: 'Your notes stay on this phone. One tap on Back up now saves a backup file. Restore from a backup brings it back.',
     primary: 'Next',
   },
   /* SETTINGS GETS A STOP (Corbin, 2026-09-10: "a stop showing users they can toggle certain
