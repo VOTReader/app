@@ -47,6 +47,12 @@ describe('placeInView: the paragraph in view', () => {
     expect(placeInView('letter:x').key).toBe('letter:x:2');
   });
 
+  it('in a plan the day\'s names stand under the bar: a paragraph hidden under them is skipped too', () => {
+    const main = page('letter:x', [-300, 70, 290]);
+    main.className = 'screen-scroll'; main.getBoundingClientRect = () => ({ top: 97, bottom: 915, left: 6, right: 406, height: 818, width: 400 });
+    expect(placeInView('letter:x').key).toBe('letter:x:2');
+  });
+
   it('only this page: another page\'s blocks, ranged keys and inert copies are not candidates', () => {
     const main = page('letter:x', [-500, 140, 360], { inert: 1 });
     const other = document.createElement('div'); other.setAttribute('data-hl-key', 'letter:xy:0');

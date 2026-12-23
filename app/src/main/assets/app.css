@@ -3655,6 +3655,8 @@
     .pm-strip > [aria-current] b { font-weight: 500; }
     .pm-strip > button:focus-visible { outline: none; }
     .pm-strip > button:focus-visible > span { outline: 2px solid var(--pl-frame-gold); outline-offset: -1px; }
+    /* the two floating arrows, for a reader who has them, stand on the page under it, not on the names */
+    .screen-layout[data-list="plan"]:not([data-side]) .chapter-nav-sticky { margin-top: 41px; }
     /* it is the page's title too, so the band that names a scrolled page has nothing to add */
     .screen-layout[data-list="plan"]:not([data-side]) .mini-title { display: none; }
     /* A plan checks its own readings, and its bar is the only one: no button for the first, no second name over the second. */

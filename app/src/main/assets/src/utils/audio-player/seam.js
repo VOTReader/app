@@ -73,7 +73,7 @@ export function _seamTick(el) {
     if (!el.paused && (Number(el.currentTime) || 0) >= HELD_SEC && (track !== _from || _left(el) > LEAD_SEC + 1)) _seamStop();
     return;
   }
-  // Nothing to bridge into: a sleep that ends with this recording, or a repeated passage (it goes round, ra2).
+  // Nothing to bridge into: a sleep that ends with this recording.
   if (_state.status !== 'playing' || _state.sleepAtTrackEnd) return;
   if (_state.sleepAtQueueEnd && _state.qi + 1 >= _state.queue.length) return;
   if (_left(el) > LEAD_SEC) return;

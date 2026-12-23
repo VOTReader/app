@@ -61,7 +61,8 @@ export function placeInView(pageKey, root = document) {
   const blocks = pageBlocks(pageKey, root);
   if (!blocks.length) return null;
   const bar = root.querySelector('.top-nav');
-  const barBottom = bar ? bar.getBoundingClientRect().bottom : 0;
+  const col = blocks[0].closest('.screen-scroll');   // in a plan the day's names stand between the bar and the page
+  const barBottom = Math.max(bar ? bar.getBoundingClientRect().bottom : 0, col ? col.getBoundingClientRect().top : 0);
   const screenBottom = (typeof window !== 'undefined' && window.innerHeight) || Infinity;
   const tops = blocks.map((el) => el.getBoundingClientRect().top);
   let i = tops.findIndex((t) => t >= barBottom - 1 && t < screenBottom);
