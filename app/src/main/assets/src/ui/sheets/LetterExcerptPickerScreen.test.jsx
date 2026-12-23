@@ -51,7 +51,7 @@ describe('LetterExcerptPickerScreen breadcrumb + footer', () => {
   it('shows the breadcrumb and no header ✓', () => {
     stubGlobals();
     const { container } = render(<LetterExcerptPickerScreen {...baseProps} />);
-    expect(screen.getByText('Linking from John 3:16')).toBeTruthy();
+    expect(screen.getByText(/^Linking from John 3:16\. /)).toBeTruthy();
     expect(container.querySelector('.picker-confirm')).toBeNull();
   });
 
@@ -77,7 +77,7 @@ describe('LetterExcerptPickerScreen breadcrumb + footer', () => {
     const { container } = render(<LetterExcerptPickerScreen {...baseProps} returnTargetInsteadOfLink={true} />);
     expect(container.querySelector('.picker-footer-btn').textContent).toBe('Add the whole letter');
     // Sweep low (mw9): the empty-selection hint said "link" beside an Insert button.
-    const hint = container.querySelector('.picker-selection-hint-empty').textContent;
+    const hint = container.querySelector('.picker-breadcrumb').textContent;
     expect(hint).toContain('add the whole letter');
     expect(hint).not.toContain('link');
   });
@@ -85,10 +85,25 @@ describe('LetterExcerptPickerScreen breadcrumb + footer', () => {
   it('link mode keeps "link the whole letter" in the hint', () => {
     stubGlobals();
     const { container } = render(<LetterExcerptPickerScreen {...baseProps} />);
-    expect(container.querySelector('.picker-selection-hint-empty').textContent).toContain('link the whole letter');
+    expect(container.querySelector('.picker-breadcrumb').textContent).toContain('link the whole letter');
   });
 
-  it('find-in-letter counts matching paragraphs and washes the current hit', () => {
+  it('find-in-letter goes from place to place, two in one paragraph as well, and tells a footnote number from the words', () => {
+    const words = (v) => ({ t: 'text', v });
+    stubGlobals({ title: 'The Wide Path', blocks: [{ type: 'para', segments: [words('By their fruits you shall know them.'), { t: 'fn', v: '2' }, words('And was I speaking?')] }, { type: 'para', segments: [words('I know. You know them.')] }] });
+    const { container } = render(<LetterExcerptPickerScreen {...baseProps} />);
+    const ask = (v) => { fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: v } }); return container.querySelector('.picker-find-count').textContent; };
+    expect(ask('KNOW')).toBe('1 of 3');
+    expect(container.querySelector('.picker-find-hit').getAttribute('data-block-key')).toBe('0');
+    fireEvent.click(container.querySelector('[aria-label="Previous match"]'));
+    expect(container.querySelector('.picker-find-count').textContent).toBe('3 of 3');
+    expect(container.querySelector('.picker-find-hit').getAttribute('data-block-key')).toBe('1');
+    expect(ask('them. and was')).toBe('1 of 1');   // the 2 between them is a footnote's
+    fireEvent.click(container.querySelector('[aria-label="Clear the search"]'));
+    expect(/** @type {HTMLInputElement} */ (container.querySelector('.picker-find-input')).value).toBe('');
+  });
+
+  it('find-in-letter counts the places and washes the paragraph where words cannot be marked', () => {
     stubGlobals();
     const { container } = render(<LetterExcerptPickerScreen {...baseProps} />);
     fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: 'earth' } });
@@ -179,7 +194,7 @@ describe('LetterExcerptPickerScreen draws the reader\'s own text', () => {
         act(() => { document.dispatchEvent(new Event('selectionchange')); });
         act(() => { vi.advanceTimersByTime(200); });
       });
-      expect(container.querySelector('.picker-selection-hint').textContent).toBe('"know them. And was I speaking"');
+      expect(container.querySelector('.picker-selection-hint').textContent).toBe('know them. And was I speaking');
       fireEvent.click(container.querySelector('.picker-footer-btn'));
     } finally {
       vi.useRealTimers();
@@ -282,7 +297,7 @@ describe('LetterExcerptPickerScreen: back to the whole letter (W50)', () => {
     sel.collapsed = true;                       // the reader taps the letter
     settle();
     expect(footer(container).textContent).toBe('Link the whole letter');
-    expect(container.querySelector('.picker-selection-hint-empty')).not.toBeNull();
+    expect(container.querySelector('.picker-selection-hint').textContent).toBe('');
     fireEvent.click(footer(container));
     const target = window.persistLink.mock.calls[0][1];
     expect(target.key).toBe('letter:the-wide-path');

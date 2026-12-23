@@ -5020,38 +5020,17 @@
     }
     .navpick-link-arrow { align-self: center; color: var(--gold-dim); font-size: var(--fs-16); flex-shrink: 0; }
     /* ── Picker find bars (verse filter / find-in-letter) ── */
-    .picker-find {
-      display: flex; align-items: center; gap: 8px;
-      margin: 10px 0 4px;
-    }
-    .picker-find-input {
-      flex: 1; min-width: 0; min-height: 40px;
-      padding: 8px 14px; border-radius: 999px;
-      background: rgba(0,0,0,0.25); border: 1px solid var(--gold-border);
-      color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-16);
-    }
-    body.light .picker-find-input { background: var(--bg); color: var(--input-text); }
-    .picker-find-input::placeholder { color: var(--cream-muted); }
-    .picker-find-input:focus { border-color: var(--gold); outline: none; }
-    .picker-find-count {
-      font-family: var(--font-ui); font-size: var(--fs-11); letter-spacing: 0.06em;
-      color: var(--cream-muted); flex-shrink: 0; white-space: nowrap;
-    }
-    .picker-find-nav {
-      width: 40px; height: 40px; flex-shrink: 0;
-      background: var(--gold-faint); border: 1px solid var(--gold-border);
-      border-radius: 999px; color: var(--gold-bright);
-      font-size: var(--fs-20); line-height: 1; cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
+    .picker-find { gap: 6px; margin: 10px 0 4px; }
+    .picker-find > .ui-i { margin-right: 4px; }
+    .picker-find-input::-webkit-search-cancel-button { display: none; }
+    .picker-find-count { flex: none; font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); white-space: nowrap; }
+    .picker-find-nav { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; color: var(--text-1); cursor: pointer; }
+    .picker-find .rd-field-clear { width: 36px; margin: 0; }
     .picker-find-nav:disabled { opacity: 0.35; cursor: default; }
     /* The excerpt picker's find row, pinned under the breadcrumb (outside the
        scrolling body): ‹ › scroll the letter to each hit, so a row inside the
        body scrolled out of reach on the first press. */
-    .picker-find-bar {
-      flex-shrink: 0; margin: 0; padding: 8px 22px;
-      border-bottom: 1px solid rgba(110,98,76,0.10);
-    }
+    .ui-field.picker-find-bar { flex-shrink: 0; width: auto; margin: 0 var(--gutter) 8px; padding-right: 4px; }
     .picker-find-none {
       font-family: var(--font-ui); font-style: italic; font-size: var(--fs-15);
       color: var(--cream-muted); padding: 14px 2px;
@@ -5067,7 +5046,7 @@
        app's dark theme with gold accents. The header has a back arrow,
        a title, and a check icon to confirm the selection. */
     .picker-screen {
-      position: fixed; inset: 0; z-index: 8700;
+      position: fixed; inset: 0 0 var(--keyboard-height, 0px); z-index: 8700;
       background: var(--bg);
       display: flex; flex-direction: column;
       animation: pickerScreenIn 0.20s ease-out;
@@ -5096,7 +5075,7 @@
     }
     .picker-body {
       flex: 1; overflow-y: auto;
-      padding: 18px 22px 60px;
+      padding: 18px var(--gutter) 60px;
       -webkit-overflow-scrolling: touch;
     }
     .picker-empty {
@@ -5124,26 +5103,11 @@
       user-select: text; -webkit-user-select: text;
     }
     /* Letter excerpt picker — render-only body with native text selection */
-    .picker-body-letter { padding: 18px 22px 80px; }
+    .picker-body-letter { padding: 18px var(--gutter) 80px; }
     .picker-letter-subtitle {
       font-family: var(--font-ui); font-size: var(--fs-12);
       color: var(--cream-muted); text-align: center; letter-spacing: 0.12em;
       margin-bottom: 18px;
-    }
-    .picker-selection-hint {
-      font-family: var(--font-ui); font-size: var(--fs-15);
-      padding: 10px 14px; margin: 0 0 18px;
-      background: var(--accent-soft);
-      border-left: 2px solid var(--accent);
-      border-radius: 0 6px 6px 0;
-      color: var(--cream-dim); line-height: 1.5;
-      max-height: 6em; overflow-y: auto;
-    }
-    .picker-selection-hint-empty {
-      background: rgba(110,98,76,0.12);
-      border-left-color: var(--gold-dim);
-      color: var(--cream-muted);
-      font-style: italic;
     }
     .picker-letter-block {
       font-family: var(--font-body); font-size: var(--fs-16);
@@ -5699,11 +5663,6 @@
     .picker-verse-num::before { content: ''; position: absolute; inset: -12px -8px; }
     .picker-verse-selectable.is-selected { border-radius: 4px; background: var(--accent-soft); box-shadow: 0 0 0 5px var(--accent-soft); }
     .is-selected .picker-verse-num { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 6px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); vertical-align: 0.15em; }
-    .ui-field.picker-find-bar { flex-shrink: 0; margin: 0 var(--gutter) 8px; padding-right: 4px; border-bottom: 0; }
-    /* the browser's own x, in the page's ink instead of its blue */
-    .picker-find-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: linear-gradient(45deg, transparent 47%, var(--text-2) 47% 53%, transparent 53%), linear-gradient(-45deg, transparent 47%, var(--text-2) 47% 53%, transparent 53%); background-size: 14px 14px; background-position: center; background-repeat: no-repeat; }
-    .rd-field .picker-find-count { font-family: var(--font-ui); font-size: var(--ts-meta); letter-spacing: 0; color: var(--text-2); }
-    .rd-field .picker-find-nav { display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; color: var(--text-1); }
     .link-sidebar-overlay { position: fixed; inset: 0; z-index: 8000; display: flex; align-items: flex-end; justify-content: center; padding-top: var(--inset-top, 0px); padding-bottom: max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)); background: var(--scrim); animation: selectSheetBackdropIn 0.2s ease; }
     .link-sidebar { box-sizing: border-box; width: 100%; max-width: 600px; max-height: 100%; overflow-y: auto; border-top: 1px solid var(--line); border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--sheet); animation: rdSheetIn 0.24s cubic-bezier(0.32,0.72,0,1); }
     .link-sidebar-header { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }

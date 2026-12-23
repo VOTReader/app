@@ -6,6 +6,27 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { excerptBlocks, formatBFootnotesMode, piecesQuote } from '../../utils/excerpt-pieces.js';
 import { byHand } from '../../utils/device-word.js';
+import { canHighlight } from '../../utils/css-highlight.js';
+
+/** The nth place `q` (lower case) stands in a block, footnote numbers left out. @param {Element} el @param {string} q @param {number} nth @returns {Range | null} */
+function placeOf(el, q, nth) {
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  /** @type {Array<[Text, number]>} */
+  const at = [];
+  let flat = '';
+  for (let n = /** @type {Text | null} */ (walk.nextNode()); n; n = /** @type {Text | null} */ (walk.nextNode())) {
+    if (n.parentElement && n.parentElement.closest('.picker-fn')) continue;
+    for (let i = 0; i < n.data.length; i++) at.push([n, i]);
+    flat += n.data.toLowerCase();
+  }
+  let i = flat.indexOf(q);
+  while (nth-- > 0 && i >= 0) i = flat.indexOf(q, i + q.length);
+  if (i < 0 || flat.length !== at.length) return null;
+  const r = document.createRange(), z = at[i + q.length - 1];
+  r.setStart(at[i][0], at[i][1]);
+  r.setEnd(z[0], z[1] + 1);
+  return r;
+}
 
 export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink }) {
   const target = refineRequest.target;
@@ -150,8 +171,9 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
   }, [captureSelectionSync, clearIfCleared]);
 
   // Find-in-letter — long letters made locating the passage to excerpt a
-  // scroll hunt. Typing counts the matching paragraphs; ‹ › cycle through
-  // them (scroll-to + a gold wash on the current hit). Nothing is hidden or
+  // scroll hunt. Typing counts the places; ‹ › go through them, each brought
+  // above the middle and its words marked (its whole paragraph where the
+  // browser cannot mark words: Safari before 17.2). Nothing is hidden or
   // filtered — the full letter stays selectable, because the excerpt itself
   // is still made by selecting text.
   const [findQ, setFindQ] = React.useState('');
@@ -159,15 +181,22 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
   const findTrim = findQ.trim().toLowerCase();
   const findMatches = React.useMemo(() => {
     if (findTrim.length < 2) return [];
-    return blocks.filter(b => b.readText.toLowerCase().includes(findTrim)).map(b => b.key);
+    return blocks.flatMap(b => b.readText.toLowerCase().split(findTrim).slice(1).map((_x, n) => ({ key: b.key, n })));
   }, [blocks, findTrim]);
   React.useEffect(() => { setFindIdx(0); }, [findTrim]);
-  const findHitKey = findMatches.length ? findMatches[Math.min(findIdx, findMatches.length - 1)] : null;
+  const findHit = findMatches[Math.min(findIdx, findMatches.length - 1)] || null;
   React.useEffect(() => {
-    if (!findHitKey || !bodyRef.current) return;
-    const el = bodyRef.current.querySelector('[data-block-key="' + findHitKey + '"]');
-    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
-  }, [findHitKey]);
+    const body = bodyRef.current;
+    const el = findHit && body && body.querySelector('[data-block-key="' + findHit.key + '"]');
+    if (!el) return undefined;
+    const words = placeOf(el, findTrim, findHit.n);
+    const r = words && words.getBoundingClientRect ? words.getBoundingClientRect() : el.getBoundingClientRect();
+    if (typeof body.scrollTo === 'function') body.scrollTo({ top: body.scrollTop + r.top - body.getBoundingClientRect().top - body.clientHeight * 0.35, behavior: scrollBehavior() });
+    if (!words || !canHighlight()) return undefined;
+    const marks = /** @type {any} */ (CSS).highlights;
+    marks.set('vot-find-current', new (/** @type {any} */ (globalThis).Highlight)(words));
+    return () => { marks.delete('vot-find-current'); };
+  }, [findHit, findTrim]);
   const findStep = (dir) => {
     if (!findMatches.length) return;
     setFindIdx((i) => (i + dir + findMatches.length) % findMatches.length);
@@ -220,9 +249,11 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
   // Blessed / Holy-Days entries, and non-Matthew study chapters.
   const entryNoun = target.type === 'study-letter' ? 'chapter'
     : target.type === 'letter' ? 'letter' : 'entry';
-  const contextLine = returnTargetInsteadOfLink
-    ? 'Choose words to add'
-    : (sourceLabel ? 'Linking from ' + sourceLabel : 'Choose words to link');
+  // How to choose stands here, as in the verse picker: a box above the text that changed with the chosen words moved
+  // the text under the finger choosing them (Safari holds no page still for that).
+  const contextLine = (!returnTargetInsteadOfLink && sourceLabel ? 'Linking from ' + sourceLabel + '. ' : '')
+    + byHand('Press and hold a word, then drag', 'Drag across the page') + ' to choose words from one paragraph, or '
+    + (returnTargetInsteadOfLink ? 'add' : 'link') + ' the whole ' + entryNoun + '.';
   // Footer primary — a selection links the excerpt; no selection links the
   // whole letter/entry (an explicit, honest label instead of the old hidden
   // "tap ✓ with nothing selected" behaviour).
@@ -251,6 +282,8 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
           onChange={e => setFindQ(e.target.value)}
           aria-label={"Find text in this " + entryNoun}
         />
+        {findQ && <button type="button" className="rd-field-clear" aria-label="Clear the search"
+          onClick={e => { setFindQ(''); /** @type {any} */ (e.currentTarget.previousElementSibling).focus(); }}><UiIcon name="x" size="sm" /></button>}
         {findTrim.length >= 2 && (
           <>
             <span className="picker-find-count" role="status" aria-live="polite">{findMatches.length ? (Math.min(findIdx, findMatches.length - 1) + 1) + ' of ' + findMatches.length : '0 found'}</span>
@@ -266,13 +299,12 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
         onTouchEnd={captureSelection}
       >
         {subtitleText && <div className="picker-letter-subtitle">{subtitleText}</div>}
-        {hasSelection && <div className="picker-selection-hint">{'"' + (selInfo.text.length > 80 ? selInfo.text.slice(0, 77) + '…' : selInfo.text) + '"'}</div>}
-        {!hasSelection && <div className="picker-selection-hint picker-selection-hint-empty">{byHand('Press and hold a word, then drag', 'Drag across the page')} to choose words from one paragraph. Or use the button below to {returnTargetInsteadOfLink ? 'add' : 'link'} the whole {entryNoun}.</div>}
+        <div className="rd-sr-only picker-selection-hint" aria-live="polite">{hasSelection ? selInfo.text : ''}</div>
         {blocks.map(b => (
           <p
             key={b.key}
             data-block-key={b.key}
-            className={"picker-letter-block" + (b.key === findHitKey ? " picker-find-hit" : "")}
+            className={"picker-letter-block" + (findHit && b.key === findHit.key && !canHighlight() ? " picker-find-hit" : "")}
           >{b.pieces.map((p, i) => (p.seam ? <br key={i} />
             : p.fn ? <sup key={i} className="picker-fn">{p.text}</sup>
             : <React.Fragment key={i}>{p.text}</React.Fragment>))}</p>

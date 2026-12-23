@@ -362,6 +362,8 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
             onChange={e => setVerseFilter(e.target.value)}
             aria-label="Find a verse by its words"
           />
+          {verseFilter && <button type="button" className="rd-field-clear" aria-label="Clear the search"
+            onClick={e => { setVerseFilter(''); /** @type {any} */ (e.currentTarget.previousElementSibling).focus(); }}><UiIcon name="x" size="sm" /></button>}
           {filterQ && (
             <span className="picker-find-count" role="status" aria-live="polite">{shownVerses.length} of {verses.length}</span>
           )}
