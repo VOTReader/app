@@ -39,4 +39,12 @@ describe('WtlbEntryView: the end of an entry', () => {
   it('no row with Mark as read switched off in Settings', () => {
     expect(view({ markAsReadEnabled: false }).container.querySelector('.mark-read-row')).toBeNull();
   });
+
+  /* "fury!        The": an inline text-align held a phone's short lines to both edges; app.css has the say now, by width. */
+  it('prose published justified carries a class, not an inline alignment; a centered line keeps its own', () => {
+    view({ entry: { ...ENTRY, paragraphs: [{ align: 'justify', text: 'The presence of The Lord' }, { align: 'center', text: 'Who is The King?' }] } });
+    const [prose, line] = document.querySelectorAll('.letter-body > p');
+    expect([prose.className, prose.style.textAlign]).toEqual(['letter-para is-justify', '']);
+    expect([line.className, line.style.textAlign]).toEqual(['letter-poetry', 'center']);
+  });
 });

@@ -476,8 +476,8 @@ export function WtlbEntryView(props) {
               return (
                 <p
                   key={entry.id + ":" + pi}
-                  style={{ textAlign: p.align }}
-                  className={(p.align === 'center' ? 'letter-poetry' : 'letter-para') + (landedPara === pi ? ' pulse' : '')}
+                  style={p.align === 'justify' ? undefined : { textAlign: p.align }}
+                  className={(p.align === 'center' ? 'letter-poetry' : p.align === 'justify' ? 'letter-para is-justify' : 'letter-para') + (landedPara === pi ? ' pulse' : '')}
                   data-hl-key={wtlbHlKey(entry.id, blockId(p, pi))}
                   data-hl-dom={true}
                 >
