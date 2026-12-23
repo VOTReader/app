@@ -1,0 +1,192 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   scripture-web/verse-rows — verses read where they are listed.
+   Cluster F (bundle-d)
+   ═══════════════════════════════════════════════════════════════════════
+
+   Corbin, 2026-12-23: "when I'm on a verse, I want to be able to read the
+   verses that are connected to it by hitting a collapsible, expandable thing
+   and reading the entire verse (if I want to), without actually having to
+   navigate to that verse."
+
+   A ROW IS READ HERE, ITS BUTTON GOES THERE. The row says the verse and its
+   first words; a tap opens it in place, the whole verse, with "Go to this
+   verse" and "Open in reader" under it, and another tap closes it. One row is
+   open at a time, and its thread is the bright one on the web. The panel's
+   lists of connected verses (web-panel.jsx) and the path's own (path-view.jsx)
+   are both made of it. */
+
+import { refOfVerse } from '../../utils/scripture-web/pick.js';
+import { verseText } from '../../utils/scripture-web/panel-model.js';
+import { connectedWords, goToVerseLabel, openInReaderLabel, verseEndpoint } from '../../utils/scripture-web/describe.js';
+import { scrollBehavior } from '../../utils/reduced-motion.js';
+
+/** A list longer than this can be put in the Bible's order; a shorter one is seen whole. */
+export const ORDER_FROM = 9;
+/** Rows drawn at first: a verse's all but always fit, a chapter has hundreds. */
+export const ROWS_SHOWN = 60;
+/** The share of a row that has to stand in the panel for it to be in view. */
+const ROW_SEEN = 0.6;
+
+/** The mark of a row that opens in place: down, and up when it is open. */
+export function RowChevron({ open }) {
+  return (
+    <svg className={'sw-vr-chev' + (open ? ' is-open' : '')} viewBox="0 0 24 24" width="18" height="18" fill="none"
+      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+
+/** What a pointer that can hover, or the keyboard, does to a row's thread on the web: it shows which
+ * one the row is. A finger's tap opens the row, which says it already. */
+function lightProps(/** @type {((on: boolean) => void) | undefined} */ onLight) {
+  if (!onLight) return {};
+  return {
+    onPointerEnter: (/** @type {any} */ e) => { if (e.pointerType === 'mouse') onLight(true); },
+    onPointerLeave: (/** @type {any} */ e) => { if (e.pointerType === 'mouse') onLight(false); },
+    onFocus: (/** @type {any} */ e) => { if (e.target.matches && e.target.matches(':focus-visible')) onLight(true); },
+    onBlur: (/** @type {any} */ e) => { if (!e.currentTarget.contains(e.relatedTarget)) onLight(false); },
+  };
+}
+
+/**
+ * One verse in a list, closed or open in place.
+ * @param {{ title: string, note?: string, text: string, open: boolean, onToggle: () => void,
+ *   onLight?: (on: boolean) => void, mark?: any, lead?: any, children?: any, after?: any, className?: string, thread?: number }} p
+ *   thread: the row's thread on the web, for the list that says which are in view (useSeen)
+ *   note: a quiet word beside the reference; mark: what stands before the row (a stop's number);
+ *   lead: what the open row says before the verse; children: its buttons; after: what hangs under it
+ */
+export function VerseRow({ title, note = '', text, open, onToggle, onLight, mark = null, lead = null, children = null, after = null, className = '', thread }) {
+  const ref = React.useRef(/** @type {HTMLLIElement | null} */ (null));
+  // a row that opens is brought into view whole: from its own tap at the panel's foot, and from a tap
+  // on its thread on the web, wherever in the list it is
+  React.useEffect(() => {
+    const el = ref.current;
+    if (open && el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
+  }, [open]);
+  return (
+    <li className={'sw-vr' + (open ? ' is-open' : '') + className} ref={ref} data-thread={thread} {...lightProps(onLight)}>
+      {mark}
+      <div className="sw-vr-box">
+        <button type="button" className="sw-vr-head" aria-expanded={open} onClick={onToggle}>
+          <span className="sw-vr-words">
+            <span className="sw-vr-top">
+              <span className="sw-vr-ref">{title}</span>
+              {note ? <span className="sw-vr-note">{note}</span> : null}
+            </span>
+            {!open && text ? <span className="sw-vr-text">{text}</span> : null}
+          </span>
+          <RowChevron open={open} />
+        </button>
+        {open ? (
+          <div className="sw-vr-body">
+            {lead}
+            {text ? <p className="sw-vr-full">{text}</p> : null}
+            {children}
+          </div>
+        ) : null}
+        {after}
+      </div>
+    </li>
+  );
+}
+
+/** The two things to do with a verse that is open: go there on the web, or read on in the reader.
+ * @param {{ label: string, words?: string, onGo?: (() => void) | null, onOpen?: (() => void) | null }} p
+ *   words: the way there in words ("Go to this verse") */
+export function VerseActs({ label, words = 'Go to this verse', onGo = null, onOpen = null }) {
+  if (!onGo && !onOpen) return null;
+  return (
+    <div className="sw-vr-acts">
+      {onGo ? <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel(words, label)}>{words}</button> : null}
+      {onOpen ? <button type="button" className="sw-link sw-link-quiet" onClick={onOpen} aria-label={openInReaderLabel(label)}>Open in reader</button> : null}
+    </div>
+  );
+}
+
+/**
+ * Tell the web which rows the reader has in view, by their threads, as the list scrolls.
+ * @param {{ current: HTMLElement | null }} ref  the list
+ * @param {((threads: number[]) => void) | undefined} onSeen @param {any} rows  a new list is watched anew
+ * @param {number} upTo
+ */
+function useSeen(ref, onSeen, rows, upTo) {
+  React.useEffect(() => {
+    const ul = ref.current;
+    if (!onSeen || !ul || typeof IntersectionObserver !== 'function') return undefined;
+    /** @type {Set<number>} */
+    const seen = new Set();
+    const watch = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const thread = Number(/** @type {HTMLElement} */ (e.target).dataset.thread);
+        if (e.isIntersecting && e.intersectionRatio >= ROW_SEEN) seen.add(thread); else seen.delete(thread);
+      }
+      onSeen([...seen]);
+    }, { root: ul.closest('.sw-panel-body'), threshold: ROW_SEEN });
+    for (const li of ul.children) watch.observe(li);
+    return () => watch.disconnect();
+  }, [ref, onSeen, rows, upTo]);
+}
+
+/**
+ * The verses joined to where the reader is, strongest first: a verse's own, a chapter's, a bundle's.
+ * @param {{ g: any, rows: import('../../utils/scripture-web/panel-model.js').ThreadRow[], translation?: string,
+ *   openRow: number, onRow: (index: number) => void, onGo: (row: any) => void, onOpen: (endpoint: any) => void,
+ *   onLight?: (index: number) => void, onSeen?: (threads: number[]) => void, noteOf?: (row: any) => string, from?: boolean, empty: string }} p
+ *   openRow: the thread of the row that is open, -1 for none; from: the rows leave from more than one
+ *   verse, so each says its own, and an open row reads both
+ */
+export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, onLight, onSeen, noteOf, from = false, empty }) {
+  const [inOrder, setInOrder] = React.useState(false);
+  const [shown, setShown] = React.useState(ROWS_SHOWN);
+  const list = React.useMemo(() => (inOrder
+    ? [...rows].sort((x, y) => (from ? x.hereVerse - y.hereVerse : 0) || x.otherVerse - y.otherVerse) : rows), [rows, inOrder, from]);
+  // the row a tap on the web opened is always there to see
+  const at = openRow >= 0 ? list.findIndex((r) => r.index === openRow) : -1;
+  const upTo = Math.max(shown, at + 1);
+  const ref = React.useRef(/** @type {HTMLUListElement | null} */ (null));
+  useSeen(ref, onSeen, list, upTo);
+  return (
+    <section className="sw-sec sw-vlist">
+      <div className="sw-vlist-head">
+        <h3 className="sw-vlist-title">{connectedWords(rows.length)}</h3>
+        {rows.length >= ORDER_FROM ? (
+          <button type="button" className="sw-vlist-order" onClick={() => setInOrder(!inOrder)}
+            aria-label={(inOrder ? 'Bible order' : 'Strongest first') + ', change the order'}>
+            {inOrder ? 'Bible order' : 'Strongest first'}
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 5v14M8 19l-3-3M8 19l3-3M16 19V5M16 5l-3 3M16 5l3 3" /></svg>
+          </button>
+        ) : null}
+      </div>
+      {rows.length ? (
+        <ul className="sw-vrs" ref={ref}>
+          {list.slice(0, upTo).map((r) => {
+            const open = r.index === openRow;
+            return (
+              <VerseRow key={r.index} thread={r.index} title={r.other.label} text={verseText(r.other, translation)} open={open}
+                note={[from ? 'from ' + r.here.chapter + ':' + r.here.verse : '', noteOf ? noteOf(r) : ''].filter(Boolean).join(' · ')}
+                lead={from && open ? <FromVerse g={g} verse={r.hereVerse} translation={translation} /> : null}
+                onToggle={() => onRow(open ? -1 : r.index)} onLight={onLight ? (on) => onLight(on ? r.index : -1) : undefined}>
+                <VerseActs label={r.other.label} onGo={() => onGo(r)} onOpen={() => onOpen(verseEndpoint(r.other))} />
+              </VerseRow>
+            );
+          })}
+        </ul>
+      ) : <p className="sw-panel-empty">{empty}</p>}
+      {rows.length > upTo ? (
+        <button type="button" className="sw-more" onClick={() => setShown(upTo + ROWS_SHOWN)}>
+          Show {Math.min(ROWS_SHOWN, rows.length - upTo).toLocaleString()} more
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
+/** The near end of a row that says where it leaves from: its verse, quiet, before the one it goes to. */
+function FromVerse({ g, verse, translation }) {
+  const ref = refOfVerse(g, verse);
+  return (
+    <p className="sw-vr-from"><span className="sw-vr-from-ref">{ref.label}</span> {verseText(ref, translation)}</p>
+  );
+}

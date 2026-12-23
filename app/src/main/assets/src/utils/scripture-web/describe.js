@@ -8,7 +8,7 @@
    and meta lines, what the live region announces, the density's line, and the
    endpoints that jump into the reader. Moved out of ScriptureWebScreen in F0
    (2026-10-18); the panel stream (w3) fixed the drift the digest named
-   (item 22): one word for the vote count ("votes", never "weight"), plurals
+   (item 22): plurals
    everywhere ("1 verse apart"), and "↔" between the two ends, because the
    data has no direction. Copy that is plain markup (the guide's lines, the
    empty-web notice) stays in the JSX; the docked panel's own words are in
@@ -44,9 +44,8 @@ export function creditLine(credit, short) {
   return short && c.startsWith(CREDIT_LEAD) ? c.slice(CREDIT_LEAD.length) : c;
 }
 
-/** What the go-to and the journey call the rest view, the whole canon in sight (goto.jsx
- * hereLabel: "Back to the whole web"); the trail's crumb knows it by this name (web-panel.jsx
- * crumbText: "Whole web"). One name, so the two can never drift apart. */
+/** What a path saved before 12-23 calls the rest view, the whole canon in sight, as one of its stops
+ * (stopName reads it). */
 export const WHOLE_WEB = 'the whole web';
 
 /** What a failed load says to the reader (item 24): the data file that never arrived is the
@@ -84,15 +83,14 @@ export function timesWord(n) {
 }
 
 /**
- * A connection's meta line: "Prophecy fulfilled · 183 votes · 5,371 verses apart". The prophecy
- * words only for a prophecy pair (spec 4.6), the votes only when the pair has OpenBible votes (a
- * prophecy pair the dataset does not hold has none), and always the distance.
- * @param {{ prophecy?: boolean, votes?: number, span: number }} info
+ * A connection's meta line: "Prophecy fulfilled · 5,371 verses apart". The prophecy words only for a
+ * prophecy pair (spec 4.6), and always the distance. The votes that order every list are not said: a
+ * reader has no scale to read "980 votes" on (12-23).
+ * @param {{ prophecy?: boolean, span: number }} info
  */
 export function arcLine(info) {
   const parts = [];
   if (info.prophecy) parts.push('Prophecy fulfilled');
-  if (info.votes > 0) parts.push(plural(info.votes, 'vote', 'votes'));
   parts.push(plural(info.span, 'verse apart', 'verses apart'));
   return parts.join(' · ');
 }
@@ -109,56 +107,33 @@ export function openInReaderLabel(label) {
   return 'Open in reader: ' + label;
 }
 
-/** The live region as Follow pans to a thread's far foot. */
+/** The live region as the reader goes to a connected verse. */
 export function followAnnouncement(label) {
-  return 'Following the thread to ' + label;
+  return 'Now at ' + label;
 }
 
-/* THE TRAIL'S WORDS (2026-11-03: link to link, back a couple, any number of paths). The trail
-   bar (web-panel.jsx TrailBar), a stop's way in and ways on, and the paths view say these. */
+/* THE WORDS OF A VERSE AND OF THE PATH (verse-rows.jsx, path-view.jsx). */
 
-/** A stop's ways on: its heading. @param {number} n */
-export function goOnTitle(n) {
-  return 'Continue from here · ' + Number(n).toLocaleString();
+/** The head over the verses joined to this one: "Connected verses, 27". @param {number} n */
+export function connectedWords(n) {
+  return n ? 'Connected verses, ' + Number(n).toLocaleString() : 'Connected verses';
 }
 
-/** A way on's name: where it goes, how strong, and what tapping it does; "visited" when the reader
- * has stood there on one of their paths. @param {string} label @param {number} votes @param {boolean} visited */
-export function goOnRowLabel(label, votes, visited) {
-  return 'Go to ' + label + ', ' + plural(votes, 'vote', 'votes') + (visited ? ', visited' : '');
+/** A way to a verse, named with it: "Go to this verse: Psalms 103:3" begins with the button's own
+ * words, so a voice saying what it sees finds it. @param {string} words @param {string} label */
+export function goToVerseLabel(words, label) {
+  return words + ': ' + label;
 }
 
-/** The full list under the strongest ways on. @param {number} n */
-export function allByBookLabel(n) {
-  return 'All ' + Number(n).toLocaleString() + ' by book';
+/** A stop's name. A path saved before 12-23 can hold a place that is no verse: the web itself had one.
+ * @param {{ label?: string }} stop */
+export function stopName(stop) {
+  return stop.label === WHOLE_WEB ? 'Whole web' : stop.label || '';
 }
 
-/** A stop's way in: "From Isaiah 7:14" (its button goes back there). @param {string} label */
-export function cameFromLabel(label) {
-  return 'From ' + label;
-}
-
-/** The trail bar's Back and Forward, named for where they go. @param {string} label */
+/** The way back, named for where it goes. @param {string} label */
 export function backToLabel(label) {
   return 'Back to ' + label;
-}
-/** @param {string} label */
-export function forwardToLabel(label) {
-  return 'Forward to ' + label;
-}
-
-/** The paths button and the paths view's meta. @param {number} paths */
-export function pathsLabel(paths) {
-  return 'Your paths, ' + Number(paths).toLocaleString();
-}
-/** @param {number} paths @param {number} stops */
-export function pathsMeta(paths, stops) {
-  return plural(paths, 'path', 'paths') + ' · ' + plural(stops, 'stop', 'stops');
-}
-
-/** A path's fork, where it left another path: "From Isaiah 7:14". @param {string} label */
-export function forkLabel(label) {
-  return 'From ' + label;
 }
 
 /** How many threads the canon web draws at this density (the topbar's count). */
@@ -353,6 +328,7 @@ export function exitsWords(info) {
 /** The panel's eyebrow (its overline, and its aria-label's head). */
 export function sheetEyebrow(info) {
   if (info.kind === 'exits') return exitsWords(info).over;
+  if (info.kind === 'path') return 'Your path';
   return info.kind === 'link' ? 'Your link'
     : info.kind === 'underlay' ? 'Timothy’s note'
     : info.kind === 'arc' ? 'Connection'
@@ -408,6 +384,7 @@ export function listMeta(chapter, count) {
 /** What the live region says when a hit is chosen. */
 export function summaryOf(found) {
   if (found.kind === 'exits') return exitsWords(found).summary;
+  if (found.kind === 'path') return 'Your path';
   if (found.kind === 'link') {
     return endpointLabel(found.source) + ' and ' + endpointLabel(found.target) + ', your link.';
   }

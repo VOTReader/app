@@ -60,15 +60,15 @@ async function mountWithoutWebGL(navigateToLink = vi.fn(), history = []) {
 }
 
 describe('Scripture Web without WebGL2: the web read as a list (A7)', () => {
-  it('lists what connects to John 3, one card per verse, tier on every row, instead of a dead end', async () => {
+  it('lists what connects to John 3, one card per verse, instead of a dead end', async () => {
     const { container } = await mountWithoutWebGL();
     const list = container.querySelector('.sw-fallback-list');
     expect(list, 'the fallback is still the old dead end').not.toBeNull();
     expect(list.textContent).toContain('Connections from John 3');
     expect([...container.querySelectorAll('.swf-card-head')].map((h) => h.textContent))
       .toEqual(['Verse 14 · 1 connection', 'Verse 16 · 2 connections']);
-    expect([...container.querySelectorAll('.swf-row')].map((r) => r.querySelector('.swf-ref').textContent + '/' + r.querySelector('.swf-tier').textContent))
-      .toEqual(['Numbers 21:8/Essential', 'Romans 5:8/Essential', 'Romans 5:15/Famous']);
+    expect([...container.querySelectorAll('.swf-row')].map((r) => r.querySelector('.swf-ref').textContent))
+      .toEqual(['Numbers 21:8', 'Romans 5:8', 'Romans 5:15']);
     expect(container.querySelector('.swf-count').textContent).toBe('3 connections');
   });
 

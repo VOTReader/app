@@ -41,6 +41,7 @@ import { focusState } from '../../utils/scripture-web/focus-state.js';
 import { flyPath, flyMs, easeInOutCubic } from '../../utils/scripture-web/fly-path.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { railFrame, chromeInset } from './rail-renderer.js';
+import { NO_PATH } from './use-journey.js';
 import { nearbyChapter, viewSpan } from '../../utils/scripture-web/pick.js';
 
 /** How long the camera must go unmoved to count as at rest (A6): past a fling's last frames and a
@@ -60,8 +61,8 @@ const NO_COVER = Object.freeze({ right: 0, bottom: 0 });
  * ms: the ease's length (450 for a connection, 600-900 for a go-to). reduceMotion: jump, no ease
  * (default: the reader's prefers-reduced-motion). anchor: a view x, CSS px, to zoom about on the way
  * - the verse under it stays under it, as a double-tap's zoom does - instead of the
- * zoom-out-then-in path.
- * @typedef {{ ms?: number, reduceMotion?: boolean, anchor?: number }} FlyOpts
+ * zoom-out-then-in path. framed: the web chose this zoom to show a line, not the reader (seekTo).
+ * @typedef {{ ms?: number, reduceMotion?: boolean, anchor?: number, framed?: boolean }} FlyOpts
  */
 
 /**
@@ -96,9 +97,9 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
   // whole through focusState()/withLit(), except hover, hoverProphecy and
   // hoverUnderlay, which the hover rAF writes in place.
   const focusRef = React.useRef(/** @type {import('../../utils/scripture-web/focus-state.js').Focus} */ (focusState()));
-  // the reader's path on the web (use-journey.js pathArcsOf): the threads their trail came along and
-  // their key, written by the screen as the trail changes, drawn in the path's ink (frame-set topSet)
-  const pathRef = React.useRef(/** @type {{ ids: Int32Array | null, key: string }} */ ({ ids: null, key: '' }));
+  // the reader's path on the web (use-journey.js pathPicture), while they look at it: written by the
+  // screen, its threads drawn by the top pass (frame-set topSet) and its stops by the overlay
+  const pathRef = React.useRef(/** @type {import('./use-journey.js').PathPicture} */ (NO_PATH));
   /** The vertical frame (web-frame.webFrame) for the current view, mode and zoom. */
   const frame = React.useCallback(
     () => webFrame(viewRef.current, modeRef.current === 'personal', camRef.current ? camRef.current.ppv : 0), [modeRef]);
@@ -233,6 +234,8 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
   // chose the place, so the chapter it is in lights up, not the one the way there last crossed
   // (centreRange's hold is for a pan)
   const flownRef = React.useRef(false);
+  // the zoom, over fit, the web itself chose to frame a tapped line (0: none since the last fly)
+  const framedRef = React.useRef(0);
   // the running fly's stop (the frame loop's motion), so cancelFly and a newer fly can end it
   const flyStopRef = React.useRef(/** @type {null | (() => void)} */ (null));
 
@@ -258,6 +261,7 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
     const d0 = destination(cam, target);
     if (!d0) return Promise.resolve(false);
     flownRef.current = true;
+    framedRef.current = o.framed ? d0.ppv / fitPPV(cam, v.W) : 0;
     // a newer fly takes over from one running
     if (flyStopRef.current) flyStopRef.current();
     const reduce = o.reduceMotion != null ? o.reduceMotion : prefersReducedMotion();
@@ -312,6 +316,36 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
     });
   }, [destination, land, animate, schedule, zoomCapFor, yFrameFor]);
 
+  /** Whether the zoom is one the web made to show a line (FlyOpts.framed) and the reader has left alone. */
+  const isFramed = React.useCallback(() => {
+    const cam = camRef.current, v = viewRef.current;
+    return !!(framedRef.current && cam && v.W && Math.abs(cam.ppv / fitPPV(cam, v.W) / framedRef.current - 1) < 0.02);
+  }, []);
+
+  /**
+   * Show the reader the verse they have come to, and where from (`from`, -1 for a jump). The whole web
+   * is where a verse is seen with everything it is tied to, so that is where the camera goes and stays;
+   * a zoom the reader made is kept, moved only as far as both verses need, and let out only when it
+   * cannot hold the two. A zoom the web made to frame a line goes with the line.
+   * @param {number} verse @param {number} [from] @param {FlyOpts} [opts]
+   * @returns {Promise<boolean>}
+   */
+  const seekTo = React.useCallback((verse, from = -1, opts = {}) => {
+    const cam = camRef.current, v = viewRef.current;
+    if (!cam || !v.W) return Promise.resolve(false);
+    const zoom = cam.ppv / fitPPV(cam, v.W);
+    const whole = { x0: 0, x1: cam.total, y: 0 };
+    if (zoom <= 1.02) return cam.y > 1 ? flyTo(whole, opts) : Promise.resolve(true);
+    if (isFramed()) return flyTo(whole, opts);
+    const w = v.W / cam.ppv, a = verse + 0.5, b = from >= 0 ? from + 0.5 : a;
+    const lo = Math.min(a, b), hi = Math.max(a, b), edge = 0.06 * w;
+    if (lo >= cam.x - w / 2 + edge && hi <= cam.x + w / 2 - edge) return Promise.resolve(true);
+    if (from < 0) return flyTo(whole, opts);
+    const need = (hi - lo) / 0.86;
+    if (need > w) return flyTo({ x0: (lo + hi) / 2 - need / 2, x1: (lo + hi) / 2 + need / 2 }, opts);
+    return flyTo({ x: Math.min(Math.max(cam.x, hi - w / 2 + edge), lo + w / 2 - edge) }, opts);
+  }, [flyTo, isFramed]);
+
   /** Stop a running fly where it is (a drag, pinch, wheel or key pan takes the camera); its
    * promise resolves false. Safe with nothing running. */
   const cancelFly = React.useCallback(() => {
@@ -348,6 +382,6 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
 
   return {
     camRef, camVRef, lastRailRef, viewRef, focusRef, pathRef,
-    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, cancelFly, flownRef, settledAt, setCanvas, coverTo, stepCover,
+    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, seekTo, isFramed, cancelFly, flownRef, settledAt, setCanvas, coverTo, stepCover,
   };
 }

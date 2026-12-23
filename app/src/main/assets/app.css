@@ -6993,17 +6993,11 @@
     .sw-goto.is-compact .sw-goto-list { padding: 2px 10px 4px; }
     .sw-goto.is-compact .sw-goto-hint { margin: 4px 18px 0; padding: 8px 0 10px; font-size: var(--fsc-14); }
     .sw-goto-list + .sw-goto-hint { margin-top: 6px; }
-    .sw-goto-chip, .sw-goto-edge {
-      position: absolute; z-index: 4; background: var(--sw-panel); border: 1px solid var(--sw-active-border);
-      border-radius: 6px; color: var(--sw-text); font-family: var(--sw-font); white-space: nowrap;
-    }
-    .sw-goto-chip {
-      left: 0; top: 0; visibility: hidden; pointer-events: none;
-      padding: 6px 14px; font-size: var(--fsc-16); line-height: 1.3;
-    }
     /* below the header row, never on Back or the strip (w4 device check, d10: at 23 % of the
        S22's 360 px, under its 27 px inset, the chips met Back's and the strip's bottoms) */
     .sw-goto-edge {
+      position: absolute; z-index: 4; background: var(--sw-panel); border: 1px solid var(--sw-active-border);
+      border-radius: 6px; color: var(--sw-text); font-family: var(--sw-font); white-space: nowrap;
       top: max(23%, calc(var(--sw-chrome-top) + var(--sw-topbar-floor) + 8px));
       min-height: 44px; padding: 0 14px; font-size: var(--fsc-15); cursor: pointer;
     }
@@ -7013,7 +7007,6 @@
     .sw-goto-edge-right { right: var(--sw-goto-gutter, 24px); }
     /* compact is goto.jsx's rule (a root 500 px tall or less), not .sw-narrow: the phone in
        landscape is 891 px wide, so the narrow keying left it the PC sizes (review 2026-10-18) */
-    .sw-goto-chip.is-compact { font-size: var(--fsc-14); padding: 5px 10px; }
     .sw-goto-edge.is-compact { font-size: var(--fsc-13); --sw-goto-gutter: 16px; }
 
     /* ── The Scripture Web read as a list (A7, 2026-09-22) ──────────────────
@@ -7081,7 +7074,6 @@
     }
     .swf-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
     .swf-ref { font-size: var(--fs-20); font-weight: 500; color: var(--gold); }
-    .swf-tier { flex: 0 0 auto; font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--label); }
     .swf-snip { display: block; margin-top: 4px; font-size: var(--fs-16); color: var(--cream-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .swf-empty { padding: 18px 0; color: var(--cream-muted); font-size: var(--fs-16); }
     /* the CC-BY credit at the list's foot (w4: the one face of the web that had none), quiet
@@ -7219,7 +7211,7 @@
     }
     .sw-sec-title { font-size: calc(var(--fsc-13) * var(--sw-ts)); font-weight: 400; letter-spacing: 0.15em; text-transform: uppercase; }
     .sw-sec-toggle { cursor: pointer; }
-    .sw-sec-toggle:focus-visible, .sw-group-head:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; border-radius: 2px; }
+    .sw-sec-toggle:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; border-radius: 2px; }
     .sw-chev { flex: none; color: var(--sw-text-meta); transition: transform 150ms ease-out; }
     .sw-chev.is-open { transform: rotate(90deg); }
     /* a verse in full: the gold reference, the text in the reader's translation, its links */
@@ -7256,10 +7248,7 @@
     }
     .sw-more::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
     .sw-more:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
-    .sw-sort-note { margin: 0 0 4px; font-size: calc(var(--fsc-14) * var(--sw-ts)); font-style: italic; color: var(--sw-text-muted); }
     .sw-panel-empty, .sw-list-empty { margin: 8px 0; font-size: calc(var(--fsc-15) * var(--sw-ts)); color: var(--sw-text-muted); }
-    /* MORE FROM: one 44 px header per book with a chevron, its rows under a gold rule */
-    .sw-groups { list-style: none; margin: 0; padding: 0; }
     /* THE ROW (connection-row.jsx), every list's: the reference, its tag, a one-line preview, and
        [Open] [Follow] on the right; hover or focus lights its thread on the web */
     .sw-rows { list-style: none; margin: 0; padding: 0; }
@@ -7279,7 +7268,6 @@
       max-width: 100%; font-size: calc(var(--fsc-18) * var(--sw-ts)); color: var(--sw-text-body);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .sw-row-tag { flex: none; font-size: calc(var(--fsc-14) * var(--sw-ts)); color: var(--sw-text-muted); white-space: nowrap; }
     .sw-row-text {
       max-width: 100%; font-size: calc(var(--fsc-15) * var(--sw-ts)); color: var(--sw-text-muted);
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -7296,8 +7284,8 @@
     .sw-row-btn:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
     /* Nearby's chapter row and the chooser's rows keep their hooks (.sw-choice-row) */
     .sw-choice-chapter .sw-row-ref { color: var(--sw-gold); }
-    /* a chooser row and a Nearby row open a card: a chevron says so (10-22 sweep, Discovery views 5), the
-       way a way-on row's does (.sw-row-chev); drawn here so the row's words and name stay as they are */
+    /* a chooser row and a Nearby row open a card: a chevron says so (10-22 sweep, Discovery views 5);
+       drawn here so the row's words and name stay as they are */
     .sw-choice-row { position: relative; padding-right: 30px; }
     .sw-choice-row::after {
       content: '\203A' / ''; position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
@@ -7313,164 +7301,128 @@
     }
     .sw-zoom-row:hover { border-color: var(--sw-control-border-hover); }
     .sw-zoom-row:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
-    /* the way back to the card this one came from, and the Follow trail */
+    /* the way back to the card this one came from */
     .sw-back-link {
       display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -12px 0 4px; padding: 0;
       background: none; border: 0; font-family: var(--sw-font); font-size: calc(var(--fsc-15) * var(--sw-ts));
       color: var(--sw-text-meta); cursor: pointer;
     }
     .sw-back-link:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
-    /* THE TRAIL BAR (2026-11-03, mockup r1-phone; web-panel.jsx TrailBar): pinned over the panel's
-       scroll, so the way back never scrolls away, a gold hairline under it. Back and Forward in gold
-       (dim when there is nowhere to go), the path's crumbs scrolling sideways (where the reader is in
-       gold, the way ahead dimmer), the paths button; the close X keeps its corner at the bar's end. */
-    .sw-trail {
-      flex: none; position: relative; z-index: 1; display: flex; align-items: center;
-      min-height: 64px; padding: 10px calc(64px + var(--sw-safe-right)) 10px 14px; box-sizing: border-box;
-      background: var(--sw-panel); border-bottom: 1px solid var(--sw-cite-rule);
-      font-size: calc(var(--fsc-16) * var(--sw-ts)); color: var(--sw-text-meta);
+    /* THE PATH'S BAR (path-view.jsx PathBar): pinned over the panel's scroll, so the way back never
+       scrolls away: the verse before on the left, the path on the right, the close X at its end */
+    .sw-pbar {
+      flex: none; position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px;
+      min-height: 64px; padding: 10px calc(64px + var(--sw-safe-right)) 10px 20px; box-sizing: border-box;
+      background: var(--sw-panel); border-bottom: 1px solid var(--sw-hairline);
+      font-family: var(--sw-font); font-size: calc(var(--fsc-16) * var(--sw-ts)); color: var(--sw-text-meta);
     }
-    .sw-trail-btn {
-      flex: none; min-width: 40px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
-      padding: 0; background: none; border: 0; border-radius: 6px; color: var(--sw-gold); cursor: pointer;
+    .sw-pbar-back {
+      flex: 0 1 auto; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 2px; margin-left: -6px; padding: 0 6px 0 0;
+      background: none; border: 0; border-radius: 6px; color: var(--sw-gold); font: inherit; text-align: left; cursor: pointer;
     }
-    .sw-trail-btn:disabled { color: var(--sw-text-muted); opacity: 0.4; cursor: default; }
-    .sw-trail-btn:not(:disabled):hover { background: var(--sw-active-fill); }
-    .sw-trail-btn:focus-visible, .sw-trail-paths:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; }
-    .sw-trail-stops {
-      flex: 1 1 auto; min-width: 0; display: flex; align-items: center; margin: 0 0 0 8px; padding: 0 20px 0 14px;
-      border-left: 1px solid var(--sw-hairline); list-style: none; white-space: nowrap;
-      overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
-    }
-    .sw-trail-stops::-webkit-scrollbar { display: none; }
-    /* a crumb half scrolled off either end fades out rather than show a cut word (the rule on the
-       left stays drawn) */
-    .sw-trail-stops {
-      -webkit-mask-image: linear-gradient(to right, black 1px, transparent 1px, black 15px, black calc(100% - 18px), transparent);
-      mask-image: linear-gradient(to right, black 1px, transparent 1px, black 15px, black calc(100% - 18px), transparent);
-    }
-    .sw-trail-stops li { flex: none; display: flex; align-items: center; }
-    .sw-trail-stops li + li::before { content: '\203A'; margin: 0 6px; color: var(--sw-text-muted); }
-    .sw-trail-stops li.is-ahead { opacity: 0.6; }
-    .sw-trail-at, .sw-trail-stops li.is-here .sw-crumb { color: var(--sw-gold); }
-    /* a stop on the path: its words, a 44 px hit */
-    .sw-crumb {
-      position: relative; min-height: 44px; padding: 0; background: transparent; border: 0;
-      color: inherit; font: inherit; cursor: pointer;
-    }
-    .sw-crumb:hover { color: var(--sw-text); }
-    .sw-crumb:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; border-radius: 3px; }
-    .sw-trail-paths {
-      flex: none; display: inline-flex; align-items: center; gap: 5px; min-width: 44px; min-height: 44px; margin-left: 6px;
-      padding: 0 4px 0 12px; background: none; border: 0; border-left: 1px solid var(--sw-hairline);
-      color: var(--sw-text-meta); font: inherit; cursor: pointer;
-    }
-    .sw-trail-paths:hover, .sw-trail-paths.is-on { color: var(--sw-gold); }
+    .sw-pbar-back svg { flex: none; }
+    .sw-pbar-back:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; }
+    .sw-pbar-title { flex: none; margin: 0; font-family: var(--sw-font); font-size: calc(var(--fsc-18) * var(--sw-ts)); font-weight: 400; color: var(--sw-title); }
+    .sw-act.sw-pbar-path { flex: none; margin-left: auto; padding: 0 14px; white-space: nowrap; }
     /* with the bar, the close X sits in its row: the panel head needs no room for it, and nothing
        scrolls up under it (the band below the X stays away) */
     .sw-panel[data-trail] .sw-panel-head { padding-right: 0; }
     .sw-panel[data-trail]::before { content: none; }
     .sw-panel[data-trail] .sw-panel-body { padding-top: 18px; scroll-padding-top: 12px; }
     .sw-panel[data-trail] .sw-sheet-close { top: 10px; }
-    /* A STOP'S WAY IN: the verse its thread came from, quiet, under a gold rule; the line goes back there */
-    .sw-came {
-      display: flex; flex-direction: column; gap: 2px; width: 100%; margin: 12px 0 0; padding: 8px 12px;
-      box-sizing: border-box; background: none; border: 0; border-left: 2px solid var(--sw-cite-rule);
-      border-radius: 0 6px 6px 0; text-align: left; font-family: var(--sw-font); color: var(--sw-text-meta); cursor: pointer;
+    /* VERSES READ WHERE THEY ARE LISTED (verse-rows.jsx): a row is the reference and the verse's first
+       words; open, it is the whole verse with what to do with it under it. The connected verses and the
+       path's stops are the same row, a hairline between them */
+    .sw-vlist-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; }
+    .sw-vlist-title { margin: 0; }
+    .sw-vlist-order {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; background: none; border: 0;
+      font-family: var(--sw-font); font-size: calc(var(--fsc-14) * var(--sw-ts)); color: var(--sw-text-muted); cursor: pointer;
     }
-    .sw-came:hover { background: var(--sw-active-fill); }
-    .sw-came:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
-    .sw-came-top { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: calc(var(--fsc-16) * var(--sw-ts)); }
-    .sw-came-icon { flex: none; color: var(--sw-gold); }
-    .sw-came-ref { color: var(--sw-text-body); }
-    .sw-came-votes { color: var(--sw-text-muted); font-size: calc(var(--fsc-14) * var(--sw-ts)); }
-    .sw-came-text {
-      font-size: calc(var(--fsc-15) * var(--sw-ts)); font-style: italic; line-height: 1.4; color: var(--sw-text-muted);
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    .sw-vlist-order:hover { color: var(--sw-text); }
+    .sw-vrs { list-style: none; margin: 4px 0 0; padding: 0; }
+    .sw-vr { scroll-margin: 12px 0; }
+    .sw-vrs > .sw-vr { border-top: 1px solid var(--sw-hairline); }
+    .sw-vr-head {
+      display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 4px 8px 0; box-sizing: border-box;
+      background: none; border: 0; border-radius: 6px; text-align: left; font-family: var(--sw-font); color: inherit; cursor: pointer;
     }
-    /* GO ON FROM HERE: its head in gold (the way on is what the stop is for), the ways as rows that
-       are each one control: reference and votes, the verse's words, a visited ring, a chevron */
-    .sw-sec-go > .sw-sec-head .sw-sec-title { color: var(--sw-gold); }
-    .sw-go-list { display: grid; gap: 2px; }
-    .sw-row-go .sw-row-main { flex-direction: row; align-items: center; gap: 10px; padding: 8px 6px 8px 8px; }
-    .sw-row-go-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-    .sw-row-text-go {
-      font-style: italic; white-space: normal;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-    }
-    .sw-row-visited { flex: none; width: 9px; height: 9px; border: 1.5px solid var(--sw-gold); border-radius: 50%; }
-    .sw-row-chev { flex: none; color: var(--sw-text-muted); }
-    .sw-row-go:hover .sw-row-chev, .sw-row-go:focus-within .sw-row-chev { color: var(--sw-gold); }
-    /* the phone's way in: a quiet link beside "Open in reader" */
-    .sw-came-link { gap: 6px; }
-    .sw-came-link .sw-came-icon { color: var(--sw-gold); }
-    /* ALL n BY BOOK: the rows by book under the strongest ways on */
-    .sw-sec-all { margin-top: 6px; }
-    /* YOUR PATHS (mockup r1-paths): a transit map. A path's stops hang on a line, each a dot; a path
-       that leaves another starts under its fork's words, an elbow off the line before it; the path the
-       reader is on is in gold, the others dimmer; where the reader is, is ringed */
-    .sw-paths { list-style: none; margin: 12px 0 0; padding: 0; }
-    .sw-path + .sw-path { margin-top: 10px; }
-    .sw-path-stops { list-style: none; margin: 0; padding: 0; }
-    .sw-path.is-fork { margin-left: 18px; }
-    .sw-path-stop { position: relative; padding-left: 26px; }
-    .sw-path-stop::before {
-      content: ''; position: absolute; left: 7px; top: 0; bottom: 0; width: 2px; background: var(--sw-hairline);
-    }
-    .sw-path-stop:first-child::before { top: 22px; }
-    .sw-path-stop:last-child::before { bottom: auto; height: 22px; }
-    .sw-path-stop:first-child:last-child::before { content: none; }
-    .sw-path-stop::after {
-      content: ''; position: absolute; left: 3px; top: 17px; width: 10px; height: 10px; border-radius: 50%;
-      background: var(--sw-text-muted);
-    }
-    .sw-path.is-current > .sw-path-stops > .sw-path-stop::before { background: var(--sw-cite-rule); }
-    .sw-path.is-current > .sw-path-stops > .sw-path-stop::after { background: var(--sw-gold); }
-    /* where a fork leaves from: its stop small and hollow, its words quiet */
-    .sw-path-stop.is-from::after { left: 4px; top: 12px; width: 6px; height: 6px; background: var(--sw-panel); border: 2px solid var(--sw-text-muted); }
-    .sw-path-stop.is-from:first-child::before { top: 16px; }
-    .sw-path-stop.is-from .sw-path-go { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
-    .sw-path-stop.is-from .sw-path-ref { font-size: calc(var(--fsc-14) * var(--sw-ts)); font-style: italic; color: var(--sw-text-muted); }
-    .sw-path.is-current > .sw-path-stops > .sw-path-stop.is-from::after { background: var(--sw-panel); border-color: var(--sw-gold); }
-    .sw-path-stop.is-here::after {
-      left: 1px; top: 15px; width: 10px; height: 10px; background: var(--sw-panel);
-      border: 2px solid var(--sw-gold); box-shadow: 0 0 0 3px var(--sw-cite-rule);
-    }
-    .sw-path-go {
-      display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; min-height: 44px; padding: 7px 8px;
-      box-sizing: border-box; background: none; border: 0; border-radius: 6px; text-align: left;
-      font-family: var(--sw-font); color: inherit; cursor: pointer;
-    }
-    .sw-path-go:hover { background: var(--sw-active-fill); }
-    .sw-path-go:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; }
-    .sw-path-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-    .sw-path-ref { font-size: calc(var(--fsc-18) * var(--sw-ts)); color: var(--sw-text-body); }
-    .sw-path-stop.is-here .sw-path-ref { color: var(--sw-gold); }
-    .sw-path-here {
-      padding: 1px 7px; border-radius: 4px; background: var(--sw-gold); color: var(--sw-panel);
-      font-size: calc(var(--fsc-13) * var(--sw-ts));
-    }
-    .sw-path-text {
-      max-width: 100%; font-size: calc(var(--fsc-14) * var(--sw-ts)); font-style: italic; color: var(--sw-text-muted);
+    .sw-vr.is-open > .sw-vr-box > .sw-vr-head { min-height: 48px; padding-bottom: 2px; }
+    .sw-vr-words { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .sw-vr-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+    .sw-vr-ref { font-size: calc(var(--fsc-18) * var(--sw-ts)); color: var(--sw-text-body); }
+    .sw-vr-note { font-size: calc(var(--fsc-14) * var(--sw-ts)); color: var(--sw-text-muted); }
+    .sw-vr-text {
+      max-width: 100%; font-size: calc(var(--fsc-15) * var(--sw-ts)); color: var(--sw-text-muted);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .sw-paths-clear {
-      display: block; width: 100%; min-height: 44px; margin-top: 18px; padding: 0 14px; border-radius: 6px;
-      background: none; border: 1px solid var(--sw-control-border); font-family: var(--sw-font);
-      font-size: calc(var(--fsc-15) * var(--sw-ts)); color: var(--sw-text-meta); cursor: pointer;
+    .sw-vr-chev { flex: none; color: var(--sw-text-muted); transition: transform 160ms ease-out; }
+    .sw-vr-chev.is-open { transform: rotate(180deg); color: var(--sw-gold); }
+    @media (hover: hover) {
+      .sw-vr-head:hover :is(.sw-vr-chev, .sw-vr-ref), .sw-side-head:hover { color: var(--sw-gold); }
     }
-    .sw-paths-clear:hover { border-color: var(--sw-control-border-hover); }
-    .sw-paths-clear.is-arming { color: var(--sw-gold); border-color: var(--sw-active-border); }
-    .sw-paths-clear:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
+    .sw-vr.is-open > .sw-vr-box > .sw-vr-head .sw-vr-ref { color: var(--sw-gold); }
+    .sw-vr-body { padding: 0 4px 14px 0; }
+    .sw-vr-full { margin: 0; font-size: calc(var(--fsc-18) * var(--sw-ts)); line-height: 1.45; color: var(--sw-text-body); }
+    .sw-vr-from { margin: 0 0 8px; font-size: calc(var(--fsc-15) * var(--sw-ts)); line-height: 1.4; color: var(--sw-text-muted); }
+    .sw-vr-from-ref { color: var(--sw-text-meta); }
+    .sw-vr-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 12px; }
+    .sw-act.sw-vr-go { padding: 0 16px; color: var(--sw-gold); border-color: var(--sw-active-border); }
+    .sw-verses > .sw-link-quiet { margin-top: 4px; }
+    :is(.sw-vr-head, .sw-side-head, .sw-vlist-order):focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; border-radius: 6px; }
+    /* YOUR PATH (path-view.jsx PathView): one line from the first verse down to where the reader is, a
+       number on it at each stop, the same numbers as on the web. The stops past it, when they came
+       back, stand quiet below; a way they took and left hangs, closed, at the stop it left */
+    .sw-stops { list-style: none; margin: 0; padding: 0; }
+    .sw-stops > .sw-vr { position: relative; padding-left: 40px; }
+    .sw-stops > .sw-vr::before {
+      content: ''; position: absolute; left: 13px; top: 0; bottom: 0; width: 1px; background: var(--sw-cite-rule);
+    }
+    .sw-stops > .sw-vr:first-child::before { top: 20px; }
+    .sw-stops > .sw-vr:last-child::before { bottom: auto; height: 20px; }
+    .sw-stops > .sw-vr:first-child:last-child::before { content: none; }
+    /* the line past where the reader is, and a step that followed no thread (Go to): a broken one */
+    .sw-stops > .sw-vr.is-ahead::before { background: var(--sw-hairline); }
+    .sw-stops > .sw-vr.is-jump::after {
+      content: ''; position: absolute; left: 13px; top: -8px; width: 1px; height: 14px;
+      background: repeating-linear-gradient(to bottom, var(--sw-panel) 0 3px, var(--sw-cite-rule) 3px 5px);
+    }
+    .sw-stop-n {
+      position: absolute; z-index: 1; left: 0; top: 8px; min-width: 27px; height: 27px; padding: 0 4px; box-sizing: border-box;
+      display: grid; place-items: center; border: 1px solid var(--sw-gold); border-radius: 14px; background: var(--sw-panel);
+      font-family: var(--sw-font); font-size: calc(var(--fsc-15) * var(--sw-ts)); font-variant-numeric: tabular-nums; line-height: 1; color: var(--sw-gold);
+    }
+    .sw-stops > .is-here > .sw-stop-n { background: var(--sw-gold); color: var(--sw-panel); font-weight: 600; }
+    .sw-stops > .is-ahead > .sw-stop-n { border-color: var(--sw-control-border-hover); color: var(--sw-text-muted); }
+    .sw-stops .sw-vr-head { min-height: 58px; align-items: flex-start; padding-top: 8px; }
+    .sw-stops .sw-vr.is-open > .sw-vr-box > .sw-vr-head { min-height: 38px; }
+    .sw-stops .sw-vr-chev { margin-top: 4px; }
+    .sw-stops > .is-here > .sw-vr-box > .sw-vr-head .sw-vr-ref { color: var(--sw-gold); }
+    .is-here > .sw-vr-box > .sw-vr-head .sw-vr-note { color: var(--sw-text-meta); }
+    .sw-stops > .is-ahead > .sw-vr-box > .sw-vr-head .sw-vr-ref, .sw-side-stops .sw-vr-ref { color: var(--sw-text-meta); }
+    .sw-sides { list-style: none; margin: 0 0 10px; padding: 0; }
+    .sw-side { border-left: 1px dashed var(--sw-control-border-hover); padding-left: 14px; }
+    .sw-side + .sw-side { margin-top: 8px; }
+    .sw-side-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 4px 4px 4px 0;
+      background: none; border: 0; text-align: left; font-family: var(--sw-font); font-size: calc(var(--fsc-15) * var(--sw-ts));
+      line-height: 1.35; color: var(--sw-text-muted); cursor: pointer;
+    }
+    .sw-side-stops { list-style: none; margin: 0; padding: 0; }
+    .sw-side-stops > .sw-vr { position: relative; padding-left: 18px; }
+    .sw-stop-dot { position: absolute; left: 0; top: 18px; width: 7px; height: 7px; border-radius: 50%; background: var(--sw-text-muted); }
+    .sw-earlier { margin-top: 18px; }
+    .sw-path-foot { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--sw-hairline); }
+    .sw-path-foot .is-arming { color: var(--sw-gold); }
     /* compact (root height <= 500: every phone value of the spec) */
     .sw-root.sw-compact .sw-panel-body { padding: 12px calc(20px + var(--sw-safe-right)) calc(16px + var(--sw-safe-bottom)) 20px; scroll-padding-top: 54px; }
     .sw-root.sw-compact .sw-panel-title { font-size: calc(var(--fsc-24) * var(--sw-ts)); }
     .sw-root.sw-compact :is(.sw-sheet-meta, .sw-panel-meta, .sw-link, .sw-cite-quote, .sw-zoom-row) { font-size: calc(var(--fsc-15) * var(--sw-ts)); }
-    .sw-root.sw-compact :is(.sw-verse-ref, .sw-group-head) { font-size: calc(var(--fsc-18) * var(--sw-ts)); }
+    .sw-root.sw-compact .sw-verse-ref { font-size: calc(var(--fsc-18) * var(--sw-ts)); }
     /* 16, not the spec's 17 (the scale has no 17; r2-06 reads near 15.5): README 4.6 amended */
     .sw-root.sw-compact .sw-verse-text { font-size: calc(var(--fsc-16) * var(--sw-ts)); line-height: 1.4; }
     .sw-root.sw-compact :is(.sw-cite-title, .sw-row-ref) { font-size: calc(var(--fsc-16) * var(--sw-ts)); }
-    .sw-root.sw-compact :is(.sw-cite-source, .sw-sort-note) { font-size: calc(var(--fsc-13) * var(--sw-ts)); }
+    .sw-root.sw-compact .sw-cite-source { font-size: calc(var(--fsc-13) * var(--sw-ts)); }
     .sw-root.sw-compact .sw-row-text { font-size: calc(var(--fsc-14) * var(--sw-ts)); }
     .sw-root.sw-compact .sw-sec { margin-top: 10px; padding-top: 2px; }
     .sw-root.sw-compact :is(.sw-sec.sw-verses, .sw-links.sw-sec) { padding-top: 0; }
@@ -7482,20 +7434,13 @@
     .sw-root.sw-compact .sw-panel-title { margin-top: 2px; }
     .sw-root.sw-compact .sw-panel-meta { margin-top: 2px; }
     .sw-root.sw-compact .sw-verse + .sw-verse { margin-top: 8px; }
-    /* the trail, compact: a 52 px bar, its words a step smaller, the X in its row; the overline
-       under it goes (the bar says where the reader is), and a stop's way in reads in one line */
-    .sw-root.sw-compact .sw-trail { min-height: 52px; padding: 4px calc(56px + var(--sw-safe-right)) 4px 4px; font-size: calc(var(--fsc-15) * var(--sw-ts)); }
-    .sw-root.sw-compact .sw-trail-btn { min-width: 38px; }
-    .sw-root.sw-compact .sw-trail-stops { margin-left: 4px; padding-left: 10px; }
+    /* the path's bar, compact: 52 px, the X in its row */
+    .sw-root.sw-compact .sw-pbar { min-height: 52px; padding: 4px calc(56px + var(--sw-safe-right)) 4px 20px; font-size: calc(var(--fsc-15) * var(--sw-ts)); }
     .sw-root.sw-compact .sw-panel[data-trail] .sw-sheet-close { top: 4px; }
     .sw-root.sw-compact .sw-panel[data-trail] .sw-panel-body { padding-top: 10px; }
-    .sw-root.sw-compact .sw-panel[data-trail][data-mode="verse"] .sw-panel-over { display: none; }
-    .sw-root.sw-compact .sw-came { margin-top: 8px; padding: 6px 10px; }
-    .sw-root.sw-compact .sw-came-top { font-size: calc(var(--fsc-15) * var(--sw-ts)); }
-    .sw-root.sw-compact .sw-came-text { -webkit-line-clamp: 1; font-size: calc(var(--fsc-14) * var(--sw-ts)); }
-    .sw-root.sw-compact .sw-row-go .sw-row-main { padding: 6px 4px 6px 6px; }
-    .sw-root.sw-compact .sw-row-text-go { -webkit-line-clamp: 1; }
-    .sw-root.sw-compact .sw-path-ref { font-size: calc(var(--fsc-16) * var(--sw-ts)); }
+    .sw-root.sw-compact :is(.sw-vr-ref, .sw-vr-full) { font-size: calc(var(--fsc-16) * var(--sw-ts)); }
+    .sw-root.sw-compact .sw-vr-text { font-size: calc(var(--fsc-14) * var(--sw-ts)); }
+    .sw-root.sw-compact .sw-vr-note { font-size: calc(var(--fsc-13) * var(--sw-ts)); }
 
     /* the go-to's edge chips over a sheet ride above the bottom bar, never on it, and drop to 40 px
        on a short one (520x440; Corbin's screenshot, 2026-10-22) */
@@ -7620,7 +7565,7 @@
     /* My Web's (no links yet): in the web's gap, under the Volumes rail and its names (rail-renderer.js: 80 a phone, 150 a PC) */
     .sw-root .sw-first-line.sw-mine-line { top: calc(var(--sw-chrome-top, 10px) + 158px); }
     .sw-root.sw-compact .sw-first-line.sw-mine-line { top: calc(var(--sw-chrome-top, 10px) + 92px); }
-    .sw-first-words { align-self: center; padding: 6px 4px 6px 18px; }
+    .sw-first-words { align-self: center; padding: 6px 4px 6px 18px; font-size: min(var(--fs-14), 20px); }
     .sw-first-more { padding: 0 8px; color: var(--sw-gold); font-weight: 600; }
     .sw-first-close { padding: 0 14px 0 8px; color: var(--sw-text-meta); }
     .sw-filter-pill button:focus-visible, .sw-first-line button:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; border-radius: 20px; }
@@ -7632,25 +7577,25 @@
     .sw-root.sw-compact :is(.sw-filter-pill, .sw-first-line) { top: calc(var(--sw-chrome-top, 10px) + 64px); font-size: var(--fsc-13); }
     .sw-root.sw-compact .sw-filter-pill button { min-height: 32px; }
     .sw-root.sw-chrome-hidden .sw-filter-pill { top: calc(var(--sw-chrome-top, 10px) + 4px); }
-    /* THE WAY BACK (use-web-selection.js returnTo): under the title, where the eye goes after the
-       zoom out, until the reader takes the camera; at the top with the controls hidden */
-    .sw-return-pill {
+    /* THE WAY BACK TO THE PATH (path-view.jsx PathPill), while the panel is closed: under the title,
+       where the eye goes; at the top with nothing else there */
+    .sw-path-pill {
       position: absolute; z-index: 5; left: 24px; top: calc(var(--sw-chrome-top, 10px) + 76px);
-      gap: 6px; padding: 0 16px 0 10px; border-radius: 22px; border-color: var(--sw-active-border); color: var(--sw-gold);
-    }
-    .sw-root.sw-compact .sw-return-pill { left: 16px; top: calc(var(--sw-chrome-top, 10px) + 64px); }
-    .sw-root.sw-chrome-hidden .sw-return-pill { top: calc(var(--sw-chrome-top, 10px) + 4px); }
-    /* the trail pill (2026-11-03): the return pill's corner, while the panel is closed and a path waits */
-    .sw-trail-pill {
-      position: absolute; z-index: 5; left: 24px; top: calc(var(--sw-chrome-top, 10px) + 76px);
-      gap: 8px; padding: 0 16px 0 12px; border-radius: 22px; border-color: var(--sw-active-border); color: var(--sw-gold);
       animation: sw-panel-fade 200ms ease-out;
     }
-    .sw-trail-pill-at { color: var(--sw-text); }
-    .sw-root.sw-compact .sw-trail-pill { left: 16px; top: calc(var(--sw-chrome-top, 10px) + 64px); }
-    .sw-root.sw-chrome-hidden .sw-trail-pill { top: calc(var(--sw-chrome-top, 10px) + 4px); }
+    .sw-btn.sw-path-pill { padding: 0 18px; border-radius: 22px; border-color: var(--sw-active-border); color: var(--sw-gold); }
+    /* a new visit's: a quiet line with an x of its own */
+    .sw-left-off {
+      display: inline-flex; align-items: stretch; max-width: calc(100% - 48px);
+      background: var(--sw-control-fill); border: 1px solid var(--sw-active-border); border-radius: 22px;
+    }
+    .sw-left-off .sw-btn { gap: 0; min-width: 0; background: none; border: 0; border-radius: 22px; color: var(--sw-gold); }
+    .sw-left-off .sw-btn:first-child { padding: 0 4px 0 18px; }
+    .sw-left-off .sw-btn-icon { flex: none; color: var(--sw-text-meta); }
+    .sw-left-words { white-space: pre; color: var(--sw-text-body); }
+    .sw-root.sw-compact .sw-path-pill { left: 16px; top: calc(var(--sw-chrome-top, 10px) + 64px); }
     @keyframes sw-panel-fade { from { opacity: 0; } to { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .sw-trail-pill { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .sw-path-pill { animation: none; } .sw-vr-chev { transition: none; } }
     .sw-root.sw-narrow :is(.sw-filter-pill, .sw-first-line) { top: auto; bottom: calc(84px + var(--sw-safe-bottom)); max-width: calc(100% - 28px); }
     /* The canvas carried a CC-BY credit line of its own until 2026-09-11; it printed over the
        book labels in landscape. Since Q5 it is the legend's tail (.sw-legend .sw-credit). */
@@ -7677,7 +7622,7 @@
       /* above the tip chip and the sheet: nothing floats over the card while it is read */
       position: absolute; z-index: 9; left: 50%; top: 50%;
       transform: translate(-50%, -50%);
-      width: min(520px, calc(100% - 32px)); max-height: calc(100% - 20px);
+      width: min(520px * var(--font-scale, 1), calc(100% - 32px)); max-height: calc(100% - 20px);
       overflow: auto; box-sizing: border-box;
       padding: 16px 20px 14px; border-radius: 10px;
       /* the web's own panel in both themes (Q4: panels pinned dark), as the docked panel is */
@@ -7861,12 +7806,13 @@
     .sw-root .sw-hide-all { right: 12px; bottom: calc(7px + var(--sw-safe-bottom)); background: var(--sw-glass); border: 0; box-shadow: var(--sw-glass-shadow); font-family: var(--font-ui); font-size: var(--fsc-14); }
     /* How to read this web: four points, each with its icon; the way back to it named at the foot */
     .sw-root .sw-guide .sw-guide-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-    .sw-guide-pt { display: flex; gap: 12px; align-items: flex-start; font-family: var(--font-ui); font-size: var(--fsc-14); line-height: 1.45; color: var(--sw-text-body); }
+    .sw-guide-pt { display: flex; gap: 12px; align-items: flex-start; font-family: var(--font-ui); font-size: var(--fs-14); line-height: 1.45; color: var(--sw-text-body); }
     .sw-guide-pt b { color: var(--sw-title); font-weight: 700; }
     .sw-guide-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--sw-active-fill); color: var(--sw-gold); }
     .sw-guide-ic svg { width: 17px; height: 17px; }
-    .sw-guide-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
-    .sw-guide-again { font-family: var(--font-ui); font-size: var(--fsc-13); color: var(--sw-text-muted); }
+    /* at a large text size the points scroll, and the button stays */
+    .sw-guide-foot { position: sticky; bottom: -14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 -14px; padding: 10px 0 14px; background: var(--sw-panel); }
+    .sw-guide-again { font-family: var(--font-ui); font-size: var(--fs-13); color: var(--sw-text-muted); }
     .sw-root .sw-guide .sw-guide-close { margin: 0; min-height: 40px; padding: 0 22px; border: 1px solid rgba(214, 179, 95, 0.9); border-radius: var(--r-pill); background: var(--sw-panel); color: var(--sw-gold); font-family: var(--font-ui); font-size: var(--fsc-15); font-weight: 600; }
     /* ── end WA4 web ── */
     /* ── WA5 web: the Scripture Web's sheets to the v2 pictures (mock web.html w-goto, w-focus, w-pick, w-conn).
@@ -7920,29 +7866,14 @@
     /* a gold section label with a quiet note at its right; each book a card of rows */
     .sw-sec.sw-sec-books { border-top: 0; }
     .sw-root.sw-compact .sw-sec.sw-sec-books { margin-top: 4px; padding-top: 0; }
-    .sw-sec-books .sw-sec-title { flex: 1 1 auto; font-family: var(--font-ui); font-size: calc(var(--fsc-12) * var(--font-scale, 1)); font-weight: 600; letter-spacing: 0.12em; color: var(--sw-gold); }
+    .sw-sec-books .sw-sec-title, .sw-vlist-title { flex: 1 1 auto; font-family: var(--font-ui); font-size: calc(var(--fsc-12) * var(--font-scale, 1)); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sw-gold); }
     .sw-sec-split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
     .sw-sec-note { font-size: calc(var(--fsc-13) * var(--font-scale, 1)); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--sw-text-meta); }
-    .sw-groups { display: grid; gap: 8px; }
-    .sw-group { border: 1px solid var(--sw-control-border); border-radius: 12px; overflow: hidden; }
-    .sw-group-head {
-      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px 0 14px; background: none; border: 0;
-      text-align: left; font-family: var(--sw-font); font-size: calc(var(--fsc-18) * var(--sw-ts)); color: var(--sw-title); cursor: pointer;
-    }
-    .sw-group .sw-group-head:focus-visible { outline-offset: -2px; border-radius: 12px; }
-    .sw-group-title { flex: 1 1 auto; min-width: 0; }
-    .sw-group-count { flex: none; font-family: var(--font-ui); font-size: calc(var(--fsc-14) * var(--font-scale, 1)); color: var(--sw-text-meta); }
-    .sw-group .sw-chev { transform: rotate(90deg); }
-    .sw-group .sw-chev.is-open { transform: rotate(-90deg); }
-    .sw-group .sw-row { border-radius: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
-    .sw-group .sw-row-main { padding: 7px 8px 7px 14px; }
-    .sw-group > .sw-more { margin: 2px 14px 8px; }
-    .sw-panel .sw-row-tag { font-family: var(--font-ui); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); }
-    .sw-panel :is(.sw-row-text-go, .sw-row-quote) { font-style: italic; }
+    .sw-panel .sw-row-quote { font-style: italic; }
     /* threads where the reader tapped, and the strongest in view: a card each with space between, as every list in the app (Corbin 12-22) */
     .sw-choice-list { display: grid; gap: 8px; margin-top: 12px; }
     .sw-choice-list .sw-row { border: 1px solid var(--sw-control-border); border-radius: 12px; }
-    /* one connection: each end a card with its two worded buttons; the trail names the card */
+    /* one connection: each end a card with its two worded buttons */
     .sw-verse.is-card { padding: 12px 14px; border: 1px solid var(--sw-control-border); border-radius: 12px; }
     .sw-verse.is-card .sw-verse-ref { font-size: calc(var(--fsc-18) * var(--sw-ts)); color: var(--sw-title); }
     .sw-verse.is-card .sw-verse-text { font-size: calc(var(--fsc-16) * var(--sw-ts)); }
@@ -7950,12 +7881,11 @@
     .sw-act {
       position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px 0 12px;
       border: 1px solid var(--sw-control-border); border-radius: var(--r-pill); background: none; color: var(--sw-title); cursor: pointer;
-      font-family: var(--font-ui); font-size: var(--fsc-14); font-weight: 500;
+      font-family: var(--font-ui); font-size: calc(var(--fsc-14) * var(--font-scale, 1)); font-weight: 500;
     }
     .sw-act::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
     .sw-act .sw-act-icon { color: var(--sw-gold); }
     .sw-act:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
-    .sw-trail-aside { color: var(--sw-title); white-space: nowrap; }
     /* a card docked open on the phone: the bar's pills keep their marks and names but not their words, and the
        key keeps only the CC-BY credit (the licence's), so the credit reads in at most two lines and the key
        stays about 30 px tall (the canvas keeps its text above it) */

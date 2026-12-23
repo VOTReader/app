@@ -100,8 +100,8 @@ describe('the panel\'s ink: app.css --sw-* tokens are sw-ink.js TABLE rows', () 
     expect(ui && ui[1].trim()).toBe(WEB_FONT_FAMILY);
   });
 
-  it('the go-to box, its field and its chips are in the web\'s face, not the reading font', () => {
-    for (const sel of ['.sw-goto', '.sw-goto-input', '.sw-goto-chip, .sw-goto-edge']) {
+  it('the go-to box, its field and its edge chips are in the web\'s face, not the reading font', () => {
+    for (const sel of ['.sw-goto', '.sw-goto-input', '.sw-goto-edge']) {
       const r = rule(sel);
       expect(r, sel).toBeTruthy();
       expect(r, sel).toMatch(/font-family:\s*var\(--sw-font\)/);
@@ -336,8 +336,8 @@ describe('panel density (w4)', () => {
     expect(small).toEqual([]);
   });
 
-  it('the card\'s small lines grow with Text Size too: a group\'s count, a row\'s votes, a section\'s label', () => {
-    for (const sel of ['.sw-panel .sw-panel-over', '.sw-panel .sw-row-tag', '.sw-panel .sw-cite-source', '.sw-group-count', '.sw-sec-note', '.sw-sec-books .sw-sec-title']) {
+  it('the card\'s small lines grow with Text Size too: a row\'s first words, a stop\'s note, a section\'s label', () => {
+    for (const sel of ['.sw-panel .sw-panel-over', '.sw-panel .sw-cite-source', '.sw-vr-text', '.sw-vr-note', '.sw-sec-note', '.sw-sec-books .sw-sec-title, .sw-vlist-title']) {
       const all = [...BARE.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter((m) => m[1].trim() === sel && /font-size:/.test(m[2]));
       expect(all.length, sel).toBeGreaterThan(0);
       for (const m of all) expect(m[2], sel).toMatch(/font-size:\s*calc\([^;]*var\(--(?:font-scale|sw-ts)/);
@@ -397,36 +397,25 @@ describe('panel density (w4)', () => {
     expect(rule('.sw-title-end')).toMatch(/display:\s*inline-block/);
   });
 
-  /* the trail bar (2026-11-03): pinned over the scroll, so the way back never scrolls away */
-  it('the trail bar is pinned over the scroll, under a gold rule, its buttons and stops 44 px to hit', () => {
-    const bar = rule('.sw-trail');
+  /* the path's bar (12-23): pinned over the scroll, so the way back never scrolls away */
+  it('the path\'s bar is pinned over the scroll, its way back and its path 44 px to hit', () => {
+    const bar = rule('.sw-pbar');
     expect(bar).toMatch(/flex:\s*none/);
-    expect(bar).toMatch(/border-bottom:\s*1px solid var\(--sw-cite-rule\)/);
     expect(bar).toMatch(/background:\s*var\(--sw-panel\)/);
-    expect(rule('.sw-trail-btn')).toMatch(/min-height:\s*44px/);
-    expect(rule('.sw-crumb')).toMatch(/min-height:\s*44px/);
-    expect(rule('.sw-trail-paths')).toMatch(/min-height:\s*44px/);
-    // the stops scroll sideways, and one scrolled off the left fades at the rule, never cut
-    const stops = rule('.sw-trail-stops');
-    expect(stops).toMatch(/overflow-x:\s*auto/);
-    expect(BARE).toMatch(/\.sw-trail-stops \{[^}]*mask-image:\s*linear-gradient/);
+    // at a large text size the path's button goes under the way back, never over the X
+    expect(bar).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule('.sw-pbar-back')).toMatch(/min-height:\s*44px/);
     // with the bar the X sits in its row: nothing scrolls up under it, the head needs no room for it
     expect(rule('.sw-panel[data-trail]::before')).toMatch(/content:\s*none/);
     expect(rule('.sw-panel[data-trail] .sw-panel-head')).toMatch(/padding-right:\s*0/);
+    expect(rule('.sw-root.sw-compact .sw-pbar')).toMatch(/min-height:\s*52px/);
   });
 
-  it('compact, the trail bar is 52 px and stands where the overline was', () => {
-    expect(rule('.sw-root.sw-compact .sw-trail')).toMatch(/min-height:\s*52px/);
-    // the bar names where the reader is; a verse stop's overline goes
-    expect(rule('.sw-root.sw-compact .sw-panel[data-trail][data-mode="verse"] .sw-panel-over')).toMatch(/display:\s*none/);
-    // a stop's way in reads in one line on the phone, and so does a way on's preview
-    expect(rule('.sw-root.sw-compact .sw-row-text-go')).toMatch(/-webkit-line-clamp:\s*1/);
-  });
-
-  it('a way on is one control: its body, a visited ring in gold, a chevron', () => {
-    expect(rule('.sw-row-go .sw-row-main')).toMatch(/flex-direction:\s*row/);
-    expect(rule('.sw-row-visited')).toMatch(/border:\s*1\.5px solid var\(--sw-gold\)/);
-    expect(rule('.sw-sec-go > .sw-sec-head .sw-sec-title')).toMatch(/color:\s*var\(--sw-gold\)/);
+  it('a verse in a list is one row to hit; its first words are one line, and open it is whole', () => {
+    expect(rule('.sw-vr-head')).toMatch(/min-height:\s*60px/);
+    expect(rule('.sw-vr-text')).toMatch(/text-overflow:\s*ellipsis/);
+    expect(rule('.sw-vr-full')).not.toMatch(/ellipsis|line-clamp|nowrap|overflow/);
+    expect(px(rule('.sw-vr-full')), 'read as the panel\'s own verse is').toBe(px(rule('.sw-verse-text')));
   });
 });
 

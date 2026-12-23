@@ -5,8 +5,8 @@
    The panel's modes (connection, verse, group, letter; spec 4.6) as plain
    data, so the lists are pinned without a mount: a verse's full text in the
    reader's translation, the Volumes' citations of it (excerpt and the
-   endpoint that opens the letter at the citing paragraph), and its other
-   threads grouped by the book they go to, strongest first.
+   endpoint that opens the letter at the citing paragraph), and the verses
+   its threads go to, strongest first.
 
    EVERYTHING HERE IS READ AT RENDER, never frozen into the described hit:
    the panel opened before the Bible or the Volumes bundle landed fills in
@@ -19,12 +19,9 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { refOfVerse, arcsTouching, chapterRange } from './pick.js';
-import { clampCamera, fitPPV, verseToX, xToVerse } from './geometry.js';
+import { clampCamera, fitPPV, verseToX } from './geometry.js';
 import { citationsForVerse, letterCiteSites, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel } from './describe.js';
-
-/** A group shows this many rows before "Show n more" (a verse can hold hundreds of threads). */
-export const GROUP_ROWS = 40;
 
 /**
  * One verse's text in the reader's translation, or '' until the Bible corpus has landed (the
@@ -47,12 +44,19 @@ export function verseText(ref, translation) {
 }
 
 /**
- * A short reference for a crumb or a tag: "Isa 7:14" (the book's abbreviation).
- * @param {any} g @param {number} verse
+ * A passage in full: a verse's own words, or each verse of a range ("16 For God so loved ... 17 For
+ * God did not send ...").
+ * @param {any} g @param {number} verse @param {number} [verseEnd] @param {string} [translation]
  */
-export function shortRef(g, verse) {
-  const r = refOfVerse(g, verse);
-  return (r.abbr || r.bookTitle) + ' ' + r.chapter + ':' + r.verse;
+export function passageText(g, verse, verseEnd, translation) {
+  const last = Math.min(g.total - 1, Number(verseEnd) > verse ? Number(verseEnd) : verse);
+  if (last === verse) return verseText(refOfVerse(g, verse), translation);
+  const parts = [];
+  for (let v = verse; v <= last; v++) {
+    const r = refOfVerse(g, v), text = verseText(r, translation);
+    if (text) parts.push(r.verse + ' ' + text);
+  }
+  return parts.join(' ');
 }
 
 /**
@@ -96,53 +100,38 @@ export function citedRows(g, verses, corpus) {
 /**
  * @typedef {{ index: number, here: ReturnType<typeof refOfVerse>, hereVerse: number,
  *   other: ReturnType<typeof refOfVerse>, otherVerse: number, votes: number }} ThreadRow
- * @typedef {{ book: number, title: string, rows: ThreadRow[] }} ThreadGroup
  */
 
 /**
- * The threads touching a verse range at the reader's density, grouped by the book of their OTHER
- * end in canonical order, strongest first inside each group (then in canon order). `skip` leaves one
- * arc out (the chosen connection, listed above). A thread with both ends inside the range is
- * listed from its lower end. The ids are every row's arc, for the lit set.
+ * The threads touching a verse range at the reader's density, each as the verse it goes to,
+ * strongest first (readers' votes; then the nearer, then canon order). A thread with both ends inside
+ * the range is listed from its lower end. The ids are every row's arc, for the lit set.
  * @param {any} g @param {number} lo @param {number} hi  inclusive verse ids
  * @param {any} density  'famous' | 'essential'
- * @param {number} [skip]
- * @returns {{ total: number, groups: ThreadGroup[], ids: number[] }}
+ * @returns {{ rows: ThreadRow[], ids: number[] }}
  */
-export function threadsFrom(g, lo, hi, density, skip = -1) {
-  const arcs = [];
-  for (const i of arcsTouching(g, lo, hi, density, 0)) if (i !== skip) arcs.push(i);
-  return groupByOtherBook(g, arcs, (a, b) => {
+export function threadsFrom(g, lo, hi, density) {
+  return threadRows(g, Array.from(arcsTouching(g, lo, hi, density, 0)), (a, b) => {
     const aIn = a >= lo && a <= hi;
     return aIn && (!(b >= lo && b <= hi) || a <= b) ? a : b;
   });
 }
 
 /**
- * Arcs as rows grouped by the book of their other end, in canon order, strongest first inside each
- * group (then in canon order): the shape threadsFrom and exitsModel share (ideas audit s38.3).
+ * Arcs as rows, strongest first: the shape threadsFrom and exitsModel share.
  * @param {any} g @param {number[]} arcs  valid arc ids
  * @param {(a: number, b: number) => number} hereOf  which foot (from a, to b) is the near end
- * @returns {{ total: number, groups: ThreadGroup[], ids: number[] }}
+ * @returns {{ rows: ThreadRow[], ids: number[] }}
  */
-function groupByOtherBook(g, arcs, hereOf) {
-  /** @type {Map<number, ThreadRow[]>} */
-  const byBook = new Map();
-  for (const i of arcs) {
+function threadRows(g, arcs, hereOf) {
+  const rows = arcs.map((i) => {
     const a = g.from[i], b = g.to[i];
-    const here = hereOf(a, b);
-    const other = here === a ? b : a;
-    const ref = refOfVerse(g, other);
-    const book = g.chapters[ref.chapterIndex][0];
-    if (!byBook.has(book)) byBook.set(book, []);
-    /** @type {ThreadRow[]} */ (byBook.get(book)).push({ index: i, here: refOfVerse(g, here), hereVerse: here, other: ref, otherVerse: other, votes: g.votes[i] });
-  }
-  const groups = [...byBook.keys()].sort((x, y) => x - y).map((book) => {
-    const rows = /** @type {ThreadRow[]} */ (byBook.get(book));
-    rows.sort((x, y) => y.votes - x.votes || x.otherVerse - y.otherVerse);
-    return { book, title: g.books[book].title, rows };
+    const here = hereOf(a, b), other = here === a ? b : a;
+    return { index: i, here: refOfVerse(g, here), hereVerse: here, other: refOfVerse(g, other), otherVerse: other, votes: g.votes[i] };
   });
-  return { total: arcs.length, groups, ids: arcs };
+  const span = (/** @type {ThreadRow} */ r) => Math.abs(r.otherVerse - r.hereVerse);
+  rows.sort((x, y) => y.votes - x.votes || span(x) - span(y) || x.otherVerse - y.otherVerse);
+  return { rows, ids: arcs };
 }
 
 /**
@@ -172,53 +161,6 @@ export function zoomChapterOf(g, ids, near = -1) {
   return best;
 }
 
-/** How far above the baseline a tap still stands among the feet, CSS px (chooserChapter). */
-export const FEET_BAND = 40;
-
-/**
- * The chapter the chooser's "Zoom to" offers for a tap (w3 review, round 2): the chapter under the
- * tap where that is where its threads stand (a listed thread has a foot in it, or the tap was down
- * among the feet, within FEET_BAND of the baseline); otherwise where most of their feet stand,
- * the nearer to the tap on a tie (zoomChapterOf). A tap high on long arcs is over a chapter none
- * of them touches, and zooming there sent every listed thread off screen ("Zoom to Psalms 103"
- * for four threads from Genesis, 1 Samuel and 1 Chronicles to Isaiah, Jeremiah and Micah).
- * @param {any} g
- * @param {ArrayLike<number>} ids  the listed threads (OpenBible arc ids)
- * @param {number} tapChapter  the chapter under the tap on the baseline (chapterAtX), or -1
- * @param {boolean} nearFeet  whether the tap was within FEET_BAND of the drawn baseline
- * @returns {number}
- */
-export function chooserChapter(g, ids, tapChapter, nearFeet) {
-  if (!g || !g.chapters) return -1;
-  const tap = tapChapter >= 0 && tapChapter < g.chapters.length ? tapChapter : -1;
-  if (tap >= 0) {
-    if (nearFeet) return tap;
-    for (const i of Array.from(ids || [])) {
-      if (i >= 0 && i < g.count && (g.chapterOfVerse[g.from[i]] === tap || g.chapterOfVerse[g.to[i]] === tap)) return tap;
-    }
-  }
-  return zoomChapterOf(g, ids, tap);
-}
-
-/**
- * The chapter under a tap: the one whose verses stand at device x on the baseline, or -1 off the
- * canon (or with no graph). The chooser's "Zoom to <chapter>" flies there when the tap was where
- * its threads stand (chooserChapter; w3 review: a mid-overview tap offered Numbers 5, and a high
- * one Psalms 103, which none of its threads touched).
- * @param {any} g
- * @param {{ x: number, ppv: number }} cam  ppv in device px a verse
- * @param {number} W  the view's width, device px
- * @param {number} x  the tap, device px
- * @returns {number}
- */
-export function chapterAtX(g, cam, W, x) {
-  if (!g || !g.chapterOfVerse || !g.chapters || !(g.total > 0) || !cam || !(cam.ppv > 0)) return -1;
-  const v = Math.floor(xToVerse(cam, W, x));
-  if (!(v >= 0 && v < g.total)) return -1;
-  const ci = g.chapterOfVerse[v];
-  return ci >= 0 && ci < g.chapters.length ? ci : -1;
-}
-
 /** A chapter's name for the zoom row: "Isaiah 7". @param {any} g @param {number} ci */
 export function chapterName(g, ci) {
   const ch = g.chapters[ci];
@@ -235,81 +177,41 @@ export function verseBlock(g, verse, translation) {
 }
 
 /**
- * Connection mode (spec 4.6): both ends in canon order with their full text, the Volumes'
- * citations of either (the first end's first), and MORE FROM each end, the chosen thread left out.
+ * Connection mode (spec 4.6): both ends in canon order with their full text, and the Volumes'
+ * citations of either (the first end's first).
  * @param {any} g
  * @param {any} info  describe.js's arc (from, to, index, votes, span, prophecy)
  * @param {{ density: any, translation?: string, corpus?: any }} opts
  */
-export function connectionModel(g, info, { density, translation, corpus }) {
+export function connectionModel(g, info, { translation, corpus }) {
   const lo = Math.min(info.from, info.to), hi = Math.max(info.from, info.to);
   const ends = [verseBlock(g, lo, translation), verseBlock(g, hi, translation)];
   return {
     ends,
     cited: citedRows(g, [lo, hi], corpus),
-    more: ends.map((e) => Object.assign({ ref: e.ref, verse: e.verse }, threadsFrom(g, e.verse, e.verse, density, info.index))),
   };
 }
 
 /**
- * Verse mode: the verse in full, its citations, and every thread it carries grouped by book. The
- * ids are its lit set (verse mode lights its threads, CONTRACTS section 6).
+ * Verse mode: the verse in full, its citations, and every verse its threads go to. The ids are its
+ * lit set (verse mode lights its threads, CONTRACTS section 6).
  * @param {any} g @param {number} verse
- * @param {{ density: any, translation?: string, corpus?: any, verseEnd?: number, skip?: number }} opts
- *   verseEnd: a range's last verse (the go-to's range); skip: the thread the reader came along
- *   (a stop's way in, which the panel shows as where they came from, not as a way on)
+ * @param {{ density: any, translation?: string, corpus?: any, verseEnd?: number }} opts
+ *   verseEnd: a range's last verse (the go-to's range)
  */
-export function verseModel(g, verse, { density, translation, corpus, verseEnd, skip = -1 }) {
-  const block = verseBlock(g, verse, translation);
-  // a range (the go-to's "John 3:16-18"): its first verse's text, the range's citations and threads
+export function verseModel(g, verse, { density, translation, corpus, verseEnd }) {
+  // a range (the go-to's "John 3:16-18"): the range's text, its citations and its threads
   const end = verseEnd > verse && verseEnd < g.total ? verseEnd : verse;
+  const block = Object.assign(verseBlock(g, verse, translation), end > verse ? { text: passageText(g, verse, end, translation) } : null);
   const verses = [];
   for (let v = verse; v <= end; v++) verses.push(v);
-  const threads = threadsFrom(g, verse, end, density, skip);
+  const threads = threadsFrom(g, verse, end, density);
   return Object.assign(block, { cited: citedRows(g, verses, corpus), threads });
 }
 
 /**
- * The ways on from a verse (a stop's "Go on from here"): every thread of `threads`, strongest
- * first across the books (readers' votes; then the nearer, then canon order), so the strongest
- * ways on lead and one tap takes each.
- * @param {{ groups: ThreadGroup[] }} threads  threadsFrom's
- * @returns {ThreadRow[]}
- */
-export function waysOn(threads) {
-  const rows = [];
-  for (const grp of threads.groups) for (const r of grp.rows) rows.push(r);
-  const span = (/** @type {ThreadRow} */ r) => Math.abs(r.otherVerse - r.hereVerse);
-  return rows.sort((x, y) => y.votes - x.votes || span(x) - span(y) || x.otherVerse - y.otherVerse);
-}
-
-/**
- * Where a stop's thread came from (a stop's "From ..." line): the thread's other end in full, and
- * its votes (null for a prophecy pair the OpenBible data does not hold). Null when the stop has no
- * thread, or its thread does not touch the stop's verse.
- * @param {any} g @param {number} verse  the stop's verse
- * @param {{ arc: number, prophecy?: boolean } | null | undefined} via
- * @param {string} [translation]
- */
-export function cameFrom(g, verse, via, translation) {
-  if (!g || !via || !(via.arc >= 0)) return null;
-  let a, b, votes = null;
-  if (via.prophecy) {
-    const p = g.prophecy && g.prophecy[via.arc];
-    if (!p) return null;
-    a = p.a; b = p.b;
-  } else {
-    if (!(via.arc < g.count)) return null;
-    a = g.from[via.arc]; b = g.to[via.arc]; votes = g.votes[via.arc];
-  }
-  if (a !== verse && b !== verse) return null;
-  const other = a === verse ? b : a;
-  return Object.assign(verseBlock(g, other, translation), { votes });
-}
-
-/**
- * Group mode over a verse range (a chapter, a bundle): its threads grouped by the book they go
- * to, strongest first in each, and the chapter its zoom row flies to.
+ * Group mode over a verse range (a chapter, a bundle): where its threads go, and the chapter its
+ * zoom row flies to.
  * @param {any} g @param {number} lo @param {number} hi @param {any} density
  */
 export function rangeModel(g, lo, hi, density) {
@@ -318,19 +220,18 @@ export function rangeModel(g, lo, hi, density) {
 }
 
 /**
- * Exits mode (a chip of a "+n" pill's fan, exits.js): the lines it counts, grouped by the book of
- * their FAR end in canonical order, strongest first in each (then in canon order), each row with its
- * Open and Follow. Its lines stand on the pill's cell: the near end is the one in the cell (both in:
+ * Exits mode (a chip of a "+n" pill's fan, exits.js): the lines it counts, by the verse at their FAR
+ * end, strongest first. Its lines stand on the pill's cell: the near end is the one in the cell (both in:
  * the lower); without a cell, the side says it (on the 'left' the far end is the lower, g.from). The
  * zoom row flies to the cell's chapter (-1: none).
  * @param {any} g
  * @param {{ ids: ArrayLike<number>, side?: 'left'|'right'|null, cell?: {lo:number, hi:number}|null }} detail
- * @returns {{ threads: { total: number, groups: ThreadGroup[], ids: number[] }, zoom: number }}
+ * @returns {{ threads: { rows: ThreadRow[], ids: number[] }, zoom: number }}
  */
 export function exitsModel(g, detail) {
   const cell = detail.cell || null;
   const arcs = Array.from(detail.ids || []).filter((i) => i >= 0 && i < g.count);
-  const threads = groupByOtherBook(g, arcs,
+  const threads = threadRows(g, arcs,
     (a, b) => (cell ? (a >= cell.lo && a <= cell.hi ? a : b) : detail.side === 'left' ? b : a));
   return { threads, zoom: cell ? g.chapterOfVerse[cell.lo] : -1 };
 }

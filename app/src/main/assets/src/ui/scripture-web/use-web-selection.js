@@ -14,41 +14,46 @@
    come back in elevatorRef, badgeBoxesRef and overlayFrameRef
    (use-web-renderer.js).
 
+   A VERSE THE READER STANDS ON (12-23): however its panel opens, it is a stop
+   of the trail (use-journey.js), the whole web steps back behind its own
+   threads (focus.scene 'verse'), and one of its connected verses can be open
+   under it (row, openRow): that thread is the chosen one, from the panel's row
+   or a tap on the line. THE PATH (kind 'path', openPath) is a card like the
+   rest: the web shows the stops, the panel lists them, one open at a time
+   (pathStop, openStop).
+
    The panel API every stream opens the panel through (CONTRACTS.md section 6):
      openPanel(spec)   spec is a PanelSpec (below); returns whether it opened
      closePanel()      the one close (closeCards)
      panel             { spec, info } | null: what is open, in the panel's terms
      lightThreads(ids) the lit set (focus.lit): the one writer of it
-   The journey (use-journey.js) rides through here to the panel; Follow
-   pushes onto it and moves the camera with flyTo (use-web-camera.js).
+   The journey (use-journey.js) rides through here to the panel; "Go to this
+   verse" (followThread, followRow) pushes onto it and brings the verse into
+   view (seekTo, use-web-camera.js).
 
-   THE DOCKED PANEL (panel stream, 2026-10-18; web-panel.jsx draws it): a
-   chosen connection is FRAMED, both feet inside the canvas area the panel
-   leaves with 10 % margins (spec section 3, A3; panel-model connectionFrame),
-   the far foot read before the camera moves; a verse, a chapter or a bundle
-   moves the camera only when it would sit under the panel. A prophecy pair
-   and a letter open (their own describe.js kinds), verse mode lights the
-   verse's threads, and a row's Follow (followRow) swaps the panel to that
-   connection at its far end. */
+   THE DOCKED PANEL (web-panel.jsx draws it): a chosen connection is FRAMED,
+   both feet inside the canvas area the panel leaves with 10 % margins
+   (panel-model connectionFrame), when that brings the reader nearer; a line
+   tapped at a closer zoom leaves the zoom alone (Corbin, 10-22: zooming all
+   the way out "takes me away from the verse I was zoomed into"). A verse, a
+   chapter or a bundle moves the camera only when it would sit under the panel. */
 
 import { zoomAbout, fitPPV, verseToX } from '../../utils/scripture-web/geometry.js';
 import {
   pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, arcsTouching, refOfVerse,
 } from '../../utils/scripture-web/pick.js';
 import {
-  connectionFrame, chapterFrame, frameHolds, landingOf, chapterAtX, chooserChapter, FEET_BAND,
+  connectionFrame, chapterFrame, frameHolds, landingOf,
 } from '../../utils/scripture-web/panel-model.js';
-import { maxZoomOf, flightCapOf, keepView } from '../../utils/scripture-web/web-frame.js';
-import { focusState, withLit } from '../../utils/scripture-web/focus-state.js';
+import { maxZoomOf, flightCapOf } from '../../utils/scripture-web/web-frame.js';
+import { focusState, withLit, brightOf } from '../../utils/scripture-web/focus-state.js';
 import {
   describeFound, summaryOf, spanLabel, chooserAnnouncement, followAnnouncement,
 } from '../../utils/scripture-web/describe.js';
 import { pickPersonalLinks, pickUnderlayLinks, nearestLinks, nearestUnderlay } from './rail-renderer.js';
 import { hitOverlay, fanAt } from './overlay-renderer.js';
 import { routeOverlayHit } from './goto.jsx';
-
-/** How far a choice's frame must zoom out (the zoom it leaves over the landing's) to offer the way back. */
-export const RETURN_ZOOM_OUT = 1.5;
+import { stopOf } from './use-journey.js';
 
 /**
  * What the panel is asked to show (CONTRACTS.md section 6). `arc` is an OpenBible arc id unless
@@ -60,6 +65,7 @@ export const RETURN_ZOOM_OUT = 1.5;
  *   | { mode: 'verse', verse: number, verseEnd?: number }
  *   | { mode: 'group', ids: ArrayLike<number>, label: string, chapter?: number }
  *   | { mode: 'letter', letterKey: string }
+ *   | { mode: 'path' }
  *   | { mode: 'exits', ids: ArrayLike<number>, label: string, key: string, side?: 'left'|'right'|null,
  *       books?: [number, number]|null, cell?: {lo:number, hi:number}|null, area?: {label:string, lo:number, hi:number}|null }} PanelSpec
  *   exits: a chip of a "+n" pill's fan (exits.js): the lines it counts, from its cell to the books
@@ -82,7 +88,10 @@ export const RETURN_ZOOM_OUT = 1.5;
  * flag to what openPanel does.
  * @type {Readonly<Record<PanelSpec['mode'], boolean>>}
  */
-export const PANEL_MODES = Object.freeze({ connection: true, verse: true, group: true, letter: true, exits: true });
+export const PANEL_MODES = Object.freeze({ connection: true, verse: true, group: true, letter: true, exits: true, path: true });
+
+/** The cards that list connected verses, each read in place under its row (openRow). */
+const LISTS_VERSES = Object.freeze({ verse: true, chapter: true, bundle: true, exits: true });
 
 /** A verse card's last verse: its range's end, or the verse. @param {any} found */
 const endOf = (found) => (found.verseEnd > found.verse ? found.verseEnd : found.verse);
@@ -118,6 +127,7 @@ export function panelOf(detail, choices, choiceChapter = -1) {
         : { spec: { mode: 'connection', arc: detail.prophecyIndex, prophecy: true }, info: detail };
     }
     if (k === 'letter') return { spec: { mode: 'letter', letterKey: detail.letterKey }, info: detail };
+    if (k === 'path') return { spec: { mode: 'path' }, info: detail };
     if (k === 'verse') {
       return { spec: detail.verseEnd > detail.verse ? { mode: 'verse', verse: detail.verse, verseEnd: detail.verseEnd }
         : { mode: 'verse', verse: detail.verse }, info: detail };
@@ -206,7 +216,7 @@ export function isTie(d0, d1, dpr) {
 
 /**
  * @param {any} p  the graph, mode, density and showUnderlay; the resume point
- *   (the sheet that was open); the cameras' refs and callbacks and flyTo
+ *   (the sheet that was open); the cameras' refs and callbacks, flyTo and seekTo
  *   (use-web-camera.js); My Web's personalRef and railOpts; the boxes the
  *   draw wrote (elevatorRef, badgeBoxesRef, overlayFrameRef); the journey
  *   (use-journey.js); the frame loop; the live region; My Web's relink
@@ -218,7 +228,7 @@ export function isTie(d0, d1, dpr) {
  */
 export function useWebSelection({
   graph, mode, density, showUnderlay, resumeRef, camRef, viewRef, focusRef, viewFor, yFrameFor, holdBook,
-  personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo, journey, schedule, setAnnounce, relink = null,
+  personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo, seekTo, isFramed, journey, schedule, setAnnounce, relink = null,
   settledAt, roomFor, masks = null,
 }) {
   const [detail, setDetail] = React.useState(() => (resumeRef.current && resumeRef.current.detail) || null);      // the open sheet
@@ -237,6 +247,13 @@ export function useWebSelection({
   // the open card, for a panel opened from it (its parent: the way back in the panel)
   const detailRef = React.useRef(detail);
   detailRef.current = detail;
+  // the connected verse open under the verse the reader stands on (its thread), -1 for none; and the
+  // stop open in the path's list
+  const [row, setRow] = React.useState(() => {
+    const f = resumeRef.current && resumeRef.current.focus;
+    return f && f.scene === 'verse' && f.arc >= 0 && !f.prophecy ? f.arc : -1;
+  });
+  const [pathStop, setPathStop] = React.useState(-1);
   const [choices, setChoices] = React.useState(null);    // overlapped line chooser
   // the chapter the chooser was opened at (under the tap, or a pill's): its "Zoom to" row's, -1 none
   const [choiceChapter, setChoiceChapter] = React.useState(-1);
@@ -256,8 +273,6 @@ export function useWebSelection({
         const o = openNowRef.current;
         return showsStop(stop, o.detail, o.choices, o.listOpen);
       },
-      // a step along the trail takes the camera: the way back to a zoom a choice left goes with it
-      onTravel: () => { if (returnRef.current) setReturnTo(null); },
     });
   }, [connectTrail]);
 
@@ -267,6 +282,8 @@ export function useWebSelection({
   const handlersRef = React.useRef(/** @type {any} */ ({}));
   const hoverRafRef = React.useRef(0);
   const hoverPointRef = React.useRef(null);
+  /** the lines whose rows the open verse's list has in view (seeRows) */
+  const seenRef = React.useRef(/** @type {number[] | null} */ (null));
 
   /* The hover chip names what is under a resting mouse. A drag, pinch, wheel or key pan moves the
      web out from under it, so each one drops it (sw1 B4: it stayed put over different lines). */
@@ -283,11 +300,12 @@ export function useWebSelection({
     const f = focusRef.current;
     const ask = askOfHit(hit);
     if (f.ask && f.ask.key === ask.key) return false;
-    const prev = f.ask && f.ask.hover ? f.ask.prev : { lit: f.lit, ask: f.ask || null };
+    const prev = f.ask && f.ask.hover ? f.ask.prev : { lit: f.lit, bright: f.bright, ask: f.ask || null };
     focusRef.current = focusState(Object.assign({}, f, {
       hover: -1, hoverProphecy: -1, hoverUnderlay: false,
       // a pill lights nothing: the lit set stays the one the preview stands over
       lit: hit.kind === 'pill' ? prev.lit : hit.ids,
+      bright: hit.kind === 'pill' ? prev.bright : null,
       ask: Object.assign(ask, { hover: true, prev }),
     }));
     return true;
@@ -297,7 +315,7 @@ export function useWebSelection({
     const f = focusRef.current;
     if (!f.ask || !f.ask.hover) return false;
     const prev = f.ask.prev || { lit: null, ask: null };
-    focusRef.current = focusState(Object.assign({}, f, { lit: prev.lit, ask: prev.ask }));
+    focusRef.current = focusState(Object.assign({}, f, { lit: prev.lit, bright: prev.bright || null, ask: prev.ask }));
     return true;
   }, [focusRef]);
 
@@ -436,44 +454,24 @@ export function useWebSelection({
    * view keeps the verses it shows (web-frame keepView). The zoom is never changed to get there (the
    * w3 review's second round found the dive that once did a curtain of legs).
    * @param {number} x  canon x
-   * @param {{ always?: boolean }} [how]  always: to the middle wherever it stands
    */
-  const bringIn = React.useCallback((x, how = {}) => {
+  const bringIn = React.useCallback((x) => {
     const cam = camRef.current, v = viewRef.current;
     if (!cam || !v || !v.W || typeof flyTo !== 'function') return;
+    if (cam.ppv <= fitPPV(cam, v.W) * 1.001) return;   // the whole web is in view
     const at = verseToX(cam, v.W, x);
-    if (!how.always && at >= 0.1 * v.W && at <= 0.9 * v.W) return;
+    if (at >= 0.1 * v.W && at <= 0.9 * v.W) return;
     flyTo({ x }, { ms: FRAME_MS });
   }, [camRef, viewRef, flyTo]);
 
   /**
-   * Keep what was opened in the view (spec section 3). A connection is framed: both feet inside it,
-   * 10 % margins (connectionFrame), eased over FRAME_MS. A thread whose frame cannot hold it (a
-   * chapter's neighbours at the zoom ceiling) keeps its NEAR foot in instead, the one the reader is
-   * looking at; Follow takes them to the other. A verse, a chapter or a bundle moves only when its
-   * middle stands in the view's outer tenth (bringIn). My Web's cards stay where the reader put them.
+   * Keep what was opened in the view. A connection is framed when its frame is nearer than where the
+   * reader is, or when the web itself chose the zoom, for the line before: both feet inside, 10 % margins
+   * (connectionFrame), eased over FRAME_MS. From nearer than
+   * that the zoom stays (the panel has both verses, and the web writes the far one's name at the frame's
+   * edge): only a near foot off the view is brought in. A verse, a chapter or a bundle moves only when
+   * its middle stands in the view's outer tenth (bringIn). My Web's cards stay where the reader put them.
    */
-  /* THE WAY BACK (Corbin, 2026-10-22: "tapping a line then having it fully zoom all the way out
-     sucks, takes me away from the verse I was zoomed into. Would be ok if I had a button that only
-     showed in that moment that allowed me to return to my zoomed in vision"). A choice whose frame
-     zooms out past RETURN_ZOOM_OUT keeps the camera it left, and the screen shows "Back to <verse>"
-     until the reader takes the camera (a gesture or a key: dropReturn) or goes back (returnBack;
-     Escape and Android Back too). A later choice keeps the first way back: it is the verse the
-     reader was zoomed into. */
-  const [returnTo, setReturnTo] = React.useState(/** @type {null | { cam: any, label: string }} */ (null));
-  const returnRef = React.useRef(returnTo);
-  returnRef.current = returnTo;
-  const dropReturn = React.useCallback(() => { if (returnRef.current) setReturnTo(null); }, []);
-  const returnBack = React.useCallback(() => {
-    const r = returnRef.current, cam = camRef.current, v = viewRef.current;
-    setReturnTo(null);
-    if (!r || !cam || !v || !v.W || typeof flyTo !== 'function') return;
-    // left in a view the panel may have narrowed since: the verses it showed, not its px a verse
-    const to = Object.assign({}, r.cam);
-    keepView(to, r.cam.view, v, false);
-    flyTo({ x: to.x, zoom: to.ppv / fitPPV(cam, v.W), y: to.y }, { ms: FRAME_MS });
-  }, [camRef, viewRef, flyTo]);
-
   const frameFound = React.useCallback((found) => {
     const cam = camRef.current, v = viewRef.current;
     if (!found || !cam || !v || !v.W || typeof flyTo !== 'function') return;
@@ -482,15 +480,10 @@ export function useWebSelection({
       // the view it lands in: the one the panel this opens will leave
       const to = typeof roomFor === 'function' ? roomFor() || v : v;
       const cap = flightCapOf(graph, to, cam);
-      if (frameHolds(cam, to.W, frame, found.from, found.to, cap)) {
-        // zoomed out: more verses in the view than now
-        const span = to.W / landingOf(cam, to.W, frame, cap).ppv;
-        if (!returnRef.current && graph && span > (v.W / cam.ppv) * RETURN_ZOOM_OUT) {
-          // the verse the reader was looking at: the near foot, the one Follow does not go to
-          const near = found.far === 'from' ? found.to : found.from;
-          setReturnTo({ cam: { x: cam.x, ppv: cam.ppv, y: cam.y > 0 ? cam.y : 0, total: cam.total, view: v }, label: refOfVerse(graph, near).label });
-        }
-        flyTo(frame, { ms: FRAME_MS });
+      if (frameHolds(cam, to.W, frame, found.from, found.to, cap)
+        && ((typeof isFramed === 'function' && isFramed())
+          || to.W / landingOf(cam, to.W, frame, cap).ppv <= (v.W / cam.ppv) * 1.02)) {
+        flyTo(frame, { ms: FRAME_MS, framed: true });
         return;
       }
       bringIn((found.far === 'to' ? found.from : found.to) + 0.5);
@@ -503,7 +496,7 @@ export function useWebSelection({
       : found.kind === 'exits' && found.cell && !found.books ? [found.cell.lo, found.cell.hi] : null;
     if (!range || mode === 'personal') return;
     bringIn((range[0] + range[1] + 1) / 2);
-  }, [camRef, viewRef, flyTo, bringIn, roomFor, graph, mode]);
+  }, [camRef, viewRef, flyTo, isFramed, bringIn, roomFor, graph, mode]);
 
   /**
    * Choose a described hit: it opens in the panel, the focus is its own, and the camera keeps it in
@@ -514,10 +507,14 @@ export function useWebSelection({
    */
   const commitFound = React.useCallback((found, opts = {}) => {
     if (!found) return;
-    const o = /** @type {{ frame?: boolean, parent?: any, via?: any }} */ (opts && typeof opts === 'object' && !('nativeEvent' in opts) ? opts : {});
-    // a trail stop's verse (use-journey.js): the thread the reader came along stays chosen, gold
-    // over its keyline, while the verse's own threads light round it (its ways on)
-    const via = found.kind === 'verse' && o.via && o.via.arc >= 0 ? (o.via.prophecy ? { arc: o.via.arc, prophecy: true } : { arc: o.via.arc }) : null;
+    const o = /** @type {{ frame?: boolean, parent?: any }} */ (opts && typeof opts === 'object' && !('nativeEvent' in opts) ? opts : {});
+    // a verse the reader stands on is a stop of their path, however it opened (use-journey.js: the
+    // stop they are at already changes nothing)
+    if (found.kind === 'verse' && journey && mode !== 'personal') {
+      const end = endOf(found);
+      journey.push({ verse: found.verse, label: found.label || found.ref.label,
+        open: end > found.verse ? { mode: 'verse', verse: found.verse, verseEnd: end } : { mode: 'verse', verse: found.verse } }, null);
+    }
     // the far foot is the one further from the middle of what the reader sees: what Follow goes to,
     // read BEFORE the framing moves the camera.
     // The near one is what a thread too wide to frame keeps in view (frameFound)
@@ -531,11 +528,14 @@ export function useWebSelection({
     // (CONTRACTS.md section 6) and keeps the verse lit as a range. On My Web a Timothy thread is
     // chosen in its own list (focus.underlay, fix-review #4)
     const g = graph;
+    seenRef.current = null;
+    const own = found.kind === 'verse' && g ? arcsTouching(g, found.verse, endOf(found), density, 0) : null;
     focusRef.current = focusState(found.kind === 'arc'
       ? (found.index >= 0 ? { arc: found.index } : { arc: found.prophecyIndex, prophecy: true })
       : found.kind === 'link' || found.kind === 'underlay' ? { arc: found.index, underlay: found.kind === 'underlay' }
-      : found.kind === 'verse' ? Object.assign({ range: /** @type {[number, number]} */ ([found.verse, endOf(found)]),
-        lit: g ? arcsTouching(g, found.verse, endOf(found), density, 0) : null }, via)
+      : found.kind === 'verse' ? { scene: 'verse', range: /** @type {[number, number]} */ ([found.verse, endOf(found)]),
+        lit: own, bright: brightOf(g, own, null) }
+      : found.kind === 'path' ? { scene: 'path' }
       // a fan chip's card lights its lines and keeps its column's fan up; no range, so nothing
       // recedes (C3: the lit ink only, every other line as it was)
       : found.kind === 'exits' ? { lit: found.ids,
@@ -544,11 +544,56 @@ export function useWebSelection({
     setTip(null);
     setChoices(null);
     setListOpen(false);
+    setRow(-1);
+    setPathStop(-1);
     setDetail(found);
     setAnnounce(summaryOf(found));
     if (o.frame !== false) frameFound(found);
     schedule();
-  }, [camRef, focusRef, schedule, setAnnounce, graph, density, frameFound]);
+  }, [camRef, focusRef, schedule, setAnnounce, graph, density, frameFound, journey, mode]);
+
+  /** Open one of the connected verses a card lists, by its thread (-1 closes it): that line is the
+   * chosen one, the card's others step back behind it. @param {number} index */
+  const openRow = React.useCallback((index) => {
+    const d = detailRef.current;
+    if (!d || !LISTS_VERSES[d.kind]) return;
+    const on = index >= 0 ? index : -1;
+    setRow(on);
+    focusRef.current = focusState(Object.assign({}, focusRef.current, { arc: on, prophecy: false, hover: -1, hoverProphecy: -1 }));
+    schedule();
+  }, [focusRef, schedule]);
+
+  /** The connected verses whose rows the reader has in view: their lines stand in full gold among a
+   * verse's many (focus-state.brightOf). @param {number[]} ids */
+  const seeRows = React.useCallback((ids) => {
+    seenRef.current = ids;
+    const f = focusRef.current;
+    if (f.scene !== 'verse' || !f.lit || !f.bright) return;
+    const next = withLit(f, f.lit, brightOf(graph, f.lit, ids));
+    if (next.litKey === f.litKey) return;
+    focusRef.current = next;
+    schedule();
+  }, [focusRef, schedule, graph]);
+
+  /** The row the pointer or the keyboard is on (-1: none): its thread is marked among the lit ones. */
+  const hintRow = React.useCallback((/** @type {number} */ index) => {
+    const f = focusRef.current;
+    if (f.hover === index) return;
+    focusRef.current = focusState(Object.assign({}, f, { hover: index, hoverProphecy: -1 }));
+    schedule();
+  }, [focusRef, schedule]);
+
+  /** Open one of the path's stops in its list (-1 closes it): the thread the reader came to it along
+   * is the chosen one, both its ends named. @param {number} id */
+  const openStop = React.useCallback((id) => {
+    const d = detailRef.current;
+    if (!d || d.kind !== 'path' || !journey) return;
+    const s = stopOf(journey.trail, id);
+    setPathStop(s ? s.id : -1);
+    const via = s && s.via;
+    focusRef.current = focusState(Object.assign({ scene: /** @type {'path'} */ ('path') }, via ? { arc: via.arc, prophecy: !!via.prophecy } : null));
+    schedule();
+  }, [focusRef, schedule, journey]);
 
   const hover = React.useCallback((cx, cy) => {
     // the gesture surface is the root, so a mouse resting on the panel arrives here: past the view's
@@ -622,12 +667,10 @@ export function useWebSelection({
   const openPanel = React.useCallback((spec, opts = {}) => {
     const g = graph;
     if (!g || !spec) return false;
-    /** @type {{ parent?: any, frame?: boolean, via?: any }} */
+    /** @type {{ parent?: any, frame?: boolean }} */
     const via = {};
     if (opts && opts.back) via.parent = detailRef.current;
     if (opts && opts.frame === false) via.frame = false;
-    // a trail stop's verse names the thread the reader came along (use-journey.js travel)
-    if (spec.mode === 'verse' && spec.via) via.via = spec.via;
     const arcHit = (i) => ({ kind: 'arc', hit: { index: i, from: g.from[i], to: g.to[i], votes: g.votes[i] } });
     if (spec.mode === 'connection') {
       if (spec.prophecy) {
@@ -641,6 +684,10 @@ export function useWebSelection({
       const info = describe(arcHit(spec.arc));
       if (!info) return false;
       commitFound(info, via);
+      return true;
+    }
+    if (spec.mode === 'path') {
+      commitFound({ kind: 'path' }, { frame: false });
       return true;
     }
     if (spec.mode === 'letter') {
@@ -697,15 +744,16 @@ export function useWebSelection({
    * until the GL stream does; every new choice (commitFound, closeCards) clears it.
    * @param {ArrayLike<number> | null} ids  OpenBible arc ids */
   const lightThreads = React.useCallback((ids) => {
-    focusRef.current = withLit(focusRef.current, ids);
+    const f = focusRef.current;
+    focusRef.current = withLit(f, ids, f.scene === 'verse' ? brightOf(graph, ids, seenRef.current) : null);
     schedule();
-  }, [focusRef, schedule]);
+  }, [focusRef, schedule, graph]);
 
   /** Close the cards (the chooser, the Nearby list, the connection sheet) and let go of the chosen
    * line. Every close goes through here: the sheet's x once cleared the card but kept focusRef, so
    * the shader held every other thread at 5 % ink until Escape or Back (sw1 B1, 2026-10-05). */
   const closeCards = React.useCallback(() => {
-    setListOpen(false); setChoices(null); setDetail(null); setTip(null);
+    setListOpen(false); setChoices(null); setDetail(null); setTip(null); setRow(-1); setPathStop(-1);
     focusRef.current = focusState();
     schedule();
   }, [focusRef, schedule]);
@@ -726,7 +774,9 @@ export function useWebSelection({
         hit: { index: i, from: graph.from[i], to: graph.to[i], votes: graph.votes ? graph.votes[i] : 0 } });
       if (found) { commitFound(found); return; }
     }
-    if (overlayHit && routeOverlayHit(overlayHit, { graph, flyTo, openPanel, journey, closePanel: closeCards })) {
+    // a numbered stop of the path: its row in the path's list
+    if (overlayHit && overlayHit.kind === 'stop') { openStop(overlayHit.id); return; }
+    if (overlayHit && routeOverlayHit(overlayHit, { graph, flyTo, openPanel, closePanel: closeCards })) {
       // a pill's tap opens its group as it always has; with a cell it keeps its column's fan up
       // while that card is open (the phone's way to the fan): closing it, the empty-space clear and
       // any other card let it go (focusState), a fan chip's card asks the same cell
@@ -739,9 +789,18 @@ export function useWebSelection({
     const reached = hitCandidatesAt(cx, cy);
     const candidates = reached.slice(0, CHOOSER_MOST);
     const described = candidates.map(describe).filter(Boolean);
-    if (!described.length) {
-      focusRef.current = focusState();
-      setTip(null); setChoices(null); setDetail(null); setListOpen(false); schedule(); return;
+    if (!described.length) { closeCards(); return; }
+    const first = described[0];
+    if (mode !== 'personal' && first.kind === 'arc') {
+      // one of the lines of the verse the reader stands on: its row opens, and they stay where they are
+      const f = focusRef.current;
+      if (f.scene === 'verse' && first.index >= 0 && f.lit && f.lit.includes(first.index)) { openRow(first.index); return; }
+      // the nearest line, at once; the others as near are listed under it, so where lines crowd no
+      // question stands between a tap and its line
+      const near = TIE_WITHIN * (viewRef.current.DPR || 1);
+      const also = described.filter((d, k) => k > 0 && d.kind === 'arc' && d.index >= 0 && candidates[k] && candidates[k].distance <= near);
+      commitFound(also.length ? Object.assign({}, first, { also }) : first);
+      return;
     }
     const closeEnough = candidates.length > 1 && isTie(candidates[0].distance, candidates[1].distance, viewRef.current.DPR);
     if (closeEnough && described.length > 1 && described.every((item) => item.kind === 'arc' ||
@@ -749,12 +808,7 @@ export function useWebSelection({
       setChoices(described);
       // the nearest of more only when the pick found more than it lists (s27.3: eight read as cut)
       setChoiceCut(reached.length > candidates.length);
-      // its "Zoom to": the chapter under the tap only where the listed threads stand (chooserChapter)
-      const v = viewRef.current, dpr = v.DPR || 1, cam = camRef.current;
-      const base = viewFor().base + (cam.y > 0 ? cam.y : 0); // the baseline as drawn (pickArcs)
-      const ids = described.filter((item) => item.kind === 'arc').map((item) => item.index);
-      setChoiceChapter(chooserChapter(graph, ids, chapterAtX(graph, cam, v.W, cx * dpr),
-        cy * dpr >= base - FEET_BAND * dpr));
+      setChoiceChapter(-1);
       setDetail(null);
       setListOpen(false);
       // nothing is chosen while the chooser asks, and its rows replace the hover chip
@@ -766,7 +820,7 @@ export function useWebSelection({
     }
     commitFound(described[0]);
   }, [liftAt, hitCandidatesAt, describe, viewRef, commitFound, schedule, focusRef, dropHover, setAnnounce,
-    overlayFrameRef, graph, flyTo, openPanel, journey, camRef, viewFor, closeCards]);
+    overlayFrameRef, graph, flyTo, openPanel, closeCards, mode, openRow, openStop]);
 
   /** Zoom in 2.5x about the tap (A4, the navigation stream): to where zoomAbout puts the camera,
    * eased through flyTo about the same point (instant under reduced motion). */
@@ -783,8 +837,9 @@ export function useWebSelection({
    * before a tap, and when that tap turns out to be a double-tap's first, the double takes back
    * the card it opened, so a double-tap only zooms. */
   const snapshot = React.useCallback(() => {
-    const was = { detail, choices, listOpen, focus: focusRef.current };
+    const was = { detail, choices, listOpen, row, pathStop, focus: focusRef.current };
     return () => {
+      setRow(was.row); setPathStop(was.pathStop);
       setDetail(was.detail); setChoices(was.choices); setListOpen(was.listOpen); setTip(null);
       focusRef.current = was.focus;
       // and the first tap's words: the live region said a chooser or a card opened when the
@@ -792,7 +847,7 @@ export function useWebSelection({
       setAnnounce('');
       schedule();
     };
-  }, [detail, choices, listOpen, focusRef, schedule, setAnnounce]);
+  }, [detail, choices, listOpen, row, pathStop, focusRef, schedule, setAnnounce]);
 
   // Publish the latest handlers for the (stable) gesture listeners to call.
   /** The mouse left the web, or is over the chrome: what it hovered goes (gestures.js). */
@@ -832,9 +887,8 @@ export function useWebSelection({
    * Arrive at a verse along a thread (2026-11-03, Corbin: "going from link to link to link"): the
    * verse becomes a stop of the trail, set out from the thread's other end (use-journey.js push:
    * that end is a stop of its own first when the reader stood somewhere else), and its panel opens
-   * there in verse mode: where they came from, the ways on. The camera centres the verse in the
-   * canvas area at the same zoom (bringIn; at the canon's end it stands right of centre, still in
-   * the area); the thread stays chosen, gold, and the verse's threads light round it.
+   * there in verse mode. The camera shows them both ends of the step (seekTo): the whole web does
+   * already; a zoom of the reader's own is let out no more than that takes.
    * @param {number} verse  where the thread goes
    * @param {number} fromVerse  where it sets out (its other end)
    * @param {{ arc: number, prophecy?: boolean }} via  the thread
@@ -848,13 +902,10 @@ export function useWebSelection({
       journey.push({ verse, label: there.label, open: { mode: 'verse', verse }, via },
         { verse: fromVerse, label: from.label, open: { mode: 'verse', verse: fromVerse } });
     }
-    // where the camera goes is the arrival's own: the foot, at the verse's middle, at the zoom it has;
-    // the way back to a zoom a choice left is the trail's now (its Back), so that offer goes
-    dropReturn();
-    commitFound(found, { frame: false, via });
-    bringIn(verse + 0.5, { always: true });
+    commitFound(found, { frame: false });
+    if (typeof seekTo === 'function') seekTo(verse, fromVerse, { ms: FRAME_MS });
     setAnnounce(followAnnouncement(there.label));
-  }, [graph, camRef, describe, journey, commitFound, bringIn, setAnnounce, dropReturn]);
+  }, [graph, camRef, describe, journey, commitFound, seekTo, setAnnounce]);
 
   /** Follow the chosen line to one of its ends (`info.far`: the end away from the reader, or the
    * one the connection card's "Follow to <that end>" names): an arrival there (arriveAt). Corbin's
@@ -883,7 +934,7 @@ export function useWebSelection({
   const zoomTo = React.useCallback((chapterIndex) => {
     const frame = graph ? chapterFrame(graph, chapterIndex) : null;
     if (!frame) return;
-    setListOpen(false); setChoices(null); setDetail(null); setTip(null);
+    setListOpen(false); setChoices(null); setDetail(null); setTip(null); setRow(-1);
     focusRef.current = focusState();
     flyTo(frame, { ms: FRAME_MS });
     schedule();
@@ -894,8 +945,8 @@ export function useWebSelection({
 
   return {
     tip, choices, choiceChapter, choiceCut, detail, listOpen, setTip, setChoices, setDetail, setListOpen,
-    handlersRef, dropHover, liftAt, listItems, commitFound, closeCards, followThread, returnTo, returnBack, dropReturn,
-    followRow, zoomTo, describe,
+    handlersRef, dropHover, liftAt, listItems, commitFound, closeCards, followThread,
+    followRow, zoomTo, describe, row, openRow, hintRow, seeRows, pathStop, openStop,
     panel, openPanel, closePanel: closeCards, lightThreads, journey,
   };
 }

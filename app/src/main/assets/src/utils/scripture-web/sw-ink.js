@@ -81,6 +81,9 @@ const TABLE = {
   // near glow (NEAR_GLOW_CSS): at 1.5 the go-to's gold lost its lead over the glowing local arcs
   // round it (gold lead 1.44 -> 0.92 on PC); 2 on the phone, where 2.5 read heavy
   lit: { hex: '#E8BE6E', alpha: 0.85, width: 2.5, widthCompact: 2 },
+  // the rest of a verse's lines where it has many (focus-state.brightOf): thin and faint, so the strongest
+  // stand out of them. All 73 of James 5:16's in full gold were one gold wall
+  litFaint: { hex: '#E8BE6E', alpha: 0.30, width: 1.1, widthCompact: 1 },
   // the reader's path (2026-11-03, mockup r1-phone): the threads their trail came along, a gold chain
   // the way to where they are and on. The chosen line's gold on a keyline of its own, a step thinner:
   // drawn over the lit fan (the ways on from the verse), under the hover and the chosen line (the
@@ -88,6 +91,17 @@ const TABLE = {
   path: { hex: '#F2D38A', alpha: 0.95, width: 2, widthCompact: 1.75 },
   pathHalo: { hex: '#E0A84E', alpha: 0.16, width: 8 },           // a softer glow than the chosen's: the chain reads lit
   pathKey: { hex: '#000000', alpha: 0.50, width: 4, widthCompact: 3 },
+  // the ways the reader took and came back from, and the way on past where they are: there, and quiet
+  side: { hex: '#A8A08F', alpha: 0.60, width: 1.25, widthCompact: 1.1 },
+  // the path's stops under the baseline: each one's number in a thin gold ring, the one the reader is
+  // at filled; a stop off the way to here in the side paths' gray
+  stopFill: { hex: '#000000', alpha: 1 },
+  stopRing: { hex: '#D6B35F', alpha: 0.85, width: 1 },
+  stopText: { hex: '#F2D38A', alpha: 1 },
+  stopHere: { hex: '#D6B35F', alpha: 1 },
+  stopHereText: { hex: '#000000', alpha: 1 },
+  stopSide: { hex: '#A8A08F', alpha: 0.60, width: 1 },
+  stopSideText: { hex: '#B9B1A1', alpha: 1 },
 
   // ── deep zoom wayfinding (§4.3) ─────────────────────────────────────────
   chapterNumeral: { hex: '#B9B1A1', alpha: 1 },                  // 28 / 20 px
@@ -158,6 +172,15 @@ export const INK = Object.freeze(TABLE);
  * The labels recede two thirds as far (overlay-renderer LABEL_RECEDE); My Web by its own
  * (MYWEB_TAP_CONTEXT). */
 export const TAP_CONTEXT = 0.60;
+/** What the rest keeps while the reader stands on a verse (focus.scene 'verse'). The whole Bible is in
+ * view there, so the verse's own lines have to be told from sixty thousand at a glance: at .60 a verse
+ * with thirty of them was lost in the field, at .30 its fan reads by itself and the web is still a web. */
+export const VERSE_REST = 0.30;
+/** What the rest keeps while the reader looks at their path (focus.scene 'path'): the path is the
+ * picture, the web only says where on it the path runs. */
+export const PATH_REST = 0.14;
+/** What a verse's other lines keep while one of them is open: that one is the one being read. */
+export const LIT_BACK = 0.42;
 /** My Web's own recede (rail-renderer), from TAP_CONTEXT's .45 (w4 INK review, finding 6): the
  * reader's other links share the chosen one's gold, so at .60 the chosen link's lead over them fell
  * from 3.2:1 to 2.2:1 (w4/ink pairs.md); My Web's field is sparse, with no haze to lift.

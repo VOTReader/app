@@ -86,15 +86,16 @@ describe('prophecySet: the prophecy pairs as threads, on their arc\'s feet when 
 /* The prophecy class (GL item 4) joined the top set in the commit that draws it: every pair, always,
    first. The cases below were written for the set without it; rewritten to the same intent with the
    class leading (three pairs in the fixture). */
-describe('topSet: the prophecy class, then the lit, the path, the hovered and the chosen, chosen last', () => {
+describe('topSet: the prophecy class, then the lit, the ways off the path and the path, the hovered and the chosen, chosen last', () => {
   it('lays the kinds out in TOP_ORDER, each thread on the main pass\'s feet', () => {
     const g = graph();
     const fans = fansOf(g);
-    expect(TOP_ORDER).toEqual(['prophecy', 'prophecyInRange', 'lit', 'path', 'hover', 'chosen']);
+    expect(TOP_ORDER).toEqual(['prophecy', 'prophecyInRange', 'faint', 'lit', 'side', 'path', 'hover', 'chosen']);
     const s = topSet(g, { lit: Int32Array.from([1, 2]), litKey: 'k', hoverArc: 3, focusArc: 0, focusProphecy: -1 });
     expect(s.ranges).toEqual([
-      { kind: 'prophecy', first: 0, count: 3 }, { kind: 'prophecyInRange', first: 3, count: 0 }, { kind: 'lit', first: 3, count: 2 },
-      { kind: 'path', first: 5, count: 0 }, { kind: 'hover', first: 5, count: 1 }, { kind: 'chosen', first: 6, count: 1 },
+      { kind: 'prophecy', first: 0, count: 3 }, { kind: 'prophecyInRange', first: 3, count: 0 },
+      { kind: 'faint', first: 3, count: 0 }, { kind: 'lit', first: 3, count: 2 },
+      { kind: 'side', first: 5, count: 0 }, { kind: 'path', first: 5, count: 0 }, { kind: 'hover', first: 5, count: 1 }, { kind: 'chosen', first: 6, count: 1 },
     ]);
     expect([...s.from]).toEqual([60, 120, 5, 10, 40, 60, 10]);
     expect([...s.to]).toEqual([70, 190, 180, 30, 90, 70, 150]);
@@ -114,7 +115,28 @@ describe('topSet: the prophecy class, then the lit, the path, the hovered and th
 
   it('a hover on the chosen line is not drawn twice; ids outside the graph are dropped', () => {
     const s = topSet(graph(), { lit: Int32Array.from([-1, 2, 99]), litKey: 'x', hoverArc: 0, focusArc: 0, focusProphecy: -1 });
-    expect(s.ranges.map((r) => r.count)).toEqual([3, 0, 1, 0, 0, 1]);
+    expect(s.ranges.map((r) => r.count)).toEqual([3, 0, 0, 1, 0, 0, 0, 1]);
+  });
+
+  it('with a bright set the other lit lines are the faint ones, under them; a new bright set is a new set', () => {
+    const g = graph();
+    const v = { lit: Int32Array.from([1, 2, 3]), bright: Int32Array.from([2]), litKey: 'a/b', hoverArc: -1, focusArc: -1, focusProphecy: -1 };
+    const s = topSet(g, v);
+    const count = (kind) => s.ranges.find((r) => r.kind === kind).count;
+    expect([count('faint'), count('lit')]).toEqual([2, 1]);
+    expect(topSet(g, Object.assign({}, v), s)).toBe(s);
+    expect(topSet(g, Object.assign({}, v, { bright: Int32Array.from([1]), litKey: 'a/c' }), s)).not.toBe(s);
+  });
+
+  it('the path and the ways off it: each thread once, on the path before off it, a pair by -1 - k', () => {
+    const g = graph();
+    const s = topSet(g, { lit: null, litKey: '', path: Int32Array.from([1, -3]), side: Int32Array.from([1, 2, -99]), pathKey: 'p',
+      hoverArc: -1, focusArc: -1, focusProphecy: -1 });
+    const at = (kind) => s.ranges.find((r) => r.kind === kind);
+    expect([at('side').count, at('path').count]).toEqual([1, 2]);
+    expect(s.from[at('side').first]).toBe(g.from[2]);
+    // the pair the reader came along, on the class's own feet
+    expect([s.from[at('path').first + 1], s.to[at('path').first + 1]]).toEqual([5, 180]);
   });
 
   /* GL review 2026-10-18 (finding 2): 107 of the asset's pairs are no OpenBible arc, so hoverArc
@@ -126,7 +148,7 @@ describe('topSet: the prophecy class, then the lit, the path, the hovered and th
     expect([s.from[3], s.to[3], s.fanA[3], s.fanB[3]]).toEqual([5, 180, 0, 0]);
     // the chosen pair under the pointer is drawn once, as the chosen
     const chosen = topSet(g, { lit: null, litKey: '', hoverArc: -1, hoverProphecy: 2, focusArc: -1, focusProphecy: 2 });
-    expect(chosen.ranges.map((r) => r.count)).toEqual([3, 0, 0, 0, 0, 1]);
+    expect(chosen.ranges.map((r) => r.count)).toEqual([3, 0, 0, 0, 0, 0, 0, 1]);
     // an arc under the pointer is the hover; the pair beside it is not a second one
     const both = topSet(g, { lit: null, litKey: '', hoverArc: 2, hoverProphecy: 2, focusArc: -1, focusProphecy: -1 });
     expect(both.ranges.find((r) => r.kind === 'hover').count).toBe(1);

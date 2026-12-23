@@ -13,11 +13,10 @@ const ul = (row) => render(<ul>{row}</ul>);
 describe('ConnectionRow', () => {
   it('panel skin: main and Open each do their own thing', () => {
     const onMain = vi.fn(), onOpen = vi.fn();
-    const { container } = ul(<ConnectionRow title="Romans 4:7" tag="182 votes" text="Blessed are those"
+    const { container } = ul(<ConnectionRow title="Romans 4:7" text="Blessed are those"
       onMain={onMain} mainLabel="Romans 4:7, 182 votes"
       onOpen={onOpen} openLabel="Open in reader: Romans 4:7" />);
     expect(container.querySelector('li.sw-row .sw-row-main .sw-row-ref').textContent).toBe('Romans 4:7');
-    expect(container.querySelector('.sw-row-tag').textContent).toBe('182 votes');
     expect(container.querySelector('.sw-row-text').textContent).toBe('Blessed are those');
     fireEvent.click(screen.getByRole('button', { name: 'Romans 4:7, 182 votes' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Romans 4:7' }));
@@ -48,9 +47,8 @@ describe('ConnectionRow', () => {
   });
 
   it('fallback skin keeps the list\'s classes and has no actions unless given', () => {
-    const { container } = ul(<ConnectionRow skin="fallback" title="Genesis 1:1" tag="Famous" text="In the beginning" />);
+    const { container } = ul(<ConnectionRow skin="fallback" title="Genesis 1:1" text="In the beginning" />);
     expect(container.querySelector('button.swf-row .swf-row-top .swf-ref').textContent).toBe('Genesis 1:1');
-    expect(container.querySelector('.swf-tier').textContent).toBe('Famous');
     expect(container.querySelector('.swf-snip').textContent).toBe('In the beginning');
     expect(container.querySelector('.sw-row-actions')).toBeNull();
     expect(container.querySelector('li').className).toBe('');

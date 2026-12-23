@@ -1063,26 +1063,6 @@ describe('the pills and the labels', () => {
     }
   });
 
-  it("a DOM chip over the canvas (the go-to's verse chip, goto.jsx) is kept out of as the panel is: no label prints under it", () => {
-    for (const name of ['pc', 'phone']) {
-      const s = FRAMES[name].DPR;
-      const labels = (rec) => rec.texts().filter((c) => /·|→|←/.test(c.t) && c.fill !== css('chosenLabel'));
-      const free = labels(paint(name, 200, ISA53_6).rec).filter((c) => c.align === 'center');
-      expect(free.length, name + ' chips').toBeGreaterThan(2);
-      // the verse chip as goto.jsx publishes it (CSS px): standing over the first chip's foot
-      const c = free[0], b = textBox(c);
-      const keep = { x0: b.x0 / s - 6, x1: b.x1 / s + 120, y0: c.y / s - 16, y1: c.y / s + 12 };
-      const meets = (t) => {
-        const tb = textBox(t), h = fontPxOf(t.font) / 2;
-        return tb.x0 < keep.x1 * s && tb.x1 > keep.x0 * s && t.y - h < keep.y1 * s && t.y + h > keep.y0 * s;
-      };
-      expect(free.filter(meets).length, name + ': with no keep-out the chip is there').toBeGreaterThan(0);
-      const kept = labels(paint(name, 200, ISA53_6, { keepOut: [keep] }).rec);
-      expect(kept.filter(meets).map((t) => t.t), name).toEqual([]);
-      expect(kept.length, name + ': the rest of the frame keeps its labels').toBeGreaterThan(1);
-    }
-  });
-
   it("the chosen line with a foot past the view's edge: no dot there, and that end is written beside the leg on the frame (w3 review: on0/on1 read W)", () => {
     const right = 400;
     const probe = frameAt('pc', 40, ISA53_6, { panel: right });

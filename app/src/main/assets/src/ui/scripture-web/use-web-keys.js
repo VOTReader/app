@@ -28,8 +28,8 @@ import { railPosition } from '../../utils/scripture-web/personal-graph.js';
 /** The screen's #sw-a11y-help: what each key does, for the screen reader (G2). */
 export const WEB_KEYS_HELP = 'Drag to move through scripture; pinch or scroll to zoom. '
   + 'The arrow keys move, the plus and minus keys zoom, and 0 resets the view. '
-  + 'Enter or Space selects the thread nearest the center; [ and ] step through the threads at the chosen verse. '
-  + 'Slash or Control+K opens Go to, for a book, chapter or verse; Backspace goes back to where you were before, and Shift+Backspace forward again. '
+  + 'Enter or Space selects the thread nearest the center; [ and ] step through the verses connected to the one you are at, reading each in place. '
+  + 'Slash or Control+K opens Go to, for a book, chapter or verse; Backspace goes back to the verse you were at before, and Shift+Backspace forward again. '
   + 'Escape closes what is on top, then leaves the web. List shows the threads as a list.';
 
 /** My Web's #sw-a11y-help (w4 quality hunt: it was the canon's, which promised Enter, [ ] and Go
@@ -48,21 +48,22 @@ const TEXT_FIELD = { INPUT: 1, TEXTAREA: 1, SELECT: 1 };
  *   frame loop; goTo (additive, the navigation stream): goto.jsx's answer, whose
  *   box Escape closes first and whose open, selectCentre and step the keys call;
  *   filtersOpen, closeFilters: the Filters sheet (web-filters.jsx), the layer under the go-to;
- *   returnShown, returnBack: the way back to the verse a choice zoomed out of (use-web-selection.js)
+ *   trailBack: the path bar's own way back (path-view.jsx), which the system Back takes; false when
+ *   there is none
  * @returns {{ onKeyDown: (e: any) => void }}
  */
 export function useWebKeys({
   graph, guideOpen, emptyShown, listOpen, choices, detail, tip, closeGuide, dismissEmpty, closeCards,
   camRef, camVRef, lastRailRef, viewRef, modeRef, personalRef, zoomCapFor, yFrameFor,
   resetView, onBack, dropHover, setAnnounce, schedule, cancelFly, goTo, filtersOpen, closeFilters,
-  returnShown, returnBack, trailBack, pathsShown = false, closePaths,
+  trailBack,
 }) {
   const goToOpen = !!(goTo && goTo.isOpen);
   /** Close whatever is on top of the web, one layer a call: the guide, then
    * the empty-web notice, then the panels and the hover chip together.
-   * Escape and Android Back both come here (v08-03), so they agree; but on a
-   * trail stop with a stop before it, the system Back (`how` 'back': Android's,
-   * the browser's) steps back along the trail as a browser goes back a page
+   * Escape and Android Back both come here (v08-03), so they agree; but while
+   * the path's bar has a way back (path-view.jsx), the system Back (`how`
+   * 'back': Android's, the browser's) takes it, as a browser goes back a page
    * (2026-11-03: "back a couple to a different link"), where Escape closes.
    * @param {string} [how]  'back' | 'escape' (use-modal-registry.js)
    * @returns {boolean} whether there was anything to close */
@@ -71,21 +72,16 @@ export function useWebKeys({
     if (goToOpen) { goTo.close(); return true; }
     // the Filters sheet (web-filters.jsx), over the web and its panel
     if (filtersOpen) { closeFilters(); return true; }
-    // the way back to the verse a choice zoomed out of (use-web-selection.js): Back takes it
-    if (returnShown) { returnBack(); return true; }
     if (guideOpen) { closeGuide(); return true; }
     if (emptyShown) { dismissEmpty(); return true; }
-    // Your paths (web-panel.jsx), a layer over the stop's card: put away before the trail steps or the
-    // panel closes, as the trail bar's own Back does (h1104-7)
-    if (pathsShown && typeof closePaths === 'function') { closePaths(); return true; }
     if (how === 'back' && typeof trailBack === 'function' && trailBack()) return true;
     if (listOpen || choices || detail || tip) { closeCards(); return true; }
     return false;
-  }, [goToOpen, goTo, filtersOpen, closeFilters, returnShown, returnBack, guideOpen, emptyShown, listOpen, choices, detail, tip, closeGuide, dismissEmpty, closeCards, trailBack, pathsShown, closePaths]);
+  }, [goToOpen, goTo, filtersOpen, closeFilters, guideOpen, emptyShown, listOpen, choices, detail, tip, closeGuide, dismissEmpty, closeCards, trailBack]);
   // Android Back and the app's Escape dispatcher close the top overlay first
   // instead of leaving the web (the hover chip alone is not worth a Back).
   useModalRegistry({ id: 'scripture-web-overlay', dismiss: closeTopOverlay,
-    active: !!(goToOpen || filtersOpen || returnShown || guideOpen || emptyShown || listOpen || choices || detail) });
+    active: !!(goToOpen || filtersOpen || guideOpen || emptyShown || listOpen || choices || detail) });
 
   // / and Ctrl+K: the go-to, from anywhere on the screen but a text field. The capture phase puts
   // it ahead of the app's document listener, which reads defaultPrevented and leaves / alone.

@@ -1,11 +1,11 @@
 // @ts-nocheck
 /* The deep dive's adds (2026-10-23): a long press on a book name filters to it (holdBook), and the
-   saved spot keeps the canon's camera and filters for the next visit, checked as it comes back. */
+   saved spot keeps the filters and the reader's paths for the next visit, checked as they come back. */
 import { describe, it, expect, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useWebFilters, validFilters } from './web-filters.jsx';
 import { readSavedSpot, saveSpot, _resetWebPlace } from '../screens/ScriptureWebScreen.jsx';
-import { focusState } from '../../utils/scripture-web/focus-state.js';
+import { arrive, EMPTY_TRAIL, restoreTrail, trailForStorage } from './use-journey.js';
 import { NO_FILTERS } from '../../utils/scripture-web/filters.js';
 
 afterEach(() => _resetWebPlace());
@@ -26,27 +26,34 @@ describe('a book name held: the web keeps that book', () => {
 });
 
 describe('the saved spot', () => {
-  it('keeps the camera and the filters, and gives them back as a resume point', () => {
+  it('keeps the filters and the paths, and gives them back', () => {
     const filters = { ...NO_FILTERS, prophecy: true, fromBook: 22 };
-    saveSpot({ x: 23145.5, ppv: 12, y: 30, total: 31102 }, filters);
-    const back = readSavedSpot(31102);
-    expect(back).toMatchObject({ mode: 'canonical', cam: { x: 23145.5, ppv: 12, y: 30, total: 31102 }, detail: null });
+    const trail = arrive(EMPTY_TRAIL, { verse: 300, label: 'Isaiah 7:14', open: { mode: 'verse', verse: 300 } });
+    saveSpot(filters, trailForStorage(trail));
+    const back = readSavedSpot();
     expect(validFilters(back.filters)).toEqual(filters);
-    const { result } = hook(back.filters);
-    expect(result.current.filters).toEqual(filters);
-    // night review 11-01: the spot chooses no thread; its focus is the empty one in full
-    // (focus: {} had no arc, safe only while every reader normalises it)
-    expect(back.focus).toEqual(focusState());
-    expect(back.focus.arc).toBe(-1);
+    expect(hook(back.filters).result.current.filters).toEqual(filters);
+    expect(restoreTrail(back.trail, 31102).stops.map((s) => s.label)).toEqual(['Isaiah 7:14']);
   });
 
-  it('a spot for another canon, a broken one or none opens the whole web, with no filters', () => {
-    saveSpot({ x: 10, ppv: 3, total: 999 }, NO_FILTERS);
-    expect(readSavedSpot(31102)).toBeNull();
+  /* 12-23: a visit opens on the whole web, so the camera is no longer kept; what an earlier version
+     kept beside it is still the reader's */
+  it('a spot an earlier version kept, with its camera, gives its filters and its paths', () => {
+    const filters = { ...NO_FILTERS, cited: true };
+    const trail = { v: 1, at: 1, stops: [
+      { id: 0, verse: 0, label: 'the whole web', parent: -1, last: 1, open: null, span: [0, 31102] },
+      { id: 1, verse: 300, label: 'Isaiah 7:14', parent: 0, last: -1, open: { mode: 'verse', verse: 300 }, via: { arc: 5 } }] };
+    localStorage.setItem('vot-sw-spot', JSON.stringify({ cam: { x: 300, ppv: 12, y: 0, total: 31102 }, filters, trail }));
+    const back = readSavedSpot();
+    expect(validFilters(back.filters)).toEqual(filters);
+    expect(restoreTrail(back.trail, 31102).stops).toHaveLength(2);
+  });
+
+  it('a broken spot or none opens the web with no filters and no path', () => {
     localStorage.setItem('vot-sw-spot', '{not json');
-    expect(readSavedSpot(0)).toBeNull();
+    expect(readSavedSpot()).toBeNull();
     _resetWebPlace();
-    expect(readSavedSpot(0)).toBeNull();
+    expect(readSavedSpot()).toBeNull();
     expect(validFilters({ ...NO_FILTERS, distance: 'sideways' })).toBeNull();
     expect(validFilters({ ...NO_FILTERS, fromBook: 99 })).toBeNull();
     expect(hook({ distance: 'sideways' }).result.current.filters).toEqual(NO_FILTERS);

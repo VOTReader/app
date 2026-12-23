@@ -58,6 +58,7 @@
      prophecyInRange  the pairs the chosen range keeps lit, by the main
               pass's own law (a foot in the range; with a group, a foot in
               each): they keep their ink, as the range's own threads do
+     faint    the lines of a verse that has many, but its strongest and those in view (focus.bright)
      lit      focus.lit: go-to, verse mode, a chooser row under hover or focus
      hover    the thread under a resting pointer (dims nothing): an arc, or a
               prophecy pair that is none (hoverProphecy)
@@ -85,8 +86,9 @@ import {
 } from './geometry.js';
 
 /** The top pass's kinds, in drawing order: the chosen line last, on top. The reader's path (the
- * threads their trail came along, use-journey.js) over the lit fan, under the hover and the chosen. */
-export const TOP_ORDER = Object.freeze(['prophecy', 'prophecyInRange', 'lit', 'path', 'hover', 'chosen']);
+ * threads their trail came along, use-journey.js) over the lit fan, the ways off it under the way to
+ * where they are, under the hover and the chosen. */
+export const TOP_ORDER = Object.freeze(['prophecy', 'prophecyInRange', 'faint', 'lit', 'side', 'path', 'hover', 'chosen']);
 
 /** Compact mode (the build spec, mockups README.md "Compact mode"): the root at most this tall, CSS px. */
 export const COMPACT_HEIGHT_CSS = 500;
@@ -210,7 +212,8 @@ function spanOf(r) {
 /**
  * The top pass's threads for one frame, as instance data in TOP_ORDER: every
  * prophecy pair (those the chosen range keeps lit apart, as prophecyInRange),
- * the lit arcs, the reader's path (its threads but the chosen one), the hovered
+ * the lit arcs, the reader's path (its threads but the chosen one: the ways off
+ * it, then the way to here; the filters never leave out a way they went), the hovered
  * thread (an arc, or a prophecy pair that is none; never the chosen one), the
  * chosen thread. `prev` comes back as it is when
  * nothing changed (the ask, field by field) and it was built over the same graph.
@@ -219,7 +222,8 @@ function spanOf(r) {
  * foot in the chosen range keeps its ink; the rest of the class recedes with
  * a tap (GL review 2026-10-18).
  * @param {any} g  the decoded graph
- * @param {{ lit?: ArrayLike<number> | null, litKey?: string, path?: ArrayLike<number> | null, pathKey?: string,
+ * @param {{ lit?: ArrayLike<number> | null, bright?: ArrayLike<number> | null, litKey?: string, path?: ArrayLike<number> | null,
+ *   side?: ArrayLike<number> | null, pathKey?: string,
  *   hoverArc?: number, hoverProphecy?: number, focusArc?: number, focusProphecy?: number,
  *   focusRange?: ArrayLike<number> | null }} v  the frame's view args (webViewArgs)
  * @param {TopSet | null} [prev]
@@ -239,17 +243,24 @@ export function topSet(g, v, prev) {
   const key = topSetKey(v);
   const count = g && g.count > 0 ? g.count : 0;
   const isArc = (i) => i != null && i >= 0 && i < count && Number.isInteger(i);
-  const arcs = { lit: /** @type {number[]} */ ([]), path: /** @type {number[]} */ ([]),
+  const arcs = { faint: /** @type {number[]} */ ([]), lit: /** @type {number[]} */ ([]), side: /** @type {number[]} */ ([]), path: /** @type {number[]} */ ([]),
     hover: /** @type {number[]} */ ([]), chosen: /** @type {number[]} */ ([]) };
   if (v.lit) {
-    for (let k = 0; k < v.lit.length; k++) if (isArc(v.lit[k]) && (!masks || masks.threads[v.lit[k]])) arcs.lit.push(v.lit[k]);
+    const bright = v.bright && v.bright.length ? new Set(Array.from(v.bright)) : null;
+    for (let k = 0; k < v.lit.length; k++) {
+      const i = v.lit[k];
+      if (isArc(i) && (!masks || masks.threads[i])) (bright && !bright.has(i) ? arcs.faint : arcs.lit).push(i);
+    }
   }
-  // the reader's path: each thread once, the chosen one (the thread in) drawn as the chosen
-  if (v.path) {
-    const seen = new Set();
-    for (let k = 0; k < v.path.length; k++) {
-      const i = v.path[k];
-      if (isArc(i) && i !== v.focusArc && !seen.has(i) && (!masks || masks.threads[i])) { seen.add(i); arcs.path.push(i); }
+  // the reader's path: each thread once, on the way to here before off it; the chosen one drawn as the chosen
+  const seen = new Set();
+  for (const [kind, ids] of /** @type {Array<['path' | 'side', ArrayLike<number> | null | undefined]>} */ ([['path', v.path], ['side', v.side]])) {
+    if (!ids) continue;
+    for (let k = 0; k < ids.length; k++) {
+      const i = ids[k];
+      // a prophecy pair the reader came along is -1 - its index (use-journey.js pathPicture)
+      const there = i < 0 ? -1 - i < ps.count : isArc(i) && i !== v.focusArc;
+      if (there && !seen.has(i)) { seen.add(i); arcs[kind].push(i); }
     }
   }
   if (isArc(v.hoverArc) && v.hoverArc !== v.focusArc) arcs.hover.push(/** @type {number} */ (v.hoverArc));
@@ -272,7 +283,7 @@ export function topSet(g, v, prev) {
     pairsKept = 0;
     for (let k = 0; k < ps.count; k++) if (ps.twin[k] === k && masks.pairs[k]) pairsKept++;
   }
-  const total = pairsKept + arcs.lit.length + arcs.path.length + arcs.hover.length + arcs.chosen.length
+  const total = pairsKept + arcs.faint.length + arcs.lit.length + arcs.side.length + arcs.path.length + arcs.hover.length + arcs.chosen.length
     + (hoverPair >= 0 ? 1 : 0) + (chosenPair >= 0 ? 1 : 0);
   const from = new Uint16Array(total), to = new Uint16Array(total);
   const fanA = new Float32Array(total), fanB = new Float32Array(total);
@@ -305,7 +316,7 @@ export function topSet(g, v, prev) {
         if (ps.twin[k] === k && keeps(k) === kept && (!masks || masks.pairs[k])) putPair(k);
       }
     } else {
-      for (const i of arcs[kind]) putArc(i);
+      for (const i of arcs[kind]) { if (i < 0) putPair(-1 - i); else putArc(i); }
     }
     if (kind === 'hover' && hoverPair >= 0) putPair(hoverPair);
     if (kind === 'chosen' && chosenPair >= 0) putPair(chosenPair);

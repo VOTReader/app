@@ -13,7 +13,7 @@ import { hitOverlay } from './overlay-renderer.js';
 import { railFrame } from './rail-renderer.js';
 import { buildVotRail } from '../../utils/scripture-web/personal-graph.js';
 import { verseToX, fitPPV, END_GUTTER } from '../../utils/scripture-web/geometry.js';
-import { areaOf, webFrame, COVER_MS } from '../../utils/scripture-web/web-frame.js';
+import { areaOf, COVER_MS } from '../../utils/scripture-web/web-frame.js';
 
 const TOTAL = 31102;
 // one chapter (the whole canon, as the screen's Nearby fixture) and two threads
@@ -53,7 +53,7 @@ function mount({ withCamera = true, mode = 'canonical', personal = null, rails =
       const v = cam.viewRef.current;
       return areaOf({ W: v.fullW, H: v.fullH, DPR: v.DPR }, { right: panel, bottom: 0 });
     }, [cam.viewRef]);
-    const journey = useJourney();
+    const journey = useJourney({ flyTo: cam.flyTo, seekTo: cam.seekTo });
     const resumeRef = React.useRef(null);
     const personalRef = React.useRef(personal);
     const elevatorRef = React.useRef(null);
@@ -63,7 +63,7 @@ function mount({ withCamera = true, mode = 'canonical', personal = null, rails =
     const sel = useWebSelection({
       graph: g, mode, density: 'famous', showUnderlay: !!(p && p.showUnderlay), resumeRef,
       camRef: cam.camRef, viewRef: cam.viewRef, focusRef: cam.focusRef, viewFor: cam.viewFor, yFrameFor: cam.yFrameFor,
-      personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo: cam.flyTo, journey, schedule, setAnnounce,
+      personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo: cam.flyTo, seekTo: cam.seekTo, isFramed: cam.isFramed, journey, schedule, setAnnounce,
       roomFor,
     });
     return { cam, sel, journey, overlayFrameRef, elevatorRef };
@@ -219,6 +219,7 @@ describe('the panel API (CONTRACTS.md section 6): each mode opens today\'s card'
       group: { mode: 'group', ids: [1], label: '' }, letter: { mode: 'letter', letterKey: 'two/the-wide-path' },
       // exits (exits.js): a "+n" pill's fan chip, its lines by where they go
       exits: { mode: 'exits', ids: [1], label: 'Genesis', key: 'c0-30:r:0-0', side: 'right', books: [0, 0], cell: { lo: 0, hi: 30 } },
+      path: { mode: 'path' },
     };
     expect(Object.keys(PANEL_MODES).sort()).toEqual(Object.keys(valid).sort());
     expect(PANEL_MODES.letter, 'letter mode landed with the panel stream').toBe(true);
@@ -429,19 +430,21 @@ describe('the journey (CONTRACTS.md section 7): a real trail since the navigatio
     expect(get().journey.stack).toEqual([]);
   });
 
-  it('Follow still lands on the far foot at the same zoom, through flyTo, and offers the way back', () => {
+  it('going to a verse of the open line is a stop, and the camera shows both ends of the step', () => {
     const { get } = mount();
     act(() => { get().sel.openPanel({ mode: 'connection', arc: 1 }); });
     const info = get().sel.detail;
     expect(info.far).toBe('from'); // the camera sat nearer verse 300 when it opened
-    const ppv = get().cam.camRef.current.ppv; // the zoom the opening framed
     act(() => { get().sel.followThread(info); });
-    // the camera centres the far foot, which stands at the verse's middle (w3 review, round 2)
-    expect(get().cam.camRef.current.x).toBeCloseTo(200.5, 6);
-    expect(get().cam.camRef.current.ppv).toBe(ppv);
-    // the arrival is a stop (2026-11-03): the verse, its thread in chosen, the way back a step of the trail
+    const c = get().cam.camRef.current;
+    for (const v of [200, 300]) {
+      expect(verseToX(c, 800, v + 0.5), 'verse ' + v).toBeGreaterThan(0);
+      expect(verseToX(c, 800, v + 0.5), 'verse ' + v).toBeLessThan(800);
+    }
+    // the arrival is the verse's own picture: its lines lit, none of them singled out
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 200 });
-    expect(get().cam.focusRef.current.arc).toBe(1);
+    expect(get().cam.focusRef.current).toMatchObject({ scene: 'verse', range: [200, 200], arc: -1 });
+    expect([...get().cam.focusRef.current.lit]).toEqual([1]);
     expect(get().journey.stack.map((e) => e.verse)).toEqual([300, 200]);
     expect(get().journey.here.via).toEqual({ arc: 1 });
   });
@@ -454,6 +457,8 @@ describe('the journey (CONTRACTS.md section 7): a real trail since the navigatio
 describe('the panel frames what it opens (spec section 3)', () => {
   it('a connection stands whole in the view beside the panel, both feet in, 10 % margins', () => {
     const { get, open } = mount({ panel: 300 });
+    // from the whole web, where a line of a few chapters is a hair on the baseline
+    get().cam.camRef.current = { x: TOTAL / 2, ppv: fitPPV({ total: TOTAL }, 800), total: TOTAL, y: 0 };
     open({ mode: 'connection', arc: 1 });
     const c = get().cam.camRef.current;
     expect(get().cam.viewRef.current.W).toBe(500);
@@ -461,6 +466,31 @@ describe('the panel frames what it opens (spec section 3)', () => {
     expect(a).toBeGreaterThan(0.09 * 500);
     expect(b).toBeLessThan(500 - 0.09 * 500);
     expect(a).toBeCloseTo(500 - b, 0); // centred in the 500 px beside the panel, not on the canvas
+    expect(get().cam.isFramed(), 'the web chose this zoom, not the reader').toBe(true);
+  });
+
+  /* 12-23: from close in, a line to the far end of the Bible let the zoom out to hold both feet, and
+     the reader lost the place they had zoomed to. The panel has both verses; the zoom is theirs */
+  it('a line wider than what the reader zoomed to keeps their zoom, its near foot in view', () => {
+    const { get, open } = mount({ panel: 300 });
+    get().cam.camRef.current = { x: 20130, ppv: 8, total: TOTAL, y: 0 };
+    open({ mode: 'connection', arc: 0 });
+    const c = get().cam.camRef.current;
+    // the same verses in view, in the narrower view the panel leaves (web-frame keepView)
+    expect(c.ppv).toBeCloseTo(8 * 500 / 800, 9);
+    expect(verseToX(c, 500, 20100.5)).toBeGreaterThan(0);
+    expect(verseToX(c, 500, 20100.5)).toBeLessThan(500);
+    expect(get().cam.isFramed()).toBe(false);
+  });
+
+  it('a second line, tapped while the web is framed on the first, is framed in its turn', () => {
+    const m = mount({ panel: 300, make: () => graphWith([[250, 900, 5]]) });
+    m.get().cam.camRef.current = { x: TOTAL / 2, ppv: fitPPV({ total: TOTAL }, 800), total: TOTAL, y: 0 };
+    m.open({ mode: 'connection', arc: 1 });
+    m.open({ mode: 'connection', arc: 2 });
+    const c = m.get().cam.camRef.current;
+    expect(verseToX(c, 500, 250)).toBeGreaterThan(0.09 * 500);
+    expect(verseToX(c, 500, 901)).toBeLessThan(500 - 0.09 * 500);
   });
 
   it('a verse in view stays where it stands in the picture; the panel hides none of it', () => {
@@ -522,57 +552,45 @@ describe("the panel shows what it opens beside itself, even at the canon's end",
     expect(zoom(m)).toBeCloseTo(zoomAt(2), 9);
   });
 
-  it('Isaiah to Revelation 13 frames whole beside the panel; Follow keeps the far foot in and the zoom', () => {
-    const m = pc({ x: 18000, ppv: 2 }, [[18000, TOTAL - 300, 50]]);
+  it('Isaiah to Revelation 13 frames whole beside the panel; gone to, both verses are still in view', () => {
+    const m = pc({ x: TOTAL / 2, ppv: fitPPV({ total: TOTAL }, W) }, [[18000, TOTAL - 300, 50]]);
     m.open({ mode: 'connection', arc: 2 });
     const info = m.get().sel.detail;
     expect(info.far).toBe('to');
-    for (const v of [18000, TOTAL - 300]) {
-      expect(across(m, v)).toBeGreaterThan(0.05);
-      expect(across(m, v)).toBeLessThan(0.99);
-    }
-    const z = zoom(m);
+    const both = (when) => {
+      for (const v of [18000, TOTAL - 300]) {
+        expect(across(m, v), when).toBeGreaterThan(0.02);
+        expect(across(m, v), when).toBeLessThan(0.99);
+      }
+    };
+    both('open');
     act(() => { m.get().sel.followThread(info); });
-    expect(across(m, TOTAL - 300)).toBeGreaterThan(0.1);
-    expect(across(m, TOTAL - 300)).toBeLessThan(1 - END_GUTTER);
-    expect(zoom(m)).toBeCloseTo(z, 9);
+    both('gone to');
+    // the web had chosen the zoom for the line; on a verse the reader has the whole web again
+    expect(zoom(m)).toBeCloseTo(1, 6);
   });
 
-  it('Genesis 1:1 to Revelation 22:21 frames whole too: no thread is wider than the web beside its panel', () => {
-    const m = pc({ x: 30800, ppv: 4 }, [[0, TOTAL - 1, 90]]);
-    m.open({ mode: 'connection', arc: 2 });
-    expect(across(m, 0)).toBeGreaterThanOrEqual(END_GUTTER);
-    expect(across(m, TOTAL - 1)).toBeLessThanOrEqual(1 - END_GUTTER);
-    expect(m.get().sel.returnTo, 'zoomed out: the way back is offered').toMatchObject({ label: 'Genesis 1:' + TOTAL });
-  });
-
-  /* w3 review, round 2: Follow handed bringIn the bare verse index, the left edge of the verse's
-     cell, while the foot stands at its middle (v + 0.5, as frameFound has it). */
-  it("Follow and a row's Follow centre the far foot itself at deep zoom", () => {
-    const m = pc({ x: 5000, ppv: 60 }, [[5000, 9000, 40]]);
+  /* 12-23: a step from close in keeps as much of the reader's own zoom as shows them where they
+     were and where they have come to: a verse in the middle of nowhere is what lost them */
+  it('a step from deep in lets the zoom out no more than both its verses take', () => {
+    const m = pc({ x: 5000, ppv: 60 }, [[5000, 9000, 40], [9000, 9400, 40]]);
     m.open({ mode: 'verse', verse: 5000 });
-    const z = zoom(m);
     act(() => { m.get().sel.followRow({ index: 2, hereVerse: 5000, otherVerse: 9000 }); });
+    for (const v of [5000, 9000]) expect(Math.abs(across(m, v) - 0.5), 'verse ' + v).toBeLessThan(0.45);
+    expect(Math.abs(across(m, 9000) - across(m, 5000)), 'no further out than that').toBeGreaterThan(0.8);
+    // a nearer step is in view already: nothing moves but what it takes to show it
+    const z = zoom(m);
+    act(() => { m.get().sel.followRow({ index: 3, hereVerse: 9000, otherVerse: 9400 }); });
     expect(zoom(m)).toBeCloseTo(z, 9);
-    expect(across(m, 9000)).toBeCloseTo(0.5, 2);
-    // the line's own Follow walks it back, as deep: the arrival is the verse, so the line opens again
-    act(() => { m.get().sel.openPanel({ mode: 'connection', arc: 2 }, { frame: false }); });
-    const info = Object.assign({}, m.get().sel.detail, { far: 'from' });
-    act(() => { m.get().sel.followThread(info); });
-    expect(zoom(m)).toBeCloseTo(z, 9);
-    expect(across(m, 5000)).toBeCloseTo(0.5, 2);
+    expect(Math.abs(across(m, 9400) - 0.5)).toBeLessThan(0.45);
   });
 
-  it('the way back shows the verses that were left, panel closed or still open', () => {
-    for (const closed of [true, false]) {
-      const m = pc({ x: 18000, ppv: 20 }, [[18000, 26000, 50]]);
-      m.open({ mode: 'connection', arc: 2 });
-      expect(zoom(m), 'PRECONDITION: the thread zoomed the web out').toBeLessThan(zoomAt(20) / 2);
-      if (closed) { act(() => { m.get().sel.closeCards(); }); m.get().cam.coverTo({ right: 0, bottom: 0 }, true); }
-      act(() => { m.get().sel.returnBack(); });
-      expect(m.get().cam.camRef.current.x).toBeCloseTo(18000, 6);
-      expect(zoom(m)).toBeCloseTo(zoomAt(20), 6);
-    }
+  it('on the whole web a step moves nothing', () => {
+    const m = pc({ x: TOTAL / 2, ppv: fitPPV({ total: TOTAL }, W) }, [[5000, 29000, 40]]);
+    m.open({ mode: 'verse', verse: 5000 });
+    const was = Object.assign({}, m.get().cam.camRef.current);
+    act(() => { m.get().sel.followRow({ index: 2, hereVerse: 5000, otherVerse: 29000 }); });
+    expect(m.get().cam.camRef.current).toEqual(was);
   });
 });
 
@@ -718,19 +736,46 @@ describe('the mouse leaving the web, or resting on the chrome, hovers nothing (g
   });
 });
 
-describe('a row\'s Follow and the zoom row (the panel stream)', () => {
-  it('followRow arrives at the end the row names: its verse opens there, the row\'s thread chosen', () => {
+describe('a connected verse gone to, and the zoom row', () => {
+  it('followRow arrives at the end the row names: its verse opens there, its own lines lit', () => {
     const { get } = mount();
     act(() => { get().sel.openPanel({ mode: 'verse', verse: 200 }); });
     act(() => { get().sel.followRow({ index: 1, hereVerse: 200, otherVerse: 300 }); });
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 300 });
-    expect(get().cam.camRef.current.x).toBeCloseTo(300.5, 6); // the foot, at the verse's middle
-    // its thread in stays chosen; the verse's own threads light round it, as verse mode's do
-    expect(get().cam.focusRef.current).toMatchObject({ arc: 1, range: [300, 300] });
+    expect(get().cam.focusRef.current).toMatchObject({ scene: 'verse', arc: -1, range: [300, 300] });
     expect(get().journey.stack.map((e) => e.verse)).toEqual([200, 300]);
     // a row that names no thread does nothing
     act(() => { get().sel.followRow({ index: 99, hereVerse: 0, otherVerse: 1 }); });
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 300 });
+  });
+
+  it("a row opened marks its line and moves nothing: not the verse, not the camera, not the path", () => {
+    const { get } = mount();
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 200 }); });
+    const was = { cam: Object.assign({}, get().cam.camRef.current), stack: get().journey.stack.map((e) => e.verse) };
+    act(() => { get().sel.openRow(1); });
+    expect(get().sel.row).toBe(1);
+    expect(get().cam.focusRef.current).toMatchObject({ scene: 'verse', range: [200, 200], arc: 1 });
+    expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 200 });
+    expect(get().cam.camRef.current).toEqual(was.cam);
+    expect(get().journey.stack.map((e) => e.verse)).toEqual(was.stack);
+    act(() => { get().sel.openRow(-1); });
+    expect(get().cam.focusRef.current.arc).toBe(-1);
+  });
+
+  it('the rows in view brighten their lines among a verse with many (seeRows)', () => {
+    const many = Array.from({ length: 30 }, (_, k) => [1000, 1100 + 10 * k, 100 - k]);
+    const { get, schedule } = mount({ make: () => graphWith(many) });
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 1000 }); });
+    const bright = () => [...get().cam.focusRef.current.bright];
+    expect(get().cam.focusRef.current.lit).toHaveLength(30);
+    expect(bright()).toEqual(Array.from({ length: 12 }, (_, k) => 2 + k));
+    schedule.mockClear();
+    act(() => { get().sel.seeRows([3, 4]); });
+    expect(schedule, 'rows already bright: nothing to draw').not.toHaveBeenCalled();
+    act(() => { get().sel.seeRows([25, 26]); });
+    expect(bright().slice(-2)).toEqual([25, 26]);
+    expect(schedule).toHaveBeenCalled();
   });
 
   it('zoomTo closes the panel and fits the chapter across the web', () => {
@@ -754,69 +799,13 @@ const graphChapters = (more) => () => {
   return g;
 };
 
-/* w3 review, round 2: the chooser's "Zoom to" took the chapter under the tap's x, and a tap high
-   on long threads is over a chapter none of them touches: zooming there sent them all off screen. */
-describe("the chooser's Zoom to, from a tap", () => {
-  const cam = { x: 2520, ppv: 0.2 };
-  /** Tap down the column at x until the chooser opens; y -1 when it never did. Every tap is made
-   *  from the same untouched frame: a tap that finds one thread opens it and frames it (frameFound
-   *  flies the camera), and while it is chosen only its lit threads are targets (pick.js
-   *  focusedPickFilter, A1), so the scan closes it and puts the camera back before the next tap. */
-  const tapAt = (more, x, ys) => {
-    const m = mount({ make: graphChapters(more) });
-    for (const y of ys) {
-      act(() => { m.get().sel.closeCards(); });
-      m.get().cam.camRef.current = Object.assign({ total: TOTAL, y: 0 }, cam);
-      act(() => { m.get().sel.handlersRef.current.tap(x, y); });
-      if (m.get().sel.choices) return { m, y };
-    }
-    return { m, y: -1 };
-  };
-
-  it('a tap high over a chapter the threads do not touch zooms where their feet stand, the nearer first', () => {
-    // two threads a few verses apart, from chapter 10 to chapter 39, crossing high over chapter 25
-    const { m, y } = tapAt([[1050, 3990, 10], [1060, 3980, 9]], 400, Array.from({ length: 300 }, (_, i) => 2 + i));
-    expect(y, 'the tap found the crossing').toBeGreaterThan(0);
-    expect(m.get().cam.viewFor().base - y, 'high over the baseline').toBeGreaterThan(100);
-    expect(m.get().sel.choices.map((c) => c.index).sort()).toEqual([2, 3]);
-    // under the tap is chapter 25; chapters 10 and 39 hold two feet each, and 39 is the nearer
-    expect(m.get().sel.choiceChapter).toBe(39);
-  });
-
-  /* w3 review, round 2: the tap asked the pick for 4 threads, so a dense crossing always read "4
-     threads close together" and "Strongest first" sorted only the 4 nearest. */
-  it('a tap lists up to CHOOSER_MOST threads under it, and says when the list is the nearest of more', () => {
-    const fan = (n) => Array.from({ length: n }, (_, k) => [1050 + k, 3990 - k, 10 + k]);
-    const ys = Array.from({ length: 300 }, (_, i) => 2 + i);
-    const six = tapAt(fan(6), 400, ys).m.get().sel;
-    expect(six.choices).toHaveLength(6);
-    expect(six.choiceCut).toBe(false);
-    // s27.3: exactly CHOOSER_MOST is all of them, not "the nearest" of more
-    const eight = tapAt(fan(8), 400, ys).m.get().sel;
-    expect(eight.choices).toHaveLength(8);
-    expect(eight.choiceCut).toBe(false);
-    const ten = tapAt(fan(10), 400, ys).m.get().sel;
-    expect(CHOOSER_MOST).toBe(8);
-    expect(ten.choices).toHaveLength(CHOOSER_MOST);
-    expect(ten.choiceCut).toBe(true);
-  });
-
-  it('a tap down among the feet zooms to the chapter under it', () => {
-    // the feet stand at the end of chapter 39; the tap is a fraction of a verse into chapter 40
-    const x = (4000.3 - cam.x) * cam.ppv + 400;
-    const base = webFrame({ W: 800, H: 360, DPR: 1 }, false, cam.ppv).base;
-    const { m, y } = tapAt([[1050, 3999, 10], [1060, 3998, 9]], x, [base - 12, base - 8, base - 5]);
-    expect(y, 'the tap opened the chooser').toBeGreaterThan(0);
-    expect(m.get().sel.choiceChapter).toBe(40);
-  });
-});
-
 /* w4 device check (finding 7): on a dense field under a fingertip a second thread was within 8 px
    of almost every tap, so a dozen taps at the overview, 30x and 40x all opened "The 8 nearest
-   threads" and none chose its line. A tap clearly nearer one line chooses it; a real tie asks.
-   C5 holds: every line is still tappable, nearer to it than to any other, or from the chooser. */
-describe('a tap clearly nearest one line chooses it; a tie asks (w4)', () => {
-  it('isTie: a second within 8 px is a tie unless the nearest is twice as near and 3 px nearer', () => {
+   threads" and none chose its line. 12-23: on the canon a tap always chooses the nearest line, and
+   the others as near are listed under it, so no question stands between a tap and its line and every
+   line is still reached (C5). My Web, with its few lines, still asks at a tie. */
+describe('a tap chooses the nearest line; the others as near are listed under it', () => {
+  it('isTie (My Web): a second within 8 px is a tie unless the nearest is twice as near and 3 px nearer', () => {
     expect(isTie(1, 3, 1), '2 px apart').toBe(true);
     expect(isTie(0, 2, 1), 'on one line, the other 2 px off').toBe(true);
     expect(isTie(1, 5, 1)).toBe(false);
@@ -825,30 +814,42 @@ describe('a tap clearly nearest one line chooses it; a tie asks (w4)', () => {
     expect(isTie(4 * 2.6, 7 * 2.6, 2.6), '4 and 7: not twice as near').toBe(true);
   });
 
-  it('down a column over two threads: a tap clearly nearer one chooses it outright, a tie opens the chooser', () => {
+  it('down a column over two threads: every tap opens the nearer, with the other under it when it is as near', () => {
     // two threads 40 verses apart at each foot, their crowns over the same column 8 px apart
     const m = mount({ make: graphChapters([[1050, 3990, 10], [1090, 3950, 9]]) });
     const cam = { x: 2520, ppv: 0.2 };
-    let direct = 0, asked = 0;
+    let alone = 0, crowded = 0;
     for (let y = 2; y < 302; y++) {
       act(() => { m.get().sel.closeCards(); });
       m.get().cam.camRef.current = Object.assign({ total: TOTAL, y: 0 }, cam);
       const near = pickThreads(/** @type {any} */ (m.g), m.get().cam.camRef.current, m.get().cam.viewFor(), 400, y, 14, CHOOSER_MOST);
-      if (near.length < 2 || near[1].distance > 8) continue;
-      const tie = isTie(near[0].distance, near[1].distance, 1);
+      if (!near.length) continue;
       act(() => { m.get().sel.handlersRef.current.tap(400, y); });
       const { choices, detail } = m.get().sel;
-      if (tie) {
-        asked++;
-        expect(choices && choices.length, 'y ' + y + ': a tie asks').toBe(2);
-      } else {
-        direct++;
-        expect(choices, 'y ' + y + ': ' + near[0].distance.toFixed(1) + ' against ' + near[1].distance.toFixed(1)).toBeNull();
-        expect(detail && detail.index, 'y ' + y + ': the nearest is chosen').toBe(near[0].index);
-      }
+      expect(choices, 'y ' + y + ': no question').toBeNull();
+      expect(detail && detail.index, 'y ' + y + ': the nearest is chosen').toBe(near[0].index);
+      if (near.length > 1 && near[1].distance <= 8) {
+        crowded++;
+        expect(detail.also.map((d) => d.index), 'y ' + y).toEqual([near[1].index]);
+      } else { alone++; expect(detail.also, 'y ' + y).toBeUndefined(); }
     }
-    expect(direct, 'taps clearly nearer one line (the chooser opened on every one before)').toBeGreaterThan(0);
-    expect(asked, 'taps at the crossing').toBeGreaterThan(0);
+    expect(alone).toBeGreaterThan(0);
+    expect(crowded).toBeGreaterThan(0);
+  });
+
+  it('a tap on a line of the verse the reader stands on opens its row there', () => {
+    const m = mount({ make: graphChapters([[1050, 3990, 10], [1050, 2900, 9]]) });
+    m.get().cam.camRef.current = { x: 2520, ppv: 0.2, total: TOTAL, y: 0 };
+    act(() => { m.get().sel.openPanel({ mode: 'verse', verse: 1050 }); });
+    let opened = -1;
+    for (let y = 2; y < 302 && opened < 0; y++) {
+      const near = pickThreads(/** @type {any} */ (m.g), m.get().cam.camRef.current, m.get().cam.viewFor(), 400, y, 14, 4);
+      if (!near.length || near[0].index !== 2) continue;
+      act(() => { m.get().sel.handlersRef.current.tap(400, y); });
+      opened = m.get().sel.row;
+    }
+    expect(opened).toBe(2);
+    expect(m.get().sel.detail, 'still on the verse').toMatchObject({ kind: 'verse', verse: 1050 });
   });
 });
 
@@ -885,7 +886,8 @@ describe('the overlay\'s tap targets (CONTRACTS.md section 4)', () => {
     // the name's tap closes what was open, as the go-to's book does (s24.4; it once left the line
     // docked over the book); the framed canon above is what shows the tap was the name's
     expect(get().sel.detail, "the name's tap closes the open line").toBeNull();
-    expect(get().journey.stack.map((e) => e.label)).toEqual(['Genesis']);
+    // a book is somewhere to look, not a verse the reader went to: no stop of their path
+    expect(get().journey.stack).toEqual([]);
   });
 });
 

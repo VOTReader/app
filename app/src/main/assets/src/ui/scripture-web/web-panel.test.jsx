@@ -16,13 +16,14 @@ import { resolve, dirname } from 'node:path';
 import { decodeGraph } from '../../utils/scripture-web/decode.js';
 import * as ds from '../../utils/scripture-web/describe.js';
 import * as pm from '../../utils/scripture-web/panel-model.js';
-import { WebPanel, modeOfDetail, subjectKey, strongestFirst, CITED_SHOWN, GO_ON_SHOWN, trailScroll } from './web-panel.jsx';
-import { arrive, moveTo, stopOf, chainTo, pathOf, EMPTY_TRAIL } from './use-journey.js';
+import { WebPanel, modeOfDetail, subjectKey, strongestFirst, CITED_SHOWN } from './web-panel.jsx';
+import { PathPill, pathBarOver } from './path-view.jsx';
+import { ORDER_FROM, ROWS_SHOWN } from './verse-rows.jsx';
+import { arrive, moveTo, stopOf, chainTo, pathTree, EMPTY_TRAIL } from './use-journey.js';
 import * as geo from '../../utils/scripture-web/geometry.js';
 import { frameSetAt } from '../../utils/scripture-web/frame-set.js';
 import { webFrame } from '../../utils/scripture-web/web-frame.js';
 import { exitCensus, exitIds, fanGroups, areaLabel } from '../../utils/scripture-web/exits.js';
-import { hereLabel } from './goto.jsx';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(here, '../../data');
@@ -65,10 +66,10 @@ afterEach(() => {
 });
 
 /** A journey as the panel reads it (use-journey.js): a real trail, every move a spy. */
-function journeyOf(t) {
+function journeyOf(t, left = -1) {
   return {
-    trail: t, path: pathOf(t), here: stopOf(t, t.at), stack: chainTo(t, t.at),
-    push() {}, clear: vi.fn(), back: vi.fn(() => null), forward: vi.fn(() => null), go: vi.fn(() => null), connect() {},
+    trail: t, tree: pathTree(t), here: stopOf(t, t.at), left: stopOf(t, left), stack: chainTo(t, t.at),
+    push() {}, leave: vi.fn(), clear: vi.fn(), back: vi.fn(() => null), forward: vi.fn(() => null), go: vi.fn(() => null), connect() {},
   };
 }
 /** A trail walked along threads: [verse, label, arc] steps, each from the one before. */
@@ -85,6 +86,7 @@ function mount(over = {}) {
     listOpen: false, listItems: [], lensOn: false, choices: null, detail: null,
     journey: { stack: [], push() {}, clear() {}, back: () => null },
     onClose: vi.fn(), onChoose: vi.fn(), openPanel: vi.fn(() => true), followThread: vi.fn(),
+    row: -1, onRow: vi.fn(), onHint: vi.fn(), onSeen: vi.fn(), pathStop: -1, onStop: vi.fn(), onPath: vi.fn(),
     followRow: vi.fn(), zoomTo: vi.fn(), onOpen: vi.fn(), lightThreads: vi.fn(), flyTo: vi.fn(), // flyTo: not WebPanel's (a guard: Back must not fly)
     ...over,
   };
@@ -103,6 +105,7 @@ describe('the pieces', () => {
     expect(modeOfDetail({ kind: 'chapter' })).toBe('group');
     expect(modeOfDetail({ kind: 'bundle' })).toBe('group');
     expect(modeOfDetail({ kind: 'letter' })).toBe('letter');
+    expect(modeOfDetail({ kind: 'path' })).toBe('path');
     expect(modeOfDetail({ kind: 'link' })).toBe('myweb');
     expect(modeOfDetail({ kind: 'underlay' })).toBe('myweb');
   });
@@ -130,15 +133,17 @@ describe('the pieces', () => {
 describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
   const detail = () => ({ ...arcOf(ARC), far: 'to' });
 
-  it('is a non-modal dialog with the overline, the "A <-> B" title and the votes and distance', () => {
+  it('is a non-modal dialog that says what it is in words: two connected verses, no votes, no distance', () => {
     const { panel } = mount({ detail: detail() });
     expect(panel.classList.contains('sw-sheet')).toBe(true);
     expect(panel.getAttribute('role')).toBe('dialog');
     expect(panel.getAttribute('aria-modal')).toBe('false');
     expect(panel.getAttribute('data-mode')).toBe('connection');
-    expect(panel.querySelector('.sw-panel-over'), 'WA5 (w-conn): no overline; the trail names the card').toBeNull();
-    expect(panel.querySelector('.sw-panel-title').textContent).toBe('Isaiah 7:14 ↔ Matthew 1:23');
-    expect(panel.querySelector('.sw-panel-meta').textContent).toMatch(/^183 votes · [\d,]+ verses apart$/);
+    expect(panel.querySelector('.sw-panel-over')).toBeNull();
+    expect(panel.querySelector('.sw-panel-title').textContent).toBe('Two connected verses');
+    expect(panel.textContent).not.toMatch(/votes?\b|verses apart/);
+    cleanup();
+    expect(mount({ detail: { ...detail(), prophecy: true } }).panel.querySelector('.sw-panel-title').textContent).toBe('Prophecy fulfilled');
   });
 
   /* w4 quality hunt: the screen's root is role="application" (the web's own keys), and in it
@@ -154,44 +159,37 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
   /* w4 (the phone): a 24 px title in a 333 px panel read "Isaiah 11:1 ↔ Revelation" / "22:16".
      Each end is its own box, so the line breaks at the arrow and a reference stays whole (a
      reference wider than the line still wraps in its own box). The text reads as before. */
-  it('the title breaks at the arrow, never inside a reference; its text reads as before', () => {
-    const { panel } = mount({ detail: detail(), compact: true });
+  it('the title of a link of the reader\'s own breaks at the arrow, never inside a reference; its text reads as before', () => {
+    const end = (bookId, chapter, verse, label) => ({ type: 'bible', key: 'bible:' + bookId + ':' + chapter + ':' + verse, bookId, chapter, verse, label });
+    const link = { kind: 'link', index: 0, source: end('isaiah', 7, 14, 'Isaiah 7:14'), target: end('matthew-plain', 1, 23, 'Matthew 1:23'), cards: [] };
+    const { panel } = mount({ detail: link, mode: 'personal', compact: true });
     const title = panel.querySelector('.sw-panel-title');
     expect([...title.querySelectorAll('.sw-title-end')].map((e) => e.textContent)).toEqual(['Isaiah 7:14 ↔', 'Matthew 1:23']);
     expect(title.textContent).toBe('Isaiah 7:14 ↔ Matthew 1:23');
   });
 
-  it('shows both verses in full, each with "Open in reader", and Follow names the far end', () => {
-    const { panel, byLabel, props } = mount({ detail: detail() });
-    const refs = [...panel.querySelectorAll('.sw-verse-ref')].map((e) => e.textContent);
-    expect(refs).toEqual(['Isaiah 7:14', 'Matthew 1:23']);
-    expect([...panel.querySelectorAll('.sw-verse-text')].map((e) => e.textContent))
-      .toEqual(['TEXT isaiah 7:14', 'TEXT matthew-plain 1:23']);
-    const open = byLabel(/^Open in reader: Isaiah 7:14$/);
-    expect(open).toHaveLength(1);
-    fireEvent.click(open[0]);
-    expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ type: 'bible', bookId: 'isaiah', chapter: 7, verse: 14 }));
-    // the far end named, its name the words it shows (w3 review), one wording on PC and phone (w4)
-    const follow = byLabel(/^See its threads: Matthew 1:23$/);
-    expect(follow).toHaveLength(1);
-    expect(follow[0].textContent).toBe('See its threads') // WA5 (w-conn): worded, named with its verse;
-    expect(panel.textContent).not.toContain('Follow to the other end');
-    fireEvent.click(follow[0]);
-    expect(props.followThread).toHaveBeenCalledWith(expect.objectContaining({ index: ARC, far: 'to' }));
+  it('shows both verses in full, each with the way there and "Open in reader"', () => {
+    for (const compact of [false, true]) {
+      const { panel, byLabel, props } = mount({ detail: detail(), compact });
+      expect([...panel.querySelectorAll('.sw-verse-ref')].map((e) => e.textContent)).toEqual(['Isaiah 7:14', 'Matthew 1:23']);
+      expect([...panel.querySelectorAll('.sw-verse-text')].map((e) => e.textContent))
+        .toEqual(['TEXT isaiah 7:14', 'TEXT matthew-plain 1:23']);
+      fireEvent.click(byLabel(/^Open in reader: Isaiah 7:14$/)[0]);
+      expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ type: 'bible', bookId: 'isaiah', chapter: 7, verse: 14 }));
+      // the button says one thing on every verse; its name says which
+      const go = byLabel(/^Go to this verse: /);
+      expect(go.map((b) => b.getAttribute('aria-label'))).toEqual(['Go to this verse: Isaiah 7:14', 'Go to this verse: Matthew 1:23']);
+      for (const b of go) expect(b.textContent).toBe('Go to this verse');
+      fireEvent.click(go[1]);
+      expect(props.followThread).toHaveBeenLastCalledWith(expect.objectContaining({ index: ARC, far: 'to' }));
+      fireEvent.click(go[0]);
+      const asked = props.followThread.mock.calls.at(-1)[0];
+      expect(asked.far === 'to' ? asked.to : asked.from, 'the end the button names').toBe(ISA_7_14);
+      cleanup();
+    }
   });
 
-  it('compact, Follow is the same words, its name the words it shows, on the row with "Open in reader" (w4)', () => {
-    const { panel, byLabel, props } = mount({ detail: detail(), compact: true });
-    const follow = byLabel(/^See its threads: Matthew 1:23$/);
-    expect(follow).toHaveLength(1);
-    expect(follow[0].textContent).toBe('See its threads') // WA5 (w-conn): worded, named with its verse;
-    expect(follow[0].parentElement.querySelector('.sw-act').textContent).toMatch(/^Open in reader/);
-    fireEvent.click(follow[0]);
-    expect(props.followThread).toHaveBeenCalledWith(expect.objectContaining({ index: ARC, far: 'to' }));
-    expect(panel.textContent).not.toContain('Follow to the other end');
-  });
-
-  it('two citations show before "Show n more", as r2-02 shows them, so More from begins on the first screen (w4)', () => {
+  it('two citations show before "Show n more", so what is under them begins on the first screen (w4)', () => {
     expect(CITED_SHOWN).toBe(2);
     const { panel } = mount({ detail: detail() });
     // WA5 (w-cited): the head reads "Cited in the Volumes" and "n places"; its name keeps "· n"
@@ -253,86 +251,40 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
     expect(props.onOpen.mock.calls[0][0]).toBeTruthy();
   });
 
-  it('MORE FROM each end: the first open, grouped by book, each row a way on, the sort said', () => {
-    const { panel, props } = mount({ detail: detail() });
-    const more = [...panel.querySelectorAll('.sw-sec-more')];
-    expect(more).toHaveLength(2);
-    expect(more[0].querySelector('.sw-sec-title').textContent).toMatch(/^More from Isaiah 7:14 · \d+ connections?$/);
-    expect(more[1].querySelector('.sw-sec-title').textContent).toMatch(/^More from Matthew 1:23 · /);
-    expect(more[0].querySelector('.sw-sec-toggle').getAttribute('aria-expanded')).toBe('true');
-    expect(more[1].querySelector('.sw-sec-toggle').getAttribute('aria-expanded')).toBe('false');
-    // w4 screen-reader hunt: the CSS capitals went into the name ("MORE FROM GENESIS 3:6"); the
-    // head is named in the title's own case
-    expect(more[0].querySelector('.sw-sec-toggle').getAttribute('aria-label')).toBe(more[0].querySelector('.sw-sec-title').textContent);
-    expect(more[0].querySelector('.sw-sec-toggle').getAttribute('aria-label')).toMatch(/^More from Isaiah 7:14 · /);
-    expect(more[0].querySelector('.sw-sort-note').textContent).toBe('Strongest first in each book.');
-    // the first book is open; its rows never list the chosen thread
-    const rows = more[0].querySelectorAll('.sw-group .sw-row');
-    expect(rows.length).toBeGreaterThan(0);
-    // each row is a way on (2026-11-03): the whole row is one control, and it goes there
-    const ways = [...more[0].querySelectorAll('.sw-group .sw-row-go .sw-row-main')];
-    expect(ways.length).toBe(rows.length);
-    for (const w of ways) expect(w.getAttribute('aria-label')).toMatch(/^Go to .+, \d+ votes?$/);
-    expect(more[0].querySelectorAll('.sw-row-open').length, 'no second and third button on a row').toBe(0);
-    fireEvent.click(ways[0]);
-    expect(props.followRow).toHaveBeenCalledWith(expect.objectContaining({ hereVerse: ISA_7_14 }));
-    expect(props.followRow.mock.calls[0][0].index).not.toBe(ARC);
-    // a closed book opens on its header; the second end opens on its own
-    fireEvent.click(more[1].querySelector('.sw-sec-toggle'));
-    expect(more[1].querySelectorAll('.sw-group').length).toBeGreaterThan(0);
+  // where lines crowd, the tap reads the nearest and says what else it could have been
+  it('the other threads as near the tap are listed under the verses, each lighting its own; choosing one keeps the rest at hand', () => {
+    const also = [...pm.threadsFrom(g, ISA_7_14, ISA_7_14, 'famous').ids].filter((i) => i !== ARC).slice(0, 2).map(arcOf);
+    const { panel, props } = mount({ detail: { ...detail(), also } });
+    expect(panel.querySelector('.sw-sec-plain .sw-sec-title').textContent).toBe('2 more threads here');
+    const rows = [...panel.querySelectorAll('.sw-sec-plain .sw-choice-row')];
+    expect(rows).toHaveLength(2);
+    fireEvent.focus(rows[0]);
+    expect(props.lightThreads).toHaveBeenLastCalledWith([also[0].index]);
+    fireEvent.click(rows[0]);
+    const chosen = props.onChoose.mock.calls[0][0];
+    expect(chosen.index).toBe(also[0].index);
+    expect(chosen.also.map((c) => c.index)).toEqual([ARC, also[1].index]);
+    cleanup();
+    expect(mount({ detail: detail() }).panel.querySelector('.sw-sec-plain'), 'alone: nothing said').toBeNull();
   });
 
-  // Corbin, 2026-10-22: "More from Nehemiah 1:5 · 8 connections" opened with its rows under the
-  // panel's edge, so the toggle seemed to do nothing.
-  // the dead-control hunt, 2026-10-22: "Deuteronomy · 46" opened with every row under the edge
-  it('a book group opened by its header brings itself into view; the first, open at mount, does not', () => {
-    const seen = [];
-    const was = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function (o) { seen.push([this.className, o && o.block]); };
-    try {
-      const { panel } = mount({ detail: detail() });
-      const heads = [...panel.querySelectorAll('.sw-sec-more')[0].querySelectorAll('.sw-group-head')];
-      expect(heads.length).toBeGreaterThan(1);
-      expect(seen).toEqual([]);
-      fireEvent.click(heads[1]);
-      expect(heads[1].getAttribute('aria-expanded')).toBe('true');
-      expect(seen).toEqual([['sw-group', 'nearest']]);
-      fireEvent.click(heads[1]);
-      expect(seen, 'closing moves nothing').toHaveLength(1);
-    } finally {
-      Element.prototype.scrollIntoView = was;
-    }
-  });
-
+  // Corbin, 2026-10-22: a section opened with its rows under the panel's edge, so the toggle seemed to do nothing
   it('a section opened by its toggle brings itself into view; mounting open or closing does not', () => {
     const seen = [];
     const was = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = function (o) { seen.push([this.className, o && o.block]); };
     try {
-      const { panel } = mount({ detail: detail() });
-      expect(seen, 'the first end opens on its own, unscrolled').toEqual([]);
-      const more = [...panel.querySelectorAll('.sw-sec-more')];
-      fireEvent.click(more[1].querySelector('.sw-sec-toggle'));
-      expect(seen).toEqual([['sw-sec sw-sec-more', 'nearest']]);
-      fireEvent.click(more[1].querySelector('.sw-sec-toggle'));
+      const { panel } = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16 }) });
+      expect(seen).toEqual([]);
+      const toggle = panel.querySelector('.sw-sec-cited .sw-sec-toggle');
+      expect(toggle.getAttribute('aria-expanded'), 'on a verse the citations wait closed').toBe('false');
+      fireEvent.click(toggle);
+      expect(seen).toEqual([['sw-sec sw-sec-cited sw-sec-books', 'nearest']]);
+      fireEvent.click(toggle);
       expect(seen, 'closing moves nothing').toHaveLength(1);
     } finally {
       Element.prototype.scrollIntoView = was;
     }
-  });
-
-  it('a row under the pointer lights its thread, and lets go when the pointer leaves', () => {
-    const { panel, props } = mount({ detail: detail() });
-    const row = panel.querySelector('.sw-sec-more .sw-row');
-    fireEvent.mouseEnter(row);
-    const lit = props.lightThreads.mock.calls.at(-1)[0];
-    expect(lit).toHaveLength(1);
-    fireEvent.mouseLeave(row);
-    expect(props.lightThreads).toHaveBeenLastCalledWith(null);
-    // a book's header lights its group
-    const headBtn = panel.querySelector('.sw-group-head');
-    fireEvent.focus(headBtn);
-    expect(props.lightThreads.mock.calls.at(-1)[0].length).toBe(panel.querySelector('.sw-group .sw-rows').children.length);
   });
 
   // Corbin, 2026-10-29: "We don't need huge credit lines about OpenBible really anywhere except for
@@ -398,203 +350,108 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
     }
   });
 
-  /* w4 (the s04 phone shot read "Ps 103:2 › Isa 7:14"): each crumb named the verse under the
-     centre when the step was taken, so the whole web read as whatever verse sat mid-canon (Psalm
-     103:2) and a book or a chapter read as its first verse. A crumb names the place the trail
-     holds, its book abbreviated as the verse crumbs are. */
-  it('a crumb names the place it holds: the whole web, a book, a chapter, a verse', () => {
-    // one name for the whole web, the go-to's and the trail's (w4 review: two literals had to agree)
-    expect(hereLabel(g, [0, g.total], 15551, true)).toBe(ds.WHOLE_WEB);
-    const places = [
-      [vid('psalms', 103, 2), ds.WHOLE_WEB], [vid('romans', 1, 1), 'Romans'], [vid('john', 3, 1), 'John 3'],
-      [vid('1corinthians', 13, 1), '1 Corinthians 13'], [ISA_7_14, 'Isaiah 7:14'], [g.to[ARC], 'Matthew 1:23'],
-    ];
-    let t = arrive(EMPTY_TRAIL, { verse: places[1][0], label: places[1][1] }, { verse: places[0][0], label: places[0][1] });
-    for (const [verse, label] of places.slice(2)) t = arrive(t, { verse, label });
-    const { panel } = mount({ detail: detail(), journey: journeyOf(t) });
-    expect([...panel.querySelectorAll('.sw-trail-stops li')].map(shownText))
-      .toEqual(['Whole web', 'Romans', 'John 3', '1Cor 13', 'Isa 7:14', 'Matt 1:23']);
-    // a crumb that shortens its stop's name is named in full for a screen reader
-    const romans = [...panel.querySelectorAll('.sw-trail-stops .sw-crumb')].find((b) => b.textContent === '1Cor 13');
-    expect(romans.getAttribute('aria-label')).toBe('1 Corinthians 13');
-  });
-
-  /* THE TRAIL BAR (2026-11-03): pinned over the scroll, so the way back never scrolls away. */
-  it('the trail bar: pinned over the scroll, where the reader is marked, the way ahead dimmer', () => {
-    const MATT = g.to[ARC];
-    let t = walked([ISA_7_14, 'Isaiah 7:14'], [MATT, 'Matthew 1:23', ARC], [JOHN_3_16, 'John 3:16', 7]);
-    t = moveTo(t, chainTo(t, t.at)[1].id);   // back one: at Matthew 1:23, John 3:16 ahead
-    const journey = journeyOf(t);
-    const { panel, byLabel, props } = mount({ detail: found({ kind: 'verse', verse: MATT }), journey });
-    const bar = panel.querySelector('.sw-trail');
-    expect(bar.parentElement, 'outside the scroll: pinned').toBe(panel);
-    expect(bar.getAttribute('aria-label')).toBe('Your path');
-    expect(panel.getAttribute('data-trail')).toBe('1');
-    const crumbs = [...bar.querySelectorAll('.sw-trail-stops li')];
-    expect(crumbs.map(shownText)).toEqual(['Isa 7:14', 'Matt 1:23', 'John 3:16']);
-    expect(crumbs[1].classList.contains('is-here')).toBe(true);
-    const at = crumbs[1].querySelector('[aria-current="location"]');
-    expect(at).toBeTruthy();
-    // h1104-7: an aria-label on a plain span goes unread; the full name is said in words a screen
-    // reader reads, the short one hidden from it
-    expect(at.getAttribute('aria-label')).toBeNull();
-    expect(at.querySelector('.sw-sr-only').textContent).toBe('Matthew 1:23');
-    expect(crumbs[1].querySelector('.sw-crumb'), 'where the reader stands is no button').toBeNull();
-    expect(crumbs[2].classList.contains('is-ahead')).toBe(true);
-    // Back and Forward name where they go, and hand the move to the trail: it flies (never the panel)
-    fireEvent.click(byLabel(/^Back to Isaiah 7:14$/)[0]);
-    expect(journey.back).toHaveBeenCalledTimes(1);
-    fireEvent.click(byLabel(/^Forward to John 3:16$/)[0]);
-    expect(journey.forward).toHaveBeenCalledTimes(1);
-    fireEvent.click(crumbs[0].querySelector('.sw-crumb'));
-    expect(journey.go).toHaveBeenCalledWith(chainTo(t, t.at)[0].id);
-    fireEvent.click(crumbs[2].querySelector('.sw-crumb'));
-    expect(journey.go).toHaveBeenLastCalledWith(t.stops.find((x) => x.verse === JOHN_3_16).id);
-    expect(props.flyTo).not.toHaveBeenCalled();
-    // at the start of the trail there is no Back, and with nothing gone on to no Forward
-    const home = journeyOf(moveTo(t, chainTo(t, t.at)[0].id));
-    cleanup();
-    const first = mount({ detail: found({ kind: 'verse', verse: ISA_7_14 }), journey: home });
-    expect(first.panel.querySelectorAll('.sw-trail-btn')[0].disabled).toBe(true);
-    expect(first.panel.querySelectorAll('.sw-trail-btn')[1].disabled).toBe(false);
-  });
-
-  it('no trail bar on a lone stop, nor on My Web', () => {
-    const one = journeyOf(arrive(EMPTY_TRAIL, { verse: ISA_7_14, label: 'Isaiah 7:14' }));
-    expect(mount({ detail: detail(), journey: one }).panel.querySelector('.sw-trail')).toBeNull();
-    cleanup();
-    const two = journeyOf(walked([ISA_7_14, 'Isaiah 7:14'], [g.to[ARC], 'Matthew 1:23', ARC]));
-    expect(mount({ detail: detail(), journey: two, mode: 'personal' }).panel.querySelector('.sw-trail')).toBeNull();
-  });
-
-  it('away from the stop (a line tapped on the way), Back names the stop and its crumb goes back there', () => {
-    const MATT = g.to[ARC];
-    const journey = journeyOf(walked([ISA_7_14, 'Isaiah 7:14'], [MATT, 'Matthew 1:23', ARC]));
-    // the stop is Matthew 1:23's verse; the panel shows the line instead
-    const { panel, byLabel } = mount({ detail: detail(), journey });
-    expect(byLabel(/^Back to Matthew 1:23$/)).toHaveLength(1);
-    const here = panel.querySelector('.sw-trail-stops li.is-here .sw-crumb');
-    expect(here, "the stop's crumb is a button while the panel is elsewhere").toBeTruthy();
-    fireEvent.click(here);
-    expect(journey.go).toHaveBeenCalledWith(journey.here.id);
-  });
-
-  it('each end of a line is a way on: Follow to it, on both ends; the end the reader stands on has none', () => {
-    const d = detail();
-    const { panel, props } = mount({ detail: d });
-    const follows = [...panel.querySelectorAll('.sw-verses .sw-follow')];
-    expect(follows.map((f) => f.getAttribute('aria-label'))).toEqual(['See its threads: Isaiah 7:14', 'See its threads: Matthew 1:23']);
-    fireEvent.click(follows[0]);
-    const asked = props.followThread.mock.calls[0][0];
-    expect(asked.far === 'to' ? asked.to : asked.from, 'the end the button names').toBe(ISA_7_14);
-    cleanup();
-    const atIsaiah = journeyOf(walked([g.to[ARC], 'Matthew 1:23'], [ISA_7_14, 'Isaiah 7:14', ARC]));
-    const two = mount({ detail: d, journey: atIsaiah });
-    expect([...two.panel.querySelectorAll('.sw-verses .sw-follow')].map((f) => f.getAttribute('aria-label')))
-      .toEqual(['See its threads: Matthew 1:23']);
-  });
-
   it('a card opened from another card shows its Back link', () => {
     const { panel } = mount({ detail: Object.assign(detail(), { parent: found({ kind: 'verse', verse: ISA_7_14 }) }) });
     expect(panel.querySelector('.sw-back-link').textContent).toMatch(/Back to Isaiah 7:14/);
   });
 
-  /* YOUR PATHS (2026-11-03): back a couple and another way is a path of its own; every one stays. */
-  it('your paths: the button counts them; the view lists each from its fork, says where the reader is, goes to a stop, and clears on a second tap', () => {
-    const MATT = g.to[ARC];
-    const J = JOHN_3_16;
-    let t = walked([ISA_7_14, 'Isaiah 7:14'], [MATT, 'Matthew 1:23', ARC], [J, 'John 3:16', 7]);
-    t = moveTo(t, chainTo(t, t.at)[0].id);
-    t = arrive(t, { verse: vid('luke', 1, 31), label: 'Luke 1:31', open: { mode: 'verse', verse: vid('luke', 1, 31) }, via: { arc: 9 } },
-      { verse: ISA_7_14, label: 'Isaiah 7:14' });
-    const journey = journeyOf(t);
-    const { panel, byLabel } = mount({ detail: found({ kind: 'verse', verse: vid('luke', 1, 31) }), journey });
-    const btn = byLabel(/^Your paths, 2$/)[0];
-    expect(btn.getAttribute('aria-expanded')).toBe('false');
-    const seen = vi.fn();
-    HTMLElement.prototype.scrollIntoView = seen;
-    fireEvent.click(btn);
-    expect(panel.getAttribute('aria-label')).toBe('Your paths');
-    // h1104-7: on a phone the verse card's rule hid the view's "Your paths" over its own head
-    expect(panel.getAttribute('data-mode'), 'its own mode, not the card under it').toBe('paths');
-    // and the stop where the reader is, at a later path's foot, is brought into sight
-    expect(seen.mock.contexts.some((el) => el.classList && el.classList.contains('is-here') && el.classList.contains('sw-path-stop'))).toBe(true);
-    delete HTMLElement.prototype.scrollIntoView;
-    expect(panel.querySelector('.sw-panel-meta').textContent).toBe('2 paths · 4 stops');
-    const paths = [...panel.querySelectorAll('.sw-path')];
-    expect(paths).toHaveLength(2);
-    expect([...paths[0].querySelectorAll('.sw-path-ref')].map((x) => x.textContent)).toEqual(['Isaiah 7:14', 'Matthew 1:23', 'John 3:16']);
-    expect(paths[1].querySelector('.sw-path-stop.is-from .sw-path-ref').textContent, 'the path begins at its fork').toBe('From Isaiah 7:14');
-    expect(paths[1].classList.contains('is-current')).toBe(true);
-    const here = paths[1].querySelector('.sw-path-stop.is-here');
-    expect(here.querySelector('.sw-path-here').textContent).toBe('You are here');
-    expect(here.querySelector('.sw-path-go').getAttribute('aria-current')).toBe('location');
-    expect(paths[0].querySelector('.sw-path-text').textContent, 'a stop in its own words').toBe('TEXT isaiah 7:14');
-    // a stop goes there, and the view gives way to the panel
-    fireEvent.click(paths[0].querySelectorAll('.sw-path-go')[2]);
-    expect(journey.go).toHaveBeenCalledWith(t.stops.find((x) => x.verse === J).id);
-    expect(panel.querySelector('.sw-paths')).toBeNull();
-    // Clear asks a second tap
-    fireEvent.click(byLabel(/^Your paths, 2$/)[0]);
-    const clear = panel.querySelector('.sw-paths-clear');
-    fireEvent.click(clear);
-    expect(journey.clear).not.toHaveBeenCalled();
-    expect(clear.textContent).toBe('Tap again to clear your paths');
-    fireEvent.click(clear);
-    expect(journey.clear).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe('verse mode: John 3:16', () => {
   const detail = () => found({ kind: 'verse', verse: JOHN_3_16 });
 
-  it('its text, its citations, its ways on strongest first, every thread by book under them, and the base lit set back when a row lets go', () => {
-    const { panel, props } = mount({ detail: detail() });
+  const verses = (over = {}) => mount({ detail: detail(), ...over });
+  const heads = (panel) => [...panel.querySelectorAll('.sw-vlist .sw-vr-head')];
+
+  it('its text whole, its citations closed under one line, and every connected verse, strongest first, all of them lit', () => {
+    const { panel, props } = verses();
     expect(panel.getAttribute('data-mode')).toBe('verse');
     expect(panel.querySelector('.sw-panel-title').textContent).toBe('John 3:16');
-    expect(panel.querySelector('.sw-panel-meta').textContent).toBe('48 connections · cited in the Volumes 5 times');
-    // each item whole, so the line breaks only at a separator (the phone shot left "times" alone),
-    // and the separator rides at the head of the item after it, so a wrap carries it to the start
-    // of the next line, where the line's clip hides it (w4: the same shot then read
-    // "48 connections ·" / "cited in the Volumes 5 times")
-    const meta = panel.querySelector('.sw-panel-meta');
-    const items = [...meta.querySelectorAll('.sw-dots > .sw-dot-item')];
-    expect(items.map((s) => s.lastChild.textContent)).toEqual(['48 connections', 'cited in the Volumes 5 times']);
-    expect(items.map((s) => !!s.querySelector(':scope > .sw-dot-sep'))).toEqual([false, true]);
-    expect(meta.querySelector('.sw-dot-sep').textContent).toBe(' · ');
     expect(panel.querySelector('.sw-verse-text').textContent).toBe('TEXT john 3:16');
-    expect(panel.querySelector('.sw-sec-go .sw-sec-title').textContent).toBe('Continue from here · 48');
-    // every line with a " · " in it (the section titles, the cite sources) wraps the same way
-    for (const line of panel.querySelectorAll('.sw-sec-title, .sw-cite-source')) {
-      if (line.textContent.includes(' · ')) expect(line.querySelector('.sw-dots'), line.textContent).toBeTruthy();
-    }
-    // the strongest ways on first, across the books
-    const want = pm.waysOn(pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous')).slice(0, GO_ON_SHOWN).map((r) => r.other.label);
-    const rows = [...panel.querySelectorAll('.sw-go-list .sw-row')];
-    expect(rows.map((r) => r.querySelector('.sw-row-ref').textContent)).toEqual(want);
-    for (let k = 1; k < rows.length; k++) {
-      const v = (r) => Number(/(\d+) votes?/.exec(r.querySelector('.sw-row-tag').textContent)[1]);
-      expect(v(rows[k])).toBeLessThanOrEqual(v(rows[k - 1]));
-    }
-    // every thread, by book, a tap away under them
-    const all = panel.querySelector('.sw-sec-all .sw-sec-toggle');
-    expect(all.getAttribute('aria-label')).toBe('All 48 by book');
-    expect(all.getAttribute('aria-expanded')).toBe('false');
-    expect(panel.querySelector('.sw-sec-all .sw-group')).toBeNull();
-    fireEvent.click(all);
-    expect(panel.querySelectorAll('.sw-sec-all .sw-group').length).toBeGreaterThan(1);
-    const row = rows[0];
-    fireEvent.mouseEnter(row);
-    expect(props.lightThreads.mock.calls.at(-1)[0]).toHaveLength(1);
-    fireEvent.mouseLeave(row);
-    const base = props.lightThreads.mock.calls.at(-1)[0];
-    expect(base.length).toBe(48);
+    expect(panel.querySelector('.sw-sec-cited .sw-sec-toggle').getAttribute('aria-label')).toBe('Cited in the Volumes · 5');
+    expect(panel.querySelector('.sw-cite'), 'closed').toBeNull();
+    expect(panel.querySelector('.sw-vlist-title').textContent).toBe('Connected verses, 48');
+    const rows = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows;
+    expect(heads(panel).map((h) => h.querySelector('.sw-vr-ref').textContent)).toEqual(rows.map((r) => r.other.label));
+    expect(rows.map((r) => r.votes)).toEqual(rows.map((r) => r.votes).sort((a, b) => b - a));
+    expect(heads(panel)[0].querySelector('.sw-vr-text').textContent, 'a closed row begins its verse').toMatch(/^TEXT /);
+    for (const h of heads(panel)) expect(h.getAttribute('aria-expanded')).toBe('false');
+    expect(panel.textContent, 'no votes in a reader\'s way').not.toMatch(/\bvotes?\b/);
+    expect(props.lightThreads.mock.calls.at(-1)[0]).toHaveLength(48);
+  });
+
+  /* Corbin, 2026-12-23: "read the verses that are connected to it by hitting a collapsible, expandable
+     thing and reading the entire verse (if I want to), without actually having to navigate to that verse" */
+  it('a connected verse is read in place: a tap opens it, another closes it, and only its button goes there', () => {
+    const { panel, props, rerender } = verses();
+    const first = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows[0];
+    fireEvent.click(heads(panel)[0]);
+    expect(props.onRow).toHaveBeenLastCalledWith(first.index);
+    expect(props.followRow, 'reading is not going').not.toHaveBeenCalled();
+    rerender(<WebPanel {...props} row={first.index} />);
+    const open = panel.querySelector('.sw-vr.is-open');
+    expect(open.querySelector('.sw-vr-head').getAttribute('aria-expanded')).toBe('true');
+    expect(open.querySelector('.sw-vr-full').textContent).toBe('TEXT ' + first.other.bookId + ' ' + first.other.chapter + ':' + first.other.verse);
+    expect(open.querySelector('.sw-vr-text'), 'its first words are not said twice').toBeNull();
+    expect(panel.querySelectorAll('.sw-vr.is-open')).toHaveLength(1);
+    const read = [...open.querySelectorAll('.sw-vr-acts button')];
+    expect(read.map((b) => b.getAttribute('aria-label'))).toEqual(['Go to this verse: ' + first.other.label, 'Open in reader: ' + first.other.label]);
+    fireEvent.click(read[1]);
+    expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ bookId: first.other.bookId, chapter: first.other.chapter, verse: first.other.verse }));
+    fireEvent.click(open.querySelector('.sw-vr-head'));
+    expect(props.onRow).toHaveBeenLastCalledWith(-1);
+    fireEvent.click(read[0]);
+    expect(props.followRow).toHaveBeenCalledWith(expect.objectContaining({ index: first.index, hereVerse: JOHN_3_16, otherVerse: first.otherVerse }));
+  });
+
+  it('a mouse on a row marks its thread on the web and lets go of it; a finger does not', () => {
+    const { panel, props } = verses();
+    const li = panel.querySelector('.sw-vlist .sw-vr');
+    const first = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows[0];
+    fireEvent.pointerEnter(li, { pointerType: 'touch' });
+    expect(props.onHint).not.toHaveBeenCalled();
+    fireEvent.pointerEnter(li, { pointerType: 'mouse' });
+    expect(props.onHint).toHaveBeenLastCalledWith(first.index);
+    fireEvent.pointerLeave(li, { pointerType: 'mouse' });
+    expect(props.onHint).toHaveBeenLastCalledWith(-1);
+  });
+
+  it('the list can be put in the Bible\'s order, and says which order it is in; a short one has no order to choose', () => {
+    const { panel } = verses();
+    const order = () => panel.querySelector('.sw-vlist-order');
+    expect(order().textContent).toBe('Strongest first');
+    fireEvent.click(order());
+    expect(order().textContent).toBe('Bible order');
+    const want = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows.sort((a, b) => a.otherVerse - b.otherVerse).map((r) => r.other.label);
+    expect(heads(panel).map((h) => h.querySelector('.sw-vr-ref').textContent)).toEqual(want);
+    cleanup();
+    let few = 0;
+    while (pm.threadsFrom(g, few, few, 'famous').rows.length >= ORDER_FROM || !pm.threadsFrom(g, few, few, 'famous').rows.length) few++;
+    expect(mount({ detail: found({ kind: 'verse', verse: few }) }).panel.querySelector('.sw-vlist-order')).toBeNull();
+  });
+
+  it('tells the web which rows are in view as the list scrolls, by their threads', () => {
+    let tell = () => {}, opts = null;
+    const watched = [];
+    vi.stubGlobal('IntersectionObserver', class { constructor(cb, o) { tell = cb; opts = o; } observe(el) { watched.push(el); } disconnect() {} });
+    try {
+      const { panel, props } = verses();
+      const li = [...panel.querySelectorAll('.sw-vlist .sw-vr')];
+      expect(watched).toEqual(li);
+      expect(opts.root, 'in view in the panel, not in the page').toBe(panel.querySelector('.sw-panel-body'));
+      const seen = (el, ratio) => ({ target: el, isIntersecting: ratio > 0, intersectionRatio: ratio });
+      act(() => tell([seen(li[0], 1), seen(li[1], 0.9), seen(li[2], 0.2)]));
+      const rows = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows;
+      expect(props.onSeen).toHaveBeenLastCalledWith([rows[0].index, rows[1].index]);
+      act(() => tell([seen(li[0], 0), seen(li[2], 1)]));
+      expect(props.onSeen).toHaveBeenLastCalledWith([rows[1].index, rows[2].index]);
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('a change of density lights the threads it now lists, never the stale set (w3 review)', () => {
-    const { panel, props, rerender } = mount({ detail: detail() });
+    const { panel, props, rerender } = verses();
     rerender(<WebPanel {...props} density="essential" />);
-    const n = Number(/· (\d+)$/.exec(panel.querySelector('.sw-sec-go .sw-sec-title').textContent)[1]);
+    const n = heads(panel).length;
     expect(n).toBeGreaterThan(0);
     expect(n).toBeLessThan(48);
     const lit = props.lightThreads.mock.calls.at(-1)[0];
@@ -608,52 +465,167 @@ describe('verse mode: John 3:16', () => {
     expect(props.lightThreads).not.toHaveBeenCalled();
   });
 
-  it('a way on is one tap: it follows its thread there; its tag is its votes; a verse stood at is marked visited', () => {
-    const { panel, props } = mount({ detail: detail() });
-    expect(panel.querySelector('.sw-go-list .sw-row-tag').textContent).toMatch(/^\d+ votes?$/);
-    const first = panel.querySelector('.sw-go-list .sw-row-main');
-    fireEvent.click(first);
-    expect(props.followRow).toHaveBeenCalledWith(expect.objectContaining({ hereVerse: JOHN_3_16 }));
-    expect(props.openPanel).not.toHaveBeenCalled();
-    expect(panel.querySelector('.sw-row-visited'), 'nothing stood at yet').toBeNull();
-    cleanup();
-    // a trail that has stood at the first way's verse
-    const way = pm.waysOn(pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous'))[0];
-    const t = walked([way.otherVerse, way.other.label], [vid('genesis', 1, 1), 'Genesis 1:1', 3]);
-    const again = mount({ detail: detail(), journey: journeyOf(t) });
-    const seen = again.panel.querySelector('.sw-go-list .sw-row');
-    expect(seen.querySelector('.sw-row-visited')).toBeTruthy();
-    expect(seen.querySelector('.sw-row-main').getAttribute('aria-label')).toMatch(/, visited$/);
+  it('the list says which verse the reader came from, and which are on their path', () => {
+    const rows = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows;
+    const at = (r, arc) => [r.otherVerse, r.other.label, arc];
+    const t = walked(at(rows[3]), at(rows[1], 5), [JOHN_3_16, 'John 3:16', rows[1].index]);
+    const { panel } = verses({ journey: journeyOf(t) });
+    const note = (k) => { const n = heads(panel)[k].querySelector('.sw-vr-note'); return n && n.textContent; };
+    expect(note(1)).toBe('you came from here');
+    expect(note(3)).toBe('on your path');
+    expect(note(0)).toBeNull();
+  });
+});
+
+/* THE PATH (Corbin, 2026-12-23): "I want to be able to trace my path back and all the forks. I want it
+   to be clear without just having all of it lit up." */
+describe('the path: its bar, its list, the way back to it', () => {
+  const MATT = g.to[ARC];
+  const LUKE = vid('luke', 1, 31), GEN = vid('genesis', 1, 1);
+  const verse = (v) => found({ kind: 'verse', verse: v });
+  /** Isaiah 7:14 › Matthew 1:23 › John 3:16, back to Isaiah, then on to Luke 1:31. */
+  const forked = () => {
+    let t = walked([ISA_7_14, 'Isaiah 7:14'], [MATT, 'Matthew 1:23', ARC], [JOHN_3_16, 'John 3:16', 7]);
+    t = moveTo(t, chainTo(t, t.at)[0].id);
+    return arrive(t, { verse: LUKE, label: 'Luke 1:31', open: { mode: 'verse', verse: LUKE }, via: { arc: 9 } },
+      { verse: ISA_7_14, label: 'Isaiah 7:14' });
+  };
+  const refs = (el, sel) => [...el.querySelectorAll(sel)].map((x) => x.textContent);
+
+  it('the bar stands over the scroll from the second verse on: the verse before, and the path with its count', () => {
+    const journey = journeyOf(walked([ISA_7_14, 'Isaiah 7:14'], [MATT, 'Matthew 1:23', ARC]));
+    const { panel, byLabel, props } = mount({ detail: verse(MATT), journey });
+    const bar = panel.querySelector('.sw-pbar');
+    expect(bar.parentElement, 'outside the scroll: pinned').toBe(panel);
+    expect(panel.getAttribute('data-trail')).toBe('1');
+    const back = byLabel(/^Back to Isaiah 7:14$/)[0];
+    expect(back.textContent).toBe('Isaiah 7:14');
+    fireEvent.click(back);
+    expect(journey.back).toHaveBeenCalledTimes(1);
+    const path = byLabel(/^Your path, 2 verses$/)[0];
+    expect(path.textContent).toBe('Your path · 2');
+    fireEvent.click(path);
+    expect(props.openPanel).toHaveBeenCalledWith({ mode: 'path' });
   });
 
-  it('a stop the reader came to along a thread: where they came from, its thread no way on, only the first ways lit', () => {
-    const ways = pm.waysOn(pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous'));
-    const via = ways[0];
-    const t = walked([via.otherVerse, via.other.label], [JOHN_3_16, 'John 3:16', via.index]);
-    const journey = journeyOf(t);
-    const { panel, props } = mount({ detail: detail(), journey });
-    const came = panel.querySelector('.sw-came');
-    expect(came.querySelector('.sw-came-ref').textContent).toBe('From ' + via.other.label);
-    expect(came.querySelector('.sw-came-votes').textContent).toBe(via.votes + ' votes');
-    expect(came.querySelector('.sw-came-text').textContent).toBe('TEXT ' + via.other.bookId + ' ' + via.other.chapter + ':' + via.other.verse);
-    expect(came.getAttribute('aria-label')).toBe('Back to ' + via.other.label);
-    fireEvent.click(came);
-    expect(journey.back).toHaveBeenCalledTimes(1);
-    // the verse still counts its thread in; the ways on leave it out
-    expect(panel.querySelector('.sw-panel-meta').textContent).toMatch(/^48 connections/);
-    expect(panel.querySelector('.sw-sec-go .sw-sec-title').textContent).toBe('Continue from here · 47');
-    const listed = [...panel.querySelectorAll('.sw-go-list .sw-row-ref')].map((x) => x.textContent);
-    expect(listed).toEqual(ways.slice(1, 1 + GO_ON_SHOWN).map((r) => r.other.label));
-    // the web lights only the ways the panel offers first, not the verse's every thread over the path
-    const lit = props.lightThreads.mock.calls.at(-1)[0];
-    expect([...lit]).toEqual(ways.slice(1, 1 + GO_ON_SHOWN).map((r) => r.index));
+  it('no bar at the first verse, nor on My Web, nor over the List; over another card it is the way back to the verse', () => {
+    const one = journeyOf(arrive(EMPTY_TRAIL, { verse: ISA_7_14, label: 'Isaiah 7:14', open: { mode: 'verse', verse: ISA_7_14 } }));
+    expect(mount({ detail: verse(ISA_7_14), journey: one }).panel.querySelector('.sw-pbar')).toBeNull();
     cleanup();
-    // on the phone the way in is one quiet link beside Open in reader
-    const phone = mount({ detail: detail(), journey, compact: true });
-    expect(phone.panel.querySelector('.sw-came')).toBeNull();
-    const link = phone.panel.querySelector('.sw-verses .sw-came-link');
-    expect(link.textContent).toMatch(/^From \S.* · \d+ votes$/);
-    expect(phone.panel.querySelectorAll('.sw-go-list .sw-row')).toHaveLength(4);
+    const two = journeyOf(walked([ISA_7_14, 'Isaiah 7:14'], [MATT, 'Matthew 1:23', ARC]));
+    expect(mount({ detail: verse(MATT), journey: two, mode: 'personal' }).panel.querySelector('.sw-pbar')).toBeNull();
+    expect(pathBarOver(two, 'canonical', null, null, true)).toBeNull();
+    cleanup();
+    // a line tapped on the way: even one verse is somewhere to go back to
+    const { byLabel } = mount({ detail: { ...arcOf(ARC), far: 'to' }, journey: one });
+    fireEvent.click(byLabel(/^Back to Isaiah 7:14$/)[0]);
+    expect(one.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('the list: numbered from the start, where the reader is said in words, a fork closed at the verse it left', () => {
+    const t = forked(), journey = journeyOf(t);
+    const { panel, props, rerender } = mount({ detail: { kind: 'path' }, journey });
+    expect(panel.getAttribute('data-mode')).toBe('path');
+    expect(panel.querySelector('.sw-pbar-title').textContent).toBe('Your path');
+    expect(refs(panel, '.sw-stops > li > .sw-stop-n')).toEqual(['1', '2']);
+    expect(refs(panel, '.sw-stops > li > .sw-vr-box > .sw-vr-head .sw-vr-ref')).toEqual(['Isaiah 7:14', 'Luke 1:31']);
+    expect(refs(panel, '.sw-vr.is-here .sw-vr-note')).toEqual(['You are here']);
+    // the way taken and left: one line where it left, its verses behind it
+    const side = panel.querySelector('.sw-stops > li .sw-side');
+    expect(side.closest('.sw-stops > li').querySelector('.sw-vr-ref').textContent).toBe('Isaiah 7:14');
+    const toggle = side.querySelector('.sw-side-head');
+    expect(toggle.textContent).toBe('Side path: Matthew 1:23 › John 3:16');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(side.querySelector('.sw-vr')).toBeNull();
+    fireEvent.click(toggle);
+    expect(refs(side, '.sw-vr-ref')).toEqual(['Matthew 1:23', 'John 3:16']);
+    // a stop is read in place as every verse is, and its button goes back there
+    fireEvent.click(side.querySelectorAll('.sw-vr-head')[1]);
+    const john = t.stops.find((s) => s.verse === JOHN_3_16);
+    expect(props.onStop).toHaveBeenLastCalledWith(john.id);
+    expect(journey.go).not.toHaveBeenCalled();
+    rerender(<WebPanel {...props} pathStop={john.id} />);
+    const open = panel.querySelector('.sw-side .sw-vr.is-open');
+    expect(open.querySelector('.sw-vr-full').textContent).toBe('TEXT john 3:16');
+    fireEvent.click(open.querySelector('.sw-vr-go'));
+    expect(open.querySelector('.sw-vr-go').textContent).toBe('Go back here');
+    expect(journey.go).toHaveBeenCalledWith(john.id);
+  });
+
+  it('a stop opened from the web opens the side path that holds it', () => {
+    const t = forked(), john = t.stops.find((s) => s.verse === JOHN_3_16);
+    const { panel } = mount({ detail: { kind: 'path' }, journey: journeyOf(t), pathStop: john.id });
+    expect(panel.querySelector('.sw-side-head').getAttribute('aria-expanded')).toBe('true');
+    expect(panel.querySelector('.sw-side .sw-vr.is-open .sw-vr-ref').textContent).toBe('John 3:16');
+    // closing the side path closes the stop with it
+    fireEvent.click(panel.querySelector('.sw-side-head'));
+  });
+
+  it('what lies past where the reader is stays on the list, after "You are here"', () => {
+    let t = walked([ISA_7_14, 'Isaiah 7:14'], [MATT, 'Matthew 1:23', ARC], [JOHN_3_16, 'John 3:16', 7]);
+    t = moveTo(t, chainTo(t, t.at)[1].id);
+    const { panel } = mount({ detail: { kind: 'path' }, journey: journeyOf(t) });
+    expect([...panel.querySelectorAll('.sw-stops > li')].map((li) => /is-(way|here|ahead)/.exec(li.className)[1])).toEqual(['way', 'here', 'ahead']);
+  });
+
+  it('earlier paths are listed at the foot, each from its first verse to its last, and taken up again by it', () => {
+    let t = walked([ISA_7_14, 'Isaiah 7:14'], [MATT, 'Matthew 1:23', ARC]);
+    const end = t.at;
+    t = arrive({ ...t, at: -1 }, { verse: GEN, label: 'Genesis 1:1', open: { mode: 'verse', verse: GEN } });
+    const { panel, props } = mount({ detail: { kind: 'path' }, journey: journeyOf(t) });
+    const row = panel.querySelector('.sw-earlier .sw-vr-head');
+    expect(row.querySelector('.sw-vr-ref').textContent).toBe('Isaiah 7:14 to Matthew 1:23');
+    expect(row.querySelector('.sw-vr-text').textContent).toBe('2 verses');
+    fireEvent.click(row);
+    expect(props.onPath).toHaveBeenCalledWith(end);
+  });
+
+  it('Start a new path keeps this one; Clear asks a second tap', () => {
+    const journey = journeyOf(forked());
+    const { byText, props } = mount({ detail: { kind: 'path' }, journey });
+    fireEvent.click(byText(/^Start a new path$/)[0]);
+    expect(journey.leave).toHaveBeenCalledTimes(1);
+    expect(journey.clear).not.toHaveBeenCalled();
+    const clear = byText(/^Clear every path$/)[0];
+    fireEvent.click(clear);
+    expect(journey.clear).not.toHaveBeenCalled();
+    expect(clear.textContent).toBe('Tap again to clear');
+    fireEvent.click(clear);
+    expect(journey.clear).toHaveBeenCalledTimes(1);
+    expect(props.onClose).toHaveBeenCalledTimes(2);
+    cleanup();
+    const plain = mount({ detail: { kind: 'path' }, journey: journeyOf(walked([ISA_7_14, 'Isaiah 7:14'], [MATT, 'Matthew 1:23', ARC])) });
+    expect(plain.byText(/^Clear this path$/)).toHaveLength(1);
+  });
+
+  it('a path kept by an earlier version, a book and the whole web among its stops, is listed as it was', () => {
+    let t = arrive(EMPTY_TRAIL, { verse: 0, label: 'Romans', open: null, span: [0, 100] }, { verse: 15551, label: 'the whole web', open: null, span: [0, g.total] });
+    t = arrive(t, { verse: ISA_7_14, label: 'Isaiah 7:14', open: { mode: 'verse', verse: ISA_7_14 } });
+    const { panel } = mount({ detail: { kind: 'path' }, journey: journeyOf(t) });
+    const names = refs(panel, '.sw-stops > li .sw-vr-ref');
+    expect(names).toHaveLength(3);
+    expect(names.slice(1)).toEqual(['Romans', 'Isaiah 7:14']);
+    expect(panel.querySelectorAll('.sw-stops > li')[1].querySelector('.sw-vr-text'), 'no verse is quoted for a book').toBeNull();
+  });
+
+  it('with the panel closed, one button is the way back to the path; another day it says where they left off', () => {
+    const t = forked(), journey = journeyOf(t), onPath = vi.fn(), onPut = vi.fn();
+    const first = render(<PathPill journey={journey} put={-1} onPut={onPut} onPath={onPath} />);
+    expect(first.container.textContent).toBe('Your path · 2');
+    fireEvent.click(first.container.querySelector('button'));
+    expect(onPath).toHaveBeenCalledTimes(1);
+    cleanup();
+    const later = journeyOf({ ...t, at: -1 }, t.at);
+    const { container, rerender } = render(<PathPill journey={later} put={-1} onPut={onPut} onPath={onPath} />);
+    expect(container.textContent).toBe('Where you left off: Luke 1:31');
+    fireEvent.click(container.querySelector('button'));
+    expect(later.go).toHaveBeenCalledWith(t.at, { mode: 'path' });
+    fireEvent.click(container.querySelector('[aria-label="Put this away"]'));
+    expect(onPut).toHaveBeenCalledWith(t.at);
+    rerender(<PathPill journey={later} put={t.at} onPut={onPut} onPath={onPath} />);
+    expect(container.textContent).toBe('');
+    rerender(<PathPill journey={journeyOf(EMPTY_TRAIL)} put={-1} onPut={onPut} onPath={onPath} />);
+    expect(container.textContent, 'no path yet: nothing said').toBe('');
   });
 });
 
@@ -673,6 +645,7 @@ describe('a study citation whose Bible Studies fail to load', () => {
     const { panel } = mount({ detail: found({ kind: 'verse', verse: edge.v }) });
     await act(async () => {});
     expect(load).toHaveBeenCalledTimes(1);
+    fireEvent.click(panel.querySelector('.sw-sec-cited .sw-sec-toggle'));
     const retry = [...panel.querySelectorAll('.sw-cite-failed button')];
     expect(retry.map((b) => b.textContent)).toEqual(['Try again']);
     load.mockImplementation(async () => { window.BIBLE_STUDIES = savedStudies; return true; });
@@ -683,28 +656,39 @@ describe('a study citation whose Bible Studies fail to load', () => {
 });
 
 describe('group mode: a chapter', () => {
-  it('its strongest threads across the books, tagged by where they start, every one by book under them, then "Zoom to <chapter>"', () => {
+  it('the verses its threads go to, strongest first, each saying where it leaves from; an open one reads both; then "Zoom to <chapter>"', () => {
     const ci = g.chapterOfVerse[ISA_7_14];
-    const { panel, byText, props } = mount({ detail: found({ kind: 'chapter', chapterIndex: ci }) });
+    const { panel, byText, props, rerender } = mount({ detail: found({ kind: 'chapter', chapterIndex: ci }) });
     expect(panel.getAttribute('data-mode')).toBe('group');
     expect(panel.querySelector('.sw-panel-over').textContent).toBe('Chapter');
     expect(panel.querySelector('.sw-panel-title').textContent).toBe('Isaiah 7');
-    // it opened on the chapter's first book, Genesis, whatever its threads were worth
-    const tags = [...panel.querySelectorAll('.sw-go-list .sw-row-tag')].map((x) => x.textContent);
-    expect(tags).toHaveLength(GO_ON_SHOWN);
-    for (const t of tags) expect(t).toMatch(/^from Isa 7:\d+ · [\d,]+ votes?$/);
-    const votes = tags.map((t) => Number(t.replace(/.* · /, '').replace(/\D/g, '')));
-    expect(votes).toEqual([...votes].sort((a, b) => b - a));
-    expect(panel.querySelector('.sw-go-list .sw-row-ref').textContent).toBe('Matthew 1:23');
-    // every thread is still there by the book it goes to
-    expect(panel.querySelector('.sw-group')).toBeNull();
-    fireEvent.click([...panel.querySelectorAll('.sw-sec-all button')][0]);
-    expect(panel.querySelector('.sw-group .sw-row-tag').textContent).toMatch(/^from Isa 7:\d+ · \d+ votes?$/);
+    const all = pm.rangeModel(g, found({ kind: 'chapter', chapterIndex: ci }).lo, found({ kind: 'chapter', chapterIndex: ci }).hi, 'famous').threads.rows;
+    expect(panel.querySelector('.sw-vlist-title').textContent).toBe('Connected verses, ' + all.length);
+    const li = [...panel.querySelectorAll('.sw-vlist .sw-vr')];
+    expect(li).toHaveLength(Math.min(all.length, ROWS_SHOWN));
+    expect(li[0].querySelector('.sw-vr-ref').textContent).toBe('Matthew 1:23');
+    for (const x of li) expect(x.querySelector('.sw-vr-note').textContent).toMatch(/^from 7:\d+$/);
+    rerender(<WebPanel {...props} row={all[0].index} />);
+    expect(panel.querySelector('.sw-vr.is-open .sw-vr-from').textContent).toBe('Isaiah 7:14 TEXT isaiah 7:14');
     expect(panel.querySelector('.sw-open-gold').textContent).toBe('Open Isaiah 7');
     const zoom = byText(/^Zoom to Isaiah 7$/);
     expect(zoom).toHaveLength(1);
     fireEvent.click(zoom[0]);
     expect(props.zoomTo).toHaveBeenCalledWith(ci);
+  });
+
+  it('a long list is drawn sixty at a time, and always as far as the row that is open', () => {
+    const ci = g.chapterOfVerse[vid('isaiah', 53, 1)];
+    const d = found({ kind: 'chapter', chapterIndex: ci });
+    const rows = pm.rangeModel(g, d.lo, d.hi, 'famous').threads.rows;
+    expect(rows.length).toBeGreaterThan(2 * ROWS_SHOWN);
+    const { panel, props, rerender, byText } = mount({ detail: d });
+    const drawn = () => panel.querySelectorAll('.sw-vlist .sw-vr').length;
+    expect(drawn()).toBe(ROWS_SHOWN);
+    fireEvent.click(byText(/^Show 60 more$/)[0]);
+    expect(drawn()).toBe(2 * ROWS_SHOWN);
+    rerender(<WebPanel {...props} row={rows[2 * ROWS_SHOWN + 4].index} />);
+    expect(drawn()).toBe(2 * ROWS_SHOWN + 5);
   });
 });
 
@@ -715,11 +699,10 @@ describe('the chooser at overview', () => {
     const { panel, byText, props } = mount({ choices });
     expect(panel.classList.contains('sw-choice')).toBe(true);
     expect(panel.querySelector('.sw-panel-title').textContent).toBe('5 threads meet here') // WA5 (w-pick);
-    expect(panel.querySelector('.sw-panel-meta').textContent).toMatch(/Strongest first/);
+    expect(panel.querySelector('.sw-panel-meta').textContent).toBe('In gold on the web.');
     const rows = [...panel.querySelectorAll('.sw-choice-row')];
     expect(rows).toHaveLength(5);
-    const votes = rows.map((r) => Number(/^([\d,]+) votes?/.exec(r.querySelector('.sw-row-text').textContent)[1].replace(/,/g, '')));
-    for (let i = 1; i < votes.length; i++) expect(votes[i - 1]).toBeGreaterThanOrEqual(votes[i]);
+    expect(rows.map((r) => r.querySelector('.sw-row-ref').textContent)).toEqual(strongestFirst(choices).map((c) => ds.connectionTitle(c)));
     fireEvent.focus(rows[0]);
     const strongest = strongestFirst(choices)[0];
     expect(props.lightThreads).toHaveBeenLastCalledWith([strongest.index]);
@@ -762,7 +745,7 @@ describe('the chooser at overview', () => {
     expect(panel.querySelectorAll('.sw-choice-row')).toHaveLength(8);
     // WA5 (w-pick): the picture's head; the meta still says these are the nearest
     expect(panel.querySelector('.sw-panel-title').textContent).toBe('8 threads meet here');
-    expect(panel.querySelector('.sw-panel-meta').textContent).toBe('The nearest 8, in gold on the web. Strongest first, by readers’ votes.');
+    expect(panel.querySelector('.sw-panel-meta').textContent).toBe('The nearest 8, in gold on the web.');
   });
 
   it('lights nothing on My Web (the reader\'s own links have no lit set)', () => {
@@ -863,40 +846,35 @@ describe("exits mode: a fan chip's lines, by the book they go to", () => {
     expect(ds.exitsWords({ ...detail, ids: [ids[0]] }).summary).toMatch(/^1 connection from .* goes to /);
   });
 
-  it('exitsModel: by far book in canon order, strongest first in each, the near end the one in the cell', () => {
+  it('exitsModel: strongest first, the near end the one in the cell, the far end in the chip\'s books', () => {
     const m = pm.exitsModel(g, detail);
-    expect(m.threads.total, "the chip's count is the panel's").toBe(grp.count);
+    expect(m.threads.rows.length, "the chip's count is the panel's").toBe(grp.count);
     expect(m.zoom).toBe(g.chapterOfVerse[cell.lo]);
-    const books = m.threads.groups.map((x) => x.book);
-    expect(books).toEqual([...books].sort((a, b) => a - b));
-    for (const grpRows of m.threads.groups) {
-      expect(grpRows.book >= grp.lo && grpRows.book <= grp.hi, grpRows.title + ' in the chip').toBe(true);
-      for (let k = 1; k < grpRows.rows.length; k++) expect(grpRows.rows[k].votes).toBeLessThanOrEqual(grpRows.rows[k - 1].votes);
-      for (const r of grpRows.rows) expect(r.hereVerse >= cell.lo && r.hereVerse <= cell.hi).toBe(true);
+    const votes = m.threads.rows.map((r) => r.votes);
+    expect(votes).toEqual([...votes].sort((a, b) => b - a));
+    for (const r of m.threads.rows) {
+      const book = g.chapters[g.chapterOfVerse[r.otherVerse]][0];
+      expect(book >= grp.lo && book <= grp.hi, r.other.label + ' in the chip').toBe(true);
+      expect(r.hereVerse >= cell.lo && r.hereVerse <= cell.hi).toBe(true);
     }
   });
 
-  it('the panel: its head, "Connections · n" the chip\'s count, each row a way on, the lines lit as it opened', () => {
-    const { panel, props } = mount({ detail });
+  it('the panel: its head, the chip\'s count over its verses, each read in place and gone to by its button', () => {
+    const first = pm.exitsModel(g, detail).threads.rows[0];
+    const { panel, props } = mount({ detail, row: first.index });
     expect(modeOfDetail(detail)).toBe('exits');
     expect(subjectKey('exits', detail, null)).toBe('x:' + detail.key);
     expect(panel.getAttribute('data-mode')).toBe('exits');
     expect(panel.querySelector('.sw-panel-over').textContent).toBe('Leaving the view');
     expect(panel.querySelector('.sw-panel-title').textContent).toBe(ds.exitsWords(detail).title);
-    expect(panel.querySelector('.sw-sec-more .sw-sec-title').textContent).toBe('Connections · ' + grp.count);
-    const rows = panel.querySelectorAll('.sw-group .sw-row');
-    expect(rows.length).toBeGreaterThan(0);
-    const follows = [...panel.querySelectorAll('.sw-group .sw-row-go .sw-row-main')];
-    expect(follows.length).toBe(rows.length);
-    for (const f of follows) expect(f.getAttribute('aria-label')).toMatch(/^Go to /);
-    fireEvent.click(follows[0]);
-    expect(props.followRow).toHaveBeenCalledWith(expect.objectContaining({ hereVerse: expect.any(Number) }));
-    expect(props.followRow.mock.calls[0][0].hereVerse).toBeGreaterThanOrEqual(cell.lo);
-    expect(props.followRow.mock.calls[0][0].hereVerse).toBeLessThanOrEqual(cell.hi);
+    expect(panel.querySelector('.sw-vlist-title').textContent).toBe('Connected verses, ' + grp.count);
+    expect(panel.querySelectorAll('.sw-vlist .sw-vr')).toHaveLength(Math.min(grp.count, ROWS_SHOWN));
+    fireEvent.click(panel.querySelector('.sw-vr.is-open .sw-vr-go'));
+    expect(props.followRow).toHaveBeenCalledWith(expect.objectContaining({ index: first.index, hereVerse: first.hereVerse }));
   });
 
   // the curtain round's held pill tap (built 2026-10-29): a column's pill is "Where its lines go"
-  it("a pill's column: 'Where its threads go', its label, its count; every line in the cell by far book", () => {
+  it("a pill's column: 'Where its threads go', its label, its count, every line in the cell", () => {
     const all = Int32Array.from(fan.right.concat(fan.left).flatMap((x) => Array.from(exitIds(g, set, V.W, x.side, x.lo, x.hi, cell))));
     const col = { kind: 'exits', key: 'cell:' + cell.lo + '-' + cell.hi, label: 'Isaiah 54:1-12', side: null, books: null,
       cell, area: { label: 'Isaiah 54:1-12', ...cell }, ids: all };
@@ -905,69 +883,6 @@ describe("exits mode: a fan chip's lines, by the book they go to", () => {
       summary: 'Isaiah 54:1-12, ' + all.length + ' connections, by where they go.' });
     const { panel } = mount({ detail: col });
     expect(panel.querySelector('.sw-panel-over').textContent).toBe('Where its threads go');
-    expect(panel.querySelector('.sw-sec-more .sw-sec-title').textContent).toBe('Connections · ' + pm.exitsModel(g, col).threads.total.toLocaleString());
-    const books = pm.exitsModel(g, col).threads.groups.map((x) => x.book);
-    expect(books.length, 'its lines go to more than one book').toBeGreaterThan(1);
-  });
-});
-
-/* h1104-7, measured on a 915x412 phone: after a branch the paths button narrows the row to 185 px,
-   and with the stop where the reader is the last, the row's end clamped the scroll at 113 px, so
-   the row began inside "Isa 7:14" and showed "7:14 › Matt 1:23 › Isa 9:6". */
-/** What a crumb shows on screen: its text without the words kept for a screen reader alone. */
-function shownText(/** @type {Element} */ el) {
-  const c = /** @type {Element} */ (el.cloneNode(true));
-  c.querySelectorAll('.sw-sr-only').forEach((x) => x.remove());
-  return c.textContent;
-}
-
-describe('the trail bar on a phone held upright', () => {
-  it('scrolls to the stop the reader is at though the web is turned: it reads the row\'s own layout, not the glass', () => {
-    // .sw-rotated turns the root by CSS, so along the row nothing moves in getBoundingClientRect().left
-    const of = (/** @type {any} */ el) => {
-      const li = el.closest('.sw-trail-stops li');
-      return li && el === li.firstElementChild ? [...li.parentElement.children].indexOf(li) : -1;
-    };
-    const stub = (/** @type {string} */ k, /** @type {(el: any) => number} */ get) => {
-      const had = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k);
-      Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get() { return get(this); } });
-      return () => { if (had) Object.defineProperty(HTMLElement.prototype, k, had); else delete /** @type {any} */ (HTMLElement.prototype)[k]; };
-    };
-    const row = (/** @type {any} */ el) => el.classList.contains('sw-trail-stops');
-    let wide = 238, sized = () => {};
-    vi.stubGlobal('ResizeObserver', class { constructor(/** @type {any} */ cb) { sized = cb; } observe() {} disconnect() {} });
-    const undo = [
-      stub('offsetLeft', (el) => (of(el) >= 0 ? 60 + 10 + of(el) * 100 : row(el) ? 60 : 0)),
-      stub('offsetWidth', (el) => (of(el) >= 0 ? 80 : 0)),
-      stub('clientWidth', (el) => (row(el) ? wide : 0)),
-      stub('scrollWidth', (el) => (row(el) ? 520 : 0)),
-    ];
-    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => /** @type {any} */ ({ left: 40, top: 0, width: 20, height: 80, right: 60, bottom: 80 }));
-    try {
-      const t = walked([ISA_7_14, 'Isaiah 7:14'], [vid('matthew-plain', 1, 23), 'Matthew 1:23', ARC], [vid('romans', 5, 8), 'Romans 5:8', 1], [vid('1john', 4, 9), '1 John 4:9', 2], [JOHN_3_16, 'John 3:16', 3]);
-      const { panel } = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16 }), journey: journeyOf(t), compact: true });
-      const ol = panel.querySelector('.sw-trail-stops');
-      expect(ol.children).toHaveLength(5);
-      expect(ol.scrollLeft).toBeGreaterThan(200);
-      // the row grows (the phone turned): room for every stop, so it stands at its start
-      wide = 520; sized();
-      expect(ol.scrollLeft).toBe(0);
-    } finally { vi.unstubAllGlobals(); rect.mockRestore(); undo.forEach((f) => f()); }
-  });
-});
-
-describe('the trail bar row (trailScroll)', () => {
-  const branch = { starts: [11, 97, 163, 242], hereAt: 3, hereWidth: 37, pad: 10, width: 185, scrollWidth: 298 };
-  it('begins at a stop’s own edge when the stop where the reader is ends the row', () => {
-    const { scrollLeft, endRoom } = trailScroll(branch);
-    expect(scrollLeft, 'from "Matt 1:23", less the padding').toBe(153);
-    expect(endRoom, 'the room the end needs for that scroll').toBe(40);
-  });
-  it('asks only the room it needs, and none with the stop mid-row', () => {
-    // hop 3 on the same phone, before the paths button: Isa 7:14 › Matt 1:23 › John 1:1 › Gen 1:1
-    const r = trailScroll({ starts: [11, 97, 163, 242, 313], hereAt: 4, hereWidth: 46, pad: 10, width: 238, scrollWidth: 378 });
-    expect(r).toEqual({ scrollLeft: 153, endRoom: 13 });
-    const mid = trailScroll({ starts: [11, 97, 163, 242, 313], hereAt: 2, hereWidth: 57, pad: 10, width: 238, scrollWidth: 378 });
-    expect(mid).toEqual({ scrollLeft: 0, endRoom: 0 });
+    expect(panel.querySelector('.sw-vlist-title').textContent).toBe('Connected verses, ' + all.length.toLocaleString());
   });
 });

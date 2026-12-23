@@ -14,6 +14,7 @@ A place in Settings is written "in Settings, under Your data" (no arrows). "Tap"
 - **Yours** is only the tab; a group of rows is not called so. In a line that says where a thing went: "In Yours, under Notes." What a reader made is **your data**; everything there is to read is "everything" or "the books and letters".
 - **Notes, Highlights, Bookmarks, Journal, Links, History, Progress, Reading plans**: no "My". Only **My Web** keeps it, as a name.
 - **the Scripture Web** and **My Web**. The line that is drawn is a **thread**; what is counted is a **connection** (Corbin). Never line, arc, cross-reference. **link**: two passages the reader joined.
+- In the Scripture Web a verse has its **connected verses**; a tap on one reads it in place. **Go to this verse** moves there in the web, **Open in reader** leaves for its chapter. The verses gone to are **your path** ("Your path · 8", "You are here", "Go back here", "Where you left off"); one left aside is a **side path**. Never trail, stop, crumb, history.
 
 ## Things
 - **the Letters**: all of them together, like "the Bible". **a letter**, **this letter**: one. "chapters and letters" in lower case.

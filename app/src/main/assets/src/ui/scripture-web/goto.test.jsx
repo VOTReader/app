@@ -8,7 +8,7 @@ import { useWebCamera } from './use-web-camera.js';
 import { useWebSelection } from './use-web-selection.js';
 import { useJourney } from './use-journey.js';
 import { useFrameScheduler } from './use-frame-scheduler.js';
-import { useGoTo, routeOverlayHit, reopenOf, gotoBoxPlace, hereLabel, GOTO_BOX_W, GOTO_BOX_TOP, GOTO_BOX_MIN, GOTO_HINT } from './goto.jsx';
+import { useGoTo, routeOverlayHit, gotoBoxPlace, GOTO_BOX_W, GOTO_BOX_TOP, GOTO_BOX_MIN, GOTO_HINT } from './goto.jsx';
 import { useWebKeys } from './use-web-keys.js';
 import { WebPanel } from './web-panel.jsx';
 import { verseToX, fitPPV, maxZoomFor, PPV_MAX_CSS } from '../../utils/scripture-web/geometry.js';
@@ -74,7 +74,7 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
       camera.setCanvas({ ...frame });
       camera.camRef.current = { x: cam.x, ppv: cam.ppv, total: TOTAL, y: 0 };
     }
-    const journey = useJourney({ flyTo: camera.flyTo });
+    const journey = useJourney({ flyTo: camera.flyTo, seekTo: camera.seekTo });
     const resumeRef = React.useRef(null);
     const personalRef = React.useRef(null);
     const elevatorRef = React.useRef(null);
@@ -82,16 +82,14 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
     const overlayFrameRef = React.useRef(null);
     const rootRef = React.useRef(null);
     const railOpts = React.useCallback(() => ({}), []);
-    const keepOutRef = React.useRef(null);
     const sel = useWebSelection({
       graph: g, mode: 'canonical', density, showUnderlay: false, resumeRef,
       camRef: camera.camRef, viewRef: camera.viewRef, focusRef: camera.focusRef, viewFor: camera.viewFor, yFrameFor: camera.yFrameFor,
-      personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo: camera.flyTo, journey, schedule: frames.schedule, setAnnounce,
+      personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo: camera.flyTo, seekTo: camera.seekTo, isFramed: camera.isFramed, journey, schedule: frames.schedule, setAnnounce,
     });
-    const goTo = useGoTo({ graph: g, flyTo: camera.flyTo, openPanel: sel.openPanel, journey, lightThreads: sel.lightThreads, setAnnounce, start,
-      closePanel: sel.closeCards, panel: sel.panel, density, mode: 'canonical', camRef: camera.camRef, viewRef: camera.viewRef,
-      focusRef: camera.focusRef, viewFor: camera.viewFor, onFrame: frames.onFrame, rootRef,
-      keepOutRef, schedule: frames.schedule });
+    const goTo = useGoTo({ graph: g, flyTo: camera.flyTo, seekTo: camera.seekTo, openPanel: sel.openPanel, openRow: sel.openRow, journey, lightThreads: sel.lightThreads, setAnnounce, start,
+      closePanel: sel.closeCards, density, mode: 'canonical', camRef: camera.camRef, viewRef: camera.viewRef,
+      focusRef: camera.focusRef, onFrame: frames.onFrame, rootRef });
     const none = React.useRef(null);
     const web = useWebKeys({
       graph: g, guideOpen: false, emptyShown: false, listOpen: sel.listOpen, choices: sel.choices, detail: sel.detail, tip: null,
@@ -100,7 +98,7 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
       resetView: () => {}, onBack: rootKeys, dropHover: () => {}, setAnnounce, schedule: frames.schedule,
       cancelFly: camera.cancelFly, goTo: keys ? goTo : null,
     });
-    api.current = { cam: camera, sel, journey, goTo, frames, overlayFrameRef, keepOutRef };
+    api.current = { cam: camera, sel, journey, goTo, frames, overlayFrameRef };
     return (
       <div className="sw-root" ref={rootRef} tabIndex={0} onKeyDown={keys ? web.onKeyDown : rootKeys}>
         <div className="sw-controls">{goTo.button}</div>
@@ -241,7 +239,7 @@ describe('the go-to box (spec 4.5)', () => {
     expect(rowTexts(container)[0]).toBe('Genesis 1:1, In the beginning');
   });
 
-  it('Enter on a verse: the box closes, the camera frames it, its threads light, verse mode opens, the chip names it', async () => {
+  it('Enter on a verse: the box closes, the camera frames it, its threads light, verse mode opens; its first path has the one stop', async () => {
     const { container, get, setAnnounce } = mountWeb();
     act(() => { get().goTo.open(); });
     fireEvent.change(input(container), { target: { value: 'Genesis 1:101' } });
@@ -253,19 +251,16 @@ describe('the go-to box (spec 4.5)', () => {
     settle();
     await flush();
     const cam = get().cam.camRef.current;
-    // the fixture's five chapters around it are the whole canon: the canon at fit
+    // a verse is shown on the whole web, where all of its threads are seen
     expect(cam.ppv).toBeCloseTo(fitPPV(cam, 800), 9);
-    const chip = container.querySelector('.sw-goto-chip');
-    expect(chip && chip.textContent).toBe('Genesis 1:101 · 2 connections');
-    expect(chip.getAttribute('aria-hidden')).toBe('true');
-    expect(get().journey.stack.map((e) => e.label)).toEqual(['Genesis 1:15552', 'Genesis 1:101']);
+    expect(get().journey.stack.map((e) => e.label), 'the verse the view happened to be centred on is no stop').toEqual(['Genesis 1:101']);
   });
 
   /* w4 interaction hunt: a range lit its threads, then opened verse mode on its first verse, whose
      own lit set took over as the panel came: the live region said the range's count, the web lit
-     the first verse's, and the chip never came (its lit set was gone). The panel opens on the
-     range, and what it lights, the chip and the announcement agree. */
-  it('Enter on a range: the panel opens on the range, the range lit; the chip and the announcement agree', async () => {
+     the first verse's. The panel opens on the range, and what it lights, what it lists and the
+     announcement agree. */
+  it('Enter on a range: the panel opens on the range, the range lit; the list and the announcement agree', async () => {
     const { container, get, setAnnounce } = mountWeb({ sheet: true });
     act(() => { get().goTo.open('Genesis 1:101-201'); });
     fireEvent.keyDown(input(container), { key: 'Enter' });
@@ -274,155 +269,8 @@ describe('the go-to box (spec 4.5)', () => {
     expect(Array.from(get().cam.focusRef.current.lit).sort(), 'the range: 1 starts at its last verse').toEqual([0, 1, 2]);
     expect(setAnnounce).toHaveBeenLastCalledWith('Genesis 1:101-201, 3 connections');
     expect(container.querySelector('.sw-panel-title').textContent).toBe('Genesis 1:101-201');
-    expect(container.querySelector('.sw-panel-meta').textContent).toMatch(/^3 connections/);
-    const chip = container.querySelector('.sw-goto-chip');
-    expect(chip && chip.textContent).toBe('Genesis 1:101-201 · 3 connections');
+    expect(container.querySelector('.sw-vlist-title').textContent).toBe('Connected verses, 3');
     expect(get().sel.panel.spec).toEqual({ mode: 'verse', verse: 100, verseEnd: 200 });
-  });
-
-  it('the chip stands at its verse\'s foot beside the panel as without it: over a bottom sheet the whole web is above the sheet', async () => {
-    const { container, get } = mountWeb();
-    act(() => { get().goTo.open('Genesis 1:101'); });
-    fireEvent.keyDown(input(container), { key: 'Enter' });
-    settle(); await flush();
-    const chipEl = () => /** @type {HTMLElement} */ (container.querySelector('.sw-goto-chip'));
-    const chipY = () => Number(/translate\([^,]+,\s*(-?[\d.]+)px\)/.exec(chipEl().style.transform)[1]);
-    const footY = chipY();
-    const sheet = 260;
-    expect(footY, 'with no panel: at the verse\'s foot, low in the frame').toBeGreaterThan(600 - sheet);
-    act(() => { get().cam.coverTo({ right: 0, bottom: sheet }, true); });
-    settle();
-    expect(chipY(), 'its foot clear of the sheet\'s top edge').toBeLessThanOrEqual(600 - sheet);
-    expect(chipEl().style.visibility).toBe('visible');
-    act(() => { get().cam.coverTo({ right: 0, bottom: 0 }, true); });
-    settle();
-    expect(chipY(), 'the sheet gone: back at the foot').toBe(footY);
-  });
-
-  /* w4 review (major): a chip near the view's right edge grew right, under the panel: "Revelation
-     22:21 · 3 connections" read "Revelation 2" at the panel's border. Short of room on the foot's
-     right it stands on the foot's left, and it is judged on the box it takes. */
-  it('the chip keeps inside the view: short of room on the foot\'s right, it stands on its left', async () => {
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(180);
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(30);
-    const { container, get } = mountWeb();
-    act(() => { get().goTo.open('Genesis 1:101'); });
-    fireEvent.keyDown(input(container), { key: 'Enter' });
-    settle(); await flush();
-    const el = () => /** @type {HTMLElement} */ (container.querySelector('.sw-goto-chip'));
-    const at = () => /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(el().style.transform).slice(1).map(Number);
-    // docked: 300 px of the 800 px canvas, the 500 px view beside it; the foot at 0.9 of the view
-    act(() => { get().cam.coverTo({ right: 300, bottom: 0 }, true); });
-    const cam = get().cam.camRef.current;
-    cam.ppv = 8; cam.x = 100.5 - (450 - 250) / 8;
-    act(() => { get().frames.schedule(); });
-    settle();
-    expect(verseToX(cam, 500, 100.5), 'the foot at 0.9 of the view').toBeCloseTo(450, 6);
-    const [tx, ty] = at();
-    expect(el().style.visibility).toBe('visible');
-    expect(tx + 180, 'its right edge inside the view, clear of the panel').toBeLessThanOrEqual(500);
-    expect(tx + 180, 'beside the foot, on its left').toBeLessThan(450);
-    expect(tx, 'inside the view').toBeGreaterThanOrEqual(8);
-    expect(get().keepOutRef.current, 'the overlay is told the box it takes').toEqual([{ x0: tx, x1: tx + 180, y0: ty - 30, y1: ty }]);
-    // room on the foot's right again
-    cam.x = 100.5 - (250 - 250) / 8;
-    act(() => { get().frames.schedule(); });
-    settle();
-    expect(at()[0], 'back on the foot\'s right').toBe(260);
-    // a chip that fits neither side of its foot in the view is not shown cut by its edge
-    act(() => { get().cam.coverTo({ right: 640, bottom: 0 }, true); });
-    cam.ppv = 8; cam.x = 100.5;
-    act(() => { get().frames.schedule(); });
-    settle();
-    expect(verseToX(cam, 160, 100.5)).toBeCloseTo(80, 6);
-    expect(el().style.visibility, 'a 180 px chip in a 160 px view: hidden').toBe('hidden');
-    expect(get().keepOutRef.current).toBeNull();
-  });
-
-  /* w4 interaction hunt: over a 500x900 sheet the verse chip stood on the sheet's top edge and ran
-     under hide-UI ("Isaiah 53:5 · 27 connecti…"). The corner buttons and the control strip in its
-     row are keep-outs too, read in the root's own px (offsets, so a turned root reads its axes). */
-  it('the chip keeps off the corner buttons and the strip in its row: the other side of its foot, between them, or hidden', async () => {
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(180);
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(30);
-    const { container, get } = mountWeb();
-    act(() => { get().goTo.open('Genesis 1:101'); });
-    fireEvent.keyDown(input(container), { key: 'Enter' });
-    settle(); await flush();
-    const el = () => /** @type {HTMLElement} */ (container.querySelector('.sw-goto-chip'));
-    const at = () => /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(el().style.transform).slice(1).map(Number);
-    const frame = () => { act(() => { get().frames.schedule(); }); settle(); };
-    const cam = get().cam.camRef.current;
-    cam.ppv = 8; cam.x = 100.5 - (450 - 400) / 8; // the foot at 450 of the 800 px frame
-    frame();
-    const root = /** @type {HTMLElement} */ (container.querySelector('.sw-root'));
-    const put = (cls, x, y, w, h) => {
-      const b = document.createElement('button');
-      b.className = cls;
-      root.appendChild(b);
-      for (const [k, v] of [['offsetLeft', x], ['offsetTop', y], ['offsetWidth', w], ['offsetHeight', h], ['offsetParent', root]]) {
-        Object.defineProperty(b, k, { configurable: true, get: () => v });
-      }
-      return b;
-    };
-    const ty = at()[1];
-    // ? above the chip's row, right of the foot: not in its way
-    put('sw-btn sw-guide-btn', 600, ty - 100, 44, 44);
-    frame();
-    expect(at()[0], 'nothing in its row: on the foot\'s right').toBe(460);
-    // hide-UI in its row, right of the foot: the chip stands on the foot's left
-    const hide = put('sw-btn sw-hide-all', 560, ty - 40, 44, 44);
-    frame();
-    expect(at()[0], 'on the foot\'s left').toBe(450 - 10 - 180);
-    expect(el().style.visibility).toBe('visible');
-    // the strip in its row on the left as well: between the two, clear of both
-    put('sw-controls', 14, ty - 50, 330, 58);
-    frame();
-    const [tx] = at();
-    expect(tx, 'clear of the strip').toBeGreaterThanOrEqual(344 + 8);
-    expect(tx + 180, 'clear of hide-UI').toBeLessThanOrEqual(560 - 8);
-    expect(el().style.visibility).toBe('visible');
-    expect(get().keepOutRef.current).toEqual([{ x0: tx, x1: tx + 180, y0: ty - 30, y1: ty }]);
-    // too little room between them: hidden, never half under a button
-    hide.remove();
-    put('sw-btn sw-hide-all', 500, ty - 40, 44, 44);
-    frame();
-    expect(el().style.visibility, '140 px between them for a 180 px chip').toBe('hidden');
-    expect(get().keepOutRef.current).toBeNull();
-  });
-
-  it('the chip tells the overlay where it stands (keepOutRef, CSS px), so the canvas labels keep off it; it lets go when the chip goes', async () => {
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(180);
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(30);
-    const { container, get } = mountWeb();
-    act(() => { get().goTo.open('Genesis 1:101'); });
-    fireEvent.keyDown(input(container), { key: 'Enter' });
-    settle(); await flush();
-    const el = /** @type {HTMLElement} */ (container.querySelector('.sw-goto-chip'));
-    const [, tx, ty] = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(el.style.transform).map(Number);
-    expect(el.style.visibility).toBe('visible');
-    expect(get().keepOutRef.current).toEqual([{ x0: tx, x1: tx + 180, y0: ty - 30, y1: ty }]);
-    // a still camera publishes the same box and asks for no further frame: the loop goes quiet
-    act(() => { get().frames.schedule(); });
-    settle(40);
-    expect(rafQueue.length).toBe(0);
-    act(() => { get().sel.openPanel({ mode: 'connection', arc: 1 }); });
-    act(() => { get().frames.schedule(); });
-    settle();
-    expect(container.querySelector('.sw-goto-chip')).toBeNull();
-    expect(get().keepOutRef.current).toBeNull();
-  });
-
-  it('the chip goes when the verse is no longer what is lit', async () => {
-    const { container, get } = mountWeb();
-    act(() => { get().goTo.open('Genesis 1:101'); });
-    fireEvent.keyDown(input(container), { key: 'Enter' });
-    settle(); await flush();
-    expect(container.querySelector('.sw-goto-chip')).toBeTruthy();
-    act(() => { get().sel.openPanel({ mode: 'connection', arc: 1 }); });
-    act(() => { get().frames.schedule(); });
-    settle();
-    expect(container.querySelector('.sw-goto-chip')).toBeNull();
   });
 
   it('Enter on a chapter frames it at about 70 % with its group open; on a book, the book fills the frame', async () => {
@@ -555,21 +403,8 @@ describe('the PC box keeps clear of the title and the control row', () => {
   });
 });
 
-/* Back restores the panel as it was where the reader set out (the review of 2026-10-18): a trail's
-   crumb records what is OPEN there, so Back closes a panel the trail opened later, and reopens one
-   that was open, with its lit threads. */
-describe('Back puts the panel back as it was', () => {
-  it('reopenOf: what is open as a spec to reopen, its lit threads with it; nothing, or a card no spec opens, is null', () => {
-    const lit = Int32Array.from([3, 4]);
-    expect(reopenOf(null, null)).toBeNull();
-    expect(reopenOf({ spec: { mode: 'verse', verse: 7 } }, lit)).toEqual({ mode: 'verse', verse: 7, lit });
-    expect(reopenOf({ spec: { mode: 'connection', arc: 2 } }, null)).toEqual({ mode: 'connection', arc: 2 });
-    expect(reopenOf({ spec: { mode: 'group', ids: [1, 2], label: '' } }, new Int32Array(0))).toEqual({ mode: 'group', ids: [1, 2], label: '' });
-    expect(reopenOf({ spec: { mode: 'group', ids: [], label: 'Isaiah 53', chapter: 4 } }, null)).toMatchObject({ chapter: 4 });
-    expect(reopenOf({ spec: { mode: 'group', ids: [], label: 'a bundle' } }, null), "a bundle's sheet").toBeNull();
-    expect(reopenOf({ spec: { mode: 'connection', arc: 0, myWeb: 'link' } }, null), 'a My Web card').toBeNull();
-  });
-
+/* Back is the way the reader came, verse by verse: where they were opens again, its threads lit. */
+describe('Back opens the verse before', () => {
   const back = async (get) => {
     act(() => { get().journey.back(); });
     // the fly, its landing's reopen, then the frame that reopen asked for
@@ -577,48 +412,31 @@ describe('Back puts the panel back as it was', () => {
   };
   const litOf = (get) => Array.from(get().cam.focusRef.current.lit || []);
 
-  it('a go-to from the overview, then Back: the go-to\'s panel closes and its threads let go', async () => {
+  it('the first verse gone to is where the path starts: nothing before it, and Back leaves it as it is', async () => {
     const { container, get } = mountWeb();
     act(() => { get().goTo.open('Genesis 1:101'); });
     fireEvent.keyDown(input(container), { key: 'Enter' });
     settle(); await flush();
+    let to;
+    act(() => { to = get().goTo.back(); });
+    settle(); await flush(); settle();
+    expect(to).toBe(false);
     expect(get().sel.panel.spec).toMatchObject({ mode: 'verse', verse: 100 });
-    await back(get);
-    expect(get().cam.camRef.current.x, 'home').toBeCloseTo(15551, 0);
-    expect(get().sel.panel, 'nothing was open at home').toBeNull();
-    expect(litOf(get)).toEqual([]);
-    expect(container.querySelector('.sw-goto-chip')).toBeNull();
-  });
-
-  it('a panel open where the go-to set out opens again on Back (report gap 5)', async () => {
-    const { container, get } = mountWeb();
-    act(() => { get().sel.openPanel({ mode: 'connection', arc: 1 }); });
-    act(() => { get().goTo.open('Genesis 1:101'); });
-    fireEvent.keyDown(input(container), { key: 'Enter' });
-    settle(); await flush();
-    await back(get);
-    expect(get().sel.panel.spec).toEqual({ mode: 'connection', arc: 1 });
-    expect(litOf(get)).toEqual([]);
-  });
-
-  it('an edge chip\'s Follow from a go-to: Back reopens the verse with its threads lit', async () => {
-    const { container, get } = mountWeb({ cam: { x: 120, ppv: 8 } });
-    act(() => { get().goTo.open('Genesis 1:101'); });
-    fireEvent.keyDown(input(container), { key: 'Enter' });
-    settle(); await flush();
     expect(litOf(get).sort()).toEqual([0, 2]);
-    // Genesis 1:101 framed at the fixture's fit: zoom in on its foot so its threads leave the frame
-    act(() => { get().cam.camRef.current.ppv = 8; get().cam.camRef.current.x = 120; get().frames.schedule(); });
-    settle();
-    fireEvent.click(container.querySelector('.sw-goto-edge-right'));
-    settle(); await flush();
-    // the view holds verses 70-170: 2 (100-300) and 0 (100-20100) leave on the right; 2 is the stronger.
-    // The arrival is a stop (2026-11-03): the verse at the far end, its thread in chosen
-    expect(get().sel.panel.spec).toEqual({ mode: 'verse', verse: 300 });
-    expect(get().cam.focusRef.current.arc).toBe(2);
+  });
+
+  it('a verse gone to from the search after another: Back opens the first again, its threads lit', async () => {
+    const { container, get } = mountWeb();
+    for (const place of ['Genesis 1:101', 'Genesis 1:201']) {
+      act(() => { get().goTo.open(place); });
+      fireEvent.keyDown(input(container), { key: 'Enter' });
+      settle(); await flush();
+    }
+    expect(get().journey.stack.map((e) => e.verse)).toEqual([100, 200]);
+    expect(litOf(get)).toEqual([1]);
     await back(get);
-    expect(get().sel.panel.spec).toEqual({ mode: 'verse', verse: 100 });
-    expect(litOf(get).sort(), 'its threads lit again').toEqual([0, 2]);
+    expect(get().sel.panel.spec).toMatchObject({ mode: 'verse', verse: 100 });
+    expect(litOf(get).sort()).toEqual([0, 2]);
   });
 
   /* w4 interaction hunt: a book from the go-to after a verse left the verse's panel open and its
@@ -635,7 +453,6 @@ describe('Back puts the panel back as it was', () => {
     settle(); await flush();
     expect(get().sel.panel, 'a book opens no panel').toBeNull();
     expect(litOf(get)).toEqual([]);
-    expect(container.querySelector('.sw-goto-chip')).toBeNull();
     await back(get);
     expect(get().sel.panel.spec).toMatchObject({ mode: 'verse', verse: 100 });
     expect(litOf(get).sort(), 'its threads lit again').toEqual([0, 2]);
@@ -645,7 +462,7 @@ describe('Back puts the panel back as it was', () => {
      from what was open at the push: the PREVIOUS connection (setDetail had not rendered). Each
      arrival carries its own panel: since 2026-11-03 a stop is its verse (where the reader came
      from, the ways on), and the trail sets out from the verse the first row left. */
-  it('two row Follows, then Back: each stop\'s verse opens again, its thread in chosen, home the verse the trail set out from', async () => {
+  it('two verses gone to, then Back: each stop\'s verse opens again, with the thread it was reached by, home the verse the path set out from', async () => {
     const { get } = mountWeb({ cam: { x: 150, ppv: 8 } });
     act(() => { get().sel.openPanel({ mode: 'connection', arc: 0 }); });
     settle();
@@ -657,134 +474,92 @@ describe('Back puts the panel back as it was', () => {
     expect(get().journey.stack.map((e) => e.verse)).toEqual([100, 300, 200]);
     await back(get);
     expect(get().sel.panel.spec, 'the first row\'s verse').toMatchObject({ mode: 'verse', verse: 300 });
-    expect(get().cam.focusRef.current.arc, 'its thread in chosen again').toBe(2);
+    expect(get().journey.here.via, 'the thread it was reached by').toMatchObject({ arc: 2 });
+    expect(get().cam.focusRef.current.arc, 'its lines lit, none of them singled out').toBe(-1);
     await back(get);
     expect(get().sel.panel.spec, 'where the trail set out').toMatchObject({ mode: 'verse', verse: 100 });
-    expect(get().journey.path.stops.map((e) => e.verse), 'the way ahead stays in the bar').toEqual([100, 300, 200]);
+    expect(get().journey.tree.rows.map((r) => [r.stop.verse, r.kind]), 'what lies past it stays on the path').toEqual([[100, 'here'], [300, 'ahead'], [200, 'ahead']]);
   });
 
-  it('a book name\'s crumb keeps what was open when it was tapped, not the go-to\'s panel after it', async () => {
+  it('a book is a place to look at, not a stop: the path keeps its verses alone', async () => {
     const { container, get } = mountWeb({ cam: { x: 9000, ppv: 8 } });
-    act(() => { get().sel.openPanel({ mode: 'connection', arc: 1 }); });
-    const nav = () => ({ graph: graph(), flyTo: get().cam.flyTo, openPanel: get().sel.openPanel, journey: get().journey });
-    act(() => { routeOverlayHit({ kind: 'book', book: 0 }, nav()); });
-    settle(); await flush();
     act(() => { get().goTo.open('Genesis 1:101'); });
     fireEvent.keyDown(input(container), { key: 'Enter' });
     settle(); await flush();
-    expect(get().journey.stack.map((e) => e.label)).toEqual(['Genesis 1:9001', 'Genesis', 'Genesis 1:101']);
-    await back(get);
-    expect(get().sel.panel.spec, 'the book, with the line that was open there').toEqual({ mode: 'connection', arc: 1 });
-    await back(get);
-    expect(get().sel.panel.spec, 'home, with the same line').toEqual({ mode: 'connection', arc: 1 });
-  });
-});
-
-describe('hereLabel: what a crumb calls where the reader set out from', () => {
-  // two books: Genesis of chapters 1 (100 verses) and 2 (50), then Exodus 1, the rest
-  const g = graph();
-  g.books = [{ id: 'genesis', title: 'Genesis', abbr: 'Gen' }, { id: 'exodus', title: 'Exodus', abbr: 'Exod' }];
-  g.chapters = [[0, 1, 0, 100], [0, 2, 100, 50], [1, 1, 150, TOTAL - 150]];
-  g.chapterOfVerse = new Uint16Array(TOTAL).map((_, v) => (v < 100 ? 0 : v < 150 ? 1 : 2));
-  it('the camera at fit, or nearly the whole canon in view, is the whole web', () => {
-    expect(hereLabel(g, [0, TOTAL / 2], 120, true)).toBe('the whole web');
-    expect(hereLabel(g, [-50, TOTAL + 50], 15551, false)).toBe('the whole web');
-    expect(hereLabel(g, [0, 0.9 * TOTAL], 15551, false)).toBe('the whole web');
-  });
-  it('else the smallest of the book, the chapter or the verse at the centre that the view holds whole', () => {
-    expect(hereLabel(g, [0, 200], 120, false), 'all of Genesis in view').toBe('Genesis');
-    expect(hereLabel(g, [95, 155], 120, false), 'Genesis 2 in view, not Genesis').toBe('Genesis 2');
-    expect(hereLabel(g, [110, 130], 120, false), 'inside a chapter').toBe('Genesis 2:21');
-    expect(hereLabel(g, [10000, 12000], 11000, false), 'inside Exodus 1, its one chapter').toBe('Exodus 1:10851');
-  });
-});
-
-describe('the edge chips (spec 4.5): where lit threads leave the frame, and Follow', () => {
-  it('a lit thread whose far end is off the frame is named at that side; a tap follows it there', async () => {
-    const { container, get } = mountWeb({ cam: { x: 120, ppv: 8 } });
-    act(() => { get().sel.lightThreads([0]); });
-    settle();
-    const right = /** @type {HTMLButtonElement} */ (container.querySelector('.sw-goto-edge-right'));
-    expect(right && right.textContent).toBe('Genesis 1:20101 ›');
-    expect(container.querySelector('.sw-goto-edge-left')).toBeNull();
-    right.focus();
-    fireEvent.click(right);
+    const nav = () => ({ graph: graph(), flyTo: get().cam.flyTo, openPanel: get().sel.openPanel, closePanel: get().sel.closeCards });
+    act(() => { routeOverlayHit({ kind: 'book', book: 0 }, nav()); });
     settle(); await flush();
-    // the chip it was on is gone (that end is in view now): the keyboard is on the web, not the body
-    expect(container.querySelector('.sw-goto-edge-right')).toBeNull();
+    expect(get().sel.panel).toBeNull();
+    expect(get().journey.stack.map((e) => e.label)).toEqual(['Genesis 1:101']);
+    await back(get);
+    expect(get().sel.panel.spec, 'Back is the verse the reader stands on').toMatchObject({ mode: 'verse', verse: 100 });
+  });
+});
+
+describe('the edge names: where the chosen thread leaves the frame', () => {
+  const choose = (get, arc) => {
+    act(() => { get().sel.openPanel({ mode: 'connection', arc }, { frame: false }); });
+    act(() => { get().frames.schedule(); });
+    settle();
+  };
+  const edge = (c, side) => /** @type {HTMLButtonElement} */ (c.querySelector('.sw-goto-edge-' + side));
+  it('its far end off the frame is named at that side; a tap shows both ends, and goes nowhere', async () => {
+    const { container, get } = mountWeb({ cam: { x: 120, ppv: 8 } });
+    choose(get, 0);
+    expect(edge(container, 'right') && edge(container, 'right').textContent).toBe('Genesis 1:20101 ›');
+    expect(edge(container, 'left')).toBeNull();
+    edge(container, 'right').focus();
+    fireEvent.click(edge(container, 'right'));
+    settle(); await flush(); settle();
+    // the name is gone (that end is in view now): the keyboard is on the web, not the body
+    expect(edge(container, 'right')).toBeNull();
     expect(document.activeElement, 'focus goes home to the root').toBe(container.querySelector('.sw-root'));
-    expect(get().cam.camRef.current.x).toBeCloseTo(20100.5, 6);
-    expect(get().cam.camRef.current.ppv, 'the same zoom').toBeCloseTo(8, 9);
-    // the arrival is a stop (2026-11-03): the verse it landed on, set out from the thread's near end
-    expect(get().sel.detail, 'the verse opens where it landed').toMatchObject({ kind: 'verse', verse: 20100 });
-    expect(get().cam.focusRef.current.arc, 'its thread in chosen').toBe(0);
-    expect(get().journey.stack.map((e) => e.verse)).toEqual([100, 20100]);
+    const cam = get().cam.camRef.current;
+    for (const v of [100.5, 20100.5]) {
+      expect(verseToX(cam, 800, v)).toBeGreaterThan(0);
+      expect(verseToX(cam, 800, v)).toBeLessThan(800);
+    }
+    expect(get().sel.detail, 'the thread is still what is open').toMatchObject({ kind: 'arc', index: 0 });
+    expect(get().journey.stack).toEqual([]);
   });
 
-  /* w4 interaction hunt: the chip flew to the far end at the same zoom, then the line's opening
-     framed both feet and zoomed far out (a second fly). It opens where it lands, as the panel's
-     own Follow does. Thread 2 (100-300) is one a frame could hold whole. */
-  it('a Follow keeps the zoom for a line the frame could hold whole: it opens where it lands, not reframed', async () => {
-    const { container, get } = mountWeb({ cam: { x: 120, ppv: 8 } });
-    act(() => { get().sel.lightThreads([2]); });
-    settle();
-    const right = /** @type {HTMLButtonElement} */ (container.querySelector('.sw-goto-edge-right'));
-    expect(right && right.textContent).toBe('Genesis 1:301 ›');
-    fireEvent.click(right);
-    settle(); await flush();
-    settle(); await flush();
-    expect(get().sel.detail, 'the verse opens where it landed').toMatchObject({ kind: 'verse', verse: 300 });
-    expect(get().cam.camRef.current.x).toBeCloseTo(300.5, 6);
-    expect(get().cam.camRef.current.ppv, 'the same zoom').toBeCloseTo(8, 9);
-  });
-
-  it('compact (a root 500 px tall or less, not a narrow one) takes the compact chips: 13 px edge chips at a 16 px gutter, a 14 px verse chip', async () => {
+  it('compact (a root 500 px tall or less, not a narrow one) takes the compact names', () => {
     // the phone in landscape: 891x411 CSS px at 2.625, wider than any narrow root, but compact
     const phone = { W: Math.round(891 * 2.625), H: Math.round(411 * 2.625), DPR: 2.625 };
     const { container, get } = mountWeb({ cam: { x: 120, ppv: 8 }, frame: phone });
-    act(() => { get().sel.lightThreads([0]); });
-    settle();
-    expect(container.querySelector('.sw-goto-edge-right').classList.contains('is-compact')).toBe(true);
-    act(() => { get().goTo.open('Genesis 1:101'); });
-    fireEvent.keyDown(input(container), { key: 'Enter' });
-    settle(); await flush();
-    expect(container.querySelector('.sw-goto-chip').classList.contains('is-compact')).toBe(true);
+    choose(get, 0);
+    expect(edge(container, 'right').classList.contains('is-compact')).toBe(true);
     cleanup();
     const pc = mountWeb({ cam: { x: 120, ppv: 8 } });
-    act(() => { pc.get().sel.lightThreads([0]); });
-    settle();
-    expect(pc.container.querySelector('.sw-goto-edge-right').classList.contains('is-compact')).toBe(false);
+    choose(pc.get, 0);
+    expect(edge(pc.container, 'right').classList.contains('is-compact')).toBe(false);
   });
 
-  it('at most one a side, the strongest; none when both ends are in view or both are out', () => {
+  it('none when both ends are in view or both are out, and none for the lines of a verse, only for a chosen one', () => {
     const { container, get } = mountWeb({ cam: { x: 250, ppv: 4 } });
     // the view holds verses 150-350: thread 1 (200-300) is wholly in it, 2 (100-300) leaves on the
     // left, and 0 (100-20100) has both ends out (it only passes over)
-    act(() => { get().sel.lightThreads([0, 1, 2]); });
-    settle();
-    expect(container.querySelector('.sw-goto-edge-left').textContent).toBe('‹ Genesis 1:101');
-    expect(container.querySelector('.sw-goto-edge-right')).toBeNull();
-    act(() => { get().sel.lightThreads([0, 2]); });
-    get().cam.camRef.current.x = 350;
-    settle();
+    choose(get, 2);
+    expect(edge(container, 'left').textContent).toBe('‹ Genesis 1:101');
+    expect(edge(container, 'right')).toBeNull();
+    choose(get, 0);
+    expect(container.querySelector('.sw-goto-edge')).toBeNull();
+    choose(get, 1);
+    expect(container.querySelector('.sw-goto-edge'), 'wholly in view').toBeNull();
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 300 }, { frame: false }); });
     act(() => { get().frames.schedule(); });
     settle();
-    expect(container.querySelector('.sw-goto-edge-left').textContent, 'two leave left: the stronger (2) names it').toBe('‹ Genesis 1:101');
-    get().cam.camRef.current.x = 250;
-    act(() => { get().sel.lightThreads([1]); });
-    settle();
-    expect(container.querySelector('.sw-goto-edge'), 'wholly in view: no chip').toBeNull();
+    expect(container.querySelector('.sw-goto-edge'), 'a verse: its lines are named by its list').toBeNull();
   });
 });
 
 describe('the start prop (CONTRACTS.md section 8): the web opens on a place, once', () => {
-  it('a verse: framed, instantly; its threads lit; verse mode open; the chip; no trail', async () => {
-    const { container, get } = mountWeb({ start: { verse: { bookId: 'genesis', chapter: 1, verse: 201 } } });
+  it('a verse: instantly; its threads lit; verse mode open; the path starts there', async () => {
+    const { get } = mountWeb({ start: { verse: { bookId: 'genesis', chapter: 1, verse: 201 } } });
     await flush();
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 200 });
     expect(Array.from(get().cam.focusRef.current.lit)).toEqual([1]);
-    expect(container.querySelector('.sw-goto-chip').textContent).toBe('Genesis 1:201 · 1 connection');
-    expect(get().journey.stack).toEqual([]);
+    expect(get().journey.stack.map((e) => e.label)).toEqual(['Genesis 1:201']);
     act(() => { get().sel.closePanel(); });
     act(() => { get().frames.schedule(); });
     settle();
@@ -801,21 +576,19 @@ describe('the start prop (CONTRACTS.md section 8): the web opens on a place, onc
     g.chapterOfVerse = new Uint16Array(TOTAL).map((_, v) => (v < 1000 ? 0 : v < 1700 ? 1 + Math.floor((v - 1000) / 100) : 8));
     return g;
   };
-  it('a verse with a docked panel coming: its chapters fill the view the panel leaves, the verse at the centre', async () => {
+  it('a verse with a docked panel coming: the whole web in the view the panel leaves', async () => {
     const { get } = mountWeb({ web: nineChapters(), start: { verse: { bookId: 'genesis', chapter: 5, verse: 51 } } });
     await flush();
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 1350 });
     act(() => { get().cam.coverTo({ right: 300, bottom: 0 }, true); });
     const cam = get().cam.camRef.current;
-    // the five chapters around it (3-7, verses 1100-1599) fill the 500 px the panel leaves of 800
-    expect(cam.ppv).toBeCloseTo(1, 6);
-    expect(verseToX(cam, 500, 1350.5)).toBeCloseTo(250, 6);
+    expect(cam.ppv).toBeCloseTo(fitPPV(cam, 500), 6);
   });
   it('a chapter numeral tapped (routeOverlayHit) frames the chapter in the view its group leaves', async () => {
     const g = nineChapters();
     const { get } = mountWeb({ web: g, cam: { x: 9000, ppv: 1 } });
     act(() => { get().cam.coverTo({ right: 0, bottom: 0 }, true); });
-    act(() => { routeOverlayHit({ kind: 'chapter', book: 0, chapter: 5 }, { graph: g, flyTo: get().cam.flyTo, openPanel: get().sel.openPanel, journey: get().journey }); });
+    act(() => { routeOverlayHit({ kind: 'chapter', book: 0, chapter: 5 }, { graph: g, flyTo: get().cam.flyTo, openPanel: get().sel.openPanel }); });
     // the panel opens while the camera flies: where it lands is read against the view it has then
     act(() => { get().cam.coverTo({ right: 300, bottom: 0 }, true); });
     settle(); await flush();
@@ -852,11 +625,13 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
   it('[ and ] step through the threads at the chosen verse, strongest first, round and round', () => {
     const { get } = mountWeb({ cam: { x: 100, ppv: 8 } });
     act(() => { get().sel.openPanel({ mode: 'verse', verse: 100 }); });
-    const step = (d) => { act(() => { get().goTo.step(d); }); return get().sel.detail.index; };
+    // the reader stands at the verse and stays there: the rows open one after another
+    const step = (d) => { act(() => { get().goTo.step(d); }); return get().sel.row; };
     expect(step(1)).toBe(2);
     expect(step(1)).toBe(0);
     expect(step(1)).toBe(2);
     expect(step(-1)).toBe(0);
+    expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 100 });
   });
   // s24.5: the list was kept per verse whatever the density, so after a change [ and ] walked the
   // old density's lines (here thread 2, which Essential does not draw)
@@ -865,7 +640,7 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
     const web = { ...graph(), buckets: [{ off: 0, len: 3, off20: 1, off10: 3, segments: 8, chunks: [[100, 20100]] }] };
     const { get, redraw } = mountWeb({ cam: { x: 100, ppv: 8 }, web, density });
     act(() => { get().sel.openPanel({ mode: 'verse', verse: 100 }); });
-    const step = (d) => { act(() => { get().goTo.step(d); }); return get().sel.detail.index; };
+    const step = (d) => { act(() => { get().goTo.step(d); }); return get().sel.row; };
     expect(step(1)).toBe(2);
     expect(step(1)).toBe(0);
     density.current = 'essential';
@@ -913,7 +688,6 @@ describe("through the web's own keys (use-web-keys.js)", () => {
     fireEvent.change(input(container), { target: { value: 'Genesis' } });
     fireEvent.keyDown(input(container), { key: 'Enter' });
     expect(box(container)).toBeNull();
-    expect(get().journey.stack.map((e) => e.label).pop()).toBe('Genesis');
     expect(document.activeElement, 'the web has the keyboard, not the button that opened the box').toBe(root);
     settle(); await flush();
     const x = get().cam.camRef.current.x;
@@ -939,35 +713,21 @@ describe("through the web's own keys (use-web-keys.js)", () => {
     expect(document.activeElement, 'its close goes home to the web, not to the search button').toBe(root);
   });
 
-  it('Backspace goes back along the trail: to where the go-to set out, named; nothing further back, said so', async () => {
+  it('Backspace goes back along the path, the verse named; nothing further back, said so', async () => {
     const { container, get, setAnnounce } = mountWeb({ keys: true });
     const root = /** @type {HTMLElement} */ (container.querySelector('.sw-root'));
-    act(() => { get().goTo.open('Genesis 1:101'); });
-    fireEvent.keyDown(input(container), { key: 'Enter' });
-    settle(); await flush();
-    expect(get().journey.stack.map((e) => e.label)).toEqual(['Genesis 1:15552', 'Genesis 1:101']);
+    for (const place of ['Genesis 1:101', 'Genesis 1:201']) {
+      act(() => { get().goTo.open(place); });
+      fireEvent.keyDown(input(container), { key: 'Enter' });
+      settle(); await flush();
+    }
     fireEvent.keyDown(root, { key: 'Backspace' });
     settle(); await flush(); settle();
-    expect(setAnnounce).toHaveBeenLastCalledWith('Back to Genesis 1:15552');
-    expect(get().journey.stack.map((e) => e.label), 'home: where the trail set out, the trail kept').toEqual(['Genesis 1:15552']);
-    expect(get().cam.camRef.current.x, 'where it set out').toBeCloseTo(15551, 6);
-    expect(get().sel.panel, 'the overview had nothing open').toBeNull();
+    expect(setAnnounce).toHaveBeenCalledWith('Back to Genesis 1:101');
+    expect(get().journey.stack.map((e) => e.label)).toEqual(['Genesis 1:101']);
+    expect(get().sel.panel.spec).toMatchObject({ mode: 'verse', verse: 100 });
     fireEvent.keyDown(root, { key: 'Backspace' });
     expect(setAnnounce).toHaveBeenLastCalledWith('Nothing to go back to');
-  });
-
-  // review 2026-10-18: from the rest view the crumb named the verse at the centre, so Back said
-  // "Back to Psalms 103:2" on its way to the whole canon
-  it('Backspace home to the whole web says so, not the verse at its centre', async () => {
-    const { container, get, setAnnounce } = mountWeb({ keys: true, cam: { x: TOTAL / 2, ppv: 800 / TOTAL } });
-    const root = /** @type {HTMLElement} */ (container.querySelector('.sw-root'));
-    act(() => { get().goTo.open('Genesis 1:101'); });
-    fireEvent.keyDown(input(container), { key: 'Enter' });
-    settle(); await flush();
-    expect(get().journey.stack.map((e) => e.label)).toEqual(['the whole web', 'Genesis 1:101']);
-    fireEvent.keyDown(root, { key: 'Backspace' });
-    settle(); await flush(); settle();
-    expect(setAnnounce).toHaveBeenLastCalledWith('Back to the whole web');
   });
 
   it('Enter on the web takes the line at the centre; ] steps on from it', () => {
@@ -1007,7 +767,7 @@ describe("through the web's own keys (use-web-keys.js)", () => {
 describe('routeOverlayHit (CONTRACTS.md section 4): what a tap on a drawn name does', () => {
   it('a book name frames its book; a chapter numeral its chapter, its group open; a pill its group', async () => {
     const { get } = mountWeb({ cam: { x: 9000, ppv: 8 } });
-    const nav = () => ({ graph: graph(), flyTo: get().cam.flyTo, openPanel: get().sel.openPanel, journey: get().journey });
+    const nav = () => ({ graph: graph(), flyTo: get().cam.flyTo, openPanel: get().sel.openPanel });
     let handled;
     act(() => { handled = routeOverlayHit({ kind: 'book', book: 0 }, nav()); });
     expect(handled).toBe(true);
@@ -1015,7 +775,7 @@ describe('routeOverlayHit (CONTRACTS.md section 4): what a tap on a drawn name d
     const cam = get().cam.camRef.current;
     expect(cam.ppv, 'the one book is the whole canon: the canon at fit').toBeCloseTo(fitPPV(cam, 800), 9);
     expect(cam.x).toBeCloseTo(TOTAL / 2, 6);
-    expect(get().journey.stack.map((e) => e.label), 'the trail sets out from where the reader was').toEqual(['Genesis 1:9001', 'Genesis']);
+    expect(get().journey.stack, 'a book is no stop of the path').toEqual([]);
     act(() => { handled = routeOverlayHit({ kind: 'chapter', book: 0, chapter: 1 }, nav()); });
     expect(handled).toBe(true);
     expect(get().sel.detail).toMatchObject({ kind: 'chapter', chapterIndex: 0 });
@@ -1026,13 +786,13 @@ describe('routeOverlayHit (CONTRACTS.md section 4): what a tap on a drawn name d
   it("a pill with a cell opens its column, \"Where its lines go\"; a fan's chip opens its lines in exits mode, the camera still", async () => {
     const { get } = mountWeb({ cam: { x: 9000, ppv: 8 } });
     const spy = vi.fn(() => true);
-    expect(routeOverlayHit({ kind: 'pill', ids: [1, 2], label: 'Genesis 1', cell: { lo: 200, hi: 210 } }, { graph: graph(), flyTo: vi.fn(), openPanel: spy, journey: null })).toBe(true);
+    expect(routeOverlayHit({ kind: 'pill', ids: [1, 2], label: 'Genesis 1', cell: { lo: 200, hi: 210 } }, { graph: graph(), flyTo: vi.fn(), openPanel: spy })).toBe(true);
     expect(spy).toHaveBeenCalledWith({ mode: 'exits', ids: [1, 2], label: 'Genesis 1', key: 'cell:200-210',
       cell: { lo: 200, hi: 210 }, side: null, books: null, area: { label: 'Genesis 1', lo: 200, hi: 210 } });
     spy.mockClear();
-    expect(routeOverlayHit({ kind: 'pill', ids: [1, 2], label: 'Genesis 1' }, { graph: graph(), flyTo: vi.fn(), openPanel: spy, journey: null })).toBe(true);
+    expect(routeOverlayHit({ kind: 'pill', ids: [1, 2], label: 'Genesis 1' }, { graph: graph(), flyTo: vi.fn(), openPanel: spy })).toBe(true);
     expect(spy, 'no cell: its group, as before').toHaveBeenCalledWith({ mode: 'group', ids: [1, 2], label: 'Genesis 1' });
-    const nav = () => ({ graph: graph(), flyTo: get().cam.flyTo, openPanel: get().sel.openPanel, journey: get().journey });
+    const nav = () => ({ graph: graph(), flyTo: get().cam.flyTo, openPanel: get().sel.openPanel });
     let handled;
     act(() => { handled = routeOverlayHit({ kind: 'pill', ids: [1, 2], label: 'Genesis 1', cell: { lo: 200, hi: 210 } }, nav()); });
     expect(handled).toBe(true);
@@ -1056,17 +816,16 @@ describe('routeOverlayHit (CONTRACTS.md section 4): what a tap on a drawn name d
     act(() => { get().sel.openPanel({ mode: 'group', chapter: 0 }); });
     expect(get().sel.detail).toBeTruthy();
     const flyTo = vi.fn();
-    const nav = { graph: graph(), flyTo, openPanel: get().sel.openPanel, journey: get().journey, closePanel: get().sel.closeCards };
+    const nav = { graph: graph(), flyTo, openPanel: get().sel.openPanel, closePanel: get().sel.closeCards };
     act(() => { expect(routeOverlayHit({ kind: 'book', book: 0 }, nav)).toBe(true); });
     expect(get().sel.detail).toBeNull();
     expect(flyTo).toHaveBeenCalledTimes(1);
-    expect(get().journey.stack.at(-1)).toMatchObject({ label: 'Genesis', open: null });
   });
 
   it('nothing it can route: no graph, an unknown chapter, an unknown kind', () => {
     expect(routeOverlayHit({ kind: 'book', book: 0 }, /** @type {any} */ ({}))).toBe(false);
     expect(routeOverlayHit(null, null)).toBe(false);
-    const nav = /** @type {any} */ ({ graph: graph(), flyTo: vi.fn(), openPanel: vi.fn(), journey: null });
+    const nav = /** @type {any} */ ({ graph: graph(), flyTo: vi.fn(), openPanel: vi.fn() });
     expect(routeOverlayHit({ kind: 'chapter', book: 0, chapter: 9 }, nav)).toBe(false);
     expect(routeOverlayHit(/** @type {any} */ ({ kind: 'nope' }), nav)).toBe(false);
     expect(nav.flyTo).not.toHaveBeenCalled();

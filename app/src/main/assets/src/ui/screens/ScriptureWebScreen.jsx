@@ -53,7 +53,7 @@ import { useFrameScheduler } from '../scripture-web/use-frame-scheduler.js';
 import { useForcedLandscape } from '../scripture-web/use-forced-landscape.js';
 import { useWebGraph, useChromeTokens, useWebRenderer, walkOn } from '../scripture-web/use-web-renderer.js';
 import { usePersonalWeb } from '../scripture-web/use-personal-web.js';
-import { useWebSelection, showsStop } from '../scripture-web/use-web-selection.js';
+import { useWebSelection } from '../scripture-web/use-web-selection.js';
 import { usePanelLayout, usePanelCover, coverOf, paintCover } from '../scripture-web/use-panel-layout.js';
 import { areaOf, keepView } from '../../utils/scripture-web/web-frame.js';
 import { measureLegend } from '../scripture-web/legend-fit.js';
@@ -61,9 +61,10 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { TabsNavBtn } from '../components/TabsNavBtn.jsx';
 import { WebPanel } from '../scripture-web/web-panel.jsx';
 import { useWebKeys, WEB_KEYS_HELP, MY_WEB_KEYS_HELP } from '../scripture-web/use-web-keys.js';
-import { useJourney, pathArcsOf } from '../scripture-web/use-journey.js';
+import { useJourney, pathPicture, pathFrame, NO_PATH } from '../scripture-web/use-journey.js';
+import { PathPill, pathBarOver } from '../scripture-web/path-view.jsx';
 import { useGoTo } from '../scripture-web/goto.jsx';
-import { focusState, litKeyOf } from '../../utils/scripture-web/focus-state.js';
+import { focusState } from '../../utils/scripture-web/focus-state.js';
 /** @typedef {import('../../utils/scripture-web/decode.js').Density} Density */
 import { attachWebGestures } from '../scripture-web/gestures.js';
 import { WebFallbackList } from '../scripture-web/WebFallbackList.jsx';
@@ -102,42 +103,26 @@ export function _resetWebPlace() {
 }
 /** Tests only: stand a resume point, as leaving for the reader does. @param {any} place */
 export function _setWebPlace(place) { resumeWeb = place; }
-/* THE SAVED SPOT (2026-10-23, the deep dive's third add): where the reader left the canon (its
-   camera) and the filters on, kept on this device for the next visit, so the web opens where they
-   were rather than at the whole canon. localStorage, this device's alone (never in a backup, never
-   counted); a door in (start) and a resume point win over it; Reset is the way to the whole web. */
+/* THE SAVED SPOT (2026-10-23, the deep dive's third add): the filters the reader had on and their
+   paths through the web, kept on this device for the next visit. localStorage, this device's alone
+   (never in a backup, never counted); a door in (start) and a resume point win over it.
+   Where the camera stood is not kept (12-23): a new visit opened on a stretch of a few books at some
+   zoom, a picture of nothing in particular. It opens on the whole web, and one line says where the
+   reader left off (path-view.jsx PathPill). */
 const SPOT_KEY = 'vot-sw-spot';
-/** The saved spot as a resume point, or null. @param {number} total  the canon's verse count */
-export function readSavedSpot(total) {
+/** The saved spot, or null: its filters, and its paths as use-journey.js restoreTrail reads them. */
+export function readSavedSpot() {
   try {
     const s = JSON.parse(localStorage.getItem(SPOT_KEY) || 'null');
-    if (!s || !s.cam || !(s.cam.ppv > 0) || !Number.isFinite(s.cam.x)) return null;
-    if (total && s.cam.total !== total) return null;
-    // the view it was left in, for the phone or the window it comes back on (spots kept before
-    // 2026-12-22 have none: their verses are as wide as they were)
-    const v = s.cam.view;
-    const view = v && v.W > 0 && v.H > 0 && v.DPR > 0 ? { W: v.W, H: v.H, DPR: v.DPR, fullW: v.fullW, fullH: v.fullH } : undefined;
-    return { mode: 'canonical', cam: { x: s.cam.x, ppv: s.cam.ppv, y: s.cam.y > 0 ? s.cam.y : 0, total: s.cam.total, view },
-      focus: focusState(), detail: null, filters: s.filters || null, trail: s.trail || null };
+    return s && typeof s === 'object' ? { filters: s.filters || null, trail: s.trail || null } : null;
   } catch (_e) { return null; }
 }
-/** The saved spot's trail alone (a door in keeps the reader's paths, use-journey.js fresh). */
-function readSavedTrail() {
+/** Keep the filters and the reader's paths (use-journey.js trailForStorage) for the next visit.
+ * @param {any} filters @param {any} [trail] */
+export function saveSpot(filters, trail) {
   try {
-    const s = JSON.parse(localStorage.getItem(SPOT_KEY) || 'null');
-    return (s && s.trail) || null;
-  } catch (_e) { return null; }
-}
-/** Keep the canon's camera and filters for the next visit, and the reader's paths through the web
- * (use-journey.js trailForStorage, 2026-11-03), this device's alone like the rest of the spot.
- * @param {any} cam @param {any} filters @param {any} [trail]
- * @param {any} [view]  the view the camera is in (web-frame View) */
-export function saveSpot(cam, filters, trail, view) {
-  if (!cam || !(cam.ppv > 0)) return;
-  try {
-    localStorage.setItem(SPOT_KEY, JSON.stringify({ cam: { x: cam.x, ppv: cam.ppv, y: cam.y > 0 ? cam.y : 0, total: cam.total,
-      view: view && view.W > 0 ? view : undefined }, filters, trail: trail || null }));
-  } catch (_e) { /* private mode: nothing kept, the web opens whole */ }
+    localStorage.setItem(SPOT_KEY, JSON.stringify({ filters, trail: trail || null }));
+  } catch (_e) { /* private mode: nothing kept */ }
 }
 function readChromeHidden() {
   try { return sessionStorage.getItem(CHROME_HIDDEN_KEY) === '1'; } catch (_e) { return false; }
@@ -165,7 +150,14 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // start fresh on the canon, and the resume point is spent either way. Seeding the mode from it
   // opened My Web from a verse's door to the web (w4 interaction hunt).
   const resumeRef = React.useRef(/** @type {any} */ (undefined));
-  if (resumeRef.current === undefined) { resumeRef.current = start ? null : (resumeWeb || readSavedSpot(0)); resumeWeb = null; }
+  // back from the reader, the web is as it was left; any other visit opens on the whole of it, with
+  // the filters and the paths of the last one
+  const keptRef = React.useRef(/** @type {any} */ (undefined));
+  if (resumeRef.current === undefined) {
+    keptRef.current = readSavedSpot();
+    resumeRef.current = start ? null : resumeWeb;
+    resumeWeb = null;
+  }
   // A door straight into My Web (the Library's Links: "See in My Web", "Open My Web"; W2 2026-11-11): navHandoff
   // 'webMine', taken once. It starts fresh in My Web, as a start does on the canon.
   const mineRef = React.useRef(/** @type {boolean | undefined} */ (undefined));
@@ -277,7 +269,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const onCover = React.useCallback((now, to) => paintCover(wrapRef.current, areaRef.current, now, to), []);
   const {
     camRef, camVRef, lastRailRef, viewRef, focusRef, pathRef,
-    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, cancelFly, flownRef, settledAt, setCanvas, coverTo, stepCover,
+    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, seekTo, isFramed, cancelFly, flownRef, settledAt, setCanvas, coverTo, stepCover,
   } = useWebCamera({ graph, density, modeRef, schedule, topbarRef, animate, onFrame, onCover });
   // the walks' camera door (a driven browser only, walkOn): where the camera is, so a walk can tell it has settled
   React.useEffect(() => {
@@ -327,8 +319,6 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // the WebGL renderer, its lifecycle and the frame's draw (use-web-renderer.js):
   // it writes the elevator's track, the pills' boxes and the overlay's frame
   // (with the targets it drew) that the tap test reads
-  // the go-to's verse chip over the canvas (CSS px boxes, goto.jsx writes them): the overlay's labels keep off it
-  const keepOutRef = React.useRef(/** @type {any} */ (null));
   // a verse's text for the verse zoom's plates (overlay-renderer drawPlates), in the reader's own Bible
   const textOfRef = React.useRef(/** @type {any} */ (null));
   const translation = settings && settings.translation;
@@ -338,27 +328,19 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const { noWebGL, glLost, glRetry, retryGL, railZoom, elevatorRef, badgeBoxesRef, overlayFrameRef } = useWebRenderer({
     graph, mode, density, setLoadError, resumeRef, glRef, uiRef, wrapRef, topbarRef,
     camRef, camVRef, viewRef, focusRef, viewFor, zoomCapFor, yFrameFor, setCanvas, stepCover, flownRef,
-    chromeRef, personalRef, railOpts, drawRef, schedule, capFractionNow, keepOutRef, textOfRef,
+    chromeRef, personalRef, railOpts, drawRef, schedule, capFractionNow, textOfRef,
   });
   // without WebGL2 the canon web is read as a list; My Web draws in Canvas2D
   // and stays up (w3 item 31)
   const listShown = noWebGL && mode !== 'personal';
 
-  // where the reader has been (use-journey.js): the navigation stream records each arrival, the
-  // panel shows the trail and its paths; a resume point (back from the reader) brings it with it
-  const keptTrail = React.useRef(/** @type {any} */ (undefined));
-  if (keptTrail.current === undefined) keptTrail.current = start ? readSavedTrail() : (resumeRef.current && resumeRef.current.trail) || null;
-  const journey = useJourney({ flyTo, initial: keptTrail.current, fresh: !!start });
-  // the reader's path on the web: the threads the trail came along, drawn in the path's ink over the
-  // field (the canon's only: My Web's rails draw no OpenBible thread)
-  const pathIds = React.useMemo(() => Int32Array.from(pathArcsOf(journey.trail)), [journey.trail]);
-  React.useEffect(() => {
-    const ids = mode === 'personal' || !pathIds.length ? null : pathIds;
-    const key = ids ? litKeyOf(ids) : '';
-    if (pathRef.current.key === key) return;
-    pathRef.current = { ids, key };
-    schedule();
-  }, [pathIds, mode, pathRef, schedule]);
+  // where the reader has been (use-journey.js): each verse they opened is a stop. Back from the reader
+  // they stand where they stood; on a new visit on no path yet, with the last one to go back to
+  const resumed = !!resumeRef.current;
+  const [first] = React.useState(() => ({ initial: (resumeRef.current || keptRef.current || {}).trail, fresh: !resumed }));
+  const journey = useJourney({ flyTo, seekTo, initial: first.initial, fresh: first.fresh });
+  // the "Where you left off" the reader put away
+  const [putAway, setPutAway] = React.useState(-1);
 
   // where the panel stands (use-panel-layout.js): the root's own size as a layout, and the view an
   // open panel leaves (roomFor), so what a choice will show is known before the panel has its room
@@ -375,18 +357,36 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // the filters (web-filters.jsx): the legend's chips, the sheet, the pill and a book name's long
   // press, the canon's only; they open with the resume point's or the saved spot's
   const web = useWebFilters({ graph, mode, density, schedule, setAnnounce,
-    initial: resumeRef.current && resumeRef.current.filters });
+    initial: (resumeRef.current || (start ? null : keptRef.current) || {}).filters });
   const {
     tip, choices, choiceChapter, choiceCut, detail, listOpen, setTip, setChoices, setDetail, setListOpen,
     handlersRef, dropHover, liftAt, listItems, commitFound, closeCards, followThread, followRow, zoomTo,
-    openPanel, lightThreads, panel, returnTo, returnBack, dropReturn,
+    openPanel, lightThreads, row, openRow, hintRow, seeRows, pathStop, openStop,
   } = useWebSelection({
     graph, mode, density, showUnderlay, resumeRef, camRef, viewRef, focusRef, viewFor, yFrameFor,
-    personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo, journey, schedule, setAnnounce, relink, settledAt,
+    personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo, seekTo, isFramed, journey, schedule, setAnnounce, relink, settledAt,
     roomFor, holdBook: web.holdBook, masks: web.on ? web.masks : null,
   });
 
-  // the saved spot: the canon's camera and filters as the reader leaves (the screen goes, or the app
+  // the path on the web while the reader looks at it, and at no other time: its threads, its side
+  // paths' in gray, and the numbers the list gives its verses (use-journey.js pathPicture). It opens
+  // with all of the path in view
+  const inPath = mode !== 'personal' && !!detail && detail.kind === 'path';
+  const picture = React.useMemo(() => (inPath ? pathPicture(journey.trail) : NO_PATH), [inPath, journey.trail]);
+  React.useEffect(() => {
+    if (pathRef.current === picture) return;
+    pathRef.current = picture;
+    schedule();
+  }, [picture, pathRef, schedule]);
+  const pathWas = React.useRef(inPath);
+  React.useEffect(() => {
+    const opened = inPath && !pathWas.current;
+    pathWas.current = inPath;
+    if (!opened || !graph) return;
+    flyTo(pathFrame(picture, graph.total) || { x0: 0, x1: graph.total, y: 0 }, { framed: true });
+  }, [inPath, picture, graph, flyTo]);
+
+  // the saved spot: the filters and the paths as the reader leaves (the screen goes, or the app
   // is put away, which on a phone may be the last the page hears)
   const spotRef = React.useRef(/** @type {any} */ (null));
   spotRef.current = web.filters;
@@ -394,22 +394,21 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   snapRef.current = journey.snapshot;
   React.useEffect(() => {
     const keep = () => {
-      if (modeRef.current !== 'personal' && graph && camRef.current) saveSpot(camRef.current, spotRef.current, snapRef.current(), viewRef.current);
+      if (modeRef.current !== 'personal' && graph) saveSpot(spotRef.current, snapRef.current());
     };
     const hidden = () => { if (document.visibilityState === 'hidden') keep(); };
     document.addEventListener('visibilitychange', hidden);
     return () => { document.removeEventListener('visibilitychange', hidden); keep(); };
-  }, [graph, camRef, modeRef, viewRef]);
+  }, [graph, modeRef]);
 
   // a card, the chooser or the list is open; beside the web (or at its foot) with Filters, which
   // takes the same place: the one thing that says how much of the root the web has
   const panelOpen = listOpen || !!choices || !!detail;
   const sideOpen = !!graph && (panelOpen || (web.canon && web.sheetOpen));
-  // the trail pill: a path to come back to, the panel closed, nothing else asking the corner
-  // a path is a thread followed: a book tapped or a place gone to is not one, and the pill said "Your
-  // path" over the very place the camera stood at
-  const trailPill = mode !== 'personal' && graph && !panelOpen && !returnTo && journey.here && journey.trail.stops.some((s) => s.via)
-    ? journey.here : null;
+  const openPath = React.useCallback(() => { openPanel({ mode: 'path' }); }, [openPanel]);
+  /** An earlier path taken up again, or the last visit's: the reader stands at its last verse, and the
+   * list opens on it. @param {number} id  its last stop */
+  const takePath = React.useCallback((id) => { journey.go(id, { mode: 'path' }); }, [journey]);
   usePanelCover({ layout, open: sideOpen, coverTo, wrapRef });
   // the how-to-read card, and the first visit's line, give way to the first card the reader opens (the
   // dead-control hunt, 2026-10-22: the card lay over a verse card opened from Go to, and the tap meant
@@ -443,10 +442,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const fromMenu = (act) => () => { act(); setMenuOpen(false); };
 
   // the go-to (goto.jsx): its header slot (goTo.button, first in the control
-  // row) and what it puts over the canvas (goTo.box: the box, its verse chip, its edge chips)
-  const goTo = useGoTo({ graph, flyTo, openPanel, journey, lightThreads, setAnnounce, start,
-    closePanel: closeCards, panel, density, mode, camRef, viewRef, focusRef, viewFor, onFrame, rootRef: wrapRef,
-    keepOutRef, schedule });
+  // row) and what it puts over the canvas (goTo.box: the box, and the names at the web's edges)
+  const goTo = useGoTo({ graph, flyTo, seekTo, openPanel, journey, lightThreads, setAnnounce, start,
+    closePanel: closeCards, openRow, density, mode, camRef, viewRef, focusRef, onFrame, rootRef: wrapRef });
 
   // ── gestures — imperative, never React state per frame ──────────────────
   // Wiring itself lives in gestures.js (attachWebGestures) — a pure move, so
@@ -464,11 +462,11 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       loc, dpr: () => viewRef.current.DPR, cam: () => camRef.current, camFor,
       view: () => viewRef.current, handlers: () => handlersRef.current,
       // a gesture takes the camera: the chip drops and a running fly stops
-      live: () => { live(); dropHover(); cancelFly(); dropReturn(); },
+      live: () => { live(); dropHover(); cancelFly(); },
       schedule, maxZoom: (c) => zoomCapFor(c || camRef.current), clampCamera, zoomAbout, xToVerse,
       yFrame: yFrameFor, lift: liftAt, animate,
     });
-  }, [graph, listShown, loadError, glRetry, schedule, loc, camFor, zoomCapFor, live, dropHover, cancelFly, dropReturn, yFrameFor, liftAt, viewRef, camRef,
+  }, [graph, listShown, loadError, glRetry, schedule, loc, camFor, zoomCapFor, live, dropHover, cancelFly, yFrameFor, liftAt, viewRef, camRef,
     handlersRef, animate]);
 
   /** Reset one rail's camera to fit (r2: each rail has its own). */
@@ -493,8 +491,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     if (camVRef.current) resetRail('top');
     flyTo({ x0: 0, x1: cam.total, y: 0 });
     focusRef.current = focusState();
-    // the reader's paths stay (2026-11-03): Reset is the view's; the trail pill is the way back to
-    // where they were, and the paths view's Clear the way to forget them
+    // the reader's paths stay (2026-11-03): Reset is the view's; the pill is the way back to
+    // where they were, and the path's own Clear the way to forget them
     setDetail(null); setChoices(null); setListOpen(false); setTip(null); schedule();
   }, [camRef, flyTo, camVRef, resetRail, focusRef, schedule, setChoices, setDetail, setListOpen, setTip]);
 
@@ -503,9 +501,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const wholeWeb = React.useCallback(() => {
     const cam = camRef.current;
     if (!cam) return;
-    dropReturn();
     flyTo({ x0: 0, x1: cam.total, y: 0 });
-  }, [camRef, flyTo, dropReturn]);
+  }, [camRef, flyTo]);
 
   const toggleChrome = React.useCallback(() => {
     const next = !chromeHidden;
@@ -561,26 +558,18 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
 
   // Escape, Android Back and the web's own keys (use-web-keys.js): one layer
   // closes a press, then the keys pan, climb, zoom and reset
-  // a key that moves the camera takes it, as a gesture does: the way back goes with it
-  const takeCamera = React.useCallback(() => { cancelFly(); dropReturn(); }, [cancelFly, dropReturn]);
-  // the system Back on a trail stop with a stop before it: a step back along the trail
-  const trailBack = React.useCallback(() => {
-    const h = journey.here;
-    if (mode === 'personal' || !h || !(h.parent >= 0) || !showsStop(h, detail, choices, listOpen)) return false;
-    return !!journey.back();
-  }, [journey, mode, detail, choices, listOpen]);
-  // Your paths, open over the panel (web-panel.jsx): kept here so Escape and Back put it away first
-  const [pathsOpen, setPathsOpen] = React.useState(false);
-  const closePaths = React.useCallback(() => setPathsOpen(false), []);
+  // the system Back does what the path's bar does: back to the verse a card was opened from, or to the
+  // verse before it
+  const trailBack = React.useCallback(() => (pathBarOver(journey, mode, detail, choices, listOpen) ? !!journey.back() : false),
+    [journey, mode, detail, choices, listOpen]);
   // My Web's line as seen: a panel, the turn-your-phone line, the guide and hidden controls all put it
   // away, so Back and Escape then close what is on screen, not a line nobody can see (dismissed for good)
   const emptyUp = emptyShown && !sideOpen && !turnLine && !guideShown && !chromeHidden;
   const { onKeyDown } = useWebKeys({
-    filtersOpen: web.canon && web.sheetOpen, closeFilters, returnShown: !!returnTo, returnBack, trailBack,
-    pathsShown: pathsOpen && !!(detail || choices || listOpen), closePaths,
+    filtersOpen: web.canon && web.sheetOpen, closeFilters, trailBack,
     graph, guideOpen: guideShown, emptyShown: emptyUp, listOpen, choices, detail, tip, closeGuide, dismissEmpty, closeCards,
     camRef, camVRef, lastRailRef, viewRef, modeRef, personalRef, zoomCapFor, yFrameFor,
-    resetView, onBack, dropHover, setAnnounce, schedule, cancelFly: takeCamera, goTo,
+    resetView, onBack, dropHover, setAnnounce, schedule, cancelFly, goTo,
   });
 
   const openEndpoint = React.useCallback((endpoint) => {
@@ -772,24 +761,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         <span className="sw-hide-label">{chromeHidden ? 'Show controls' : 'Hide controls'}</span>
       </button> : null}
       {goTo.box}
-      {/* the way back to the verse a choice zoomed out of (use-web-selection.js returnTo) */}
-      {returnTo && graph ? (
-        <button type="button" className="sw-btn sw-return-pill" onClick={returnBack}
-          aria-label={'Back to ' + returnTo.label + ', zoomed in where you were'}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-          Back to {returnTo.label}
-        </button>
-      ) : null}
-      {/* THE TRAIL PILL (2026-11-03): with the panel closed (a tap on the sky, Reset, the X), the
-          way back to the stop the reader was at on their path; it opens there again */}
-      {trailPill ? (
-        <button type="button" className="sw-btn sw-trail-pill" onClick={() => journey.go(trailPill.id)}
-          aria-label={'Back to your path at ' + trailPill.label}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-            <circle cx="5" cy="17" r="2" /><circle cx="19" cy="17" r="2" /><path d="M7 17c1-7 9-7 10 0" />
-          </svg>
-          <span>Your path</span><span className="sw-trail-pill-at">{trailPill.label}</span>
-        </button>
+      {/* the panel closed: the way back to the reader's path, or to where they left off */}
+      {mode !== 'personal' && graph && !sideOpen && !chromeHidden && !goTo.isOpen ? (
+        <PathPill journey={journey} put={putAway} onPut={setPutAway} onPath={openPath} />
       ) : null}
       {firstVisit && graph && mode !== 'personal' && !turnLine && !sideOpen && !guideShown && !web.on && !chromeHidden && !goTo.isOpen ? (
         <FirstLine onMore={() => setGuideOpen(true)} onClose={closeGuide} />
@@ -854,7 +828,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         <WebPanel graph={graph} mode={mode} density={density} translation={translation}
           compact={!!(layout && layout.compact)}
           listOpen={listOpen} listItems={listItems} choices={choices} choiceChapter={choiceChapter} choiceCut={choiceCut}
-          detail={detail} journey={journey} pathsOpen={pathsOpen} setPathsOpen={setPathsOpen}
+          detail={detail} journey={journey}
+          row={row} onRow={openRow} onHint={hintRow} onSeen={seeRows} pathStop={pathStop} onStop={openStop} onPath={takePath}
           lensOn={listOpen && mode !== 'personal' && !!(camRef.current && viewRef.current.W && lensRange(graph, camRef.current, viewRef.current.W))}
           onClose={closeCards} onChoose={commitFound} openPanel={openPanel} followThread={followThread}
           followRow={followRow} zoomTo={zoomTo} onOpen={openEndpoint} lightThreads={lightThreads} />
@@ -867,7 +842,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       <div className="sw-live" role="status" aria-live="polite">{announce}</div>
       <div id="sw-a11y-help" className="sw-sr-only">{mode === 'personal' ? MY_WEB_KEYS_HELP : WEB_KEYS_HELP}</div>
     </div>
-    {turnLine ? <p className="sw-turn-line" role="status">The Scripture Web is wide. Turn your phone sideways.</p> : null}
+    {turnLine && !sideOpen ? <p className="sw-turn-line" role="status">The Scripture Web is wide. Turn your phone sideways.</p> : null}
     </>
   );
 }

@@ -6,8 +6,8 @@ import { renderHook, act } from '@testing-library/react';
 import { useWebCamera } from './use-web-camera.js';
 import { useWebSelection } from './use-web-selection.js';
 import {
-  useJourney, arrive, moveTo, stopOf, chainTo, pathOf, branchesOf, visitedOf, pathArcsOf, trailForStorage, restoreTrail,
-  EMPTY_TRAIL, TRAIL_CAP,
+  useJourney, arrive, moveTo, stopOf, chainTo, pathOf, pathTree, pathPicture, pathFrame, visitedOf, trailForStorage, restoreTrail,
+  EMPTY_TRAIL, NO_PATH, TRAIL_CAP,
 } from './use-journey.js';
 import { useFrameScheduler } from './use-frame-scheduler.js';
 import { fitPPV, verseToX } from '../../utils/scripture-web/geometry.js';
@@ -50,7 +50,7 @@ function mount({ loop = false } = {}) {
     const schedule = loop ? frames.schedule : fallback;
     const modeRef = React.useRef('canonical');
     const cam = useWebCamera({ graph: g, density: 'famous', modeRef, schedule, animate: loop ? frames.animate : undefined });
-    const journey = useJourney({ flyTo: cam.flyTo });
+    const journey = useJourney({ flyTo: cam.flyTo, seekTo: cam.seekTo });
     const resumeRef = React.useRef(null);
     const personalRef = React.useRef(null);
     const elevatorRef = React.useRef(null);
@@ -60,7 +60,7 @@ function mount({ loop = false } = {}) {
     const sel = useWebSelection({
       graph: g, mode: 'canonical', density: 'famous', showUnderlay: false, resumeRef,
       camRef: cam.camRef, viewRef: cam.viewRef, focusRef: cam.focusRef, viewFor: cam.viewFor, yFrameFor: cam.yFrameFor,
-      personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo: cam.flyTo, journey, schedule, setAnnounce,
+      personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo: cam.flyTo, seekTo: cam.seekTo, isFramed: cam.isFramed, journey, schedule, setAnnounce,
     });
     return { cam, sel, journey, frames };
   });
@@ -304,27 +304,30 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(t.stops, 'nothing is lost by going home').toHaveLength(3);
   });
 
-  it('back a couple, then another way: a branch beside the old path, and every path stays', () => {
+  /** What the panel lists: each stop of the path, and under it the side paths that left it there. */
+  const said = (t) => pathTree(t).rows.map((r) => [r.n, r.kind, r.stop.verse,
+    ...(r.sides.length ? [r.sides.map((s) => s.steps.map((p) => p.stop.verse))] : [])]);
+
+  it('back a couple, then another way: a side path at the stop it left, and every path stays', () => {
     let t = walk(5, 100, 300, 400);
     t = moveTo(t, stopAt(t, 100).id);
     expect(verses(pathOf(t).stops), 'after going back, the way ahead is the way gone').toEqual([5, 100, 300, 400]);
     t = arrive(t, at(700, { via: { arc: 9 } }), at(100));
     expect(verses(chainTo(t, t.at))).toEqual([5, 100, 700]);
     expect(verses(pathOf(t).stops), 'the bar follows the new way').toEqual([5, 100, 700]);
-    const b = branchesOf(t);
-    expect(b.map((x) => verses(x.stops))).toEqual([[5, 100, 300, 400], [700]]);
-    expect(b[1].from.verse, 'the new path leaves from 100').toBe(100);
-    expect(b.map((x) => x.current)).toEqual([false, true]);
+    expect(said(t)).toEqual([[1, 'way', 5], [2, 'way', 100, [[300, 400]]], [3, 'here', 700]]);
     // the old path's end, gone to again: the way on from 100 points at it once more
     t = moveTo(t, stopAt(t, 400).id);
     expect(verses(pathOf(t).stops)).toEqual([5, 100, 300, 400]);
     expect(stopAt(t, 100).last).toBe(stopAt(t, 300).id);
-    expect(branchesOf(t).map((x) => x.current)).toEqual([true, false]);
+    expect(said(t)).toEqual([[1, 'way', 5], [2, 'way', 100, [[700]]], [3, 'way', 300], [4, 'here', 400]]);
     // a third way from where the trail set out
     t = moveTo(t, stopAt(t, 5).id);
     t = arrive(t, at(900, { via: { arc: 11 } }), at(5));
-    expect(branchesOf(t).map((x) => verses(x.stops))).toEqual([[5, 100, 300, 400], [700], [900]]);
-    expect(branchesOf(t)[2].from.verse).toBe(5);
+    expect(said(t)).toEqual([[1, 'way', 5, [[100, 300, 400]]], [2, 'here', 900]]);
+    // a side path's own side path hangs where it left
+    const side = pathTree(t).rows[0].sides[0];
+    expect(side.steps.map((p) => p.sides.map((x) => x.steps.map((s) => s.stop.verse)))).toEqual([[[700]], [], []]);
     expect([...visitedOf(t)].sort((x, y) => x - y)).toEqual([5, 100, 300, 400, 700, 900]);
   });
 
@@ -370,13 +373,57 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(arrive(t, /** @type {any} */ ({ verse: NaN, label: '' }))).toBe(t);
   });
 
-  it("the web's path: the threads the bar's path came along, a prophecy pair left to its own class", () => {
-    let t = walk(5, 100, 300);
-    expect(pathArcsOf(t)).toEqual([1, 2]);
+  it('stepped back, the stops past the reader stand ahead, still numbered', () => {
+    let t = walk(5, 100, 300, 400);
     t = moveTo(t, stopAt(t, 100).id);
-    expect(pathArcsOf(t), 'the way ahead is still on the path').toEqual([1, 2]);
+    expect(said(t)).toEqual([[1, 'way', 5], [2, 'here', 100], [3, 'ahead', 300], [4, 'ahead', 400]]);
+    expect(pathTree(t).here).toBe(1);
+  });
+
+  it('a step that followed no thread (Go to) is a jump, and an earlier path is listed by its two ends', () => {
+    let t = walk(5, 100);
+    t = arrive(t, at(900));
+    expect(pathTree(t).rows.map((r) => r.jump)).toEqual([false, false, true]);
+    t = arrive(Object.assign({}, t, { at: -1 }), at(2000, { via: { arc: 6 } }), at(1990));
+    const { rows, earlier } = pathTree(t);
+    expect(verses(rows.map((r) => r.stop))).toEqual([1990, 2000]);
+    expect(earlier.map((p) => [p.first.verse, p.end.verse, p.count])).toEqual([[5, 900, 3]]);
+  });
+
+  const seen = (extra) => ({ open: { mode: 'verse', verse: 0 }, ...extra });
+  it("the web's picture of it: the way here, the ways off it, and each verse with its number", () => {
+    let t = walk(5, 100, 300);
+    expect(pathPicture(EMPTY_TRAIL)).toBe(NO_PATH);
+    expect([...pathPicture(t).ids]).toEqual([1, 2]);
+    t = moveTo(t, stopAt(t, 100).id);
+    expect([...pathPicture(t).ids], 'what lies past the reader is not the way here').toEqual([1]);
+    expect([...pathPicture(t).side]).toEqual([2]);
+    // a prophecy pair is its place in the pairs, below zero
     t = arrive(t, at(700, { via: { arc: 5, prophecy: true } }), at(100));
-    expect(pathArcsOf(t)).toEqual([1]);
+    const p = pathPicture(t);
+    expect([...p.ids]).toEqual([1, -6]);
+    expect([...p.side]).toEqual([2]);
+    // the path's own marks after the side paths' at a stop, so they are drawn over them
+    expect(p.stops.map((s) => [s.verse, s.n, s.kind])).toEqual([[300, 0, 'side'], [100, 2, 'way'], [700, 3, 'here']]);
+    // the start came along no thread: numbered once it is a verse the reader stood on
+    const own = arrive(EMPTY_TRAIL, at(100, { via: { arc: 1 } }), at(5, seen()));
+    expect(pathPicture(own).stops.map((s) => [s.verse, s.n])).toEqual([[5, 1], [100, 2]]);
+  });
+
+  it('the camera goes near only a path whose numbers would pile up on the whole web', () => {
+    const p = (...vs) => /** @type {any} */ ({ stops: vs.map((verse, k) => ({ id: k, verse, n: k + 1, kind: 'way' })) });
+    expect(pathFrame(NO_PATH, TOTAL)).toBeNull();
+    expect(pathFrame(p(100, 29000), TOTAL), 'across the Bible: the whole web').toBeNull();
+    expect(pathFrame(p(500), TOTAL), 'one verse: nothing to tell apart').toBeNull();
+    const f = pathFrame(p(26000, 26400, 27000), TOTAL);
+    expect(f.x0).toBeLessThan(26000);
+    expect(f.x1).toBeGreaterThan(27001);
+    expect(f.x1 - f.x0, 'never nearer than a book or two').toBeGreaterThan(1000);
+    // at the canon's ends it stays inside the canon; a side path does not hold it out
+    expect(pathFrame(p(0, 40), TOTAL).x0).toBe(0);
+    const withSide = p(0, 40);
+    withSide.stops.push({ id: 9, verse: 30000, n: 0, kind: 'side' });
+    expect(pathFrame(withSide, TOTAL)).toEqual(pathFrame(p(0, 40), TOTAL));
   });
 
   it('kept and back (the resume point): every stop, its thread, its panel and Forward\'s way; a broken one is nothing', () => {
@@ -388,7 +435,7 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     const back = /** @type {any} */ (restoreTrail(kept, TOTAL));
     expect(verses(back.stops)).toEqual(verses(t.stops));
     expect(back.at).toBe(t.at);
-    expect(branchesOf(back).map((x) => verses(x.stops))).toEqual([[5, 100, 300], [700]]);
+    expect(said(back)).toEqual(said(t));
     expect(stopAt(back, 100).last, "Forward's way from 100 is the newest").toBe(stopAt(back, 700).id);
     expect(hereOf(back).via).toEqual({ arc: 9 });
     // a new stop after a restore takes a new id
@@ -408,32 +455,31 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(result.current.trail.stops).toHaveLength(3);
     act(() => { result.current.push(at(2000, { via: { arc: 6 } }), at(1990)); });
     expect(verses(result.current.stack)).toEqual([1990, 2000]);
-    expect(branchesOf(result.current.trail).map((x) => verses(x.stops))).toEqual([[5, 100, 300], [1990, 2000]]);
+    expect(result.current.tree.earlier.map((p) => [p.first.verse, p.end.verse])).toEqual([[5, 300]]);
   });
 
-  it('Follow arrives at the far end as a stop: its verse opens with its thread chosen; Back flies home to the verse it came from', async () => {
+  it('going to the far end is a stop: its verse opens, both ends in view; Back opens the verse it came from', async () => {
     const { get } = mount({ loop: true });
     get().journey.connect({ openPanel: get().sel.openPanel, closePanel: get().sel.closePanel }); // as useGoTo does
     act(() => { get().sel.openPanel({ mode: 'connection', arc: 0 }); });
     expect(get().sel.detail.far).toBe('from');
     act(() => { get().sel.followThread(get().sel.detail); });
+    tick();
+    const inView = (v) => { const x = verseToX(get().cam.camRef.current, 800, v + 0.5); return x > 0 && x < 800; };
+    expect(inView(100) && inView(20100), 'on its way, not jumped').toBe(false);
     settle();
-    // centred on the foot, at its verse's middle (the panel stream's Follow)
-    expect(get().cam.camRef.current.x).toBeCloseTo(100.5, 6);
+    expect(inView(100) && inView(20100), 'where it came from and where it is').toBe(true);
     expect(verses(get().journey.stack), 'the near foot, then the far').toEqual([20100, 100]);
     expect(get().sel.detail, 'the arrival is the verse, in verse mode').toMatchObject({ kind: 'verse', verse: 100 });
-    expect(get().cam.focusRef.current.arc, 'the thread in stays chosen').toBe(0);
     expect(get().journey.here.via).toEqual({ arc: 0 });
+    const still = { ...get().cam.camRef.current };
     let to = null;
     act(() => { to = get().journey.back(); });
     expect(to).toMatchObject({ verse: 20100 });
     expect(verses(get().journey.stack)).toEqual([20100]);
-    expect(verses(get().journey.path.stops), 'the way ahead stays in the bar').toEqual([20100, 100]);
-    tick();
-    expect(get().cam.camRef.current.x, 'on its way, not jumped').not.toBeCloseTo(20100.5, 0);
+    expect(verses(get().journey.tree.rows.map((r) => r.stop)), 'the way ahead stays on the path').toEqual([20100, 100]);
     await act(async () => { settle(); await Promise.resolve(); await Promise.resolve(); });
-    // home to the foot, at its verse's middle, as Follow lands
-    expect(get().cam.camRef.current.x).toBeCloseTo(20100.5, 6);
+    expect(get().cam.camRef.current, 'both were in view already: nothing moves').toMatchObject(still);
     expect(get().sel.detail, 'the verse it set out from is open again').toMatchObject({ kind: 'verse', verse: 20100 });
     expect(get().journey.back(), 'home: nothing further back').toBeNull();
     // Forward walks on the way it went
@@ -442,7 +488,6 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(on).toMatchObject({ verse: 100 });
     await act(async () => { settle(); await Promise.resolve(); await Promise.resolve(); });
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 100 });
-    expect(get().cam.focusRef.current.arc, 'and its thread in is chosen again').toBe(0);
   });
 
   it('Follow back along the same line is a step back, not a longer trail', () => {
@@ -469,12 +514,12 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(verses(get().journey.stack)).toEqual([15551, 9000, 300]);
     act(() => { get().journey.back(); });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    // each stop's verse at its middle, where a foot stands
-    expect(get().cam.camRef.current.x).toBe(9000.5);
+    const inView = (v) => { const x = verseToX(get().cam.camRef.current, 800, v + 0.5); return x > 0 && x < 800; };
+    expect(inView(9000)).toBe(true);
     expect(closed).toHaveBeenCalledTimes(1);
     act(() => { get().journey.back(); });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    expect(get().cam.camRef.current.x).toBe(15551.5);
+    expect(inView(15551)).toBe(true);
     expect(verses(get().journey.stack)).toEqual([15551]);
   });
 
@@ -495,7 +540,7 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(verses(result.current.stack), 'a second Back went on: the first fly gives nothing back').toEqual([5]);
   });
 
-  it("a crumb is one flight to its stop, and the stop's own panel is what opens", async () => {
+  it("a stop chosen on the path is one flight to it, and the stop's own panel is what opens", async () => {
     const trail = (j) => {
       j.push({ verse: 200, label: 'b', open: { mode: 'verse', verse: 200 } }, { verse: 100, label: 'a', open: { mode: 'verse', verse: 100 } });
       j.push({ verse: 300, label: 'c', open: { mode: 'verse', verse: 300 } });
@@ -513,8 +558,8 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(flying).toHaveBeenLastCalledWith({ x: 200.5 });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(verses(one.result.current.stack)).toEqual([100, 200]);
-    expect(verses(one.result.current.path.stops), 'the way on stays ahead in the bar').toEqual([100, 200, 300, 400]);
-    expect(open).toHaveBeenLastCalledWith({ mode: 'verse', verse: 200 });
+    expect(verses(one.result.current.tree.rows.map((r) => r.stop)), 'the way on stays ahead on the path').toEqual([100, 200, 300, 400]);
+    expect(open).toHaveBeenLastCalledWith({ mode: 'verse', verse: 200 }, { frame: false });
   });
 
   it('away from the stop (a line tapped on the way, the panel closed), Back goes back to it first', async () => {
@@ -530,7 +575,7 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(to, 'the stop the reader is at').toMatchObject({ verse: 300 });
     expect(verses(result.current.stack), 'the trail does not move').toEqual([5, 300]);
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    expect(open, 'its panel opens again, its thread in named').toHaveBeenLastCalledWith({ mode: 'verse', verse: 300, via: { arc: 4 } });
+    expect(open, 'its panel opens again').toHaveBeenLastCalledWith({ mode: 'verse', verse: 300 }, { frame: false });
     showing = true;
     act(() => { to = result.current.back(); });
     expect(to).toMatchObject({ verse: 5 });
@@ -540,33 +585,14 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
 /* Corbin, 2026-10-22: "tapping a line then having it fully zoom all the way out sucks, takes me away
    from the verse I was zoomed into. Would be ok if I had a button that only showed in that moment
    that allowed me to return to my zoomed in vision." */
-describe('the way back: a choice that zooms far out keeps the camera it left', () => {
-  it('a wide thread chosen at the verse zoom offers the way back, and taking it lands where the reader was', async () => {
+describe('a line wider than what the reader zoomed to never takes them out of it', () => {
+  it('the zoom is theirs, and the verse they were on stays in view (12-23: it once zoomed out and offered a way back)', () => {
     const { get } = mount();
-    expect(get().sel.returnTo).toBeNull();
+    get().cam.camRef.current = { x: 20100, ppv: 8, total: TOTAL, y: 0 };
     act(() => { get().sel.openPanel({ mode: 'connection', arc: 0 }); });
-    const r = get().sel.returnTo;
-    expect(r.cam).toMatchObject({ x: 15551, ppv: 8, y: 0, view: { W: 800 } });
-    expect(r.label).toMatch(/^Genesis 1:\d+$/);
-    expect(get().cam.camRef.current.ppv, 'PRECONDITION: the frame zoomed out').toBeLessThan(8 / 1.5);
-    // a second choice keeps the first way back: the verse the reader was zoomed into
-    act(() => { get().sel.openPanel({ mode: 'connection', arc: 1 }); });
-    expect(get().sel.returnTo).toBe(r);
-    await act(async () => { get().sel.returnBack(); });
-    expect(get().sel.returnTo).toBeNull();
-    expect(get().cam.camRef.current.x).toBeCloseTo(15551, 3);
-    expect(get().cam.camRef.current.ppv).toBeCloseTo(8, 6);
-  });
-
-  it('a short thread that keeps the zoom offers nothing; taking the camera drops the offer', () => {
-    const { get } = mount();
-    get().cam.camRef.current = { x: 250, ppv: 8, total: TOTAL, y: 0 };
-    act(() => { get().sel.openPanel({ mode: 'connection', arc: 1 }); });
-    expect(get().sel.returnTo).toBeNull();
-    get().cam.camRef.current = { x: 15551, ppv: 8, total: TOTAL, y: 0 };
-    act(() => { get().sel.openPanel({ mode: 'connection', arc: 0 }); });
-    expect(get().sel.returnTo).not.toBeNull();
-    act(() => { get().sel.dropReturn(); });
-    expect(get().sel.returnTo).toBeNull();
+    expect(get().cam.camRef.current).toMatchObject({ x: 20100, ppv: 8 });
+    // and closed again, they are where they were
+    act(() => { get().sel.closeCards(); });
+    expect(get().cam.camRef.current).toMatchObject({ x: 20100, ppv: 8 });
   });
 });

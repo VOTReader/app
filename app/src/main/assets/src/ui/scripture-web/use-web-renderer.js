@@ -207,14 +207,12 @@ export function useChromeTokens(theme, schedule) {
  * canvases stay the root's own size; the web is drawn in the view at their
  * top left (web-frame areaOf), which an open panel narrows a step a frame
  * (stepCover, use-web-camera.js), so no canvas is resized while it moves.
- * keepOutRef (optional, goto.jsx) holds the CSS px boxes of the page's own
- * chips over the canvas, which the overlay's labels keep out of.
  * @param {any} p
  */
 export function useWebRenderer({
   graph, mode, density, setLoadError, resumeRef, glRef, uiRef, wrapRef, topbarRef,
   camRef, camVRef, viewRef, focusRef, viewFor, zoomCapFor, yFrameFor, setCanvas, stepCover, flownRef,
-  chromeRef, personalRef, railOpts, drawRef, schedule, capFractionNow, keepOutRef, textOfRef,
+  chromeRef, personalRef, railOpts, drawRef, schedule, capFractionNow, textOfRef,
 }) {
   const [noWebGL, setNoWebGL] = React.useState(false);
   // a live web's context lost for good (no restore, or a rebuild that failed), as against a device
@@ -251,6 +249,7 @@ export function useWebRenderer({
   // the tap's fade (web-frame.tapFadeStep): how far the rest of the web has
   // receded while a line is chosen; null until the first canon frame
   const tapFadeRef = React.useRef(/** @type {import('../../utils/scripture-web/web-frame.js').TapFade | null} */ (null));
+  const restFadeRef = React.useRef(/** @type {import('../../utils/scripture-web/web-frame.js').TapFade | null} */ (null));
   const reduceMotionRef = React.useRef(/** @type {MediaQueryList | null | undefined} */ (undefined));
 
   // E2: one frame at the full backing once the camera has been still for
@@ -380,14 +379,19 @@ export function useWebRenderer({
     const bundles = bundlesFor(bundleRef.current, g, cam, base, v, density);
     const centre = centreOf(g, lens, zoom);
     // a tap makes the rest recede to TAP_CONTEXT, eased (GL item 5); never a hover
-    const tapTarget = base.focusArc >= 0 || base.focusProphecy >= 0 || !!base.focusRange ? 1 : 0;
+    const tapTarget = base.focusArc >= 0 || base.focusProphecy >= 0 || !!base.focusRange || base.scene === 'path' ? 1 : 0;
     if (reduceMotionRef.current === undefined) {
       reduceMotionRef.current = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     }
     const still = !!(reduceMotionRef.current && reduceMotionRef.current.matches);
     const tap = tapFadeStep(tapFadeRef.current, tapTarget, now, still ? 0 : TAP_FADE_MS);
     tapFadeRef.current = tap;
-    if (tap.running) schedule();
+    // and the share it keeps there, from one scene to the next: held while the web comes back, and
+    // taken at once when nothing had receded yet
+    const share = tapTarget ? tapFadeStep(tap.value > 0 && restFadeRef.current ? restFadeRef.current : null, base.rest, now, still ? 0 : TAP_FADE_MS)
+      : restFadeRef.current;
+    restFadeRef.current = share;
+    if (tap.running || (share && share.running)) schedule();
     // E2: while the camera moves, a dense screen's GL backing keeps
     // GESTURE_DPR device px per CSS px; the frame after it settles is whole
     const moving = gestureStep(motionRef.current, cam, now);
@@ -399,7 +403,7 @@ export function useWebRenderer({
     // webViewArgs, the focus, hover and lit set with it), then the frame's own
     const args = argsRef.current;
     for (const k in base) args[k] = base[k];
-    args.centre = centre; args.tapFade = tap.value;
+    args.centre = centre; args.tapFade = tap.value; args.rest = share ? share.value : base.rest;
     args.camX = cam.x; args.ppv = cam.ppv;
     args.strokeWidth = style.strokeWidthCss * v.DPR;
     args.alpha = style.alpha;
@@ -425,7 +429,6 @@ export function useWebRenderer({
     fs.density = density; fs.focusArc = base.focusArc; fs.bundles = bundles; fs.lens = lens; fs.lensDim = 1;
     // the centre chapter (GL computes it; the overlay paints its band)
     fs.centre = centre;
-    fs.keepOut = (keepOutRef && keepOutRef.current) || null;
     // what a "+n" pill's fan is asked about (its cell, a fan chip's books: use-web-selection.js);
     // the overlay counts the column's legs only while one is up (exits.js)
     fs.ask = focusRef.current.ask || null;
@@ -447,7 +450,7 @@ export function useWebRenderer({
     // the walk's window on the column fan (CSS px chips, as drawn): written only for a walk
     if (wrap && walkOn()) put(wrap, attrs, 'data-exit-fan', painted.fan.length ? JSON.stringify(painted.fan) : '');
   }, [graph, camRef, viewRef, mode, zoomCapFor, camVRef, viewFor, density, focusRef, yFrameFor, railOpts, capFractionNow,
-    chromeRef, personalRef, topbarRef, uiRef, wrapRef, glRef, keepOutRef, textOfRef, schedule, settleLater, stepCover, flownRef]);
+    chromeRef, personalRef, topbarRef, uiRef, wrapRef, glRef, textOfRef, schedule, settleLater, stepCover, flownRef]);
 
   React.useEffect(() => { drawRef.current = draw; schedule(); }, [draw, schedule, drawRef]);
   // the settle timer goes with the screen

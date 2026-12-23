@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { webFrame, webViewArgs, webYFrame, maxZoomOf, centreOf, areaOf, keepView, coverAt, RULER_H, RULER_PC, PLATE_RISE, tapFadeStep, TAP_FADE_MS } from './web-frame.js';
 import { MAX_STRETCH, squashFactor, localizeFactor, maxZoomFor, deepZoomFor, fitPPV } from './geometry.js';
-import { focusState, withLit } from './focus-state.js';
+import { focusState, withLit, restOf } from './focus-state.js';
 
 const phone = { W: 1080, H: 2340, DPR: 3 };      // 360 x 780 CSS: narrow
 const desktop = { W: 1920, H: 1080, DPR: 1 };    // wide
@@ -85,8 +85,18 @@ describe('webViewArgs', () => {
       localize: localizeFactor(3 / (1920 / 360)),
       camY: 12, dpr: desktop.DPR, density: 'famous', rulerDepth: f.ruler,
       focusArc: 7, focusRange: [1, 5],
-      focusProphecy: -1, hoverArc: 4, hoverProphecy: 6, lit: null, litKey: '', path: null, pathKey: '',
+      focusProphecy: -1, hoverArc: 4, hoverProphecy: 6, lit: null, bright: null, litKey: '',
+      scene: '', rest: restOf(focus), path: null, side: null, pathKey: '', stops: null,
     });
+  });
+
+  it('a verse and a path each say how far the rest steps back, and the path hands over its stops', () => {
+    const verse = focusState({ scene: 'verse', range: [5, 5], lit: [1, 2] });
+    expect(webViewArgs(desktop, cam, f, 'famous', verse)).toMatchObject({ scene: 'verse', rest: restOf(verse) });
+    const stops = [{ id: 0, verse: 5, n: 1, kind: 'here' }];
+    const a = webViewArgs(desktop, cam, f, 'famous', focusState({ scene: 'path' }), { ids: new Int32Array(0), side: Int32Array.from([4]), key: '/4', stops });
+    expect(a).toMatchObject({ scene: 'path', path: null, pathKey: '/4', stops });
+    expect(Array.from(a.side)).toEqual([4]);
   });
 
   it("hands the reader's path through with its key, and none when the path is empty (2026-11-03)", () => {

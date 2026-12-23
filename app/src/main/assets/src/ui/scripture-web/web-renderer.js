@@ -36,7 +36,9 @@
    (frame-set.topDraws), so the
    chosen line shows no facet at any zoom and is never drawn under another
    (digest C1, C3, item 10). While a line is chosen the rest of the web
-   recedes to TAP_CONTEXT, eased (uTapFade), the prophecy class with it but
+   recedes to TAP_CONTEXT, eased (uTapFade), and where the reader stands on a
+   verse or looks at their path the whole picture is laid back further under a
+   veil (veilOf), the prophecy class with it but
    for the pairs the chosen range keeps lit, by the main pass's own law; a
    hover dims nothing.
 
@@ -54,7 +56,7 @@ import {
   STROKE_MIN_CSS, STROKE_DEEP_CSS, STROKE_FIT_CSS, skyLocalize, verseLift,
 } from '../../utils/scripture-web/geometry.js';
 import {
-  CENTRE_BRIGHT, CENTRE_WIDTH, FLYOVER_LEG_WIDTH, TAP_CONTEXT, rgba01, inkWidth,
+  CENTRE_BRIGHT, CENTRE_WIDTH, FLYOVER_LEG_WIDTH, TAP_CONTEXT, LIT_BACK, rgba01, inkWidth,
   NEAR_GLOW_CSS, NEAR_GLOW_COMPACT_CSS, NEAR_GLOW_ALPHA, NEAR_GLOW_COMPACT_ALPHA,
 } from '../../utils/scripture-web/sw-ink.js';
 import { topSet, topDraws, isCompact, frameSetAt, TOP_ORDER } from '../../utils/scripture-web/frame-set.js';
@@ -348,8 +350,13 @@ const TOP_LOOK = {
   prophecy: { core: 'prophecy', halo: '', cap: 192, minDevicePx: 1, recedes: true },
   // the pairs the chosen range keeps lit (frame-set.topSet): the same ink, and it does not recede
   prophecyInRange: { core: 'prophecy', halo: '', cap: 192, minDevicePx: 1 },
-  lit: { core: 'lit', halo: '', cap: 192 },
-  // the reader's path (use-journey.js pathArcsOf): the chosen line's gold, thinner, on its own keyline
+  // it recedes only behind one of its own: a verse's lines while one of them is open (LIT_BACK)
+  lit: { core: 'lit', halo: '', cap: 192, recedes: true },
+  // the many of a verse's lines behind its strongest (focus.bright): the same gold, thin and faint
+  faint: { core: 'litFaint', halo: '', cap: 192, recedes: true },
+  // the ways off the reader's path: a thin gray line, no halo, no keyline
+  side: { core: 'side', halo: '', cap: 512 },
+  // the reader's path (use-journey.js pathPicture): the chosen line's gold, thinner, on its own keyline
   path: { core: 'path', halo: 'pathHalo', key: 'pathKey', cap: 512 },
   // the hover on the chosen line's keyline, so it is cut out of the Psalms-John gold (w4 readdown item 1)
   hover: { core: 'hover', halo: 'hoverHalo', key: 'hoverKey', cap: 512 },
@@ -362,7 +369,7 @@ const TOP_LOOK = {
  * widths (the compact width on a phone), the core held at half a backing px
  * with the lost width paid in alpha (the main pass's thin-line law).
  * The prophecy class recedes with the rest of the web while a line is
- * chosen (to TAP_CONTEXT at tapFade 1); what the reader asked for does not,
+ * chosen (to `rest` at tapFade 1); what the reader asked for does not,
  * nor do the pairs the chosen range keeps lit (prophecyInRange).
  * @param {string} kind  a frame-set TOP_ORDER kind
  * @param {number} dpr
@@ -370,10 +377,11 @@ const TOP_LOOK = {
  * @param {number} [tapFade]  0..1, the frame's (uTapFade)
  * @param {number} [px]  full-resolution px per backing px (E2; 1 at rest)
  * @param {number} [lift]  the verse zoom's weight (geometry.verseLift; 1 when left out)
+ * @param {number} [rest]  the share of its ink a kind that recedes keeps (TAP_CONTEXT when left out)
  * @returns {{ coreHalf: number, haloHalf: number, core: number[], halo: number[], ribbon: number, cap: number,
  *   keyHalf: number, key: number[] }}
  */
-export function topLook(kind, dpr, compact, tapFade, px, lift) {
+export function topLook(kind, dpr, compact, tapFade, px, lift, rest = TAP_CONTEXT) {
   const look = TOP_LOOK[kind];
   const d = (dpr > 0 ? dpr : 1) * (lift > 1 ? lift : 1);
   const p = px > 0 ? px : 1;
@@ -382,7 +390,7 @@ export function topLook(kind, dpr, compact, tapFade, px, lift) {
   const thin = half >= 0.5 * p ? 1 : half / (0.5 * p);
   const coreHalf = half > 0.5 * p ? half : 0.5 * p;
   const haloHalf = look.halo ? (inkWidth(look.halo, compact) * d) / 2 : 0;
-  const fade = look.recedes && tapFade > 0 ? 1 + (TAP_CONTEXT - 1) * (tapFade < 1 ? tapFade : 1) : 1;
+  const fade = look.recedes && tapFade > 0 ? 1 + (rest - 1) * (tapFade < 1 ? tapFade : 1) : 1;
   const core = rgba01(look.core, thin * fade);
   const halo = look.halo ? rgba01(look.halo, fade) : [0, 0, 0, 0];
   const keyHalf = look.key ? (inkWidth(look.key, compact) * d) / 2 : 0;
@@ -477,6 +485,27 @@ function uniformsOf(gl, program, names) {
   };
 }
 
+/* The veil: one triangle over the view. Dimming each thread instead left the crowded parts nearly as
+   bright as they were (hundreds of faint threads still add up to full ink), and a verse's own lines
+   had to be looked for among them. */
+const VEIL_VERT = `#version 300 es
+void main(){ gl_Position = vec4(float((gl_VertexID << 1) & 2)*2. - 1., float(gl_VertexID & 2)*2. - 1., 0., 1.); }`;
+const VEIL_FRAG = `#version 300 es
+precision mediump float;
+uniform vec4 uInk;
+out vec4 frag;
+void main(){ frag = uInk; }`;
+
+/**
+ * How much of the ground is laid over the threads for them to keep `rest` of their ink, past the
+ * TAP_CONTEXT each has receded to on its own.
+ * @param {number} rest  focus-state.restOf @param {number} tapFade  0..1
+ * @returns {number} 0 (none) .. 1
+ */
+export function veilOf(rest, tapFade) {
+  return rest > 0 && rest < TAP_CONTEXT && tapFade > 0 ? (1 - rest / TAP_CONTEXT) * Math.min(1, tapFade) : 0;
+}
+
 /**
  * Create the renderer over a canvas. Returns null when WebGL2 is
  * unavailable — the screen shows its fallback panel rather than a blank void.
@@ -504,6 +533,11 @@ export function createRenderer(canvas, graph, opts = {}) {
     gl.deleteProgram(program);
     throw e;
   }
+  // made the first time a verse is opened, not at the web's start
+  /** @type {WebGLProgram | null} */
+  let veilProgram = null;
+  /** @type {WebGLUniformLocation | null} */
+  let veilInk = null;
   gl.useProgram(program);
 
   const U = uniformsOf(gl, program, ['uArcs', 'uVotes', 'uKeep', 'uFiltered', 'uRes', 'uCamXHi', 'uCamXLo', 'uCamY', 'uPPV',
@@ -606,13 +640,14 @@ export function createRenderer(canvas, graph, opts = {}) {
   gl.bindVertexArray(vao);
 
   // Each kind's look, rebuilt only when what it reads changes (E3).
-  /** @type {Record<string, {dpr:number, compact:boolean, fade:number, px:number, lift:number, look:any}>} */
+  /** @type {Record<string, {dpr:number, compact:boolean, fade:number, px:number, lift:number, rest:number, look:any}>} */
   const looks = Object.create(null);
-  const lookOf = (kind, dpr, compact, fade, px, lift) => {
+  const lookOf = (kind, dpr, compact, fade, px, lift, rest) => {
     const held = looks[kind];
-    if (held && held.dpr === dpr && held.compact === compact && held.fade === fade && held.px === px && held.lift === lift) return held.look;
-    const look = topLook(kind, dpr, compact, fade, px, lift);
-    looks[kind] = { dpr, compact, fade, px, lift, look };
+    if (held && held.dpr === dpr && held.compact === compact && held.fade === fade && held.px === px && held.lift === lift
+      && held.rest === rest) return held.look;
+    const look = topLook(kind, dpr, compact, fade, px, lift, rest);
+    looks[kind] = { dpr, compact, fade, px, lift, rest, look };
     return look;
   };
   const heights = new Float64Array(2);
@@ -626,17 +661,18 @@ export function createRenderer(canvas, graph, opts = {}) {
    * chosen threads in their ink, the chosen last. Not counted in stats (the
    * main pass's instances are the web; these are a handful drawn again).
    */
-  const drawTop = (v, camX, ppv, camXHi, camY, dpr, tapFade, px) => {
+  const drawTop = (v, camX, ppv, camXHi, camY, dpr, tapFade, px, rest) => {
     const set = topSet(graph, v, topHeld);
     topHeld = set;
     topStats.instances = 0; topStats.vertices = 0; topStats.draws = 0;
     if (!set.count) return;
     const compact = isCompact(v.height / dpr);
     const lift = verseLift(ppv / dpr);
-    for (let k = 0; k < TOP_ORDER.length; k++) {
-      const kind = TOP_ORDER[k];
-      topPads[k] = lookOf(kind, dpr, compact, TOP_LOOK[kind].recedes ? tapFade : 0, px, lift).ribbon;
-    }
+    // a verse's lines step back behind the one of them that is open
+    const oneOpen = v.scene === 'verse' && ((v.focusArc != null && v.focusArc >= 0) || (v.focusProphecy != null && v.focusProphecy >= 0));
+    const look = (kind) => (kind === 'lit' || kind === 'faint' ? lookOf(kind, dpr, compact, oneOpen ? 1 : 0, px, lift, LIT_BACK)
+      : lookOf(kind, dpr, compact, TOP_LOOK[kind].recedes ? tapFade : 0, px, lift, rest));
+    for (let k = 0; k < TOP_ORDER.length; k++) topPads[k] = look(TOP_ORDER[k]).ribbon;
     const f = topFrame;
     f.width = v.width; f.base = v.base; f.camX = camX; f.camY = camY; f.ppv = ppv; f.squash = v.squash; f.dpr = dpr;
     const drawn = topDraws(set, f, topCaps, topPads, topDrawn);
@@ -664,16 +700,16 @@ export function createRenderer(canvas, graph, opts = {}) {
     TU.f1('uFeather', px);
     for (let ri = 0; ri < drawn.runs.length; ri++) {
       const run = drawn.runs[ri];
-      const look = lookOf(run.kind, dpr, compact, TOP_LOOK[run.kind].recedes ? tapFade : 0, px, lift);
+      const at = look(run.kind);
       TU.f1('uSegments', run.segments);
-      TU.f1('uRibbonHalf', look.ribbon);
-      TU.f1('uRibbon', look.ribbon);
-      TU.f1('uCoreHalf', look.coreHalf);
-      TU.f1('uHaloHalf', look.haloHalf);
-      TU.f4('uCore', look.core);
-      TU.f4('uHalo', look.halo);
-      TU.f1('uKeyHalf', look.keyHalf);
-      TU.f4('uKey', look.key);
+      TU.f1('uRibbonHalf', at.ribbon);
+      TU.f1('uRibbon', at.ribbon);
+      TU.f1('uCoreHalf', at.coreHalf);
+      TU.f1('uHaloHalf', at.haloHalf);
+      TU.f4('uCore', at.core);
+      TU.f4('uHalo', at.halo);
+      TU.f1('uKeyHalf', at.keyHalf);
+      TU.f4('uKey', at.key);
       pointTop(run.first);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (run.segments + 1), run.count);
       topStats.instances += run.count;
@@ -681,6 +717,15 @@ export function createRenderer(canvas, graph, opts = {}) {
       topStats.draws++;
     }
     gl.bindVertexArray(vao);
+  };
+
+  /** The veil over the drawn threads, in the ground's own colour. @param {number} a @param {number[]} c */
+  const drawVeil = (a, c) => {
+    if (!(a > 0)) return;
+    if (!veilProgram) { veilProgram = link(gl, VEIL_VERT, VEIL_FRAG); veilInk = gl.getUniformLocation(veilProgram, 'uInk'); }
+    gl.useProgram(veilProgram);
+    gl.uniform4f(veilInk, c[0] * a, c[1] * a, c[2] * a, a);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
   gl.disable(gl.DEPTH_TEST);
@@ -747,11 +792,12 @@ export function createRenderer(canvas, graph, opts = {}) {
      *   bg:string,
      *   focusRange:(number[]|null), focusArc:number, hoverArc?:number,
      *   hoverProphecy?:number, focusProphecy?:number, lit?:(ArrayLike<number>|null), litKey?:string, tapFade?:number,
-     *   scale?:number,
+     *   scale?:number, scene?:string, rest?:number, path?:(ArrayLike<number>|null), side?:(ArrayLike<number>|null), pathKey?:string,
      *   centre?:(import('../../utils/scripture-web/web-frame.js').CentreChapter|null)}} v
      *   the view (web-frame.webViewArgs) and the frame's own values, in one object the screen
      *   fills in place (E3);
      *   centre: the centre chapter (web-frame.centreOf over centreRange), its own arcs emphasised;
+     *   scene, rest: what the picture is about and the share of its ink the rest keeps (webViewArgs);
      *   tapFade: 0..1, how far the rest of the web has receded (web-frame.tapFadeStep); when it is
      *     not given, the focus decides at once (1 while something is chosen);
      *   scale: the backing's share of the full-resolution frame (backingScale; 1 when not given):
@@ -831,10 +877,11 @@ export function createRenderer(canvas, graph, opts = {}) {
         compactFrame ? NEAR_GLOW_COMPACT_ALPHA : NEAR_GLOW_ALPHA);
       U.f1('uFocusArc', v.focusArc == null ? -1 : v.focusArc);
       const chosen = (v.focusArc != null && v.focusArc >= 0) || (v.focusProphecy != null && v.focusProphecy >= 0)
-        || !!v.focusRange;
+        || !!v.focusRange || v.scene === 'path';
       const t = typeof v.tapFade === 'number' ? v.tapFade : (chosen ? 1 : 0);
       const tapFade = t > 0 ? (t < 1 ? t : 1) : 0;
       U.f1('uTapFade', tapFade);
+      const rest = v.rest > 0 && v.rest < 1 ? v.rest : TAP_CONTEXT;
       const centre = v.centre;
       if (centre && centre.x0 < centre.x1) {
         U.f2('uCentre', centre.x0, centre.x1);
@@ -843,7 +890,8 @@ export function createRenderer(canvas, graph, opts = {}) {
         U.f2('uCentre', 1, 0);
         U.f1('uCentreT', 0);
       }
-      if (v.focusRange) U.f2('uFocusRange', v.focusRange[0], v.focusRange[1]);
+      // a verse's own lines are the lit set's, in gold over the field: the field's copies recede with it
+      if (v.focusRange && v.scene !== 'verse') U.f2('uFocusRange', v.focusRange[0], v.focusRange[1]);
       else U.f2('uFocusRange', 1, 0);
 
       gl.bindBuffer(gl.ARRAY_BUFFER, idBuf);
@@ -863,7 +911,8 @@ export function createRenderer(canvas, graph, opts = {}) {
       stats.instances = set.count;
       stats.vertices = vertices;
       stats.draws = set.runs;
-      drawTop(v, camX, ppv, camXHi, camY, dpr, tapFade, px);
+      drawVeil(veilOf(rest, tapFade), c);
+      drawTop(v, camX, ppv, camXHi, camY, dpr, tapFade, px, rest);
       gl.disable(gl.SCISSOR_TEST);
       return stats;
     },
@@ -880,6 +929,7 @@ export function createRenderer(canvas, graph, opts = {}) {
       gl.deleteVertexArray(topVao);
       gl.deleteProgram(program);
       gl.deleteProgram(topProgram);
+      if (veilProgram) gl.deleteProgram(veilProgram);
       // NOTE: no loseContext() here. A rebuild after a real context loss
       // reuses this same canvas, and force-losing the freshly restored
       // context would kill the replacement renderer as it is being born.

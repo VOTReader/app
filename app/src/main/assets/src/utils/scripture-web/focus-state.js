@@ -36,16 +36,23 @@
      lit       Int32Array of OpenBible arc ids drawn in the lit ink in the
                top pass (go-to, verse mode, a chooser row under hover or
                focus), or null. Never mutate it: replace it with withLit().
-     litKey    a content key of `lit` ('' for none), so the renderer uploads
+     scene     what the picture is about: 'verse' while the reader stands on one (`range`, its
+               threads in `lit`), 'path' while they look at their path, '' otherwise. The rest
+               of the web recedes further for each (restOf, sw-ink VERSE_REST, PATH_REST).
+     bright    where a verse has many lines, the ones of `lit` in full gold (brightOf); the rest of
+               them are thin and faint. Null: all of them are in full gold
+     litKey    a content key of `lit` and `bright` ('' for none), so the renderer uploads
                a new id set only when the key changes.
 
    Every other field's write replaces focusRef.current with focusState(...) or
    withLit(...). */
 
+import { TAP_CONTEXT, VERSE_REST, PATH_REST } from './sw-ink.js';
+
 /**
  * @typedef {{ arc: number, prophecy: boolean, underlay: boolean, range: [number, number] | null,
  *   hover: number, hoverProphecy: number, hoverUnderlay: boolean,
- *   lit: Int32Array | null,
+ *   lit: Int32Array | null, bright: Int32Array | null, scene: '' | 'verse' | 'path',
  *   litKey: string, ask?: ExitAsk | null }} Focus
  */
 /**
@@ -55,7 +62,7 @@
  * legs' far feet stand in). `hover` marks a resting pointer's preview, `prev` the lit set and ask it
  * stands in for.
  * @typedef {{ key: string, cell: {lo:number, hi:number} | null, side: 'left'|'right' | null,
- *   books: [number, number] | null, hover?: boolean, prev?: { lit: Int32Array | null, ask: any } }} ExitAsk
+ *   books: [number, number] | null, hover?: boolean, prev?: { lit: Int32Array | null, bright?: Int32Array | null, ask: any } }} ExitAsk
  */
 
 /**
@@ -67,19 +74,21 @@
 export function focusState(patch) {
   /** @type {Focus} */
   const f = { arc: -1, prophecy: false, range: null, hover: -1, hoverProphecy: -1,
-    underlay: false, hoverUnderlay: false, lit: null, litKey: '' };
+    underlay: false, hoverUnderlay: false, scene: '', lit: null, bright: null, litKey: '' };
   if (patch) Object.assign(f, patch);
   if (f.arc == null) f.arc = -1;
   if (f.hover == null) f.hover = -1;
   if (f.hoverProphecy == null) f.hoverProphecy = -1;
   if (!f.range) f.range = null;
+  if (!f.scene) f.scene = '';
   f.prophecy = !!f.prophecy;
   f.underlay = !!f.underlay;
   f.hoverUnderlay = !!f.hoverUnderlay;
   // the key always follows the set, so no writer can hand the renderer a stale one
   const ids = f.lit;
   f.lit = ids && ids.length ? (ids instanceof Int32Array ? ids : Int32Array.from(ids)) : null;
-  f.litKey = litKeyOf(f.lit);
+  if (!f.lit || !f.bright || !f.bright.length) f.bright = null;
+  f.litKey = litKeyOf(f.lit) + (f.bright ? '/' + litKeyOf(f.bright) : '');
   return f;
 }
 
@@ -103,10 +112,47 @@ export function litKeyOf(ids) {
  * The same focus with a new lit set (null or empty clears it). A copy, never a mutation.
  * @param {Focus} focus
  * @param {ArrayLike<number> | null | undefined} ids  OpenBible arc ids
+ * @param {Int32Array | null} [bright]  the ones in full gold (brightOf); null: all of them
  * @returns {Focus}
  */
-export function withLit(focus, ids) {
-  return focusState(Object.assign({}, focus, { lit: ids || null }));
+export function withLit(focus, ids, bright = null) {
+  return focusState(Object.assign({}, focus, { lit: ids || null, bright }));
+}
+
+/** How many of a verse's lines stand in full gold where it has more, and how many more it takes: a
+ * verse with a few over the dozen shows them all. */
+export const BRIGHT_MOST = 12;
+const BRIGHT_SPARE = 4;
+
+/**
+ * The lines of a verse that stand in full gold: the strongest dozen, which head its list, and those
+ * whose rows the reader has in view (`seen`), so what is read beside the web is what is bright on it.
+ * Null where the verse has few enough to show them all.
+ * @param {any} g  the decoded graph
+ * @param {ArrayLike<number> | null | undefined} ids  the verse's lines (focus.lit)
+ * @param {ArrayLike<number> | null} [seen]  arc ids
+ * @returns {Int32Array | null}
+ */
+export function brightOf(g, ids, seen) {
+  if (!g || !ids || ids.length <= BRIGHT_MOST + BRIGHT_SPARE) return null;
+  const all = Array.from(ids);
+  const span = (/** @type {number} */ i) => Math.abs(g.from[i] - g.to[i]);
+  const bright = new Set([...all].sort((i, j) => g.votes[j] - g.votes[i] || span(i) - span(j) || i - j).slice(0, BRIGHT_MOST));
+  if (seen && seen.length) {
+    const own = new Set(all);
+    for (const i of Array.from(seen)) if (own.has(i)) bright.add(i);
+  }
+  return Int32Array.from(bright).sort();
+}
+
+/**
+ * The share of its ink the rest of the web keeps under this focus: the tap's own, further back while
+ * the reader stands on a verse, and furthest while they look at their path.
+ * @param {{ scene?: string } | null | undefined} focus
+ */
+export function restOf(focus) {
+  const scene = focus ? focus.scene : '';
+  return scene === 'path' ? PATH_REST : scene === 'verse' ? VERSE_REST : TAP_CONTEXT;
 }
 
 const PROPHECY_INDEX = new WeakMap();

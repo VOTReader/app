@@ -13,6 +13,7 @@ import {
   fitPPV, localizeFactor, squashFactor, MAX_STRETCH, deepZoomFor, flightCapFor, LOCALIZE_START, plateShare, smoothstep,
 } from './geometry.js';
 import { CENTRE_BRIGHT, CENTRE_WIDTH } from './sw-ink.js';
+import { restOf } from './focus-state.js';
 
 /**
  * The view: the part of the canvas the web is drawn in, device px, and the device pixel ratio. It is
@@ -170,12 +171,17 @@ export function webFrame(v, personal, ppv) {
  *                  group pair, focusRange2, went in w5)
  *   hoverArc       the thread under a resting pointer, -1 (it dims nothing)
  *   hoverProphecy  the prophecy pair under it when no arc is, -1
- *   lit, litKey    the lit arc ids (Int32Array or null) and their key; a
+ *   lit, bright, litKey  the lit arc ids (Int32Array or null), those of them in
+ *                  full gold (null: all; the rest are faint) and their key; a
  *                  renderer uploads the set when litKey differs from the
  *                  key it last uploaded
- *   path, pathKey  the reader's path (use-journey.js pathArcsOf): the arc
- *                  ids their trail came along (or null) and their key, as
- *                  lit and litKey
+ *   scene, rest    what the picture is about (focus.scene) and the share of
+ *                  its ink the rest of the web keeps for it (restOf)
+ *   path, side, pathKey  the reader's path (use-journey.js pathPicture),
+ *                  while they look at it: the arc ids of the way to here,
+ *                  those of the ways off it (either null), and one key for
+ *                  both, as lit and litKey
+ *   stops          the path's stops, for the overlay's numbers, or null
  *   dpr            v.DPR, so the picker and the overlay find the renderer's
  *                  visible set (frame-set.frameSet)
  * The canon overlay reads the same object (paintCanonOverlay's fs.view).
@@ -184,10 +190,13 @@ export function webFrame(v, personal, ppv) {
  * @param {Frame} f  webFrame(v, …)
  * @param {import('./decode.js').Density} density
  * @param {Partial<import('./focus-state.js').Focus>} focus  focusRef.current
- * @param {{ ids: ArrayLike<number> | null, key: string } | null} [path]  the camera hook's pathRef.current
+ * @param {{ ids: ArrayLike<number> | null, side?: ArrayLike<number> | null, key: string, stops?: any[] | null } | null} [path]
+ *   the camera hook's pathRef.current
  */
 export function webViewArgs(v, cam, f, density, focus, path) {
   const prophecy = !!focus.prophecy && focus.arc >= 0;
+  const way = path && path.ids && path.ids.length ? path.ids : null;
+  const side = path && path.side && path.side.length ? path.side : null;
   return {
     width: v.W, height: v.H, base: f.base, ceil: f.ceil,
     squash: squashFactor(f.ceil, v.W),
@@ -203,8 +212,9 @@ export function webViewArgs(v, cam, f, density, focus, path) {
     focusProphecy: prophecy ? focus.arc : -1,
     hoverArc: focus.hover == null ? -1 : focus.hover,
     hoverProphecy: focus.hoverProphecy == null ? -1 : focus.hoverProphecy,
-    lit: focus.lit || null, litKey: focus.lit ? focus.litKey || '' : '',
-    path: path && path.ids && path.ids.length ? path.ids : null, pathKey: path && path.ids && path.ids.length ? path.key : '',
+    lit: focus.lit || null, bright: focus.bright || null, litKey: focus.lit ? focus.litKey || '' : '',
+    scene: focus.scene || '', rest: restOf(focus),
+    path: way, side, pathKey: path && (way || side) ? path.key : '', stops: (path && path.stops) || null,
   };
 }
 
@@ -309,17 +319,18 @@ export const TAP_FADE_MS = 180;
 
 /**
  * One frame of the tap's fade: the rest of the web recedes while a line, a pair or a range is
- * chosen, and comes back when it is let go, eased over `ms` (0 under reduced motion: a jump). A
+ * chosen, and comes back when it is let go, eased over `ms` (0 under reduced motion: a jump). The
+ * share the rest keeps (restOf) is eased by a step of its own, from one scene to the next. A
  * change of target mid-fade starts from where the fade is, so a quick tap-and-close never jumps.
  * Hover is never a target (it dims nothing, C3). Pure: returns the next state.
  * @param {TapFade | null} prev  last frame's, or null for the first
- * @param {number} target  1 while something is chosen, else 0
+ * @param {number} target  1 while something is chosen, else 0; or any share between
  * @param {number} now  ms (performance.now)
  * @param {number} [ms]  the fade's length, TAP_FADE_MS by default
  * @returns {TapFade}
  */
 export function tapFadeStep(prev, target, now, ms) {
-  const goal = target > 0 ? 1 : 0;
+  const goal = target > 0 ? Math.min(1, target) : 0;
   const len = ms == null ? TAP_FADE_MS : ms;
   // the first frame starts where it should be: a web that opens with a choice is already receded
   if (!prev) return { value: goal, from: goal, target: goal, t0: now, running: false };

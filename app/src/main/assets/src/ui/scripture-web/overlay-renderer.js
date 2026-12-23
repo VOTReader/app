@@ -43,7 +43,7 @@ import { filterSerial } from '../../utils/scripture-web/filters.js';
 import { fansOf, bucketDrawCount } from '../../utils/scripture-web/decode.js';
 import { distanceRampRGB } from '../../utils/scripture-web/palette.js';
 import { placeRailLabelsRanked } from '../../utils/scripture-web/rail-labels.js';
-import { css, ink, inkWidth, TAP_CONTEXT } from '../../utils/scripture-web/sw-ink.js';
+import { css, ink, inkWidth, TAP_CONTEXT, LIT_BACK } from '../../utils/scripture-web/sw-ink.js';
 import { citationsForVerse } from '../../utils/scripture-web/vot-citations.js';
 import {
   canvasFont, fontPx, setFont, measure, boxesMeet, createGrid, placeRanked, ensureWebFont,
@@ -71,8 +71,6 @@ import { exitCensus, exitIds, fanGroups, areaLabel } from '../../utils/scripture
  * @property {import('../../utils/scripture-web/web-frame.js').CentreChapter|null} [centre]
  *                               the centre chapter (web-frame.centreOf, GL-computed): the overlay
  *                               paints its wash and gold numeral at centre.t and dims nothing
- * @property {Box[]|null} [keepOut]  CSS px boxes the page's own chips stand in over the canvas (the
- *                               go-to's verse chip, goto.jsx): the labels keep out of them
  * @property {OverlayBox[]} [hits]  what the last paint made tappable; the draw copies
  *                               paintCanonOverlay's result here so hitOverlay can read it
  * @property {any} [ask]         what a column's fan is asked about (focus.ask, use-web-selection.js):
@@ -87,11 +85,12 @@ import { exitCensus, exitIds, fanGroups, areaLabel } from '../../utils/scripture
  *   | { kind: 'exit', ids: ArrayLike<number>, label: string, key: string, side: 'left'|'right',
  *       lo: number, hi: number, count: number, cell: {lo:number, hi:number},
  *       area: {label:string, lo:number, hi:number} }
+ *   | { kind: 'stop', id: number }
  *   | { kind: 'thread', index: number }} OverlayHit
  *   book: an index into g.books; chapter: its number (1-based); ids: the OpenBible
  *   arc ids a "+n" pill counts, label: what the panel's group mode is titled, cell: its verses;
  *   exit: a chip of a column's fan (exits.js): the legs it counts, from the cell to the books lo..hi
- *   on `side`; area: the cell in words
+ *   on `side`; area: the cell in words; stop: a numbered stop of the reader's path (use-journey.js)
  */
 /** @typedef {{ x0:number, y0:number, x1:number, y1:number, hit: OverlayHit, core?: Box }} OverlayBox
  *   device px: the tap target, at least TAP_MIN CSS px each way; `core` is what is drawn there */
@@ -605,8 +604,10 @@ export function paintCanonOverlay(ctx, fs) {
   const usable = !!(ctx && g && g.total > 0 && g.chapters && g.chapters.length && g.chapterOfVerse);
   const L = usable ? layoutOf(ctx, fs) : null;
   const grid = createGrid();
-  // the chosen feet's references, known before the ruler so it leaves their ground clear
-  const ch = L ? chosenOf(ctx, g, cam, L, fs) : null;
+  // the chosen feet's references, known before the ruler so it leaves their ground clear; with no
+  // line chosen, the verse the reader stands on (its name where its foot is)
+  const line = L ? chosenOf(ctx, g, cam, L, fs) : null;
+  const ch = line || (L ? standOf(ctx, g, cam, L, view) : null);
   if (L) {
     ensureWebFont();   // the screen repaints when it loads (onWebFontReady)
     for (const z of L.zones) grid.add(z);
@@ -632,14 +633,18 @@ export function paintCanonOverlay(ctx, fs) {
   const elevator = drawElevator(ctx, cam, Object.assign({}, view, { inset, reserved, total: g ? g.total : 0 }), v, chrome, fs.yFrame);
   if (!L) return { marks, altitudeSpan: altitude.span, elevator, labels: 0, badges, hits, fan: [], fanZone: null };
   for (const b of reserved) grid.add(b);
-  // the page's chips over the canvas (CSS px): no label is drawn under one
-  const dpr = v.DPR || 1;
-  for (const b of fs.keepOut || []) grid.add({ x0: b.x0 * dpr, x1: b.x1 * dpr, y0: b.y0 * dpr, y1: b.y1 * dpr });
   /** threads labelled this frame: OpenBible ids, and 'p<n>' for a prophecy pair */
   const labelled = new Set();
-  // the reader's path (use-journey.js): a bead at each stop it stands on, under the chosen feet
-  drawPathFeet(ctx, g, cam, L, view);
-  const chosen = drawChosen(ctx, g, cam, L, fs, grid, labelled, ch);
+  // where the lines of the verse the reader stands on come down, under the chosen feet
+  drawLitFeet(ctx, g, cam, L, view, !!line);
+  const chosen = drawChosen(ctx, g, cam, L, fs, grid, labelled, line);
+  if (!line && ch) drawStand(ctx, L, grid, ch);
+  // the reader's path, while they look at it: its stops, numbered as the panel's list numbers them
+  drawStops(ctx, g, cam, L, view, grid, hits);
+  // and nothing of the other threads' writing: the picture is the path's
+  if (view.scene === 'path') {
+    return { marks, altitudeSpan: altitude.span, elevator, labels: labelled.size, badges, hits, fan: [], fanZone: null };
+  }
   // a column's fan, asked for: placed before the feet's chips and the far ends, which keep off it
   const fan = drawFan(ctx, g, cam, L, fs, grid, hits);
   drawPills(ctx, g, cam, L, fs, grid, hits, badges);
@@ -1655,6 +1660,9 @@ function haloText(ctx, text, x, y, fill, L) {
   ctx.fillText(text, x, y);
 }
 
+/** The least room between the two names under a chosen line, CSS px. */
+const FEET_GAP = 12;
+
 /**
  * The chosen line and where its feet's references go, before the ruler is
  * painted: the bars and the cited strip leave the ground under them clear
@@ -1689,46 +1697,184 @@ function chosenOf(ctx, g, cam, L, fs) {
     const text = shortRef(g, verse);
     const w = measure.width(ctx, font, text);
     const lx = Math.min(Math.max(x - w / 2, 2 * s), W - 2 * s - w);
-    const box = { x0: lx, x1: lx + w, y0, y1: y0 + fpx * CAP };
-    if (box.y1 > L.H || L.zones.some((z) => boxesMeet(box, z))) continue;
-    feet.push({ text, box });
+    feet.push({ text, box: { x0: lx, x1: lx + w, y0, y1: y0 + fpx * CAP } });
   }
-  return { a, b, x0, x1, on0, on1, key, font, fpx, feet };
+  // two feet close together: their names stand side by side with a gap, not run into one
+  if (feet.length === 2) {
+    const p = feet[0].box, q = feet[1].box;
+    const short = FEET_GAP * s - (q.x0 - p.x1);
+    if (short > 0) {
+      const roomR = W - 2 * s - q.x1, roomL = p.x0 - 2 * s;
+      let r = Math.min(short / 2, roomR);
+      const l = Math.min(short - r, roomL);
+      r = Math.min(short - l, roomR);
+      p.x0 -= l; p.x1 -= l; q.x0 += r; q.x1 += r;
+    }
+  }
+  const clear = feet.filter(({ box }) => box.y1 <= L.H && !L.zones.some((z) => boxesMeet(box, z)));
+  return { a, b, x0, x1, on0, on1, key, font, fpx, feet: clear };
 }
 
 /** The ground a chosen foot's reference keeps clear: its box and the halo round it. */
 const footHoles = (ch, s) => (ch ? ch.feet.map((f) => ({ x0: f.box.x0 - 4 * s, x1: f.box.x1 + 4 * s, y0: f.box.y0 - 3 * s, y1: f.box.y1 + 3 * s })) : []);
 
 /**
- * The reader's path on the baseline (2026-11-03, mockup r1-phone): a small gold bead in a black ring
- * at each foot of the threads their trail came along (view.path, the GL's path kind), so the stops
- * read as a chain along the canon; the chosen line's own feet are drawn over them, bigger. A foot
- * under the open panel is off the frame the reader sees (Q12).
- * @param {CanvasRenderingContext2D} ctx @param {any} g @param {any} cam @param {any} L
- * @param {{ path?: ArrayLike<number> | null, focusArc?: number }} view
+ * The verse the reader stands on (focus.scene 'verse'), with none of its lines open: its foot and its
+ * reference under it, as chosenOf's one foot. Null in any other scene, or with its foot off the frame.
  */
-function drawPathFeet(ctx, g, cam, L, view) {
-  const ids = view && view.path;
+function standOf(ctx, g, cam, L, view) {
+  const r = view && view.scene === 'verse' ? view.focusRange : null;
+  if (!r || !(r[0] >= 0) || !(r[1] < g.total)) return null;
+  const { s, W, base, camY, sz } = L;
+  const x = verseToX(cam, W, (r[0] + r[1] + 1) / 2);
+  if (!(x >= 0 && x <= W)) return null;
+  const font = canvasFont(sz.chosen, s, 600), fpx = fontPx(sz.chosen, s);
+  const strip = L.deepT < 0.5 ? L.ov.cited : L.dp.cited;
+  const y0 = base + camY + (strip.top + strip.h - base) + 2 * s;
+  const last = refOfVerse(g, r[1]);
+  const text = shortRef(g, r[0]) + (r[1] > r[0] && last.chapterIndex === refOfVerse(g, r[0]).chapterIndex ? '-' + last.verse : '');
+  const w = measure.width(ctx, font, text);
+  const lx = Math.min(Math.max(x - w / 2, 2 * s), W - 2 * s - w);
+  const box = { x0: lx, x1: lx + w, y0, y1: y0 + fpx * CAP };
+  const clear = box.y1 <= L.H && !L.zones.some((z) => boxesMeet(box, z));
+  return { x, font, feet: clear ? [{ text, box }] : [] };
+}
+
+/** One foot on the baseline: a gold dot in a black ring. */
+function footDot(ctx, x, y, r, s, fill) {
+  ctx.fillStyle = css('chosenFootRing');
+  ctx.beginPath(); ctx.arc(x, y, r + inkWidth('chosenFootRing') * s * (r > 3 * s ? 1 : 0.6), 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = fill;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+
+/** The verse the reader stands on, drawn: its dot and its name (standOf). */
+function drawStand(ctx, L, grid, stand) {
+  footDot(ctx, stand.x, L.base + L.camY, 4 * L.s, L.s, css('chosenFoot'));
+  setFont(ctx, stand.font, 0);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  for (const f of stand.feet) {
+    grid.add(f.box);
+    haloText(ctx, f.text, f.box.x0, f.box.y1, css('chosenLabel'), L);
+  }
+}
+
+/**
+ * Where the lines of the verse the reader stands on come down: a small bead at each far end, so a line
+ * is seen to go somewhere. They step back with their lines while one of them is open (`one`).
+ */
+function drawLitFeet(ctx, g, cam, L, view, one) {
+  const r = view && view.scene === 'verse' ? view.focusRange : null;
+  const ids = r && view.lit;
   if (!ids || !ids.length) return;
-  const { s, W, base, camY } = L;
-  const yb = base + camY;
+  const { s, W } = L;
+  const yb = L.base + L.camY;
   const fan = fansOf(g);
-  const seen = new Set();
-  const r = 3 * s, ring = r + inkWidth('chosenFootRing') * s * 0.75;
+  const back = one ? LIT_BACK : 1;
+  const bright = view.bright && view.bright.length ? new Set(Array.from(view.bright)) : null;
+  /** each far end once, the bright lines' over the faint ones' @type {Map<number, { x: number, bright: boolean }>} */
+  const beads = new Map();
   for (let k = 0; k < ids.length; k++) {
     const i = ids[k];
     if (!(i >= 0 && i < g.count)) continue;
-    for (const [verse, f] of [[g.from[i], fan.fanA[i]], [g.to[i], fan.fanB[i]]]) {
-      if (seen.has(verse)) continue;
-      seen.add(verse);
-      const x = footX(cam, W, verse, f);
-      if (!(x >= 0 && x <= W)) continue;
-      ctx.fillStyle = css('chosenFootRing');
-      ctx.beginPath(); ctx.arc(x, yb, ring, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = css('path');
-      ctx.beginPath(); ctx.arc(x, yb, r, 0, Math.PI * 2); ctx.fill();
-    }
+    const near = g.from[i] >= r[0] && g.from[i] <= r[1];
+    const verse = near ? g.to[i] : g.from[i];
+    const gold = !bright || bright.has(i);
+    if (beads.has(verse) && !gold) continue;
+    const x = footX(cam, W, verse, near ? fan.fanB[i] : fan.fanA[i]);
+    if (x >= 0 && x <= W) beads.set(verse, { x, bright: gold });
   }
+  for (const b of beads.values()) if (!b.bright) footDot(ctx, b.x, yb, 1.4 * s, s, css('lit', 0.5 * back));
+  for (const b of beads.values()) if (b.bright) footDot(ctx, b.x, yb, 2 * s, s, css('lit', back));
+}
+
+/** A number's disc on the path, CSS px across, and how many numbers one place shows before "+n". */
+const STOP_D = 20;
+const STOP_D_PC = 22;
+const STOPS_MOST = 4;
+
+/**
+ * The path's stops (view.stops, use-journey.js pathPicture) on the baseline, where its lines meet it:
+ * each one's number in the panel's list, in a ring, the one the reader is at filled with gold. Stops
+ * that stand too close for a ring each share one long one ("3 7 8"), so no number is ever under
+ * another; a stop on a way off the path is a gray bead with no number, as the list gives it none.
+ * @param {CanvasRenderingContext2D} ctx @param {any} g @param {any} cam @param {any} L
+ * @param {{ stops?: { id: number, verse: number, n: number, kind: 'way' | 'here' | 'ahead' | 'side' }[] | null }} view
+ * @param {any} grid @param {OverlayBox[]} hits
+ */
+function drawStops(ctx, g, cam, L, view, grid, hits) {
+  const stops = view && view.stops;
+  if (!stops || !stops.length) return;
+  const { s, W } = L;
+  const yb = L.base + L.camY;
+  const at = (/** @type {{ verse: number }} */ p) => verseToX(cam, W, p.verse + 0.5);
+  for (const p of stops) {
+    if (p.kind !== 'side') continue;
+    const x = at(p);
+    if (x >= 0 && x <= W) footDot(ctx, x, yb, 2.5 * s, s, css('stopSideText'));
+  }
+  const d = (L.compact ? STOP_D : STOP_D_PC) * s, font = canvasFont(L.compact ? 12 : 13, s, 600);
+  /** One verse gone to twice is one place: its numbers share a ring from the start. */
+  let spots = stops.filter((p) => p.kind !== 'side').map((p) => ({ x: at(p), n: 1, stops: [p] }))
+    .filter((p) => p.x >= 0 && p.x <= W).sort((a, b) => a.x - b.x || a.stops[0].n - b.stops[0].n);
+  const cells = (/** @type {{ stops: any[] }} */ p) => Math.min(p.stops.length, STOPS_MOST + 1);
+  const wide = (/** @type {{ stops: any[] }} */ p) => d + (cells(p) - 1) * d * 0.86;
+  // where a ring stands once it is kept on the frame: that is where two of them meet
+  const mid = (/** @type {{ x: number, stops: any[] }} */ p) => Math.min(Math.max(p.x, 2 * s + wide(p) / 2), W - 2 * s - wide(p) / 2);
+  for (let again = true; again;) {
+    again = false;
+    /** @type {typeof spots} */
+    const next = [];
+    for (const p of spots) {
+      const q = next[next.length - 1];
+      if (q && mid(p) - mid(q) < (wide(p) + wide(q)) / 2 + 3 * s) {
+        q.x = (q.x * q.n + p.x * p.n) / (q.n + p.n); q.n += p.n; q.stops = q.stops.concat(p.stops);
+        again = true;
+      } else next.push(p);
+    }
+    spots = next;
+  }
+  setFont(ctx, font, 0);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  for (const p of spots) {
+    p.stops.sort((a, b) => a.n - b.n);
+    const w = wide(p), h = d;
+    const x0 = mid(p) - w / 2;
+    const box = { x0, x1: x0 + w, y0: yb - h / 2, y1: yb + h / 2 };
+    const here = p.stops.find((q) => q.kind === 'here');
+    const way = p.stops.some((q) => q.kind !== 'ahead');
+    roundRectPath(ctx, { x0: x0 - 2 * s, x1: x0 + w + 2 * s, y0: box.y0 - 2 * s, y1: box.y1 + 2 * s }, h / 2 + 2 * s);
+    ctx.fillStyle = css('stopFill'); ctx.fill();
+    roundRectPath(ctx, box, h / 2);
+    ctx.lineWidth = inkWidth(way ? 'stopRing' : 'stopSide') * s;
+    ctx.strokeStyle = css(way ? 'stopRing' : 'stopSide'); ctx.stroke();
+    // more than a ring shows: the one the reader is at always, the rest counted
+    let shown = p.stops;
+    if (shown.length > STOPS_MOST + 1) {
+      shown = shown.slice(0, STOPS_MOST);
+      if (here && !shown.includes(here)) shown[STOPS_MOST - 1] = here;
+    }
+    const step = d * 0.86;
+    shown.forEach((q, k) => {
+      const cx = x0 + d / 2 + k * step;
+      if (q === here) {
+        ctx.fillStyle = css('stopHere');
+        ctx.beginPath(); ctx.arc(cx, yb, d / 2 - 2 * s, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = css(q === here ? 'stopHereText' : q.kind === 'ahead' ? 'stopSideText' : 'stopText');
+      ctx.fillText(String(q.n), cx, yb + 0.5 * s);
+      const core = { x0: cx - step / 2, x1: cx + step / 2, y0: box.y0, y1: box.y1 };
+      hits.push({ x0: core.x0, x1: core.x1, y0: yb - TAP_MIN * s / 2, y1: yb + TAP_MIN * s / 2, hit: { kind: 'stop', id: q.id }, core });
+    });
+    if (shown.length < p.stops.length) {
+      ctx.fillStyle = css('stopSideText');
+      ctx.fillText('+' + (p.stops.length - shown.length), x0 + d / 2 + shown.length * step, yb + 0.5 * s);
+    }
+    grid.add({ x0: box.x0 - 3 * s, x1: box.x1 + 3 * s, y0: box.y0, y1: box.y1 });
+  }
+  ctx.textAlign = 'left';
 }
 
 /**

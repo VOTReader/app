@@ -11,41 +11,38 @@
                     the header slot: the screen renders it first inside the
                     chrome's control row (the 40 px search button, spec 4.1);
                     `box` is everything the go-to puts over the canvas: the
-                    box itself while it is open (spec 4.5), the chip naming
-                    the verse it went to ("John 3:16 · 64 connections"), and
-                    the edge chips naming where lit threads go off the frame
-                    ("‹ Genesis 22:2", tap = Follow). Null at rest, so the
-                    DOM is as it was until the reader asks.
+                    box itself while it is open (spec 4.5), and, with the
+                    camera close in, the name of the verse the chosen thread
+                    goes to off the frame ("‹ Genesis 22:2"; a tap shows both
+                    ends). Null at rest, so the DOM is as it was until the
+                    reader asks.
      routeOverlayHit(hit, nav)
                     what a tap on something the overlay drew does: a book
                     name frames the book, a chapter numeral frames the chapter
                     and opens its group, a "+n" pill opens its group; true
                     when it handled the tap, so the tap stops before the line
-                    picking. Each camera move is a journey arrival.
+                    picking.
 
    The box reads what is typed through the app's own reference parser
    (utils/scripture-web/ref-parse.js over search/ref-parser.js: no parser of
    its own). Enter closes it and the camera eases there (flyTo, 600-900 ms,
    instant under reduced motion): a book fills the canvas area, a chapter
-   about 70 % of it with its group open, a verse the five chapters around it
-   with its threads lit and the panel in verse mode. The keys the web's root
+   about 70 % of it with its group open; a verse opens with its threads lit
+   on the whole web, where all of them are seen (seekTo). The keys the web's root
    takes for it (use-web-keys.js): / and Ctrl+K open it, Escape closes it
    first, Enter or Space choose the line at the centre (selectCentre), [ and ]
    step through the lines at the chosen verse (step).
 
-   The chips ride the camera: the frame loop's onFrame places them in the
-   frame the web moved in (DOM style, never React state per frame); React
-   state changes only when what they name changes.
+   The edge names follow the camera: the frame loop's onFrame reads which end
+   is off the frame, and React state changes only when what they name changes.
 
    start (CONTRACTS.md section 8) is consumed once per mount, as soon as the
    camera exists: the web opens on that place, instantly, over the resume
    point. */
 
-import { goToRows, restRows, frameOf, startPlace, bookPlace, chapterPlace, chapterIndexOf, bookSpan } from '../../utils/scripture-web/ref-parse.js';
-import { arcsTouching, nearbyThreads, refOfVerse, verseToX, xToVerse } from '../../utils/scripture-web/pick.js';
-import { fitPPV } from '../../utils/scripture-web/geometry.js';
-import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
-import { WHOLE_WEB } from '../../utils/scripture-web/describe.js';
+import { goToRows, restRows, frameOf, startPlace, bookPlace, chapterPlace, chapterIndexOf } from '../../utils/scripture-web/ref-parse.js';
+import { arcsTouching, nearbyThreads, refOfVerse, xToVerse } from '../../utils/scripture-web/pick.js';
+import { connectionFrame } from '../../utils/scripture-web/panel-model.js';
 
 /**
  * @typedef {{ button: any, box: any, isOpen: boolean, open: (query?: string) => void, close: () => void,
@@ -77,33 +74,6 @@ const GOTO_FIELD_H = 56;
 const GOTO_GUTTER = 24;
 /** Narrower than this between the title and the control row, the box drops under them. */
 export const GOTO_BOX_MIN = 480;
-/** The verse chip (CSS px): its gap from the foot it names, and the room it keeps from the area's edges. */
-const CHIP_GAP = 10;
-const CHIP_GUTTER = 8;
-/** The page's own controls the verse chip keeps off when they stand in its row (w4: over a sheet it
- * ran under hide-UI, "Isaiah 53:5 · 27 connecti…"). */
-const CHIP_KEEP_OFF = '.sw-hide-all, .sw-wbot-end, .sw-controls';
-
-/**
- * The boxes of CHIP_KEEP_OFF in the root, CSS px: from the offsets, not the client rects, so a turned
- * root (.sw-rotated) reads its own axes. A control not laid out (display none, or jsdom) has none.
- * @param {HTMLElement | null | undefined} root
- * @returns {{ x0: number, x1: number, y0: number, y1: number }[]}
- */
-function keepOffBoxes(root) {
-  const out = [];
-  if (!root || typeof root.querySelectorAll !== 'function') return out;
-  for (const el of root.querySelectorAll(CHIP_KEEP_OFF)) {
-    const b = /** @type {HTMLElement} */ (el);
-    const w = b.offsetWidth, h = b.offsetHeight;
-    if (!(w > 0) || !(h > 0)) continue;
-    let x = 0, y = 0, n = /** @type {any} */ (b);
-    while (n && n !== root) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
-    if (n === root) out.push({ x0: x, x1: x + w, y0: y, y1: y + h });
-  }
-  return out;
-}
-
 /**
  * Where the PC box sits (spec 4.5, r3-04): 640 px at top 24, centred over the view, and
  * clear of the chrome in its band. It sits in the gap between the title block and the control row,
@@ -158,67 +128,21 @@ const NO_GOTO = Object.freeze({
 });
 
 /**
- * What a journey crumb reopens on Back, from what is open now: the panel's spec (with the lit
- * threads, when there are any), or null when nothing is open, so Back closes whatever a later step
- * opened. A card no spec reopens (a bundle's sheet, a My Web card) counts as nothing: Back closes
- * it rather than leave a panel up over a view that no longer shows it. Pure, for its own tests.
- * @param {any} panel  use-web-selection.js's panel ({ spec, info } | null)
- * @param {ArrayLike<number> | null} lit  focus.lit
- * @returns {any}  a PanelSpec (plus `lit`), or null
- */
-export function reopenOf(panel, lit) {
-  const spec = panel && panel.spec;
-  if (!spec || spec.myWeb) return null;
-  if (spec.mode === 'group' && !(spec.ids && spec.ids.length) && !(spec.chapter >= 0)) return null;
-  return lit && lit.length ? Object.assign({}, spec, { lit }) : spec;
-}
-
-/** Nearly this share of the canon in view is the whole web, so a crumb from it says so. */
-const WHOLE_WEB_SHARE = 0.9;
-
-/**
- * What a journey crumb calls where the reader is (here): the whole web at the rest view (the
- * camera at fit, or nearly all of the canon in view), else the smallest of the book, the chapter
- * or the verse at the centre that the view holds whole. Back read "Back to Psalms 103:2" on its
- * way to the whole canon, and the trail showed the same (review 2026-10-18). Pure, for its tests.
- * @param {any} g  the graph
- * @param {[number, number]} span  the canon x the view holds, [x0, x1]
- * @param {number} verse  the verse at the centre
- * @param {boolean} atFit  the camera is at fit (the rest view)
- * @returns {string}
- */
-export function hereLabel(g, span, verse, atFit) {
-  const w = Math.min(g.total, span[1]) - Math.max(0, span[0]);
-  if (atFit || w >= WHOLE_WEB_SHARE * g.total) return WHOLE_WEB;
-  const r = refOfVerse(g, verse);
-  const ch = g.chapters[r.chapterIndex];
-  if (w < ch[3]) return r.label;
-  const b = bookSpan(g, ch[0]);
-  return b && w >= b[1] - b[0] + 1 ? r.bookTitle : r.bookTitle + ' ' + r.chapter;
-}
-
-/**
  * The go-to. `web` is what it needs from the screen (CONTRACTS.md section 9): the graph, flyTo,
- * openPanel, the journey, lightThreads, the live region's setAnnounce and the start prop; and
- * (the navigation stream's additions on its own call line) closePanel and panel (what is open,
- * so a journey crumb records it), the density and mode, the camera's refs and viewFor, the frame
- * loop's onFrame and the root. keepOutRef and schedule (the integration's): the verse chip's box,
- * CSS px, is written to keepOutRef ([box], or null while no chip shows) so the overlay's labels keep
- * off it, and a frame is asked for whenever the box changes, so a still camera repaints once.
- * @param {{ graph?: any, flyTo?: Function, openPanel?: Function, journey?: any,
- *   lightThreads?: Function, setAnnounce?: Function, start?: any, closePanel?: Function, panel?: any,
+ * seekTo, openPanel, the journey, lightThreads, the live region's setAnnounce and the start prop; and
+ * closePanel (a book opens nothing), openRow (the verse mode's own row, for [ and ]), the density and
+ * mode, the camera's refs, the frame loop's onFrame and the root.
+ * @param {{ graph?: any, flyTo?: Function, seekTo?: Function, openPanel?: Function, journey?: any,
+ *   lightThreads?: Function, setAnnounce?: Function, start?: any, closePanel?: Function, openRow?: Function,
  *   density?: any, mode?: string, camRef?: any, viewRef?: any, focusRef?: any,
- *   viewFor?: Function, onFrame?: Function, rootRef?: any, keepOutRef?: any, schedule?: Function }} web
+ *   onFrame?: Function, rootRef?: any }} web
  * @returns {GoTo}
  */
 export function useGoTo(web) {
   const {
-    graph, flyTo, openPanel, journey, lightThreads, setAnnounce, start, closePanel, panel,
-    density, mode, camRef, viewRef, focusRef, viewFor, onFrame, rootRef, keepOutRef, schedule,
+    graph, flyTo, seekTo, openPanel, journey, lightThreads, setAnnounce, start, closePanel, openRow,
+    density, mode, camRef, viewRef, focusRef, onFrame, rootRef,
   } = web || {};
-  // what is open, read when a crumb is recorded (here), not when this render ran
-  const panelRef = React.useRef(panel);
-  panelRef.current = panel;
   const live = !!(camRef && viewRef && focusRef && flyTo && openPanel);
   const [isOpen, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
@@ -226,7 +150,6 @@ export function useGoTo(web) {
   // WEB3 (w-goto): the first row is Enter's pick from the start, but it is filled only once the
   // arrows or the pointer have chosen (the mock's rows are plain while the reader types)
   const [moved, setMoved] = React.useState(false);
-  const [chip, setChip] = React.useState(/** @type {null | { lo: number, hi: number, label: string, count: number, litKey: string, ids: Int32Array }} */ (null));
   const [edges, setEdges] = React.useState(/** @type {{ left: any, right: any }} */ ({ left: null, right: null }));
   const inputRef = React.useRef(null);
   // the box is a dialog: Tab stays in it, and focus goes home when it closes (useFocusTrap,
@@ -240,9 +163,6 @@ export function useGoTo(web) {
   const boxRef = useFocusTrap(isOpen, { returnFocus: () => homeRef.current });
   const buttonRef = React.useRef(null);
   const openerRef = React.useRef(null);
-  const chipRef = React.useRef(chip);
-  chipRef.current = chip;
-  const chipElRef = React.useRef(null);
   const edgeKeyRef = React.useRef('|');
   const stepRef = React.useRef({ verse: -1, density: '', list: /** @type {number[]} */ ([]) });
   const startedRef = React.useRef(false);
@@ -256,28 +176,10 @@ export function useGoTo(web) {
     return Math.max(0, Math.min(graph.total - 1, c));
   }, [camRef, viewRef, graph]);
 
-  /** Where the reader is, as a journey entry: the go-to's lit verse or else the centre verse, the
-   * span in view, and what is open there (reopenOf): Back opens it again, or closes what a later
-   * step opened when nothing was. */
-  const here = React.useCallback(() => {
-    const cam = camRef.current, v = viewRef.current;
-    if (!graph || !cam || !v.W) return null;
-    const c = chipRef.current;
-    const f = focusRef.current;
-    const lit = c && f.litKey === c.litKey;
-    const verse = lit ? c.lo : centreVerse();
-    /** @type {[number, number]} */
-    const span = [xToVerse(cam, v.W, 0), xToVerse(cam, v.W, v.W)];
-    return {
-      verse, label: lit ? c.label : hereLabel(graph, span, verse, cam.ppv <= fitPPV(cam, v.W) * 1.001),
-      span, open: reopenOf(panelRef.current, f.lit),
-    };
-  }, [graph, camRef, viewRef, focusRef, centreVerse]);
-
-  // the journey's Back reopens through the panel API, and asks here where a trail sets out from
+  // the journey reopens a stop through the panel API
   React.useEffect(() => {
-    if (journey && typeof journey.connect === 'function') journey.connect({ openPanel, closePanel, lightThreads, here });
-  }, [journey, openPanel, closePanel, lightThreads, here]);
+    if (journey && typeof journey.connect === 'function') journey.connect({ openPanel, closePanel, lightThreads });
+  }, [journey, openPanel, closePanel, lightThreads]);
 
   const close = React.useCallback(() => {
     setOpen(false);
@@ -354,55 +256,33 @@ export function useGoTo(web) {
   }, [isOpen, boxRef]);
 
   /**
-   * Take the reader to a place: the panel and the lit set first (so the panel slides in while
-   * the camera flies and the fly lands beside it), the journey before the camera moves (its
-   * origin is where the camera still is), then the fly; the verse chip once it lands.
+   * Take the reader to a place: the panel first (so it slides in while the camera flies and the fly
+   * lands beside it), then the camera. A verse is a stop of the path as it opens (use-web-selection.js),
+   * and is shown on the whole web; a book or a chapter fills the view.
    * @param {any} place  ref-parse's Place, or { kind: 'letter', letterKey }
-   * @param {{ push?: boolean, instant?: boolean }} [how]
+   * @param {{ instant?: boolean }} [how]
    */
-  const go = React.useCallback((place, how = /** @type {{ push?: boolean, instant?: boolean }} */ ({})) => {
-    const push = how.push !== false;
-    // a place is the canon's: My Web's rails hold no verse panel, lit set or edge chips
+  const go = React.useCallback((place, how = /** @type {{ instant?: boolean }} */ ({})) => {
+    // a place is the canon's: My Web's rails hold no verse panel or lit set
     if (!graph || !place || !live || mode === 'personal') return false;
     if (place.kind === 'letter') return !!openPanel({ mode: 'letter', letterKey: place.letterKey });
     if (!camRef.current || !viewRef.current.W) return false;
-    // where the reader set out from, read before the panel or the camera changes
-    const origin = push ? here() : null;
-    const frame = frameOf(graph, place);
-    const lights = place.kind === 'verse' || place.kind === 'range';
-    const ids = lights ? Int32Array.from(arcsTouching(graph, place.lo, place.hi, density, 0)) : null;
-    let entryOpen;
-    if (place.kind === 'chapter') {
-      entryOpen = { mode: 'group', chapter: place.chapterIndex };
-      openPanel(entryOpen);
-    } else if (lights) {
-      // a range opens on the range (w4: verse mode on its first verse lit that verse's threads over
-      // the range's, so the chip never came and the count said was not the count lit)
-      const spec = place.hi > place.lo ? { mode: 'verse', verse: place.lo, verseEnd: place.hi } : { mode: 'verse', verse: place.lo };
-      entryOpen = Object.assign({}, spec, { lit: ids });
-      openPanel(spec);
-      if (lightThreads) lightThreads(ids);
-    } else {
-      // a book opens nothing, so what was open closes, its lit set with it (w4: John 3:16's panel
-      // stayed docked over Romans); Back opens it again (the origin, read above, keeps it)
-      entryOpen = null;
-      if (typeof closePanel === 'function') closePanel();
+    const fly = how && how.instant ? { reduceMotion: true } : {};
+    if (place.kind === 'verse' || place.kind === 'range') {
+      openPanel(place.hi > place.lo ? { mode: 'verse', verse: place.lo, verseEnd: place.hi } : { mode: 'verse', verse: place.lo }, { frame: false });
+      const n = arcsTouching(graph, place.lo, place.hi, density, 0).length;
+      if (typeof seekTo === 'function') seekTo(place.lo, -1, fly);
+      say(place.label + ', ' + connectionsText(n));
+      return true;
     }
-    setChip(null);
-    if (push && journey) {
-      journey.push({ verse: place.lo, label: place.label, open: entryOpen, span: [frame.x0, frame.x1] }, origin);
-    }
-    const litKey = ids ? litKeyOf(ids) : '';
-    const done = () => {
-      if (ids && focusRef.current.litKey === litKey) {
-        setChip({ lo: place.lo, hi: place.hi, label: place.label, count: ids.length, litKey, ids });
-      }
-    };
-    // framed in the view as it is when the fly lands: the panel that opens with it has made its room by then
-    Promise.resolve(flyTo(frame, how && how.instant ? { reduceMotion: true } : {})).then(done, done);
-    say(ids ? place.label + ', ' + connectionsText(ids.length) : place.label);
+    // a book opens nothing, so what was open closes, its lit set with it (w4: John 3:16's panel
+    // stayed docked over Romans)
+    if (place.kind === 'chapter') openPanel({ mode: 'group', chapter: place.chapterIndex });
+    else if (typeof closePanel === 'function') closePanel();
+    flyTo(frameOf(graph, place), fly);
+    say(place.label);
     return true;
-  }, [graph, live, mode, openPanel, closePanel, camRef, viewRef, density, lightThreads, journey, here, focusRef, flyTo, say]);
+  }, [graph, live, mode, openPanel, closePanel, camRef, viewRef, density, flyTo, seekTo, say]);
 
   // a verse row's text is the Bible corpus's, which loads lazily: a box open before it lands takes
   // the text when it does (review 2026-10-18; the signal hooks/use-lazy-bundles.js reads). The
@@ -486,34 +366,31 @@ export function useGoTo(web) {
     } else if (f.range && f.range[0] === f.range[1]) verse = f.range[0];
     else verse = centreVerse();
     const list = kept && s.verse === verse && s.list.length ? s.list : nearbyThreads(graph, verse, verse, density, 0);
+    const stands = f.scene === 'verse' && typeof openRow === 'function';
     stepRef.current = { verse, density, list };
     if (!list.length) { say('No threads at ' + refOfVerse(graph, verse).label); return false; }
     const at = list.indexOf(f.arc);
     const next = at < 0 ? (dir > 0 ? 0 : list.length - 1) : (at + (dir > 0 ? 1 : list.length - 1)) % list.length;
+    // at the verse the reader stands on, its row opens: they stay there
+    if (stands) {
+      const i = list[next];
+      openRow(i);
+      say(refOfVerse(graph, graph.from[i] === verse ? graph.to[i] : graph.from[i]).label);
+      return true;
+    }
     return !!openPanel({ mode: 'connection', arc: list[next] });
-  }, [graph, live, camRef, viewRef, mode, focusRef, centreVerse, density, say, openPanel]);
+  }, [graph, live, camRef, viewRef, mode, focusRef, centreVerse, density, say, openPanel, openRow]);
 
-  /** An edge chip's tap: Follow that thread off the frame - the camera goes to its far end at the
-   * same zoom, and the line opens there (on landing, so its own Follow names the way back). */
-  const follow = React.useCallback((side) => {
+  /** An edge name's tap: the camera lets out until both ends of that thread are in view. */
+  const showBoth = React.useCallback((side) => {
     const e = edges[side];
     if (!e || !graph || !live) return;
-    // an arrival at that end (2026-11-03): a verse stop of the trail, set out from the thread's
-    // near end, its panel the verse's (where the reader came from, the ways on)
-    const via = { arc: e.arc };
-    const near = graph.from[e.arc] === e.verse ? graph.to[e.arc] : graph.from[e.arc];
-    const open = { mode: 'verse', verse: e.verse };
-    if (journey) {
-      journey.push({ verse: e.verse, label: e.label, open, via },
-        { verse: near, label: refOfVerse(graph, near).label, open: { mode: 'verse', verse: near } });
-    }
-    // the chip goes once that end is in view, and the keyboard with it to the body (review
+    // the name goes once that end is in view, and the keyboard with it to the body (review
     // 2026-10-18): it goes home to the web first, which does not scroll the page
     const root = rootRef && rootRef.current;
     if (root && typeof root.focus === 'function') root.focus({ preventScroll: true });
-    // and the verse opens where it lands, not framed again (w4: framing both feet zoomed far out)
-    Promise.resolve(flyTo({ x: e.verse + 0.5 })).then((ok) => { if (ok) openPanel(Object.assign({}, open, { via }), { frame: false }); }, () => {});
-  }, [edges, graph, live, journey, flyTo, openPanel, rootRef]);
+    flyTo(connectionFrame(graph.from[e.arc], graph.to[e.arc]));
+  }, [edges, graph, live, flyTo, rootRef]);
 
   /** Backspace on the web: one step back along the trail (journey.back: the stop before, or the
    * stop the reader is at when the panel has moved on from it, its panel opened again there),
@@ -533,95 +410,44 @@ export function useGoTo(web) {
     return !!to;
   }, [journey, live, mode, say]);
 
-  /** The verse chip's box (CSS px) for the overlay, or null; a frame when it changed. */
-  const keepOut = React.useCallback((b) => {
-    if (!keepOutRef) return;
-    const was = keepOutRef.current && keepOutRef.current[0];
-    if (!was && !b) return;
-    if (was && b && was.x0 === b.x0 && was.x1 === b.x1 && was.y0 === b.y0 && was.y1 === b.y1) return;
-    keepOutRef.current = b ? [b] : null;
-    if (typeof schedule === 'function') schedule();
-  }, [keepOutRef, schedule]);
-  // the chip goes with the screen
-  React.useEffect(() => () => { if (keepOutRef) keepOutRef.current = null; }, [keepOutRef]);
-
-  /** One frame's placing: the verse chip at its verse's foot, the edge chips' names. */
-  const placeChips = React.useCallback(() => {
+  /** One frame's reading: which end of the chosen thread is off the frame, and at which side. */
+  const nameEdges = React.useCallback(() => {
     const cam = camRef && camRef.current, v = viewRef && viewRef.current;
     if (!graph || !cam || !v || !v.W || !focusRef) return;
-    const dpr = v.DPR || 1;
     const f = focusRef.current;
-    const right = v.W;
-    const c = chipRef.current;
-    let kept = null;
-    if (c && f.litKey !== c.litKey) { chipRef.current = null; setChip(null); }
-    else if (c && chipElRef.current && viewFor) {
-      const va = viewFor();
-      const x = verseToX(cam, v.W, (c.lo + c.hi + 1) / 2) / dpr;
-      // at the verse's foot, never below the view (a climbed camera)
-      const y = Math.min((va.base + (va.camY || 0)) / dpr, v.H / dpr);
-      const el = chipElRef.current;
-      // on the foot's right; short of room there before the view's edge, on the foot's left, and
-      // judged on the box it takes, so it is never cut by it (w4 review: "Revelation 2" at the border)
-      const w = el.offsetWidth, h = el.offsetHeight, ty = Math.round(y - 12);
-      // and never under the page's own controls in its row (w4): one right of the foot is the
-      // chip's right bound, one left of it its left bound
-      let edge = right / dpr - CHIP_GUTTER, floor = CHIP_GUTTER;
-      for (const o of keepOffBoxes(rootRef && rootRef.current)) {
-        if (o.y1 <= ty - h || o.y0 >= ty) continue;
-        if ((o.x0 + o.x1) / 2 >= x) edge = Math.min(edge, o.x0 - CHIP_GUTTER);
-        else floor = Math.max(floor, o.x1 + CHIP_GUTTER);
-      }
-      let tx = Math.max(floor, Math.round(x + CHIP_GAP));
-      if (tx + w > edge) tx = Math.max(floor, Math.round(x - CHIP_GAP - w));
-      el.style.transform = 'translate(' + tx + 'px,' + ty + 'px) translateY(-100%)';
-      const shown = x >= 0 && x <= right / dpr && tx + w <= edge && y <= v.H / dpr;
-      el.style.visibility = shown ? 'visible' : 'hidden';
-      // the overlay's labels keep off it (its foot chip would print under it: "John 3:16 · J…")
-      if (shown) kept = { x0: tx, x1: tx + w, y0: ty - el.offsetHeight, y1: ty };
-    }
-    keepOut(kept);
-    let left = null, rightEnd = null;
-    const lit = f.lit;
-    if (lit && lit.length) {
-      const vl = xToVerse(cam, v.W, 0), vr = xToVerse(cam, v.W, right);
-      for (let k = 0; k < lit.length; k++) {
-        const i = lit[k];
-        if (!(i >= 0 && i < graph.count)) continue;
-        const a = graph.from[i] + 0.5, b = graph.to[i] + 0.5;
-        const aIn = a >= vl && a <= vr, bIn = b >= vl && b <= vr;
-        if (aIn === bIn) continue;
-        const out = aIn ? graph.to[i] : graph.from[i];
-        const w = graph.votes[i];
-        if (out + 0.5 < vl) { if (!left || w > left.w) left = { arc: i, verse: out, w }; }
-        else if (!rightEnd || w > rightEnd.w) rightEnd = { arc: i, verse: out, w };
+    let left = null, right = null;
+    const i = f.prophecy ? -1 : f.arc;
+    if (i >= 0 && i < graph.count) {
+      const vl = xToVerse(cam, v.W, 0), vr = xToVerse(cam, v.W, v.W);
+      const a = graph.from[i], b = graph.to[i];
+      const aIn = a + 0.5 >= vl && a + 0.5 <= vr, bIn = b + 0.5 >= vl && b + 0.5 <= vr;
+      if (aIn !== bIn) {
+        const out = aIn ? b : a;
+        if (out + 0.5 < vl) left = { arc: i, verse: out }; else right = { arc: i, verse: out };
       }
     }
-    const key = (left ? left.arc + ':' + left.verse : '') + '|' + (rightEnd ? rightEnd.arc + ':' + rightEnd.verse : '');
-    if (key !== edgeKeyRef.current) {
-      edgeKeyRef.current = key;
-      const named = (e) => (e ? { arc: e.arc, verse: e.verse, label: refOfVerse(graph, e.verse).label } : null);
-      setEdges({ left: named(left), right: named(rightEnd) });
-    }
-  }, [graph, camRef, viewRef, focusRef, viewFor, keepOut, rootRef]);
+    const key = (left ? left.arc + ':' + left.verse : '') + '|' + (right ? right.arc + ':' + right.verse : '');
+    if (key === edgeKeyRef.current) return;
+    edgeKeyRef.current = key;
+    const named = (e) => (e ? { arc: e.arc, verse: e.verse, label: refOfVerse(graph, e.verse).label } : null);
+    setEdges({ left: named(left), right: named(right) });
+  }, [graph, camRef, viewRef, focusRef]);
 
   /** The start prop, once: as soon as the camera exists. */
   const tryStart = React.useCallback(() => {
     if (startedRef.current || !start || !graph || !live || !camRef.current || !viewRef.current.W) return;
     startedRef.current = true;
     const p = startPlace(graph, start);
-    if (p) go(p, { push: false, instant: true });
+    if (p) go(p, { instant: true });
   }, [start, graph, live, camRef, viewRef, go]);
   React.useEffect(() => { tryStart(); }, [tryStart]);
 
-  const latest = React.useRef({ placeChips, tryStart });
-  latest.current = { placeChips, tryStart };
+  const latest = React.useRef({ nameEdges, tryStart });
+  latest.current = { nameEdges, tryStart };
   React.useEffect(() => {
     if (typeof onFrame !== 'function') return undefined;
-    return onFrame(() => { latest.current.tryStart(); latest.current.placeChips(); });
+    return onFrame(() => { latest.current.tryStart(); latest.current.nameEdges(); });
   }, [onFrame]);
-  // a chip just mounted is placed before it paints
-  React.useLayoutEffect(() => { if (chip) placeChips(); }, [chip, placeChips]);
 
   if (!live) return NO_GOTO;
 
@@ -695,23 +521,18 @@ export function useGoTo(web) {
     </div>
   ) : null;
 
-  const theChip = chip ? (
-    <div className={'sw-goto-chip' + (compact ? ' is-compact' : '')} ref={chipElRef} aria-hidden="true">
-      {chip.label + ' · ' + connectionsText(chip.count)}
-    </div>
-  ) : null;
   const edgeChip = (side) => {
     const e = edges[side];
     if (!e) return null;
     return (
-      <button type="button" className={'sw-goto-edge sw-goto-edge-' + side + (compact ? ' is-compact' : '')} onClick={() => follow(side)}
-        aria-label={'Follow the thread to ' + e.label}>
+      <button type="button" className={'sw-goto-edge sw-goto-edge-' + side + (compact ? ' is-compact' : '')} onClick={() => showBoth(side)}
+        aria-label={e.label + ', show both ends of this thread'}>
         {side === 'left' ? '‹ ' + e.label : e.label + ' ›'}
       </button>
     );
   };
-  const box = theBox || theChip || edges.left || edges.right
-    ? <>{theBox}{theChip}{edgeChip('left')}{edgeChip('right')}</> : null;
+  const box = theBox || edges.left || edges.right
+    ? <>{theBox}{edgeChip('left')}{edgeChip('right')}</> : null;
 
   return { button, box, isOpen, open, close, selectCentre, step, back, forward };
 }
@@ -722,10 +543,9 @@ export function useGoTo(web) {
  * with a column opens "Where its lines go" (the panel's exits mode: every line it counts, by the
  * book it goes to; the web makes room beside the panel), a pill with none its
  * group, and a chip of a pill's fan opens the lines it counts in exits mode, moving no camera
- * (exits.js). A camera move is a journey arrival, pushed before the camera moves (the trail
- * asks the go-to where it set out from).
+ * (exits.js). None of them is a stop of the path: that holds the verses the reader stood on.
  * @param {import('./overlay-renderer.js').OverlayHit | null} hit
- * @param {{ graph: any, flyTo: Function, openPanel: Function, journey: any, closePanel?: Function }} nav
+ * @param {{ graph: any, flyTo: Function, openPanel: Function, closePanel?: Function }} nav
  *   closePanel: a book opens nothing, so what was open closes, as the go-to's book does (s24.4)
  * @returns {boolean} whether the tap was handled
  */
@@ -738,14 +558,10 @@ export function routeOverlayHit(hit, nav) {
     const place = hit.kind === 'book' ? bookPlace(g, hit.book) : chapterPlace(g, ci);
     if (!place) return false;
     const frame = frameOf(g, place);
-    // a book's name opens nothing, so what was open closes and the book has the whole
-    // canvas, as the go-to's book does (s24.4: John 3:16's panel stayed docked over the book). Its
-    // crumb opens nothing (null); the trail's origin, read at the push, keeps the panel for Back
-    const closes = hit.kind === 'book' && typeof nav.closePanel === 'function';
-    const open = hit.kind === 'chapter' ? { mode: 'group', chapter: ci } : closes ? null : undefined;
-    if (nav.journey) nav.journey.push({ verse: place.lo, label: place.label, open, span: [frame.x0, frame.x1] });
-    if (open && typeof nav.openPanel === 'function') nav.openPanel(open);
-    if (closes) nav.closePanel();
+    // a book's name opens nothing, so what was open closes and the book has the whole canvas, as the
+    // go-to's book does (s24.4: John 3:16's panel stayed docked over the book)
+    if (hit.kind === 'book') { if (typeof nav.closePanel === 'function') nav.closePanel(); }
+    else if (typeof nav.openPanel === 'function') nav.openPanel({ mode: 'group', chapter: ci });
     if (typeof nav.flyTo === 'function') nav.flyTo(frame);
     return true;
   }

@@ -9,7 +9,7 @@
    Codex mockups (lanes/myweb/out/mockups/round3-imagegen/fallback-3.png):
    a chapter stepper, a quiet note with Try again, then one card per verse
    of the chapter ("Verse 16 · 3 connections"), each row the other end's
-   reference, its verse in the reader's translation, and its tier.
+   reference and its verse in the reader's translation.
    Data: utils/scripture-web/chapter-connections.js (the Famous view's
    threads, the same ranking the map uses). Each row is the docked panel's
    own ConnectionRow (connection-row.jsx) in its fallback skin, so the map
@@ -96,7 +96,7 @@ export function WebFallbackList({ graph, initialChapter, onOpen, onRetry, onBack
         {onMyWeb && <button type="button" className="swf-retry" onClick={() => { resumeChapter = ci; onMyWeb(); }}>My Web</button>}
       </div>
       <div className="swf-count-row">
-        <h2 className="swf-h2">Connected passages</h2>
+        <h2 className="swf-h2">Connected verses</h2>
         <span className="swf-count">{plural(data.total, 'connection')}</span>
       </div>
       {data.groups.map((grp) => (
@@ -108,15 +108,15 @@ export function WebFallbackList({ graph, initialChapter, onOpen, onRetry, onBack
           <ul className="swf-rows">
             {grp.rows.map((row) => (
               <ConnectionRow key={row.index} skin="fallback"
-                title={row.other.label} tag={row.tier === 'essential' ? 'Essential' : 'Famous'}
+                title={row.other.label}
                 text={verseText(row.other)}
                 onMain={() => { resumeChapter = ci; onOpen(row.other); }}
-                mainLabel={row.other.label + (row.tier === 'essential' ? ', essential' : ', famous')} />
+                mainLabel={row.other.label} />
             ))}
           </ul>
         </section>
       ))}
-      {data.total === 0 && <div className="swf-empty">Nothing in the Famous view connects to {label}.</div>}
+      {data.total === 0 && <div className="swf-empty">Nothing connects to {label}.</div>}
       {/* the CC-BY credit (w4): every face of the web credits OpenBible.info's data, a licence
           obligation, and this one lists that data chapter by chapter */}
       <p className="swf-credit">{graph.attribution || WEB_CREDIT}</p>

@@ -1,13 +1,13 @@
 /* focus-state: the one shape of "what is chosen, hovered and lit" (CONTRACTS.md §2). A writer that
    sets one field must never drop the others, and the lit set's key must always follow the set. */
 import { describe, it, expect } from 'vitest';
-import { focusState, withLit, litKeyOf, prophecyIndexOf } from './focus-state.js';
+import { focusState, withLit, litKeyOf, prophecyIndexOf, brightOf, restOf, BRIGHT_MOST } from './focus-state.js';
 
 describe('focusState', () => {
   it('nothing chosen, hovered or lit is the default, with every field present', () => {
     expect(focusState()).toEqual({
       arc: -1, prophecy: false, underlay: false, range: null, hover: -1, hoverProphecy: -1,
-      hoverUnderlay: false, lit: null, litKey: '',
+      hoverUnderlay: false, scene: '', lit: null, bright: null, litKey: '',
     });
   });
 
@@ -53,6 +53,51 @@ describe('focusState', () => {
     expect(after).toMatchObject({ arc: 3, hover: 5 });
     expect(Array.from(after.lit)).toEqual([10, 11]);
     expect(withLit(after, null)).toMatchObject({ arc: 3, lit: null, litKey: '' });
+  });
+});
+
+/* 12-23: on a verse with 73 lines, 73 in full gold were a wall again. The strongest dozen stand
+   bright, the others thin, and a row the reader has in view brightens its own line. */
+describe('brightOf: the lines in full gold', () => {
+  const N = 40;
+  // 40 lines out of verse 0; line i has i votes, so the strongest are the last ones
+  const g = { count: N, from: new Uint16Array(N), to: Uint16Array.from({ length: N }, (_, i) => i + 1), votes: Int16Array.from({ length: N }, (_, i) => i) };
+  const ids = Int32Array.from({ length: N }, (_, i) => i);
+
+  it('the strongest dozen of many, and all of a few', () => {
+    expect([...brightOf(g, ids)]).toEqual(Array.from({ length: BRIGHT_MOST }, (_, k) => N - BRIGHT_MOST + k));
+    expect(brightOf(g, ids.slice(0, BRIGHT_MOST + 4))).toBeNull();
+    expect(brightOf(g, null)).toBeNull();
+  });
+
+  it('a row in view brightens its line; one of another verse does not', () => {
+    const b = [...brightOf(g, ids, [2, 5, 99])];
+    expect(b).toHaveLength(BRIGHT_MOST + 2);
+    expect(b.slice(0, 2)).toEqual([2, 5]);
+  });
+
+  it('votes alike, the nearer verse first', () => {
+    const even = Object.assign({}, g, { votes: new Int16Array(N).fill(7) });
+    expect([...brightOf(even, ids)]).toEqual(Array.from({ length: BRIGHT_MOST }, (_, k) => k));
+  });
+
+  it('the key follows the bright set, so a scrolled list re-draws the web; a new lit set drops it', () => {
+    const all = focusState({ lit: ids });
+    const some = withLit(all, ids, Int32Array.from([1, 2]));
+    const others = withLit(all, ids, Int32Array.from([1, 3]));
+    expect(new Set([all.litKey, some.litKey, others.litKey]).size).toBe(3);
+    expect(withLit(some, [4]).bright).toBeNull();
+    expect(focusState({ bright: Int32Array.from([1]) }).bright, 'none lit, none bright').toBeNull();
+  });
+});
+
+describe('restOf: how far the rest of the web steps back', () => {
+  it('a line, then a verse, then the path: each further back', () => {
+    const line = restOf(focusState({ arc: 1 })), verse = restOf(focusState({ scene: 'verse' })), path = restOf(focusState({ scene: 'path' }));
+    expect(line).toBeGreaterThan(verse);
+    expect(verse).toBeGreaterThan(path);
+    expect(path).toBeGreaterThan(0);
+    expect(restOf(null)).toBe(line);
   });
 });
 

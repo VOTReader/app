@@ -32,7 +32,7 @@ export function TipChip({ info, viewport }) {
       data-verse={s.kind === 'underlay' ? s.verse : undefined} data-vot={s.kind === 'underlay' ? s.vot : undefined}>
       {s.kind === 'arc' && (
         <React.Fragment>
-          {/* the panel's words (spec 4.6): "A ↔ B", then votes and distance, no "weight" */}
+          {/* the panel's words (spec 4.6): "A ↔ B", then the distance */}
           <div className="sw-tip-eyebrow">Connection</div>
           <div className="sw-tip-ref">{connectionTitle(s)}</div>
           <div className="sw-tip-meta">{arcLine(s)}</div>
@@ -105,12 +105,9 @@ export function FirstLine({ onMore, onClose, mine = false }) {
  * focus in on open, Tab kept inside, focus handed back to where the reader
  * was (the ? button) on close. Escape and Back close it through
  * closeTopOverlay, the same as the docked panel. */
-/** "How to read this web": seven short lines, eight with the go-to, each pointing at something the
- * screen has (digest items 22, 23; the count numbers, the bold names, the zoom to the words, Filters,
- * the held name and My Web added 2026-10-23, ideas audit A10.1). The "+" button, the ruler on the left and the bar that
- * jumped are gone, so the card no longer names them; the legend says what the colours are, and the
- * first line what an arch's height is (C22, w3 review).
- * The credit is the legend's alone (Corbin, 2026-10-29: one small spot). `canSearch`: the go-to's button is there.
+/** "How to read this web": four short points, what a thread is, what a tap does, reading in place and
+ * the path back (12-23), and the zoom. The legend says what the colours are.
+ * The credit is the legend's alone (Corbin, 2026-10-29: one small spot).
  * `mode` 'personal' (w4): My Web's own four lines, its two rails, the reader's links and
  * Timothy's notes as the legend names them, a tap, and the rails' Reset buttons; the canon's
  * card told of votes and gold ticks My Web does not draw. */
@@ -149,9 +146,9 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
         ) : (
           <ul className="sw-guide-list">
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Each thread joins two verses.</b> The farther apart they sit in the Bible, the taller the arch.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="link" /></span><span><b>Tap a thread</b> to read both ends. A number marks threads that meet: tap it to fan them out.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="plus" /></span><span><b>Zoom with + and &minus;</b>, or pinch, down to each verse&rsquo;s words. Drag to move, drag down to look higher.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="book" /></span><span><b>Bold names</b> are the major books. A gold mark shows a verse the Volumes cite.</span></li>
+            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="link" /></span><span><b>Tap a thread</b> to read its two verses. Go to one, and the web lights what is connected to it.</span></li>
+            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="book" /></span><span><b>Tap a connected verse</b> to read it in place. <b>Your path</b> keeps every verse you go to, and the way back.</span></li>
+            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="plus" /></span><span><b>Zoom with + and &minus;</b>, or pinch; then drag down to look higher. Tap a number to fan out its threads.</span></li>
           </ul>
         )}
       </div>

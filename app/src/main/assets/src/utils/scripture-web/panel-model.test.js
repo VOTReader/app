@@ -68,12 +68,12 @@ describe('the words (digest item 22)', () => {
     expect([1, 2, 3].map(ds.timesWord)).toEqual(['once', 'twice', '3 times']);
   });
 
-  it('a connection reads "A ↔ B" with its votes and distance, never "weight"', () => {
+  it('a connection reads "A ↔ B" with its distance, and never its votes', () => {
     const info = arcInfo();
     expect(ARC >= 0 && [g.from[ARC], g.to[ARC]].sort((a, b) => a - b)).toEqual([ISA_7_14, MATT_1_23]);
     expect(ds.connectionTitle(info)).toBe('Isaiah 7:14 ↔ Matthew 1:23');
-    expect(ds.sheetMeta(info)).toBe('183 votes · 5,371 verses apart');
-    expect(ds.connectionMeta(info)).not.toMatch(/weight|↕/);
+    expect(ds.sheetMeta(info)).toBe('5,371 verses apart');
+    expect(ds.connectionMeta(info)).not.toMatch(/weight|votes?|↕/);
   });
 
   it('a prophecy pair opens as a connection with the prophecy line, votes or none', () => {
@@ -150,23 +150,6 @@ describe('connection mode: Isaiah 7:14 ↔ Matthew 1:23', () => {
     }
   });
 
-  it('MORE FROM each end leaves the chosen thread out, grouped by book in canon order', () => {
-    const { more } = pm.connectionModel(g, arcInfo(), { density: 'famous', corpus });
-    expect(more.map((x) => x.ref.label)).toEqual(['Isaiah 7:14', 'Matthew 1:23']);
-    for (const end of more) {
-      expect(end.ids).not.toContain(ARC);
-      expect(end.total).toBe(end.ids.length);
-      const books = end.groups.map((gr) => gr.book);
-      expect(books).toEqual([...books].sort((a, b) => a - b));
-      for (const gr of end.groups) {
-        for (let i = 1; i < gr.rows.length; i++) expect(gr.rows[i - 1].votes).toBeGreaterThanOrEqual(gr.rows[i].votes);
-        for (const r of gr.rows) expect(r.here.label).toBe(end.ref.label);
-      }
-    }
-    expect(more[0].total).toBe(29);
-    expect(more[1].total).toBe(34);
-  });
-
   it('frames both feet across 80 % of the canvas area', () => {
     const f = pm.connectionFrame(ISA_7_14, MATT_1_23);
     const span = MATT_1_23 + 1 - ISA_7_14;
@@ -179,102 +162,58 @@ describe('connection mode: Isaiah 7:14 ↔ Matthew 1:23', () => {
 });
 
 describe('verse mode: John 3:16', () => {
-  it('lists every thread it carries, grouped by book, and the Volumes that cite it', () => {
+  it('lists every verse it is connected to, strongest first, and the Volumes that cite it', () => {
     const m = pm.verseModel(g, JOHN_3_16, { density: 'famous', corpus });
     expect(m.ref.label).toBe('John 3:16');
     expect(m.text).toBe('TEXT john 3:16');
-    expect(m.threads.total).toBe(48);
     expect(m.cited.length).toBe(5);
-    expect(m.threads.groups.reduce((n, gr) => n + gr.rows.length, 0)).toBe(48);
-  });
-});
-
-/* A STOP (2026-11-03): where the reader came from, and the ways on from there, strongest first. */
-describe('a stop: its ways on and its way in', () => {
-  it('waysOn: every thread of the verse, strongest first across the books, then the nearer', () => {
-    const t = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous');
-    const ways = pm.waysOn(t);
-    expect(ways).toHaveLength(48);
-    for (let k = 1; k < ways.length; k++) {
-      const a = ways[k - 1], b = ways[k];
+    const { rows, ids } = m.threads;
+    expect(rows).toHaveLength(48);
+    expect(new Set(ids).size, 'each thread once').toBe(48);
+    for (let k = 1; k < rows.length; k++) {
+      const a = rows[k - 1], b = rows[k];
       expect(a.votes > b.votes || (a.votes === b.votes && Math.abs(a.otherVerse - a.hereVerse) <= Math.abs(b.otherVerse - b.hereVerse)),
         a.other.label + ' before ' + b.other.label).toBe(true);
     }
-    expect(new Set(ways.map((r) => r.index)).size, 'each thread once').toBe(48);
+    for (const r of rows) expect(r.here.label).toBe('John 3:16');
   });
 
-  it('verseModel skips the thread the reader came along: a way in is no way on', () => {
-    const in1 = pm.waysOn(pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous'))[0];
-    const m = pm.verseModel(g, JOHN_3_16, { density: 'famous', corpus, skip: in1.index });
-    expect(m.threads.total).toBe(47);
-    expect(m.threads.ids).not.toContain(in1.index);
+  it('a run of verses is read whole, and lists what any of them is connected to', () => {
+    const m = pm.verseModel(g, JOHN_3_16, { density: 'famous', corpus, verseEnd: JOHN_3_16 + 2 });
+    expect(m.text).toBe('16 TEXT john 3:16 17 TEXT john 3:17 18 TEXT john 3:18');
+    expect(m.threads.rows.length).toBeGreaterThan(48);
+    expect(new Set(m.threads.rows.map((r) => r.here.label)).size).toBe(3);
   });
+});
 
-  it('cameFrom: the other end in full and the thread\'s votes; nothing for a thread that does not touch the verse', () => {
-    const from = pm.cameFrom(g, MATT_1_23, { arc: ARC });
-    expect(from.verse).toBe(ISA_7_14);
-    expect(from.ref.label).toBe('Isaiah 7:14');
-    expect(from.text).toBe('TEXT isaiah 7:14');
-    expect(from.votes).toBe(g.votes[ARC]);
-    expect(pm.cameFrom(g, JOHN_3_16, { arc: ARC }), 'the thread is not this verse\'s').toBeNull();
-    expect(pm.cameFrom(g, MATT_1_23, null)).toBeNull();
-    expect(pm.cameFrom(g, MATT_1_23, { arc: g.count })).toBeNull();
-    // a prophecy pair has no votes of its own
-    const k = g.prophecy.findIndex((p) => p.a !== p.b);
-    const pair = g.prophecy[k];
-    const viaPair = pm.cameFrom(g, pair.b, { arc: k, prophecy: true });
-    expect(viaPair.verse).toBe(pair.a);
-    expect(viaPair.votes).toBeNull();
-  });
-
-  it('the words: the ways on, the way in, Back and Forward, the paths', () => {
-    expect(ds.goOnTitle(1234)).toBe('Continue from here · 1,234');
-    expect(ds.goOnRowLabel('Luke 1:31', 1, false)).toBe('Go to Luke 1:31, 1 vote');
-    expect(ds.goOnRowLabel('Luke 1:31', 12, true)).toBe('Go to Luke 1:31, 12 votes, visited');
-    expect(ds.allByBookLabel(48)).toBe('All 48 by book');
-    expect(ds.cameFromLabel('Isaiah 7:14')).toBe('From Isaiah 7:14');
+describe('the words of a verse and of the path', () => {
+  it('the head over the connected verses, the ways to one, and a stop kept before 12-23', () => {
+    expect(ds.connectedWords(1234)).toBe('Connected verses, 1,234');
+    expect(ds.connectedWords(0)).toBe('Connected verses');
+    expect(ds.goToVerseLabel('Go to this verse', 'Luke 1:31')).toBe('Go to this verse: Luke 1:31');
     expect(ds.backToLabel('Isaiah 7:14')).toBe('Back to Isaiah 7:14');
-    expect(ds.forwardToLabel('Luke 2:11')).toBe('Forward to Luke 2:11');
-    expect(ds.pathsLabel(3)).toBe('Your paths, 3');
-    expect(ds.pathsMeta(1, 1)).toBe('1 path · 1 stop');
-    expect(ds.pathsMeta(3, 9)).toBe('3 paths · 9 stops');
-    expect(ds.forkLabel('Genesis 3:15')).toBe('From Genesis 3:15');
+    expect(ds.stopName({ label: 'Isaiah 7:14' })).toBe('Isaiah 7:14');
+    expect(ds.stopName({ label: ds.WHOLE_WEB })).toBe('Whole web');
+    expect(ds.stopName({})).toBe('');
   });
 });
 
 describe('group mode', () => {
-  it('a chapter lists its threads by the book they go to and zooms to itself', () => {
+  it('a chapter lists its threads and zooms to itself', () => {
     const ci = g.chapterOfVerse[ISA_7_14];
     const [lo, hi] = [g.chapters[ci][2], g.chapters[ci][2] + g.chapters[ci][3] - 1];
     const m = pm.rangeModel(g, lo, hi, 'famous');
-    expect(m.threads.total).toBe(65);
-    expect(m.threads.groups.length).toBe(25);
+    expect(m.threads.rows).toHaveLength(65);
     expect(m.zoom).toBe(ci);
     expect(pm.chapterName(g, ci)).toBe('Isaiah 7');
     const f = pm.chapterFrame(g, ci);
     expect((hi + 1 - lo) / (f.x1 - f.x0)).toBeCloseTo(0.7, 6);
   });
 
-  it('the chooser zooms to where most feet stand', () => {
+  it('a group zooms to where most feet stand', () => {
     const ids = [ARC, ...pm.threadsFrom(g, ISA_7_14, ISA_7_14, 'famous').ids.slice(0, 5)];
     expect(pm.zoomChapterOf(g, ids)).toBe(g.chapterOfVerse[ISA_7_14]);
     expect(pm.zoomChapterOf(g, [])).toBe(-1);
-  });
-
-  it('the chapter under a tap, which the chooser zooms to (w3 review: not the lowest of a tie)', () => {
-    const W = 1280;
-    const cam = { x: g.total / 2, ppv: W / g.total, total: g.total, y: 0 };
-    // a tap at the middle of the overview: the chapter of the canon's middle verse
-    expect(pm.chapterAtX(g, cam, W, W / 2)).toBe(g.chapterOfVerse[Math.floor(g.total / 2)]);
-    expect(pm.chapterAtX(g, cam, W, 0)).toBe(0);
-    expect(pm.chapterAtX(g, cam, W, W - 0.01)).toBe(g.chapters.length - 1);
-    // zoomed on Isaiah 7:14: the tap's own verse
-    const near = { x: ISA_7_14 + 0.5, ppv: 8, total: g.total, y: 0 };
-    expect(pm.chapterAtX(g, near, W, W / 2)).toBe(g.chapterOfVerse[ISA_7_14]);
-    // off the canon, and no graph: no chapter
-    expect(pm.chapterAtX(g, cam, W, -5)).toBe(-1);
-    expect(pm.chapterAtX(g, cam, W, W + 5)).toBe(-1);
-    expect(pm.chapterAtX(null, cam, W, 10)).toBe(-1);
   });
 });
 
@@ -305,8 +244,7 @@ describe('a corpus thread opens its letter AT the citing paragraph (B4, item 15)
 });
 
 describe('shared pieces', () => {
-  it('short references for crumbs and ASCII-hyphen passage labels', () => {
-    expect(pm.shortRef(g, ISA_7_14)).toBe('Isa 7:14');
+  it('passage labels take an ASCII hyphen', () => {
     expect(pm.passageLabel(g, JOHN_3_16, JOHN_3_16 + 2)).toBe('John 3:16-18');
     expect(pm.passageLabel(g, JOHN_3_16)).toBe('John 3:16');
   });
@@ -327,29 +265,15 @@ describe('shared pieces', () => {
   });
 });
 
-/* w3 review, round 2: "Zoom to" took the chapter on the baseline under the tap's x. A tap high on
-   long arcs (the usual chooser at the overview) is over a chapter none of its threads touches, and
-   zooming there sent every one of them off screen: the PC shot's four long threads offered
-   "Zoom to Psalms 103". */
-describe("the chooser's Zoom to: the tap's chapter only where its threads stand", () => {
-  const chapterIndex = (bookId, ch) => g.chapterOfVerse[vid(bookId, ch, 1)];
-  // the review's PC chooser: Gen 49:18 - Isa 25:9, 1 Sam 15:3 and 15:9 - Jer 48:10, 1 Chr 5:2 - Mic 5:2
+/* w3 review, round 2: "Zoom to" goes where the listed threads stand, never to a chapter none of them touches. */
+describe('zoomChapterOf: a tie between chapters', () => {
+  // Gen 49:18 - Isa 25:9, 1 Sam 15:3 and 15:9 - Jer 48:10, 1 Chr 5:2 - Mic 5:2:
+  // 1 Samuel 15 and Jeremiah 48 hold two feet each
   const IDS = [47313, 51165, 51166, 52185];
-  const PS_103 = chapterIndex('psalms', 103), SAM_15 = chapterIndex('1samuel', 15);
-  const JER_48 = chapterIndex('jeremiah', 48), GEN_49 = chapterIndex('genesis', 49);
-
-  it('a high tap over a chapter none of them touches goes where most feet stand, the nearer of a tie', () => {
-    // 1 Samuel 15 and Jeremiah 48 hold two feet each; Jeremiah 48 is the nearer to Psalms 103
-    expect(pm.chooserChapter(g, IDS, PS_103, false)).toBe(JER_48);
-    // with no tap known, the lower of the tie, as before
-    expect(pm.chooserChapter(g, IDS, -1, false)).toBe(SAM_15);
-    expect(pm.zoomChapterOf(g, IDS)).toBe(SAM_15);
-  });
-
-  it("the tap's own chapter when a listed thread stands in it, or the tap is down among the feet", () => {
-    expect(pm.chooserChapter(g, IDS, GEN_49, false)).toBe(GEN_49);
-    expect(pm.chooserChapter(g, IDS, PS_103, true)).toBe(PS_103);
-    expect(pm.chooserChapter(g, [], -1, false)).toBe(-1);
+  const chapterIndex = (bookId, ch) => g.chapterOfVerse[vid(bookId, ch, 1)];
+  it('goes to the lower chapter, or to the one nearer the chapter it is told', () => {
+    expect(pm.zoomChapterOf(g, IDS)).toBe(chapterIndex('1samuel', 15));
+    expect(pm.zoomChapterOf(g, IDS, chapterIndex('psalms', 103))).toBe(chapterIndex('jeremiah', 48));
   });
 });
 

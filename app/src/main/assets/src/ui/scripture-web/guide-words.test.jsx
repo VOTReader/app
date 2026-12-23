@@ -37,13 +37,13 @@ describe('How to read this web: four short points about controls that exist', ()
   /* w4 quality hunt: the line called the control "Search", which everywhere else is Go to. WA4: the
      v2 guide (w-guide) is four points, each an icon and its words; the Go to, Filters and List pills
      name themselves in the bottom bar, so no line explains them and no line calls one "search". */
-  it('four points, each an icon and its words; no line for the go-to, and never "search"', () => {
+  it('four points, each an icon and its words, and never "search"', () => {
     const card = guide();
     const pts = [...card.querySelectorAll('ul.sw-guide-list > li.sw-guide-pt')];
     expect(pts).toHaveLength(4);
     for (const li of pts) expect(li.querySelector('.sw-guide-ic'), li.textContent).not.toBeNull();
     expect(lines(card)).toHaveLength(4);
-    expect(lines(card).join(' ')).not.toMatch(/go to|search/i);
+    expect(lines(card).join(' ')).not.toMatch(/search/i);
   });
 
   it('each line is short (one or two sentences, under 110 characters)', () => {
@@ -54,24 +54,23 @@ describe('How to read this web: four short points about controls that exist', ()
   });
 
   // WA4: the zoom is the bottom bar's + and − (and pinch); Reset left the screen (Whole web is its own pill)
-  it('names what the screen has: + and − or pinch to zoom, tap a thread, the gold ticks; no Reset', () => {
+  it('names what the screen has: + and − or pinch to zoom, tap a thread; no Reset', () => {
     const text = lines(guide()).join(' ');
     expect(text).toMatch(/zoom with \+ and −, or pinch/i);
     expect(text).toMatch(/tap a thread/i);
-    expect(text).toMatch(/gold marks?\b[^.]*\bVolumes\b/i);
     expect(text).not.toMatch(/\bReset\b/);
   });
 
-  // ideas audit A10.1 (2026-10-23): the card left out what the numbers count, the bold names and the
-  // zoom down to the words. WA4: Filters and My Web are pills and the title's switch now, named on
-  // screen, so the card no longer points at them (and never at a "More" that holds them)
-  it('says what a count number is, what bold names mark, that zoom reaches the words; never "in More"', () => {
+  /* 12-23: Corbin "once I'm into it, I just kind of don't understand it". The card says the three
+     things that make sense of it: a verse lights its own, a connected verse is read where it is
+     listed, and the path remembers. The key names the gold marks, on the web itself */
+  it('says how to go on and how to get back: read in place, and Your path', () => {
     const text = lines(guide()).join(' ');
-    expect(text).toMatch(/A number marks threads that meet: tap it to fan them out/);
-    expect(text).toMatch(/Bold names are the major books/);
-    expect(text).toMatch(/down to each verse’s words/);
+    expect(text).toMatch(/the web lights what is connected to it/);
+    expect(text).toMatch(/Tap a connected verse to read it in place/);
+    expect(text).toMatch(/Your path keeps every verse you go to, and the way back/);
+    expect(text).toMatch(/Tap a number to fan out its threads/);
     expect(text).toMatch(/drag down to look higher/i);
-    expect(text).not.toMatch(/\bin More\b/);
   });
 
   it("says what an arch's height means, once: the farther apart its verses, the taller (C22, w3 review)", () => {

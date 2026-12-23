@@ -352,7 +352,8 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(last.focusArc).toBe(-1);
       const sheet = container.querySelector('.sw-sheet');
       expect(sheet, 'the connection card opened for the pair').toBeTruthy();
-      expect(sheet.textContent).toMatch(/Prophecy fulfilled · 29,000 verses apart/);
+      expect(sheet.querySelector('.sw-panel-title').textContent).toBe('Prophecy fulfilled');
+      expect([...sheet.querySelectorAll('.sw-verse-ref')].map((e) => e.textContent)).toEqual(['Genesis 1:1001', 'Genesis 1:30001']);
       // CONTROL: 30 px under the line there is nothing to choose
       fireEvent.click(screen.getByRole('button', { name: 'Close' }));
       await act(async () => { await pause(40); });
@@ -463,7 +464,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
      the overview the whole canon fits the frame and the clamp holds x at the centre.
      (a) at close zoom a line whose far foot is off-screen carries that foot's reference on its
      body: witnessed through a recording 2D context, since jsdom has none. */
-  describe('following a line: the sheet names the far foot, the follow pans to it, the body carries its reference', () => {
+  describe('a line and its two verses: the card reads both, going to one shows both, the body carries its reference', () => {
     const threaded = () => Object.assign(graph(), {
       count: 1,
       books: [{ id: 'genesis-plain', title: 'Genesis', abbr: 'Gen' }],
@@ -505,153 +506,125 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
     });
     afterEach(() => { HTMLCanvasElement.prototype.getContext = realGetContext; });
 
-    it('the line offers Follow to each end; Follow arrives at that verse, and its way in goes back', async () => {
+    const wait = (ms) => act(async () => { await pause(ms); });
+    const until = async (fn) => { for (let i = 0; i < 100 && !fn(); i++) await wait(20); };
+    const lastDraw = () => DRAWN.filter((x) => !x.clear).pop();
+    const title = (c) => { const t = c.querySelector('.sw-panel-title'); return t && t.textContent; };
+    const inFrame = (v) => { const d = lastDraw(); return Math.abs(v + 0.5 - d.camX) * d.ppv < FRAME_CSS / 2; };
+    /** The web zoomed in, its one line chosen from the List, and the reader gone to its far verse. */
+    const gone = async () => {
+      const view = await mount({}, threaded);
+      for (let i = 0; i < 40; i++) await pressFrame('+');
+      await pickNearby();
+      fireEvent.click(screen.getByRole('button', { name: 'Go to this verse: Genesis 2:5101' }));
+      await until(() => title(view.container) === 'Genesis 2:5101' && inFrame(15551) && inFrame(20100));
+      return view;
+    };
+
+    it('the card reads both verses, each with the way there; going to one shows where it came from and where it is', async () => {
       const { container } = await mount({}, threaded);
       for (let i = 0; i < 40; i++) await pressFrame('+');
       expect(zoomText(container)).toBe('24882x');
       expect(lastCamX()).toBeCloseTo(CANON / 2, 0);
       await pickNearby();
-      const sheet = container.querySelector('.sw-sheet');
-      expect(sheet, 'the connection sheet opened').toBeTruthy();
-      // a line is a fork in the road (2026-11-03): either end is a way on
-      expect(screen.getByRole('button', { name: /^see its threads: genesis 2:552$/i })).toBeTruthy();
-      const follow = screen.getByRole('button', { name: /^see its threads: genesis 2:5101$/i });
-      /* A3 (w3 navigation): Follow FLIES there, eased over 600-900 ms through the frame loop, so
-         the camera is read once the fly has landed (it once jumped, and one frame was enough). */
-      const landsAt = async (x) => {
-        for (let i = 0; i < 80 && Math.abs(lastCamX() - x) > 0.05; i++) {
-          await act(async () => { await pause(20); });
-        }
-        expect(lastCamX()).toBeCloseTo(x, 1);
-      };
-      fireEvent.click(follow);
-      // centred on the foot, at the verse's middle
-      await landsAt(20100.5);
-      // the arrival is a stop: that verse, its thread in still chosen
+      expect(title(container)).toBe('Two connected verses');
+      expect(screen.getByRole('button', { name: 'Go to this verse: Genesis 2:552' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Go to this verse: Genesis 2:5101' }));
+      expect(title(container), 'it is read at once, the web moves behind it').toBe('Genesis 2:5101');
+      await until(() => inFrame(15551) && inFrame(20100));
+      expect(inFrame(15551) && inFrame(20100), 'both ends of the step are in the picture').toBe(true);
       expect(container.querySelector('.sw-panel').getAttribute('data-mode')).toBe('verse');
-      expect(DRAWN[DRAWN.length - 1].focusArc, 'the thread in stays chosen').toBe(0);
-      // and back: where it came from is the way there
-      const cameFrom = container.querySelector('.sw-came, .sw-came-link');
-      expect(cameFrom.getAttribute('aria-label')).toBe('Back to Genesis 2:552');
-      fireEvent.click(cameFrom);
-      await landsAt(15551.5);
-      // the panel stays up throughout
-      expect(container.querySelector('.sw-sheet')).toBeTruthy();
+      expect(lastDraw().focusArc, 'its lines are lit, none of them singled out').toBe(-1);
+      expect([...lastDraw().lit]).toEqual([0]);
     });
 
-    /* Integration (w3): the panel's trail Back called journey.back(), which flies home and reopens
-       what was open there on landing (use-journey.js), and then flew on its own to the crumb's verse:
-       the second fly took over the first, so nothing reopened from home and the camera stopped at
-       the verse's edge, not its foot. Back is the journey's alone. */
-    it("the trail bar's Back flies home to the foot and opens the verse the trail set out from", async () => {
-      const { container } = await mount({}, threaded);
-      for (let i = 0; i < 40; i++) await pressFrame('+');
-      await pickNearby();
-      const landsAt = async (x) => {
-        for (let i = 0; i < 80 && Math.abs(lastCamX() - x) > 0.05; i++) {
-          await act(async () => { await pause(20); });
-        }
-        expect(lastCamX()).toBeCloseTo(x, 1);
-      };
-      fireEvent.click(screen.getByRole('button', { name: /^see its threads: genesis 2:5101$/i }));
-      await landsAt(20100.5);
-      expect(container.querySelectorAll('.sw-trail-stops li'), 'home, then here').toHaveLength(2);
-      fireEvent.click(container.querySelector('.sw-trail .sw-trail-btn'));
-      await landsAt(15551.5);
-      // reopened from home on landing (the fly's last frame): the verse the trail set out from
-      const title = () => container.querySelector('.sw-panel-title');
-      for (let i = 0; i < 50 && !(title() && title().textContent === 'Genesis 2:552'); i++) {
-        await act(async () => { await pause(20); });
-      }
-      expect(title().textContent).toBe('Genesis 2:552');
-      // home: the way ahead stays in the bar, where the reader is marked
-      expect(container.querySelectorAll('.sw-trail-stops li')).toHaveLength(2);
-      const here = container.querySelector('.sw-trail-stops li.is-here');
-      expect(here.querySelector('[aria-hidden="true"]').textContent, 'shown short').toBe('Gen 2:552');
-      expect(here.querySelector('.sw-sr-only').textContent, 'said in full').toBe('Genesis 2:552');
+    it("the bar's way back opens the verse before, and what lay past it stays on the path", async () => {
+      const { container } = await gone();
+      fireEvent.click(screen.getByRole('button', { name: 'Back to Genesis 2:552' }));
+      await until(() => title(container) === 'Genesis 2:552');
+      expect(title(container)).toBe('Genesis 2:552');
+      fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));
+      await wait(40);
+      const stops = [...container.querySelectorAll('.sw-stops > li')];
+      expect(stops.map((li) => li.querySelector('.sw-vr-ref').textContent)).toEqual(['Genesis 2:552', 'Genesis 2:5101']);
+      expect(stops.map((li) => /is-(way|here|ahead)/.exec(li.className)[1])).toEqual(['here', 'ahead']);
     });
 
-    /* 2026-11-03: the trail outlives the panel. With it closed (the X, a tap on the sky, Reset) a pill
-       is the way back to the stop; the path still draws on the web; and the saved spot keeps the trail
-       for the next visit, where the pill offers it again. */
-    describe('the trail outlives the panel', () => {
-      const landsAt = async (x) => {
-        for (let i = 0; i < 80 && Math.abs(lastCamX() - x) > 0.05; i++) {
-          await act(async () => { await pause(20); });
-        }
-        expect(lastCamX()).toBeCloseTo(x, 1);
-      };
-      const followed = async () => {
-        const view = await mount({}, threaded);
-        for (let i = 0; i < 40; i++) await pressFrame('+');
-        await pickNearby();
-        fireEvent.click(screen.getByRole('button', { name: /^see its threads: genesis 2:5101$/i }));
-        await landsAt(20100.5);
-        return view;
-      };
+    /* Corbin, 2026-12-23: "I want it to be clear without just having all of it lit up" */
+    it('the path is drawn on the web while its list is open, and at no other time', async () => {
+      await gone();
+      expect(lastDraw().path, 'on a verse: its own lines alone').toBeFalsy();
+      fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));
+      await wait(60);
+      expect([...lastDraw().path]).toEqual([0]);
+      expect(lastDraw().lit, 'no other thread is lit with it').toBeFalsy();
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      await wait(60);
+      expect(lastDraw().path).toBeFalsy();
+    });
+
+    describe('the path outlives the panel', () => {
       afterEach(() => { try { localStorage.removeItem('vot-sw-spot'); } catch (_e) { /* none */ } });
 
-      it('closed, a pill is the way back to the stop, and the path still draws', async () => {
-        const { container } = await followed();
-        expect(container.querySelector('.sw-trail-pill'), 'no pill while the panel is up').toBeNull();
+      it('closed, one button is the way back to it', async () => {
+        const { container } = await gone();
+        expect(container.querySelector('.sw-path-pill'), 'none while the panel is up').toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-        await act(async () => { await pause(40); });
-        const pill = screen.getByRole('button', { name: 'Back to your path at Genesis 2:5101' });
-        expect(pill.textContent).toBe('Your pathGenesis 2:5101');
-        expect(DRAWN[DRAWN.length - 1].path && [...DRAWN[DRAWN.length - 1].path], 'the path still on the web').toEqual([0]);
-        fireEvent.click(pill);
-        for (let i = 0; i < 50 && !container.querySelector('.sw-panel'); i++) {
-          await act(async () => { await pause(20); });
-        }
-        expect(container.querySelector('.sw-panel-title').textContent).toBe('Genesis 2:5101');
-        expect(container.querySelector('.sw-trail-pill')).toBeNull();
+        await wait(40);
+        fireEvent.click(screen.getByRole('button', { name: 'Your path · 2' }));
+        await wait(40);
+        expect(container.querySelector('.sw-panel').getAttribute('data-mode')).toBe('path');
+        expect(container.querySelector('.sw-path-pill')).toBeNull();
       });
 
-      it('"Whole web" moves the camera alone: the card stays open with its threads lit, and closed, the pill offers the way back', async () => {
-        const { container } = await followed();
-        // 12-22: it closed the card, and the gold threads went out with it, just where they could be seen whole
-        const chosen = () => { const d = DRAWN.filter((x) => !x.clear).pop(); return { arc: d.focusArc, range: d.focusRange, lit: d.lit, path: d.path && [...d.path] }; };
+      it('"Whole web" moves the camera alone: the card stays open with its threads lit', async () => {
+        const { container } = await gone();
+        const chosen = () => { const d = lastDraw(); return { arc: d.focusArc, range: d.focusRange, lit: d.lit && [...d.lit] }; };
         const was = chosen();
+        expect(was.lit, 'PRECONDITION: its thread is lit').toEqual([0]);
         fireEvent.click(screen.getByRole('button', { name: 'Whole web' }));
-        await landsAt(CANON / 2);
-        expect(container.querySelector('.sw-panel-title').textContent).toBe('Genesis 2:5101');
-        expect(was.path, 'PRECONDITION: a thread stands out').toEqual([0]);
+        await until(() => Math.abs(lastCamX() - CANON / 2) < 0.05);
+        expect(title(container)).toBe('Genesis 2:5101');
         expect(chosen(), 'what stood out still does').toEqual(was);
-        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-        await act(async () => { await pause(40); });
-        expect(screen.getByRole('button', { name: 'Back to your path at Genesis 2:5101' })).toBeTruthy();
       });
 
-      it('the saved spot keeps the trail: the next visit offers the way back to it', async () => {
-        await followed();
+      it('another day: the whole web, and one button to where they left off, until they put it away', async () => {
+        await gone();
         cleanup();
         const kept = JSON.parse(localStorage.getItem('vot-sw-spot'));
         expect(kept.trail.stops.map((x) => x.verse)).toEqual([15551, 20100]);
         expect(kept.trail.stops[1].via).toEqual({ arc: 0 });
-        await mount({}, threaded);
-        expect(screen.getByRole('button', { name: 'Back to your path at Genesis 2:5101' })).toBeTruthy();
-      });
-
-      const lastCam = () => { const d = DRAWN.filter((x) => !x.clear).pop(); return { x: d.camX, ppv: d.ppv }; };
-      const settled = () => act(async () => { await pause(60); });
-      it('a spot kept before the view was (2026-12-22) still opens the web where it was left', async () => {
-        localStorage.setItem('vot-sw-spot', JSON.stringify({ cam: { x: 12000, ppv: 6, y: 0, total: CANON }, filters: null, trail: null }));
-        await mount({}, threaded);
-        await settled();
-        expect(lastCam().x).toBeCloseTo(12000, 6);
-        expect(lastCam().ppv).toBeCloseTo(6, 6);
-      });
-
-      it('a spot left beside an open panel, or in another window, opens on the same verses: its zoom over fit, not its px a verse', async () => {
-        const view = { W: 535, H: 412, DPR: 1, fullW: 915, fullH: 412 };
-        localStorage.setItem('vot-sw-spot', JSON.stringify({ cam: { x: 12000, ppv: 40 * fitPPV({ total: CANON }, 535), y: 0, total: CANON, view }, filters: null, trail: null }));
-        await mount({}, threaded);
-        await settled();
-        expect(lastCam().x).toBeCloseTo(12000, 6);
-        expect(lastCam().ppv).toBeCloseTo(40 * fitPPV({ total: CANON }, FRAME_CSS), 6);
+        DRAWN.length = 0;
+        const { container } = await mount({}, threaded);
+        expect(zoomText()).toBe('Overview');
+        expect(container.querySelector('.sw-panel')).toBeNull();
+        const left = screen.getByRole('button', { name: /^Where you left off: ?Genesis 2:5101$/ });
+        fireEvent.click(left);
+        await until(() => container.querySelector('.sw-panel'));
+        expect(container.querySelector('.sw-panel').getAttribute('data-mode'), 'on the path itself').toBe('path');
+        expect(container.querySelector('.sw-vr.is-here .sw-vr-ref').textContent).toBe('Genesis 2:5101');
         cleanup();
-        const kept = JSON.parse(localStorage.getItem('vot-sw-spot'));
-        expect(kept.cam.view, 'and the next one says what it was left in').toMatchObject({ W: FRAME_CSS });
+        const again = await mount({}, threaded);
+        fireEvent.click(screen.getByRole('button', { name: 'Put this away' }));
+        expect(again.container.querySelector('.sw-path-pill')).toBeNull();
+      });
+
+      it('a spot kept by an earlier version, its view with it, still gives its path and its filters', async () => {
+        const view = { W: 535, H: 412, DPR: 1, fullW: 915, fullH: 412 };
+        const trail = { v: 1, at: 1, stops: [
+          { id: 0, verse: 15551, label: 'the whole web', parent: -1, last: 1, open: null, span: [0, CANON] },
+          { id: 1, verse: 20100, label: 'Genesis 2:5101', parent: 0, last: -1, open: { mode: 'verse', verse: 20100 }, span: [20000, 20200] },
+        ] };
+        for (const cam of [{ x: 12000, ppv: 6, y: 0, total: CANON }, { x: 12000, ppv: 40, y: 0, total: CANON, view }]) {
+          localStorage.setItem('vot-sw-spot', JSON.stringify({ cam, filters: null, trail }));
+          const { container } = await mount({}, threaded);
+          expect(zoomText()).toBe('Overview');
+          fireEvent.click(screen.getByRole('button', { name: /^Where you left off: ?Genesis 2:5101$/ }));
+          await until(() => container.querySelector('.sw-panel'));
+          expect(container.querySelectorAll('.sw-stops > li'), 'every stop it had').toHaveLength(2);
+          cleanup();
+          DRAWN.length = 0;
+        }
       });
     });
 
@@ -715,19 +688,13 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(now.camX).toBeCloseTo(before.camX, 6);
       expect(now.focusArc).toBe(0);
       expect(back.container.querySelector('.sw-sheet'), 'the card is back up').toBeTruthy();
-      // one-shot: a later visit opens at the saved spot (2026-10-23), the place without the card
+      // one-shot: a later visit opens on the whole web, nothing chosen
       back.unmount();
       DRAWN.length = 0;
       const later = await mount({}, threaded);
-      expect(zoomText(), 'the saved spot keeps the zoom').not.toBe('Overview');
+      expect(zoomText()).toBe('Overview');
       expect(DRAWN[DRAWN.length - 1].focusArc).toBe(-1);
       expect(later.container.querySelector('.sw-sheet')).toBeNull();
-      // with no spot kept the web opens at fit as before
-      later.unmount();
-      _resetWebPlace();
-      DRAWN.length = 0;
-      await mount({}, threaded);
-      expect(zoomText()).toBe('Overview');
     });
 
     /* sw1 (audit-web 10-05): under the baseline each chapter's bar is as TALL as the chapter is long, and was
@@ -884,10 +851,10 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(first.centre.t).toBeLessThan(0.4);
     });
 
-    it('Go to a verse at a chapter\'s edge lights that chapter, not the one the way there last crossed', async () => {
+    it('Go to a chapter lights that chapter, not the one the way there last crossed', async () => {
       const had = window.VotSearchData;
       await import('../../../search-data.js'); // the box's own parser
-      // chapters of 20 verses; from the middle of the canon the way to Genesis 40:20 crosses chapter 41
+      // chapters of 20 verses; from the middle of the canon the way to Genesis 40 crosses the ones after it
       const twenties = () => Object.assign(graph(), {
         books: [{ id: 'genesis', title: 'Genesis', abbr: 'Gen' }],
         chapters: Array.from({ length: Math.ceil(CANON / 20) }, (_, i) => [0, i + 1, i * 20, Math.min(20, CANON - i * 20)]),
@@ -898,11 +865,11 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       fireEvent.keyDown(document.querySelector('.sw-root'), { key: '/' });
       await act(async () => { await pause(20); });
       const input = container.querySelector('.sw-goto-input');
-      fireEvent.change(input, { target: { value: 'Genesis 40:20' } });
+      fireEvent.change(input, { target: { value: 'Genesis 40' } });
       fireEvent.keyDown(input, { key: 'Enter' });
       // the fly lands within a second (use-web-camera.js flyMs)
       for (let i = 0; i < 80; i++) await act(async () => { await pause(15); });
-      expect(DRAWN[DRAWN.length - 1].camX).toBeCloseTo(799.5, 0);
+      expect(DRAWN[DRAWN.length - 1].camX).toBeCloseTo(790, 0);
       expect(shownLens(container)).toBe('780-799');
       } finally { window.VotSearchData = had; }
     });
@@ -1431,8 +1398,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     expect(lit(), 'what is listed is lit').toEqual([1, 0]);
     const rows = [...list.querySelectorAll('.sw-choice-row')];
     expect(rows.length).toBe(2);
-    expect(rows[0].textContent).toMatch(/30 votes/);
-    expect(rows[1].textContent).toMatch(/7 votes/);
+    expect(rows.map((r) => r.querySelector('.sw-row-ref').textContent)).toEqual(['Genesis 1:201 ↔ Genesis 1:301', 'Genesis 1:101 ↔ Genesis 1:20101']);
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
     await act(async () => { await pause(40); });
     expect(lit(), 'the List closed: nothing lit').toBeNull();
@@ -1446,7 +1412,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     const list = container.querySelector('.sw-list');
     const rows = [...list.querySelectorAll('.sw-choice-row')];
     expect(rows).toHaveLength(1);
-    expect(rows[0].textContent, 'the far thread').toMatch(/20101\D*7 votes/);
+    expect(rows[0].textContent, 'the far thread').toMatch(/Genesis 1:20101/);
     expect(list.textContent).toMatch(/1 connection(?!s)/);
   });
 
