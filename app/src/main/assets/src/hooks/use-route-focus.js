@@ -205,13 +205,16 @@ export function createRouteFocus(doc, opts = {}) {
   /** Which came last, a tap or a key: after a tap no ring is drawn (html.by-tap, app.css). Safari 16 gives a tapped button no
    *  focus and takes what a script focuses next for the keyboard's, so every page opened by a tap stood with a gold frame round
    *  its title, and every sheet with one round its first row (12-23). Letters typed in a field say nothing of how he goes about,
-   *  an on-screen keyboard has them too. A screen reader's double tap that comes as a click alone leaves the ring as it was.
-   *  @param {Event} e */
+   *  an on-screen keyboard has them too. A class on the root has the whole page styled again (32 to 127 ms on a slow phone), and
+   *  the first touch is mostly the start of a scroll: a touch screen has it before its first page is drawn, so only a key changes it.
+   *  @param {boolean} tap */
+  const byTap = (tap) => { const on = doc.documentElement.classList; if (on.contains('by-tap') !== tap) on.toggle('by-tap', tap); };
+  if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) byTap(true);
+  /** @param {Event} e */
   const onInput = (e) => {
     interacted = true;
-    const on = doc.documentElement.classList;
-    if (e.type === 'pointerdown') on.add('by-tap');
-    else if (/** @type {KeyboardEvent} */ (e).key === 'Tab' || !(e.target instanceof Element && e.target.matches(EDITABLE))) on.remove('by-tap');
+    if (e.type === 'pointerdown') byTap(true);
+    else if (/** @type {KeyboardEvent} */ (e).key === 'Tab' || !(e.target instanceof Element && e.target.matches(EDITABLE))) byTap(false);
   };
 
   /** A press that takes its own control away ("Show all", the last check of a plan's day, a row put away) left a keyboard

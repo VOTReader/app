@@ -646,6 +646,27 @@ describe('html.by-tap: a tap was the last thing he did', () => {
     expect(byTap()).toBe(false);
     field.remove();
   });
+  it('a touch screen has it before anybody touched it, and no touch or letter writes the class again; a mouse has not', async () => {
+    const touch = (/** @type {boolean} */ on) => vi.stubGlobal('matchMedia', (q) => ({ matches: on && q === '(pointer: coarse)', addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    try {
+      touch(false);
+      await boot();
+      expect(byTap()).toBe(false);
+      cleanup();
+      touch(true);
+      await boot();
+      expect(byTap()).toBe(true);
+      const wrote = [];
+      const seen = new MutationObserver((l) => wrote.push(...l));
+      seen.observe(document.documentElement, { attributes: true });
+      fireEvent.pointerDown(document.body);
+      await frames(20);
+      expect(wrote).toEqual([]);
+      fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+      expect(byTap()).toBe(false);
+      seen.disconnect();
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('app.css takes the ring from everything but a field while it stands', () => {
     const css = src('../app.css');
     expect(css).toContain('html.by-tap :focus-visible:not(input, textarea, select, [contenteditable]) { outline-color: transparent !important; }');
