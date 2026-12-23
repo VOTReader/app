@@ -709,6 +709,7 @@ export function JournalViewerScreen(props) {
   var onEdit = props.onEdit;
   var onNavigateToLink = props.onNavigateToLink;
   var onOpenNotebook = props.onOpenNotebook;
+  var onTurnTo = props.onTurnTo;   // the entry before or after: a page turned, so the way back stays what it was
   // The cross-screen back-pill (useFromLetterStack). Non-null when the user
   // arrived here from a notebook note, a Links row or a card in another entry.
   var backHint = props.backHint;
@@ -861,8 +862,8 @@ export function JournalViewerScreen(props) {
   var pages = JournalStore.all().sort(function(a, b) { return (a.created || a.updated || 0) - (b.created || b.updated || 0); });
   var here = pages.findIndex(function(e) { return e.id === entry.id; });
   var turnTo = function(e, word, next) {
-    return e && onOpenJournalEntry ? (
-      <button type="button" className={'bottom-nav-card' + (next ? ' next' : '')} onClick={function() { onOpenJournalEntry(e.id); }}>
+    return e && onTurnTo ? (
+      <button type="button" className={'bottom-nav-card' + (next ? ' next' : '')} onClick={function() { onTurnTo(e.id); }}>
         <div className="bottom-nav-label">{word + ' \xB7 ' + JournalHelpers.shortDate(e.created || e.updated)}</div>
         <div className="bottom-nav-title">{JournalHelpers.entryDisplayTitle(e) || 'Untitled'}</div>
       </button>

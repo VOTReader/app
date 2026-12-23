@@ -1435,6 +1435,7 @@ export function buildScreenRoutes({
         onBack={() => setScreen('journal-home')}
         onHome={goHome}
         onEdit={() => setScreen('journal-editor')}
+        onTurnTo={(eid) => goJournalViewer(eid)}
         backHint={backHint}
         tapThroughBack={tapThroughBack}
         onNavigateToLink={(endpoint, meta) => {

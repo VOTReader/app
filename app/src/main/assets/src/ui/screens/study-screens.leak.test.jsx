@@ -250,7 +250,7 @@ describe('leaks — Journal', () => {
   });
   it('the viewer, its options menu open', async () => {
     journalGlobals();
-    await leakFree('JournalViewerScreen', () => render(<JournalViewerScreen {...navProps} entryId="e1" onEdit={noop} onNavigateToLink={noop} onOpenJournalEntry={noop} onOpenNotebook={noop} />),
+    await leakFree('JournalViewerScreen', () => render(<JournalViewerScreen {...navProps} entryId="e1" onEdit={noop} onNavigateToLink={noop} onTurnTo={noop} onOpenNotebook={noop} />),
       () => { fireEvent.click(screen.getByRole('button', { name: /^Entry options/ })); });
   });
   it('the editor, typed into (its save debounce pending at the unmount)', async () => {

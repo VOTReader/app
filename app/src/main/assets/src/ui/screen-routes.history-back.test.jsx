@@ -534,6 +534,14 @@ describe('screen-routes — link-outs never overwrite the captured navOrigin (na
     });
   }
 
+  it('journal-viewer: Earlier and Later turn the page, and the way back stays what it was', () => {
+    const { routes, props } = makeRoutes({ navOrigin: READING_ORIGIN });
+    routes['journal-viewer']().props.onTurnTo('e2');
+    expect(props.goJournalViewer).toHaveBeenCalledWith('e2');
+    expect(props.navigateToLink).not.toHaveBeenCalled();
+    expect(props.setNavOrigin).not.toHaveBeenCalled();
+  });
+
   it('journal-viewer → notebook STILL captures its origin (a real cross-screen hop)', () => {
     // The keeper: notes-index's own Back IS goNavOrigin, so this write is the
     // thing that gets consumed. Deleting it would strand the user in Notes.

@@ -34,13 +34,13 @@ describe('an entry, read', () => {
   });
   it('its end turns to the pages beside it, by the day they were written', () => {
     const open = vi.fn();
-    render(<JournalViewerScreen entryId="b" onBack={() => {}} onEdit={() => {}} onOpenJournalEntry={open} />);
+    render(<JournalViewerScreen entryId="b" onBack={() => {}} onEdit={() => {}} onTurnTo={open} />);
     expect(cards()).toEqual(['Earlier · Oct 1First', 'Later · Oct 3No title here']);
     fireEvent.click(screen.getByText('First'));
     expect(open).toHaveBeenCalledWith('a');
   });
   it('the first page has only a later one', () => {
-    render(<JournalViewerScreen entryId="a" onBack={() => {}} onEdit={() => {}} onOpenJournalEntry={() => {}} />);
+    render(<JournalViewerScreen entryId="a" onBack={() => {}} onEdit={() => {}} onTurnTo={() => {}} />);
     expect(cards()).toEqual(['Later · Oct 2Second']);
   });
 });

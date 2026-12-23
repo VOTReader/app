@@ -497,7 +497,7 @@ describe('axe — Journal hub', () => {
 describe('axe — Journal viewer', () => {
   it('an entry with every common block kind, then its options menu', async () => {
     journalGlobals();
-    const { container } = render(<JournalViewerScreen {...navProps} entryId="e1" onEdit={noop} onNavigateToLink={noop} onOpenJournalEntry={noop} onOpenNotebook={noop} />);
+    const { container } = render(<JournalViewerScreen {...navProps} entryId="e1" onEdit={noop} onNavigateToLink={noop} onTurnTo={noop} onOpenNotebook={noop} />);
     expect(container.querySelector('.jrn-viewer-blocks').children.length).toBeGreaterThan(5);
     expect(await seriousViolations(container)).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: /^Entry options/ }));
