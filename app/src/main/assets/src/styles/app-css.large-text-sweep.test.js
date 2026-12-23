@@ -50,8 +50,8 @@ describe("Answers: the commandment sheet's step buttons show the whole name", ()
     expect(b).toMatch(/white-space:normal/);
     expect(b).not.toMatch(/nowrap|overflow:hidden/);
   });
-  it('a two-line button is a rounded box, round on one line', () => {
-    expect(ruleBlock(CSS, '.ans-cmd-step .ans-tile-btn{')).toMatch(/border-radius:calc\(var\(--btn-h\) \/ 2\)/);
+  it('a two-line button has the corners of every button', () => {
+    expect(ruleBlock(CSS, '.ans-cmd-step .ans-tile-btn{')).toMatch(/border-radius:var\(--r-pill\)/);
   });
   it('at large text the two stack, each the sheet\'s full width', () => {
     expect(ruleBlock(CSS, '.vot-large-text .ans-cmd-step{')).toMatch(/grid-template-columns:minmax\(0,\s*1fr\)/);

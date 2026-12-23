@@ -30,6 +30,7 @@ import { AnsSheet, ChartViewer, CommandmentSheet } from '../sheets/AnswersSheets
 import { SEP, NBSP, pl, answersCopiedOn, isDateHead, answersRowSub, answersPlaceOf, answersLeadSplit, answersTopSections, answersShelfByKey, answersBrowseShelves, ANSWERS_FD_INDEX_SHORT } from '../../utils/answers-browse.js';
 import { ANSWERS_MAIN_PAGE_ID, answersShortTitle, answersPassageCount } from '../../utils/answers-shelves.js';
 import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../utils/answers-site.js';
+import { HeroPlace } from './HeroPlace.jsx';
 import { usePageEnds } from './EndNav.jsx';
 import { READ_DOWN, LOOK_BACK, LANDED, HAND } from './MiniTitleBand.jsx';
 import {
@@ -306,9 +307,7 @@ function Hero({ entry, entries, meta, pending, heroRef, onEyebrow, onContents, h
   return (
     <>
       <header className="ans-hero" ref={heroRef}>
-        {eb ? (eb.shelf
-          ? <a className="ans-eyebrow ans-label" href="#" onClick={(e) => { e.preventDefault(); onEyebrow(eb.shelf); }}>{eb.text}<Chev /></a>
-          : <p className="ans-label">{eb.text}</p>) : null}
+        {eb ? <HeroPlace onOpen={eb.shelf ? () => onEyebrow(eb.shelf) : null}>{eb.text}</HeroPlace> : null}
         {h1 || <h1 className={'ans-display' + (answersLongTitle(entry) ? ' is-long' : '')}>{entry.title}</h1>}
         {/* no line once the sidecars are in without this topic's row, or could not load. 0125 D: one quiet line,
             "22 min · 7 parts", that opens the parts (the row of part chips is gone; the bar's parts button stays). */}
