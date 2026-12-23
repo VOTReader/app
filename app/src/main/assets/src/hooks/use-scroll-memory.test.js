@@ -720,6 +720,13 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
       expect(el.scrollTop).toBe(1000);
     });
 
+    it('the browser does not move the page meanwhile, and does again once his hand is on it', () => {
+      land();
+      expect(el.style.overflowAnchor).toBe('none');
+      document.dispatchEvent(new Event('touchstart'));
+      expect(el.style.overflowAnchor).toBe('');
+    });
+
     it('his hand on the page ends it', () => {
       const row = land();
       document.dispatchEvent(new Event('touchstart'));

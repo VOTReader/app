@@ -258,28 +258,32 @@ function startRestore(saved, onRead) {
   }
   // Something above him is drawn later still (a card that waits for its numbers, chips laid out in a second pass): until
   // his hand is on the page the place is held, in the frame that would have moved it. The browser's own scroll anchoring
-  // keeps the wrong thing (the page is not where it belongs yet, or stops short of it). Anyone else's scroll ends it.
+  // is off meanwhile: it keeps the wrong thing (the page is not where it belongs yet, or stops short of it), and moved a
+  // page by a few px as its font came in, which looked like someone else's scroll. Anyone else's scroll ends it.
   /** @type {ResizeObserver | null} */ var late = null;
-  /** @type {any} */ var lateTimer = null;
+  /** @type {any} */ var lateTimer = null, held = null;
   function release() {
     if (!late) return;
     late.disconnect(); late = null;
+    held.style.overflowAnchor = '';
     clearTimeout(lateTimer);
     HANDS.forEach(function (t) { document.removeEventListener(t, release, true); });
   }
   function hold() {
     var el = __scrollEl;
     if (!el || late || typeof ResizeObserver !== 'function') return;
-    var at = el.scrollTop, height = el.scrollHeight;
+    var at = el.scrollTop;
+    held = el;
+    el.style.overflowAnchor = 'none';
     late = new ResizeObserver(function () {
       if (__scrollEl !== el) { release(); return; }
-      var now = el.scrollTop, grew = el.scrollHeight - height, y = best().y;
-      var ours = Math.abs(now - at) <= 1 || Math.abs(now - at - grew) <= 1 || (now < at && now >= el.scrollHeight - el.clientHeight - 1);
+      var now = el.scrollTop, y = best().y;
+      var ours = Math.abs(now - at) <= 1 || (now < at && now >= el.scrollHeight - el.clientHeight - 1);
       if (Math.abs(now - y) > 1) {
         if (!ours) { release(); return; }
         el.scrollTop = y; announcePlaced(el);
       }
-      at = el.scrollTop; height = el.scrollHeight;
+      at = el.scrollTop;
     });
     for (var i = 0; i < el.children.length; i++) late.observe(el.children[i]);
     HANDS.forEach(function (t) { document.addEventListener(t, release, { capture: true, passive: true }); });
