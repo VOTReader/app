@@ -5483,6 +5483,7 @@
     /* a sheet's rows stand apart too, a little closer than a page's (Corbin 12-22) */
     :is(.select-sheet-options, .ui-sheet-actions, .rd-menu-group) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
     :is(.select-sheet-options > .select-sheet-option, .ui-sheet-actions > *, .rd-menu-group > *) { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
+    :is(.select-sheet-options, .ui-sheet-actions, .rd-menu-group) > .ui-row::before { content: none; }   /* a card has no line of the row it was */
     .select-sheet-option {
       position: relative; display: block; width: 100%; min-height: var(--row-h-1); padding: 14px var(--card-pad);
       background: transparent; border: 0; border-radius: 0; box-shadow: none; cursor: pointer; text-align: left;
