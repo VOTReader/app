@@ -93,6 +93,6 @@ describe.each(['bible-idx', 'bible-ch'])('%s: a persisted bookId that no longer 
     const { routes } = makeRoutes({ bookId: 'john', book: undefined, chapterNum: 1, chapter: null });
     render(routes[route]());
     expect(screen.queryByText(/no longer available/)).toBeNull();
-    expect(screen.getByText(/Loading Bible/)).toBeTruthy();
+    expect(screen.getByText(/Loading the Bible/)).toBeTruthy();
   });
 });

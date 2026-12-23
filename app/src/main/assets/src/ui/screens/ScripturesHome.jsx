@@ -36,7 +36,7 @@ export function ScripturesHome({ onSelect, onBack, onSearch, translation, onTran
   // Q8: pre-trigger the Bible corpus load when this screen mounts so the
   // user's likely next action (tap a book) doesn't pay the full ~7 MB
   // download wait. Every book answers at once, loaded or not: onSelect opens
-  // the "Loading Bible…" view until the text lands.
+  // the "Loading the Bible…" view until the text lands.
   React.useEffect(() => {
     if (typeof window.__loadBibleCorpus === 'function') {
       window.__loadBibleCorpus().catch((e) => console.warn('Bible corpus pre-load failed', e));

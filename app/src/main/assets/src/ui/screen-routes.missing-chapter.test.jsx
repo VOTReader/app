@@ -81,7 +81,7 @@ describe('bible-ch: a chapter the book does not have (v07-01)', () => {
     const { routes } = makeRoutes({ bookId: 'john', book: null, chapterNum: 30, chapter: undefined });
     render(routes['bible-ch']());
     expect(screen.queryByText(/has 21 chapters/)).toBeNull();
-    expect(screen.getByText(/Loading Bible/)).toBeTruthy();
+    expect(screen.getByText(/Loading the Bible/)).toBeTruthy();
   });
 });
 
@@ -111,7 +111,7 @@ describe('corpus loading and error views (mw17 s17.2)', () => {
     render(routes['bible-ch']());
     expect(screen.getByTestId('layout')).toBeTruthy();
     expect(screen.getByTestId('nav')).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toMatch(/Loading Bible/);
+    expect(screen.getByRole('status').textContent).toMatch(/Loading the Bible/);
     cleanup();
     window.__bibleCorpus = { loaded: false, error: true };
     render(makeRoutes({ bookId: 'john', book: null, chapterNum: 3, chapter: undefined }).routes['bible-ch']());

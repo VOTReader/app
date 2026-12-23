@@ -336,7 +336,7 @@ export function useReadingPositionNav({
   // BOOKS is the lazy ~5 MB Bible corpus. A tap before it landed used to be
   // DROPPED (2026-09-24: the genre screen's book tiles, a restored genre tab):
   // nothing happened, and only a second tap after the load worked. Now the tap
-  // opens the book at once: the bible-idx route shows "Loading Bible…" (and a
+  // opens the book at once: the bible-idx route shows "Loading the Bible…" (and a
   // retry on failure) until BOOKS lands, then the chapter tiles. A one-chapter
   // book opens straight into its chapter, as it does when loaded — but only if
   // the reader is still on that loading view when the text arrives, never a

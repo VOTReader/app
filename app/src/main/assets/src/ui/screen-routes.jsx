@@ -1768,7 +1768,7 @@ export function buildScreenRoutes({
       );
       // Q8: BOOKS not loaded yet — show loading (or a retry on failure, E1).
       if (bookId && typeof window.__bibleCorpus !== 'undefined' && !window.__bibleCorpus.loaded) {
-        return _corpusView(window.__bibleCorpus, window.__loadBibleCorpus, 'Loading Bible…', _navTo(goScripturesHome, 'The Bible'), _barTo(goScripturesHome, 'The Bible'));
+        return _corpusView(window.__bibleCorpus, window.__loadBibleCorpus, 'Loading the Bible…', _navTo(goScripturesHome, 'The Bible'), _barTo(goScripturesHome, 'The Bible'));
       }
       // The corpus is in and the bookId did not resolve (v109): a way out, not nothing.
       return _missingBook();
@@ -1806,7 +1806,7 @@ export function buildScreenRoutes({
       );
       // Q8: BOOKS not loaded yet — show loading (or a retry on failure, E1).
       if (bookId && typeof window.__bibleCorpus !== 'undefined' && !window.__bibleCorpus.loaded) {
-        return _corpusView(window.__bibleCorpus, window.__loadBibleCorpus, 'Loading Bible…', _navTo(goScripturesHome, 'The Bible'));
+        return _corpusView(window.__bibleCorpus, window.__loadBibleCorpus, 'Loading the Bible…', _navTo(goScripturesHome, 'The Bible'));
       }
       // The corpus is in and the book resolved, but not this chapter: a way out, not nothing.
       if (book && !chapter) return _missingChapter(book, chapterNum);

@@ -240,7 +240,7 @@ describe('useReadingPositionNav — selectBibleCh', () => {
 /* 2026-09-24: a book tile tapped before the ~5 MB Bible corpus (BOOKS) landed
    was DROPPED — App's handler only knew how to open a book it could already
    see. The tap now opens the book's index at once (the bible-idx route shows
-   "Loading Bible…" until the text lands); a one-chapter book goes on into its
+   "Loading the Bible…" until the text lands); a one-chapter book goes on into its
    chapter once loaded, but only if the reader is still waiting on it. */
 describe('useReadingPositionNav — selectScriptureBook', () => {
   const GENRES = {
@@ -282,7 +282,7 @@ describe('useReadingPositionNav — selectScriptureBook', () => {
     act(() => { result.current.selectScriptureBook('genesis'); });
     expect(props.setBookId).toHaveBeenCalledWith('genesis');
     expect(props.setChapterNum).toHaveBeenCalledWith(null);
-    expect(props.setScreen, 'the bible-idx route shows "Loading Bible…" until BOOKS lands').toHaveBeenCalledWith('bible-idx');
+    expect(props.setScreen, 'the bible-idx route shows "Loading the Bible…" until BOOKS lands').toHaveBeenCalledWith('bible-idx');
     expect(window.__loadBibleCorpus).toHaveBeenCalledTimes(1);
   });
 

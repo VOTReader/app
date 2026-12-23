@@ -52,10 +52,12 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
 
   const verse = ref ? lookup(ref) : null;
   const [, reread] = React.useReducer((n) => n + 1, 0);
+  const [noBible, setNoBible] = React.useState(false);   // it did not load, or there is none to load
+  const here = noBible || typeof BOOKS !== 'undefined';
   React.useEffect(() => {
-    if (!ref || !open) return undefined;
+    if (!ref || (verse && !open)) return undefined;
     let live = true;
-    const t = setTimeout(() => { const loading = warmBible(); if (loading) loading.then(() => { if (live) reread(); }, () => {}); }, verse ? WARM_AFTER_MS : 0);
+    const t = setTimeout(() => { const loading = warmBible(); if (loading) loading.then(() => { if (live) reread(); }, () => { if (live) setNoBible(true); }); else setNoBible(true); }, verse ? WARM_AFTER_MS : 0);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each reference shown; the words arriving is what it waits for
   }, [ref, open]);
@@ -69,7 +71,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
 
   const words = (
     <>
-      {ref && !verse ? <p className="note-card-none">The words of this passage aren’t in the app.</p> : null}
+      {ref && !verse ? <p className="note-card-none">{!here ? 'Loading the Bible…' : noBible ? 'Couldn’t load the Bible. Check your connection.' : 'The words of this passage aren’t in the app.'}</p> : null}
       {passages.map((p, i) => {
         const door = many ? doorOf(p.label) : null;
         return (

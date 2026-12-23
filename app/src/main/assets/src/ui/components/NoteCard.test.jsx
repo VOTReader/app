@@ -129,11 +129,23 @@ describe('what the card shows', () => {
     window.__loadBibleCorpus = vi.fn(async () => { VERSES['Jude 1:3'] = 'Beloved.'; });
     vi.useFakeTimers();
     open(6);
-    expect($('.note-card-none')).not.toBeNull();
+    expect($('.note-card-none').textContent).toBe('Loading the Bible…');
     await act(async () => { await vi.advanceTimersByTimeAsync(20); });
     expect($('.note-card-none')).toBeNull();
     expect($('.note-card-body').textContent).toBe('Beloved.');
     delete VERSES['Jude 1:3']; delete window.__loadBibleCorpus;
+  });
+  it('and says when the Bible did not load, or has no such passage', async () => {
+    vi.useFakeTimers();
+    window.__loadBibleCorpus = vi.fn(async () => { throw new Error('offline'); });
+    open(6);
+    await act(async () => { await vi.advanceTimersByTimeAsync(20); });
+    expect($('.note-card-none').textContent).toContain('Couldn’t load the Bible');
+    cleanup();
+    globalThis.BOOKS = {};
+    open(6);
+    expect($('.note-card-none').textContent).toContain('aren’t in the app');
+    delete globalThis.BOOKS; delete window.__loadBibleCorpus;
   });
 });
 
