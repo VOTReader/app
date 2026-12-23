@@ -14,7 +14,7 @@ import { SelectSheet } from './SelectField.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { navHandoff } from '../../utils/nav-handoff.js';
 import { keepView, useTabView } from '../../utils/tab-view.js';
-import { keyNamed, madePlace, onShelf, readOrder, shelfChoices } from '../../utils/made-place.js';
+import { madePlace, onShelf, placeNamed, readOrder, shelfChoices } from '../../utils/made-place.js';
 import { BgDrawContext } from './bg-draw.js';
 
 /** The two orders every Library list offers, by the words the bar line shows. */
@@ -138,26 +138,28 @@ const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', '
 const monthOf = (ts) => { const d = new Date(ts); return ts ? MONTH[d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()) : 'No date'; };
 
 /**
- * A list of what the reader marked (Highlights, Notes, a notebook, Bookmarks) as it stands on the page: the rows his words
+ * A list of what the reader made (Highlights, Notes, a notebook, Bookmarks, Links, the Journal) as it stands on the page: the rows his words
  * find, on the shelf he picked, in his order, a long one under headings (the months, or the books and volumes).
  * `rows` is the same array until the store changes. `textOf` answers in foldLower's letters.
  * @template T
  * @param {{ rows: T[], keysOf: (r: T) => string[], timeOf: (r: T) => number, textOf: (r: T) => string, typed: string, sort: string,
- *   shelf: string, by?: ((a: T, b: T) => number) | null, only?: ((r: T) => boolean) | null, deps?: any[] }} o by: an order of the
- *   list's own; only: its own filter; deps: what those and textOf go by
- * @returns {{ shown: T[], items: any[], shelves: ReturnType<typeof shelfChoices>, on: string }} on: the picked shelf, '' once it holds nothing
+ *   shelf?: string, by?: ((a: T, b: T) => number) | null, only?: ((r: T) => boolean) | null, ends?: number, deps?: any[] }} o by: an
+ *   order of the list's own; only: its own filter; ends: how many of its keys say where it is (a link stands at both its ends;
+ *   the others are found by a typed reference only); deps: what those and textOf go by
+ * @returns {{ shown: T[], items: any[], shelves: ReturnType<typeof shelfChoices>, on: string, marks: string | string[] }} on: the picked shelf, ''
+ *   once it holds nothing; marks: what Found marks in a row: the words typed, or a place as he typed it and as it is written
  */
-export function useMadeList({ rows, keysOf, timeOf, textOf, typed, sort, shelf, by = null, only = null, deps = [] }) {
-  const placeOf = React.useMemo(() => new Map(rows.map((r) => [r, madePlace(keysOf(r)[0])])), [rows]);   // eslint-disable-line react-hooks/exhaustive-deps -- keysOf reads the row only
+export function useMadeList({ rows, keysOf, timeOf, textOf, typed, sort, shelf = '', by = null, only = null, ends = 1, deps = [] }) {
+  const placeOf = React.useMemo(() => new Map(rows.map((r) => [r, keysOf(r).slice(0, ends).map(madePlace)])), [rows]);   // eslint-disable-line react-hooks/exhaustive-deps -- keysOf reads the row only
   const shelves = React.useMemo(() => (rows.length > MANY || shelf ? shelfChoices([...placeOf.values()]) : []), [placeOf]);   // eslint-disable-line react-hooks/exhaustive-deps -- of the rows
   const on = shelves.some((s) => s.id === shelf) ? shelf : '';
-  const [shown, items] = React.useMemo(() => {
-    const named = keyNamed(typed);
-    /** @type {(r: T) => any} */
-    const at = (r) => placeOf.get(r);
+  const [shown, items, marks] = React.useMemo(() => {
+    const named = placeNamed(typed);
+    /** @type {(r: T) => any[]} */
+    const at = (r) => placeOf.get(r) || [];
     const key = (/** @type {T} */ r) => keysOf(r)[0] || '';
     const place = (/** @type {T} */ a, /** @type {T} */ b) => readOrder(key(a), key(b)) || timeOf(a) - timeOf(b);
-    const rowsNow = findInList(rows, typed, textOf, { words: (r) => at(r).words, is: named && ((r) => keysOf(r).some(named)) })
+    const rowsNow = findInList(rows, typed, textOf, { words: (r) => at(r).map((p) => p.words).join('\n'), is: named && ((r) => keysOf(r).some(named.is)), said: named ? named.said : '' })
       .filter((r) => onShelf(at(r), on) && (!only || only(r)))
       .sort(by || (sort === 'place' ? place : sort === 'oldest' ? (a, b) => timeOf(a) - timeOf(b) || place(b, a) : (a, b) => timeOf(b) - timeOf(a) || place(a, b)));
     /** @type {any[]} */
@@ -166,15 +168,15 @@ export function useMadeList({ rows, keysOf, timeOf, textOf, typed, sort, shelf, 
     if (rowsNow.length > MANY && !by) {
       let head = /** @type {any} */ (null);
       for (const r of rowsNow) {
-        const label = sort === 'place' ? at(r).shelf.label : monthOf(timeOf(r));
+        const label = sort === 'place' ? at(r)[0].shelf.label : monthOf(timeOf(r));
         if (!head || head.head !== label) { drawn.push(head = { head: label, count: 0 }); heads++; }
         head.count++;
         drawn.push(r);
       }
     }
-    return [rowsNow, heads > 1 ? drawn : rowsNow];
+    return [rowsNow, heads > 1 ? drawn : rowsNow, named ? [typed, named.said] : typed];
   }, [placeOf, typed, sort, on, ...deps]);   // eslint-disable-line react-hooks/exhaustive-deps -- the closures go by deps
-  return { shown, items, shelves, on };
+  return { shown, items, shelves, on, marks };
 }
 
 /** A made list drawn: LongList, with the headings useMadeList put between the rows.
@@ -197,7 +199,7 @@ export function ListNone({ noun, typed, made, onEverywhere }) {
   );
 }
 
-/** Words of a row with what the search found marked in them. @param {{ text: string, typed: string }} props */
+/** Words of a row with what the search found marked in them. @param {{ text: string, typed: string | string[] }} props typed: useMadeList's marks */
 export function Found({ text, typed }) {
   const spans = typed ? foundSpans(text, typed) : [];
   let at = 0;

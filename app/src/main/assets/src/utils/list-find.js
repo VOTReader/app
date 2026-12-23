@@ -17,9 +17,21 @@ function startsAWord(text, word) {
   return false;
 }
 
+/** The book is "Psalms", one of them "Psalm 23": the two are one, in what is typed and in what he wrote. @param {string} t */
+const psalms = (t) => t.replace(/\bpsalm (?=\d)/g, 'psalms ');
+
 /** The typed words as they are compared; '' for nothing typed. @param {string} typed @returns {string} */
 export function typedWords(typed) {
-  return foldLower(typed).replace(/\s+/g, ' ').trim().replace(/\bpsalm (?=\d)/g, 'psalms ');
+  return psalms(foldLower(typed).replace(/\s+/g, ' ').trim());
+}
+
+/** Where a place stands whole in `text`, from `i` on, or -1: "isaiah 4" is not in "isaiah 40", nor "john 3" in "1 john 3".
+ * @param {string} text @param {string} said @param {number} [i] */
+function placeAt(text, said, i = 0) {
+  for (let at = text.indexOf(said, i); at >= 0; at = text.indexOf(said, at + 1)) {
+    if ((at === 0 || !WORD.test(text[at - 1])) && !/^\d/.test(text.slice(at + said.length)) && !/(?:^|\D)[123] $/.test(text.slice(Math.max(0, at - 3), at))) return at;
+  }
+  return -1;
 }
 
 /**
@@ -27,36 +39,49 @@ export function typedWords(typed) {
  * @template T
  * @param {T[]} rows @param {string} typed
  * @param {(row: T) => string} textOf the row's searchable text, already through foldLower
- * @param {{ words: (row: T) => string, is?: ((row: T) => boolean) | null }} [place] where the row's words stand: how the place
- *   is said ("volume two letter 5"), asked only by a search of more than one word ("letter" alone is a word to look for), and
- *   whether it is the place that was typed ("isa 40", utils/made-place.js)
+ * @param {{ words: (row: T) => string, is?: ((row: T) => boolean) | null, said?: string }} [place] where the row's words stand:
+ *   how the place is said ("volume two letter 5"), asked only by a search of more than one word ("letter" alone is a word to look
+ *   for); whether it is the place that was typed ("isa 40", utils/made-place.js); and that place written out, for his own words.
+ *   A place typed is a place looked for: none of its words on its own ("1 chronicles 7" is not in 2 Chronicles 1:7)
  * @returns {T[]}
  */
 export function findInList(rows, typed, textOf, place) {
   const q = typedWords(typed);
   if (!q) return rows;
-  const spaced = q.includes(' '), more = spaced && place ? place.words : () => '';
+  const spaced = q.includes(' '), more = spaced && place ? place.words : () => '', said = (place && place.said) || '';
+  const text = /psalms \d/.test(q) ? (/** @type {T} */ r) => psalms(textOf(r)) : textOf;
   const there = q.replace(/\bvol(?:ume|\.)? ?([1-7])\b/g, (_, n) => 'volume ' + SEVEN[n - 1]);   // "vol 2" is Volume Two
-  const whole = rows.filter((r) => textOf(r).includes(q) || more(r).includes(there) || !!(place && place.is && place.is(r)));
-  if (whole.length || !spaced) return whole;
+  const inWords = (/** @type {string} */ t) => (said ? placeAt(t, q) >= 0 || placeAt(t, said) >= 0 : t.includes(q));
+  const whole = rows.filter((r) => inWords(text(r)) || more(r).includes(there) || !!(place && place.is && place.is(r)));
+  if (whole.length || !spaced || said) return whole;
   const words = there.split(' ').filter((w) => WORD.test(w));
-  return words.length ? rows.filter((r) => { const t = textOf(r) + '\n' + more(r); return words.every((w) => startsAWord(t, w)); }) : whole;
+  return words.length ? rows.filter((r) => { const t = text(r) + '\n' + more(r); return words.every((w) => startsAWord(t, w)); }) : whole;
 }
 
 /**
- * Where the typed words stand in a row's own text, to be marked there: the whole phrase, or else each of its words.
- * @param {string} text as it is written @param {string} typed @returns {[number, number][]} in order, none over another
+ * Where the typed words stand in a row's own text, to be marked there: the whole phrase, or else each of its words. A place
+ * comes as the ways it is written (["isa 40", "isaiah 40"]) and is marked whole or not at all.
+ * @param {string} text as it is written @param {string | string[]} typed @returns {[number, number][]} in order, none over another
  */
 export function foundSpans(text, typed) {
-  const q = typedWords(typed), t = foldLower(text || '');
-  if (!q || t.length !== (text || '').length) return [];
+  const t = foldLower(text || '');
   /** @type {[number, number][]} */
   const out = [];
+  if (t.length !== (text || '').length) return out;
+  if (Array.isArray(typed)) {
+    for (const p of typed.map(typedWords).flatMap((s) => [s, s.replace(/psalms (?=\d)/g, 'psalm ')])) {
+      if (p && !out.length) for (let at = placeAt(t, p); at >= 0; at = placeAt(t, p, at + p.length)) out.push([at, at + p.length]);
+    }
+    return out;
+  }
+  const q = typedWords(typed);
+  if (!q) return out;
   /** @param {string} w @param {boolean} start only at the start of a word */
   const mark = (w, start) => { for (let at = t.indexOf(w); at >= 0; at = t.indexOf(w, at + w.length)) if (!start || at === 0 || !WORD.test(t[at - 1])) out.push([at, at + w.length]); };
   mark(q, false);
+  if (!out.length && /psalms \d/.test(q)) mark(q.replace(/psalms (?=\d)/g, 'psalm '), false);
   if (!out.length && q.includes(' ')) {
-    q.split(' ').filter((w) => WORD.test(w)).forEach((w) => mark(w, true));
+    q.split(' ').filter((w) => w.length > 1 && !/^[\d:-]+$/.test(w)).forEach((w) => mark(w, true));   // a lone number is everywhere
     out.sort((a, b) => a[0] - b[0]);
     for (let i = 1; i < out.length; i++) if (out[i][0] < out[i - 1][1]) out.splice(i--, 1);
   }
@@ -65,7 +90,7 @@ export function foundSpans(text, typed) {
 
 /**
  * The piece of a long text around what was found in it, cut between words; a short text whole; '' when it is not in it.
- * @param {string} text @param {string} typed @param {number} span about how many letters @returns {string}
+ * @param {string} text @param {string | string[]} typed @param {number} span about how many letters @returns {string}
  */
 export function nearFound(text, typed, span) {
   const hit = foundSpans(text, typed)[0];

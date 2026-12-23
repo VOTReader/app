@@ -1,31 +1,26 @@
 // @ts-nocheck — free-var globals stubbed per test (bundle-d screen contract)
-/* LinksScreen — the sort modes stop being dead code (C2-C [C10]).
-   ═══════════════════════════════════════════════════════════════════════
-   displayLinks' comparator has always carried four branches: 'oldest',
-   'source-az', 'target-az', and the newest-first default. The affordance
-   above it was a two-state recent/oldest toggle, so two of those four were
-   UNREACHABLE — implemented, tested by nothing, reachable by no one, and
-   indistinguishable from a finished feature to the next reader of the file.
-
-   Wire or delete; the half-state is the finding. Wired: the same one button
-   (this screen's existing control shape) now cycles the whole list.
-*/
+/* LinksScreen — the orders of the sort sheet, and finding a link by either of its ends.
+   A link stands at both its ends (useMadeList's `ends`): "Isaiah" shows the links that touch Isaiah, by place they
+   go by where they start. */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+await import('../../../search-data.js');
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { LinksScreen } from './LinksScreen.jsx';
 
 const GLOBALS = ['ScreenLayout', 'LibraryNav', 'LinkStore', 'relativeDate', 'ConfirmStrip'];
 
-/** created ASC: zeta→alpha oldest, alpha→mu newest. */
+/** created ASC: Acts → Joel oldest, Genesis → Isaiah newest. */
+const end = (label, bookId, at, text = '') => ({ type: 'bible', label, bookId, chapter: +at.split(':')[0], key: 'bible:' + bookId + ':' + at, text });
 const LINKS = [
-  { id: 'l1', created: 100, source: { type: 'bible', label: 'Zeta', bookId: 'zeta', chapter: 1 }, target: { type: 'bible', label: 'Alpha', bookId: 'alpha', chapter: 1 } },
-  { id: 'l2', created: 200, source: { type: 'bible', label: 'Mu', bookId: 'mu', chapter: 1 }, target: { type: 'bible', label: 'Tau', bookId: 'tau', chapter: 1 } },
-  { id: 'l3', created: 300, source: { type: 'bible', label: 'Alpha', bookId: 'alpha', chapter: 1 }, target: { type: 'bible', label: 'Mu', bookId: 'mu', chapter: 1 } },
+  { id: 'l1', created: 100, source: end('Acts 2:17', 'acts', '2:17', 'I will pour out of My Spirit'), target: end('Joel 2:28', 'joel', '2:28') },
+  { id: 'l2', created: 200, source: end('Isaiah 40:31', 'isaiah', '40:31'), target: end('Psalms 103:5', 'psalms', '103:5') },
+  { id: 'l3', created: 300, source: end('Genesis 1:1', 'genesis', '1:1'), target: end('Isaiah 40:28', 'isaiah', '40:28') },
 ];
 
 beforeEach(() => {
+  localStorage.removeItem('vot-list-orders');
   globalThis.ScreenLayout = ({ children, navChildren }) => (
     <div data-testid="screen-layout">{navChildren}{children}</div>
   );
@@ -60,32 +55,45 @@ describe('LinksScreen — the sort sheet reaches every implemented order', () =>
   it('starts newest-first and says so', () => {
     show();
     expect(sortBtn().getAttribute('aria-label')).toBe('Sort: Newest first');
-    expect(sideLabels('source')).toEqual(['Alpha', 'Mu', 'Zeta']);
+    expect(sideLabels('source')).toEqual(['Genesis 1:1', 'Isaiah 40:31', 'Acts 2:17']);
   });
 
   it('oldest-first', () => {
     show();
     pick('Oldest first');
-    expect(sideLabels('source')).toEqual(['Zeta', 'Mu', 'Alpha']);
+    expect(sideLabels('source')).toEqual(['Acts 2:17', 'Isaiah 40:31', 'Genesis 1:1']);
   });
 
-  it('From A-Z — which nothing could reach before', () => {
+  it('by place: where each link starts, as it is read', () => {
+    globalThis.LinkStore.all = () => [LINKS[0], LINKS[1], LINKS[2], { id: 'l4', created: 400, source: end('Isaiah 9:6', 'isaiah', '9:6'), target: end('Luke 2:11', 'luke', '2:11') }];
     show();
-    pick('From A-Z');
-    expect(sideLabels('source')).toEqual(['Alpha', 'Mu', 'Zeta']);
+    pick('By place');
+    expect(sideLabels('source')).toEqual(['Genesis 1:1', 'Isaiah 9:6', 'Isaiah 40:31', 'Acts 2:17']);
   });
+});
 
-  it('To A-Z — likewise', () => {
+describe('LinksScreen — a link is found by either end', () => {
+  const type = (value) => fireEvent.change(document.querySelector('input[type="search"]'), { target: { value } });
+  it('by a reference, however it is written', () => {
     show();
-    pick('To A-Z');
-    expect(sideLabels('target')).toEqual(['Alpha', 'Mu', 'Tau']);
+    type('isa 40');
+    expect(sideLabels('source')).toEqual(['Genesis 1:1', 'Isaiah 40:31']);
+    expect([...document.querySelectorAll('.lib-found')].map((m) => m.textContent)).toEqual(['Isaiah 40', 'Isaiah 40']);   // the place, and nothing in the other end
+    type('joel 2:28');
+    expect(sideLabels('source')).toEqual(['Acts 2:17']);
   });
-
-  it('sorts the FILTERED list, not the whole store', () => {
+  it('by the words of an end, marked where they stand', () => {
     show();
-    fireEvent.change(document.querySelector('input[type="search"]'), { target: { value: 'alpha' } });
-    pick('From A-Z');
-    // Both links touching Alpha survive; the Mu→Tau link does not.
-    expect(sideLabels('source')).toEqual(['Alpha', 'Zeta']);
+    type('my spirit');
+    expect(sideLabels('source')).toEqual(['Acts 2:17']);
+    expect([...document.querySelectorAll('.lib-found')].map((m) => m.textContent)).toEqual(['My Spirit']);
+    type('zebra');
+    expect(document.querySelector('.lib-none').textContent).toBe('No links match “zebra”.');
+  });
+  it('an old tab that kept "From A-Z" opens newest first', () => {
+    globalThis.LinkStore.all = () => LINKS.slice();
+    localStorage.setItem('vot-list-orders', '{"links":"source-az"}');
+    show();
+    expect(sortBtn().getAttribute('aria-label')).toBe('Sort: Newest first');
   });
 });

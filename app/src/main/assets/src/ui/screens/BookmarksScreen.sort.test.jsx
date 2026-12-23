@@ -148,7 +148,7 @@ describe('BookmarksScreen — where to look, once there are many', () => {
     show();
     expect(heads()).toEqual(['March 2024 6', 'February 2024 6', 'January 2024 6']);
     fireEvent.click(where());
-    expect([...document.querySelectorAll('[role="radio"]')].map((b) => b.querySelector('.select-sheet-option-label').textContent)).toEqual(['Everywhere', 'All of the Bible', 'Genesis', 'Isaiah']);
+    expect([...document.querySelectorAll('[role="radio"]')].map((b) => b.querySelector('.select-sheet-option-label').textContent)).toEqual(['Everywhere', 'Genesis', 'Isaiah']);
     fireEvent.click([...document.querySelectorAll('[role="radio"]')].find((b) => b.textContent.includes('Isaiah')));
     expect(rowsOf()).toHaveLength(9);
     expect(document.querySelector('.lib-qline-count').textContent).toBe('9 of 18 bookmarks');

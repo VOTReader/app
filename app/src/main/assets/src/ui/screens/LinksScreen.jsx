@@ -12,7 +12,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState, Notice, UiButton } from '../components/UiParts.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
-import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
+import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 
@@ -110,9 +110,9 @@ export function _epSearchText(ep) {
 
 /* ── LinkRow (mock v2 l-links): From and To, each opening its own end; a door to My Web; ONE menu ── */
 /**
- * @param {{ key?: any, lnk: any, onNavigateSource: any, onNavigateTarget: any, onMenu: any }} props
+ * @param {{ key?: any, lnk: any, typed?: string | string[], onNavigateSource: any, onNavigateTarget: any, onMenu: any }} props typed: the search it was found by
  */
-export function LinkRow({ lnk, onNavigateSource, onNavigateTarget, onMenu }) {
+export function LinkRow({ lnk, typed = '', onNavigateSource, onNavigateTarget, onMenu }) {
   var src = lnk.source;
   var tgt = lnk.target;
   var date = (typeof relativeDate === 'function') ? relativeDate(lnk.created) : '';
@@ -122,10 +122,9 @@ export function LinkRow({ lnk, onNavigateSource, onNavigateTarget, onMenu }) {
     var preview = (ep && (ep.text || ep.preview)) || '';
     return (
       <button type="button" className="link-half" onClick={function() { if (open) open(lnk); }} aria-label={word + ': ' + label + ', open it'}>
-        <span className="link-half-word">{word}</span>
-        <span className="link-half-title">{label}</span>
-        {cat && <span className="link-half-cat">{cat}</span>}
-        {preview && <span className="link-half-quote">{preview}</span>}
+        <span className="link-half-word"><span>{word}</span>{cat && <span className="link-half-cat">{cat}</span>}</span>
+        <span className="link-half-title"><Found text={label} typed={typed} /></span>
+        {preview && <span className="link-half-quote"><Found text={(typed && nearFound(preview, typed, 100)) || preview} typed={typed} /></span>}
       </button>
     );
   };
@@ -168,13 +167,8 @@ export function LinkRowActionSheet({ lnk, onClose, onNavigateSource, onNavigateT
   );
 }
 
-/* The orders the sort sheet offers, each a branch of displayLinks' comparator (C2-C [C10]). */
-export var LINK_SORTS = Object.freeze([
-  { id: 'recent', label: 'Newest first' },
-  { id: 'oldest', label: 'Oldest first' },
-  { id: 'source-az', label: 'From A-Z' },
-  { id: 'target-az', label: 'To A-Z' },
-]);
+/** A link's two ends as places. A chapter's end has its book and chapter; its key is the block or verse it was made on. @param {any} lnk */
+function linkKeys(lnk) { return [lnk.source, lnk.target].map(function(ep) { return (ep && ep.key) || ''; }); }
 
 /* ── LinksScreen ─────────────────────────────────────────────────── */
 export function LinksScreen(props) {
@@ -183,41 +177,27 @@ export function LinksScreen(props) {
   var onNavigateToTarget = props.onNavigateToTarget;
 
   // Subscribe to LinkStore — index re-renders on any link mutation.
-  useStoreVersion(LinkStore);
+  var linkVer = useStoreVersion(LinkStore);
   // (props.onHome drives the empty state's one button; historyEnabled is accepted but unused.)
 
   var useState = React.useState;
   var useMemo = React.useMemo;
 
-  var _v = useListView('links-index', { searchQuery: '', sortMode: 'recent' });
+  var _v = useListView('links-index', { searchQuery: '', sortMode: keptOrder('links'), shelf: '' });
   var searchQuery = _v[0].searchQuery, sortMode = _v[0].sortMode, setView = _v[1];
 
-  // C2-C [C10]: the comparator's four orders are all reachable, from the sort sheet (LINK_SORTS).
   var _as = useState(null);
   var actionTarget = _as[0];
   var setActionTarget = _as[1];
 
-  var allLinks = LinkStore.all();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store version: all() is the live array
+  var allLinks = useMemo(function() { return LinkStore.all().slice(); }, [linkVer]);
 
-  var displayLinks = useMemo(function() {
-    var filtered = findInList(allLinks, searchQuery, function(lnk) { return _epSearchText(lnk.source) + '\n' + _epSearchText(lnk.target); }).slice();
-
-    filtered.sort(function(a, b) {
-      if (sortMode === 'oldest') return (a.created || 0) - (b.created || 0);
-      if (sortMode === 'source-az') {
-        var la = (a.source && a.source.label) ? a.source.label.toLowerCase() : '';
-        var lb = (b.source && b.source.label) ? b.source.label.toLowerCase() : '';
-        return la < lb ? -1 : la > lb ? 1 : 0;
-      }
-      if (sortMode === 'target-az') {
-        var ta = (a.target && a.target.label) ? a.target.label.toLowerCase() : '';
-        var tb = (b.target && b.target.label) ? b.target.label.toLowerCase() : '';
-        return ta < tb ? -1 : ta > tb ? 1 : 0;
-      }
-      return (b.created || 0) - (a.created || 0);
-    });
-    return filtered;
-  }, [allLinks, searchQuery, sortMode]);
+  var made = useMadeList({
+    rows: allLinks, typed: searchQuery, sort: sortMode, shelf: _v[0].shelf, ends: 2, keysOf: linkKeys,
+    timeOf: function(lnk) { return lnk.created || 0; }, textOf: function(lnk) { return _epSearchText(lnk.source) + '\n' + _epSearchText(lnk.target); },
+  });
+  var displayLinks = made.shown;
 
   // W49: an end whose corpus has not landed is unknown, never broken; the
   // check re-runs when a corpus lands (the signature) or the studies load.
@@ -304,14 +284,15 @@ export function LinksScreen(props) {
                   ? 'What it linked to was deleted.'
                   : 'What they linked to was deleted.') + ' You can delete it in its menu.'} />
             )}
-            <ListLine count={displayLinks.length} of={allLinks.length} noun="link" sort={sortMode} onSort={function(id) { setView({ sortMode: id }); }} options={LINK_SORTS} />
+            <ListLine count={displayLinks.length} of={allLinks.length} noun="link" sort={sortMode} options={MADE_SORTS}
+              onSort={function(id) { keepOrder('links', id); setView({ sortMode: id }); }} shelves={made.shelves} shelf={made.on} onShelf={function(id) { setView({ shelf: id }); }} />
             {displayLinks.length === 0
-              ? <p className="lib-none">No links match “{searchQuery.trim()}”.</p>
+              ? <ListNone noun="links" typed={searchQuery} made={made} onEverywhere={function() { setView({ shelf: '' }); }} />
               : (
-                <LongList name="links-index" items={displayLinks} keyOf={function(lnk) { return lnk.id; }}
+                <MadeList name="links-index" items={made.items} keyOf={function(lnk) { return lnk.id; }}
                   list={function(rows) { return <div className="notes-index-list">{rows}</div>; }}
                   row={function(lnk) {
-                    return <LinkRow key={lnk.id} lnk={lnk} onNavigateSource={onNavigateSource} onNavigateTarget={onNavigateTarget}
+                    return <LinkRow key={lnk.id} lnk={lnk} typed={made.marks} onNavigateSource={onNavigateSource} onNavigateTarget={onNavigateTarget}
                       onMenu={setActionTarget} />;
                   }} />
               )}

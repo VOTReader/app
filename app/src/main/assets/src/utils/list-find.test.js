@@ -50,8 +50,27 @@ describe('findInList with places', () => {
     expect(at('volume two awake')).toEqual([0]);
     expect(at('volume one awake')).toEqual([]);
   });
-  it('a reference finds what stands there', () => {
+  it('a reference finds what stands there, and where he wrote it out', () => {
     expect(at('isa 40', (r) => r[0] === 'Awake')).toEqual([0]);
+    const wrote = ['Read Isaiah 40:31 again', 'Isaiah 401', 'isaiah 4'];
+    expect(findInList(wrote, 'isa 40', foldLower, { words: () => '', said: 'isaiah 40' })).toEqual([wrote[0]]);
+  });
+  it('a place typed is a place looked for, never one of its words', () => {
+    const rows = ['2 Chronicles 1:7', '1 Chronicles 7:14', 'we read 1 John 3:16', 'John 3:16'];
+    expect(findInList(rows, '1 chronicles 7', foldLower, { words: () => '', said: '1 chronicles 7' })).toEqual([rows[1]]);
+    expect(findInList(rows, '1 chronicles 9', foldLower, { words: () => '', said: '1 chronicles 9' })).toEqual([]);
+    expect(findInList(rows, 'john 3', foldLower, { words: () => '', said: 'john 3' })).toEqual([rows[3]]);
+  });
+  it('and is marked whole or not at all', () => {
+    const marked = (text, ...typed) => foundSpans(text, typed).map(([a, b]) => text.slice(a, b));
+    expect(marked('1 Chronicles 7:14', '1 chron 7', '1 chronicles 7')).toEqual(['1 Chronicles 7']);
+    expect(marked('2 Kings 1:3', '1 chron 7', '1 chronicles 7')).toEqual([]);
+    expect(marked('Psalm 23 and Psalm 231', 'ps 23', 'psalms 23')).toEqual(['Psalm 23']);
+  });
+  it('"psalm 23" is found where he wrote Psalm 23 and where the book is Psalms', () => {
+    const rows = ['We read Psalm 23 aloud', 'Psalms 23:1', 'Psalms 123:1'];
+    expect(findInList(rows, 'psalm 23', foldLower)).toEqual(rows.slice(0, 2));
+    expect(foundSpans(rows[0], 'psalms 23').map(([a, b]) => rows[0].slice(a, b))).toEqual(['Psalm 23']);
   });
 });
 

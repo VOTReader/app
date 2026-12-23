@@ -60,7 +60,7 @@ export function bookmarkWords(bkm, source) {
 
 /* ── BookmarkRow (mock v2 l-book): the bookmark icon, the name once, then where it is and when; ONE menu ── */
 /**
- * @param {{ key?: any, bkm: any, source?: string, typed?: string, onNavigate: any, onMenu: any }} props
+ * @param {{ key?: any, bkm: any, source?: string, typed?: string | string[], onNavigate: any, onMenu: any }} props
  */
 export function BookmarkRow({ bkm, source = '', typed = '', onNavigate, onMenu }) {
   var sourceLabel = source || srcLabel(bkm.hlKey);
@@ -186,7 +186,7 @@ export function BookmarksScreen(props) {
               : (
                 <MadeList name="bookmarks-index" items={made.items} keyOf={function(bkm) { return bkm.id; }}
                   list={function(rows) { return <div className="ui-group bkm-list" role="group" aria-label="Bookmarks">{rows}</div>; }}
-                  row={function(bkm) { return <BookmarkRow key={bkm.id} bkm={bkm} source={sourceOf.get(bkm).text} typed={searchQuery} onNavigate={navigateToBookmark} onMenu={setActionTarget} />; }} />
+                  row={function(bkm) { return <BookmarkRow key={bkm.id} bkm={bkm} source={sourceOf.get(bkm).text} typed={made.marks} onNavigate={navigateToBookmark} onMenu={setActionTarget} />; }} />
               )}
           </>
         )}

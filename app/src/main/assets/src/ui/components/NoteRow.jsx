@@ -10,7 +10,7 @@ import { Found } from './LibraryList.jsx';
 /** Up to this many letters a note, or the words it is on, stands whole on its row. */
 const SHORT = 160;
 /** A note's words on its row: whole, or cut behind Show more; in a search the piece the found words are in, marked.
- * @param {{ text: string, typed: string, className: string, more: string }} props more: the class it has where it opens */
+ * @param {{ text: string, typed: string | string[], className: string, more: string }} props more: the class it has where it opens */
 function NoteWords({ text, typed, className, more }) {
   const [whole, setWhole] = React.useState(false);
   const near = typed ? nearFound(text, typed, SHORT) : '';
@@ -30,7 +30,7 @@ function NoteWords({ text, typed, className, more }) {
  * One note as a card (UI pass, mock v2 library.html l-notes): the colour dot, the place in gold and when, the row's
  * ONE menu (rule 12), then the note itself and the words it is anchored to.
  * @param {{ note: any, onTap: any, onTapSegment?: any, hideNotebookId?: any, menu?: { label: string, onClick: () => void } | null,
- *   typed?: string }} props typed: the search the row was found by
+ *   typed?: string | string[] }} props typed: the search the row was found by (useMadeList's marks)
  */
 export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null, typed = '' }) {
   const sourceLabel = noteSourceLabel(note);

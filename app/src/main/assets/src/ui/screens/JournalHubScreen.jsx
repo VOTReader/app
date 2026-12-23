@@ -4,10 +4,9 @@
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { foldLower } from '../../utils/fold-accents.js';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { Segmented, EmptyState } from '../components/UiParts.jsx';
-import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
+import { Found, ListLine, ListNone, ListSearch, MadeList, SORT_OPTIONS, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { copyNow, shareText, canShareText } from '../../utils/copy-share.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 
@@ -42,7 +41,7 @@ export function JournalCardMenu(props) {
   function close() { setStep(0); props.onClose && props.onClose(); }
   var title = (typeof JournalHelpers !== 'undefined' && JournalHelpers.entryDisplayTitle(entry)) || 'Untitled';
   var when = typeof JournalHelpers !== 'undefined'
-    ? JournalHelpers.shortDate(entry.updated || entry.created) + ' \xB7 ' + JournalHelpers.shortTime(entry.updated || entry.created) : '';
+    ? JournalHelpers.shortDate(entry.created || entry.updated) + ' \xB7 ' + JournalHelpers.shortTime(entry.created || entry.updated) : '';
   var actions = [
     !props.hideOpen ? { id: 'open', icon: 'book', label: 'Open', onSelect: function() { props.onOpen(); } } : null,
     { id: 'edit', icon: 'pen', label: 'Edit', onSelect: function() { props.onEdit(); } },
@@ -78,6 +77,13 @@ export function JournalCardMenu(props) {
   );
 }
 
+/** A page stays where it was written: mending a word in March's does not make it December's. What he worked on last is an order of its own. */
+const JOURNAL_SORTS = Object.freeze([...SORT_OPTIONS, { id: 'edited', label: 'Last edited' }]);
+/** @param {any} e */
+const writtenAt = (e) => e.created || e.updated || 0;
+/** @param {any} e */
+const editedAt = (e) => e.updated || e.created || 0;
+
 export function JournalHubScreen(props) {
   var useState = React.useState;
 
@@ -89,8 +95,8 @@ export function JournalHubScreen(props) {
   // Subscribe to JournalStore — hub re-renders on any entry mutation.
   useStoreVersion(JournalStore);
 
-  var _v = useListView('journal-home', { tab: 'all', query: '', sortNewest: true });
-  var tab = _v[0].tab, query = _v[0].query, sortNewest = _v[0].sortNewest, setView = _v[1];
+  var _v = useListView('journal-home', { tab: 'all', query: '', sort: keptOrder('journal', JOURNAL_SORTS) });
+  var tab = _v[0].tab, query = _v[0].query, sort = _v[0].sort, setView = _v[1];
   function setTab(t) { setView({ tab: t }); }
   function setQuery(q) { setView({ query: q }); }
 
@@ -227,10 +233,15 @@ export function JournalHubScreen(props) {
         preview = rest ? (head === title ? '' : '…') + rest : '';
       }
     }
-    // id-datasafe 121: in a search the card shows the words around the hit, marked.
-    var snip = searchQ && typeof JournalHelpers.searchSnippet === 'function' ? JournalHelpers.searchSnippet(entry, searchQ, 120) : null;
+    // id-datasafe 121: in a search the card shows the words around the hit, marked: all he typed, the place it names, or one word of it.
+    var snip = /** @type {any} */ (null);
+    if (searchQ) {
+      var looks = Array.isArray(made.marks) ? made.marks.map(typedWords) : [searchQ].concat(searchQ.split(' ').filter(function(w) { return !foundSpans(title, w).length; }));
+      looks.concat(looks[0].replace(/psalms (?=\d)/g, 'psalm ')).some(function(w) { return !!(w && (snip = JournalHelpers.searchSnippet(entry, w, 120))); });
+    }
     var attachments = JournalHelpers.attachmentSummary(entry);
     var moodClass = entry.mood ? entry.mood : '';
+    var when = sort === 'edited' ? editedAt(entry) : writtenAt(entry);
 
     // W36: the options button is a SIBLING of the role=button open control.
     // Nested inside it, Enter on the button bubbled to the card's onKeyDown and
@@ -256,11 +267,11 @@ export function JournalHubScreen(props) {
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenEntry && onOpenEntry(entry.id); }
           }}
         >
-          <h3 className={'jrn-card-title' + (title ? '' : ' untitled')}>{title || 'Untitled'}</h3>
+          <h3 className={'jrn-card-title' + (title ? '' : ' untitled')}><Found text={title || 'Untitled'} typed={made.marks} /></h3>
           {snip ? (
             <p className="jrn-card-preview jrn-card-snippet">
               {snip.where && <span className="jrn-card-hit-where">{snip.where === 'excerpt' ? 'In an excerpt: ' : snip.where === 'caption' ? 'In a caption: ' : 'In a tag: '}</span>}
-              {snip.before}<mark>{snip.hit}</mark>{snip.after}
+              {snip.before}<mark className="lib-found">{snip.hit}</mark>{snip.after}
             </p>
           ) : preview && <p className="jrn-card-preview">{preview}</p>}
           {attachments.length > 0 && (
@@ -277,7 +288,7 @@ export function JournalHubScreen(props) {
               })}
             </div>
           )}
-          {/* Mock v2 l-jrn: the time under the words. A05.3: a time from an edit says so. */}
+          {/* Mock v2 l-jrn: the time under the words, the one the list goes by. A05.3: a time from an edit says so. */}
           <span className="jrn-card-date">
             {moodClass && moodClass !== 'none' ? <span className={'jrn-card-mood ' + moodClass} aria-hidden="true" /> : null}
             {entry.pinned && (
@@ -286,8 +297,8 @@ export function JournalHubScreen(props) {
                 <path d="M8 12 L3 19" />
               </svg>
             )}
-            {(entry.updated && entry.created && entry.updated - entry.created > 60000 ? 'Edited ' : '') + JournalHelpers.shortDate(entry.updated || entry.created)}
-            <span className="jrn-card-time">{' \xB7 ' + JournalHelpers.shortTime(entry.updated || entry.created)}</span>
+            {(sort === 'edited' && editedAt(entry) - writtenAt(entry) > 60000 ? 'Edited ' : '') + JournalHelpers.shortDate(when)}
+            <span className="jrn-card-time">{' \xB7 ' + JournalHelpers.shortTime(when)}</span>
           </span>
         </div>
         <button
@@ -317,21 +328,17 @@ export function JournalHubScreen(props) {
     return t;
   }
 
-  var searchQ = foldLower(query.trim()).replace(/\s+/g, ' ');
-  function matching(list) {
-    return findInList(list, query, entrySearchText);
-  }
+  var isPinnedTab = tab === 'pinned' && allEntries.length > 0;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store version: all() is the live array
+  var tabEntries = React.useMemo(function() { return isPinnedTab ? allEntries.filter(function(e) { return e.pinned; }) : allEntries.slice(); }, [storeVersion, isPinnedTab]);
+  var made = useMadeList({
+    rows: tabEntries, typed: query, sort: sort === 'edited' ? 'newest' : sort, timeOf: sort === 'edited' ? editedAt : writtenAt, textOf: entrySearchText,
+    keysOf: function(entry) { return ['journal:' + entry.id]; }, deps: [sort],
+  });
+  var searchQ = typedWords(query);
 
-  function renderEntries(list, isPinnedTab) {
-    var filtered = matching(list).slice().sort(function(a, b) {
-      var ad = a.updated || a.created || 0;
-      var bd = b.updated || b.created || 0;
-      if (ad !== bd) return sortNewest ? (bd - ad) : (ad - bd);
-      if (a.id === b.id) return 0;
-      var cmp = a.id < b.id ? -1 : 1;
-      return sortNewest ? cmp : -cmp;
-    });
-
+  function renderEntries(list) {
+    var filtered = made.shown;
     return (
       <>
         {/* One empty-state pattern (n118, rule 15): an empty tab shows its how-to and one button, no search or sort. */}
@@ -339,13 +346,13 @@ export function JournalHubScreen(props) {
           <>
             <ListSearch className="jrn-search" placeholder="Search entries"
               label={isPinnedTab ? 'Search pinned entries' : 'Search journal entries'} value={query} onChange={setQuery} />
-            <ListLine count={filtered.length} of={list.length} noun="entry" sort={sortNewest ? 'newest' : 'oldest'}
-              onSort={function(id) { setView({ sortNewest: id !== 'oldest' }); }} />
+            <ListLine count={filtered.length} of={list.length} noun="entry" sort={sort} options={JOURNAL_SORTS}
+              onSort={function(id) { keepOrder('journal', id); setView({ sort: id }); }} />
           </>
         )}
         {filtered.length === 0 ? (
           list.length > 0 ? (
-            <EmptyState icon="search" title="No matches" text="Try another word." />
+            <ListNone noun={isPinnedTab ? 'pinned entries' : 'entries'} typed={query} made={made} onEverywhere={function() {}} />
           ) : isPinnedTab ? (
             <EmptyState icon="pin" title="No pinned entries" text="To keep an entry here, open its menu and tap Pin to the top."
               action={{ label: 'All entries', onClick: function() { setTab('all'); } }} />
@@ -355,14 +362,13 @@ export function JournalHubScreen(props) {
               action={onCreateEntry ? { label: 'Write your first entry', icon: 'pen', onClick: function() { onCreateEntry(); } } : null} />
           )
         ) : (
-          <LongList name="journal-hub" items={filtered} keyOf={function(entry) { return entry.id; }} row={renderCard}
+          <MadeList name="journal-hub" items={made.items} keyOf={function(entry) { return entry.id; }} row={renderCard}
             list={function(rows) { return <div className="jrn-list">{rows}</div>; }} />
         )}
       </>
     );
   }
 
-  var pinnedEntries = allEntries.filter(function(e) { return e.pinned; });
   // The pill shows wherever the empty state's own button does not (mock v2 l-jrn0: the button is in the middle).
   var showPill = !!onCreateEntry && allEntries.length > 0;
 
@@ -372,11 +378,10 @@ export function JournalHubScreen(props) {
         {/* POL5: no switch while there is nothing to switch between (mock v2 l-jrn0 draws none) */}
         {allEntries.length > 0 ? <Segmented label="Show" options={[{ id: 'all', label: 'All entries' }, { id: 'pinned', label: 'Pinned' }]} value={tab} onChange={setTab} /> : null}
         {renderUnclaimed()}
-        {(tab === 'all' || allEntries.length === 0) && renderEntries(allEntries, false)}
-        {tab === 'pinned' && allEntries.length > 0 && renderEntries(pinnedEntries, true)}
+        {renderEntries(tabEntries)}
         {showPill ? (
           <button className="jrn-fab jrn-fab-newentry" onClick={function() {
-            setView({ tab: 'all', query: '', sortNewest: true });   // Back shows the list with the new entry in it, on top
+            setView({ tab: 'all', query: '', sort: 'newest' });   // Back shows the list with the new entry in it, on top
             onCreateEntry();
           }} aria-label="New entry">
             <UiIcon name="pen" />

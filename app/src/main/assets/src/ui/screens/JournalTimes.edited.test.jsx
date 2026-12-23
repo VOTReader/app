@@ -1,7 +1,7 @@
 /* A05.3 + s20.8: journal times said nothing about edits. The hub card showed
    updated||created as if it were when the entry was written, and the viewer
-   showed only when it was written. An entry edited more than a minute after it
-   was written now says so in both places. */
+   showed only when it was written. The viewer says both; the hub card shows the day
+   it was written, and in the order "Last edited" the edit, which says so. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { JournalViewerScreen } from './JournalViewerScreen.jsx';
@@ -26,6 +26,7 @@ function setup(/** @type {any[]} */ entries) {
 }
 afterEach(() => {
   cleanup();
+  localStorage.removeItem('vot-list-orders');
   const w = /** @type {any} */ (window);
   for (const k of ['ScreenLayout', 'LibraryNav', 'JournalStore', 'JournalHelpers']) delete w[k];
 });
@@ -50,7 +51,13 @@ describe('journal times say when an entry was edited (A05.3, s20.8)', () => {
     render(<JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} />);
     expect(viewerLine()).toBe('October 22, 2026 · 7:08 PM');
   });
-  it('hub card: an edited entry says Edited', () => {
+  it('hub card: the day it was written, whatever was mended since', () => {
+    setup([entry(at(22, 19, 8), at(24, 9, 5))]);
+    render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} onNewEntry={() => {}} />);
+    expect(cardLine()).toBe('Oct 22 · 7:08 PM');
+  });
+  it('hub card by "Last edited": an edited entry says Edited', () => {
+    localStorage.setItem('vot-list-orders', '{"journal":"edited"}');
     setup([entry(at(22, 19, 8), at(24, 9, 5))]);
     render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} onNewEntry={() => {}} />);
     expect(cardLine()).toBe('Edited Oct 24 · 9:05 AM');

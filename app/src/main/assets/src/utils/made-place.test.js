@@ -1,6 +1,6 @@
 /* made-place: where the things a reader made stand in the reading order. */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { keyNamed, keyOrder, madePlace, onShelf, readOrder, shelfChoices } from './made-place.js';
+import { keyOrder, madePlace, onShelf, placeNamed, readOrder, shelfChoices } from './made-place.js';
 import { readingOrder } from './reading-order.js';
 
 /** The first letter of a volume, by the index the build writes. @param {string} col */
@@ -44,7 +44,7 @@ describe('keyOrder', () => {
 });
 
 describe('shelfChoices', () => {
-  const at = (/** @type {string[]} */ ...keys) => keys.map(madePlace);
+  const at = (/** @type {string[]} */ ...keys) => keys.map((k) => k.split(' ').map(madePlace));
   it('is empty when everything is on one shelf', () => {
     expect(shelfChoices(at('bible:isaiah:1:1', 'bible:isaiah:2:1'))).toEqual([]);
   });
@@ -55,15 +55,20 @@ describe('shelfChoices', () => {
     expect(places.filter((p) => onShelf(p, 'isaiah'))).toHaveLength(2);
     expect(places.filter((p) => onShelf(p, ''))).toHaveLength(5);
   });
+  it('a link stands at both its ends, and is counted once', () => {
+    const places = at('bible:acts:2:1 bible:isaiah:40:31', 'bible:isaiah:9:6 bible:isaiah:11:1');
+    expect(shelfChoices(places).map((s) => [s.label, s.meta])).toEqual([['Everywhere', '2'], ['Isaiah', '2'], ['Acts', '1']]);
+    expect(places.map((p) => onShelf(p, 'acts'))).toEqual([true, false]);
+  });
 });
 
-describe('keyNamed', () => {
+describe('placeNamed', () => {
   /** @type {any} */ let prev;
   // @ts-ignore -- a classic script: it sets window.VotSearchData
   beforeAll(async () => { prev = window.VotSearchData; await import('../../search-data.js'); });
   afterAll(() => { window.VotSearchData = prev; });
   /** @param {string} typed @param {string} key */
-  const names = (typed, key) => { const is = keyNamed(typed); return !!is && is(key); };
+  const names = (typed, key) => { const p = placeNamed(typed); return !!p && p.is(key); };
   it('a chapter, however its book is written', () => {
     for (const typed of ['isa 40', 'Isaiah 40', 'is 40']) expect(names(typed, 'bible:isaiah:40:31'), typed).toBe(true);
     expect(names('isa 40', 'bible:isaiah:41:1')).toBe(false);
@@ -78,6 +83,9 @@ describe('keyNamed', () => {
     for (const k of ['bible:matthew-plain:5:3', 'study:matthew-5:3', 'study:matthew-5:3-s0']) expect(names('matt 5:3', k), k).toBe(true);
   });
   it('words that name no place are no place', () => {
-    for (const typed of ['', 'love', 'living water', 'volume two']) expect(keyNamed(typed), typed).toBeNull();
+    for (const typed of ['', 'love', 'living water', 'volume two']) expect(placeNamed(typed), typed).toBeNull();
+  });
+  it('says the place as he would have written it', () => {
+    expect(['isa 40', 'jn 3:16', '1 cor 13:4-7'].map((t) => /** @type {any} */ (placeNamed(t)).said)).toEqual(['isaiah 40', 'john 3:16', '1 corinthians 13:4-7']);
   });
 });

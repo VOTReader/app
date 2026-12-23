@@ -319,7 +319,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
       {!shownList.length ? <ListNone noun="notes" typed={searchQuery} made={made} onEverywhere={() => setView({ shelf: '' })} /> : (
         <MadeList name="notes-index" items={made.items} keyOf={(note) => note.groupId}
           list={(rows) => <div className="notes-index-list">{rows}</div>}
-          row={(note) => <NoteRow key={note.groupId} note={note} typed={searchQuery} onTap={onRowTap} onTapSegment={navToSource} hideNotebookId={drilledNbId} menu={rowMenu(note)} />} />
+          row={(note) => <NoteRow key={note.groupId} note={note} typed={made.marks} onTap={onRowTap} onTapSegment={navToSource} hideNotebookId={drilledNbId} menu={rowMenu(note)} />} />
       )}
     </>
   );

@@ -103,7 +103,7 @@ describe('JournalHubScreen search reads the whole entry (W36)', () => {
     expect(titles(container)).toEqual(['Evening']);
     type(container, 'zzzz');
     expect(titles(container)).toEqual([]);
-    expect(screen.getByText('No matches')).toBeTruthy();
+    expect(container.querySelector('.lib-none').textContent).toBe('No entries match “zzzz”.');
   });
 });
 
@@ -203,5 +203,43 @@ describe('JournalHubScreen search shows what matched (id-datasafe 121, 124)', ()
     expect(count()).toBe('1 of 2 entries');
     type(container, '');
     expect(count()).toBe('2 entries');
+  });
+});
+
+/* A notebook's pages stay in the order they were written; one of a year's is found by its month or by any of its words. */
+describe('JournalHubScreen — a page stays where it was written', () => {
+  const day = (m, d) => new Date(2024, m, d, 9).getTime();
+  const entry = (id, title, created, updated, text = 'Words.') => ({ id, title, created, updated: updated || created, tags: [], blocks: [{ id: id + 'b', type: 'p', text }] });
+  beforeEach(() => { localStorage.removeItem('vot-list-orders'); });
+
+  it('mending an old entry does not move it; "Last edited" is an order of its own, and it is kept', () => {
+    window.JournalStore.all = () => [entry('a', 'March', day(2, 3), day(9, 9)), entry('b', 'May', day(4, 1)), entry('c', 'April', day(3, 1))];
+    const first = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);
+    expect(titles(first.container)).toEqual(['May', 'April', 'March']);
+    expect(first.container.querySelectorAll('.jrn-card-date')[2].textContent).toMatch(/^Mar 3, 2024/);
+    fireEvent.click(first.container.querySelector('.lib-qline .ui-tool'));
+    fireEvent.click([...document.querySelectorAll('[role="radio"]')].find((b) => b.textContent.includes('Last edited')));
+    expect(titles(first.container)).toEqual(['March', 'May', 'April']);
+    expect(first.container.querySelector('.jrn-card-date').textContent).toMatch(/^Edited Oct 9, 2024/);
+    first.unmount();
+    expect(titles(render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />).container)).toEqual(['March', 'May', 'April']);
+  });
+
+  it('a long journal stands under its months', () => {
+    window.JournalStore.all = () => Array.from({ length: 14 }, (_, i) => entry('m' + i, 'Entry ' + i, day(i % 2 ? 4 : 2, i + 1)));
+    const { container } = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);
+    expect([...container.querySelectorAll('.lib-head')].map((h) => h.textContent)).toEqual(['May 2024 7', 'March 2024 7']);
+  });
+
+  it('a reference is found however it is typed, and words that stand apart show one of them', async () => {
+    // @ts-ignore -- a classic script: it sets window.VotSearchData, the names of the books
+    await import('../../../search-data.js');
+    const { container } = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);
+    type(container, 'matt 13');
+    expect(titles(container)).toEqual(['Morning prayer']);
+    expect(container.querySelector('.jrn-card-snippet mark').textContent).toBe('Matthew 13');
+    type(container, 'keeper hour');
+    expect(titles(container)).toEqual(['Evening']);
+    expect(container.querySelector('.jrn-card-snippet mark').textContent).toBe('keeper');
   });
 });

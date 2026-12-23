@@ -31,7 +31,6 @@
   R('.jrn-card-title.untitled { font-style: italic; color: var(--text-2); }');
   R('.jrn-card-preview { margin: var(--sp-1) 0 0; font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.45; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }');
   R('.jrn-card-snippet { -webkit-line-clamp: 3; }');
-  R('.jrn-card-snippet mark { background: var(--accent-soft); color: inherit; border-radius: 2px; padding: 0 1px; }');
   R('.jrn-card-hit-where { color: var(--text-2); font-style: italic; }');
   R('.jrn-card-date { display: block; margin-top: 6px; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }');
   R('.jrn-card-pin-inline { display: inline-block; width: 0.8rem; height: 0.8rem; vertical-align: -0.1rem; margin-right: 0.35rem; color: var(--accent); }');

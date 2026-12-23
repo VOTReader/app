@@ -5342,8 +5342,8 @@
     .vot-large-text .lib-qline > button { margin-left: auto; }
     .lib-qline-tools { flex: 999 1 min-content; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px var(--sp-2); max-width: max-content; margin-left: auto; }
     /* a long list's headings: the months, or the books and volumes, and how many he made in each */
-    .ui-group:not(.is-whole) > .lib-head, .notes-index-list > .lib-head { min-width: 0; margin: var(--sp-3) 2px 0; border: 0; border-radius: 0; background: none; }
-    .ui-group:not(.is-whole) > .lib-head:first-child, .notes-index-list > .lib-head:first-child { margin-top: 0; }
+    .ui-group:not(.is-whole) > .lib-head, :is(.notes-index-list, .jrn-list) > .lib-head { min-width: 0; margin: var(--sp-3) 2px 0; border: 0; border-radius: 0; background: none; }
+    .ui-group:not(.is-whole) > .lib-head:first-child, :is(.notes-index-list, .jrn-list) > .lib-head:first-child { margin-top: 0; }
     /* the words a search found, in the row that holds them */
     .lib-found { padding: 0 1px; border-radius: 2px; background: var(--accent-soft); color: inherit; }
     .lib-none > p { margin: 0 0 var(--sp-2); }
@@ -5407,12 +5407,12 @@
     /* Links (mock v2 l-links): one card per link, From and To halves (each opens its end) on a hairline with the
        link mark, a foot with when, See in My Web and the menu. */
     .link-row { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
-    .link-half { display: flex; flex-direction: column; width: 100%; padding: 14px var(--card-pad) 15px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color var(--press) ease; }
+    .link-half { display: flex; flex-direction: column; width: 100%; padding: 12px var(--card-pad) 13px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color var(--press) ease; }
     .link-half:active { background: var(--pressed); }
-    .link-half-word { margin-bottom: 3px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; }
+    .link-half-word { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--sp-3); margin-bottom: 3px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; }
     .link-half-title { color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: var(--lh-headline); }
-    .link-half-cat { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-    .link-half-quote { margin-top: var(--sp-2); padding-left: 12px; border-left: 2px solid var(--surface-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .link-half-cat { font-weight: 400; }
+    .link-half-quote { margin-top: 6px; padding-left: 12px; border-left: 2px solid var(--surface-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .link-join { position: relative; height: 1px; margin: 0 var(--card-pad); background: var(--hairline); }
     .link-join span { position: absolute; left: 50%; top: -14px; display: grid; place-items: center; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: var(--surface-2); color: var(--accent); }
     .link-foot { display: flex; align-items: center; gap: var(--sp-3); padding: 2px 4px 2px var(--card-pad); border-top: 1px solid var(--hairline); }

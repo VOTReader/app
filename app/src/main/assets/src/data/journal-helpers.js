@@ -620,7 +620,8 @@ export var JournalHelpers = (function() {
     if (!ts) return '';
     var d = new Date(ts);
     var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    return months[d.getMonth()] + ' ' + d.getDate();
+    // an earlier year is named, or it reads as this spring (relativeDate's own rule)
+    return months[d.getMonth()] + ' ' + d.getDate() + (d.getFullYear() === new Date().getFullYear() ? '' : ', ' + d.getFullYear());
   }
 
   /* Long date — for the viewer/editor header (e.g. "May 14, 2026"). */

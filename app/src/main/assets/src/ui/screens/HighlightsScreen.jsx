@@ -257,7 +257,7 @@ export function HighlightsScreen(props) {
             ) : (
               <MadeList name="highlights-index" items={made.items} keyOf={function(m) { return m.groupId; }}
                 list={function(rows) { return <div className="hlx-list ui-group">{rows}</div>; }}
-                row={function(m) { return <HighlightRow key={m.groupId} mark={m} source={sourceOf.get(m).text} typed={query} onNavigate={navigate} onMenu={setMenuMark} />; }} />
+                row={function(m) { return <HighlightRow key={m.groupId} mark={m} source={sourceOf.get(m).text} typed={made.marks} onNavigate={navigate} onMenu={setMenuMark} />; }} />
             )}
           </>
         )}

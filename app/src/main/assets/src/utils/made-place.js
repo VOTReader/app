@@ -87,20 +87,24 @@ export function keyOrder(a, b) {
 export const readOrder = (a, b) => madePlace(a).at - madePlace(b).at || keyOrder(a, b);
 
 /**
- * What "isa 40", "1 cor 13:4-7" or "the beatitudes" names, as a test of a key; null for words that name no place in the Bible.
- * A chapter's own key answers for the chapter, never for a verse of it.
- * @param {string} typed @returns {((key: string) => boolean) | null}
+ * What "isa 40", "1 cor 13:4-7" or "the beatitudes" names: whether a key is there, and the place written out ("isaiah 40") as
+ * his own words say it; null for words that name no place in the Bible. A chapter's own key answers for the chapter, never
+ * for a verse of it.
+ * @param {string} typed @returns {{ is: (key: string) => boolean, said: string } | null}
  */
-export function keyNamed(typed) {
+export function placeNamed(typed) {
   /** @type {any} */ let r = null;
   try { r = parseReference(typed, { corpus: 'scriptures' }); } catch (_e) { /* no tables: words only */ }
   if (!r || (r.kind !== 'ref-bible' && r.kind !== 'named-passage')) return null;
   const book = String(r.bookId).replace('-plain', ''), last = r.chapterEnd || r.chapter;
   const from = r.chapter * 1000 + (r.verseStart || 0), to = last * 1000 + (r.verseEnd || (r.verseStart && !r.chapterEnd ? r.verseStart : 999));
-  return (key) => {
-    const m = /^(?:bible|study):([^:]+?)(?:-plain)?[:-](\d+)(?::(\d+))?/.exec(key);
-    const at = m ? +m[2] * 1000 + +(m[3] || 0) : 0;
-    return !!m && m[1] === book && at >= from && at <= to;
+  return {
+    said: foldLower(r.bookTitle) + ' ' + r.chapter + (r.verseStart ? ':' + r.verseStart + (r.verseEnd && r.verseEnd !== r.verseStart ? '-' + r.verseEnd : '') : ''),
+    is: (key) => {
+      const m = /^(?:bible|study):([^:]+?)(?:-plain)?[:-](\d+)(?::(\d+))?/.exec(key);
+      const at = m ? +m[2] * 1000 + +(m[3] || 0) : 0;
+      return !!m && m[1] === book && at >= from && at <= to;
+    },
   };
 }
 
@@ -108,22 +112,22 @@ export function keyNamed(typed) {
 const PARTS = { bible: ['The Bible', 'All of the Bible'], volumes: ['The Volumes of Truth', 'All the Volumes'], studies: ['Studies', 'All the studies'], answers: ['Answers', ''], journal: ['Journal', ''], elsewhere: ['Elsewhere', ''] };
 /**
  * The shelves these places are on, in reading order, as the choices of a sheet: everywhere, then each part's own, a part
- * with more than one shelf also whole ("part:bible"). Empty when there is nothing to choose between.
- * @param {MadePlace[]} places @returns {{ id: string, label: string, meta: string, group?: string }[]}
+ * with more than one shelf also whole ("part:bible") while there are others. Empty when there is nothing to choose between.
+ * @param {MadePlace[][]} made each thing's places: one, or a link's two ends @returns {{ id: string, label: string, meta: string, group?: string }[]}
  */
-export function shelfChoices(places) {
-  /** @type {Map<string, { at: number, shelf: Shelf, n: number }>} */
+export function shelfChoices(made) {
+  /** @type {Map<string, { at: number, shelf: Shelf, of: Set<number> }>} */
   const on = new Map();
-  for (const p of places) { const s = on.get(p.shelf.id); if (s) s.n++; else on.set(p.shelf.id, { at: p.at, shelf: p.shelf, n: 1 }); }
+  made.forEach((places, i) => places.forEach((p) => { const s = on.get(p.shelf.id) || { at: p.at, shelf: p.shelf, of: new Set() }; on.set(p.shelf.id, s); s.of.add(i); }));
   if (on.size < 2) return [];
   const rows = [...on.values()].sort((a, b) => a.at - b.at);
-  const out = [{ id: '', label: 'Everywhere', meta: String(places.length) }];
+  const out = [{ id: '', label: 'Everywhere', meta: String(made.length) }];
   for (const part of new Set(rows.map((s) => s.shelf.part))) {
     const of = rows.filter((s) => s.shelf.part === part), [group, all] = PARTS[part];
-    if (of.length > 1) out.push(/** @type {any} */ ({ id: 'part:' + part, label: all, meta: String(of.reduce((n, s) => n + s.n, 0)), group }));
-    for (const s of of) out.push(/** @type {any} */ ({ id: s.shelf.id, label: s.shelf.label, meta: String(s.n), group }));
+    if (of.length > 1 && of.length < on.size) out.push(/** @type {any} */ ({ id: 'part:' + part, label: all, meta: String(new Set(of.flatMap((s) => [...s.of])).size), group }));
+    for (const s of of) out.push(/** @type {any} */ ({ id: s.shelf.id, label: s.shelf.label, meta: String(s.of.size), group }));
   }
   return out;
 }
-/** Is a place on the shelf (or in the part) that was picked? @param {MadePlace} p @param {string} picked */
-export const onShelf = (p, picked) => !picked || p.shelf.id === picked || 'part:' + p.shelf.part === picked;
+/** Is one of a thing's places on the shelf (or in the part) that was picked? @param {MadePlace[]} places @param {string} picked */
+export const onShelf = (places, picked) => !picked || places.some((p) => p.shelf.id === picked || 'part:' + p.shelf.part === picked);
