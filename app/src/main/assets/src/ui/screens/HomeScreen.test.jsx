@@ -108,7 +108,7 @@ describe('HomeScreen — the Read root', () => {
     setupGlobals();
     HomeOrderStore.set = vi.fn();
     const { container } = renderHome();
-    expect(document.getElementById('home-reorder-hint').hidden).toBe(true);   // what each door says of itself, not a line of its own
+    expect(container.querySelector('[data-tile][aria-describedby]'), 'no card says how to drag it: this door is how').toBeNull();
     const door = screen.getByRole('button', { name: 'Change the order of the cards' });
     fireEvent.click(door);
     expect(screen.getByRole('button', { name: 'Move The Volumes of Truth up' }).getAttribute('aria-disabled')).toBe('true');

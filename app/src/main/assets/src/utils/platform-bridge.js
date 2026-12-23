@@ -360,7 +360,7 @@ function webSetImmersiveMode(immersive) {
         if (result && typeof result.catch === 'function') {
           result.catch((/** @type {any} */ e) => {
             if (typeof console !== 'undefined' && console.warn) {
-              console.warn('[PlatformBridge] setImmersiveMode(true) requestFullscreen blocked:', e && e.message || e);
+              console.warn('[PlatformBridge] requestFullscreen blocked:', e && e.message || e);
             }
           });
         }
@@ -372,7 +372,7 @@ function webSetImmersiveMode(immersive) {
         if (result && typeof result.catch === 'function') {
           result.catch((/** @type {any} */ e) => {
             if (typeof console !== 'undefined' && console.warn) {
-              console.warn('[PlatformBridge] setImmersiveMode(false) exitFullscreen failed:', e && e.message || e);
+              console.warn('[PlatformBridge] exitFullscreen failed:', e && e.message || e);
             }
           });
         }

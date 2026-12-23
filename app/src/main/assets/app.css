@@ -885,7 +885,7 @@
       button:focus-visible, a:focus-visible, [role="button"]:focus-visible,
       [role="tab"]:focus-visible, [role="switch"]:focus-visible,
       [role="radio"]:focus-visible, [role="slider"]:focus-visible,
-      [role="combobox"]:focus-visible, .ui-sheet-title:focus-visible, h1[tabindex="-1"]:not([data-turned]):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+      [role="combobox"]:focus-visible, [role="dialog"] [tabindex="-1"]:focus-visible, h1[tabindex="-1"]:not([data-turned]):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
       /* Native text selection in the app's own gold, everywhere (the picker used to paint Chrome's
          blue, the reader whatever the engine chose). Text over the band is forced to the theme's body
          ink so the gold description text keeps AA: computed on the blended band, dark #4a3d1a white
@@ -1609,7 +1609,7 @@
       .np-grip.is-spacer { flex-basis: 16px; width: 16px; }
       .np-grip.is-spacer + .audio-manager-queue-main { padding-right: 16px; }   /* no × at its end */
       .np-grip svg { width: 18px; height: 18px; }
-      .np-grip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+      .np-row button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
       .np-row:has(.np-row-sr :focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }   /* a tablet's keyboard on Move earlier / later */
       .np-row .np-row-x { color: var(--text-2); }
       .np-undo {

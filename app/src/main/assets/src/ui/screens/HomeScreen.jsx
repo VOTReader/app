@@ -172,7 +172,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
 
   /** What every card takes: its place in the column, the hold that carries it, Alt+arrow, and its tap. @param {string} id @param {number} i */
   const cardProps = (id, i) => ({
-    ...hold.bind(id, i), 'data-tile': id, 'aria-describedby': 'home-reorder-hint',
+    ...hold.bind(id, i), 'data-tile': id,
     onClick: () => { if (hold.held()) return; if (CARDS[id].onClick) CARDS[id].onClick(); else onSelect(id); },
     onKeyDown: (/** @type {any} */ e) => { const moved = altArrowReorder(e, order, shown, i); if (moved) saveOrder(moved.order, id, moved.up); },
   });
@@ -220,7 +220,6 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
             return <DoorCard key={id} icon={icon} label={label} name={name} line={line} {...card} btnRef={btnRef} className={'home-tile home-' + id}
               onPointerEnter={() => warmDestination(id)} onFocus={() => warmDestination(id)} />;
           })}
-          <span id="home-reorder-hint" hidden>To move this card, press and hold it, then drag. Or press Alt with an arrow key.</span>
           <HomeOrder cards={shown.map((id) => ({ id, name: CARDS[id].name }))} onMove={(i, up) => { const next = swapShown(order, shown, i, up); if (next) saveOrder(next, shown[i], up); }} />
         </div>
         <p className={homeStatus ? 'home-status' : 'sr-only'} role="status">{homeStatus || moved}</p>

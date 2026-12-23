@@ -114,6 +114,19 @@ describe('useFocusTrap', () => {
     hook.unmount();
   });
 
+  it('a sheet whose first button is Close opens on its own name (access, 12-23)', () => {
+    const { root, buttons } = buildDialog('named');
+    buttons[0].setAttribute('aria-label', 'Close');
+    const h = document.createElement('h2');
+    h.id = 'sheet-name';
+    buttons[0].after(h);
+    root.setAttribute('aria-labelledby', 'sheet-name');
+    const hook = mountTrap(root);
+    expect(document.activeElement).toBe(h);
+    expect(h.getAttribute('tabindex')).toBe('-1');
+    hook.unmount();
+  });
+
   it('a title marked [data-autofocus] tabindex -1 takes focus, and Shift+Tab from it stays inside', () => {
     const { root, buttons } = buildDialog('q');
     const h = document.createElement('h2');

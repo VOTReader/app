@@ -20,7 +20,9 @@
        first element carrying [data-autofocus] (or, when that element is a
        container that cannot take focus, its first focusable), else the
        first focusable, else the container itself (tabIndex -1 is applied
-       if absent). A root marked [data-focus-self] takes focus itself, so a
+       if absent). A sheet whose first focusable is its × opens on its own
+       name instead (aria-labelledby): a screen reader said "Close" and
+       never which sheet it was, and Enter shut what had just opened. A root marked [data-focus-self] takes focus itself, so a
        card opened by a TAP does not open with a focus ring on its first
        control; Tab still walks into it (the Scripture Web's cards, sw1).
        A sheet that asks marks its title [data-autofocus] tabindex -1: the
@@ -117,7 +119,10 @@ export function useFocusTrap(active, opts) {
       if (preferred && !preferred.hasAttribute('tabindex') && !preferred.matches(FOCUSABLE_SELECTOR)) {
         preferred = _edge(_focusables(preferred), root) || null;
       }
-      const target = root.hasAttribute('data-focus-self') ? root : (preferred || _edge(_focusables(root), root) || root);
+      const first = _edge(_focusables(root), root);
+      const named = first && first.matches('[aria-label^="Close"]') && document.getElementById(root.getAttribute('aria-labelledby') || '');
+      const target = root.hasAttribute('data-focus-self') ? root : (preferred || named || first || root);
+      if (target === named) target.setAttribute('tabindex', '-1');
       if (target === root && !root.hasAttribute('tabindex')) root.setAttribute('tabindex', '-1');
       try { target.focus(); } catch (_e) { /* best-effort */ }
     }
