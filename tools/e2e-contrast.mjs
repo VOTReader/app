@@ -428,6 +428,8 @@ async function runTheme(theme) {
     await tap('^your data'); await stop('settings-data'); await tap('^back to settings'); await top();
     await ev(() => { const s = document.querySelector('.screen-scroll'); if (s) s.scrollTop = s.scrollHeight; }); await sleep(400);
     await tap('^about votreader'); await stop('about');
+    await ev(() => { const s = document.querySelector('.screen-scroll'); if (s) s.scrollTop = s.scrollHeight; }); await sleep(400);
+    await tap('^send feedback'); await stop('feedback');
   });
   await step('dialog', async () => {
     await tab('Read'); await tap('^quick settings$'); await tap('^settings$'); await tap('^your data'); await tap('^(erase|delete|wipe|clear|reset)'); await sleep(600); await stop('dialog'); await esc(2);

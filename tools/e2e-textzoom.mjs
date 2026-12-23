@@ -454,6 +454,7 @@ async function walkMore(page, { scale, setScale, stop, key }) {
     await tab('Read'); await tap('^quick settings$'); await tap('^settings$');
     await tap('^appearance'); await stop('settings-look'); await tap('^reading font'); await stop('settings-font'); await esc(); await tap('^back to settings'); await top();
     await tap('^your data'); await stop('settings-data'); await tap('^back to settings'); await top();
+    await tap('^send feedback'); await stop('feedback');
   });
   // Library rows' More menus (the highlight and the bookmark seeded above)
   for (const [id, re] of [['highlights', '^highlights'], ['bookmarks', '^bookmarks']]) {

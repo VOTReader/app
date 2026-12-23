@@ -1,5 +1,7 @@
 # Writing to the maker (ov3-mail)
 
+The other end of the app's page **Send feedback** (`src/ui/screens/WriteScreen.jsx`, `src/utils/mailbox.js`).
+
 `https://mail.votreader.workers.dev` (Corbin's Cloudflare account, `workers_dev`, D1 database `mail`).
 Corbin 2026-12-23: "a feature so anyone using the app can anonymously message me with complaints, suggestions, anything,
 and the option to attach screenshots".
@@ -35,7 +37,7 @@ node mail/mail.mjs done ID "fixed in 1a2b3c"
 node mail/mail.mjs clear                # delete all that are dealt with; with an ID, that one
 ```
 
-Turn it off: `node mail/mail.mjs off`. The app then says that writing is closed and keeps what is typed; `on` opens it again.
+Turn it off: `node mail/mail.mjs off`. The app then says that feedback is closed and keeps what is typed; `on` opens it again.
 Muting the channel in Discord only stops the sound. `npx wrangler@4 delete` from this folder removes the Worker.
 
 Operate (from this folder, signed in with `npx wrangler@4 login`):
