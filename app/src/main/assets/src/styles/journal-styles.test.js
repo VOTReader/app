@@ -93,9 +93,9 @@ describe('journal-styles — injection', () => {
     expect(el.parentElement).toBe(document.head);
   });
 
-  it('the sheet is 265 rules, one per line, with no blank lines', () => {
+  it('the sheet is 264 rules, one per line, with no blank lines', () => {
     const lines = css.split('\n');
-    expect(lines).toHaveLength(265);
+    expect(lines).toHaveLength(264);
     expect(lines.every((l) => l.length > 0)).toBe(true);
   });
 
@@ -128,8 +128,8 @@ describe('journal-styles — the injected sheet parses', () => {
     expect(rule.body).toContain('white-space: pre-line');
   });
 
-  it('parses into 265 top-level rules, each with at least one declaration', () => {
-    expect(rules).toHaveLength(265);
+  it('parses into 264 top-level rules, each with at least one declaration', () => {
+    expect(rules).toHaveLength(264);
     for (const r of rules) {
       expect(r.selector.length, r.selector).toBeGreaterThan(0);
       expect(r.body, r.selector).toContain(':');

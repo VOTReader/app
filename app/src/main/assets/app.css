@@ -3238,7 +3238,7 @@
     @media (hover:hover) { .ui-lead:hover:not(:has(> .ui-lead-open:hover)) { background: var(--card-fill); } }
     /* a card a reader is holding, then carrying (use-hold-to-move.js): the finger's gesture, not the page's scroll or Chrome's menu */
     .home-tile { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-    .ui-door.is-held { border-color: var(--btn-line); }
+    :is(.ui-door, .home-resume).is-held { border-color: var(--btn-line); }
     .home-tile.is-lifted, .home-tile.is-lifted:active { position: relative; z-index: 2; border-color: var(--accent); background: var(--sheet); box-shadow: var(--shadow-float); }
 
     /* ── HOME (HomeScreen.jsx, the kept mockup) ── the app's mark in the bar, the two titles, one column of cards. */
@@ -3253,6 +3253,15 @@
     .ui-rule::before, .ui-rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, var(--home-rule)); }
     .ui-rule::after { transform: scaleX(-1); }
     .ui-rule > i { width: 7px; height: 7px; background: var(--label); transform: rotate(45deg); }
+    /* the reader's own row (Continue reading | the plan): one quiet card under the places, never a rival to the Volumes */
+    .home-resume { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card-fill); }
+    .home-half { min-width: 0; margin: 0; padding: 8px 14px 9px; border: 0; border-radius: inherit; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .home-half + .home-half { border-left: 1px solid var(--line); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    .home-half:active { background: var(--pressed); }
+    .home-half-label { display: block; color: var(--text-2); font-size: var(--ts-meta); line-height: 1.3; }
+    .home-half-name { display: block; margin-top: 1px; font-size: var(--fs-15); line-height: 1.3; overflow-wrap: break-word; text-wrap: balance; }
+    .vot-large-text .home-resume { grid-auto-flow: row; grid-auto-columns: auto; }
+    .vot-large-text .home-half + .home-half { border-left: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--r-card) var(--r-card); }
     .home-surprise { display: flex; flex-direction: column; align-items: center; align-self: center; gap: 4px; margin: 0; padding: 10px 28px 12px; border: 0; border-radius: var(--r-pill); background: none; color: var(--accent); font: inherit; font-size: var(--fs-15); line-height: 1.3; cursor: pointer; }
     .home-surprise > .ui-i { width: 36px; height: 36px; }
     .home-surprise > span { color: var(--home-words); }
@@ -3385,7 +3394,7 @@
     .ui-tool.is-link .ui-tool-value { color: var(--accent); font-size: var(--ts-meta); font-weight: 500; }
     .ui-tool.is-link svg { width: 16px; height: 16px; order: 2; }
     /* keyboard focus on every component: a 2 px gold ring, 2 px out */
-    :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool, .ui-row-press, .ui-row-main, .ui-row-menu, .ui-link, .bar-action, .bar-text-action, .root-row, .ui-door, .home-surprise, .ui-switch-btn, .ui-stepper > button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool, .ui-row-press, .ui-row-main, .ui-row-menu, .ui-link, .bar-action, .bar-text-action, .root-row, .ui-door, .home-half, .home-surprise, .ui-switch-btn, .ui-stepper > button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* the empty state: a thin gold icon, the title, one sentence on how it fills, one button that goes there */
     .ui-empty { display: flex; flex-direction: column; align-items: center; padding: 64px var(--gutter) 0; text-align: center; } #dl-tabpanel > .ui-empty { padding-top: 44px; }
     .ui-empty .ui-btn { max-width: 100%; height: auto; min-height: var(--btn-h); white-space: normal; }
@@ -4044,7 +4053,6 @@
     .srch-group-header, .srch-group-items > *, .srch-group-more { border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
     .srch-group:not(.collapsed) .srch-group-header { border-color:var(--accent-ring); }
     .srch-group-header { display:flex; align-items:center; gap:10px; width:100%; min-height:var(--row-h-1); padding:0 var(--card-pad); color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-body); font-weight:500; text-align:left; cursor:pointer; }
-    .srch-group-ic { flex:none; width:24px; height:24px; color:var(--accent); }
     .srch-group-name { flex:1; min-width:0; }
     .srch-group-count-inline { flex:none; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:400; }
     .srch-group-header .srch-group-chevron { display:inline-flex; width:auto; height:auto; color:var(--text-3); }
@@ -8545,7 +8553,6 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-box{display:grid;gap:var(--apart)}
 .ans-box>*{min-width:0;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface-1)}
 .ans-box.is-inset{gap:var(--sp-2)}
-.ans-row-ic{flex:none;width:26px;height:26px;color:var(--accent)}
 .ans-landing .ans-row-sub{font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);font-style:normal;color:var(--text-2)}
 .ans-landing .ans-chev{color:var(--text-3)}
 .ans-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}

@@ -4,7 +4,6 @@
 
 import { recall, remember, docKey } from './srch-memory.js';
 import { UiIcon } from './UiIcon.jsx';
-import { collectionIcon } from '../../utils/place-icons.js';
 
 /* What a group counts, so the header says "8 letters", not "8 matches": a card is
    one letter, entry, topic, chapter or verse, and a letter can match in several
@@ -58,7 +57,6 @@ export function SrchGroup({ gkey, items, terms, stopTyped = undefined, onSelect,
       <h3 className="srch-group-h">
         <button className="srch-group-header" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {/* WA3 (s-sections): the plain name, its count at the right as a value, a chevron down (up when open). */}
-          <UiIcon name={collectionIcon(gkey)} className="srch-group-ic" />
           <span className="srch-group-name">{meta.label}</span>
           <span className="srch-group-count-inline">{items.length.toLocaleString('en-US')}{capped ? '+' : ''} {more ? 'more ' : ''}{unit}</span>
           <span className={"srch-group-chevron" + (open ? " open" : "")} aria-hidden="true"><UiIcon name="down" size="sm" /></span>

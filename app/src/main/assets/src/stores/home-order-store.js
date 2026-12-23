@@ -49,13 +49,13 @@ import { CachedStore, extendStore } from './cached-store.js';
  *  the Letters) joined 2026-09-25, right after 'listening'. An existing
  *  saved order keeps its arrangement and gains each beside its neighbour.
  *  2026-12-22: every card on Home can be carried, so the ones that stood fixed
- *  joined: 'now' (Continue reading) and 'plan' above the four doors, 'web',
- *  'garden' and 'surprise' under them. */
+ *  joined: 'web', 'garden' and 'surprise' under the four doors, and 'resume'
+ *  (Continue reading and the plan, one row) between. For some hours of that day
+ *  those two were cards of their own on top, 'now' and 'plan': retired ids. */
 export const DEFAULT_HOME_ORDER = Object.freeze([
-  'now', 'plan', 'volumes', 'scriptures', 'answers', 'studies', 'web', 'garden', 'surprise', 'listening', 'songs', 'library', 'settings', 'history',
+  'volumes', 'scriptures', 'answers', 'studies', 'resume', 'web', 'garden', 'surprise', 'listening', 'songs', 'library', 'settings', 'history',
 ]);
-/** The cards that stood fixed: an order made while they did keeps them where they were, above and under the four doors. */
-const ABOVE = ['now', 'plan'];
+/** The cards that stood fixed under the four doors: an order made while they did keeps them there. */
 const UNDER = ['web', 'garden', 'surprise'];
 const DOORS = ['volumes', 'scriptures', 'answers', 'studies'];
 
@@ -69,9 +69,10 @@ const DOORS = ['volumes', 'scriptures', 'answers', 'studies'];
 function placeMissing(clean) {
   const out = clean.slice();
   if (DOORS.some((id) => out.includes(id))) {
-    out.unshift(...ABOVE.filter((id) => !out.includes(id)));
-    const under = UNDER.filter((id) => !out.includes(id));
-    if (under.length === UNDER.length) out.splice(Math.max(...DOORS.map((id) => out.indexOf(id))) + 1, 0, ...under);
+    // whatever the order of the doors, the reader's own row joins under the last of them
+    const join = out.includes('resume') ? [] : ['resume'];
+    if (!UNDER.some((id) => out.includes(id))) join.push(...UNDER);
+    out.splice(Math.max(...DOORS.map((id) => out.indexOf(id))) + 1, 0, ...join);
   }
   DEFAULT_HOME_ORDER.forEach((id, d) => {
     if (out.includes(id)) return;

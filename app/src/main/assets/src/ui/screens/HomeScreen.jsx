@@ -7,13 +7,15 @@
      the titles   The Volumes of Truth & The Scriptures of Truth
      the cards    all alike, in the reader's own order (HomeOrderStore; ids it
                   holds that are not here are kept and ignored): hold any card
-                  and carry it, or Alt+arrow. As they come: Continue reading
-                  (his own newest place, never a plan; or where to start), the
-                  reading plan while one runs (usePlanLine), the Volumes, the
-                  Bible, Answers, Studies, Scripture Web, The Garden,
-                  Surprise me
-   Corbin 12-22, on the big card with the filled button that Continue reading
-   was: "too prominent, too gaudy"; "all elements should be draggable".
+                  and carry it, or Alt+arrow. As they come: the Volumes, the
+                  Bible, Answers, Studies, the reader's own row, Scripture
+                  Web, The Garden, Surprise me
+     his own row  one quiet card in two halves: Continue reading (his newest
+                  place, never a plan; or where to start) and, while one runs,
+                  the reading plan (usePlanLine). Either alone fills the row
+   Corbin 12-22: "all elements should be draggable"; and on Continue reading
+   and the plan, two cards on top until then: "subdue/combine ... they seem to
+   detract from the volumes of truth, which we want to be front and center".
    Left out on purpose: a Listen button, a Today section (his words), a
    search field (it is the bar's icon) and an offer to start a plan (plans
    have their row in the Library).
@@ -32,7 +34,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { chapterTitleParts, studyTitleParts } from '../../utils/study-titles.js';
 
 /** Home's cards, in their default order. */
-export const READ_TILES = Object.freeze(['now', 'plan', 'volumes', 'scriptures', 'answers', 'studies', 'web', 'garden', 'surprise']);
+export const READ_TILES = Object.freeze(['volumes', 'scriptures', 'answers', 'studies', 'resume', 'web', 'garden', 'surprise']);
 
 /** Home's Continue (and the Library's Recently read): what the newest History row names, in History's own
  *  words (historyEntryWords, visual2-8): the title, then its place, "Words To Live By: Part One, Entry 31" or
@@ -124,12 +126,16 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
     }
   };
 
+  /** The halves of the reader's own row. `more` is what a half leaves unsaid to the eye: a screen reader still hears it. */
+  const halves = [
+    place ? { id: 'now', label: 'Continue reading', name: place.title, more: [continueWhere(newest, place), leftWords(at)].filter(Boolean).join(' · '), open: () => onContinue && onContinue(newest) }
+      : nothingRead && !plan && onStartHere ? { id: 'now', label: 'Start here', name: 'Chosen by God', more: 'Volume One · Letter 1', open: onStartHere } : null,
+    plan ? { id: 'plan', label: plan.label.replace(/ · Day [\d,]+$/, ''), name: plan.title, more: [(plan.label.match(/Day [\d,]+$/) || [])[0], plan.sub].filter(Boolean).join(' · '), open: plan.open } : null,
+  ].filter((half) => half !== null);
+
   /** Every card, what it says and what a tap on it does; null: it has nothing to say today. @type {Record<string, any>} */
   const CARDS = {
-    now: place
-      ? { icon: 'mark', own: true, label: 'Continue reading', name: place.title, line: [continueWhere(newest, place), leftWords(at)].filter(Boolean).join(' · '), onClick: () => onContinue && onContinue(newest) }
-      : nothingRead && !plan && onStartHere ? { icon: 'mark', own: true, label: 'Start here', name: 'Chosen by God', line: 'Volume One · Letter 1', onClick: onStartHere } : null,
-    plan: plan ? { icon: plan.done ? 'plan-done' : 'plan-day', own: true, label: plan.label, name: plan.title, line: plan.sub, onClick: plan.open } : null,
+    resume: halves.length ? { name: halves[0].label } : null,
     volumes: { icon: 'letters', label: 'Prophetic Letters', name: 'The Volumes of Truth', line: 'Letters from The Lord, Our God and Savior' },
     scriptures: { icon: 'bible', label: 'Holy Scripture', name: 'The Bible', line: 'Genesis to Revelation · ' + editionShownLabel(translation) },
     answers: { icon: 'answers', label: 'Topics & Doctrines', name: 'Answers Only God Can Give', line: 'The Lord sets the record straight',
@@ -146,9 +152,8 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
   const saveOrder = (next, id, up) => {
     if (typeof HomeOrderStore !== 'undefined') HomeOrderStore.set(next);
     setOrder(next);
-    const c = CARDS[id];
     setHomeStatus('');
-    setMoved((c.own ? c.label : c.name) + ' moved ' + (up ? 'up.' : 'down.'));
+    setMoved(CARDS[id].name + ' moved ' + (up ? 'up.' : 'down.'));
   };
   // The cards on the page change places among themselves; one that is not there today keeps its own.
   const hold = useHoldToMove(shown, (ids, id) => {
@@ -177,7 +182,21 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
           <h2 className="sr-only">Read</h2>
           {shown.map((id, i) => {
             const { btnRef, ...card } = cardProps(id, i);
-            const { own, icon, label, name, line } = CARDS[id];
+            const { icon, label, name, line } = CARDS[id];
+            if (id === 'resume') {   // the row is what is carried; a tap is a half's own
+              const { onClick: _tap, 'aria-describedby': hint, ...row } = card;
+              return (
+                <div key={id} {...row} ref={btnRef} className="home-tile home-resume">
+                  {halves.map((half) => (
+                    <button key={half.id} type="button" className={'home-half home-' + half.id} aria-describedby={hint} onClick={() => { if (!hold.held()) half.open(); }}>
+                      <span className="home-half-label">{half.label}</span>
+                      <span className="home-half-name">{half.name}</span>
+                      {half.more ? <span className="home-half-more sr-only">{half.more}</span> : null}
+                    </button>
+                  ))}
+                </div>
+              );
+            }
             // Surprise me keeps its own look, a mark over two words. Wave 0 / C2-C [C8]: the visible caption opens the
             // accessible name (label-in-name), and the name says what the button does.
             if (id === 'surprise') {
@@ -188,7 +207,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
                 </button>
               );
             }
-            return <DoorCard key={id} icon={icon} label={label} name={name} line={line} {...card} btnRef={btnRef} className={'home-tile home-' + id + (own ? ' is-own' : '')}
+            return <DoorCard key={id} icon={icon} label={label} name={name} line={line} {...card} btnRef={btnRef} className={'home-tile home-' + id}
               onPointerEnter={() => warmDestination(id)} onFocus={() => warmDestination(id)} />;
           })}
           <span id="home-reorder-hint" className="sr-only">To move this card, press and hold it, then drag. Or press Alt with an arrow key.</span>

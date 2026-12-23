@@ -10,8 +10,6 @@
 import { ListGroup, ListRow } from './UiParts.jsx';
 import { YOURS_SHOWN } from '../screens/search-yours.js';
 
-const ICON = { bookmark: 'mark', note: 'note', journal: 'journal' };
-
 /**
  * @param {{ rows: import('../screens/search-yours.js').YoursRow[], onOpen: (row: any) => void }} props
  */
@@ -23,7 +21,7 @@ export function SrchYours({ rows, onOpen }) {
     <div className="srch-yours">
       <ListGroup label="Yours">
         {shown.map((r) => (
-          <ListRow key={r.kind + ':' + r.id} icon={ICON[r.kind]} title={r.title} meta={r.where} onClick={() => onOpen(r)} />
+          <ListRow key={r.kind + ':' + r.id} noLead title={r.title} meta={r.where} onClick={() => onOpen(r)} />
         ))}
         {!all && rows.length > YOURS_SHOWN ? (
           <ListRow className="srch-yours-all" noLead title={'All ' + rows.length + ' of yours'} onClick={() => setAll(true)} chevron={false} />

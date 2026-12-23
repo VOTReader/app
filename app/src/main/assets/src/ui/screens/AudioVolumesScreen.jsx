@@ -17,7 +17,6 @@ import { VoicePickSheet, AUTOMATIC_VOICE, LETTER_VOICE_NOTE } from '../component
 import { ListGroup, ListRow } from '../components/UiParts.jsx';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
-import { collectionIcon } from '../../utils/place-icons.js';
 
 /* Cluster H (the Listening Library) - bundle-d since lz1 (2026-10-13); it
    rode lazy bundle-h from 2026-09-22, landing 24, and the player itself did
@@ -115,7 +114,7 @@ export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpe
               : online ? [sizeLine(collection) || (recorded(collection) ? recorded(collection) + ' recordings' : 'Recordings available'), part].filter(Boolean).join(' · ')
                 : all ? 'All ' + total + deviceCopy(' on this phone') : here ? part + ' · go online for the rest' : 'Go online to listen';
             return (
-              <ListRow key={collection.volKey} icon={collectionIcon(collection.volKey)} title={collection.label} meta={meta}
+              <ListRow key={collection.volKey} noLead title={collection.label} meta={meta}
                 mark={all && online ? { label: deviceCopy('On this phone'), icon: 'check' } : null}
                 onClick={() => onOpenCollection(collection.volKey)} />
             );
@@ -124,7 +123,7 @@ export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpe
         {/* Whose voice reads them: said here, where it applies (it stood on the Listen tab until 12-22), and in Settings. */}
         {onSetLetterReader ? (
           <ListGroup label="Who reads them">
-            <ListRow icon="mic" title="Letter voice" value={letterVoiceValue(letterReader)} onClick={() => setVoiceOpen(true)}
+            <ListRow noLead title="Letter voice" value={letterVoiceValue(letterReader)} onClick={() => setVoiceOpen(true)}
               meta={!letterReader || letterReader === 'auto' ? 'Each recording’s own reader' : 'Used wherever that reading exists'} />
           </ListGroup>
         ) : null}

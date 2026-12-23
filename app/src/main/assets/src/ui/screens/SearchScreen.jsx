@@ -1354,7 +1354,6 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             query that is only that; a longer phrase ("the plan of salvation") gets none. */}
         {typeof onOpenPlans === 'function' && isPlansQuery(query) ? (
           <button type="button" className="srch-songs-row" onClick={() => onOpenPlans()}>
-            <span className="srch-row-ic" aria-hidden="true"><UiIcon name="cal" /></span>
             <span className="srch-songs-row-text">Reading plans</span>
             <UiIcon name="chev" size="sm" />
           </button>
@@ -1362,7 +1361,6 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {songsFound > 0 && typeof onOpenSongs === 'function' ? (
           <button type="button" className="srch-songs-row" onClick={() => onOpenSongs(songQuery)}>
-            <span className="srch-row-ic" aria-hidden="true"><UiIcon name="music" /></span>
             <span className="srch-songs-row-text">{songsFound.toLocaleString('en-US')} {songsFound === 1 ? 'song matches' : 'songs match'} “{songQuery}”</span>
             <UiIcon name="chev" size="sm" />
           </button>
@@ -1402,7 +1400,6 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             <div className="ui-group srch-find-here">
               {/* lands on the first place ("1 of 3"), never the letter's top ("3 places"): the reader asked to find the words */}
               <button type="button" className="srch-row is-two" onClick={() => handleSelect({ ...findHere.entry, placeStart: undefined })}>
-                <span className="srch-row-ic" aria-hidden="true"><UiIcon name="search" /></span>
                 <span className="srch-row-tx">
                   {/* the words this result was found for (the box runs ahead of it while a search is on its way) */}
                   <span className="srch-row-t">Find “{answered}” in this {findHere.noun}</span>
@@ -1561,7 +1558,6 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
                 <h2 className="srch-section-label">Or ask</h2>
                 <div className="ui-group srch-ask">
                   <button type="button" className="srch-row is-two" onClick={() => onOpenAnswers(qTrim)}>
-                    <span className="srch-row-ic" aria-hidden="true"><UiIcon name="quote" /></span>
                     <span className="srch-row-tx">
                       <span className="srch-row-t">Answers Only God Can Give</span>
                       <span className="srch-row-m">What does The Lord say about…</span>

@@ -69,7 +69,7 @@ export function BookmarkRow({ bkm, source = '', onNavigate, onMenu }) {
   var opens = opensAtLine(bkm);
   var rest = dotLine([words.where], date);   // wraps whole (.bkm-row in app.css): neither the place nor the date is cut
   return (
-    <ListRow icon="mark" className="bkm-row" title={words.name}
+    <ListRow noLead className="bkm-row" title={words.name}
       meta={opens ? <><span className="bkm-row-opens">{opens}</span>{rest}</> : rest}
       onClick={function() { if (onNavigate) onNavigate(bkm); }}
       menu={{ label: 'Bookmark options', onClick: function() { if (onMenu) onMenu(bkm); } }} />

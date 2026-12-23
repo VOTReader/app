@@ -82,16 +82,16 @@ export function versionWords(b) {
   return { title, line, build };
 }
 
-/** A list row that is a link out (opens in the browser). @param {{ href: string, icon: string, title: string, meta?: string }} props */
-export function LinkRow({ href, icon, title, meta }) {
+/** A list row that is a link out (opens in the browser). @param {{ href: string, title: string, meta?: string }} props */
+export function LinkRow({ href, title, meta }) {
   return (
-    <div className="ui-row ws3-link-row">
+    <div className="ui-row no-lead ws3-link-row">
       <a className="ui-row-main" href={href} target="_blank" rel="noopener noreferrer">
-        <span className="ui-row-lead" aria-hidden="true"><UiIcon name={icon} /></span>
         <span className="ui-row-text">
           <span className="ui-row-title">{title}</span>
           {meta ? <span className="ui-row-meta">{meta}</span> : null}
         </span>
+        <UiIcon name="out" className="ui-row-chev" />
       </a>
     </div>
   );

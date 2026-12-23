@@ -456,7 +456,7 @@ function VoiceBar({ voice, pick, onPick, units, only, onOnly }) {
   return (
     <>
       <ListGroup className="dl-voice-group" ariaLabel="Which voice to download">
-        <ListRow icon="mic" title="Which voice to download" meta={shown} onClick={() => setPicking(true)} />
+        <ListRow noLead title="Which voice to download" meta={shown} onClick={() => setPicking(true)} />
         {voice && s.voice && s.other ? (
           <ListRow noLead one title={'Only letters ' + name + ' reads'} switchOn={only} onClick={() => onOnly(!only)} />
         ) : null}

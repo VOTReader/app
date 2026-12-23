@@ -317,10 +317,10 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
             {/* FEAT1 (s-ref): "Letters that cite John 3:16 · 9"; the list opens under the group, in the results' card
                 style, each card opening its letter at the citation (its first one, when it cites the passage twice). */}
             {nCites ? (
-              <ListRow icon="search" one title={'Letters that cite ' + (entry.__label || '')} value={String(nCites)}
+              <ListRow noLead one title={'Letters that cite ' + (entry.__label || '')} value={String(nCites)}
                 expanded={citesOpen} onClick={toggleCites} />
             ) : null}
-            {hasWeb ? <ListRow icon="web" one title="See it in the Scripture Web" onClick={() => openWeb(webStart)} /> : null}
+            {hasWeb ? <ListRow noLead one title="See it in the Scripture Web" onClick={() => openWeb(webStart)} /> : null}
           </ListGroup>
         ) : null}
         {nCites && citesOpen ? (

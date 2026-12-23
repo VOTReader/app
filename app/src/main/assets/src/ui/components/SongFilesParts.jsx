@@ -190,7 +190,7 @@ export function SongFileRow({ song }) {
         : !online ? 'Go online to download'
           : formatSongBytes(song.b) + ' · plays in any music player';
   return (
-    <ListRow icon="dl" title="Download the MP3" meta={meta} chevron={false}
+    <ListRow noLead title="Download the MP3" meta={meta} chevron={false}
       onClick={online && st !== 'saving' ? () => { void files.downloadOne(song); } : undefined} />
   );
 }
@@ -265,7 +265,7 @@ export function SongFilesAllRow({ shelves, onOpen }) {
           : (count === 1 ? '1 playlist' : 'All ' + count + ' playlists') + ' · ' + filesWord(list.length) + ' · ' + formatSongBytes(bytes);
   return (
     <ListGroup className="songs-files-all" ariaLabel="Download everything">
-      <ListRow icon="dl" title="Download everything" meta={meta} onClick={onOpen} />
+      <ListRow noLead title="Download everything" meta={meta} onClick={onOpen} />
     </ListGroup>
   );
 }

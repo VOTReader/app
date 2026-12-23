@@ -15,7 +15,6 @@ import { h, Fragment } from '../jsx-h.js';
 import { answersLeadSplit } from '../../utils/answers-browse.js';
 import { loadAnswersMeta } from '../../utils/sync-loaders.js';
 import { answersSaved } from '../../utils/answers-extras.js';
-import { UiIcon } from './UiIcon.jsx';
 
 /** 24 × 24 outline paths (§2.4). */
 export const ANS_ICONS = Object.freeze({
@@ -71,16 +70,15 @@ export function LeadTitle({ title }) {
  * A row (§5 "Row"): an optional numeral or icon, the title and its sub, then a chevron, or ↗ for a
  * link that leaves the app (href; it opens outside, as every external link in the app does).
  * @param {{ title: any, sub?: any, onClick?: (e: any) => void, href?: string, num?: any, icon?: keyof typeof ANS_ICONS,
- *   picture?: string, one?: boolean, label?: string, haspopup?: boolean, className?: string, onPointerDown?: (e: any) => void,
- *   rowRef?: any, dataKey?: string }} props  (picture: a UiIcon name, the row's lead on a page of rows)
+ *   one?: boolean, label?: string, haspopup?: boolean, className?: string, onPointerDown?: (e: any) => void,
+ *   rowRef?: any, dataKey?: string }} props
  */
-export function AnsRow({ title, sub, onClick, href, num, icon, picture, one, label, haspopup, className, onPointerDown, rowRef, dataKey }) {
+export function AnsRow({ title, sub, onClick, href, num, icon, one, label, haspopup, className, onPointerDown, rowRef, dataKey }) {
   const cls = 'ans-row' + (one ? '' : ' is-2') + (className ? ' ' + className : '');
   const body = (
     <>
       {num != null ? <span className="ans-num">{num}</span> : null}
       {icon ? <AnsIcon name={icon} /> : null}
-      {picture ? <UiIcon name={picture} className="ans-row-ic" /> : null}
       <span className="ans-row-body">
         <span className="ans-row-title">{title}</span>
         {sub ? <span className="ans-row-sub">{sub}</span> : null}

@@ -136,7 +136,7 @@ export function DownloadConfirmSheet({ open, onClose, title, add = [], remove = 
       {summary ? <p className="dl-sheet-summary">{summary}</p> : null}
       {voice ? (
         <ListGroup inset ariaLabel="Which voice to download">
-          <ListRow icon="mic" one title="Voice" value={voiceName} onClick={() => setPicking(true)} />
+          <ListRow noLead one title="Voice" value={voiceName} onClick={() => setPicking(true)} />
         </ListGroup>
       ) : null}
       {warn ? <p className="listen-dl-warn" role="alert">{warn}</p> : null}

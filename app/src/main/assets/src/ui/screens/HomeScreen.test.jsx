@@ -21,7 +21,7 @@ function setupGlobals() {
   globalThis.ThemeBtn = () => null;
   globalThis.NavButtons = NavButtons;
   globalThis.HomeOrderStore = {
-    get: () => ['now', 'plan', 'volumes', 'scriptures', 'studies', 'answers', 'web', 'garden', 'surprise', 'listening', 'library', 'settings', 'history'],
+    get: () => ['volumes', 'scriptures', 'studies', 'answers', 'resume', 'web', 'garden', 'surprise', 'listening', 'library', 'settings', 'history'],
     set: () => {},
   };
   globalThis.translationLabel = () => 'NKJV';
@@ -49,7 +49,7 @@ const renderHome = (props = {}) => render(
 );
 
 const cards = () => [...document.querySelectorAll('.home-tile')];
-const doorNames = () => cards().map((t) => (t.querySelector('.ui-door-name') || t).textContent);
+const doorNames = () => cards().map((t) => (t.querySelector('.ui-door-name, .home-half-name') || t).textContent);
 const LETTER = { type: 'letter', letterId: 'chosen-by-god', letterTitle: 'Chosen by God', letterNum: 1, volumeScreen: 'vot-one-index', ts: 2 };
 
 describe('HomeScreen — the Read root', () => {
@@ -68,12 +68,12 @@ describe('HomeScreen — the Read root', () => {
     expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull();
   });
 
-  it('reads top to bottom: the titles, Continue reading, the four doors, Scripture Web, The Garden, Surprise me; no Listen, no Today', () => {
+  it('reads top to bottom: the titles, the four doors, the Volumes first, then Continue reading, Scripture Web, The Garden, Surprise me; no Listen, no Today', () => {
     setupGlobals();
     const { container } = renderHome({ history: [LETTER], onContinue: vi.fn(), onGarden: vi.fn() });
     expect([...container.querySelectorAll('.home-head > p')].map((p) => p.textContent)).toEqual(['The Volumes of Truth', '&', 'The Scriptures of Truth']);
-    expect([...container.querySelectorAll('.home-root button')].map((b) => (b.querySelector('.ui-door-name') || b).textContent))
-      .toEqual(['Chosen by God', 'The Volumes of Truth', 'The Bible', 'Studies', 'Answers Only God Can Give', 'Scripture Web', 'The Garden', 'Surprise me']);
+    expect([...container.querySelectorAll('.home-root button')].map((b) => (b.querySelector('.ui-door-name, .home-half-name') || b).textContent))
+      .toEqual(['The Volumes of Truth', 'The Bible', 'Studies', 'Answers Only God Can Give', 'Chosen by God', 'Scripture Web', 'The Garden', 'Surprise me']);
     expect(container.querySelector('.is-primary, .ui-progress'), 'every card alike: nothing filled (Corbin 12-22: "too prominent too gaudy")').toBeNull();
     expect(container.textContent).not.toMatch(/Listen|Today|Start a reading plan/);
     expect(container.querySelector('.root-search, .upnext, .root-section')).toBeNull();
@@ -97,11 +97,11 @@ describe('HomeScreen — the Read root', () => {
     setupGlobals();
     HomeOrderStore.set = vi.fn();
     renderHome({ history: [LETTER], onContinue: vi.fn() });
-    fireEvent.keyDown(cards()[0], { key: 'ArrowDown', altKey: true });   // no plan runs: its place between the two is stepped over
+    fireEvent.keyDown(document.querySelector('.home-now'), { key: 'ArrowDown', altKey: true });   // from the half that has the focus: its row goes
     expect(HomeOrderStore.set).toHaveBeenCalledTimes(1);
-    expect(HomeOrderStore.set.mock.calls[0][0].slice(0, 4)).toEqual(['volumes', 'plan', 'now', 'scriptures']);
+    expect(HomeOrderStore.set.mock.calls[0][0].slice(3, 7)).toEqual(['answers', 'web', 'resume', 'garden']);
     expect(screen.getByRole('status').textContent).toBe('Continue reading moved down.');
-    expect(doorNames().slice(0, 3)).toEqual(['The Volumes of Truth', 'Chosen by God', 'The Bible']);
+    expect(doorNames().slice(3, 6)).toEqual(['Answers Only God Can Give', 'Scripture Web', 'Chosen by God']);
   });
 
   it('keeps corpora idle until a destination is approached, even with Surprise enabled', () => {
@@ -165,7 +165,7 @@ describe('HomeScreen — hold a card to move it', () => {
     act(() => { document.dispatchEvent(at('pointerup', 200)); });
     act(() => { doors[0].click(); });
     act(() => { vi.advanceTimersByTime(300); });
-    expect(HomeOrderStore.set.mock.calls).toEqual([[['now', 'plan', 'scriptures', 'studies', 'volumes', 'answers', 'web', 'garden', 'surprise', 'listening', 'library', 'settings', 'history']]]);
+    expect(HomeOrderStore.set.mock.calls).toEqual([[['scriptures', 'studies', 'volumes', 'answers', 'resume', 'web', 'garden', 'surprise', 'listening', 'library', 'settings', 'history']]]);
     expect(doorNames()).toEqual(['The Bible', 'Studies', 'The Volumes of Truth', 'Answers Only God Can Give', 'Scripture Web', 'Surprise me']);
     expect(doors.every((d) => !d.style.transform && !d.classList.contains('is-lifted'))).toBe(true);
     expect(onSelect).not.toHaveBeenCalled();
@@ -188,7 +188,7 @@ describe('HomeScreen — hold a card to move it', () => {
       act(() => { el.click(); });
       act(() => { vi.advanceTimersByTime(700); });
     };
-    carry(cards()[0], 30, 900);
+    carry(cards()[4], 4 * 80 + 30, 900);
     expect(doorNames()).toEqual(['The Volumes of Truth', 'The Bible', 'Studies', 'Answers Only God Can Give', 'Scripture Web', 'The Garden', 'Surprise me', 'Chosen by God']);
     carry(cards()[6], 6 * 80 + 30, 10);
     expect(doorNames()).toEqual(['Surprise me', 'The Volumes of Truth', 'The Bible', 'Studies', 'Answers Only God Can Give', 'Scripture Web', 'The Garden', 'Chosen by God']);
@@ -361,10 +361,10 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     const records = { 'v1:volume-one:chosen-by-god': { b: 10, c: [0, 1, 2, 3], w: 600, tw: 1500, t: 1 } };
     globalThis.ReadingStatsStore = { getProgress: (k) => records[k] || null, measuredWpm: () => null };
     const { container } = renderHome({ history: [LETTER], onContinue: vi.fn() });
-    expect(container.querySelector('.home-now .ui-door-line').textContent).toBe('Volume One · Letter 1 · 4 min left');
+    expect(container.querySelector('.home-now .home-half-more').textContent).toBe('Volume One · Letter 1 · 4 min left');
     records['v1:volume-one:chosen-by-god'] = { b: 2, c: [0, 1], t: 1 };
     cleanup();
-    expect(renderHome({ history: [LETTER], onContinue: vi.fn() }).container.querySelector('.home-now .ui-door-line').textContent).toBe('Volume One · Letter 1 · Read');
+    expect(renderHome({ history: [LETTER], onContinue: vi.fn() }).container.querySelector('.home-now .home-half-more').textContent).toBe('Volume One · Letter 1 · Read');
   });
 
   it('before any reading it says where to begin, which opens the first letter', () => {
@@ -395,23 +395,26 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     setPlanHost(/** @type {any} */ ({ openPlans }));
     ReadingPlanStore.put({ .../** @type {any} */ (startPlan('bible', new Date())), id: 'r1' });
   };
-  it('a running plan is its own card under Continue, and opens the plan; a Bible plan never wakes the Volumes', async () => {
+  it('a running plan is the other half of the row, and opens the plan; a Bible plan never wakes the Volumes', async () => {
     await withPlan();
     const { container } = renderHome({ history: [LETTER], onContinue: vi.fn() });
     expect(container.querySelector('.home-now').textContent).toMatch(/^Continue readingChosen by God/);
     expect(container.querySelector('.home-now').textContent).not.toMatch(/Bible in a Year|Genesis/);
     const plan = container.querySelector('.home-plan');
-    expect(plan.textContent).toMatch(/^Reading plan · Day 1Genesis 1-3The Bible · \d+ min$/);
+    expect(plan.textContent).toMatch(/^Reading planGenesis 1-3Day 1 · The Bible · \d+ min$/);
+    expect(plan.parentElement).toBe(container.querySelector('.home-now').parentElement);
+    expect(cards().filter((c) => c.querySelector('.home-half')).length, 'one card to carry').toBe(1);
     expect(container.querySelector('.home-now').compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(plan);
     expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'r1' }]);
     expect(window.__loadVotCorpus).not.toHaveBeenCalled();
   });
 
-  it('with nothing else read the plan stands first, alone: no Start here beside it', async () => {
+  it('with nothing else read the plan has the row alone: no Start here beside it', async () => {
     await withPlan();
     const { container } = renderHome({ history: [], onStartHere: vi.fn() });
-    expect(doorNames()[0]).toBe('Genesis 1-3');
+    expect(doorNames()[4]).toBe('Genesis 1-3');
+    expect(container.querySelectorAll('.home-half').length).toBe(1);
     expect(container.querySelector('.home-now')).toBeNull();
     expect(container.textContent).not.toContain('Start here');
     fireEvent.click(container.querySelector('.home-plan'));

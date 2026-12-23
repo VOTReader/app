@@ -39,7 +39,7 @@ export const whole = (text) => (typeof text !== 'string' || !/\d-\d/.test(text) 
  * gaudy ... clean, our app look, but subdued". `facts` is the one line under the name, `aside` its end ("4 min left"),
  * `progress` a node that draws how far. `second`: one more round button before the play (Shuffle). A screen reader hears
  * the label as a heading, then one button that says the words, then the round ones.
- * @param {{ icon: string, label: any, name: string, facts?: string | null, aside?: string | null, failed?: boolean, progress?: any,
+ * @param {{ icon?: string, label: any, name: string, facts?: string | null, aside?: string | null, failed?: boolean, progress?: any,
  *   open: { label: string, onClick: () => void }, action: { label: string, icon: string, onClick: () => void, busy?: boolean },
  *   second?: { label: string, icon: string, onClick: () => void } | null }} props  every label is the button's whole name
  */
@@ -47,7 +47,7 @@ export function LeadCard({ icon, label, name, facts, aside, failed = false, prog
   const line = [facts, aside].filter(Boolean).join(' · ');
   return (
     <section className="ui-door is-own ui-lead">
-      <UiIcon name={icon} className="ui-door-icon" />
+      {icon ? <UiIcon name={icon} className="ui-door-icon" /> : null}
       <div className="ui-door-text">
         <h2 className="ui-eyebrow">{label}</h2>
         <span className="ui-door-name" aria-hidden="true">{whole(name)}</span>
@@ -409,7 +409,6 @@ export function ContentsHero({ label, title, line, children }) {
 export function NextCard({ step, title, meta, onClick }) {
   return (
     <button type="button" className="ui-card ui-row-press sty-next" onClick={onClick}>
-      <span className="ui-row-lead" aria-hidden="true"><UiIcon name="mark" /></span>
       <span className="ui-row-text">
         <span className="ui-eyebrow">{step}</span>
         <span className="ui-row-title">{title}</span>

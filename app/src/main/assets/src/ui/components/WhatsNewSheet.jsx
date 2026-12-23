@@ -48,9 +48,9 @@ export function WhatsNewSheet() {
               : <EmptyState icon="spark" title="Nothing new yet" text="What each update changes is listed here, newest first." />}
             <div className="ui-group is-inset">
               {typeof TourController !== 'undefined' ? (
-                <ListRow icon="help" title="Show me around" meta={tourLength()} onClick={() => { close(); TourController.start('settings'); }} />
+                <ListRow noLead title="Show me around" meta={tourLength()} onClick={() => { close(); TourController.start('settings'); }} />
               ) : null}
-              <LinkRow href="https://www.thevolumesoftruth.com" icon="out" title="thevolumesoftruth.com" meta="The canonical text, audio, video and PDFs" />
+              <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The canonical text, audio, video and PDFs" />
             </div>
           </div>
         )}

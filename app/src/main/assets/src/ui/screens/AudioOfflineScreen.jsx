@@ -355,11 +355,11 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   const byThemselves = onToggleSetting && canTell() ? (
     <>
       <ListGroup label="Automatic downloads" className="dl-auto">
-        <ListRow icon="star" title={deviceCopy("Download what I star")} meta="Everything you star downloads by itself, on Wi-Fi"
+        <ListRow noLead title={deviceCopy("Download what I star")} meta="Everything you star downloads by itself, on Wi-Fi"
           switchOn={keepStarred} onClick={() => onToggleSetting('keepStarred')} />
-        <ListRow icon="next" title="Download the next 3" meta="As you listen, the next three download by themselves"
+        <ListRow noLead title="Download the next 3" meta="As you listen, the next three download by themselves"
           switchOn={keepNextReady} onClick={() => onToggleSetting('keepNextReady')} />
-        <ListRow icon="wifi" title="Download only on Wi-Fi" meta="On mobile data a download waits for Wi-Fi"
+        <ListRow noLead title="Download only on Wi-Fi" meta="On mobile data a download waits for Wi-Fi"
           switchOn={wifiOnly} onClick={() => onToggleSetting('downloadWifiOnly')} />
       </ListGroup>
     </>

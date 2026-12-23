@@ -139,7 +139,7 @@ export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onOpe
         {toRead.length ? (
           <ListGroup label="To read" aside={studiesWord(toRead.length)}>
             {toRead.map((study) => (
-              <ListRow key={study.id} icon="book" title={studyRowTitle(study)} meta={studyCountLine(study)}
+              <ListRow key={study.id} noLead title={studyRowTitle(study)} meta={studyCountLine(study)}
                 onClick={() => (typeof onReadStudy === 'function' ? onReadStudy(study.id) : onOpenStudy(study.id))} />
             ))}
           </ListGroup>

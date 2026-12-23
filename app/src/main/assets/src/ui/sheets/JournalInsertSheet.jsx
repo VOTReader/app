@@ -178,7 +178,6 @@ export function JournalInsertSheet(props) {
             : filtered.map(function(b) {
                 return (
                   <button key={b.id} type="button" className="jrn-picker-item" onClick={function() { chooseBookmark(b); }}>
-                    <UiIcon name="mark" className="jrn-picker-ic" />
                     <span className="jrn-picker-text">
                       <span className="jrn-picker-label">{b.label || 'Bookmark'}</span>
                       <span className="jrn-picker-cat">{sourceLabel(b.hlKey)}</span>
@@ -221,7 +220,6 @@ export function JournalInsertSheet(props) {
                 try { src = noteLabel(n); } catch (_e) { /* helper may throw on malformed data; treat as missing */ }
                 return (
                   <button key={n.groupId} type="button" className="jrn-picker-item" onClick={function() { chooseNote(n); }}>
-                    <UiIcon name="note" className="jrn-picker-ic" />
                     <span className="jrn-picker-text">
                       <span className="jrn-picker-label" style={{ fontStyle: 'italic', textTransform: 'none', fontFamily: 'var(--font-body)' }}>{label}</span>
                       <span className="jrn-picker-cat">{src}</span>
@@ -268,7 +266,6 @@ export function JournalInsertSheet(props) {
                 try { dateStr = JournalHelpers.shortDate(e.created); } catch (_err) { /* helper may throw on malformed data; treat as missing */ }
                 return (
                   <button key={e.id} type="button" className="jrn-picker-item" onClick={function() { chooseJournal(e); }}>
-                    <UiIcon name="journal" className="jrn-picker-ic" />
                     <span className="jrn-picker-text">
                       <span className="jrn-picker-label">{title}</span>
                       <span className="jrn-picker-cat">{dateStr + (preview ? ' · ' + preview : '')}</span>
@@ -303,7 +300,6 @@ export function JournalInsertSheet(props) {
             className="jrn-picker-item jrn-blockpick-whole"
             onClick={function() { chooseWholeEntry(fresh); }}
           >
-            <UiIcon name="journal" className="jrn-picker-ic" />
             <span className="jrn-picker-text">
               <span className="jrn-picker-label">The whole entry</span>
               <span className="jrn-picker-cat">Adds a card that opens it</span>
@@ -315,7 +311,6 @@ export function JournalInsertSheet(props) {
           {blocks.length === 0
             ? <div className="jrn-picker-empty">This entry has nothing in it yet.</div>
             : blocks.map(function(b) {
-                var icon = b.type === 'image' ? 'img' : b.type === 'audio' ? 'mic' : b.type === 'quote' ? 'quote' : 'note';
                 var desc = JournalHelpers.describeBlock(b);
                 return (
                   <button
@@ -324,7 +319,6 @@ export function JournalInsertSheet(props) {
                     className="jrn-picker-item"
                     onClick={function() { chooseEntryBlock(fresh, b); }}
                   >
-                    <UiIcon name={icon} className="jrn-picker-ic" />
                     <span className="jrn-picker-text">
                       <span className="jrn-picker-label">
                         {b.type === 'image' ? 'Photo' : b.type === 'audio' ? 'Voice note' : 'Words'}
@@ -371,7 +365,6 @@ export function JournalInsertSheet(props) {
                 var cnt = noteCount(nb.id);
                 return (
                   <button key={nb.id} type="button" className="jrn-picker-item" onClick={function() { chooseNotebook(nb.id); }}>
-                    <UiIcon name="list" className="jrn-picker-ic" />
                     <span className="jrn-picker-text">
                       <span className="jrn-picker-label">{nb.name}</span>
                       <span className="jrn-picker-cat">{cnt + (cnt === 1 ? ' note' : ' notes')}</span>

@@ -1435,9 +1435,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <>
               <SectionLabel>See also</SectionLabel>
               <div className="ui-group ws1-door">
-                <ListRow icon="check" title="Mark as read" meta="Settings · Reading progress" onClick={() => openScreen('progress')} />
+                <ListRow noLead title="Mark as read" meta="Settings · Reading progress" onClick={() => openScreen('progress')} />
                 {typeof onOpenPlans === 'function'
-                  ? <ListRow icon="cal" title="Reading plans" meta="In the Library" onClick={onOpenPlans} /> : null}
+                  ? <ListRow noLead title="Reading plans" meta="In the Library" onClick={onOpenPlans} /> : null}
               </div>
             </>
           )}
@@ -2041,9 +2041,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <>
             <SectionLabel>Also</SectionLabel>
             <div className="ui-group ws2-also">
-              {backupHit ? <ListRow className="ws4-backup-hit" icon="data" title="Back up now" meta="In Your data" onClick={() => { changeSettingsQuery(''); openScreen('data'); }} /> : null}
+              {backupHit ? <ListRow className="ws4-backup-hit" noLead title="Back up now" meta="In Your data" onClick={() => { changeSettingsQuery(''); openScreen('data'); }} /> : null}
               {typeof onSearchLibrary === 'function'
-                ? <ListRow icon="search" title={'Search the books and letters for “' + settingsQuery.trim() + '”'} onClick={() => onSearchLibrary(settingsQuery.trim())} /> : null}
+                ? <ListRow noLead title={'Search the books and letters for “' + settingsQuery.trim() + '”'} onClick={() => onSearchLibrary(settingsQuery.trim())} /> : null}
             </div>
             <p className="ws1-note">You can change any of these right here.</p>
           </>

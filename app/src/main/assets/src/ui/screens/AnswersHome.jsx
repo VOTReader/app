@@ -46,8 +46,6 @@ import { AnsIcon, AnsRow, Chev, LeadTitle, useAnswersMeta, useAnswersSaved, useA
 import { MoreQuestionsSheet, CommandmentSheet, AboutSheet } from '../sheets/AnswersSheets.jsx';
 import { answersSavedSum } from '../../utils/answers-extras.js';
 import { answersFromSearch, setAnswersFromSearch } from '../../utils/answers-from-search.js';
-import { subjectIcon } from '../../utils/place-icons.js';
-import { UiIcon } from '../components/UiIcon.jsx';
 
 /** @typedef {{ kind: 'cmd', n: number } | { kind: 'more' } | { kind: 'about' } | null} AnswersSheetState */
 
@@ -271,7 +269,7 @@ function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibr
       {onSearchLibrary ? (
         <>
           <div className="ans-sechead"><h2 className="ans-h2">Everywhere else</h2></div>
-          <div className="ans-box"><AnsRow one icon="search" title={`Search the whole library for “${q}”`} onClick={() => { rememberQuery(q); onSearchLibrary(q); }} /></div>
+          <div className="ans-box"><AnsRow one title={`Search the whole library for “${q}”`} onClick={() => { rememberQuery(q); onSearchLibrary(q); }} /></div>
         </>
       ) : null}
     </div>
@@ -315,7 +313,7 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
     <div className="ans-browse">
       {path ? (
         <div className="ans-box">
-          <AnsRow className="ans-start-row" picture="compass" title={path.title} sub={path.sub} onClick={() => openTopic(path.id)} />
+          <AnsRow className="ans-start-row" title={path.title} sub={path.sub} onClick={() => openTopic(path.id)} />
         </div>
       ) : null}
       <div className="ans-sechead"><h2 className="ans-h2">The Ten Commandments</h2></div>
@@ -331,7 +329,6 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
             return (
               <div key={g.key} className={'ans-group' + (on ? ' is-open' : '')} data-group={g.key}>
                 <button type="button" className="ans-row ans-group-row" aria-expanded={on} aria-controls={'ans-g-' + g.key} onClick={() => setOpen(on ? null : g.key)}>
-                  <UiIcon name={subjectIcon(g.key)} className="ans-row-ic" />
                   <span className="ans-row-body"><span className="ans-row-title">{g.title}</span></span>
                   <Chev dir={on ? 'up' : 'down'} />
                 </button>
@@ -355,11 +352,11 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
           })}</div>
           <div className="ans-box ans-more-rows">
             {fdEntry ? (
-              <AnsRow picture="list" title={ANSWERS_FD_INDEX_TEXT} sub={(fdMeta ? pl(answersTopSections(fdMeta).length, 'category') : 'Categories') + ', each answered by The Truth'}
+              <AnsRow title={ANSWERS_FD_INDEX_TEXT} sub={(fdMeta ? pl(answersTopSections(fdMeta).length, 'category') : 'Categories') + ', each answered by The Truth'}
                 onClick={() => openTopic(ANSWERS_FD_INDEX_ID)} />
             ) : null}
-            <AnsRow one picture="film" title="Charts and videos" label={mediaLabel} onClick={() => onOpenMedia && onOpenMedia()} />
-            <AnsRow one picture="star" title="Saved answers" label={savedLabel} onClick={() => onOpenSaved && onOpenSaved()} />
+            <AnsRow one title="Charts and videos" label={mediaLabel} onClick={() => onOpenMedia && onOpenMedia()} />
+            <AnsRow one title="Saved answers" label={savedLabel} onClick={() => onOpenSaved && onOpenSaved()} />
           </div>
           {site ? (
             <p className="ans-credit">

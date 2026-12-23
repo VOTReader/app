@@ -158,15 +158,15 @@ export function LetterWebLinks({ letter }) {
   if (!audio && !video) return null;
   return (
     <ListGroup label="On the website" className="rd-web">
-      {audio && letter.audioUrl ? <ListLink icon="mic" title="Audio recording" href={letter.audioUrl} /> : null}
-      {audio && letter.soundcloudUrl ? <ListLink icon="music" title="SoundCloud" href={letter.soundcloudUrl} /> : null}
+      {audio && letter.audioUrl ? <ListLink title="Audio recording" href={letter.audioUrl} /> : null}
+      {audio && letter.soundcloudUrl ? <ListLink title="SoundCloud" href={letter.soundcloudUrl} /> : null}
       {video ? (
         <>
-          {letter.videoVoiceUrl ? <ListLink icon="film" title={letter.videoVoiceLabel || 'Video with voice over'} href={letter.videoVoiceUrl} /> : null}
-          {letter.videoMusicUrl ? <ListLink icon="film" title="Video set to music" href={letter.videoMusicUrl} /> : null}
+          {letter.videoVoiceUrl ? <ListLink title={letter.videoVoiceLabel || 'Video with voice over'} href={letter.videoVoiceUrl} /> : null}
+          {letter.videoMusicUrl ? <ListLink title="Video set to music" href={letter.videoMusicUrl} /> : null}
           {/* the website's other films of this letter, by its own names for them (site-sync) */}
-          {(letter.videos || []).map((v, i) => <ListLink key={i} icon="film" title={v.label} href={v.url} />)}
-          <ListLink icon="film" title="YouTube channel" href="https://www.youtube.com/user/trumpetcallofgod" />
+          {(letter.videos || []).map((v, i) => <ListLink key={i} title={v.label} href={v.url} />)}
+          <ListLink title="YouTube channel" href="https://www.youtube.com/user/trumpetcallofgod" />
         </>
       ) : null}
     </ListGroup>

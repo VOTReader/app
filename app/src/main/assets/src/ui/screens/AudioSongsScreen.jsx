@@ -78,15 +78,15 @@ const SECTIONS = [
 ];
 const ONLY = 'only';
 const SETS = [
-  { name: 'words', sec: 'only', icon: 'letters', title: 'The Letters, sung', line: '', about: 'Songs that sing a Letter, word for word.' },
-  { name: 'spoken', sec: 'only', icon: 'mic', title: 'Spoken word', line: '', about: 'A Letter or Scripture, read aloud over music.' },
-  { name: 'scripture', sec: 'only', icon: 'bible', title: 'Scripture, sung', line: '', about: 'Songs that sing Scripture, word for word.' },
-  { name: 'partly', sec: 'partly', icon: 'quote', title: 'Partly the Word', line: 'The maker’s own song, quoting a Letter or Scripture', about: 'Songs in the maker’s own words that quote a Letter, or Scripture.', eyebrow: 'His words and the maker’s' },
-  { name: 'about', sec: 'own', icon: 'mark', title: 'About a Letter', line: 'One Letter’s message, retold', about: 'Songs about one Letter, in the maker’s own words.' },
-  { name: 'inspired', sec: 'own', icon: 'spark', title: 'Inspired by the Letters', line: 'Grown out of the Letters', about: 'Songs the Letters inspired, in the makers’ own words.' },
-  { name: 'passage', sec: 'own', icon: 'book', title: 'About a Bible passage', line: 'A passage retold', about: 'Songs about a Bible passage, in the maker’s own words.' },
-  { name: 'prayers', sec: 'own', icon: 'heart', title: 'Prayers', line: 'Prayers the flock sing', about: 'Prayers the flock sing.' },
-  { name: 'originals', sec: 'own', icon: 'music', title: 'Flock originals', line: 'Praise, testimony and more', about: 'The flock’s own songs.' },
+  { name: 'words', sec: 'only', title: 'The Letters, sung', line: '', about: 'Songs that sing a Letter, word for word.' },
+  { name: 'spoken', sec: 'only', title: 'Spoken word', line: '', about: 'A Letter or Scripture, read aloud over music.' },
+  { name: 'scripture', sec: 'only', title: 'Scripture, sung', line: '', about: 'Songs that sing Scripture, word for word.' },
+  { name: 'partly', sec: 'partly', title: 'Partly the Word', line: 'The maker’s own song, quoting a Letter or Scripture', about: 'Songs in the maker’s own words that quote a Letter, or Scripture.', eyebrow: 'His words and the maker’s' },
+  { name: 'about', sec: 'own', title: 'About a Letter', line: 'One Letter’s message, retold', about: 'Songs about one Letter, in the maker’s own words.' },
+  { name: 'inspired', sec: 'own', title: 'Inspired by the Letters', line: 'Grown out of the Letters', about: 'Songs the Letters inspired, in the makers’ own words.' },
+  { name: 'passage', sec: 'own', title: 'About a Bible passage', line: 'A passage retold', about: 'Songs about a Bible passage, in the maker’s own words.' },
+  { name: 'prayers', sec: 'own', title: 'Prayers', line: 'Prayers the flock sing', about: 'Prayers the flock sing.' },
+  { name: 'originals', sec: 'own', title: 'Flock originals', line: 'Praise, testimony and more', about: 'The flock’s own songs.' },
   { name: ONLY, sec: '', title: 'The Lord’s Word only', line: '', about: 'Every word is from a Letter or from Scripture.', eyebrow: 'Nothing added', hidden: true },
   { name: 'unsorted', sec: '', title: 'Not sorted yet', line: '', about: 'Songs not sorted yet.', hidden: true },
   { name: 'bible', sec: '', title: 'Bible songs', line: '', about: 'Songs that sing Scripture’s own words, and songs about a passage.', hidden: true },
@@ -289,12 +289,12 @@ function Mosaic({ covers, className = '' }) {
 function WordCard({ sets, n, onOpen, onPlay, extra = null }) {
   return (
     <div className="songs-word">
-      <LeadCard icon="songs" label={'Nothing added · ' + songCountLabel(n)} name="The Lord’s Word only" facts="Every word is from a Letter or from Scripture"
+      <LeadCard label={'Nothing added · ' + songCountLabel(n)} name="The Lord’s Word only" facts="Every word is from a Letter or from Scripture"
         open={{ onClick: () => onOpen(ONLY), label: 'The Lord’s Word only, all ' + songCountLabel(n) }}
         action={{ icon: 'play', onClick: () => onPlay(false), label: 'Play the songs of the Lord’s Word only' }}
         second={n > 1 ? { icon: 'shuffle', onClick: () => onPlay(true), label: 'Shuffle the songs of the Lord’s Word only' } : null} />
       <div className="ui-group songs-word-rows">
-        {sets.map((x) => <ListRow key={x.set.name} icon={x.set.icon} one title={x.set.title} value={songCountLabel(x.n)} onClick={() => onOpen(x.set.name)} />)}
+        {sets.map((x) => <ListRow key={x.set.name} noLead one title={x.set.title} value={songCountLabel(x.n)} onClick={() => onOpen(x.set.name)} />)}
         {extra}
       </div>
     </div>
@@ -866,10 +866,10 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
   );
   const openSet = (name) => open({ k: 'list', v: 'set:' + name });
   const setRow = ({ set, n }) => (
-    <ListRow key={set.name} icon={set.icon} title={set.title} meta={set.line} value={songCountLabel(n)} onClick={() => openSet(set.name)} />
+    <ListRow key={set.name} noLead title={set.title} meta={set.line} value={songCountLabel(n)} onClick={() => openSet(set.name)} />
   );
   const readingsRow = (
-    <ListRow icon="book" one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => open({ k: 'readings' })} />
+    <ListRow noLead one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => open({ k: 'readings' })} />
   );
   const resultRow = (fam) => (
     <FamilyRow key={fam.id} fam={fam} song={leadOf(fam)} mark={!style} playingId={playingId} active={active} onPlay={playResultRow} onOpen={openFamily} />
@@ -950,7 +950,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
           {ownSets.length || makers.length ? (
             <ListGroup label="In the flock’s own words" className="songs-sets">
               {ownSets.map(setRow)}
-              {makers.length ? <ListRow icon="list" title="By maker" meta="Hear one maker’s songs" value={songCountLabel(makers.length, 'maker', 'makers')} onClick={() => open({ k: 'list', v: 'makers' })} /> : null}
+              {makers.length ? <ListRow noLead title="By maker" meta="Hear one maker’s songs" value={songCountLabel(makers.length, 'maker', 'makers')} onClick={() => open({ k: 'list', v: 'makers' })} /> : null}
             </ListGroup>
           ) : null}
           {tallyReady && loved.length >= LOVED_MIN ? (
@@ -971,7 +971,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
                 <ListRow key={shelf.v} noLead one title={shelf.title} value={songCountLabel(n)} onClick={() => open({ k: 'list', v: shelf.v })} />
               ))}
               {readings.length ? (
-                <ListRow icon="letters" one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => open({ k: 'readings' })} />
+                <ListRow noLead one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => open({ k: 'readings' })} />
               ) : null}
             </ListGroup>
           ) : null}
@@ -1326,7 +1326,7 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
       {keptList ? <KeptPlaylists library={library} onPush={onPush} /> : null}
       {readings.length ? (
         <ListGroup label="Whole Letters" className="songs-cols">
-          <ListRow icon="letters" one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => onPush({ k: 'readings' })} />
+          <ListRow noLead one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => onPush({ k: 'readings' })} />
         </ListGroup>
       ) : null}
       <section className="songs-section" aria-label={content.title}>

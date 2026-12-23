@@ -122,27 +122,26 @@ function AboutHome({ onBack, onYourData }) {
             <p className="ws3-about-lead">The Volumes of Truth are the Word of The Lord, given through His servant Timothy.</p>
             <p className="ws3-about-line">This reader was made by a disciple for personal study; it is not the canonical source.</p>
             <div className="ui-group">
-              <LinkRow href="https://www.thevolumesoftruth.com" icon="out" title="thevolumesoftruth.com" meta="The canonical text, audio, video and PDFs" />
+              <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The canonical text, audio, video and PDFs" />
               {typeof onYourData === 'function' ? (
-                <ListRow icon="data" title={deviceCopy('Your notes stay on this phone')} meta="Your journal and highlights too. Back them up in Your data." onClick={onYourData} />
+                <ListRow noLead title={deviceCopy('Your notes stay on this phone')} meta="Your journal and highlights too. Back them up in Your data." onClick={onYourData} />
               ) : null}
             </div>
             <SectionLabel>This app</SectionLabel>
             <div className="ui-group">
-              <div className="ui-row ws3-version">
-                <span className="ui-row-lead" aria-hidden="true"><UiIcon name="phone" /></span>
+              <div className="ui-row no-lead ws3-version">
                 <span className="ui-row-text">
                   <span className="ui-row-title">{v.title}</span>
                   <span className="ui-row-meta" role="status">{v.line}</span>
                 </span>
                 <UiButton small className="ws2-pill-btn" disabled={buildInfo.state === 'loading'} onClick={() => { void refresh(true); }}>Check for updates</UiButton>
               </div>
-              <ListRow icon="spark" title="What’s new" onClick={() => { void openWhatsNew(); }} />
-              <ListRow icon="list" title="What you can do" onClick={() => setPage('features')} />
+              <ListRow noLead title="What’s new" onClick={() => { void openWhatsNew(); }} />
+              <ListRow noLead title="What you can do" onClick={() => setPage('features')} />
               {/* FSET (ab-about): the length at the right, "3 min", as the mock draws it. */}
-              {tour ? <ListRow icon="help" title="Show me around" ariaLabel={'Show me around. ' + tourMeta()}
+              {tour ? <ListRow noLead title="Show me around" ariaLabel={'Show me around. ' + tourMeta()}
                 value={tourMins > 0 ? tourMins + ' min' : null} onClick={() => tour.start('settings')} /> : null}
-              <ListRow icon="shield" title="Credits and privacy" onClick={() => setPage('credits')} />
+              <ListRow noLead title="Credits and privacy" onClick={() => setPage('credits')} />
             </div>
             {v.build ? <p className="ws3-about-build">{v.build}</p> : null}
           </>
