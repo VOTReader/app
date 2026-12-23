@@ -4195,9 +4195,10 @@
        token (gold) and its breath; the glow moves from box-shadow (a circle's) to
        drop-shadow (a shape's). 16 px square so the pointer survives at 1x; same 40 px target. */
     /* n216: an endless filter animation repaints the top bar every frame; the glow is now static and
-       only opacity breathes (compositor-only). The global reduced-motion block still stills it. */
-    .reading-dot-nav .rdg-glyph { display:block; width:16px; height:16px; color:var(--gold); filter:drop-shadow(0 0 5px var(--gold-glow)); animation: ribbon-pulse 2.8s ease-in-out infinite; will-change:opacity; }
-    @keyframes ribbon-pulse { 0%,100% { opacity:0.7; } 50% { opacity:1; } }
+       only opacity breathes (compositor-only), six breaths, then it stands: an endless one kept the screen from resting
+       (2026-12-23). The global reduced-motion block still stills it. */
+    .reading-dot-nav .rdg-glyph { display:block; width:16px; height:16px; color:var(--gold); filter:drop-shadow(0 0 5px var(--gold-glow)); animation: ribbon-pulse 2.8s ease-in-out 6; }
+    @keyframes ribbon-pulse { 0%,100% { opacity:1; } 50% { opacity:0.7; } }
     /* W2b (mock v2 l-hist): a history row is a ListRow; its reading chip reads as plain meta text. */
     .history-entry-card .idx-min-chip, .sty .idx-min-chip { margin:0; padding:0; border:0; background:none; font:inherit; color:inherit; letter-spacing:0; opacity:1; }
     .vot-large-text .sty .idx-min-chip { white-space: normal; }   /* "25 prophecies · 1 h 49 m…" at 1.8 on 360 px */
