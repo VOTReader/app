@@ -19,6 +19,18 @@ describe('focusPlace', () => {
     expect(v.hasAttribute('tabindex')).toBe(false);
   });
 
+  it('a place the app landed on says so while it holds focus, so no ring is drawn round it', () => {
+    document.body.innerHTML = '<span id="v-3" class="verse">3 Then God said</span><span id="v-4">4</span><button>next</button>';
+    const v = document.getElementById('v-3');
+    focusPlace(v, true);
+    expect(v.hasAttribute('data-landed')).toBe(true);
+    document.querySelector('button').focus();
+    expect(v.hasAttribute('data-landed')).toBe(false);
+    const back = document.getElementById('v-4');   // a sheet closed gives a verse its focus back: a keyboard's ring stays
+    focusPlace(back);
+    expect(back.hasAttribute('data-landed')).toBe(false);
+  });
+
   it('a verse reused for another verse (React keeps the span, its id changes) lets go of focus', async () => {
     document.body.innerHTML = '<span id="v-3" class="verse">3 Then God said</span>';
     const v = document.getElementById('v-3');

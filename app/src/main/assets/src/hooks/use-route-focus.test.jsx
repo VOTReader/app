@@ -483,8 +483,9 @@ describe('wired once, at the route level', () => {
     expect(src('ui/screen-routes.jsx')).not.toMatch(/\.focus\(/);
     expect(src('ui/components/ScreenLayout.jsx')).not.toMatch(/\.focus\(/);
   });
-  it('app.css: the heading\'s ring is for the keyboard only, and a page turn draws none', () => {
+  it('app.css: the heading\'s ring is for the keyboard only, and a page turn or a landing draws none', () => {
     const css = readFileSync(resolve(here, '..', '..', 'app.css'), 'utf8');
+    expect(css).toMatch(/\[data-landed\]:focus, [^{]*\{ outline: none; \}/);
     expect(css).toMatch(/h1\[tabindex="-1"\]:focus:not\(:focus-visible\), h1\[data-turned\]:focus \{ outline: none; \}/);
     expect(css).toMatch(/h1\[tabindex="-1"\]:not\(\[data-turned\]\):focus-visible \{ outline: 2px solid var\(--gold\)/);
   });

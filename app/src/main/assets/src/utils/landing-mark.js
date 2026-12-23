@@ -17,6 +17,7 @@
 
 import { announceLanding } from './scroll-place.js';
 import { focusPlace, pageHeading } from './focus-return.js';
+import { whenOpened } from './opening.js';
 
 const HIGHLIGHT = 'vot-landing';
 /** Kept free under a landing shown with its page's head. */
@@ -77,7 +78,8 @@ export function fillsPage(el) {
  * The voice and the keyboard land where the eye does (2026-12-22, TalkBack on the S22): a search result opened at its
  * sentence, and the voice began at the title, screens above it. Only focus that is nowhere, or on the page's heading as
  * route focus leaves it, is moved: never a field, a sheet, or a place the reader went to since. An entry that is one
- * block many screens tall gives it to the line that holds the words; opened whole, it leaves it on the title.
+ * block many screens tall gives it to the line that holds the words; opened whole, it leaves it on the title. Under the
+ * page a shared link opens with, the app takes no focus: it is given when that page has gone (12-23).
  * @param {Element} el @param {Range | null} range
  */
 function focusLanding(el, range) {
@@ -86,7 +88,7 @@ function focusLanding(el, range) {
   if (!range && fillsPage(el)) return;
   const words = range && range.startContainer.parentElement;
   const line = words && words.closest('p, div, li, blockquote');
-  focusPlace(/** @type {HTMLElement} */ (line && el.contains(line) ? line : el));
+  focusPlace(/** @type {HTMLElement} */ (line && el.contains(line) ? line : el), true);
 }
 
 /**
@@ -100,7 +102,7 @@ function focusLanding(el, range) {
 export function scrollLandingIntoView(el, range, behavior) {
   const sc = el.closest('.screen-scroll');
   announceLanding(el);
-  focusLanding(el, range);
+  whenOpened(() => focusLanding(el, range));
   const box = el.getBoundingClientRect();
   const tall = !!(sc && range) && box.height > 0.6 * sc.clientHeight;
   const r = tall && range ? range.getBoundingClientRect() : null;

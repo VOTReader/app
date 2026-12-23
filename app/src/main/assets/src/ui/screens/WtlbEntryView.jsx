@@ -17,6 +17,8 @@ import { FindInUnit } from '../components/FindInUnit.jsx';
 import { wtlbHlKey, wtlbHlPrefix, blockId, blockIndexOf } from '../../utils/hl-keys.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { announceLanding } from '../../utils/scroll-place.js';
+import { focusPlace } from '../../utils/focus-return.js';
+import { whenOpened } from '../../utils/opening.js';
 import { AnswersTopic, answersHeadCover, answersHlDomChanged } from '../components/AnswersTopic.jsx';
 import { useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { passageTextBefore } from '../../utils/answers-contents.js';
@@ -120,7 +122,8 @@ export function WtlbEntryView(props) {
       const sc = el.closest('.screen-scroll');
       const far = !!sc && Math.abs(el.getBoundingClientRect().top - sc.getBoundingClientRect().top) > 2 * sc.clientHeight;
       el.scrollIntoView({ behavior: far ? 'auto' : scrollBehavior(), block: 'start' });
-      if (el.tabIndex === -1) { try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ } }
+      const at = el;
+      if (at.tabIndex === -1) whenOpened(() => { focusPlace(at, true); });
       if (o.pulse === false) return;
     } else {
       // past the "Back to" row and the mini title band under it (search200 UX B10)

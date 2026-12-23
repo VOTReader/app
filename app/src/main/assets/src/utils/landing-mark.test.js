@@ -79,6 +79,18 @@ describe('the voice and the keyboard land where the eye does', () => {
     expect(on()).toBe(el);
   });
 
+  it('under the page a shared link opens with, once that page has gone (the app takes no focus until then)', () => {
+    const el = open();
+    /** @type {any} */ (window).__votOpening = { el: document.createElement('div'), after: [] };
+    scrollLandingIntoView(el, null, 'instant');
+    expect(on()).toBe(document.body);
+    const after = /** @type {any} */ (window).__votOpening.after;
+    delete (/** @type {any} */ (window)).__votOpening;
+    after.forEach((/** @type {() => void} */ f) => f());
+    expect(on()).toBe(el);
+    expect(el.hasAttribute('data-landed'), 'marked by the app, no ring (app.css)').toBe(true);
+  });
+
   it('not from a field, nor from a button the reader went to since', () => {
     for (const id of ['i', 'b']) {
       const el = open();

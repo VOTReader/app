@@ -93,8 +93,10 @@ export function focusHeading(h) {
  *  so it is never a Tab stop, and the page does not scroll. React reuses a chapter's verse spans for the next
  *  chapter (Genesis 1's v-3 became Genesis 2's v-4 and kept focus across Next chapter): once the element is
  *  renamed (id, data-hl-key) it is no longer that place, and it lets go of focus.
- * @param {HTMLElement} el @returns {boolean} whether focus landed */
-export function focusPlace(el) {
+ *  `landed`: the app brought him here (a shared link, a search result) and marks the place itself, so no ring is drawn
+ *  round it (app.css, [data-landed]): on a page nobody has touched yet the browser drew its own, in white (12-23).
+ * @param {HTMLElement} el @param {boolean} [landed] @returns {boolean} whether focus landed */
+export function focusPlace(el, landed) {
   if (!el || !el.isConnected) return false;
   const added = !el.hasAttribute('tabindex');
   /** @type {MutationObserver | null} */
@@ -103,8 +105,10 @@ export function focusPlace(el) {
     if (watch) { watch.disconnect(); watch = null; }
     el.removeEventListener('blur', done);
     if (added) el.removeAttribute('tabindex');
+    if (landed) el.removeAttribute('data-landed');
   };
   if (added) el.setAttribute('tabindex', '-1');
+  if (landed) el.setAttribute('data-landed', '');
   el.addEventListener('blur', done);
   if (typeof MutationObserver === 'function') {
     watch = new MutationObserver(() => {
