@@ -59,8 +59,8 @@ export function answersHlDomChanged() {
   window.dispatchEvent(new Event('vot-hl-dom'));
 }
 
-/** Between the bar's buttons (px): with less, the running head hangs under the bar. */
-const HEAD_ROOM = 200;
+/** Between the bar's buttons (px): with less, the running head hangs under the bar, a strip across the page; with it, it is a button in the bar. */
+const HEAD_ROOM = 120;
 
 /** How much of the page's top the running head covers: its own height where it hangs under the bar (a phone), none in the bar. */
 export function answersHeadCover() {

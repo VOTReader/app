@@ -25,7 +25,8 @@ describe('the section name of an Answers page stands in the bar', () => {
   it('no setting moves it out of the bar, and as a button it wears an outline', () => {
     expect(CSS).not.toMatch(/no-bookmark-nav \.ans-runhead/);
     const tops = [...CSS.matchAll(/^[^\n{]*\.ans-runhead[^\n{]*\{([^}]*)\}/gm)].map((m) => m[1].match(/(?:^|;)top:([^;]+)/)).filter(Boolean).map((m) => m[1]);
-    expect(tops).toEqual(['calc(var(--dock-nav-bottom) - var(--bar-h) + var(--offline-strip-h,0px) + 8px)']);
+    expect(tops).toEqual(['calc(var(--dock-nav-bottom) - var(--bar-h) + var(--offline-strip-h,0px) + 8px)', 'calc(var(--dock-nav-bottom) + var(--offline-strip-h,0px))']);
+    expect(CSS, 'under the bar (no room in it) it goes across the page, never a box over some of the words').toMatch(/\.ans-runhead\.is-under\{top:[^}]*left:0;right:0;width:auto;max-width:none;margin:0;border:0;border-radius:0;[^}]*border-bottom:1px solid/);
     expect(CSS).toMatch(/\n\.ans-runhead\{top:[^}]*border:1px solid var\(--btn-line\);border-radius:var\(--r-pill\)/);
   });
 });
