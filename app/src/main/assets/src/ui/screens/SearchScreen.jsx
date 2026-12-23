@@ -880,11 +880,14 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {/* The sides, and the place he came from, from the start, each with how many it holds once something is searched. */}
         <div className="srch-corpus-row" role="tablist" aria-label="Where to search">
-          {[['all', 'All'], ['scriptures', 'Bible'], ['volumes', 'Volumes'], ...(here ? [['here', here.short]] : [])].map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} className={'srch-corpus-btn' + (tab === k ? ' active' : '')} onClick={() => pickTab(k)}>
-              {label.length < 13 ? label.replace(/ /g, '\u00a0') : label}{k !== 'all' && qTrim && tabs[/** @type {'here'} */ (k)].length ? <> <span className="srch-tab-n">{count(k)}</span></> : null}
-            </button>
-          ))}
+          {[['all', 'All'], ['scriptures', 'Bible'], ['volumes', 'Volumes'], ...(here ? [['here', here.short]] : [])].map(([k, label]) => {
+            const n = k !== 'all' && qTrim && tabs[/** @type {'here'} */ (k)].length ? count(k) : '';
+            return (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} className={'srch-corpus-btn' + (tab === k ? ' active' : '')} style={/** @type {any} */ ({ '--n': n.length })} onClick={() => pickTab(k)}>
+                {label.length < 13 ? label.replace(/ /g, '\u00a0') : label}{n ? <> <span className="srch-tab-n">{n}</span></> : null}
+              </button>
+            );
+          })}
           {/* W0 (micro-gap c): a search under way; for the eye, as the status region says "Searching…" (search200 B9). */}
           {qTrim && buildInfo.ready && state.phase === 'searching' ? <span className="srch-busy" aria-hidden="true" /> : null}
         </div>

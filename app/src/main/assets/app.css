@@ -3990,11 +3990,11 @@
     .search-input:placeholder-shown, .vot-large-text .search-input:placeholder-shown { padding-right:14px; }
     .search-input::placeholder { font-size:min(1em, calc((100cqi - 56px) / 9.8)); }
     .srch-clear-btn { display:inline-flex; align-items:center; justify-content:center; flex:none; position:absolute; z-index:1; right:0; top:50%; transform:translateY(-50%); width:48px; height:48px; margin:0; padding:0; background:none; border:0; color:var(--text-2); cursor:pointer; }
-    /* The sides and the place he came from, each with its count beside its name, or under it on a narrow phone; large
-       text takes a second line. Nothing is cut off. */
-    .srch-corpus-row { position:relative; display:flex; margin:2px var(--gutter) 0; border: 1px solid var(--line); border-radius:var(--r-field); }
-    .srch-corpus-btn { flex:1 1 auto; min-height:var(--tap); padding:0 4px; border:4px solid transparent; background:none; background-clip:padding-box; border-radius:var(--r-field); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; line-height:1.15; text-align:center; cursor:pointer; }
-    .vot-large-text .srch-corpus-row { flex-wrap:wrap; }
+    /* The sides and the place he came from, each with its count beside its name. A tab is never narrower than its name,
+       and what is left of the row is shared out by the counts' lengths (--n), so where they do not fit they all go under
+       the names; where the names do not fit, at any text size, the row takes another line. Nothing is cut off. */
+    .srch-corpus-row { position:relative; display:flex; flex-wrap:wrap; margin:2px var(--gutter) 0; border: 1px solid var(--line); border-radius:var(--r-field); }
+    .srch-corpus-btn { flex:calc(1 + var(--n, 0)) 1 auto; width:min-content; max-width:100%; overflow-wrap:break-word; min-height:var(--tap); padding:0 4px; border:4px solid transparent; background:none; background-clip:padding-box; border-radius:var(--r-field); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; line-height:1.15; text-align:center; cursor:pointer; }
     .srch-corpus-btn.active { background-color:var(--accent-soft); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent-ring); }
     .srch-tab-n { color:var(--text-2); font-size:var(--ts-meta); font-weight:400; }
     /* A passage card's "Open Matthew 5" pill ran past the card edge at 300%; at large text it wraps inside the card. */

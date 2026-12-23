@@ -81,16 +81,17 @@ describe('the search box at large Text Size', () => {
   });
 });
 
-/* large-text-n3 (audit 2026-11-23): from 240% the three corpus pills (All, Scriptures, Volumes) are wider than a
-   phone and "Volumes" ran 66 px off screen at 300% (headless, 412 px). At large text the row wraps, each pill
-   still flex:1 so a lone last pill takes the whole second line. */
-describe('the tabs at large Text Size', () => {
-  it('wrap instead of running off screen', () => {
-    expect(decls('.vot-large-text .srch-corpus-row')['flex-wrap']).toBe('wrap');
-    expect(decls('.srch-corpus-btn').flex).toBe('1 1 auto');
+/* large-text-n3 (audit 2026-11-23): from 240% the three tabs were wider than a phone and the last ran off screen. The
+   fourth, the place he came from, ran off it from 120% (12-23: 34 px at 320 px wide, 45 px at 412 px and 170%), below the
+   size .vot-large-text starts at. So the names decide, not the size: a tab's least width is its name's, and the row
+   takes another line exactly when those do not fit (measured 320 to 700 px, 100% to 300%, five places). */
+describe('the tabs at any Text Size', () => {
+  it('take another line when their names do not fit', () => {
+    expect(decls('.srch-corpus-row')['flex-wrap']).toBe('wrap');
+    expect(decls('.srch-corpus-btn')).toMatchObject({ width: 'min-content', 'max-width': '100%', 'overflow-wrap': 'break-word' });
   });
-  it('stay on one track below large text', () => {
-    expect(decls('.srch-corpus-row')['flex-wrap']).toBeUndefined();
+  it('share what is left by the length of their counts', () => {
+    expect(decls('.srch-corpus-btn').flex).toBe('calc(1 + var(--n, 0)) 1 auto');
   });
 });
 

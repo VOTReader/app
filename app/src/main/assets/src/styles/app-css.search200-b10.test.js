@@ -218,7 +218,7 @@ describe('B10 item 4 — the tabs and a list\'s head at a large Text Size, no si
 
   it('the tabs share the row by their words, a number never cut; only the kinds of text scroll sideways, on one line', () => {
     expect(decls('.srch-corpus-row').display).toBe('flex');
-    expect(decls('.srch-corpus-btn').flex).toBe('1 1 auto');
+    expect(decls('.srch-corpus-btn').width).toBe('min-content');
     expect(decls('.srch-corpus-row')['overflow-x']).toBeUndefined();
     expect(decls('.srch-kinds.ui-chips')).toMatchObject({ 'flex-wrap': 'nowrap', 'overflow-x': 'auto' });
   });
