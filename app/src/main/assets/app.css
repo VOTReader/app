@@ -4356,6 +4356,7 @@
        min-content width, so when name, count and arrow do not fit the count and arrow drop under it instead. */
     .vot-large-text .history-head-end { display:flex; align-items:center; margin-left:auto; min-width:0; }
     .vot-large-text .history-day-header > .history-head-end { column-gap:var(--sp-3); }
+    .vot-large-text .history-day-header[aria-expanded="true"] { padding-bottom: 8px; }   /* the count wraps under the day: clear of the first card */
     /* history-headers (12-02, after main's look-4 made the arrow the kit's 18 px icon in the header's padding): a month or
        week header's count and arrow may use the header's end padding, as main's arrow does, before they drop under the
        label. The group's basis is 0 and its minimum its content, so the line breaks only when label, gap, count and arrow
@@ -5302,6 +5303,9 @@
     .lib-seg { margin-bottom: var(--sp-3); }
     .lib-search { margin-bottom: 0; }
     .lib-qline { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: 14px 2px var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
+    .vot-large-text .lib-qline { flex-wrap: wrap; row-gap: 6px; }   /* the count whole on one line, then the sort: neither runs off the side */
+    .vot-large-text .lib-qline-count { white-space: nowrap; }
+    .vot-large-text .lib-qline > .ui-tool, .vot-large-text .lib-qline > button { margin-left: auto; }
     .lib-none, .lib-foot { margin: var(--sp-4) 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .lib-new { margin-top: var(--sp-3); }
     .lib-nb-dot { width: 12px; height: 12px; border-radius: 50%; }
@@ -5329,6 +5333,7 @@
     .note-row-source-seg { font: inherit; line-height: inherit; text-align: left; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
     .note-row-date { flex: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
     .note-row-menu { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: -12px -8px -12px -6px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-3); cursor: pointer; }
+    .vot-large-text .note-row-menu { margin-left: auto; }   /* its line wraps there: the menu keeps the card's right edge */
     /* No CSS clamp: only text past JrnExpandable's 160-character threshold collapses behind "Show more". */
     .note-row-preview { display: block; margin-top: var(--sp-2); color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); line-height: 1.45; overflow-wrap: break-word; }
     .note-row-anchor { display: block; margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--surface-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; overflow-wrap: break-word; }
