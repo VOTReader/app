@@ -1280,7 +1280,7 @@
         overflow: hidden; font-variant-numeric: tabular-nums;
       }
       .vot-large-text .audio-bar-sub { flex-wrap: wrap; }
-      .vot-large-text .audio-bar-line2:is(.is-loop, .is-offline), .audio-bar-line2.is-failed { max-height: none; }
+      .vot-large-text .audio-bar-line2.is-offline, .audio-bar-line2.is-failed { max-height: none; }
       .audio-bar-seg { position: relative; box-sizing: border-box; max-width: 100%; padding-left: 0.8em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
       .audio-bar-dot { position: absolute; left: 0.28em; }
       /* Beside the chips a part that does not fit goes too, not "2…": the nothing in front of it holds the line. */
