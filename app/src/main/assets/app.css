@@ -4146,7 +4146,10 @@
        one to a row at large text, and the links wherever half a row is too narrow for "SoundCloud" in one piece */
     .vol-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .vol-grid > .ui-row { align-items: start; padding: 9px 4px 9px 14px; }
-    .rd-web { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(40%, calc(5.95 * var(--ts-body) + 48px))), 1fr)); }
+    /* auto-fill, not auto-fit: a .ui-group at a page's end is a size container (vot-rows), and Safari 16.4 takes every
+       column of an auto-fit grid that is one for empty (0 px: the four links stood as wordless pillars). Never more than
+       two columns, so the two mean the same here. */
+    .rd-web { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(40%, calc(5.95 * var(--ts-body) + 48px))), 1fr)); }
     .rd-web > .ui-row { gap: 6px; padding: 9px 8px 9px 14px; }
     .rd-web .ui-row-title { font-size: var(--ts-body); }
     :is(.vol-grid, .rd-web) > .ui-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
