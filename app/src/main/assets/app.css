@@ -8609,6 +8609,7 @@ body.autoscroll-on .ans-runhead{visibility:hidden}
 .vot-large-text .ans-contents-line .ans-sep{display:none}   /* Contents has a line of its own: no dot hangs before it */
 .ans-hero .ans-contents-line:active{background:var(--pressed)}
 .ans-hero .ans-contents-line .ans-chev{color:var(--accent)}
+.ans-hero .ans-contents-line .ans-sep{margin-left:-4px}   /* the dot has a space of its own before it; the gap made two */
 .ans-part-foot{margin:28px 0 4px;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
 .ans-bar-field{position:relative;flex:1;min-width:0;margin:0 var(--sp-4) 0 4px}
 .ans-bar-field .ans-search-input{display:block;width:100%;height:var(--tap);padding:0 44px 0 16px;border: 1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-1);color:var(--text-1);font-family:var(--font-ui);font-size:var(--ts-control);outline:none;-webkit-appearance:none}
