@@ -6,7 +6,7 @@
 // _entry.js (renderer), index.html top-level decls + window.X = …,
 // src/data/*.js top-level UPPER_CASE_DECL, plus a hand-maintained
 // VENDOR list inside the generator script.
-// Total: 508 distinct identifiers.
+// Total: 514 distinct identifiers.
 
 export const projectGlobals = {
   ANSWERS: "readonly",
@@ -171,6 +171,7 @@ export const projectGlobals = {
   LinkSidebar: "readonly",
   LinkStore: "readonly",
   LinksScreen: "readonly",
+  LongList: "readonly",
   MATTHEW: "readonly",
   MATTHEW_NKJV: "readonly",
   MATTHEW_PLAIN: "readonly",
@@ -351,6 +352,7 @@ export const projectGlobals = {
   fetchServerBuildVersion: "readonly",
   findBook: "readonly",
   findEntryContext: "readonly",
+  findInList: "readonly",
   findNoteIconInsertionPoint: "readonly",
   findSongFamilies: "readonly",
   firstVerseOfRef: "readonly",
@@ -361,6 +363,7 @@ export const projectGlobals = {
   formatImportSpaceWarning: "readonly",
   formatSongBytes: "readonly",
   formatVerifyReport: "readonly",
+  foundSpans: "readonly",
   gardenCacheKey: "readonly",
   gardenClearCache: "readonly",
   gardenCrawled: "readonly",
@@ -399,6 +402,7 @@ export const projectGlobals = {
   navHandoff: "readonly",
   navItemPreview: "readonly",
   navItemToEndpoint: "readonly",
+  nearFound: "readonly",
   normalizeExcerptDisplay: "readonly",
   normalizeForHighlight: "readonly",
   noteSourceLabel: "readonly",
@@ -416,6 +420,7 @@ export const projectGlobals = {
   readingFontById: "readonly",
   readingMinutes: "readonly",
   recordUserDataSample: "readonly",
+  recoverNativeMemos: "readonly",
   relativeDate: "readonly",
   releaseTranslationsExcept: "readonly",
   removeRecentSearch: "readonly",
@@ -460,6 +465,7 @@ export const projectGlobals = {
   trackName: "readonly",
   trackSearchText: "readonly",
   translateVerse: "readonly",
+  typedWords: "readonly",
   useAndroidBack: "readonly",
   useAudioFollow: "readonly",
   useAudioPositions: "readonly",

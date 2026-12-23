@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 508 distinct identifiers.
+// Total: 514 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -168,6 +168,7 @@ declare const LinkIcon: any;
 declare const LinkPicker: any;
 declare const LinkSidebar: any;
 declare const LinksScreen: any;
+declare const LongList: any;
 declare const MATTHEW: any;
 declare const MATTHEW_NKJV: any;
 declare const MATTHEW_PLAIN: any;
@@ -345,6 +346,7 @@ declare const familyIsPlaying: any;
 declare const fetchServerBuildVersion: any;
 declare const findBook: any;
 declare const findEntryContext: any;
+declare const findInList: any;
 declare const findNoteIconInsertionPoint: any;
 declare const findSongFamilies: any;
 declare const firstVerseOfRef: any;
@@ -355,6 +357,7 @@ declare const formatBytes: any;
 declare const formatImportSpaceWarning: any;
 declare const formatSongBytes: any;
 declare const formatVerifyReport: any;
+declare const foundSpans: any;
 declare const gardenCacheKey: any;
 declare const gardenClearCache: any;
 declare const gardenCrawled: any;
@@ -393,6 +396,7 @@ declare const mostAnnotatedSources: any;
 declare const navHandoff: any;
 declare const navItemPreview: any;
 declare const navItemToEndpoint: any;
+declare const nearFound: any;
 declare const normalizeExcerptDisplay: any;
 declare const normalizeForHighlight: any;
 declare const noteSourceLabel: any;
@@ -410,6 +414,7 @@ declare const readContainer: any;
 declare const readingFontById: any;
 declare const readingMinutes: any;
 declare const recordUserDataSample: any;
+declare const recoverNativeMemos: any;
 declare const relativeDate: any;
 declare const releaseTranslationsExcept: any;
 declare const removeRecentSearch: any;
@@ -454,6 +459,7 @@ declare const trackMeta: any;
 declare const trackName: any;
 declare const trackSearchText: any;
 declare const translateVerse: any;
+declare const typedWords: any;
 declare const useAudioPositions: any;
 declare const useSongKeep: any;
 declare const useSongLyrics: any;
@@ -638,6 +644,7 @@ interface Window {
   LinkSidebar: any;
   LinkStore: any;
   LinksScreen: any;
+  LongList: any;
   MATTHEW: any;
   MATTHEW_NKJV: any;
   MATTHEW_PLAIN: any;
@@ -768,7 +775,6 @@ interface Window {
   __hideSelectionToolbar: any;
   __historyReady: any;
   __hlDomV: any;
-  __journalBackStack: any;
   __journalEditorBack: any;
   __loadAnswersCorpus: any;
   __loadAudioSync: any;
@@ -896,6 +902,7 @@ interface Window {
   fetchServerBuildVersion: any;
   findBook: any;
   findEntryContext: any;
+  findInList: any;
   findNoteIconInsertionPoint: any;
   findSongFamilies: any;
   firstVerseOfRef: any;
@@ -906,6 +913,7 @@ interface Window {
   formatImportSpaceWarning: any;
   formatSongBytes: any;
   formatVerifyReport: any;
+  foundSpans: any;
   gardenCacheKey: any;
   gardenClearCache: any;
   gardenCrawled: any;
@@ -945,6 +953,7 @@ interface Window {
   navHandoff: any;
   navItemPreview: any;
   navItemToEndpoint: any;
+  nearFound: any;
   normalizeExcerptDisplay: any;
   normalizeForHighlight: any;
   noteSourceLabel: any;
@@ -962,6 +971,7 @@ interface Window {
   readingFontById: any;
   readingMinutes: any;
   recordUserDataSample: any;
+  recoverNativeMemos: any;
   relativeDate: any;
   releaseTranslationsExcept: any;
   removeRecentSearch: any;
@@ -1006,6 +1016,7 @@ interface Window {
   trackName: any;
   trackSearchText: any;
   translateVerse: any;
+  typedWords: any;
   useAndroidBack: any;
   useAudioFollow: any;
   useAudioPositions: any;
