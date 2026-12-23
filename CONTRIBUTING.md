@@ -45,8 +45,8 @@ python tools/preview-server.py 8090 app/src/main/assets    # then open http://12
 ```
 
 `npm run build` runs, in order: `tools/build.py` (bundle-a and the three corpus bundles), esbuild for bundles
-b, c, d and w (the search worker; all `--bundle --target=chrome108 --minify`, b, c and d `--format=iife
---charset=utf8`, w `--format=esm`) and the CSS (`--minify --target=chrome108,safari16.4,ios16.4`), `tools/sync-csp-hashes.js` (the CSP
+b, c, d and w (the search worker; all `--bundle --target=chrome108 --minify`, b, c and d `--format=iife`,
+w `--format=esm`; b, c and d also `--charset=utf8`) and the CSS (`--minify --target=chrome108,safari16.4,ios16.4`), `tools/sync-csp-hashes.js` (the CSP
 `script-src` hashes of index.html's inline scripts) and `tools/sync-sw-version.js` (the service worker's
 `CACHE_VERSION` and its `ASSET_INTEGRITY` hashes). The bundles in `dist/` are committed: CI rebuilds and fails if the
 committed bytes differ from what the source builds.

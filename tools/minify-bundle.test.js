@@ -27,7 +27,8 @@ const SCRIPT = resolve(HERE, 'minify-bundle.mjs');
 const NODE_MODULES = resolve(ROOT, 'node_modules');
 
 const mirrors = [];
-afterEach(() => { for (const m of mirrors.splice(0)) rmSync(m, { recursive: true, force: true }); });
+// Windows can hold a file of a program that has just ended for a moment (EPERM on a full machine, 2026-12-23): try again.
+afterEach(() => { for (const m of mirrors.splice(0)) rmSync(m, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
 
 /** A throwaway repo mirror with the real script + a fixture bundle. */
 function mirror(bundle) {
