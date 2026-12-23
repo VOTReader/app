@@ -132,6 +132,41 @@ describe('registerServiceWorker — P7pwa visibility-gated reload', () => {
     } finally { delete window.__votOpening; }
   });
 
+  it('every first visit: the letters are asked for once the app is in, and the worker comes after them (12-23)', async () => {
+    const register = vi.spyOn(navigator.serviceWorker, 'register');
+    /** @type {() => void} */ let arrive = () => {};
+    window.__votCorpus = { loaded: false };
+    window.__loadVotCorpus = vi.fn(() => new Promise((r) => { arrive = () => r(undefined); }));
+    const state = vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
+    try {
+      registerServiceWorker();
+      expect(register, 'an app that has a worker asks for nothing').toHaveBeenCalledTimes(1);
+      expect(window.__loadVotCorpus).not.toHaveBeenCalled();
+      navigator.serviceWorker.controller = null;
+      registerServiceWorker();
+      expect(window.__loadVotCorpus, 'not on the line the app itself comes by').not.toHaveBeenCalled();
+      window.dispatchEvent(new Event('load'));
+      expect(window.__loadVotCorpus).toHaveBeenCalledTimes(1);
+      expect(register).toHaveBeenCalledTimes(1);
+      arrive();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(register).toHaveBeenCalledTimes(2);
+    } finally { delete window.__votCorpus; delete window.__loadVotCorpus; state.mockRestore(); }
+  });
+
+  it('a first install the line dropped is tried again when the connection is back (12-23)', () => {
+    const register = vi.spyOn(navigator.serviceWorker, 'register');
+    navigator.serviceWorker.controller = null;
+    registerServiceWorker();
+    expect(register).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event('online'));
+    const tried = register.mock.calls.length;   // the cases above left their own listeners on this window
+    expect(tried).toBeGreaterThan(1);
+    navigator.serviceWorker.controller = {};
+    window.dispatchEvent(new Event('online'));
+    expect(register, 'an app that has its worker has nothing to try').toHaveBeenCalledTimes(tried);
+  });
+
   it('does not double-reload on a second controllerchange', () => {
     setVisibility('visible');
     registerServiceWorker();
@@ -694,6 +729,14 @@ describe('registerServiceWorker — INSTALL_REFUSED diagnostic + toast (service-
     const toastEl = document.getElementById('vot-toast-sw-refused');
     expect(toastEl, 'expected an INSTALL_REFUSED toast element').toBeTruthy();
     expect(toastEl.textContent).toContain('An update didn’t install.');
+  });
+
+  it('on a first visit it is recorded and nothing is said: no app here "works as before" (12-23)', () => {
+    /** @type {any} */ (navigator.serviceWorker).controller = null;
+    registerServiceWorker();
+    messageHandler({ data: { type: 'INSTALL_REFUSED', url: './dist/bundle-a.js' } });
+    expect(DiagnosticLog.entries().some((e) => e.msg.includes('install refused'))).toBe(true);
+    expect(document.getElementById('vot-toast-sw-refused')).toBeFalsy();
   });
 
   it('ignores an unrelated message type (no toast, no DiagnosticLog entry)', () => {

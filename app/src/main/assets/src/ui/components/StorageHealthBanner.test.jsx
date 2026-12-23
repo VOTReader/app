@@ -471,16 +471,18 @@ describe('StorageHealthBanner — shares the strip with the offline library (B5)
   const worker = { postMessage: (_m, ports) => ports[0].postMessage(incomplete) };
   afterEach(() => { OfflineLibrary._reset(); });
 
-  it('healthy storage + an incomplete offline library -> the offline notice', async () => {
+  it('healthy storage + files that will not come -> the offline notice', async () => {
     await OfflineLibrary.check(() => worker, 1000);
+    await OfflineLibrary.retry(1000);
     const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY });
     const strip = container.querySelector('.offline-library-banner');
     expect(strip).not.toBeNull();
-    expect(strip && strip.textContent).toContain('Some of the reading doesn’t open offline yet');
+    expect(strip && strip.textContent).toContain('Not everything opens offline yet');
   });
 
   it('a storage scenario takes the strip even when the offline library is incomplete', async () => {
     await OfflineLibrary.check(() => worker, 1000);
+    await OfflineLibrary.retry(1000);
     const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true });
     expect(container.querySelector('.offline-library-banner')).toBeNull();
     expect(container.querySelector('.sh-banner')).not.toBeNull();

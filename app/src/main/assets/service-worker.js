@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-7423591638';
+const CACHE_VERSION = 'v1.0.2-7dce898f3c';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '56e1684aa1b0';
+const WORKER_FINGERPRINT = 'e7c07a015c52';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -293,6 +293,9 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
 // looks there: its page is still the build before it.
 const firstInstall = () => !(self.registration && self.registration.active);
 
+/** The letters: with the shell, all a first install waits for (installCore). */
+const LETTERS = './dist/bundle-a-vot.js';
+
 /**
  * INTEGRITY-VERIFIED PRECACHE (2026-08-11).
  *
@@ -343,9 +346,9 @@ const ASSET_INTEGRITY = {
   './': '2f3758f1118a52da90ccaa2c051f1cdc86fbf46743647ed083f912afd7f43555',
   './dist/app.min.css': 'ce6ecc3c23203aa39f2ec6f646d7361e44145cce65fd3a0a795cd2a7fb21661d',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '746933e06ef0e0e97eb6564d731b5922744b56afce8daf11bd5f72fabed0744d',
+  './dist/bundle-b.js': '3845dcb0dda8ce4fdc6553b3acd92ad2e169360b9bf7e18ca647c00be080324c',
   './dist/bundle-c.js': 'b60045209548df65422448d22f92176a0eae3599b897c445a6e43c7efd69eb59',
-  './dist/bundle-d.js': '3e92210c6f563c3ecec3bd71076279861084d7ea8fccb63927c3bf368f27bdcc',
+  './dist/bundle-d.js': 'f8b516654245490b0a524274e58c65911ddffde3781ba107fc653c683db619ab',
   './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -713,9 +716,10 @@ async function sha256Stripped(buf) {
  * @param {Cache} cache
  * @param {string} url
  * @param {string | undefined} expected
+ * @param {boolean} [plain]  the browser's own copy will do at the first try: its hash is checked, a wrong one is fetched anew
  * @returns {Promise<void>}
  */
-async function addVerified(cache, url, expected) {
+async function addVerified(cache, url, expected, plain = firstInstall()) {
   if (!expected) {
     // No expectation (binary asset, or an older SW's map): behave as before.
     await cache.add(freshReq(url));
@@ -730,7 +734,7 @@ async function addVerified(cache, url, expected) {
   let lastValidators = null;
   let redirected = false;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await fetch(attempt === 0 && firstInstall() ? new Request(url) : freshReq(url));
+    const res = await fetch(attempt === 0 && plain ? new Request(url) : freshReq(url));
     redirected = !!res.redirected;
     if (!res.ok) {
       throw Object.assign(new Error('[sw] ' + url + ' HTTP ' + res.status),
@@ -855,6 +859,18 @@ async function installCore() {
   );
   const refused = critical.find((r) => r.status === 'rejected');
   if (refused) throw refused.reason;
+  // THE FIRST INSTALL OF ALL KEEPS THE LETTERS AND GOES TO WORK (12-23). It used to wait for the whole library (~9 MB):
+  // on a slow line that took minutes, and somebody who closed the app before it was done had nothing on a plane, not
+  // even what he had read. Now this worker is there as soon as the shell and the letters are kept, and the page has the
+  // rest fetched behind the reader (offline-library.js fill -> REPAIR_OFFLINE). An update still brings its whole library
+  // before it takes over: the older build serves until then.
+  if (firstInstall()) {
+    await Promise.allSettled([
+      addCore(core, './offline.html'),
+      caches.open(CORPUS_CACHE).then((c) => addVerified(c, LETTERS, ASSET_REVISIONS[LETTERS])),
+    ]);
+    return;
+  }
   // Everything else — best-effort, so a single 404 (e.g. a partial deploy or
   // a renamed asset) doesn't abort the install and silently pin the old SW.
   // NOTE: an integrity failure here does NOT fail the install — addVerified
@@ -955,6 +971,15 @@ function offlineLibraryPlan() {
       .map((url) => ({ url, bucket: CORPUS_CACHE, hash: ASSET_REVISIONS[url] })));
 }
 
+/** What is read comes before what only looks nice or helps a search: the order the missing files are fetched in. */
+const FETCH_FIRST = [LETTERS, './dist/bundle-a-bible.js'];
+/** @param {{ url: string }} item */
+const turnOf = (item) => { const i = FETCH_FIRST.indexOf(item.url); return i >= 0 ? i : CORPUS_PRECACHE.includes(item.url) ? 2 : 3; };
+
+/** The files a repair is fetching now: a page that asks for one waits for that copy instead of fetching it a second time. */
+/** @type {Map<string, Promise<void>>} */
+const _coming = new Map();
+
 /** The plan entries whose cache does not hold them right now. */
 async function offlineMissing() {
   const plan = offlineLibraryPlan();
@@ -982,7 +1007,7 @@ async function offlineStatus() {
     later callers share it instead of downloading every missing file again. */
 let _repairInFlight = null;
 
-/** Fetch only the missing files (4 at a time, like install), then report from the caches. */
+/** Fetch only the missing files (2 at a time: a reader's own requests share the line), then report from the caches. */
 function repairOffline() {
   if (!_repairInFlight) {
     _repairInFlight = repairOfflineOnce().finally(() => { _repairInFlight = null; });
@@ -1004,16 +1029,19 @@ async function checkOffline() {
 }
 
 async function repairMissing() {
-  const missing = await offlineMissing();
+  const missing = (await offlineMissing()).sort((a, b) => turnOf(a) - turnOf(b));
   let idx = 0;
-  await Promise.allSettled(Array.from({ length: 4 }, async () => {
+  await Promise.allSettled(Array.from({ length: 2 }, async () => {
     while (idx < missing.length) {
       const item = missing[idx++];
       try {
         const cache = await caches.open(item.bucket);
         const prefix = item.bucket === CORE_CACHE ? 'vot-core-' : 'vot-corpus-';
+        if (await cache.match(item.url)) continue;   // the page fetched it meanwhile
         if (await copyForward(cache, item.url, prefix, item.bucket)) continue;
-        await addVerified(cache, item.url, item.hash);
+        const coming = addVerified(cache, item.url, item.hash, true);
+        _coming.set(item.url, coming);
+        await coming.finally(() => { _coming.delete(item.url); });
       } catch (_e) {
         // Reported by the status below: a file that is still not in its cache is still missing.
       }
@@ -1780,6 +1808,11 @@ async function corpusFirst(request) {
   if (cached) return cached;
   const key = scopeKey(request.url);
   const want = key && (ASSET_INTEGRITY[key] || ASSET_REVISIONS[key]);
+  const coming = key && _coming.get(key);
+  if (coming) {
+    const kept = await coming.then(() => matchCurrent(request), () => null);
+    if (kept) return kept;
+  }
 
   try {
     // cache:'reload' for the same reason the install precache uses it — this

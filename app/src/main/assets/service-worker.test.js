@@ -121,7 +121,11 @@ async function otherCorpusAfter(res, len) {
   return win.__votOtherCorpus;
 }
 
-function bootSW({ fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, clientCount = 1, resolveKeys = false, registration = undefined, scriptPath = undefined, windows = null, connection = undefined, caches: sharedCaches = null, src = SW_SRC, noEtag = false } = {}) {
+/** An older worker is running, so this install is an update: it brings its whole library before it takes over. A first
+    install keeps the shell and the letters and leaves the rest to the page's fill ('the first install of all' below). */
+const AN_UPDATE = { active: {} };
+
+function bootSW({ fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, clientCount = 1, resolveKeys = false, registration = AN_UPDATE, scriptPath = undefined, windows = null, connection = undefined, caches: sharedCaches = null, src = SW_SRC, noEtag = false } = {}) {
   const handlers = {};
   const cacheModes = [];   // every mode the install precache actually requested
   const attempts = new Map();   // url -> how many times install fetched it
@@ -302,7 +306,7 @@ describe('service-worker install (P1pwa / P2pwa)', () => {
   /* 12-22: on a first visit the page has just downloaded these files; a slow phone waited for them twice. */
   it('the first install of all takes the browser\'s own copy of a file it can check, and only of those', async () => {
     const seen = new Map();
-    const sw = bootSW({ fetchImpl: (req, net) => { if (req.cache) seen.set(req.url, [...(seen.get(req.url) || []), req.cache]); return net(req); } });
+    const sw = bootSW({ registration: {}, fetchImpl: (req, net) => { if (req.cache) seen.set(req.url, [...(seen.get(req.url) || []), req.cache]); return net(req); } });
     await install(sw);
     expect(seen.get('./dist/bundle-d.js')).toEqual(['default']);
     expect(seen.get('./dist/bundle-a-vot.js')).toEqual(['default']);
@@ -312,7 +316,7 @@ describe('service-worker install (P1pwa / P2pwa)', () => {
 
   it('...and a copy whose bytes are not this build\'s is fetched past the cache', async () => {
     const modes = [];
-    const sw = bootSW({ flakyOnce: ['./dist/bundle-d.js'], fetchImpl: (req, net) => { if (req.url === './dist/bundle-d.js') modes.push(req.cache); return net(req); } });
+    const sw = bootSW({ registration: {}, flakyOnce: ['./dist/bundle-d.js'], fetchImpl: (req, net) => { if (req.url === './dist/bundle-d.js') modes.push(req.cache); return net(req); } });
     await install(sw);
     expect(modes).toEqual(['default', 'reload']);
   });
@@ -645,14 +649,14 @@ describe('service-worker — a refused build is not fetched again and again (lw-
   // lw-engine-22c (refuter LOW 1): a new reader's very first visit that meets a stale CDN copy has no worker to fall
   // back on. Holding the next visits would leave them online-only for up to 24 h; every visit tries again instead.
   it('a first-ever install (no active worker) is never held back', withClock(async () => {
-    const first = bootSW({ corrupt: [BAD] });
+    const first = bootSW({ registration: {}, corrupt: [BAD] });
     await expect(install(first)).rejects.toThrow(/integrity/);
     at(1 * MIN);
-    const second = bootSW({ corrupt: [BAD], caches: first.caches });
+    const second = bootSW({ registration: {}, corrupt: [BAD], caches: first.caches });
     await expect(install(second)).rejects.toThrow(/integrity/);
     expect(second.attempts.get(BAD), 'tried, not held').toBe(2);
     at(2 * MIN);
-    const fixed = bootSW({ caches: first.caches });
+    const fixed = bootSW({ registration: {}, caches: first.caches });
     await install(fixed);
     expect(fixed.skipped.count).toBe(1);
   }));
@@ -1764,6 +1768,67 @@ describe('service-worker offline library — status and repair (B5)', () => {
     expect(status.missing).toEqual([]);
     const refetched = [...sw.attempts].filter(([url, n]) => n !== (before.get(url) || 0)).map(([url]) => url).sort();
     expect(refetched).toEqual(['./dist/bundle-a-bible.js', './dist/bundle-w.js']);
+  });
+
+  /* 12-23: a first install waited for the whole library, so the app did not open on a plane until all of it was in. */
+  describe('the first install of all: the shell and the letters, and the rest behind the reader', () => {
+    const LETTERS = './dist/bundle-a-vot.js';
+    const BIBLE = './dist/bundle-a-bible.js';
+    it('is done once the shell, the letters and the offline page are kept, and takes over', async () => {
+      const sw = bootSW({ registration: {} });
+      await install(sw);
+      expect(sw.skipped.count).toBe(1);
+      expect([...sw.attempts.keys()].filter((u) => !/^\.\/($|index\.html|dist\/(app\.min\.css|bundle-[abcd]\.js)$|fonts\/reading\/source-serif-4)/.test(u)).sort())
+        .toEqual([LETTERS, './offline.html']);
+      const status = await ask(sw, 'CHECK_OFFLINE');
+      expect(status.complete).toBe(false);
+      expect(status.missing).not.toContain(LETTERS);
+      expect(status.missing).toContain(BIBLE);
+    });
+    it('the repair the page asks for brings the rest: the Bible first, nothing twice, nothing past the browser\'s own copy', async () => {
+      const order = [];
+      const reg = /** @type {any} */ ({});
+      const sw = bootSW({ registration: reg, fetchImpl: (req, net) => { order.push(req.url + ' ' + req.cache); return net(req); } });
+      await install(sw);
+      reg.active = {};
+      const kept = order.length;
+      const status = await ask(sw, 'REPAIR_OFFLINE');
+      expect(status.complete).toBe(true);
+      expect(order[kept]).toBe(BIBLE + ' default');
+      // (the interface face is a file of both libraries, the app's own and the reading fonts')
+      expect([...sw.attempts].filter(([u, n]) => n > 1 && !/source-serif-4/.test(u))).toEqual([]);
+    });
+    it('letters that do not come do not cost the install; the repair fetches them before all else', async () => {
+      const fail = [LETTERS];
+      const order = [];
+      const sw = bootSW({ registration: {}, fail, fetchImpl: (req, net) => { order.push(req.url); return net(req); } });
+      await install(sw);
+      expect(sw.skipped.count).toBe(1);
+      fail.length = 0;
+      const kept = order.length;
+      expect((await ask(sw, 'REPAIR_OFFLINE')).complete).toBe(true);
+      expect(order[kept]).toBe(LETTERS);
+    });
+    it('the reader opens the Bible while it is on its way: he waits for that copy, no second download', async () => {
+      let let_go = () => {};
+      const held = new Promise((r) => { let_go = () => r(undefined); });
+      const reg = /** @type {any} */ ({});
+      const sw = bootSW({
+        registration: reg, resolveKeys: true, scriptPath: '/service-worker.js',
+        fetchImpl: async (req, net) => { if (/bundle-a-bible/.test(req.url)) await held; return net(req); },
+      });
+      await install(sw);
+      reg.active = {};
+      const repair = ask(sw, 'REPAIR_OFFLINE');
+      await vi.waitFor(() => expect(sw.caches.map.size).toBeGreaterThan(1));
+      await new Promise((r) => setTimeout(r, 20));
+      const page = fetchEvent(sw, getReq('https://app.test/dist/bundle-a-bible.js', 'no-cors'));
+      let_go();
+      expect((await page).ok).toBe(true);
+      expect((await repair).complete).toBe(true);
+      expect(sw.attempts.get(BIBLE)).toBe(1);
+      expect(sw.attempts.get('https://app.test/dist/bundle-a-bible.js')).toBeUndefined();
+    });
   });
 
   it('two repairs at once share one download (refuter LOW, 2026-09-22): each missing file is fetched once', async () => {

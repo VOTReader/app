@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openingUp, whenOpened, landOpening, failOpening, closeOpening, settleAddress, plainAddress } from './opening.js';
+import { openingUp, whenOpened, whenLineFree, landOpening, failOpening, closeOpening, settleAddress, plainAddress } from './opening.js';
 import { scrollBehavior } from './reduced-motion.js';
 
 const HTML = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../index.html'), 'utf8');
@@ -56,6 +56,36 @@ describe('utils/opening.js: the app\'s side', () => {
     landOpening(); closeOpening();
     expect(openingUp()).toBe(false);
     expect(scrollBehavior()).toBe('smooth');
+  });
+
+  it('what fetches a lot waits for the letters on a page no worker serves, and only there (12-23)', async () => {
+    const page = (over) => ({ navigator: { serviceWorker: { controller: null } }, document: { readyState: 'complete' }, addEventListener: vi.fn(),
+      __votCorpus: { loaded: false, error: false }, __loadVotCorpus: vi.fn(() => Promise.resolve()), ...over });
+    const nothingToWaitFor = {
+      'a worker serves it': page({ navigator: { serviceWorker: { controller: {} } } }),
+      'the letters are here': page({ __votCorpus: { loaded: true } }),
+      'they would not come': page({ __votCorpus: { loaded: false, error: true } }),
+      'the phone app': page({ PlatformBridge: { isAndroid: true } }),
+    };
+    for (const [why, win] of Object.entries(nothingToWaitFor)) {
+      const fn = vi.fn();
+      whenLineFree(fn, win);
+      expect(fn, why).toHaveBeenCalledTimes(1);
+      expect(win.__loadVotCorpus, why).not.toHaveBeenCalled();
+    }
+    for (const answer of [() => Promise.resolve(), () => Promise.reject(new Error('gone'))]) {
+      const win = page({ __loadVotCorpus: vi.fn(answer), navigator: {} });   // a browser with no workers at all waits too
+      const fn = vi.fn();
+      whenLineFree(fn, win);
+      expect(fn).not.toHaveBeenCalled();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(fn).toHaveBeenCalledTimes(1);
+    }
+    const early = page({ document: { readyState: 'loading' } });
+    whenLineFree(vi.fn(), early);
+    expect(early.__loadVotCorpus, 'the app itself comes first').not.toHaveBeenCalled();
+    early.addEventListener.mock.calls.find((c) => c[0] === 'load')[1]();
+    expect(early.__loadVotCorpus).toHaveBeenCalledTimes(1);
   });
 
   it('goes when the app has announced its landing, and not before; who waited for it is told once', async () => {

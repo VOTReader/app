@@ -45,7 +45,7 @@ import { onIdle } from './on-idle.js';
 import { bulkDownloadsOk } from './metered-link.js';
 import { updateHolds, whenUpdateUnheld } from './update-hold.js';
 import { registeredStores } from '../stores/cached-store.js';
-import { openingUp, whenOpened } from './opening.js';
+import { whenLineFree } from './opening.js';
 
 /** After the last hold lets go: long enough for the closing save's effects to issue their writes. */
 const HOLD_SETTLE_MS = 400;
@@ -62,9 +62,12 @@ function _writesLanded() {
 export function registerServiceWorker() {
   if (PlatformBridge.isAndroid) return;
   if (!('serviceWorker' in navigator)) return;
-  // A first visit by a link somebody sent (12-22): the offline copy of the whole library waits until its words are on
-  // the page (utils/opening.js). Four downloads at a time were taking the line from the one he was waiting for.
-  if (openingUp() && !navigator.serviceWorker.controller) { whenOpened(registerServiceWorker); return; }
+  // A first visit: the offline copy of the library waits until what he came for is here (utils/opening.js): a link's
+  // words (12-22), then the letters (12-23).
+  if (!navigator.serviceWorker.controller) whenLineFree(_register); else _register();
+}
+
+function _register() {
 
   // SW-CLAIM: does this page ALREADY have a controller? Only a controlled page
   // can be looking at an older build, so only it needs the reload below. An
@@ -188,6 +191,8 @@ export function registerServiceWorker() {
     } else if (d && d.type === 'INSTALL_REFUSED') {
       DiagnosticLog.error('sw', 'install refused: ' + (d.message || ('integrity check failed for ' + d.url))
         + (d.expected ? (' (expected ' + d.expected + ', got ' + d.actual + ')') : ''));
+      // Nobody's update failed on a first visit (12-23): there is no app here yet that "works as before".
+      if (!navigator.serviceWorker.controller) return;
       showToast({
         id: 'vot-toast-sw-refused',
         className: 'vot-toast',
@@ -202,7 +207,10 @@ export function registerServiceWorker() {
   // HTTP cache. GitHub Pages sends max-age=600 on everything, so this is the
   // difference between "checked for an update" and "reused a 10-minute-old
   // copy, found it identical, skipped the update".
-  navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).then((reg) => {
+  const register = () => navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' });
+  // A first install the line dropped is gone for good; the browser tries it again only at the next visit (12-23).
+  window.addEventListener('online', () => { if (!navigator.serviceWorker.controller) register().catch(() => { /* the next visit */ }); });
+  register().then((reg) => {
     // The worker already active while this page is uncontrolled (a hard reload): see SW-CLAIM above.
     if (!controllerNow) activeAtLoad = reg.active || null;
     // NOTHING MAKES AN UPDATE WAIT (Corbin 2026-11-20; the header, step 2). A new worker skips waiting by itself

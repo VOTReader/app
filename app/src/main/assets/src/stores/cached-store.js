@@ -1635,6 +1635,7 @@ export const LS_SKIP_LIST = Object.freeze([
   'vot-list-orders',              // LibraryList.jsx: the order the reader last gave each of his lists
   'vot-answers-fold',             // AnswersTopic: the sections the reader folded
   'vot-install-offer',            // InstallCard: the reader's answer to the install offer
+  'vot-offline-told',             // utils/offline-library.js: when the strip last said the library is not all saved
   'vot-ios-pwa-welcomed',         // SafariFlows: the Home Screen app's welcome, shown once
   'vot-safari-7day',              // utils/storage-health.js: the reader's answer to "Keep what you save here"
   'vot-tour-later-at',            // utils/tour-controller.js: "Later" on the tour, and when

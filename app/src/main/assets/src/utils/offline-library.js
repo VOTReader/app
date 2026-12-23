@@ -11,21 +11,48 @@
    line: the app looked healthy until a book would not open on a plane.
 
    start() runs once per page load: when the worker is active it waits
-   START_DELAY_MS (past the boot's own toasts) and asks CHECK_OFFLINE. The
-   worker answers from its caches, not from a record of what an install
-   believed it did. retry() asks REPAIR_OFFLINE, which fetches ONLY the
-   missing files and answers with a fresh read of the caches, so the banner
-   says "complete" only when every file really is there. No answer (an
-   older worker without these messages, a timeout) is "unknown" at start
-   and "still incomplete" after a retry: never a false "complete".
+   START_DELAY_MS (past the boot) and asks CHECK_OFFLINE. The worker
+   answers from its caches, not from a record of what an install believed
+   it did. REPAIR_OFFLINE fetches ONLY the missing files and answers with
+   a fresh read of the caches, so "complete" is said only when every file
+   really is there. No answer (an older worker without these messages, a
+   timeout) is "unknown" at start and still incomplete after a repair:
+   never a false "complete".
 
-   phase: unknown | complete | incomplete | retrying | fixed | still
+   WHAT IS MISSING IS FETCHED WITHOUT A WORD (12-23): fill(), at every open
+   and whenever the connection comes back. A first visit always starts so:
+   the worker is at work once it has the shell and the letters, and the
+   rest of the library comes behind the reader. Somebody in his first
+   letter used to be told that "91 files didn't download", with a button
+   to do what the app can do itself. The strip shows only when files were
+   refused with the connection there (a full phone, a file the server does
+   not have): never in the first session, and once a week, since Settings
+   says it standing. retry() is the reader's own tap, and answers him.
+
+   phase: unknown | complete | filling | incomplete | retrying | fixed | still
    ═══════════════════════════════════════════════════════════════════════ */
+
+import { isFirstRunSession } from './unasked.js';
 
 export const START_DELAY_MS = 9000;
 export const FIXED_SHOW_MS = 4000;
 const CHECK_TIMEOUT_MS = 10000;
 const REPAIR_TIMEOUT_MS = 180000;
+/** A browser ends a worker's job after five minutes: on a very slow line the rest is asked for again, this often. */
+const FILL_TIMEOUT_MS = 330000;
+const FILL_TURNS = 4;
+/** localStorage: when the strip last came unasked (in cached-store's LS_SKIP_LIST). */
+const TOLD_KEY = 'vot-offline-told';
+const TELL_EVERY_MS = 7 * 86400000;
+
+function _mayTell() {
+  if (isFirstRunSession()) return false;
+  try {
+    if (Date.now() - Number(localStorage.getItem(TOLD_KEY)) < TELL_EVERY_MS) return false;
+    localStorage.setItem(TOLD_KEY, String(Date.now()));
+  } catch (_e) { /* storage blocked: it is said */ }
+  return true;
+}
 
 /** @typedef {{ phase: string, missing: number }} OfflineState */
 
@@ -42,11 +69,11 @@ let _getWorker = () => null;
 let _onOnline = null;
 
 /* h1104-19: the network returning repairs an incomplete library on its own (no tap): the files a dropped signal
-   left out are the ones a reader most needs next time it drops. Quiet for a reader who closed the banner. */
+   left out are the ones a reader most needs next time it drops. */
 function _listenForOnline() {
   if (_onOnline || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
   _onOnline = () => {
-    if (_state.phase === 'incomplete' || _state.phase === 'still') OfflineLibrary.retry(undefined, { quiet: true });
+    if (_state.phase === 'incomplete' || _state.phase === 'still') void OfflineLibrary.fill();
   };
   window.addEventListener('online', _onOnline);
 }
@@ -121,11 +148,25 @@ export const OfflineLibrary = {
     });
   },
 
-  /** Fetch only the missing files; "fixed" only on a worker's fresh read of a complete library.
-      @param {number} [timeoutMs] @param {{ quiet?: boolean }} [opts] quiet: a closed banner stays closed */
-  retry(timeoutMs, opts) {
+  /** Fetch what is missing without a word. @param {number} [timeoutMs] @param {number} [turns] @returns {Promise<string>} */
+  fill(timeoutMs, turns = FILL_TURNS) {
     const before = _state.missing;
-    if (!(opts && opts.quiet)) _dismissed = false;
+    _set({ phase: 'filling', missing: before });
+    return askWorker(_getWorker(), 'REPAIR_OFFLINE', timeoutMs || FILL_TIMEOUT_MS).then((status) => {
+      if (_state.phase !== 'filling') return _state.phase;   // the reader tapped Try again meanwhile: that one answers him
+      const online = navigator.onLine !== false;
+      if (!status && online && turns > 1) return OfflineLibrary.fill(timeoutMs, turns - 1);
+      if (status && status.complete) _set({ phase: 'complete', missing: 0 });
+      else _set({ phase: status && online && _mayTell() ? 'still' : 'incomplete', missing: status ? status.missing.length : before });
+      return _state.phase;
+    });
+  },
+
+  /** The reader's tap: fetch only the missing files; "fixed" only on a worker's fresh read of a complete library.
+      @param {number} [timeoutMs] */
+  retry(timeoutMs) {
+    const before = _state.missing;
+    _dismissed = false;
     _set({ phase: 'retrying', missing: before });
     return askWorker(_getWorker(), 'REPAIR_OFFLINE', timeoutMs || REPAIR_TIMEOUT_MS).then((status) => {
       if (status && status.complete) {
@@ -139,8 +180,8 @@ export const OfflineLibrary = {
   },
 
   /**
-   * Once per page load: wait for an active worker, let the boot's toasts
-   * pass, then check. A page without service workers (the Android
+   * Once per page load: wait for an active worker, let the boot pass, then
+   * check, and fetch what is missing. A page without service workers (the Android
    * WebView, which bundles every file in the APK) never asks.
    */
   start() {
@@ -151,7 +192,9 @@ export const OfflineLibrary = {
     const ready = navigator.serviceWorker.ready;
     if (!ready || typeof ready.then !== 'function') return;
     ready.then((reg) => {
-      setTimeout(() => { OfflineLibrary.check(() => reg && reg.active); }, START_DELAY_MS);
+      setTimeout(() => {
+        void OfflineLibrary.check(() => reg && reg.active).then((phase) => { if (phase === 'incomplete') void OfflineLibrary.fill(); });
+      }, START_DELAY_MS);
     }, () => { /* no worker: nothing to report */ });
   },
 

@@ -19,8 +19,10 @@ function fakeWorker(answers) {
 }
 const status = (missing) => ({ type: 'OFFLINE_STATUS', total: 60, missing, complete: missing.length === 0 });
 
-beforeEach(() => { OfflineLibrary._reset(); });
-afterEach(() => { OfflineLibrary._reset(); vi.useRealTimers(); });
+const online = (on) => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on });
+
+beforeEach(() => { OfflineLibrary._reset(); localStorage.removeItem('vot-offline-told'); });
+afterEach(() => { OfflineLibrary._reset(); vi.useRealTimers(); delete /** @type {any} */ (navigator).onLine; });
 
 describe('askWorker', () => {
   it('resolves the worker\'s OFFLINE_STATUS reply', async () => {
@@ -118,10 +120,56 @@ describe('OfflineLibrary.dismiss / start', () => {
       expect(w.asked).toEqual([]);            // not before the delay
       vi.advanceTimersByTime(START_DELAY_MS + 1);
       expect(w.asked).toEqual(['CHECK_OFFLINE']);
+      vi.useRealTimers();
+      // 12-23: what is missing is fetched without a tap and without a word
+      await vi.waitFor(() => expect(w.asked).toEqual(['CHECK_OFFLINE', 'REPAIR_OFFLINE']), { timeout: 3000, interval: 5 });
     } finally {
       if (origSW) Object.defineProperty(navigator, 'serviceWorker', origSW);
       else delete /** @type {any} */ (navigator).serviceWorker;
     }
+  });
+});
+
+/* 12-23: the app fetches what is missing by itself. It speaks only when files stay away with the connection there. */
+describe('OfflineLibrary.fill', () => {
+  const short = () => fakeWorker({ CHECK_OFFLINE: status(['a', 'b']), REPAIR_OFFLINE: status(['b']) });
+  it('all of it came: complete, and never "fixed" (nobody asked)', async () => {
+    await OfflineLibrary.check(() => fakeWorker({ CHECK_OFFLINE: status(['a']), REPAIR_OFFLINE: status([]) }), 1000);
+    const seen = [];
+    OfflineLibrary.subscribe(() => seen.push(OfflineLibrary.getState().phase));
+    expect(await OfflineLibrary.fill(1000)).toBe('complete');
+    expect(seen).toEqual(['filling', 'complete']);
+  });
+  it('files refused with the connection there: said, once a week', async () => {
+    online(true);
+    await OfflineLibrary.check(short, 1000);
+    expect(await OfflineLibrary.fill(1000)).toBe('still');
+    expect(OfflineLibrary.getState()).toEqual({ phase: 'still', missing: 1 });
+    expect(await OfflineLibrary.fill(1000)).toBe('incomplete');
+    localStorage.setItem('vot-offline-told', String(Date.now() - 8 * 86400000));
+    expect(await OfflineLibrary.fill(1000)).toBe('still');
+  });
+  it('the connection gone: nothing is said', async () => {
+    online(false);
+    await OfflineLibrary.check(short, 1000);
+    expect(await OfflineLibrary.fill(1000)).toBe('incomplete');
+  });
+  it('a worker the browser ended before it was done is asked again, a few times', async () => {
+    online(true);
+    const w = fakeWorker({ CHECK_OFFLINE: status(['a']) });
+    await OfflineLibrary.check(() => w, 1000);
+    expect(await OfflineLibrary.fill(5)).toBe('incomplete');
+    expect(w.asked.filter((t) => t === 'REPAIR_OFFLINE')).toHaveLength(4);
+  });
+  it('a tap on Try again while it runs is answered by the tap', async () => {
+    const waiting = [];
+    const w = { postMessage(msg, ports) { if (msg.type === 'CHECK_OFFLINE') ports[0].postMessage(status(['a'])); else waiting.push(ports[0]); } };
+    await OfflineLibrary.check(() => w, 1000);
+    const quiet = OfflineLibrary.fill(1000);
+    const tap = OfflineLibrary.retry(1000);
+    waiting.forEach((p) => p.postMessage(status([])));
+    await quiet;
+    expect(await tap).toBe('fixed');
   });
 });
 
@@ -137,7 +185,7 @@ describe('OfflineLibrary repairs itself when the network returns', () => {
     window.dispatchEvent(new Event('online'));
     // The repair's answer comes back over a MessageChannel: wait on the state, not on one tick (rel1: under a loaded
     // machine the port's message landed after a single setTimeout(0) and the test saw 'retrying').
-    await vi.waitFor(() => expect(OfflineLibrary.getState().phase).toBe('fixed'), { timeout: 3000, interval: 5 });
+    await vi.waitFor(() => expect(OfflineLibrary.getState().phase).toBe('complete'), { timeout: 3000, interval: 5 });
     expect(w.asked).toEqual(['CHECK_OFFLINE', 'REPAIR_OFFLINE']);
   });
   it('a reader who closed the banner is not shown it again while the repair runs', async () => {
@@ -147,9 +195,9 @@ describe('OfflineLibrary repairs itself when the network returns', () => {
     OfflineLibrary.dismiss();
     window.dispatchEvent(new Event('online'));
     await vi.waitFor(() => expect(w.asked).toContain('REPAIR_OFFLINE'), { timeout: 3000, interval: 5 });
-    expect(OfflineLibrary.getState().phase).toBe('dismissed');
+    expect(OfflineLibrary.getState().phase).toBe('filling');   // nothing on the page
     answer();
-    await vi.waitFor(() => expect(OfflineLibrary.getState().phase).toBe('fixed'), { timeout: 3000, interval: 5 });
+    await vi.waitFor(() => expect(OfflineLibrary.getState().phase).toBe('complete'), { timeout: 3000, interval: 5 });
   });
   it('a whole library, or a repair already running, asks nothing more', async () => {
     const w = fakeWorker({ CHECK_OFFLINE: status([]) });

@@ -11,6 +11,7 @@
      openingUp        it is there (a landing then scrolls at once, and pushes no history entry: Back goes back to
                       the chat the link came from)
      whenOpened       run this when it has gone (at once where there is none)
+     whenLineFree     run this when nothing he came for is still on its way: what fetches a lot behind him starts here
      landOpening      the app is on its way to the words: when it stands on them, bring it to the line he is reading
                       and take the page away
      failOpening      it says what went wrong, with one button: in its place, or under the words where they show
@@ -50,6 +51,24 @@ export function closeOpening(win = _win()) {
 export function whenOpened(fn, win = _win()) {
   const o = cover(win);
   if (o) o.after.push(fn); else fn();
+}
+
+/**
+ * EVERY FIRST VISIT: THE LETTERS BEFORE THE LIBRARY (12-23). On a slow line "Begin reading" showed "Loading…" for 40
+ * seconds: the offline copy of the whole library, pictures and all, was coming by the line his first letter needed. So
+ * once the app itself is in, a page with no worker behind it asks for the letters (what he reads next, and the worker
+ * keeps that same copy), and what fetches a lot waits until they are here or will not come. With a worker, or in the
+ * phone app, the library is on the phone and nothing waits. @param {() => void} fn @param {any} [win]
+ */
+export function whenLineFree(fn, win = _win()) {
+  whenOpened(() => {
+    const sw = win.navigator.serviceWorker;
+    const letters = win.__votCorpus;
+    const here = (sw && sw.controller) || (win.PlatformBridge && win.PlatformBridge.isAndroid);
+    if (here || !letters || letters.loaded || letters.error || typeof win.__loadVotCorpus !== 'function') { fn(); return; }
+    const go = () => { win.__loadVotCorpus().then(fn, fn); };
+    if (win.document.readyState === 'complete') go(); else win.addEventListener('load', go, { once: true });
+  }, win);
 }
 
 /** The address without the part that names a link's words. @param {any} [win] */

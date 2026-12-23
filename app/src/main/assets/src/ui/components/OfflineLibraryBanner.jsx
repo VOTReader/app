@@ -1,10 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════
    OfflineLibraryBanner — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   "Offline library incomplete" with a Retry that downloads only the
-   missing files (B5, 2026-09-22). Subscribes to OfflineLibrary
-   (utils/offline-library.js) through useSyncExternalStore and starts its
-   once-per-load check on mount.
+   "Not everything opens offline yet", with a Try again that
+   downloads only what is missing (B5, 2026-09-22). Subscribes to
+   OfflineLibrary (utils/offline-library.js) through useSyncExternalStore
+   and starts its once-per-load check on mount. The app fetches what is
+   missing by itself, so the strip comes only when that did not work with
+   the connection there (12-23: it stood over a newcomer's first letter
+   with "91 files didn't download").
 
    It shares the top strip with StorageHealthBanner, which renders it only
    when it has no storage scenario of its own: data danger comes first.
@@ -45,18 +48,18 @@ export function useTopStrip(shown) {
   return ref;
 }
 
-/** @param {number} n @param {string} one @param {string} many */
-function count(n, one, many) { return n === 1 ? '1 ' + one : n + ' ' + many; }
+/** Both reasons a file stays away with the connection there: the line, and a full phone. */
+const TRY = deviceCopy('Check your connection and the free space on this phone.');
 
 /**
  * U09.5 (UX wave 3): what Settings > Your Data says of the offline library, standing (the banner only appears after a
  * download run, so a reader could not see whether the books would open on a plane).
- * @param {string} phase @param {number} missing @returns {string}
+ * @param {string} phase @returns {string}
  */
-export function offlineLibraryWords(phase, missing) {
+export function offlineLibraryWords(phase) {
   if (phase === 'complete' || phase === 'fixed') return 'Ready. Everything there is to read opens offline.';
-  if (phase === 'retrying') return 'Downloading ' + count(missing, 'missing file', 'missing files') + '…';
-  if (phase === 'incomplete' || phase === 'still' || phase === 'dismissed') return 'Not ready. ' + count(missing, 'file is', 'files are') + ' missing.';
+  if (phase === 'filling' || phase === 'retrying') return deviceCopy('Being saved on this phone now. Leave the app open a little longer.');
+  if (phase === 'incomplete' || phase === 'still' || phase === 'dismissed') return deviceCopy('Not all of it is saved on this phone yet.');
   // intuit-fix #6: the worker has not answered yet (still saving on a first visit, or none here): say why and what follows
   return deviceCopy('Not checked yet. While it is online, the app saves everything there is to read on this phone.');
 }
@@ -65,11 +68,11 @@ export function offlineLibraryWords(phase, missing) {
 export function OfflineLibraryStatus() {
   useStoreVersion(OfflineLibrary);
   React.useEffect(() => { OfflineLibrary.start(); }, []);
-  const { phase, missing } = OfflineLibrary.getState();
+  const { phase } = OfflineLibrary.getState();
   const retry = phase === 'incomplete' || phase === 'still' || phase === 'dismissed';
   return (
     <span className="offline-library-status">
-      {phase === 'complete' || phase === 'fixed' ? 'Everything there is to read opens offline.' : offlineLibraryWords(phase, missing)}
+      {phase === 'complete' || phase === 'fixed' ? 'Everything there is to read opens offline.' : offlineLibraryWords(phase)}
       {retry ? <>{' '}<button type="button" className="settings-clear-btn" onClick={() => { OfflineLibrary.retry(); }}>Try again</button></> : null}
     </span>
   );
@@ -85,23 +88,16 @@ export function OfflineLibraryReady() {
 export function OfflineLibraryBanner() {
   useStoreVersion(OfflineLibrary);
   React.useEffect(() => { OfflineLibrary.start(); }, []);
-  const { phase, missing } = OfflineLibrary.getState();
+  const { phase } = OfflineLibrary.getState();
 
   /** @type {{ lead: string, detail: string, retry: boolean, close: boolean } | null} */
   let view = null;
-  if (phase === 'incomplete') {
-    view = { lead: 'Some of the reading doesn’t open offline yet.', detail: count(missing, 'file didn’t download.', 'files didn’t download.'), retry: true, close: true };
-  } else if (phase === 'retrying') {
-    view = { lead: 'Downloading ' + count(missing, 'missing file', 'missing files') + '…', detail: '', retry: false, close: true };
+  if (phase === 'retrying') {
+    view = { lead: 'Downloading the rest…', detail: '', retry: false, close: true };
   } else if (phase === 'fixed') {
     view = { lead: 'Everything there is to read opens offline now.', detail: '', retry: false, close: false };
   } else if (phase === 'still') {
-    view = {
-      lead: 'Some of the reading doesn’t open offline yet.',
-      detail: count(missing, 'file is still missing.', 'files are still missing.') + ' Check your connection, then try again.',
-      retry: true,
-      close: true,
-    };
+    view = { lead: 'Not everything opens offline yet.', detail: TRY, retry: true, close: true };
   }
   const ref = useTopStrip(!!view);
   if (!view) return null;
