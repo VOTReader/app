@@ -45,6 +45,28 @@ function _ts(y, m, d, h = 0) {
   return new Date(y, m, d, h).getTime();
 }
 
+describe('HistoryStore — finish()', () => {
+  it('marks the newest visit of the page, and only that one', () => {
+    HistoryStore.add({ type: 'chapter', bookId: 'john', chapterNum: 15 }, 1);
+    HistoryStore.add({ type: 'chapter', bookId: 'john', chapterNum: 15 }, 2);
+    HistoryStore.add({ type: 'chapter', bookId: 'mark', chapterNum: 15 }, 3);
+    HistoryStore.finish('john', '15');
+    expect(HistoryStore.list().map((e) => !!e.done)).toEqual([false, true, false]);
+  });
+
+  it('knows a letter and a study part by their own ids, and leaves the list alone when nothing matches', () => {
+    HistoryStore.add({ type: 'letter', letterId: 'a' }, 1);
+    HistoryStore.add({ type: 'study-chapter', studyId: 's', studyChapterId: 's-ch1' }, 2);
+    HistoryStore.finish('volume-one', 'a');
+    HistoryStore.finish('bible-study-s', 's-ch1');
+    const list = HistoryStore.list();
+    expect(list.map((e) => e.done)).toEqual([true, true]);
+    HistoryStore.finish('john', 15);
+    HistoryStore.finish('volume-one', 'a');
+    expect(HistoryStore.list()).toBe(list);
+  });
+});
+
 describe('HistoryStore — add()', () => {
   it('appends a single entry with stamped key + ts (chapter type)', () => {
     const before = Date.now();

@@ -10,6 +10,7 @@ import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'Indexed
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useReadProgress } from './useMarkAsRead.js';
+import { HistoryStore } from '../stores/history-store.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../stores/reading-streak-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get ReadingStreakStore() { return /** @type {any} */ (globalThis).ReadingStreakStore; } }; });
@@ -129,6 +130,17 @@ describe('useReadProgress — audio listen bridge: Bible chapters', () => {
     const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: false }));
     act(() => window.__votAudioListened('bible-brm-kjv', 'jonah', 1));
     expect(result.current.readItems).toEqual({});
+  });
+});
+
+describe('useReadProgress — a finished page is a finished visit in the History', () => {
+  it('read or heard to its end, whatever the Mark as read switch says', () => {
+    HistoryStore._resetForTests({ forceLoaded: true });
+    for (const [bookId, chapterNum] of [['jonah', 1], ['jonah', 2], ['matthew-plain', 5]]) HistoryStore.add({ type: 'chapter', bookId, chapterNum });
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: false }));
+    act(() => result.current.markRead('jonah', 1, { words: 400, activeMs: 90000 }));
+    act(() => window.__votAudioListened('bible-brm-kjv', 'matthew', 5));
+    expect(HistoryStore.list().map((e) => !!e.done)).toEqual([true, false, true]);
   });
 });
 

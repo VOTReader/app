@@ -9,9 +9,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { NextCard } from './UiParts.jsx';
-import { continueEntry, continueLabel, continueWhere, leftWords } from '../screens/HomeScreen.jsx';
-import { entryReadRef } from './HistoryEntryCard.jsx';
-import { readingChipWpm, readingProgress } from './ReadingMinChip.jsx';
+import { continueEntry, continueLabel, continueWhere, leftWords, progressOf } from '../screens/HomeScreen.jsx';
 
 /** Which History rows belong to a place. @type {Record<'bible' | 'volumes' | 'studies', (entry: any) => boolean>} */
 const HERE = {
@@ -22,13 +20,11 @@ const HERE = {
 
 /** @param {{ place: 'bible' | 'volumes' | 'studies', history?: any[] | null, onOpen?: (entry: any) => void }} props */
 export function PlaceContinue({ place, history, onOpen }) {
-  const entry = Array.isArray(history) && onOpen ? continueEntry(history.filter((e) => e && HERE[place](e) && continueLabel(e))) : null;
+  const entry = Array.isArray(history) && onOpen ? continueEntry(history.filter((e) => e && HERE[place](e) && continueLabel(e)), HERE[place]) : null;
   if (!entry || !onOpen) return null;
   const lab = /** @type {{ title: string, place: string }} */ (continueLabel(entry));
-  const ref = entryReadRef(entry);
-  const at = ref ? readingProgress(ref.key, readingChipWpm()) : null;
   return (
-    <NextCard step="Continue" title={lab.title} meta={[place === 'bible' ? lab.place : continueWhere(entry, lab), leftWords(at)].filter(Boolean).join(' · ')}
+    <NextCard step="Continue" title={lab.title} meta={[place === 'bible' ? lab.place : continueWhere(entry, lab), leftWords(progressOf(entry))].filter(Boolean).join(' · ')}
       onClick={() => onOpen(entry)} />
   );
 }

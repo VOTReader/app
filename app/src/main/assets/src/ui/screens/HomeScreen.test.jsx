@@ -6,7 +6,7 @@
 import 'fake-indexeddb/auto';   // the plan tests save runs in ReadingPlanStore (IDB); a failed save's toast would leak
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
-import { HomeScreen, continueLabel, continueWhere, readTileOrder, READ_TILES } from './HomeScreen.jsx';
+import { HomeScreen, continueEntry, continueLabel, continueWhere, readTileOrder, READ_TILES } from './HomeScreen.jsx';
 import { slotFor } from '../components/use-hold-to-move.js';
 import { NavButtons } from '../components/NavButtons.jsx';
 import { ThemeBtn } from '../components/ThemeBtn.jsx';
@@ -398,7 +398,21 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     expect(container.querySelector('.home-now .home-half-more').textContent).toBe('Volume One · Letter 1 · 4 min left');
     records['v1:volume-one:chosen-by-god'] = { b: 2, c: [0, 1], t: 1 };
     cleanup();
-    expect(renderHome({ history: [LETTER], onContinue: vi.fn() }).container.querySelector('.home-now .home-half-more').textContent).toBe('Volume One · Letter 1 · Read');
+    expect(renderHome({ history: [LETTER], onContinue: vi.fn() }).container.querySelector('.home-now').textContent, 'all of it read: the letter after it').toContain('Honor Not the Day of the Dead');
+  });
+
+  it('a chapter read to its end goes on with the next one', () => {
+    setupGlobals();
+    const onContinue = vi.fn();
+    const john = { type: 'chapter', bookId: 'john', bookTitle: 'John', chapterNum: 15, ts: 5, done: true };
+    renderHome({ history: [john, LETTER], onContinue });
+    const card = document.querySelector('.home-now');
+    expect(card.textContent).toContain('John 16');
+    fireEvent.click(card);
+    expect(onContinue).toHaveBeenCalledWith({ type: 'chapter', bookId: 'john', bookTitle: 'John', chapterNum: 16 });
+    // Inside a place it stays in it: after Revelation comes a letter, which is not the Bible's to offer.
+    const bible = (e) => e.type === 'chapter';
+    expect(continueEntry([{ ...john, bookId: 'revelation', bookTitle: 'Revelation', chapterNum: 22 }], bible)).toMatchObject({ bookId: 'revelation', chapterNum: 22 });
   });
 
   it('before any reading it says where to begin, which opens the first letter', () => {

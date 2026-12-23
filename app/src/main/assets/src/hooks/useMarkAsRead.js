@@ -124,17 +124,20 @@ import { COL_BY_KEY } from '../data/scripture-resolution.js';
 import { ReadingStreakStore } from '../stores/reading-streak-store.js';
 import { allowProgressClear } from '../stores/store-merge.js';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
+import { HistoryStore } from '../stores/history-store.js';
 
 /**
  * A read, a full listen or a manual mark is told to the reading plans, whatever the Mark-as-read switch says: a plan
  * keeps its own days (mw18, Corbin's call 3b) and decides itself what counts (reading-plan-store.js). The read record
  * below is the app's own, and follows the switch alone (12-22: a plan and the rest of the app do not write each
- * other's record). Never throws into the read path.
+ * other's record). So is the History, whose newest visit there is then a finished one, and Continue moves on.
+ * Never throws into the read path.
  * @param {string} bid @param {string | number} cid @param {boolean} [listen] a full listen (a plan's own Listen counts it)
  */
 function notePlans(bid, cid, listen) {
   try { ReadingPlanStore.noteRead(bid, cid, undefined, listen ? { listen: true } : undefined); }
   catch (e) { console.warn('reading-plan tick failed', e); }
+  HistoryStore.finish(bid, cid);
 }
 
 /**
@@ -276,6 +279,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
               // The recordings have one Matthew and the app two pages of it; the Bible's is read to any but The Scriptures of Truth.
               if (itemId === 'matthew' && volKey !== 'bible-tsot-matthew') credit(getReadKey('matthew-plain', chapter));
             }
+            if (itemId === 'matthew') HistoryStore.finish('matthew-plain', chapter);
           }
           return;
         }

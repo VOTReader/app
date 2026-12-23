@@ -30,6 +30,7 @@ import { HomeOrder } from '../components/HomeOrder.jsx';
 import { altArrowReorder, swapShown } from '../../utils/keyboard-reorder.js';
 import { entryReadRef, historyEntryWords, studyBibleOf } from '../components/HistoryEntryCard.jsx';
 import { readingChipWpm, readingProgress } from '../components/ReadingMinChip.jsx';
+import { nextVisit } from '../../utils/next-visit.js';
 import { DoorCard } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { chapterTitleParts, studyTitleParts } from '../../utils/study-titles.js';
@@ -57,11 +58,21 @@ export function continueLabel(entry) {
 }
 
 /** The visit Continue goes on with: the newest. A page a link opened from the middle of another (aside,
- *  hooks/use-nav-history-tracking.js) was a look at something in the page he was reading: that page. @param {any[]} visits */
-export function continueEntry(visits) {
+ *  hooks/use-nav-history-tracking.js) was a look at something in the page he was reading: that page. A page he has read
+ *  to its end has nothing left to go on with: the page after it, while that one is `here` too.
+ *  @param {any[]} visits @param {(entry: any) => boolean} [here] */
+export function continueEntry(visits, here = () => true) {
   let i = 0;
   while (visits[i] && visits[i].aside && visits[i + 1]) i++;
-  return visits[i] || null;
+  const at = visits[i] || null;
+  const next = at && (at.done || (progressOf(at) || {}).done) ? nextVisit(at) : null;
+  return next && here(next) ? next : at;
+}
+
+/** How far he is in the page a visit names. @param {any} entry */
+export function progressOf(entry) {
+  const ref = entryReadRef(entry);
+  return ref ? readingProgress(ref.key, readingChipWpm()) : null;
 }
 
 /** Where that place belongs, as Home and the Library say it: "Volume Seven · Letter 62", "The Bible". @param {any} entry @param {any} lab */
@@ -95,8 +106,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
   // With History switched off the app keeps no newest place: no Continue, and no "Start here" that would never go away.
   const place = historyEnabled !== false && onContinue && newest ? continueLabel(newest) : null;
   const nothingRead = historyEnabled !== false && !newest;
-  const ref = place ? entryReadRef(newest) : null;
-  const at = ref ? readingProgress(ref.key, readingChipWpm()) : null;
+  const at = place ? progressOf(newest) : null;
 
   const [homeStatus, setHomeStatus] = React.useState('');
   const [moved, setMoved] = React.useState('');   // said to a screen reader alone: the eye saw the card go

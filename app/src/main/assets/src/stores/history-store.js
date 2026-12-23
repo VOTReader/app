@@ -12,7 +12,8 @@
      { type: 'chapter' | 'letter' | 'study-chapter',
        ...type-specific fields...,
        key: dedup key (used by pruneDay),
-       ts: Date.now() at record time }
+       ts: Date.now() at record time,
+       done: true once that page was read (or heard) to its end }
 
    Cap: 2000 entries, newest-first. The cap is enforced on every
    add(); pruneDay() additionally dedupes within one calendar day.
@@ -20,6 +21,7 @@
    API:
      HistoryStore.list()                    → HistoryEntry[]
      HistoryStore.add(entry)                → void  (prepend + cap)
+     HistoryStore.finish(bid, cid)          → void  (its newest visit is read to the end)
      HistoryStore.clear()                   → void
      HistoryStore.pruneDay(year,month,day)  → void  (dedup within day)
      HistoryStore.setAll(entries)           → void  (full replacement;
@@ -111,6 +113,23 @@ export const HistoryStore = extendStore(
       if (this._shouldDefer('add', entry, ts)) return;
       const stamped = { ...entry, key: _historyKey(entry), ts: ts };
       this._cache = [stamped, ...this._load()].slice(0, 2000);
+      this._save();
+      this._bump();
+    },
+
+    /**
+     * The page was read to its end, or heard to it: its newest visit says so (`done`), and Continue goes on with the
+     * page after it (utils/next-visit.js). Named as the read record names it (reading-order.js readRefOf).
+     * @param {string} bid
+     * @param {string | number} cid
+     * @returns {void}
+     */
+    finish(bid, cid) {
+      if (this._shouldDefer('finish', bid, cid)) return;
+      const list = this._load(), id = String(cid);
+      const i = list.findIndex((e) => !!e && (e.type === 'chapter' ? e.bookId === bid && String(e.chapterNum) === id : (e.studyChapterId || e.letterId) === id));
+      if (i < 0 || list[i].done) return;
+      this._cache = list.map((e, at) => (at === i ? { ...e, done: true } : e));
       this._save();
       this._bump();
     },
