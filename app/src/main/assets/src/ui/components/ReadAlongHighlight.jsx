@@ -303,7 +303,7 @@ function _syncFor(key, track, chapter, paintVolKey, sectionKey) {
 
 /**
  * The rows the wash would paint for a letter or a compilation track, cut to the part playing: the full player's
- * "Now reading" card (LiveLine.jsx, pl-l2) reads the clause from these, so the card and the page cannot disagree.
+ * words (PlayerWords.jsx) are lit from these, so the player and the page cannot disagree.
  * `sectionKey` names the letter under a compilation's clock. Null for a Bible chapter (liveBibleFragments has its
  * rows), before the timings land, or for a rendition with no timeline of its own.
  * @param {any} track

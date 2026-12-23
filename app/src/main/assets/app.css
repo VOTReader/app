@@ -1357,7 +1357,7 @@
       .song-lyrics-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
       .song-lyrics-head > span { color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; }
       .vot-large-text .song-lyrics-head { flex-wrap: wrap; padding-bottom: 4px; }
-      .np-body-lyrics .song-lyrics-head { flex: none; }   /* on two lines it keeps them: the words scroll under it, not over it */
+      .np-body .song-lyrics-head { flex: none; }   /* on two lines it keeps them: the words scroll under it, not over it */
       .song-lyrics-follow.is-on { border-color: var(--accent-ring); background: var(--accent-soft); }
       .song-lyrics-lines { position: relative; max-height: 13.5em; margin-top: 6px; overflow-y: auto; overscroll-behavior: contain; }
       .song-lyrics-lines:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -1404,43 +1404,36 @@
       .np-body > * { flex-shrink: 0; }   /* a 44 px min-height must not let a wrapped line be squeezed under the next */
       .np-body > :first-child { margin-top: auto; }
       .np-body > :last-child { margin-bottom: auto; }
-      /* The title is a label, two small lines at most (Corbin 10-27: "minify the title and leave most of the screen for
-         the text"); a longer one ends in an ellipsis. The h2 keeps the whole title for a screen reader. */
+      /* The title is a small label over the words (Corbin 10-27: "minify the title and leave most of the screen for the
+         text"), and always whole: a letter's name is not cut. */
       .np-title {
-        margin: 0; max-width: 100%; color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-20); font-weight: 500; line-height: 1.25;
-        overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+        margin: 0; max-width: 100%; color: var(--cream); font-family: var(--font-ui); font-size: min(var(--fs-20), 26px); font-weight: 500; line-height: 1.25;
+        overflow-wrap: anywhere; text-wrap: balance;
       }
       .np-title-song { font-size: var(--fs-30); line-height: 1.12; }
       .np-byrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
-      .np-byrow .np-byline { font-size: var(--fs-16); }
+      .np-byrow .np-byline { font-size: min(var(--fs-16), 21px); }
       .np-byline { margin: 0; color: var(--cream-dim); font-family: var(--font-ui); font-size: var(--fs-18); font-style: italic; line-height: 1.35; }
       .np-chip {
         min-height: 44px; display: inline-flex; align-items: center; gap: 0.4em; padding: 0 16px; border: 1px solid var(--gold); border-radius: 999px;
         background: transparent; color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-16); cursor: pointer;
       }
       .np-chip span { color: var(--gold); font-size: 0.8em; }
-      .np-live {
-        max-width: 560px; min-height: 52px; margin: 4px 0 0; 
-        color: inherit; cursor: pointer;
-      }
-      /* A spoken recording's body stands at the top: the small title stays put and the card grows down toward the
-         scrubber as its words need lines (LiveLine sizes the window from the body's spare room). */
+      /* A spoken recording's body stands at the top: its small title, then its words filling the rest (PlayerWords). */
       .np-body-spoken > :first-child { margin-top: 0; }
-      .np-live-cue.audio-manager-jump-cue { margin: 0; color: var(--gold); font-family: var(--font-ui); font-size: var(--fs-18); letter-spacing: 0; }
-      .np-live-kicker { display: block; margin: 0 0 8px; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform: uppercase; }
-      /* Five lines of words (in the player, as many as its spare height holds); a longer verse or paragraph rolls up inside
-         them with the voice (LiveLine), the cut edges faded. No line clamp: it hid the words being read and drew lines over each other on the phone (Corbin 10-24). */
-      .np-live-text {
-        display: block; max-height: calc(5 * 1.35em); overflow: hidden; margin: 0 0 10px;
-        font-family: var(--font-body); font-size: var(--fs-24); line-height: 1.35;
+      .np-words-lines {
+        margin-top: 0; padding: 0.7em 0; color: var(--cream); font-size: var(--fs-20); line-height: 1.45; cursor: pointer;
+        --cut: linear-gradient(to bottom, transparent, #000 0.8em, #000 calc(100% - 0.8em), transparent); -webkit-mask-image: var(--cut); mask-image: var(--cut);
       }
-      .np-live-roll { display: block; transition: transform 0.6s ease; }
-      .np-live-text[data-more="below"] { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 0.75em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 0.75em), transparent); }
-      .np-live-text[data-more="above"] { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 0.75em); mask-image: linear-gradient(to bottom, transparent, #000 0.75em); }
-      .np-live-text[data-more="above below"] { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 0.75em, #000 calc(100% - 0.75em), transparent); mask-image: linear-gradient(to bottom, transparent, #000 0.75em, #000 calc(100% - 0.75em), transparent); }
-      @media (prefers-reduced-motion: reduce) { .np-live-roll { transition: none; } }
-      .np-live-lead { color: var(--cream-muted); }
-      .np-live-now { color: var(--cream); }
+      .np-words-lines:focus-visible { -webkit-mask-image: none; mask-image: none; }
+      .np-words-lines.is-live { color: var(--text-2); }   /* the clause being read is bright, the rest waits */
+      .np-words-lines .is-now { color: var(--cream); }
+      .vot-large-text .np-words .song-lyrics-head > span { display: none; }   /* its line is the words' */
+      .vot-large-text .np-words .song-lyrics-head { justify-content: flex-end; }
+      .np-words-p { margin: 0 0 0.75em; padding: 0 2px; white-space: pre-line; overflow-wrap: break-word; }
+      .np-words-p.is-head { font-style: italic; }
+      .np-words-p.is-title { font-weight: 600; }
+      .np-words-n { margin-right: 0.45em; color: var(--accent); font-size: 0.72em; font-variant-numeric: tabular-nums; }
       .np-status { margin: 0; color: var(--cream-dim); font-size: var(--fs-15); }
       .now-playing .np-cover { --np-cover: min(68vw, clamp(96px, calc(100dvh - 30rem), 280px)); width: var(--np-cover); height: var(--np-cover); border-radius: 12px; }
       .now-playing .np-cover .song-cover-note { font-size: var(--fs-48); }
@@ -1456,8 +1449,9 @@
       /* so-lyrbox (Corbin 10-24): with the lyrics open the card fills the body and its lines scroll themselves, so a
          finger scrolls them and Follow along keeps the sung line in view (with the body as the scroller the lines
          never moved and the sung one sat under the dock). */
-      .np-body-lyrics > .song-lyrics-card { flex: 1 1 0; min-height: 12em; display: flex; flex-direction: column; }
-      .np-body-lyrics .song-lyrics-lines { flex: 1 1 auto; min-height: 0; }
+      :is(.np-body-lyrics, .np-body-spoken) > .song-lyrics-card { flex: 1 1 0; min-height: 12em; display: flex; flex-direction: column; }
+      .np-body-spoken > .song-lyrics-card { min-height: 10em; }
+      :is(.np-body-lyrics, .np-body-spoken) .song-lyrics-lines { flex: 1 1 auto; min-height: 0; }
 
       .np-dock { flex: 0 0 auto; width: 100%; max-width: 620px; margin: 0 auto; }
       .audio-manager-progress { position: relative; padding: 14px 0 6px; }
@@ -1501,7 +1495,7 @@
       /* Capped at 20px and broken only between words: at 200 % on a 360 px phone a quarter-width column split "Spee|d" (S22, pl-l2b). */
       .np-tool-word { max-width: 100%; color: var(--cream-dim); font-family: var(--font-ui); font-size: clamp(12px, var(--fs-15), 20px); line-height: 1.2; overflow-wrap: normal; }
       .np-tool.is-on .np-tool-word { color: var(--gold); }
-      .np-close:focus-visible, .np-chip:focus-visible, .np-live:focus-visible, .np-from:focus-visible, .np-flat:focus-visible, .np-tool:focus-visible,
+      .np-close:focus-visible, .np-chip:focus-visible, .np-from:focus-visible, .np-flat:focus-visible, .np-tool:focus-visible,
       .audio-manager-transport button:focus-visible, .np-sheet button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
       /* A wide window: a right-side panel over the page (inferred, brief 3b). */
       @media (min-width: 900px) {
@@ -1521,9 +1515,16 @@
          player still scrolls as a whole, and the words scroll in their own column. */
       @media (max-height: 500px) and (min-width: 600px) {
         .audio-manager-sheet.now-playing { left: 0; width: auto; border-left: 0; box-shadow: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); grid-template-rows: auto 1fr; column-gap: 24px; }
-        .np-head { grid-column: 1 / -1; }
-        .np-dock { align-self: center; }
+        .np-head { grid-column: 1; }
+        .np-dock { grid-column: 2; grid-row: 1 / -1; align-self: center; }   /* the whole height: in a browser tab (274 px) the values under the tools fell off the screen */
         .now-playing .np-cover { --np-cover: clamp(96px, calc(100dvh - 18.5rem), 200px); }
+        .np-body.np-body-spoken { gap: 6px; padding-top: 0; padding-bottom: 0; }
+        .np-body-spoken .np-title { font-size: min(var(--fs-17), 26px); }
+        .np-body-spoken > .song-lyrics-card { min-height: 7em; padding: 6px 12px; }
+      }
+      @media (max-height: 330px) and (min-width: 600px) {   /* a browser tab on its side: the Voice tile names the voice, and the words take the room */
+        .np-byrow { display: none; }
+        .np-body-spoken > .song-lyrics-card { padding: 0; border: 0; background: none; }
       }
 
       /* ── W3e listen: the player's small sheets (PlayerSheets.jsx; listen.html au-speed, au-sleep, au-voice, au-upnext).
@@ -3367,9 +3368,9 @@
     .ui-btn-row.song-menu-votes { display: flex; flex-wrap: wrap; margin-bottom: 10px; }
     .song-menu-votes > .ui-btn { flex: 1 1 0; }
     .song-menu-votes > .ui-btn.is-on { background: var(--accent-soft); color: var(--accent); }
-    /* W3d listen: the players (au-player, au-splayer): a quiet kicker, the star in the bar, a Reading now card,
+    /* W3d listen: the players (au-player, au-splayer): a quiet kicker, the star in the bar, the words,
        four worded tools that show their values */
-    .np-kicker, .np-kicker-from, .np-kicker-at, .np-kicker-dot { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 400; letter-spacing: 0; text-transform: none; }
+    .np-kicker, .np-kicker-from, .np-kicker-at, .np-kicker-dot { color: var(--text-2); font-family: var(--font-ui); font-size: min(var(--ts-meta), 21px); font-weight: 400; letter-spacing: 0; text-transform: none; }
     .np-star { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; justify-self: end; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-1); cursor: pointer; }
     .np-star.is-on { color: var(--accent); }
     .np-tools .np-tool { gap: 2px; padding: 10px 4px 8px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); color: var(--accent); }
@@ -3383,18 +3384,11 @@
     /* 360 px at a large size: "Up next" and "Benjamin" keep to one line in their quarter of the row. */
     .vot-large-text .np-tools .np-tool { padding-left: 1px; padding-right: 1px; }
     .vot-large-text .np-tool-value { font-size: min(var(--ts-label), 17px, 4.2vw); }
-    .np-live { display: block; width: 100%; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); text-align: left; }
-    .np-live-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; margin-bottom: 8px; }
-    .np-live-head > * { flex: 0 0 auto; max-width: 100%; }   /* no room for both: each keeps its line, one under the other */
-    .np-live .np-live-kicker { margin: 0; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; }
-    .np-live .np-live-cue { margin: 0 0 0 auto; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-meta); }
-    /* A short window (a PC browser at 125-150 % display scaling is ~600 px tall): the Reading now card gave way to two
-       lines (Corbin 12-01). Tighter spacing round the dock and a smaller reading size give it four. */
+    /* A short window (a PC browser at 125-150 % display scaling is ~600 px tall) leaves the words little room
+       (Corbin 12-01): tighter spacing round the dock and a smaller reading size. */
     @media (max-height: 760px) {
       .np-body { gap: 10px; padding-top: 4px; padding-bottom: 8px; }
-      .np-live { padding: 12px 16px; }
-      .np-live-head { margin-bottom: 6px; }
-      .np-live-text { font-size: var(--fs-20); }
+      .np-words-lines { font-size: var(--fs-18); }
       .audio-manager-progress { padding: 8px 0 2px; }
       .audio-manager-transport { padding: 4px 0 8px; }
       .np-tools .np-tool { padding: 6px 4px 5px; }

@@ -1287,7 +1287,6 @@ describe('AudioManagerSheet — Open the reading (owner request 2026-08-09)', ()
 
     const jump = document.querySelector('.audio-manager-jump');
     expect(jump).toBeTruthy();
-    expect(jump.classList.contains('np-live')).toBe(true);
     expect(jump.getAttribute('aria-label')).toBe('Open the letter — A Word of Warning; playback continues');
 
     const before = AudioPlayer.getState();
@@ -1318,7 +1317,6 @@ describe('AudioManagerSheet — Open the reading (owner request 2026-08-09)', ()
     const jump = document.querySelector('.audio-manager-jump');
     // The visible text, never the attribute: textContent does not read aria-label.
     expect(jump.textContent).toMatch(/Open the letter/);
-    expect(jump.querySelector('.audio-manager-jump-cue').textContent).toMatch(/^Open the letter/);
     expect(jump.getAttribute('aria-label')).toMatch(/^Open the letter — /);   // the name holds the drawn words
   });
 

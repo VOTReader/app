@@ -26,8 +26,9 @@ describe('song screens: accessibility (n3-11)', () => {
   it('the lyrics box is a region and follows along without smooth motion when asked', () => {
     const s = src('../components/SongDeskParts.jsx');
     expect(s).toMatch(/className="song-lyrics-lines"[^>]*role="region"/);
-    expect(s).not.toMatch(/behavior: 'smooth'/);
-    expect(s).toMatch(/behavior: scrollBehavior\(\)/);
+    const follow = src('../../hooks/use-live-words.js');   // useFollowWords moves the box
+    expect(follow).not.toMatch(/'smooth'/);
+    expect(follow).toMatch(/scrollBehavior\(\)/);
   });
 
   it('the song page Play button is a command, not a toggle', () => {

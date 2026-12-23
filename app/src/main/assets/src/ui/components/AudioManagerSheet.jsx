@@ -6,7 +6,7 @@
 
      head        ⌄ · "VOLUME ONE · 3 OF 30" · the Save star (listen.html au-player)
      body        a reading: the title in the reading serif, "Read by …",
-                 the Reading now card, "Open the letter ›"; a WTLB compilation names the
+                 the words being read, "Open the letter ›"; a WTLB compilation names the
                  letter under the clock and "Entry 12 of 25 in this recording".
                  A song: its cover (or its lyrics), the version chip, the letter
                  it comes from, "Do you like this song?"
@@ -34,7 +34,7 @@ import { AudioSeekSlider, formatClock as formatTime } from './AudioSeekSlider.js
 import { useDragToClose } from './SheetHandle.jsx';
 import { hasTextDestination, PlayIcon, PauseIcon } from './AudioShelf.jsx';
 import { SpeedSheet, SleepSheet, VoiceSheet, UpNextSheet } from './PlayerSheets.jsx';
-import { LiveLine } from './LiveLine.jsx';
+import { PlayerWords } from './PlayerWords.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { deviceCopy, deviceWord } from '../../utils/device-word.js';
 import { WAITING_LINE } from './player-open.js';
@@ -474,7 +474,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
                   {' '}<button type="button" className="ui-link np-sheet-link" onClick={() => AudioPlayer.toggle()}>Try again</button>
                 </p>
               ) : null}
-              <LiveLine track={current} time={state.time} title={heading || ''} onOpen={canRead ? openReading : null} />
+              <PlayerWords track={current} time={state.time} title={heading || ''} onOpen={canRead ? openReading : null} />
             </>
           )}
         </div>
