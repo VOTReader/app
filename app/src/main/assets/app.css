@@ -6152,6 +6152,7 @@
     .ws4-found-card.is-first { margin-bottom:0; }
     .ws4-found-card.is-last { margin-top:0; }
     .ws4-found-card .settings-card, .ws4-found-card .ws2-found { margin:0 0 var(--apart); }
+    .ws4-found-card .ws2-found .settings-card { margin:0; border:0; background:none; }   /* one card, not a card in a card (Text size) */
     .ws4-found-card .settings-group-body { margin:0; }
     .ws1-settings ::highlight(ws4-find) { color:#d6b35f; }
     body.light .ws1-settings ::highlight(ws4-find) { background-color:rgba(128,87,15,0.12); color:#75500d; }
