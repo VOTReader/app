@@ -357,6 +357,19 @@ describe('createPressDrag — lifecycle', () => {
     expect(() => c.start(0, 50, 200, 7, {})).not.toThrow();
   });
 
+  it('a mouse that moves with the button down drags at once; there is no scroll it could have meant (2026-12-23)', () => {
+    const onDragMove = vi.fn();
+    const c = make({ holdMs: 400, onDragMove, onCommit });
+    c.start(0, 50, 200, 7);
+    firePointer('pointermove', { pointerId: 7, pointerType: 'mouse', clientX: 50, clientY: 206 });
+    expect(c.isDragging()).toBe(false);
+    firePointer('pointermove', { pointerId: 7, pointerType: 'mouse', clientX: 50, clientY: 230 });
+    expect(c.isDragging()).toBe(true);
+    expect(onDragMove).toHaveBeenLastCalledWith(expect.anything(), 50, 230);
+    firePointer('pointerup', { pointerId: 7, pointerType: 'mouse' });
+    expect(onCommit).toHaveBeenCalledTimes(1);
+  });
+
   it('takes the pointer when the drag begins, not at the press: a captured mouse press sends its click to the card, never to the button inside it', () => {
     const c = make({ holdMs: 400 });
     const cap = { setPointerCapture: vi.fn() };

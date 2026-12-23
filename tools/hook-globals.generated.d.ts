@@ -19,7 +19,6 @@ declare const ReadingStatsStore: typeof import('../app/src/main/assets/src/store
 declare const useAndroidBack: typeof import('../app/src/main/assets/src/hooks/use-android-back.js').useAndroidBack;
 declare const useAudioFollow: typeof import('../app/src/main/assets/src/hooks/use-audio-follow.js').useAudioFollow;
 declare const useBibleStudies: typeof import('../app/src/main/assets/src/hooks/use-bible-studies.js').useBibleStudies;
-declare const useDesktopKeyboard: typeof import('../app/src/main/assets/src/hooks/use-desktop-keyboard.js').useDesktopKeyboard;
 declare const useDocumentTitle: typeof import('../app/src/main/assets/src/hooks/use-document-title.js').useDocumentTitle;
 declare const useDomAnnotationSync: typeof import('../app/src/main/assets/src/hooks/use-dom-annotation-sync.js').useDomAnnotationSync;
 declare const useFocusTrap: typeof import('../app/src/main/assets/src/hooks/use-focus-trap.js').useFocusTrap;

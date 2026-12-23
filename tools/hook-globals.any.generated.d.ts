@@ -17,7 +17,6 @@ declare const ReadingStatsStore: any;
 declare const useAndroidBack: any;
 declare const useAudioFollow: any;
 declare const useBibleStudies: any;
-declare const useDesktopKeyboard: any;
 declare const useDocumentTitle: any;
 declare const useDomAnnotationSync: any;
 declare const useFocusTrap: any;

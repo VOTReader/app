@@ -9083,6 +9083,7 @@ body.light .install-ask-go { color: #fff; }
       body { --hover: var(--surface-2); scrollbar-color: var(--gold-border) transparent; }
       [role="dialog"], [role="menu"] { --hover: var(--surface-3); }   /* a sheet's rows lie on the step below already */
       mark.hl-mark { cursor: pointer; }
+      .home-tile.is-lifted, .home-tile.is-lifted *, .tab-tile.is-lifted * { cursor: grabbing; }
       :is(.ui-btn, .ui-chip, .ui-seg-item, .hlx-row, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .ch-num, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
         .srch-songs-row, .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card):hover:not(:active, :disabled, .is-primary, .is-text,
         .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="true"]) { background-color: var(--hover); }

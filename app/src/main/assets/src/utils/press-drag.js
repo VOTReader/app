@@ -50,7 +50,7 @@
 
    Config: holdMs (default 1380; 0 = instant drag — the journal grip),
    glowMs (280), driftPx (10; pre-drag drift beyond this cancels the press —
-   it was a scroll).
+   it was a scroll — and with a mouse begins the drag, no hold needed).
    ═══════════════════════════════════════════════════════════════════════ */
 
 /**
@@ -187,11 +187,11 @@ export function createPressDrag(cfg) {
     const onPointerMove = (e) => {
       if (gesture !== g || e.pointerId !== g.pointerId) return;
       g.lastX = e.clientX; g.lastY = e.clientY; g.lastEventTs = Date.now();
-      if (g.drag) {
-        safe(cfg.onDragMove, g, e.clientX, e.clientY);
-      } else if (Math.abs(e.clientX - g.startX) > driftPx || Math.abs(e.clientY - g.startY) > driftPx) {
-        endGesture(g, false); // pre-drag drift — it's a scroll, not a hold
+      if (!g.drag && (Math.abs(e.clientX - g.startX) > driftPx || Math.abs(e.clientY - g.startY) > driftPx)) {
+        if (e.pointerType !== 'mouse') { endGesture(g, false); return; } // pre-drag drift — it's a scroll, not a hold
+        engage(g); // a mouse scrolls with its wheel: moved with the button down, it drags
       }
+      if (g.drag) safe(cfg.onDragMove, g, e.clientX, e.clientY);
     };
     const onPointerUp = (e) => {
       if (gesture !== g || e.pointerId !== g.pointerId) return;

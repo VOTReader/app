@@ -345,7 +345,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
         const top = S.scrollTop; const at = list.findIndex((c) => c.dataset.tab === under.current);
         if (at < 0) return;
         g.idx = g.targetIdx = at;
-        Object.assign(g.data, { id: list[g.idx].dataset.tab, card: list[g.idx], cards: list, scroll0: top, x0: g.lastX, y0: g.lastY, x: g.lastX, y: g.lastY, moved: false,
+        Object.assign(g.data, { id: list[g.idx].dataset.tab, card: list[g.idx], cards: list, scroll0: top, x0: g.lastX, y0: g.lastY, x: g.lastX, y: g.lastY, moved: Math.max(Math.abs(g.lastX - g.startX), Math.abs(g.lastY - g.startY)) > 9,   // a mouse drags without a hold
           slots: list.map((c) => { const r = c.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }) });
         setLifted(g.data.id);
         g.data.card.style.transition = `transform 140ms ${EASE}`; g.data.card.style.transform = 'scale(1.04)';
