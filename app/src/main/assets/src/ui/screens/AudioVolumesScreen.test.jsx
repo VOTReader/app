@@ -96,7 +96,7 @@ describe('AudioVolumesScreen', () => {
     };
     try {
       renderScreen();
-      expect(screen.getByRole('button', { name: /Volume One/ }).textContent).toContain('2 on this phone · go online for the rest');
+      expect(screen.getByRole('button', { name: /Volume One/ }).textContent).toContain('2 on this phone\u00a0· go online for the rest');
       expect(screen.getByRole('button', { name: /Volume Two/ }).textContent).toContain('No recordings yet');
       cleanup();
       globalThis.OfflineAudio.items = () => [];

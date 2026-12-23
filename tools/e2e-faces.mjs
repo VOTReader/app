@@ -140,6 +140,8 @@ export function textCuts() {
     return e.tagName.toLowerCase() + (c ? '.' + c : '');
   };
   const strip = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { const cs = getComputedStyle(p); if (/auto|scroll/.test(cs.overflowX) && p.scrollWidth > p.clientWidth + 1 && p.scrollHeight <= p.clientHeight + 1) return true; } return false; };
+  // a row folded into one pixel until the keyboard is on it, or a screen reader steps through it (the selection toolbar's steps)
+  const folded = (e) => { for (let p = e; p && p !== document.body; p = p.parentElement) if (p.offsetWidth <= 2 && p.offsetHeight <= 2 && getComputedStyle(p).overflow !== 'visible') return true; return false; };
   for (const el of document.body.querySelectorAll('*')) {
     if (el.closest('svg, script, style, noscript, [aria-hidden="true"], .sr-only, .visually-hidden')) continue;
     const own = [...el.childNodes].filter((c) => c.nodeType === 3 && /\S/.test(c.nodeValue));
@@ -149,7 +151,7 @@ export function textCuts() {
     const r = el.getBoundingClientRect();
     // the whole page, not just the first screen (a tile below the fold is still what a reader scrolls to)
     if (!(r.width > 0 && r.height > 0) || r.right < 0 || r.left > vw) continue;
-    if (r.width < 2 || r.height < 2) continue;
+    if (r.width < 2 || r.height < 2 || folded(el)) continue;
     if (el.offsetWidth <= 4 && /inset\(50%\)/.test(cs.clipPath)) continue;   // a button for a screen reader alone, drawn only when it has the focus
     const text = el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40);
     const fs = parseFloat(cs.fontSize);

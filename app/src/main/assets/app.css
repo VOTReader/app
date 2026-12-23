@@ -3132,7 +3132,7 @@
     /* lw-ui-13: a word longer than the line (Deuteronomy at 360 px / 300 %) breaks inside itself rather than being cut to "Deute…". */
     .vot-large-text .ui-row-title, .vot-large-text .ui-row-meta { white-space: normal; overflow-wrap: break-word; }
     .vot-large-text .ui-row:has(> .ui-row-value) {
-      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "lead text chev" "lead val chev"; column-gap: 14px; row-gap: 2px;
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "lead text chev" "lead val chev"; column-gap: calc(6px + var(--tight)); row-gap: 2px;   /* .ui-row's own gap: a row with a value starts its words where the others do */
     }
     .vot-large-text .ui-row > .ui-row-lead { grid-area: lead; }
     .vot-large-text .ui-row:has(> .ui-row-value) > .ui-row-text { grid-area: text; }
@@ -3255,7 +3255,7 @@
     .ui-lead .ui-progress { display: block; margin: 7px 0 1px; }
     /* A DOOR (DoorCard): a card that opens a place. Icon, label, name, one italic line; slim has the name alone. */
     .ui-doors { display: flex; flex-direction: column; gap: var(--apart); }
-    .ui-door { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 54px; margin: 0; padding: 10px 10px 11px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card-fill); color: inherit; font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    .ui-door { display: flex; align-items: center; gap: calc(7px + var(--tight)); width: 100%; min-height: 54px; margin: 0; padding: 10px calc(4px + var(--tight)) 11px calc(7px + var(--tight)); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card-fill); color: inherit; font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     .ui-door-icon { flex: none; width: 32px; height: 32px; color: var(--accent); stroke-width: 1.7; }
     .ui-door-text { flex: 1; min-width: 0; }
     .ui-door-text > * { display: block; }
@@ -3263,8 +3263,6 @@
     .ui-door-name:first-child { margin-top: 0; }
     .ui-door-line { margin-top: 2px; color: var(--text-2); font-size: var(--ts-meta); font-style: italic; line-height: 1.3; overflow-wrap: break-word; }
     .ui-door-chev { width: 20px; height: 20px; margin-left: -6px; color: var(--accent); stroke-width: 1.8; }
-    .vot-large-text .ui-door { align-items: flex-start; }
-    .vot-large-text .ui-door-chev { align-self: center; }
     /* the reader's own (Continue reading, the plan), not a place: its name is ink and its line stands upright */
     .ui-door.is-own .ui-door-name { color: var(--text-1); }
     .ui-door.is-own .ui-door-line { font-style: normal; }

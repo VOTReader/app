@@ -572,7 +572,7 @@ describe('MyProgressScreen — reading plans', () => {
     expect(sec.querySelector('.prg-row-label').textContent).toBe('The Bible');
     expect(sec.querySelector('.prg-row-tally').textContent).toBe('1 of 1,189 chapters');
     expect(sec.querySelector('.prg-words-note').textContent).toMatch(/^Day 1 of 365 · finishes /);
-    expect(sec.querySelector('.prg-history-row').textContent).toMatch(/^Proverbs in 31 days31 chapters in 1 day · /);
+    expect(sec.querySelector('.prg-history-row').textContent).toMatch(/^Proverbs in 31 days31 chapters in 1 day\u00a0· /);
     // Proverbs 1-31 sit in both plans: 1,189 chapters in all, proverbs:1 read once.
     expect(sec.querySelector('.ui-label-aside').textContent).toBe('1 of 1,189 read');
   });

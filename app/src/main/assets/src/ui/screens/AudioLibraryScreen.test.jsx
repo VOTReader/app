@@ -183,7 +183,7 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     expect(onOpenBible).not.toHaveBeenCalled();
 
     const bible = screen.getByRole('button', { name: /^The Bible/ });
-    expect(bible.querySelector('.ui-door-line').textContent).toMatch(/^KJV · NKJV · WEB/);
+    expect(bible.querySelector('.ui-door-line').textContent).toMatch(/^KJV\u00a0· NKJV\u00a0· WEB/);
     fireEvent.click(bible);
     expect(onOpenBible).toHaveBeenCalledTimes(1);
   });
@@ -193,7 +193,7 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     renderScreen();
     expect(screen.getByText('Continue listening'), 'au-root: always Continue listening').toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open the player: The Wide Path, Part 1, Volume One, 1 min left' })).toBeTruthy();
-    expect(document.querySelector('.ui-lead .ui-door-line').textContent).toBe('Volume One · 1 min left');
+    expect(document.querySelector('.ui-lead .ui-door-line').textContent).toBe('Volume One\u00a0· 1 min left');
     expect(/** @type {HTMLElement} */ (document.querySelector('.ui-lead .ui-progress > span')).style.width).toBe('40%');
     expect(screen.queryByRole('progressbar'), 'its button already says how much is left').toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Pause: The Wide Path · Part 1' }));
@@ -312,19 +312,19 @@ describe('AudioLibraryScreen -- the Downloads line speaks the dl-rework queue', 
       batch: () => ({ done: 3, total: 30 }),
     });
     renderScreen();
-    expect(sub()).toContain('Downloading · 3 of 30 recordings · 191 MB left');
+    expect(sub()).toContain('Downloading\u00a0· 3 of 30 recordings\u00a0· 191 MB left');
   });
 
   it('names what did not download yet when only the will-try-again list is left', () => {
     store({ pending: () => ({ busy: 0, failed: [{ url: 'a' }, { url: 'b' }] }), left: () => ({ count: 0, bytes: 0 }) });
     renderScreen();
-    expect(sub()).toContain('Didn’t download yet · 2 recordings');
+    expect(sub()).toContain('Didn’t download yet\u00a0· 2 recordings');
   });
 
   it('with nothing on its way, says what is on the phone', () => {
     store({ items: () => [savedTrack], totalBytes: () => 5 * 1024 * 1024 });
     renderScreen();
-    expect(sub()).toContain('1 recording · ');
+    expect(sub()).toContain('1 recording\u00a0· ');
   });
 });
 
@@ -344,7 +344,7 @@ describe('AudioLibraryScreen -- the read-along badge', () => {
     globalThis.SongCatalog = { loaded: true, subscribe: () => () => {}, getVersion: () => 1, load, familiesFor: () => Array.from({ length: 1082 }, () => ({})) };
     renderScreen({ onOpenSongs });
     row = screen.getByRole('button', { name: /Songs of the Letters/ });
-    expect(row.textContent).toContain('1,082 songs · sung by the flock');   // the Songs page's own number: a song in several versions is one
+    expect(row.textContent).toContain('1,082 songs\u00a0· sung by the flock');   // the Songs page's own number: a song in several versions is one
     fireEvent.click(row);
     expect(onOpenSongs).toHaveBeenCalledTimes(1);
     delete globalThis.SongCatalog;

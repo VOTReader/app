@@ -36,7 +36,7 @@ describe('VolumesHome — every collection tile shows its count', () => {
     render(<VolumesHome onSelect={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />);
     const rebuke = tiles().find((t) => t.title === "The Lord's Rebuke");
     expect(rebuke, 'the tile is on screen').toBeTruthy();
-    expect(rebuke.sub).toBe('31 letters · Correction & Warning');
+    expect(rebuke.sub).toBe('31 letters\u00a0· Correction & Warning');
   });
 
   it('DERIVED: with letters in every collection, every collection tile carries a number — and each its own', () => {

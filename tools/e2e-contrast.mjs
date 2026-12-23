@@ -602,7 +602,7 @@ async function runTheme(theme) {
     await ev(() => { const i = document.getElementById('settings-find-input'); if (!i) return; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'keep'); i.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(1000); await stop('st-find');
     await ev(() => { const i = document.getElementById('settings-find-input'); if (!i) return; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ''); i.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(600);
     await tap('^reading'); await stop('st-reading'); await scrollTo('end'); await stop('st-reading-2'); await top();
-    await tap('^more$'); await stop('st-restored'); await esc();
+    await tap('^bible translation'); await stop('st-translation'); await tap('^about the restored name'); await stop('st-restored'); await esc();
     await tap('^previous and next arrows'); await stop('st-arrows'); await esc();
     await tap('^auto-scroll'); await stop('st-auto'); await tap('^back to reading'); await back();
     await tap('^a return to the garden'); await stop('st-garden-quality'); await esc();

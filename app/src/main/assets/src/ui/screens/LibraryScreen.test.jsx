@@ -164,8 +164,8 @@ describe('LibraryScreen — History', () => {
     const list = [...document.querySelectorAll('.lib-recent .ui-row')];
     expect(list).toHaveLength(RECENT_ROWS);
     expect(list[0].querySelector('.ui-row-title').textContent).toBe('Wisdom Has Spoken');
-    expect(list[0].querySelector('.ui-row-meta').textContent).toBe('Volume Two · Letter 14 · today');
-    expect(list[1].textContent).toContain('The Bible · today');
+    expect(list[0].querySelector('.ui-row-meta').textContent).toBe('Volume Two\u00a0· Letter 14\u00a0· today');
+    expect(list[1].textContent).toContain('The Bible\u00a0· today');
     expect(list[2].textContent).toContain('John 3');
     fireEvent.click(list[1]);
     expect(onOpenHistoryEntry).toHaveBeenCalledWith(rows[1]);
@@ -217,7 +217,7 @@ describe('LibraryScreen — the Progress line', () => {
     setupGlobals();
     globalThis.ReadingStreakStore = { subscribe: () => () => {}, getVersion: () => 0, get: () => ({ currentStreak: 2 }) };
     renderLibrary({ totalReadCount: 5 });
-    expect(screen.getByRole('button', { name: /Progress/ }).textContent).toContain('5 read · 2 days in a row');
+    expect(screen.getByRole('button', { name: /Progress/ }).textContent).toContain('5 read\u00a0· 2 days in a row');
   });
 });
 

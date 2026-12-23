@@ -29,9 +29,12 @@ import { measureFitScale } from '../../utils/fit-words.js';
 
 const cx = (...parts) => parts.filter(Boolean).join(' ');
 
-/** A range ("Genesis 17-20") never breaks at its hyphen: "17-" at a line's end reads as unfinished. @param {any} text */
-export const whole = (text) => (typeof text !== 'string' || !/\d-\d/.test(text) ? text
-  : text.split(/(\S*\d-\d\S*)/).map((s, i) => (i % 2 ? <span key={i} className="ui-nowrap">{s}</span> : s)));
+/** A small line of facts, as it may break: the dot stays with the word before it ("· NKJV" began a line at large text;
+ *  utils/dot-line.js), and a range ("Genesis 17-20") never breaks at its hyphen. @param {any} said */
+export const whole = (said) => {
+  const text = typeof said === 'string' ? said.split(' · ').join('\u00a0· ') : said;
+  return typeof text !== 'string' || !/\d-\d/.test(text) ? text : text.split(/(\S*\d-\d\S*)/).map((s, i) => (i % 2 ? <span key={i} className="ui-nowrap">{s}</span> : s));
+};
 
 /**
  * The card that plays (Continue listening, The Lord's Word only): a door whose words open it and whose end is a round play
@@ -147,11 +150,11 @@ export function ListRow({ icon, lead, over, title, meta, value, mark = null, men
         {num !== undefined && num !== '' ? <span className="ui-row-num">{numLabel ? <span className="sr-only">{numLabel} </span> : null}{num}</span> : null}
         {over ? <span className="ui-row-over">{over}</span> : null}
         <span className="ui-row-title">{title}</span>
-        {meta ? <span className="ui-row-meta">{meta}</span> : null}
+        {meta ? <span className="ui-row-meta">{whole(meta)}</span> : null}
         {/* a row that is no button is read as one run of text: "Entries0" (access, 12-23) */}
         {value != null && value !== '' && !onClick ? <span className="sr-only">{',\u00A0'}</span> : null}
       </span>
-      {value != null && value !== '' ? <span className={cx('ui-row-value', /^\d{1,3}$/.test(String(value)) && 'is-count')}>{value}</span> : null}
+      {value != null && value !== '' ? <span className={cx('ui-row-value', /^\d{1,3}$/.test(String(value)) && 'is-count')}>{whole(value)}</span> : null}
       {mark ? (
         mark.tick
           ? <span className="ui-row-mark is-tick" role="img" aria-label={mark.label}><UiIcon name="check" size="sm" /></span>
@@ -191,7 +194,7 @@ export function ListRow({ icon, lead, over, title, meta, value, mark = null, men
     return (
       <button type="button" role="switch" aria-checked={!!switchOn} data-place={spot} className={cx(rowCls, 'ui-row-press', 'is-switch')} onClick={onClick} aria-label={ariaLabel}>
         {leading}
-        <span className="ui-row-text"><span className="ui-row-title">{title}</span>{meta ? <span className="ui-row-meta">{meta}</span> : null}</span>
+        <span className="ui-row-text"><span className="ui-row-title">{title}</span>{meta ? <span className="ui-row-meta">{whole(meta)}</span> : null}</span>
         <span className={cx('ui-switch', switchOn && 'is-on')} aria-hidden="true" />
       </button>
     );
@@ -364,9 +367,9 @@ export function Notice({ tone = 'info', icon, title, text, actions = [], onDismi
 export function ContentsHero({ label, title, line, children }) {
   return (
     <header className="sty-hero">
-      <div className="ui-eyebrow">{label}</div>
+      <div className="ui-eyebrow">{whole(label)}</div>
       <HeroTitle>{title}</HeroTitle>
-      {line ? <p>{line}</p> : null}
+      {line ? <p>{whole(line)}</p> : null}
       {children}
       <div className="ui-rule" aria-hidden="true"><i /></div>
     </header>
@@ -384,7 +387,7 @@ export function NextCard({ step, title, meta, onClick }) {
       <span className="ui-row-text">
         <span className="ui-eyebrow">{step}</span>
         <span className="ui-row-title">{title}</span>
-        {meta ? <span className="ui-row-meta">{meta}</span> : null}
+        {meta ? <span className="ui-row-meta">{whole(meta)}</span> : null}
       </span>
       <UiIcon name="chev" className="ui-row-chev" />
     </button>

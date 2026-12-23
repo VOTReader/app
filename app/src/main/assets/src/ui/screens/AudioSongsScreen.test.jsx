@@ -493,7 +493,7 @@ describe('AudioSongsScreen -- the verbatim gate on the song page', () => {
     expect(letter.querySelector('.ui-row-over').textContent).toBe('From the letter');
     expect(screen.getByText('A line the song sings')).toBeTruthy();
     expect(document.querySelector('.song-page-what').textContent).toBe('The Lord’s Word only');
-    expect(lyrics.querySelector('.ui-row-meta').textContent).toBe('Word for word · lyrics transcribed');
+    expect(lyrics.querySelector('.ui-row-meta').textContent).toBe('Word for word\u00a0· lyrics transcribed');
   });
 
   it('a catalog row without vs claims nothing', async () => {
