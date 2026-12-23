@@ -558,7 +558,7 @@ export function UpNextSheet({ state, onClose }) {
       {upcoming > 0 && !restoring ? (
         <div className="np-upnext-foot"><button type="button" className="ui-link np-sheet-link" onClick={clear}>Clear Up next</button></div>
       ) : null}
-      {upcoming > 0 ? null : <p className="audio-manager-empty">{known ? 'To add more, open the menu of any recording and tap Play next or Add to Up next.' : 'What comes after shows here once you press Play.'}</p>}
+      {upcoming > 0 ? null : <p className="audio-manager-empty">{known ? 'To add more, open the menu of any recording and tap Play next or Add to Up next.' : 'What comes after shows here once you tap Play.'}</p>}
       {undo ? (
         <div className="np-undo">
           <span>{undo.text}</span>

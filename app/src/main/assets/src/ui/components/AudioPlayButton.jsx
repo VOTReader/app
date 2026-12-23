@@ -126,7 +126,7 @@ export function listenFace({ playing, loading, late, waiting = false, resume, mi
   if (playing) return { text: 'Pause', label: 'Pause the reading', pause: true, busy: false };
   if (waiting) return { text: WAITING_LINE, label: WAITING_LINE + '. Cancel', pause: true, busy: true };
   if (loading && late) return { text: 'Still loading · Cancel', label: 'Still loading. Cancel', pause: true, busy: true };
-  if (loading) return { text: 'Loading…', label: 'Loading the reading', pause: true, busy: true };
+  if (loading) return { text: 'Loading…', label: 'Loading the recording', pause: true, busy: true };
   const text = resume ? resumePillText(resume) : minutes ? 'Listen · ' + minutes + ' min' : 'Listen';
   return { text, label: text, pause: false, busy: false };
 }

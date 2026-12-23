@@ -840,9 +840,9 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
   const find = (
     <label className="ui-field songs-find">
       <UiIcon name="search" />
-      <span className="sr-only">{style ? 'Find a song in ' + styleName : 'Find a song, a letter, or a songwriter'}</span>
+      <span className="sr-only">{style ? 'Find a song in ' + styleName : 'Find a song, a letter or a songwriter'}</span>
       <input type="search" aria-label="Find a song" value={query} onChange={(event) => setQuery(event.target.value)}
-        placeholder={style ? 'Find a song in ' + styleName : 'Song, letter, or songwriter'} enterKeyHint="search" />
+        placeholder={style ? 'Find a song in ' + styleName : 'Song, letter or songwriter'} enterKeyHint="search" />
       {query ? <button type="button" className="songs-find-clear" onClick={() => setQuery('')} aria-label="Clear the song search"><UiIcon name="x" size="sm" /></button> : null}
     </label>
   );

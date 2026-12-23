@@ -153,7 +153,7 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
   });
 });
 
-describe('AnswersTopic — the hero\'s "Loading contents…" ends', () => {
+describe('AnswersTopic — the hero\'s "Loading the contents…" ends', () => {
   const E = byId.get('regarding-the-holy-days-of-god');
   const hero = (props) => {
     render(<AnswersTopic entry={E} entries={A} site={null} ready={true} ts2={false} landedPara={-1} mainRef={{ current: null }}
@@ -162,7 +162,7 @@ describe('AnswersTopic — the hero\'s "Loading contents…" ends', () => {
     return p ? p.textContent : null;
   };
   it('while the sidecars load; never once they are in without this topic\'s row, or could not load', () => {
-    expect(hero({ meta: null, metaAll: null })).toBe('Loading contents…');
+    expect(hero({ meta: null, metaAll: null })).toBe('Loading the contents…');
     cleanup();
     expect(hero({ meta: null, metaAll: { other: {} } })).toBeNull();
     cleanup();

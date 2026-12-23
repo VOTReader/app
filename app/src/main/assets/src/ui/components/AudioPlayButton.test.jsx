@@ -136,7 +136,7 @@ describe('HeroListen: says what the audio is doing (U04.5, U10.2)', () => {
     setPlayerState({ queue: [JONAH_2], qi: 0, status: 'loading', time: 0, duration: 0 });
     const onClick = vi.fn();
     render(<HeroListen onClick={onClick} canPlay={() => true} here={() => true} />);
-    const pill = screen.getByRole('button', { name: 'Loading the reading' });
+    const pill = screen.getByRole('button', { name: 'Loading the recording' });
     expect(pill.textContent).toBe('Loading…');
     expect(pill.getAttribute('aria-busy')).toBe('true');
     act(() => { vi.advanceTimersByTime(STILL_LOADING_MS - 100); });

@@ -91,7 +91,7 @@ export function buildProgressGroups() {
       { id: "john", label: "John", total: BOOKS.john.chapters.length }]
     },
     { label: "Acts", books: [{ id: "acts", label: "Acts", total: BOOKS.acts.chapters.length }] },
-    { label: "Paul's Epistles", books: [
+    { label: "Paul’s Epistles", books: [
       { id: "romans", label: "Romans", total: BOOKS.romans.chapters.length },
       { id: "1corinthians", label: "1 Corinthians", total: BOOKS["1corinthians"].chapters.length },
       { id: "2corinthians", label: "2 Corinthians", total: BOOKS["2corinthians"].chapters.length },

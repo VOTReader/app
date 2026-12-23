@@ -135,7 +135,7 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
         {about ? (
           <ul className="sw-guide-list">
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="info" /></span>
-              <span>The threads are the cross-references of <b>OpenBible.info</b>, shared under Creative Commons Attribution (CC-BY). The gold marks and the Volumes&rsquo; citations come from the letters themselves.</span></li>
+              <span>The threads come from <b>OpenBible.info</b>, shared under Creative Commons Attribution (CC-BY). The gold marks and the Volumes&rsquo; citations come from the letters themselves.</span></li>
           </ul>
         ) : mode === 'personal' ? (
           <ul className="sw-guide-list">

@@ -423,7 +423,7 @@ describe('the hero row while the reading loads (U10.2)', () => {
   it('says Loading…, not Pause, and the tap takes the start back', () => {
     setPlayerState(LOADING);
     render(<LetterListenRow volKey="one" letter={ONE} collectionLabel="Volume One" />);
-    const pill = screen.getByRole('button', { name: 'Loading the reading' });
+    const pill = screen.getByRole('button', { name: 'Loading the recording' });
     expect(pill.textContent).toBe('Loading…');
     expect(pill.hasAttribute('aria-pressed')).toBe(false);
     expect(pill.getAttribute('aria-busy')).toBe('true');

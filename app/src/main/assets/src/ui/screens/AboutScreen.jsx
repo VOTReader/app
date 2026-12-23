@@ -51,7 +51,7 @@ const TOOL_POINTS = [
   'Highlights, underlines, bookmarks and notes, anywhere you read.',
   'A private journal, with photos and voice notes.',
   'Search every word of the whole library.',
-  'Reading plans: the Bible in a year, the letters, or any mix you choose.',
+  'Reading plans: the Bible in a year, the letters or any mix you choose.',
   deviceCopy('Reading works offline, and so does listening to what you download. Your notes stay on this phone.'),
 ];
 
@@ -68,10 +68,10 @@ function CreditsBody({ makers }) {
         <p className="ws3-credit-text"><a className="ws3-credit-link" href="https://votreader.github.io/app/privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
       </div>
       {/* CC-BY obligation for the Scripture Web's cross-reference dataset (AboutScreen.test.jsx pins the first-run copy). */}
-      <SectionLabel>Scripture cross-references</SectionLabel>
+      <SectionLabel>Connected verses</SectionLabel>
       <div className="ui-card ws3-credit about-credit">
         <p className="ws3-credit-title"><a className="ws3-credit-link" href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noopener noreferrer">OpenBible.info</a></p>
-        <p className="ws3-credit-text">Cross references, and the verses readers voted for on each topic. Used under CC-BY.</p>
+        <p className="ws3-credit-text">The connections between verses, and the verses readers voted for on each topic. Used under CC-BY.</p>
       </div>
       {/* Songs of the Letters (L8): the consented credits the catalog publishes (never an email), most songs first. */}
       <SectionLabel>Songs of the Letters</SectionLabel>
@@ -189,7 +189,7 @@ const breakBeforeCom = (t) => { const m = /\S+\.com\S*/.exec(t); if (!m) return 
 
 const WELCOME_POINTS = [
   ['pen', 'Made for personal study.', 'This reader was made by a disciple; it is not the canonical source.'],
-  ['out', 'The source.', 'For the canonical text, audio, video, and PDFs, visit thevolumesoftruth.com.'],
+  ['out', 'The source.', 'For the canonical text, audio, video and PDFs, visit thevolumesoftruth.com.'],
 ];
 const WELCOME_KEEP = ['Yours stays yours.', deviceCopy('Your notes, journal and highlights stay on this phone. To back them up, open Settings, then Your data.')];
 /* What the app holds, in one line, from LIBRARY_POINTS (newcomer; the hub cleared the wording 2026-11-27). */

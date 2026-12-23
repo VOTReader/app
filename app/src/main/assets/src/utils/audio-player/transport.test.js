@@ -88,7 +88,7 @@ vi.mock('./core.js', () => ({
   SKIP_MAX_SEC: 60,
   NEXT_OFFLINE_MSG: 'You’re offline, and the next recording isn’t on this phone.',
   PREV_OFFLINE_MSG: 'You’re offline, and the one before isn’t on this phone.',
-  OFFLINE_MSG: 'You’re offline, and this isn’t on your phone. Go online to listen.',
+  OFFLINE_MSG: 'You’re offline, and this isn’t on this phone. Go online to listen.',
 }));
 
 vi.mock('./credit.js', () => ({
@@ -646,7 +646,7 @@ describe('audio-player transport', () => {
     T.next();
     h.offlineRefuses = true;
     expect(T.replayFinished()).toBe(false);
-    expect(h.toast).toHaveBeenCalledWith('You’re offline, and this isn’t on your phone. Go online to listen.');
+    expect(h.toast).toHaveBeenCalledWith('You’re offline, and this isn’t on this phone. Go online to listen.');
   });
 
   it('pauseIfPlaying pauses only when playing', () => {

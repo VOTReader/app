@@ -55,7 +55,7 @@ function Related({ parts, label, edition, onOpen, onWeb }) {
       })}
       {!rows.length ? <p className="sc-compare-note">{'No related verses for ' + label + '.'}</p> : null}
       {onWeb ? <ListRow icon="web" one title="See it in the Scripture Web" onClick={onWeb} /> : null}
-      {rows.length ? <p className="sc-compare-note">{translationLabel(code) + ' · Cross references © OpenBible.info (CC BY)'}</p> : null}
+      {rows.length ? <p className="sc-compare-note">{translationLabel(code) + ' · Related verses © OpenBible.info (CC BY)'}</p> : null}
     </>
   );
 }

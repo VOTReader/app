@@ -2053,7 +2053,7 @@ describe('audio-player — offline', () => {
     expect(AudioPlayer.getState().queue).toHaveLength(0);
     const toast = document.getElementById(AUDIO_TOAST_ID);
     expect(toast).toBeTruthy();
-    expect(toast.textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
+    expect(toast.textContent).toBe('You’re offline, and this isn’t on this phone. Go online to listen.');
     await vi.waitFor(() => expect(toast.getAttribute('aria-live'), 'a notice, not an interruption (s31.6), said once the toast stands').toBe('polite'));
     expect(toast.classList.contains('vot-toast')).toBe(true);
   });
@@ -2348,7 +2348,7 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
     AudioPlayer.stop();
     AudioPlayer.playTrack({ key: 'vol1:letter-a', title: 'Letter A', url: URL_OF('idA1') });
     expect(AudioPlayer.getState().status).toBe('idle');
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on this phone. Go online to listen.');
   });
 
   // SHOULD 5: a letter the listener CHOSE is refused when it is not on the phone, even if a later one is.
@@ -2361,7 +2361,7 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
       setOnline(false);
       AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' }, collectionLabel: 'Volume One' });
       expect(AudioPlayer.getState().status).toBe('idle');
-      expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
+      expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on this phone. Go online to listen.');
       AudioPlayer.playCollection({ volKey: 'vol1', items: ITEMS, collectionLabel: 'Volume One', startId: 'letter-a' });
       expect(AudioPlayer.getState().status).toBe('idle');
       // Play all (no chosen start) still plays what is on the phone.
@@ -2378,7 +2378,7 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
     expect(AudioPlayer.getState().status).toBe('idle');
     expect(AudioPlayer.getState().queue).toHaveLength(0);
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on this phone. Go online to listen.');
   });
 });
 

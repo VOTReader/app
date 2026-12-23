@@ -142,7 +142,7 @@ describe('AudioVolumesScreen', () => {
   it('says Loading while the lazy corpus is still on its way', () => {
     installGlobals({ votManifest: false });
     renderScreen();
-    expect(screen.getByRole('button', { name: /Volume One/ }).textContent).toContain('Loading recordings…');
+    expect(screen.getByRole('button', { name: /Volume One/ }).textContent).toContain('Loading the recordings…');
   });
 
   it('Letter voice (here since 12-22, from the Listen tab) states the current choice and opens the voice picker in place; a pick sets it', () => {

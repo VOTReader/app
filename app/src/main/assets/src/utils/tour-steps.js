@@ -283,7 +283,7 @@ const STOPS = [
      like every other exit. `listening` docks the card and keeps the column open above it. */
   {
     id: 'done', screen: 'bible-ch', enter: 'ensureListening', listening: true, target: null, act: null,
-    title: "That's the tour",
+    title: "That’s the tour",
     // Highlighting used to be taught here, in passing. It has its own stop now, so teaching it
     // again on the way out would repeat it at the one moment nothing can be shown.
     // n120 (A08.11): Done keeps John 3 playing, so the card says so and where to pause it.

@@ -638,7 +638,7 @@ describe('songs kept on this phone (K1)', () => {
       AudioPlayer.playSongs({ ids: ['aaaaaaaaaaa1', 'bbbbbbbbbbb1'], startId: 'bbbbbbbbbbb1', label: 'Recently played songs' });
       const toast = document.getElementById('vot-toast-song-offline');
       expect(toast && toast.classList.contains('show')).toBe(true);
-      expect(toast.textContent).toContain('You’re offline, and this song isn’t on your phone.');
+      expect(toast.textContent).toContain('You’re offline, and this song isn’t on this phone.');
       const link = toast.querySelector('button');
       expect(link.textContent).toBe('Downloaded songs ›');
       link.click();
@@ -647,10 +647,10 @@ describe('songs kept on this phone (K1)', () => {
       // Nothing kept in the queue at all: the same words, not the readings' notice.
       toast.remove();
       AudioPlayer.playSongs({ ids: ['bbbbbbbbbbb1'] });
-      expect(document.getElementById('vot-toast-song-offline').textContent).toContain('this song isn’t on your phone.');
+      expect(document.getElementById('vot-toast-song-offline').textContent).toContain('this song isn’t on this phone.');
       // A reading offline keeps its own notice.
       AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
-      expect(document.getElementById('vot-toast-audio').textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
+      expect(document.getElementById('vot-toast-audio').textContent).toBe('You’re offline, and this isn’t on this phone. Go online to listen.');
     } finally { delete window.__openSongs; }
   });
 
@@ -682,7 +682,7 @@ describe('songs kept on this phone (K1)', () => {
     for (let i = 0; i < 50; i++) await Promise.resolve();
     expect(asks).toBeLessThan(20);
     expect(AudioPlayer.getState().restoring).toBe(true);     // still the restored bar, nothing started
-    expect(document.getElementById('vot-toast-song-offline').textContent).toContain('this song isn’t on your phone.');
+    expect(document.getElementById('vot-toast-song-offline').textContent).toContain('this song isn’t on this phone.');
   });
 
   it('a stop before the skip lands cancels it', async () => {

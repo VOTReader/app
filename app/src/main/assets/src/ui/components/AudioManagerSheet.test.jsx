@@ -1421,7 +1421,7 @@ describe('AudioManagerSheet — a restored bar describes nothing it does not kno
     // …and no "1 of 1", which would be a claim about a queue nobody has built.
     expect(kicker()).toBe('Volume One');
     openUpNext();
-    expect(document.querySelector('.np-upnext-sheet').textContent).toContain('What comes after shows here once you press Play.');
+    expect(document.querySelector('.np-upnext-sheet').textContent).toContain('What comes after shows here once you tap Play.');
     expect(document.querySelector('.np-upnext-sheet').textContent).not.toContain('To add more');
     expect(nowRow().querySelector('small').textContent).toBe('Volume One');
   });

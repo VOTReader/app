@@ -314,7 +314,7 @@ function Hero({ entry, entries, meta, pending, heroRef, onEyebrow, onContents, h
             "22 min · 7 parts", that opens the parts (the row of part chips is gone; the bar's parts button stays). */}
         {meta ? (n >= 2
           ? <button type="button" className="ans-meta ans-contents-line" aria-haspopup="dialog" onClick={onContents}>{line}<span className="ans-sep">{SEP}</span><span className="ans-more">Contents</span><Chev dir="down" /></button>
-          : <p className="ans-meta">{line}</p>) : pending ? <p className="ans-meta"><em>Loading contents…</em></p> : null}
+          : <p className="ans-meta">{line}</p>) : pending ? <p className="ans-meta"><em>Loading the contents…</em></p> : null}
       </header>
     </>
   );
