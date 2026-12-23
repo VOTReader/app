@@ -9,10 +9,36 @@
        outside it (adjustAutoscrollDestinationForInsetEdges). Under a top bar of 66 px that is 66 to 86 px each time.
    caretRangeFromPoint is the same hit test and positionForPoint those use, so in WebKit the places are Safari's own. */
 
-/** Put into the page before the app: it is taken for an iPhone (the property only Safari on iOS knows). */
+/** Put into the page before the app: it is taken for an iPhone (the property only Safari on iOS knows), and it lets go of the
+    selection as Safari does, when something that does not hold its start takes the focus (WebKit, clearSelectionIfNeeded). */
 export function beApple() {
   const real = CSS.supports.bind(CSS);
   CSS.supports = /** @type {any} */ ((/** @type {any[]} */ ...a) => (/touch-callout/.test(String(a[0])) ? true : real(.../** @type {[any, any]} */ (a))));
+  const focus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (...a) {
+    const was = document.activeElement;
+    focus.apply(this, a);
+    const s = getSelection();
+    if (s && s.rangeCount && !s.isCollapsed && document.activeElement === this && was !== this && !this.contains(s.getRangeAt(0).startContainer)) s.removeAllRanges();
+  };
+}
+
+/** In the page: a finger holds the word at x, y, from its first touch. Safari chooses the word while it is down; then it lifts, or
+    Safari has taken the touch for itself (`lost`) and tells no lift. What stands 2.5 s later, the menu and the words.
+    @param {{ x: number, y: number, lost?: boolean }} o */
+export async function holdWord({ x, y, lost }) {
+  const wait = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+  const s = /** @type {Selection} */ (getSelection());
+  const hit = /** @type {Range} */ (document.caretRangeFromPoint(x, y)), el = /** @type {Element} */ (hit.startContainer.parentElement);
+  const tell = (/** @type {string} */ t) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerType: 'touch', pointerId: 5, isPrimary: true }));
+  tell('pointerdown'); await wait(550);
+  const at = /** @type {Range} */ (document.caretRangeFromPoint(x, y)), n = /** @type {Text} */ (at.startContainer);
+  let a = at.startOffset, b = a; while (a > 0 && /\S/.test(n.data[a - 1])) a--; while (b < n.data.length && /\S/.test(n.data[b])) b++;
+  s.setBaseAndExtent(n, a, n, b); await wait(250);
+  const word = String(s);
+  if (lost) { tell('pointercancel'); el.dispatchEvent(new Event('touchcancel', { bubbles: true })); } else tell('pointerup');
+  await wait(2500);
+  return { word, words: String(s), menu: !!document.querySelector('.sel-toolbar') };
 }
 
 /** Put into the page once it stands: window.__finger. */

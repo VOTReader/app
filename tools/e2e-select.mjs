@@ -5,12 +5,13 @@
      - a finger near a footnote number counted as one at the top of the paragraph (Safari and a pseudo-element of an inline box);
      - the START handle was not guarded: over the top bar the page flew to its first words and all of it was chosen;
      - an end at the end of a line counted as lost, so the page began to roll under a finger in the right margin.
+   And the one she met first: the menu took the focus as it rose, Safari let go of the words, and the menu left again.
    tools/select-driver.mjs plays what Safari does for the finger the page never hears. The first of the three shows only in
    Safari's own engine: `SELECT_WEBKIT=path/to/playwright node tools/e2e-select.mjs` runs all of this there (app-css.test.js
    holds the cause of it). */
 import { createRequire } from 'node:module';
 import { serveOwnTree } from './e2e-read-serve.mjs';
-import { beApple, putFinger } from './select-driver.mjs';
+import { beApple, putFinger, holdWord } from './select-driver.mjs';
 
 const W = 390, H = 844, PAGE = '?p=' + encodeURIComponent('letter:death-and-awakening:3');
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -101,6 +102,41 @@ for (const [name, which, at, legs] of CASES) {
   if (wrong.length) failed++;
   console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${name}: from "${word}" ${last.len} characters, the page ${Math.round(Math.abs(last.top - held[0].top))} px at up to ${Math.round(fastest)} px/s${wrong.length ? '\n       ' + wrong.join('\n       ') : ''}`);
 }
+// A word held from the first touch, and a tap on a verse: the menu rises and stays, and the words stay chosen.
+/** @type {[string, string, string][]} */
+const HOLDS = [
+  ['a word held in a letter', 'letter:death-and-awakening:3', ''], ['a touch Safari took for itself', 'letter:death-and-awakening:3', 'lost'],
+  ['a word held in the Bible', 'bible:john:3:16', ''], ['a tap on a verse', 'bible:john:3:16', 'tap'],
+];
+let there = '';
+for (const [name, where, how] of HOLDS) {
+  if (where !== there) {
+    there = where;
+    await page.goto(url + '?p=' + encodeURIComponent(where), { waitUntil: 'load' });
+    await page.waitForSelector('.pager-page.is-active [data-hl-key]', { timeout: 60000 });
+    await sleep(3000);
+  } else { await page.evaluate(() => { const s = getSelection(); if (s) s.removeAllRanges(); }); await sleep(900); }
+  const at = await page.evaluate(() => {
+    for (let y = 300; y < innerHeight - 160; y += 4) {
+      const h = document.caretRangeFromPoint(180, y), on = document.elementFromPoint(180, y), n = /** @type {any} */ (h && h.startContainer);
+      if (h && n.nodeType === 3 && on && on.closest('[data-hl-key]') && !on.closest('.fn-ref') && /[A-Za-z]{5}/.test(n.data.slice(Math.max(0, h.startOffset - 4), h.startOffset + 5))) return { x: 180, y };
+    }
+    return null;
+  });
+  /** @type {any} */ let r = null;
+  if (at && how === 'tap') {
+    await page.touchscreen.tap(at.x, at.y);
+    await sleep(2500);
+    r = await page.evaluate(() => ({ word: '', words: String(getSelection()), menu: !!document.querySelector('.sel-toolbar') }));
+  } else if (at) r = await page.evaluate(holdWord, { ...at, lost: how === 'lost' });
+  const good = !!r && r.menu && r.words.trim().length > 1 && (!r.word || r.words === r.word);
+  if (!good) failed++;
+  console.log(`${good ? 'ok  ' : 'FAIL'} ${name}: ${r ? `"${r.words.slice(0, 30)}" chosen, the menu ${r.menu ? 'stands' : 'is not there'}` : 'no word found'}`);
+}
+await page.goto(url + PAGE, { waitUntil: 'load' });
+await page.waitForSelector('.pager-page.is-active [data-hl-key]', { timeout: 60000 });
+await sleep(2500);
+await page.evaluate(putFinger);
 // Every footnote number of the letter, pressed on and just beside: the caret stands where the finger is.
 const presses = await page.evaluate(async () => {
   const c = /** @type {any} */ (window).__finger.column(); let tried = 0; const bad = [];
@@ -122,5 +158,5 @@ if (presses.bad.length || presses.tried < 20) failed++;
 console.log(`${presses.bad.length || presses.tried < 20 ? 'FAIL' : 'ok  '} ${presses.tried} presses round the footnote numbers, ${presses.bad.length} land elsewhere ${presses.bad.slice(0, 5).join(' | ')}`);
 if (errors.length) { failed++; console.log('FAIL page errors: ' + errors.join(' | ')); }
 await browser.close(); server.close();
-console.log(failed ? `e2e:select FAIL, ${failed} of ${CASES.length + 1}` : 'e2e:select PASS');
+console.log(failed ? `e2e:select FAIL, ${failed} of ${CASES.length + HOLDS.length + 1}` : 'e2e:select PASS');
 process.exit(failed ? 1 : 0);
