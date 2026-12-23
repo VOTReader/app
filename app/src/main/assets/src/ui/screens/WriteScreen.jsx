@@ -1,23 +1,23 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   WriteScreen — bundle-b, beside its mailbox
+   WriteScreen — the page of Send feedback
    ═══════════════════════════════════════════════════════════════════════
    "Send feedback" (Corbin 2026-12-23): one box, a picture or four, Send.
    It goes to him, the disciple who made this app, not to Timothy and not to
    the ministry, and the first line says so. Under "Goes with it" stands all
    that goes beside the words, as he will read it, each line with a switch.
    Keeping, drawing pictures again and sending are utils/mailbox.js's.
-   Bundle-d is full to its ceiling, so the page stands in bundle-b and its
-   route (screen-routes.jsx) hands it bundle-d's rows, buttons and icons.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { Mailbox, MAIL_WORDS_MAX } from '../../utils/mailbox.js';
+import { ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
+import { UiIcon } from '../components/UiIcon.jsx';
 
 const NOT_ADDED = { full: 'Four pictures is the most.', unread: 'Couldn’t open that picture.' };
 
-/** @param {{ blob: Blob, n: number, UiIcon: any }} props */
-function Picture({ blob, n, UiIcon }) {
+/** @param {{ blob: Blob, n: number }} props */
+function Picture({ blob, n }) {
   const url = React.useMemo(() => URL.createObjectURL(blob), [blob]);
   React.useEffect(() => () => URL.revokeObjectURL(url), [url]);
   return (
@@ -28,8 +28,8 @@ function Picture({ blob, n, UiIcon }) {
   );
 }
 
-/** @param {{ onBack: () => void, backLabel: string, origin: any, settings: any, parts: { ListRow: any, SectionLabel: any, UiButton: any, UiIcon: any } }} props */
-export function WriteScreen({ onBack, backLabel, origin, settings, parts: { ListRow, SectionLabel, UiButton, UiIcon } }) {
+/** @param {{ onBack: () => void, backLabel: string, origin: any, settings: any }} props */
+export function WriteScreen({ onBack, backLabel, origin, settings }) {
   useStoreVersion(Mailbox);
   useStoreVersion(NetStatus);
   const online = !NetStatus.isOffline();
@@ -71,7 +71,7 @@ export function WriteScreen({ onBack, backLabel, origin, settings, parts: { List
             <textarea className="note-sheet-textarea wm-words" rows={6} maxLength={MAIL_WORDS_MAX} value={words} aria-label="Your message"
               placeholder="What’s wrong, or what would be better?" onChange={(e) => Mailbox.edit({ words: e.target.value })}
               onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); add(e.clipboardData.files); } }} />
-            {pics.length ? <div className="wm-pics">{pics.map((/** @type {Blob} */ b, /** @type {number} */ i) => <Picture key={i + '-' + b.size} blob={b} n={i + 1} UiIcon={UiIcon} />)}</div> : null}
+            {pics.length ? <div className="wm-pics">{pics.map((/** @type {Blob} */ b, /** @type {number} */ i) => <Picture key={i + '-' + b.size} blob={b} n={i + 1} />)}</div> : null}
             <div className="wm-acts">
               <UiButton icon="img" onClick={() => file.current.click()}>Add a picture</UiButton>
               <UiButton kind="primary" disabled={!words.trim() && !pics.length} onClick={send}>Send</UiButton>

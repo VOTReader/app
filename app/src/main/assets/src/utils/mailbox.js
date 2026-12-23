@@ -25,7 +25,7 @@
    backup; Delete all my data deletes it (backup-flow.js). A phone where nobody
    wrote never gets one: only a first write makes it.
 
-   Bundle-b; the WriteScreen reads the `Mailbox` global.
+   Bundle-d; _entry-d.js starts it.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { JournalMediaStore } from '../stores/journal-media-store.js';

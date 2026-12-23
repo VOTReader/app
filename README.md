@@ -81,6 +81,8 @@ boot. Three more, the corpora, load the first time something needs them, and the
 | `bundle-a-vot.js` | `__loadVotCorpus()` | `tools/build.py` | the VOT collections (the volumes, the letters, WTLB, The Blessed) |
 | `bundle-w.js` | `new Worker()` in `src/search/worker-client.js` | `src/search/worker.js` | the search worker (a module worker; the work is in `worker-ops.js`) |
 
+- Bundle-d takes some modules from bundle-b instead of carrying a copy (`tools/esbuild-lent.mjs` names them): import
+  them as always, the build does the rest. A new name of one of them goes in that list and in `_entry-b.js`'s `__lent`.
 - Code is not split; data is. The screen bundles e-h were folded into bundle-d on 2026-10-13 (lz1; the measurements
   and the reasons are in ARCHITECTURE.md, "Lazy corpora"). An old page that asks the service worker for a retired
   `bundle-[e-h].js` gets a one-time reload onto the new build.

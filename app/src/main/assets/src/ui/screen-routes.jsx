@@ -68,8 +68,7 @@ import { isAnswersGroupKey } from '../utils/answers-retired.js';
 import { answersSectionAnchor } from '../utils/answers-sections.js';
 import { GARDEN_DEFAULT_TIER, GARDEN_TOTAL } from '../utils/garden.js';
 import { GardenDoor } from './screens/GardenDoor.jsx';
-import { ListRow, SectionLabel, UiButton } from './components/UiParts.jsx';
-import { UiIcon } from './components/UiIcon.jsx';
+import { WriteScreen } from './screens/WriteScreen.jsx';
 import { setWriteDoor } from '../utils/write-door.js';
 import { studiesInOrder } from './screens/StudiesHome.jsx';
 import { searchBackActive, isSearchLook, RESULTS_LABEL } from '../utils/search-visit.js';
@@ -1330,7 +1329,7 @@ export function buildScreenRoutes({
       />
     ),
     'write': () => (
-      <WriteScreen onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} origin={navOrigin} settings={settings} parts={{ ListRow, SectionLabel, UiButton, UiIcon }} />
+      <WriteScreen onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} origin={navOrigin} settings={settings} />
     ),
     'history': () => (
       <HistoryScreen

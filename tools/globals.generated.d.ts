@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 517 distinct identifiers.
+// Total: 515 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -174,7 +174,6 @@ declare const MATTHEW_NKJV: any;
 declare const MATTHEW_PLAIN: any;
 declare const MONTH_ABBR: any;
 declare const MONTH_NAMES: any;
-declare const Mailbox: any;
 declare const MatthewChapterView: any;
 declare const ModeToggle: any;
 declare const MultiNotePopover: any;
@@ -270,7 +269,6 @@ declare const WTLB_ONE: any;
 declare const WTLB_SCRIPTURES: any;
 declare const WTLB_TWO: any;
 declare const WelcomedFlagStore: any;
-declare const WriteScreen: any;
 declare const WrittenRefs: any;
 declare const WtlbEntryView: any;
 declare const _CROSS_CHAPTER_TAIL: any;
@@ -653,7 +651,6 @@ interface Window {
   MATTHEW_PLAIN: any;
   MONTH_ABBR: any;
   MONTH_NAMES: any;
-  Mailbox: any;
   MatthewChapterView: any;
   ModeToggle: any;
   MultiNotePopover: any;
@@ -752,7 +749,6 @@ interface Window {
   WTLB_SCRIPTURES: any;
   WTLB_TWO: any;
   WelcomedFlagStore: any;
-  WriteScreen: any;
   WrittenRefs: any;
   WtlbEntryView: any;
   _CROSS_CHAPTER_TAIL: any;
@@ -782,6 +778,7 @@ interface Window {
   __historyReady: any;
   __hlDomV: any;
   __journalEditorBack: any;
+  __lent: any;
   __loadAnswersCorpus: any;
   __loadAudioSync: any;
   __loadBibleCorpus: any;

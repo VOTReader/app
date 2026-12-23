@@ -4,8 +4,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
 import { WriteScreen } from './WriteScreen.jsx';
 import { Mailbox } from '../../utils/mailbox.js';
-import { ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
-import { UiIcon } from '../components/UiIcon.jsx';
 
 const FACTS = [{ key: 'page', label: 'Where you were', value: 'Genesis 3 · KJV' }, { key: 'app', label: 'Version', value: 'v1.0.2' }];
 let offline;
@@ -20,7 +18,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); delete globalThis.ScreenLayout; delete globalThis.NetStatus; });
 
-const draw = async (props) => { const r = render(<WriteScreen onBack={() => {}} backLabel="Back" origin={null} settings={{}} parts={{ ListRow, SectionLabel, UiButton, UiIcon }} {...props} />); await act(async () => {}); return r; };
+const draw = async (props) => { const r = render(<WriteScreen onBack={() => {}} backLabel="Back" origin={null} settings={{}} {...props} />); await act(async () => {}); return r; };
 const type = (words) => fireEvent.change(screen.getByLabelText('Your message'), { target: { value: words } });
 const button = (name) => screen.getByRole('button', { name });
 

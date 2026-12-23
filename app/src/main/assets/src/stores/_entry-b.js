@@ -139,8 +139,6 @@ import { useDocumentTitle } from '../hooks/use-document-title.js';
 import { useTabTitleMemo } from '../hooks/use-tab-title-memo.js';
 import { useLazyBundles } from '../hooks/use-lazy-bundles.js';
 import { useDesktopKeyboard } from '../hooks/use-desktop-keyboard.js';
-import { Mailbox } from '../utils/mailbox.js';
-import { WriteScreen } from '../ui/screens/WriteScreen.jsx';
 import { useSharedPassageLink } from '../hooks/use-shared-passage-link.js';
 import { useSharedSongsLink } from '../hooks/use-shared-songs-link.js';
 import { useStorageInfo } from '../hooks/use-storage-info.js';
@@ -149,7 +147,7 @@ import { recoverNativeMemos } from '../utils/native-memo-recovery.js';
 import { StorageHealth } from '../utils/storage-health.js';
 import { measureUserData, recordUserDataSample } from '../utils/user-data-size.js';
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
-import { validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup } from '../utils/import-validators.js';
+import { validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup, findUnsafeKey, isKnownBackupPart, validateV3MediaMetadata } from '../utils/import-validators.js';
 import { registerServiceWorker } from '../utils/sw-register.js';
 import { attachInstallCapture } from '../utils/install-offer.js';
 import { announceUpdateIfAny } from '../utils/update-toast.js';
@@ -160,7 +158,12 @@ import {
   COLLECTIONS, COL_BY_KEY, COL_BY_CARD, COL_BY_LETTER_SC, COL_BY_INDEX_SC, COL_BY_READ_KEY, _NAV_ICONS, COL_NAV_ICON,
   READING_CHAIN, colLetters, colPreface, colLetterArr, LETTER_SCREEN_SET, _allBooks, _matthew, _studies, parseRefStr,
   splitCompoundRef, findBook, parseScriptureRef, resolveVerseText, findEntryContext, lookupVersesFromBooks,
+  OWN_LETTER_COLS, _boundaryShort, editionBookId,
 } from '../data/scripture-resolution.js';
+import { BIBLE_BOOKS } from '../data/canon-books.js';
+import { PIECES_PER_TX, chunkOwner, commitNow, deleteValue, foldRows, getValue, isChunkKey, writeQueue, writeValue } from './idb-chunks.js';
+import { TABS, TAB_LABELS, TAB_ROOTS, barShown, litTab, sectionOf, tabTap } from '../utils/app-sections.js';
+import { scrollKeyForTabWith } from '../utils/scroll-key.js';
 import { resolveVotLetter, isHiddenManna } from '../data/letter-linking.js';
 import { votNoteVolLabel } from '../data/vot-note-label.js';
 
@@ -298,10 +301,22 @@ Object.assign(window, {
   findEntryContext, lookupVersesFromBooks,
   resolveVotLetter, isHiddenManna,
   votNoteVolLabel,
-  // A message to the maker (WriteScreen): the page, its draft and its outbox.
-  Mailbox, WriteScreen,
 });
-Mailbox.start();
+
+// ── Lent to bundle-d ────────────────────────────────────────────────────
+// What bundle-d reads from here instead of carrying a second copy: the modules and names of LENT in tools/esbuild-lent.mjs
+// (its test holds the two lists together). It loads after this file and reads them as it starts.
+window.__lent = {
+  'data/scripture-resolution.js': { COLLECTIONS, COL_BY_KEY, COL_BY_LETTER_SC, COL_BY_READ_KEY, LETTER_SCREEN_SET, OWN_LETTER_COLS, READING_CHAIN, _boundaryShort, _matthew, colLetterArr, colPreface, editionBookId, findBook, splitCompoundRef },
+  'data/canon-books.js': { BIBLE_BOOKS },
+  'stores/idb-chunks.js': { PIECES_PER_TX, chunkOwner, commitNow, deleteValue, foldRows, getValue, isChunkKey, writeQueue, writeValue },
+  'stores/journal-media-store.js': { JournalMediaStore },
+  'utils/app-sections.js': { TABS, TAB_LABELS, TAB_ROOTS, barShown, litTab, sectionOf, tabTap },
+  'utils/build-version.js': { fetchServerBuildVersion, getBuildVersion },
+  'utils/import-validators.js': { findUnsafeKey, isKnownBackupPart, validateStorePayload, validateV3MediaMetadata },
+  'utils/platform-bridge.js': { PlatformBridge },
+  'utils/scroll-key.js': { scrollKeyForTabWith },
+};
 
 // ── Service worker (W3) — web-only, gated by PlatformBridge ────────────
 registerServiceWorker();

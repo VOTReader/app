@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const scripts = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts;
-const esbuildSteps = Object.entries(scripts).filter(([k, v]) => /^build:/.test(k) && /^esbuild /.test(v));
+const esbuildSteps = Object.entries(scripts).filter(([k, v]) => /^build:/.test(k) && /^(?:esbuild|node tools\/esbuild-lent\.mjs) /.test(v));
 
 describe('esbuild targets', () => {
   it('finds the esbuild build steps', () => {

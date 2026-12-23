@@ -243,6 +243,7 @@ import * as JournalEditor from './screens/JournalEditorScreen.jsx';
 import { JournalInsertSheet } from './sheets/JournalInsertSheet.jsx';
 import { JournalRecordingSheet } from './sheets/JournalRecordingSheet.jsx';
 import { StudiesHome } from './screens/StudiesHome.jsx';
+import { Mailbox } from '../utils/mailbox.js';
 import { BibleStudyIndex } from './screens/BibleStudyIndex.jsx';
 import { BibleStudyChapterView } from './screens/BibleStudyChapterView.jsx';
 import { MatthewChapterView } from './screens/MatthewChapterView.jsx';
@@ -373,6 +374,8 @@ Object.assign(window, {
   // App (composition root)
   App,
 });
+// Send feedback: what was written without a connection goes once there is one.
+Mailbox.start();
 
 // The three journal screens, spread whole: the wildcard keeps every export,
 // including the internal helpers the other two screens reach by bare name.
