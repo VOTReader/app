@@ -156,7 +156,7 @@ describe('AudioSongsScreen -- the hub', () => {
 
   it('Find filters songs in memory by title, maker or letter, and says so when nothing matches', () => {
     renderScreen();
-    const input = screen.getByPlaceholderText('Song, letter, or maker');
+    const input = screen.getByPlaceholderText('Song, letter, or songwriter');
     fireEvent.change(input, { target: { value: 'love awaits' } });
     expect(screen.getByText('1 song').getAttribute('aria-live')).toBe('polite');    // the count is announced (n3-11)
     const row = rowOf('Come, Love Awaits You');
@@ -218,7 +218,7 @@ describe('AudioSongsScreen -- the hub', () => {
 
   it('a hub frame opened from Search arrives with its Find box filled', () => {
     renderScreen([{ k: 'hub', q: 'love awaits' }]);
-    expect(screen.getByPlaceholderText('Song, letter, or maker').value).toBe('love awaits');
+    expect(screen.getByPlaceholderText('Song, letter, or songwriter').value).toBe('love awaits');
     expect(rowOf('Come, Love Awaits You')).toBeTruthy();
   });
 });

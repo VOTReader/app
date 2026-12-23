@@ -83,10 +83,10 @@ const SETS = [
   { name: 'words', sec: 'only', title: 'The Letters, sung', line: '', about: 'Songs that sing a Letter, word for word.' },
   { name: 'spoken', sec: 'only', title: 'Spoken word', line: '', about: 'A Letter or Scripture, read aloud over music.' },
   { name: 'scripture', sec: 'only', title: 'Scripture, sung', line: '', about: 'Songs that sing Scripture, word for word.' },
-  { name: 'partly', sec: 'partly', title: 'Partly the Word', line: 'The maker’s own song, quoting a Letter or Scripture', about: 'Songs in the maker’s own words that quote a Letter, or Scripture.', eyebrow: 'His words and the maker’s' },
-  { name: 'about', sec: 'own', title: 'About a Letter', line: 'One Letter’s message, retold', about: 'Songs about one Letter, in the maker’s own words.' },
-  { name: 'inspired', sec: 'own', title: 'Inspired by the Letters', line: 'Grown out of the Letters', about: 'Songs the Letters inspired, in the makers’ own words.' },
-  { name: 'passage', sec: 'own', title: 'About a Bible passage', line: 'A passage retold', about: 'Songs about a Bible passage, in the maker’s own words.' },
+  { name: 'partly', sec: 'partly', title: 'Partly the Word', line: 'The songwriter’s own song, quoting a Letter or Scripture', about: 'Songs in the songwriter’s own words that quote a Letter, or Scripture.', eyebrow: 'The Word, and the songwriter’s own' },
+  { name: 'about', sec: 'own', title: 'About a Letter', line: 'One Letter’s message, retold', about: 'Songs about one Letter, in the songwriter’s own words.' },
+  { name: 'inspired', sec: 'own', title: 'Inspired by the Letters', line: 'Grown out of the Letters', about: 'Songs the Letters inspired, in the songwriters’ own words.' },
+  { name: 'passage', sec: 'own', title: 'About a Bible passage', line: 'A passage retold', about: 'Songs about a Bible passage, in the songwriter’s own words.' },
   { name: 'prayers', sec: 'own', title: 'Prayers', line: 'Prayers the flock sing', about: 'Prayers the flock sing.' },
   { name: 'originals', sec: 'own', title: 'Flock originals', line: 'Praise, testimony and more', about: 'The flock’s own songs.' },
   { name: ONLY, sec: '', title: 'The Lord’s Word only', line: '', about: 'Every word is from a Letter or from Scripture.', eyebrow: 'Nothing added', hidden: true },
@@ -124,7 +124,7 @@ function playlistOf(frame) {
   if (v.indexOf('set:') === 0) {
     const name = v.slice(4);
     if (name.indexOf(MAKER) === 0 && name.length > MAKER.length) {
-      return { key: name, title: name.slice(MAKER.length), about: 'Songs by ' + name.slice(MAKER.length) + '.', eyebrow: 'By maker' };
+      return { key: name, title: name.slice(MAKER.length), about: 'Songs by ' + name.slice(MAKER.length) + '.', eyebrow: 'By songwriter' };
     }
     const set = SETS.find((x) => x.name === name);
     return set ? { key: set.name, title: set.title, about: set.about, eyebrow: set.eyebrow || sectionOf(set.name) || 'Playlists' } : null;
@@ -468,7 +468,7 @@ function listContent(v, library, sp) {
     const letter = songLetterOf({ src: { k: 'letter', id: key, c: 'h' } });
     return { eyebrow: 'Songs from this letter', title: (letter && letter.title) || 'Songs from this letter', families: fams, songs: null, empty: 'No songs from this letter yet.' };
   }
-  if (v === 'makers') return { eyebrow: 'Playlists', title: 'By maker', families: null, songs: null, empty: '' };
+  if (v === 'makers') return { eyebrow: 'Playlists', title: 'By songwriter', families: null, songs: null, empty: '' };
   const pl = v.indexOf('set:') === 0 ? playlistOf({ v }) : null;
   if (pl) return { eyebrow: pl.eyebrow, title: pl.title, about: pl.about, families: familiesOfSongs(cat.songsForKey(pl.key, false)), songs: null, empty: 'This playlist may have another name now.' };
   const shelf = SHELVES.find((x) => x.v === v);
@@ -840,9 +840,9 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
   const find = (
     <label className="ui-field songs-find">
       <UiIcon name="search" />
-      <span className="sr-only">{style ? 'Find a song in ' + styleName : 'Find a song, a letter, or a maker'}</span>
+      <span className="sr-only">{style ? 'Find a song in ' + styleName : 'Find a song, a letter, or a songwriter'}</span>
       <input type="search" aria-label="Find a song" value={query} onChange={(event) => setQuery(event.target.value)}
-        placeholder={style ? 'Find a song in ' + styleName : 'Song, letter, or maker'} enterKeyHint="search" />
+        placeholder={style ? 'Find a song in ' + styleName : 'Song, letter, or songwriter'} enterKeyHint="search" />
       {query ? <button type="button" className="songs-find-clear" onClick={() => setQuery('')} aria-label="Clear the song search"><UiIcon name="x" size="sm" /></button> : null}
     </label>
   );
@@ -946,7 +946,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
           {ownSets.length || makers.length ? (
             <ListGroup label="In the flock’s own words" className="songs-sets">
               {ownSets.map(setRow)}
-              {makers.length ? <ListRow noLead title="By maker" meta="Hear one maker’s songs" value={songCountLabel(makers.length, 'maker', 'makers')} onClick={() => open({ k: 'list', v: 'makers' })} /> : null}
+              {makers.length ? <ListRow noLead title="By songwriter" meta="The songs of each" value={songCountLabel(makers.length, 'songwriter', 'songwriters')} onClick={() => open({ k: 'list', v: 'makers' })} /> : null}
             </ListGroup>
           ) : null}
           {tallyReady && loved.length >= LOVED_MIN ? (
@@ -1042,11 +1042,11 @@ function MakersPage({ onPush }) {
   return (
     <>
       <header className="songs-hero songs-list-hero">
-        {makers.length ? <p className="songs-intro">{songCountLabel(makers.length, 'maker', 'makers') + ' · ' + songCountLabel(total)}</p> : null}
+        {makers.length ? <p className="songs-intro">{songCountLabel(makers.length, 'songwriter', 'songwriters') + ' · ' + songCountLabel(total)}</p> : null}
       </header>
-      <section className="songs-section" aria-label="By maker">
+      <section className="songs-section" aria-label="By songwriter">
         {makers.length ? (
-          <ListGroup className="songs-sets songs-makers" ariaLabel="Makers">
+          <ListGroup className="songs-sets songs-makers" ariaLabel="Songwriters">
             {makers.map((m) => (
               <PlaylistRow key={m.name} covers={coversOf(cat.songsInSet(MAKER + m.name))} title={m.name} value={songCountLabel(m.n)}
                 onClick={() => onPush({ k: 'list', v: 'set:' + MAKER + m.name })} />

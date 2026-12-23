@@ -109,7 +109,7 @@ describe('the sets on the catalog\'s basis, Word first (Corbin 2026-12-02)', () 
     // read with music keep a row of their own.
     expect(titles('.songs-word-rows')).toEqual(['The Letters, sung', 'Letters read with music']);
     expect(titles('.songs-set-row')).toEqual([]);
-    expect(titles('.songs-sets')).toEqual(['About a Letter', 'Inspired by the Letters', 'By maker']);
+    expect(titles('.songs-sets')).toEqual(['About a Letter', 'Inspired by the Letters', 'By songwriter']);
     expect(leads('unsorted').length).toBeGreaterThan(0);
     expect(screen.queryByText('Not sorted yet')).toBeNull();
   });
