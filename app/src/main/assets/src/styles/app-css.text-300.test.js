@@ -68,6 +68,10 @@ describe('300 % leftovers (lw-ui-13)', () => {
   it('a title that is one long word stays whole on a phone', () => {
     for (const sel of ['.vot-large-text .note-card-num, .vot-large-text .note-card-title', '.vot-large-text .settings-group-head .settings-section-label', '.vot-large-text .jrn-grow-title']) expect(rule(sel), sel).toMatch(/font-size:\s*min\(var\(--ts-[a-z]+\),\s*\d+vw\)/);
   });
+  it('on a phone on its side a sheet keeps room for its words, and the Garden title keeps to two lines', () => {
+    expect(RAW).toMatch(/@media \(orientation: landscape\) and \(max-height: 500px\) and \(min-width: 600px\) \{\s*\.vot-large-text \.ui-sheet-foot:not\(\.is-stacked\) \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\); \}\s*\.vot-large-text \.ui-sheet-foot > \.ui-btn \{ font-size: min\(var\(--ts-[a-z]+\), 7vh\); \}/);
+    expect(rule('.vot-large-text .garden-title')).toMatch(/font-size:\s*min\(var\(--ts-headline\),\s*10vw\)/);
+  });
   it('a name in Up next is never cut at large text', () => {
     expect(rule('.vot-large-text .audio-manager-queue-main strong')).toMatch(/-webkit-line-clamp:\s*unset/);
   });

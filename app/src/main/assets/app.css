@@ -3752,7 +3752,7 @@
     .garden-back-btn { flex:none; width:var(--tap); height:var(--tap); display:flex; align-items:center; justify-content:center; background:none; border:0; border-radius:var(--r-chip); color:var(--text-1); cursor:pointer; }
     .garden-title { flex:1; min-width:0; margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     /* lw-ui-8: 'A Return to T…' at text 1.8; the title takes two lines there (the bar floats over the page's top margin) */
-    .vot-large-text .garden-title { white-space: normal; text-overflow: clip; line-height: 1.2; text-wrap: balance; }
+    .vot-large-text .garden-title { white-space: normal; text-overflow: clip; font-size: min(var(--ts-headline), 10vw); line-height: 1.2; text-wrap: balance; }   /* 320 px at 200 %: a third line lay on the photograph */
     .garden-bottom-bar { position:absolute; bottom:0; left:0; right:0; z-index:10; padding:var(--sp-6) var(--sp-2) max(var(--sp-1), var(--dock-sys)); background:linear-gradient(to top, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0)); pointer-events:none; }
     /* Bare controls on the dark, like the bar above; between them the picture itself takes the finger. */
     .garden-bottom-bar button { pointer-events:auto; }
@@ -5550,6 +5550,11 @@
        Wi-Fi) stack full width at every text size, the plain one above the gold one, as the large-text foot orders them. */
     .ui-sheet-foot.is-stacked { grid-template-columns: minmax(0, 1fr); }
     .vot-large-text .ui-sheet-foot > .ui-btn { min-width: 0; height: auto; white-space: normal; text-align: center; padding: 6px 12px; border-radius: var(--r-card); }
+    /* A phone on its side is wide and low: one over the other, the two left less than a line of the sheet's words to read. */
+    @media (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
+      .vot-large-text .ui-sheet-foot:not(.is-stacked) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .vot-large-text .ui-sheet-foot > .ui-btn { font-size: min(var(--ts-control), 7vh); }
+    }
     /* A run inside a wrapping label that stays on one line, as a size's number and unit ("1.24 GB"). */
     .ui-sheet-foot .ui-nowrap { white-space: nowrap; }
     /* "Open the Garden" in one line, so it is in sight at the foot of a small phone */
