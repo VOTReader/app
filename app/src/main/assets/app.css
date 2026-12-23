@@ -1273,7 +1273,7 @@
         display: flex; flex-wrap: wrap; min-width: 0; max-height: calc(1em * var(--lh-meta)); margin-left: -0.8em;
         overflow: hidden; font-variant-numeric: tabular-nums;
       }
-      .vot-large-text .audio-bar-sub { flex-wrap: wrap; }
+      .vot-large-text .audio-bar-sub { flex-wrap: wrap; font-size: min(var(--ts-meta), 19px); }   /* under the name, so smaller than it */
       .vot-large-text .audio-bar-line2.is-offline, .audio-bar-line2.is-failed { max-height: none; }
       .audio-bar-seg { position: relative; box-sizing: border-box; max-width: 100%; padding-left: 0.8em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
       .audio-bar-dot { position: absolute; left: 0.28em; }
@@ -3329,6 +3329,7 @@
     .song-menu-votes > .ui-btn.is-on { background: var(--accent-soft); color: var(--accent); }
     /* W3d listen: the players (au-player, au-splayer): a quiet kicker, the star in the bar, the words,
        four worded tools that show their values */
+    .np-times { font-size: min(var(--fs-15), 21px); }   /* no larger than the name above */
     .np-kicker, .np-kicker-from, .np-kicker-at, .np-kicker-dot { color: var(--text-2); font-family: var(--font-ui); font-size: min(var(--ts-meta), 21px); font-weight: 400; letter-spacing: 0; text-transform: none; }
     .np-star { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; justify-self: end; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-1); cursor: pointer; }
     .np-star.is-on { color: var(--accent); }
@@ -8957,6 +8958,7 @@ body.light .install-ask-go { color: #fff; }
     @media (min-width: 768px) and (min-height: 500px) {
       :root.vot-large-text { --ts-title: min(var(--fs-22), 32px); }
       .vot-large-text .audio-bar-title { font-size: var(--ts-body); }
+      .vot-large-text .audio-bar-sub { font-size: var(--ts-meta); }
     }
     @media (min-width: 600px) and (max-width: 767.98px) and (min-height: 500px) { .screen-layout > .top-nav-root { margin-inline: max(0px, calc((100% - 36rem) / 2)); } }   /* half a laptop's window, a small tablet */
     /* The journal's page (journal-styles.js, which loads later: hence the body): Insert, Photo and Voice stand under the page

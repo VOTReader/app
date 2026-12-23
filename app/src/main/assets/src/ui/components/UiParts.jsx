@@ -30,9 +30,9 @@ import { measureFitScale } from '../../utils/fit-words.js';
 const cx = (...parts) => parts.filter(Boolean).join(' ');
 
 /** A small line of facts, as it may break: the dot stays with the word before it ("· NKJV" began a line at large text;
- *  utils/dot-line.js), and a range ("Genesis 17-20") never breaks at its hyphen. @param {any} said */
+ *  utils/dot-line.js), a length stays whole ("4 min"), and a range ("Genesis 17-20") never breaks at its hyphen. @param {any} said */
 export const whole = (said) => {
-  const text = typeof said === 'string' ? said.split(' · ').join('\u00a0· ') : said;
+  const text = typeof said === 'string' ? said.split(' · ').join('\u00a0· ').replace(/(\d) (?=(h|min)\b)/g, '$1\u00a0') : said;
   return typeof text !== 'string' || !/\d-\d/.test(text) ? text : text.split(/(\S*\d-\d\S*)/).map((s, i) => (i % 2 ? <span key={i} className="ui-nowrap">{s}</span> : s));
 };
 
