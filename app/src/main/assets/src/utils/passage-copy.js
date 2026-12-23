@@ -415,11 +415,15 @@ function quoteLines(clips) {
   return lines;
 }
 
+/** A cite in the running text ("(Colossians 1:16-17)"). The texts write most of them right against the word before, and the
+    page keeps them apart with a margin, which plain text has not got. */
+const CITE = '.wtlb-cite, .inline-scrip-ref';
+
 /** Plain text of a cloned block: whitespace collapsed as the page shows it,
     a line per <br> and per block element, chrome left out, a verse number
-    followed by a space (or left out, `numbers` false).
+    followed by a space (or left out, `numbers` false), a cite after a space.
     @param {Node} frag @param {boolean} [numbers] @returns {string} */
-function plainText(frag, numbers = true) {
+export function plainText(frag, numbers = true) {
   let out = '';
   const newline = () => { if (out && out[out.length - 1] !== '\n') out += '\n'; };
   /** @param {Node} node */
@@ -436,6 +440,7 @@ function plainText(frag, numbers = true) {
         if (n && numbers) out += n + ' ';
         return;
       }
+      if (el.matches(CITE) && /[^\s([{“‘"'—–-]$/.test(out)) out += ' ';
     }
     const block = !!el && BLOCK_TAGS.has(el.tagName);
     if (block) newline();

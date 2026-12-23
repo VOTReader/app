@@ -13,7 +13,7 @@ import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { answersIsTopicKey, answersCardFor, answersCardWords } from '../../utils/answers-extras.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
-import { isVerseKey, passageCopy, passageLabel, passageSourceFor, editionOf } from '../../utils/passage-copy.js';
+import { isVerseKey, passageCopy, passageLabel, passageSourceFor, editionOf, plainText } from '../../utils/passage-copy.js';
 import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
@@ -67,26 +67,6 @@ function isAnnotationChrome(n, container) {
     el = el.parentElement;
   }
   return false;
-}
-
-/** The text of a cloned selection with a line break wherever it crosses from
-    one block (DIV / P) into another. cg1 (2026-09-22): Copy used
-    frag.textContent, which runs a poem's lines together ("punishmentsWritten
-    in this Book") because each line is its own <div>. Only a change BETWEEN
-    two blocks breaks the line: text outside any block (a verse number beside
-    the verse) joins as it always did. */
-function blockAwareText(frag) {
-  var walker = document.createTreeWalker(frag, NodeFilter.SHOW_TEXT);
-  var parts = [], prevBlock = null;
-  while (walker.nextNode()) {
-    var n = walker.currentNode;
-    var block = n.parentElement;
-    while (block && block.tagName !== 'DIV' && block.tagName !== 'P') block = block.parentElement;
-    if (block && prevBlock && block !== prevBlock) parts.push('\n');
-    if (block) prevBlock = block;
-    parts.push(n.textContent);
-  }
-  return parts.join('');
 }
 
 /** AOGCG O6: the Answers topic paragraph a selection starts in, or null off Answers.
@@ -646,9 +626,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       const selCopyText = (() => {
         if (copied) return copied.text;
         try {
-          const frag = range.cloneContents();
-          frag.querySelectorAll('.fn-ref, .hl-note-icon').forEach(function(el) { el.remove(); });
-          return blockAwareText(frag).trim();
+          return plainText(range.cloneContents());
         } catch (_e) {
           return text;
         }
@@ -666,9 +644,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         // SHARE1: `source` names the passage for Share's own setting (utils/share-ending.js); null: the words alone.
         if (copied) return { text: copied.body, body: copied.body, keys: copied.keys, reference: copied.reference, source: copied.source };
         try {
-          const frag = range.cloneContents();
-          frag.querySelectorAll('.fn-ref, .hl-note-icon, .verse-num').forEach(function(el) { el.remove(); });
-          const words = blockAwareText(frag).trim() || text;
+          const words = plainText(range.cloneContents(), false) || text;
           return { text: words, body: words, keys: [], reference: '', source: null };
         } catch (_e) {
           return { text, body: text, keys: [], reference: '', source: null };

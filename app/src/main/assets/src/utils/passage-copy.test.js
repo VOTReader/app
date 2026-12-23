@@ -4,7 +4,7 @@
    takes on every reading surface: a verse per line, its number and a space,
    footnote digits and icons left out, and the reference on the last line. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, sheetReference, quotedPassage, citedLabel } from './passage-copy.js';
+import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, sheetReference, quotedPassage, citedLabel, plainText } from './passage-copy.js';
 import { readingBlocksIn } from './reading-range.js';
 
 const V37 = 'On the last day, that great day of the feast, YahuShua stood and cried out, saying, “If anyone thirsts, let him come to Me and drink.';
@@ -173,6 +173,12 @@ describe('passageCopy — letters and poems', () => {
     expect(/** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length))).text)
       .toBe('"Take your every thought captive\n\nThat you may be set apart"\n\n'
         + 'https://www.thevolumesoftruth.com/Words_To_Live_By:_Part_One#Faith');
+  });
+
+  it('a cite written right against the word before it gets the space the page shows as a margin', () => {
+    const p = document.createElement('p');
+    p.innerHTML = 'in Him do all things consist.<a class="wtlb-cite" href="#">(Colossians 1:16-17)</a> It is written <a class="wtlb-cite" href="#">(John 1:1)</a>, (<a class="wtlb-cite" href="#">John 1:2</a>).';
+    expect(plainText(p)).toBe('in Him do all things consist. (Colossians 1:16-17) It is written (John 1:1), (John 1:2).');
   });
 
   it('a verse number inside a quoted poem line gets its space too', () => {
