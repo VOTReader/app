@@ -79,6 +79,7 @@ beforeEach(() => {
     ['one', { volKey: 'one', letterScreen: 'vot-one-letter' }],
     ['two', { volKey: 'two', letterScreen: 'vot-letter' }],
   ]);
+  /** @type {any} */ (globalThis).COL_BY_LETTER_SC = new Map();   // a page's own name (describeTab) asks it
   // SCRIPTURE_GENRES deliberately left undefined — the routes guard it
   // with typeof, so backLabel falls back to 'The Bible' here.
 });
@@ -102,6 +103,7 @@ afterEach(() => {
   delete /** @type {any} */ (globalThis).MATTHEW;
   delete /** @type {any} */ (globalThis).COL_BY_INDEX_SC;
   delete /** @type {any} */ (globalThis).COL_BY_KEY;
+  delete /** @type {any} */ (globalThis).COL_BY_LETTER_SC;
   vi.restoreAllMocks();
 });
 
@@ -111,7 +113,7 @@ function makeRoutes(overrides = {}) {
   // full 100+-key bag; the routes under test touch only these keys.
   const props = /** @type {any} */ ({
     // history route
-    readHistory: [],
+    screen: 'history', readHistory: [],
     goNavOrigin: vi.fn(), goSearch: vi.fn(), goSettings: vi.fn(), goHistory: vi.fn(),
     getStudyById: vi.fn(() => ({ slug: 'purity' })),
     studyReadKey: (slug) => 'study:' + slug,
@@ -181,6 +183,14 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
     expect(props.setActiveReadKey).toHaveBeenCalledWith('john', expect.any(Function));
     // Routing is delegated — the route no longer setScreens directly.
     expect(props.setScreen).not.toHaveBeenCalled();
+  });
+
+  it('from a Continue the arrow names the page it was tapped on, not History', () => {
+    for (const [screen, name] of [['volumes-home', 'Volumes'], ['scriptures-home', 'The Bible'], ['library', 'Yours']]) {
+      const { routes, props } = makeRoutes({ screen });
+      routes.history().props.onSelect({ type: 'chapter', bookId: 'john', chapterNum: 3 });
+      expect(props.navigateToLink.mock.calls[0][1]).toEqual({ sourceLetterTitle: name, silent: true });
+    }
   });
 
   it('matthew chapter entry → { type: "bible", bookId: "matthew" } endpoint', () => {

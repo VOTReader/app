@@ -971,6 +971,8 @@ export function buildScreenRoutes({
      (loading the letters first when they have not landed), not Volume Two. A
      letter no collection holds goes to its volume number's letter route, which
      holds no such id either, so that route shows the dead-letter view. */
+  /** The way back from a History row, or from a Continue on Home, Volumes, the Bible, Studies or Yours: that page, by its own name. */
+  const _fromHere = { sourceLetterTitle: navOriginLabel({ screen }), silent: true };
   const _openHistoryLetter = (/** @type {any} */ entry, afterLoad = false) => {
     let col = entry.volumeScreen ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
     if (!col && entry.letterId) {
@@ -988,7 +990,7 @@ export function buildScreenRoutes({
     const hc = col;
     setGenreId(null);
     setActiveReadKey('vol:' + hc.volKey, () => setLastReadForVol(hc.volKey, entry.letterId));
-    _listOpen({ screen: hc.letterScreen, letterId: entry.letterId }, { sourceLetterTitle: 'History', silent: true });
+    _listOpen({ screen: hc.letterScreen, letterId: entry.letterId }, _fromHere);
   };
 
   /** A History row, or Home's Continue (n131/n352: the newest row, one tap): open it with History's own wiring. */
@@ -997,7 +999,7 @@ export function buildScreenRoutes({
     // nav state directly with NO origin capture, so Back from the entry
     // never returned to History. Route through navigateToLink — the same
     // fromLetter-stack origin capture the Library index screens use —
-    // with the 'History' back-pill title; Back (step 3 / 3b in
+    // with the page's own name for the arrow; Back (step 3 / 3b in
     // use-android-back) then unwinds to the history screen. The
     // setActiveReadKey dwell-gate / last-read bookkeeping stays here:
     // navigateToLink deliberately doesn't do it.
@@ -1017,13 +1019,13 @@ export function buildScreenRoutes({
       const slug = (study && study.slug) || entry.studySlug || entry.studyId;
       setGenreId(null);
       setActiveReadKey(studyReadKey(slug), () => setLastReadChapters((prev) => ({ ...prev, [studyReadKey(slug)]: entry.studyChapterId })));
-      _listOpen({ type: 'study-letter', studyId: entry.studyId, studyChapterId: entry.studyChapterId }, { sourceLetterTitle: 'History', silent: true });
+      _listOpen({ type: 'study-letter', studyId: entry.studyId, studyChapterId: entry.studyChapterId }, _fromHere);
     } else if (entry.type === 'letter') {
       _openHistoryLetter(entry);
     } else {
       setGenreId(null);
       setActiveReadKey(entry.bookId, () => setLastReadChapters((prev) => ({ ...prev, [entry.bookId]: entry.chapterNum })));
-      _listOpen({ type: 'bible', bookId: entry.bookId, chapter: entry.chapterNum }, { sourceLetterTitle: 'History', silent: true });
+      _listOpen({ type: 'bible', bookId: entry.bookId, chapter: entry.chapterNum }, _fromHere);
     }
   };
 
