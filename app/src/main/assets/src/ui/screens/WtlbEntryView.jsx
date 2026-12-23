@@ -401,7 +401,7 @@ export function WtlbEntryView(props) {
       entry={entry} entries={answers ? answers.entries : null} meta={ansMeta} metaAll={ansMetaAll} metaFailed={ansMetaFailed}
       site={typeof ANSWERS_SITE_META !== 'undefined' ? ANSWERS_SITE_META : null}
       ready={ansReady} inert={inert} ts2={answersLayoutClass(fontScale, false).includes('ans-ts2')} landedPara={landedPara}
-      mainRef={wtlbMainRef} isRead={(answers && answers.isRead) || (() => false)} pathOn={!!(answers && answers.pathOn)}
+      mainRef={wtlbMainRef}
       findOn={!!(surpriseAnchor && surpriseAnchor.find && surpriseAnchor.letterId === entry.id)}
       nav={answers || {}}
       act={{

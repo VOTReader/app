@@ -12,7 +12,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { h, Fragment } from '../jsx-h.js';
-import { NBSP, answersLeadSplit } from '../../utils/answers-browse.js';
+import { answersLeadSplit } from '../../utils/answers-browse.js';
 import { loadAnswersMeta } from '../../utils/sync-loaders.js';
 import { answersSaved } from '../../utils/answers-extras.js';
 import { UiIcon } from './UiIcon.jsx';

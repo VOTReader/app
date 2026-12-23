@@ -599,7 +599,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
         </div>
       </div>
       {sheet && sheet.kind === 'more' && loaded ? <MoreQuestionsSheet byId={byId} meta={meta} onOpenTopic={openTopic} onSurprise={surprise} onClose={closeSheet} tall={ts2} /> : null}
-      {cmdShelf ? <CommandmentSheet shelf={cmdShelf} meta={meta} isRead={isRead} onOpenTopic={openTopic} onGoToRef={onGoToRef} onStep={(n) => openSheet({ kind: 'cmd', n })} onClose={closeSheet} tall={ts2} /> : null}
+      {cmdShelf ? <CommandmentSheet shelf={cmdShelf} meta={meta} onOpenTopic={openTopic} onGoToRef={onGoToRef} onStep={(n) => openSheet({ kind: 'cmd', n })} onClose={closeSheet} tall={ts2} /> : null}
       {sheet && sheet.kind === 'about' && site ? <AboutSheet site={site} onOpenTopic={openTopic} onClose={closeSheet} /> : null}
     </ScreenLayout>
   );

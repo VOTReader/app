@@ -18,7 +18,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { h, Fragment } from '../jsx-h.js';
-import { NBSP, SEP, pl, answersRowSub, answersShelfByKey, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
+import { SEP, pl, answersRowSub, answersShelfByKey, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
 import { ANSWERS_NOT_IN_MENU } from '../../utils/answers-site.js';
 import { ContentsHero } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';

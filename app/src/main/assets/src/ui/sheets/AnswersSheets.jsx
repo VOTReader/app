@@ -80,10 +80,10 @@ export function MoreQuestionsSheet({ byId, meta, onOpenTopic, onSurprise, onClos
  * (WA2, a-cmd: "4 of 10" sits in the head); the verse is the app's NKJV, its quotation marks drawn by CSS so a
  * copy carries the words alone, then the reference (data-copy-ref: "Exodus 20:13 (NKJV)", whatever Settings
  * picks). With onStep, the foot steps to the commandment before and after without closing the sheet.
- * @param {{ shelf: any, meta: any, isRead: (id: string) => boolean, onOpenTopic: Function,
+ * @param {{ shelf: any, meta: any, onOpenTopic: Function,
  *   onGoToRef?: Function, onStep?: (n: number) => void, onClose: () => void, tall?: boolean }} props
  */
-export function CommandmentSheet({ shelf, meta, isRead, onOpenTopic, onGoToRef, onStep, onClose, tall }) {
+export function CommandmentSheet({ shelf, meta, onOpenTopic, onGoToRef, onStep, onClose, tall }) {
   const cmd = shelf.commandment;
   const raw = String(cmd.verse || '');
   const closed = raw.endsWith('”');

@@ -341,12 +341,12 @@ function writeFold(id, on) {
 
 /**
  * @param {{ entry: any, entries: any[] | null, meta: any, metaAll: any, metaFailed?: boolean, site: any, ready: boolean, inert?: boolean,
- *   ts2: boolean, landedPara: number, mainRef: any, isRead: (id: string) => boolean, pathOn: boolean, findOn: boolean,
+ *   ts2: boolean, landedPara: number, mainRef: any, findOn: boolean,
  *   act: AnswersTopicActions, nav: any }} props
  *   nav, the route's hand-offs: { openTopic(id, anchor), openGroup(key), openLanding(), openStudy(id, url),
  *   searchLibrary(q), goToRef(ref) }
  */
-export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, ready, inert, ts2, landedPara, mainRef, isRead, pathOn, findOn, act, nav }) {
+export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, ready, inert, ts2, landedPara, mainRef, findOn, act, nav }) {
   const heroRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const [sheet, setSheet] = React.useState(/** @type {any} */ (null));
   const [cur, setCur] = React.useState(0);
@@ -744,7 +744,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
           {/* Reading-end sentinel: end of body text, before the foot. */}
           <div className="reading-end" />
           {ready && entries ? (
-            <Foot entry={entry} entries={entries} meta={meta} metaAll={metaAll} byId={byId} isRead={isRead} pathOn={pathOn} nav={nav} onShelf={openShelf}
+            <Foot entry={entry} entries={entries} meta={meta} metaAll={metaAll} byId={byId} nav={nav} onShelf={openShelf}
               onLetter={act.letter} tc={tcBody} />
           ) : null}
           {ready && site ? (
@@ -761,7 +761,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
           onFold={setFold} onSection={jumpRow} onExcerpt={jumpExcerpt} onClose={() => setSheet(null)} />
       ) : null}
       {sheet && sheet.kind === 'cmd' && entries ? (
-        <CommandmentSheet shelf={sheet.shelf} meta={metaAll} isRead={(id) => !!pathOn && isRead(id)} tall={ts2} onClose={() => setSheet(null)}
+        <CommandmentSheet shelf={sheet.shelf} meta={metaAll} tall={ts2} onClose={() => setSheet(null)}
           onStep={(n) => { const c = answersBrowseShelves(entries).commandments.find((x) => x.num === n); if (c) setSheet({ kind: 'cmd', shelf: c }); }}
           onOpenTopic={(id) => { setSheet(null); nav.openTopic(id, null); }} onGoToRef={nav.goToRef ? (ref) => { setSheet(null); nav.goToRef(ref); } : undefined} />
       ) : null}
@@ -837,7 +837,7 @@ function KRow({ kicker, title, sub, onClick, prev, href }) {
 
 const RELATED_SHOWN = 6;
 
-function Foot({ entry, entries, meta, metaAll, byId, isRead, pathOn, nav, onShelf, onLetter, tc }) {
+function Foot({ entry, entries, meta, metaAll, byId, nav, onShelf, onLetter, tc }) {
   const ends = usePageEnds();
   const [all, setAll] = React.useState(false);
   React.useEffect(() => { setAll(false); }, [entry.id]);
