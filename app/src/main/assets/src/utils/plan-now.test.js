@@ -157,6 +157,7 @@ describe('words', () => {
   it.each([
     [b('genesis', 17, 'genesis', 20), 'Genesis 17-20'], [b('genesis', 17, 'genesis', 17), 'Genesis 17'], [b('genesis', 49, 'exodus', 3), 'Genesis 49 to Exodus 3'],
     [[...b('genesis', 50, 'genesis', 50), ...b('john', 1, 'john', 2)], 'Genesis 50, John 1-2'],
+    [[...b('ruth'), ...b('jonah'), ...b('esther', 1, 'esther', 2)], 'Ruth 1-4 and 6 more chapters'], [[...b('ruth'), ...b('jonah', 1, 'jonah', 1), ...b('jude')], 'Ruth 1-4 and 2 more chapters'],
     [collectionItems('two').slice(0, 1), 'The Wide Path'], [collectionItems('two').slice(0, 3), 'The Wide Path and 2 more'],
     [[...b('genesis', 5, 'genesis', 5), ...collectionItems('two').slice(0, 2)], 'Genesis 5 and 2 letters'],
     [[...b('genesis', 5, 'genesis', 5), ...collectionItems('answers').slice(0, 2)], 'Genesis 5 and 2 topics'],
@@ -164,7 +165,8 @@ describe('words', () => {
 
   it('amounts, averages and dates', () => {
     expect(amountOf(startPlan('everything', NOW).tracks[0].items)).toBe('1,189 chapters and 735 letters');
-    expect([perDay(b('genesis', 1, 'revelation', 0), 365), perDay(b('ruth'), 4), perDay(collectionItems('blessed'), 16)]).toEqual(['about 3 chapters', '1 chapter', 'a letter every 2 days']);
+    expect([perDay(b('genesis', 1, 'revelation', 0), 365), perDay(b('ruth'), 4), perDay(collectionItems('blessed'), 16)]).toEqual(['about 3 chapters', '1 chapter', 'an entry every 2 days']);
+    expect([perDay(b('psalms'), 30), amountOf(b('psalms')), amountOf(collectionItems('wtlb1')), amountOf([...collectionItems('wtlb1'), ...collectionItems('two')])]).toEqual(['5 psalms', '150 psalms', '149 entries', '178 letters']);
     expect([dayWord(key(0), NOW), dayWord(key(1), NOW), dayWord(key(2), NOW), dayWord(key(7), NOW), dayWord('2029-01-03', NOW)]).toEqual(['Today', 'Tomorrow', 'Thursday', 'Dec 29', 'Jan 3, 2029']);
     expect([longDate('2026-12-29', NOW), longDate('2027-12-16', NOW)]).toEqual(['December 29', 'December 16, 2027']);
   });

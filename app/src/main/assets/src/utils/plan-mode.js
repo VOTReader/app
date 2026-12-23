@@ -175,7 +175,7 @@ export function planDayList(id) {
     nameOf(place) {
       const h = here(place);
       if (!h) return null;
-      if (h.i >= h.keys.length) return { title: 'End of day ' + (h.day + 1).toLocaleString('en-US'), sub: '' };
+      if (h.i >= h.keys.length) return { title: h.day < totalDays(h.run) - 1 ? 'End of day ' + (h.day + 1).toLocaleString('en-US') : 'End of the plan', sub: '' };
       const item = dayItems(h.run, h.day).find((it) => it.k === h.keys[h.i]);
       return item ? { title: readingName(item).name, sub: '' } : null;
     },

@@ -14,7 +14,7 @@ import { PlanHead, PickRow, WhatCounts, PaceCard } from '../components/PlanParts
 import { PLAN_KINDS, planKind, startPlan, countChoice, chapterCount, bookTitle, planStudies, LETTER_CHAIN } from '../../data/plan-catalog.js';
 import { picksName, picksTracks, picksWhole, wholeItems, itemId, pickItems, OLD_TESTAMENT, NEW_TESTAMENT } from '../../data/plan-builder.js';
 import { newRun, resumeAt, startFrom, dayNum, todayKey, itemsWords } from '../../data/plan-engine.js';
-import { readingName, count, lengthText, nearDate } from '../../utils/plan-now.js';
+import { readingName, count, lengthText, nearDate, nounOf } from '../../utils/plan-now.js';
 import { paceFacts } from '../../utils/plan-pace.js';
 import { useKept } from '../../utils/plan-nav.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
@@ -135,15 +135,15 @@ export function PlanChoose({ picks, onPicks }) {
   const flip = (/** @type {string} */ k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const books = (/** @type {string[]} */ ids) => ids.map((id) => ({ t: /** @type {'b'} */ ('b'), id }));
   const testament = (/** @type {string} */ name, /** @type {string[]} */ ids) => {
-    const list = books(ids), state = stateOf(picks, list), k = 'g:' + name;
+    const list = books(ids), state = stateOf(picks, list), k = 'g:' + name, begun = list.filter((b) => pickOf(picks, b)).length;
     return (
       <React.Fragment key={name}>
-        <BoxRow state={state} name={name} open={open[k]} onOpen={() => flip(k)} onToggle={() => onPicks((p) => setAll(p, list, stateOf(p, list) !== 'all'))} />
+        <BoxRow state={state} name={name} amount={(state === 'some' ? begun + ' of ' : '') + count(ids.length, 'book')} open={open[k]} onOpen={() => flip(k)} onToggle={() => onPicks((p) => setAll(p, list, stateOf(p, list) !== 'all'))} />
         {open[k] ? list.map((b) => {
           const bk = 'b:' + b.id, p = pickOf(picks, b);
           return (
             <React.Fragment key={b.id}>
-              <BoxRow level={1} state={stateOf(picks, [b])} name={bookTitle(b.id)} amount={amountText(picks, b, 'chapter')} open={open[bk]} onOpen={() => flip(bk)}
+              <BoxRow level={1} state={stateOf(picks, [b])} name={bookTitle(b.id)} amount={amountText(picks, b, b.id === 'psalms' ? 'psalm' : 'chapter')} open={open[bk]} onOpen={() => flip(bk)}
                 onToggle={() => onPicks((q) => setAll(q, [b], stateOf(q, [b]) !== 'all'))} />
               {open[bk] ? (
                 <div className="pl-chapters" role="group" aria-label={bookTitle(b.id) + ', chapters'}>
@@ -175,7 +175,7 @@ export function PlanChoose({ picks, onPicks }) {
       <SectionLabel>The Bible</SectionLabel>
       <div className="ui-group">{testament('Old Testament', OLD_TESTAMENT)}{testament('New Testament', NEW_TESTAMENT)}</div>
       <SectionLabel>The letters</SectionLabel>
-      <div className="ui-group">{LETTER_CHAIN.map((v) => line('l', v, COL_BY_KEY.get(v).label, 'letter'))}</div>
+      <div className="ui-group">{LETTER_CHAIN.map((v) => line('l', v, COL_BY_KEY.get(v).label, nounOf(wholeItems({ t: 'l', id: v }))))}</div>
       <SectionLabel>Studies and answers</SectionLabel>
       <div className="ui-group">{planStudies().map((s) => line('s', s.id, s.name, 'chapter'))}{line('l', 'answers', COL_BY_KEY.get('answers').label, 'topic')}</div>
     </div>

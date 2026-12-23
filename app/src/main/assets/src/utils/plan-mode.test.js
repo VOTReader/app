@@ -51,7 +51,7 @@ describe('the day as a list', () => {
     expect(list.position(at('genesis:3'))).toEqual({ at: 1, of: 2, label: 'Day 2 · 1 of 2', done: true, day: 1 });
     expect(list.position(at('genesis:4'))).toMatchObject({ at: 2, label: 'Day 2 · 2 of 2', done: false });
     expect(list.position(end(1))).toMatchObject({ at: 2, of: 2, label: 'Day 2', done: false });
-    expect([list.nameOf(end(1)), list.nameOf(at('genesis:4'))]).toEqual([{ title: 'End of day 2', sub: '' }, { title: 'Genesis 4', sub: '' }]);
+    expect([list.nameOf(end(1)), list.nameOf(end(2)), list.nameOf(at('genesis:4'))]).toEqual([{ title: 'End of day 2', sub: '' }, { title: 'End of the plan', sub: '' }, { title: 'Genesis 4', sub: '' }]);
     expect(list.position(at('exodus:1'))).toBe(null);
   });
 

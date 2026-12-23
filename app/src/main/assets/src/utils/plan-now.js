@@ -63,8 +63,8 @@ export function dayWord(key, now) {
   return p.m.slice(0, 3) + ' ' + p.d + (Math.abs(ahead) < 300 ? '' : ', ' + p.y);
 }
 
-/** "1 day", "1,189 days". @param {number} n @param {string} one @param {string} [many] */
-export const count = (n, one, many = one + 's') => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many);
+/** "1 day", "1,189 days", "149 entries". @param {number} n @param {string} one @param {string} [many] */
+export const count = (n, one, many = one === 'entry' ? 'entries' : one + 's') => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many);
 
 /** How long a plan is, as one would say it: "30 days", "about 7 months", "a year". @param {number} days */
 export function lengthText(days) {
@@ -90,12 +90,19 @@ export function readingName(it) {
 /** @param {PlanRun} run @param {PlanItem} it @returns {Reading} */
 const readingOf = (run, it) => ({ k: it.k, ...readingName(it), minutes: minutesFor(Number(it.w) || 1), done: it.k in (run.ticks || {}), own: (run.own || {})[it.k] || '' });
 
-/** What to call some titled pages together: letters, topics (Answers) or readings. @param {PlanItem[]} items */
-function nounOf(items) {
+/** The collections of short pieces the app calls entries, by read key (SrchGroup.jsx says the same). */
+const ENTRIES = new Set(['wtlb-one', 'wtlb-two', 'the-blessed', 'holy-days']);
+
+/** What to call some titled pages together: letters, entries (Words To Live By), topics (Answers) or readings. @param {PlanItem[]} items */
+export function nounOf(items) {
   const bids = new Set(items.map(bidOf));
   if (bids.has('answers') && bids.size === 1) return 'topic';
+  if (bids.size && [...bids].every((b) => ENTRIES.has(b))) return 'entry';
   return [...bids].some((b) => b === 'answers' || b === 'matthew' || b.startsWith('bible-study-')) ? 'reading' : 'letter';
 }
+
+/** Chapters, or psalms when they are nothing else. @param {PlanItem[]} items */
+const chapterNoun = (items) => (items.every((it) => bidOf(it) === 'psalms') ? 'psalm' : 'chapter');
 
 /** Chapters as a reader says them: "Genesis 1-4", "Genesis 50 to Exodus 3", "Genesis 50, John 1-2". @param {PlanItem[]} items */
 function chaptersLabel(items) {
@@ -111,7 +118,8 @@ function chaptersLabel(items) {
     return bidOf(a) !== bidOf(z) ? at + ' ' + chOf(a) + ' to ' + (bookTitle(bidOf(z)) || bidOf(z)) + ' ' + chOf(z) : at + ' ' + chOf(a) + (r.length > 1 ? '-' + chOf(z) : '');
   });
   if (said.length <= 2) return said.join(', ');
-  return said[0] + ' and ' + count(items.length - runs[0].length, 'chapter') + ' more';
+  const more = items.length - runs[0].length;
+  return said[0] + ' and ' + more.toLocaleString('en-US') + ' more ' + chapterNoun(items) + (more === 1 ? '' : 's');
 }
 
 /** A day's readings in one line: "Genesis 1-4", "The Wide Path and 2 more", "Genesis 5 and 2 letters". @param {PlanItem[]} items */
@@ -126,15 +134,15 @@ export function readingsLabel(items) {
 /** What some readings come to: "1,189 chapters", "3 chapters and 2 letters". @param {PlanItem[]} items */
 export function amountOf(items) {
   const { chapters } = itemKinds(items), rest = items.filter((it) => it.t);
-  return listOf([chapters ? count(chapters, 'chapter') : '', rest.length ? count(rest.length, nounOf(rest)) : ''].filter(Boolean));
+  return listOf([chapters ? count(chapters, chapterNoun(items.filter((it) => !it.t))) : '', rest.length ? count(rest.length, nounOf(rest)) : ''].filter(Boolean));
 }
 
 /** An average day in readings: "about 3 chapters", "a chapter every 2 days", "about 4 readings". @param {PlanItem[]} items @param {number} days */
 export function perDay(items, days) {
   const bible = items.filter((it) => !it.t).length, n = items.length / Math.max(1, days);
-  const noun = bible === items.length ? 'chapter' : bible ? 'reading' : nounOf(items);
+  const noun = bible === items.length ? chapterNoun(items) : bible ? 'reading' : nounOf(items);
   if (items.length === 1) return '';
-  if (n < 0.75) return 'a ' + noun + ' every ' + Math.max(2, Math.round(1 / n)) + ' days';
+  if (n < 0.75) return (noun === 'entry' ? 'an ' : 'a ') + noun + ' every ' + Math.max(2, Math.round(1 / n)) + ' days';
   const r = Math.round(n);
   return (Math.abs(n - r) < 0.01 ? '' : 'about ') + count(r, noun);
 }
