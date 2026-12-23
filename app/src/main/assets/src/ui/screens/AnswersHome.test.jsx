@@ -302,14 +302,14 @@ describe('AnswersHome — the sheets (f03, f01b, f12)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('with the real focus trap, the sheet opens on its × and Back hands focus back to the tablet', () => {
+  it('with the real focus trap, the sheet opens on its name and Back hands focus back to the tablet', () => {
     window.useFocusTrap = useFocusTrap;
     render(<AnswersHome {...base} />);
     const tablet = document.querySelectorAll('.ans-tablet')[5];
     tablet.focus();
     act(() => { fireEvent.click(tablet); });
     const sheet = screen.getByRole('dialog');
-    expect(document.activeElement).toBe(within(sheet).getByLabelText('Close'));
+    expect(document.activeElement).toBe(within(sheet).getByRole('heading', { level: 2 }));
     act(() => { modalRegistry.peek().dismiss('back'); });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(tablet);
