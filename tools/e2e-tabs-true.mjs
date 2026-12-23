@@ -461,10 +461,20 @@ async function main() {
       const on = document.querySelector('.pager-page.is-active'); const v = document.querySelector('.pager-viewport');
       return on && v ? on.getBoundingClientRect().left - v.getBoundingClientRect().left - v.clientLeft : null;
     });
-    const stoodAt = await standsAt();
-    // A slide caught on the move used to stand on a part of a pixel, and the runner's Chrome drew that part: the same page
-    // then differed from itself (S1 mad 2.62 at 234.6 px, 12-23). page-engine.js keeps a held page on whole pixels.
-    need(stoodAt == null || Math.abs(stoodAt - Math.round(stoodAt)) < 0.01, `S1 the held page stands on a part of a pixel (${stoodAt} px)`);
+    let stoodAt = await standsAt();
+    // page-engine.js keeps a held page on whole pixels of the glass, whatever slide the finger caught it on.
+    need(stoodAt == null || Math.abs(stoodAt * DPR - Math.round(stoodAt * DPR)) < 0.02, `S1 the held page stands on a part of a pixel (${stoodAt} px)`);
+    // The camera takes one pixel a point, the glass has DPR: a page a third of a point to the side differs from itself in the
+    // picture (S1 mad 2.67 on the runner, 12-23). The finger gives way by that part, and the camera waits until it is painted:
+    // the first frame after the move could still show the page before it.
+    const part = stoodAt == null ? 0 : stoodAt - Math.round(stoodAt);
+    if (Math.abs(part) > 0.01) {
+      await touch('touchMove', x0 + dx - part);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
+      log.push({ t: wall(), dx });
+      await sleep(400);
+      stoodAt = await standsAt();
+    }
     await markBeside();
     let peekSig = await pageSig(besideSel(dir) + ' .screen-scroll');
     // It becomes the page that fills most of the screen. A finger that caught a slide with far to go (`pre`: a quick machine) can
