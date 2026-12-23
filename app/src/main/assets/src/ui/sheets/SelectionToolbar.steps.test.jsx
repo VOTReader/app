@@ -7,6 +7,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, screen, fireEvent, within } from '@testing-library/react';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { PassageDoor } from '../components/PassageDoor.jsx';
+import { modalRegistry } from '../../hooks/use-modal-registry.js';
 
 const V = ['There was a man of the Pharisees named Nicodemus.', 'This man came to Jesus by night.', 'Jesus answered and said to him.'];
 const KEY = (/** @type {number} */ n) => 'bible:john:3:' + n;
@@ -73,6 +74,18 @@ describe('a verse chosen by keyboard', () => {
     expect(step('Next verse').getAttribute('aria-disabled')).toBe('true');
     fireEvent.keyDown(step('Next verse'), { key: 'ArrowUp' });
     expect(words()).toBe(V[0]);
+  });
+
+  /* access (12-23, TalkBack on the S22): two steps on, Back put the voice on the verse the first press had stood on. */
+  it('closed after a step, it leaves the reader on the verse chosen last', async () => {
+    render(<Reader />);
+    openDoor();
+    fireEvent.click(step('Next verse'));
+    fireEvent.click(step('Next verse'));
+    act(() => { modalRegistry.peek().dismiss('back'); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(toolbar()).toBeNull();
+    expect(document.activeElement).toBe(document.querySelectorAll('.pager-page:not([inert]) .verse')[2]);
   });
 
   it('Enter on the verse focus came back to raises it for that verse again', () => {

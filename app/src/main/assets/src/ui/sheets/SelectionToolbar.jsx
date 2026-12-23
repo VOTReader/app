@@ -363,6 +363,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   // it was about, unless something else took it (the Note and Link sheets do).
   const focusInRef = React.useRef(false);
   const placeInfoRef = React.useRef(null);
+  // A step (Next verse) chooses other words with the focus still on its button: the place is theirs, not the first ones'.
+  React.useEffect(() => { if (visible && focusInRef.current) placeInfoRef.current = selInfo; }, [visible, selInfo]);
   React.useEffect(() => {
     if (visible || !focusInRef.current) return undefined;
     focusInRef.current = false;
