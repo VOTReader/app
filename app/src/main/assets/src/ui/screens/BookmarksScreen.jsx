@@ -20,14 +20,12 @@ import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { _bookmarkSourcePlace, _bookmarkSourceNumber } from '../../utils/bookmark-source.js';
 import { ListRow, EmptyState } from '../components/UiParts.jsx';
-import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
-import { LongList } from '../components/LongList.jsx';
+import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 import { opensAtLine } from '../components/bookmark-place.js';
 import { dotLine } from '../../utils/dot-line.js';
 import { useCorporaVersion } from '../../hooks/use-store-version.js';
 import { foldLower } from '../../utils/fold-accents.js';
-import { findInList } from '../../utils/list-find.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 
 /* The bundle-d slots, guarded so that rendering this screen alone (a test,
@@ -62,18 +60,19 @@ export function bookmarkWords(bkm, source) {
 
 /* ── BookmarkRow (mock v2 l-book): the bookmark icon, the name once, then where it is and when; ONE menu ── */
 /**
- * @param {{ key?: any, bkm: any, source?: string, onNavigate: any, onMenu: any }} props
+ * @param {{ key?: any, bkm: any, source?: string, typed?: string, onNavigate: any, onMenu: any }} props
  */
-export function BookmarkRow({ bkm, source = '', onNavigate, onMenu }) {
+export function BookmarkRow({ bkm, source = '', typed = '', onNavigate, onMenu }) {
   var sourceLabel = source || srcLabel(bkm.hlKey);
   var words = bookmarkWords(bkm, sourceLabel);
   var date = (typeof relativeDate === 'function') ? relativeDate(bkm.updated || bkm.created) : '';
   // feat-audit 2: a bookmark below a page's top says where it opens, on its own line above the place and date.
   var opens = opensAtLine(bkm);
   var rest = dotLine([words.where], date);   // wraps whole (.bkm-row in app.css): neither the place nor the date is cut
+  var thought = String(bkm.thought || '').trim();
   return (
-    <ListRow noLead className="bkm-row" title={words.name}
-      meta={opens ? <><span className="bkm-row-opens">{opens}</span>{rest}</> : rest}
+    <ListRow noLead className="bkm-row" title={<Found text={words.name} typed={typed} />}
+      meta={thought || opens ? <>{thought ? <span className="bkm-row-thought"><Found text={thought} typed={typed} /></span> : null}{opens ? <span className="bkm-row-opens">{opens}</span> : null}{rest}</> : rest}
       onClick={function() { if (onNavigate) onNavigate(bkm); }}
       menu={{ label: 'Bookmark options: ' + words.name, onClick: function() { if (onMenu) onMenu(bkm); } }} />
   );
@@ -98,13 +97,8 @@ export function BookmarkRowActionSheet({ bkm, onClose, onNavigate, onRename, onD
   );
 }
 
-/* The orders the sort sheet offers, each a branch of displayBookmarks' comparator (C2-C [C10]). */
-export var BOOKMARK_SORTS = Object.freeze([
-  { id: 'newest', label: 'Newest first' },
-  { id: 'oldest', label: 'Oldest first' },
-  { id: 'source-az', label: 'Place A-Z' },
-  { id: 'label-az', label: 'Name A-Z' },
-]);
+/* The orders the sort sheet offers (C2-C [C10]): the ones of all he made, and by the name he gave it. */
+export var BOOKMARK_SORTS = Object.freeze([...MADE_SORTS, { id: 'label-az', label: 'Name A-Z' }]);
 
 /* ── BookmarksScreen ─────────────────────────────────────────── */
 export function BookmarksScreen(props) {
@@ -118,7 +112,7 @@ export function BookmarksScreen(props) {
   var useMemo = React.useMemo;
 
   // C2-C [C10]: all four orders the comparator has are reachable, now from the sort sheet.
-  var _v = useListView('bookmarks-index', { searchQuery: '', sortMode: 'newest' });
+  var _v = useListView('bookmarks-index', { searchQuery: '', sortMode: keptOrder('bookmarks', BOOKMARK_SORTS), shelf: '' });
   var searchQuery = _v[0].searchQuery, sortMode = _v[0].sortMode, setView = _v[1];
 
   var _as = useState(null);
@@ -150,22 +144,14 @@ export function BookmarksScreen(props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters land (corpora)
   }, [allBookmarks, corpora]);
 
-  var displayBookmarks = useMemo(function() {
-    var filtered = findInList(allBookmarks, searchQuery, function(bkm) { return sourceOf.get(bkm).find; }).slice();
-    // Fix list #17: Newest and Oldest read the same time (so one is the other reversed), Name sorts by the name the
-    // row shows (a bookmark with no label shows its place's name, it is not first), and numbers sort as numbers.
-    var byWords = function(x, y) { return x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' }); };
-    var when = function(bkm) { return bkm.updated || bkm.created || 0; };
-    filtered.sort(function(a, b) {
-      if (sortMode === 'oldest') return when(a) - when(b);
-      if (sortMode === 'source-az') return byWords(sourceOf.get(a).text, sourceOf.get(b).text);
-      if (sortMode === 'label-az') {
-        return byWords(bookmarkWords(a, sourceOf.get(a).text).name, bookmarkWords(b, sourceOf.get(b).text).name);
-      }
-      return when(b) - when(a);
-    });
-    return filtered;
-  }, [allBookmarks, sourceOf, searchQuery, sortMode]);
+  // Fix list #17: Name sorts by the name the row shows (a bookmark with no label shows its place's name), numbers as numbers.
+  var named = function(bkm) { return bookmarkWords(bkm, sourceOf.get(bkm).text).name; };
+  var made = useMadeList({
+    rows: allBookmarks, typed: searchQuery, sort: sortMode, shelf: _v[0].shelf, deps: [sourceOf],
+    keysOf: function(bkm) { return [bkm.hlKey]; }, timeOf: function(bkm) { return bkm.updated || bkm.created || 0; }, textOf: function(bkm) { return sourceOf.get(bkm).find; },
+    by: sortMode === 'label-az' ? function(a, b) { return named(a).localeCompare(named(b), undefined, { numeric: true, sensitivity: 'base' }); } : null,
+  });
+  var displayBookmarks = made.shown;
 
   var navigateToBookmark = function(bkm) {
     var endpoint = srcEndpoint(bkm.hlKey);
@@ -193,13 +179,14 @@ export function BookmarksScreen(props) {
         ) : (
           <>
             <ListSearch placeholder="Search bookmarks" value={searchQuery} onChange={function(q) { setView({ searchQuery: q }); }} />
-            <ListLine count={displayBookmarks.length} of={allBookmarks.length} noun="bookmark" sort={sortMode} onSort={function(id) { setView({ sortMode: id }); }} options={BOOKMARK_SORTS} />
+            <ListLine count={displayBookmarks.length} of={allBookmarks.length} noun="bookmark" sort={sortMode} options={BOOKMARK_SORTS}
+              onSort={function(id) { keepOrder('bookmarks', id); setView({ sortMode: id }); }} shelves={made.shelves} shelf={made.on} onShelf={function(id) { setView({ shelf: id }); }} />
             {displayBookmarks.length === 0
-              ? <p className="lib-none">No bookmarks match “{searchQuery.trim()}”.</p>
+              ? <ListNone noun="bookmarks" typed={searchQuery} made={made} onEverywhere={function() { setView({ shelf: '' }); }} />
               : (
-                <LongList name="bookmarks-index" items={displayBookmarks} keyOf={function(bkm) { return bkm.id; }}
+                <MadeList name="bookmarks-index" items={made.items} keyOf={function(bkm) { return bkm.id; }}
                   list={function(rows) { return <div className="ui-group bkm-list" role="group" aria-label="Bookmarks">{rows}</div>; }}
-                  row={function(bkm) { return <BookmarkRow key={bkm.id} bkm={bkm} source={sourceOf.get(bkm).text} onNavigate={navigateToBookmark} onMenu={setActionTarget} />; }} />
+                  row={function(bkm) { return <BookmarkRow key={bkm.id} bkm={bkm} source={sourceOf.get(bkm).text} typed={searchQuery} onNavigate={navigateToBookmark} onMenu={setActionTarget} />; }} />
               )}
           </>
         )}

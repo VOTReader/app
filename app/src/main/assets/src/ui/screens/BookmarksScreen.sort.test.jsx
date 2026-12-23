@@ -1,15 +1,9 @@
 // @ts-nocheck — free-var globals stubbed per test (bundle-d screen contract)
 /* BookmarksScreen — the sort modes stop being dead code (C2-C [C10]).
    ═══════════════════════════════════════════════════════════════════════
-   displayBookmarks' comparator has always carried four branches: 'oldest',
-   'source-az', 'label-az', and the newest-first default. The affordance
-   above it was a two-state recent/oldest toggle, so two of those four were
-   UNREACHABLE — implemented, tested by nothing, reachable by no one, and
-   indistinguishable from a finished feature to the next reader of the file.
-
-   Wire or delete; the half-state is the finding. Wired: since the UI pass the
-   line over the list says its order ("Newest first") and opens a sheet of all
-   four (Newest first, Oldest first, Place A-Z, Name A-Z).
+   The line over the list says its order ("Newest first") and opens a sheet of
+   all four (Newest first, Oldest first, By place, Name A-Z). By place is the
+   reading order (utils/made-place.js), so these are books of the Bible.
    These are also this screen's first tests (BACKLOG [D6] names the gap).
 */
 
@@ -26,8 +20,8 @@ const GLOBALS = ['ScreenLayout', 'LibraryNav', 'BookmarkStore', 'relativeDate',
   'ConfirmStrip', '_bookTitle', '_bookmarkSourceLabel', '_bookmarkSourceEndpoint'];
 
 /* hlKey 'bible:<book>:<ch>' renders as "<Book title> <ch>" — the SOURCE label.
-   `label` is the reader's own name for the bookmark. The two orders differ on
-   purpose, so a source-az pass cannot be mistaken for a label-az pass. */
+   `label` is the reader's own name for the bookmark. The orders differ on purpose:
+   as they are read Genesis, Isaiah, Acts; by the alphabet Acts, Genesis, Isaiah. */
 const BOOKMARKS = [
   { id: 'b1', hlKey: 'bible:zeta:1', label: 'Alpha note', created: 100, updated: 100 },
   { id: 'b2', hlKey: 'bible:mu:1', label: 'Zeta note', created: 200, updated: 200 },
@@ -35,6 +29,7 @@ const BOOKMARKS = [
 ];
 
 beforeEach(() => {
+  localStorage.removeItem('vot-list-orders');   // the order is kept from one opening to the next
   globalThis.ReactDOM = ReactDOM;
   globalThis.ScreenLayout = ({ children, navChildren }) => (
     <div data-testid="screen-layout">{navChildren}{children}</div>
@@ -60,7 +55,7 @@ const show = () => render(
   <BookmarksScreen onBack={() => {}} onSearch={() => {}} onHistory={() => {}} theme="dark" onThemeChange={() => {}} />,
 );
 
-const sortBtn = () => document.querySelector('.lib-qline .ui-tool');
+const sortBtn = () => document.querySelector('.lib-qline .ui-tool[aria-label^="Sort"]');
 const rowsOf = () => [...document.querySelectorAll('.bkm-row')];
 const labels = () => rowsOf().map((r) => r.querySelector('.ui-row-title').textContent);
 const sources = () => rowsOf().map((r) => r.querySelector('.ui-row-meta').textContent.replace(/\u00a0/g, ' ').split(' · ')[0]);
@@ -93,7 +88,7 @@ describe('BookmarksScreen — the sort sheet reaches every implemented order', (
   it('offers the four orders', () => {
     show();
     fireEvent.click(sortBtn());
-    expect([...document.querySelectorAll('[role="radio"]')].map((b) => b.textContent.replace('✓', ''))).toEqual(['Newest first', 'Oldest first', 'Place A-Z', 'Name A-Z']);
+    expect([...document.querySelectorAll('[role="radio"]')].map((b) => b.textContent.replace('✓', ''))).toEqual(['Newest first', 'Oldest first', 'By placeIn reading order: the Bible, then the Volumes', 'Name A-Z']);
   });
 
   it('oldest-first', () => {
@@ -103,11 +98,21 @@ describe('BookmarksScreen — the sort sheet reaches every implemented order', (
     expect(sources()).toEqual(['Zeta 1', 'Mu 1', 'Alpha 1']);
   });
 
-  it('by place, which is not the name order', () => {
+  it('by place: as the Bible is read, not by the alphabet', () => {
+    globalThis.BookmarkStore.all = () => [['x1', 'acts:2'], ['x2', 'isaiah:40'], ['x3', 'genesis:1'], ['x4', 'isaiah:9']]
+      .map(([id, at], i) => ({ id, hlKey: 'bible:' + at, label: id, created: i + 1, updated: i + 1 }));
     show();
-    pick('Place A-Z');
-    expect(sources()).toEqual(['Alpha 1', 'Mu 1', 'Zeta 1']);
-    expect(labels()).toEqual(['Mu note', 'Zeta note', 'Alpha note']);
+    pick('By place');
+    expect(sources()).toEqual(['Genesis 1', 'Isaiah 9', 'Isaiah 40', 'Acts 2']);
+  });
+
+  it('the order he chose is the order it opens in the next time', () => {
+    show();
+    pick('Name A-Z');
+    cleanup();
+    show();
+    expect(sortBtn().getAttribute('aria-label')).toBe('Sort: Name A-Z');
+    expect(labels()).toEqual(['Alpha note', 'Mu note', 'Zeta note']);
   });
 
   it('by name, a different order again', () => {
@@ -122,6 +127,44 @@ describe('BookmarksScreen — the sort sheet reaches every implemented order', (
     fireEvent.change(box(), { target: { value: 'note' } });
     pick('Name A-Z');
     expect(labels()).toEqual(['Alpha note', 'Mu note', 'Zeta note']);
+  });
+});
+
+describe('BookmarksScreen — where to look, once there are many', () => {
+  const many = (n) => Array.from({ length: n }, (_, i) => ({ id: 'w' + i, hlKey: 'bible:' + (i % 2 ? 'isaiah' : 'genesis') + ':' + (i + 1), label: i === 1 ? 'The potter' : '', thought: i === 1 ? 'We are the clay' : '',
+    created: Date.UTC(2024, i % 3, 15, 12), updated: Date.UTC(2024, i % 3, 15, 12) }));
+  const where = () => document.querySelector('.ui-tool[aria-label^="Where"]');
+  const heads = () => [...document.querySelectorAll('.lib-head')].map((h) => h.textContent);
+
+  it('a short list has no headings and nothing to choose', () => {
+    globalThis.BookmarkStore.all = () => many(6);
+    show();
+    expect(where()).toBeNull();
+    expect(heads()).toEqual([]);
+  });
+
+  it('a long one stands under its months, and is one book on asking', () => {
+    globalThis.BookmarkStore.all = () => many(18);
+    show();
+    expect(heads()).toEqual(['March 2024 6', 'February 2024 6', 'January 2024 6']);
+    fireEvent.click(where());
+    expect([...document.querySelectorAll('[role="radio"]')].map((b) => b.querySelector('.select-sheet-option-label').textContent)).toEqual(['Everywhere', 'All of the Bible', 'Genesis', 'Isaiah']);
+    fireEvent.click([...document.querySelectorAll('[role="radio"]')].find((b) => b.textContent.includes('Isaiah')));
+    expect(rowsOf()).toHaveLength(9);
+    expect(document.querySelector('.lib-qline-count').textContent).toBe('9 of 18 bookmarks');
+  });
+
+  it('nothing found on that shelf says so, and one tap looks everywhere', () => {
+    globalThis.BookmarkStore.all = () => many(18);
+    show();
+    fireEvent.click(where());
+    fireEvent.click([...document.querySelectorAll('[role="radio"]')].find((b) => b.textContent.includes('Genesis')));
+    fireEvent.change(box(), { target: { value: 'potter' } });
+    expect(document.querySelector('.lib-none').textContent).toContain('No bookmarks in Genesis match “potter”.');
+    fireEvent.click([...document.querySelectorAll('.lib-none button')].find((b) => b.textContent === 'Look everywhere'));
+    expect(labels()).toEqual(['The potter']);
+    expect(document.querySelector('.lib-found').textContent).toBe('potter');
+    expect(document.querySelector('.bkm-row-thought').textContent).toBe('We are the clay');
   });
 });
 
@@ -141,21 +184,22 @@ describe('BookmarkRow — the name once, then where it is', () => {
 });
 
 /* Sweep W69: the list was a fresh slice per render (so the memo never held), and the search, the
-   Source A-Z comparator and every row each resolved the source label again: a corpus or journal
+   comparator by place and every row each resolved the source label again: a corpus or journal
    lookup, 2 n log n of them per sort, on every keystroke. Now: one list and one label per bookmark
    per store version. */
 describe('BookmarksScreen — large libraries', () => {
   it('reads the store and resolves each source label once per version, not per keystroke', () => {
     let alls = 0, resolves = 0;
     const many = [];
-    for (let i = 0; i < 60; i++) many.push({ id: 'm' + i, hlKey: 'bible:' + ['zeta', 'mu', 'alpha'][i % 3] + ':' + (i + 1), label: 'note ' + i, created: i, updated: i });
+    for (let i = 0; i < 60; i++) many.push({ id: 'm' + i, hlKey: 'bible:' + ['psalms', 'isaiah', 'genesis'][i % 3] + ':' + (i % 20 + 1), label: 'note ' + i, created: i, updated: i });
     globalThis.BookmarkStore = { ...globalThis.BookmarkStore, all: () => { alls++; return many.slice(); } };
     globalThis._bookmarkSourceLabel = (k) => { resolves++; return _bookmarkSourceLabel(k); };
     show();
-    pick('Place A-Z');
+    pick('By place');
     for (const q of ['n', 'no', 'not', 'note']) fireEvent.change(box(), { target: { value: q } });
     expect(sources().length).toBe(60);
-    expect(sources()[0]).toBe('Alpha 3');   // numbers as numbers (fix list #17): 'Alpha 3' < 'Alpha 12'
+    expect(sources().slice(0, 3)).toEqual(['Genesis 1', 'Genesis 2', 'Genesis 3']);   // numbers as numbers (fix list #17)
+    expect([...document.querySelectorAll('.lib-head')].map((h) => h.textContent)).toEqual(['Genesis 20', 'Psalms 20', 'Isaiah 20']);
     expect(alls).toBe(1);
     expect(resolves).toBe(60);
   });
@@ -269,13 +313,13 @@ describe('BookmarksScreen — the orders are what they say (fix list #17)', () =
     expect(labels()).toEqual(['Alpha note', 'Beta note', 'Zeta 1']);
   });
 
-  it('Place A-Z puts chapter 2 before chapter 10', () => {
+  it('By place puts chapter 2 before chapter 10', () => {
     withStore([
-      { id: 'z1', hlKey: 'bible:mu:10', label: 'Ten', created: 1, updated: 1 },
-      { id: 'z2', hlKey: 'bible:mu:2', label: 'Two', created: 2, updated: 2 },
+      { id: 'z1', hlKey: 'bible:isaiah:10', label: 'Ten', created: 1, updated: 1 },
+      { id: 'z2', hlKey: 'bible:isaiah:2', label: 'Two', created: 2, updated: 2 },
     ]);
     show();
-    pick('Place A-Z');
+    pick('By place');
     expect(labels()).toEqual(['Two', 'Ten']);
   });
 });

@@ -14,7 +14,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
-import { NotesIndexScreen, filterNotesByQuery } from './NotesIndexScreen.jsx';
+import { NotesIndexScreen, noteText } from './NotesIndexScreen.jsx';
 import { NoteRow } from '../components/NoteRow.jsx';
 import { navHandoff } from '../../utils/nav-handoff.js';
 import { noteSourceSegments } from '../../utils/note-source.js';
@@ -65,7 +65,7 @@ function setupGlobals() {
 
 const GLOBALS = ['noteSourceLabel', 'noteSourceSegments', 'relativeDate', 'NoteStore', 'NotebookStore', 'ScreenLayout', 'LibraryNav', 'NoteRow'];
 
-beforeEach(() => { setupGlobals(); localStorage.setItem('vot-notes-tab', 'notebooks'); });   // a reader who last looked at his notebooks
+beforeEach(() => { setupGlobals(); localStorage.removeItem('vot-list-orders'); localStorage.setItem('vot-notes-tab', 'notebooks'); });   // a reader who last looked at his notebooks
 afterEach(() => {
   cleanup();
   GLOBALS.forEach(g => { delete window[g]; });
@@ -76,6 +76,9 @@ const props = {
   theme: 'dark', onThemeChange: () => {}, onSearch: () => {}, onHistory: () => {},
   onSettings: () => {}, historyEnabled: true,
 };
+
+/** What a search over the notes finds, as the screen asks it. */
+const filterNotesByQuery = (notes, query) => findInList(notes, query, noteText);
 
 describe('filterNotesByQuery', () => {
   it('returns the list unchanged for a blank or whitespace-only query', () => {

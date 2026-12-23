@@ -12,9 +12,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState, Notice, UiButton } from '../components/UiParts.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
-import { findInList } from '../../utils/list-find.js';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
-import { LongList } from '../components/LongList.jsx';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 

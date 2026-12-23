@@ -5,11 +5,9 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
-import { findInList } from '../../utils/list-find.js';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { Segmented, EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
-import { LongList } from '../components/LongList.jsx';
 import { copyNow, shareText, canShareText } from '../../utils/copy-share.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 

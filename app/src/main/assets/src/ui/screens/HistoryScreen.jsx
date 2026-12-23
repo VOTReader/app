@@ -11,7 +11,6 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, useListView } from '../components/LibraryList.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
-import { findInList, typedWords } from '../../utils/list-find.js';
 import { countOf } from '../../utils/download-tree.js';
 import { entryReadRef, historyEntryWords } from '../components/HistoryEntryCard.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';

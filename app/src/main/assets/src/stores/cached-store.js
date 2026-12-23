@@ -1632,6 +1632,7 @@ export const LS_SKIP_LIST = Object.freeze([
   // fresh profile whose first boot had a store not loaded, the boot after Clear All) met them and
   // deleted them; ls-skip-list.gate.test.js now finds each live key in the source and fails here.
   'vot-notes-tab',                // NotesIndexScreen: the Notes tab the reader last chose
+  'vot-list-orders',              // LibraryList.jsx: the order the reader last gave each of his lists
   'vot-answers-fold',             // AnswersTopic: the sections the reader folded
   'vot-install-offer',            // InstallCard: the reader's answer to the install offer
   'vot-ios-pwa-welcomed',         // SafariFlows: the Home Screen app's welcome, shown once

@@ -76,6 +76,10 @@ import { JournalStore, JournalNotebookStore } from './journal-store.js';
 
 // ── Components ──────────────────────────────────────────────────────────
 import { ExpandableText, JrnExpandable } from '../components/ExpandableText.jsx';
+// The list behind Highlights, Notes, Bookmarks, Links and the Journal, and what a search over them finds: the screens are
+// in bundle-d and read both as globals (bundle-d's ceiling is frozen, and neither file imports anything d has).
+import { LongList } from '../ui/components/LongList.jsx';
+import { findInList, foundSpans, nearFound, typedWords } from '../utils/list-find.js';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { HydrationGate } from '../components/HydrationGate.jsx';
 import { OriginalWords } from '../ui/components/OriginalWords.jsx';
@@ -221,6 +225,7 @@ Object.assign(window, {
   JournalStore, JournalNotebookStore,
   // Components
   ExpandableText, JrnExpandable,
+  LongList, findInList, foundSpans, nearFound, typedWords,
   ErrorBoundary,
   HydrationGate,
   // Hooks

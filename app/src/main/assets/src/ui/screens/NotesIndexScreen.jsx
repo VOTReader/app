@@ -5,7 +5,7 @@
 /* Free globals, not imports: this screen ships in bundle-d (the lazy Personal
    Study bundle-g until lz1) and reads normalizeExcerptDisplay from the window slots
    bundle-d fills — one copy of each law, and no second module state. */
-import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
 import { composeNotesExport, notesExportFilename, shareNotesExport } from '../../utils/notes-export.js';
 import { clearNoteDraft } from '../../utils/note-draft.js';
 import { deleteNoteWithUndo, noteCanKeepHighlight } from '../../utils/annotation-undo.js';
@@ -15,12 +15,10 @@ import { countOf } from '../../utils/download-tree.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { relativeDate } from '../../utils/dates.js';
 import { foldLower } from '../../utils/fold-accents.js';
-import { findInList } from '../../utils/list-find.js';
 import { BarMenu } from '../components/RootNav.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { ListGroup, ListRow, Segmented, UiButton, EmptyState } from '../components/UiParts.jsx';
-import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
-import { LongList } from '../components/LongList.jsx';
+import { ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 
@@ -59,18 +57,7 @@ function ColourDots({ value, onPick }) {
 }
 
 /**
- * Full-text filter (utils/list-find.js: case, accents and curly quotes do not matter) for the Notes index — matches a note's
- * body, its anchor excerpt (fullText, display-normalized so queries match
- * what NoteRow actually renders, including legacy collapsed-line records),
- * and its source label ("Genesis 1:1-3", a letter title, "Journal · …").
- * A blank query returns the list unchanged.
- *
- * @param {any[]} notes
- * @param {string} query
- * @returns {any[]}
- */
-/**
- * The bar's share label: with a search typed only the matching notes are shared, so it says so (fix list #9).
+ * The bar's share label: with a search typed or one shelf picked only those notes are shared, so it says so (fix list #9).
  * @param {boolean} drilled
  * @param {string} query
  */
@@ -79,9 +66,12 @@ export function notesShareLabel(drilled, query) {
   return drilled ? 'Share as text' : 'Share all as text';
 }
 
-export function filterNotesByQuery(notes, query) {
-  return findInList(notes, query || '', (note) => foldLower([noteSourceLabel(note), note.body, normalizeExcerptDisplay(note.fullText)].filter(Boolean).join('\n')));
-}
+/**
+ * What a search looks through in a note (utils/list-find.js: case, accents and curly quotes do not matter): where it is
+ * ("Genesis 1:1-3", a letter's title, "Journal · …"), what was written, and the words it is on as the row shows them.
+ * @param {any} note
+ */
+export const noteText = (note) => foldLower([noteSourceLabel(note), note.body, normalizeExcerptDisplay(note.fullText)].filter(Boolean).join('\n'));
 
 /** localStorage: the Notes tab the reader last chose. */
 const NOTES_TAB_KEY = 'vot-notes-tab';
@@ -122,14 +112,14 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   // The notebook open (null | 'uncategorized' | <notebookId>), the words searched for and the orders. One query filters
   // All notes AND an open notebook: the box is visible in both, so a carried-over filter is never hidden state.
   const [view, setView] = useListView('notes-index', {
-    drilledNbId: /** @type {string | null} */ ((_notesRet && _notesRet.drilledNbId) || null), searchQuery: '', allNotesSort: 'newest', drilledSort: 'newest',
+    drilledNbId: /** @type {string | null} */ ((_notesRet && _notesRet.drilledNbId) || null), searchQuery: '', shelf: '', sort: keptOrder('notes'),
   }, !!(_notesRet && _notesRet.anew));
-  const { drilledNbId, searchQuery, allNotesSort, drilledSort } = view;
+  const { drilledNbId, searchQuery } = view;
   useInnerPlace('notes-index', drilledNbId || '');
   /** @param {string} q */
   const setSearchQuery = (q) => setView({ searchQuery: q });
   /** @param {string | null} id */
-  const setDrilledNbId = (id) => setView({ drilledNbId: id });
+  const setDrilledNbId = (id) => setView({ drilledNbId: id, shelf: '' });
   // "Back to <source>" pill — set when this screen was opened as a link-out
   // (e.g. a journal entry's Notebook card). Mirrors the reading screens'
   // fromLetterStack pill so every journal card returns to its source in one
@@ -190,30 +180,19 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
     return c;
   }, [allNotes, notebooks]);
 
-  // Sort helper for newest/oldest
-  const sortList = (list, mode) => {
-    const arr = [...list];
-    arr.sort((a, b) => (b.updated || b.created || 0) - (a.updated || a.created || 0));
-    if (mode === 'oldest') arr.reverse();
-    return arr;
-  };
-
-  // Drilled-in notes for the current notebook
-  const drilledNotes = React.useMemo(() => {
-    if (!drilledNbId) return [];
-    let list;
-    if (drilledNbId === 'uncategorized') {
-      list = allNotes.filter(n => !n.notebookIds || n.notebookIds.length === 0);
-    } else {
-      list = allNotes.filter(n => (n.notebookIds || []).includes(drilledNbId));
-    }
-    return sortList(list, drilledSort);
-  }, [allNotes, drilledNbId, drilledSort]);
-
-  const allNotesSorted = React.useMemo(() => sortList(allNotes, allNotesSort), [allNotes, allNotesSort]);
-
-  const drilledNotesShown = React.useMemo(() => filterNotesByQuery(drilledNotes, searchQuery), [drilledNotes, searchQuery]);
-  const allNotesShown = React.useMemo(() => filterNotesByQuery(allNotesSorted, searchQuery), [allNotesSorted, searchQuery]);
+  // The notes the page holds: one notebook's, or all of them
+  const held = React.useMemo(() => (!drilledNbId ? allNotes : allNotes.filter((n) => {
+    const ids = n.notebookIds || [];
+    return drilledNbId === 'uncategorized' ? !ids.length : ids.includes(drilledNbId);
+  })), [allNotes, drilledNbId]);
+  const corpora = useCorporaVersion();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters land (corpora)
+  const texts = React.useMemo(() => new Map(allNotes.map((n) => [n, noteText(n)])), [allNotes, corpora]);
+  const made = useMadeList({
+    rows: held, typed: searchQuery, sort: view.sort, shelf: view.shelf, deps: [texts],
+    keysOf: (n) => n.keys || [], timeOf: (n) => n.updated || n.created || 0, textOf: (n) => texts.get(n) || '',
+  });
+  const shownList = made.shown;
 
   const drilledNb = drilledNbId && drilledNbId !== 'uncategorized' ? NotebookStore.get(drilledNbId) : null;
   const drilledTitle = drilledNbId === 'uncategorized' ? NOT_IN_A_NOTEBOOK : (drilledNb ? drilledNb.name : '');
@@ -277,7 +256,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   // is skipped. popDrill is the single source of that transition — used by the
   // bar's Back AND the global back router (Android hardware back / web Escape),
   // which calls window.__screenBack.
-  const popDrill = () => { setView({ drilledNbId: null, searchQuery: '' }); setNbSheet(null); };
+  const popDrill = () => { setView({ drilledNbId: null, searchQuery: '', shelf: '' }); setNbSheet(null); };
   const popDrillRef = React.useRef(popDrill); popDrillRef.current = popDrill;
   const handleNavBack = () => { if (drilledNbId) { popDrill(); } else { onBack(); } };
   React.useEffect(() => {
@@ -291,10 +270,9 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   }, [drilledNbId]);
 
   // The bar's menu holds the rare things (rule 11), and only shows when it holds something.
-  const shownList = drilledNbId ? drilledNotesShown : allNotesShown;
   const barActions = [];
   if (shownList.length > 0) {
-    barActions.push({ id: 'share', icon: 'share', label: notesShareLabel(!!drilledNbId, searchQuery),
+    barActions.push({ id: 'share', icon: 'share', label: notesShareLabel(!!drilledNbId, searchQuery || made.on),
       onSelect: () => exportNotes(drilledNbId ? drilledTitle : 'Notes', shownList) });
   }
   if (drilledNb) {
@@ -332,11 +310,18 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
       text="Select some words while you read, then tap Note. Everything you write is listed here."
       action={onStartReading ? { label: 'Start reading', onClick: onStartReading } : null} />
   );
-  const noMatch = <p className="lib-none">No notes match “{searchQuery.trim()}”.</p>;
-  const cards = (/** @type {any[]} */ list, /** @type {any} */ hide) => (
-    <LongList name="notes-index" items={list} keyOf={(note) => note.groupId}
-      list={(rows) => <div className="notes-index-list">{rows}</div>}
-      row={(note) => <NoteRow key={note.groupId} note={note} onTap={onRowTap} onTapSegment={navToSource} hideNotebookId={hide} menu={rowMenu(note)} />} />
+  /** The search, the line and the notes: of all, or of the notebook that is open. @param {string} placeholder */
+  const list = (placeholder) => (
+    <>
+      <ListSearch placeholder={placeholder} value={searchQuery} onChange={setSearchQuery} />
+      <ListLine count={shownList.length} of={held.length} noun="note" sort={view.sort} options={MADE_SORTS}
+        onSort={(id) => { keepOrder('notes', id); setView({ sort: id }); }} shelves={made.shelves} shelf={made.on} onShelf={(id) => setView({ shelf: id })} />
+      {!shownList.length ? <ListNone noun="notes" typed={searchQuery} made={made} onEverywhere={() => setView({ shelf: '' })} /> : (
+        <MadeList name="notes-index" items={made.items} keyOf={(note) => note.groupId}
+          list={(rows) => <div className="notes-index-list">{rows}</div>}
+          row={(note) => <NoteRow key={note.groupId} note={note} typed={searchQuery} onTap={onRowTap} onTapSegment={navToSource} hideNotebookId={drilledNbId} menu={rowMenu(note)} />} />
+      )}
+    </>
   );
 
   return (
@@ -368,14 +353,12 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
         {/* ── ONE NOTEBOOK ── */}
         {drilledNbId && (
           <>
-            {drilledNotes.length > 0 && <ListSearch placeholder="Search this notebook" value={searchQuery} onChange={setSearchQuery} />}
-            {drilledNotes.length > 0 && <ListLine count={drilledNotesShown.length} of={drilledNotes.length} noun="note" sort={drilledSort} onSort={(id) => setView({ drilledSort: id })} />}
-            {drilledNotes.length === 0
+            {held.length === 0
               ? <EmptyState icon="journal" title="Nothing here yet"
                   text={drilledNbId === 'uncategorized' ? 'Notes that are in no notebook are listed here.' : 'To put a note here, open its menu and tap Move to a notebook.'}
                   action={{ label: 'All notes', onClick: () => { popDrill(); setTab('all-notes'); } }} />
-              : drilledNotesShown.length === 0 ? noMatch : cards(drilledNotesShown, drilledNbId)}
-            {drilledNbId === 'uncategorized' && drilledNotes.length > 0 && (
+              : list('Search this notebook')}
+            {drilledNbId === 'uncategorized' && held.length > 0 && (
               <p className="lib-foot">These notes are in no notebook yet. Each note’s menu can move it to one.</p>
             )}
           </>
@@ -396,13 +379,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
         ))}
 
         {/* ── ALL NOTES ── */}
-        {!drilledNbId && tab === 'all-notes' && (allNotes.length === 0 ? emptyAll : (
-          <>
-            <ListSearch placeholder="Search notes" value={searchQuery} onChange={setSearchQuery} />
-            <ListLine count={allNotesShown.length} of={allNotes.length} noun="note" sort={allNotesSort} onSort={(id) => setView({ allNotesSort: id })} />
-            {allNotesShown.length === 0 ? noMatch : cards(allNotesShown, undefined)}
-          </>
-        ))}
+        {!drilledNbId && tab === 'all-notes' && (allNotes.length === 0 ? emptyAll : list('Search notes'))}
       </div>
 
       <ActionSheet open={barMenu} onClose={closeBarMenu} title={drilledNbId ? drilledTitle : 'Notes'} actions={barActions} portal />

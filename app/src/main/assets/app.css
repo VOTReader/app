@@ -5331,10 +5331,19 @@
     .lib-screen { max-width: 45rem; margin: 0 auto; padding: var(--sp-1) var(--gutter) var(--sp-8); box-sizing: border-box; }
     .lib-seg { margin-bottom: var(--sp-3); }
     .lib-search { margin-bottom: 0; }
-    .lib-qline { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: 14px 2px var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-    .vot-large-text .lib-qline { flex-wrap: wrap; row-gap: 6px; }   /* the count whole on one line, then the sort: neither runs off the side */
-    .vot-large-text .lib-qline-count { white-space: nowrap; }
-    .vot-large-text .lib-qline > .ui-tool, .vot-large-text .lib-qline > button { margin-left: auto; }
+    .lib-qline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-2); margin: 14px 2px var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
+    .vot-large-text .lib-qline { row-gap: 6px; }
+    /* the number always, what is counted where there is room for it (it wraps under the one line shown): the title says it too */
+    .lib-qline-count { flex: 1 1 0; min-width: min-content; height: calc(1em * var(--lh-meta)); overflow: hidden; overflow-wrap: anywhere; }
+    .lib-qline-count > span { white-space: nowrap; }
+    .vot-large-text .lib-qline > button { margin-left: auto; }
+    .lib-qline-tools { flex: 999 1 min-content; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px var(--sp-2); max-width: max-content; margin-left: auto; }
+    /* a long list's headings: the months, or the books and volumes, and how many he made in each */
+    .ui-group:not(.is-whole) > .lib-head, .notes-index-list > .lib-head { min-width: 0; margin: var(--sp-3) 2px 0; border: 0; border-radius: 0; background: none; }
+    .ui-group:not(.is-whole) > .lib-head:first-child, .notes-index-list > .lib-head:first-child { margin-top: 0; }
+    /* the words a search found, in the row that holds them */
+    .lib-found { padding: 0 1px; border-radius: 2px; background: var(--accent-soft); color: inherit; }
+    .lib-none > p { margin: 0 0 var(--sp-2); }
     .lib-none, .lib-foot { margin: var(--sp-4) 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .lib-new { margin-top: var(--sp-3); }
     .lib-nb-dot { width: 12px; height: 12px; border-radius: 50%; }
@@ -5390,7 +5399,6 @@
     .hlx-text { color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); line-height: 1.5; overflow-wrap: break-word; }
     .hlx-mark { padding: 1px 3px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-decoration-thickness: 2px; text-underline-offset: 4px; }
     .hlx-meta { margin-top: 6px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-    .hlx-none-text { margin: 0 0 var(--sp-2); }
     /* Bookmarks (mock v2 l-book): rows are ListRows; the reader's thought is read in the bookmark's sheet. */
     .bkm-thought { margin: 0 2px var(--sp-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; }
     /* Links (mock v2 l-links): one card per link, From and To halves (each opens its end) on a hairline with the
@@ -6259,6 +6267,8 @@
 
     /* Wrap the "Opens at" preview at every text size so it stays whole on phone widths instead of clipping below large text. */
     .bkm-row-opens { display: block; min-width: 0; white-space: normal; overflow-wrap: break-word; }
+    /* what he wrote on it, under its name */
+    .bkm-row-thought { display: block; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; }
     /* Relative date below the bookmark label, subtle Cinzel caps. */
     .bkm-popover-date {
       font-family: var(--font-ui); font-size: var(--ts-label);

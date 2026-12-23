@@ -8,13 +8,11 @@
    mark-kinds.js is the exception: pure, stateless, a few lines (v05-04). */
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { isCountedMark } from '../../utils/mark-kinds.js';
-import { keyReadingPlace } from '../../utils/hl-keys.js';
+import { keyOrder } from '../../utils/made-place.js';
 import { dotLine } from '../../utils/dot-line.js';
 import { useCorporaVersion } from '../../hooks/use-store-version.js';
 import { foldLower } from '../../utils/fold-accents.js';
-import { findInList } from '../../utils/list-find.js';
-import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
-import { LongList } from '../components/LongList.jsx';
+import { Found, ListSearch, ListLine, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { Chip, EmptyState, Segmented, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
@@ -34,42 +32,6 @@ export var _HL_COLOR_HEX = {
   brown: '#8d6e63', gray: '#9e9e9e', cyan: '#00bcd4'
 };
 export function _hlColorHex(c) { return _HL_COLOR_HEX[c] || '#ffd700'; }
-
-/* Reading order of two hlKeys from one view (sweep v067). Every key format ends in its block,
-   verse or paragraph (utils/hl-keys.js), so the parts compare one by one, numbers as
-   numbers ('9' before '10', '12' before '12-s0' before '13'). A prophecy group's cards render
-   intro, ot, nt, vot (ProphecyGroup.jsx), which is not alphabetical, so they compare by that.
-   A letter or WTLB key's number is its block's id (address stage), which an inserted block
-   leaves out of reading order: two keys of one entry compare by where their blocks sit today
-   (keyReadingPlace), and by the key only when the entry or the block is not at hand. */
-var _CARD_ORDER = ['intro', 'ot', 'nt', 'vot'];
-/** The entry a key names, from the corpus (data/scripture-resolution.js findEntryContext, a global). @param {string} id @param {string} kind */
-function _entryOf(id, kind) {
-  var ctx = typeof findEntryContext === 'function' ? findEntryContext(id, kind) : null;
-  return ctx ? ctx.entry : null;
-}
-/**
- * @param {string} a
- * @param {string} b
- * @returns {number}
- */
-function _hlKeyOrder(a, b) {
-  var pa = a.split(':'), pb = b.split(':');
-  if (pa[0] === pb[0] && pa[1] === pb[1]) {
-    var qa = keyReadingPlace(a, _entryOf), qb = keyReadingPlace(b, _entryOf);
-    if (qa && qb) {
-      for (var j = 0; j < qa.length && j < qb.length; j++) if (qa[j] !== qb[j]) return qa[j] - qb[j];
-      if (qa.length !== qb.length) return qa.length - qb.length;
-    }
-  }
-  for (var i = 0; i < pa.length && i < pb.length; i++) {
-    if (pa[i] === pb[i]) continue;
-    var ca = _CARD_ORDER.indexOf(pa[i]), cb = _CARD_ORDER.indexOf(pb[i]);
-    if (ca >= 0 && cb >= 0) return ca - cb;
-    return pa[i].localeCompare(pb[i], 'en', { numeric: true });
-  }
-  return pa.length - pb.length;
-}
 
 /* Flatten AnnotationStore into one row per groupId. */
 export function _collectMarks() {
@@ -102,8 +64,9 @@ export function _collectMarks() {
        `start` is an offset inside each segment's own container, so it orders only segments
        that share a key; across keys the order is the keys' reading order (sweep v067). */
     g.segs.sort(function(x, y) {
-      return (x.created - y.created) || (x.key === y.key ? x.start - y.start : _hlKeyOrder(x.key, y.key));
+      return (x.created - y.created) || (x.key === y.key ? x.start - y.start : keyOrder(x.key, y.key));
     });
+    g.keys = g.segs.map(function(s) { return s.key; });
     g.text = normalizeExcerptDisplay(g.segs.map(function(s) { return s.text; }).join(' ').replace(/\s+/g, ' ').trim());
     return g;
   });
@@ -138,7 +101,7 @@ export function HighlightRow(props) {
       aria-label={KIND_NAME[kind] + ': ' + (m.text || '') + ' · ' + sourceLabel}>
       <span className="hlx-swatch" style={{ background: line }} aria-hidden="true" />
       <span className="hlx-body">
-        {m.text && <span className="hlx-text"><span className="hlx-mark" style={markStyle}>{m.text}</span></span>}
+        {m.text && <span className="hlx-text"><span className="hlx-mark" style={markStyle}><Found text={m.text} typed={props.typed} /></span></span>}
         <span className="hlx-meta">{dotLine([sourceLabel], date)}</span>
       </span>
     </button>
@@ -173,10 +136,10 @@ export function HighlightsScreen(props) {
   // with kind=highlight or kind=underline.
   var annVer = useStoreVersion(AnnotationStore);
 
-  // Newest first until the reader turns it; the filters are by type (all/highlight/underline/squiggle) and by color.
-  var _v = useListView('highlights-index', { sortNewest: true, query: '', typeFilter: 'all', colorFilter: /** @type {string | null} */ (null) });
+  // Newest first until the reader turns it; the filters are by type (all/highlight/underline/squiggle), by color and by shelf.
+  var _v = useListView('highlights-index', { sort: keptOrder('highlights'), shelf: '', query: '', typeFilter: 'all', colorFilter: /** @type {string | null} */ (null) });
   var view = _v[0]; var setView = _v[1];
-  var sortNewest = view.sortNewest, query = view.query, typeFilter = view.typeFilter, colorFilter = view.colorFilter;
+  var query = view.query, typeFilter = view.typeFilter, colorFilter = view.colorFilter;
   var setQuery = function(q) { setView({ query: q }); };
   var _mn = useState(null); var menuMark = _mn[0]; var setMenuMark = _mn[1];
   var _tr = useState(null); var toRemove = _tr[0]; var setToRemove = _tr[1];
@@ -210,32 +173,12 @@ export function HighlightsScreen(props) {
     return _HL_COLOR_ORDER.filter(function(c) { return seen[c]; });
   }, [marks]);
 
-  var sorted = useMemo(function() {
-    var list = findInList(marks, query, function(m) { return sourceOf.get(m).lower; }).slice();
-    if (typeFilter !== 'all') {
-      list = list.filter(function(m) { return m.kind === typeFilter; });
-    }
-    if (colorFilter) {
-      list = list.filter(function(m) {
-        return (m.color === 'cyan' ? 'teal' : m.color) === colorFilter;
-      });
-    }
-    // Always sort by date. A deterministic tiebreak (hlKey, then text)
-    // means the Newest/Oldest toggle ALWAYS visibly reverses order even
-    // when several marks share a timestamp (the old bug: same-ms test
-    // data made the sort look like it "did nothing").
-    list.sort(function(a, b) {
-      var ad = a.updated || a.created || 0;
-      var bd = b.updated || b.created || 0;
-      if (ad !== bd) return sortNewest ? (bd - ad) : (ad - bd);
-      var ak = (a.hlKey || '') + '|' + (a.text || '');
-      var bk = (b.hlKey || '') + '|' + (b.text || '');
-      if (ak === bk) return 0;
-      var cmp = ak < bk ? -1 : 1;
-      return sortNewest ? cmp : -cmp;
-    });
-    return list;
-  }, [marks, sourceOf, sortNewest, query, typeFilter, colorFilter]);
+  var made = useMadeList({
+    rows: marks, typed: query, sort: view.sort, shelf: view.shelf, deps: [sourceOf, typeFilter, colorFilter],
+    keysOf: function(m) { return m.keys; }, timeOf: function(m) { return m.updated || m.created || 0; }, textOf: function(m) { return sourceOf.get(m).lower; },
+    only: function(m) { return (typeFilter === 'all' || m.kind === typeFilter) && (!colorFilter || (m.color === 'cyan' ? 'teal' : m.color) === colorFilter); },
+  });
+  var sorted = made.shown;
 
   function navigate(m) {
     var ep = (typeof _bookmarkSourceEndpoint === 'function') ? _bookmarkSourceEndpoint(m.hlKey) : null;
@@ -248,10 +191,11 @@ export function HighlightsScreen(props) {
     var parts = [];
     if (colorFilter) parts.push(colorFilter);
     parts.push(typeFilter !== 'all' ? TYPE_WORDS[typeFilter] || typeFilter : 'highlights');
+    if (made.on) parts.push('in ' + made.shelves.find(function(s) { return s.id === made.on; }).label);
     var words = parts.join(' ');
     return query.trim() ? '“' + query.trim() + '” in ' + words : words;
   }
-  function showAll() { setView({ query: '', typeFilter: 'all', colorFilter: null }); }
+  function showAll() { setView({ query: '', typeFilter: 'all', colorFilter: null, shelf: '' }); }
 
   var TYPES = [{ id: 'all', label: 'All' }, { id: 'highlight', label: 'Highlighter' }, { id: 'underline', label: 'Underline' }, { id: 'squiggle', label: 'Wavy' }];
 
@@ -303,17 +247,17 @@ export function HighlightsScreen(props) {
                 })}
               </div>
             )}
-            <ListLine count={sorted.length} of={marks.length} noun="highlight" sort={sortNewest ? 'newest' : 'oldest'}
-              onSort={function(id) { setView({ sortNewest: id === 'newest' }); }} />
+            <ListLine count={sorted.length} of={marks.length} noun="highlight" sort={view.sort} options={MADE_SORTS}
+              onSort={function(id) { keepOrder('highlights', id); setView({ sort: id }); }} shelves={made.shelves} shelf={made.on} onShelf={function(id) { setView({ shelf: id }); }} />
             {sorted.length === 0 ? (
               <div className="lib-none">
                 <p className="hlx-none-text">Nothing matches {filterWords()}.</p>
                 <UiButton kind="text" small className="hlx-show-all" onClick={showAll}>Show all</UiButton>
               </div>
             ) : (
-              <LongList name="highlights-index" items={sorted} keyOf={function(m) { return m.groupId; }}
+              <MadeList name="highlights-index" items={made.items} keyOf={function(m) { return m.groupId; }}
                 list={function(rows) { return <div className="hlx-list ui-group">{rows}</div>; }}
-                row={function(m) { return <HighlightRow key={m.groupId} mark={m} source={sourceOf.get(m).text} onNavigate={navigate} onMenu={setMenuMark} />; }} />
+                row={function(m) { return <HighlightRow key={m.groupId} mark={m} source={sourceOf.get(m).text} typed={query} onNavigate={navigate} onMenu={setMenuMark} />; }} />
             )}
           </>
         )}

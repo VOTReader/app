@@ -5,13 +5,34 @@
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { relativeDate } from '../../utils/dates.js';
 import { UiIcon } from './UiIcon.jsx';
+import { Found } from './LibraryList.jsx';
+
+/** Up to this many letters a note, or the words it is on, stands whole on its row. */
+const SHORT = 160;
+/** A note's words on its row: whole, or cut behind Show more; in a search the piece the found words are in, marked.
+ * @param {{ text: string, typed: string, className: string, more: string }} props more: the class it has where it opens */
+function NoteWords({ text, typed, className, more }) {
+  const [whole, setWhole] = React.useState(false);
+  const near = typed ? nearFound(text, typed, SHORT) : '';
+  if (near) {
+    return (
+      <span className={className}>
+        <Found text={whole ? text : near} typed={typed} />
+        {whole || near === text ? null : <>{' '}<button type="button" className="jrn-expand-toggle" aria-expanded="false" onClick={(e) => { e.stopPropagation(); setWhole(true); }}>Show more</button></>}
+      </span>
+    );
+  }
+  const Exp = typeof JrnExpandable !== 'undefined' ? JrnExpandable : null;
+  return Exp && text.length > SHORT ? <Exp text={text} threshold={SHORT} className={className + ' ' + more} tapToToggle={true} /> : <span className={className}>{text}</span>;
+}
 
 /**
  * One note as a card (UI pass, mock v2 library.html l-notes): the colour dot, the place in gold and when, the row's
  * ONE menu (rule 12), then the note itself and the words it is anchored to.
- * @param {{ note: any, onTap: any, onTapSegment?: any, hideNotebookId?: any, menu?: { label: string, onClick: () => void } | null }} props
+ * @param {{ note: any, onTap: any, onTapSegment?: any, hideNotebookId?: any, menu?: { label: string, onClick: () => void } | null,
+ *   typed?: string }} props typed: the search the row was found by
  */
-export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null }) {
+export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null, typed = '' }) {
   const sourceLabel = noteSourceLabel(note);
   // A multi-chapter note ("John 3:16 · John 4:1-2") used to be one inert string
   // over a row that always navigated to keys[0] — every segment past the first
@@ -38,7 +59,6 @@ export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null
     orange: '#ff9100', blue: '#2196f3', purple: '#ba68c8', teal: '#00bcd4',
     brown: '#8d6e63', gray: '#9e9e9e', cyan: '#00bcd4'
   })[note.color] || '#ffd700';
-  const Exp = typeof JrnExpandable !== 'undefined' ? JrnExpandable : null;
   const bodyText = note.body || '';
   const anchorText = normalizeExcerptDisplay(note.fullText);
   // intuit-fix #72: the bar beside the quoted words wears the colour they are marked in (none for No color), set on
@@ -84,12 +104,8 @@ export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null
               onClick={(e) => { e.stopPropagation(); menu.onClick(); }}><UiIcon name="more" size="sm" /></button>
           ) : null}
         </span>
-        {bodyText && (Exp && bodyText.length > 160
-          ? <Exp text={bodyText} threshold={160} className="note-row-preview note-row-preview-expandable" tapToToggle={true} />
-          : <span className="note-row-preview">{bodyText}</span>)}
-        {anchorText && (Exp && anchorText.length > 160
-          ? <Exp text={anchorText} threshold={160} className={'note-row-anchor note-row-anchor-expandable' + (swatchBg ? ' is-marked' : '')} tapToToggle={true} />
-          : <span className={'note-row-anchor' + (swatchBg ? ' is-marked' : '')}>{anchorText}</span>)}
+        {bodyText && <NoteWords text={bodyText} typed={typed} className="note-row-preview" more="note-row-preview-expandable" />}
+        {anchorText && <NoteWords text={anchorText} typed={typed} className={'note-row-anchor' + (swatchBg ? ' is-marked' : '')} more="note-row-anchor-expandable" />}
         {noteNbs.length > 0 && (
           <span className="note-row-tags">
             {noteNbs.slice(0, 2).map(nb => (

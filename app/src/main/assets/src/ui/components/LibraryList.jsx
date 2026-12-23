@@ -9,11 +9,12 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
-import { ValueTool } from './UiParts.jsx';
+import { UiButton, ValueTool } from './UiParts.jsx';
 import { SelectSheet } from './SelectField.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { navHandoff } from '../../utils/nav-handoff.js';
 import { keepView, useTabView } from '../../utils/tab-view.js';
+import { keyNamed, madePlace, onShelf, readOrder, shelfChoices } from '../../utils/made-place.js';
 import { BgDrawContext } from './bg-draw.js';
 
 /** The two orders every Library list offers, by the words the bar line shows. */
@@ -21,6 +22,9 @@ export const SORT_OPTIONS = Object.freeze([
   { id: 'newest', label: 'Newest first' },
   { id: 'oldest', label: 'Oldest first' },
 ]);
+
+/** The orders of what he marked: when, or where. */
+export const MADE_SORTS = Object.freeze([...SORT_OPTIONS, { id: 'place', label: 'By place', desc: 'In reading order: the Bible, then the Volumes' }]);
 
 /** @param {string} id @param {ReadonlyArray<{ id: string, label: string }>} [options] @returns {string} */
 export const sortLabel = (id, options = SORT_OPTIONS) => (options.find((o) => o.id === id) || options[0]).label;
@@ -116,26 +120,120 @@ export function useOpenList() {
   };
 }
 
+/** localStorage: the order the reader last gave each list, by the list's name. */
+const ORDERS_KEY = 'vot-list-orders';
+/** @returns {Record<string, string>} */
+const orders = () => { try { return JSON.parse(localStorage.getItem(ORDERS_KEY) || '{}') || {}; } catch (_e) { return {}; } };
+/** The order a list opens in: the one he last chose for it. @param {string} list @param {ReadonlyArray<{ id: string }>} [options] */
+export const keptOrder = (list, options = MADE_SORTS) => { const o = orders()[list]; return options.some((x) => x.id === o) ? o : 'newest'; };
+/** @param {string} list @param {string} id */
+export function keepOrder(list, id) { try { localStorage.setItem(ORDERS_KEY, JSON.stringify({ ...orders(), [list]: id })); } catch (_e) { /* newest first the next time */ } }
+
+/** A list longer than this has headings and says where to look: a shorter one is seen whole. */
+const MANY = 12;
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "October", "October 2025" in another year. @param {number} ts */
+const monthOf = (ts) => { const d = new Date(ts); return ts ? MONTH[d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()) : 'No date'; };
+
+/**
+ * A list of what the reader marked (Highlights, Notes, a notebook, Bookmarks) as it stands on the page: the rows his words
+ * find, on the shelf he picked, in his order, a long one under headings (the months, or the books and volumes).
+ * `rows` is the same array until the store changes. `textOf` answers in foldLower's letters.
+ * @template T
+ * @param {{ rows: T[], keysOf: (r: T) => string[], timeOf: (r: T) => number, textOf: (r: T) => string, typed: string, sort: string,
+ *   shelf: string, by?: ((a: T, b: T) => number) | null, only?: ((r: T) => boolean) | null, deps?: any[] }} o by: an order of the
+ *   list's own; only: its own filter; deps: what those and textOf go by
+ * @returns {{ shown: T[], items: any[], shelves: ReturnType<typeof shelfChoices>, on: string }} on: the picked shelf, '' once it holds nothing
+ */
+export function useMadeList({ rows, keysOf, timeOf, textOf, typed, sort, shelf, by = null, only = null, deps = [] }) {
+  const placeOf = React.useMemo(() => new Map(rows.map((r) => [r, madePlace(keysOf(r)[0])])), [rows]);   // eslint-disable-line react-hooks/exhaustive-deps -- keysOf reads the row only
+  const shelves = React.useMemo(() => (rows.length > MANY || shelf ? shelfChoices([...placeOf.values()]) : []), [placeOf]);   // eslint-disable-line react-hooks/exhaustive-deps -- of the rows
+  const on = shelves.some((s) => s.id === shelf) ? shelf : '';
+  const [shown, items] = React.useMemo(() => {
+    const named = keyNamed(typed);
+    /** @type {(r: T) => any} */
+    const at = (r) => placeOf.get(r);
+    const key = (/** @type {T} */ r) => keysOf(r)[0] || '';
+    const place = (/** @type {T} */ a, /** @type {T} */ b) => readOrder(key(a), key(b)) || timeOf(a) - timeOf(b);
+    const rowsNow = findInList(rows, typed, textOf, { words: (r) => at(r).words, is: named && ((r) => keysOf(r).some(named)) })
+      .filter((r) => onShelf(at(r), on) && (!only || only(r)))
+      .sort(by || (sort === 'place' ? place : sort === 'oldest' ? (a, b) => timeOf(a) - timeOf(b) || place(b, a) : (a, b) => timeOf(b) - timeOf(a) || place(a, b)));
+    /** @type {any[]} */
+    const drawn = [];
+    let heads = 0;
+    if (rowsNow.length > MANY && !by) {
+      let head = /** @type {any} */ (null);
+      for (const r of rowsNow) {
+        const label = sort === 'place' ? at(r).shelf.label : monthOf(timeOf(r));
+        if (!head || head.head !== label) { drawn.push(head = { head: label, count: 0 }); heads++; }
+        head.count++;
+        drawn.push(r);
+      }
+    }
+    return [rowsNow, heads > 1 ? drawn : rowsNow];
+  }, [placeOf, typed, sort, on, ...deps]);   // eslint-disable-line react-hooks/exhaustive-deps -- the closures go by deps
+  return { shown, items, shelves, on };
+}
+
+/** A made list drawn: LongList, with the headings useMadeList put between the rows.
+ * @param {{ name: string, items: any[], keyOf: (r: any) => string, row: (r: any) => any, list: (rows: any[]) => any }} props */
+export function MadeList({ keyOf, row, ...rest }) {
+  return (
+    <LongList {...rest} keyOf={(x) => (x.head ? 'in ' + x.head : keyOf(x))}
+      row={(x) => (x.head ? <h2 key={'in ' + x.head} className="ui-label-row lib-head"><span className="ui-label">{x.head}</span> <span className="ui-label-aside">{x.count}</span></h2> : row(x))} />
+  );
+}
+
+/** Nothing found: the words typed, the shelf looked on, and the way to look on all of them.
+ * @param {{ noun: string, typed: string, made: { shelves: any[], on: string }, onEverywhere: () => void }} props */
+export function ListNone({ noun, typed, made, onEverywhere }) {
+  return (
+    <div className="lib-none">
+      <p>No {noun}{made.on ? ' in ' + sortLabel(made.on, made.shelves) : ''} match “{typed.trim()}”.</p>
+      {made.on ? <UiButton kind="text" small onClick={onEverywhere}>Look everywhere</UiButton> : null}
+    </div>
+  );
+}
+
+/** Words of a row with what the search found marked in them. @param {{ text: string, typed: string }} props */
+export function Found({ text, typed }) {
+  const spans = typed ? foundSpans(text, typed) : [];
+  let at = 0;
+  return <>{spans.map(([from, to]) => { const before = text.slice(at, from); at = to; return <React.Fragment key={from}>{before}<mark className="lib-found">{text.slice(from, to)}</mark></React.Fragment>; })}{text.slice(at)}</>;
+}
+
 /**
  * The quiet line over a list: how many ("1 note", "3 of 12 notes" while searching) and the sort, which says what it
  * is set to (rule 14) and opens a two-choice sheet.
- * `options` replaces the two orders for a list that has more (Bookmarks: by place, by name).
+ * `options` replaces the two orders for a list that has more (Bookmarks: by place, by name). `shelves`: where to look, once the
+ * list is long and on more than one shelf (useMadeList).
  * @param {{ count: number, noun: string, of?: number, sort?: string, onSort?: (id: string) => void,
- *   options?: ReadonlyArray<{ id: string, label: string }> }} props
+ *   options?: ReadonlyArray<{ id: string, label: string }>, shelves?: any[], shelf?: string, onShelf?: (id: string) => void }} props
  */
-export function ListLine({ count, noun, of, sort, onSort, options = SORT_OPTIONS }) {
-  const [picking, setPicking] = React.useState(false);
-  const words = of != null && of !== count ? count.toLocaleString('en-US') + ' of ' + countOf(of, noun) : countOf(count, noun);
+export function ListLine({ count, noun, of, sort, onSort, options = SORT_OPTIONS, shelves = [], shelf = '', onShelf: pickShelf }) {
+  const [picking, setPicking] = React.useState('');
+  const stop = () => setPicking('');
+  const where = !!pickShelf && shelves.length > 0;
+  const all = of == null || of === count;
+  const words = countOf(all ? count : /** @type {number} */ (of), noun), cut = words.lastIndexOf(' ');
   return (
     <div className="lib-qline">
-      <span className="lib-qline-count">{words}</span>
-      {onSort && sort ? (
-        <>
-          <ValueTool name="Sort" value={sortLabel(sort, options)} onClick={() => setPicking(true)} />
-          <SelectSheet open={picking} onClose={() => setPicking(false)} title="Sort" value={sort}
-            options={[...options]} onChange={onSort} portal />
-        </>
-      ) : null}
+      <span className="lib-qline-count"><span>{(all ? '' : count.toLocaleString('en-US') + ' of ') + words.slice(0, cut)}</span>{words.slice(cut)}</span>
+      <span className="lib-qline-tools">
+        {where ? (
+          <>
+            <ValueTool name="Where" value={sortLabel(shelf, shelves)} onClick={() => setPicking('shelf')} />
+            <SelectSheet open={picking === 'shelf'} onClose={stop} title="Where" value={shelf} options={shelves} onChange={pickShelf} portal className="lib-where" />
+          </>
+        ) : null}
+        {onSort && sort ? (
+          <>
+            <ValueTool name="Sort" value={sortLabel(sort, options)} onClick={() => setPicking('sort')} />
+            <SelectSheet open={picking === 'sort'} onClose={stop} title="Sort" value={sort}
+              options={[...options]} onChange={onSort} portal />
+          </>
+        ) : null}
+      </span>
     </div>
   );
 }

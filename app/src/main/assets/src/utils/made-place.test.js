@@ -1,0 +1,83 @@
+/* made-place: where the things a reader made stand in the reading order. */
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { keyNamed, keyOrder, madePlace, onShelf, readOrder, shelfChoices } from './made-place.js';
+import { readingOrder } from './reading-order.js';
+
+/** The first letter of a volume, by the index the build writes. @param {string} col */
+const firstOf = (col) => /** @type {any} */ (readingOrder().find((p) => p.kind === 'letter' && p.col === col)).id;
+/** @param {string} key */
+const shelf = (key) => madePlace(key).shelf.label;
+
+describe('madePlace', () => {
+  it('names the shelf of every kind of key, before any text file is loaded', () => {
+    expect(shelf('bible:isaiah:40:31')).toBe('Isaiah');
+    expect(shelf('bible:matthew-plain:5:3')).toBe('Matthew');
+    expect(shelf('study:matthew-5:12-s0')).toBe('Matthew Study Bible');
+    expect(shelf('bible:matthew:5')).toBe('Matthew Study Bible');   // a bookmark on its chapter
+    expect(shelf('letter:' + firstOf('two') + ':4')).toBe('Volume Two');
+    expect(shelf('letter:' + firstOf('two') + ':4:ot:1')).toBe('Volume Two');
+    expect(shelf('wtlb:' + firstOf('wtlb1') + ':0')).toBe('Words To Live By: Part One');
+    expect(shelf('blessed:' + firstOf('blessed') + ':0')).toBe('The Blessed');
+    expect(shelf('wtlb:' + firstOf('answers') + ':0')).toBe('Answers Only God Can Give');
+    expect(shelf('journal:e1:b1')).toBe('Your journal');
+  });
+  it('a chapter of a study is on its study', () => {
+    const p = /** @type {any} */ (readingOrder().find((x) => x.kind === 'study' && x.studyId === 'purity'));
+    expect(madePlace('letter:' + p.chapterId + ':0').shelf.id).toBe('purity');
+  });
+  it('a page in no order is Elsewhere, after his journal, and nothing throws', () => {
+    for (const k of ['letter:no-such-letter:0', 'bible:nobook:1:1', 'odd', '']) expect(shelf(k)).toBe('Elsewhere');
+    expect(['letter:gone:0', 'journal:e:b', 'bible:genesis:1:1'].sort(readOrder)).toEqual(['bible:genesis:1:1', 'journal:e:b', 'letter:gone:0']);
+  });
+  it('orders as it is read: the Bible, the Volumes, the studies, Answers', () => {
+    const keys = ['wtlb:' + firstOf('answers') + ':0', 'study:matthew-5:3', 'letter:' + firstOf('two') + ':0', 'letter:' + firstOf('one') + ':0', 'bible:acts:2:1', 'bible:isaiah:40:31', 'bible:isaiah:40:4', 'bible:isaiah:9:6'];
+    expect([...keys].sort(readOrder)).toEqual([...keys].reverse());
+  });
+});
+
+describe('keyOrder', () => {
+  it('numbers as numbers, a verse before its notes, a prophecy card in its own order', () => {
+    expect(['bible:john:3:10', 'bible:john:3:9'].sort(keyOrder)).toEqual(['bible:john:3:9', 'bible:john:3:10']);
+    expect(['study:matthew-5:13', 'study:matthew-5:12-s0', 'study:matthew-5:12'].sort(keyOrder)).toEqual(['study:matthew-5:12', 'study:matthew-5:12-s0', 'study:matthew-5:13']);
+    expect(['letter:x:4:vot:0', 'letter:x:4:nt:0', 'letter:x:4:intro:0'].sort(keyOrder)).toEqual(['letter:x:4:intro:0', 'letter:x:4:nt:0', 'letter:x:4:vot:0']);
+  });
+});
+
+describe('shelfChoices', () => {
+  const at = (/** @type {string[]} */ ...keys) => keys.map(madePlace);
+  it('is empty when everything is on one shelf', () => {
+    expect(shelfChoices(at('bible:isaiah:1:1', 'bible:isaiah:2:1'))).toEqual([]);
+  });
+  it('lists what holds something, in reading order, and a part of more than one shelf whole', () => {
+    const places = at('letter:' + firstOf('two') + ':0', 'bible:acts:2:1', 'bible:isaiah:40:31', 'bible:isaiah:9:6', 'journal:e:b');
+    expect(shelfChoices(places).map((s) => [s.label, s.meta])).toEqual([['Everywhere', '5'], ['All of the Bible', '3'], ['Isaiah', '2'], ['Acts', '1'], ['Volume Two', '1'], ['Your journal', '1']]);
+    expect(places.filter((p) => onShelf(p, 'part:bible'))).toHaveLength(3);
+    expect(places.filter((p) => onShelf(p, 'isaiah'))).toHaveLength(2);
+    expect(places.filter((p) => onShelf(p, ''))).toHaveLength(5);
+  });
+});
+
+describe('keyNamed', () => {
+  /** @type {any} */ let prev;
+  // @ts-ignore -- a classic script: it sets window.VotSearchData
+  beforeAll(async () => { prev = window.VotSearchData; await import('../../search-data.js'); });
+  afterAll(() => { window.VotSearchData = prev; });
+  /** @param {string} typed @param {string} key */
+  const names = (typed, key) => { const is = keyNamed(typed); return !!is && is(key); };
+  it('a chapter, however its book is written', () => {
+    for (const typed of ['isa 40', 'Isaiah 40', 'is 40']) expect(names(typed, 'bible:isaiah:40:31'), typed).toBe(true);
+    expect(names('isa 40', 'bible:isaiah:41:1')).toBe(false);
+    expect(names('isa 40', 'bible:isaiah:4:1')).toBe(false);
+    expect(names('1 cor 13', 'bible:1corinthians:13:4')).toBe(true);
+  });
+  it('a verse, a range, and both Matthews', () => {
+    expect(names('jn 3:16', 'bible:john:3:16')).toBe(true);
+    expect(names('jn 3:16', 'bible:john:3:17')).toBe(false);
+    expect(names('jn 3:16', 'bible:john:3')).toBe(false);
+    expect(names('1 cor 13:4-7', 'bible:1corinthians:13:6')).toBe(true);
+    for (const k of ['bible:matthew-plain:5:3', 'study:matthew-5:3', 'study:matthew-5:3-s0']) expect(names('matt 5:3', k), k).toBe(true);
+  });
+  it('words that name no place are no place', () => {
+    for (const typed of ['', 'love', 'living water', 'volume two']) expect(keyNamed(typed), typed).toBeNull();
+  });
+});
