@@ -269,6 +269,16 @@ export var JournalMediaStore = (function() {
     _urlCache.set(id, url);
   }
   /**
+   * A record whose blob lost its type gets it back from its own mime: restores before 2026-12-23 stored the bytes of a
+   * photo or voice note without one, and Safari will not play a recording of no kind.
+   * @param {MediaRecord | null} rec
+   * @returns {MediaRecord | null}
+   */
+  function typed(rec) {
+    if (rec && rec.mime && rec.blob && !rec.blob.type && typeof rec.blob.slice === 'function') rec.blob = rec.blob.slice(0, rec.blob.size, rec.mime);
+    return rec;
+  }
+  /**
    * put() itself. keepUrl (markLinked only: the same bytes re-put to drop a marker)
    * keeps an id's cached URL: a block may be showing or playing it (W17). Every
    * other put of a cached id is NEW bytes (lw-data-13: the memo draft's snapshot,
@@ -552,7 +562,7 @@ export var JournalMediaStore = (function() {
       return tx('readonly').then(function(store) {
         return new Promise(function(resolve, reject) {
           var req = store.get(id);
-          req.onsuccess = function(e) { resolve(/** @type {IDBRequest} */ (e.target).result || null); };
+          req.onsuccess = function(e) { resolve(typed(/** @type {IDBRequest} */ (e.target).result || null)); };
           req.onerror = function(e) { reject(/** @type {IDBRequest} */ (e.target).error); };
           guardTx(store, reject);
         });

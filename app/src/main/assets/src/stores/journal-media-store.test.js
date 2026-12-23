@@ -184,6 +184,13 @@ describe('JournalMediaStore — put() + get() round-trip', () => {
     expect(rec.mime).toBe('audio/mp4');
   });
 
+  it('a blob stored without a type (an older restore) reads back as its own mime', async () => {
+    const id = await JournalMediaStore.put({ type: 'audio', mime: 'audio/webm', blob: new Blob(['abc']) });
+    const rec = await JournalMediaStore.get(id);
+    expect(rec.blob.type).toBe('audio/webm');
+    expect(rec.blob.size).toBe(3);
+  });
+
   it('rejects when blob is missing', async () => {
     /** @type {any} */
     const bad = { id: 'm_x', type: 'image' };

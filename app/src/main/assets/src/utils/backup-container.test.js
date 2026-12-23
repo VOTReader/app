@@ -58,6 +58,7 @@ describe('writeContainer / readContainer round-trip', () => {
     };
     const { blob, res } = await pack(manifest, [{ blob: blobOf(m1) }, { blob: blobOf(m2) }]);
     expect(res.mediaCount).toBe(2);
+    expect((await readContainer(blob)).entries.map((e) => e.blob.type)).toEqual(['image/png', 'audio/webm']);
     const { manifest: out, entries } = await readContainer(blob);
     expect(out).toEqual(manifest);                       // manifest survives JSON round-trip
     expect(entries.map((e) => e.id)).toEqual(['a', 'b']); // frame order == manifest order

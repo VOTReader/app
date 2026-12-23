@@ -235,7 +235,8 @@ export async function readContainer(blob) {
     entries.push({
       id: media[i].id,
       meta: media[i],
-      blob: blob.slice(dataStart, dataStart + len),
+      // A slice has no type of its own: name it, or a restored voice note is bytes of no kind to the player.
+      blob: blob.slice(dataStart, dataStart + len, media[i].mime || ''),
     });
   }
   if (truncReason) {
