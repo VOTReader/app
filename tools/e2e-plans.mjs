@@ -12,7 +12,8 @@
  *   pace         the amount changed, then a weekday off: the finish moves, the days read stay
  *   eight        a day of eight short readings, its list opened in the middle; and one of twenty and more
  *   stop         stopped, its own page says so, gone on with two weeks later
- *   finished     the last reading of a plan, "You finished it", and started again
+ *   finished     the last reading of a plan, "You finished it", deleted and brought back, and started again
+ *   two          two plans: the end of one's day opens the other's, and the way out is then the other's page
  *   old          all 36 plans as the app before the overhaul stored them: opened, and read in
  *   listen       the voice turns the day's pages and ends on the day's page: letters (one with no recording is passed
  *                over), and Matthew
@@ -207,8 +208,20 @@ const CASES = {
     await intoPlan(); await readOn(); await on('the last reading ends the plan', { screen: 'plan-end', h1: 'You finished it' }); await shot('end');
     await d.swipe('next'); await on('and nothing comes after it', { h1: 'You finished it' });
     await d.tap('Done'); await sleep(500); check(/finished/i.test(await page()), 'Done shows the finished plan', (await page()).slice(0, 300)); await shot('plan');
+    await d.tap('Delete this plan'); await sleep(500); check(!(await d.runs()).length && /^A reading plan/m.test(await page()), 'a plan that is over can be deleted', (await page()).slice(0, 200));
+    await d.tap('Undo'); await sleep(500); check((await d.runs()).length === 1, 'and Undo brings it back'); await d.tap('Your plans'); await d.tap(/** @type {any} */ (run).name || 'Ruth in four days'); await sleep(500);
     await d.tap('Start again from day 1'); await sleep(500); const again = (await d.runs()).find((/** @type {any} */ r) => r.status === 'running');
     check(again && !Object.keys(again.ticks).length && /^Day 1 of/.test(await line()), 'it starts again from day 1, with nothing read', again && again.ticks);
+    await ownStays();
+  },
+
+  async two() {
+    await reader({ runs: [planOf([{ t: 'b', id: 'ruth', some: null }], { mode: 'days', n: 4 }, { id: 'one', name: 'Ruth' }), planOf([{ t: 'b', id: 'jonah', some: null }], { mode: 'days', n: 4 }, { id: 'two', name: 'Jonah', created: 1 })] });
+    await d.plans(); await d.tap('Ruth'); await go(); await on('one of the two opens', { bar: /^Ruth Day 1/ }); await readOn();
+    await on('its day ends', { screen: 'plan-end', h1: 'Day 1 is done' }); check(/Also today\s+Jonah 1\s+Jonah/i.test(await page()), 'and names the other, still waiting', (await page()).slice(0, 400)); await shot('end');
+    await d.tap('Jonah 1', '.pm-page .ui-row'); await sleep(500); await on('a tap reads on in the other plan', { bar: /^Jonah Day 1/, h1: 'Jonah 1' });
+    await readOn(); await on('whose day ends too', { h1: 'Day 1 is done' }); check(!/Also today/i.test(await page()), 'and nothing waits any more');
+    await d.tap('Done'); await sleep(500); await on('Done leaves the plan', { plan: false });
     await ownStays();
   },
 
