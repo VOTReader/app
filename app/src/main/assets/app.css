@@ -71,14 +71,14 @@
       .vot-toast {
         position: fixed;
         z-index: 9998;
-        left: 50%;
-        transform: translateX(-50%);
+        left: var(--toast-left, 50%); right: var(--toast-right, auto);
+        transform: var(--toast-shift, translateX(-50%));
         bottom: var(--dock-toast-bottom); top: var(--dock-toast-top);
         /* MERGE2 (mock settings.html sy-notices, U 8 "Notices: one style"): a surface pill in the UI face, words at
            the left, an action in gold at the right. */
         box-sizing: border-box;
         width: max-content;
-        max-width: min(calc(100% - 32px), 32rem);
+        max-width: var(--toast-max, min(calc(100% - 32px), 32rem));
         min-height: 48px;
         background: var(--sheet);  /* cz7: opaque, nothing reads through */
         color: var(--text-1);
@@ -700,6 +700,11 @@
       /* While the selection bar is up (it fills the bottom), a toast (Highlighted · Undo) sits 12 px above the sheet's top edge,
          over body text, never over the bar's rows or the heading (vot-ui 11-16 sweep item 4; SelectionToolbar sets --sel-sheet-h). */
       body:has(.sel-toolbar) { --dock-toast-bottom: calc(var(--sel-sheet-h, 0px) + 12px); --dock-toast-top: auto; }
+      /* On a wide window a toast has room beside the column: in the corner it covers no words and takes no click meant for them.
+         Over a sheet and beside the tour it stays in the middle. */
+      @media (min-width: 1280px) and (min-height: 500px) {
+        body:not(.tour-open, :has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen)))) { --toast-left: auto; --toast-right: 24px; --toast-shift: none; --toast-max: min(20rem, 28vw); --dock-toast-bottom: var(--dock-message); --dock-toast-top: auto; }
+      }
 
       /* ── LIGHT THEME OVERRIDES ── Parchment, slate ink and bronze (THE LOOK, 12-22). Ratios on --bg / --bg2 (a card) /
          --bg3 (pressed): ink 13.8 / 12.8 / 11.7, gold 6.2 / 5.7 / 5.2 (and 5.2 / 4.9 / 4.5 on its own soft fill, a chip that is on),
