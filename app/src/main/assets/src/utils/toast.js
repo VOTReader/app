@@ -84,6 +84,16 @@ function _cancelSay(id) {
 }
 
 /**
+ * How long an offer (Undo, Try again) stays. A press with no pointer behind it, from a key or a screen reader's double
+ * tap, gets 20 s: the button stands last on the page and 5 s was over before anyone could step to it (access, 12-23).
+ * @param {number} ms what a finger gets @returns {number}
+ */
+export function offerMs(ms) {
+  const e = /** @type {any} */ (globalThis).event;
+  return ms > 0 && e && e.isTrusted && !e.detail && /^(click|key)/.test(e.type) ? Math.max(ms, 20000) : ms;
+}
+
+/**
  * Per-id auto-hide timers so a re-show before the previous duration
  * elapses cancels the pending hide (preventing the new content from
  * fading prematurely).
@@ -166,12 +176,13 @@ export function showToast(opts) {
   // mistake surfaces in the console during development instead of shipping
   // as a dead toast.
   if (!id) {
-    try { console.warn('showToast called without opts.id — toast suppressed:', opts); } catch (_e) { /* console can throw in exotic hosts */ }
+    try { console.warn('showToast without an id shows nothing', opts); } catch (_e) { /* console can throw in exotic hosts */ }
     return;
   }
   const html = (opts && opts.html != null) ? opts.html : '';
   const className = (opts && opts.className) || id;
-  const durationMs = (opts && opts.durationMs != null) ? opts.durationMs : 3000;
+  const asked = (opts && opts.durationMs != null) ? opts.durationMs : 3000;
+  const durationMs = /-(undo|action)/.test(className) ? offerMs(asked) : asked;
   const ariaLive = (opts && opts.ariaLive) || 'polite';
 
   // The previous showing of this id ends here: its content is replaced below.

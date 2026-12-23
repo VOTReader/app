@@ -48,7 +48,7 @@ export const LENT = {
   'utils/scroll-key.js': ['scrollKeyForTabWith'],
   'utils/scroll-place.js': ['announceLanding', 'announcePlaced', 'atTextEnd', 'captureAnchor', 'placeTarget'],
   'utils/song-votes-backup.js': ['applyBackupMeta', 'readBackupMeta'],
-  'utils/toast.js': ['hideToast', 'showToast', 'showUndoToast'],
+  'utils/toast.js': ['TOAST_SAY_MS', 'hideToast', 'offerMs', 'showToast', 'showUndoToast'],
   'utils/wait-notice.js': ['noteDone', 'noteGaveUp', 'noteLoading'],
   'utils/whats-new.js': ['OPEN_EVENT', 'byDay', 'openWhatsNew'],
 };

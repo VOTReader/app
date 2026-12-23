@@ -126,11 +126,11 @@ function minutesLeft(t, d) {
   return left < 1 ? 'under a minute left' : left + ' min left';
 }
 
-/** How far a recording is, as the card's line. @param {{ t: any, d: any }} props */
+/** How far a recording is, as the card's line; its button says "12 min left", so a screen reader skips it. @param {{ t: any, d: any }} props */
 function PlayedLine({ t, d }) {
   const pct = d ? Math.min(100, Math.max(0, (t / d) * 100)) : 0;
   return (
-    <span className="ui-progress" role="progressbar" aria-label="Playback position" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+    <span className="ui-progress" aria-hidden="true">
       <span style={{ width: pct + '%' }} />
     </span>
   );

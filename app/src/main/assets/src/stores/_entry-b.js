@@ -38,7 +38,7 @@ import '../styles/journal-styles.js';
 
 // ── Stores ──────────────────────────────────────────────────────────────
 import { CachedStore, hasAnyPendingStores, setStoreWriteFence, isStoreWriteFenced } from './cached-store.js';
-import { showToast, hideToast, showUndoToast } from '../utils/toast.js';
+import { showToast, hideToast, showUndoToast, TOAST_SAY_MS, offerMs } from '../utils/toast.js';
 // Build identity (2026-08-11) — Settings' "App version" row asks the service
 // worker which build is actually serving the page, and the server what the
 // newest build is. Lives in bundle-b beside sw-register.js (same subsystem).
@@ -376,7 +376,7 @@ window.__lent = {
   // utils/song-votes-backup.js
   applyBackupMeta, readBackupMeta,
   // utils/toast.js
-  hideToast, showToast, showUndoToast,
+  TOAST_SAY_MS, hideToast, offerMs, showToast, showUndoToast,
   // utils/wait-notice.js
   noteDone, noteGaveUp, noteLoading,
   // utils/whats-new.js

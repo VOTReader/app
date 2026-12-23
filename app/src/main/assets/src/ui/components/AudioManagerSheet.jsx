@@ -36,7 +36,7 @@ import { hasTextDestination, PlayIcon, PauseIcon } from './AudioShelf.jsx';
 import { SpeedSheet, SleepSheet, VoiceSheet, UpNextSheet, placeWord, useWholeQueue } from './PlayerSheets.jsx';
 import { PlayerWords } from './PlayerWords.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
-import { deviceCopy, deviceWord } from '../../utils/device-word.js';
+import { deviceCopy } from '../../utils/device-word.js';
 import { WAITING_LINE } from './player-open.js';
 import { loadAudioSync, loadBibleSync } from '../../utils/sync-loaders.js';
 
@@ -259,7 +259,7 @@ function Scrubber({ state, marks }) {
         </div>
       ) : null}
       <AudioSeekSlider className="audio-manager-seek" ariaLabel="Playback position" time={state.time} duration={state.duration} playing={state.status === 'playing'} />
-      <div className="audio-manager-time np-times">
+      <div className="audio-manager-time np-times" aria-hidden="true">{/* the slider says them */}
         <span>{known ? formatTime(time) : ''}</span>
         <span>{known ? '−' + formatTime(Math.max(0, duration - time)) : ''}</span>
       </div>
@@ -383,7 +383,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
       type="button"
       className={'audio-manager-play np-play' + (loading ? ' is-loading' : '')}
       onClick={() => AudioPlayer.toggle()}
-      data-autofocus={deviceWord() === 'computer' ? '' : undefined /* the space bar plays and pauses; on "Close player" it closed it */}
+      data-autofocus /* the space bar plays and pauses, and a screen reader starts on what the player is for, not on "Close player" */
       aria-label={active ? 'Pause' : 'Play'}
       aria-busy={loading}
     >

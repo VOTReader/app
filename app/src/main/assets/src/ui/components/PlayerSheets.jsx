@@ -34,6 +34,8 @@ import { NextIcon, songwriterOf } from './SongParts.jsx';
 import { songById } from '../../utils/song-catalog.js';
 import { UiIcon } from './UiIcon.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { deviceWord } from '../../utils/device-word.js';
+import { offerMs, TOAST_SAY_MS } from '../../utils/toast.js';
 
 /** @param {string | null | undefined} value @returns {string} */
 function trackLabel(value) { return value || 'Untitled recording'; }
@@ -127,7 +129,8 @@ export function SleepSheet({ state, noun, onClose }) {
   const said = React.useRef(/** @type {{ key: string, text: string } | null} */ (null));
   if (!said.current || said.current.key !== timerKey) {
     const mins = Math.ceil(left / 60);
-    said.current = { key: timerKey, text: left > 0 && !state.sleepAtTrackEnd && !state.sleepAtQueueEnd ? 'Stops in ' + mins + (mins === 1 ? ' minute' : ' minutes') : off ? 'Off' : status };
+    const opening = !said.current && off;   // the lit Off button says it: nothing is spoken as the sheet opens
+    said.current = { key: timerKey, text: opening ? '' : left > 0 && !state.sleepAtTrackEnd && !state.sleepAtQueueEnd ? 'Stops in ' + mins + (mins === 1 ? ' minute' : ' minutes') : off ? 'Off' : status };
   }
   // The custom length is told only when a step changes it (a live region already holding "20 min" was spoken as
   // the sheet opened).
@@ -143,7 +146,7 @@ export function SleepSheet({ state, noun, onClose }) {
   return (
     <PlayerSheet
       id="np-sleep" title="Sleep timer" onClose={onClose} className="np-sleep-sheet"
-      aside={<><span className="np-sheet-status" aria-hidden="true">{status}</span><span className="sr-only" role="status">{said.current.text}</span></>}
+      aside={<><span className="np-sheet-status" aria-hidden="true">{status}</span><span className="sr-only" aria-live="polite">{said.current.text}</span></>}
     >
       <div className="np-grid np-sleep-mins" role="group" aria-label="Sleep after">
         {preset.map((m) => chip('min-' + m, m + ' min', !customArmed && state.sleepMinutes === m, () => AudioPlayer.setSleepTimer(m)))}
@@ -318,9 +321,12 @@ function rowHeights(li, dir) {
 
 /**
  * One upcoming (or played) row; `fixed` in a queue the player has not rebuilt yet, which can be played from, not edited.
- * @param {{ track: any, index: number, qi: number, count: number, played: boolean, fixed: boolean, nowSub?: string, onRemove: (index: number) => void }} props
+ * @param {{ track: any, index: number, qi: number, count: number, played: boolean, fixed: boolean, nowSub?: string, onRemove: (index: number) => void,
+ *   onMove: (index: number, to: number, by: string) => void }} props
  */
-function QueueRow({ track, index, qi, count, played, fixed, nowSub, onRemove }) {
+function QueueRow({ track, index, qi, count, played, fixed, nowSub, onRemove, onMove }) {
+  // On a phone the grip is a finger's: a double tap on it did nothing, and the two Move buttons do its work.
+  const keys = deviceWord() === 'computer';
   // The collection the playing one is from is said once, on it; a row repeats only what differs (au-upnext: "3:19").
   const words = queueRowWords(nowSub && track.sub === nowSub && !chapterTitleOf(track) ? { ...track, sub: '' } : track);
   const ref = React.useRef(/** @type {HTMLLIElement | null} */ (null));
@@ -347,7 +353,7 @@ function QueueRow({ track, index, qi, count, played, fixed, nowSub, onRemove }) 
     if (!d || e.pointerId !== d.id) return;
     if (d.mode === 'grip') {
       const to = Math.max(qi + 1, Math.min(count - 1, index + rowsPassed(e.clientY - d.y, rowHeights(ref.current, -1), rowHeights(ref.current, 1))));
-      if (to !== index) AudioPlayer.moveUpcoming(index, to);
+      if (to !== index) onMove(index, to, '.np-grip');
     } else if (Math.abs(e.clientX - d.x) >= SWIPE_REMOVE_PX) {
       onRemove(index);
     }
@@ -361,12 +367,12 @@ function QueueRow({ track, index, qi, count, played, fixed, nowSub, onRemove }) 
         onPointerDown={played || fixed ? undefined : start('swipe')} onPointerMove={move} onPointerUp={end} onPointerCancel={cancel}>
         {/* listen.html au-upnext: grip | title over meta | ×; the row number went (the order is the list's own). */}
         {played || fixed ? <span className="np-grip is-spacer" aria-hidden="true" /> : (
-          <button type="button" className="np-grip" aria-label={'Reorder ' + words.title} aria-keyshortcuts="ArrowUp ArrowDown Delete"
+          <button type="button" className="np-grip" aria-label={'Reorder ' + words.title} aria-keyshortcuts="ArrowUp ArrowDown Delete" aria-hidden={keys ? undefined : true} tabIndex={keys ? undefined : -1}
             onPointerDown={start('grip')} onPointerMove={move} onPointerUp={end} onPointerCancel={cancel}
             onKeyDown={(e) => {
               if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); onRemove(index); return; }
               const by = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
-              if (by && index + by > qi && index + by < count) { e.preventDefault(); AudioPlayer.moveUpcoming(index, index + by); }
+              if (by && index + by > qi && index + by < count) { e.preventDefault(); onMove(index, index + by, '.np-grip'); }
             }}>
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M5 9h14M5 15h14" /></svg>
           </button>
@@ -384,10 +390,10 @@ function QueueRow({ track, index, qi, count, played, fixed, nowSub, onRemove }) 
         </button>
         {played || fixed ? null : (
           <>
-            {/* What a finger does by drag, as buttons a screen reader can reach. */}
+            {/* What a finger does by drag, as buttons a screen reader can reach; with keys the grip does it. */}
             <span className="np-row-sr">
-              <button type="button" className="sr-only" disabled={!canMoveUp} onClick={() => AudioPlayer.moveUpcoming(index, index - 1)} aria-label={'Move ' + words.title + ' earlier'} />
-              <button type="button" className="sr-only" disabled={!canMoveDown} onClick={() => AudioPlayer.moveUpcoming(index, index + 1)} aria-label={'Move ' + words.title + ' later'} />
+              <button type="button" className="sr-only" tabIndex={keys ? -1 : 0} disabled={!canMoveUp} onClick={() => onMove(index, index - 1, '.sr-only')} aria-label={'Move ' + words.title + ' earlier'} />
+              <button type="button" className="sr-only" tabIndex={keys ? -1 : 0} disabled={!canMoveDown} onClick={() => onMove(index, index + 1, '.sr-only + .sr-only')} aria-label={'Move ' + words.title + ' later'} />
             </span>
             {/* listen.html au-upnext: × takes one out, the same removal (and Undo) as the swipe. Its press starts no swipe. */}
             <button type="button" className="ui-row-menu np-row-x" aria-label={'Remove ' + words.title + ' from Up next'} title="Remove"
@@ -443,12 +449,28 @@ export function UpNextSheet({ state, onClose }) {
   // with its content announces nothing.
   const [note, setNote] = React.useState('');
   /** The last removal or Clear, with its way back, for UNDO_MS. */
-  const [undo, setUndo] = React.useState(/** @type {{ text: string, act: () => void } | null} */ (null));
+  const [undo, setUndo] = React.useState(/** @type {{ text: string, ms: number, act: () => void } | null} */ (null));
   React.useEffect(() => {
     if (!undo) return undefined;
-    const timer = setTimeout(() => setUndo(null), UNDO_MS);
+    const timer = setTimeout(() => setUndo(null), undo.ms);
     return () => clearTimeout(timer);
   }, [undo]);
+  // A row is keyed by its place, so a row that moves or goes takes the pressed button with it, and the focus fell to
+  // nothing: one arrow key, one move, and the list was lost. `stand` says where it goes on, once the rows are drawn.
+  const list = React.useRef(/** @type {HTMLOListElement | null} */ (null));
+  const stand = React.useRef(/** @type {{ at: number, on: string } | null} */ (null));
+  React.useLayoutEffect(() => {
+    const s = stand.current;
+    if (!s || !list.current) return;
+    stand.current = null;
+    const rows = list.current.children;
+    const row = rows[Math.min(s.at, rows.length - 1)];
+    const el = row ? row.querySelector(s.on + ':enabled') || row.querySelector('.sr-only:enabled, .np-row-x')
+      : /** @type {any} */ (list.current.parentNode).querySelector('.np-undo button');
+    if (el) el.focus();
+  });
+  // Said a beat after the list has changed: Android drops the words that come in the same moment.
+  const tell = (/** @type {string} */ words) => { setTimeout(() => setNote(words), TOAST_SAY_MS); };
   // The lengths are their own lazy table: asked for when the sheet opens, the rows re-render when it lands.
   useStoreVersion(lengthsStore);
   React.useEffect(() => { void lengthsReady(); }, []);
@@ -465,18 +487,31 @@ export function UpNextSheet({ state, onClose }) {
   const windowed = queue.length > QUEUE_WINDOW_MIN;
   const to = windowed ? Math.min(queue.length, qi + 1 + QUEUE_PAGE + laterPages * QUEUE_PAGE) : queue.length;
   const playedFrom = windowed ? Math.max(0, qi - QUEUE_PAGE - earlierPages * QUEUE_PAGE) : 0;
+  const offer = (/** @type {string} */ text, /** @type {() => void} */ act) => {
+    setUndo({ text, act, ms: offerMs(UNDO_MS) });
+    tell(text + '. Undo is at the end.');
+  };
   const remove = (/** @type {number} */ index) => {
     const track = queue[index];
     if (!track || !AudioPlayer.removeUpcoming(index)) return;
-    setUndo({ text: 'Removed ' + queueRowWords(track).title, act: () => { AudioPlayer.insertUpcoming(index, track); } });
+    stand.current = { at: index - qi - 1, on: '.np-row-x' };
+    offer('Removed ' + queueRowWords(track).title, () => { AudioPlayer.insertUpcoming(index, track); stand.current = { at: index - qi - 1, on: '.np-row-x' }; });
+  };
+  const move = (/** @type {number} */ index, /** @type {number} */ to, /** @type {string} */ by) => {
+    const track = queue[index];
+    if (!track || !AudioPlayer.moveUpcoming(index, to)) return;
+    stand.current = { at: to - qi - 1, on: by };
+    tell(queueRowWords(track).title + ': ' + (to - qi) + ' of ' + upcoming);
   };
   const clear = () => {
     const token = AudioPlayer.clearUpcomingWithUndo();
-    if (token) setUndo({ text: 'Cleared ' + token.after.length + ' from Up next', act: () => { AudioPlayer.undoClearUpcoming(token); } });
+    if (!token) return;
+    stand.current = { at: 0, on: '.np-row-x' };
+    offer('Cleared ' + token.after.length + ' from Up next', () => { AudioPlayer.undoClearUpcoming(token); stand.current = { at: 0, on: '.audio-manager-queue-main' }; });
   };
   /** @param {any} track @param {number} index */
   const row = (track, index) => (
-    <QueueRow key={track.url + ':' + index} track={track} index={index} qi={qi} count={queue.length} played={index < qi} fixed={restoring} nowSub={current.sub} onRemove={remove} />
+    <QueueRow key={track.url + ':' + index} track={track} index={index} qi={qi} count={queue.length} played={index < qi} fixed={restoring} nowSub={current.sub} onRemove={remove} onMove={move} />
   );
   return (
     <PlayerSheet
@@ -511,21 +546,21 @@ export function UpNextSheet({ state, onClose }) {
           <ol className="np-upnext-played">{queue.slice(playedFrom, qi).map((t, i) => row(t, playedFrom + i))}</ol>
         </>
       ) : null}
-      <ol className="np-upnext-list">{queue.slice(qi + 1, to).map((t, i) => row(t, qi + 1 + i))}</ol>
+      <ol className="np-upnext-list" ref={list}>{queue.slice(qi + 1, to).map((t, i) => row(t, qi + 1 + i))}</ol>
       {to < queue.length ? (
         <button type="button" className="audio-manager-queue-page" onClick={() => {
           setLaterPages((n) => n + 1);
           setNote('Showing ' + (Math.min(queue.length, to + QUEUE_PAGE) - qi - 1) + ' of ' + upcoming + ' upcoming recordings.');
         }}>{'Show ' + Math.min(QUEUE_PAGE, queue.length - to) + ' later'}</button>
       ) : null}
-      {upcoming > 0 && !restoring ? <p className="np-sheet-note np-upnext-note">Drag a handle to change the order. Tap × to take one out.</p> : null}
+      {upcoming > 0 && !restoring ? <p className="np-sheet-note np-upnext-note" aria-hidden="true">Drag a handle to change the order. Tap × to take one out.</p> : null}
       {/* At the foot, under what it clears, a thumb's width from nothing (walk #53: it sat beside the sheet's ×). */}
       {upcoming > 0 && !restoring ? (
         <div className="np-upnext-foot"><button type="button" className="ui-link np-sheet-link" onClick={clear}>Clear Up next</button></div>
       ) : null}
       {upcoming > 0 ? null : <p className="audio-manager-empty">{known ? 'To add more, open the menu of any recording and tap Play next or Add to Up next.' : 'What comes after shows here once you press Play.'}</p>}
       {undo ? (
-        <div className="np-undo" role="status">
+        <div className="np-undo">
           <span>{undo.text}</span>
           <button type="button" className="ui-link np-sheet-link" onClick={() => { undo.act(); setUndo(null); }}>Undo</button>
         </div>

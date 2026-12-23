@@ -213,7 +213,7 @@ describe('AudioManagerSheet — modal contract', () => {
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
     expect(sheet.contains(document.activeElement)).toBe(true);
-    expect(document.activeElement).toBe(first);
+    expect(document.activeElement.classList.contains('np-play'), 'it opens on Play').toBe(true);
 
     last.focus();
     fireEvent.keyDown(last, { key: 'Tab' });
@@ -550,7 +550,8 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
       .toEqual(['15 min', '30 min', '45 min', '60 min', 'End of this letter', 'End of Up next', 'Off']);
     expect(subSheet('np-sleep-sheet').querySelector('.np-custom-label').textContent).toBe('Your own');
     expect(sleepStatus()).toBe('');
-    expect(subSheet('np-sleep-sheet').querySelector('.sr-only[role="status"]').textContent).toBe('Off');
+    // Nothing is said as the sheet opens (the lit Off button says it); a change is.
+    expect(subSheet('np-sleep-sheet').querySelector('.sr-only[aria-live]').textContent).toBe('');
     expect(sleepChip('Off').getAttribute('aria-checked')).toBe('true');
 
     fireEvent.click(sleepChip('30 min'));
@@ -567,7 +568,7 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
     fireEvent.click(sleepChip('Off'));
     expect(AudioPlayer.getState().sleepEndsAt).toBe(0);
     expect(sleepStatus()).toBe('');
-    expect(subSheet('np-sleep-sheet').querySelector('.sr-only[role="status"]').textContent).toBe('Off');
+    expect(subSheet('np-sleep-sheet').querySelector('.sr-only[aria-live]').textContent).toBe('Off');
     expect(sleepChip('Off').getAttribute('aria-checked')).toBe('true');
     expect(tool('Sleep timer').getAttribute('aria-label')).toBe('Sleep timer, off');
     expect(toolValue(tool('Sleep timer'))).toBe('Off');
@@ -809,7 +810,8 @@ describe('AudioManagerSheet — Up next sheet', () => {
    Undo, rows carry their length and the head the time left, a Bible chapter its title. */
 describe('AudioManagerSheet — Up next editing (L3)', () => {
   const row = (title) => within(upNext()).getByRole('button', { name: 'Play now: ' + title }).closest('.np-row');
-  const grip = (title) => within(upNext()).getByRole('button', { name: 'Reorder ' + title });
+  // On a phone the grip is a finger's alone: the voice has Move earlier and Move later.
+  const grip = (title) => within(upNext()).getByLabelText('Reorder ' + title);
   const undoBar = () => upNext().querySelector('.np-undo');
   afterEach(() => { delete globalThis.AUDIO_LENGTHS; delete globalThis.BOOKS; vi.useRealTimers(); });
 
@@ -878,6 +880,29 @@ describe('AudioManagerSheet — Up next editing (L3)', () => {
     fireEvent.keyDown(grip('The Wide Path'), { key: 'Delete' });
     expect(upcomingTitles()).toEqual(['The Seventh Day', 'Grafted In']);
     expect(undoBar().textContent).toContain('Removed The Wide Path');
+  });
+
+  it('the focus goes with a row that moves, and to the next row when one goes (access)', () => {
+    vi.useFakeTimers();
+    startCollection();
+    openSheet();
+    openUpNext();
+    const button = (name) => within(upNext()).getByRole('button', { name });
+    const on = () => document.activeElement.getAttribute('aria-label') || document.activeElement.textContent;
+    button('Move The Wide Path later').focus();
+    fireEvent.click(button('Move The Wide Path later'));
+    expect(upcomingTitles()).toEqual(['The Seventh Day', 'The Wide Path', 'Grafted In']);
+    expect(on()).toBe('Move The Wide Path later');
+    fireEvent.click(button('Move The Wide Path later'));
+    expect(on(), 'last in the list: the only way left is earlier').toBe('Move The Wide Path earlier');
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(upNext().querySelector('p[aria-live]').textContent).toBe('The Wide Path: 3 of 3');
+    fireEvent.click(button('Remove The Seventh Day from Up next'));
+    expect(on()).toBe('Remove Grafted In from Up next');
+    fireEvent.click(button('Clear Up next'));
+    expect(on(), 'nothing left in the list').toBe('Undo');
+    fireEvent.click(button('Undo'));
+    expect(on()).toBe('Play now: Grafted In');
   });
 
   it('Clear upcoming says how many went, and Undo brings them back', () => {
@@ -1695,16 +1720,21 @@ describe('AudioManagerSheet — Sleep: Your own at a chip length stays Your own 
   });
 });
 
-describe('the space bar at a computer', () => {
+describe('the player opens on its play button (the space bar plays and pauses; TalkBack starts there)', () => {
   afterEach(() => { vi.unstubAllGlobals(); _resetDeviceWord(); });
-  it('plays and pauses: the player opens on its play button there, and on its first button on a phone', () => {
-    startSingle();
+  it('and Up next: the grip has the arrow keys at a computer, and is a finger’s alone on a phone', () => {
+    startCollection();
     openSheet();
-    expect(document.activeElement.getAttribute('aria-label')).toBe('Close player');
+    expect(document.activeElement.classList.contains('np-play')).toBe(true);
+    openUpNext();
+    expect(within(upNext()).queryByRole('button', { name: /^Reorder/ })).toBeNull();
+    expect(within(upNext()).getByRole('button', { name: 'Move The Wide Path later' }).tabIndex).toBe(0);
     cleanup();
     vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(pointer: fine)', media: q, addEventListener() {}, removeEventListener() {} }));
     _resetDeviceWord();
     openSheet();
-    expect(document.activeElement.classList.contains('np-play')).toBe(true);
+    openUpNext();
+    expect(within(upNext()).getByRole('button', { name: 'Reorder The Wide Path' }).tabIndex).toBe(0);
+    expect(within(upNext()).getByRole('button', { name: 'Move The Wide Path later' }).tabIndex).toBe(-1);
   });
 });

@@ -4,9 +4,41 @@
    for TRUSTED static markup only. This is the guard against a future caller passing
    user/corpus text into the innerHTML sink. */
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { showToast, hideToast, showUndoToast, _resetToasts, TOAST_FADE_MS, TOAST_SAY_MS } from './toast.js';
+import { showToast, hideToast, showUndoToast, offerMs, _resetToasts, TOAST_FADE_MS, TOAST_SAY_MS } from './toast.js';
 
 afterEach(() => _resetToasts());
+
+describe('toast — an offer waits for the one who has to step to it (access, 12-23)', () => {
+  const during = (/** @type {any} */ e) => vi.stubGlobal('event', { isTrusted: true, detail: 0, ...e });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('5 s after a finger, 20 s after a key or a screen reader’s press', () => {
+    during({ type: 'click', detail: 1 });
+    expect(offerMs(5000)).toBe(5000);
+    during({ type: 'pointerup' });
+    expect(offerMs(5000), 'a swipe').toBe(5000);
+    during({ type: 'click' });
+    expect(offerMs(5000)).toBe(20000);
+    during({ type: 'keydown' });
+    expect(offerMs(5000)).toBe(20000);
+    expect(offerMs(0), 'one that stays, stays').toBe(0);
+  });
+
+  it('only a toast with something to press waits', () => {
+    vi.useFakeTimers();
+    try {
+      during({ type: 'click' });
+      showToast({ id: 'vot-toast-a', className: 'vot-toast', text: 'Copied', durationMs: 3000 });
+      vi.advanceTimersByTime(3000);
+      expect(document.getElementById('vot-toast-a').classList.contains('show')).toBe(false);
+      showUndoToast('vot-toast-b', 'Bookmark deleted', () => {});
+      vi.advanceTimersByTime(19000);
+      expect(document.getElementById('vot-toast-b').classList.contains('show')).toBe(true);
+      vi.advanceTimersByTime(1000);
+      expect(document.getElementById('vot-toast-b').classList.contains('show')).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
+});
 
 describe('toast — SEC-2 (text via textContent is injection-safe)', () => {
   it('opts.text sets textContent — a markup/script string is NOT parsed as HTML', () => {
