@@ -9,8 +9,8 @@
    through utils/reading-order.js, reading-words.js, plan-bible-words.js), so
    a plan starts, and takes in a new letter, before any text file has loaded.
 
-   PLAN_KINDS is the start page's list (12-22: six things, no shop). The
-   plans offered before (Bible in a Year, The Gospels, Letters by date ...)
+   PLAN_KINDS is the start page's list (12-22: a few things, no shop; John
+   for somebody who has not kept a long one yet). The plans offered before (Bible in a Year, The Gospels, Letters by date ...)
    are not offered any more, but people are reading them: OLD_PLANS keeps
    their names and says which letters each one reads whole, so a new letter
    still joins them (utils/plan-edit.js).
@@ -107,6 +107,7 @@ export const PLAN_KINDS = [
   { id: 'bible', name: 'The Bible', line: 'Genesis to Revelation', pace: { mode: 'days', n: 365 }, tracks: () => [bible(bibleItems('genesis', 1, 'revelation'))] },
   { id: 'new-testament', name: 'New Testament', line: 'Matthew to Revelation', pace: { mode: 'days', n: 90 }, tracks: () => [bible(bibleItems('matthew-plain', 1, 'revelation'))] },
   { id: 'psalms', name: 'Psalms', line: '150 psalms', pace: { mode: 'days', n: 30 }, tracks: () => [bible(bibleItems('psalms'))] },
+  { id: 'john', name: 'John', line: '21 chapters', pace: { mode: 'days', n: 21 }, tracks: () => [bible(bibleItems('john'))] },
   { id: 'volumes', name: 'The Volumes of Truth', line: 'Every letter, in order', pace: { mode: 'minutes', n: 10 }, letters: true, tracks: () => [letters(LETTER_CHAIN)] },
   { id: 'everything', name: 'Everything', line: 'Genesis to the last letter', pace: { mode: 'days', n: 365 },
     tracks: () => [{ kind: 'mixed', by: 'words', items: [...bibleItems('genesis', 1, 'revelation'), ...letters(LETTER_CHAIN).items] }] },

@@ -4,7 +4,7 @@
    same checks. Then the one rule of a missed day, both ways. */
 import { describe, it, expect } from 'vitest';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
-import { settle, planNow, planDaysView, missedNote, readingsLabel, amountOf, perDay, dayWord, longDate, nearDate, countsText, dayOf, finishedFacts, lastRead } from './plan-now.js';
+import { settle, planNow, planDaysView, missedNote, readingsLabel, amountOf, perDay, dayWord, longDate, nearDate, countsText, dayOf, finishedFacts, lastRead, lengthText } from './plan-now.js';
 import { newRun, runStatus, tickItem, dayItems, todayKey, totalDays, markDay, planDays } from '../data/plan-engine.js';
 import { bibleItems, startPlan, collectionItems } from '../data/plan-catalog.js';
 
@@ -167,6 +167,10 @@ describe('words', () => {
     expect([perDay(b('genesis', 1, 'revelation', 0), 365), perDay(b('ruth'), 4), perDay(collectionItems('blessed'), 16)]).toEqual(['about 3 chapters', '1 chapter', 'a letter every 2 days']);
     expect([dayWord(key(0), NOW), dayWord(key(1), NOW), dayWord(key(2), NOW), dayWord(key(7), NOW), dayWord('2029-01-03', NOW)]).toEqual(['Today', 'Tomorrow', 'Thursday', 'Dec 29', 'Jan 3, 2029']);
     expect([longDate('2026-12-29', NOW), longDate('2027-12-16', NOW)]).toEqual(['December 29', 'December 16, 2027']);
+  });
+
+  it('how long a plan is, said as a person would', () => {
+    expect([1, 21, 90, 114, 216, 360, 365, 500, 1189].map(lengthText)).toEqual(['1 day', '21 days', '90 days', 'about 4 months', 'about 7 months', 'about a year', 'a year', 'about 16 months', 'about 3 years']);
   });
 
   it('a finished plan says how it went', () => {

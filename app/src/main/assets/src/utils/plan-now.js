@@ -66,6 +66,14 @@ export function dayWord(key, now) {
 /** "1 day", "1,189 days". @param {number} n @param {string} one @param {string} [many] */
 export const count = (n, one, many = one + 's') => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many);
 
+/** How long a plan is, as one would say it: "30 days", "about 7 months", "a year". @param {number} days */
+export function lengthText(days) {
+  if (days === 365 || days === 366) return 'a year';
+  if (days <= 100) return count(days, 'day');
+  const months = Math.round(days / 30.4);
+  return months === 12 ? 'about a year' : months < 24 ? 'about ' + months + ' months' : 'about ' + Math.round(days / 365) + ' years';
+}
+
 // ── readings in words ────────────────────────────────────────────────────
 
 const bidOf = (/** @type {PlanItem} */ it) => it.k.slice(0, it.k.lastIndexOf(':'));

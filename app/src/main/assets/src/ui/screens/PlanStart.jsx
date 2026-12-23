@@ -14,7 +14,8 @@ import { PlanHead, PickRow, WhatCounts, PaceCard } from '../components/PlanParts
 import { PLAN_KINDS, planKind, startPlan, countChoice, chapterCount, bookTitle, planStudies, LETTER_CHAIN } from '../../data/plan-catalog.js';
 import { picksName, picksTracks, picksWhole, wholeItems, itemId, pickItems, OLD_TESTAMENT, NEW_TESTAMENT } from '../../data/plan-builder.js';
 import { newRun, resumeAt, startFrom, dayNum, todayKey, itemsWords } from '../../data/plan-engine.js';
-import { readingName, count } from '../../utils/plan-now.js';
+import { readingName, count, lengthText, nearDate } from '../../utils/plan-now.js';
+import { paceFacts } from '../../utils/plan-pace.js';
 import { useKept } from '../../utils/plan-nav.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 
@@ -47,19 +48,24 @@ export function runOfDraft(d, now, isRead) {
 }
 const OWN_PACE = { mode: /** @type {'minutes'} */ ('minutes'), n: 10 };
 
-/** @param {{ draft: PlanDraft, onDraft: (d: PlanDraft) => void, now: Date, isRead: (bid: string, cid: any) => boolean, onChoose: () => void }} props */
-export function PlanStart({ draft, onDraft, now, isRead, onChoose }) {
+/** The page, and its foot: what Start starts, and Start, on screen whatever is scrolled.
+ * @param {{ draft: PlanDraft, onDraft: (d: PlanDraft) => void, now: Date, isRead: (bid: string, cid: any) => boolean, onChoose: () => void, onStart: () => void }} props */
+export function PlanStart({ draft, onDraft, now, isRead, onChoose, onStart }) {
   const { kind, tracks, resume } = contentsOf(draft, isRead);
   const set = (/** @type {Partial<PlanDraft>} */ p) => onDraft({ ...draft, ...p });
   const items = React.useMemo(() => tracks.flatMap((t) => t.items), [JSON.stringify([draft.kind, draft.first, draft.picks])]);   // eslint-disable-line react-hooks/exhaustive-deps -- what makes the tracks, by content
-  const begin = kind ? kind.pace : OWN_PACE;
+  const begin = kind ? kind.pace : OWN_PACE, start = /** @type {number} */ (dayNum(todayKey(now)));
+  const facts = items.length ? paceFacts(items, draft.pace || begin, EVERY_DAY, start) : null;
+  // How long each ready-made plan takes as it is offered; the chosen one says it for the pace that is set.
+  const usual = React.useMemo(() => new Map(PLAN_KINDS.map((k) => [k.id, k.pace.mode === 'days' ? Number(k.pace.n)
+    : paceFacts(contentsOf({ ...draft, kind: k.id }, isRead).tracks.flatMap((t) => t.items), k.pace, EVERY_DAY, start).days])), [draft.first]);   // eslint-disable-line react-hooks/exhaustive-deps -- all of the draft that changes a ready-made plan
   const from = resume ? readingName({ k: resume.k, w: 0, t: resume.t }) : null;
-  return (
+  return (<>
     <div className="root-screen pl-page">
       <PlanHead name="A reading plan" line="A little each day, in order." />
       <div className="ui-group pl-picks" role="radiogroup" aria-label="What to read">
         {PLAN_KINDS.map((k) => (
-          <PickRow key={k.id} on={draft.kind === k.id} name={k.name} line={draft.kind === k.id && from && !draft.first ? 'From ' + from.from : k.line}
+          <PickRow key={k.id} on={draft.kind === k.id} name={k.name} line={(draft.kind === k.id && from && !draft.first ? 'From ' + from.from : k.line) + ' · ' + lengthText(draft.kind === k.id && facts ? facts.days : usual.get(k.id) || 1)}
             onClick={() => set({ kind: k.id, pace: null })} />
         ))}
         <PickRow on={draft.kind === 'own'} name="Choose for yourself" line={draft.picks.length ? picksName(draft.picks) : 'Any books and letters'} opens onClick={onChoose} />
@@ -72,17 +78,17 @@ export function PlanStart({ draft, onDraft, now, isRead, onChoose }) {
       <WhatCounts anywhere={draft.anywhere} onChange={(anywhere) => set({ anywhere })} />
       {items.length ? (<>
         <SectionLabel>How much a day</SectionLabel>
-        <PaceCard items={items} run={EVERY_DAY} start={/** @type {number} */ (dayNum(todayKey(now)))} now={now} pace={draft.pace || begin}
+        <PaceCard items={items} run={EVERY_DAY} start={start} now={now} pace={draft.pace || begin}
           own={begin.mode === 'days' ? { pace: begin, days: Number(begin.n) } : null} onChange={(pace) => set({ pace })} />
       </>) : null}
     </div>
-  );
+    <div className="pl-foot">
+      <p className="pl-foot-text" id="pl-start-what"><span>{kind ? kind.name : picksName(draft.picks) || 'Nothing chosen yet'}</span>
+        {facts ? <span className="pl-foot-sub">{count(facts.minutes, 'minute')} a day<span className="pl-foot-when">, <span className="ui-nowrap">finishes {nearDate(facts.finish, now)}</span></span></span> : null}</p>
+      <button type="button" className="ui-btn is-primary" disabled={!facts} aria-describedby="pl-start-what" onClick={onStart}>Start<UiIcon name="go" /></button>
+    </div>
+  </>);
 }
-
-/** The start page's foot: Start is on screen whatever is scrolled. @param {{ ready: boolean, onStart: () => void }} props */
-export const PlanStartFoot = ({ ready, onStart }) => (
-  <div className="pl-foot"><button type="button" className="ui-btn is-primary is-go" disabled={!ready} onClick={onStart}>Start<UiIcon name="go" /></button></div>
-);
 
 // ── choosing ─────────────────────────────────────────────────────────────
 

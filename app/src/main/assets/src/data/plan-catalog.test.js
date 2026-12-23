@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* plan-catalog — what a plan can hold, from the tables the build writes, and the plans there are and were. */
 import { describe, it, expect } from 'vitest';
-import { bibleItems, collectionItems, studyItems, planStudies, PLAN_KINDS, startPlan, runName, wholeCollections, migrateRp1, bookTitle, LETTER_CHAIN } from './plan-catalog.js';
+import { bibleItems, collectionItems, studyItems, planStudies, PLAN_KINDS, planKind, startPlan, runName, wholeCollections, migrateRp1, bookTitle, LETTER_CHAIN } from './plan-catalog.js';
 import { BIBLE_CHAPTER_WORDS } from './plan-bible-words.js';
 import { itemsWords, totalDays, runStatus, dayItems, resumeAt } from './plan-engine.js';
 import { readingOrder, placeKey, placeOfKey } from '../utils/reading-order.js';
@@ -37,8 +37,8 @@ describe('items', () => {
 });
 
 describe('the plans', () => {
-  it('the start page\'s five: whole, in order, counting only their own reading', () => {
-    expect(PLAN_KINDS.map((k) => [k.name, totalDays(startPlan(k.id, NOW))])).toEqual([['The Bible', 365], ['New Testament', 90], ['Psalms', 30], ['The Volumes of Truth', 114], ['Everything', 365]]);
+  it('the start page\'s six: whole, in order, counting only their own reading', () => {
+    expect(PLAN_KINDS.map((k) => [k.name, totalDays(startPlan(k.id, NOW))])).toEqual([['The Bible', 365], ['New Testament', 90], ['Psalms', 30], ['John', 21], ['The Volumes of Truth', 114], ['Everything', 365]]);
     for (const k of PLAN_KINDS) {
       const run = startPlan(k.id, NOW);
       expect([run.name, run.countAnywhere, run.start, runName(run)]).toEqual([k.name, false, '2026-12-22', k.name]);
@@ -47,9 +47,13 @@ describe('the plans', () => {
     expect(startPlan('volumes', NOW, { anywhere: true })).toMatchObject({ countAnywhere: true, countFrom: '2026-12-22' });
     expect(startPlan('nope', NOW)).toBe(null);
   });
+  it('John is a chapter a day', () => {
+    const run = startPlan('john', NOW);
+    expect(Array.from({ length: 21 }, (_, d) => dayItems(run, d).map((it) => it.k).join())).toEqual(Array.from({ length: 21 }, (_, d) => 'john:' + (d + 1)));
+  });
   it('the letters from where the reader is', () => {
     const one = collectionItems('one').map((it) => it.k.split(':')[1]);
-    const at = resumeAt(PLAN_KINDS[3].tracks(), (bid, cid) => bid === 'volume-one' && cid !== one[5]);
+    const at = resumeAt(planKind('volumes').tracks(), (bid, cid) => bid === 'volume-one' && cid !== one[5]);
     expect(at.k).toBe('volume-one:' + one[5]);
     expect(startPlan('volumes', NOW, { from: at.k }).tracks[0].items[0].k).toBe(at.k);
   });

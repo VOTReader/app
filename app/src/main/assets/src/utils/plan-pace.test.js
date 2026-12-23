@@ -1,7 +1,7 @@
 /* plan-pace — the slider's stops: from one reading a day to all of it at once, each a different number of days. */
 import { describe, it, expect } from 'vitest';
-import { paceStops, nearestStop, paceDays, finishOf } from './plan-pace.js';
-import { bibleItems, collectionItems, planKind } from '../data/plan-catalog.js';
+import { paceStops, nearestStop, paceDays, paceFacts, finishOf } from './plan-pace.js';
+import { bibleItems, collectionItems, planKind, PLAN_KINDS } from '../data/plan-catalog.js';
 import { dayNum, newRun, totalDays } from '../data/plan-engine.js';
 
 const EVERY = { weekdays: [true, true, true, true, true, true, true] };
@@ -42,8 +42,14 @@ describe('paceStops', () => {
     expect(paceDays(bible, { mode: 'by', date: '2026-01-01' }, EVERY, FROM)).toBe(1);
   });
 
+  it('what a pace comes to: the days, the minutes, the finish; never more days than readings', () => {
+    expect(paceFacts(bible, { mode: 'days', n: 365 }, EVERY, FROM)).toEqual({ days: 365, minutes: 11, finish: '2027-12-21' });
+    expect(paceFacts(bibleItems('ruth'), { mode: 'minutes', n: 1 }, EVERY, FROM).days).toBe(4);
+    expect(paceFacts(bible, { mode: 'by', date: '2027-06-30' }, EVERY, FROM).finish).toBe('2027-06-30');
+  });
+
   it('every plan of the start page begins on a stop', () => {
-    for (const id of ['bible', 'new-testament', 'psalms', 'volumes', 'everything']) {
+    for (const id of PLAN_KINDS.map((k) => k.id)) {
       const k = /** @type {any} */ (planKind(id)), items = k.tracks().flatMap((/** @type {any} */ t) => t.items);
       const days = paceDays(items, k.pace, EVERY, FROM);
       const stops = paceStops(items, k.pace.mode === 'days' ? { pace: k.pace, days: k.pace.n } : null);

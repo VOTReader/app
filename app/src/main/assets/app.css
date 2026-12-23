@@ -3564,7 +3564,6 @@
     body.tabbar-on .pl-foot { margin-bottom: -16px; }
     body.tabbar-on.audio-bar-open .pl-foot { margin-bottom: calc(-0.75rem - 2px); }
     .pl-foot > .ui-btn { flex: none; }
-    .pl-foot > .ui-btn.is-go { flex: 1; }
     .pl-foot-text { flex: 1; min-width: 0; margin: 0; color: var(--text-1); font-size: var(--fs-16); line-height: 1.3; }
     .pl-foot-text > span { display: block; overflow-wrap: break-word; }
     .pl-foot-sub { color: var(--text-2); font-size: var(--fs-14); }
@@ -3645,6 +3644,7 @@
     .vot-large-text .pl-foot { flex-wrap: wrap; gap: 8px 14px; }
     .vot-large-text .pl-foot > .ui-btn { flex: 1 1 auto; }
     .vot-large-text .pl-foot-text { flex: 1 1 100%; }
+    .vot-large-text .pl-foot-when { display: none; }   /* the card above says the date; the foot must leave the page some room */
 
     /* ── PLAN MODE (Corbin 12-22: "a self-contained container while they are reading"). The bar and a thin frame in the
        plan's own tint (dark: the lead card's hue, a step up; light: the slate), and the page a panel inside it with a gold

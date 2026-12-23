@@ -9,7 +9,7 @@
 
 import { BarTextAction } from '../components/RootNav.jsx';
 import { UiButton, SectionLabel, ListGroup, ListRow } from '../components/UiParts.jsx';
-import { PlanStart, PlanStartFoot, PlanChoose, PlanChooseFoot, newDraft, runOfDraft } from './PlanStart.jsx';
+import { PlanStart, PlanChoose, PlanChooseFoot, newDraft, runOfDraft } from './PlanStart.jsx';
 import { PlanPage } from './PlanPage.jsx';
 import { PlanChange } from './PlanChange.jsx';
 import { planNow } from '../../utils/plan-now.js';
@@ -82,9 +82,8 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead }) {
   /** @type {any} */ let body = null, foot = null, title = '';
   /** @type {any[]} */ const actions = [];
   if (view.v === 'start') {
-    const ready = draft.kind !== 'own' || draft.picks.length > 0;
-    body = <PlanStart draft={draft} onDraft={setDraft} now={now} isRead={isRead} onChoose={() => { setPicks(draft.picks); pushPlanView({ v: 'choose' }); }} />;
-    foot = <PlanStartFoot ready={ready} onStart={() => { const next = runOfDraft(draft, new Date(), isRead); if (!next) return; saveRun(next); setDraft(newDraft()); started(next.id); }} />;
+    body = <PlanStart draft={draft} onDraft={setDraft} now={now} isRead={isRead} onChoose={() => { setPicks(draft.picks); pushPlanView({ v: 'choose' }); }}
+      onStart={() => { const next = runOfDraft(draft, new Date(), isRead); if (!next) return; saveRun(next); setDraft(newDraft()); started(next.id); }} />;
     if (earlier.length || running.length) actions.push(<BarTextAction label="Your plans" onClick={() => pushPlanView({ v: 'list' })} />);
   } else if (view.v === 'choose') {
     title = 'Choose what to read';

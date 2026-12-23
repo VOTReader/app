@@ -8,9 +8,9 @@
 
 import { UiIcon } from './UiIcon.jsx';
 import { whole } from './UiParts.jsx';
-import { paceStops, nearestStop, paceDays, finishOf } from '../../utils/plan-pace.js';
+import { paceStops, nearestStop, paceFacts, finishOf } from '../../utils/plan-pace.js';
 import { longDate, perDay, count, dayWord } from '../../utils/plan-now.js';
-import { itemsWords, minutesFor, dayNum } from '../../data/plan-engine.js';
+import { dayNum } from '../../data/plan-engine.js';
 
 /** @typedef {import('../../utils/plan-now.js').Reading} Reading */
 /** @typedef {import('../../data/plan-engine.js').PlanPace} PlanPace */
@@ -118,10 +118,9 @@ export function PaceCard({ items, run, start, pace, own = null, now, onChange })
   const ownKey = own ? JSON.stringify(own) : '';
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `own` by its content: a caller builds it at each render
   const stops = React.useMemo(() => paceStops(items, own), [items, ownKey]);
-  const days = Math.min(Math.max(1, items.length), paceDays(items, pace, run, start));
+  const { days, minutes, finish } = paceFacts(items, pace, run, start);
   const at = nearestStop(stops, days), byDate = pace.mode === 'by';
-  const minutes = minutesFor(itemsWords(items) / days), each = perDay(items, days);
-  const finish = byDate && pace.date ? pace.date : finishOf(run, start, days);
+  const each = perDay(items, days);
   const amount = count(minutes, 'minute');
   return (
     <div className="ui-card pl-pace">

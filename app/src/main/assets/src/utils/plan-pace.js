@@ -56,5 +56,14 @@ export function paceDays(items, pace, run, start) {
   return Math.max(1, Math.floor(Number(pace.n) || 1));
 }
 
+/**
+ * What a pace comes to for some readings: the days, the minutes on each of them, and the date it finishes.
+ * @param {PlanItem[]} items @param {PlanPace} pace @param {{ weekdays: boolean[] }} run @param {number} start the first day (a day number)
+ */
+export function paceFacts(items, pace, run, start) {
+  const days = Math.min(Math.max(1, items.length), paceDays(items, pace, run, start));
+  return { days, minutes: minutesFor(itemsWords(items) / days), finish: pace.mode === 'by' && pace.date ? pace.date : finishOf(run, start, days) };
+}
+
 /** The date `days` reading days from `start` (a day number) end on. @param {{ weekdays: boolean[] }} run @param {number} start @param {number} days */
 export const finishOf = (run, start, days) => dateOf(nthReadingDay(/** @type {any} */ (run), start, days - 1));
