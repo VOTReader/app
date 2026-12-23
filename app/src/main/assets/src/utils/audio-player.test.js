@@ -1975,7 +1975,7 @@ describe('audio-player — getShape moves on every change but the clock (s18.3)'
 });
 
 describe('audio-player — offline', () => {
-  it('playLetter leaves state idle and toasts the offline notice', () => {
+  it('playLetter leaves state idle and toasts the offline notice', async () => {
     setOnline(false);
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
     expect(AudioPlayer.getState().status).toBe('idle');
@@ -1983,7 +1983,7 @@ describe('audio-player — offline', () => {
     const toast = document.getElementById(AUDIO_TOAST_ID);
     expect(toast).toBeTruthy();
     expect(toast.textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
-    expect(toast.getAttribute('aria-live'), 'a notice, not an interruption (s31.6)').toBe('polite');
+    await vi.waitFor(() => expect(toast.getAttribute('aria-live'), 'a notice, not an interruption (s31.6), said once the toast stands').toBe('polite'));
     expect(toast.classList.contains('vot-toast')).toBe(true);
   });
 

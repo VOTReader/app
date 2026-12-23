@@ -73,8 +73,8 @@ describe('HomeScreen — the Read root', () => {
     const { container } = renderHome({ history: [LETTER], onContinue: vi.fn(), onGarden: vi.fn() });
     expect([...container.querySelectorAll('.home-head > p')].map((p) => p.textContent)).toEqual(['The Volumes of Truth', '&', 'The Scriptures of Truth']);
     expect([...container.querySelectorAll('.home-root button')].map((b) => (b.querySelector('.ui-door-name') || b).textContent))
-      .toEqual(['Continue', 'The Volumes of Truth', 'The Bible', 'Studies', 'Answers Only God Can Give', 'Change the order of the cards', 'Scripture Web', 'The Garden', 'Surprise me']);
-    expect(container.querySelectorAll('.is-primary').length).toBe(1);   // one filled button a screen
+      .toEqual(['Chosen by God', 'The Volumes of Truth', 'The Bible', 'Studies', 'Answers Only God Can Give', 'Scripture Web', 'The Garden', 'Surprise me', 'Change the order of the cards']);
+    expect(container.querySelector('.is-primary, .ui-progress'), 'every card alike: nothing filled (Corbin 12-22: "too prominent too gaudy")').toBeNull();
     expect(container.textContent).not.toMatch(/Listen|Today|Start a reading plan/);
     expect(container.querySelector('.root-search, .upnext, .root-section')).toBeNull();
   });
@@ -115,8 +115,9 @@ describe('HomeScreen — the Read root', () => {
     const up = screen.getByRole('button', { name: 'Move The Bible up' });
     up.focus();
     fireEvent.click(up);
-    expect(readTileOrder(HomeOrderStore.set.mock.calls[0][0]).slice(0, 2)).toEqual(['scriptures', 'volumes']);
-    expect(container.querySelector('.home-tile').getAttribute('data-tile')).toBe('scriptures');
+    const two = (ids) => ids.filter((id) => id === 'scriptures' || id === 'volumes');
+    expect(two(readTileOrder(HomeOrderStore.set.mock.calls[0][0]))).toEqual(['scriptures', 'volumes']);
+    expect(two([...container.querySelectorAll('.home-tile')].map((t) => t.getAttribute('data-tile')))).toEqual(['scriptures', 'volumes']);
     expect(screen.getByText('The Bible moved up.')).toBeTruthy();
     expect(document.activeElement).toBe(up);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));

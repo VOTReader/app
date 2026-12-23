@@ -125,7 +125,7 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     const after = { ...recentTrack, title: 'The Next Letter', url: recentTrack.url.replace('.mp3', 'n.mp3') };
     player.goesOnWith.mockReturnValueOnce(after);
     renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: /^Play: The Next Letter, / }));
+    fireEvent.click(screen.getByRole('button', { name: 'Play: The Next Letter' }));
     expect(player.playTrack).toHaveBeenLastCalledWith(after);
   });
 
@@ -192,7 +192,7 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     expect(screen.getByRole('button', { name: 'Open the player: The Wide Path, Part 1, Volume One, 1 min left' })).toBeTruthy();
     expect(document.querySelector('.ui-lead .ui-door-line').textContent).toBe('Volume One · 1 min left');
     expect(screen.getByRole('progressbar', { name: 'Playback position' }).getAttribute('aria-valuenow')).toBe('40');
-    fireEvent.click(screen.getByRole('button', { name: 'Pause: The Wide Path, Part 1, Volume One, 1 min left' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pause: The Wide Path · Part 1' }));
     expect(player.toggle).toHaveBeenCalledTimes(1);
   });
 
