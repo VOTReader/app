@@ -36,14 +36,21 @@
    never credit. And IO holds element references, so a mid-visit DOM
    swap (the BibleChapterView headings toggle re-renders every verse
    under the SAME placeKey) silently detached the whole observation set.
-   Instead, each 500 ms sweep re-queries the candidates and measures
-   getBoundingClientRect against the live root rect — one batched
-   read-only layout pass per armed sweep (07-28 responsiveness
-   discipline: batched at 2 Hz on reading screens only, never per
-   frame). Credit state lives in a Map keyed by the hl-key STRING, so
+   Instead, each 500 ms sweep holds the blocks against the live root
+   rect. Credit state lives in a Map keyed by the hl-key STRING, so
    re-rendered DOM (headings toggle, late-settling corpus mounts)
    keeps its credit and newly-mounted blocks join the denominator
    automatically. Word counts are computed once per key and cached.
+
+   LOOKED UP ONCE, NOT TWICE A SECOND (2026-12-23). Every sweep used to
+   find the blocks again and measure each one: 15 ms on the longest
+   Answers topic on an S22, four times that on a cheap phone, twice a
+   second for as long as the page was open, also while nobody touched
+   it. The blocks are found again only when the page's nodes changed (a
+   MutationObserver, read at the sweep itself), and measured again only
+   when they were found again or the page's size changed. Where a block
+   stands is kept in the page's own coordinates, so a scroll is a
+   subtraction.
 
    On completion it fires window.__onReadingComplete(payload) — the
    same bridge the old trigger used (per-view inert-clone guards keep
@@ -149,9 +156,10 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     // does count that prose. data-read-seg closes the gap without widening
     // the annotation surface.
     var SEG_SEL = '[data-hl-key],[data-read-seg]';
+    /** @typedef {{ el: Element, key: string, top: number, bottom: number }} Block  top and bottom in the page's own coordinates */
     var candidates = function(root) {
       var nodes = root.querySelectorAll(SEG_SEL);
-      /** @type {Array<{ el: Element, key: string }>} */
+      /** @type {Block[]} */
       var out = [];
       for (var i = 0; i < nodes.length; i++) {
         if (nodes[i].closest && nodes[i].closest('[inert]')) continue;
@@ -163,10 +171,10 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         var hlKey = nodes[i].getAttribute('data-hl-key');
         // Read-only segments get a namespaced key so they can never collide
         // with an annotation key (which is what the frontier records under).
-        out.push({ el: nodes[i], key: hlKey != null ? String(hlKey) : 'seg:' + String(nodes[i].getAttribute('data-read-seg')) });
+        out.push({ el: nodes[i], key: hlKey != null ? String(hlKey) : 'seg:' + String(nodes[i].getAttribute('data-read-seg')), top: 0, bottom: 0 });
       }
       if (out.length === 0 && countTextWords(root.textContent) > 0) {
-        out.push({ el: root, key: '__root' });
+        out.push({ el: root, key: '__root', top: 0, bottom: 0 });
       }
       return out;
     };
@@ -191,7 +199,26 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       _reportProgress(trackKeySnapshot, cands.length, credited, weights);
     };
 
-    var lastCands = /** @type {Array<{ el: Element, key: string }>} */ ([]);
+    var lastCands = /** @type {Block[]} */ ([]);
+    // What the kept blocks were found and measured on: a change of any of it finds or measures them again.
+    var foundIn = /** @type {Element | null} */ (null);
+    var foundInert = false;
+    var measuredAt = '';
+    var changed = false;
+    var watch = new MutationObserver(function() { changed = true; });
+    var find = function(/** @type {Element} */ root) {
+      var inertNow = !!root.closest('[inert]');
+      if (watch.takeRecords().length) changed = true;
+      // A page with no keyed block (yet) is one segment of its own, and its text may still be coming: looked at every time.
+      var keyed = lastCands.length > 0 && lastCands[0].el !== root;
+      if (keyed && !changed && root === foundIn && inertNow === foundInert) return lastCands;
+      if (root !== foundIn) {
+        watch.disconnect();
+        watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-hl-key', 'data-read-seg', 'inert'] });
+      }
+      foundIn = root; foundInert = inertNow; changed = false; measuredAt = '';
+      return candidates(root);
+    };
 
     var sweep = function() {
       // Self-arm: only reading views bind the completion bridge. On every
@@ -203,10 +230,10 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var meta = window.__readTrackerMeta;
       if (!trackKeySnapshot && meta && meta.key) trackKeySnapshot = String(meta.key);
 
-      // Re-query every sweep: keys are stable across re-renders, so a
-      // headings toggle or late corpus settle keeps credit and extends the
-      // denominator instead of orphaning detached elements.
-      var cands = candidates(root);
+      // Found again whenever the page's nodes changed: keys are stable across
+      // re-renders, so a headings toggle or late corpus settle keeps credit and
+      // extends the denominator instead of orphaning detached elements.
+      var cands = find(root);
       lastCands = cands;
       if (cands.length === 0) { lastTick = null; return; }
       for (var c = 0; c < cands.length; c++) {
@@ -232,18 +259,28 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       if (lastTick != null) activeMs += Math.min(now - lastTick, TICK_CAP_MS);
       lastTick = now;
 
-      // One batched read-only geometry pass: the root rect once, then each
-      // UNCREDITED present segment's rect. Fresh root height every sweep —
-      // rotation/resize/keyboard never leave a stale threshold.
+      // The root rect once a sweep: rotation/resize/keyboard never leave a
+      // stale threshold. The UNCREDITED blocks are measured in one batched
+      // read-only pass, when they were found again or the page changed size.
       var rootRect = root.getBoundingClientRect();
       var rootH = rootRect.height || root.clientHeight || 0;
+      var at = root.scrollTop;
+      var size = rootRect.width + ' ' + rootH + ' ' + root.scrollHeight;
+      var measure = size !== measuredAt;
+      measuredAt = size;
       for (var i = 0; i < cands.length; i++) {
         var s = byKey.get(cands[i].key);
         if (!s || s.credited) continue;
-        var r = cands[i].el.getBoundingClientRect();
-        var visibleH = Math.min(r.bottom, rootRect.bottom) - Math.max(r.top, rootRect.top);
+        var b = cands[i];
+        var from = b.el === root ? 0 : at;   // the page as one segment stands still while its content scrolls
+        if (measure) {
+          var r = b.el.getBoundingClientRect();
+          b.top = r.top - rootRect.top + from;
+          b.bottom = r.bottom - rootRect.top + from;
+        }
+        var visibleH = Math.min(b.bottom - from, rootRect.height) - Math.max(b.top - from, 0);
         var meaningful = visibleH > 0 && (
-          visibleH >= r.height * RATIO_CREDIT ||
+          visibleH >= (b.bottom - b.top) * RATIO_CREDIT ||
           (rootH > 0 && visibleH >= rootH * TALL_FILL_RATIO)
         );
         if (meaningful) {
@@ -277,6 +314,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
 
     return function() {
       clearInterval(interval);
+      watch.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       // Leaving mid-read: persist the frontier (what was actually read this
       // visit). (trackKeySnapshot, not the live meta — the view's own

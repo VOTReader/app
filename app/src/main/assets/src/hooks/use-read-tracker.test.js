@@ -22,18 +22,27 @@
      7. Pace samples are reported at VISIT END with the final activeMs,
         never at the biased completion instant.
    Geometry is driven through stubbed getBoundingClientRect (jsdom has
-   no layout).
+   no layout). A block that moves by itself moves the page's height with
+   it (setRect), as a real layout does: that is what makes the tracker
+   measure again. A scroll only moves scrollTop.
 */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useReadTracker } from './use-read-tracker.js';
 
+let layouts = 0;      // every change of a rect is a new layout: another scrollHeight
+let measured = 0;     // blocks measured
 const setRect = (el, top, height) => {
+  layouts++;
   Object.defineProperty(el, 'getBoundingClientRect', {
     configurable: true,
-    value: () => ({ top, bottom: top + height, height, left: 0, right: 100, width: 100 }),
+    value: () => { if (el.tagName === 'P') measured++; return { top, bottom: top + height, height, left: 0, right: 100, width: 100 }; },
   });
+};
+const sized = (el) => {
+  Object.defineProperty(el, 'clientHeight', { configurable: true, value: VIEW_H });
+  Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => 10000 + layouts });
 };
 const VIEW_H = 800;
 
@@ -41,7 +50,7 @@ const VIEW_H = 800;
 function buildContent(n, words) {
   const root = document.createElement('div');
   setRect(root, 0, VIEW_H);
-  Object.defineProperty(root, 'clientHeight', { configurable: true, value: VIEW_H });
+  sized(root);
   for (let i = 0; i < n; i++) root.appendChild(makePara('seg' + i, words));
   document.body.appendChild(root);
   return root;
@@ -157,7 +166,7 @@ describe('useReadTracker — vectors', () => {
   it('does not bank dwell time before reading content mounts', () => {
     root = document.createElement('div');
     setRect(root, 0, VIEW_H);
-    Object.defineProperty(root, 'clientHeight', { configurable: true, value: VIEW_H });
+    sized(root);
     document.body.appendChild(root);
     mount(root);
     vi.advanceTimersByTime(20000);         // loader/placeholder, no readable candidates
@@ -351,5 +360,61 @@ describe('useReadTracker — data-read-seg (rendered prose that is not annotatab
     const call = recordProgress.mock.calls[recordProgress.mock.calls.length - 1];
     expect(call[1]).toBe(2);
     expect(call[2]).toEqual([0, 1]);
+  });
+});
+
+describe('useReadTracker — the blocks are looked up once, not twice a second (2026-12-23)', () => {
+  /** A column of `n` blocks, 300 px each, standing where a real page has them for its scrollTop. */
+  const column = (n, words) => {
+    root = buildContent(0, 0);
+    for (let i = 0; i < n; i++) {
+      const p = makePara('col' + i, words);
+      Object.defineProperty(p, 'getBoundingClientRect', { configurable: true, value: () => { measured++; const top = i * 300 - root.scrollTop; return { top, bottom: top + 300, height: 300, left: 0, right: 100, width: 100 }; } });
+      root.appendChild(p);
+    }
+  };
+
+  it('a page nobody touches is measured once, however long it stands', () => {
+    column(20, 40);
+    mount(root);
+    vi.advanceTimersByTime(1000);
+    measured = 0;
+    vi.advanceTimersByTime(60000);
+    expect(measured).toBe(0);
+  });
+
+  it('a scroll credits what came on screen without measuring anything again', () => {
+    column(8, 25);                          // 200 words → 20 s; 2400 px in an 800 px view
+    mount(root);
+    vi.advanceTimersByTime(10000);
+    measured = 0;
+    root.scrollTop = 800;
+    vi.advanceTimersByTime(12000);
+    expect(complete).not.toHaveBeenCalled();   // the last blocks were not on screen yet
+    root.scrollTop = 1600;
+    vi.advanceTimersByTime(3000);
+    expect(measured).toBe(0);
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page whose size changed is measured again (text size, a picture that came)', () => {
+    column(4, 25);
+    mount(root);
+    vi.advanceTimersByTime(1000);           // found and measured; nothing credited yet (800 ms)
+    measured = 0;
+    layouts++;
+    vi.advanceTimersByTime(500);
+    expect(measured).toBeGreaterThan(0);
+  });
+
+  it('a page with no keyed blocks counts as one, wherever it is scrolled', () => {
+    root = document.createElement('div');
+    setRect(root, 0, VIEW_H);
+    root.textContent = 'only a few plain words here';
+    root.scrollTop = 500;
+    document.body.appendChild(root);
+    mount(root);
+    vi.advanceTimersByTime(12000);
+    expect(complete).toHaveBeenCalledTimes(1);
   });
 });
