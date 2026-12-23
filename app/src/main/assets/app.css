@@ -4175,11 +4175,14 @@
     }
     .sty-bm { margin-right: 6px; color: var(--accent); vertical-align: -2px; }   /* a chapter holding a bookmark (ChapterIndex) */
     .sty-note { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-6) 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-control); text-align: center; }
-    /* an open part's sections stand under it, set in; the part's name in gold says which is open (as the groups of Answers) */
-    .root-sublist .ui-row { padding-left: 26px; }
-    .sty-row + .root-sublist::before { left: 26px; }
+    /* an open part's sections stand under it, each a card as every list's rows are, set in from the part's edge; the part's
+       name in gold says which is open */
+    .ui-group.ui-group > .root-sublist { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--apart); padding-left: min(var(--sp-5), 5vw); border: 0; border-radius: 0; background: none; }
+    .root-sublist .ui-row { border: 1px solid var(--line); border-radius: var(--r-card); }
+    :where(.root-sublist) .ui-row { background: var(--surface-1); }   /* under the pressed row's own ground */
+    .root-sublist .ui-row[aria-current=true] { border-color: var(--accent-ring); }
     .sty-part[aria-expanded=true] .ui-row-title { color: var(--accent); }
-    .root-sublist .ui-row + .ui-row::before { left: 26px; }
+    .root-sublist .ui-row::before { content: none; }
     .root-sublist .ui-row-title { font-size: var(--fs-16); }
     /* Resume-reading dot — lives IN the top nav (right cluster, left of the
        Tabs button), rendered by ScreenLayout via ResumeReadingNavBtn. It was
@@ -4197,6 +4200,7 @@
     @keyframes ribbon-pulse { 0%,100% { opacity:0.7; } 50% { opacity:1; } }
     /* W2b (mock v2 l-hist): a history row is a ListRow; its reading chip reads as plain meta text. */
     .history-entry-card .idx-min-chip, .sty .idx-min-chip { margin:0; padding:0; border:0; background:none; font:inherit; color:inherit; letter-spacing:0; opacity:1; }
+    .vot-large-text .sty .idx-min-chip { white-space: normal; }   /* "25 prophecies · 1 h 49 m…" at 1.8 on 360 px */
     .sty .idx-min-chip.in-progress { white-space: normal; }   /* a contents page's meta wraps (4228): '2% read · ~3 min left' was cut at text 2.0; "1 min" stays one word */
     /* history-lt r1: a visit row has a remove x, so its words and time sit in a .ui-row-main button and the large-text grid
        (:has(> .ui-row-value)) never reached them: at 360 px / 300 % 'Chosen by God' kept 17-68 px beside the time, cut.
@@ -6423,11 +6427,11 @@
     .rd-study-label { margin: 0 0 var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
     .rd-study-switch .ui-seg { width: 100%; }
     /* POL1: prophecy Expand / Collapse all, in the page above the first group (was the .mode-toggle-wrap FAB) */
-    .prophecy-expand-row { display: flex; flex-wrap: wrap; justify-content: flex-end; margin: var(--sp-2) 0 var(--sp-1); }
+    .prophecy-expand-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); margin: var(--sp-2) 0 var(--sp-1); }
     /* "25 prophecies" at that row's left, "14 of 25" under a prophecy's name: each opens the list */
     .prophecy-place { display: flex; width: fit-content; margin: 0 auto; }
-    .prophecy-group-label + .prophecy-place { margin: -1rem auto var(--sp-1); }
-    .prophecy-expand-row .prophecy-place { margin: 0 auto 0 0; padding-left: 0; }
+    .prophecy-group-label + .prophecy-place { margin: calc(var(--sp-2) - 1rem) auto var(--sp-3); }
+    .prophecy-expand-row .prophecy-place { margin: 0 auto 0 0; }
     /* ── end W2h readers (r-bible, r-study, r-book) ── */
     /* ── W2i readers (r-book, r-bindex, r-trans, gospels): the book's gold Listen at the head's right with the gap
        above it trimmed; the index rows are ListRow one (54 px, the mock's .row.one); translation rows 60 px as the
@@ -8541,7 +8545,7 @@ body.autoscroll-on .ans-runhead{visibility:hidden}
 
 /* each row is a card of its own, on a page and in a sheet (.ui-group's rule, Corbin 12-22) */
 .ans-box{display:grid;gap:var(--apart)}
-.ans-box>*{min-width:0;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface-1)}
+.ans-box>:where(:not(.ui-link)){min-width:0;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface-1)}
 .ans-box.is-inset{gap:var(--sp-2)}
 .ans-landing .ans-row-sub{font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);font-style:normal;color:var(--text-2)}
 .ans-landing .ans-chev{color:var(--text-3)}
@@ -8651,8 +8655,13 @@ div.ans-runhead{border-color:transparent}
    letters' own band (.mini-title): the page's name small, the section's under it. */
 .ans-runhead.is-under{top:calc(var(--dock-nav-bottom) + var(--offline-strip-h,0px));left:0;right:0;width:auto;max-width:none;margin:0;border:0;border-radius:0;height:auto;min-height:50px;padding:6px 16px;justify-content:center;text-align:center;border-bottom:1px solid var(--gold-border);font-size:var(--fsc-16)}
 button.ans-runhead.is-under::after{content:none}
-.ans-runhead.is-under .ans-ico{align-self:flex-end;margin-bottom:1px}
-.ans-runhead.is-under .ans-runhead-text{display:flex;flex-flow:column-reverse nowrap;align-items:center;gap:2px}
+/* the topic's name across the strip, and under it the section with its chevron beside it: a short section ("Gather") under
+   a long name had its chevron out at the name's end */
+.ans-runhead.is-under{display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-content:center;align-items:center;gap:2px 4px}
+.ans-runhead.is-under .ans-runhead-text{display:contents}
+.ans-runhead.is-under .ans-runhead-s,.ans-runhead.is-under .ans-runhead-t{grid-area:2/2}
+.ans-runhead.is-under .ans-runhead-s+.ans-runhead-t{grid-area:1/1/2/4}
+.ans-runhead.is-under .ans-ico{grid-area:2/3}
 .ans-runhead.is-under .ans-runhead-s+.ans-runhead-t{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:var(--font-ui);font-size:var(--fsc-12);font-weight:400;line-height:1.3;color:var(--text-2)}
 .ans-runhead.is-under.is-small{font-size:var(--fsc-14)}
 /* ── WA2 answers (AnswersSheets.jsx, AnswersContents.jsx: a-onpage, a-cmd, a-more, a-card, a-about; mock v2 answers.html, WA2-answers 2026-11-11) ──
@@ -8736,7 +8745,6 @@ button.ans-runhead.is-under::after{content:none}
 :is(.ans-media-page,.ans-foot) .ans-disc{display:flex;align-items:center;justify-content:center;flex:none;width:var(--icon-chip);height:var(--icon-chip);border-radius:50%;background:var(--surface-2);color:var(--accent)}
 .ans-media-page .ans-media-sub{display:block;font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}
 .ans-media-page .ans-box>.ans-row{gap:12px;padding-left:14px}
-.ans-media-all{margin:8px 0 12px 14px}
 .ans-saved-note{margin:6px 0 0;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
 .ans-saved-row{position:relative;display:flex;align-items:flex-start;gap:4px;padding:14px 4px 14px 14px;border-bottom:1px solid var(--hairline)}
 .ans-saved-row:last-child{border-bottom:0}

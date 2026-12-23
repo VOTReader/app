@@ -16,6 +16,9 @@ import { countOf } from '../../utils/download-tree.js';
 import { studyTitleParts, chapterTitleParts, studyNextStep, studyReadingOrder } from '../../utils/study-titles.js';
 import { studyTime, cardChapterLength } from '../../utils/study-length.js';
 
+/** Between a row's facts: a line that wraps ends with the dot, and never begins with one. */
+const DOT = '\u00a0· ';
+
 export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, backHint = null, onTapThroughBack, onListen = null }) {
   // The part that is open: the one he opened (kept with the tab), until he has read on in another; first, the part he reads in.
   const [kept, setKept] = useListView('bible-study-index', { study: '', at: '', part: /** @type {number | null} */ (null) });
@@ -70,12 +73,12 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
       const chip = minChip(ch);
       return (
         <ListRow key={'p' + part.num} noLead className="sty-row" num={part.num} numLabel="Part" title={part.title}
-          meta={part.subtitle || chip ? <>{part.subtitle}{part.subtitle && chip ? ' · ' : null}{chip}</> : null}
+          meta={part.subtitle || chip ? <>{part.subtitle}{part.subtitle && chip ? DOT : null}{chip}</> : null}
           current={ch.id === currentChapter} onClick={() => onSelect(ch.id)} />
       );
     }
     const isOpen = expandedPart === part.num;
-    const facts = [part.subtitle, countOf(partChapters.length, 'section').replace(' ', '\u00a0'), studyTime(partChapters, _wpm)].filter(Boolean).join(' · ');
+    const facts = [part.subtitle, countOf(partChapters.length, 'section').replace(' ', '\u00a0'), studyTime(partChapters, _wpm)].filter(Boolean).join(DOT);
     return (
       <React.Fragment key={'p' + part.num}>
         <ListRow noLead className="sty-row sty-part" num={part.num} numLabel="Part" title={part.title} meta={facts}
@@ -91,10 +94,10 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
     if (!next || (next.k !== 'Continue' && next.k !== 'Up next')) return null;
     const t = names(next.ch);
     const part = study.parts ? study.parts.find((p) => p.chapterIds.includes(next.ch.id)) : null;
-    const where = [part ? 'Part ' + part.num : '', t.over].filter(Boolean).join(' · ');
+    const where = [part ? 'Part ' + part.num : '', t.over].filter(Boolean).join(DOT);
     const chip = minChip(next.ch);
     return (
-      <NextCard step={next.k} title={t.name} meta={where || chip ? <>{where}{where && chip ? ' · ' : null}{chip}</> : null}
+      <NextCard step={next.k} title={t.name} meta={where || chip ? <>{where}{where && chip ? DOT : null}{chip}</> : null}
         onClick={() => onSelect(next.ch.id)} />
     );
   };
