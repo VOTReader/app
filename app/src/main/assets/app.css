@@ -6980,7 +6980,7 @@
     .sw-goto-icon { flex: none; width: 20px; height: 20px; color: var(--sw-text-meta); }
     .sw-goto-input {
       flex: 1; min-width: 0; height: 100%; padding: 0; background: transparent; border: 0; outline: none;
-      color: var(--sw-title); font-family: var(--sw-font); font-size: var(--fsc-20); caret-color: var(--sw-gold);
+      color: var(--sw-title); font-family: var(--sw-font); font-size: min(calc(var(--fsc-20) * var(--font-scale, 1)), 30px); caret-color: var(--sw-gold);   /* the field is 48 px */
     }
     .sw-goto-input::placeholder { color: var(--sw-text-muted); }
     /* the box is the field (r3-04): the global [role="combobox"] ring would draw a box inside the
@@ -6989,12 +6989,12 @@
     /* ...and its field's gold edge is the ring while it has the keyboard (search200 audit 201; the one ring: the box
        wore a second round it). */
     .sw-goto:focus-within { border-color: var(--sw-cite-rule); }
-    .sw-goto.is-compact .sw-goto-input { font-size: var(--fsc-18); }
+    .sw-goto.is-compact .sw-goto-input { font-size: min(calc(var(--fsc-18) * var(--font-scale, 1)), 30px); }
     .sw-goto-list { list-style: none; margin: 0; padding: 4px 10px 0; }
     /* compact: the rows and the hint scroll as one under the field (WEB3: a keyboard scrolls the hint away) */
     .sw-goto.is-compact .sw-goto-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
     .sw-goto.is-compact .sw-goto-list { padding: 2px 10px 4px; }
-    .sw-goto.is-compact .sw-goto-hint { margin: 4px 18px 0; padding: 8px 0 10px; font-size: var(--fsc-14); }
+    .sw-goto.is-compact .sw-goto-hint { margin: 4px 18px 0; padding: 8px 0 10px; font-size: calc(var(--fsc-14) * var(--font-scale, 1)); }
     .sw-goto-list + .sw-goto-hint { margin-top: 6px; }
     /* below the header row, never on Back or the strip (w4 device check, d10: at 23 % of the
        S22's 360 px, under its 27 px inset, the chips met Back's and the strip's bottoms) */
@@ -7838,21 +7838,24 @@
     .is-moved > .sw-goto-row.is-sel + .sw-goto-row { border-top-color: transparent; }
     .sw-goto.is-compact .sw-goto-row { min-height: 50px; padding: 4px 6px 4px 8px; }
     .sw-goto-head {
-      padding: 12px 8px 4px; font-family: var(--font-ui); font-size: var(--fsc-12); font-weight: 600; letter-spacing: 0.12em;
+      padding: 12px 8px 4px; font-family: var(--font-ui); font-size: calc(var(--fsc-12) * var(--font-scale, 1)); font-weight: 600; letter-spacing: 0.12em;
       text-transform: uppercase; color: var(--sw-gold);
     }
     .sw-goto-head + .sw-goto-row { border-top: 0; }
     .sw-goto-mark { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: var(--sw-gold); }
     .sw-goto-row.is-whole .sw-goto-mark { background: rgba(255, 255, 255, 0.07); }
     .sw-goto-lines { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-    .sw-goto-ref { font-size: var(--fsc-18); line-height: 1.25; color: var(--sw-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sw-goto-sub { font-family: var(--font-ui); font-size: var(--fsc-13); line-height: 1.3; color: var(--sw-text-meta); }
-    .sw-goto-text { font-size: var(--fsc-15); line-height: 1.35; font-style: italic; color: var(--sw-text-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sw-goto.is-compact .sw-goto-ref { font-size: var(--fsc-16); }
-    .sw-goto.is-compact .sw-goto-text { font-size: var(--fsc-14); }
+    .sw-goto-ref { font-size: calc(var(--fsc-18) * var(--font-scale, 1)); line-height: 1.25; color: var(--sw-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sw-goto-sub { font-family: var(--font-ui); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); line-height: 1.3; color: var(--sw-text-meta); }
+    .sw-goto-text { font-size: calc(var(--fsc-15) * var(--font-scale, 1)); line-height: 1.35; font-style: italic; color: var(--sw-text-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sw-goto.is-compact .sw-goto-ref { font-size: calc(var(--fsc-16) * var(--font-scale, 1)); }
+    .sw-goto.is-compact .sw-goto-text { font-size: calc(var(--fsc-14) * var(--font-scale, 1)); }
+    /* At large text a list's words wrap: "Isaiah 55:8 ↔ Jerem…" had lost the verse it is about. The preview keeps three lines. */
+    .vot-large-text :is(.sw-row-ref, .sw-goto-ref) { white-space: normal; overflow-wrap: break-word; }
+    .vot-large-text :is(.sw-row-text, .sw-goto-text) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; }
     .sw-goto-chev { flex: none; color: var(--sw-text-muted); }
     .is-moved > .sw-goto-row.is-sel .sw-goto-chev { color: var(--sw-gold); }
-    .sw-goto-hint { margin: 6px 24px 0; padding: 12px 0 14px; font-family: var(--font-ui); font-size: var(--fsc-13); color: var(--sw-text-muted); }
+    .sw-goto-hint { margin: 6px 24px 0; padding: 12px 0 14px; font-family: var(--font-ui); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); color: var(--sw-text-muted); }
     /* every card's overline: the 12 px gold section label */
     .sw-panel .sw-panel-over { font-family: var(--font-ui); font-size: calc(var(--fsc-12) * var(--font-scale, 1)); font-weight: 600; letter-spacing: 0.12em; color: var(--sw-gold); }
     /* a chapter in focus: its one gold button beside the head */
@@ -7871,6 +7874,8 @@
     .sw-root.sw-compact .sw-sec.sw-sec-books { margin-top: 4px; padding-top: 0; }
     .sw-sec-books .sw-sec-title, .sw-vlist-title { flex: 1 1 auto; font-family: var(--font-ui); font-size: calc(var(--fsc-12) * var(--font-scale, 1)); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sw-gold); }
     .sw-sec-split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .vot-large-text .sw-sec-split { flex-wrap: wrap; gap: 0 12px; }   /* 300 %: "36 of 63,418" lost its end */
+    .vot-large-text .sw-root .sw-panel-title { font-size: min(calc(var(--fsc-24) * var(--sw-ts)), 48px); }   /* and "Two connected verses" its d */
     .sw-sec-note { font-size: calc(var(--fsc-13) * var(--font-scale, 1)); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--sw-text-meta); }
     .sw-panel .sw-row-quote { font-style: italic; }
     /* threads where the reader tapped, and the strongest in view: a card each with space between, as every list in the app (Corbin 12-22) */
@@ -7928,6 +7933,10 @@
     }
     .sw-filter-head { display: flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: calc(4px + var(--sw-safe-top)) calc(6px + var(--sw-safe-right)) 4px 18px; border-bottom: 1px solid var(--sw-hairline); }
     .sw-filter-head h2 { margin: 0; font-family: var(--sw-font); font-size: var(--fsc-20); font-weight: 700; line-height: 1; color: var(--sw-title); }
+    /* large text: "Filters  x", then the count and Clear all; capped, so the choices keep most of a phone's 360 px */
+    .vot-large-text .sw-filter-head { flex: none; flex-wrap: wrap; }
+    .vot-large-text .sw-filter-head h2 { flex: 1 1 calc(100% - 64px); font-size: var(--fsc-30); }
+    .vot-large-text .sw-filter-head :is(.sw-filter-count, .sw-filter-clear) { order: 1; font-size: var(--fsc-22); }
     .sw-filter-count { flex: 1 1 auto; min-width: 0; padding-left: 4px; color: var(--sw-text-meta); font-size: var(--fsc-13); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .sw-filter-clear { position: relative; min-height: 34px; padding: 0 12px; background: none; border: 1px solid var(--sw-panel-edge); border-radius: var(--r-pill); color: var(--sw-gold); font: 600 var(--fsc-14) var(--font-ui); cursor: pointer; }
     .sw-filter-clear::after { content: ''; position: absolute; inset: -5px -2px; }
@@ -7935,7 +7944,7 @@
     .sw-filter-clear:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; border-radius: 8px; }
     .sw-root .sw-filter-close { width: 44px; min-width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--sw-text-meta); }
     .sw-filter-body { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 0 calc(16px + var(--sw-safe-right)) calc(14px + var(--sw-safe-bottom)) 16px; }
-    .sw-filter-name { display: block; margin: 10px 0 5px; font-size: var(--fsc-12); font-weight: 600; line-height: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sw-gold); }
+    .sw-filter-name { display: block; margin: 10px 0 5px; font-size: calc(var(--fsc-12) * var(--font-scale, 1)); font-weight: 600; line-height: 1.17; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sw-gold); }
     /* the filters' rows and My Web's Yours | Timothy's notes: a tray with the chosen part lifted and ringed */
     /* Fix list #35: the unpicked choices were bare words on the tray ('Old to Old  Old to New  New to New' read as one
        line of text); each now has a faint fill and edge, with a gap, so the row reads as separate buttons. */
@@ -7943,7 +7952,7 @@
     .sw-root :is(.sw-filter-seg, .sw-list-tabs) .sw-seg-btn {
       flex: 1 1 0; min-width: max-content; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       padding: 0 6px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-      color: var(--sw-text-meta); font: 500 var(--fsc-14) var(--font-ui); white-space: nowrap;
+      color: var(--sw-text-meta); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); white-space: nowrap;
     }
     .sw-root :is(.sw-filter-seg, .sw-list-tabs) .sw-seg-btn.is-on { background: rgba(255, 255, 255, 0.1); color: var(--sw-title); box-shadow: inset 0 0 0 1px rgba(214, 179, 95, 0.45); }
     .sw-filter-dot { flex: none; width: 8px; height: 8px; border-radius: 4px; }
@@ -7953,11 +7962,14 @@
     .sw-filter-dot.is-middle { background: #4f70d4; }
     .sw-filter-dot.is-far { background: #54c25e; }
     .sw-filter-toggles, .sw-filter-books { display: flex; align-items: center; gap: 8px; }
-    .sw-root .sw-filter-toggles .sw-toggle { flex: 1 1 0; min-width: 0; min-height: 38px; justify-content: center; gap: 8px; padding: 0 8px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: var(--sw-title); font: 500 var(--fsc-14) var(--font-ui); }
+    .vot-large-text :is(.sw-filter-toggles, .sw-filter-books) { flex-wrap: wrap; }
+    .vot-large-text .sw-filter-book { flex-basis: 100%; }
+    .sw-root .sw-filter-toggles .sw-toggle { flex: 1 1 0; min-width: 0; min-height: 38px; justify-content: center; gap: 8px; padding: 0 8px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: var(--sw-title); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); }
+    .vot-large-text .sw-filter-toggles .sw-toggle { flex-basis: 100%; }
     .sw-root .sw-filter-toggles .sw-toggle.is-on { background: var(--sw-active-fill); color: var(--sw-gold); box-shadow: inset 0 0 0 1px var(--sw-active-border); }
-    .sw-filter-and { flex: none; color: var(--sw-text-muted); font-size: var(--fsc-13); }
+    .sw-filter-and { flex: none; color: var(--sw-text-muted); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); }
     .sw-filter-book { flex: 1 1 0; min-width: 0; }
-    .sw-filter-book .sw-select { width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background-color: rgba(255, 255, 255, 0.06); color: var(--sw-title); font: 500 var(--fsc-14) var(--font-ui); }
+    .sw-filter-book .sw-select { width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background-color: rgba(255, 255, 255, 0.06); color: var(--sw-title); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); }
     /* My Web's list: "Links" and its line, Yours | Timothy's notes, then one card of rows */
     .sw-root .sw-list-tabs { margin-top: 12px; }
     .sw-list-tabs + .sw-choice-list { margin-top: 10px; }
