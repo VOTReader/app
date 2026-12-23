@@ -565,7 +565,8 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
               <>
                 <div className="navpick-section-label">Titles and places</div>
                 {results.map((item, i) => renderItemRow(item, 's' + i))}
-                {!mode && <p className="rd-note">Pick a place, then choose the exact words to link to.</p>}
+                {/* a verse is linked by its tap; a chapter or a letter asks for the words next */}
+                {!mode && results.some((r) => !r.verse) && <p className="rd-note">Pick a place, then choose the exact words to link to.</p>}
               </>
             ) : (
               <div className="navpick-empty">
