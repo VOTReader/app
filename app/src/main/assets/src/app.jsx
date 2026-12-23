@@ -215,7 +215,6 @@ function App() {
      (P7g, called below — needs settings.markAsRead as a PARAM, so the
      call site is just after useSettings). */
   const [gardenPage, setGardenPage] = tabField('gardenPage');
-  const [gardenWarningOpen, setGardenWarningOpen] = useState(false);
   /* useSettings — settings object + mutators + body-class/AndroidBridge
      effect. Extracted to src/hooks/use-settings.js (P6g). */
   const { settings, toggleSetting, updateSetting } = useSettings({
@@ -457,10 +456,7 @@ function App() {
   const handleVolumeSelect = (id) => {
     const col = COL_BY_CARD.get(id);
     if (col && col.indexScreen) { setScreen(col.indexScreen); return; }
-    if (id === "garden") {
-      if (GardenWarningFlagStore.is()) setScreen("garden-view");
-      else setGardenWarningOpen(true);
-    }
+    if (id === "garden") setScreen("garden-view");
   };
   /* walk #76: the Garden's Back (the screen's and the phone's) goes where the reader came in (navOrigin.garden), else
      Home, the one place it is found since 12-22 (Corbin). */
@@ -656,10 +652,8 @@ function App() {
     <ReadingChromeProvider screen={screen} dotEnabled={!!(settings.showReadingDot && activeReadKey)} onGo={goToLastRead} dotPlace={activeReadKey ? lastReadPlace() : null} settings={settings} updateSetting={updateSetting} nav={{ theme, onThemeChange: setTheme, onSettings: goSettings, onHistory: goHistory, onPlans: goReadingPlans }}>
       {null}
 
-      {/* The app's own notices and the Garden's gate: see AppShellOverlays.jsx. */}
+      {/* The app's own notices: see AppShellOverlays.jsx. */}
       <AppShellOverlays
-        settings={settings} updateSetting={updateSetting}
-        gardenWarningOpen={gardenWarningOpen} setGardenWarningOpen={setGardenWarningOpen}
         setScreen={setScreen} goSettings={goSettings}
         screen={screen}
       />

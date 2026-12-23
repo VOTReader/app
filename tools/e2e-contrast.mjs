@@ -436,7 +436,7 @@ async function runTheme(theme) {
   });
 
   // the Garden
-  await step('garden', async () => { await tab('Read'); await tap('^the garden'); await stop('garden-gate'); await tap('^open the garden'); await sleep(2000); await stop('garden-page'); await esc(2); await ev(() => window.__screenBack && window.__screenBack()); });
+  await step('garden', async () => { await tab('Read'); await tap('^the garden'); await sleep(2000); await stop('garden-page'); await esc(2); await ev(() => window.__screenBack && window.__screenBack()); });
 
   // toasts
   await step('toast', async () => { await tab('Read'); await ev(() => window.showToast && window.showToast({ id: 'vot-toast-ctx', className: 'vot-toast', text: 'Saved to your notes', durationMs: 20000 })); await sleep(700); await stop('toast'); });

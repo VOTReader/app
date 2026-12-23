@@ -17,6 +17,7 @@ import { OPEN_YOUR_DATA_EVENT, takeYourDataAsk } from '../../utils/your-data-lin
 import { passageLinkFor, PUBLIC_APP_URL } from '../../utils/passage-link.js';
 import { siteUrl, pageTarget } from '../../utils/site-link.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
+import { gardenSizes, gardenSizesNote } from '../../utils/garden.js';
 import { SCRIPTURE_CHOICES, LETTER_CHOICES, endingChoice, endingKey, sharedText } from '../../utils/share-ending.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -1277,10 +1278,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   });
 
   // WS2 settings (st-quality): the Garden picker, from the Garden row on the root and on its own screen.
-  const gardenOptions = (typeof GARDEN_TIERS !== 'undefined' ? GARDEN_TIERS : []).map((/** @type {any} */ t) => ({
-    // lw-ui-8: '110' never splits from 'MB' (no-break space), and a wrapped line never starts with the dot
-    id: t.id, label: t.label + '\u00a0· about ' + String(t.size).replace(/^~\s*/, '').replace(' ', '\u00a0'), desc: t.res + ' · ' + t.desc }));
-  const gardenSub = (/** @type {any} */ (globalThis).GARDEN_TOTAL || 209) + (PlatformBridge.isAndroid ? deviceCopy(' photographs. Each page downloads as you read and stays on this phone.') : ' photographs. Each page comes from the internet as you read.');
+  const gardenOptions = gardenSizes();
+  const gardenSub = gardenSizesNote(PlatformBridge.isAndroid);
   const gardenDoor = typeof onOpenGarden === 'function'
     ? <UiButton wide icon="img" className="ws2-garden-door" onClick={() => { setGardenPick(false); onOpenGarden(); }}>Open A Return to The Garden</UiButton> : null;
 

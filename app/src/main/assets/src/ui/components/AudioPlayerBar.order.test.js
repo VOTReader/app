@@ -193,11 +193,7 @@ describe('the audio player bar comes after the screen in Tab and reading order (
 
     const overlaysView = render(
       React.createElement(AppShellOverlays, {
-        settings: { tabsEnabled: false },
-        updateSetting: noop,
         screen: 'home',
-        gardenWarningOpen: false,
-        setGardenWarningOpen: noop,
         setScreen: noop,
       }),
     );

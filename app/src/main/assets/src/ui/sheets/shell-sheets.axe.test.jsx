@@ -28,7 +28,6 @@ import { TabSwitcher } from '../components/TabSwitcher.jsx';
 import { setTabsOpen } from '../../utils/tab-switcher-state.js';
 import { VersePickerScreen } from './VersePickerScreen.jsx';
 import { LetterExcerptPickerScreen } from './LetterExcerptPickerScreen.jsx';
-import { AppShellOverlays } from '../components/AppShellOverlays.jsx';
 import { TabsNavBtn } from '../components/TabsNavBtn.jsx';
 import { NavButtons } from '../components/NavButtons.jsx';
 import { LibraryNav } from '../components/LibraryNav.jsx';
@@ -432,32 +431,6 @@ describe('axe — the tab switcher', () => {
     expect(await seriousViolations(document)).toEqual([]);
     fireEvent.click(screen.getByText('Give it a name'));
     expect(await screen.findByRole('textbox', { name: 'Name' })).toBeTruthy();
-    expect(await seriousViolations(document)).toEqual([]);
-  });
-});
-
-/* ── AppShellOverlays: the Garden warning ──── */
-
-function overlayGlobals() {
-  stub({
-    ErrorBoundary: ({ children }) => children,
-    StorageHealthBanner: () => null,
-    Safari7DayModal: () => null,
-    IosPwaWelcomeCard: () => null,
-    TourOverlay: () => null,
-  });
-}
-const overlayProps = {
-  settings: { tabsEnabled: true, gardenTier: 'standard' }, updateSetting: noop, screen: 'home',
-  gardenWarningOpen: false, setGardenWarningOpen: noop, setScreen: noop,
-};
-
-describe('axe — AppShellOverlays', () => {
-  it('the Garden warning, its quality options a named group', async () => {
-    overlayGlobals();
-    render(<AppShellOverlays {...overlayProps} gardenWarningOpen />);
-    expectModal(/Before you begin|No connection/);
-    expect(screen.getByRole('radiogroup', { name: 'Image size' })).toBeTruthy();
     expect(await seriousViolations(document)).toEqual([]);
   });
 });

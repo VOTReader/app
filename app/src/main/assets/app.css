@@ -1979,9 +1979,9 @@
       .songs-files-note { margin: 4px 2px 0 30px; color: var(--text-3); font-family: var(--font-ui); font-size: var(--ts-meta); }
       .songs-keep-sheet .songs-files-other { margin: var(--sp-3) 0 0; }
       /* Download everything (download-all 11-29): ten file rows push the foot below the fold, so its buttons stay
-         at the sheet's bottom edge as the list scrolls under them (the Garden's first sheet and the restore's counts
-         in Settings too, on a small phone); the run's status reads as a note, in full colour. */
-      .songs-files-all-sheet>.ui-sheet-foot, .dl-confirm-sheet>.ui-sheet-foot, .ws3-restore>.ui-sheet-foot, .garden-gate>.ui-sheet-foot { position: sticky; bottom: calc(-1 * (var(--dock-sys) + var(--sp-6))); z-index: 1;
+         at the sheet's bottom edge as the list scrolls under them (the restore's counts in Settings
+         too, on a small phone); the run's status reads as a note, in full colour. */
+      .songs-files-all-sheet>.ui-sheet-foot, .dl-confirm-sheet>.ui-sheet-foot, .ws3-restore>.ui-sheet-foot { position: sticky; bottom: calc(-1 * (var(--dock-sys) + var(--sp-6))); z-index: 1;
         margin: var(--sp-3) calc(-1 * var(--gutter)) calc(-1 * (var(--dock-sys) + var(--sp-6)));
         padding: 10px var(--gutter) calc(var(--dock-sys) + var(--sp-4)); background: var(--sheet); box-shadow: 0 -1px 0 var(--hairline); }
       .songs-files-all-sheet .songs-files-all-status { color: var(--text-1, var(--cream)); }
@@ -3677,9 +3677,9 @@
        and set the columns out of step (the 09-25 walk). 0.1em fits it. */
     /* Studies home — stacked full-width tiles */
 
-    /* ═══ WS6 garden (mock settings.html g-page, g-jump, g-fail, g-gate) ═══
+    /* ═══ WS6 garden (mock settings.html g-page, g-jump, g-fail) ═══
        The viewer is a dark room in both themes: the photographs sit on black, so its tokens are set dark here
-       (the jump sheet and the failed-page empty state inside it read them). The gate is the shared sheet. */
+       (the jump sheet and the failed-page empty state inside it read them). */
     .garden-fullscreen { position:fixed; inset:0; z-index:100; background:#000; display:flex; flex-direction:column; color-scheme:dark;
       --text-1:rgba(255,255,255,0.92); --text-2:rgba(255,255,255,0.62); --text-3:rgba(255,255,255,0.4); --accent:var(--ink-gold); --accent-ink:#000000;
       --sheet:#000000; --surface-1:#1b1b1b; --surface-2:#282828; --pressed:#333; --surface-3:#333; --hairline:rgba(255,255,255,0.08);
@@ -3727,14 +3727,7 @@
     .garden-jump-hint { flex:none; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); }
     .garden-jump-scrub { display:block; width:100%; min-height:var(--tap); margin:var(--sp-3) 0 0; accent-color:var(--accent); cursor:pointer; }
     .garden-jump-ends { display:flex; justify-content:space-between; margin:0 2px var(--sp-2); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
-    .garden-gate-note { margin:0 2px var(--sp-3); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
-    .garden-gate-label { margin:0 2px var(--sp-2); }
-    .garden-tier-option { width:100%; text-align:left; }
-    .garden-tier-radio { flex:none; width:20px; height:20px; margin-left:var(--sp-3); border-radius:50%; border:2px solid var(--text-3); box-sizing:border-box; }
-    .garden-tier-option.selected .garden-tier-radio { border-color:var(--accent); background:radial-gradient(circle, var(--accent) 0 4px, transparent 4.5px); }
-    .garden-gate-wifi { display:flex; gap:var(--sp-3); align-items:flex-start; margin:var(--sp-3) 2px var(--sp-1); color:var(--accent); }
-    .garden-gate-wifi .garden-gate-note { margin:0; }
-    .garden-gate-foot { margin-top:var(--sp-2); }
+    .garden-size { display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); min-height:var(--tap); margin:var(--sp-2) 2px 0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); }
     /* ═══ end WS6 garden ═══ */
 
     /* ═══ READING ORDER (chain, 2026-12-22): the Garden's page between the Holy Days and the studies, and the way on
@@ -5509,8 +5502,6 @@
     }
     /* A run inside a wrapping label that stays on one line, as a size's number and unit ("1.24 GB"). */
     .ui-sheet-foot .ui-nowrap { white-space: nowrap; }
-    /* "Open the Garden" in one line, so it is in sight at the foot of a small phone */
-    :root:not(.vot-large-text) .garden-gate > .ui-sheet-foot { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
     /* lw-ui-8: the kit's keep-together span anywhere (a chapter's "4 notes" split at text 1.8 on 360 px) */
     .ui-nowrap { white-space: nowrap; }
     /* the ⋯ dropdown (MoreMenu.jsx) on the tokens: a surface card with no outline, worded rows in the UI
@@ -8989,7 +8980,7 @@ body.light .install-ask-go { color: #fff; }
       .home-tile.is-lifted, .home-tile.is-lifted *, .tab-tile.is-lifted * { cursor: grabbing; }
       :is(.ui-btn, .ui-chip, .ui-seg-item, .hlx-row, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .ch-num, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
         .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-pick, .pl-box-main, .pl-chapter, .pl-finish, .navpick-row, .navpick-ch-btn, .prophecy-card-header, .audio-sec-chip,
-        .voice-pill, .inline-echo-pill, .ws2-radio, .garden-tier-option, .ws2-nav.settings-row-head, .ans-group-topic, .songs-tool, .songs-top-tab, .song-version-main, .np-chip, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
+        .voice-pill, .inline-echo-pill, .ws2-radio, .ws2-nav.settings-row-head, .ans-group-topic, .songs-tool, .songs-top-tab, .song-version-main, .np-chip, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
         .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="true"]) { background-color: var(--hover); }
       .ui-row:has(> .ui-row-main:hover), .dl-row-main:hover, :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
       :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn, .np-close, .np-star, .np-flat:not(.is-on),

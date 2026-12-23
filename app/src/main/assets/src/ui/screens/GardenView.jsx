@@ -3,12 +3,13 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useNoAudioHere } from '../components/AudioPlayerBar.jsx';
-import { ActionSheet } from '../components/SelectField.jsx';
-import { EmptyState, UiButton } from '../components/UiParts.jsx';
+import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
+import { EmptyState, UiButton, ValueTool } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 import { createPageEngine } from '../pager/page-engine.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
+import { gardenMayCrawl, gardenSizes, gardenSizesNote, getGardenTier } from '../../utils/garden.js';
 
 /** The − and + buttons (WS6, mock g-page): one step of zoom about the picture's centre. */
 const ZOOM_STEP = 1.5;
@@ -48,7 +49,7 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, s
           {on && state === 'failed' ? (
             // WS6 (mock g-fail): the one failed-page state, an empty state with Try again; the bars stay.
             <EmptyState icon="img" title={`Page ${page} didn’t load`}
-              text={PlatformBridge.isAndroid ? deviceCopy("Check your connection, then try again. The pages you have seen stay on this phone.") : 'Check your connection, then try again.'}
+              text={PlatformBridge.isAndroid ? deviceCopy("Check your connection, then try again. The pages you have seen stay on this phone.") : 'The photographs come from the internet. Check your connection, then try again.'}
               action={{ label: "Try again", onClick: retry }} />
           ) : (
             <div className="garden-loading-text">{`Loading page ${page}…`}</div>
@@ -70,15 +71,16 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, s
 });
 
 /**
- * @param {{ page: number, onPageChange: (page: number) => void, onBack: () => void, tier: string,
+ * @param {{ page: number, onPageChange: (page: number) => void, onBack: () => void, tier: string, onTier?: (tier: string) => void,
  *   after?: import('../pager/page-ends.js').End | null }} props
  *   after  on the last picture: the page the reading order goes on to
  */
-export function GardenView({ page, onPageChange, onBack, tier, after = null }) {
+export function GardenView({ page, onPageChange, onBack, tier, onTier, after = null }) {
   // No audio in the Garden (Corbin 2026-10-22 23:5x): entering pauses the player where it is.
   useNoAudioHere();
   const [failed, setFailed] = React.useState(false);   // the picture being looked at did not load: nothing to zoom
   const [jumpMode, setJumpMode] = React.useState(false);
+  const [sizing, setSizing] = React.useState(false);   // the image sizes, from the pages sheet
   const [jumpInput, setJumpInput] = React.useState("");
   const jumpRef = React.useRef(null);
   const crawlRef = React.useRef(null);
@@ -257,13 +259,12 @@ export function GardenView({ page, onPageChange, onBack, tier, after = null }) {
 
   // Background sequential crawl: fills in all pages from 1 forward, throttled.
   // Restarts when tier changes (because all existing cached pages are for a
-  // different tier now).
+  // different tier now). Only the Android app has somewhere to keep them: in a
+  // browser it spent up to 180 MB of a reader's data for pages the browser asked
+  // for again anyway (12-23). The page in view and the few after it (above) load
+  // everywhere; far pages then load when they are come to.
   React.useEffect(() => {
-    // PF5: skip the aggressive 209-page background warm on a metered / slow link
-    // (Save-Data or 2g). The priority preload of current + ahead (above) still
-    // runs, so the page in view is always loaded; far pages then load on demand.
-    const conn = (typeof navigator !== 'undefined') && /** @type {any} */ (navigator).connection;
-    if (conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''))) return;
+    if (!gardenMayCrawl(PlatformBridge.isAndroid)) return;
 
     let cancelled = false;
     let crawlPage = 1;
@@ -306,14 +307,14 @@ export function GardenView({ page, onPageChange, onBack, tier, after = null }) {
   const goPrev = () => { engine.turn('prev'); };
   // The arrow keys turn the page here too (the reading pages' are hooks/use-desktop-keyboard.js), but not under an open sheet.
   React.useEffect(() => {
-    if (jumpMode) return undefined;
+    if (jumpMode || sizing) return undefined;
     const onKey = (/** @type {KeyboardEvent} */ e) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') engine.turn(e.key === 'ArrowRight' ? 'next' : 'prev');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [engine, jumpMode]);
+  }, [engine, jumpMode, sizing]);
 
   // WS6 (mock g-jump): "Go to a page" is a labelled sheet; it opens on this page and closes by Go, its x, Back or the scrim.
   const openJump = () => { setJumpInput(String(page)); setJumpMode(true); };
@@ -626,7 +627,17 @@ export function GardenView({ page, onPageChange, onBack, tier, after = null }) {
             aria-label="Page" aria-valuetext={`Page ${scrubValue} of ${GARDEN_TOTAL}`} />
           <div className="garden-jump-ends" aria-hidden="true"><span>1</span><span>Drag to flip through</span><span>{GARDEN_TOTAL}</span></div>
         </form>
+        {onTier ? (
+          <div className="garden-size">
+            <span>Image size</span>
+            <ValueTool name="Image size" value={getGardenTier(tier).label} onClick={() => { closeJump(); setSizing(true); }} />
+          </div>
+        ) : null}
       </ActionSheet>
+      {onTier ? (
+        <SelectSheet open={sizing} onClose={() => setSizing(false)} title="Image size" value={tier} options={gardenSizes()}
+          sub={gardenSizesNote(PlatformBridge.isAndroid)} onChange={onTier} />
+      ) : null}
     </div>
   );
 }

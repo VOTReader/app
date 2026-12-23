@@ -14,6 +14,8 @@
    - gardenIsCached
    =================================================================== */
 
+import { deviceCopy } from './device-word.js';
+
 /**
  * @typedef {{
  *   id: string,
@@ -21,8 +23,7 @@
  *   res: string,
  *   size: string,
  *   tag: string,
- *   desc: string,
- *   short?: string
+ *   desc: string
  * }} GardenTier
  */
 
@@ -32,11 +33,29 @@ export const GARDEN_TOTAL = 209;
 /** Quality tiers — each hosted on its own GitHub release.
  *  @type {GardenTier[]} */
 export const GARDEN_TIERS = [
-  { id: "mobile",   label: "Phone",    res: "2160px", size: "~110 MB", tag: "garden-mobile",   desc: "Sharp on most phones, and the smallest download", short: "Smallest download" },
-  { id: "standard", label: "Standard", res: "2880px", size: "~180 MB", tag: "garden-standard", desc: "Stays sharp when you zoom in a little", short: "Stays sharp when zoomed" },
-  { id: "native",   label: "Large",    res: "3600px", size: "~320 MB", tag: "garden-native",   desc: "The photograph’s own size", short: "The photograph’s own size" },
-  { id: "ultra",    label: "Largest",   res: "4600px", size: "~680 MB", tag: "garden-ultra",    desc: "Made larger still, for big screens", short: "For big screens" },
+  { id: "mobile",   label: "Phone",    res: "2160px", size: "~110 MB", tag: "garden-mobile",   desc: "Sharp on most phones, and the smallest download" },
+  { id: "standard", label: "Standard", res: "2880px", size: "~180 MB", tag: "garden-standard", desc: "Stays sharp when you zoom in a little" },
+  { id: "native",   label: "Large",    res: "3600px", size: "~320 MB", tag: "garden-native",   desc: "The photograph’s own size" },
+  { id: "ultra",    label: "Largest",   res: "4600px", size: "~680 MB", tag: "garden-ultra",    desc: "Made larger still, for big screens" },
 ];
+
+/** The sizes as a sheet offers them (Settings, and the Garden's own pages sheet). */
+export const gardenSizes = () => GARDEN_TIERS.map((t) => ({
+  // lw-ui-8: '110' never splits from 'MB' (no-break space), and a wrapped line never starts with the dot
+  id: t.id, label: t.label + '\u00a0· about ' + t.size.replace(/^~\s*/, '').replace(' ', '\u00a0'), desc: t.res + ' · ' + t.desc }));
+
+/** What the sizes add up to, and where the pictures are kept: the Android app keeps a page it has shown (and fetches the
+ *  rest on Wi-Fi); a browser asks for each one again.
+ *  @param {boolean} [keeps] */
+export const gardenSizesNote = (keeps) => `Each size is for all ${GARDEN_TOTAL} photographs together. ` + (keeps
+  ? deviceCopy('A page downloads as you read and stays on this phone; on Wi-Fi the rest follow.')
+  : 'A page comes from the internet as you read.');
+
+/** May the pages not yet looked at be fetched ahead? Only where they are kept, and never over a phone plan. */
+export function gardenMayCrawl(/** @type {boolean} */ keeps) {
+  const c = typeof navigator !== 'undefined' ? /** @type {any} */ (navigator).connection : null;
+  return keeps && !(c && (c.saveData || c.type === 'cellular' || /(^|-)2g$/.test(c.effectiveType || '')));
+}
 
 /** Default tier id when no user preference is set. */
 export const GARDEN_DEFAULT_TIER = "standard";

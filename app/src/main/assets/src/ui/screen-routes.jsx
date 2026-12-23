@@ -2002,6 +2002,7 @@ export function buildScreenRoutes({
         // Out past the last picture the order goes on (the first study); the way back in is that page's Previous.
         after={gardenPage >= GARDEN_TOTAL ? pageEnds({ place: { kind: 'garden', page: gardenPage }, list: null }).next : null}
         tier={settings.gardenTier || GARDEN_DEFAULT_TIER}
+        onTier={(t) => updateSetting('gardenTier', t)}
       />
     ),
 

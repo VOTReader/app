@@ -25,6 +25,7 @@ import { StudiesHome } from './StudiesHome.jsx';
 import { AboutScreen } from './AboutScreen.jsx';
 import { PlansScreen } from './PlansScreen.jsx';
 import { GardenView } from './GardenView.jsx';
+import * as garden from '../../utils/garden.js';
 import { setupSettingsGlobals, teardownSettingsGlobals, renderSettings } from './settings-harness.jsx';
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
 import { startPlan } from '../../data/plan-catalog.js';
@@ -226,6 +227,19 @@ describe('axe — Reading plans and the plan builder', () => {
 });
 
 describe('axe — the Garden', () => {
+  it('the image sizes, a named group in a named sheet', async () => {
+    Object.entries(garden).forEach(([k, v]) => put(k, v));
+    put('PlatformBridge', { setImmersiveMode: noop });
+    put('gardenPreload', noop);
+    put('GardenPosStore', { getState: () => 'loaded', get: () => 0, set: noop, subscribe: () => () => {} });
+    const { getByRole } = render(<GardenView page={3} onPageChange={noop} onBack={noop} tier="standard" onTier={noop} />);
+    fireEvent.click(getByRole('button', { name: /^Page 3 of 209/ }));
+    fireEvent.click(getByRole('button', { name: 'Image size: Standard' }));
+    expect(getByRole('dialog', { name: 'Image size' })).toBeTruthy();
+    expect(getByRole('radiogroup', { name: 'Image size' })).toBeTruthy();
+    expect(getByRole('radio', { name: /^Standard/ }).getAttribute('aria-checked')).toBe('true');
+    expect(await seriousViolations(document)).toEqual([]);
+  });
   it('a page', async () => {
     put('PlatformBridge', { setImmersiveMode: noop, getNetworkInfo: () => ({ metered: false, slow: false }) });
     put('gardenTierLimits', () => ({ ahead: 0, lru: 5 }));

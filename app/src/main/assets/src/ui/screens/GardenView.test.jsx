@@ -72,6 +72,41 @@ function drag(target, from, to, { y = 0, ms = 400 } = {}) {
 const strip = () => document.querySelector('.garden-strip');
 const pagesOn = () => [...document.querySelectorAll('.garden-slide')].map((s) => (s.classList.contains('garden-slide-after') ? 'after' : s.querySelector('img').alt.replace('Garden page ', '') + (s.classList.contains('is-on') ? '*' : '')));
 
+describe('GardenView — what it downloads, and at what size', () => {
+  const conn = (c) => Object.defineProperty(navigator, 'connection', { configurable: true, value: c });
+  const asked = (isAndroid) => {
+    vi.useFakeTimers();
+    const pages = new Set();
+    setupGardenGlobals(mkPos());
+    globalThis.PlatformBridge.isAndroid = isAndroid;
+    globalThis.gardenPreload = (p, t) => { pages.add(p); globalThis.gardenCrawled.add(`${t}:${p}`); };
+    renderGarden({ page: 50 });
+    act(() => { vi.advanceTimersByTime(10000); });
+    return pages;
+  };
+  afterEach(() => { vi.useRealTimers(); delete navigator.connection; });
+
+  it('a browser keeps no page, so it is asked only for the ones at hand (12-23: it asked for all 209)', () => {
+    expect([...asked(false)]).toEqual([50]);
+  });
+  it('the Android app keeps them: on Wi-Fi the rest follow, on a phone plan they do not', () => {
+    conn({ type: 'wifi' });
+    expect(asked(true).size).toBeGreaterThan(10);
+    cleanup();
+    conn({ type: 'cellular' });
+    expect([...asked(true)]).toEqual([50]);
+  });
+  it('the size of the pictures is chosen in the Garden itself', () => {
+    setupGardenGlobals(mkPos());
+    const onTier = vi.fn();
+    renderGarden({ tier: 'standard', onTier });
+    fireEvent.click(screen.getByRole('button', { name: /^Page 1 of 209/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Image size: Standard' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Phone/ }));
+    expect(onTier).toHaveBeenCalledWith('mobile');
+  });
+});
+
 describe('GardenView — the page turns under the finger', () => {
   const wide = () => { Element.prototype.getBoundingClientRect = function () { return { width: 400, height: 800, left: 0, top: 0, right: 400, bottom: 800, x: 0, y: 0 }; }; };
   const real = Element.prototype.getBoundingClientRect;

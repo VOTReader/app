@@ -962,9 +962,6 @@ describe('app.css — a sheet’s lines and buttons are read whole on a small ph
   it('the line under an action wraps', () => {
     expect(ruleBlock(CSS, '.ui-sheet-action .ui-row-meta {')).toMatch(/white-space:\s*normal/);
   });
-  it('the Garden’s first sheet keeps its buttons at the foot', () => {
-    expect(ruleBlock(CSS, '.garden-gate>.ui-sheet-foot {')).toMatch(/position:\s*sticky/);
-  });
 });
 
 /* access (12-22): Tab stopped on Home's lower cards under the player and the tab bar, where nobody sees them. */

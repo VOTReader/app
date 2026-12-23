@@ -167,8 +167,6 @@ try {
   const until = async (/** @type {string} */ what, /** @type {() => Promise<boolean>} */ f) => { for (let i = 0; i < 80; i++) { if (await f()) return; await sleep(100); } throw new WalkFailure('the Garden: ' + what + ' did not happen', { fix: 'open the Garden from its page after the Holy Days by hand and see where it stops (ui/screens/GardenDoor.jsx, GardenView.jsx)' }); };
   const on = (/** @type {string} */ sel) => page.evaluate((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length > 0), sel);
   await press('^Open the Garden$');
-  await until('its gate or its first picture', async () => (await on('.garden-gate')) || (await on('.garden-fullscreen')));
-  if (await on('.garden-gate')) await press('^Open the Garden$');
   await until('the pictures', () => on('.garden-fullscreen'));
   const counter = () => page.evaluate(() => (document.querySelector('.garden-page-counter') || { textContent: '' }).textContent.trim());
   // The page is told two frames into its slide (ui/pager/page-engine.js), so each picture is waited for.

@@ -162,16 +162,15 @@ describe('leaks — reader tabs', () => {
 
 describe('leaks — shell overlays and the tour', () => {
   const overlayProps = {
-    settings: { tabsEnabled: true, gardenTier: 'standard' }, updateSetting: noop, screen: 'home',
-    gardenWarningOpen: false, setGardenWarningOpen: noop, setScreen: noop,
+    screen: 'home', setScreen: noop,
   };
   const overlayGlobals = () => stub({
     ErrorBoundary: ({ children }) => children, StorageHealthBanner: () => null, Safari7DayModal: () => null,
     IosPwaWelcomeCard: () => null, TourOverlay: () => null,
   });
-  it('the Garden warning', async () => {
+  it('the app\'s own notices', async () => {
     overlayGlobals();
-    await leakFree('AppShellOverlays garden', () => render(<AppShellOverlays {...overlayProps} gardenWarningOpen />));
+    await leakFree('AppShellOverlays', () => render(<AppShellOverlays {...overlayProps} />));
   });
   it('the tour\'s welcome card', async () => {
     localStorage.clear();

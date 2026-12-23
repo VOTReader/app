@@ -89,7 +89,8 @@ export const WelcomedFlagStore = buildFlagStore('vot-welcomed');
 /** About screen seen — read by use-android-back, screen-routes, SettingsScreen. */
 export const AboutSeenFlagStore = buildFlagStore('vot-about-seen');
 
-/** Garden warning acknowledged — read by app.jsx + AppShellOverlays. */
+/** The sheet that stood before the Garden until 12-23. Nothing asks for it now; it stays so an older backup's flag has
+ *  its place. */
 export const GardenWarningFlagStore = buildFlagStore('vot-garden-warning-acked');
 
 /** AnnotationHint coach-mark dismissed — read by AnnotationHint (bundle-d,
