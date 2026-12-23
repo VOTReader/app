@@ -23,7 +23,7 @@ const OPTIONS = [
 // WS1 settings (U 8.7): the row's plain line is always shown, with no "i" button.
 describe('SelectField — description', () => {
   it('shows a plain string desc under the name', () => {
-    render(<SelectField eyebrow="Test" title="Row" label="Row" desc="plain string desc" value="a" options={OPTIONS} onChange={() => {}} />);
+    render(<SelectField title="Row" label="Row" desc="plain string desc" value="a" options={OPTIONS} onChange={() => {}} />);
     expect(screen.getByText('plain string desc')).toBeTruthy();
     expect(screen.queryByLabelText('Show description for Row')).toBeNull();
   });
@@ -36,7 +36,7 @@ describe('SelectField — description', () => {
         <ul><li>rule one</li><li>rule two</li></ul>
       </>
     );
-    render(<SelectField eyebrow="Test" title="Row" label="Row" desc={node} line="one plain line" value="a" options={OPTIONS} onChange={() => {}} />);
+    render(<SelectField title="Row" label="Row" desc={node} line="one plain line" value="a" options={OPTIONS} onChange={() => {}} />);
     expect(screen.getByText('one plain line')).toBeTruthy();
     expect(screen.queryByText(/AI assistance/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'More about Row' }));
@@ -48,7 +48,7 @@ describe('SelectField — description', () => {
 describe('SelectField sheet accessibility', () => {
   it('registers and traps a labelled dialog, then restores focus on close', () => {
     const onChange = vi.fn();
-    const { container } = render(<SelectField eyebrow="Test" title="Choose a value" label="Row" desc={null} value="a" options={OPTIONS} onChange={onChange} />);
+    const { container } = render(<SelectField title="Choose a value" label="Row" desc={null} value="a" options={OPTIONS} onChange={onChange} />);
     const trigger = /** @type {HTMLElement} */ (container.querySelector('.settings-select-trigger'));
     trigger.focus();
     fireEvent.click(trigger);
@@ -68,7 +68,7 @@ describe('SelectField sheet accessibility', () => {
 // Sweep low (mw10): the sheet's options showed the current one only by a class and a ✓ glyph.
 describe('SelectField options state', () => {
   it('each option says whether it is the current value; the ✓ is decoration', () => {
-    const { container } = render(<SelectField eyebrow="Test" title="Choose a value" label="Row" desc={null} value="a" options={OPTIONS} onChange={() => {}} />);
+    const { container } = render(<SelectField title="Choose a value" label="Row" desc={null} value="a" options={OPTIONS} onChange={() => {}} />);
     fireEvent.click(/** @type {HTMLElement} */ (container.querySelector('.settings-select-trigger')));
     const opts = [...document.querySelectorAll('.select-sheet-option')];
     // s15.4: one choice of several is a radio group, not a row of toggle buttons.
@@ -83,7 +83,7 @@ describe('SelectField options state', () => {
 
 describe('SelectField radio group keys and links (s15.4, s15.9)', () => {
   it('names the group by the sheet title, and arrows move focus between the options', () => {
-    const { container } = render(<SelectField eyebrow="Test" title="Choose a value" label="Row" desc={null} value="a" options={OPTIONS} onChange={() => {}} />);
+    const { container } = render(<SelectField title="Choose a value" label="Row" desc={null} value="a" options={OPTIONS} onChange={() => {}} />);
     fireEvent.click(/** @type {HTMLElement} */ (container.querySelector('.settings-select-trigger')));
     expect(screen.getByRole('radiogroup', { name: 'Choose a value' })).toBeTruthy();
     const [alpha, beta] = screen.getAllByRole('radio');
@@ -97,7 +97,7 @@ describe('SelectField radio group keys and links (s15.4, s15.9)', () => {
   });
 
   it('the trigger controls the sheet only while it is open, and the description describes it', () => {
-    const { container } = render(<SelectField eyebrow="Test" title="Choose" label="Row" desc="what it does" value="a" options={OPTIONS} onChange={() => {}} />);
+    const { container } = render(<SelectField title="Choose" label="Row" desc="what it does" value="a" options={OPTIONS} onChange={() => {}} />);
     const trigger = /** @type {HTMLElement} */ (container.querySelector('.settings-select-trigger'));
     expect(trigger.hasAttribute('aria-controls')).toBe(false);
     const descId = trigger.getAttribute('aria-describedby');
@@ -108,14 +108,14 @@ describe('SelectField radio group keys and links (s15.4, s15.9)', () => {
 
   // lw-check-a11y: Sharing's two "From the Scriptures" rows (When I copy, When I share) were heard alike.
   it('heard names the row for a screen reader without changing what is shown', () => {
-    const { container } = render(<SelectField eyebrow="When I share" title="Choose" label="From the Scriptures" heard="When I share, from the Scriptures" desc={null} value="a" options={OPTIONS} onChange={() => {}} />);
+    const { container } = render(<SelectField title="Choose" label="From the Scriptures" heard="When I share, from the Scriptures" desc={null} value="a" options={OPTIONS} onChange={() => {}} />);
     const trigger = /** @type {HTMLElement} */ (container.querySelector('.settings-select-trigger'));
     expect(trigger.getAttribute('aria-label')).toBe('When I share, from the Scriptures: Alpha');
     expect(container.textContent).toContain('From the Scriptures');
   });
 
   it('valueLabel replaces only the value on the closed row, never the option in the sheet', () => {
-    const { container } = render(<SelectField eyebrow="Test" title="Choose" label="Row" desc={null} value="a" valueLabel="Alpha · later" options={OPTIONS} onChange={() => {}} />);
+    const { container } = render(<SelectField title="Choose" label="Row" desc={null} value="a" valueLabel="Alpha · later" options={OPTIONS} onChange={() => {}} />);
     const trigger = /** @type {HTMLElement} */ (container.querySelector('.settings-select-trigger'));
     expect(trigger.textContent).toContain('Alpha · later');
     expect(trigger.getAttribute('aria-label')).toBe('Row: Alpha · later');

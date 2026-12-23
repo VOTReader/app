@@ -313,7 +313,6 @@ function AudioRateRow() {
   const listed = rates.some((rate) => Math.abs(rate - current) < 0.005) ? rates : [...rates, current].sort((a, b) => a - b);
   return (
     <SelectField
-      eyebrow="Listening"
       title="Speed"
       label="Speed"
       desc="Same as the speed in the player"
@@ -802,11 +801,11 @@ function ShareEndingSection({ action, settings, onSetting, preview }) {
   const verb = action === 'copy' ? 'copy copied clipboard paste' : 'share shared send friend message email whatsapp facebook';
   return (
     <SettingsSection label={heading}>
-      <SelectField eyebrow={heading} label="From the Bible" heard={heading + ', from the Bible'} desc="What goes under the verses"
+      <SelectField title={heading + ', from the Bible'} label="From the Bible" heard={heading + ', from the Bible'} desc="What goes under the verses"
         find={verb + ' scripture bible verse reference range translation version link'}
         value={endingChoice(settings, action, 'scripture')} options={SCRIPTURE_CHOICES}
         onChange={(v) => onSetting(endingKey(action, 'scripture'), v)} />
-      <SelectField eyebrow={heading} label="From the letters" heard={heading + ', from the letters'} desc="And the other writings with a page on the website"
+      <SelectField title={heading + ', from the letters'} label="From the letters" heard={heading + ', from the letters'} desc="And the other writings with a page on the website"
         find={verb + ' letter letters title citation date volume link website'}
         value={endingChoice(settings, action, 'letter')} options={LETTER_CHOICES}
         onChange={(v) => onSetting(endingKey(action, 'letter'), v)} />
@@ -1351,7 +1350,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         <SettingsGroup sub={glance.reading} {...groupProps('reading')}>
           <SettingsSection label="The Bible">
             <SelectField
-              eyebrow="Reading"
               title="Bible translation"
               label="Bible translation"
               desc={<TranslationInfoDesc />}
@@ -1391,7 +1389,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </SettingsSection>
           <SettingsSection label="The page">
             <SelectField
-              eyebrow="Reading"
               title="Previous and next arrows"
               label="Previous and next arrows"
               desc="Where they sit on a chapter or letter"
@@ -1461,7 +1458,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onToggle={() => onToggle("answersReadingPath")}
             />
             <SelectField
-              eyebrow="Reading"
               title="Count a streak day after"
               label="Count a streak day after"
               desc="Time spent in one chapter or letter"
@@ -1505,7 +1501,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         <SettingsGroup sub={glance.listening} {...groupProps('listening')}>
           <SettingsSection label="Voices">
             <SelectField
-              eyebrow="Listening"
               title="Bible voice"
               label="Bible voice"
               /* FSET (st-listen): the chosen edition is the line under the name, as the mock draws it. */
@@ -1564,7 +1559,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onChange={(v) => onSetting("bibleAudio", v)}
             />
             <SelectField
-              eyebrow="Listening"
               title="Letter voice"
               label="Letter voice"
               desc="Who reads the Letters aloud, where there is a choice"
@@ -1758,7 +1752,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         <SettingsGroup sub={glance.garden} {...groupProps('garden')}>
           <div className="settings-card">
             <SelectField
-              eyebrow="A Return to The Garden"
               title="Image size"
               label="Image size"
               desc="Each page downloads again at this size the next time you see it"
@@ -1772,7 +1765,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </div>
         </SettingsGroup>
         </RootCard>
-        <SelectSheet open={gardenPick} onClose={() => setGardenPick(false)} eyebrow="A Return to The Garden" title="Image size"
+        <SelectSheet open={gardenPick} onClose={() => setGardenPick(false)} title="Image size"
           value={settings.gardenTier || GARDEN_DEFAULT_TIER} options={gardenOptions} sub={gardenSub}
           onChange={(v) => onSetting("gardenTier", v)}>{gardenDoor}</SelectSheet>
 
@@ -1954,7 +1947,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             (adds what this phone lacks, removes nothing, Undo after) and Replace (today's restore, which then asks
             again with its own confirm). */}
         <ActionSheet id="settings-import-confirm" open={importConfirm != null} onClose={() => _settleImportConfirm(false)}
-          className="ws3-restore" label={importConfirm && _backupDay(importConfirm.date) ? 'Backup from ' + _backupDay(importConfirm.date) : null}
+          className="ws3-restore" sub={importConfirm && _backupDay(importConfirm.date) ? 'Backup from ' + _backupDay(importConfirm.date) : null}
           title="Restore this backup?"
           confirm={restoreWhole ? { label: 'Restore', onConfirm: () => { _settleImportConfirm(true); return false; } } : importStep === 'replace' ? { label: 'Replace what is here', danger: true, onConfirm: () => { _settleImportConfirm(true); return false; } } : null}>
           {/* lw-engine-19 (review MED 2): a file of one session's additions says so, and offers Merge only. */}

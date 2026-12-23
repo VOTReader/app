@@ -572,7 +572,6 @@ describe('app.css — the compact top bar and its ⋯ menu', () => {
    the 12 px step or more, with their tracking capped at 0.18em. */
 describe('app.css — labels in spaced capitals are 12 px or more', () => {
   const LABELS = [
-    '.select-sheet-eyebrow',
     '.footnote-list-header', '.settings-section-label',
     '.srch-group-header', '.ans-label',
     '.section-heading',

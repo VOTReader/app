@@ -522,7 +522,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
         {sheet === 'upnext' ? <UpNextSheet state={state} onClose={closeSheet} /> : null}
         {sheet === 'versions' && fam ? (
           <ChoiceSheet
-            eyebrow={fam.t} title="Versions" value={song.id}
+            title="Versions" sub={fam.t} value={song.id}
             options={versions.map((s) => ({ id: s.id, label: s.v || 'Version', meta: songClock(s.d) }))}
             onChange={(id) => { if (id !== song.id) AudioPlayer.switchSongVersion(id); }} onClose={closeSheet}
           />

@@ -40,7 +40,6 @@ export function FontPickerRow({ value, onSelect }) {
   ];
   return (
     <SelectField
-      eyebrow="Appearance"
       title="Reading font"
       label="Reading font"
       desc="Every font is built in and works offline"

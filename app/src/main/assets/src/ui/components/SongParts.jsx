@@ -294,9 +294,9 @@ export function PrevIcon() {
 /**
  * A choice sheet in the app's select-sheet grammar (the Settings pickers):
  * every version of a song in the desk. `onChange` gets the chosen id; the sheet closes itself.
- * @param {{ title: string, eyebrow?: string, options: { id: string, label: string, meta?: string }[], value?: string, onChange: (id: string) => void, onClose: () => void }} props
+ * @param {{ title: string, sub?: string, options: { id: string, label: string, meta?: string }[], value?: string, onChange: (id: string) => void, onClose: () => void }} props
  */
-export function ChoiceSheet({ title, eyebrow, options, value, onChange, onClose }) {
+export function ChoiceSheet({ title, sub, options, value, onChange, onClose }) {
   const sheetId = 'song-choice-' + React.useId();
   useModalRegistry({ id: sheetId, dismiss: onClose, active: true });
   const trapRef = useFocusTrap(true);
@@ -305,8 +305,8 @@ export function ChoiceSheet({ title, eyebrow, options, value, onChange, onClose 
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
       <div id={sheetId} className="select-sheet song-choice-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={sheetId + '-t'} onClick={(event) => event.stopPropagation()}>
         <SheetHandle onClose={onClose} />
-        {eyebrow ? <div className="select-sheet-eyebrow">{eyebrow}</div> : null}
         <div className="select-sheet-title" id={sheetId + '-t'}>{title}</div>
+        {sub ? <div className="ui-sheet-sub ws2-sheet-sub">{sub}</div> : null}
         <div className="select-sheet-options" role="radiogroup" aria-labelledby={sheetId + '-t'}>
           {options.map((opt) => (
             <button key={opt.id} type="button" role="radio" className={'select-sheet-option' + (opt.id === value ? ' selected' : '')} aria-checked={opt.id === value} onClick={() => { onChange(opt.id); onClose(); }}>

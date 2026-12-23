@@ -2715,7 +2715,7 @@
     }
     /* ═══ end FOOTNOTES ═══ */
     /* ── THE BOTTOM SHEET (What's new; the footnotes had it first, and are the note card now) ── */
-    .fn-sheet-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:200; backdrop-filter:blur(3px); }
+    .fn-sheet-backdrop { display:none; position:fixed; inset:0; background:var(--scrim); z-index:200; animation:selectSheetBackdropIn 0.22s ease; }
     .fn-sheet-backdrop.open { display:block; }
     /* Bottom-anchored.
        The bottom property tracks max(--keyboard-height, --inset-bottom)
@@ -3871,7 +3871,6 @@
        sheet with no transform of its own popped in where it stood. */
     @keyframes sheetRiseIn { from { transform:translateY(100%); } to { transform:translateY(0); } }
     /* (.select-sheet-handle RETIRED — see the SheetHandle block by .fn-sheet.) */
-    .select-sheet-eyebrow { margin-bottom:0.35rem; }
     @media (hover: hover) { .select-sheet-option:hover { border-color:var(--gold-dim); } }
     .select-sheet-option.selected {
       border-color:var(--gold);
@@ -5434,7 +5433,6 @@
     .ans-sheet .sheet-handle-back { position: static; margin: 0; }
     .sheet-handle-grab:active .sheet-handle-bar { background: var(--text-3); }
     @media (hover:hover) { .sheet-handle-back:hover { color: var(--text-1); } .sheet-handle-grab:hover .sheet-handle-bar { background: var(--text-3); } }
-    .select-sheet-eyebrow, .ui-sheet-label { margin: 0 2px 2px; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; text-align: left; line-height: var(--lh-label); }
     .select-sheet-title, .ui-sheet-title { margin: 0 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-sheet); font-weight: 500; letter-spacing: 0; text-align: left; line-height: 1.25; }
     .ui-sheet-sub { margin: 2px 2px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .ui-sheet-head { margin-bottom: 14px; }
@@ -5994,9 +5992,6 @@
     .ws3-check-row { display:flex; align-items:flex-start; gap:var(--sp-3); padding:var(--sp-3) var(--card-pad); border-bottom:1px solid var(--hairline); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     .ws3-check-row:last-child { border-bottom:0; }
     .ws3-check-row > svg { flex:none; margin-top:2px; color:var(--text-2); }
-    .ws3-new-head { padding-top:0; }
-    .ws3-new-heading { flex:1; min-width:0; }
-    .ws3-new-kicker { margin:0 0 2px; color:var(--accent); }
     .ws3-new-empty { padding:0 var(--gutter) var(--sp-5); }
     .ws3-about .ui-row-meta, .ws3-new-empty .ui-row-meta { white-space:normal; overflow:visible; }
     /* ── end WS3 settings ── */

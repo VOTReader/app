@@ -17,7 +17,7 @@ import { UiIcon } from './UiIcon.jsx';
    `valueStyle` does the same for the closed row's current-value span.
    `heard` (lw-check-a11y): the row's name for a screen reader when its shown label repeats on the same page (Sharing's
    When I copy / When I share rows); the words shown stay `label`. `sheetNote` is the sheet's muted line under the options. */
-export function SelectField({ eyebrow, title, label, desc, line = null, value, options, onChange, valueStyle = null, valueLabel = null,
+export function SelectField({ title, label, desc, line = null, value, options, onChange, valueStyle = null, valueLabel = null,
   find = '', moreTitle = null, moreLabel = null, sheetSub = null, sheetFoot = null, sheetTop = null, heard = null, sheetAs = null, sheetNote = '' }) {
   const [open, setOpen] = React.useState(false);
   // WS1 settings (st-restored): a long description (a node, not a sentence) waits behind "More" under its one plain line.
@@ -51,11 +51,11 @@ export function SelectField({ eyebrow, title, label, desc, line = null, value, o
       </div>
       {long && more && !moreTitle ? <div className="settings-row-desc ws1-more-body">{desc}</div> : null}
       {long && moreTitle ? (
-        <ActionSheet open={more} onClose={() => setMore(false)} title={moreTitle} label={moreLabel} className="ws2-more-sheet" cancelLabel="Close">
+        <ActionSheet open={more} onClose={() => setMore(false)} title={moreTitle} sub={moreLabel} className="ws2-more-sheet" cancelLabel="Close">
           <div className="ws2-more-page">{desc}</div>
         </ActionSheet>
       ) : null}
-      <Sheet id={sheetId} open={open} onClose={() => setOpen(false)} eyebrow={eyebrow} title={title || label}
+      <Sheet id={sheetId} open={open} onClose={() => setOpen(false)} title={title || label}
         value={value} options={options} onChange={onChange} sub={sheetSub} top={sheetTop} note={sheetNote}>{sheetFoot}</Sheet>
     </div>
   );
@@ -66,11 +66,11 @@ export function SelectField({ eyebrow, title, label, desc, line = null, value, o
    translation from the Scriptures home eyebrow and a chapter's ⋯ menu).
    Renders nothing while closed; picking an option calls onChange, then
    onClose. `portal` moves it to <body> for callers inside the top bar. */
-/** @param {{ id?: string, open: boolean, onClose: () => void, eyebrow?: string, title: string, value: string,
+/** @param {{ id?: string, open: boolean, onClose: () => void, title: string, value: string,
      options: any[], onChange: (v: string) => void, portal?: boolean, note?: string, sub?: any, top?: any, children?: any, className?: string }} props
    `note`: one muted line under the options (listen.html au-voicepref: "Your pick is used wherever that reading exists.").
    `className`: added to the sheet (VoicePicker's voice-pick-sheet). */
-export function SelectSheet({ id, open, onClose, eyebrow, title, value, options, onChange, portal = false, note = '', sub = null, top = null, children = null, className = '' }) {
+export function SelectSheet({ id, open, onClose, title, value, options, onChange, portal = false, note = '', sub = null, top = null, children = null, className = '' }) {
   const ownId = React.useId();
   const sheetId = id || `select-sheet-${ownId}`;
   const titleId = `select-sheet-title-${ownId}`;
@@ -97,7 +97,6 @@ export function SelectSheet({ id, open, onClose, eyebrow, title, value, options,
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
       <div id={sheetId} className={'select-sheet' + (className ? ' ' + className : '')} ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
         <SheetHandle onClose={onClose} />
-        {eyebrow ? <div className="select-sheet-eyebrow">{eyebrow}</div> : null}
         <div className="select-sheet-title" id={titleId}>{title}</div>
         {/* WS2 settings (st-quality, st-font): a plain line under the title, and one preview above the options. */}
         {sub ? <div className="ui-sheet-sub ws2-sheet-sub">{sub}</div> : null}
@@ -155,19 +154,19 @@ export function SelectSheet({ id, open, onClose, eyebrow, title, value, options,
      [Cancel] [label]; `children` is the body (a sentence, a field). An
      onConfirm that returns false keeps the sheet open (a refused name).
      `alt: { label, onClick }` puts a plain choice in Cancel's place; `only` drops Cancel.
-   Both can carry `label` (the gold label over the title) and `sub` (one muted
-   line under it: "Chosen by God · just now"), and `lead`, a small picture beside them.
+   Both can carry `sub` (one muted line under the title: "Chosen by God · just now") and `lead`, a small picture
+   beside them. Nothing stands over a title: it shares its line with the x, on every sheet.
 
      <ActionSheet open={!!row} onClose={close} title={row.text} sub="Chosen by God · just now"
        actions={[{ id: 'open', icon: 'book', label: 'Open in the letter', onSelect: openIt },
                  { id: 'del', icon: 'trash', label: 'Delete note', danger: true, onSelect: askDelete }]} />
    ──────────────────────────────────────────────────────────────────────── */
-/** @param {{ id?: string, open: boolean, onClose: () => void, title: any, label?: any, sub?: any, lead?: any,
+/** @param {{ id?: string, open: boolean, onClose: () => void, title: any, sub?: any, lead?: any,
      actions?: Array<{ id: string, label: any, sub?: any, icon?: string, value?: any, danger?: boolean, onSelect: () => void, keepOpen?: boolean }>,
      confirm?: { label: string, onConfirm: () => (void | boolean), danger?: boolean, disabled?: boolean,
        alt?: { label: string, onClick: () => (void | boolean) } | null, only?: boolean, stacked?: boolean } | null, cancelLabel?: string,
      children?: any, portal?: boolean, className?: string }} props */
-export function ActionSheet({ id, open, onClose, title, label, sub, lead = null, actions = [], confirm = null, cancelLabel = 'Cancel', children, portal = false, className = '' }) {
+export function ActionSheet({ id, open, onClose, title, sub, lead = null, actions = [], confirm = null, cancelLabel = 'Cancel', children, portal = false, className = '' }) {
   const ownId = React.useId();
   const sheetId = id || `action-sheet-${ownId}`;
   const titleId = `action-sheet-title-${ownId}`;
@@ -198,14 +197,12 @@ export function ActionSheet({ id, open, onClose, title, label, sub, lead = null,
           <div className="ui-sheet-head has-lead">
             {lead}
             <div className="ui-sheet-head-text">
-              {label ? <div className="ui-sheet-label">{label}</div> : null}
               <h2 className="ui-sheet-title" id={titleId} {...ask}>{title}</h2>
               {sub ? <div className="ui-sheet-sub" id={subId}>{sub}</div> : null}
             </div>
           </div>
         ) : (
           <div className="ui-sheet-head">
-            {label ? <div className="ui-sheet-label">{label}</div> : null}
             <h2 className="ui-sheet-title" id={titleId} {...ask}>{title}</h2>
             {sub ? <div className="ui-sheet-sub" id={subId}>{sub}</div> : null}
           </div>

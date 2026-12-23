@@ -90,7 +90,7 @@ describe('ActionSheet', () => {
 
 describe('SelectSheet in the new look', () => {
   it('draws no ornament and keeps the tick on the chosen option', () => {
-    const { container } = render(<SelectSheet open onClose={() => {}} eyebrow="Reading" title="Bible translation" value="b"
+    const { container } = render(<SelectSheet open onClose={() => {}} title="Bible translation" value="b"
       options={[{ id: 'a', label: 'KJV' }, { id: 'b', label: 'NKJV' }]} onChange={() => {}} />);
     expect(container.querySelector('.select-sheet-ornament')).toBeNull();
     const chosen = container.querySelector('.select-sheet-option.selected');

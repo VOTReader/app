@@ -11,7 +11,7 @@
 import { inertAttr } from '../../utils/inert-attr.js';
 import { OPEN_EVENT, byDay } from '../../utils/whats-new.js';
 import { EmptyState, ListRow } from './UiParts.jsx';
-import { LinkRow, tourLength, VersionKicker } from './about-parts.jsx';
+import { LinkRow, tourLength, VersionLine } from './about-parts.jsx';
 
 export function WhatsNewSheet() {
   const [items, setItems] = React.useState(/** @type {{ t: number, text: string }[] | null} */ (null));
@@ -39,7 +39,7 @@ export function WhatsNewSheet() {
       <div className={`fn-sheet whats-new-sheet${isOpen ? ' open' : ''}${rail ? ' rail' : ''}`} ref={trapRef} role="dialog"
         aria-modal={!rail && isOpen ? 'true' : undefined} aria-hidden={!isOpen} {...inertAttr(!isOpen)} aria-label="What's new">
         <SheetHandle onClose={close} />
-        <div className="ui-sheet-head ws3-new-head"><div className="ws3-new-heading"><VersionKicker /><h2 className="ui-sheet-title">What&rsquo;s new</h2></div></div>
+        <div className="ui-sheet-head"><h2 className="ui-sheet-title">What&rsquo;s new</h2><VersionLine /></div>
         {/* WS3 settings (ab-new): an empty list still leads somewhere. */}
         {!days.length && (
           <div className="ws3-new-empty">
