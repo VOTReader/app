@@ -30,6 +30,9 @@
    │ one invariant applied to a different revoker — which is why the   │
    │ restore interlock, the pointer yield, and the external-nav stop   │
    │ are the same mechanism rather than three ad-hoc special cases.    │
+   │ Not a writer but a stand-in for the browser's scroll anchoring:   │
+   │ LongList.jsx, in a Safari without it, on a column at rest (no     │
+   │ reading page has one).                                            │
    └───────────────────────────────────────────────────────────────────┘
 
    MOTION MODEL:

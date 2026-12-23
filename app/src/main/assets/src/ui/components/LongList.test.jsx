@@ -1,7 +1,7 @@
 // @ts-nocheck — a small layout stands in for jsdom's empty boxes
 /* fast lane, 12-22: a Library list of 4,000 rows opened after 10 s on a slow phone, every row drawn before the first was
    shown. The rows near the screen are drawn, the others keep their room, and a place put back finds its rows. */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { LongList, PLENTY } from './LongList.jsx';
@@ -87,6 +87,34 @@ describe('LongList', () => {
     first.unmount(); rowHigh = () => 150;
     render(<Page list={items(1000)} on="size" />);
     expect(length()).toBe(150000);
+  });
+  it('in a Safari without scroll anchoring the row looked at stays where it is as rows never seen come in above it', () => {
+    vi.useFakeTimers();
+    globalThis.CSS = { supports: () => false };
+    try {
+      rowHigh = (i) => (i < 40 ? 60 : 60 + (i * 37) % 190);     // the first ones are lower than most: the guess is short
+      render(<Page list={items(1000)} />);
+      const sc = column(), at = (i) => document.querySelector('[data-row="' + i + '"]').getBoundingClientRect().top;
+      act(() => { sc.scrollTop = 30000; announcePlaced(sc); });
+      const step = (by) => {
+        const row = seen()[1], was = at(row);
+        act(() => { sc.scrollTop += by; sc.dispatchEvent(new Event('scroll')); });
+        expect(Math.abs(at(row) - (was - by))).toBeLessThan(0.01);
+      };
+      for (let i = 0; i < 60; i++) step(-120);
+      // at rest: the room above is what its rows take, and nothing on the screen has moved
+      const row = seen()[0], was = at(row), y = sc.scrollTop;
+      sc.dispatchEvent(Object.assign(new Event('touchstart'), { touches: [{}] }));
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(sc.scrollTop).toBe(y);                               // not under a finger
+      sc.dispatchEvent(Object.assign(new Event('touchend'), { touches: [] }));
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(sc.scrollTop).not.toBe(y);
+      expect(Math.abs(at(row) - was)).toBeLessThan(0.01);
+      // and the first row is reached, with nothing above it
+      for (let i = 0; i < 400 && sc.scrollTop > 0; i++) act(() => { sc.scrollTop = Math.max(0, sc.scrollTop - 400); sc.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(200); });
+      expect([seen()[0], at(0)]).toEqual([0, 0]);
+    } finally { delete globalThis.CSS; vi.useRealTimers(); }
   });
   it('a shorter list (a search) shows its own rows', () => {
     const { rerender } = render(<Page list={items(4000)} />);
