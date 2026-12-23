@@ -222,7 +222,7 @@ export function BibleChapterView(props) {
         const visitRow = visitShown ? (
           <div className="visit-ed-row">
             <span className="visit-ed-note">Shown in {translationLabel(visitEdition)}, as you searched</span>
-            <button type="button" className="visit-ed-btn" onClick={readOwnEdition}>Read in {translationLabel(readerTranslation)}</button>
+            <button type="button" className="ui-link visit-ed-btn" onClick={readOwnEdition}>Read in {translationLabel(readerTranslation)}</button>
           </div>
         ) : null;
         // the mini title hangs from the "Back to" band's bottom edge, or from a zero-height anchor when there is none
@@ -251,7 +251,7 @@ export function BibleChapterView(props) {
               {recordingTextShown && (
                 <div className="hero-audio-row">
                   <div className="hero-audio-text" role="status">{translationLabel(translation)} text, to match the recording</div>
-                  <button type="button" className="hero-audio-own" onClick={inert ? undefined : pickOwn}>Read in {translationLabel(readerTranslation)}</button>
+                  <button type="button" className="ui-link hero-audio-own" onClick={inert ? undefined : pickOwn}>Read in {translationLabel(readerTranslation)}</button>
                 </div>
               )}
               <h1 className="hero-title">{book.title} {chapter.num}</h1>

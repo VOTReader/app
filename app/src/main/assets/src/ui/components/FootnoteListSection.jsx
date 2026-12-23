@@ -130,7 +130,7 @@ export function FootnoteListSection({ page, footnotes, ...doors }) {
       <div className="footnote-list-top">
         <div className="footnote-list-header" role="heading" aria-level={2}>{nums.length > 1 ? 'Footnotes' : 'Footnote'}</div>
         {nums.length > 1 ? (
-          <button type="button" className="footnote-list-all" aria-label={all ? 'Collapse all footnotes' : 'Expand all footnotes'} onClick={() => leave(all ? NONE : new Set(nums))}>
+          <button type="button" className="ui-link footnote-list-all" aria-label={all ? 'Collapse all footnotes' : 'Expand all footnotes'} onClick={() => leave(all ? NONE : new Set(nums))}>
             <UiIcon name={all ? 'up' : 'down'} size="sm" />{all ? 'Collapse all' : 'Expand all'}
           </button>
         ) : null}

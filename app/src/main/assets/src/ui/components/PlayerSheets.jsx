@@ -482,13 +482,13 @@ export function UpNextSheet({ state, onClose }) {
       {upcoming > 0 && !restoring ? <p className="np-sheet-note np-upnext-note">Drag a handle to change the order. Tap × to take one out.</p> : null}
       {/* At the foot, under what it clears, a thumb's width from nothing (walk #53: it sat beside the sheet's ×). */}
       {upcoming > 0 && !restoring ? (
-        <div className="np-upnext-foot"><button type="button" className="np-sheet-link" onClick={clear}>Clear Up next</button></div>
+        <div className="np-upnext-foot"><button type="button" className="ui-link np-sheet-link" onClick={clear}>Clear Up next</button></div>
       ) : null}
       {upcoming > 0 ? null : <p className="audio-manager-empty">To add more, open the menu of any recording and tap Play next or Add to Up next.</p>}
       {undo ? (
         <div className="np-undo" role="status">
           <span>{undo.text}</span>
-          <button type="button" className="np-sheet-link" onClick={() => { undo.act(); setUndo(null); }}>Undo</button>
+          <button type="button" className="ui-link np-sheet-link" onClick={() => { undo.act(); setUndo(null); }}>Undo</button>
         </div>
       ) : null}
     </PlayerSheet>

@@ -92,8 +92,8 @@ export function DownloadQueue({ off, only = 'all' }) {
       {unsent.length ? (
         <div className="dl-unsent" role="alert">
           <p>{countOf(unsent.length, 'recording') + ' couldn’t be added to your downloads.'}</p>
-          <button type="button" className="dl-link" onClick={() => off.download(unsent)}>Try again</button>
-          <button type="button" className="dl-link" onClick={() => off.clearUnsent()}>Close</button>
+          <button type="button" className="ui-link dl-link" onClick={() => off.download(unsent)}>Try again</button>
+          <button type="button" className="ui-link dl-link" onClick={() => off.clearUnsent()}>Close</button>
         </div>
       ) : null}
       {queue.length ? (
@@ -133,7 +133,7 @@ export function DownloadQueue({ off, only = 'all' }) {
             ))}
             {waiting.length > page.length ? (
               <li className="dl-queue-row is-more">
-                <button type="button" className="dl-link" onClick={() => setShown(shown + QUEUE_PAGE)}>
+                <button type="button" className="ui-link dl-link" onClick={() => setShown(shown + QUEUE_PAGE)}>
                   {'Show ' + Math.min(QUEUE_PAGE, waiting.length - page.length) + ' more · ' + (waiting.length - page.length).toLocaleString('en-US') + ' still waiting'}
                 </button>
               </li>
@@ -162,18 +162,18 @@ export function DownloadQueue({ off, only = 'all' }) {
                     <strong>{nameOf(t)}</strong>
                     <small>{why + (l ? (l.stopped ? ' · stopped trying' : ' · tries again ' + nextTryWords(l.at, now)) : '')}</small>
                   </span>
-                  <button type="button" className="dl-link" onClick={() => retry([t])} aria-label={'Try again: ' + nameOf(t)}>Try again</button>
+                  <button type="button" className="ui-link dl-link" onClick={() => retry([t])} aria-label={'Try again: ' + nameOf(t)}>Try again</button>
                   <button type="button" className="dl-icon-btn" onClick={() => off.cancel([t.url])} aria-label={'Take ' + nameOf(t) + ' off the list'}><CloseGlyph /></button>
                 </li>
               );
             })}
             {failed.length > shown ? (
               <li className="dl-queue-row is-more">
-                <button type="button" className="dl-link" onClick={() => setShown(shown + QUEUE_PAGE)}>{'Show ' + Math.min(QUEUE_PAGE, failed.length - shown) + ' more'}</button>
+                <button type="button" className="ui-link dl-link" onClick={() => setShown(shown + QUEUE_PAGE)}>{'Show ' + Math.min(QUEUE_PAGE, failed.length - shown) + ' more'}</button>
               </li>
             ) : null}
           </ul>
-          <button type="button" className="dl-link dl-queue-retry-all"
+          <button type="button" className="ui-link dl-link dl-queue-retry-all"
             onClick={() => (typeof off.retryAll === 'function' ? off.retryAll() : retry(failed))}>
             {failed.length > 1 ? 'Try all ' + failed.length.toLocaleString('en-US') + ' again' : 'Try again now'}
           </button>

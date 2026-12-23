@@ -30,3 +30,16 @@ describe('the section name of an Answers page stands in the bar', () => {
     expect(CSS).toMatch(/\n\.ans-runhead\{top:[^}]*border:1px solid var\(--btn-line\);border-radius:var\(--r-pill\)/);
   });
 });
+
+/* Corbin 12-23: "polish the look of that and similar small, hard to find/anticipate elements". Gold words are what a label looks like too. */
+describe('a small control is seen to be one', () => {
+  it('one shape for all of them, with a line round it; the others only say where they stand', () => {
+    const rule = (/** @type {string} */ sel) => { const m = CSS.split('\n').find((l) => l.trim().startsWith(sel + ' {')); return m || ''; };
+    expect(rule('.ui-link')).toMatch(/border: 1px solid var\(--line\); border-radius: var\(--r-pill\)/);
+    expect(rule('.bar-text-action')).toMatch(/border: 1px solid var\(--btn-line\)/);
+    expect(rule('.ui-btn.is-text')).toMatch(/border-color: var\(--line\)/);
+    for (const own of ['.pl-other', '.pl-foot-link', '.pm-under', '.related-more', '.listen-recent-more', '.listen-chapters-all', '.prophecy-place', '.ws1-more', '.ws3-days-more']) {
+      expect(rule(own), own).not.toMatch(/border|background|padding|color/);
+    }
+  });
+});

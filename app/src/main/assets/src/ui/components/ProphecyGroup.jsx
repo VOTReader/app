@@ -30,7 +30,7 @@ export function prophecyCardsOf(block) {
  */
 export function ProphecyPlace({ words, onOpen }) {
   return (
-    <button type="button" className="prophecy-place" aria-haspopup="dialog" aria-label={words + ', open the list'} onClick={onOpen}>
+    <button type="button" className="ui-link prophecy-place" aria-haspopup="dialog" aria-label={words + ', open the list'} onClick={onOpen}>
       {words}<UiIcon name="down" size="sm" />
     </button>
   );

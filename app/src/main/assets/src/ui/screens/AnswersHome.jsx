@@ -365,7 +365,7 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
                       </li>
                     ))}
                     {g.topics.length > 1 && start ? (
-                      <li><button type="button" className="ans-textbtn ans-group-all" onClick={() => openTopic(start.id, g.title)}>{`Read all ${g.topics.length} in order`}<Chev /></button></li>
+                      <li><button type="button" className="ui-link ans-textbtn ans-group-all" onClick={() => openTopic(start.id, g.title)}>{`Read all ${g.topics.length} in order`}<Chev /></button></li>
                     ) : null}
                   </ul>
                 ) : null}
@@ -586,7 +586,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
                   {ANSWERS_QUESTIONS.slice(0, 6).filter(([qq]) => !/holidays/.test(qq)).slice(0, 3).map(([qq, id]) => (
                     <React.Fragment key={id}><button type="button" className="ans-q" onClick={() => chip(id)}>{qq}</button>{' '}</React.Fragment>
                   ))}
-                  <button type="button" className="ans-q is-more" aria-haspopup="dialog" onClick={() => openSheet({ kind: 'more' })}>More questions</button>
+                  <button type="button" className="ui-link ans-q-more" aria-haspopup="dialog" onClick={() => openSheet({ kind: 'more' })}>More questions</button>
                 </p>
               </>
             )}
@@ -598,7 +598,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
             <div className="ans-results ans-recent">
               <div className="ans-results-sum">
                 <p className="ans-label">Recent searches</p>
-                <button type="button" className="ans-textbtn" onPointerDown={(e) => e.preventDefault()} onClick={() => { writeRecent([]); setRecent([]); }}>Clear</button>
+                <button type="button" className="ui-link ans-textbtn" onPointerDown={(e) => e.preventDefault()} onClick={() => { writeRecent([]); setRecent([]); }}>Clear</button>
               </div>
               {recent.map((r) => (
                 <button key={r} type="button" className="ans-row" onPointerDown={(e) => e.preventDefault()} onClick={() => setQuery(r)}>
@@ -613,8 +613,8 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
           <div className="ans-sechead ans-browse-head">
             <h2 className="ans-h2">{az ? 'All topics, A–Z' : 'Browse'}</h2>
             {loaded ? (az
-              ? <button type="button" className="ans-head-link" onClick={leaveAZ}>By group</button>
-              : <button type="button" className="ans-head-link" onClick={enterAZ}>A–Z</button>) : null}
+              ? <button type="button" className="ui-link ans-head-link" onClick={leaveAZ}>By group</button>
+              : <button type="button" className="ui-link ans-head-link" onClick={enterAZ}>A–Z</button>) : null}
           </div>
           {az ? <div id="ans-panel-az"><AZPanel entries={list} meta={meta} onOpenTopic={openTopic} /></div> : browse}
         </div>

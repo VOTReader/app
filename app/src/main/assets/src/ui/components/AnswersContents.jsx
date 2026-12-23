@@ -65,7 +65,7 @@ export function TocRows({ rows, cur, withEx, onSection, onExcerpt }) {
           </a>
         ))}
         {ex.length > 4 && !more ? (
-          <button type="button" className={'ans-textbtn ans-toc-more' + l2} aria-expanded="false" onClick={() => setMoreAt(cur)}>{'Show ' + (ex.length - 3) + ' more'}<Chev dir="down" /></button>
+          <button type="button" className={'ui-link ans-textbtn ans-toc-more' + l2} aria-expanded="false" onClick={() => setMoreAt(cur)}>{'Show ' + (ex.length - 3) + ' more'}<Chev dir="down" /></button>
         ) : null}
       </Wrap>
     );

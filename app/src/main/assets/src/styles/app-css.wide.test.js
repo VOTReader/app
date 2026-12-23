@@ -63,10 +63,11 @@ describe('#7 what can be clicked answers the mouse', () => {
   it('a box that scrolls wears the page\'s scroll bar, not the browser\'s white one', () => {
     expect(MOUSE).toMatch(/body \{ [^}]*scrollbar-color: var\(--gold-border\) transparent; \}/);
   });
-  it('a mark shows the hand, a row its ground, a link its underline', () => {
+  it('a mark shows the hand, a row its ground, a small control its line, a link in a sentence its underline', () => {
     expect(MOUSE).toContain('mark.hl-mark { cursor: pointer; }');
     expect(MOUSE).toMatch(/\.book-cell[\s\S]*:hover:not\([\s\S]*\{ background-color: var\(--hover\); \}/);
-    expect(MOUSE).toMatch(/\.ui-link[^{]*:hover[^{]*\{ text-decoration: underline/);
+    expect(MOUSE).toMatch(/\.ui-link[^{]*:hover[^{]*\{ border-color: var\(--btn-line\)/);
+    expect(MOUSE).toMatch(/\.srch-more-link[^{]*:hover[^{]*\{ text-decoration: underline/);
   });
   it('what is chosen already keeps its look', () => {
     for (const on of ['.is-on', '.selected', '[aria-checked="true"]', '[aria-selected="true"]', '[aria-pressed="true"]']) expect(MOUSE).toContain(on);

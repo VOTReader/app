@@ -197,7 +197,7 @@ export function showToast(opts) {
     if (!el || !el.classList.contains('show')) return;
     el.setAttribute('aria-live', ariaLive);
     const words = el.firstChild;
-    if (words && words.nodeType === 3) el.replaceChild(document.createTextNode(words.nodeValue || ''), words);
+    if (words && words.nodeType === 3) el.replaceChild(words.cloneNode(), words);
   }, TOAST_SAY_MS));
   // Update content; force reflow so the .show transition kicks in even when called on
   // an already-visible toast. SEC-2: textContent (opts.text) is the safe default for any

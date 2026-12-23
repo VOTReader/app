@@ -805,7 +805,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
 
 function FoldBtn({ n, open, onClick }) {
   return (
-    <button type="button" className="ans-textbtn" aria-expanded={open} onClick={onClick}>
+    <button type="button" className="ui-link ans-textbtn" aria-expanded={open} onClick={onClick}>
       {open ? 'Show fewer' : n ? 'Show ' + pl(n, 'passage') : 'Show section'}<Chev dir={open ? 'up' : 'down'} />
     </button>
   );
@@ -824,9 +824,9 @@ function NoteSheet({ entry, meta, state, onTap, onClose, onBack, onShow }) {
   return (
     <AnsSheet label={label} onClose={onClose} head={<p className="ans-label">{label}</p>}>
       <div className="ans-note-sheet" onClick={(e) => onTap(e, N.note)} onKeyDown={(e) => onTap(e, N.note)}>
-        {state.back ? <button type="button" className="ans-textbtn ans-note-back" onClick={onBack}><Chev dir="left" />{'Back to ' + answersNoteLabel(state.back.N.marker).toLowerCase()}</button> : null}
+        {state.back ? <button type="button" className="ui-link ans-textbtn ans-note-back" onClick={onBack}><Chev dir="left" />{'Back to ' + answersNoteLabel(state.back.N.marker).toLowerCase()}</button> : null}
         <p className="ans-quote ans-note-text">{renderNodes(nodes, N.note, 's')}</p>
-        <button type="button" className="ans-textbtn" onClick={() => onShow(N.note)}>Show in the page<Chev /></button>
+        <button type="button" className="ui-link ans-textbtn" onClick={() => onShow(N.note)}>Show in the page<Chev /></button>
       </div>
     </AnsSheet>
   );
@@ -916,7 +916,7 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onShelf, onLetter, tc 
           <div className="ans-sechead"><h2 className="ans-h2">Related Topics</h2></div>
           <div className="ans-box">{vis.map((r, k) => (r.more ? moreRow(r, 'm' + k) : topicRow(r.id, 't' + k)))}</div>
           {more ? (
-            <button type="button" className="ans-textbtn" aria-expanded={all} onClick={() => setAll(!all)}>
+            <button type="button" className="ui-link ans-textbtn" aria-expanded={all} onClick={() => setAll(!all)}>
               {all ? 'Show fewer' : 'Show all ' + R.length}<Chev dir={all ? 'up' : 'down'} />
             </button>
           ) : null}
@@ -954,7 +954,7 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onShelf, onLetter, tc 
         step.push(<button key="g" type="button" className="ans-tile-btn" aria-label={'All answers: ' + answersPlaceOf(entries, entry.id) + ', ' + pl(n, 'topic').replace(NBSP, ' ')} onClick={() => onShelf(shelf)}><AnsIcon name="list" />All answers</button>);
       }
       if (step.length) rows.push(<div key="st" className="ans-two ans-end-step">{step}</div>);
-      if (!main && !fd && !step.length) rows.push(<a key="h" className="ans-textbtn" href="#" onClick={(e) => { e.preventDefault(); nav.openTopic(ANSWERS_MAIN_PAGE_ID, null); }}>Start here<Chev /></a>);
+      if (!main && !fd && !step.length) rows.push(<a key="h" className="ui-link ans-textbtn" href="#" onClick={(e) => { e.preventDefault(); nav.openTopic(ANSWERS_MAIN_PAGE_ID, null); }}>Start here<Chev /></a>);
       parts.push(
         <nav key="nav" className="ans-foot-nav" aria-labelledby={'ans-nav-' + entry.id}>
           <h2 className="ans-foot-k" id={'ans-nav-' + entry.id}>Keep reading</h2>

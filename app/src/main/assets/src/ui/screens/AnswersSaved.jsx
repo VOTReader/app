@@ -87,7 +87,7 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
           <EmptyState icon="mark" title="No saved answers yet" text="Tap the bookmark at the top of an answer, or press and hold a line and tap a color. You find both here."
             action={{ label: 'Open the “Start here” page', onClick: () => onOpenTopic(ANSWERS_MAIN_PAGE_ID, null, 'Saved answers') }} />
         )}
-        {sum || marked.length ? null : <button type="button" className="ans-textbtn ans-saved-surprise" onClick={surprise}>Surprise me</button>}
+        {sum || marked.length ? null : <button type="button" className="ui-link ans-textbtn ans-saved-surprise" onClick={surprise}>Surprise me</button>}
         {saved.topics.map((t) => {
           const id = t.entry.id;
           const sections = (meta && meta[id] && meta[id].sections) || null;

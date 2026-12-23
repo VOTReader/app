@@ -174,7 +174,7 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     render(<AnswersHome {...base} onOpenTopic={onOpenTopic} />);
     const line = document.querySelector('.ans-ask .ans-qs');
     expect(line.tagName).toBe('P');                                                      // inline text, no flex box (10-21)
-    expect(texts('.ans-q', line)).toEqual(['…the Sabbath?', '…the Trinity?', '…hell?', 'More questions']);
+    expect(texts('button', line)).toEqual(['…the Sabbath?', '…the Trinity?', '…hell?', 'More questions']);
     expect(document.querySelector('.ans-ask .ans-chip')).toBeNull();
     fireEvent.click(screen.getByText('…the Trinity?'));
     expect(onOpenTopic).toHaveBeenLastCalledWith('regarding-the-trinity', null, 'Answers');
@@ -230,7 +230,7 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     render(<AnswersHome {...base} entries={null} site={null} />);
     expect(document.querySelector('h1').textContent).toBe('Answers Only God Can Give');
     expect(document.querySelector('.sty-hero p').textContent).toBe(SITE.tagline);
-    expect(document.querySelectorAll('.ans-q').length).toBe(4);
+    expect(document.querySelectorAll('.ans-qs button').length).toBe(4);
     expect(document.querySelectorAll('.ans-tablet').length).toBe(10);
     expect(document.querySelector('.ans-start-row, .ans-group-row')).toBeNull();
     expect(screen.queryByRole('button', { name: 'A–Z' })).toBeNull();

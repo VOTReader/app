@@ -49,7 +49,7 @@ export function AnswersShelf({ entries, groupKey, isRead: isReadRaw, pathOn = tr
         {topics.length ? (
           <div className="ans-results-sum">
             <span className="ans-count">{pl(topics.length, 'topic')}</span>
-            <button type="button" className="ans-textbtn" onClick={() => onOpenTopic(start.id, null, title)}>{`Read all ${topics.length} in order`}<Chev /></button>
+            <button type="button" className="ui-link ans-textbtn" onClick={() => onOpenTopic(start.id, null, title)}>{`Read all ${topics.length} in order`}<Chev /></button>
           </div>
         ) : null}
         {topics.map((e) => (

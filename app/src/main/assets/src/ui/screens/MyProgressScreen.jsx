@@ -351,7 +351,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
       Mark as read is off, so only a reading plan’s chapters and letters get a check mark. Your reading streak still counts.
       {onEnableMarkAsRead
         // its own line: a full tap height inline pushed the sentence's lines apart
-        ? <button type="button" className="prg-retry prg-turn-on" onClick={onEnableMarkAsRead}>Turn on Mark as read</button>
+        ? <button type="button" className="ui-link prg-retry prg-turn-on" onClick={onEnableMarkAsRead}>Turn on Mark as read</button>
         : ' You can turn it on in Settings.'}
     </div>
   );
@@ -408,7 +408,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
             corpusFailed ? (
               <div className="prg-note" role="alert">
                 Couldn’t load the books and letters.{' '}
-                <button type="button" className="prg-retry" onClick={retryCorpora}>Try again</button>
+                <button type="button" className="ui-link prg-retry" onClick={retryCorpora}>Try again</button>
               </div>
             ) : (
               <div className="prg-note">Loading…</div>

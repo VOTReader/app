@@ -100,7 +100,7 @@ export function CommandmentSheet({ shelf, meta, onOpenTopic, onGoToRef, onStep, 
       <p className={'ans-verse' + (closed ? ' is-closed' : '')} data-copy-ref={sheetReference(cmd.ref)}>{verse}</p>
       <div className="ans-head">
         <span className="ans-meta">{cmd.ref + SEP + 'NKJV'}</span>
-        {onGoToRef ? <button type="button" className="ans-textbtn" onClick={() => onGoToRef(cmd.ref)}>Go to Scripture<Chev /></button> : null}
+        {onGoToRef ? <button type="button" className="ui-link ans-textbtn" onClick={() => onGoToRef(cmd.ref)}>Go to Scripture<Chev /></button> : null}
       </div>
       <div className="ans-sechead"><h3 className="ans-h2">Topics</h3><span className="ans-count">{n === 1 ? '1' + NBSP + 'topic' : n + NBSP + 'topics'}</span></div>
       <div className="ans-box is-inset">

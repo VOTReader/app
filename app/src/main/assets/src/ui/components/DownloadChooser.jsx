@@ -322,7 +322,7 @@ function ChapterGrid({ book, wanted, setWanted, off }) {
         <span className="dl-chapters-hint" aria-live="polite">
           {ranging ? (from ? 'Now tap the last chapter' : 'Tap the first and last chapter') : 'Tap a chapter to choose it'}
         </span>
-        <button type="button" className="dl-link" onClick={() => setWanted(toggleNode(book, wanted))}>
+        <button type="button" className="ui-link dl-link" onClick={() => setWanted(toggleNode(book, wanted))}>
           {all ? 'Uncheck all ' + n : 'Select all ' + n}
         </button>
       </div>

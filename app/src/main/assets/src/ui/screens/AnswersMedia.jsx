@@ -84,7 +84,7 @@ export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onOpe
             <div className="ans-box">
               {(open.v ? idx.videos : idx.videos.slice(0, 3)).map((m, i) => <MediaRow key={'v' + i} m={m} place={place(m.id)} />)}
               {idx.videos.length > 3 && !open.v ? (
-                <button type="button" className="ans-textbtn ans-media-all" aria-expanded="false" onClick={() => setOpen({ ...open, v: true })}>{'All ' + pl(idx.videos.length, 'video')}<Chev /></button>
+                <button type="button" className="ui-link ans-textbtn ans-media-all" aria-expanded="false" onClick={() => setOpen({ ...open, v: true })}>{'All ' + pl(idx.videos.length, 'video')}<Chev /></button>
               ) : null}
             </div>
             <div className="ans-sechead"><h2 className="ans-h2">Playlists, audio and PDFs</h2></div>
@@ -106,7 +106,7 @@ export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onOpe
         ) : failed ? (
           <p className="ans-meta" role="status">
             {'Couldn’t load the charts and videos. '}
-            <button type="button" className="ans-textbtn" onClick={retry}>Try again</button>
+            <button type="button" className="ui-link ans-textbtn" onClick={retry}>Try again</button>
           </p>
         ) : <p className="ans-meta" role="status">Loading…</p>}
         {site ? (

@@ -160,7 +160,7 @@ export function AnswersCardSheet({ card, onClose }) {
       <div className="ans-card-foot">
         <button type="button" className="ans-btn" disabled={!fits || busy} onClick={share}><AnsIcon name="share" />Share</button>
         {/* WA2 (a-card): the words alone, as the passage and its citation, when a picture is not wanted */}
-        <button type="button" className="ans-textbtn ans-card-copy" onClick={copyWords}>Copy the words instead</button>
+        <button type="button" className="ui-link ans-textbtn ans-card-copy" onClick={copyWords}>Copy the words instead</button>
       </div>
     </AnsSheet>
   );

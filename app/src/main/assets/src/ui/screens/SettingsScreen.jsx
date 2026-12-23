@@ -99,7 +99,7 @@ function TextSizeSliderRow({ value, onChange }) {
         {pct !== 100 && (
           <button
             type="button"
-            className="txtsize-reset txtsize-reset-full"
+            className="ui-link txtsize-reset"
             aria-label="Reset to 100%"
             onClick={() => onChange("1")}
           >Reset</button>
@@ -140,7 +140,7 @@ function AutoScrollSpeedRow({ value, onChange }) {
         <div className="settings-row-head">
           <span className="settings-row-label">{v + (v === 1 ? ' line a minute' : ' lines a minute')}</span>
           <span className="settings-row-grow" />
-          {v !== 16 ? <button type="button" className="txtsize-reset" onClick={() => onChange('16')}>Reset</button> : null}
+          {v !== 16 ? <button type="button" className="ui-link txtsize-reset" onClick={() => onChange('16')}>Reset</button> : null}
         </div>
         <div className="txtsize-controls">
           <button type="button" className="settings-step-btn" aria-label="Slower" disabled={v <= 4} onClick={() => set(v - 1)}><UiIcon name="minus" size="sm" /></button>

@@ -451,7 +451,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
                     </button>
                   ) : current.partLabel ? <p className="np-byline">{current.partLabel}</p> : null}
                   {letter && canRead ? (
-                    <button type="button" className="np-from" onClick={openReading} aria-label={fromWords + ' — ' + (letter.title || '') + '; the song keeps playing'}>
+                    <button type="button" className="ui-link np-from" onClick={openReading} aria-label={fromWords + ' — ' + (letter.title || '') + '; the song keeps playing'}>
                       {fromWords} <em>{letter.title}</em><UiIcon name="chev" size="sm" className="ui-inline-chev" />
                     </button>
                   ) : null}
@@ -471,7 +471,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
               {state.failed ? (
                 <p className="np-status" role="status">
                   {sheetFailLine(state.failed)}
-                  {' '}<button type="button" className="np-sheet-link" onClick={() => AudioPlayer.toggle()}>Try again</button>
+                  {' '}<button type="button" className="ui-link np-sheet-link" onClick={() => AudioPlayer.toggle()}>Try again</button>
                 </p>
               ) : null}
               <LiveLine track={current} time={state.time} title={heading || ''} onOpen={canRead ? openReading : null} />

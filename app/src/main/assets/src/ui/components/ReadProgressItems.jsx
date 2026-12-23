@@ -81,7 +81,7 @@ function ItemFacts({ name, f, historyOn, onMark, onUnmark }) {
                 ))}
               </ul>
               {f.days.length > DAYS_SHOWN ? (
-                <button type="button" className="ws3-days-more" onClick={() => setAllDays((v) => !v)}>
+                <button type="button" className="ui-link ws3-days-more" onClick={() => setAllDays((v) => !v)}>
                   {allDays ? 'Show fewer' : 'Show all ' + f.days.length.toLocaleString('en-US') + ' days'}
                 </button>
               ) : null}

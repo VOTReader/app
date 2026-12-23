@@ -117,10 +117,21 @@ function measureInPage(isLight) {
     }
     return null;
   };
+  // A line partly under a docked bar (the mini player over the last row in sight) is not being read there: its box holds the bar's edge and shadow.
+  const hidden = (el, x, y) => {
+    if (y < 0 || y >= H) return true;
+    for (const n of document.elementsFromPoint(x, y)) {
+      if (n === el || n.contains(el) || el.contains(n)) return false;
+      const c = parse(getComputedStyle(n).backgroundColor);
+      if (c && c.a * opa(n) > 0.25) return true;
+    }
+    return false;
+  };
   const items = []; let uid = 0;
   const push = (el, kind, fgc, box, need, extra) => {
     const x = Math.min(W - 1, Math.max(0, box.left + Math.min(box.width / 2, 6))), y = Math.min(H - 1, Math.max(0, box.top + box.height / 2));
     const u = under(el, x, y); if (!u) return;
+    if (hidden(el, x, box.top + 1) || hidden(el, x, box.top + box.height - 1)) return;
     const fg = { ...fgc, a: fgc.a * opa(el) }; if (fg.a < 0.02) return;
     const it = { kind, sel: selOf(el), text: (extra && extra.text) || '', need, fg: rgb(fg), fga: Math.round(fg.a * 100) / 100 };
     if (u.complex) { el.setAttribute('data-ctx', String(++uid)); it.ctx = uid; it.box = [box.left, box.top, box.width, box.height]; it.fgc = fg; }
@@ -565,7 +576,7 @@ async function runTheme(theme) {
   await step('answers-sheets', async () => {
     await tab('Read'); await tap('^topics & doctrines'); await sleep(1500);
     // 0125: the question chips are three links and "More questions", whose sheet holds the rest
-    await must(click('.ans-q.is-more', '^more questions$'), 'More questions'); await stop('ans-more'); await esc();
+    await must(click('.ans-q-more', '^more questions$'), 'More questions'); await stop('ans-more'); await esc();
     if (await click('.ans-tablet', null, 3)) { await stop('ans-cmd'); await esc(); }
     // 0125: the landing's new surfaces: an opened topic group, and its A-Z mode
     await must(click('.ans-group-row', null, 3), 'a topic group'); await sleep(500); await stop('ans-group');

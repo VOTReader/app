@@ -780,7 +780,6 @@
       body.light :is(.coverage-badge-no-recording, .idx-min-chip) { opacity: 1; }   /* the dark gold faded read 3.2-3.7:1 */
       /* words drawn in the tertiary ink: --text-3 is a 3:1 ink on parchment; text takes --text-2 */
       body.light .ws3-about-build { color: var(--text-2); }
-      body.light .song-lyrics-follow.is-on { color: var(--text-1); }
             /* ── Right-cluster alignment ──────────────────────────────────────────
          Back + Home stay on the LEFT; every other nav control hugs the RIGHT,
          on every screen and in every settings combination. The push comes from
@@ -1358,8 +1357,7 @@
       .song-lyrics-card { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--gold-border); border-radius: 10px; background: var(--bg3); }
       .song-lyrics-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
       .song-lyrics-head > span { color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; }
-      .song-lyrics-follow { min-height: 36px; padding: 0; border: 0; background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-meta); cursor: pointer; }
-      .song-lyrics-follow.is-on { color: var(--text-2); }
+      .song-lyrics-follow.is-on { border-color: var(--accent-ring); background: var(--accent-soft); }
       .song-lyrics-lines { position: relative; max-height: 13.5em; margin-top: 6px; overflow-y: auto; overscroll-behavior: contain; }
       .song-lyrics-lines:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
       .song-lyrics-line { margin: 0; padding: 2px 6px; border-radius: 6px; color: var(--cream); font-size: var(--fs-16); font-style: italic; line-height: 1.5; }
@@ -1446,7 +1444,6 @@
       .now-playing .np-cover { --np-cover: min(68vw, clamp(96px, calc(100dvh - 30rem), 280px)); width: var(--np-cover); height: var(--np-cover); border-radius: 12px; }
       .now-playing .np-cover .song-cover-note { font-size: var(--fs-48); }
       .np-version { font-size: var(--fs-15); }
-      .np-from { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; cursor: pointer; }
       .np-from em { font-style: normal; }
       .np-lyrics-head { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; }
       .now-playing .np-cover-small { width: 52px; height: 52px; flex: 0 0 52px; border-radius: 8px; }
@@ -1539,11 +1536,8 @@
       .np-sheet-sub { margin: 2px 2px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
       .np-sheet-status { color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-value); font-variant-numeric: tabular-nums; text-align: right; }
       .np-sheet-note { margin: var(--sp-3) 2px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-      .np-sheet-link { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; cursor: pointer; }
-      /* POL4: a head link (Up next's Clear) sits level with the title line and the sheet's x, not centred on title + sub. */
       /* sweep item 6: a status at the head's right (the sleep timer's "Off" / time left) keeps clear of the close x, not on its hit box */
-      .np-sheet > .sheet-handle-row + .np-sheet-head:has(> .np-sheet-status, > .np-sheet-link) { padding-right: 56px; }
-      .np-sheet-head > .np-sheet-link { align-self: flex-start; margin-top: calc(var(--ts-sheet) * 0.625 - 22px); }
+      .np-sheet > .sheet-handle-row + .np-sheet-head:has(> .np-sheet-status, > .audio-speed-readout) { padding-right: 56px; }
       .np-upnext-foot { display: flex; justify-content: center; margin-top: var(--sp-2); }
       .np-chips, .np-grid { display: grid; gap: var(--sp-2); grid-template-columns: repeat(var(--np-cols, 3), minmax(0, 1fr)); }
       .np-sleep-mins { --np-cols: 4; }
@@ -1556,9 +1550,10 @@
       .np-chips button.is-active, .np-grid button.is-active { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-ring); }
       /* Speed: the value in the head (tap to type one), the 1 % step row under the presets. */
       .np-speed-sheet .audio-speed-readout { color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; }
+      .np-speed-sheet .sheet-handle-grab { width: 96px; }   /* on a 360 px phone the grabber's area reached the speed beside it */
       .audio-speed-readout button, .audio-speed-readout input {
-        margin: 0; padding: 0.1rem 0.35rem; border: 1px solid transparent; border-radius: 6px; background: transparent;
-        color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; min-height: 44px;
+        margin: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent;
+        color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; min-height: 38px;
       }
       .audio-speed-readout input { width: 4.2em; border-color: var(--accent); cursor: text; -moz-appearance: textfield; }
       .audio-speed-readout input::-webkit-outer-spin-button, .audio-speed-readout input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -1686,7 +1681,6 @@
       .dl-unit-num { flex:0 0 auto; min-width:1.2em; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); font-variant-numeric:tabular-nums; }
       .dl-unit-title { flex:1 1 auto; min-width:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); line-height:1.3; overflow-wrap:break-word; text-wrap:pretty; }
       .dl-unit-meta { flex:0 0 auto; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); font-variant-numeric:tabular-nums; }
-      .dl-link { min-height:var(--tap); padding:var(--sp-1) 0; border:0; background:none; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-value); cursor:pointer; text-align:left; }
       .dl-reader { display:inline-block; margin-left:var(--sp-2); padding:0 var(--sp-2); border-radius:var(--r-pill); background:var(--surface-3); color:var(--accent); font-family:var(--font-ui); font-style:normal; font-size:var(--ts-label); line-height:1.6; white-space:nowrap; vertical-align:middle; }
       .dl-reader.is-fallback { background:none; box-shadow:inset 0 0 0 1px var(--hairline); color:var(--text-2); }
       .dl-readings { display:flex; flex-wrap:wrap; gap:var(--sp-2); padding:0 var(--sp-3) var(--sp-3) calc(var(--tap) + var(--sp-1)); }
@@ -2687,7 +2681,6 @@
     .footnote-list { --fold:3; margin-top:var(--label-above); }
     .footnote-list-top { display:flex; align-items:center; justify-content:space-between; min-height:var(--tap); }
     .footnote-list-header { font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); font-weight:500; letter-spacing:var(--track-label); text-transform:uppercase; color:var(--label); }
-    .footnote-list-all { display:inline-flex; align-items:center; gap:var(--sp-1); min-height:var(--tap); margin:0; padding:0 var(--sp-1); border:0; background:none; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-meta); font-weight:500; cursor:pointer; }
     .footnote-list-card { display:grid; gap:var(--apart); }
     .footnote-list-item { display:grid; grid-template-columns:2em minmax(0, 1fr) 24px; overflow:clip; border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); padding:14px 16px 16px; font-size:var(--ts-control); line-height:1.55; scroll-margin-top:80px; -webkit-tap-highlight-color:transparent; }
     .footnote-list-item:not([data-open]), .footnote-list-head { cursor:pointer; }
@@ -2830,16 +2823,11 @@
     }
     .visit-ed-solo { padding-top: 0; }
     .visit-ed-note { flex: 1 1 auto; min-width: 0; font-family: var(--font-ui); font-style: italic; font-size: var(--fs-14); color: var(--cream-muted); }
-    .visit-ed-btn, .hero-audio-own {
-      flex: 0 0 auto; margin-left: auto; min-height: 44px; padding: 0 0 0 8px; pointer-events: auto;
-      background: none; border: none; cursor: pointer;
-      font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 500; color: var(--accent);
-    }
-    @media (hover: hover) { .visit-ed-btn:hover, .hero-audio-own:hover { color: var(--gold-bright); } }
+    .visit-ed-btn { margin-left: auto; pointer-events: auto; }
     /* Corbin 11-16: a recording's edition line in a chapter's hero, with the one tap back (no picker in the header) */
     .hero-audio-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 12px; margin: -0.45rem 0 0.7rem; }
     .hero-audio-row > .hero-audio-text { margin: 0; }
-    .hero-audio-own { margin-left: 0; padding: 0 4px; pointer-events: inherit; }   /* a page beside stays inert */
+    .hero-audio-own { pointer-events: inherit; }   /* a page beside stays inert */
     /* ── The mini title band (search200 UX B10 item 1, mockup
        ux/mockups/1-sticky-title/PICK.png) ── a landing mid-letter named no
        letter: the hero sat above, out of sight. Once it has scrolled up under
@@ -3090,8 +3078,10 @@
     .top-nav .nav-home { opacity: 1; }
     .top-nav :is(.nav-search-btn, .settings-gear-btn, .root-gear-btn, .nav-theme-btn, .nav-more-btn, .nav-bookmark-btn, .nav-home, .bar-action):active { background: var(--pressed); }
     @media (hover:hover) { .top-nav :is(.nav-search-btn, .settings-gear-btn, .root-gear-btn, .nav-theme-btn, .nav-more-btn, .nav-bookmark-btn, .nav-home, .bar-action):hover { background: var(--pressed); color: var(--bar-ink); } }
-    /* A utility bar's worded action ("Done", "Save"): gold text, no box. */
-    .bar-text-action { flex: none; min-height: var(--tap); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-pill); background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--fsc-17); font-weight: 500; cursor: pointer; }
+    /* A utility bar's worded action ("Edit", "Done", "Change plan"): in a box as the Tabs button beside it is */
+    .bar-text-action { position: relative; flex: none; height: 30px; margin: 0 var(--sp-1); padding: 0 11px; border: 1px solid var(--btn-line); border-radius: 7px; background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--fsc-15); font-weight: 500; white-space: nowrap; cursor: pointer; }
+    .bar-text-action::after { content: ''; position: absolute; inset: -8px -4px; }
+    .bar-text-action:active { background: var(--pressed); }
     .top-nav.top-nav-utility > .nav-home.bar-back { margin-right: 0; min-width: var(--tap); min-height: var(--tap); padding: 0; justify-content: center; border-radius: var(--r-pill); }
     .top-nav .bar-back svg { width: var(--icon); height: var(--icon); }
     .bar-title.is-hero { opacity: 0; transition: opacity 160ms ease; }
@@ -3123,10 +3113,15 @@
     .ui-label { margin: var(--label-above) 2px var(--label-below); color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; line-height: var(--lh-label); }
     .ui-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); margin: var(--label-above) 2px var(--label-below); }
     .ui-label-row .ui-label { flex: 1; margin: 0; }
-    .ui-label-row:has(> button) { margin-bottom: 0; }   /* a link is 32 px tall: its own room is the space under the words */
+    .ui-label-row:has(> button) { align-items: center; margin-top: calc(var(--label-above) - 8px); margin-bottom: 8px; }   /* the control is 34 px tall, the words 17: the label keeps its place */
     .ui-label-aside { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
-    .ui-link { position: relative; min-height: 32px; padding: 0 2px; border: 0; background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; text-decoration: none; cursor: pointer; }
-    .ui-link::after { content: ''; position: absolute; inset: -6px -4px; }
+    /* THE SMALL WORDED CONTROL (See all, Change, A-Z, Try again ...). Gold words alone are what a label looks like too, so whatever is pressed
+       has a thin line round it, as the translation's pill always had (Corbin 12-23: "similar small, hard to find/anticipate elements"). Every
+       one of them has this shape, and a rule of its own only says where it stands. A link inside a sentence is underlined instead. */
+    .ui-link { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: none; box-sizing: border-box; max-width: 100%; min-height: 34px; padding: 3px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 500; line-height: 1.3; text-align: center; text-decoration: none; cursor: pointer; }
+    .ui-link::after { content: ''; position: absolute; inset: -6px -3px; }
+    .ui-link svg { flex: none; width: var(--icon-sm); height: var(--icon-sm); }
+    .ui-link:active { background: var(--pressed); }
     .ui-eyebrow { color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; line-height: var(--lh-label); }
     /* Text 2.0 sweep (hub 04:1x, Corbin "check, photograph and open anything"): at large text nothing clips to a few letters.
        A row's title and meta wrap; a trailing value drops under the text (lead | text | chev, value under the text);
@@ -3306,7 +3301,7 @@
     .listen-failed { color: var(--accent); }
     /* -- W3c listen: Recently played on the root, Saved, the Letter voice sheet (listen.html au-root, au-saved,
        au-saved0, au-voicepref, 2026-11-11) */
-    .listen-recent-more { display: block; margin: var(--sp-3) auto 0; }
+    .listen-recent-more { display: flex; width: fit-content; margin: var(--sp-3) auto 0; }
     .listen-saved-find { margin-bottom: var(--sp-2); }
     .listen-saved-note, .select-sheet-note { margin: var(--sp-3) 4px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); }
     /* The Bible (au-bible): the Read-along / Listening only mark is a small outlined pill */
@@ -3318,7 +3313,7 @@
     .listen-book.is-open .ui-row-chev { transform: rotate(-90deg); }
     .listen-chapters .ui-row-lead.is-play { width: 30px; height: 30px; }
     .listen-chapters .ui-row-title { font-family: var(--font-ui); font-size: var(--ts-control); font-weight: var(--fw-name); }   /* MERGE1: the shared name weight (mock .u 500) */
-    .listen-chapters-all { display: block; padding: var(--sp-3) var(--card-pad); }
+    .listen-chapters-all { display: flex; width: fit-content; margin: var(--sp-2) auto var(--sp-3); }
     /* Studies pass 3 (hub, 2026-11-18): a study's row is its name with the rest of its title under it (.sty-sub), whole. */
     .listen-studies .ui-row-title { white-space: normal; overflow-wrap: break-word; }
     :is(.listen-studies, .song-page-about) .ui-row-meta { white-space: normal; }
@@ -3364,14 +3359,13 @@
     .ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: var(--btn-h); padding: 0 16px; border: 1.3px solid var(--btn-line); border-radius: var(--r-pill); background: none; color: var(--btn-text); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; line-height: 1.2; white-space: nowrap; cursor: pointer; box-sizing: border-box; transition: background-color var(--press) ease; }
     .ui-btn svg { color: inherit; }
     .ui-btn.is-primary { border-color: var(--btn-edge); background: var(--btn); color: var(--btn-ink); }
-    .ui-btn.is-text { border-color: transparent; background: none; color: var(--accent); }
+    .ui-btn.is-text { border-width: 1px; border-color: var(--line); background: none; color: var(--accent); }
     .ui-btn.is-small { position: relative; min-height: var(--btn-h-sm); padding: 0 14px; gap: 7px; font-size: var(--ts-value); }
     .ui-btn.is-small::after { content: ''; position: absolute; inset: -3px 0; }
     .ui-btn.is-small svg { width: var(--icon-sm); height: var(--icon-sm); }
     /* the big one, on a lead card: its words at the left, its arrow at the right (Home's Continue) */
     .ui-btn.is-go { justify-content: space-between; }
     .ui-btn.is-danger { border-color: currentColor; color: var(--tone-danger); }
-    .ui-btn.is-danger.is-text { border-color: transparent; }
     .ui-btn.is-wide { width: 100%; }
     .ui-btn:disabled { opacity: 0.5; cursor: default; }
     /* the check: a round 22 px mark, a quiet ring when off, filled accent with an ink tick (or dash, part of it) when on; .is-radio
@@ -3555,10 +3549,10 @@
     .pl-today-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-15); }
     .pl-today > .ui-btn { margin-top: 12px; }
     .pl-today > .ui-btn.is-go, .pm-page .ui-btn.is-go { width: 100%; font-size: var(--fs-18); height: auto; min-height: 50px; white-space: normal; text-align: left; }
-    .pl-other { display: block; margin: 12px auto 0; text-align: center; }
+    .pl-other { display: flex; width: fit-content; margin: 12px auto 0; }
     .pl-counts { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)); padding: 6px var(--card-pad); min-height: 40px; border-top: 1px solid var(--hairline); color: var(--text-1); font-size: var(--fs-15); line-height: 1.25; }
     .pl-counts > span { flex: 1; min-width: 0; text-wrap: balance; }
-    .pl-foot-link { display: block; margin: 16px auto 0; }
+    .pl-foot-link { display: flex; width: fit-content; margin: 16px auto 0; }
     /* a reading: the circle checks it off, the rest of the row opens it */
     .pl-read { display: flex; align-items: center; min-height: 46px; }
     .pl-check { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 2px 0 -11px; padding: 0; border: 0; background: none; color: var(--accent-ink); cursor: pointer; }
@@ -3575,7 +3569,7 @@
     .pl-read-from { color: var(--text-2); font-size: var(--fs-14); line-height: 1.3; }
     .pl-read-own { color: var(--text-2); font-size: var(--fs-14); font-style: italic; line-height: 1.3; }
     .pl-here { flex: none; color: var(--accent); font-size: var(--fs-14); font-style: italic; }
-    .pl-count { flex: none; min-height: 44px; margin-left: 6px; }
+    .pl-count { margin-left: 6px; }
     /* choosing: a line of the app's own lists with a box on it */
     .pl-box-row { display: flex; align-items: center; min-height: 50px; padding: 0 4px 0 0; }
     .pl-box-row[data-level="1"] { padding-left: 20px; }
@@ -3652,7 +3646,7 @@
     .pm-next > b { color: var(--text-1); font-size: var(--fs-19); font-weight: 500; }
     .pm-facts { margin: 14px 0 0; color: var(--text-1); font-size: var(--fs-17); font-style: italic; line-height: 1.4; text-align: center; text-wrap: balance; }
     .pm-page .ui-btn { margin-top: 22px; }
-    .pm-under { display: block; margin: 12px auto 0; }
+    .pm-under { display: flex; width: fit-content; margin: 12px auto 0; }
     /* ══ end READING PLANS ══ */
     /* My Progress's fact tiles at large text: one to a row, the number whole and its label beside it, wrapping (large-text-n5). */
     .vot-large-text .prg-tiles { grid-template-columns: minmax(0, 1fr); }
@@ -5268,8 +5262,7 @@
     .prg-src-row .ui-row-title { white-space: normal; }
     .prg-row .ui-row-meta { margin-top: 6px; }
     .prg-note { padding: 14px var(--card-pad); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }
-    .prg-retry { min-height: var(--tap); padding: 0 var(--sp-2); border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
-    .prg-turn-on { display: block; padding: 0; margin-top: var(--sp-1); text-align: start; }   /* product-5: under the sentence, lined up with it */
+    .prg-turn-on { display: flex; width: fit-content; margin-top: var(--sp-2); }   /* product-5: under the sentence, lined up with it */
     /* ── W2 LIBRARY FAMILY: the lists (mock v2 library.html; LibraryList.jsx, NoteRow.jsx) ─────────────────────
        Every Library list: title in the bar, a search pill, one quiet line "N things · Newest first", rows with a
        menu. Notes are cards (dot, place, when, menu; the note; the words it holds). */
@@ -5805,9 +5798,8 @@
     .ws1-a.is-large { font-size:var(--ts-title); color:var(--text-1); }
     .ws1-txtsize-foot { display:flex; align-items:center; gap:var(--sp-2); padding:var(--sp-1) var(--card-pad) var(--sp-3); }
     .ws1-txtsize-foot .txtsize-value { font-family:var(--font-ui); font-size:var(--ts-value); letter-spacing:0; color:var(--text-1); }
-    .ws1-txtsize-foot .txtsize-reset.txtsize-reset-full { min-height:var(--tap); border:0; background:none; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
     .ws1-door { margin:0 0 var(--sp-3); }
-    .ws1-more { align-self:flex-start; min-height:var(--tap); padding:0; border:0; background:none; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-meta); }
+    .ws1-more { align-self:flex-start; margin-top:var(--sp-2); }
     .ws1-settings .ws1-more-body { padding:0 var(--card-pad) var(--sp-3); }
     /* A Settings summary is never cut, so it wraps: with the base nowrap left on, a long one ran past the card at 360
        ('A short tour: thirteen stops, about three minu', rel12 picture 1) and under its chevron (Sharing). */
@@ -5833,7 +5825,6 @@
     .settings-step-btn:active { background:var(--accent-soft); }
     .settings-step-btn:disabled { opacity:0.35; cursor:default; }
     .ws2-speed .txtsize-controls { gap:var(--sp-3); padding:0 var(--card-pad) var(--sp-3); }
-    .ws2-speed .txtsize-reset { min-height:var(--tap); border:0; background:none; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
     .ws2-radio { display:flex; flex-direction:row; align-items:center; gap:var(--sp-3); width:100%; min-height:var(--row-h); padding:var(--sp-3) var(--card-pad); border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); color:inherit; font:inherit; text-align:left; cursor:pointer; }
     .ws2-radios { display:grid; gap:var(--apart); }
     .ws1-settings .settings-card:has(> .ws2-radios) { border:0; border-radius:0; background:none; overflow:visible; }
@@ -5993,7 +5984,7 @@
     .ws3-fact-v { margin:0; min-width:0; color:var(--text-1); font-size:var(--ts-meta); overflow-wrap:break-word; }
     .ws3-fact-note { display:block; margin-top:2px; color:var(--text-3, var(--text-2)); }
     .ws3-days { list-style:none; margin:0; padding:0; }
-    .ws3-days-more { min-height:36px; margin-top:var(--sp-1); padding:0; border:0; background:none; color:var(--accent); font:inherit; cursor:pointer; }
+    .ws3-days-more { margin-top:var(--sp-2); }
     .ws3-item-acts { display:flex; flex-wrap:wrap; gap:var(--sp-2); margin-top:var(--sp-2); }
     .ws3-clear-all { margin-top:var(--sp-4); }
     .ws3-foot { margin:var(--sp-3) 0 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); text-align:center; }
@@ -6006,7 +5997,7 @@
     a.ui-row.is-link[target="_blank"]::after { content: none; }
     .ui-row.is-link .ui-row-title { white-space: normal; overflow-wrap: break-word; }
     .related-section > .ui-group + .ui-label, .related-section > .ui-group + .ui-label-row, .related-section > * + .letter-songs-card { margin-top: var(--label-above); }
-    .related-more { display: block; padding: var(--sp-3) var(--card-pad); }   /* vot-ui 11-15: Show all N topics, the last line of the Related Topics group (as .listen-chapters-all) */
+    .related-more { display: flex; width: fit-content; margin: var(--apart) auto 0; }   /* Show all N topics, under the Related Topics cards */
     .ui-row.ws3-version { gap:var(--sp-3); padding-right:var(--card-pad); }
     .ws3-version .ui-row-text { flex:1; min-width:0; }
     .ws3-about-build { margin:var(--sp-4) 0 0; color:var(--text-3); font-family:var(--font-ui); font-size:var(--ts-label); text-align:center; }
@@ -6405,10 +6396,8 @@
     .rd-study-switch .ui-seg { width: 100%; }
     /* POL1: prophecy Expand / Collapse all, in the page above the first group (was the .mode-toggle-wrap FAB) */
     .prophecy-expand-row { display: flex; flex-wrap: wrap; justify-content: flex-end; margin: var(--sp-2) 0 var(--sp-1); }
-    .prophecy-expand-btn { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--tap); padding: 0 var(--sp-1); border: 0; background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--fsc-14); font-weight: 500; cursor: pointer; }
-    .prophecy-expand-btn svg { width: var(--icon-sm); height: var(--icon-sm); }
     /* "25 prophecies" at that row's left, "14 of 25" under a prophecy's name: each opens the list */
-    .prophecy-place { display: flex; align-items: center; justify-content: center; gap: var(--sp-1); min-height: var(--tap); margin: 0 auto; padding: 0 var(--sp-2); border: 0; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--fsc-14); cursor: pointer; }
+    .prophecy-place { display: flex; width: fit-content; margin: 0 auto; }
     .prophecy-group-label + .prophecy-place { margin: -1rem auto var(--sp-1); }
     .prophecy-expand-row .prophecy-place { margin: 0 auto 0 0; padding-left: 0; }
     /* ── end W2h readers (r-bible, r-study, r-book) ── */
@@ -6500,16 +6489,6 @@
       font-family: var(--font-ui); font-size: var(--fsc-11); letter-spacing: 0.08em;
       color: var(--gold); min-width: 44px; text-align: right; flex-shrink: 0;
     }
-    .txtsize-reset {
-      font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 500; color: var(--btn-text);
-      background: transparent; border: 1px solid var(--btn-line); border-radius: var(--r-chip);
-      padding: 6px 10px; cursor: pointer; flex-shrink: 0;
-      transition: all 0.18s ease; -webkit-tap-highlight-color: transparent;
-    }
-    .txtsize-reset:disabled { opacity: 0.3; cursor: default; }
-    .txtsize-reset:active:not(:disabled) { background: var(--gold-faint); color: var(--gold); }
-    /* A09.11: Text Size's reset shows only away from 100%, at full contrast, and says what it does. */
-    .txtsize-reset.txtsize-reset-full { color: var(--gold); border-color: var(--gold-dim); min-height: 44px; }
     /* Settings at large text (Text Size 1.8 and up, the root class vot-large-text; U05.3): px gutters, no group icon,
        the value buttons take the full row and wrap, so nothing is cut at the card edge at 300%. */
     .vot-large-text .settings-screen { padding-left: 12px; padding-right: 12px; }
@@ -7839,22 +7818,22 @@
     .sw-group-count { flex: none; font-family: var(--font-ui); font-size: calc(var(--fsc-14) * var(--font-scale, 1)); color: var(--sw-text-meta); }
     .sw-group .sw-chev { transform: rotate(90deg); }
     .sw-group .sw-chev.is-open { transform: rotate(-90deg); }
-    .sw-group .sw-row, .sw-choice .sw-choice-list .sw-row { border-radius: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+    .sw-group .sw-row { border-radius: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
     .sw-group .sw-row-main { padding: 7px 8px 7px 14px; }
     .sw-group > .sw-more { margin: 2px 14px 8px; }
     .sw-panel .sw-row-tag { font-family: var(--font-ui); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); }
     .sw-panel :is(.sw-row-text-go, .sw-row-quote) { font-style: italic; }
-    /* threads where the reader tapped: one card of rows */
-    .sw-choice-list { display: grid; margin-top: 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.045); overflow: hidden; }
-    .sw-choice .sw-choice-list .sw-row:first-child { box-shadow: none; }
+    /* threads where the reader tapped, and the strongest in view: a card each with space between, as every list in the app (Corbin 12-22) */
+    .sw-choice-list { display: grid; gap: 8px; margin-top: 12px; }
+    .sw-choice-list .sw-row { border: 1px solid var(--sw-control-border); border-radius: 12px; }
     /* one connection: each end a card with its two worded buttons; the trail names the card */
-    .sw-verse.is-card { padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.045); }
+    .sw-verse.is-card { padding: 12px 14px; border: 1px solid var(--sw-control-border); border-radius: 12px; }
     .sw-verse.is-card .sw-verse-ref { font-size: calc(var(--fsc-18) * var(--sw-ts)); color: var(--sw-title); }
     .sw-verse.is-card .sw-verse-text { font-size: calc(var(--fsc-16) * var(--sw-ts)); }
     .sw-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .sw-act {
       position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px 0 12px;
-      border: 0; border-radius: 19px; background: rgba(255, 255, 255, 0.07); color: var(--sw-title); cursor: pointer;
+      border: 1px solid var(--sw-control-border); border-radius: var(--r-pill); background: none; color: var(--sw-title); cursor: pointer;
       font-family: var(--font-ui); font-size: var(--fsc-14); font-weight: 500;
     }
     .sw-act::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
@@ -7869,16 +7848,16 @@
     .sw-root.sw-panel-open .sw-wbot .sw-legend-count { display: none; }
     /* where the Volumes cite it: each passage a card with worded buttons */
     .sw-cites { display: grid; gap: 8px; }
-    .sw-cite { padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.045); }
+    .sw-cite { padding: 12px 14px; border: 1px solid var(--sw-control-border); border-radius: 12px; }
     .sw-panel .sw-cite-source { font-family: var(--font-ui); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); }
     .sw-cite .sw-acts { align-items: center; }
-    /* List (was Nearby): In view, the chapter at the centre as a card, its strongest threads as one card of rows */
+    /* List (was Nearby): In view, the chapter at the centre as a card, its strongest threads a card each */
     .sw-inview-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
     .sw-inview-head .sw-panel-title { margin: 0; font-size: calc(var(--fsc-20) * var(--sw-ts)); }
     .sw-root .sw-inview-head .sw-panel-meta { margin: 0; font-family: var(--font-ui); font-size: calc(var(--fsc-13) * var(--sw-ts)); }
     .sw-inview-chapter {
       display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-top: 12px; padding: 8px 12px;
-      box-sizing: border-box; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.045); color: inherit;
+      box-sizing: border-box; border: 1px solid var(--sw-control-border); border-radius: 12px; background: none; color: inherit;
       text-align: left; font-family: var(--sw-font); cursor: pointer;
     }
     .sw-inview-chapter:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
@@ -7887,8 +7866,6 @@
     .sw-inview-chapter .sw-row-ref { color: var(--sw-title); }
     .sw-root .sw-inview-chapter .sw-row-text { font-family: var(--font-ui); font-size: calc(var(--fsc-13) * var(--sw-ts)); }
     .sw-list .sw-sec .sw-choice-list { margin-top: 0; }
-    .sw-list .sw-choice-list .sw-row { border-radius: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
-    .sw-list .sw-choice-list .sw-row:first-child { box-shadow: none; }
     /* ── end WA5 web ── */
     /* ── WA6 web: Filters, My Web with no links and My Web's list to the v2 pictures (mock web.html w-filters, w-mine0,
        w-list). The chrome only, dark in both themes as the web's always is; the drawing is untouched. ── */
@@ -7903,7 +7880,8 @@
     .sw-filter-head { display: flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: calc(4px + var(--sw-safe-top)) calc(6px + var(--sw-safe-right)) 4px 18px; border-bottom: 1px solid var(--sw-hairline); }
     .sw-filter-head h2 { margin: 0; font-family: var(--sw-font); font-size: var(--fsc-20); font-weight: 700; line-height: 1; color: var(--sw-title); }
     .sw-filter-count { flex: 1 1 auto; min-width: 0; padding-left: 4px; color: var(--sw-text-meta); font-size: var(--fsc-13); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .sw-filter-clear { position: relative; min-height: 44px; padding: 0 10px; background: none; border: 0; color: var(--sw-gold); font: 600 var(--fsc-15) var(--font-ui); cursor: pointer; }
+    .sw-filter-clear { position: relative; min-height: 34px; padding: 0 12px; background: none; border: 1px solid var(--sw-panel-edge); border-radius: var(--r-pill); color: var(--sw-gold); font: 600 var(--fsc-14) var(--font-ui); cursor: pointer; }
+    .sw-filter-clear::after { content: ''; position: absolute; inset: -5px -2px; }
     .sw-filter-clear:disabled { color: var(--sw-text-muted); font-weight: 500; cursor: default; }
     .sw-filter-clear:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; border-radius: 8px; }
     .sw-root .sw-filter-close { width: 44px; min-width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--sw-text-meta); }
@@ -8120,7 +8098,7 @@
 
 .ans-h2,.ans-az-letter{font-weight:400;font-size:min(var(--fs-24),8vw);line-height:1.25;color:var(--cream);margin:0;text-wrap:balance}
 .ans-row-title,.ans-tab,.ans-btn,.ans-num,.ans-search-input {font-size:min(var(--fs-18),7vw);line-height:1.35}
-.ans-row-sub,.ans-meta,.ans-metarow,.ans-chip,.ans-textbtn,.ans-count,.ans-note,.ans-src,.ans-contents-line,.ans-hit-src,.ans-credit,.ans-figcap,.ans-thumb-t,.ans-rail .ans-row-title{font-size:min(var(--fs-15),5.6vw);line-height:1.45}
+.ans-row-sub,.ans-meta,.ans-metarow,.ans-chip,.ans-count,.ans-note,.ans-src,.ans-contents-line,.ans-hit-src,.ans-credit,.ans-figcap,.ans-thumb-t,.ans-rail .ans-row-title{font-size:min(var(--fs-15),5.6vw);line-height:1.45}
 .ans-label{font-family: var(--font-ui);font-weight:400;font-size:clamp(var(--fsc-12),3.6vw,var(--fs-13));line-height:1.4;letter-spacing: var(--track-label);text-transform:uppercase;color: var(--label);margin:0}
 .ans-lead,.ans-meta,.ans-metarow,.ans-row-sub,.ans-count,.ans-note,.ans-hit-src,.ans-credit,.ans-figcap,.ans-src {color:var(--cream-muted)}
 .ans-num,.ans-chev,.ans-ico,.ans-search-btn,.ans-disc,.ans-btn{color:var(--gold)}
@@ -8153,7 +8131,7 @@
 
 /* Ask block: label, field, chips */
 .ans-ask{margin-top:24px}
-.ans-textbtn{display:flex;width:fit-content;align-items:center;gap:4px;min-height:48px;color:var(--cream-dim)} /* r2: 48; block-level (each stands on its own line), so no line-box strut pads it: at Text Size 3 an inline-flex one sat ~20px low */
+.ans-textbtn{display:flex;width:fit-content} /* block-level (each stands on its own line): at Text Size 3 an inline-flex one sat ~20px low in a line box */
 .ans-search{position:relative;margin-top:4px}
 .ans-search-input{display:block;width:100%;height:56px;padding:0 56px 0 16px;border:1px solid var(--border);border-radius:12px;background:var(--bg3);color:var(--input-text);outline:none;-webkit-appearance:none}
 .ans-search-input:focus{border-color:var(--cream-muted);box-shadow:inset 0 0 0 1px var(--cream-muted)} /* r2: a 2px muted edge, no gold box */
@@ -8467,10 +8445,10 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 
 /* A30. Contents sheet excerpt rows start on the section titles' line at every size: the indent is the number
    column's own width (max(40px,1.8em) of the row title's size) plus the 16px gap, 56px at Text Size 1 as before */
-.ans-toc-ex,.ans-toc-more{padding-left:calc(max(40px,1.8 * min(var(--fs-18),7vw)) + 16px)} /* (R7's "Show N more" too) */
+.ans-toc-ex{padding-left:calc(max(40px,1.8 * min(var(--fs-18),7vw)) + 16px)}
 /* A30b. A level-2 section's excerpts (class is-l2 on the excerpt row, as on its section row) also take the 24px l2
    indent, so the passages of "1.2 Easter" start under "Easter", not under section 1's title */
-.ans-toc-ex.is-l2,.ans-toc-more.is-l2{padding-left:calc(max(40px,1.8 * min(var(--fs-18),7vw)) + 40px)}
+.ans-toc-ex.is-l2{padding-left:calc(max(40px,1.8 * min(var(--fs-18),7vw)) + 40px)}
 
 /* A31 (Codex critique 9). An "Also see:" row is a row, so a link that wraps sets at the row-title line height
    (18/1.35, as .ans-linkrow-t) instead of the reading 1.6: two lines read as one row, 64px instead of 76px
@@ -8520,7 +8498,6 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 
 /* R7. Contents sheet: a section with more than 4 excerpts shows 3, then "Show N more ⌄" on the excerpts' own indent.
    Block-level flex: as an inline-flex button it sat on a line box and took the sheet's strut (+20px above it at ts3) */
-.ans-toc-more{display:flex;width:100%;border-bottom:1px solid var(--border)} /* its indent is A30's */
 
 /* R8 (O2). The translation note inside the kit scripture sheet (portaled to body, so outside .ans-sheet's resets) */
 
@@ -8624,10 +8601,8 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-qs{margin:12px 0 0;font-family:var(--font-serif);font-size:var(--ts-value);line-height:2;color:var(--text-2)}
 .ans-q{position:relative;display:inline;margin:0 .45em 0 0;padding:0;border:0;background:none;color:var(--text-1);font:inherit;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--hairline);text-underline-offset:4px;cursor:pointer}
 .ans-q::before{content:"";position:absolute;inset:-10px -3px}
-.ans-q.is-more{margin:0;color:var(--accent);font-family:var(--font-ui);font-size:var(--ts-meta);font-weight:500;text-decoration:none}
-.ans-landing .ans-browse-head{margin-top:10px}
-.ans-head-link{position:relative;min-height:var(--tap);padding:0 2px;color:var(--accent);font-family:var(--font-ui);font-size:var(--ts-meta);font-weight:500}
-.ans-head-link::before{content:"";position:absolute;inset:0 -8px} /* 0125: 'A–Z' is 28 px of words; the press is 44 */
+.ans-q-more{vertical-align:middle}
+.ans-landing .ans-browse-head{margin-top:0;padding-top:10px} /* inside the block, so A-Z opens with it clear of the bar */
 /* Corbin 11-28 "Get rid of the list of the number of topics": no count under the name; a lone chevron at the tile's
    right edge, on the numeral's line, says it opens and takes no width from the name (it fits one line as before).
    Large text puts it at the end of the row (A25). */
@@ -8647,7 +8622,6 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-hero .ans-contents-line:active{background:var(--pressed)}
 .ans-hero .ans-contents-line .ans-chev{color:var(--accent)}
 .ans-part-foot{margin:28px 0 4px;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
-.ans-group-all{min-height:var(--tap);padding:0 10px 0 16px;border:1px solid var(--line);border-radius:var(--r-pill);color:var(--accent)}
 .ans-bar-field{position:relative;flex:1;min-width:0;margin:0 var(--sp-4) 0 4px}
 .ans-bar-field .ans-search-input{display:block;width:100%;height:var(--tap);padding:0 44px 0 16px;border: 1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-1);color:var(--text-1);font-family:var(--font-ui);font-size:var(--ts-control);outline:none;-webkit-appearance:none}
 .ans-bar-field .ans-search-btn{position:absolute;top:0;right:0;width:44px;height:var(--tap);padding:0;border:0;background:none;color:var(--text-2)}
@@ -8738,16 +8712,15 @@ button.ans-runhead.is-under::after{content:none}
 .ans-toc-cur .ans-toc-sec{align-items:flex-start;padding-top:14px}
 .ans-toc-cur .ans-num{padding-top:3px}
 .ans-toc-cur .ans-toc-sec .ans-row-sub,.ans-toc .ans-now{font-style:normal;color:var(--accent)}
-.ans-toc .ans-toc-ex,.ans-toc .ans-toc-more{min-height:var(--tap);padding:2px 12px 2px 54px}
-.ans-toc .ans-toc-ex.is-l2,.ans-toc .ans-toc-more.is-l2{padding-left:78px}
+.ans-toc .ans-toc-ex{min-height:var(--tap);padding:2px 12px 2px 54px}
+.ans-toc .ans-toc-ex.is-l2{padding-left:78px}
 .ans-toc .ans-toc-ex .ans-row-sub{font-family:var(--font-serif);font-size:var(--ts-value);line-height:1.5;color:var(--text-1)}
-.ans-toc .ans-toc-more{border:0;color:var(--accent);font-family:var(--font-ui);font-size:var(--ts-value)}
+.ans-toc .ans-toc-more{margin:4px 0 12px 54px}
+.ans-toc .ans-toc-more.is-l2{margin-left:78px}
 /* a-cmd: the heading, the verse, its topics, then the commandments either side */
 .ans-sheet .ans-cmd-t{margin-top:6px;font-family:var(--font-serif);font-weight:500;color:var(--text-1)}
 .ans-sheet .ans-verse{margin-top:10px;font-family:var(--font-serif);font-size:var(--ts-headline);line-height:1.45;color:var(--text-1)}
 .ans-sheet .ans-head{margin-top:10px}
-.ans-sheet .ans-head .ans-textbtn{min-height:var(--tap);gap:2px;font-family:var(--font-ui);font-size:var(--ts-value);font-weight:500;color:var(--accent)}
-.ans-sheet .ans-head .ans-textbtn .ans-chev{color:var(--accent)}
 .ans-cmd-step{margin-top:24px}
 .ans-cmd-step .ans-tile-btn{min-width:0;padding:6px 12px;gap:4px;border-radius:calc(var(--btn-h) / 2);background:var(--surface-2);white-space:normal;text-align:center;line-height:1.25}
 /* lw-ui-8: the step labels wrap ('III · His name in vain' was clipped at text 1 on 360 px); round on one line, a rounded box
@@ -8763,7 +8736,7 @@ button.ans-runhead.is-under::after{content:none}
 .ans-card-foot{margin-top:20px}
 .ans-sheet .ans-card-foot .ans-btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:var(--btn-h);margin:0;border:1.3px solid var(--btn-edge);border-radius:var(--r-pill);background: var(--btn);color: var(--btn-ink);font-family:var(--font-ui);font-size:var(--ts-control);font-weight:500}
 .ans-sheet .ans-card-foot .ans-btn .ans-ico{color:var(--btn-ink)}
-.ans-card-copy{display:flex;justify-content:center;width:100%;min-height:var(--btn-h);margin-top:4px;font-family:var(--font-ui);font-size:var(--ts-control);color:var(--text-2)}
+.ans-card-copy{width:100%;min-height:var(--btn-h);margin-top:var(--sp-2);font-size:var(--ts-control)}
 /* a-about: the page's title, one line on what this is, then two cards */
 .ans-about-t{margin:6px 0 0;font-family:var(--font-serif);font-size:var(--ts-headline);font-weight:500;color:var(--text-1)}
 .ans-about-lede{margin:6px 0 14px;font-family:var(--font-ui);font-size:var(--ts-value);line-height:1.5;color:var(--text-2)}
@@ -8782,7 +8755,7 @@ button.ans-runhead.is-under::after{content:none}
 :is(.ans-media-page,.ans-foot) .ans-disc{display:flex;align-items:center;justify-content:center;flex:none;width:var(--icon-chip);height:var(--icon-chip);border-radius:50%;background:var(--surface-2);color:var(--accent)}
 .ans-media-page .ans-media-sub{display:block;font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}
 .ans-media-page .ans-box>.ans-row{gap:12px;padding-left:14px}
-.ans-media-all{min-height:var(--tap);padding:0 16px;gap:2px;font-family:var(--font-ui);font-size:var(--ts-value);color:var(--accent)}
+.ans-media-all{margin:8px 0 12px 14px}
 .ans-saved-note{margin:6px 0 0;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
 .ans-saved-row{position:relative;display:flex;align-items:flex-start;gap:4px;padding:14px 4px 14px 14px;border-bottom:1px solid var(--hairline)}
 .ans-saved-row:last-child{border-bottom:0}
@@ -8809,7 +8782,7 @@ button.ans-runhead.is-under::after{content:none}
 .ans-bar-field .ans-search-lead{position:absolute;top:0;left:0;width:40px;height:var(--tap);display:grid;place-items:center;color:var(--text-2);pointer-events:none}
 .ans-bar-field .ans-search-lead+.ans-search-input{padding-left:40px}
 .ans-sheet .ans-card{max-width:min(100%,280px)}
-.ans-saved-surprise{margin:0 auto;font-family:var(--font-ui);font-size:var(--ts-control);font-weight:500;color:var(--text-1)}
+.ans-saved-surprise{margin:12px auto 0}
 /* ── end FA answers ── */
 /* ── INSTALL AS AN APP (ip1, 2026-09-25; mockup lanes/myweb/out/mockups/ip1/ip1-r2-endcard.png) ──
    A card at the end of a chapter or letter, above the prev/next cards; SHOW ME HOW opens a bottom sheet of
@@ -8871,7 +8844,6 @@ body.light .install-ask-go { color: #fff; }
 
 /* U01.1: "Mark as read" at a letter's end, "✓ Read · Undo" once it is. Quiet: a link, not a card. */
 .mark-read-row { display: flex; align-items: center; justify-content: center; gap: 0 var(--sp-3); margin: var(--sp-1) auto var(--sp-3); font-family: var(--font-ui); font-size: var(--ts-value); }
-.mark-read-undo { min-height: var(--tap); padding: 0 var(--sp-2); }
 .mark-read-done { color: var(--accent); font-weight: 500; }
 
 /* Wave 3 large text (J-w3g1.1): rules for text sizes of 1.8 and up, keyed on the root class use-settings sets. */
@@ -9018,7 +8990,9 @@ body.light .install-ask-go { color: #fff; }
       .tab-tile-open:hover ~ .tab-tile-pic { box-shadow: 0 0 0 1px var(--btn-line); }
       .pl-check:hover > span { border-color: var(--accent); }
       .ui-btn.is-primary:hover:not(:active, :disabled) { filter: brightness(1.08); }
-      :is(.ui-link, .bar-text-action, .ui-tool, .ui-btn.is-text, .ans-head-link, .ans-textbtn, .srch-more-link, .srch-sort-btn, .srch-corrected-link, .note-row-source-seg):hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+      :is(.ui-link, .ui-tool, .ui-btn.is-text):hover:not(:disabled) { border-color: var(--btn-line); background: var(--hover); }
+      .bar-text-action:hover { border-color: var(--accent); }
+      :is(.srch-more-link, .srch-sort-btn, .srch-corrected-link, .note-row-source-seg):hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
       :is(.srch-also-toggle, .srch-places-toggle):hover { color: var(--gold-bright); }
       .ans-q:hover { text-decoration-color: var(--accent); }
     }
