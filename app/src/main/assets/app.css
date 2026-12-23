@@ -1516,6 +1516,15 @@
         .audio-manager-sheet.now-playing { overflow-y: auto; overscroll-behavior: contain; }
         .np-body { flex: 1 0 auto; }
       }
+      /* On its side with room for two columns: the words (or the cover) at the left, the controls at the right, so Pause,
+         Speed and Up next are in sight without a scroll. The row is as high as the controls need: at large text the
+         player still scrolls as a whole, and the words scroll in their own column. */
+      @media (max-height: 500px) and (min-width: 600px) {
+        .audio-manager-sheet.now-playing { left: 0; width: auto; border-left: 0; box-shadow: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); grid-template-rows: auto 1fr; column-gap: 24px; }
+        .np-head { grid-column: 1 / -1; }
+        .np-dock { align-self: center; }
+        .now-playing .np-cover { --np-cover: clamp(96px, calc(100dvh - 18.5rem), 200px); }
+      }
 
       /* ── W3e listen: the player's small sheets (PlayerSheets.jsx; listen.html au-speed, au-sleep, au-voice, au-upnext).
          A surface-1 sheet, a serif sheet title with its value in gold beside it, surface-2 options in a fixed grid, a
