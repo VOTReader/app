@@ -31,7 +31,7 @@ function Page({ place }) {
   if (slow && slow.key === place.bookId + ':' + place.chapter) throw slow.p;
   const { frame } = React.useContext(PageContext);
   React.useLayoutEffect(() => { frame({ className: 'chapter' }); }, [frame]);
-  return <div className="screen-scroll"><h1>{place.bookId + ' ' + place.chapter}</h1><button>Next card</button></div>;
+  return <div className="screen-scroll"><h1>{place.bookId + ' ' + place.chapter}</h1><button>Next card</button>{place.chapter === 8 ? <div className="reading-end" /> : null}</div>;   // Genesis 8's end is always in sight
 }
 const routes = (place) => ({ 'bible-ch': () => <Page place={place} /> });
 const build = (deps) => routes(deps.place);
@@ -115,6 +115,28 @@ describe('ReaderPager', () => {
     expect(document.activeElement).toBe(search);
     search.blur(); act(() => { turnPage('next'); }); await quiet();
     expect(document.activeElement).toBe(document.body); expect(tab.chapterNum).toBe(7);
+  });
+
+  it('opens a page of this sitting where it was left, the app closed in between or not, and one of another day at its top', async () => {
+    const hour = 3600e3; const place = (h) => ({ y: 700, pct: 0.5, anchorKey: null, anchorOff: 0, at: Date.now() - h * hour });
+    const { at: _none, ...before } = place(0);   // kept by a version that did not say when
+    await open({ ...TAB, scrollPositions: { 'genesis-6': place(2), 'genesis-4': place(30), 'genesis-7': before } });
+    expect(page('genesis:6').querySelector('.screen-scroll').scrollTop).toBe(700); expect(page('genesis:4').querySelector('.screen-scroll').scrollTop).toBe(0);
+    act(() => { turnPage('next'); }); await quiet();
+    expect(tab.scrollPositions['genesis-6'].y).toBe(700); expect(live().querySelector('.screen-scroll').scrollTop).toBe(700);
+    act(() => { turnPage('next'); }); await quiet();
+    expect(tab.scrollPositions['genesis-7'].y).toBe(0);
+  });
+
+  it('opens a page read to its end at its top, but turned straight back to it stands as it was left', async () => {
+    await open({ ...TAB, chapterNum: 7, scrollPositions: { 'genesis-8': { y: 700, pct: 1, anchorKey: null, anchorOff: 0, at: Date.now() } } });
+    act(() => { turnPage('next'); }); await quiet();
+    const col = live().querySelector('.screen-scroll');
+    expect(col.scrollTop).toBe(0); expect(tab.scrollPositions['genesis-8'].y).toBe(0);
+    col.scrollTop = 650;
+    act(() => { turnPage('prev'); }); await quiet();
+    act(() => { turnPage('next'); }); await quiet();
+    expect(live().querySelector('.screen-scroll')).toBe(col); expect(col.scrollTop).toBe(650);
   });
 
   it('reads on in a list, under the list\'s own bar', async () => {

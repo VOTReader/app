@@ -99,15 +99,21 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
-import { captureAnchor, placeTarget, announcePlaced } from '../utils/scroll-place.js';
+import { captureAnchor, placeTarget, atTextEnd, announcePlaced } from '../utils/scroll-place.js';
 import { lineToKeep } from '../utils/page-line.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { pageToTop } from '../utils/page-top.js';
 import { scrollKeyOf, landingMade, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
-import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
+import { isSearchLook } from '../utils/search-visit.js';
+import { COL_BY_INDEX_SC, COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
 /** The reader's own lists, by their scroll keys: opened from the Library or Progress they start at the top. */
 const OWN_LISTS = new Set(['notes-index', 'highlights-index', 'bookmarks-index', 'journal-home', 'links-index', 'history']);
+
+/** Where a page is picked to be read, by scroll key: a book's chapters, a volume's letters, the shelves, Answers' lists. */
+const CONTENTS = /^(bible-idx-|matthew-idx$|bible-study-index-|scripture-genre-|(scriptures|studies|answers)-home$|answers-(group-|saved$))/;
+/** Opened from these a page is one he goes back to, whatever way it is called: it opens where he left it, read or not. */
+const RETURNS = new Set(['home', 'history', 'library']);
 
 // ── scrollPositions LRU bound (Wave 0) ─────────────────────────────────────
 // The per-tab scrollPositions map grew MONOTONICALLY forever — every screen
@@ -133,7 +139,8 @@ export const SCROLL_RUN_DISK_MS = 15000;
 /**
  * Return a copy of `map` with `key` set to `record`, `key` marked
  * most-recently-used, and the map pruned to SCROLL_POSITIONS_MAX entries
- * (coldest-first). The ONLY write path for tab.scrollPositions.
+ * (coldest-first). The ONLY write path for tab.scrollPositions. `at`: when he was last there, which is how a page
+ * turned to knows a place of this sitting from one of another day (ui/pager/ReaderPager.jsx).
  *
  * @param {object | undefined} map
  * @param {string} key
@@ -143,7 +150,7 @@ export const SCROLL_RUN_DISK_MS = 15000;
 function mergeScrollPosition(map, key, record) {
   const next = { ...(map || {}) };
   delete next[key]; // re-insert → most-recently-used
-  next[key] = record;
+  next[key] = typeof record === 'object' ? { ...record, at: Date.now() } : record;
   const keys = Object.keys(next);
   const excess = keys.length - SCROLL_POSITIONS_MAX;
   for (let i = 0; i < excess; i++) delete next[keys[i]];
@@ -217,7 +224,9 @@ function recordOf({ key: _key, ...rec }) { return rec; }
 // fallback, the container is tall enough), or a bounded deadline passes.
 var HOLD_MS = 6000;
 var HANDS = ['touchstart', 'wheel', 'keydown', 'pointerdown'];
-function startRestore(saved) {
+/** @param {any} saved @param {(() => void) | null} [onRead]  given for a page opened anew: one he had read to its end then opens at
+ *  its top, and this is told so. */
+function startRestore(saved, onRead) {
   var legacyY = (saved == null) ? 0
     : (typeof saved === 'number' ? saved : (typeof saved.y === 'number' ? saved.y : 0));
   var anchorKey = (saved && typeof saved === 'object') ? (saved.anchorKey || null) : null;
@@ -234,7 +243,12 @@ function startRestore(saved) {
 
   // Best target available THIS frame: the content anchor if its element is in
   // the DOM (precise), else the saved pixel y.
-  function best() { return placeTarget(__scrollEl, saved); }
+  function best() {
+    var t = placeTarget(__scrollEl, saved);
+    if (!onRead || !t.anchored || !atTextEnd(__scrollEl, t.y)) return t;
+    saved = null; onRead();
+    return { y: 0, anchored: true };
+  }
   function settle() {
     raf = requestAnimationFrame(function () {
       if (__scrollEl) { __scrollEl.scrollTop = best().y; announcePlaced(__scrollEl); } // re-apply post-commit layout pass
@@ -376,6 +390,8 @@ export function useScrollMemory({
   const prevTabRef = React.useRef(activeTab);
   const prevTabsRef = React.useRef(/** @type {any[] | null} */ (Array.isArray(tabs) ? tabs : null));
   const switchedRef = React.useRef(false);
+  // How many pages the way back holds, at the last commit and at this one: a link makes it longer, Back shorter.
+  const wayRef = React.useRef({ was: 0, now: 0 });
   // lw-check-fix-11 (review 12-06 MED 1): the restore below must follow the TAB, not only its key and index. Closing
   // the shown tab slides the next one into the same index, and Undo's Reopen puts one back there; with both tabs on
   // the same chapter or letter neither the key nor the index changes, so the restore did not run and the tab that
@@ -590,6 +606,7 @@ export function useScrollMemory({
     const now = Array.isArray(tabs) ? tabs : null;
     const switched = tabSwitched(left, prevTabsRef.current, prevTabIdxRef.current, activeTab, tabs, activeTabIdx);
     switchedRef.current = switched;
+    wayRef.current = { was: wayRef.current.now, now: ((activeTab && activeTab.fromLetterStack) || []).length };
     const live = liveScrollRef.current;
     if (switched && liveDirtyRef.current && left && live && live.key === scrollKeyRef.current && typeof setTabsRef.current === 'function') {
       const prevKey = live.key;
@@ -630,12 +647,12 @@ export function useScrollMemory({
     //   - stash key must MATCH the key being left (a stale stash from two
     //     screens ago must not leak onto a screen the user never scrolled)
     const prevKey = scrollKeyRef.current;
-    const live = liveScrollRef.current;
-    if (!switchedRef.current && prevKey !== key && live && live.key === prevKey) {
-      updateActiveTab((t) => ({
-        scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, recordOf(live))
-      }));
-      liveDirtyRef.current = false;
+    // A page left without a scroll keeps its place, and is a page he has just been on.
+    const live = liveScrollRef.current && liveScrollRef.current.key === prevKey ? recordOf(liveScrollRef.current) : null;
+    const left = live || (activeTab && activeTab.scrollPositions && activeTab.scrollPositions[prevKey]);
+    if (!switchedRef.current && prevKey !== key && left) {
+      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, left) }));
+      if (live) liveDirtyRef.current = false;
     }
     scrollKeyRef.current = key;
     // The field being written in went with its screen: the page is its whole height again (use-keyboard-inset) before
@@ -674,7 +691,16 @@ export function useScrollMemory({
     const anew = songsPush || listAnew || homeAnew;
     const saved = anew ? null : activeTab && activeTab.scrollPositions && activeTab.scrollPositions[key];
     // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
-    if (anew) { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; }
+    const atTop = () => { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; };
+    if (anew) atTop();
+    // A page he picks from its contents or a search, or that a link in another page opens, is opened to be read: read to its
+    // end before, it opened on its last line and the cards after it. Then it opens at its top; half read, where he was.
+    // Back, another tab, the app opened again, Continue reading and the lists of what he has read return to a page: exactly there.
+    const { was, now } = wayRef.current;
+    const stack = (activeTab && activeTab.fromLetterStack) || [];
+    const picked = !opening && !switchedRef.current && prevKey !== key && now >= was && (
+      now > was ? !RETURNS.has(stack[now - 1].sourceScreen)
+        : CONTENTS.test(prevKey) || COL_BY_INDEX_SC.has(prevKey) || prevKey === 'search' && isSearchLook({ ...activeTab, screen, bookId, chapterNum, letterId, studyId, studyChapterId }));
     // A page turned to already stands where it belongs, and so does a page turned back to (ui/pager/ReaderPager.jsx).
     if (__scrollEl && /** @type {any} */ (__scrollEl).votPlaced) return;
 
@@ -684,7 +710,7 @@ export function useScrollMemory({
     // the PERF4 content-visibility lift and the cold-boot retry; returning it as
     // this layout effect's cleanup cancels pending frames if a rapid re-nav
     // supersedes the restore.
-    return startRestore(saved);
+    return startRestore(saved, picked ? atTop : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. activeTab derives from tabs[activeTabIdx]; activeTabIdx is already in deps so tab-switch correctly re-runs; tabSwitchCount re-runs it for a switch at the same index and key (a close, Undo's Reopen). surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. updateActiveTab is useCallback([activeTabIdx]) — its identity only changes with activeTabIdx, which IS a dep, so the closure is never stale.
   }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, inList, activeTabIdx, tabSwitchCount]);
 

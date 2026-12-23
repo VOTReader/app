@@ -17,6 +17,8 @@
    A tap or a finger that comes sooner mounts it at once. The text it needs is fetched two pages ahead.
 
    WHERE IT OPENS (Corbin's lead, 12-22): at its top, unless the reader was on it earlier in this sitting: then where he left it.
+   A sitting outlives the app: Chrome drops a page that waits in the background, so it is told by when he was last there (`at`, on
+   the place). One he had read to its end opens at its top again, but for the page just turned from, still on the strip as he left it.
    THE FOCUS goes along: when the page left behind held it (its Next card pressed by keyboard or a screen reader), the new page's
    heading takes it once the strip is at rest, with no ring drawn. Focus in the bar, or anywhere else, stays where it is.
 
@@ -27,7 +29,7 @@
 import { RouteSlot } from '../../components/RouteSlot.jsx';
 import { onIdle } from '../../utils/on-idle.js';
 import { paintAnnotations } from '../../utils/paint-annotations.js';
-import { placeTarget, announcePlaced } from '../../utils/scroll-place.js';
+import { placeTarget, atTextEnd, announcePlaced } from '../../utils/scroll-place.js';
 import { scrollKeyForTab } from '../../utils/tabs.js';
 import { placeKey } from '../../utils/reading-order.js';
 import { readingHost, readingOf, stepFrom, turnPatch, pageKey, tabNavOf } from '../../utils/reading-list.js';
@@ -45,8 +47,13 @@ import { usePageEnd } from './use-page-end.js';
 /** @typedef {import('../../utils/reading-list.js').Page} Page */
 /** @typedef {import('./page-window.js').Mounted} Mounted */
 
-/** The pages the reader has had before him in this sitting (since the app was opened). */
-const seen = new Set();
+/** How long after he was last on a page it is still the same sitting. */
+const SITTING = 12 * 60 * 60 * 1000;
+/** Where a page the reader comes to opens. @param {any} col @param {any} place its saved one */
+function opensAt(col, place) {
+  const y = place && Date.now() - place.at < SITTING ? placeTarget(col, place).y : 0;
+  return atTextEnd(col, y) ? 0 : y;
+}
 /** Slots walked before the strip counts from here again. */
 const FAR = 40;
 
@@ -83,7 +90,7 @@ const PageFrame = React.memo(function PageFrame(/** @type {any} */ { m, active, 
     if (active) { was.current = true; return undefined; }
     const col = columnOf(ref.current);
     if (!col) return undefined;
-    const put = () => { const y = placeTarget(col, savedRef.current()).y; if (Math.abs(col.scrollTop - y) >= 1) col.scrollTop = y; announcePlaced(col); };
+    const put = () => { const y = was.current ? placeTarget(col, savedRef.current()).y : opensAt(col, savedRef.current()); if (Math.abs(col.scrollTop - y) >= 1) col.scrollTop = y; announcePlaced(col); };
     if (!was.current) { paintAnnotations(); put(); }
     col.votPlaced = true;
     let h = col.scrollHeight;
@@ -127,7 +134,6 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
   const liveColumn = React.useMemo(() => ({ get current() { return columnOf(els.get(now.current.live.id)); } }), [els]);
 
   const savedOf = (/** @type {Page} */ p) => () => {
-    if (!seen.has(pageKey(p))) return null;
     const t = now.current.tab;
     const places = t.scrollPositions || {};
     // A page that is not the list's own is a side trip's while one is on (reading-list.js placesUnder).
@@ -181,7 +187,8 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
         setWin((x) => turned(x, slot, to.key));
         host.patch((/** @type {any} */ t) => {
           const p = turnPatch(t, to.page, carry);
-          if (seen.has(to.key)) return p;
+          const col = columnOf(els.get(to.id));
+          if (col && col.scrollTop > 0) return p;
           // It opens at its top: that is its place now, whatever was kept from another day.
           const { [scrollKeyForTab({ ...t, ...p })]: _old, ...rest } = t.scrollPositions || {};
           return { ...p, scrollPositions: { ...rest, [scrollKeyForTab({ ...t, ...p })]: { y: 0, pct: 0, anchorKey: null, anchorOff: 0 } } };
@@ -209,7 +216,6 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
     now.current = { w, tab, deps, live };
     const was = strips.current; strips.current = w;
     if (was.open !== w.open) engine.reset(); else if (was.count !== w.count) engine.recount();
-    seen.add(key);
     engine.refocus();
   });
   // What a render sets of its own state is forgotten once a transition that waited through it (a neighbour's mount) is drawn: that

@@ -160,6 +160,12 @@ export function captureAnchor(el) {
   return past ? { ...at, anchorTail: Math.round(el.scrollHeight - el.scrollTop + cRect.top - foundRect.bottom) } : at;
 }
 
+/** Has he read to the end of the text at this place: is its last line on the screen, or above it? @param {any} el @param {number} y */
+export function atTextEnd(el, y) {
+  const end = y > 0 && el ? el.querySelector('.reading-end') : null;
+  return !!end && end.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop <= y + el.clientHeight;
+}
+
 /**
  * Tell the column's own parts (the mini title band) that a restorer just put it at a place, so they draw for that
  * place in this frame rather than a frame late. Synchronous.

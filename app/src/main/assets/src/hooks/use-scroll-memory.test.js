@@ -1075,6 +1075,72 @@ describe('useScrollMemory — index screens key per book / study / genre (sweep 
     expect(el.scrollTop).toBe(0);
   });
 
+  describe('a page read to its end', () => {
+    // One paragraph 100 down, the end of the text 1500 down, the cards after it: the last line comes in sight at 900.
+    beforeEach(() => {
+      const at = (/** @type {number} */ y, /** @type {number} */ h) => () => ({ top: y - el.scrollTop, bottom: y + h - el.scrollTop, left: 0, right: 300, width: 300, height: h });
+      el.innerHTML = '<p data-hl-key="v"></p><div class="reading-end"></div>';
+      el.firstChild.getBoundingClientRect = at(100, 1400);
+      el.lastChild.getBoundingClientRect = at(1500, 0);
+      el.getBoundingClientRect = () => ({ top: 0, bottom: 600, left: 0, right: 300, width: 300, height: 600 });
+    });
+    const place = (/** @type {number} */ y) => ({ y, pct: 0.5, anchorKey: 'v', anchorOff: y - 100, anchorH: 1400 });
+    const john = { screen: 'bible-ch', bookId: 'john', chapterNum: 2 };
+    const open = (/** @type {any} */ from, /** @type {number} */ y, /** @type {any} */ over = {}) => {
+      tab.scrollPositions['john-2'] = place(y);
+      const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: idx(from) });
+      settleRestoreRaf();
+      Object.assign(tab, over);
+      rerender(idx(john));
+      settleRestoreRaf();
+      return rerender;
+    };
+    const grid = { screen: 'bible-idx', bookId: 'john' };
+
+    it('opens at its top from its contents, and that is its place from then on', () => {
+      const rerender = open(grid, 1200);
+      expect(el.scrollTop).toBe(0);
+      rerender(idx({ screen: 'settings' }));
+      settleRestoreRaf();
+      expect(tab.scrollPositions['john-2']).toMatchObject({ y: 0, anchorKey: null });
+    });
+
+    it('half read, it opens where he was', () => {
+      open(grid, 700);
+      expect(el.scrollTop).toBe(700);
+    });
+
+    it('a link in another page opens it at its top, and so does a result he taps', () => {
+      open({ screen: 'test-letter', letterId: 'alpha' }, 1200, { fromLetterStack: [{ sourceScreen: 'test-letter' }] });
+      expect(el.scrollTop).toBe(0);
+      delete tab.fromLetterStack;
+      open({ screen: 'search' }, 1200, { fromSearch: true, searchLanding: 'bible-ch:john:2' });
+      expect(el.scrollTop).toBe(0);
+    });
+
+    it('Back, Continue reading and the History return to it just as he left it', () => {
+      tab.fromLetterStack = [{ sourceScreen: 'bible-ch' }];
+      open({ screen: 'studies-home' }, 1200, { fromLetterStack: [] });          // Back from the list its link opened
+      expect(el.scrollTop).toBe(1200);
+      for (const sourceScreen of ['home', 'history', 'library']) {
+        tab.fromLetterStack = [];
+        open({ screen: sourceScreen }, 1200, { fromLetterStack: [{ sourceScreen, silent: true }] });
+        expect(el.scrollTop).toBe(1200);
+      }
+      delete tab.fromLetterStack;
+      open({ screen: 'settings' }, 1200);
+      expect(el.scrollTop).toBe(1200);
+    });
+  });
+
+  it('a page left without a scroll keeps its place, marked as where he has just been', () => {
+    tab.scrollPositions['letter-alpha'] = { y: 700, pct: 0.5, anchorKey: null, anchorOff: 0, at: 5 };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    rerender(baseProps({ letterId: 'beta' }));
+    expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 700, at: Date.now() });
+  });
+
   it('a screen left with the keyboard up gives the next one its whole height before its place is put back', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: idx({ screen: 'search' }) });
     document.documentElement.style.setProperty('--kb-page', '294px');

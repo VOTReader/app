@@ -862,7 +862,7 @@ Corbin: a swipe and Next "use two different images ... It's like a different eng
 - **The app hears of a turn two frames into the slide**: one patch on the tab (`utils/reading-list.js` `turnPatch`). The nodes
   that slid in are the nodes that stay; nothing is drawn a second time. A change that did not come from a turn (a link, Back, a tab)
   starts a new strip.
-- **Where a page opens**: at its top, unless the reader was on it earlier in this sitting, then where he left it.
+- **Where a page opens**: turned to, at its top, unless the reader was on it earlier in this sitting, then where he left it. A sitting is 12 hours, told by `at` on the saved place (every write of `mergeScrollPosition` stamps it), so it outlives the app being closed. Picked from its contents or a search, or opened by a link in another page, where he left it. In all of these a page he had read to its end (`atTextEnd`: its last line was on screen) opens at its top; the page just turned from still stands on the strip as he left it. Back, another tab, the app opened again, Continue reading, History and Yours return to a page: always exactly where he left it.
 - **The focus goes along**: when the page left behind held it, the new page's heading takes it once the strip rests.
 - **The strip asks for `will-change` only while it moves.** Kept at rest, it froze text that Chrome had drawn part-way through a
   slide, a fraction of a pixel off, and the page stayed soft to read.
