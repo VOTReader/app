@@ -147,7 +147,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
-import { reopenFootnoteOf } from './use-from-letter-stack.js';
+import { reopenFrom } from './use-from-letter-stack.js';
 import { anchorAfterBack } from '../utils/scroll-key.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import {
@@ -320,9 +320,7 @@ export function useAndroidBack({
         if (fl.sourceStudyId !== undefined) setStudyId(fl.sourceStudyId);
         if (fl.sourceStudyChapterId !== undefined) setStudyChapterId(fl.sourceStudyChapterId);
         if (fl.sourceJournalEntryId !== undefined) setJournalEntryId(fl.sourceJournalEntryId);
-        // share-fn: left from inside a footnote, Back lands on that footnote, open again.
-        const reopen = reopenFootnoteOf(fl);
-        if (reopen) window.navHandoff.set('reopenFootnote', reopen);
+        reopenFrom(fl);
         setScreen(fl.sourceScreen);
         return "true";
       }

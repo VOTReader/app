@@ -321,6 +321,12 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   const [card, setCard] = React.useState(/** @type {import('../../utils/answers-extras.js').AnswersCard | null} */ (null));
   // What stands around the verses that were chosen (VerseSheet), open once the toolbar has closed.
   const [about, setAbout] = React.useState(/** @type {{ tab: string, label: string, parts: any[], edition: string, offset?: number, web: any } | null} */ (null));
+  // Back from a verse or a letter opened in that sheet opens it again where it was left (reopenFrom, use-from-letter-stack.js).
+  React.useEffect(() => {
+    const again = (/** @type {any} */ e) => setAbout(e.detail);
+    window.addEventListener('vot:verse-sheet', again);
+    return () => window.removeEventListener('vot:verse-sheet', again);
+  }, []);
   const verses = React.useMemo(() => versesOf(selInfo), [selInfo]);
   const { letters: quoting } = useLettersCiting(visible && verses ? verses.parts : null);
   // cp2: holding Share (or right-clicking it, or its context-menu key) offers

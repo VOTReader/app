@@ -87,10 +87,14 @@ export function landingMade(tab, byLetter) {
 
 /** The tab's landing once Back leaves the page a link opened: the link's own goes with that page (Acts 2, left at verse 11
  *  for Ruth 2:9, opened at its own verse 9), and one the page gone back to still had was made before, so the page opens
- *  where it was left. @param {any} anchor @param {any} entry the way-back entry that is spent @returns {any} */
+ *  where it was left. The link led further down the page he was on: back to the verse whose sheet it stood in.
+ *  @param {any} anchor @param {any} entry the way-back entry that is spent @returns {any} */
 export function anchorAfterBack(anchor, entry) {
+  const d = entry && entry.destSnapshot, sheet = entry && entry.sourceSheet;
+  if (sheet && d && d.screen === entry.sourceScreen && d.bookId === entry.sourceBookId && d.chapterNum === entry.sourceChapterNum) {
+    return { type: 'verse', verses: [sheet.parts[0].verse] };
+  }
   if (!anchor) return anchor;
-  const d = entry && entry.destSnapshot;
   const its = !d || d.screen === 'bible-ch' || d.screen === 'matthew-ch' || (!!anchor.letterId && anchor.letterId === d.letterId);
   return its ? null : { ...anchor, landed: true };
 }

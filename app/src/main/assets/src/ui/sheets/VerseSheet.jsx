@@ -7,7 +7,8 @@
    verse in every other translation on this device; and its Hebrew or Greek,
    word by word. One sheet with four lists, since whoever looks at one often
    wants the next. A verse or letter
-   opened from here has "Back to John 3:16" over it.
+   opened from here has "Back to John 3:16" over it, and Back opens this
+   sheet again on the same list, as far down as it was.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { ListRow, Segmented, EmptyState } from '../components/UiParts.jsx';
@@ -71,15 +72,20 @@ function Letters({ parts, label, onOpen }) {
 }
 
 /**
- * @param {{ tab: string, label: string, parts: VersePart[], edition: string, offset?: number, onTab: (tab: string) => void, onClose: () => void,
- *   onNavigate: (endpoint: any, meta: any) => void, onWeb: (() => void) | null }} props
+ * @param {{ tab: string, label: string, parts: VersePart[], edition: string, offset?: number, web?: any, top?: number, onTab: (tab: string) => void, onClose: () => void,
+ *   onNavigate: (endpoint: any, meta: any) => void, onWeb: (() => void) | null }} props  top: how far down its list stood when he left it
  */
-export function VerseSheet({ tab, label, parts, edition, offset, onTab, onClose, onNavigate, onWeb }) {
+export function VerseSheet({ tab, label, parts, edition, offset, web, top = 0, onTab, onClose, onNavigate, onWeb }) {
   const trapRef = useFocusTrap(true);
   useModalRegistry({ id: 'verse-sheet', dismiss: onClose });
   const listRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  React.useEffect(() => { if (listRef.current) listRef.current.scrollTop = 0; }, [tab]);
-  const open = (/** @type {any} */ endpoint) => { onClose(); onNavigate(endpoint, { sourceLetterTitle: label }); };
+  const downTo = React.useRef(top);
+  React.useEffect(() => { if (listRef.current) listRef.current.scrollTop = downTo.current; downTo.current = 0; }, [tab]);
+  const open = (/** @type {any} */ endpoint) => {
+    const sourceSheet = { tab, label, parts, edition, offset, web, top: listRef.current ? listRef.current.scrollTop : 0 };
+    onClose();
+    onNavigate(endpoint, { sourceLetterTitle: label, sourceSheet });
+  };
   // A long passage is compared, and read in Hebrew or Greek, by its first verses, and says which.
   const first = React.useMemo(() => parts.map((p) => ({ ...p, verseEnd: Math.min(p.verseEnd, p.verse + MAX_VERSES - 1) })), [parts]);
   const compared = first.map(partLabel).join('; ');

@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { OriginalText } from '../../utils/original-words.js';
 import { OriginalWords } from '../components/OriginalWords.jsx';
+import { reopenFrom } from '../../hooks/use-from-letter-stack.js';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../../data');
@@ -81,8 +82,22 @@ describe('the lists around a verse', () => {
     expect(row.textContent).toContain('But God demonstrates His own love toward us');
     expect(sheet().textContent).toContain('OpenBible.info');
     fireEvent.click(row);
-    expect(onNavigate).toHaveBeenCalledWith({ type: 'bible', bookId: 'romans', chapter: 5, verse: 8, verseEnd: 8 }, { sourceLetterTitle: 'John 3:16' });
+    expect(onNavigate).toHaveBeenCalledWith({ type: 'bible', bookId: 'romans', chapter: 5, verse: 8, verseEnd: 8 }, expect.objectContaining({ sourceLetterTitle: 'John 3:16' }));
     expect(sheet()).toBeNull();
+  });
+
+  it('Back from it opens the sheet again: the same list, as far down as it was', () => {
+    tapped('bible:john:3:16', 'For God so loved the world');
+    fireEvent.click(tile(/^Related verses$/));
+    /** @type {HTMLElement} */ (sheet().querySelector('.verse-sheet-list')).scrollTop = 400;
+    fireEvent.click(inSheet().getByRole('button', { name: /^Romans 5:8/ }));
+    expect(sheet()).toBeNull();
+    const { sourceSheet } = onNavigate.mock.calls[0][1];
+    act(() => { reopenFrom({ sourceSheet: JSON.parse(JSON.stringify(sourceSheet)) }); vi.advanceTimersByTime(1); });   // a tab is kept as JSON
+    expect(inSheet().getByRole('button', { name: /^Romans 5:8/ })).toBeTruthy();
+    expect(/** @type {HTMLElement} */ (sheet().querySelector('.verse-sheet-list')).scrollTop).toBe(400);
+    fireEvent.click(inSheet().getByRole('radio', { name: 'Compare' }));
+    expect(/** @type {HTMLElement} */ (sheet().querySelector('.verse-sheet-list')).scrollTop, 'another list starts at its top').toBe(0);
   });
 
   it('the Scripture Web opens on the verse from the foot of that list, where the page has a door', () => {

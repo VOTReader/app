@@ -108,7 +108,7 @@ function midPage(place) {
  * (BibleStudyChapterView's shim); the entry's sourceLetterId there is only the letter the
  * app had open before, so naming it missed the chapter's own footnote and left the hand-off
  * for that earlier letter, whose footnote of the same number opened the next time it was
- * read (reading-flow hunt, 2026-11-04). Both Back paths (the pill, hardware Back) use this.
+ * read (reading-flow hunt, 2026-11-04).
  * @param {any} entry  a fromLetterStack entry
  * @returns {{ page: string, note: import('../ui/components/NoteCard.jsx').NoteItem } | null}
  */
@@ -119,6 +119,17 @@ export function reopenFootnoteOf(entry) {
   const page = entry.sourceScreen === 'bible-study-chapter' ? entry.sourceStudyChapterId
     : entry.sourceScreen === 'matthew-ch' ? 'matthew-' + entry.sourceChapterNum : entry.sourceLetterId;
   return page ? { page, note } : null;
+}
+
+/**
+ * What stood open over the page an entry left from, open again on Back: the footnote, or the verse's sheet
+ * (VerseSheet: its list, as far down as it was; SelectionToolbar hears 'vot:verse-sheet' once the page is there).
+ * @param {any} entry  the fromLetterStack entry Back takes
+ */
+export function reopenFrom(entry) {
+  const note = reopenFootnoteOf(entry);
+  if (note) window.navHandoff.set('reopenFootnote', note);
+  if (entry.sourceSheet) setTimeout(() => window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail: entry.sourceSheet })), 0);
 }
 
 /**
@@ -194,9 +205,7 @@ export function useFromLetterStack({
     if (popped.sourceStudyId !== undefined) setStudyId(popped.sourceStudyId);
     if (popped.sourceStudyChapterId !== undefined) setStudyChapterId(popped.sourceStudyChapterId);
     if (popped.sourceJournalEntryId !== undefined) setJournalEntryId(popped.sourceJournalEntryId);
-    // share-fn: left from inside a footnote, Back lands on that footnote, open again.
-    const reopen = reopenFootnoteOf(popped);
-    if (reopen) window.navHandoff.set('reopenFootnote', reopen);
+    reopenFrom(popped);
     if (popped.sourceScreen) setScreen(popped.sourceScreen);
   };
 

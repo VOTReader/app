@@ -37,6 +37,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useFromLetterStack, reopenFootnoteOf } from './use-from-letter-stack.js';
+import { anchorAfterBack } from '../utils/scroll-key.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 
 let _prevHandoff;
@@ -243,6 +244,13 @@ describe('useFromLetterStack — tapThroughBack', () => {
     act(() => { result.current.pushFromLetter({ sourceScreen: 'vot-seven-letter', sourceLetterId: 'proclaim', sourceFootnote: null }); });
     act(() => { result.current.tapThroughBack(); });
     expect(navHandoff.peek('reopenFootnote')).toBeNull();
+  });
+
+  it('a verse opened from another’s sheet on the same page: Back is at the first one again', () => {
+    const at = { bookId: 'john', chapterNum: 3 }, sourceSheet = { tab: 'related', parts: [{ bookId: 'john', chapter: 3, verse: 16, verseEnd: 16 }] };
+    const entry = { sourceScreen: 'bible-ch', sourceBookId: 'john', sourceChapterNum: 3, sourceSheet, destSnapshot: { screen: 'bible-ch', ...at } };
+    expect(anchorAfterBack({ type: 'verse', verses: [36] }, entry)).toEqual({ type: 'verse', verses: [16] });
+    expect(anchorAfterBack({ type: 'verse', verses: [25] }, { ...entry, destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 11 } })).toBeNull();
   });
 
   // reading-flow hunt 2026-11-04: a Bible study's chapter is a LetterView page whose id is the

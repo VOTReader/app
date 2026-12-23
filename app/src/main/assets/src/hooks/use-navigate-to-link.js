@@ -265,6 +265,7 @@ export function useNavigateToLink({
       // `silent` suppresses the pill but not the back target — History links
       // are the one pill-less path (agent design; see useFromLetterStack).
       silent: !!(meta && meta.silent),
+      sourceSheet: (meta && meta.sourceSheet) || null,   // the verse's sheet it was opened from: Back opens it again
       destSnapshot: destSnapshot
     };
     if (endpoint.type === 'bible' && endpoint.bookId && endpoint.bookId !== 'matthew') {
