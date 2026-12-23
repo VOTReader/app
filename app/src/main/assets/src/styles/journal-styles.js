@@ -172,7 +172,7 @@
 
   // Audio embed — play left, scrub-waveform middle, optional delete right
   R('.jrn-embed-audio { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; display: flex; align-items: center; gap: 12px; position: relative; }');
-  R('.jrn-aud-play { width: 38px; height: 38px; border-radius: 50%; background: var(--gold); border: none; color: var(--bg); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; }');
+  R('.jrn-aud-play { width: 38px; height: 38px; border-radius: 50%; background: none; border: 1.3px solid var(--btn-line); color: var(--accent); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; }');
   R('.jrn-aud-play svg { width: 14px; height: 14px; fill: currentColor; }');
   R('.jrn-aud-body { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }');
   R('.jrn-aud-waveform { height: 28px; display: flex; align-items: center; gap: 2px; overflow: hidden; }');
@@ -234,13 +234,13 @@
   R('.jrn-picker-search { width: 100%; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 8px 14px; color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-14); outline: none; transition: border-color 0.15s; box-sizing: border-box; }');
   R('.jrn-picker-search:focus { border-color: var(--gold); }');
   R('.jrn-picker-search::placeholder { color: var(--gold-dim); font-style: italic; }');
-  R('.jrn-picker-results { padding: 6px 14px 24px; display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; }');
-  R('.jrn-picker-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-card); cursor: pointer; background: none; border: none; width: 100%; text-align: left; transition: background 0.12s; }');
-  R('.jrn-picker-item:hover { background: var(--surface-1); }');
-  R('.jrn-picker-spine { width: 32px; height: 42px; border-radius: 3px; background: var(--gold-faint); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; color: var(--label); text-transform: uppercase; flex-shrink: 0; }');
+  R('.jrn-picker-results { padding: 6px 14px 24px; display: flex; flex-direction: column; gap: var(--sp-2); max-height: 50vh; overflow-y: auto; }');
+  R('.jrn-picker-item { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 9px 12px; border-radius: var(--r-card); cursor: pointer; background: var(--surface-1); border: 1px solid var(--line); width: 100%; text-align: left; transition: background 0.12s; }');
+  R('.jrn-picker-item:hover { background: var(--pressed); }');
+  R('.jrn-picker-ic { flex: none; color: var(--accent); }');
   R('.jrn-picker-text { flex: 1; min-width: 0; }');
-  R('.jrn-picker-label { font-family: var(--font-ui); font-size: var(--fs-14); color: var(--label); text-transform: uppercase; letter-spacing: var(--track-label); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }');
-  R('.jrn-picker-cat { font-family: var(--font-ui); font-style: italic; font-size: var(--fs-12); color: var(--cream-dim); margin-top: 2px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }');
+  R('.jrn-picker-label { font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; line-height: 1.3; color: var(--text-1); display: block; overflow-wrap: break-word; }');
+  R('.jrn-picker-cat { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin-top: 1px; display: block; overflow-wrap: break-word; }');
   R('.jrn-picker-empty { padding: 28px 16px; text-align: center; font-family: var(--font-ui); font-style: italic; color: var(--gold-dim); font-size: var(--fs-14); }');
 
   // Insert sheet shell — tall enough that pickers do not overflow on phones.
@@ -248,10 +248,9 @@
 
   // Journal block-picker (drilled into a specific entry)
   R('.jrn-blockpick-header { padding: 8px 18px 4px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }');
-  R('.jrn-blockpick-title { font-family: var(--font-ui); font-size: var(--fs-14); font-weight: 500; color: var(--label); text-transform: uppercase; letter-spacing: var(--track-label); flex: 1; }');
-  R('.jrn-blockpick-date { font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); }');
-  R('.jrn-blockpick-divider { padding: 14px 18px 6px; font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); border-top: 1px solid var(--line); margin-top: 8px; font-style: italic; }');
-  R('.jrn-blockpick-whole .jrn-picker-spine { background: var(--gold); color: var(--bg); border-color: var(--gold); }');
+  R('.jrn-blockpick-title { font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: 500; color: var(--text-1); flex: 1; min-width: 0; overflow-wrap: break-word; }');
+  R('.jrn-blockpick-date { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); }');
+  R('.jrn-blockpick-divider { padding: 14px 18px 6px; font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); }');
 
   // Linked-from-journal badge — shown on image/audio blocks that were
   // embedded from another entry, both in editor + viewer surface.
@@ -312,14 +311,14 @@
   // supplies display/align/gap; this rule adds positioning + the
   // contextual red theme; the .ui-confirm-q tint matches the
   // banner color so the question reads as "this will delete content."
-  R('.jrn-block-confirm { order: -1; align-self: stretch; padding: 8px 12px; margin: 0 0 10px; background: rgba(199, 92, 74, 0.14); border: 1px solid rgba(199, 92, 74, 0.45); border-radius: var(--r-card); }');
+  R('.jrn-block-confirm { order: -1; align-self: stretch; padding: 8px 12px; margin: 0 0 10px; background: var(--surface-1); border: 1px solid rgba(199, 92, 74, 0.45); border-radius: var(--r-card); }');
   R('.jrn-block-confirm .ui-confirm-q { color: var(--tone-danger); }');
 
   // Triple-confirmation banner — entry deletion in the viewer
-  R('.jrn-tripledel { margin: 0 18px 12px; padding: 14px 18px; background: rgba(199, 92, 74, 0.08); border: 1px solid rgba(199, 92, 74, 0.45); border-radius: var(--r-card); }');
+  R('.jrn-tripledel { margin: 0 18px 12px; padding: 14px 18px; background: var(--surface-1); border: 1px solid rgba(199, 92, 74, 0.45); border-radius: var(--r-card); }');
   R('.jrn-tripledel-step-label { font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--tone-danger); margin-bottom: 6px; }');
   R('.jrn-tripledel-question { font-family: var(--font-ui); font-size: var(--fs-15); line-height: 1.4; color: var(--cream); margin-bottom: 12px; }');
-  R('.jrn-tripledel-cascade { font-family: var(--font-ui); font-size: var(--fs-13); line-height: 1.45; color: var(--tone-danger); background: rgba(199, 92, 74, 0.10); border-left: 2px solid rgba(199, 92, 74, 0.55); padding: 8px 12px; margin: -4px 0 12px; border-radius: 0 6px 6px 0; }');
+  R('.jrn-tripledel-cascade { font-family: var(--font-ui); font-size: var(--fs-13); line-height: 1.45; color: var(--tone-danger); border-left: 2px solid rgba(199, 92, 74, 0.55); padding: 8px 12px; margin: -4px 0 12px; border-radius: 0 6px 6px 0; }');
   R('.jrn-tripledel-input { width: 100%; box-sizing: border-box; background: var(--surface-1); border: 1px solid rgba(199, 92, 74, 0.55); color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-14); padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; outline: none; text-transform: uppercase; letter-spacing: var(--track-label); }');
   R('.jrn-tripledel-input:focus { border-color: var(--tone-danger); }');
   R('.jrn-tripledel-actions { display: flex; gap: 10px; justify-content: flex-end; }');
@@ -343,11 +342,11 @@
   R('.jrn-rec-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; align-items: center; }');   // lw-ui-8: wraps at 180 % (nothing moves while the three fit)
   // Discard confirm — warm-red banner in place of the action row (same
   // ConfirmStrip skin the block-delete confirm uses).
-  R('.jrn-rec-discard-confirm { margin-top: 24px; padding: 10px 12px; background: rgba(199, 92, 74, 0.14); border: 1px solid rgba(199, 92, 74, 0.45); border-radius: var(--r-card); }');
+  R('.jrn-rec-discard-confirm { margin-top: 24px; padding: 10px 12px; background: var(--surface-1); border: 1px solid rgba(199, 92, 74, 0.45); border-radius: var(--r-card); }');
   R('.jrn-rec-discard-confirm .ui-confirm-q { color: var(--tone-danger); }');
   // Preview play / pause (round, gold-outlined)
   R('.jrn-rec-preview-actions { display: flex; justify-content: center; margin: 4px 0 6px; }');
-  R('.jrn-rec-pp { width: 64px; height: 64px; border-radius: 50%; background: var(--gold); border: none; color: var(--bg); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 6px 18px rgba(212, 183, 114, 0.35); }');
+  R('.jrn-rec-pp { width: 64px; height: 64px; border-radius: 50%; background: none; border: 1.5px solid var(--accent); color: var(--accent); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }');
   R('.jrn-rec-pp svg { width: 26px; height: 26px; fill: currentColor; }');
   R('.jrn-rec-pp:hover { transform: scale(1.04); }');
   // Discard (red ×) + Confirm (green ✓) in preview
@@ -402,8 +401,8 @@
   R('.jrn-ins-label:first-child { margin-top: 0; }');
   R('.jrn-ins-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }');
   R('.vot-large-text .jrn-ins-tiles { grid-template-columns: minmax(0, 1fr); }');   // text 2.0: a tile never runs off the sheet
-  R('.jrn-ins-tile { min-height: 52px; border-radius: var(--r-field); background: var(--surface-2); border: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; color: var(--text-1); text-align: left; cursor: pointer; }');
-  R('.jrn-ins-tile:active { background: var(--surface-3); }');
+  R('.jrn-ins-tile { min-height: 52px; border-radius: var(--r-card); background: var(--surface-1); border: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; color: var(--text-1); text-align: left; cursor: pointer; }');
+  R('.jrn-ins-tile:active { background: var(--pressed); }');
   R('.jrn-ins-tile .ui-i { color: var(--accent); flex: 0 0 auto; }');
   R('.jrn-ins-close .ui-i { width: var(--icon); height: var(--icon); }');
   // Voice recording: the status in red, the time large, the wave, the cap, three worded buttons.

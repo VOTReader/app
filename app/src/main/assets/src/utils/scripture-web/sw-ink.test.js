@@ -88,11 +88,11 @@ describe('the ink table', () => {
     expect(INK.lit).toEqual({ hex: '#E8BE6E', alpha: 0.85, width: 2.5, widthCompact: 2 });
     expect(INK.roots).toEqual({ hex: '#D6B35F', alpha: 0.25 });
     expect(INK.myWebReader).toEqual({ hex: '#E0B25A', alpha: 0.95, width: 1.5 });
-    expect(INK.panel).toEqual({ hex: '#0E0A06', alpha: 1 });
+    expect(INK.panel).toEqual({ hex: '#000000', alpha: 1 });
     expect(INK.bookLabel.hex).toBe('#B9B1A1');
     expect(INK.bookLabelMajor.hex).toBe('#E4DDD0');
     expect(INK.gold.hex).toBe('#D6B35F');
-    expect(INK.centreWash).toEqual({ hex: '#D6B35F', alpha: 0.10 });
+    expect(INK.centreWash).toEqual({ hex: '#FFFFFF', alpha: 0.08 });
   });
 
   it("My Web's two families: Timothy's notes one cool family at the .30 plateau (C13, C14), the reader's links warm and at least 4.5:1 on the canvas", () => {
@@ -144,9 +144,10 @@ describe('the ink table', () => {
     expect(INK.prophecyKey.alpha).toBeGreaterThanOrEqual(0.85);
   });
 
-  it('the panel and every chrome fill are night slate, never cream (#18, Q4)', () => {
-    for (const name of ['panel', 'controlFill', 'activeFill', 'gotoFill', 'chipFill', 'pillFill']) {
-      expect(luminance(INK[name].hex), name).toBeLessThan(0.05);
+  it('the panel and every chrome fill are black or a neutral grey, never cream (#18, Q4), never brown (Corbin 12-22)', () => {
+    for (const name of ['panel', 'controlFill', 'activeFill', 'gotoFill', 'gotoRow', 'chipFill', 'pillFill', 'centreWash']) {
+      expect(INK[name].hex.slice(1), name).toMatch(/^([0-9a-f]{2})\1\1$/i);
+      if (name !== 'centreWash') expect(luminance(INK[name].hex), name).toBeLessThan(0.05);
     }
     expect(INK.panel.alpha, 'the panel is opaque').toBe(1);
   });
@@ -219,7 +220,7 @@ describe('the helpers', () => {
   });
 
   it('rgba01 gives straight-alpha floats for GLSL, scaled and clamped', () => {
-    expect(rgba01('panel')).toEqual([14 / 255, 10 / 255, 6 / 255, 1]);
+    expect(rgba01('gotoRow')).toEqual([36 / 255, 36 / 255, 36 / 255, 1]);
     expect(rgba01('cited')).toEqual([214 / 255, 179 / 255, 95 / 255, 0.70]);
     expect(rgba01('lit', TAP_CONTEXT)[3]).toBeCloseTo(0.85 * 0.60, 10);
     expect(rgba01('gold', 3)[3]).toBe(1);
@@ -228,8 +229,8 @@ describe('the helpers', () => {
 
   it('css gives an rgba() string for Canvas2D with the same numbers', () => {
     expect(css('cited')).toBe('rgba(214,179,95,0.7)');
-    expect(css('panel')).toBe('rgba(14,10,6,1)');
-    expect(css('chipFill')).toBe('rgba(24,18,10,0.92)');
+    expect(css('panel')).toBe('rgba(0,0,0,1)');
+    expect(css('chipFill')).toBe('rgba(0,0,0,0.92)');
     expect(css('scrim')).toBe('rgba(0,0,0,0.65)');
     expect(css('chosenHalo', 0.5)).toBe('rgba(224,168,78,0.11)');
     // the two sides agree: the 2D string is the GLSL floats, x255

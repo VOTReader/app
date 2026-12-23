@@ -185,7 +185,7 @@ describe('the empty search box hint', () => {
    "See it in the Scripture Web" (150%) ended in "…". Both wrap between words. */
 describe('suggestion names and the passage card rows', () => {
   it('wrap instead of an ellipsis', () => {
-    for (const sel of ['.srch-suggest-item > .srch-suggest-label', '.srch-direct-also .ui-row.is-one .ui-row-title']) {
+    for (const sel of ['.srch-suggest-item > .srch-suggest-label', '.srch-direct-also .ui-row.is-one .ui-row-title', '.ws2-also .ui-row .ui-row-title']) {
       const d = decls(sel);
       expect(d['white-space'], sel).toBe('normal');
       expect(d['text-overflow'], sel).toBe('clip');

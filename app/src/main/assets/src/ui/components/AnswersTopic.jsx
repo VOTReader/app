@@ -24,7 +24,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { h, Fragment } from '../jsx-h.js';
-import { AnsIcon, AnsRow, Chev, LeadTitle, ReadMark } from './AnswersParts.jsx';
+import { AnsIcon, AnsRow, Chev, LeadTitle } from './AnswersParts.jsx';
 import { FoldRow, TocRows, AnswersContentsSheet } from './AnswersContents.jsx';
 import { AnsSheet, ChartViewer, CommandmentSheet } from '../sheets/AnswersSheets.jsx';
 import { SEP, NBSP, pl, answersCopiedOn, isDateHead, answersRowSub, answersPlaceOf, answersLeadSplit, answersTopSections, answersShelfByKey, answersBrowseShelves, ANSWERS_FD_INDEX_SHORT } from '../../utils/answers-browse.js';
@@ -844,7 +844,7 @@ function Foot({ entry, entries, meta, metaAll, byId, isRead, pathOn, nav, onShel
   const topicSub = (id) => {
     const e = byId.get(id);
     if (!e) return null;
-    return <>{answersRowSub(e, metaAll && metaAll[id])}{pathOn && isRead(id) ? <>{SEP}<ReadMark /></> : null}</>;
+    return answersRowSub(e, metaAll && metaAll[id]);
   };
   const topicRow = (id, key) => {
     const e = byId.get(id);

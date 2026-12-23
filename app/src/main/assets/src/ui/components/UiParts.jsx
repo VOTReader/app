@@ -409,6 +409,7 @@ export function ContentsHero({ label, title, line, children }) {
 export function NextCard({ step, title, meta, onClick }) {
   return (
     <button type="button" className="ui-card ui-row-press sty-next" onClick={onClick}>
+      <span className="ui-row-lead" aria-hidden="true"><UiIcon name="mark" /></span>
       <span className="ui-row-text">
         <span className="ui-eyebrow">{step}</span>
         <span className="ui-row-title">{title}</span>

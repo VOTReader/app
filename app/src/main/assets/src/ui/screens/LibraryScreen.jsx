@@ -28,6 +28,7 @@ import { countOf } from '../../utils/download-tree.js';
 import { readWords } from '../../utils/read-kind.js';
 import { continueLabel, continueWhere } from './HomeScreen.jsx';
 import { useNow } from '../../utils/plan-runs.js';
+import { entryIcon } from '../../utils/place-icons.js';
 
 // The stores behind the Notes, Links, Bookmarks, Journal, Highlights and plan lines.
 const LIBRARY_COUNT_STORES = Object.freeze(['NoteStore', 'LinkStore', 'BookmarkStore', 'JournalStore', 'AnnotationStore', 'ReadingPlanStore', 'ReadingStreakStore']);
@@ -180,7 +181,7 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
         {recent.length ? (
           <ListGroup label="History" aside={onOpenHistory ? 'See all' : undefined} onAside={openList('history', onOpenHistory)} className="lib-recent">
             {recent.map(({ entry, lab }, i) => (
-              <ListRow key={(entry.key || entry.ts || 0) + ':' + i} noLead title={lab.title} meta={recentLine(entry, lab, now)}
+              <ListRow key={(entry.key || entry.ts || 0) + ':' + i} icon={entryIcon(entry)} title={lab.title} meta={recentLine(entry, lab, now)}
                 onClick={() => { if (onOpenHistoryEntry) onOpenHistoryEntry(entry); }} />
             ))}
           </ListGroup>

@@ -59,7 +59,7 @@ export function ScripturesHome({ onSelect, onBack, onSearch, translation, onTran
         </ContentsHero>
         <PlaceContinue place="bible" history={history} onOpen={onContinue} />
         <Segmented label="Testament" options={[{ id: 'ot', label: 'Old Testament' }, { id: 'nt', label: 'New Testament' }]} value={half} onChange={pick} />
-        <div className="ui-group book-groups">
+        <div className="book-groups">
           {SCRIPTURE_GENRES[half].map((g) => (
             <section key={g.id} aria-label={g.label}>
               {/* Acts and Revelation are groups of one: the book says it */}

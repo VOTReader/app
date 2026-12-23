@@ -22,7 +22,7 @@
 import { h, Fragment } from '../jsx-h.js';
 import { ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID } from '../../utils/answers-shelves.js';
 import { ANSWERS_QUESTIONS, SEP, NBSP, answersRowSub, answersSizeWords, answersDomain, answersMediaSource, answersSisterRow, answersCopiedOn, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
-import { AnsIcon, AnsRow, Chev, LeadTitle, ReadMark } from '../components/AnswersParts.jsx';
+import { AnsIcon, AnsRow, Chev, LeadTitle } from '../components/AnswersParts.jsx';
 import { sheetReference } from '../../utils/passage-copy.js';
 
 /** The handle sits in .ans-sheet-head, so a drag must move the sheet itself, not the head (fix list 3). */
@@ -106,7 +106,7 @@ export function CommandmentSheet({ shelf, meta, isRead, onOpenTopic, onGoToRef, 
       <div className="ans-box is-inset">
         {shelf.topics.map((e) => (
           <AnsRow key={e.id} title={<LeadTitle title={e.title} />}
-            sub={<>{answersRowSub(e, meta && meta[e.id])}{isRead(e.id) ? <>{SEP}<ReadMark /></> : null}</>}
+            sub={answersRowSub(e, meta && meta[e.id])}
             onClick={() => onOpenTopic(e.id, null, 'Answers')} />
         ))}
       </div>

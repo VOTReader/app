@@ -111,7 +111,7 @@ function AboutHome({ onBack, onYourData }) {
   const back = page === 'about' ? onBack : () => setPage('about');
   useInnerBack(page === 'about' ? null : back);
   const points = (list) => (
-    <div className="ui-group">{list.map((t) => <div key={t} className="ws3-check-row"><UiIcon name="check" size="sm" /><span>{t}</span></div>)}</div>
+    <div className="ui-group is-whole">{list.map((t) => <div key={t} className="ws3-check-row"><UiIcon name="check" size="sm" /><span>{t}</span></div>)}</div>
   );
   const makers = songMakers();
   return (
@@ -129,19 +129,20 @@ function AboutHome({ onBack, onYourData }) {
             </div>
             <SectionLabel>This app</SectionLabel>
             <div className="ui-group">
-              <div className="ui-row no-lead ws3-version">
+              <div className="ui-row ws3-version">
+                <span className="ui-row-lead" aria-hidden="true"><UiIcon name="phone" /></span>
                 <span className="ui-row-text">
                   <span className="ui-row-title">{v.title}</span>
                   <span className="ui-row-meta" role="status">{v.line}</span>
                 </span>
                 <UiButton small className="ws2-pill-btn" disabled={buildInfo.state === 'loading'} onClick={() => { void refresh(true); }}>Check for updates</UiButton>
               </div>
-              <ListRow noLead title="What’s new" onClick={() => { void openWhatsNew(); }} />
-              <ListRow noLead title="What you can do" onClick={() => setPage('features')} />
+              <ListRow icon="spark" title="What’s new" onClick={() => { void openWhatsNew(); }} />
+              <ListRow icon="list" title="What you can do" onClick={() => setPage('features')} />
               {/* FSET (ab-about): the length at the right, "3 min", as the mock draws it. */}
-              {tour ? <ListRow noLead title="Show me around" ariaLabel={'Show me around. ' + tourMeta()}
+              {tour ? <ListRow icon="help" title="Show me around" ariaLabel={'Show me around. ' + tourMeta()}
                 value={tourMins > 0 ? tourMins + ' min' : null} onClick={() => tour.start('settings')} /> : null}
-              <ListRow noLead title="Credits and privacy" onClick={() => setPage('credits')} />
+              <ListRow icon="shield" title="Credits and privacy" onClick={() => setPage('credits')} />
             </div>
             {v.build ? <p className="ws3-about-build">{v.build}</p> : null}
           </>

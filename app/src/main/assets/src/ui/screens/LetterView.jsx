@@ -510,9 +510,9 @@ export function LetterView(props) {
             <div className="related-section">
               {letter.addendum ? (
                 <ListGroup label="Also Read">
-                  {letter.addendumLink && wrappedInAppLink ? <ListLink title={letter.addendum} className="related-link" onClick={() => wrappedInAppLink(letter.addendumLink)} />
-                    : letter.addendumInternal ? <ListLink title={letter.addendum} className="related-link" onClick={() => onNavigate(letter.addendumInternal)} />
-                    : <ListLink title={letter.addendum} className="related-link" href={letter.addendumUrl} />}
+                  {letter.addendumLink && wrappedInAppLink ? <ListLink icon="letters" title={letter.addendum} className="related-link" onClick={() => wrappedInAppLink(letter.addendumLink)} />
+                    : letter.addendumInternal ? <ListLink icon="letters" title={letter.addendum} className="related-link" onClick={() => onNavigate(letter.addendumInternal)} />
+                    : <ListLink icon="letters" title={letter.addendum} className="related-link" href={letter.addendumUrl} />}
                 </ListGroup>
               ) : null}
 
@@ -531,8 +531,9 @@ export function LetterView(props) {
                       : answersAt && wrappedInAppLink ? () => openAnswersLink(answersLinkForUrl(t.url), wrappedInAppLink) : null;
                     const go = t.link && wrappedInAppLink ? () => wrappedInAppLink(t.link)
                       : openAnswers || null;
-                    return go ? <ListLink key={i} title={t.label} className="related-link" onClick={go} />
-                      : <ListLink key={i} title={t.label} className="related-link" href={t.url} />;
+                    const icon = answersAt ? 'answers' : 'letters';
+                    return go ? <ListLink key={i} icon={icon} title={t.label} className="related-link" onClick={go} />
+                      : <ListLink key={i} icon={icon} title={t.label} className="related-link" href={t.url} />;
                   })}
                   {letter.relatedTopics.length > RELATED_CAP_OVER && topicsAllFor !== letter.id ? (
                     <button type="button" className="ui-link related-more" onClick={() => setTopicsAllFor(letter.id)}>
@@ -546,8 +547,8 @@ export function LetterView(props) {
                 <ListGroup label="Bible Study">
                   {letter.bibleStudies.map((s, i) => {
                     const go = s.link && wrappedInAppLink ? () => wrappedInAppLink(s.link) : null;
-                    return go ? <ListLink key={i} title={s.label} className="related-link" onClick={go} />
-                      : <ListLink key={i} title={s.label} className="related-link" href={s.url} />;
+                    return go ? <ListLink key={i} icon="studies" title={s.label} className="related-link" onClick={go} />
+                      : <ListLink key={i} icon="studies" title={s.label} className="related-link" href={s.url} />;
                   })}
                 </ListGroup>
               ) : null}

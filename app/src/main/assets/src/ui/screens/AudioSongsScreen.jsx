@@ -288,12 +288,12 @@ function Mosaic({ covers, className = '' }) {
  */
 function WordCard({ sets, n, onOpen, onPlay, extra = null }) {
   return (
-    <div className="ui-card songs-word">
+    <div className="songs-word">
       <LeadCard icon="songs" label={'Nothing added · ' + songCountLabel(n)} name="The Lord’s Word only" facts="Every word is from a Letter or from Scripture"
         open={{ onClick: () => onOpen(ONLY), label: 'The Lord’s Word only, all ' + songCountLabel(n) }}
         action={{ icon: 'play', onClick: () => onPlay(false), label: 'Play the songs of the Lord’s Word only' }}
         second={n > 1 ? { icon: 'shuffle', onClick: () => onPlay(true), label: 'Shuffle the songs of the Lord’s Word only' } : null} />
-      <div className="songs-word-rows">
+      <div className="ui-group songs-word-rows">
         {sets.map((x) => <ListRow key={x.set.name} icon={x.set.icon} one title={x.set.title} value={songCountLabel(x.n)} onClick={() => onOpen(x.set.name)} />)}
         {extra}
       </div>
@@ -971,7 +971,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
                 <ListRow key={shelf.v} noLead one title={shelf.title} value={songCountLabel(n)} onClick={() => open({ k: 'list', v: shelf.v })} />
               ))}
               {readings.length ? (
-                <ListRow noLead one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => open({ k: 'readings' })} />
+                <ListRow icon="letters" one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => open({ k: 'readings' })} />
               ) : null}
             </ListGroup>
           ) : null}
@@ -1326,7 +1326,7 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
       {keptList ? <KeptPlaylists library={library} onPush={onPush} /> : null}
       {readings.length ? (
         <ListGroup label="Whole Letters" className="songs-cols">
-          <ListRow noLead one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => onPush({ k: 'readings' })} />
+          <ListRow icon="letters" one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => onPush({ k: 'readings' })} />
         </ListGroup>
       ) : null}
       <section className="songs-section" aria-label={content.title}>

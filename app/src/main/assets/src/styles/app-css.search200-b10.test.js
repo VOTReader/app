@@ -282,19 +282,23 @@ describe('B10 item 6 — group headers pin under the search bar while their own 
     expect(decls('.srch-suggest').position).toBeUndefined();
   });
 
-  it('its band is solid (--surface-1, --surface-2 while open among others), each card under it parted by a hairline', () => {
-    expect(decls('.srch-group-header').background).toBe('var(--surface-1)');
-    expect(decls('.srch-group:not(:only-of-type):not(.collapsed) > .srch-group-h > .srch-group-header').background).toBe('var(--surface-2)');
-    expect(decls('.srch-group-items > *')['border-top']).toBe('1px solid var(--hairline)');
+  it('its band is solid (the page\'s own ground behind a card), and it and each result are cards that stand apart (Corbin 12-22)', () => {
+    expect(CSS).toMatch(/\n\s*\.srch-group-h \{ background:var\(--bg\); \}/);
+    for (const card of ['.srch-group-header', '.srch-group-items > *', '.srch-group-more'].map((s) => decls(s))) {
+      expect(card.background).toBe('var(--surface-1)');
+      expect(card.border).toBe('1px solid var(--line)');
+    }
+    expect([decls('.srch-group').gap, decls('.srch-group-items').gap]).toEqual(['var(--apart)', 'var(--apart)']);
+    // no brown ground behind an open section ("take away the golden glow on the search feature boxes")
+    expect(CSS).not.toMatch(/\.srch-group[^{}]*\{[^}]*var\(--(?:surface-2|accent-soft)\)/);
   });
 
-  it('the "show more" row is a one-line 54px row in the accent, a hairline above it', () => {
+  it('the "show more" row is a one-line 54px card in the accent', () => {
     const m = decls('.srch-group-more');
     expect(m['min-height']).toBe('var(--row-h-1)');
     expect(m['text-align']).toBe('left');
     expect(m['font-size']).toBe('var(--ts-value)');
     expect(m.color).toBe('var(--accent)');
-    expect(m['border-top']).toBe('1px solid var(--hairline)');
   });
 
   it('the results end clear of the system nav bar, so the last group\'s "show more" row takes a tap', () => {

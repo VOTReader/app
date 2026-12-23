@@ -9,6 +9,7 @@ import { timeAgo } from '../../utils/dates.js';
 import { ListRow } from './UiParts.jsx';
 import { itemNumber } from '../../utils/item-noun.js';
 import { placeName } from '../../utils/reading-order.js';
+import { entryIcon } from '../../utils/place-icons.js';
 
 /**
  * How a History row names a place, shared with the Read tab's Continue and the Library's Recently read
@@ -86,7 +87,7 @@ export function HistoryEntryCard({ entry, onSelect, chip = null, onRemove = null
   ].filter(Boolean);
   const meta = parts.length ? parts.flatMap((p, i) => (i ? ['\u00a0\xB7 ', p] : [p])) : null;
   return (
-    <ListRow noLead className="history-entry-card" title={title || fallback} meta={meta}
+    <ListRow icon={entryIcon(entry)} className="history-entry-card" title={title || fallback} meta={meta}
       value={timeAgo(entry.ts)} onClick={() => onSelect(entry)} chevron={false}
       remove={onRemove ? { label: 'Remove ' + (title || fallback) + ' from history', onClick: () => onRemove(title || fallback) } : null} />
   );

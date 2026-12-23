@@ -100,7 +100,7 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     expect(row('Scripture & doctrine').getAttribute('aria-expanded')).toBe('true');
     const list = document.getElementById(row('Scripture & doctrine').getAttribute('aria-controls'));
     expect(list.querySelectorAll('.ans-group-topic').length).toBe(9);
-    expect(list.querySelectorAll('.ans-group-topic .ans-read').length).toBe(3);          // the read ticks kept
+    expect(document.querySelector('.ans-group .ans-read')).toBeNull();                  // what has been read is not marked in a list (Corbin 12-22)
     expect(list.querySelector('.ans-group-topic .ans-lead')).toBeTruthy();              // "Regarding" dimmed
     expect(list.querySelector('.ans-group-topic .ans-row-sub')).toBeNull();             // plain names, no counts
     // intuit-fix #41: each name wears the › every other row that opens a page wears, so it reads as a door
@@ -585,7 +585,7 @@ describe('AnswersShelf — a group of the site (f04, f04b)', () => {
     expect(document.querySelector('h1').textContent).toBe('Scripture & doctrine');
     expect(document.body.textContent).not.toContain('short names are ours');   // 0125 C: said once, in About
     const group = answersShelfByKey(ANSWERS, '5').topics;
-    expect(NB(document.querySelector('.ans-results-sum .ans-count').textContent)).toBe(group.length + ' topics · 3 read');
+    expect(NB(document.querySelector('.ans-results-sum .ans-count').textContent)).toBe(group.length + ' topics');   // no read count, as in a volume (Corbin 12-22)
     const titles = texts('.ans-row .ans-row-title');
     const trinity = group.findIndex((e) => e.id === 'regarding-the-trinity');
     expect(titles[0]).toBe('Regarding the Mistranslation and Misinterpretation of the Scriptures');

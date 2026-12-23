@@ -274,8 +274,11 @@ describe('app.css — Progress is sections of rows, not boxes', () => {
   it('has no stat-box rules left', () => {
     expect(CSS).not.toMatch(/\.prg-hero|\.prg-stat|\.prg-listen-hero/);
   });
-  it('sets its rows in cards, split by hairlines (mock v2 l-prog)', () => {
-    expect(ruleBlock(CSS, '.prg-row + .prg-row::before, .prg-row + .ui-row::before {')).toMatch(/background:\s*var\(--hairline\)/);
+  it('sets each row on a card of its own, --apart from the next, as every list on a page and in a sheet (Corbin 12-22)', () => {
+    const on = '.ui-group:not(.is-whole, .song-versions)';
+    expect(ruleBlock(CSS, on + ' {')).toMatch(/gap:\s*var\(--apart\)[^}]*border:\s*0/);
+    expect(ruleBlock(CSS, on + ' > * {')).toMatch(/border:\s*1px solid var\(--line\)[^}]*background:\s*var\(--surface-1\)/);
+    expect(CSS).not.toMatch(/\.prg-row \+ \.prg-row::before/);
   });
   it('keeps every Progress type size at 12 px or more', () => {
     const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -432,11 +435,11 @@ describe('app.css — bottom-nav cards fit the row at large type', () => {
    selection painted in Chrome's blue in the picker (a literal
    rgba(31,121,165)) and in whatever the engine chose everywhere else. One
    app-wide ::selection in the gold family, per theme; no blue literal left. */
-describe('app.css — ::selection is gold in both themes, app-wide', () => {
+describe('app.css — ::selection is the app\'s own in both themes, app-wide', () => {
   const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-  it('one app-wide rule per theme, in the gold family', () => {
-    // The dark gold is the calmer #d6b35f (214,179,95) since 2026-09-25; the selection tint follows it.
-    expect(bare).toMatch(/\n\s*::selection\s*\{[^}]*rgba\(214,\s*179,\s*95,/);
+  it('one app-wide rule per theme: a neutral grey in dark, gold on the light page', () => {
+    // Gold at a quarter on black is brown, and nothing in dark has a brown ground (Corbin 12-22: "No brown slabs or tints anywhere").
+    expect(bare).toMatch(/\n\s*::selection\s*\{[^}]*rgba\(255,\s*255,\s*255,/);
     expect(bare).toMatch(/body\.light ::selection\s*\{[^}]*rgba\(128,\s*87,\s*15,/);
   });
   it('the picker no longer carries its own blue ::selection (the link-blue chips beside it are a different family and stay)', () => {

@@ -9,7 +9,8 @@
    over the mockup pictures; this table is those numbers.
 
    12-22 (the look): the chrome, the labels and the ruler left the spec's slate for the app's own dark
-   tokens (app.css THE LOOK): black, warm greys and the one gold. The threads keep their colours.
+   tokens (app.css THE LOOK): black, warm greys and the one gold. The threads keep their colours. No fill is brown
+   (Corbin 12-22: "No brown slabs or tints anywhere"): black under a thin gold line, a neutral grey where one is picked.
 
    What is NOT here:
    - the ordinary threads: palette.js DISTANCE_RAMP, by span only, unchanged
@@ -97,14 +98,14 @@ const TABLE = {
   citedDot: { hex: '#D6B35F', alpha: 1, width: 4 },              // the dot's diameter, under a cited verse's tick
   stickyBook: { hex: '#B9B1A1', alpha: 1 },                      // "‹ ISAIAH", 16 / 13 px caps, tracked .12em
   chipText: { hex: '#E4DDD0', alpha: 1 },                        // label chips at thread feet, 14 / 12.5 px
-  chipFill: { hex: '#18120A', alpha: 0.92 },
+  chipFill: { hex: '#000000', alpha: 0.92 },
   chipBorder: { hex: '#3A301A', alpha: 1, width: 1 },
   pillText: { hex: '#B9B1A1', alpha: 1 },                        // "+n" pills, 12 / 11 px
-  pillFill: { hex: '#18120A', alpha: 1 },
+  pillFill: { hex: '#000000', alpha: 1 },
   pillBorder: { hex: '#3A301A', alpha: 1, width: 1 },
 
   // ── the centre chapter (§4.4, Q2: emphasis, nothing dims) ───────────────
-  centreWash: { hex: '#D6B35F', alpha: 0.10 },                   // baseline to ruler bottom, no hard sides
+  centreWash: { hex: '#FFFFFF', alpha: 0.08 },                   // baseline to ruler bottom, no hard sides
   centreEdge: { hex: '#D6B35F', alpha: 0.60, width: 1 },         // the wash's top edge
   centreNumeral: { hex: '#D6B35F', alpha: 1 },
 
@@ -130,15 +131,15 @@ const TABLE = {
   textMeta: { hex: '#B9B1A1', alpha: 1 },                        // meta lines, previews in the go-to rows
   textMuted: { hex: '#A29A8A', alpha: 1 },                       // counts, legend, credit, row previews, sources
   overline: { hex: '#A9A188', alpha: 1 },                        // tracked caps overlines
-  controlFill: { hex: '#18120A', alpha: 0.88 },                  // controls, round buttons, Back
+  controlFill: { hex: '#000000', alpha: 0.88 },                  // controls, round buttons, Back
   controlBorder: { hex: '#3A301A', alpha: 1, width: 1 },
   controlBorderHover: { hex: '#6B5A30', alpha: 1, width: 1 },
-  activeFill: { hex: '#281F12', alpha: 1 },                      // the active segment
+  activeFill: { hex: '#242424', alpha: 1 },                      // the active segment
   activeBorder: { hex: '#D6B35F', alpha: 0.70, width: 1 },       // the active segment; the go-to result chip
   scrim: { hex: '#000000', alpha: 0.65 },                        // the top scrim's dark end (#000000A6), to transparent
-  gotoFill: { hex: '#18120A', alpha: 0.96 },
-  gotoRow: { hex: '#281F12', alpha: 1 },                         // the keyboard-selected suggestion
-  panel: { hex: '#0E0A06', alpha: 1 },                           // opaque, pinned under .sw-root: never cream (#18); WEB3: the app's sheet fill (--surface-1 dark), as the other families' sheets
+  gotoFill: { hex: '#000000', alpha: 0.96 },
+  gotoRow: { hex: '#242424', alpha: 1 },                         // the keyboard-selected suggestion
+  panel: { hex: '#000000', alpha: 1 },                           // opaque, pinned under .sw-root: never cream (#18); WEB3: the app's sheet fill (--surface-1 dark), as the other families' sheets
   panelEdge: { hex: '#3A301A', alpha: 1, width: 1 },
   hairline: { hex: '#241E10', alpha: 1, width: 1 },              // section rules in the panel
   citeRule: { hex: '#D6B35F', alpha: 0.60, width: 2 },           // CITED IN THE VOLUMES left rule

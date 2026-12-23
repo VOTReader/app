@@ -44,8 +44,8 @@ describe('300 % leftovers (lw-ui-13)', () => {
     expect(r).toMatch(/overflow-wrap:\s*break-word/);
   });
 
-  it('below standard size nothing changes: no row-title rule outside large text gains a word break from this', () => {
-    expect(rule('.ui-row-title')).not.toMatch(/overflow-wrap/);
+  it('a row\'s title breaks inside a word only where the word is wider than the row: never `anywhere`, which would let the value beside it squeeze the words', () => {
+    expect(rule('.ui-row-title')).not.toMatch(/anywhere|word-break/);
   });
 
   it('History: where the screen is narrow, the month label is capped to the header\'s width so SEPTEMBER fits whole', () => {

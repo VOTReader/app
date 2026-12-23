@@ -284,15 +284,16 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
 
   // Mock v2 l-prog2: each count opens its list; Highlights has one name (X-hidden-decisions section 1).
   const libraryFacts = [
-    { label: 'Notes', value: noteCount.toLocaleString('en-US'), open: onOpenNotes && openList('notes-index', onOpenNotes) },
-    { label: 'Highlights', value: markCount.toLocaleString('en-US'), open: onOpenHighlights && openList('highlights-index', onOpenHighlights) },
-    { label: 'Bookmarks', value: bookmarkCount.toLocaleString('en-US'), open: onOpenBookmarks && openList('bookmarks-index', onOpenBookmarks) },
-    { label: 'Links', value: linkCount.toLocaleString('en-US'), open: onOpenLinks && openList('links-index', onOpenLinks) },
+    { label: 'Notes', icon: 'note', value: noteCount.toLocaleString('en-US'), open: onOpenNotes && openList('notes-index', onOpenNotes) },
+    { label: 'Highlights', icon: 'marker', value: markCount.toLocaleString('en-US'), open: onOpenHighlights && openList('highlights-index', onOpenHighlights) },
+    { label: 'Bookmarks', icon: 'mark', value: bookmarkCount.toLocaleString('en-US'), open: onOpenBookmarks && openList('bookmarks-index', onOpenBookmarks) },
+    { label: 'Links', icon: 'link', value: linkCount.toLocaleString('en-US'), open: onOpenLinks && openList('links-index', onOpenLinks) },
   ];
 
-  /** One-line label / value rows in a card. @param {Array<{ label: string, value: string, open?: () => void }>} rows */
+  /** One-line label / value rows; one that opens a page wears that page's picture.
+   * @param {Array<{ label: string, value: string, icon?: string, open?: () => void }>} rows */
   const facts = (rows) => rows.map((r) => (
-    <ListRow key={r.label} className="prg-fact" noLead one title={r.label} value={r.value} onClick={r.open || undefined} />
+    <ListRow key={r.label} className="prg-fact" noLead={!r.icon} icon={r.icon} one title={r.label} value={r.value} onClick={r.open || undefined} />
   ));
   // mw18 S7: each running plan's line, the plans finished, and what all plans cover with an item in two plans
   // counted once ("1,230 chapters and letters across your plans").
@@ -426,7 +427,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
           )}
           {facts(readingFacts)}
           {historyEnabled && (
-            <ListRow className="prg-history-row" noLead one title="History" value={countOf(historyCount, 'visit')}
+            <ListRow className="prg-history-row" icon="clock" one title="History" value={countOf(historyCount, 'visit')}
               onClick={onHistory || undefined} />
           )}
         </>)}
@@ -434,7 +435,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
         {planRows.length || finishedPlans.length ? section('prg-h-plans', 'Reading plans', <>
           {planRows.map((r) => barRow(r.id, r.name, r.counts, r.pct, r.line))}
           {finishedPlans.map((r) => (
-            <ListRow key={r.id} className="prg-history-row" noLead title={runName(r)} meta={finishedLine(r)} />
+            <ListRow key={r.id} className="prg-history-row" icon="plan-done" title={runName(r)} meta={finishedLine(r)} />
           ))}
         </>, planCoverage) : null}
 
@@ -450,7 +451,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
           topSources.map((s) => {
             const ep = onOpenSource && typeof _bookmarkSourceEndpoint === 'function' ? _bookmarkSourceEndpoint(s.hlKey) : null;
             return (
-              <ListRow key={s.key} className="prg-src-row" noLead title={s.label} meta={s.collection}
+              <ListRow key={s.key} className="prg-src-row" icon={s.key.startsWith('bible:') ? 'bible' : s.key.startsWith('study:') ? 'studies' : 'letters'} title={s.label} meta={s.collection}
                 value={plural(s.count, 'mark', 'marks')} onClick={ep ? () => onOpenSource(ep) : undefined} />
             );
           })

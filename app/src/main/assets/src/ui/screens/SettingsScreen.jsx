@@ -239,7 +239,7 @@ function RootCard({ mode, children, last = false }) {
   if (mode === 'root') return <div className="ui-group ws1-root-card">{children}</div>;
   // WS4 settings (st-find): every found row in one card, as drawn (the groups' own cards go flat inside it; the
   // two root cards join edge to edge).
-  if (mode === 'search') return <div className={'ui-group ws4-found-card' + (last ? ' is-last' : ' is-first')}>{children}</div>;
+  if (mode === 'search') return <div className={'ui-group is-whole ws4-found-card' + (last ? ' is-last' : ' is-first')}>{children}</div>;
   return <>{children}</>;
 }
 
@@ -532,7 +532,7 @@ export function BackupCounts({ s, here = null }) {
         : <span className="ws3-count-n">{n(s[k])}</span>);
   // data-2: the restore confirm shows this phone beside the file, so a reader sees what goes.
   return (
-    <div className={'ui-group is-inset ws3-counts' + (here ? ' has-here' : '')}>
+    <div className={'ui-group is-whole ws3-counts' + (here ? ' has-here' : '')}>
       {here ? <div className="ws3-count is-head"><span /><span className="ws3-count-pair"><span className="ws3-count-n">Backup</span><span className="ws3-count-n">{deviceCopy("This phone")}</span></span></div> : null}
       {keys.map(([label, k]) => (here
         ? <div key={k} className="ws3-count"><span>{label}</span><span className="ws3-count-pair">{fileCell(k)}<span className="ws3-count-n">{n(here[k])}</span></span></div>

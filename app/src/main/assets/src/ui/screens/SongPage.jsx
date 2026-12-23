@@ -126,7 +126,6 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
 
   return (
     <div className="song-page">
-      <div className="songs-backdrop is-song" aria-hidden="true"><SongCover song={lead} /></div>
       <SongCover song={lead} large className="song-page-cover" />
       {what ? <p className={'ui-eyebrow song-page-what' + (cat.isWordOnly(lead) ? ' is-only' : '')}>{what}</p> : null}
       <h1>{fam.t}</h1>

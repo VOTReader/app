@@ -15,6 +15,7 @@ import { COL_BY_KEY as COLS, READING_CHAIN } from '../../data/scripture-resoluti
 import { itemNoun } from '../../utils/item-noun.js';
 import { VOLUME_YEARS } from '../../utils/volume-facts.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { collectionIcon } from '../../utils/place-icons.js';
 
 /** What a collection is, in the site's words, beside its count. */
 const WHAT = {
@@ -61,7 +62,7 @@ export function VolumesHome({ onSelect, onBack, onSearch, history = null, onCont
 
   /** One row; a locked one is dimmed and opens nothing. */
   const row = (v) => (
-    <ListRow key={v.id} noLead className={'sty-row' + (_locked(v.k) ? ' is-locked' : '')} title={v.title} meta={v.sub}
+    <ListRow key={v.id} noLead={isVolume(v)} icon={collectionIcon(v.k)} className={'sty-row' + (_locked(v.k) ? ' is-locked' : '')} title={v.title} meta={v.sub}
       chevron={isVolume(v) ? false : undefined}
       onClick={_locked(v.k) ? undefined : () => onSelect(v.id)} />
   );

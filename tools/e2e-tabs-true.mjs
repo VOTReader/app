@@ -596,7 +596,7 @@ async function main() {
     refs.dark[0] = await refShot();
     // tab 2 = Genesis 1 scrolled
     await openTabs(); await clickText(/^New tab$/, 'button'); await sleep(800);
-    await goHome(); await clickText(/^Holy Scripture/); await clickText(/^Old Testament$/); await clickText(/^Genesis/); await clickText(/^Chapter 1$/);
+    await goHome(); await clickText(/^Holy Scripture/); await clickText(/^Old Testament$/); await clickText(/^Genesis/); await clickText(/^Chapter\s*1(?!\d)/);
     await scrollTo(600);
     refs.dark[1] = await refShot();
     // tab 3 = Home

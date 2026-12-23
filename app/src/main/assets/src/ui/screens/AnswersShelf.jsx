@@ -22,7 +22,7 @@ import { NBSP, SEP, pl, answersRowSub, answersShelfByKey, ANSWERS_OTHER_LABEL } 
 import { ANSWERS_NOT_IN_MENU } from '../../utils/answers-site.js';
 import { ContentsHero } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
-import { AnsRow, Chev, LeadTitle, ReadMark, useAnswersMeta, answersLayoutClass } from '../components/AnswersParts.jsx';
+import { AnsRow, Chev, LeadTitle, useAnswersMeta, answersLayoutClass } from '../components/AnswersParts.jsx';
 
 /**
  * @param {{ entries: any[], groupKey: string, isRead?: (id: string) => boolean, pathOn?: boolean, fontScale?: any,
@@ -48,13 +48,13 @@ export function AnswersShelf({ entries, groupKey, isRead: isReadRaw, pathOn = tr
         <ContentsHero label={isGroup ? shelf.label : 'Topics & Doctrines'} title={title} />
         {topics.length ? (
           <div className="ans-results-sum">
-            <span className="ans-count">{pl(topics.length, 'topic') + (read ? SEP + read + NBSP + 'read' : '')}</span>
+            <span className="ans-count">{pl(topics.length, 'topic')}</span>
             <button type="button" className="ans-textbtn" onClick={() => onOpenTopic(start.id, null, title)}>{`Read all ${topics.length} in order`}<Chev /></button>
           </div>
         ) : null}
         {topics.map((e) => (
           <AnsRow key={e.id} title={<LeadTitle title={e.title} />}
-            sub={<>{answersRowSub(e, meta && meta[e.id])}{notInMenu.has(e.id) ? <>{SEP}<em>{ANSWERS_NOT_IN_MENU}</em></> : null}{isRead(e.id) ? <>{SEP}<ReadMark /></> : null}</>}
+            sub={<>{answersRowSub(e, meta && meta[e.id])}{notInMenu.has(e.id) ? <>{SEP}<em>{ANSWERS_NOT_IN_MENU}</em></> : null}</>}
             onClick={() => onOpenTopic(e.id, null, title)} />
         ))}
       </div>

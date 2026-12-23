@@ -18,6 +18,7 @@ import { coverageCopy } from '../../utils/audio-coverage.js';
 import { studyTitleParts } from '../../utils/study-titles.js';
 import { MATTHEW_STUDY, readingSections } from '../../utils/reading-order.js';
 import { _matthew } from '../../data/scripture-resolution.js';
+import { studyIcon } from '../../utils/place-icons.js';
 
 /**
  * The studies as the page lists them: in reading order (what Next opens after one is the row under it; the order they had
@@ -92,7 +93,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
             {list.map((s) => {
               const t = studyTitleParts(s.title, s.subtitle);
               return (
-                <ListRow key={s.id} noLead className="sty-row"
+                <ListRow key={s.id} icon={studyIcon(s.id)} className="sty-row"
                   title={<>{t.head}{t.tail ? <span className="sty-sub">{t.tail}</span> : null}</>}
                   meta={factsOf(s)}
                   onClick={s.locked ? undefined : () => onSelectStudy(s.slug || s.id)} />

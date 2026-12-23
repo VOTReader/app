@@ -206,8 +206,7 @@ export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = tru
 
   return (
     <div className="letter-songs-card">
-      <ListGroup label={'Songs from this ' + unit}>
-      <div className="songs-list">
+      <ListGroup label={'Songs from this ' + unit} className="songs-list">
         {leads.slice(0, CARD_SONGS).map((lead) => {
           const fam = SongCatalog.familyById(lead.f);
           const count = fam ? SongCatalog.versionsOf(fam).length : 1;
@@ -229,7 +228,6 @@ export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = tru
         {leads.length > CARD_SONGS ? (
           <ListLink title={'All ' + songCountLabel(leads.length) + ' of this letter'} className="letter-songs-all" onClick={() => open([{ k: 'list', v: 'sung:' + letterKey }])} />
         ) : null}
-      </div>
       </ListGroup>
       {/* K1: this letter's songs, every version, kept for listening with no signal. The line counts SONGS (the rows
           above), not versions: a WTLB entry's one row said '20 versions' over 'Keep these 19 songs' (vot-ui 11-15). One song with

@@ -21,6 +21,9 @@
  *   literal      light theme only: an element whose text colour or fill does not change when body.light is
  *                taken off and put back, and that is drawn in dark-theme colours (light ink, a near-black
  *                fill). That is a colour written as a literal instead of a theme token.
+ *   brown        dark theme only: a ground (a fill, a gradient, a ::before) that is neither black nor a neutral grey
+ *                (Corbin 12-22: "No brown slabs or tints anywhere, not songs not settings or popup screens"). Gold is ink,
+ *                a line, or a small solid mark; the reader's own highlights keep the color they picked.
  *   meta         the theme-color meta matches the top edge of the page in both themes (a plan's frame while a plan is read).
  * Text under a scrim, covered, clipped or disabled (WCAG 1.4.3 exempts inactive controls) is skipped.
  * A stop that could not be reached FAILS: a walk that never reached a screen has measured nothing there.
@@ -174,6 +177,22 @@ function measureInPage(isLight) {
       if (t && after[k][0] === t) { const c = parse(t); if (c && c.a > 0.5 && lum(c) > 0.45) literal.push({ kind: 'light ink', sel: selOf(el), value: t, text: el.textContent.trim().slice(0, 28) }); }
       if (fill && after[k][1] === fill) { const c = parse(fill); if (c && lum(c) < 0.06) literal.push({ kind: 'dark fill', sel: selOf(el), value: fill, text: el.textContent.trim().slice(0, 28) }); }
     });
+  }
+  // dark: no brown ground anywhere (Corbin 12-22: "No brown slabs or tints anywhere, not songs not settings or popup screens").
+  // A ground is black or a neutral grey; gold is ink and lines, or a small solid mark (a switch, a radio, a count).
+  if (!isLight) {
+    for (const el of document.querySelectorAll('body *')) {
+      if (/^(IMG|CANVAS|VIDEO|svg)$/i.test(el.tagName) || el.closest('svg, [class*="hl-"], .hlx-mark, [class*="swatch"], [class*="color"], [class*="colour"]')) continue;
+      const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W || opa(el) < 0.05) continue;
+      for (const part of [null, '::before', '::after']) {
+        const cs = getComputedStyle(el, part); if ((part && cs.content === 'none') || cs.visibility === 'hidden' || cs.display === 'none') continue;
+        const w = part ? parseFloat(cs.width) || 0 : r.width, h = part ? parseFloat(cs.height) || 0 : r.height;
+        if (w * h < 300 || Math.min(w, h) <= 4) continue;   // a bar or a rule is a line
+        const colors = [cs.backgroundColor, ...(cs.backgroundImage === 'none' ? [] : cs.backgroundImage.match(/rgba?\([^)]+\)/g) || [])].map(parse);
+        const brown = colors.find((c) => c && c.a >= 0.03 && (c.r - c.b) * c.a > 5 && c.r * c.a > 8 && c.r * c.a < 130);
+        if (brown) { literal.push({ kind: 'brown ground', sel: selOf(el) + (part || ''), value: `rgba(${brown.r},${brown.g},${brown.b},${brown.a})`, text: el.textContent.trim().slice(0, 28) }); break; }
+      }
+    }
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   // what the screen itself paints along its top edge: the page's color, or a plan's frame while a plan is read

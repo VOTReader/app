@@ -27,7 +27,7 @@ import { runName } from '../../data/plan-catalog.js';
 function PlansList({ running, earlier, now }) {
   const row = (/** @type {PlanRun} */ r) => {
     const v = planNow(r, now), today = v.state === 'today' ? 'Day ' + v.of + ' of ' + v.total + ' · today ' + v.title : v.state === 'done' ? 'Day ' + v.of + ' of ' + v.total + ' · done today' : v.line;
-    return <ListRow key={r.id} noLead chevron title={v.name} meta={today} onClick={() => pushPlanView({ v: 'plan', id: r.id })} />;
+    return <ListRow key={r.id} icon={v.state === 'done' || v.state === 'finished' ? 'plan-done' : 'plan-day'} chevron title={v.name} meta={today} onClick={() => pushPlanView({ v: 'plan', id: r.id })} />;
   };
   return (
     <div className="root-screen pl-page">

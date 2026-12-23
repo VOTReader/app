@@ -25,6 +25,11 @@ describe('contrastFixes', () => {
     expect(f[0]).toContain('4.5:1');
     expect(f[0]).toContain('light');
   });
+  it('a brown ground in dark names the tokens to use, apart from a literal', () => {
+    const f = contrastFixes({ stop: 'x', theme: 'dark', fails: [], literal: [{ kind: 'brown ground', value: 'rgba(24,18,10,1)', sel: 'div.card' }], fades: { settled: true, still: [] } });
+    expect(f).toHaveLength(1);
+    expect(f[0]).toContain('div.card at x paints a brown ground in dark (rgba(24,18,10,1))');
+  });
   it('a literal names the colour to swap for a token', () => {
     const f = contrastFixes({ stop: 'x', theme: 'light', fails: [], literal: [{ kind: 'light ink', value: 'rgb(233,238,239)', sel: 'span.pill' }], fades: { settled: true, still: [] } });
     expect(f[0]).toContain('span.pill');

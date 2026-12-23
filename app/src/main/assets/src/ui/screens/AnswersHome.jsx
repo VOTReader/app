@@ -42,10 +42,12 @@ import { answersEngineReady, answersRankedSearch } from '../../utils/answers-ran
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { ContentsHero } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
-import { AnsIcon, AnsRow, Chev, LeadTitle, ReadMark, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
+import { AnsIcon, AnsRow, Chev, LeadTitle, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { MoreQuestionsSheet, CommandmentSheet, AboutSheet } from '../sheets/AnswersSheets.jsx';
 import { answersSavedSum } from '../../utils/answers-extras.js';
 import { answersFromSearch, setAnswersFromSearch } from '../../utils/answers-from-search.js';
+import { subjectIcon } from '../../utils/place-icons.js';
+import { UiIcon } from '../components/UiIcon.jsx';
 
 /** @typedef {{ kind: 'cmd', n: number } | { kind: 'more' } | { kind: 'about' } | null} AnswersSheetState */
 
@@ -176,7 +178,7 @@ function useJumpStrip(rootRef, stripRef, attr, first) {
 }
 
 /** f05: every topic by title, under the sticky letter strip; the current letter follows the page. */
-function AZPanel({ entries, meta, isRead, onOpenTopic }) {
+function AZPanel({ entries, meta, onOpenTopic }) {
   const groups = React.useMemo(() => answersAZGroups(entries), [entries]);
   const present = new Set(groups.map((g) => g.letter));
   const rootRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -198,7 +200,7 @@ function AZPanel({ entries, meta, isRead, onOpenTopic }) {
           </div>
           <div className="ans-box">{g.entries.map((e) => (
             <AnsRow key={e.id} title={<LeadTitle title={e.title} />}
-              sub={<>{answersPlaceOf(entries, e.id) + SEP + answersSizeWords(e, meta && meta[e.id], { minutes: false })}{isRead(e.id) ? <>{SEP}<ReadMark /></> : null}</>}
+              sub={<>{answersPlaceOf(entries, e.id) + SEP + answersSizeWords(e, meta && meta[e.id], { minutes: false })}</>}
               onClick={() => onOpenTopic(e.id, null, 'Answers')} />
           ))}</div>
         </section>
@@ -293,14 +295,12 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
 
   const tablets = ANSWERS_COMMANDMENTS.map((c, i) => {
     const s = cmdShelves[i];
-    const n = s ? s.topics.length : 0;
-    const read = !!(s && n && s.topics.every((e) => isRead(e.id)));
     // Corbin 11-28 22:06: "Get rid of the list of the number of topics": no count, on the tile or in its name.
-    const label = (s ? s.label : ANSWERS_SIDEBAR[i]) + (loaded && read ? ', read' : '');
+    const label = s ? s.label : ANSWERS_SIDEBAR[i];
     return (
       <button key={c.n} type="button" className="ans-tablet" aria-haspopup="dialog" aria-label={label} onClick={() => openSheet({ kind: 'cmd', n: c.n })}>
         <span className="ans-num">{c.numeral}</span>
-        <span className="ans-row-title">{c.label}{read ? <ReadMark bare /> : null}</span>
+        <span className="ans-row-title">{c.label}</span>
         {/* 0125 (a): the tablet says it opens something: a chevron, no count */}
         {loaded ? <span className="ans-tablet-go" aria-hidden="true"><Chev /></span> : null}
       </button>
@@ -315,7 +315,7 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
     <div className="ans-browse">
       {path ? (
         <div className="ans-box">
-          <AnsRow className="ans-start-row" title={path.title} sub={path.sub} onClick={() => openTopic(path.id)} />
+          <AnsRow className="ans-start-row" picture="compass" title={path.title} sub={path.sub} onClick={() => openTopic(path.id)} />
         </div>
       ) : null}
       <div className="ans-sechead"><h2 className="ans-h2">The Ten Commandments</h2></div>
@@ -331,7 +331,8 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
             return (
               <div key={g.key} className={'ans-group' + (on ? ' is-open' : '')} data-group={g.key}>
                 <button type="button" className="ans-row ans-group-row" aria-expanded={on} aria-controls={'ans-g-' + g.key} onClick={() => setOpen(on ? null : g.key)}>
-                  <span className="ans-row-body"><span className="ans-row-title">{g.title}{g.topics.length && read === g.topics.length ? <ReadMark bare /> : null}</span></span>
+                  <UiIcon name={subjectIcon(g.key)} className="ans-row-ic" />
+                  <span className="ans-row-body"><span className="ans-row-title">{g.title}</span></span>
                   <Chev dir={on ? 'up' : 'down'} />
                 </button>
                 {on ? (
@@ -339,7 +340,7 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
                     {g.topics.map((e) => (
                       <li key={e.id}>
                         <button type="button" className="ans-group-topic" onClick={() => openTopic(e.id, g.title)}>
-                          <span className="ans-topic-name"><LeadTitle title={e.title} />{isRead(e.id) ? <ReadMark bare /> : null}</span>
+                          <span className="ans-topic-name"><LeadTitle title={e.title} /></span>
                           {/* intuit-fix #41: the › says it opens; the name stays plain (0125 B) */}<Chev />
                         </button>
                       </li>
@@ -354,11 +355,11 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
           })}</div>
           <div className="ans-box ans-more-rows">
             {fdEntry ? (
-              <AnsRow title={ANSWERS_FD_INDEX_TEXT} sub={(fdMeta ? pl(answersTopSections(fdMeta).length, 'category') : 'Categories') + ', each answered by The Truth'}
+              <AnsRow picture="list" title={ANSWERS_FD_INDEX_TEXT} sub={(fdMeta ? pl(answersTopSections(fdMeta).length, 'category') : 'Categories') + ', each answered by The Truth'}
                 onClick={() => openTopic(ANSWERS_FD_INDEX_ID)} />
             ) : null}
-            <AnsRow one title="Charts and videos" label={mediaLabel} onClick={() => onOpenMedia && onOpenMedia()} />
-            <AnsRow one title="Saved answers" label={savedLabel} onClick={() => onOpenSaved && onOpenSaved()} />
+            <AnsRow one picture="film" title="Charts and videos" label={mediaLabel} onClick={() => onOpenMedia && onOpenMedia()} />
+            <AnsRow one picture="star" title="Saved answers" label={savedLabel} onClick={() => onOpenSaved && onOpenSaved()} />
           </div>
           {site ? (
             <p className="ans-credit">
@@ -594,7 +595,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
               ? <button type="button" className="ans-head-link" onClick={leaveAZ}>By group</button>
               : <button type="button" className="ans-head-link" onClick={enterAZ}>A–Z</button>) : null}
           </div>
-          {az ? <div id="ans-panel-az"><AZPanel entries={list} meta={meta} isRead={isRead} onOpenTopic={openTopic} /></div> : browse}
+          {az ? <div id="ans-panel-az"><AZPanel entries={list} meta={meta} onOpenTopic={openTopic} /></div> : browse}
         </div>
       </div>
       {sheet && sheet.kind === 'more' && loaded ? <MoreQuestionsSheet byId={byId} meta={meta} onOpenTopic={openTopic} onSurprise={surprise} onClose={closeSheet} tall={ts2} /> : null}

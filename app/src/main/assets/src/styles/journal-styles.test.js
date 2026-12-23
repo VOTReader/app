@@ -93,9 +93,9 @@ describe('journal-styles — injection', () => {
     expect(el.parentElement).toBe(document.head);
   });
 
-  it('the sheet is 266 rules, one per line, with no blank lines', () => {
+  it('the sheet is 265 rules, one per line, with no blank lines', () => {
     const lines = css.split('\n');
-    expect(lines).toHaveLength(266);
+    expect(lines).toHaveLength(265);
     expect(lines.every((l) => l.length > 0)).toBe(true);
   });
 
@@ -128,8 +128,8 @@ describe('journal-styles — the injected sheet parses', () => {
     expect(rule.body).toContain('white-space: pre-line');
   });
 
-  it('parses into 266 top-level rules, each with at least one declaration', () => {
-    expect(rules).toHaveLength(266);
+  it('parses into 265 top-level rules, each with at least one declaration', () => {
+    expect(rules).toHaveLength(265);
     for (const r of rules) {
       expect(r.selector.length, r.selector).toBeGreaterThan(0);
       expect(r.body, r.selector).toContain(':');
@@ -253,10 +253,11 @@ describe('journal-styles — delete and drag', () => {
 });
 
 describe('journal-styles — confirm and triple-delete', () => {
-  it('the block confirm flips to the top as a warm-red banner', () => {
+  it('the block confirm flips to the top, a card with a red line (no red ground: on black it is brown)', () => {
     const body = rulesFor(rules, '.jrn-block-confirm')[0].body;
     expect(decl(body, 'order')).toBe('-1');
-    expect(decl(body, 'background')).toBe('rgba(199, 92, 74, 0.14)');
+    expect(decl(body, 'background')).toBe('var(--surface-1)');
+    expect(decl(body, 'border')).toBe('1px solid rgba(199, 92, 74, 0.45)');
     expect(decl(rulesFor(rules, '.jrn-block-confirm .ui-confirm-q')[0].body, 'color')).toBe('var(--tone-danger)');
   });
 

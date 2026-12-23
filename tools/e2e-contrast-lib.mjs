@@ -25,10 +25,15 @@ export function contrastFixes(r) {
     out.push(fixLine(`${f.sel} at ${r.stop} (${r.theme}) is ${f.ratio.toFixed(2)}:1 (${f.fg} on ${f.bg}), needs ${f.need}:1: give it a stronger ink token in ${r.theme}`
       + ' or a darker/lighter ground behind it' + (solid.length > 1 ? ` (${solid.length - 1} more listed above)` : '')));
   }
-  if (r.literal && r.literal.length) {
-    const l = r.literal[0];
+  const literal = (r.literal || []).filter((l) => l.kind !== 'brown ground'), brown = (r.literal || []).filter((l) => l.kind === 'brown ground');
+  if (brown.length) {
+    out.push(fixLine(`${brown[0].sel} at ${r.stop} paints a brown ground in dark (${brown[0].value}): give it a ground token (--surface-1, --pressed, --surface-3, --accent-soft), which are black or a neutral grey`
+      + (brown.length > 1 ? ` (${brown.length - 1} more listed above)` : '')));
+  }
+  if (literal.length) {
+    const l = literal[0];
     out.push(fixLine(`${l.sel} at ${r.stop} keeps ${l.value} (${l.kind}) when the theme changes: replace the literal colour with a theme token`
-      + (r.literal.length > 1 ? ` (${r.literal.length - 1} more listed above)` : '')));
+      + (literal.length > 1 ? ` (${literal.length - 1} more listed above)` : '')));
   }
   return out;
 }
