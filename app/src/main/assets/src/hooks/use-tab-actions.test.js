@@ -48,6 +48,23 @@ describe('where the study notes are shown', () => {
   });
 });
 
+describe('the place of a closed tab', () => {
+  it('is where it stood when it was closed, whichever way it went', () => {
+    const at600 = (/** @type {any} */ t) => ({ ...t, scrollPositions: { here: 600 } });
+    for (const close of [(/** @type {any} */ r) => r.closeTab(1), (/** @type {any} */ r) => r.closeOtherTabs(0), (/** @type {any} */ r) => r.closeAllTabs()]) {
+      const h = renderHook(() => {
+        const [tabs, setTabs] = React.useState(strip('abc')); const [activeTabIdx, setActiveTabIdx] = React.useState(1);
+        return { tabs, activeTabIdx, ...useTabActions({ tabState: { tabs, activeTabIdx, setTabs, setActiveTabIdx }, cancelDwell: vi.fn(), withLivePlace: at600 }) };
+      });
+      act(() => { close(h.result.current); });
+      act(() => { h.result.current.restoreClosedTab(); });
+      expect(h.result.current.tabs.map((/** @type {any} */ t) => t.id + (t.scrollPositions ? t.scrollPositions.here : ''))).toEqual(['a', 'b600', 'c']);
+      expect(h.result.current.activeTabIdx).toBe(1);
+      h.unmount();
+    }
+  });
+});
+
 describe('closing one tab', () => {
   it('says which one, and Undo puts it back in its place', () => {
     const t = mount(strip('abc'), 0);

@@ -64,7 +64,7 @@ const undoToast = (text, label, run) => showUndoToast(UNDO_TOAST, text, run, { l
  */
 
 /**
- * @param {{ tabState: any, cancelDwell: () => void }} args
+ * @param {{ tabState: any, cancelDwell: () => void, withLivePlace?: (tab: any) => any }} args  withLivePlace: use-scroll-memory.js
  * @returns {{
  *   openNewTab: () => void,
  *   switchToTab: (idx: number) => void,
@@ -80,7 +80,7 @@ const undoToast = (text, label, run) => showUndoToast(UNDO_TOAST, text, run, { l
  *   MAX_TABS: number
  * }}
  */
-export function useTabActions({ tabState, cancelDwell }) {
+export function useTabActions({ tabState, cancelDwell, withLivePlace = (tab) => tab }) {
   const { tabs, activeTabIdx } = tabState;
   // W39: a tab action drops a Bible jump still waiting for its corpus (closing the
   // only tab swaps in a fresh Home tab no index or place check can tell apart).
@@ -118,12 +118,14 @@ export function useTabActions({ tabState, cancelDwell }) {
   const take = (keep, say, land = null) => {
     /** @type {Closed} */ const entry = { tabs: [], active: null, then: null, stand: null };
     const spare = newTab();
+    const onScreen = tabsRef.current[activeRef.current];
+    const placed = withLivePlace(onScreen);   // Undo puts it back where he left it
     setTabs((/** @type {any[]} */ prev) => {
       const gone = prev.filter((t, i) => !keep(t, i, prev));
       if (!gone.length) return prev;
       const left = prev.filter((t, i) => keep(t, i, prev));
       const next = left.length ? left : [{ ...spare, ...studyNotesOf(prev[activeRef.current] || prev[0]) }];
-      entry.tabs = gone.map((tab) => ({ tab, idx: prev.indexOf(tab) }));
+      entry.tabs = gone.map((tab) => ({ tab: tab === onScreen ? placed : tab, idx: prev.indexOf(tab) }));
       entry.stand = left.length ? null : spare.id;
       setActiveTabIdx((/** @type {number} */ cur) => {
         const was = prev[cur];

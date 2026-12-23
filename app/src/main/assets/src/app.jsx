@@ -296,7 +296,7 @@ function App() {
      restore (P6e). The journal viewer/editor scroll keys are PER-ENTRY —
      one shared key made every entry restore the previous entry's offset —
      so journalEntryId (declared up at useFromLetterStack) is threaded in; genreId keys the genre page (v119). */
-  useScrollMemory({
+  const { withLivePlace } = useScrollMemory({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
     journalEntryId, genreId,
     activeTab, activeTabIdx,
@@ -364,7 +364,7 @@ function App() {
   /* useTabActions — tab open/close/switch operations (P6k Commit B).
      Called here, after useReadingDwell, so cancelDwell is in scope as a
      plain param. See src/hooks/use-tab-actions.js. */
-  const tabActions = useTabActions({ tabState, cancelDwell });
+  const tabActions = useTabActions({ tabState, cancelDwell, withLivePlace });
 
   /* vot-state persistence sink → src/hooks/use-persisted-state.js (P6k+1).
      8 params: tabs/activeTabIdx (useTabs), activeReadKey (useReadingDwell),

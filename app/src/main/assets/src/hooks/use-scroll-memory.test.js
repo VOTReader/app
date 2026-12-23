@@ -336,6 +336,30 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     expect(tabsArr.every((t) => !t.scrollPositions['letter-alpha'])).toBe(true);
   });
 
+  it('the closed tab itself takes the place it stands at, so Undo opens it there (it came back where it was before)', () => {
+    const X = { id: 'x', letterId: 'alpha', scrollPositions: { 'letter-alpha': { y: 1768 } } };
+    const spare = { id: 's', letterId: 'zeta', scrollPositions: {} };
+    tabsArr = [X];
+    const setTabs = vi.fn((fn) => { tabsArr = fn(tabsArr); });
+    const props = (/** @type {any} */ t, /** @type {any[]} */ all) => baseProps({ setTabs, tabs: all, activeTab: t, activeTabIdx: 0, letterId: t.letterId });
+    activeIdxForUpdater = 0;
+    const { rerender, result } = renderHook((p) => useScrollMemory(p), { initialProps: props(X, tabsArr) });
+    settleRestoreRaf();
+    expect(result.current.withLivePlace(X), 'nothing scrolled since').toBe(X);
+    act(() => { scrollTo(600); });
+    const kept = result.current.withLivePlace(X);
+    expect(kept.scrollPositions['letter-alpha']).toMatchObject({ y: 600 });
+    expect(result.current.withLivePlace(spare), 'not the tab on screen').toBe(spare);
+    tabsArr = [spare];                                 // the last tab closed: a Home in its place
+    rerender(props(spare, tabsArr));
+    settleRestoreRaf();
+    tabsArr = [kept];                                  // Undo: it takes that Home's place
+    rerender(props(kept, tabsArr));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(600);
+    expect(tabsArr[0].scrollPositions['letter-zeta'], 'a switch: the Home\'s place is not filed into it').toBeUndefined();
+  });
+
   // lw-check-fix-11 (review 12-06 MED 1): the tests above use a different letter per tab, so the key changed with the
   // tab and the restore ran. Two tabs on the SAME letter keep the key and the index across a close: the restore has to
   // follow the tab itself, or the tab that slides in shows (and then writes over its own) the closed tab's place.

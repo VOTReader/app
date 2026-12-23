@@ -77,7 +77,7 @@
                        through goTabs (the Undo toast's "Reopen") commits the
                        left tab's unsaved place into THAT tab object with it.
 
-   RETURNS: { flushScrollToActiveTab }
+   RETURNS: { flushScrollToActiveTab, withLivePlace }
 
    STORAGE:
      None directly. Writes into activeTab.scrollPositions via
@@ -326,7 +326,7 @@ function startRestore(saved, onRead) {
 function tabSwitched(left, before, prevIdx, activeTab, tabs, activeTabIdx) {
   const now = Array.isArray(tabs) ? tabs : null;
   return activeTab !== left && (now && before
-    ? (before.includes(activeTab) || now.includes(left))
+    ? (before.includes(activeTab) || now.includes(left) || !!(left && activeTab && left.id && activeTab.id && left.id !== activeTab.id))
     : prevIdx !== activeTabIdx);
 }
 
@@ -354,7 +354,7 @@ function tabSwitched(left, before, prevIdx, activeTab, tabs, activeTabIdx) {
  *   tabs?: any[],
  *   listId?: string | null
  * }} args  listId: the reading list the page is read in (a plan day): its places are kept apart, under the list's id
- * @returns {{ flushScrollToActiveTab: () => void }}
+ * @returns {{ flushScrollToActiveTab: () => void, withLivePlace: (tab: any) => any }}
  */
 export function useScrollMemory({
   screen, bookId, chapterNum, letterId, studyId, studyChapterId,
@@ -723,6 +723,14 @@ export function useScrollMemory({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. activeTab derives from tabs[activeTabIdx]; activeTabIdx is already in deps so tab-switch correctly re-runs; tabSwitchCount re-runs it for a switch at the same index and key (a close, Undo's Reopen). surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. updateActiveTab is useCallback([activeTabIdx]) — its identity only changes with activeTabIdx, which IS a dep, so the closure is never stale.
   }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, inList, activeTabIdx, tabSwitchCount]);
 
+  /** The tab on screen as it is closed, with the place it stands at now: scrolling reaches the tab only when he leaves the
+   *  page, and Undo put it back where it was before that (a letter closed at 600 came back at 1768, 12-23). */
+  const withLivePlace = React.useCallback((/** @type {any} */ tab) => {
+    const live = liveScrollRef.current;
+    if (!tab || tab !== prevTabRef.current || !liveDirtyRef.current || !live || live.key !== scrollKeyRef.current) return tab;
+    return { ...tab, scrollPositions: mergeScrollPosition(tab.scrollPositions, live.key, recordOf(live)) };
+  }, []);
+
   // ── Return ─────────────────────────────────────────────────────────────
-  return { flushScrollToActiveTab };
+  return { flushScrollToActiveTab, withLivePlace };
 }
