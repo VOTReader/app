@@ -33,7 +33,7 @@ import { dataFile } from './data-file.js';
  * @property {Object<string,string[]>} [NAME_FORMS_ES]  His names the Spanish Bible prints otherwise ("senor": "jehova")
  * @property {Object<string,string[]>} [NAME_FORMS]  the edition's: more of His names, each searched as its other forms
  * @property {Object<string,string>} BOOK_DISPLAY
- * @property {Object<string,string>} [EVERYDAY]  what a reader types -> the word or title the letters use for it
+ * @property {Object<string,[string, string?]>} [EVERYDAY]  what a reader types -> the word or title the letters use for it, and the topic its verses are of
  * @property {Array<Object>} NAMED_PASSAGES
  * @property {Object<string,Object>} NAMED_PASSAGE_INDEX
  * @property {Object<string,number>} WORD_NUMS
@@ -86,7 +86,7 @@ export function searchData() {
 /* THE READER'S WORDS (2026-12-23): what is typed for what the texts say, in search-words.json at the assets root, read
    beside the index and never at boot. `synonyms` go both ways (a word in two groups reads the last; 'lord', 'god' and
    'father' are in none, being in every search); `everyday` words are searched as the letters' own for them (engine.js
-   search); `passages` are the names a passage goes by. */
+   search), their verses those of the topic a row names third; `passages` are the names a passage goes by. */
 const FILE = dataFile((json) => takeReaderWords(json));
 /** Name the file (ui/_entry-d.js); readerWords() resolves once its words are in the tables (data-file.js). */
 export const setReaderWordsSource = FILE.source;
@@ -111,7 +111,7 @@ export function takeReaderWords(file) {
   const map = bare();
   for (const line of file.synonyms || []) { const group = list(line); for (const w of group) map[w] = group; }
   const everyday = bare();
-  for (const [to, names] of file.everyday || []) for (const n of list(names)) everyday[n] = to;
+  for (const [to, names, about] of file.everyday || []) for (const n of list(names)) everyday[n] = [to, about];
   const index = bare();
   /** @type {any[]} */ const passages = [];
   for (const [at, names] of file.passages || []) {

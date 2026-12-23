@@ -386,4 +386,12 @@ describe('kjv wording', () => {
     expect(ctx.out[1].kjvWording).toBeUndefined();
     expect(ctx.out[2].kjvWording).toBeUndefined();
   });
+
+  it('for a word or two only where that wording says one the verse\'s own lacks', async () => {
+    const verse = (id) => entry(doc({ id, kind: 'verse', text: 'the lord is my shepherd' }));
+    const ctx = makeCtx({ keyword: true, readInKjv: true, ownShare: { 'v-1': 0.9, 'v-2': 0.9 }, out: [verse('v-1'), verse('v-2')] });
+    Object.assign(ctx, { termMask: { 'v-1': 1, 'v-2': 3 }, maskOwn: () => 1 });
+    await finishResults(ctx);
+    expect(ctx.out.map((e) => !!e.kjvWording)).toEqual([false, true]);
+  });
 });

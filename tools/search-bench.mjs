@@ -68,6 +68,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { docs as buildDocs, blocks as buildBlocks, engine, kjvVerses, unitKey, norm, ASSETS } from './search-bench/corpus.mjs';
 import { reprintShown, pairHolds, namesCollection, bibleBook } from './search-bench/rules.mjs';
 import { makeClasses } from './search-bench/classes.mjs';
+const { pageOrder } = await import(pathToFileURL(path.join(ASSETS, 'src/search/page-order.js')).href);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -251,6 +252,10 @@ function judge(c, r, cls) {
   else {
     const k = unitKey(f.hit.doc);
     const card = (d) => (d.title || d.ref || '') + '|' + String(d.text || '').slice(0, 80);
+    const keyed = (hits) => hits.map((h) => ({ key: unitKey(h.doc), card: card(h.doc) }));
+    const rest = cls.sectioned.has(k) || cls.near.has(k) ? cls.members : new Set([...cls.members].filter((x) => !cls.sectioned.has(x) && !cls.near.has(x)));
+    // REPRINT (rules.mjs): among the search's first five, or the five the page shows, a side at a time
+    const shown = () => reprintShown(keyed(res), rest, k, twin) || reprintShown(keyed(pageOrder(r).filter((e) => e.doc && e.doc.kind !== 'passage')), rest, k, twin);
     const twin = (a, b) => matthewTwin(a).includes(b);
     // NAMED COLLECTION (rules.mjs, errata 2026-10-18): the target's own unit leads a query naming its collection
     const own = matthewTwin(c.uk).includes(k) || k === c.uk;
@@ -261,7 +266,7 @@ function judge(c, r, cls) {
     else if (!cls.recurring && !named && TIER(k) > cls.best) why = 'a reprint leads the original (' + (f.hit.doc.ref || k) + ')';
     // A heading's own text has no heading line: the heading is its title, on the card and atop the page (sr11, t405).
     else if (c.level === 'sentence' && (landing = cls.titled.has(k) || lands(f.hit, cardTerms(r), c, cls.sectioned.get(k)) ? 'on' : 'off') === 'off') why = 'lands off the sentence';
-    else if (!cls.recurring && !named && !reprintShown(res.map((h) => ({ key: unitKey(h.doc), card: card(h.doc) })), cls.sectioned.has(k) || cls.near.has(k) ? cls.members : new Set([...cls.members].filter((x) => !cls.sectioned.has(x) && !cls.near.has(x))), k, twin)) why = 'its reprint is not in the Best Matches';
+    else if (!cls.recurring && !named && !shown()) why = 'its reprint is not in the Best Matches';
     else { pass = true; strict = matthewTwin(c.uk).includes(k) || k === c.uk || (!!c.uk2 && (matthewTwin(c.uk2).includes(k) || k === c.uk2)); }
   }
   // the rank of the class's next text after the first hit (its reprint, when the original leads)

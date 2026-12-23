@@ -95,3 +95,29 @@ export function readAsk(query) {
   topic = topic.trim();
   return topic !== q && /[\p{L}\p{N}]{3}/u.test(topic) ? { topic, side, kind } : null;
 }
+
+/** A plain question's opening, who it asks about, and what it says of its topic: "how do i ...", "can a christian ...",
+ *  "why does god allow ...", "is smoking a sin". One put to somebody is a line of a text ("why are you so afraid"). */
+const ASKING = /^(?:how\s+to|(?:(?:how|why|when|where)\s+)?(?:do|does|did|can|could|should|would|will|is|are|am|was)(?!\s+(?:of|not)\s))\s+(?:the\s+)?/;
+const TO_YOU = /^(?:(?:why|when|where)\s+)?(?:do|did|are|were|will|would|have)\s+you\b/;
+const ASKER = /^(?:(?:i|we|you|he|she|it|they|one|someone|people|god|there|(?:a\s+)?(?:christians?|believers?))\s+)(?:(?:allow|let|ok|okay|wrong|bad|an?|any|sin|for|christians?|to|really)\s+)*/;
+const BEING = /^(?:be|get)\s+(?:an?\s+|the\s+)?|\s+(?:(?:a\s+)?sin|sinful|wrong|ok|okay|bad|evil|real|true|biblical|exist|allowed|go\s+to\s+heaven)$/g;
+const DEALING = /^(?:handle|(?:deal|cope)\s+with|get\s+(?:over|rid\s+of))\s+/;
+const DOING = /^(?:stop|quit|avoid|overcome|control|fight)\s+/;
+/**
+ * What a plain question may be about: the whole of it ("how do i get saved"), then what is left with its opening off
+ * ("is it a sin to drink alcohol": drink alcohol; "how to deal with anger": anger; "how do i overcome fear": fear, not
+ * `whole`, since the asking left a word out). It is the topic only when readers voted on it by that name (worth.js
+ * topicVerses): engine.js asks.
+ * @param {string} query  contractions spelled out
+ * @returns {Array<{ topic: string, whole: boolean }>}
+ */
+export function plainTopics(query) {
+  const q = String(query || '').toLowerCase().replace(/[?!.]+\s*$/, '').replace(/\s+/g, ' ').trim();
+  const asked = q.replace(ASKING, '');
+  if (asked === q || TO_YOU.test(q)) return [];
+  const about = asked.replace(ASKER, '').replace(DEALING, '').replace(BEING, '');
+  return [q, about, about.replace(DOING, ''), asked]
+    .map((topic, i) => ({ topic, whole: i !== 2 || topic === about }))
+    .filter((t, i, all) => all.findIndex((x) => x.topic === t.topic) === i && /[a-z0-9]{3}/.test(t.topic));
+}

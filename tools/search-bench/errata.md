@@ -122,3 +122,11 @@ engine's miss is real. Where they split, the case also stays as written, with a 
 
 f016 f017 f035 f047 f049 f050 f051 f061 f075 f077 f094 f096 f099 f100 t270 t366 t498 (the 500), m274 e301 (tri). These
 are the engine's misses to fix with general rules.
+
+## 2026-12-23: the page shows a side at a time
+
+- **par-63, rule change: REPRINT** (the hunt; "with the holy spirit and with fire"). Search's page now shows All as two
+  sides, the Bible's first texts and the Volumes' first texts (`src/search/page-order.js`). Matthew 3:11 leads; its
+  parallel, Luke 3:16, is second in the Bible's section and sixth of the whole list, since the Matthew Study's copy of the
+  verse, which used to stand for it, no longer takes a place of its own. The reader sees both verses, so the rule now
+  asks whether the reprint is among the search's first five or among the five the page shows.

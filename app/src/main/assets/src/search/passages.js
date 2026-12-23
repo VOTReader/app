@@ -178,7 +178,7 @@ export function bestPassage(ms, T, units, o) {
     place: lead ? 0 : o.together ? 3 : 1,
     doc: {
       kind: 'passage', corpus: 'scriptures', volumeId: 'bible', bookId: from.bookId, chapterNum: from.ch, verseNum: from.v,
-      chapterEnd: to.ch, verseEnd: to.ve, translation: (fields[0] && fields[0].translation) || 'nkjv', title: '', letterId: '', heading: from.heading, text: quote,
+      chapterEnd: to.ch, verseEnd: to.ve, translation: (fields[0] && fields[0].translation) || 'nkjv', testament: (fields[0] && fields[0].testament) || '', title: '', letterId: '', heading: from.heading, text: quote,
       ref: from.title + ' ' + from.ch + ':' + from.v + '-' + (to.ch !== from.ch ? to.ch + ':' : '') + to.ve,
     },
     terms: forms.flatMap((f) => [...f]),

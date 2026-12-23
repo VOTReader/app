@@ -33,9 +33,10 @@ export function slipRank(word, cand) {
 /** nearestWord's: how many times the texts one step of slipRank is worth. */
 const FAR_MORE = 40;
 
-/** A word's consonants as heard: vowels and h dropped, doubles single ("shepard" and "shepherd": sprd). */
+/** A word's consonants as heard: vowels and h dropped, a soft c an s, doubles single ("shepard" and "shepherd": sprd;
+    "deciple" and "disciple": dspl). */
 export function skeleton(/** @type {string} */ w) {
-  return w.replace(/[aeiouyh]/g, '').replace(/(.)\1+/g, '$1');
+  return w.replace(/s?c(?=[eiy])/g, 's').replace(/[aeiouyh]/g, '').replace(/(.)\1+/g, '$1');
 }
 
 /**
@@ -80,6 +81,16 @@ export function realWord(list, word) {
   if (at >= 0) return '';
   const slip = list.indexOf(' ' + word + '>');
   return slip < 0 ? null : list.slice(slip + word.length + 2, list.indexOf(' ', slip + 1));
+}
+
+/**
+ * The other form the texts say a word in where they lack it ("protection": protect), '' when the list has none: the
+ * same list, a pair after its words, " protection=protect ".
+ * @param {string} list @param {string} word
+ */
+export function otherForm(list, word) {
+  const at = list.indexOf(' ' + word + '=');
+  return at < 0 ? '' : list.slice(at + word.length + 2, list.indexOf(' ', at + 1));
 }
 
 /** The shortest word read as a slip by the words beside it. */

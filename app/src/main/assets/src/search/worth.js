@@ -14,6 +14,7 @@
 import { searchData } from './search-data.js';
 import { dataFile } from './data-file.js';
 import { lemma } from './passage.js';
+import { kjvEncode } from './tokenize.js';
 
 /** One step of a verse's digit in the file. */
 export const WORTH_STEP = 0.2;
@@ -25,20 +26,24 @@ const WORTH = 1;
 const IN_TOPIC = 0.2;
 const TOPIC = 8;
 const TOPIC_LEAD = 4;
+/** A line this many verses say is known by the best known of them. */
+const MANY = 4;
 /** The words' part of a topic's verse that does not say the word, beside the best that do. */
 const JOINS = 0.6;
 
-/** @type {{ worth: Record<string, string[]>, topics: Record<string, string> }|null} */ let TABLE = null;
+/** @type {{ worth: Record<string, string[]>, topics: Record<string, string>, words?: string }|null} */ let TABLE = null;
+/** @type {Set<string>|null} */ let WORDS = null;
 /** @param {any} json */
-export function setWorth(json) { TABLE = json && json.worth && json.topics ? json : null; }
+export function setWorth(json) { TABLE = json && json.worth && json.topics ? json : null; WORDS = null; }
 const FILE = dataFile(setWorth);
 export const setWorthSource = FILE.source;
 export const worthReady = FILE.ready;
 
-/** A topic's name as it is looked up: its words without the small ones, each by its stem. @param {string} s */
+/** A topic's name as it is looked up: its words without the small ones, each by its stem ("forgiving myself" is
+ *  "forgive yourself"). @param {string} s */
 export function topicKey(s) {
   const D = searchData();
-  return String(s || '').toLowerCase().replace(/['\u2018\u2019]/g, '').split(/[^a-z0-9]+/)
+  return String(s || '').toLowerCase().replace(/['\u2018\u2019]/g, '').replace(/\b(?:my|one|him|her|our|them)sel(?:f|ves)\b/g, 'yourself').split(/[^a-z0-9]+/)
     .filter((w) => w && !D.STOP_WORDS_TRIMMED.has(w)).map((w) => lemma(w.replace(/ness$/, ''))).join(' ');
 }
 
@@ -51,8 +56,16 @@ export function topicVerses(topic) {
   return list.split(' ').map((r) => { const [b, c, v] = r.split('.'); return books[parseInt(b, 36)] + ':' + c + ':' + v; });
 }
 
+/** The topics' one-word names no text holds ("bragging", "adhd"). @returns {string[]} */
+export const topicWords = () => String((TABLE && TABLE.words) || '').split(' ').filter(Boolean);
+/** Whether a word is one of those, in any form. @param {string} w */
+export function isTopicWord(w) {
+  if (!WORDS) WORDS = new Set(topicWords().map(lemma));
+  return WORDS.has(lemma(w.toLowerCase()));
+}
+
 /** What a verse is worth (0 and up). @param {string} book @param {number} ch @param {number} v */
-function worthOf(book, ch, v) {
+export function worthOf(book, ch, v) {
   const s = TABLE && TABLE.worth[book] && TABLE.worth[book][ch - 1];
   return s && v <= s.length ? parseInt(s[v - 1], 36) * WORTH_STEP : 0;
 }
@@ -67,28 +80,33 @@ function worthOf(book, ch, v) {
 export function byWorth(ctx) {
   const { p, scoreMap, rankedIds, docLookup, matchedTerms } = ctx;
   if (!TABLE || p.phrase || p.must.length || p.mustNot.length || !(ctx.keyword || ctx.options._topic)) return;
-  // three words or more some text holds in a row are a line of it ("do you love me"), not a topic
-  if (!ctx.options._topic && ctx.typedTokens.length > 2 && ctx.heldWhole.length) return;
+  // three words or more some text holds in a row are a line of it ("do you love me"), not a topic; a line MANY verses or
+  // more say ("do not be afraid") is the best known of them, and only they trade places
+  const line = !ctx.options._topic && ctx.typedTokens.length > 2 && ctx.heldWhole.length > 0;
+  const say = new Set(line ? ctx.heldWhole : []);
+  if (line && rankedIds.filter((/** @type {string} */ id) => say.has(id) && docLookup[id].kind === 'verse').length < MANY) return;
   /** @type {Map<string, number>} */ const rank = new Map();
   // an everyday word's verses are its own, whatever the letters call it (engine.js everyday)
   const own = topicVerses(ctx.options._typed);
-  (own.length ? own : topicVerses(ctx.wanted)).forEach((k, i) => rank.set(k, 1 / (1 + i)));
+  (line ? [] : own.length ? own : topicVerses(ctx.wanted)).forEach((k, i) => rank.set(k, 1 / (1 + i)));
   const bookOf = (/** @type {any} */ d) => (d.bookId === 'matthew-plain' ? 'matthew' : d.bookId);
   const keyOf = (/** @type {any} */ d) => bookOf(d) + ':' + d.chapterNum + ':' + d.verseNum;
   // two words that are no known topic ("zacchaeus tree"): only the verses holding them in a row ("fear not") trade places
-  const free = rank.size > 0 || ctx.units.filter((/** @type {any} */ u) => u.literal && !ctx.eng.isStopTerm(u.term)).length < 2;
-  const verses = rankedIds.filter((/** @type {string} */ id) => docLookup[id] && docLookup[id].kind === 'verse' && (free || id in ctx.runAt));
+  const content = ctx.units.filter((/** @type {any} */ u) => u.literal && !ctx.eng.isStopTerm(u.term));
+  const free = rank.size > 0 || content.length < 2;
+  const verses = rankedIds.filter((/** @type {string} */ id) => docLookup[id] && docLookup[id].kind === 'verse' && (line ? say.has(id) : free || id in ctx.runAt));
   const rungs = verses.map((/** @type {string} */ id) => scoreMap[id]).sort((/** @type {number} */ a, /** @type {number} */ b) => b - a);
   const best = rungs.slice(0, 10);
   const joins = best.length ? JOINS * best.reduce((/** @type {number} */ a, /** @type {number} */ x) => a + x, 0) / best.length : 1;
   if (rank.size) {
     const held = new Set(verses.map((/** @type {string} */ id) => keyOf(docLookup[id])));
     const { index, verseIds } = ctx.eng;
+    const forms = new Set(topicKey(ctx.wanted).split(' '));   // ("forgiving one another" says forgiveness: its card marks it)
     for (const k of rank.keys()) {
       const id = held.has(k) ? null : verseIds().get(k);
       if (!id) continue;
       docLookup[id] = { ...index().getStoredFields(id), id };
-      matchedTerms[id] = [];
+      matchedTerms[id] = kjvEncode(docLookup[id].text || '').filter((/** @type {string} */ w) => w.length > 3 && forms.has(topicKey(w)));
       scoreMap[id] = joins;
       verses.push(id);
       rankedIds.push(id);
@@ -100,7 +118,12 @@ export function byWorth(ctx) {
     const k = rank.get(keyOf(d));
     return Math.sqrt(words) * (k ? (1 + IN_TOPIC * w) * (TOPIC_LEAD + TOPIC * k) : 1 + WORTH * w);
   };
-  const by = new Map(verses.map((/** @type {string} */ id) => [id, worth(docLookup[id], scoreMap[id])]));
+  // (a topic's verse that says its one word faintly, or only the small words, is worth no less than one that says none;
+  // one that says "good" of "good works" stays under those that say both)
+  const told = content.reduce((/** @type {number} */ m, /** @type {any} */ u) => m | (1 << u.origin), 0);
+  const faint = (/** @type {string} */ id) => content.length < 2 || !((((ctx.termMask || {})[id] || 0) | ((ctx.kjvMask || {})[id] || 0)) & told);
+  const said = (/** @type {string} */ id) => (rank.has(keyOf(docLookup[id])) && faint(id) ? Math.max(scoreMap[id], joins) : scoreMap[id]);
+  const by = new Map(verses.map((/** @type {string} */ id) => [id, worth(docLookup[id], said(id))]));
   verses.sort((/** @type {string} */ a, /** @type {string} */ b) => by.get(b) - by.get(a)).forEach((/** @type {string} */ id, /** @type {number} */ i) => { scoreMap[id] = rungs[i]; });
   if (!rank.size) return;
   ctx.inTopic = (/** @type {any} */ e) => e.doc.kind === 'verse' && rank.has(keyOf(e.doc));
@@ -112,6 +135,7 @@ export function keepTopic(ctx) {
   const { out, topicWorth } = ctx;
   if (!topicWorth) return;
   const at = out.map((/** @type {any} */ e, /** @type {number} */ i) => (e.doc.kind === 'verse' ? i : -1)).filter((/** @type {number} */ i) => i >= 0);
+  for (const i of at) if (ctx.inTopic(out[i]) && !(out[i].terms && out[i].terms.length)) out[i].byTopic = true;   // (its card says why it is there)
   const verses = at.map((/** @type {number} */ i) => out[i]).sort((/** @type {any} */ a, /** @type {any} */ b) => topicWorth(b) - topicWorth(a));
   at.forEach((/** @type {number} */ i, /** @type {number} */ k) => { out[i] = verses[k]; });
 }

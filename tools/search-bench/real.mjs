@@ -19,6 +19,8 @@
      node tools/search-bench/real.mjs --json out.json    also write every open row (held rows: id and place only)
      node tools/search-bench/real.mjs --only refind      one part (refind, asked)
      node tools/search-bench/real.mjs --record           write the floor (real/baseline.json)
+     node tools/search-bench/real.mjs --seen             the refind searches again, by a reader who has opened a twentieth, a fifth
+                                                         or half of all the texts, the one looked for among them or not (seen.js)
      node tools/search-bench/real.mjs --compare a.json b.json   what moved between two runs
    Exit 1 when a part falls below its floor.
    ─────────────────────────────────────────────────────────────────── */
@@ -87,11 +89,37 @@ const versesIn = (d) => { const b = globalThis.BOOKS[d.bookId]; const out = []; 
 const placeOf = (items, want) => { const i = items.findIndex((it) => isIt(it, want)); return i < 0 ? null : i + 1; };
 const nameOf = (it) => (it.card ? 'card:' + (it.card.label || it.card.bookTitle || '') + ' ' + (it.card.chapter || '') : it.doc.kind === 'verse' ? it.doc.bookId + ' ' + it.doc.chapterNum + ':' + it.doc.verseNum : it.doc.kind === 'passage' ? 'story: ' + it.doc.ref + ' (' + it.doc.heading + ')' : it.doc.volumeId + ' ' + (it.doc.letterNum != null ? 'L' + it.doc.letterNum + ' ' : '') + '"' + it.doc.title + '"');
 
+/** The text a refind case looks for. */
+const wanted = (c) => (c.uk ? { members: [...K.classOf({ level: 'unit', uk: c.uk, title: c.title, style: 'unitgist' }).members] }
+  : { places: [{ bookId: plainBook(c.bookId), ch: c.ch, v: c.v, ve: c.ve || c.v }, ...(c.also || []).map(ref).filter(Boolean)], slack: c.kind === 'story' ? 1 : 0 });
+
+if (flag('--seen')) {
+  const { liftSeen, seenTexts } = await import(pathToFileURL(path.join(ASSETS, 'src/search/seen.js')).href);
+  const keyOf = (d) => (d.kind === 'verse' || d.kind === 'passage' ? 'ch:' + plainBook(d.bookId) + ':' + d.chapterNum : (d.kind === 'bible-study' ? 'st:' + d.studyChapterId : 'lt:' + d.letterId));
+  const D = await buildDocs('nkjv');
+  const texts = [...new Set(D.map(keyOf))];
+  const asks = [];
+  for (const c of REFIND) {
+    const want = wanted(c);
+    const it = D.find((d) => isIt({ doc: d }, want));
+    for (const way of ['s', 'g', 'w']) asks.push({ want, own: it && keyOf(it), r: await E.search(c[way], OPT) });
+  }
+  const at = (list, n) => String(list.filter((p) => p && p <= n).length).padStart(8);
+  console.log('refind, ' + asks.length + ' searches'.padEnd(26) + '   first   top 3   top 5');
+  const tell = (label, seenOf) => { const list = asks.map((a) => placeOf(pageOrder({ ...a.r, results: liftSeen(a.r.results || [], seenOf(a)) }), a.want)); console.log('  ' + label.padEnd(34) + at(list, 1) + at(list, 3) + at(list, 5)); };
+  tell('nothing opened', () => null);
+  for (const share of [0.05, 0.2, 0.5]) for (const own of [true, false]) {
+    let seed = 9;   // the same readers each run
+    const chance = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    tell(share * 100 + ' % opened, it ' + (own ? 'among them' : 'not'), (a) => seenTexts({ history: texts.filter((k) => (k === a.own ? own : chance() < share)).map((key) => ({ key })) }));
+  }
+  process.exit(0);
+}
+
 const rows = [];
 if (!only || only === 'refind') {
   for (const c of REFIND) {
-    const want = c.uk ? { members: [...K.classOf({ level: 'unit', uk: c.uk, title: c.title, style: 'unitgist' }).members] }
-      : { places: [{ bookId: plainBook(c.bookId), ch: c.ch, v: c.v, ve: c.ve || c.v }, ...(c.also || []).map(ref).filter(Boolean)], slack: c.kind === 'story' ? 1 : 0 };
+    const want = wanted(c);
     for (const way of ['s', 'g', 'w']) {
       const items = await shown(c[way]);
       rows.push({ part: 'refind', id: c.id + way, kind: c.kind, way, held: c.held, place: placeOf(items, want), ...(c.held ? {} : { q: c[way], want: c.title || c.ref, top: items.slice(0, 5).map(nameOf) }) });

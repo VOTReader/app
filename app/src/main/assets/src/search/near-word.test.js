@@ -1,6 +1,6 @@
 /* search/near-word.test.js — how near one spelling is to another, and when a real word may be a slip of a held one. */
 import { describe, it, expect } from 'vitest';
-import { nearestWord, realWord, mayBeSlip, standsBeside } from './near-word.js';
+import { nearestWord, otherForm, realWord, mayBeSlip, standsBeside, skeleton } from './near-word.js';
 
 describe('the list of real words', () => {
   const list = ' police dessert>desert york ';
@@ -12,6 +12,11 @@ describe('the list of real words', () => {
   it('a word that is not on it, only named as a slip or part of one, is null', () => {
     for (const w of ['desert', 'polic', 'olice', 'ork', 'yorks']) expect(realWord(list, w), w).toBeNull();
     expect(realWord('', 'york')).toBeNull();
+  });
+  it('names the other form the texts say a word in, apart from what it says of the word itself', () => {
+    const both = ' cremation dessert>desert cremation=cremate protection=protect ';
+    expect([otherForm(both, 'protection'), otherForm(both, 'cremation'), realWord(both, 'cremation')]).toEqual(['protect', 'cremate', '']);
+    expect([otherForm(both, 'protect'), otherForm(both, 'dessert'), otherForm('', 'protection'), realWord(both, 'protection')]).toEqual(['', '', '', null]);
   });
 });
 
@@ -48,5 +53,7 @@ describe('the nearest word to a misspelt one', () => {
     expect(nearestWord('shepard', { shepherd: 3 }, 1)).toBe('shepherd');
     expect(nearestWord('tiene', { then: 900 }, 1)).toBeNull();
     expect(nearestWord('fath', { faith: 40, bath: 2 }, 1, (w) => w !== 'faith')).toBe('bath');
+    // a soft c is heard as an s
+    expect([skeleton('deciple'), skeleton('disciple'), skeleton('scripture'), skeleton('ceiling')]).toEqual(['dspl', 'dspl', 'scrptr', 'slng']);
   });
 });

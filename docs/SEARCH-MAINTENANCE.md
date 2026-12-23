@@ -3,15 +3,36 @@
 For anyone (a person, or any model) who changes VOTReader's search after December 2026. Everything here runs with
 node and python on one machine; no model, key or network is needed to measure a change.
 
+## What search is for
+
+Corbin (2026-12-23): "most people are using search to find actual content they've seen before, not necessarily querying it
+as if it were a place to ask open ended questions." So a change is judged first by whether a reader finds again what they
+have read (`real.mjs`, the refind rows). Topics, everyday words and questions are served too, and never at its cost.
+
 ## What search is
 
 - `src/search/engine.js`: MiniSearch (bundle-d, `window.VotSearchMini`) plus stages in `src/search/stage-*.js`
-  (typo, align, titles, units, originals, meaning, rank, finish). It runs in the search worker (bundle w).
+  (typo, align, titles, units, originals, meaning, rank, finish). The words are ranked on the page; the search worker
+  (bundle w) builds and restores the index and runs the meaning model.
+- One search fills every tab: `corpus: 'all'`, `allWords: true`. All, Bible and Volumes are its sides
+  (`src/search/page-order.js`, which the page and `real.mjs` both read).
 - Meaning: `src/search/semantic.js` runs bge-small (int8, on the device) against one vector per passage, in
   `semantic/units-*.bin`.
 - What a reader has seen stays put (2026-12-22): a page that says "nothing" waits until the typing rests, and a
   meaning model that comes late adds its texts under the list, never swaps it (`SearchScreen.jsx`). The benches score the
   engine only; judge a page change by the drawn page, typed key by key.
+
+What was added on 2026-12-23, each in one file with its numbers in the header:
+
+| what a reader types | what happens | where |
+|---|---|---|
+| a word or a topic ("anxiety", "money") | the verses that matter most lead the verses | `worth.js`, `search-worth.json` |
+| a question about a topic ("what does the bible say about forgiveness", "how do i pray") | the topic is searched, and the page says so | `ask.js` |
+| a Bible story ("prodigal son", "david and goliath") | the whole passage, one card | `passages.js`, `search-words.json` |
+| a word the letters have another word for ("horoscope", "covid") | the letters' own word, and the page says so | `search-words.json` `everyday` |
+| a word one side says only in another form ("protection": the letters say protect) | that form too, for that side | `search-lexicon.json` `words`, `stage-match.js` |
+| a few letters ("sab", "volume 3", "bookmarks") | the thing itself, offered under the box | `suggest.js` |
+| anything, by a reader who has opened or marked some texts | those texts a little sooner, never past the first | `seen.js` |
 
 ## The benches
 
@@ -25,6 +46,10 @@ writes a new floor. Record only on main's engine, right after a landing.
 | `npm run bench:hunt` | the fault hunt's queries in 11 families, judged by two judges | `tools/search-bench/hunt/baseline.json` | no |
 | `npm run bench:ladder` | 1,000 searches at ten measured levels: train 480, dev 192, sealed 328 | `tools/search-bench/ladder/baseline.json` | no |
 | `npm run bench:answers` | the Answers screen's search on the Answers question set | `tools/answers-questions/` | no |
+| `node tools/search-bench/real.mjs` | 657 short searches for a known text (243 held), and 800 topics, stories, slips, questions and everyday words | `tools/search-bench/real/baseline.json` | no |
+
+Two more print numbers and hold no floor: `node tools/search-bench/real.mjs --seen` (what a reader's own history does for
+them) and `node tools/search-bench/suggest.mjs` (how many letters until the thing itself is offered).
 
 The pass rule is in the header of `tools/search-bench.mjs`: what the screen shows first is the right text (the
 original, not a reprint), and a sentence target lands on its sentence. The ladder's own notes are in
@@ -35,9 +60,9 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
 1. Tune only on open rows: ladder train, the 500's and tri's open cases.
 2. Decide on ladder dev: `node tools/search-bench/ladder/compare.mjs before.json after.json --split dev` prints
    paired wins and losses and a McNemar p. Go when the net gain is real (p < 0.05), not on a total that moved by two.
-3. No floor may fall: run all five benches on the change and on main.
-4. Sealed rows (the 500's held and fresh, tri's held and fresh, ladder sealed) are counted, never read, printed or
-   tuned on. Score them once per idea, after dev says go.
+3. No floor may fall: run all six benches on the change and on main.
+4. Sealed rows (the 500's held and fresh, tri's held and fresh, ladder sealed, `real/refind.json`'s `held`) are counted,
+   never read, printed or tuned on. Score them once per idea, after dev says go.
 
 ## Rebuilding after the corpus changes
 
@@ -52,9 +77,24 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
     manger), then the word the list names (`dessert>desert`). `result.instead` holds it.
   - Another form of a held word is not on the list, so it is searched as that word without a question (repentant,
     repentance).
-  - Read what the tool decided with `SHOW=1`: a line for each form left out and each slip. There is no list of
-    exceptions; a wrong pair is put right in the rules.
+  - After its words the list holds pairs ("protection=protect"): a word the letters or the Bible say only in another
+    form, by WordNet's own links. A new letter needs no new list; a rebuild finds the pairs its words make.
+  - Read what the tool decided with `SHOW=1`: a line for each form left out, each slip and each pair. There is no list
+    of exceptions; a wrong pair is put right in the rules.
+- Which verses matter most, and each topic's verses (`search-worth.json`): `node tools/build-search-worth.mjs`
+  (`--check` says whether it is current). It reads the letters' cites, the Scripture Web's cross references and
+  `tools/vendor/openbible-topic-votes/`.
 - Any corpus edit also needs a `CORPUS_VERSION` bump (CLAUDE.md).
+
+## The reader's words (`app/src/main/assets/search-words.json`), kept by hand
+
+- `synonyms`: words searched for one another, both ways.
+- `passages`: a passage and every name it goes by. A name typed whole opens the passage.
+- `everyday`: a word or title the letters use, then what readers type for it, then (when the typed words are no topic of
+  their own) the topic whose verses stand beside it. **Read the letters before adding one**, since the page tells the
+  reader that the one stands for the other: "once saved always saved" went to "false doctrines" until the letter that
+  answers it was read (Volume Seven, "Salvation Is Given and Must Be Received ... Forever": the doctrine it calls false is that
+  salvation can be lost). A letter that says the typed word itself comes first, whatever the list says.
 
 ## Tried and failed (2026-12-02): don't repeat without new evidence
 
@@ -86,6 +126,8 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
   - No variant passed: mixing only body passages, weights 0.5 to 0.8, or one mix per document. The pseudo-query bank
     and its scripts are kept with the search lane.
   - Next form to try: a separate signal used only to find the document, not mixed into the passage vector.
+- **What a verse is worth, for a passage or a quote.** It helps a word or a topic, where the words cannot say which verse
+  is meant. On stories it put famous verses over the story's own.
 
 ## Making new test queries
 

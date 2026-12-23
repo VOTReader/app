@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import SHIPPED from '../../search-worth.json';
 import './search-tables.fixture.js';
-import { byWorth, keepTopic, setWorth, topicKey, topicVerses } from './worth.js';
+import { byWorth, isTopicWord, keepTopic, setWorth, topicKey, topicVerses, topicWords, worthOf } from './worth.js';
 
 const T = { worth: { genesis: ['0a'], matthew: ['z0'], psalms: ['55'] }, topics: { worry: '1.1.1 2.1.2', 'end tim': '0.1.2' } };
 /** The run's state as the stages hand it on: five texts found by the words, a letter among the verses. */
@@ -46,6 +46,19 @@ describe('byWorth', () => {
     expect(c.matchedTerms.m1).toEqual([]);
     expect(Math.max(...Object.values(c.scoreMap))).toBe(20);
   });
+  it('a topic\'s verse that says the word in another form carries it, for its card to mark', () => {
+    const c = run({ wanted: 'worry' });
+    c.eng.index = () => ({ getStoredFields: () => ({ kind: 'verse', bookId: 'psalms', chapterNum: 1, verseNum: 2, text: 'Which of you by worrying can add one cubit?' }) });
+    byWorth(c);
+    expect(c.matchedTerms.p2).toEqual(['worrying']);
+  });
+  it('a topic\'s verse the words found faintly stands no lower than one they did not find', () => {
+    const faint = { scoreMap: { l: 20, g1: 10, g2: 9, p2: 0.01 }, rankedIds: ['l', 'g1', 'g2', 'p2'] };
+    const c = run({ wanted: 'worries', ...faint });
+    c.docLookup.p2 = { kind: 'verse', bookId: 'psalms', chapterNum: 1, verseNum: 2 };
+    byWorth(c);
+    expect(order(c).slice(0, 3)).toEqual(['l', 'm1', 'p2']);
+  });
   it('a quote, a longer search, +/- words and no table are left alone', () => {
     for (const over of [{ p: { phrase: 'be still', must: [], mustNot: [] } }, { keyword: false }, { p: { phrase: null, must: ['light'], mustNot: [] } }, { p: { phrase: null, must: [], mustNot: ['dark'] } }]) {
       const c = run({ wanted: 'worries', ...over });
@@ -66,6 +79,16 @@ describe('byWorth', () => {
     byWorth(asked);
     expect(order(asked)[1]).toBe('m1');
   });
+  it('a line many verses say ("do not be afraid") is the best known of them, the others left where they stand', () => {
+    const verse = (chapterNum, verseNum, bookId = 'genesis') => ({ kind: 'verse', bookId, chapterNum, verseNum });
+    const line = (/** @type {string[]} */ heldWhole) => run({ heldWhole, wanted: 'do not fear', typedTokens: ['do', 'not', 'fear'], keyword: true, docLookup: { a: verse(1, 1), b: verse(1, 3), c: verse(1, 2), d: verse(1, 4), e: verse(1, 1, 'psalms') }, scoreMap: { e: 9, a: 5, b: 4, c: 3, d: 2 }, rankedIds: ['e', 'a', 'b', 'c', 'd'] });
+    const c = line(['a', 'b', 'c', 'd']);
+    byWorth(c);
+    expect(order(c).slice(0, 2)).toEqual(['e', 'c']);
+    const few = line(['a', 'b', 'c']);
+    byWorth(few);
+    expect(order(few)).toEqual(['e', 'a', 'b', 'c', 'd']);
+  });
   it('a word no text holds: the topic\'s verses in their order, and an everyday word its own', () => {
     const c = run({ wanted: 'something else', options: { _topic: true, _typed: 'worry' }, scoreMap: {}, docLookup: {}, rankedIds: [] });
     byWorth(c);
@@ -80,11 +103,24 @@ describe('byWorth', () => {
     c.out = [verse('genesis', 1, 2), letter, verse('psalms', 1, 2), verse('matthew-plain', 1, 1)];
     keepTopic(c);
     expect(c.out.map((e) => e.doc.bookId || 'letter')).toEqual(['matthew-plain', 'letter', 'psalms', 'genesis']);
+    // a verse there for the topic alone is told so, for its card
+    expect(c.out.map((e) => !!e.byTopic)).toEqual([true, false, true, false]);
   });
   it('a topic taken out of its question is a topic however long', () => {
     const c = run({ keyword: false, options: { _topic: true }, wanted: 'worry' });
     byWorth(c);
     expect(order(c)[1]).toBe('m1');
+  });
+});
+
+describe('a topic\'s name as a word', () => {
+  it('one no text holds is a word all the same, in any form; what a verse is worth is 0 with no table', () => {
+    setWorth({ ...T, words: 'insecurity adhd' });
+    expect(topicWords()).toEqual(['insecurity', 'adhd']);
+    expect([isTopicWord('ADHD'), isTopicWord('insecurities'), isTopicWord('light')]).toEqual([true, true, false]);
+    expect([worthOf('matthew', 1, 1) > 0, worthOf('matthew', 1, 9), worthOf('nahum', 1, 1)]).toEqual([true, 0, 0]);
+    setWorth(null);
+    expect([isTopicWord('adhd'), topicWords(), worthOf('matthew', 1, 1)]).toEqual([false, [], 0]);
   });
 });
 

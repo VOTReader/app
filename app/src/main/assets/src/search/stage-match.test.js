@@ -26,6 +26,7 @@ function accCtx(o = {}) {
     answersHits: Object.create(null),
     kjvScore: Object.create(null),
     kjvMask: Object.create(null),
+    saidIn: { scriptures: 0, volumes: 0 },
     docLookup: Object.create(null),
     contentTyped: o.contentTyped ?? false,
     eng: { isStopTerm },
@@ -230,6 +231,33 @@ describe('matchWords', () => {
     expect(ctx.unheard).toHaveLength(1);
     expect(ctx.unheard[0].term).toBe('shepherd');
     expect(ctx.heard).toEqual({});
+  });
+
+  /* 2026-12-23: "protection" is in no letter, which say "protect". */
+  it('a word one side lacks is searched in its other form, for that side alone', async () => {
+    const verse = hit({ id: 'v1', kind: 'verse', terms: ['protection'] });
+    const protect = [hit({ id: 'l1', score: 6, terms: ['protects'] }), hit({ id: 'v2', kind: 'verse', terms: ['protect'] })];
+    const ctx = makeCtx({ units: [{ term: 'protection', origin: 0, literal: true }], byTerm: { protection: [verse], protect: protect } });
+    ctx.eng.otherForm = (/** @type {string} */ w) => (w === 'protection' ? 'protect' : '');
+    await matchWords(ctx);
+    expect(Object.keys(ctx.scoreMap)).toEqual(['v1', 'l1']);
+    expect([ctx.scoreMap.l1, ctx.termMask.l1, ctx.matchedTerms.l1, ctx.literalHit.l1]).toEqual([6 * FORM_WEIGHT, 1, ['protects'], undefined]);
+    expect(ctx.saidIn, 'the letters still do not say the word').toEqual({ scriptures: 1, volumes: 0 });
+    const both = makeCtx({ units: [{ term: 'protection', origin: 0, literal: true }], byTerm: { protection: [verse, hit({ id: 'l2' })], protect: protect } });
+    both.eng.otherForm = ctx.eng.otherForm;
+    await matchWords(both);
+    expect(both.eng.searchUnit).toHaveBeenCalledTimes(1);
+    const line = makeCtx({ units: ['quietly', 'blessed', 'eyes', 'see'].map((term, origin) => ({ term, origin, literal: true })) });
+    line.eng.otherForm = vi.fn(() => 'quiet');
+    await matchWords(line);
+    expect(line.eng.otherForm, 'a line of many words finds its text by the others').not.toHaveBeenCalled();
+  });
+
+  it('a word no text holds is heard by its other form, and is no slip', async () => {
+    const ctx = makeCtx({ units: [{ term: 'cremation', origin: 0, literal: true }], byTerm: { cremate: [hit({ terms: ['cremated'] })] } });
+    ctx.eng.otherForm = () => 'cremate';
+    await matchWords(ctx);
+    expect([ctx.heardOwn, ctx.matchedTerms.d1, ctx.saidIn]).toEqual([{ 0: true }, ['cremated'], { scriptures: 0, volumes: 0 }]);
   });
 
   it('a searchUnit throw is skipped and the run goes on', async () => {

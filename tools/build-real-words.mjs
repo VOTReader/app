@@ -25,6 +25,10 @@
    or so away (satin, satan), where the held word is in many texts and the typed one is little used.
    A word only the Bible holds stays on the list: which verses are indexed depends on the edition, and a word the index
    holds is found before the list is asked.
+   After them come the words the Bible or the letters say only in another form, each with it: "protection=protect", "revival=revive"
+   (read by search/near-word.js otherForm; 2026-12-23). The letters say "protect" and "revived": a search for the noun
+   found none of them. A pair is a word and one WordNet derives from it at once, no opposite, their endings alone
+   different (TAIL below).
    Deterministic: sorted, every step a fixed order.
 
    Source and license: WordNet 3.1, Princeton University (tools/build-wordnet-lex.mjs names the download, its sha256 and
@@ -37,7 +41,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { docs as buildDocs, loadCorpus, ASSETS } from './search-bench/corpus.mjs';
 
 const DICT = process.argv.slice(2).find((a) => !a.startsWith('--'));
@@ -109,9 +113,10 @@ const bases = (w) => {
 };
 
 /** @type {Set<string>} words the texts beside the Bible hold */ const own = new Set();
+/** @type {Set<string>} words the Bible holds */ const inBible = new Set();
 /** @type {Map<string, number>} words any text holds, by how many hold it */ const held = new Map();
 for (const d of await buildDocs()) {
-  for (const t of new Set(joinApostropheS(kjvEncode((d.text || '') + ' ' + (d.title || ''))))) { held.set(t, (held.get(t) || 0) + 1); if (d.kind !== 'verse') own.add(t); }
+  for (const t of new Set(joinApostropheS(kjvEncode((d.text || '') + ' ' + (d.title || ''))))) { held.set(t, (held.get(t) || 0) + 1); (d.kind === 'verse' ? inBible : own).add(t); }
 }
 const heard = (/** @type {string} */ w) => w[0] + w.replace(/[aeiouyh]/g, '').replace(/(.)\1+/g, '$1');
 const heldBySound = new Set([...held.keys()].map(heard).filter((s) => s.length >= 4));
@@ -310,12 +315,40 @@ for (const w of listed) {
   kept.push(slip ? w + '>' + slip : w);
 }
 
+/** What a word and another form of it may each end in, past the start they share: "protect-ion", "reviv-al" and "reviv-e". */
+const TAIL = /^(?:|e|s|y|ed|es|al|ly|ing|ion|ate|ism|ist|ity|ive|ize|ise|ous|ful|ies|ied|able|ible|ance|ence|ancy|ency|ment|ness|ings|ions|ates|ated|ists|ives|ized|ised|ally|ation|ative|ating|ments|ations|iness|ily|i|ious|eous|ial|ical|ic|ian)$/;
+/** One who does a thing, a thing without it, one like it: no other form of the word. */
+const ELSE = /(?:er|or|ers|ors|less|like|ship|man|men)$/;
+const isSmall = (/** @type {string} */ x) => small.has(x);
+/** @type {Map<Set<string>, Set<string>>} what each side's words begin with */ const starts = new Map([own, inBible].map((side) => [side, new Set([...side].flatMap((h) => Array.from({ length: Math.max(0, h.length - 4) }, (_, i) => h.slice(0, 5 + i))))]));
+/** Whether a side holds a word, a form of it or a longer one: what a search for it finds. */
+const says = (/** @type {Set<string>} */ side, /** @type {string} */ w) => side.has(w) || /** @type {Set<string>} */ (starts.get(side)).has(w) || wordForms(w, isSmall).some((/** @type {string} */ x) => side.has(x));
+const TOPICS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'vendor/openbible-topic-votes/topic-scores.txt');
+const topics = fs.readFileSync(TOPICS, 'utf8').split('\n').slice(1).map((l) => l.split('\t')[0].trim().toLowerCase());
+/** @type {string[]} */ const other = [];
+for (const w of [...new Set([...words, ...topics, ...inBible])].filter((x) => /^[a-z]{5,}$/.test(x) && isCommon(x)).sort()) {
+  const lacking = [own, inBible].filter((side) => !says(side, w));
+  let best = '';
+  let most = 0;
+  for (const y of lacking.length ? new Set(roots(w).flatMap((x) => [...(family.get(x) || [])]).flatMap(roots)) : []) {
+    if (y === w || y.length < 3 || small.has(y) || wordForms(w).includes(y) || ELSE.test(w.replace(/ness$/, '')) !== ELSE.test(y) || NOT.some((n) => y.startsWith(n) !== w.startsWith(n))) continue;
+    const said = lacking.filter((side) => says(side, y));
+    let same = sameStart(w, y);
+    while (same >= 3 && !(TAIL.test(w.slice(same)) && TAIL.test(y.slice(same)))) same--;
+    if (!said.length || same < 3) continue;
+    // the nearest, one the letters say before one the Bible does, the shortest ("protect", not "protecting")
+    const score = same * 10 - y.length + (said.includes(own) ? 5 : 0);
+    if (score > most || (score === most && y < best)) { best = y; most = score; }
+  }
+  if (best) { other.push(w + '=' + best); if (process.env.SHOW) console.log('other', w, best); }
+}
+
 const { lexicon, words: before, ...head } = JSON.parse(fs.readFileSync(OUT, 'utf8'));
-const now = ' ' + kept.join(' ') + ' ';
+const now = ' ' + kept.concat(other).join(' ') + ' ';
 if (process.argv.includes('--check')) {
   if (before !== now) { console.error('[real-words] search-lexicon.json is stale: run tools/build-real-words.mjs (its header says how)'); process.exit(1); }
-  console.log(`[real-words] ${kept.length} words: current`);
+  console.log(`[real-words] ${kept.length} words, ${other.length} said in another form: current`);
 } else {
   fs.writeFileSync(OUT, JSON.stringify({ ...head, generator: head.generator.replace(/(; words: .*)?$/, '; words: tools/build-real-words.mjs'), words: now, lexicon }, null, 2) + '\n');
-  console.log(`[real-words] ${kept.length} real words no letter, study or topic holds, ${slips} with the word they may be a slip of (${forms} left out as a form of a held one), ${now.length} bytes`);
+  console.log(`[real-words] ${kept.length} real words no letter, study or topic holds, ${slips} with the word they may be a slip of (${forms} left out as a form of a held one), ${other.length} said in another form, ${now.length} bytes`);
 }

@@ -69,11 +69,16 @@ export function originalsStage(ctx) {
      where the first of them stood, when it holds as many of the typed words; one only the study's restored text
      found (its names) stays the study's. */
   if (!corpusFilter) {
-    /** The plain verse the dedup (dedupKey) left out for its study twin worded alike, as an entry; null if none. @param {any} e */
+    /* The plain verse the results lack, for its study twin: left out by the dedup (dedupKey), or past the Bible's cap
+       ("worry" had its Matthew 6:34 as the study's, a quote mark apart). Null when it lacks a word the study's was found by.
+       (2026-12-23: one search fills the Bible's tab too, so what it shows of Matthew is the Bible's.) */
+    /** @param {any} e */
     const plainTwin = (e) => {
       const id = verseIds().get('matthew:' + e.doc.chapterNum + ':' + e.doc.verseNum);
       const f = id && (docLookup[id] || index().getStoredFields(id));
-      if (!f || f.bookId !== 'matthew-plain' || f.text !== e.doc.text || !inScope({ ...f, id }) || capped[f.volumeId || 'bible']) return null;
+      if (!f || f.bookId !== 'matthew-plain' || !inScope({ ...f, id })) return null;
+      const said = f.text === e.doc.text ? null : new Set(kjvEncode(f.text || ''));
+      if (said && !(e.terms || []).every((/** @type {string} */ t) => said.has(t))) return null;
       const twin = { score: scoreMap[id] ?? e.score, doc: reshapeDoc({ ...f, id }), terms: e.terms || [] };
       idOf.set(twin, id);
       return twin;

@@ -21,7 +21,7 @@ const CLOSE_SHARE = 0.75;
 /** Cut, land and mark the results. @param {any} ctx */
 export async function finishResults(ctx) {
   const { out, idOf, limit, p, phraseToks, filtered, run, typedTokens, typedContent, keyword, frame, STOP, S, runAt, nearOf, alignHeld, sem, named,
-    admittedDocs, landedByTitle, titleTop, byWords, allowed, fresh, readInKjv, ownShare, spent, pause } = ctx;
+    admittedDocs, landedByTitle, titleTop, byWords, allowed, fresh, readInKjv, ownShare, termMask, maskOwn, spent, pause } = ctx;
   const { runIds, storeSpan, storeRunAt, tokenPlace, meaningLanding, docTokens, reprintSecond, isStopTerm, passageQuery, docFreq, eachWording,
     REPRINT_REACH, BEST_SHOWN, RUN_MIN } = ctx.eng;
   // And in all: an original originalsFirst brought in from outside the results (or the model's best text) was one
@@ -141,10 +141,13 @@ export async function finishResults(ctx) {
 
   /* A VERSE ITS KJV WORDING FOUND SAYS SO (search200 idea A, 2026-10-22): its card shows the KJV words it matched,
      and the reader opens it in the KJV for the visit. Only where that wording stood for it (ownShare: it scored better
-     than the verse's own), never on a text that is not a verse. Ranking reads nothing of it. */
+     than the verse's own), and for a word or two only where it says one the verse's own lacks: "shepherd" is in both
+     wordings of Psalm 23:1, and opened it in the KJV for being the shorter (2026-12-23). Never on a text that is not a
+     verse. Ranking reads nothing of it. */
   if (readInKjv) {
     for (const e of out) {
-      if (e.doc.kind === 'verse' && /** @type {string} */ (idOf.get(e)) in ownShare) /** @type {any} */ (e).kjvWording = true;
+      const id = /** @type {string} */ (idOf.get(e));
+      if (e.doc.kind === 'verse' && id in ownShare && (!keyword || (termMask[id] & ~maskOwn(id)))) /** @type {any} */ (e).kjvWording = true;
     }
   }
 

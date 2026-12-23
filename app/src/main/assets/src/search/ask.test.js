@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readAsk } from './ask.js';
+import { plainTopics, readAsk } from './ask.js';
 
 const topic = (q) => { const a = readAsk(q); return a && a.topic; };
 const side = (q) => { const a = readAsk(q); return a && a.side; };
@@ -51,4 +51,24 @@ describe('readAsk: the topic a question asks for', () => {
     }
     expect(side('tithing in the bible')).toBe('scriptures');
   });
+});
+
+describe('plainTopics: what a plain question may be about, the whole of it first', () => {
+  it.each([
+    ['How do I pray?', ['how do i pray', 'pray', 'i pray']],
+    ['is it a sin to drink alcohol', ['is it a sin to drink alcohol', 'drink alcohol', 'it a sin to drink alcohol']],
+    ['why does god allow suffering', ['why does god allow suffering', 'suffering', 'god allow suffering']],
+    ['how to deal with anger', ['how to deal with anger', 'anger', 'deal with anger']],
+    ['how do i overcome fear', ['how do i overcome fear', 'overcome fear', 'fear', 'i overcome fear']],
+    ['should i get a tattoo', ['should i get a tattoo', 'tattoo', 'i get a tattoo']],
+    ['is smoking a sin', ['is smoking a sin', 'smoking', 'smoking a sin']],
+    ['do pets go to heaven', ['do pets go to heaven', 'pets', 'pets go to heaven']],
+    ['when is jesus coming back', ['when is jesus coming back', 'jesus coming back']],
+    ['is the rapture biblical', ['is the rapture biblical', 'rapture', 'rapture biblical']],
+  ])('%s', (q, list) => { expect(plainTopics(q).map((t) => t.topic)).toEqual(list); });
+  it('one that leaves out a word asked is not the whole of it', () => {
+    expect(plainTopics('how do i overcome fear').filter((t) => !t.whole)).toEqual([{ topic: 'fear', whole: false }]);
+    expect(plainTopics('how to deal with anger').every((t) => t.whole)).toBe(true);
+  });
+  it.each(['why are you so afraid', 'why are you weeping', 'do you love me', 'do not worry', 'will of god', 'forgiveness', 'the lord is my shepherd', 'how beautiful are the feet'])('no question: %s', (q) => { expect(plainTopics(q)).toEqual([]); });
 });

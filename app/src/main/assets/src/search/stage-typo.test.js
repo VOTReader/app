@@ -23,9 +23,13 @@ function makeCtx(overrides = {}) {
     answersHits: Object.create(null),
     kjvScore: Object.create(null),
     kjvMask: Object.create(null),
+    saidIn: { scriptures: 0, volumes: 0 },
     docLookup: Object.create(null),
     contentTyped: true,
     corrections: [],
+    /** @type {any[]} */ nearWords: [],
+    /** @type {any[]} */ lost: [],
+    /** @type {any[]} */ absent: [],
     eng: {
       isStopTerm: () => false,
       searchCorrected: /** @type {any} */ (vi.fn(() => ({ res: [], to: undefined }))),
@@ -198,5 +202,41 @@ describe('typoFallback', () => {
     expect(ctx.scoreMap.d1).toBe(2);
     expect(ctx.scoreMap.d2).toBeUndefined();
     expect(ctx.corrections).toEqual([{ from: 'sheperd', to: 'shepherd' }]);
+  });
+
+  /* 2026-12-23: "bragging" is a topic, "yaweh" a slip of a word only readers say, "deciple" two slips from a held one. */
+  it('a slip of a word only readers say is that word, though no text holds it', async () => {
+    const ctx = makeCtx({ unheard: [{ term: 'yaweh', origin: 0, literal: true }] });
+    ctx.eng.readersWord = vi.fn(() => 'yahweh');
+    await typoFallback(ctx);
+    expect(ctx.eng.readersWord).toHaveBeenCalledWith('yaweh');
+    expect(ctx.corrections).toEqual([{ from: 'yaweh', to: 'yahweh' }]);
+    expect(ctx.scoreMap).toEqual({});
+  });
+
+  it('names the words no text holds, near none it does', async () => {
+    const ZORB = { term: 'zorbplex', origin: 0, literal: true };
+    const ctx = makeCtx({ unheard: [ZORB], units: [ZORB, { term: 'faith', origin: 1, literal: true }] });
+    await typoFallback(ctx);
+    expect([ctx.lost, ctx.absent, ctx.corrections]).toEqual([['zorbplex'], [], []]);
+  });
+
+  it('a term with no word in it asks for none', async () => {
+    const ctx = makeCtx({ unheard: [{ term: '\u2026', origin: 0, literal: true }] });
+    ctx.eng.readersWord = vi.fn(() => 'yahweh');
+    await typoFallback(ctx);
+    expect(ctx.eng.readersWord).not.toHaveBeenCalled();
+    expect(ctx.corrections).toEqual([]);
+  });
+
+  it('a word alone, two slips from a held one, is offered it and searched as typed', async () => {
+    const DECIPLE = { term: 'deciple', origin: 0, literal: true };
+    const eng = { isStopTerm: () => false, formMisspelt: vi.fn(), searchCorrected: vi.fn(() => ({ res: [], to: null, far: 'disciple' })) };
+    const alone = makeCtx({ unheard: [DECIPLE], units: [DECIPLE], eng });
+    await typoFallback(alone);
+    expect([alone.corrections, alone.nearWords]).toEqual([[], [{ from: 'deciple', to: 'disciple' }]]);
+    const beside = makeCtx({ unheard: [DECIPLE], units: [DECIPLE, { term: 'peter', origin: 1, literal: true }, { term: 'james', origin: 2, literal: true }], eng });
+    await typoFallback(beside);
+    expect(beside.nearWords).toEqual([]);
   });
 });

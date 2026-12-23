@@ -1,0 +1,50 @@
+/* What the reader opened or marked comes a little sooner (seen.js). */
+import { describe, it, expect } from 'vitest';
+import { liftSeen, seenOf, seenTexts } from './seen.js';
+
+const verse = (/** @type {number} */ v, bookId = 'john', ch = 3) => ({ kind: 'verse', bookId, chapterNum: ch, verseNum: v });
+const letter = (/** @type {string} */ letterId) => ({ kind: 'letter', letterId });
+const list = (/** @type {any[]} */ docs) => docs.map((doc) => ({ doc }));
+
+describe('seenTexts and seenOf', () => {
+  it('the history rows, newest first, and the places marked; a mark counts for more', () => {
+    const seen = seenTexts({ history: [{ key: 'ch:john:3', ts: 9 }, { key: 'ch:john:3', ts: 2 }, { key: 'lt:v1-a', ts: 5 }, { key: 'ch:matthew-plain:5', ts: 1 }, { key: 'st:grace:grace-2', ts: 3 }, {}],
+      marks: ['bible:john:3:16', 'letter:v2-b:4', 'study:matthew-6:9', 'bible:matthew-plain:7:7', 'wtlb:w1:0', 'journal:x', ''] });
+    expect(seenOf(seen, verse(1))).toEqual({ n: 1, ts: 9 });
+    expect(seenOf(seen, verse(16))).toEqual({ n: 2 });
+    expect(seenOf(seen, letter('v1-a'))).toEqual({ n: 1, ts: 5 });
+    expect(seenOf(seen, letter('v2-b'))).toEqual({ n: 2 });
+    expect(seenOf(seen, letter('w1'))).toEqual({ n: 2 });
+    expect(seenOf(seen, verse(3, 'matthew', 5))).toEqual({ n: 1, ts: 1 });
+    expect(seenOf(seen, verse(9, 'matthew', 6))).toEqual({ n: 2 });
+    expect(seenOf(seen, verse(7, 'matthew-plain', 7))).toEqual({ n: 2 });
+    expect(seenOf(seen, { kind: 'bible-study', studyChapterId: 'grace-2' })).toEqual({ n: 1, ts: 3 });
+    expect(seenOf(seen, letter('other'))).toBeNull();
+  });
+});
+
+describe('liftSeen', () => {
+  const twelve = list(Array.from({ length: 12 }, (_, i) => letter('l' + i)));
+  const ids = (/** @type {any[]} */ r) => r.map((e) => e.doc.letterId);
+  it('a text opened rises toward half its place, one marked toward a third; the first stays first and the rest keep their order', () => {
+    const seen = seenTexts({ history: [{ key: 'lt:l7', ts: 1 }], marks: ['letter:l9:1'] });
+    const out = ids(liftSeen(twelve, seen));
+    expect(out[0]).toBe('l0');
+    expect(out.indexOf('l9')).toBeLessThan(5);
+    expect(out.indexOf('l7')).toBeLessThan(6);
+    expect(out.filter((x) => x !== 'l7' && x !== 'l9')).toEqual(['l0', 'l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l8', 'l10', 'l11']);
+  });
+  it('a reader who has opened them all gets the list as it was, and no card says so', () => {
+    /** @type {any[]} */ const told = [];
+    const seen = seenTexts({ history: twelve.map((e) => ({ key: 'lt:' + e.doc.letterId })) });
+    expect(ids(liftSeen(twelve, seen, (e) => told.push(e)))).toEqual(ids(twelve));
+    expect(told).toEqual([]);
+  });
+  it('tells of each text known, for its card; nothing known, nothing touched', () => {
+    /** @type {any[]} */ const told = [];
+    liftSeen(twelve, seenTexts({ history: [{ key: 'lt:l3', ts: 7 }] }), (e, k) => told.push([e.doc.letterId, k.ts]));
+    expect(told).toEqual([['l3', 7]]);
+    expect(liftSeen(twelve, new Map())).toBe(twelve);
+    expect(liftSeen(twelve, null)).toBe(twelve);
+  });
+});

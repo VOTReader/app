@@ -15,7 +15,7 @@ import { scoreTitles, admitTitles, swapTitles, stripCollections, titleWords, tit
 /** Place the titles the query names. @param {any} ctx */
 export function titlesStage(ctx) {
   const { out, idOf, p, wanted, keyword, typedTokens, typedNum, STOP, titleScore, runAt, nearOf, alignHeld, docLookup, matchedTerms, allowed, fresh } = ctx;
-  const { index, docTokens, hasTokenRun, holdsTogether, reshapeDoc, runHolders, termExists, titleToks, titlesNow, tokenPlace, tokenRunAt, typedHeld,
+  const { index, docTokens, hasTokenRun, holdsTogether, reshapeDoc, runHolders, isWord, titleToks, titlesNow, tokenPlace, tokenRunAt, typedHeld,
     HEADING_ORIGINALS, ORIGINAL_TIER, QUOTE_NEAR_MIN, RUN_MIN, SWAP_NAMED_SHARE, TITLE_HITS, TITLE_NEARER, TITLE_ORDER_REACH, TITLE_REACH,
     TITLE_REORDER_MIN, VERSE_RUN_HELD } = ctx.eng;
   // A title the query names keeps its place; in a keyword search, a title holding its every word
@@ -107,7 +107,7 @@ export function titlesStage(ctx) {
      Witnesses", not the heading "The 144,000" in the index of false doctrines. */
   const titledSo = keyword && out.slice(0, TITLE_REACH).some((e) => e.doc.kind !== 'verse' && named(e.doc));
   const admissible = (/** @type {any} */ h) => !(/collection/.test(h.via) && !h.hinted) && !(titledSo && h.kind === 'heading');
-  const scored = titleIx ? scoreTitles(wanted, { index: titleIx, limit: TITLE_HITS, known: termExists }) : [];
+  const scored = titleIx ? scoreTitles(wanted, { index: titleIx, limit: TITLE_HITS, known: isWord }) : [];
   /** @type {any[]} */
   const admitted = admitTitles(scored).filter(admissible);
   /* A PHRASE TYPED AS MEANT IS NO TYPO OF A SHORT TITLE (search200 fix1, scope cause 6). The trigram reading (level 1)

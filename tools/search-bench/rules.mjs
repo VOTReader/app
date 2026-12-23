@@ -5,8 +5,10 @@
    RECURRING    a sentence the Bible holds and at least 3 letters repeat has no one original (Corbin 10-14: "I am The
                 Lord and I do not change ... It's in the bible and all throughout TVOT too"): any text holding it answers.
    REPRINT      when the original leads, its reprint shows too (Corbin 10-14: "both should surface, with WTLB being
-                second"): another member of the class is among the Best Matches five (SearchScreen topResults: one card
-                per text, so a copy with the same title and opening is the same card and counts as shown).
+                second"): another member of the class is among the search's first five, one card per text, so a copy
+                with the same title and opening is the same card and counts as shown. (2026-12-23) Or among the five the
+                page shows, a side at a time (src/search/page-order.js): the hunt's par-63, "with the holy spirit and
+                with fire", has Matthew 3:11, then letters, and Luke 3:16 sixth of all but second of the Bible's.
    NEAR COPY    a recurring line with a word or two changed ("the pride of man shall be bowed down" / "is bowed down"),
                 which breaks a third of its 3-grams: 80% of its words AND of its content words in order, within a
                 stretch at most 4 words longer (sr11 t276, 2026-10-15). Such a text answers the sentence too but is no
@@ -61,7 +63,7 @@ export const recurring = (members, isVerse, isLetter) => {
   return m.some(isVerse) && m.filter(isLetter).length >= 3;
 };
 
-/** First hit `first` leads as the original: does another member of the class show in the Best Matches five?
+/** First hit `first` leads as the original: does another member of the class show among the first five?
     `hits`: the engine's results as { key, card } (card: the title|opening that makes one card); `same(a, b)`: one
     passage under two keys (Matthew Study and plain Matthew). */
 export function reprintShown(hits, members, first, same = (a, b) => a === b) {

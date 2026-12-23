@@ -7,7 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseLexicon } from './lexicon.js';
 import { lemma } from './passage.js';
-import { realWord } from './near-word.js';
+import { otherForm, realWord } from './near-word.js';
 
 const FILE = resolve(dirname(fileURLToPath(import.meta.url)), '../../search-lexicon.json');
 const J = JSON.parse(readFileSync(FILE, 'utf8'));
@@ -55,8 +55,8 @@ describe('the shipped lexicon (search-lexicon.json)', () => {
   });
 
   it('knows real words no letter, study or topic holds (tools/build-real-words.mjs), and no slip, other spelling, other form or name heard as a held word', () => {
-    expect(J.words).toMatch(/^( [a-z]{3,}(>[a-z]{3,})?)+ $/);
-    const words = J.words.trim().split(' ').map((/** @type {string} */ w) => w.split('>')[0]);
+    expect(J.words).toMatch(/^( [a-z]{3,}(>[a-z]{3,})?)+( [a-z]{5,}=[a-z]{3,})+ $/);
+    const words = J.words.trim().split(' ').filter((/** @type {string} */ w) => !w.includes('=')).map((/** @type {string} */ w) => w.split('>')[0]);
     expect(words).toEqual([...new Set(words)].sort());
     expect(words.length).toBeGreaterThan(15000);
     const has = (/** @type {string} */ w) => realWord(J.words, w) !== null;
@@ -67,6 +67,12 @@ describe('the shipped lexicon (search-lexicon.json)', () => {
     // Another form of a word the texts hold: "repentant" finds repentance.
     for (const w of ['repentant', 'doctrinal', 'everlastingly', 'obediently', 'sufferer', 'unwritten', 'christianity']) expect(has(w), w).toBe(false);
     for (const w of ['police', 'president', 'gambling', 'virus', 'adore', 'steak']) expect(has(w), w).toBe(true);
+  });
+
+  it('names the other form one side says a word in: a noun of its verb, a quality of what has it; no opposite, no one who does it', () => {
+    const forms = { protection: 'protect', revival: 'revive', encouragement: 'encourage', forbearance: 'forbear', idleness: 'idle', homelessness: 'homeless', modesty: 'modest', cremation: 'cremate', predestination: 'predestine', equality: 'equal' };
+    for (const [w, to] of Object.entries(forms)) expect(otherForm(J.words, w), w).toBe(to);
+    for (const w of ['baker', 'fearless', 'baptism', 'forgiveness', 'station', 'apartment', 'university', 'county']) expect(otherForm(J.words, w), w).toBe('');
   });
 
   it('names the held word a listed one is most often a slip of, and none for a word meant as typed', () => {

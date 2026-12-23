@@ -95,7 +95,7 @@ function makeCtx(o = {}) {
       holdsTogether: () => o.holdsTogether ?? false,
       reshapeDoc: (f) => ({ ...f }),
       runHolders: () => o.runHoldersMap ?? null,
-      termExists: () => true,
+      isWord: () => true,
       titleToks: (d) => ({ all: titleWords(d.title || ''), own: titleWords(d.title || '') }),
       titlesNow: o.noTitles ? () => null : () => titleIndex(),
       tokenPlace: (text, at) => (typeof at === 'number' && at >= 0 ? at : -1),

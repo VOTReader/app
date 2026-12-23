@@ -4,18 +4,18 @@
    READS ctx.unheard / ctx.heard / ctx.heardOwn / ctx.unitOpts (stage-match.js), ctx.navAlso, ctx.keyword,
    ctx.spent / ctx.pause, ctx.wanted (the words as typed), ctx.eng (searchCorrected, slipOf, formMisspelt).
    WRITES ctx.corrections ({ from, to } per word corrected), ctx.nearWords (a near spelling not used, to offer), ctx.absent (the real words no text
-   holds, never corrected), ctx.instead (the held word one of those may be a slip of, to offer) and adds what each corrected word finds to the score tables (stage-match.js accumulate). The engine searches a corrected query again as that query.
+   holds, never corrected), ctx.lost (the others none holds, near no held word), ctx.instead (the held word one of those may be a slip of, to offer) and adds what each corrected word finds to the score tables (stage-match.js accumulate). The engine searches a corrected query again as that query.
    Returns null to go on, or what the search returns when a page's turn stopped it. */
 
 import { kjvEncode } from './tokenize.js';
 import { joinApostropheS } from './ranking.js';
 import { accumulate } from './stage-match.js';
-import { topicVerses } from './worth.js';
+import { isTopicWord } from './worth.js';
 
 /** Search each word nothing of its own found as its nearest spelling. @param {any} ctx */
 export async function typoFallback(ctx) {
   const { units, unheard, heard, heardOwn, unitOpts, navAlso, keyword, spent, pause } = ctx;
-  const { searchCorrected, slipOf, formMisspelt, isStopTerm } = ctx.eng;
+  const { searchCorrected, slipOf, formMisspelt, isStopTerm, readersWord } = ctx.eng;
   /* THE TYPO FALLBACK WAITS FOR THE WHOLE FAMILY (2026-09-26). A typed word that
      finds nothing as typed but whose forms or synonyms do is a real word this
      corpus happens to inflect differently ("prays", where the text says pray and
@@ -36,6 +36,10 @@ export async function typoFallback(ctx) {
   const found = [];
   /** @type {Set<number>} the typed words no text holds, as typed or corrected */
   const lost = new Set();
+  /** @type {string[]} ...and as they were typed */
+  const lostWords = [];
+  /** @type {{from: string, to: string}|null} a lost word's nearest held one, two slips off */
+  let far = null;
   /* A REAL WORD IS NEVER SEARCHED AS ANOTHER (2026-12-22). "new york" said "Showing results for new work". A word the
      lexicon file knows (engine.js REAL_WORDS) is typed as meant: no text holds it, the search says so and finds what
      the other words hold. Alone it is no sign of another language or nonsense, so a slip beside it is still corrected;
@@ -54,11 +58,15 @@ export async function typoFallback(ctx) {
     if (/\d/.test(unit.term)) continue;   // a number is not a typo: "316" is not "16"
     const typed = kjvEncode(unit.term);
     // a word readers have voted verses for is a word (worth.js), no slip of another: "insecure" is not "secure"
-    if (!heard[unit.origin] && topicVerses(unit.term).length) { absent.push(typed[0]); continue; }
+    if (!heard[unit.origin] && isTopicWord(unit.term)) { absent.push(typed[0]); continue; }
     let fixed;
     try { fixed = searchCorrected(unit.term, unitOpts(unit), keyword, heard[unit.origin] ? (w) => formMisspelt(typed, w) : undefined); } catch { continue; }
     if (!fixed.res.length) {
-      if (!heard[unit.origin]) { if (fixed.real) absent.push(typed[0]); else lost.add(unit.origin); }
+      if (heard[unit.origin]) continue;
+      const to = !fixed.real && readersWord && typed.length === 1 ? readersWord(typed[0]) : null;
+      if (to) { found.push({ unit, typed, fixed: { res: [], to } }); continue; }
+      if (fixed.real) absent.push(typed[0]); else { lost.add(unit.origin); if (typed.length === 1) lostWords.push(typed[0]); }
+      if (fixed.far) far = { from: typed[0], to: fixed.far };
       continue;
     }
     found.push({ unit, typed, fixed });
@@ -85,6 +93,8 @@ export async function typoFallback(ctx) {
   if (guessing && found.length === 1 && lost.size <= 1) {
     for (const { typed, fixed } of found) if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) nearWords.push({ from: typed[0], to: fixed.to });
   }
+  // a word alone, too far from any to be searched as it, is offered the nearest ("deciple": Did you mean disciple?)
+  if (far && content.size === 1 && !found.length) nearWords.push(far);
   ctx.nearWords = nearWords;
   const line = absent.length && slipOf ? joinApostropheS(kjvEncode(ctx.wanted || '')) : [];
   for (const word of absent) {
@@ -94,6 +104,7 @@ export async function typoFallback(ctx) {
     if (to) instead.push({ from: word, to });
   }
   ctx.absent = absent;
+  ctx.lost = lostWords;
   ctx.instead = instead;
   return null;
 }

@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-1f8a97b63e';
+const CACHE_VERSION = 'v1.0.2-79e33a565f';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '0344ff461ae4';
+const WORKER_FINGERPRINT = 'cc692d14f016';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -345,7 +345,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '0d9da2059ee193b109551c01f4f8ef5ee45dbd286d30dfbd69ec81922dc8d81c',
   './dist/bundle-c.js': 'b60045209548df65422448d22f92176a0eae3599b897c445a6e43c7efd69eb59',
-  './dist/bundle-d.js': '57fc8f64b80bc53bdd182c9279c4a6021da7b8c7216df31ad3f892f97466a78c',
+  './dist/bundle-d.js': 'bf1164f82880ef9b0961150ea324a72e314657eb5f5a53f10183fde2f5e446fe',
   './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -353,9 +353,9 @@ const ASSET_INTEGRITY = {
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': 'ab14c48ce301351256986283805b0d8113d528dbd531ef6bad711042bbe447d6',
-  './search-lexicon.json': '10bd2b8adeb9a7c721b471b26ef5b595eb794562625f7f4b2619208c9d9c5c9d',
-  './search-words.json': 'cb86c42034eb10921a4ff2d20b0b13c6b38d91df8c59b83df39bcb201d96f943',
-  './search-worth.json': '8fbafd065cef88fe194f2ccf82abb539655cde45713173c5298bafdd902d2374',
+  './search-lexicon.json': '898c1e200003b7e9aed6b89e445354c6e0e4f444540b5b9c006bd2235c4a120a',
+  './search-words.json': 'bdd242810a0355ac3c1f40fab3fcd4e08f0a1992f75ba6129479a1767bfbb638',
+  './search-worth.json': '863b96cce7849f3aa679fae5bdfbb90845414b9c132a5c3067a95bbb9e804c81',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
 

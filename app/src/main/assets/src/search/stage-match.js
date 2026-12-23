@@ -2,27 +2,30 @@
    A stage of engine.js searchWords (audit 232: one stage per module, the run's state in one context object).
 
    READS ctx.units (stage-units.js), ctx.keyword, ctx.spent / ctx.pause (the page's turn), ctx.eng (searchUnit,
-   prefixable, isStopTerm).
+   prefixable, isStopTerm, otherForm).
    WRITES the run's score tables, keyed by doc id: ctx.scoreMap, ctx.termMask (the typed words a text holds, a bit per
    word), ctx.literalHit, ctx.matchedTerms, ctx.answersHits, ctx.kjvScore, ctx.kjvMask, ctx.docLookup; ctx.unitOpts
-   (a unit's MiniSearch options), ctx.contentTyped; and for the typo fallback ctx.heard, ctx.heardOwn, ctx.unheard.
+   (a unit's MiniSearch options), ctx.contentTyped, ctx.saidIn (the typed words the verses say, and the Volumes' texts:
+   a bit per word, no synonym); and for the typo fallback ctx.heard, ctx.heardOwn, ctx.unheard.
    Returns null to go on, or what the search returns when a page's turn stopped it. */
 
 import { MS_SEARCH_DEFAULTS } from './search-config.js';
 import { SYNONYM_WEIGHT, FORM_WEIGHT } from './ranking.js';
+import { sideOf } from './page-order.js';
 
 /** One unit's hits added to the run's tables. @param {any} ctx @param {any} unit @param {any[]} res */
 export function accumulate(ctx, unit, res) {
-  const { scoreMap, termMask, literalHit, matchedTerms, answersHits, kjvScore, kjvMask, docLookup, contentTyped } = ctx;
+  const { scoreMap, termMask, literalHit, matchedTerms, answersHits, kjvScore, kjvMask, docLookup, contentTyped, saidIn } = ctx;
   const { isStopTerm } = ctx.eng;
-  const weight = unit.literal || unit.joined ? 1 : unit.form ? FORM_WEIGHT : SYNONYM_WEIGHT;
+  const weight = unit.literal || unit.joined ? 1 : unit.form || unit.other ? FORM_WEIGHT : SYNONYM_WEIGHT;
   for (let r = 0; r < res.length; r++) {
     const hit = res[r];
     const id = hit.id;
     scoreMap[id] = (scoreMap[id] || 0) + hit.score * weight;
     if (!docLookup[id]) docLookup[id] = hit;
     if (unit.literal || unit.joined) literalHit[id] = true;   // a text found only through a form or a synonym is demoted below: the typed form first
-    if ((unit.literal || unit.form || unit.joined) && !(contentTyped && isStopTerm(unit.term))) {
+    if ((unit.literal || unit.form || unit.joined || unit.other) && !(contentTyped && isStopTerm(unit.term))) {
+      if (!unit.other) saidIn[sideOf(hit)] |= unit.cover || (1 << unit.origin);
       // hit.terms is the DOC-side vocabulary that matched (MiniSearch derives
       // it from the match map), so for a fuzzy/prefix hit it's the corrected
       // word — query "sheperd" carries "shepherd" here. The snippet
@@ -51,10 +54,13 @@ export function accumulate(ctx, unit, res) {
   }
 }
 
+/** A search of more words than this finds its text by the others: no other form is tried for one of them. */
+const FEW_WORDS = 3;
+
 /** Search every unit, adding up what each finds. @param {any} ctx */
 export async function matchWords(ctx) {
   const { units, keyword, spent, pause } = ctx;
-  const { searchUnit, prefixable, isStopTerm } = ctx.eng;
+  const { searchUnit, prefixable, isStopTerm, otherForm } = ctx.eng;
   const scoreMap = Object.create(null);
   const termMask = Object.create(null);
   const literalHit = Object.create(null);
@@ -70,7 +76,7 @@ export async function matchWords(ctx) {
   // A stop word the reader typed among real words ranks, but is not a word to mark:
   // its matches do not ride on the result for the snippet and the find bar.
   const contentTyped = units.some((u) => u.literal && !isStopTerm(u.term));
-  Object.assign(ctx, { scoreMap, termMask, literalHit, matchedTerms, answersHits, kjvScore, kjvMask, docLookup, unitOpts, contentTyped });
+  Object.assign(ctx, { scoreMap, termMask, literalHit, matchedTerms, answersHits, kjvScore, kjvMask, docLookup, unitOpts, contentTyped, saidIn: { scriptures: 0, volumes: 0 } });
   const heard = Object.create(null);   // origin -> some unit of that word found something
   const heardOwn = Object.create(null); // origin -> a unit other than its word forms found something
   const unheard = [];                  // literal units that found nothing as typed
@@ -81,6 +87,18 @@ export async function matchWords(ctx) {
     try { res = searchUnit(unit.term, unitOpts(unit), keyword); } catch { continue; }
     if (res && res.length) { heard[unit.origin] = true; if (!unit.form) heardOwn[unit.origin] = true; accumulate(ctx, unit, res); continue; }
     if (unit.literal) unheard.push(unit);
+  }
+  /* A WORD ONE SIDE SAYS ONLY IN ANOTHER FORM (2026-12-23). "protection", "revival" and "encouragement" are in no letter,
+     which say protect, revived and encourage: the Volumes had nothing. The other form is searched too, for that side.
+     In a line half remembered it is a slip instead ("and said quietly blessed are the eyes": Luke says privately). */
+  const told = units.filter((/** @type {any} */ u) => u.literal && !(contentTyped && isStopTerm(u.term)));
+  for (const unit of otherForm && told.length <= FEW_WORDS ? told : []) {
+    const { saidIn } = ctx;
+    const term = saidIn.scriptures & saidIn.volumes & (1 << unit.origin) ? '' : otherForm(unit.term);
+    const res = term ? searchUnit(term, unitOpts(unit), keyword).filter((/** @type {any} */ h) => !(saidIn[sideOf(h)] & (1 << unit.origin))) : [];
+    if (!res.length) continue;
+    heard[unit.origin] = heardOwn[unit.origin] = true;
+    accumulate(ctx, { term, origin: unit.origin, other: true }, res);
   }
   Object.assign(ctx, { heard, heardOwn, unheard });
   return null;

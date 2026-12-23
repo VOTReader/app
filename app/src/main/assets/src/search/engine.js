@@ -37,7 +37,8 @@
 
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
-import { byWorth, keepTopic, setWorth, setWorthSource, worthReady } from './worth.js';
+import { byWorth, isTopicWord, keepTopic, setWorth, setWorthSource, topicVerses, topicWords, worthOf, worthReady } from './worth.js';
+import { suggest as offered, suggestNames } from './suggest.js';
 import { buildMiniSearchOptions, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
 import { parseReference, fuzzyBookSuggest, levenshtein } from './ref-parser.js';
@@ -54,7 +55,7 @@ import { finishResults } from './stage-finish.js';
 import { rankWords } from './stage-rank.js';
 import { titlesStage } from './stage-titles.js';
 import { wordForms } from './word-forms.js';
-import { slipRank, nearestWord, realWord, mayBeSlip, standsBeside } from './near-word.js';
+import { slipRank, nearestWord, otherForm, realWord, mayBeSlip, standsBeside } from './near-word.js';
 import { kjvEncode, kjvEncodeAt, negationOf, PRONOUN_BARE, PRONOUN_PIECE } from './tokenize.js';
 import { snippet, snippetAt, snippetAround, landingSpot, highlightSpans, matchExcerpt, morePlaces, findPlaces, whyMatched } from './snippet.js';
 import {
@@ -74,7 +75,7 @@ import { buildTitles, titleWords, nearWords } from './titles.js';
 import { parseLexicon } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
 import { passageTable, bestPassage } from './passages.js';
-import { readAsk } from './ask.js';
+import { plainTopics, readAsk } from './ask.js';
 import { sideOf } from './page-order.js';
 
 /**
@@ -568,7 +569,8 @@ function splitCompound(word) {
  * A real word no text holds (REAL_WORDS) is no slip of another word: `real`, nothing found. The text's own
  * spelling of it in parts is still that word.
  * @param {(w: string) => boolean} [accept]  only the nearest word it accepts (no split): a word only its forms found
- * @returns {{ res: any[], to: string | null, real?: boolean }}
+ * `far`: nothing found, and the word two slips off that most texts hold, its first letter kept, to offer.
+ * @returns {{ res: any[], to: string | null, real?: boolean, far?: string | null }}
  */
 function searchCorrected(term, opts, keyword, accept) {
   const tokens = kjvEncode(term);
@@ -620,7 +622,22 @@ function searchCorrected(term, opts, keyword, accept) {
     }
   }
   if (best) return { res: searchUnit(best, opts, keyword), to: best };
-  return (weakSplit && !accept && split()) || { res: [], to: null };
+  return (weakSplit && !accept && split()) || { res: [], to: null, far: nearestWord(word, docs, 2, (w) => w[0] === word[0]) };
+}
+
+/* A SLIP OF A WORD ONLY READERS SAY (2026-12-23). "yaweh", "beattitudes" and "apocolypse" are a slip from words no text
+   holds and the search knows all the same: what is typed for the texts' own words and the names passages go by
+   (search-words.json), and the topics' names (worth.js). */
+/** @type {{ of: any, words: Record<string, number> }|null} */ let READERS = null;
+/** The reader's word this one, near no held word, is a slip of; null for none. @param {string} word */
+function readersWord(word) {
+  const D = searchData();
+  if (!READERS || READERS.of !== D.SYNONYM_MAP) {
+    READERS = { of: D.SYNONYM_MAP, words: Object.create(null) };
+    for (const w of [D.SYNONYM_MAP, D.EVERYDAY || {}, D.NAMED_PASSAGE_INDEX || {}].flatMap((m) => Object.keys(m)).concat(topicWords())) if (/^[a-z]{4,}$/.test(w)) READERS.words[w] = 1;
+  }
+  const budget = slipBudget(word);
+  return nearestWord(word, READERS.words, budget, (w) => budget < 2 || levenshtein(word, w, budget) <= budget);
 }
 
 /** How many slips a word of its length may hold (round(0.2 x length), at least one, at most maxFuzzy). */
@@ -1167,7 +1184,8 @@ const LEXICON_WAIT_MS = 2000;
 /* THE REAL WORDS NO TEXT HOLDS (2026-12-22): "york" and "pork" were searched as their nearest spelling, "work". The
    lexicon file names the English words the app's texts do not hold (its `words`, tools/build-real-words.mjs; read by
    near-word.js realWord). searchCorrected never searches one as another word; the search says no text holds it
-   (stage-typo.js), and names the word it may be a slip of (slipOf). */
+   (stage-typo.js), and names the word it may be a slip of (slipOf). A word one side says only in another form comes with
+   that form (near-word.js otherForm; stage-match.js). */
 let REAL_WORDS = '';
 /**
  * Set the lexicons directly (null: none). The file named by setAlignLexiconSource is no longer read.
@@ -2455,7 +2473,10 @@ const ENGINE = {
   prefixable,
   isStopTerm,
   searchCorrected,
-  slipOf,
+  slipOf, readersWord,
+  otherForm: (/** @type {string} */ w) => otherForm(REAL_WORDS, w),
+  /** A word some text holds, or one that is a word all the same: no slip of a title's ("cremation", Creation). */
+  isWord: (/** @type {string} */ w) => termExists(w) || realWord(REAL_WORDS, w) !== null || isTopicWord(w),
   formMisspelt,
   alignOn: () => ALIGN_ON,
   alignLexicon: () => ALIGN_LEXICON,
@@ -2524,6 +2545,8 @@ const ENGINE = {
  * `_corrected` is the engine's own: this search is a corrected query's re-run.
  * `nearWords`: a near spelling the search did not use ({ from, to }), for the screen to offer as "Did you mean".
  * `absent`: each typed word that is a real word no text holds; the results are what the other words found.
+ * `lost`: each typed word no text holds, no real word the search knows and near none it holds.
+ * `lacks`: the typed words no verse says, and those no text of the Volumes says.
  * `instead`: for an absent word that may be a slip of a held one ({ from, to }), that word, for the screen to offer.
  * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, _topic?:boolean, _story?:boolean, _side?:string|null, _what?:boolean, _typed?:string, signal?:{aborted:boolean}}} [options]
  * `signal`: when it is aborted the search stops at its next turn and returns `aborted: true`, no results (sr7).
@@ -2531,7 +2554,7 @@ const ENGINE = {
  * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
  * `meaningLater`: a text search the meaning model was not ready for ran on the words alone; whenMeaningReady() says when to ask again.
  * `passage`: the Bible story asked for, found whole (passages.js); page-order.js places it among the verses.
- * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, passage?:ReturnType<typeof bestPassage>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, instead?:Array<{from:string, to:string}>, absent?:string[], stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean}>}
+ * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, passage?:ReturnType<typeof bestPassage>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, instead?:Array<{from:string, to:string}>, absent?:string[], lost?:string[], lacks?:{scriptures:string[], volumes:string[]}, stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean}>}
  */
 async function searchWords(query, options) {
   options = options || {};
@@ -2579,6 +2602,9 @@ async function searchWords(query, options) {
     if (edge) parsed = edge;
     if (NAV_ONLY_KINDS.has(parsed.kind) && !parsed.alsoText) return { parsed, results: [], parsedTerms: [], textQuery: null };
   }
+  // inside one book, a line named in another is its words ("man shall not live by bread alone" in Deuteronomy, not Matthew's card)
+  const oneBook = parsed.kind === 'named-passage' && options.scope && options.scope.bookId;
+  if (oneBook && String(parsed.bookId).replace('-plain', '') !== String(oneBook).replace('-plain', '')) parsed = parseTextQuery(query);
   const typedQ = typeof parsed.text === 'string' && parsed.text.trim() ? parsed.text : query;
   const textQ = undescribed(typedQ);
   /* A question read by its frame (questionFrame), for the gates that turn the meaning on. Not a query some text holds
@@ -2775,12 +2801,18 @@ async function searchWords(query, options) {
     return true;
   };
 
+  /* A TEXT HOLDING ONLY THE SMALL WORDS ANSWERS NOTHING (2026-12-23): "rapture of the church" listed 1,726, most of them
+     for "of the". Kept: the typed words in a row or nearly, and a topic's own verses (worth.js), which need hold none. */
+  const { termMask, kjvMask, saidIn, runAt, nearOf } = ctx;
+  const told = contentBits(units) & (saidIn.scriptures | saidIn.volumes);
+  const small = (/** @type {string} */ id) => !!told && id in termMask && !((termMask[id] | (kjvMask[id] || 0)) & told) && !(id in runAt) && !((nearOf[id] || 0) >= NEAR_PHRASE_MIN);
+
   let h = 0;
   for (; h < rankedIds.length && out.length < limit; h++) {
     if (spent()) { const r = await pause(); if (r) return r; }
     const id = rankedIds[h];
     const doc = docLookup[id];
-    if (!doc || !inScope(doc)) continue;
+    if (!doc || !inScope(doc) || (small(id) && !(ctx.inTopic && ctx.inTopic({ doc })))) continue;
     // Before the word filters, which tokenise the whole doc: a full collection
     // costs nothing more to pass over. (A doc the filters would have refused can
     // mark its collection capped, so "400+" may mean exactly 400; never fewer.)
@@ -2810,6 +2842,7 @@ async function searchWords(query, options) {
   // ("a letter about ..." describes the letter: its original leads, as for a quote)
   Object.assign(ctx, { typedQ, topical: !!options._topic && options._side !== 'volumes', inScope, perVolume, capped });
   originalsStage(ctx);
+  keepTopic(ctx);   // (and once an original has taken its reprint's place)
   // THE RESULTS FINISHED, cut to the limit, landed and marked: search/stage-finish.js
   Object.assign(ctx, { limit, phraseToks, S, sem, byWords });
   { const r = await finishResults(ctx); if (r) return r; }
@@ -2825,7 +2858,17 @@ async function searchWords(query, options) {
     const again = await searchWords(String(query).replace(/["\u201C\u201D\u201E\u201F]/g, ' '), { ...options, _unquoted: true });
     if (again.results && again.results.length) return { ...again, unquoted: p.phrase };
   }
-  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], instead: ctx.instead || [], meaningLater };
+  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], lost: ctx.lost || [], instead: ctx.instead || [], lacks: lacking(ctx), meaningLater };
+}
+
+/** The typed words that say something, a bit each, as termMask holds them. @param {any[]} units */
+const contentBits = (units) => units.reduce((m, u) => (u.literal && u.origin < 31 && !isStopTerm(u.term) ? m | (1 << u.origin) : m), 0);
+/** The typed words no verse says, and those no text of the Volumes says; a word no text says (`absent`) is in neither. */
+function lacking(/** @type {any} */ ctx) {
+  const { saidIn, units } = ctx;
+  const any = contentBits(units) & (saidIn.scriptures | saidIn.volumes);
+  const of = (/** @type {number} */ said) => units.filter((/** @type {any} */ u) => u.literal && u.origin < 31 && (any & ~said) >> u.origin & 1).map((/** @type {any} */ u) => u.term);
+  return { scriptures: of(saidIn.scriptures), volumes: of(saidIn.volumes) };
 }
 
 /* A BOOK OR COLLECTION NAMED BESIDE THE WORDS (search200 sweep, scope-word.js). "malachi tithes", "faith in hebrews",
@@ -2847,10 +2890,13 @@ const nameWords = (t) => String(t || '').toLowerCase().replace(/['‘’]/g, '')
 /**
  * EVERYDAY WORDS (2026-12-23). "horoscope", "gambling", "purgatory" are in no letter, which say new age, covetousness
  * and the state of the dead: a search for one is a search for the other (search-words.json `everyday`), the verses the
- * typed word's own (worth.js `_typed`). The whole search only: inside a longer one the meaning reads the word.
- * @param {string} q @returns {string|undefined}
+ * typed word's own (worth.js `_typed`), or, for a word that is no topic there, those of the topic its row names. The
+ * whole search only: inside a longer one the meaning reads the word.
+ * @param {string} q @returns {[string, string?]|undefined}  the letters' word, and the verses' topic
  */
 const everyday = (q) => (searchData().EVERYDAY || {})[q.toLowerCase().replace(/['\u2018\u2019.?!]/g, '').replace(/-/g, ' ').trim().replace(/\s+/g, ' ')];
+/** Said by more letters than this, a word on the list is the letters' word as well, searched as typed. */
+const SAID_FEW = 5;
 
 const ASKS = /^(?:who|what) (?:is|are|was|were) /;
 /** Whether a text is titled with the question typed, or nearly ("who was first": the letter "Who Is First"; "what is
@@ -2878,10 +2924,26 @@ function titleAsks(q) {
 async function search(query, options) {
   const plain = expandContractions(query);
   const free = !(options && (options.asTyped || options.scope));
-  const ask = free ? readAsk(plain) : null;
-  if (free) await readerWords();
+  let ask = free ? readAsk(plain) : null;
+  if (free) await Promise.all([readerWords(), worthReady()]);
+  // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on
+  const plainly = free && !ask ? plainTopics(plain) : [];
+  const known = plainly.find((t) => topicVerses(t.topic).length > 2);
+  // One word it is about, or an everyday one, is what is searched ("is hell real"). A longer question is asked of the
+  // letters whole ("should i spank my children"), and its topic only says which verses come first.
+  if (known && (everyday(known.topic) || (known.whole && known.topic.split(' ').filter((w) => !isStopTerm(w)).length < 2))) ask = { topic: known.topic, side: null, kind: 'topic' };
   const topic = ask && !isStopTerm(ask.topic) ? ask.topic : plain;
-  const said = free ? everyday(topic) : undefined;
+  const word = free ? everyday(topic) : undefined;
+  let said = word && word[0];
+  // the letters that say the everyday word themselves ("sex before marriage"): two of them lead, the letters' own word next
+  /** @type {any[]} */ let sayers = [];
+  if (said) {
+    const own = await searchNamed(topic, options);
+    if (own.aborted) return own;
+    const run = joinApostropheS(kjvEncode(topic));
+    sayers = (own.corrections || []).length ? [] : own.results.filter((/** @type {any} */ e) => e.doc.kind !== 'verse' && hasTokenRun(joinApostropheS(kjvEncode(e.doc.title + ' ' + e.doc.text)), run));
+    if (sayers.length > SAID_FEW) said = undefined;
+  }
   if (said || topic !== plain) {
     await ensureReady(options);
     await warmOriginals();
@@ -2890,15 +2952,23 @@ async function search(query, options) {
     if (said || (holders && !holders.size && !(ask && ask.kind === 'what' && titleAsks(plain)))) {
       const kind = ask ? ask.kind : 'topic';
       const side = ask ? ask.side : null;
-      const r = await searchNamed(said || topic, { ...options, _topic: kind === 'topic' || kind === 'what', _what: kind === 'what', _story: kind === 'story', _side: side, _typed: topic });
+      const r = await searchNamed(said || topic, { ...options, _topic: kind === 'topic' || kind === 'what', _what: kind === 'what', _story: kind === 'story', _side: side, _typed: said && word && word[1] && topicVerses(topic).length < 3 ? word[1] : topic });
       if (r.aborted) return r;
       // "letters about ..." are letters, whatever verse says it best
       const on = (/** @type {any} */ e) => sideOf(e.doc) === side;
       if (side === 'volumes') r.results = r.results.filter(on).concat(r.results.filter((e) => !on(e)));
-      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) return { ...r, asked: { topic: said || topic, side, ...(said ? { from: topic } : {}) } };
+      if (sayers.length) {
+        const mine = new Set(sayers.map((e) => docKey(e.doc)));
+        const rest = r.results.filter((/** @type {any} */ e) => !mine.has(docKey(e.doc)));
+        r.results = [...sayers.slice(0, 2), ...rest.slice(0, 1), ...sayers.slice(2), ...rest.slice(1)];
+      }
+      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) return { ...r, ...(known && known === plainly[0] ? {} : { asked: { topic: said || topic, side, ...(said ? { from: topic } : {}) } }) };
     }
   }
-  return searchNamed(query, options);
+  const r = await searchNamed(query, known ? { ...options, _topic: true, _typed: known.topic } : options);
+  // a slip of an everyday word is searched as that word is ("horiscope")
+  const fixed = free && r.corrections && r.corrections.length ? applyCorrections(plain, r.corrections) : '';
+  return fixed && fixed !== plain && everyday(fixed) ? { ...(await search(fixed, options)), corrections: r.corrections } : r;
 }
 
 /**
@@ -2938,12 +3008,19 @@ async function searchNamed(query, options) {
   const held = (e) => forms.filter((f, i) => (e.terms || []).some((/** @type {string} */ t) => f.has(t) || (want[i].length >= 4 && t.startsWith(want[i])))).length;
   const top = held(kept[0]);
   const plainHeld = held(lead);
-  if (!top || top < plainHeld || (sw.wordish && top === plainHeld)) return plain;
+  /* A LETTER THAT HOLDS MORE LEADS STILL; among the verses the book's come first (2026-12-23): "isaiah virgin birth" led its
+     verses with "the servants of King Hezekiah came to Isaiah", Isaiah 7:14 far down. */
+  let at = 0;
+  if (top && top < plainHeld && sw.book && !sw.wordish) {
+    at = plain.results.findIndex((e) => e.doc.kind === 'verse');
+    if (at < 1 || held(plain.results[at]) >= top) return plain;
+  } else if (!top || top < plainHeld || (sw.wordish && top === plainHeld)) return plain;
   // a lead already in the book or collection (its front page aside) holding as many of the words keeps its place
   if (inScope(lead.doc) && nameWords(lead.doc.title) !== sw.name && plainHeld >= top) return plain;
   const lift = kept.filter((e) => held(e) === top).slice(0, SCOPE_LIFT);
   const lifted = new Set(lift.map((e) => docKey(e.doc)));
-  const results = lift.concat(plain.results.filter((e) => !lifted.has(docKey(e.doc)))).slice(0, Math.max(plain.results.length, lift.length));
+  const rest = (/** @type {any[]} */ of) => of.filter((e) => !lifted.has(docKey(e.doc)));
+  const results = rest(plain.results.slice(0, at)).concat(lift, rest(plain.results.slice(at))).slice(0, Math.max(plain.results.length, lift.length));
   return { ...plain, results };
 }
 
@@ -3061,58 +3138,23 @@ function notesStats() {
   return NOTES ? { docs: NOTES.size, buildMs: NOTES.buildMs } : null;
 }
 
+/** The names suggest.js offers, and what they were read from. @type {{ ms: any, worth: number, names: ReturnType<typeof suggestNames> } | null} */
+let NAMES = null;
 /**
- * Autocomplete suggestions (named passages + book names + commands).
+ * What the box offers for the letters typed so far: a command after a "/", else the thing itself (search/suggest.js).
  * @param {string} query
- * @param {{max?:number}} [opts]
- * @returns {Array<{kind:string, label:string, query:string, hint?:string}>}
+ * @param {Pick<NonNullable<Parameters<typeof offered>[1]>, 'places'|'seen'|'where'>} [options]
+ * @returns {Array<{ kind: string, label: string, hint: string, query?: string, doc?: any, go?: string }>}
  */
-function suggest(query, opts) {
-  opts = opts || {};
-  const max = opts.max || 10;
-  const out = [];
-  // trimmed first: a space alone was a prefix of every key (sweep 2026-10-14 v053)
+function suggest(query, options) {
   const q = String(query || '').trim().toLowerCase();
-  if (!q) return out;
-  const D = searchData();
-
-  for (let i = 0; i < D.NAMED_PASSAGES.length && out.length < max; i++) {
-    const np = D.NAMED_PASSAGES[i];
-    for (let k = 0; k < np.keys.length; k++) {
-      if (np.keys[k].indexOf(q) === 0) {
-        out.push({
-          kind: 'passage',
-          label: np.keys[k].replace(/\b\w/g, (c) => c.toUpperCase()),
-          query: np.keys[k],
-          hint: (D.BOOK_DISPLAY[np.bookId] || np.bookId) + ' ' + np.chapter + (np.verseStart ? ':' + np.verseStart + (np.verseEnd ? '-' + np.verseEnd : '') : ''),
-        });
-        break;
-      }
-    }
+  if (q[0] === '/') {
+    return searchData().COMMANDS.flatMap((c) => { const key = c.keys.find((/** @type {string} */ k) => k.startsWith(q)); return key ? [{ kind: 'command', label: c.label, query: key, hint: 'Command' }] : []; });
   }
-
-  const bookSeen = Object.create(null);
-  const abbrevKeys = Object.keys(D.BOOK_ABBREVS);
-  for (let b = 0; b < abbrevKeys.length && out.length < max; b++) {
-    const k2 = abbrevKeys[b];
-    if (k2.length < 2) continue;
-    if (k2.indexOf(q) === 0) {
-      const bid = D.BOOK_ABBREVS[k2];
-      if (bookSeen[bid]) continue;
-      bookSeen[bid] = true;
-      out.push({ kind: 'book', label: D.BOOK_DISPLAY[bid] || bid, query: D.BOOK_DISPLAY[bid] || bid, hint: 'Book' });
-    }
-  }
-
-  for (let c = 0; c < D.COMMANDS.length && out.length < max; c++) {
-    for (let cc = 0; cc < D.COMMANDS[c].keys.length; cc++) {
-      if (D.COMMANDS[c].keys[cc].indexOf(q) === 0) {
-        out.push({ kind: 'command', label: D.COMMANDS[c].label, query: D.COMMANDS[c].keys[cc], hint: 'Command' });
-        break;
-      }
-    }
-  }
-  return out;
+  const ms = ready ? msIndex : null;
+  const worth = worthOf('john', 3, 16);   // 0 until its file is read: no verse is offered by its words before that
+  if (ms && (!NAMES || NAMES.ms !== ms || NAMES.worth !== worth)) NAMES = { ms, worth, names: suggestNames(ms) };
+  return offered(q, { ms, names: ms && NAMES ? NAMES.names : null, ...options });
 }
 
 /** Drop the in-memory index and the warm cache, and build again for the active (or given) translation. */

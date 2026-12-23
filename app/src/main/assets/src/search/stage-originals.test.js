@@ -339,15 +339,18 @@ describe('Matthew once', () => {
     expect(ctx.out[0].doc.bookId).toBe('matthew');
   });
 
-  it('leaves the study text when the plain twin sits in a capped collection', () => {
-    const ctx = makeCtx({
-      out: [entry(matthew())],
-      capped: { bible: true },
-      verseIds: () => new Map([['matthew:7:1', 'v-plain']]),
-      stored: { 'v-plain': { kind: 'verse', bookId: 'matthew-plain', chapterNum: 7, verseNum: 1, text: 'judge not, that ye be not judged', volumeId: 'bible' } },
-    });
-    originalsStage(ctx);
-    expect(ctx.out[0].doc.bookId).toBe('matthew');
+  it('the plain twin past the Bible\'s cap still stands for it, a mark apart; not when it lacks a word the study\'s was found by', () => {
+    const shown = (/** @type {string[]} */ terms) => {
+      const ctx = makeCtx({
+        out: [entry(matthew({ text: 'Judge not, that ye be not judged, says YahuShua."' }), 5, terms)],
+        capped: { bible: true },
+        verseIds: () => new Map([['matthew:7:1', 'v-plain']]),
+        stored: { 'v-plain': { kind: 'verse', bookId: 'matthew-plain', chapterNum: 7, verseNum: 1, text: 'judge not, that ye be not judged', volumeId: 'bible' } },
+      });
+      originalsStage(ctx);
+      return ctx.out[0].doc.bookId;
+    };
+    expect([shown(['judge', 'judged']), shown(['judge', 'yahushua'])]).toEqual(['matthew-plain', 'matthew']);
   });
 
   it('leaves both readings when the search keeps to one collection', () => {
