@@ -1331,7 +1331,7 @@
       .audio-bar-spinner { animation: audio-bar-spin 0.9s linear infinite; }
       @keyframes audio-bar-spin { to { transform: rotate(360deg); } }
       /* The listening desk's Play still pulses while it loads. */
-      @keyframes audio-bar-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+      @keyframes audio-bar-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }   /* the sign on the button stays 3:1 at its faintest */
       .audio-bar button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
       @media (hover: hover) {
         .audio-bar-play:hover { background: var(--accent-soft); }
