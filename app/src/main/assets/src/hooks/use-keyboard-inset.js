@@ -18,11 +18,21 @@
    reports the keyboard in --inset-bottom instead (MainActivity's
    reservedInsetTypes include the IME), so that is read too.
 
+   And it keeps the top bar on the screen (the cut top, 2026-12-22). Two ways it went:
+   - while writing in the page (a journal entry), the column ran on under the keyboard, so Chrome showed the line
+     being written by sliding the whole page up, bar and Done button with it. `--kb-page` ends the page at the
+     keyboard (app.css, html.kb-up .screen-layout) and the column scrolls instead.
+   - a browser that moved the document itself and left it there: utils/page-top.js puts it back.
+
    Mount-only effect; no params, no return. Extracted verbatim from App().
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { pageToTop } from '../utils/page-top.js';
+
 /** Past this much bottom inset (px) the APK is reporting a keyboard: a nav bar or taskbar is at most ~56. */
 const IME_INSET_PX = 120;
+/** The page ends at the keyboard only where that leaves the bar and a few lines: a phone on its side keeps 76 px. */
+const PAGE_MIN_PX = 200;
 
 /** @returns {void} */
 export function useKeyboardInset() {
@@ -31,6 +41,7 @@ export function useKeyboardInset() {
     const vv = window.visualViewport;
     const root = document.documentElement;
     let open = false;
+    let panned = false;
     const mark = () => {
       const inset = parseFloat(root.style.getPropertyValue('--inset-bottom')) || 0;
       // A pinch-zoom shrinks the visual viewport too: that is not a keyboard.
@@ -48,23 +59,41 @@ export function useKeyboardInset() {
       // bare diff then lifts fixed sheets a second time, past the top of
       // the screen (lw1 2026-09-26, S22: the note box hidden above view).
       // The 80px clamp stays on the raw diff, which says the keyboard is open.
+      const was = open;
       open = diff > 80;
       const kh = open ? Math.max(0, Math.round(diff - (vv.offsetTop || 0))) : 0;
       root.style.setProperty('--keyboard-height', kh + 'px');
       mark();
+      // A field of the page itself (a sheet's field lifts its own sheet). Where the browser has slid the page up
+      // already (Safari), the page keeps its height until the keyboard goes: shorter, it would leave a gap instead.
+      panned = open && (panned || vv.offsetTop > 1 || window.scrollY > 1);
+      const field = document.activeElement;
+      const fit = open && !panned && vv.height >= PAGE_MIN_PX && root.classList.contains('kb-up') &&
+        !!field && !!field.closest('.screen-layout .screen-scroll, .screen-layout .top-nav');
+      root.style.setProperty('--kb-page', (fit ? Math.round(diff) : 0) + 'px');
+      pageToTop(was && !open);
     };
+    const settle = () => pageToTop();
+    const onScroll = (/** @type {Event} */ e) => { if (e.target === document) pageToTop(); };
     // The APK writes --inset-bottom onto the root's style whenever the insets change (JsBridge.setCssProperties).
     const watch = typeof MutationObserver === 'function' ? new MutationObserver(mark) : null;
     if (watch) watch.observe(root, { attributes: true, attributeFilter: ['style'] });
     vv.addEventListener('resize', update);
     vv.addEventListener('scroll', update);
+    document.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', settle);
+    window.addEventListener('pageshow', settle);
     update();
     return () => {
       vv.removeEventListener('resize', update);
       vv.removeEventListener('scroll', update);
+      document.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', settle);
+      window.removeEventListener('pageshow', settle);
       if (watch) watch.disconnect();
       root.classList.remove('kb-up');
       root.style.setProperty('--keyboard-height', '0px');
+      root.style.removeProperty('--kb-page');
     };
   }, []);
 }

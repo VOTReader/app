@@ -1,6 +1,6 @@
 /* P11 — useKeyboardInset tests. */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useKeyboardInset } from './use-keyboard-inset.js';
 
@@ -114,6 +114,79 @@ describe('useKeyboardInset', () => {
     unmount();
     expect(root.classList.contains('kb-up'), 'unmount takes the mark away').toBe(false);
     root.style.removeProperty('--inset-bottom');
+  });
+
+  describe('the page ends at the keyboard while it is written in', () => {
+    const page = () => document.documentElement.style.getPropertyValue('--kb-page');
+    const field = (html, sel) => { document.body.innerHTML = html; document.querySelector(sel).focus(); };
+    const ENTRY = '<div class="screen-layout"><div class="top-nav"></div><div class="screen-scroll"><textarea></textarea></div></div>';
+    afterEach(() => { document.body.innerHTML = ''; });
+
+    it('for a field of the page, until the keyboard goes', () => {
+      const vv = mockVV(649); window.innerHeight = 649;
+      renderHook(() => useKeyboardInset());
+      field(ENTRY, 'textarea');
+      vv.height = 355; vv._fire('resize');
+      expect(page()).toBe('294px');
+      vv.height = 649; vv._fire('resize');
+      expect(page()).toBe('0px');
+    });
+    it('not for a sheet’s field, which lifts its own sheet', () => {
+      const vv = mockVV(649); window.innerHeight = 649;
+      renderHook(() => useKeyboardInset());
+      field(ENTRY + '<div class="sheet"><input></div>', 'input');
+      vv.height = 355; vv._fire('resize');
+      expect(page()).toBe('0px');
+    });
+    it('not on its side, where a bar and a line are all that is left', () => {
+      const vv = mockVV(274); window.innerHeight = 274;
+      renderHook(() => useKeyboardInset());
+      field(ENTRY, 'textarea');
+      vv.height = 76; vv._fire('resize');
+      expect(page()).toBe('0px');
+    });
+    it('not where the browser has slid the page up already, until the next keyboard', () => {
+      const vv = mockVV(649); window.innerHeight = 649;
+      renderHook(() => useKeyboardInset());
+      field(ENTRY, 'textarea');
+      vv.height = 355; vv.offsetTop = 120; vv._fire('resize');
+      expect(page()).toBe('0px');
+      vv.offsetTop = 0; vv._fire('scroll');
+      expect(page(), 'never back and forth while writing').toBe('0px');
+      vv.height = 649; vv._fire('resize');
+      vv.height = 355; vv._fire('resize');
+      expect(page()).toBe('294px');
+    });
+  });
+
+  it('puts the document back at its top when the keyboard closes, the field still in focus', () => {
+    const vv = mockVV(800);
+    const to = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    renderHook(() => useKeyboardInset());
+    document.body.innerHTML = '<textarea></textarea>'; document.querySelector('textarea').focus();
+    vv.height = 500; vv.offsetTop = 230; vv._fire('resize');
+    expect(to, 'the browser is showing the field').not.toHaveBeenCalled();
+    vv.height = 800; vv._fire('resize');                          // Safari: the keyboard went, the page stayed up
+    expect(to).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
+    to.mockRestore(); document.body.innerHTML = '';
+  });
+
+  it('puts the document back when the browser scrolls it, or the page is come back to', () => {
+    mockVV(800);
+    const to = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const { unmount } = renderHook(() => useKeyboardInset());
+    Object.defineProperty(window, 'scrollY', { value: 120, configurable: true });
+    document.dispatchEvent(new Event('scroll'));
+    expect(to).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event('pageshow'));
+    window.dispatchEvent(new Event('resize'));
+    expect(to).toHaveBeenCalledTimes(3);
+    unmount();
+    window.dispatchEvent(new Event('pageshow'));
+    document.dispatchEvent(new Event('scroll'));
+    expect(to).toHaveBeenCalledTimes(3);
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    to.mockRestore();
   });
 
   it('removes listeners and resets the var on unmount', () => {

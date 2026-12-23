@@ -8,6 +8,7 @@
 import { it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { HomeBtn } from './HomeBtn.jsx';
+import { navHandoff } from '../../utils/nav-handoff.js';
 
 const w = /** @type {any} */ (window);
 afterEach(() => { cleanup(); delete w.__goHome; });
@@ -19,6 +20,14 @@ it('navigates home via the window bridge', () => {
   const { container } = render(<HomeBtn />);
   click(container.querySelector('button'));
   expect(w.__goHome).toHaveBeenCalledTimes(1);
+});
+
+it('asks for Home at its top', () => {
+  let asked;
+  w.__goHome = () => { asked = navHandoff.take('openAtTop'); };
+  const { container } = render(<HomeBtn />);
+  click(container.querySelector('button'));
+  expect(asked).toBe('home');
 });
 
 it('runs beforeGo FIRST so an overlay host can dismiss itself (tabs-overview Home fix)', () => {

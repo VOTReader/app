@@ -4,6 +4,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
 import { TabBar } from './TabBar.jsx';
+import { navHandoff } from '../../utils/nav-handoff.js';
 
 afterEach(() => {
   cleanup();
@@ -49,6 +50,14 @@ describe('TabBar', () => {
     expect(document.querySelector('.tabbar')).toBeNull();
     expect(document.body.classList.contains('tabbar-on')).toBe(false);
     expect(document.body.classList.contains('nav-tabbed')).toBe(false);
+  });
+
+  it('the Read tab asks for Home at its top; the other tabs ask nothing', () => {
+    const asked = [];
+    render(<TabBar screen="library" onOpen={(tab) => asked.push([tab, navHandoff.take('openAtTop')])} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Read' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Listen' }));
+    expect(asked).toEqual([['read', 'home'], ['listen', null]]);
   });
 
   it('the keyboard takes the bar down but leaves the top bar as it was', async () => {

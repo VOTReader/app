@@ -12,7 +12,14 @@
    element) wins: the same verse or paragraph goes back to the top, whatever reflowed above it. A NEGATIVE offset on
    the FIRST content element means the top sat in the header (hero, meta), whose height at capture need not be its
    height now, so the pixel y wins there. No anchor element (not rendered yet, or gone): the pixel y.
+   A place within TOP_PX of the top IS the top: a nudge left it there, and it cut the page's title in half under the
+   bar on every return (the cut top, 2026-12-22).
    ═══════════════════════════════════════════════════════════════════════ */
+
+/** Less than this far down is the top (px): Home's title stands in its first 34, twice that at the largest text. */
+const TOP_PX = 48;
+/** @param {number} y */
+const orTop = (y) => (y < TOP_PX ? 0 : y);
 
 /** @param {{ width: number, height: number }} r */
 export function hasBox(r) { return r.width > 0 || r.height > 0; }
@@ -54,10 +61,10 @@ export function placeTarget(el, saved) {
   const anchorOff = saved && typeof saved === 'object' && typeof saved.anchorOff === 'number' ? saved.anchorOff : 0;
   const aTop = anchorContentTop(el, anchorKey);
   if (aTop != null) {
-    if (anchorOff < 0 && isFirstContent(el, anchorKey)) return { y: legacyY, anchored: true };
-    return { y: Math.max(0, Math.round(aTop + anchorOff)), anchored: true };
+    if (anchorOff < 0 && isFirstContent(el, anchorKey)) return { y: orTop(legacyY), anchored: true };
+    return { y: orTop(Math.round(aTop + anchorOff)), anchored: true };
   }
-  return { y: legacyY, anchored: false };
+  return { y: orTop(legacyY), anchored: false };
 }
 
 /**

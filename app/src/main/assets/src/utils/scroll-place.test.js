@@ -195,6 +195,20 @@ describe('placeTarget', () => {
   });
 });
 
+describe('a few pixels down is the top', () => {
+  it('a place a nudge left is the top: the page title is never half under the bar', () => {
+    const el = column();
+    expect(placeTarget(el, { y: 11, anchorKey: null, anchorOff: 0 }).y).toBe(0);
+    expect(placeTarget(el, 47).y).toBe(0);
+    child(el, 'k1', 60);                               // content at 10: the anchor's own place, 25 px down the page
+    expect(placeTarget(el, { y: 25, anchorKey: 'k1', anchorOff: 15 })).toEqual({ y: 0, anchored: true });
+    expect(placeTarget(el, { y: 20, anchorKey: 'k1', anchorOff: -5 })).toEqual({ y: 0, anchored: true });
+  });
+  it('a real place is itself', () => {
+    expect(placeTarget(column(), { y: 48, anchorKey: null, anchorOff: 0 }).y).toBe(48);
+  });
+});
+
 describe('announcePlaced', () => {
   it('dispatches vot:placed on the element', () => {
     const el = column();

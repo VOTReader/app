@@ -64,6 +64,9 @@
         writer and reader: useListView (ui/components/LibraryList.jsx), so a list is as it was on the way back from
                 what was opened in it
         cleared by: useOpenList (the same file), when the list is opened anew from the Library or Progress
+     openAtTop          string (the screen's scroll key: 'home') | null
+        writer: TabBar (the Read tab) / HomeBtn, just before they go Home
+        reader: use-scroll-memory (take on every change of screen: that screen opens at its top, not at its place)
      journalNewEntry    string (the entry's id) | null
         writer: use-journal-mutations (New entry, U03.6)
         reader: screen-routes' journal-editor route (take on Back: the list it was made from, not its read-only view)

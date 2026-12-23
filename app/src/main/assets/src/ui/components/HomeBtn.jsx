@@ -2,6 +2,8 @@
    HomeBtn — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { navHandoff } from '../../utils/nav-handoff.js';
+
 /**
  * @param {{ beforeGo?: (() => void) | null }} props
  *   beforeGo — runs before the home navigation. Overlay hosts (the Tabs
@@ -12,7 +14,7 @@ export function HomeBtn({ beforeGo = null } = {}) {
   return (
     <button
       className="nav-search-btn"
-      onClick={() => { if (beforeGo) beforeGo(); window.__goHome && window.__goHome(); }}
+      onClick={() => { if (beforeGo) beforeGo(); navHandoff.set('openAtTop', 'home'); window.__goHome && window.__goHome(); }}
       title="Home"
       aria-label="Home"
     >

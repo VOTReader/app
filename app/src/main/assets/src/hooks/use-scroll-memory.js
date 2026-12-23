@@ -100,6 +100,8 @@
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { hasBox, placeTarget, announcePlaced } from '../utils/scroll-place.js';
+import { navHandoff } from '../utils/nav-handoff.js';
+import { pageToTop } from '../utils/page-top.js';
 import { scrollKeyOf, landingMade, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
@@ -369,6 +371,7 @@ export function useScrollMemory({
   // Whether the stash holds scrolling no commit has carried into tab state yet.
   const liveDirtyRef = React.useRef(false);
   const setTabsRef = useRefMirror(setTabs);
+  const openedRef = React.useRef(false);
   const flushRef = React.useRef(/** @type {() => void} */ (() => {}));
 
   // ── Flush callback ─────────────────────────────────────────────────────
@@ -596,6 +599,16 @@ export function useScrollMemory({
       liveDirtyRef.current = false;
     }
     scrollKeyRef.current = key;
+    // The field being written in went with its screen: the page is its whole height again (use-keyboard-inset) before
+    // a place is put back, or the keyboard closing would cut a place near the end short.
+    document.documentElement.style.removeProperty('--kb-page');
+    pageToTop();
+    // The Read tab and the Home buttons open Home at its top, and so does opening the app on it: its title is what
+    // says where you are, and it came back cut off. Back to Home restores. Taken on every change of screen, so a
+    // Home button that led nowhere new leaves nothing behind.
+    const opening = !openedRef.current;
+    openedRef.current = true;
+    const homeAnew = navHandoff.take('openAtTop') === key || (opening && key === 'home');
     // surpriseAnchor is ALWAYS a verse anchor ({type:'verse'}) and is consumed
     // for scroll positioning ONLY by the bible-ch / matthew-ch screens (they
     // scrollIntoView the verse, so this effect must not fight them by resetting
@@ -617,7 +630,10 @@ export function useScrollMemory({
     // the Journal's way back from the editor is from a new entry, which stands at the top.
     const listAnew = !switchedRef.current && ((prevKey === 'library' || prevKey === 'my-progress') && OWN_LISTS.has(key)
       || key === 'journal-home' && String(prevKey).lastIndexOf('journal-editor', 0) === 0);
-    const saved = songsPush || listAnew ? null : activeTab && activeTab.scrollPositions && activeTab.scrollPositions[key];
+    const anew = songsPush || listAnew || homeAnew;
+    const saved = anew ? null : activeTab && activeTab.scrollPositions && activeTab.scrollPositions[key];
+    // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
+    if (anew) { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; }
     // A page turned to already stands where it belongs, and so does a page turned back to (ui/pager/ReaderPager.jsx).
     if (__scrollEl && /** @type {any} */ (__scrollEl).votPlaced) return;
 

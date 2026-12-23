@@ -22,6 +22,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { TABS, TAB_LABELS, TAB_ROOTS, sectionOf, barShown, tabTap, litTab } from '../../utils/app-sections.js';
+import { navHandoff } from '../../utils/nav-handoff.js';
 import { UiIcon } from './UiIcon.jsx';
 
 /** A class on <html>, kept live. @param {string} name @returns {boolean} */
@@ -102,5 +103,5 @@ export function TabBar({ screen, onOpen }) {
   }, [tabbed]);
 
   if (!shown) return null;
-  return <TabBarView lit={lit} onTab={(tab) => { if (tabTap(tab, screen) === 'top') scrollPageTop(); else onOpen(tab, TAB_ROOTS[tab]); }} />;
+  return <TabBarView lit={lit} onTab={(tab) => { if (tabTap(tab, screen) === 'top') return scrollPageTop(); if (tab === 'read') navHandoff.set('openAtTop', 'home'); onOpen(tab, TAB_ROOTS[tab]); }} />;
 }

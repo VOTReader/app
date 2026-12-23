@@ -27,6 +27,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useScrollMemory, SCROLL_DISK_MS, SCROLL_RUN_DISK_MS } from './use-scroll-memory.js';
 import { usePersistedState } from './use-persisted-state.js';
 import { StateStore } from '../stores/state-store.js';
+import { navHandoff } from '../utils/nav-handoff.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_LETTER_SC() { return /** @type {any} */ (globalThis).COL_BY_LETTER_SC; } }; });
@@ -699,14 +700,14 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     expect(el.scrollTop).toBe(0);   // and the one-frame re-apply agrees
   });
 
-  it('a record saved a few px into the header keeps its pixel y, not the anchor arithmetic', () => {
+  it('a record saved a little way into the header keeps its pixel y, not the anchor arithmetic', () => {
     stubContainerRect(0);
     addAnchor('p1', 699);
-    tab.scrollPositions['letter-beta'] = { y: 10, pct: 0, anchorKey: 'p1', anchorOff: -590 };
+    tab.scrollPositions['letter-beta'] = { y: 60, pct: 0, anchorKey: 'p1', anchorOff: -540 };
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
     settleRestoreRaf();
     rerender(baseProps({ letterId: 'beta' }));
-    expect(el.scrollTop).toBe(10);   // pre-fix: 699 - 590 = 109
+    expect(el.scrollTop).toBe(60);   // pre-fix: 699 - 540 = 159
   });
 
   it('control: a negative offset on a LATER element is a gap between paragraphs — the anchor still wins', () => {
@@ -868,6 +869,63 @@ describe('useScrollMemory — index screens key per book / study / genre (sweep 
     rerender(idx({ screen: 'highlights-index' }));
     settleRestoreRaf();
     expect(el.scrollTop).toBe(0); // the newest is in sight
+  });
+
+  it('Home by the Read tab or a Home button opens at its top, and Back to it still finds the place', () => {
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: idx({ screen: 'library' }) });
+    rerender(idx({ screen: 'home' }));
+    settleRestoreRaf();
+    act(() => { scrollTo(230); vi.advanceTimersByTime(150); });
+    rerender(idx({ screen: 'scriptures-home' }));
+    settleRestoreRaf();
+    rerender(idx({ screen: 'home' }));                 // Back
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(230);
+
+    rerender(idx({ screen: 'library' }));
+    settleRestoreRaf();
+    navHandoff.set('openAtTop', 'home');               // the Read tab, a Home button
+    rerender(idx({ screen: 'home' }));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(0);
+    rerender(idx({ screen: 'scriptures-home' }));      // on from the top without a scroll
+    settleRestoreRaf();
+    rerender(idx({ screen: 'home' }));                 // and Back: the top it was left at, not the 230 before it
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(0);
+  });
+
+  it('a screen left with the keyboard up gives the next one its whole height before its place is put back', () => {
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: idx({ screen: 'search' }) });
+    document.documentElement.style.setProperty('--kb-page', '294px');
+    let height;
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => 0, set: () => { height = document.documentElement.style.getPropertyValue('--kb-page'); } });
+    rerender(idx({ screen: 'scriptures-home' }));
+    expect(height).toBe('');
+  });
+
+  it('a Home button that led nowhere new leaves no mark on a later Back', () => {
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: idx({ screen: 'library' }) });
+    rerender(idx({ screen: 'home' }));
+    settleRestoreRaf();
+    act(() => { scrollTo(230); vi.advanceTimersByTime(150); });
+    navHandoff.set('openAtTop', 'home');               // already Home: nothing to open
+    rerender(idx({ screen: 'scriptures-home' }));
+    settleRestoreRaf();
+    rerender(idx({ screen: 'home' }));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(230);
+  });
+
+  it('the app opened on Home opens at its top; opened on a page, at the place', () => {
+    tab.scrollPositions = { home: { y: 230, pct: 0.2, anchorKey: null, anchorOff: 0 }, library: { y: 300, pct: 0.2, anchorKey: null, anchorOff: 0 } };
+    const home = renderHook((p) => useScrollMemory(p), { initialProps: idx({ screen: 'home' }) });
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(0);
+    home.unmount();
+    renderHook((p) => useScrollMemory(p), { initialProps: idx({ screen: 'library' }) });
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(300);
   });
 
   it('the Journal shows an entry just written, at the top, however far down the list "New entry" was tapped', () => {

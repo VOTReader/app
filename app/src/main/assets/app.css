@@ -621,6 +621,8 @@
         --dock-tabbar: 0px;
         /* the top bar's bottom edge: .top-nav's 44px row + 2 x 6px padding = --bar-h (56px), no border (the UI pass) */
         --dock-nav-bottom: calc(var(--inset-top, 0px) + var(--bar-h));
+        /* the APK writes --inset-top on the root's style and that wins; a browser gives its own (an iPhone's notch) */
+        --inset-top: env(safe-area-inset-top, 0px);
       }
       body.audio-bar-open { --dock-player: var(--audio-bar-h, 65px); }   /* measured by AudioPlayerBar; 64 + its top border */
       /* The tab bar (TabBar.jsx, the layout pass 2026-11-10) is the dock's new bottom row while it shows: it owns the
@@ -955,8 +957,9 @@
       /* ── SCREEN LAYOUT (nav stays put, content scrolls) ── */
       .screen-layout {
         position: relative;
-        display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden;
+        display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; overflow: clip;   /* clip: nothing (a focus, a scrollIntoView) can scroll the top bar away */
       }
+      html.kb-up .screen-layout { height: calc(100dvh - var(--kb-page, 0px)); }   /* writing in the page: it ends at the keyboard (use-keyboard-inset.js) */
       .screen-scroll {
         flex: 1 1 0%; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
