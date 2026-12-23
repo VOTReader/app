@@ -552,6 +552,16 @@ export function useWebSelection({
     schedule();
   }, [camRef, focusRef, schedule, setAnnounce, graph, density, frameFound, journey, mode]);
 
+  /** A row's thread has to be on the web to be read there: with neither of its verses in the view (the
+   * reader has panned away) the web comes back to both. One of them in it is enough: the other's name
+   * stands at the edge. @param {number} from @param {number} to */
+  const showEnds = React.useCallback((from, to) => {
+    const cam = camRef.current, v = viewRef.current;
+    if (!cam || !v || !v.W || typeof seekTo !== 'function') return;
+    const half = v.W / cam.ppv / 2;
+    if (![from, to].some((x) => Math.abs(x + 0.5 - cam.x) <= half)) seekTo(to, from);
+  }, [camRef, viewRef, seekTo]);
+
   /** Open one of the connected verses a card lists, by its thread (-1 closes it): that line is the
    * chosen one, the card's others step back behind it. @param {number} index */
   const openRow = React.useCallback((index) => {
@@ -560,8 +570,9 @@ export function useWebSelection({
     const on = index >= 0 ? index : -1;
     setRow(on);
     focusRef.current = focusState(Object.assign({}, focusRef.current, { arc: on, prophecy: false, hover: -1, hoverProphecy: -1 }));
+    if (on >= 0) showEnds(graph.from[on], graph.to[on]);
     schedule();
-  }, [focusRef, schedule]);
+  }, [focusRef, schedule, graph, showEnds]);
 
   /** The connected verses whose rows the reader has in view: their lines stand in full gold among a
    * verse's many (focus-state.brightOf). @param {number[]} ids */

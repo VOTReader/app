@@ -763,6 +763,22 @@ describe('a connected verse gone to, and the zoom row', () => {
     expect(get().cam.focusRef.current.arc).toBe(-1);
   });
 
+  it('a row opened with the web panned away from both its verses brings the two back; with one in view nothing moves', () => {
+    const { get } = mount();
+    const cam = () => get().cam.camRef.current;
+    const holds = (v) => Math.abs(v + 0.5 - cam().x) * cam().ppv <= get().cam.viewRef.current.W / 2;
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 200 }); });
+    act(() => { get().cam.camRef.current = Object.assign({}, cam(), { x: 15000, ppv: cam().ppv * 8 }); });
+    expect([holds(200), holds(300)], 'PRECONDITION: neither end is on the web').toEqual([false, false]);
+    act(() => { get().sel.openRow(1); });
+    expect([holds(200), holds(300)]).toEqual([true, true]);
+    // arc 0 runs from 100 to 20100: its near foot is in view, and the far one is named at the edge
+    act(() => { get().cam.camRef.current = Object.assign({}, cam(), { x: 200, ppv: get().cam.viewRef.current.W / 400 }); });
+    const was = Object.assign({}, cam());
+    act(() => { get().sel.openRow(0); });
+    expect(cam()).toEqual(was);
+  });
+
   it('the rows in view brighten their lines among a verse with many (seeRows)', () => {
     const many = Array.from({ length: 30 }, (_, k) => [1000, 1100 + 10 * k, 100 - k]);
     const { get, schedule } = mount({ make: () => graphWith(many) });

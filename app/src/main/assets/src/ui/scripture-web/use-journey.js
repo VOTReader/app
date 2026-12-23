@@ -189,7 +189,7 @@ export function pathTree(t) {
 
 /** The least of the canon the path is shown in, verses, and the share of it past which the whole is. */
 const PATH_NEAREST = 1600;
-const PATH_CLOSE = 0.09;
+const PATH_CLOSE = 0.34;
 
 /** Nothing drawn: the reader is not looking at their path. @type {PathPicture} */
 export const NO_PATH = Object.freeze({ ids: null, side: null, key: '', stops: null });

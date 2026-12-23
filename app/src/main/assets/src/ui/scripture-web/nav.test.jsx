@@ -419,6 +419,8 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(f.x0).toBeLessThan(26000);
     expect(f.x1).toBeGreaterThan(27001);
     expect(f.x1 - f.x0, 'never nearer than a book or two').toBeGreaterThan(1000);
+    // John to 1 John, a sixth of the Bible: five numbers in one strip on the whole web, apart here
+    expect(pathFrame(p(26137, 30580, 28000, 30425, 30214), TOTAL).x1 - 26137).toBeLessThan(TOTAL / 4);
     // at the canon's ends it stays inside the canon; a side path does not hold it out
     expect(pathFrame(p(0, 40), TOTAL).x0).toBe(0);
     const withSide = p(0, 40);
