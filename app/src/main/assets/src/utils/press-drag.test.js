@@ -357,6 +357,18 @@ describe('createPressDrag — lifecycle', () => {
     expect(() => c.start(0, 50, 200, 7, {})).not.toThrow();
   });
 
+  it('takes the pointer when the drag begins, not at the press: a captured mouse press sends its click to the card, never to the button inside it', () => {
+    const c = make({ holdMs: 400 });
+    const cap = { setPointerCapture: vi.fn() };
+    c.start(0, 50, 200, 7, cap);
+    vi.advanceTimersByTime(120);
+    expect(cap.setPointerCapture).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(400);
+    expect(c.isDragging()).toBe(true);
+    expect(cap.setPointerCapture).toHaveBeenCalledWith(7);
+    c.forceReset();
+  });
+
   it('a throwing host callback is traced and never wedges the machine', () => {
     const c = make({ holdMs: 0, trace, onEngage: () => { throw new Error('boom'); } });
     c.start(0, 50, 200, 1);

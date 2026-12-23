@@ -147,6 +147,14 @@ export function createPressDrag(cfg) {
   const engage = (g) => {
     if (gesture !== g || g.drag) return;
     g.drag = true;
+    // Pointer capture (hardening, best-effort): keeps this pointer's stream
+    // retargeted to the element on engines that support it. The document-
+    // capture listeners are the real guarantee. Only once the drag is on:
+    // a mouse's click lands on whatever holds the pointer, so taken at the
+    // press it never reached a button inside the card (Continue reading).
+    if (g.captureEl && g.captureEl.setPointerCapture) {
+      try { g.captureEl.setPointerCapture(g.pointerId); } catch (_e) { /* inactive pointer — ignore */ }
+    }
     safe(cfg.onGlowClear);
     safe(cfg.onEngage, g);
   };
@@ -165,7 +173,7 @@ export function createPressDrag(cfg) {
     else flushLanding();
 
     const g = {
-      pointerId, idx,
+      pointerId, idx, captureEl,
       startX: x, startY: y, startTs: Date.now(),
       lastX: x, lastY: y, lastEventTs: Date.now(),
       drag: false, targetIdx: idx,
@@ -234,13 +242,6 @@ export function createPressDrag(cfg) {
       document.removeEventListener('touchstart', onTouchStartHeal, true);
       g.cleanup = null;
     };
-    // Pointer capture (hardening, best-effort): keeps this pointer's stream
-    // retargeted to the element on engines that support it. The document-
-    // capture listeners above are the real guarantee.
-    if (captureEl && captureEl.setPointerCapture) {
-      try { captureEl.setPointerCapture(pointerId); } catch (_e) { /* inactive pointer — ignore */ }
-    }
-
     if (holdMs <= 0) {
       engage(g); // instant-drag hosts (the journal grip)
       return;
