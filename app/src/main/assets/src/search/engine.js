@@ -73,6 +73,8 @@ import { buildTitles, titleWords, nearWords } from './titles.js';
 import { parseLexicon } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
 import { passageTable, bestPassage } from './passages.js';
+import { readAsk } from './ask.js';
+import { sideOf } from './page-order.js';
 
 /**
  * The parse kinds a direct-nav card answers ALONE.
@@ -105,12 +107,6 @@ const DESCRIBED = /^\s*(?:the\s+|a\s+)?(?:letter|passage|part|entry|verse|sectio
    led a text where the Lord speaks and tithing is named in passing (the sealed2 red team, rt3-30..33). A speaking word
    and "about" (of, on, concerning, regarding), up to three words in, tell a subject: the query is searched as typed. */
 const SUBJECT_TOLD = /^(?:\S+\s+){0,3}?(?:speaks?|spoke|speaking|talks?|talked|talking|teach(?:es)?|taught|writes?|wrote|tells?|told|explains?|explained|warns?|warned|discuss(?:es)?|discussed)\s+(?:about|of|on|concerning|regarding)\s+\S/i;
-/* A LETTER ASKED FOR BY ITS SUBJECT (2026-12-22). "letter about marriage" kept its opening (DESCRIBED wants two words
-   after it), and "letters about ..." was no opening at all: "letter" and "about" were words to find, and Esther 9:29
-   ("this second letter about Purim") came up for hurricanes, Christmas and marriage. A letter or letters about (on,
-   regarding, concerning) something is searched as that something, one word or more. A subject still being typed (under
-   three letters, or a small word: "letter about the") leaves the query as typed, so the list does not empty under it. */
-const LETTER_ABOUT = /^\s*(?:(?:the|a|any|all)\s+)?letters?\s+(?:about|on|regarding|concerning)\s+(?=\S{3}|\S+\s+\S)/i;
 /* A QUESTION OR A DESCRIPTION IS NO QUOTE (search200 sweep). originalsFirst gives a reprint's place (an Answers topic,
    a Words To Live By entry) to its original, which serves a reader remembering a line. A reader's question ("what
    happens if we ...", "why does god ...": a wh-word and an auxiliary, or an auxiliary first, in a reader's voice) or a
@@ -123,10 +119,10 @@ const READER_VOICE = /\b(?:i|im|ive|id|we|us|our|ourselves|god|gods|lord|lords|j
 const DESCRIBED_ONE = /^\s*(?:the|that|this)\s+(?:\S+\s+){0,2}?one\s+(?:about|where|with|that|which|saying|says|on|when|of)\s+\S/i;
 /** A reader's question or a "the … one about …" description (no quote typed; see the block above). */
 const askedNotQuoted = (/** @type {string} */ q) => (ASKED_OPEN.test(q) && READER_VOICE.test(q.replace(/['’]/g, ''))) || DESCRIBED_ONE.test(q);
-/** A query with its describing opening left off (DESCRIBED, LETTER_ABOUT), unless what follows tells a subject (SUBJECT_TOLD)
-    or is small words alone. */
+/** A query with its describing opening left off (DESCRIBED), unless what follows tells a subject (SUBJECT_TOLD) or is
+    small words alone. */
 const undescribed = (/** @type {string} */ q) => {
-  const rest = q.replace(DESCRIBED.test(q) ? DESCRIBED : LETTER_ABOUT, '');
+  const rest = q.replace(DESCRIBED, '');
   return rest !== q && (SUBJECT_TOLD.test(rest) || isStopTerm(rest)) ? q : rest;
 };
 
@@ -1107,7 +1103,7 @@ function passageFor(/** @type {any} */ ctx, /** @type {string} */ corpus) {
   if (!T) return null;
   const verse = ctx.out.find((/** @type {any} */ e) => e.doc.kind === 'verse');
   const together = !!verse && (verse.close === true || (ctx.nearOf[ctx.idOf.get(verse) || ''] || 0) >= NEAR_PHRASE_MIN);
-  return bestPassage(msIndex, T, ctx.units, { isStop: isStopTerm, meant: ctx.sem, together, bookId: ctx.scopeBookId });
+  return bestPassage(msIndex, T, ctx.units, { isStop: isStopTerm, meant: ctx.sem, together, story: !!ctx.options._story, bookId: ctx.scopeBookId });
 }
 
 /** How much text from a matched passage's start names its original (a unit is three sentences). */
@@ -2525,7 +2521,7 @@ const ENGINE = {
  * `nearWords`: a near spelling the search did not use ({ from, to }), for the screen to offer as "Did you mean".
  * `absent`: each typed word that is a real word no text holds; the results are what the other words found.
  * `instead`: for an absent word that may be a slip of a held one ({ from, to }), that word, for the screen to offer.
- * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, signal?:{aborted:boolean}}} [options]
+ * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, _topic?:boolean, _story?:boolean, signal?:{aborted:boolean}}} [options]
  * `signal`: when it is aborted the search stops at its next turn and returns `aborted: true`, no results (sr7).
  * `corrections` lists each typed word that found nothing of its own and was
  * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
@@ -2584,10 +2580,13 @@ async function searchWords(query, options) {
      Nor a run too common to settle it (runHolders null): a short question of common words is more likely a quote than
      a subject. Nor one with operators or a quoted phrase. */
   let frame = parsed.kind === 'text' && options.useStopWords !== false && !/["+]|(^|\s)-\S/.test(textQ) ? questionFrame(textQ) : null;
+  // a topic taken out of its question (search, ask.js) is a subject still: two words or more, the meaning reads it
+  const topical = !!options._topic && parsed.kind === 'text' && textQ.split(/\s+/).filter((w) => !isStopTerm(w)).length > 1;
   if (frame) {
     const hs = runHolders(joinApostropheS(kjvEncode(textQ)));
     if (!hs || hs.size) frame = null;
   }
+  if (topical && !frame) frame = { frame: '', rest: textQ };
 
   /* THE RANKING GIVES THE PAGE TURNS (sr7, 2026-10-14). With the originals read, a first search still
      ranked in one block: 110-400 ms on a desktop, about 350 ms on the S22, under the reader's typing. In
@@ -2799,7 +2798,7 @@ async function searchWords(query, options) {
   const meaningLater = ctx.meaningLater;
   if (meaningLater && meaningHeld) { meaningHeld = false; void startSemantic(); }
   // THE ORIGINAL BEFORE ITS REPRINT, the collections' caps, Matthew once: search/stage-originals.js
-  Object.assign(ctx, { typedQ, inScope, perVolume, capped });
+  Object.assign(ctx, { typedQ, topical: !!options._topic, inScope, perVolume, capped });
   originalsStage(ctx);
   // THE RESULTS FINISHED, cut to the limit, landed and marked: search/stage-finish.js
   Object.assign(ctx, { limit, phraseToks, S, sem, byWords });
@@ -2835,12 +2834,32 @@ const docKey = (d) => (d.kind === 'verse' ? 'v|' + (d.bookId === 'matthew-plain'
 /** A title's words, lower case, apostrophes off. @param {string} t */
 const nameWords = (t) => String(t || '').toLowerCase().replace(/['‘’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ');
 
-/** "Letters about the end times" asks for letters: the verses found come after every other text (LETTER_ABOUT, 2026-12-22).
- * @template {{ results: any[] }} R @param {string} query @param {R} found @returns {R} */
-function lettersFirst(query, found) {
-  if (!LETTER_ABOUT.test(query)) return found;
-  const verse = (/** @type {any} */ e) => e.doc.kind === 'verse';
-  return { ...found, results: found.results.filter((e) => !verse(e)).concat(found.results.filter(verse)) };
+/**
+ * Execute a search: a question about a topic as the topic (ask.js), any other as typed.
+ * `asked`: the topic searched in place of the typed question, and the side it named, whose texts come first; the
+ * screen says so. `options.asTyped` searches the typed words themselves.
+ * @param {string} query
+ * @param {Parameters<typeof searchWords>[1] & { asTyped?: boolean }} [options]
+ * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null } }>}
+ */
+async function search(query, options) {
+  const ask = options && (options.asTyped || options.scope) ? null : readAsk(expandContractions(query));
+  if (ask && !isStopTerm(ask.topic)) {
+    await ensureReady(options);
+    await warmOriginals();
+    // a text holding the typed words in a row is what was typed ("what is truth"); a run too common to tell is left too
+    const holders = runHolders(joinApostropheS(kjvEncode(expandContractions(query))));
+    if (holders && !holders.size) {
+      const r = await searchNamed(ask.topic, { ...options, _topic: ask.kind === 'topic', _story: ask.kind === 'story' });
+      if (r.aborted) return r;
+      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) {
+        const on = (/** @type {any} */ e) => sideOf(e.doc) === ask.side;
+        if (ask.side) r.results = r.results.filter(on).concat(r.results.filter((e) => !on(e)));
+        return { ...r, asked: { topic: ask.topic, side: ask.side } };
+      }
+    }
+  }
+  return searchNamed(query, options);
 }
 
 /**
@@ -2849,8 +2868,8 @@ function lettersFirst(query, found) {
  * @param {Parameters<typeof searchWords>[1]} [options]
  * @returns {ReturnType<typeof searchWords>}
  */
-async function search(query, options) {
-  const plain = lettersFirst(query, await searchWords(query, options));
+async function searchNamed(query, options) {
+  const plain = await searchWords(query, options);
   const front = frontPageFirst(query, options, plain);
   if (front) return front;
   const o = options || {};

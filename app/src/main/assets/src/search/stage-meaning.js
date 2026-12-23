@@ -223,7 +223,8 @@ export async function meaningFuse(ctx) {
       (t) => (restToks.every((x) => STOP.has(x) || t.includes(x)) ? nearPhrase(t, restToks, STOP) : 0)) >= NEAR_PHRASE_MIN
     : (nearOf[idOf.get(out[0]) || ''] || 0) >= NEAR_PHRASE_MIN);
   // A question's subject in a word or two is still a question: the meaning reads it (no keyword search's gate).
-  const meantToo = !keyword || !!frame;
+  // ...and so does a word no text holds, which the words can say nothing of ("unforgivable sin", 2026-12-23).
+  const meantToo = !keyword || !!frame || !!(ctx.absent && ctx.absent.length);
   let held = meantToo && !p.phrase && !quoted ? bestPassageFirst(ctx.eng, out, idOf, units, isStopTerm, namedOr) : 1;
   if (frame && meantToo && !p.phrase && !quoted) {
     const frameToks = new Set(joinApostropheS(kjvEncode(frame.frame)));

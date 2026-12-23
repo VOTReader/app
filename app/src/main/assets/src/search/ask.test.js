@@ -1,0 +1,49 @@
+import { describe, it, expect } from 'vitest';
+import { readAsk } from './ask.js';
+
+const topic = (q) => { const a = readAsk(q); return a && a.topic; };
+const side = (q) => { const a = readAsk(q); return a && a.side; };
+
+describe('readAsk: the topic a question asks for', () => {
+  it('the source and "say" are no words to find, and the side named is kept', () => {
+    for (const q of ['what does the bible say about tithing', 'What does the Bible say about tithing?', 'bible verses about tithing', 'verses about tithing',
+      'scriptures on tithing', 'tithing in the bible', 'tithing bible verses', 'gods word on tithing', 'does the bible mention tithing', 'what did jesus say about tithing']) {
+      expect(readAsk(q), q).toMatchObject({ topic: 'tithing', side: 'scriptures' });
+    }
+    for (const q of ['letters about tithing', 'the letter about tithing', 'what do the volumes say about tithing', 'tithing in the volumes of truth', 'answers about tithing']) {
+      expect(readAsk(q), q).toMatchObject({ topic: 'tithing', side: 'volumes' });
+    }
+    // the Lord speaks in both
+    expect(readAsk('what does god say about tithing')).toMatchObject({ topic: 'tithing', side: null });
+    expect(readAsk('what does the lord say about tithing')).toMatchObject({ topic: 'tithing', side: null });
+  });
+  it('a verse asked for by what it says is searched by its words', () => {
+    expect(readAsk('where in the bible does it say god is love')).toEqual({ topic: 'god is love', side: 'scriptures', kind: 'line' });
+    expect(readAsk('where does it say god is love')).toEqual({ topic: 'god is love', side: null, kind: 'line' });
+    expect(topic('what verse says do not be anxious')).toBe('do not be anxious');
+    expect(topic('the verse that says be still and know')).toBe('be still and know');
+  });
+  it('who or what something is', () => {
+    expect(topic('who is melchizedek')).toBe('melchizedek');
+    expect(topic('what is the unforgivable sin')).toBe('unforgivable sin');
+    expect(topic('meaning of selah')).toBe('selah');
+    expect(topic('selah meaning')).toBe('selah');
+    expect(topic('tell me about hell')).toBe('hell');
+  });
+  it('a book or writer asked about stays with the topic', () => {
+    expect(topic('what does revelation say about the beast')).toBe('revelation the beast');
+    expect(topic('what did paul say about marriage')).toBe('paul marriage');
+  });
+  it('a story asked for by the word', () => {
+    expect(readAsk('the story of noah')).toEqual({ topic: 'noah', side: 'scriptures', kind: 'story' });
+    expect(readAsk('story about the talking donkey')).toMatchObject({ topic: 'the talking donkey', kind: 'story' });
+    expect(readAsk('verses about noah').kind).toBe('topic');
+  });
+  it('leaves every other query as typed: a line, a title, a question with no such frame, a word on its way', () => {
+    for (const q of ['be still and know that i am god', 'do pets go to heaven', 'find peace', 'love', 'the love of money', 'psalms about fear', 'what does the bible say',
+      'letters about', 'letter about m', 'the letter sent', '"verses about" tithing', 'verses about tithing -money', '']) {
+      expect(readAsk(q), q).toBeNull();
+    }
+    expect(side('tithing in the bible')).toBe('scriptures');
+  });
+});
