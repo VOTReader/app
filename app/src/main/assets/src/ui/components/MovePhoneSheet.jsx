@@ -11,7 +11,9 @@ import { UiIcon } from './UiIcon.jsx';
 import { deviceWord } from '../../utils/device-word.js';
 import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
 
-const ADDRESS = PUBLIC_APP_URL.replace(/^https:\/\//, '').replace(/\/$/, '');
+/** The app's address; at large text it takes two lines at a dot, not in the middle of a word. */
+const [NAME, HOST] = PUBLIC_APP_URL.replace(/^https:\/\//, '').replace(/\/$/, '').split(/(?=\.github)/);
+const ADDRESS = <>({NAME}<wbr />{HOST})</>;
 
 /** What is moved to: a phone, or on a tablet or a computer the word that fits any of them. */
 export const moveTitle = () => 'Move to a new ' + (deviceWord() === 'phone' ? 'phone' : 'device');
@@ -27,7 +29,7 @@ export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = 
   const steps = !empty && onSend ? [
     ['On this ' + it, 'Send yourself one file of everything you made and set. Choose your email, or Google Drive.',
       <UiButton key="send" kind="primary" icon="share" disabled={busy} onClick={onSend}>Send a copy</UiButton>],
-    ['On the new ' + it, 'Save the file you sent. Open VOTReader (' + ADDRESS + '), tap “I have used VOTReader before” and pick the file.' + later, null],
+    ['On the new ' + it, <>Save the file you sent. Open VOTReader {ADDRESS}, tap “I have used VOTReader before” and pick the file.{later}</>, null],
   ] : [
     ['On the old ' + it, empty ? 'In Settings, under Your data, tap Back up now. It makes one file of everything you made and set.' : 'Make one file of everything you made and set.',
       empty ? null : (
@@ -37,7 +39,7 @@ export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = 
         </>
       )],
     ['Send the file across', (empty ? '' : 'It is where you saved it, or in Downloads. ') + 'Email it to yourself, or put it in Google Drive or iCloud.', null],
-    ['On the new ' + it, empty ? 'Save the file here, then pick it.' : 'Open VOTReader (' + ADDRESS + ') and tap “I have used VOTReader before”.' + later,
+    ['On the new ' + it, empty ? 'Save the file here, then pick it.' : <>Open VOTReader {ADDRESS} and tap “I have used VOTReader before”.{later}</>,
       empty ? <UiButton kind="primary" icon="reset" disabled={busy} onClick={() => { onClose(); onRestore(); }}>Restore from a backup</UiButton> : null],
   ];
   return (
