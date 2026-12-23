@@ -355,6 +355,7 @@ export function JournalEditorScreen(props) {
   var saveSeqRef = useRef(0);          // ds5 s20.3: which save the 'Saved' chip is waiting on
   var blocksContainerRef = useRef(null);
   var pendingFocusRef = useRef(null);  // { id, caret, end? } to focus after the next render
+  var putBelowRef = useRef({ anchor: '', ids: /** @type {string[]} */ ([]) });   // what went in below one paragraph (insertBlockBelow)
   var fmtPressRef = useRef(false);     // a finger is on the B / I / Scripture row
   var firstRunRef = useRef(true);
   // Set true right before inserting a media block so the next auto-save is
@@ -996,9 +997,12 @@ export function JournalEditorScreen(props) {
   // while the photo saved, and the immediate save then stored the snapshot.
   // The updater stays pure: the caret and the tail paragraph's id are read
   // and minted out here, so a re-run computes the same list and focus.
+  // It goes below the paragraph the caret is in, and below what was put in there before it, so three photos stand in
+  // the order they were added. An empty paragraph is where the writing goes on: that one stays below it.
   function insertBlockBelow(block) {
     var writesHere = block.type === 'p';   // a new paragraph is where the caret goes next
     var info = activeTextareaRef.current;
+    var put = putBelowRef.current;
     var idx = info && info.idx != null ? info.idx : -1;
     var caret = info ? (info.caret != null ? info.caret : (info.el ? info.el.selectionStart : 0)) : 0;
     var tailId = JournalHelpers.blockId();
@@ -1006,10 +1010,19 @@ export function JournalEditorScreen(props) {
       var next = arr.slice();
       var focusTarget; // { id, caret } for the post-render focus effect
       if (idx >= 0 && idx < next.length) {
-        focusTarget = { id: next[idx].id, caret: caret };
-        next.splice(idx + 1, 0, block);
-        if (writesHere) focusTarget = { id: block.id, caret: 0 };
-        else if (idx + 1 === next.length - 1) next.push({ id: tailId, type: 'p', text: '' });
+        var here = next[idx], at = idx + 1;
+        focusTarget = { id: here.id, caret: caret };
+        if (!writesHere && here.type === 'p' && !(here.text || '').trim()) {
+          next.splice(idx, 0, block);
+          activeTextareaRef.current = Object.assign({}, info, { idx: at });
+        } else {
+          if (put.anchor !== here.id) put = { anchor: here.id, ids: [] };
+          while (at < next.length && put.ids.indexOf(next[at].id) >= 0) at++;
+          next.splice(at, 0, block);
+          putBelowRef.current = { anchor: here.id, ids: put.ids.concat(block.id) };
+          if (writesHere) focusTarget = { id: block.id, caret: 0 };
+          else if (at === next.length - 1) next.push({ id: tailId, type: 'p', text: '' });
+        }
       } else {
         // No caret context (e.g. picker insert with no focused textarea).
         // Append, then ensure EXACTLY ONE trailing empty paragraph to keep
@@ -1123,15 +1136,20 @@ export function JournalEditorScreen(props) {
     _clearJournalDraft(eid);
   }
 
+  // One or several, one after another: they keep the order they were picked in, and one big picture is in memory at a time.
   function onFileChosen(e) {
-    var file = e.target.files && e.target.files[0];
-    if (!file) return;
+    var files = Array.from(e.target.files || []);
     e.target.value = '';  // reset so same file can be re-picked later
+    photosInFlightRef.current += files.length;
+    var nextPhoto = function() { var file = files.shift(); if (file) addPhoto(file).then(nextPhoto); };
+    nextPhoto();
+  }
 
-    photosInFlightRef.current += 1;
+  /** @param {any} file @returns {Promise<void>} never rejects */
+  function addPhoto(file) {
     var landed = false;
     var settle = function() { if (!landed) { landed = true; photosInFlightRef.current -= 1; } };
-    JournalMediaStore.compressImage(file, { maxDim: 1600, quality: 0.8 }).then(function(out) {
+    return JournalMediaStore.compressImage(file, { maxDim: 1600, quality: 0.8 }).then(function(out) {
       return JournalMediaStore.put({
         type: 'image',
         blob: out.blob,
@@ -1148,7 +1166,7 @@ export function JournalEditorScreen(props) {
       insertBlockBelow(JournalHelpers.newBlock('image', { mediaId: mid, caption: '' }));
     }).catch(function(err) {
       settle();
-      if (!mountedRef.current) dropIfLeftBlank();
+      if (!mountedRef.current && !photosInFlightRef.current) dropIfLeftBlank();
       // Wave-0: only QUOTA-shaped failures belong to StorageHealth — this
       // catch also covers decode/resize failures, and reporting those flipped
       // the app to READONLY with the misleading "storage may be full" toast.
@@ -1601,7 +1619,7 @@ export function JournalEditorScreen(props) {
   return (
     <ScreenLayout hideTabsBtn utility={utility}>
       <div className="jrn-editor">
-        <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={onFileChosen} />
+        <input ref={fileInputRef} type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={onFileChosen} />
         <div className="jrn-editor-meta">
           {/* The screen's heading for a screen reader's heading list; the title
               field below is what the eye reads as one (sr-only paints nothing). */}

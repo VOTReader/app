@@ -516,6 +516,48 @@ describe('JournalEditorScreen — an image insert keeps edits made while it save
   });
 });
 
+/* 12-23: each photo went directly under the paragraph the caret goes back to, so three of them stood last one first.
+   What is put in keeps the order it was put in, and several photos can be picked at once. */
+describe('JournalEditorScreen — what is put in stands in the order it was put in', () => {
+  const pick = async (...names) => {
+    globalThis.JournalMediaStore.compressImage.mockImplementation((f) => Promise.resolve({ blob: f, width: 10, height: 10 }));
+    globalThis.JournalMediaStore.put.mockImplementation((rec) => (rec.blob.name === 'bad' ? Promise.reject(new Error('decode failed')) : Promise.resolve('m_' + rec.blob.name)));
+    await act(async () => {
+      fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: names.map((n) => new File(['x'], n, { type: 'image/jpeg' })) } });
+      for (let i = 0; i < 30; i++) await Promise.resolve();
+    });
+  };
+  const open = (texts) => {
+    const entry = JournalStore.add({ title: 't', blocks: texts.map((text) => JournalHelpers.newBlock('p', { text })) });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    fireEvent.focus(document.querySelector('.jrn-block-textarea'));
+    return () => JournalStore.get(entry.id).blocks.map((b) => b.type === 'p' ? b.text : b.mediaId);
+  };
+
+  it('three photos, one after another, under the words', async () => {
+    const now = open(['words', 'more words']);
+    await pick('a'); await pick('b'); await pick('c');
+    expect(now()).toEqual(['words', 'm_a', 'm_b', 'm_c', 'more words']);
+  });
+
+  it('three picked at once; one that cannot be read is told of and the others stay', async () => {
+    const now = open(['words']);
+    expect(document.querySelector('input[type="file"]').multiple).toBe(true);
+    await pick('a', 'bad', 'c');
+    expect(now()).toEqual(['words', 'm_a', 'm_c', '']);
+  });
+
+  it('with the caret in an empty paragraph they stand above it, and the writing goes on below them', async () => {
+    const now = open(['', 'words']);
+    await pick('a'); await pick('b');
+    expect(now()).toEqual(['m_a', 'm_b', '', 'words']);
+    expect(document.activeElement).toBe(document.querySelectorAll('.jrn-block-textarea')[0]);
+    fireEvent.change(document.activeElement, { target: { value: 'below' } });
+    await pick('c');
+    expect(now()).toEqual(['m_a', 'm_b', 'below', 'm_c', 'words']);
+  });
+});
+
 /* h1104-16: a photo picked just before leaving. Done or Back while the photo compressed
    and saved unmounted the editor, setBlocks was a no-op, and the stored photo, named by no
    entry, was swept as an orphan at the next launch. It now goes into the stored entry. */

@@ -291,6 +291,14 @@ describe('journal-styles — recording', () => {
   });
 });
 
+describe('journal-styles — a photo is shown whole', () => {
+  it('no photo is cut to a height: a tall one is made smaller, up to four fifths of the screen', () => {
+    const body = rulesFor(rules, '.jrn-embed-image img')[0].body;
+    expect(decl(body, 'object-fit')).toBe('contain');
+    expect(body).toMatch(/max-height: 80vh;\s*max-height: 80dvh/);
+  });
+});
+
 describe('journal-styles — FAB, expand toggle, light overrides', () => {
   it('the new-entry pill is a wide pill, not a round FAB', () => {
     const body = rulesFor(rules, '.jrn-fab-newentry')[0].body;

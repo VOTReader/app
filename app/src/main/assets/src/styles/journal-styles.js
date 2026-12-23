@@ -41,7 +41,8 @@
   R('.jrn-card-menu-btn { position: absolute; top: 6px; right: 4px; width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; background: transparent; color: var(--text-2); display: flex; align-items: center; justify-content: center; cursor: pointer; }');
   R('.jrn-card-menu-btn:active { background: var(--surface-2); }');
   R('.jrn-card-attachments { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }');
-  R('.jrn-attach { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: var(--r-pill); background: var(--surface-2); font-family: var(--font-ui); font-size: var(--ts-label); color: var(--text-2); }');
+  R('.jrn-attach { font-family: var(--font-ui); font-size: var(--ts-label); color: var(--text-2); }');
+  R('.jrn-attach + .jrn-attach::before { content: "\\B7"; margin-inline-end: 6px; }');
   R('.jrn-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }');
   R('.jrn-tag { color: var(--accent); font-style: italic; font-family: var(--font-serif); font-size: var(--ts-value); }');
   R('.jrn-empty { padding: 60px 30px; text-align: center; }');
@@ -154,7 +155,8 @@
 
   // Image embed
   R('.jrn-embed-image { border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--line); position: relative; }');
-  R('.jrn-embed-image img { width: 100%; display: block; max-height: 420px; object-fit: cover; }');
+  // the whole photo: a tall one (a phone held upright, a screenshot) was cut at 420 px, and on a tablet every one was
+  R('.jrn-embed-image img { width: 100%; display: block; max-height: 80vh; max-height: 80dvh; object-fit: contain; }');
   R('.jrn-embed-image .jrn-img-caption { padding: 8px 14px; background: var(--surface-1); font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); border: none; width: 100%; outline: none; }');
   // id-datasafe 126: the voice memo's caption field, under its player.
   R('.jrn-aud-caption-input { display: block; box-sizing: border-box; margin-top: 6px; padding: 8px 14px; background: var(--surface-1); font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); border: 1px solid var(--line); border-radius: var(--r-field); width: 100%; outline: none; }');
