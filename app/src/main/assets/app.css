@@ -9046,6 +9046,30 @@ body.light .install-ask-go { color: #fff; }
     @media (min-width: 900px) and (min-height: 500px) { .np-sheet { left: auto; right: 0; width: 440px; transform: none; animation: roomIn 0.14s ease-out; } }
     @keyframes roomIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
+    /* ── ON PAPER (Ctrl+P): the whole of the page that is open, in ink on white. On a screen a page is a box as high as the
+       window that scrolls inside itself, and paper cut it there: one sheet, whatever the letter's length. What is there to be
+       pressed stays off the paper, but for a name or a number that is part of the words. ── */
+    @media print {
+      @page { margin: 18mm 16mm; }
+      :root, body, body.light {
+        --bg: #fff; --bg2: #fff; --bg3: #fff; --surface-1: #fff; --surface-2: #fff; --surface-3: #ddd; --card-fill: none; --sheet: #fff;
+        --cream: #000; --cream-dim: #222; --cream-muted: #444; --text-1: #000; --text-2: #444; --text-3: #555; --input-text: #000;
+        --gold: #5c3f0a; --gold-bright: #5c3f0a; --gold-dim: #5c3f0a; --gold-border: #bbb; --accent: #5c3f0a; --label: #5c3f0a; --tap-ref: #5c3f0a; --tap-ref-sub: transparent;
+        --line: #bbb; --hairline: #ccc; --border: #ccc; --door: #000;
+      }
+      html { font-size: 10.5pt; }
+      html, body, #root, .screen-layout, .pager-viewport, .pager-strip, .pager-page.is-active, .page-col, .screen-scroll {
+        position: static !important; display: block !important; width: auto !important; height: auto !important; min-height: 0 !important; max-width: none !important;
+        margin: 0 !important; padding: 0 !important; overflow: visible !important; contain: none !important; transform: none !important; background: none !important;
+      }
+      body > :not(#root), .screen-layout > :not(.screen-scroll, .pager-viewport), .pager-page[inert], .screen-scroll ~ *, .tabbar, .audio-bar, :is(.jrn-fab, .jrn-ebar), .mini-title-anchor, .hero-play-row, .hero svg, .footnote-list-all, .verse-link-icon, .inline-bookmark-icon, .verse-notes-mark, .rd-study-switch,
+      .reading-end ~ :not(.footnote-list), .bottom-nav { display: none !important; }
+      .screen-scroll * { content-visibility: visible !important; animation: none !important; }
+      :is(p, .letter-para, .letter-poetry, li) { orphans: 3; widows: 3; }
+      :is(h1, h2, h3, .section-heading, .footnote-list-top) { break-after: avoid; }
+      :is(.footnote-list-item, .ui-row, .letter-closing) { break-inside: avoid; }
+    }
+
     /* ── A MOUSE: what can be clicked answers the pointer. A row, a cell or a round button takes the ground it takes while
        pressed (a card its outline too), a link its underline, a gold button a little more light, and a mark shows the hand.
        What is already chosen stays as it is. A finger has no pointer, so a phone and a tablet see none of this. ── */
