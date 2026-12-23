@@ -231,8 +231,8 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     const keys = [...new Set(segs.map((s) => s.key))];
     const source = passageSourceFor(keys.length > 1 ? [keys[0], keys[keys.length - 1]] : keys, anchor.split(' … ').map((l) => l.split(/\s+/)));
     const textFor = (/** @type {'app' | 'site'} */ w) => sharedText(anchor, source, { action: 'share', target: w, note: note.body || '' });
-    // ODDS1: where the text sent carries a link that has another (SHARE1's canSwapLink), the note after the share
-    // names the one sent and offers the other (FEAT1's), as the selection's Share does.
+    // ODDS1: where the text sent carries a link that has another (SHARE1's canSwapLink), the note after a share closed again
+    // names it and offers the other (FEAT1's), as the selection's Share does.
     const which = shareLinkSetting();
     const text = textFor(which);
     const other = canSwapLink(source, 'share') ? /** @type {'app' | 'site'} */ (which === 'site' ? 'app' : 'site') : null;

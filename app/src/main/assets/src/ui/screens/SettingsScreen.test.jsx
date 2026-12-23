@@ -363,12 +363,12 @@ describe('Copy & Share group', () => {
     expect(sharePreviewText('share', 'scripture', { shareScripture: 'translation' })).toMatch(/ 3:16 \([A-Z][A-Za-z-]*\)$/);
     expect(sharePreviewText('share', 'scripture', { shareScripture: 'link' })).toMatch(/ 3:16\nhttps:\/\/votreader\.github\.io\/app\/\?p=bible:john:3:16$/);
     expect(sharePreviewText('copy', 'scripture', { copyScripture: 'none' })).toBe('For God so loved the world that He gave His only begotten Son');
-    // The cards show exactly those texts: a copy card and a share card, each with both kinds.
+    // The cards show exactly those texts, both kinds in each: one card while a copy is the same as a share, else one for each.
     for (const settings of [{}, { copyScripture: 'link', shareLetters: 'citation', shareLink: 'app' }]) {
       cleanup();
       const { container } = renderSettings(settings);
       const cards = Array.from(container.querySelectorAll('.ws2-share-preview'));
-      expect(cards.length).toBe(2);
+      expect(cards.length).toBe(Object.keys(settings).length ? 2 : 1);
       cards.forEach((card, i) => {
         const action = i === 0 ? 'share' : 'copy';
         const samples = Array.from(card.querySelectorAll('.ws2-share-sample')).map((el) =>

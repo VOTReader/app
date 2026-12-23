@@ -370,10 +370,10 @@ describe('NoteSheet Share outcome (A15)', () => {
   });
 
   /* ODDS1: a note's Share gets the selection's "Use the other link" note (FEAT1), with the note's own text. */
-  it('a note on a letter: the note after the share offers the other link, in the same words', async () => {
+  it('a note on a letter: a share closed again offers the other link, in the same words', async () => {
     const g = /** @type {any} */ (globalThis);
     const sent = /** @type {any[]} */ ([]);
-    setNav('share', (d) => { sent.push(d); return Promise.resolve(); });
+    setNav('share', (d) => { sent.push(d); return sent.length === 1 ? Promise.reject(Object.assign(new Error('x'), { name: 'AbortError' })) : Promise.resolve(); });
     g.findEntryContext = () => ({ kind: 'letter', screen: 'vot-letter', collection: 'Volume Two', title: 'The Wide Path' });
     g.showToast = vi.fn((o) => { const el = document.createElement('div'); el.id = o.id; el.innerHTML = o.html || o.text; document.body.appendChild(el); });
     g.hideToast = vi.fn();
@@ -384,7 +384,7 @@ describe('NoteSheet Share outcome (A15)', () => {
       render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
       fireEvent.click(screen.getByText('Share'));
       await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
-      expect(g.showToast.mock.calls[0][0].html).toMatch(/^Shared with the website link\. .*Use the app link/);
+      expect(g.showToast.mock.calls[0][0].html).toMatch(/^Not shared\. Share sends the website link\. .*Use the app link/);
       const btn = /** @type {HTMLElement} */ (document.querySelector('#vot-toast-share-link button'));
       btn.click();
       await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });

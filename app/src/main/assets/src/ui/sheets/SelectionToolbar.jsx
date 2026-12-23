@@ -1383,8 +1383,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     const textFor = (/** @type {'app' | 'site'} */ w) => sharedText(words, cited || source, { action: 'share', target: w, ...(cited ? { choice: 'citation' } : {}) });
     const text = textFor(which);
     // FEAT1 (st-share, "Use the other link"): a plain tap on Share, for a passage with both links, is
-    // followed by a note naming the link it sent and offering the other one for this share, so the
-    // choice is in sight without a tap in front of the usual share. A choice made by holding Share
+    // followed by a note naming the link it carries and offering the other one, when the share sheet was closed
+    // again or there was none (offerOtherLink), so the choice is in sight without a tap in front of the usual share. A choice made by holding Share
     // needs no note. The other link's text is made now: the selection is gone by the time it is tapped.
     const other = offerOther && canSwapLink(source, 'share') ? /** @type {'app' | 'site'} */ (which === 'site' ? 'app' : 'site') : null;
     const otherText = other ? textFor(other) : '';

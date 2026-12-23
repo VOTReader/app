@@ -5928,6 +5928,7 @@
     .ws2-radio { display:flex; flex-direction:row; align-items:center; gap:var(--sp-3); width:100%; min-height:var(--row-h); padding:var(--sp-3) var(--card-pad); border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); color:inherit; font:inherit; text-align:left; cursor:pointer; }
     .ws2-radios { display:grid; gap:var(--apart); }
     .ws1-settings .settings-card:has(> .ws2-radios) { border:0; border-radius:0; background:none; overflow:visible; }
+    .ws1-settings .ws2-radios + .settings-row { margin:var(--apart) 0 0; border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
     .ws2-radio .settings-row-text { flex:1; min-width:0; }
     .ws2-radio-dot { flex:none; width:22px; height:22px; border:2px solid var(--text-3); border-radius:50%; }
     .ws2-radio-dot.is-on { border-color:var(--accent); background:var(--accent); box-shadow:inset 0 0 0 4px var(--surface-1); }

@@ -781,7 +781,9 @@ function SharePreviewSample({ text }) {
       <p className="ws2-share-quote">{paras[0]}</p>
       {paras.slice(1).map((para, i) => (
         <p key={i} className="ws2-share-link">
-          {para.split('\n').map((line, j) => <span key={j} className={'ws2-share-line' + (/^https?:/.test(line) ? '' : ' is-ref')}>{line}</span>)}
+          {para.split('\n').map((line, j) => (/^https?:/.test(line)
+            ? <span key={j} className="ws2-share-line">{line.split(/(?<=[/_])/).map((bit, k) => <React.Fragment key={k}>{bit}<wbr /></React.Fragment>)}</span>
+            : <span key={j} className="ws2-share-line is-ref">{line}</span>))}
         </p>
       ))}
     </div>
@@ -789,7 +791,7 @@ function SharePreviewSample({ text }) {
 }
 
 /** Settings > Sharing > When I copy / When I share: From the Scriptures and From the letters (the shared select
-    rows), then what each sends for a sample passage. @param {{ action: 'copy' | 'share', settings: Record<string, any>,
+    rows), then what it sends for a sample passage. @param {{ action: 'copy' | 'share', settings: Record<string, any>,
     onSetting: (k: string, v: any) => void, preview: boolean }} props */
 function ShareEndingSection({ action, settings, onSetting, preview }) {
   const heading = action === 'copy' ? 'When I copy' : 'When I share';
@@ -1710,12 +1712,14 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         {/* Sharing (cp3, Corbin 2026-09-27). A copy of a letter ends with its link on thevolumesoftruth.com
             (utils/site-link.js); so does Share, unless the reader picks the app's. WS2 settings (st-share): the choice
             as two rows on the screen, and Open at the words you shared (intuit-fix #43: "highlight" is kept for the
-            reader's own marks). To send the other link once: the note after a share, or holding Share. */}
+            reader's own marks). To send the other link once: hold Share. */}
         <SettingsGroup sub={glance.share} {...groupProps('share')}>
           {/* SHARE1 (Corbin 2026-11-12, "For links, make it controllable ... Share should be a different thing"): what
               Copy and Share add after the words, each set on its own, with what it sends under each. */}
           <ShareEndingSection action="share" settings={settings} onSetting={onSetting} preview={mode === 'screen'} />
-          <ShareEndingSection action="copy" settings={settings} onSetting={onSetting} preview={mode === 'screen'} />
+          {/* The copy's sample only where a copy differs: the same card twice said nothing the second time. */}
+          <ShareEndingSection action="copy" settings={settings} onSetting={onSetting} preview={mode === 'screen'
+            && ['scripture', 'letter'].some((/** @type {any} */ k) => sharePreviewText('copy', k, settings) !== sharePreviewText('share', k, settings))} />
           <SettingsSection label="Links open">
             <RadioRows label="Links open" find="links I share point to shared link copy website app"
               value={settings.shareLink === 'app' ? 'app' : 'site'} options={SHARE_LINK_OPTIONS}

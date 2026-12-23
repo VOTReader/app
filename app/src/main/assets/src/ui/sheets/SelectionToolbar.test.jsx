@@ -1687,23 +1687,19 @@ describe('SelectionToolbar — hold Share for the website link (cp2)', () => {
   });
   /* FEAT1 (st-share, "Use the other link"): a plain tap shares at once with the Sharing setting's link, then a
      note names that link and offers the other for this one share; the text stays the words, a blank line, the link. */
-  describe('the note after a share offers the other link', () => {
+  describe('the note after a share that did not go out offers the other link', () => {
     const APP = 'https://votreader.github.io/app/?p=letter:the-wide-path:1';
     beforeEach(() => { _resetToasts(); g.showToast = realShowToast; g.hideToast = realHideToast; });
     afterEach(() => { _resetToasts(); delete g.showToast; delete g.hideToast; });
     const note = () => /** @type {any} */ (document.getElementById('vot-toast-share-link'));
     const other = () => /** @type {any} */ (note() && note().querySelector('button'));
 
-    it('a tap sends the website link, then "Use the app link" sends that one', async () => {
+    it('a share that went out is done: no note over the page', async () => {
       raise('letter:the-wide-path:1', WORDS);
       act(() => { fire(shareBtn(), 'click'); });
       await settle();
       expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\n' + SITE]);
-      expect(note().textContent).toBe('Shared with the website link. Use the app link');
-      act(() => { fire(other(), 'click'); });
-      await settle();
-      expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\n' + SITE, '"' + WORDS + '"\n\n' + APP]);
-      expect(note().classList.contains('show')).toBe(false);
+      expect(note()).toBeNull();
     });
 
     it('with The app chosen in Settings the other link is the website\'s; a closed share sheet says so', async () => {
@@ -1716,6 +1712,7 @@ describe('SelectionToolbar — hold Share for the website link (cp2)', () => {
       act(() => { fire(other(), 'click'); });
       await settle();
       expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\n' + APP, '"' + WORDS + '"\n\n' + SITE]);
+      expect(note().classList.contains('show')).toBe(false);
     });
 
     it('a computer with no share sheet copies, and the other link is copied in its place', async () => {

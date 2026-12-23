@@ -184,16 +184,16 @@ export function canShareText() {
 /** What the reader calls each link (Settings > Sharing > Links open). */
 export const LINK_NAME = { site: 'website', app: 'app' };
 const OTHER_LINK_TOAST = 'vot-toast-share-link';
-/** FEAT1 (st-share): after a plain Share, a note names the link it sent and offers the other one by its name for
-    this one share (the share sheet itself is the phone's, so the offer sits under it, in the app). The
+/** FEAT1 (st-share): after a Share the reader closed again, or one that could only copy, a note names the link it
+    carries and offers the other one by its name for this one share (the share sheet itself is the phone's, so the
+    offer sits under it, in the app). A share that went out says nothing: it is done, and holding Share has both. The
     sentence is one of these fixed strings, never passage text (showToast's html is trusted markup only).
     Used by the selection's Share and a note's Share (ODDS1).
     @param {'app' | 'site'} which @param {string} outcome @param {() => void} useOther */
 export function offerOtherLink(which, outcome, useOther) {
-  if (typeof showToast !== 'function') return;
+  if (typeof showToast !== 'function' || outcome === 'shared') return;
   const sent = outcome === 'copied-instead' ? 'Copied with the ' + LINK_NAME[which] + ' link. Paste it where you want to share it.'
-    : outcome === 'cancelled' ? 'Not shared. Share sends the ' + LINK_NAME[which] + ' link.'
-      : 'Shared with the ' + LINK_NAME[which] + ' link.';
+    : 'Not shared. Share sends the ' + LINK_NAME[which] + ' link.';
   showToast({
     id: OTHER_LINK_TOAST, className: 'vot-toast vot-toast-action', durationMs: 8000,
     html: sent + ' <button type="button" class="vot-escape-btn">Use the ' + LINK_NAME[which === 'site' ? 'app' : 'site'] + ' link</button>',
