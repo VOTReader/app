@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/gen-reading-index.mjs && node tools/gen-reading-words.mjs && python tools/build.py && npm run build:b && npm run build:c && npm run build:d && npm run build:w && npm run build:css && npm run build:csp && npm run build:sw",
-    "build:b": "esbuild app/src/main/assets/src/stores/_entry-b.js --bundle --format=iife --target=chrome108 --charset=utf8 --minify --outfile=app/src/main/assets/dist/bundle-b.js",
+    "build:b": "node tools/esbuild-lent.mjs app/src/main/assets/src/stores/_entry-b.js --bundle --format=iife --target=chrome108 --charset=utf8 --minify --outfile=app/src/main/assets/dist/bundle-b.js",
     "build:c": "esbuild app/src/main/assets/src/renderer/_entry.js --bundle --format=iife --target=chrome108 --charset=utf8 --minify --outfile=app/src/main/assets/dist/bundle-c.js",
     "build:d": "node tools/esbuild-lent.mjs app/src/main/assets/src/ui/_entry-d.js --bundle --format=iife --target=chrome108 --charset=utf8 --minify --jsx-factory=__jsx --jsx-fragment=__jsxFrag --inject:app/src/main/assets/src/ui/jsx-inject.js --outfile=app/src/main/assets/dist/bundle-d.js",
     "build:w": "esbuild app/src/main/assets/src/search/worker.js --bundle --format=esm --target=chrome108 --minify --outfile=app/src/main/assets/dist/bundle-w.js",

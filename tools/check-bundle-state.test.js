@@ -108,7 +108,7 @@ describe('the real bundles', () => {
 
   it('a module bundle-b lends (tools/esbuild-lent.mjs) stands in bundle-b alone', () => {
     const where = real().where;
-    for (const f of Object.keys(LENT)) expect([f, where[f]]).toEqual([f, ['b']]);
+    for (const f of LENT) expect([f, where[f]]).toEqual([f, ['b']]);
   }, 60000);
 
   it('every ALLOWED entry gives its reason', () => {

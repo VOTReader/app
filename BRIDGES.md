@@ -390,9 +390,9 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 ### Page globals
 
 ### `__lent`
-- **Setter:** `src/stores/_entry-b.js` — one object with the names bundle-d uses of the modules listed in `tools/esbuild-lent.mjs`
+- **Setter:** `tools/esbuild-lent.mjs`, at the end of bundle-b (build:b): one object with the names bundle-d uses of the modules its list `LENT` holds
 - **Cleanup:** none (stable for the page's life)
-- **Consumers:** `dist/bundle-d.js`, as it starts: `tools/esbuild-lent.mjs` (build:d) turns its imports of those modules into reads of this, so each stands once in the app. Never read it by hand: import the module.
+- **Consumers:** `dist/bundle-d.js`, as it starts: build:d turns its imports of those modules into reads of this, so each stands once in the app. Never read it by hand: import the module.
 
 ### `__votFirst`
 - **Setter:** `index.html`'s head — only for a `?p=` link on a first visit by the web: `{ key, page }`, `page` a promise of `first/<kind>/<id>.json` (`{ html }`, written at the deploy by `tools/first-words.mjs`) or null

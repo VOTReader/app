@@ -1,73 +1,110 @@
 #!/usr/bin/env node
-/* esbuild for a bundle that takes some modules from the one loaded before it (2026-12-23).
+/* esbuild for the two bundles that share modules (2026-12-23).
 
-   bundle-b and bundle-d are built apart, so a module both of them import stood in both: a hundred kilobytes of bundle-d were such
-   copies, parsed at every launch, and a module that remembers something remembered it twice. For the modules in LENT, bundle-d now
-   reads bundle-b's: src/stores/_entry-b.js puts these names on window.__lent, and here an import of one of them becomes a read of that.
-   The source keeps its plain imports, so the tests and the tools that run in Node need to know nothing of it.
+   bundle-b and bundle-d are built apart, so a module both of them import stood in both: more than a hundred kilobytes of bundle-d were
+   such copies, parsed at every launch, and a module that remembers something remembered it twice. The modules in LENT stand in bundle-b
+   alone. bundle-b puts what bundle-d uses of them on window.__lent, and in bundle-d an import of one of them becomes a read of that.
+   Which names those are, the build finds out by itself, from bundle-d's own imports.
 
-   A name bundle-d imports that is not listed fails the build ("No matching export"); a name listed that _entry-b.js does not lend
-   fails tools/esbuild-lent.test.js. To lend another module: its names here, and the same names there (each name is one module's alone).
+   The source keeps its plain imports, so the tests and the tools that run in Node need to know nothing of it. To lend another module,
+   add its path here (worth it where bundle-b holds about as much of it as bundle-d: tree shaking leaves a part in each).
 
      node tools/esbuild-lent.mjs ENTRY --outfile=FILE [esbuild's own flags, those of FLAGS] */
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-/** Module (under src/) -> what bundle-d uses of it. */
-export const LENT = {
-  'data/canon-books.js': ['BIBLE_BOOKS'],
-  'data/scripture-resolution.js': ['COLLECTIONS', 'COL_BY_KEY', 'COL_BY_LETTER_SC', 'COL_BY_READ_KEY', 'LETTER_SCREEN_SET', 'OWN_LETTER_COLS',
-    'READING_CHAIN', '_boundaryShort', '_matthew', 'colLetterArr', 'colPreface', 'editionBookId', 'findBook', 'splitCompoundRef'],
-  'hooks/use-modal-registry.js': ['modalRegistry'],
-  'stores/app-flag-stores.js': ['AboutSeenFlagStore', 'TourDoneFlagStore'],
-  'stores/idb-chunks.js': ['PIECES_PER_TX', 'chunkOwner', 'commitNow', 'deleteValue', 'foldRows', 'getValue', 'isChunkKey', 'writeQueue', 'writeValue'],
-  'stores/journal-media-store.js': ['JournalMediaStore'],
-  'utils/answers-retired.js': ['answersRetiredPlace', 'isAnswersGroupKey'],
-  'utils/app-sections.js': ['TABS', 'TAB_LABELS', 'TAB_ROOTS', 'barShown', 'litTab', 'sectionOf', 'tabTap'],
-  'utils/audio-track.js': ['AUDIO_BIBLE_RELEASE_PREFIX', 'AUDIO_PLAYBACK_RATES', 'AUDIO_RATE_MAX', 'AUDIO_RATE_MIN', 'AUDIO_READERS',
-    'AUDIO_RESUME_END_FRACTION', 'AUDIO_RESUME_MIN_SEC', 'AUDIO_RESUME_REWIND_SEC', 'BIBLE_AUDIO_EDITIONS', 'SLEEP_REWIND_SEC', 'SONG_KEY_PREFIX',
-    'audioAssetUrl', 'audioReaderLabel', 'bibleAudioAssetUrl', 'bibleAudioEdition', 'bibleAudioOffered', 'bibleReleaseTagFor', 'bibleSyncEditionFor',
-    'bibleSyncGlobalFor', 'displayPartLabel', 'formatAudioRate', 'isSongId', 'isSongKey', 'isSongUrl', 'isVotAudioUrl', 'normalizeAudioRate',
-    'normalizeAudioTrack', 'queuePlace', 'queuePlaceOnPhone', 'recordedBookId', 'resolveBibleAudio', 'rewindAfter', 'songIdOfKey', 'upNextWord'],
-  'utils/backup-lock.js': ['BACKUP_LOCK', 'backupLockBusy', 'canQueryBackupLock', 'withBackupLockIfFree', 'withBackupLockWithin'],
-  'utils/build-version.js': ['fetchServerBuildVersion', 'getBuildVersion'],
-  'utils/device-word.js': ['deviceCopy', 'deviceWord'],
-  'utils/focus-return.js': ['FOCUSABLE_SELECTOR', 'focusHeading', 'focusPlace', 'isShown', 'offerFocusReturn', 'pageHeading', 'spotOf'],
-  'utils/fold-accents.js': ['foldAccents', 'foldLower'],
-  'utils/import-validators.js': ['findUnsafeKey', 'isKnownBackupPart', 'validateStorePayload', 'validateV3MediaMetadata'],
-  'utils/keep-line.js': ['keepReadersLine'],
-  'utils/landing-mark.js': ['clearLanding', 'landingRange', 'markLanding', 'scrollLandingIntoView'],
-  'utils/marked-forms.js': ['formsToMark'],
-  'utils/metered-link.js': ['_connection', 'bulkDownloadsOk', 'networkType'],
-  'utils/nav-handoff.js': ['navHandoff'],
-  'utils/note-draft.js': ['NOTE_DRAFT_DELAY_MS', 'clearNoteDraft', 'clearNoteDraftWhenSaved', 'noteDraftRecoverable', 'readNoteDraft',
-    'writeNoteDraft'],
-  'utils/passage-link.js': ['PUBLIC_APP_URL', 'passageLinkFor'],
-  'utils/phone-text-scale.js': ['phoneTextScale', 'seedTextScale'],
-  'utils/platform-bridge.js': ['PlatformBridge'],
-  'utils/scroll-key.js': ['scrollKeyForTabWith'],
-  'utils/scroll-place.js': ['announceLanding', 'announcePlaced', 'atTextEnd', 'captureAnchor', 'placeTarget'],
-  'utils/song-votes-backup.js': ['applyBackupMeta', 'readBackupMeta'],
-  'utils/toast.js': ['TOAST_SAY_MS', 'hideToast', 'offerMs', 'showToast', 'showUndoToast'],
-  'utils/wait-notice.js': ['noteDone', 'noteGaveUp', 'noteLoading'],
-  'utils/whats-new.js': ['OPEN_EVENT', 'byDay', 'openWhatsNew'],
+const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets', 'src').replace(/\\/g, '/');
+const LENDER = SRC + '/stores/_entry-b.js', BORROWER = SRC + '/ui/_entry-d.js';
+
+/** The modules (under src/) that stand in bundle-b alone. */
+export const LENT = [
+  'data/canon-books.js',
+  'data/scripture-resolution.js',
+  'hooks/use-modal-registry.js',
+  'stores/app-flag-stores.js',
+  'stores/idb-chunks.js',
+  'stores/journal-media-store.js',
+  'utils/answers-retired.js',
+  'utils/app-sections.js',
+  'utils/audio-track.js',
+  'utils/backup-lock.js',
+  'utils/build-version.js',
+  'utils/device-word.js',
+  'utils/focus-return.js',
+  'utils/fold-accents.js',
+  'utils/import-validators.js',
+  'utils/keep-line.js',
+  'utils/landing-mark.js',
+  'utils/marked-forms.js',
+  'utils/metered-link.js',
+  'utils/nav-handoff.js',
+  'utils/note-draft.js',
+  'utils/passage-link.js',
+  'utils/phone-text-scale.js',
+  'utils/platform-bridge.js',
+  'utils/scroll-key.js',
+  'utils/scroll-place.js',
+  'utils/song-votes-backup.js',
+  'utils/toast.js',
+  'utils/wait-notice.js',
+  'utils/whats-new.js',
+];
+
+const slashes = (/** @type {string} */ p) => p.replace(/\\/g, '/');
+/** @param {import('esbuild').PluginBuild} build  an import of a lent module is answered by `load` */
+const answer = (build, /** @type {(module: string) => string} */ load) => {
+  build.onResolve({ filter: /^\.{1,2}\/.*\.js$/ }, (a) => {
+    const module = slashes(resolve(a.resolveDir, a.path)).slice(SRC.length + 1);
+    return LENT.includes(module) ? { path: module, namespace: 'lent' } : undefined;
+  });
+  build.onLoad({ filter: /.*/, namespace: 'lent' }, (a) => ({ loader: 'js', contents: load(a.path) }));
 };
 
-/** esbuild's plugin for it. @returns {import('esbuild').Plugin} */
+/** What bundle-d uses of each lent module: its entry built with those modules empty, and what esbuild then finds missing.
+ *  @param {typeof import('esbuild')} esbuild @returns {Promise<Record<string, string[]>>} */
+export async function askedOf(esbuild) {
+  const said = await esbuild.build({
+    entryPoints: [BORROWER], bundle: true, write: false, format: 'iife', logLevel: 'silent', logLimit: 0,
+    plugins: [{ name: 'nothing lent', setup: (build) => answer(build, () => 'export {};') }],
+  }).then(() => ({ errors: [], warnings: [] }), (e) => e);
+  if (!said.errors) throw said;
+  const asked = /** @type {Record<string, string[]>} */ ({}), owner = /** @type {Record<string, string>} */ ({});
+  for (const { text } of said.errors) {
+    const m = /^No matching export in "lent:([^"]+)" for import "([^"]+)"$/.exec(text);
+    if (!m) continue;   // a fault of the source: the build itself says it, with its place
+    if (owner[m[2]] && owner[m[2]] !== m[1]) throw new Error(m[2] + ' is a name of ' + owner[m[2]] + ' and of ' + m[1] + ', both lent (tools/esbuild-lent.mjs): one of them needs another name');
+    owner[m[2]] = m[1];
+    (asked[m[1]] ||= []).includes(m[2]) || asked[m[1]].push(m[2]);
+  }
+  for (const { text } of said.warnings || []) if (/"lent:/.test(text) || /import-is-undefined/.test(text)) throw new Error('import a lent module by its names, not as a whole: ' + text);
+  for (const names of Object.values(asked)) names.sort();
+  return asked;
+}
+
+/** esbuild's plugin for both ends: bundle-b lends, bundle-d reads. Any other entry is built as it is. @returns {import('esbuild').Plugin} */
 export const lent = () => ({
   name: 'lent',
   setup(build) {
-    build.onResolve({ filter: /^\.{1,2}\/.*\.js$/ }, (a) => {
-      const full = resolve(a.resolveDir, a.path).replace(/\\/g, '/');
-      const key = Object.keys(LENT).find((k) => full.endsWith('/src/' + k));
-      return key ? { path: key, namespace: 'lent' } : undefined;
+    const o = build.initialOptions, entry = slashes(resolve(o.absWorkingDir || '.', String(/** @type {any} */ (o.entryPoints)[0])));
+    if (entry !== LENDER && entry !== BORROWER) return;
+    let asked = /** @type {Record<string, string[]>} */ ({});
+    build.onStart(async () => { asked = await askedOf(build.esbuild); });
+    if (entry === BORROWER) {
+      build.onResolve({ filter: /^lent$/, namespace: 'lent' }, () => ({ path: 'lent', namespace: 'lent' }));
+      answer(build, (module) => (module === 'lent' ? 'export const from = window.__lent;'
+        : "import { from } from 'lent';\n" + (asked[module] || []).map((n) => 'export const ' + n + ' = from.' + n + ';').join('\n')));
+      return;
+    }
+    build.onLoad({ filter: /[\\/]_entry-b\.js$/ }, (a) => {
+      const all = Object.entries(asked);
+      return {
+        loader: 'js',
+        contents: readFileSync(a.path, 'utf8')
+          + all.map(([module, names], i) => 'import { ' + names.map((n) => n + ' as lent' + i + '_' + n).join(', ') + " } from '../" + module + "';\n").join('')
+          + 'window.__lent = { ' + all.map(([, names], i) => names.map((n) => n + ': lent' + i + '_' + n).join(', ')).join(', ') + ' };\n',
+      };
     });
-    build.onResolve({ filter: /^lent$/, namespace: 'lent' }, () => ({ path: 'lent', namespace: 'lent' }));
-    build.onLoad({ filter: /.*/, namespace: 'lent' }, (a) => ({
-      loader: 'js',
-      contents: a.path === 'lent' ? 'export const from = window.__lent;'
-        : "import { from } from 'lent';\n" + LENT[/** @type {keyof typeof LENT} */ (a.path)].map((n) => 'export const ' + n + ' = from.' + n + ';').join('\n'),
-    }));
   },
 });
 
