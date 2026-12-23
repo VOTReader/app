@@ -94,7 +94,7 @@ export function PlanPage({ run, now, onAll, onStarted }) {
         {v.missed ? <p className="pl-missed">{v.missed.text}</p> : null}
         {facts ? <><p className="pl-big">{facts.amount}</p><p className="pl-today-facts"><span>{facts.dates}</span></p></> : null}
         {list ? <DayReadings key={v.day} readings={v.readings} now={now} onOpen={(r) => open(r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} />
-          : !facts && v.title ? <><p className="pl-big">{whole(v.title)}</p><p className="pl-today-facts"><span>{v.when}</span><span>{v.right}</span></p></> : null}
+          : !facts && v.title ? <><p className="pl-today-facts is-when"><span>{v.when}</span><span>{v.right}</span></p><p className="pl-big">{whole(v.title)}</p></> : null}
         {v.state === 'today' && v.next ? <button type="button" className="ui-btn is-primary is-go" onClick={() => open(/** @type {any} */ (v.next).k)}>{goText('Read', v.next, v.readings.some((r) => r.done))}<UiIcon name="go" /></button> : null}
         {waits ? <button type="button" className="ui-btn is-primary is-go" onClick={() => go(goOn(run, new Date()))}>{goText('Continue', v.next)}<UiIcon name="go" /></button> : null}
         {(v.state === 'done' || v.state === 'rest') && v.next ? <UiButton wide onClick={() => open(/** @type {any} */ (v.next).k)}>{v.state === 'done' ? 'Keep reading' : 'Read it now'}</UiButton> : null}

@@ -3546,6 +3546,8 @@
     .pl-missed { margin: 4px 0 6px; color: var(--text-2); font-size: var(--fs-16); font-style: italic; line-height: 1.35; text-wrap: pretty; }
     .pl-big { margin: 6px 0 0; color: var(--text-1); font-size: var(--fs-28); font-weight: 500; line-height: 1.15; overflow-wrap: break-word; text-wrap: balance; }
     .pl-today-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-15); }
+    .pl-today-facts.is-when { margin: 8px 0 0; }   /* when, then what: "Genesis 21-23" right under "Day 6 is done" read as the day that is done */
+    .pl-today-facts.is-when + .pl-big { margin-top: 2px; }
     .pl-today > .ui-btn { margin-top: 12px; }
     .pl-today > .ui-btn.is-go, .pm-page .ui-btn.is-go { width: 100%; font-size: var(--fs-18); height: auto; min-height: 50px; white-space: normal; text-align: left; }
     .pl-other { display: flex; width: fit-content; margin: 12px auto 0; }
@@ -3632,15 +3634,14 @@
     /* One step from the plan the page's own "Back to" would say what the bar says; a step further it leads elsewhere and stays. */
     .screen-layout[data-list="plan"][data-side="1"] .back-hint-pill { display: none; }
     .screen-layout[data-list="plan"][data-side="1"] .back-hint-row:not(:has(> .visit-ed-row)) { border: 0; }
-    .pm-sheet .pl-read + .pl-read { border-top: 1px solid var(--hairline); }
+    :is(.pm-sheet, .pm-page) .pl-reads { display: grid; gap: var(--apart); }
+    :is(.pm-sheet, .pm-page) .pl-read { min-width: 0; padding: 0 var(--card-pad); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     /* the day's own page, in the middle of the panel; it scrolls when it is taller */
     .pm-page > .screen-scroll { display: flex; }
     .pm-page-in { width: 100%; max-width: 33rem; margin: auto; padding: 24px 24px 40px; box-sizing: border-box; font-family: var(--font-ui); }
     .pm-title { margin: 0; color: var(--text-1); font-size: var(--fs-36); font-weight: 500; line-height: 1.15; text-align: center; text-wrap: balance; }
     .pm-page .pl-orn { margin-bottom: 18px; }
-    .pm-page .pl-reads { border-top: 1px solid var(--hairline); }
-    .pm-page .pl-read { min-height: 50px; border-bottom: 1px solid var(--hairline); }
-    .pm-page .pl-check { margin-left: -10px; }
+    .pm-page .pl-read { min-height: 52px; }
     .pm-next { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 20px 0 0; color: var(--text-2); font-size: var(--fs-16); }
     .pm-next > b { color: var(--text-1); font-size: var(--fs-19); font-weight: 500; }
     .pm-facts { margin: 14px 0 0; color: var(--text-1); font-size: var(--fs-17); font-style: italic; line-height: 1.4; text-align: center; text-wrap: balance; }
