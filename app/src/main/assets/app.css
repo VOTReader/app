@@ -4224,11 +4224,14 @@
     /* a book is a card of its own too: "1 Thessalonians" stands on one line at 360 px, and whole at 320 */
     .book-cell { min-height: var(--tap); padding: 6px 2px 6px 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: 1.2; text-align: left; overflow-wrap: break-word; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     /* the seven volumes (VolumesHome) and a letter's links to the website, two to a row, an odd last one across both;
-       one to a row at large text */
-    :is(.vol-grid, .rd-web) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+       one to a row at large text, and the links wherever half a row is too narrow for "SoundCloud" in one piece */
+    .vol-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .vol-grid > .ui-row { align-items: start; padding: 9px 4px 9px 14px; }
+    .rd-web { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(40%, calc(5.95 * var(--ts-body) + 48px))), 1fr)); }
+    .rd-web > .ui-row { gap: 6px; padding: 9px 8px 9px 14px; }
+    .rd-web .ui-row-title { font-size: var(--ts-body); }
     :is(.vol-grid, .rd-web) > .ui-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
-    .vot-large-text :is(.vol-grid, .rd-web) { grid-template-columns: minmax(0, 1fr); }
+    .vot-large-text .vol-grid { grid-template-columns: minmax(0, 1fr); }
     @media (max-width: 340px) { .book-cell { padding-left: 8px; padding-right: 0; letter-spacing: -0.012em; } }   /* "1 Thessalonians" whole on the smallest phones */
     .book-cell:active { background: var(--pressed); }
     .book-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
