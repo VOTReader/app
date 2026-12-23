@@ -6068,7 +6068,7 @@
       .ws4-fr-points { margin-top:var(--sp-4); padding-bottom:0; }
       .ws4-fr-point { padding:6px 0; }
       .ws4-fr-holds { order:1; margin-bottom:var(--sp-4); }
-      .ws4-fr .ws4-fr-foot { order:2; gap:0; padding-top:var(--sp-2); }
+      .ws4-fr .ws4-fr-foot { order:2; padding-top:var(--sp-2); }   /* the buttons wear lines now, so they keep their gap: at 0 the four stood as one block */
     }
     .ws4-fr-foot { display:flex; flex-direction:column; gap:var(--sp-2); margin-top:auto; padding-top:var(--sp-5); }
     /* 360-wide phone at 180% (hub 18:05): the name, the site's address and "Show me around first · 3 min" ran 38px past the screen; they shrink, break and wrap. */
