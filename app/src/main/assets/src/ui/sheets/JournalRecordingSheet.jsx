@@ -35,7 +35,8 @@ const MAX_RECORDING_SECONDS = 300; // 5 min
 const SCRUB_STEP_SECONDS = 5;
 // No Try again goes with this: there is no take to fetch again, only a new one to record (W15).
 import { createMemoDraft } from '../../utils/memo-draft.js';
-import { claimServedMemo, recoverNativeMemos } from '../../utils/native-memo-recovery.js';
+// recoverNativeMemos is read as the bare global bundle-b sets: the boot runs it there, and one copy is enough.
+import { claimServedMemo } from '../../utils/native-memo-recovery.js';
 
 const NOTHING_RECORDED = 'Nothing was recorded. Record again, and speak once the timer starts.';
 

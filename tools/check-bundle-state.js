@@ -176,6 +176,7 @@ export function optionsFromScript(script) {
     else if (flag === 'minify') o.minify = true;
     else if (flag === 'format') o.format = v;
     else if (flag === 'target') o.target = v;
+    else if (flag === 'charset') o.charset = v;
     else if (flag === 'jsx-factory') o.jsxFactory = v;
     else if (flag === 'jsx-fragment') o.jsxFragment = v;
     else if (flag === 'inject') (o.inject = o.inject || []).push(v);

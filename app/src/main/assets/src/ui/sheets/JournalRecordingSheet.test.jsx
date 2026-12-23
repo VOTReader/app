@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { downsampleWave, JournalRecordingSheet } from './JournalRecordingSheet.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
-import { _resetNativeMemoRecoveryForTest, MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
+import { _resetNativeMemoRecoveryForTest, MEMOS_RECOVERED_EVENT, recoverNativeMemos } from '../../utils/native-memo-recovery.js';
 /* The sheet reads PlatformBridge as a free global (it rides the lazy
    bundle-g and must not bundle a second copy of the bridge), so the double is
    INSTALLED on globalThis here, the way ConfirmStrip already is below. */
@@ -38,6 +38,7 @@ const MockBridge = /** @type {any} */ ({
   endAudioSession: vi.fn(),
 });
 /** @type {any} */ (globalThis).PlatformBridge = MockBridge;
+/** @type {any} */ (globalThis).recoverNativeMemos = recoverNativeMemos;   // bundle-b's global
 
 describe('downsampleWave (JRNL-3)', () => {
   it('returns arrays at/under the bucket count unchanged', () => {
