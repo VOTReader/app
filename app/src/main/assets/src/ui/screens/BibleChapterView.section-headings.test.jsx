@@ -84,4 +84,14 @@ describe('BibleChapterView — section titles are headings (lw-check-6)', () => 
     fireEvent.click(document.querySelector('.section-heading'));
     expect(hide).toHaveBeenCalledWith(true);
   });
+
+  it('says so, with an Undo that brings them back from the middle of the chapter', () => {
+    const hide = vi.fn();
+    render(view(GENESIS, GEN1, { setHeadingsFocusHidden: hide }));
+    fireEvent.click(document.querySelector('.section-heading'));
+    const toast = document.getElementById('vot-toast-headings');
+    expect(toast.textContent).toContain('Section headings hidden');
+    fireEvent.click(toast.querySelector('.vot-undo-btn'));
+    expect(hide).toHaveBeenLastCalledWith(false);
+  });
 });

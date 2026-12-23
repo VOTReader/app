@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer, AUDIO_TOAST_ID } from '../../utils/audio-player.js';
-import { showToast } from '../../utils/toast.js';
+import { showToast, showUndoToast } from '../../utils/toast.js';
 import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
@@ -181,6 +181,13 @@ export function BibleChapterView(props) {
   // that leaves the anchor set.
   React.useEffect(() => () => { setHighlightedVerses([]); setVisit(null); }, [book.id, chapter.num]);
   const isPoetry = POETIC_BOOKS.has(book.id);
+  /* A tap on one heading hides every heading of the chapter, and the button that brings them back stands at its top,
+     out of sight from the middle: the tap says what it did and offers it back where the reader is. */
+  const hideHeadings = () => {
+    if (!setHeadingsFocusHidden) return;
+    setHeadingsFocusHidden(true);
+    showUndoToast('vot-toast-headings', 'Section headings hidden', () => setHeadingsFocusHidden(false));
+  };
 
   /* U04.7 / U07.3: a chapter landed on mid-way (a shared verse link, a search hit) named nothing once its hero had
      gone: the top bar shows only icons. It names itself in the band the letters have (MiniTitleBand), pinned under
@@ -347,7 +354,7 @@ export function BibleChapterView(props) {
                      them; Settings > Reading > Section headings is the way that needs no tap. */
                   <div
                     className="section-heading-psalm119 section-heading-tappable"
-                    onClick={tapToggle(() => setHeadingsFocusHidden && setHeadingsFocusHidden(true))}
+                    onClick={tapToggle(hideHeadings)}
                     role="heading"
                     aria-level={2}
                   >
@@ -357,7 +364,7 @@ export function BibleChapterView(props) {
                 ) : sec.heading ? (
                   <div
                     className="section-heading section-heading-tappable"
-                    onClick={tapToggle(() => setHeadingsFocusHidden && setHeadingsFocusHidden(true))}
+                    onClick={tapToggle(hideHeadings)}
                     role="heading"
                     aria-level={2}
                   >
