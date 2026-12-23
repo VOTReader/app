@@ -103,6 +103,15 @@ const baseProps = () => ({
   navigateToLink: () => {}, onBack: () => {}, settings: { swGuideSeen: true }, updateSetting: () => {},
 });
 
+/** Wait `ms`, and never fewer frames than fit in it. On a full machine a lone setTimeout comes due
+ * together with the first frame, before the frame that frame asked for: the wait was over and the web
+ * not drawn yet (12-23; it turned a push away). So the frames themselves are waited for. @param {number} ms */
+const pause = async (ms) => {
+  const until = performance.now() + ms;
+  for (let n = Math.floor(ms / 16); n > 0; n--) await new Promise((r) => requestAnimationFrame(r));
+  await new Promise((r) => setTimeout(r, Math.max(0, until - performance.now())));
+};
+
 const ORIG_W = window.innerWidth, ORIG_H = window.innerHeight;
 const setViewport = (w, h) => {
   Object.defineProperty(window, 'innerWidth', { value: w, configurable: true });
@@ -193,7 +202,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
        the label it replaced read 'Overview' off static markup before any
        frame existed, which is a control that could not fail. */
     for (let i = 0; i < 60 && DRAWN.length === 0; i++) {
-      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      await act(async () => { await pause(20); });
     }
     if (DRAWN.length === 0) throw new Error('the renderer was never asked to draw - the sized canvas is not reaching draw()');
     return view;
@@ -229,7 +238,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
      because it, too, lagged — the nested describe measured it. */
   const press = async (key) => {
     fireEvent.keyDown(document.querySelector('.sw-root'), { key });
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
   };
 
   it('CONTROL and PRECONDITION: the canvas is sized, so + reaches the camera', async () => {
@@ -268,7 +277,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
     const shown = () => document.querySelector('.sw-root').getAttribute('data-density');
     const pressFrame = async (key) => {
       fireEvent.keyDown(document.querySelector('.sw-root'), { key });
-      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      await act(async () => { await pause(20); });
     };
     const toCeiling = async () => { for (let i = 0; i < 40; i++) await pressFrame('+'); };
     const lastDensity = () => DRAWN[DRAWN.length - 1].density;
@@ -315,7 +324,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       const root = container.querySelector('.sw-root');
       const down = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', clientX: 422, clientY: 134 });
       const up = new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', clientX: 422, clientY: 134 });
-      await act(async () => { root.dispatchEvent(down); root.dispatchEvent(up); await new Promise((r) => setTimeout(r, 40)); });
+      await act(async () => { root.dispatchEvent(down); root.dispatchEvent(up); await pause(40); });
       const sheet = container.querySelector('.sw-sheet');
       expect(sheet, 'the connection card opened for the 7-vote thread').toBeTruthy();
       expect(sheet.textContent).toMatch(/Isaiah/);
@@ -337,7 +346,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       const root = container.querySelector('.sw-root');
       const down = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 8, pointerType: 'touch', clientX: cx, clientY: cy });
       const up = new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 8, pointerType: 'touch', clientX: cx, clientY: cy });
-      await act(async () => { root.dispatchEvent(down); root.dispatchEvent(up); await new Promise((r) => setTimeout(r, 40)); });
+      await act(async () => { root.dispatchEvent(down); root.dispatchEvent(up); await pause(40); });
       const last = DRAWN.filter((d) => !d.clear).pop();
       expect(last.focusProphecy).toBe(0);
       expect(last.focusArc).toBe(-1);
@@ -346,10 +355,10 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(sheet.textContent).toMatch(/Prophecy fulfilled · 29,000 verses apart/);
       // CONTROL: 30 px under the line there is nothing to choose
       fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+      await act(async () => { await pause(40); });
       const down2 = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 8, pointerType: 'touch', clientX: cx, clientY: cy + 30 });
       const up2 = new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 8, pointerType: 'touch', clientX: cx, clientY: cy + 30 });
-      await act(async () => { root.dispatchEvent(down2); root.dispatchEvent(up2); await new Promise((r) => setTimeout(r, 40)); });
+      await act(async () => { root.dispatchEvent(down2); root.dispatchEvent(up2); await pause(40); });
       expect(container.querySelector('.sw-sheet')).toBeNull();
       expect(DRAWN.filter((d) => !d.clear).pop().focusProphecy).toBe(-1);
     });
@@ -374,26 +383,23 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(Math.abs(pa.cx - pb.cx)).toBeLessThan(0.5);
       const { container } = await mount({}, () => Object.assign(graph(), { prophecy: pairs }));
       const root = container.querySelector('.sw-root');
-      const move = async (x, y) => {
+      const move = async (x, y, pair) => {
         await act(async () => {
           root.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 22, pointerType: 'mouse', clientX: x, clientY: y }));
-          // two frames: the hover's (the pick, the chip) and the draw it schedules
-          await new Promise((r) => setTimeout(r, 80));
         });
+        // the draw itself, however long the machine takes over it: the hover's frame picks, the next one draws
+        await act(() => vi.waitFor(() => expect(DRAWN.filter((d2) => !d2.clear).pop().hoverProphecy, 'the hovered pair is drawn in the hover ink').toBe(pair), { timeout: 5000, interval: 10 }));
       };
-      await move(pa.cx, pa.cy);
+      await move(pa.cx, pa.cy, 0);
       const tip = container.querySelector('.sw-tip');
       expect(tip, 'a resting mouse on the pair shows its chip').toBeTruthy();
       expect(tip.textContent).toMatch(/Prophecy fulfilled · 29,000 verses apart/);
       expect(tip.textContent).not.toMatch(/weight/);
-      expect(DRAWN.filter((d2) => !d2.clear).pop().hoverProphecy, 'the hovered pair is drawn in the hover ink').toBe(0);
-      await move(pb.cx, pb.cy);
+      await move(pb.cx, pb.cy, 1);
       expect(container.querySelector('.sw-tip').textContent).toMatch(new RegExp('Prophecy fulfilled · ' + (29000 + 2 * d).toLocaleString() + ' verses apart'));
-      expect(DRAWN.filter((d2) => !d2.clear).pop().hoverProphecy).toBe(1);
       // CONTROL: off every line the hover lets go
-      await move(pa.cx, pa.cy + 40);
+      await move(pa.cx, pa.cy + 40, -1);
       expect(container.querySelector('.sw-tip')).toBeNull();
-      expect(DRAWN.filter((d2) => !d2.clear).pop().hoverProphecy).toBe(-1);
     });
 
     /* sw1 B4 (audit-web 10-05): the hover chip was set only by a resting mouse and cleared by nothing
@@ -413,7 +419,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       const root = container.querySelector('.sw-root');
       const ev = (type, x, y, pointerType = 'mouse') => new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 21, pointerType, clientX: x, clientY: y });
       const hoverLine = async () => {
-        await act(async () => { root.dispatchEvent(ev('pointermove', 422, 134)); await new Promise((r) => setTimeout(r, 40)); });
+        await act(async () => { root.dispatchEvent(ev('pointermove', 422, 134)); await pause(40); });
         expect(container.querySelector('.sw-tip'), 'PRECONDITION: a resting mouse on the line shows its chip').toBeTruthy();
       };
       await hoverLine();
@@ -425,7 +431,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         root.dispatchEvent(ev('pointerdown', 422, 170));
         root.dispatchEvent(ev('pointermove', 470, 170));
         root.dispatchEvent(ev('pointerup', 470, 170));
-        await new Promise((r) => setTimeout(r, 40));
+        await pause(40);
       });
       expect(container.querySelector('.sw-tip'), 'a drag drops the chip').toBeNull();
     });
@@ -444,7 +450,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       await mount({ updateSetting });
       chooseStrength('Essential');
       expect(updateSetting).toHaveBeenCalledWith('webDensity', 'essential');
-      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+      await act(async () => { await pause(40); });
       expect(lastDensity()).toBe('essential');
     });
   });
@@ -469,16 +475,16 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
     });
     const pressFrame = async (key) => {
       fireEvent.keyDown(document.querySelector('.sw-root'), { key });
-      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      await act(async () => { await pause(20); });
     };
     const lastCamX = () => DRAWN[DRAWN.length - 1].camX;
     const pickNearby = async () => {
       // WA4: Nearby is the bottom bar's List pill now
       fireEvent.click(screen.getByRole('button', { name: 'List' }));
-      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      await act(async () => { await pause(20); });
       // the first thread row: the list leads with the chapter row since landing 15
       fireEvent.click(document.querySelector('.sw-choice-row:not(.sw-choice-chapter)'));
-      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+      await act(async () => { await pause(40); });
     };
     /* a 2D context that records what is written; every other call is a no-op */
     const TEXTS = [];
@@ -514,7 +520,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
          the camera is read once the fly has landed (it once jumped, and one frame was enough). */
       const landsAt = async (x) => {
         for (let i = 0; i < 80 && Math.abs(lastCamX() - x) > 0.05; i++) {
-          await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+          await act(async () => { await pause(20); });
         }
         expect(lastCamX()).toBeCloseTo(x, 1);
       };
@@ -543,7 +549,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       await pickNearby();
       const landsAt = async (x) => {
         for (let i = 0; i < 80 && Math.abs(lastCamX() - x) > 0.05; i++) {
-          await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+          await act(async () => { await pause(20); });
         }
         expect(lastCamX()).toBeCloseTo(x, 1);
       };
@@ -555,7 +561,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       // reopened from home on landing (the fly's last frame): the verse the trail set out from
       const title = () => container.querySelector('.sw-panel-title');
       for (let i = 0; i < 50 && !(title() && title().textContent === 'Genesis 2:552'); i++) {
-        await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+        await act(async () => { await pause(20); });
       }
       expect(title().textContent).toBe('Genesis 2:552');
       // home: the way ahead stays in the bar, where the reader is marked
@@ -571,7 +577,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
     describe('the trail outlives the panel', () => {
       const landsAt = async (x) => {
         for (let i = 0; i < 80 && Math.abs(lastCamX() - x) > 0.05; i++) {
-          await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+          await act(async () => { await pause(20); });
         }
         expect(lastCamX()).toBeCloseTo(x, 1);
       };
@@ -589,13 +595,13 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         const { container } = await followed();
         expect(container.querySelector('.sw-trail-pill'), 'no pill while the panel is up').toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-        await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+        await act(async () => { await pause(40); });
         const pill = screen.getByRole('button', { name: 'Back to your path at Genesis 2:5101' });
         expect(pill.textContent).toBe('Your pathGenesis 2:5101');
         expect(DRAWN[DRAWN.length - 1].path && [...DRAWN[DRAWN.length - 1].path], 'the path still on the web').toEqual([0]);
         fireEvent.click(pill);
         for (let i = 0; i < 50 && !container.querySelector('.sw-panel'); i++) {
-          await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+          await act(async () => { await pause(20); });
         }
         expect(container.querySelector('.sw-panel-title').textContent).toBe('Genesis 2:5101');
         expect(container.querySelector('.sw-trail-pill')).toBeNull();
@@ -612,7 +618,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(was.path, 'PRECONDITION: a thread stands out').toEqual([0]);
         expect(chosen(), 'what stood out still does').toEqual(was);
         fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-        await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+        await act(async () => { await pause(40); });
         expect(screen.getByRole('button', { name: 'Back to your path at Genesis 2:5101' })).toBeTruthy();
       });
 
@@ -627,7 +633,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       });
 
       const lastCam = () => { const d = DRAWN.filter((x) => !x.clear).pop(); return { x: d.camX, ppv: d.ppv }; };
-      const settled = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+      const settled = () => act(async () => { await pause(60); });
       it('a spot kept before the view was (2026-12-22) still opens the web where it was left', async () => {
         localStorage.setItem('vot-sw-spot', JSON.stringify({ cam: { x: 12000, ppv: 6, y: 0, total: CANON }, filters: null, trail: null }));
         await mount({}, threaded);
@@ -658,7 +664,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(container.querySelector('.sw-sheet'), 'the connection sheet opened').toBeTruthy();
       expect(DRAWN[DRAWN.length - 1].focusArc, 'PRECONDITION: the chosen line is focused').toBe(0);
       fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+      await act(async () => { await pause(40); });
       expect(container.querySelector('.sw-sheet')).toBeNull();
       const last = DRAWN[DRAWN.length - 1];
       expect(last.focusArc).toBe(-1);
@@ -673,7 +679,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(DRAWN[DRAWN.length - 1].tapFade, 'PRECONDITION: nothing chosen, nothing receded').toBe(0);
       let mark = DRAWN.length;
       await pickNearby();
-      await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+      await act(async () => { await pause(400); });
       expect(DRAWN[DRAWN.length - 1].focusArc, 'PRECONDITION: the line is chosen').toBe(0);
       let fades = DRAWN.slice(mark).filter((d) => !d.clear).map((d) => d.tapFade);
       expect(fades[fades.length - 1]).toBe(1);
@@ -681,7 +687,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       for (let i = 1; i < fades.length; i++) expect(fades[i]).toBeGreaterThanOrEqual(fades[i - 1]);
       mark = DRAWN.length;
       fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-      await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+      await act(async () => { await pause(400); });
       fades = DRAWN.slice(mark).filter((d) => !d.clear).map((d) => d.tapFade);
       expect(fades[fades.length - 1]).toBe(0);
       expect(fades.some((f) => f > 0 && f < 1), 'a frame between on the way back').toBe(true);
@@ -799,7 +805,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
     });
     const pressFrame = async (key) => {
       fireEvent.keyDown(document.querySelector('.sw-root'), { key });
-      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      await act(async () => { await pause(20); });
     };
     const lastCamY = () => DRAWN[DRAWN.length - 1].camY;
     const shownCamY = (container) => Number(container.querySelector('.sw-root').getAttribute('data-cam-y'));
@@ -830,7 +836,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       for (let i = 0; i < 10; i++) await pressFrame('ArrowUp');
       expect(lastCamY(), 'precondition: raised on the canon web').toBeGreaterThan(0);
       fireEvent.click(screen.getByRole('radio', { name: /my web/i }));
-      await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+      await act(async () => { await pause(60); });
       // My Web's GL surface is the ground alone (refactor.md #10): no thread
       // pass runs, so nothing can be drawn up in a sky
       expect(DRAWN[DRAWN.length - 1].clear).toBe(true);
@@ -844,7 +850,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
   describe('the centre chapter (Q2, the lens retired): past the overview the chapter under the centre is published and handed to the renderer', () => {
     const pressFrame = async (key) => {
       fireEvent.keyDown(document.querySelector('.sw-root'), { key });
-      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      await act(async () => { await pause(20); });
     };
     const shownLens = (container) => container.querySelector('.sw-root').getAttribute('data-lens');
 
@@ -890,12 +896,12 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       const { container } = await mount({}, twenties);
       try {
       fireEvent.keyDown(document.querySelector('.sw-root'), { key: '/' });
-      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      await act(async () => { await pause(20); });
       const input = container.querySelector('.sw-goto-input');
       fireEvent.change(input, { target: { value: 'Genesis 40:20' } });
       fireEvent.keyDown(input, { key: 'Enter' });
       // the fly lands within a second (use-web-camera.js flyMs)
-      for (let i = 0; i < 80; i++) await act(async () => { await new Promise((r) => setTimeout(r, 15)); });
+      for (let i = 0; i < 80; i++) await act(async () => { await pause(15); });
       expect(DRAWN[DRAWN.length - 1].camX).toBeCloseTo(799.5, 0);
       expect(shownLens(container)).toBe('780-799');
       } finally { window.VotSearchData = had; }
@@ -906,7 +912,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       for (let i = 0; i < 40; i++) await pressFrame('+');
       expect(shownLens(container), 'precondition: a centre on the canon web').toBe('0-' + (CANON - 1));
       fireEvent.click(screen.getByRole('radio', { name: /my web/i }));
-      await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+      await act(async () => { await pause(60); });
       expect(shownLens(container)).toBe('');
       // the GL surface is the ground alone (#10): no thread pass, no centre
       expect(DRAWN[DRAWN.length - 1].clear).toBe(true);
@@ -922,14 +928,14 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
     });
     const pressFrame = async (key) => {
       fireEvent.keyDown(document.querySelector('.sw-root'), { key });
-      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      await act(async () => { await pause(20); });
     };
     const attr = (container, name) => container.querySelector('.sw-root').getAttribute(name);
     const tapAt = async (container, x, y) => {
       const root = container.querySelector('.sw-root');
       const down = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', clientX: x, clientY: y });
       const up = new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', clientX: x, clientY: y });
-      await act(async () => { root.dispatchEvent(down); root.dispatchEvent(up); await new Promise((r) => setTimeout(r, 40)); });
+      await act(async () => { root.dispatchEvent(down); root.dispatchEvent(up); await pause(40); });
     };
 
     it('CONTROL: at the baseline there is no altitude ruler; at the overview no elevator either', async () => {
@@ -977,10 +983,10 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       const root = container.querySelector('.sw-root');
       const camXBefore = DRAWN[DRAWN.length - 1].camX;
       const ev = (type, y) => new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 11, pointerType: 'touch', clientX: FRAME_CSS - 12, clientY: y });
-      await act(async () => { root.dispatchEvent(ev('pointerdown', 130)); root.dispatchEvent(ev('pointermove', 100)); await new Promise((r) => setTimeout(r, 30)); });
+      await act(async () => { root.dispatchEvent(ev('pointerdown', 130)); root.dispatchEvent(ev('pointermove', 100)); await pause(30); });
       const midway = Number(attr(container, 'data-elevator'));
       expect(midway).toBeGreaterThan(0.5);
-      await act(async () => { root.dispatchEvent(ev('pointermove', 8)); root.dispatchEvent(ev('pointerup', 8)); await new Promise((r) => setTimeout(r, 30)); });
+      await act(async () => { root.dispatchEvent(ev('pointermove', 8)); root.dispatchEvent(ev('pointerup', 8)); await pause(30); });
       expect(attr(container, 'data-elevator')).toBe('1.0000');
       // the drag was the lift's, not the web's: the camera did not pan in x
       expect(DRAWN[DRAWN.length - 1].camX).toBeCloseTo(camXBefore, 6);
@@ -991,12 +997,12 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       for (let i = 0; i < 40; i++) await pressFrame('+');
       expect(attr(container, 'data-elevator'), 'precondition: a track on the canon web').toBe('0.0000');
       fireEvent.click(screen.getByRole('radio', { name: /my web/i }));
-      await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+      await act(async () => { await pause(60); });
       expect(attr(container, 'data-elevator')).toBe('');
       const root = container.querySelector('.sw-root');
       const camXBefore = DRAWN[DRAWN.length - 1].camX;
       const ev = (type, x, y) => new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 12, pointerType: 'touch', clientX: x, clientY: y });
-      await act(async () => { root.dispatchEvent(ev('pointerdown', FRAME_CSS - 12, 130)); root.dispatchEvent(ev('pointermove', 400, 130)); root.dispatchEvent(ev('pointerup', 400, 130)); await new Promise((r) => setTimeout(r, 40)); });
+      await act(async () => { root.dispatchEvent(ev('pointerdown', FRAME_CSS - 12, 130)); root.dispatchEvent(ev('pointermove', 400, 130)); root.dispatchEvent(ev('pointerup', 400, 130)); await pause(40); });
       expect(DRAWN[DRAWN.length - 1].camX).not.toBeCloseTo(camXBefore, 3);
       expect(attr(container, 'data-cam-y')).toBe('0.0');
     });
@@ -1022,7 +1028,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       vi.stubGlobal('READING_CHAIN', ['rebuke']);
       vi.stubGlobal('colLetterArr', (col) => col.letters);
     };
-    const settle = async (ms = 40) => { await act(async () => { await new Promise((r) => setTimeout(r, ms)); }); };
+    const settle = async (ms = 40) => { await act(async () => { await pause(ms); }); };
     const seen = { swGuideSeen: true, swEmptyDismissed: true };
 
     /* v5: the mode buttons closed the sheet but kept focusRef, and a link's index from My Web
@@ -1173,7 +1179,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(live(), 'CONTROL: the Bible rail names a verse').toMatch(/^Genesis 1:\d+$/);
       // touch the top half: the Volumes rail is the one the keys drive now
       const ev = (type) => new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 31, pointerType: 'touch', clientX: 400, clientY: 10 });
-      await act(async () => { root.dispatchEvent(ev('pointerdown')); root.dispatchEvent(ev('pointerup')); await new Promise((r) => setTimeout(r, 40)); });
+      await act(async () => { root.dispatchEvent(ev('pointerdown')); root.dispatchEvent(ev('pointerup')); await pause(40); });
       fireEvent.keyDown(root, { key: 'ArrowRight' });
       await settle(20);
       expect(live(), 'the top rail is not a Bible verse').not.toMatch(/Genesis/);
@@ -1240,7 +1246,7 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
       Object.defineProperty(HTMLCanvasElement.prototype, prop, { configurable: true, get() { return px; } });
     }
     const view = render(<ScriptureWebScreen {...baseProps()} {...props} />);
-    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    await act(async () => { await pause(30); });
     return view;
   };
   afterEach(() => {
@@ -1265,10 +1271,10 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     const updateSetting = vi.fn();
     const { container } = await mountGuide({ settings: {}, updateSetting });
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
     expect(updateSetting).toHaveBeenCalledWith('swGuideSeen', true);
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-first-line')).toBeNull();
     cleanup();
     const again = await mountGuide();
@@ -1286,7 +1292,7 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     // four short lines, five with the go-to (w3 panel step 2, item 22; guide-words.test.jsx pins them)
     expect(card.querySelectorAll('li').length).toBeGreaterThanOrEqual(4);
     fireEvent.click(screen.getByRole('button', { name: /got it/i }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-guide')).toBeNull();
     expect(updateSetting).toHaveBeenCalledWith('swGuideSeen', true);
   });
@@ -1299,7 +1305,7 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     fireEvent.click(screen.getByRole('button', { name: 'More on how to read this web' }));
     expect(container.querySelector('.sw-guide'), 'PRECONDITION: the card is up').toBeTruthy();
     fireEvent.keyDown(document.activeElement, { key: 'Escape' });
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-guide')).toBeNull();
     expect(document.activeElement).toBe(container.querySelector('.sw-root'));
   });
@@ -1322,10 +1328,10 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     const { container } = await mountGuide({ onBack });
     expect(container.querySelector('.sw-guide')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /how to read this web/i }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-guide')).toBeTruthy();
     fireEvent.keyDown(container.querySelector('.sw-root'), { key: 'Escape' });
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-guide')).toBeNull();
     expect(onBack).not.toHaveBeenCalled();
   });
@@ -1339,7 +1345,7 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     const help = screen.getByRole('button', { name: /how to read this web/i });
     help.focus();
     fireEvent.click(help);
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
     const card = container.querySelector('.sw-guide');
     const gotIt = screen.getByRole('button', { name: /got it/i });
     expect(document.activeElement, 'focus moves into the card').toBe(gotIt);
@@ -1348,7 +1354,7 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     fireEvent.keyDown(document.activeElement, { key: 'Tab', shiftKey: true });
     expect(card.contains(document.activeElement), 'Shift+Tab stays inside').toBe(true);
     fireEvent.click(gotIt);
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-guide')).toBeNull();
     expect(document.activeElement, 'focus returns to the ? button').toBe(help);
   });
@@ -1359,9 +1365,9 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     const help = screen.getByRole('button', { name: /how to read this web/i });
     help.focus();
     fireEvent.click(help);
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
     fireEvent.keyDown(document.activeElement, { key: 'Escape' });
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-guide')).toBeNull();
     expect(onBack).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(help);
@@ -1385,7 +1391,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     if (!prevDecode) prevDecode = vi.mocked(decodeGraph).getMockImplementation();
     vi.mocked(decodeGraph).mockImplementation(() => two());
     const view = render(<ScriptureWebScreen {...baseProps()} />);
-    await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+    await act(async () => { await pause(60); });
     return view;
   };
   let prevDecode = null;
@@ -1402,7 +1408,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
   it('on My Web the list says what it is: your links, with no "nearby" and no "at this location"', async () => {
     const { container } = await mountList();
     fireEvent.click(screen.getByRole('radio', { name: /my web/i }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+    await act(async () => { await pause(60); });
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
     const list = container.querySelector('.sw-list');
     expect(list.querySelector('.sw-panel-title').textContent).toBe('Links');
@@ -1414,7 +1420,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
   it('at the overview it reads the whole web, by name, and lights the threads it lists, strongest first', async () => {
     const { container } = await mountList();
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    await act(async () => { await pause(40); });
     const list = container.querySelector('.sw-list');
     expect(list, 'the list opened').toBeTruthy();
     expect(list.getAttribute('data-lens-on')).toBe('0');
@@ -1428,7 +1434,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     expect(rows[0].textContent).toMatch(/30 votes/);
     expect(rows[1].textContent).toMatch(/7 votes/);
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    await act(async () => { await pause(40); });
     expect(lit(), 'the List closed: nothing lit').toBeNull();
   });
 
@@ -1436,7 +1442,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     const { container } = await mountList();
     fireEvent.click(screen.getByRole('switch', { name: 'Show only far connections' }));
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    await act(async () => { await pause(40); });
     const list = container.querySelector('.sw-list');
     const rows = [...list.querySelectorAll('.sw-choice-row')];
     expect(rows).toHaveLength(1);
@@ -1451,16 +1457,16 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     const root = container.querySelector('.sw-root');
     for (let i = 0; i < 12; i++) {
       fireEvent.keyDown(root, { key: '+' });
-      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      await act(async () => { await pause(20); });
     }
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    await act(async () => { await pause(40); });
     const list = container.querySelector('.sw-list');
     expect(list.getAttribute('data-lens-on')).toBe('1');
     expect(list.querySelector('.sw-panel-meta').textContent).toMatch(/^Center of the screen: Genesis 1$/); // WA5 (w-near)
     expect(list.querySelector('.sw-inview-chapter').getAttribute('aria-label')).toBe('Genesis 1, where its threads go');
     fireEvent.click(list.querySelector('.sw-inview-chapter'));
-    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    await act(async () => { await pause(40); });
     expect(container.querySelector('.sw-list')).toBeNull();
     const sheet = container.querySelector('.sw-sheet');
     expect(sheet, 'the chapter sheet opened').toBeTruthy();
@@ -1477,22 +1483,22 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     try {
       const { container } = await mountList();
       fireEvent.click(screen.getByRole('button', { name: 'List' }));
-      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+      await act(async () => { await pause(40); });
       expect(container.querySelector('.sw-list')).toBeTruthy();
       expect(modalRegistry.isAnyOpen(), 'an open panel is in the registry').toBe(true);
 
       fireEvent.keyDown(container.querySelector('.sw-list .sw-sheet-close'), { key: 'Escape' });
-      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      await act(async () => { await pause(20); });
       expect(container.querySelector('.sw-list')).toBeNull();
       expect(appEscape, 'the keystroke stopped at the web').not.toHaveBeenCalled();
       expect(modalRegistry.isAnyOpen()).toBe(false);
 
       // Android Back: handleAndroidBack dismisses the registry's top entry
       fireEvent.click(screen.getByRole('button', { name: 'List' }));
-      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+      await act(async () => { await pause(40); });
       expect(container.querySelector('.sw-list')).toBeTruthy();
       act(() => { modalRegistry.peek().dismiss(); });
-      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      await act(async () => { await pause(20); });
       expect(container.querySelector('.sw-list')).toBeNull();
       expect(modalRegistry.isAnyOpen()).toBe(false);
     } finally {
@@ -1525,7 +1531,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
       vi.mocked(decodeGraph).mockImplementation(() => two());
       const onBack = vi.fn();
       const { container } = render(<ScriptureWebScreen {...baseProps()} onBack={onBack} />);
-      await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+      await act(async () => { await pause(60); });
       fireEvent.keyDown(container.querySelector('.sw-root'), { key: 'Escape' });
       expect(onBack).toHaveBeenCalledTimes(1);
       expect(appEscape).not.toHaveBeenCalled();
@@ -1542,7 +1548,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     const root = container.querySelector('.sw-root');
     root.focus();
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    await act(async () => { await pause(40); });
     const list = container.querySelector('.sw-list');
     expect(list.getAttribute('role')).toBe('dialog');
     expect(list.getAttribute('aria-modal')).toBe('false');
@@ -1554,7 +1560,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     expect(fireEvent.keyDown(document.activeElement, { key: 'Tab' }), 'Tab is not cancelled').toBe(true);
     expect(document.activeElement).toBe(buttons[buttons.length - 1]);
     fireEvent.click(buttons[0]);
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-list')).toBeNull();
     expect(document.activeElement).toBe(root);
   });
@@ -1818,7 +1824,7 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
   it('the ? card in My Web speaks of My Web: its rails and their Reset buttons, no votes', async () => {
     const { container } = await openMyWeb();
     fireEvent.click(screen.getByRole('button', { name: /^how to read this web/i }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await act(async () => { await pause(20); });
     const text = container.querySelector('.sw-guide').textContent;
     expect(text).toMatch(/Reset Volumes/);
     expect(text).not.toMatch(/votes/);
@@ -1987,7 +1993,7 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     if (!prevDecode) prevDecode = vi.mocked(decodeGraph).getMockImplementation();
     vi.mocked(decodeGraph).mockImplementation(() => two());
     const view = render(<ScriptureWebScreen {...baseProps()} />);
-    await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+    await act(async () => { await pause(60); });
     return { ...view, root: view.container.querySelector('.sw-root') };
   };
   afterEach(() => {
@@ -1997,7 +2003,7 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     }
     if (prevDecode) vi.mocked(decodeGraph).mockImplementation(prevDecode);
   });
-  const wait = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+  const wait = (ms) => act(async () => { await pause(ms); });
 
   it('PC 1600x900: the panel docks right at 560 px, and the web has the rest', async () => {
     const { root } = await mountAt(1600, 900);
@@ -2144,7 +2150,7 @@ describe('a door in opens the Scripture Web, whatever web the reader last left f
     }
     window.SCRIPTURE_WEB_DATA = { ok: true, count: 1 };
     const view = render(<ScriptureWebScreen {...baseProps()} {...props} />);
-    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    await act(async () => { await pause(30); });
     return view;
   };
   afterEach(() => {
