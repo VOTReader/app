@@ -240,8 +240,8 @@ def grammar(cache):
     """The parsing codes of TAHOT and TAGNT spelled out: ('H', 'HNcfsa') -> 'Noun, feminine singular.'"""
     table = {}
     for lang, name in (('H', 'TEHMC'), ('G', 'TEGMC')):
-        what = 'Hebrew' if lang == 'H' else 'Greek'
-        for line in source(cache, f'step_{name}.txt', STEP + urllib.parse.quote(f'Morphology codes/{name} - Translators Expansion of {what} Morphhology Codes - STEPBible.org CC BY.txt')).split('\n'):
+        what = 'Hebrew Morphology' if lang == 'H' else 'Greek Morphhology'       # each as STEPBible spells it
+        for line in source(cache, f'step_{name}.txt', STEP + urllib.parse.quote(f'Morphology codes/{name} - Translators Expansion of {what} Codes - STEPBible.org CC BY.txt')).split('\n'):
             f = line.split('\t')
             if len(f) > 1 and f[1].startswith('Function='):
                 table[(lang, f[0].strip())] = f[1]
