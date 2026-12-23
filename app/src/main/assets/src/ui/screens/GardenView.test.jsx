@@ -511,9 +511,9 @@ describe('GardenView — where am I, without looking', () => {
   afterEach(() => { vi.useRealTimers(); cleanup(); GLOBALS.forEach((k) => { delete globalThis[k]; }); });
   const live = () => document.querySelector('.garden-fullscreen > [aria-live]').textContent;
   const at = () => computeAccessibleName(document.activeElement);
-  const Turning = ({ from }) => {
+  const Turning = ({ from, onRead = undefined }) => {
     const [page, setPage] = React.useState(from);
-    return <GardenView page={page} onPageChange={setPage} onBack={() => {}} theme="dark" onThemeChange={() => {}} tier="std" />;
+    return <GardenView page={page} onPageChange={setPage} onBack={() => {}} theme="dark" onThemeChange={() => {}} tier="std" onRead={onRead} />;
   };
   const press = (name) => { const b = screen.getByRole('button', { name }); b.focus(); fireEvent.click(b); };
 
@@ -529,6 +529,18 @@ describe('GardenView — where am I, without looking', () => {
     expect(live()).toBe('Page 6 of 209');
     act(() => { vi.advanceTimersByTime(3000); });
     expect(live()).toBe('');
+  });
+
+  it('with the letter its words are from, which is all of the page a voice can tell', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve({ json: () => Promise.resolve(ROWS) }));
+    vi.useFakeTimers();
+    setupGardenGlobals(mkPos());
+    render(<Turning from={7} onRead={() => {}} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    press('Next page');
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(live()).toBe('Page 8 of 209, I AM GOD');
+    vi.unstubAllGlobals();
   });
 
   it('Previous onto page 1 goes out under the reader: the page pill has the focus, and says the page itself', () => {

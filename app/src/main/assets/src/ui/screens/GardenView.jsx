@@ -358,6 +358,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
   }, [tier]);
 
   const letter = onRead ? gardenLetterAt(letters, page) : null;
+  const letterRef = React.useRef(letter);
+  letterRef.current = letter;
   const goNext = () => { engine.turn('next'); };
   const goPrev = () => { engine.turn('prev'); };
   // The arrow keys turn the page here too (the reading pages' are hooks/use-desktop-keyboard.js), but not under an open sheet.
@@ -388,8 +390,9 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     if (to) to.focus({ preventScroll: true });
   }, [bare]);
 
-  // A turned page is said ("Page 2 of 209"), a beat after the press, when the voice has done with the button, and gone
-  // again so it is no stop of its own. Not while the page pill has the focus: that says it by its name.
+  // A turned page is said ("Page 8 of 209, I AM GOD": the letter its words are from is all of it a voice can tell), a beat
+  // after the press, when the voice has done with the button, and gone again so it is no stop of its own. Not while the
+  // page pill has the focus: that says it by its name.
   const pillRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   const [said, setSaid] = React.useState('');
   const saidPage = React.useRef(page);
@@ -400,7 +403,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     const on = document.activeElement;
     if (on instanceof HTMLButtonElement && on.disabled && pillRef.current) pillRef.current.focus({ preventScroll: true });
     setSaid('');
-    const say = setTimeout(() => { if (document.activeElement !== pillRef.current) setSaid(`${named(inView(page, two))} of ${GARDEN_TOTAL}`); }, SAY_MS);
+    const say = setTimeout(() => { if (document.activeElement !== pillRef.current) setSaid(`${named(inView(page, two))} of ${GARDEN_TOTAL}` + (letterRef.current ? ', ' + letterRef.current.title : '')); }, SAY_MS);
     const unsay = setTimeout(() => setSaid(''), SAY_MS + 3000);
     return () => { clearTimeout(say); clearTimeout(unsay); };
   }, [page, two]);
