@@ -24,6 +24,18 @@ describe('toast — an offer waits for the one who has to step to it (access, 12
     expect(offerMs(0), 'one that stays, stays').toBe(0);
   });
 
+  it('TalkBack’s double tap comes as a mouse’s click on a phone: 20 s; a finger there and a mouse at a computer: 5 s', () => {
+    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 10; K) Chrome/159.0.0.0 Mobile');
+    during({ type: 'click', detail: 1, pointerType: 'mouse' });
+    expect(offerMs(5000)).toBe(20000);
+    during({ type: 'click', detail: 1, pointerType: 'touch' });
+    expect(offerMs(5000)).toBe(5000);
+    ua.mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/159.0.0.0');
+    during({ type: 'click', detail: 1, pointerType: 'mouse' });
+    expect(offerMs(5000)).toBe(5000);
+    ua.mockRestore();
+  });
+
   it('only a toast with something to press waits', () => {
     vi.useFakeTimers();
     try {

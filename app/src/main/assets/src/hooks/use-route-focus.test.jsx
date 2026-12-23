@@ -351,6 +351,19 @@ describe('a control that goes with its own press gives the focus to what stands 
     await frames(400);
     expect(text()).toBe('BUTTON:Row 5');
   });
+
+  it('TalkBack’s double tap looks like a mouse’s click on a phone, and keeps its place', async () => {
+    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 10; K) Chrome/159.0.0.0 Mobile');
+    await at();
+    const b = named(/^Show all$/)[0];
+    b.focus();
+    const tap = new MouseEvent('click', { bubbles: true, detail: 1 });
+    Object.defineProperty(tap, 'pointerType', { value: 'mouse' });
+    act(() => { b.dispatchEvent(tap); });
+    await frames(120);
+    expect(text()).toBe('BUTTON:Row 4');
+    ua.mockRestore();
+  });
 });
 
 describe('invisible to a touch or mouse reader, and never a thief', () => {

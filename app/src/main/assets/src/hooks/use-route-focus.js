@@ -206,11 +206,12 @@ export function createRouteFocus(doc, opts = {}) {
 
   /** A press that takes its own control away ("Show all", the last check of a plan's day, a row put away) left a keyboard
    *  and a voice on nothing, at the top of everything (2026-12-22). What stands in its place has the focus then, or what the
-   *  page itself gave it to; a sheet that opened has its own. Not after a mouse, whose reader sees where they are. @param {Event} e */
+   *  page itself gave it to; a sheet that opened has its own. Not after a mouse, whose reader sees where they are; on a phone a
+   *  'mouse' is TalkBack's double tap (Chrome 159 on the S22, 12-23). @param {Event} e */
   const onPress = (e) => {
     interacted = true;
     const el = /** @type {HTMLElement | null} */ (doc.activeElement);
-    if (!el || el === doc.body || el.matches(EDITABLE) || /** @type {any} */ (e).pointerType === 'mouse' || !el.contains(/** @type {Node} */ (e.target))) return;
+    if (!el || el === doc.body || el.matches(EDITABLE) || (/** @type {any} */ (e).pointerType === 'mouse' && !/Android/.test(navigator.userAgent)) || !el.contains(/** @type {Node} */ (e.target))) return;
     const spot = spotOf(el); const key = lastKey; const tb = lastTab; const my = ++pressed;
     PRESS_MS.forEach((ms) => setTimeout(() => {
       if (my !== pressed || !attached || !focusLost() || lastKey !== key || lastTab !== tb || pageKey() !== key || overlay) return;

@@ -84,13 +84,15 @@ function _cancelSay(id) {
 }
 
 /**
- * How long an offer (Undo, Try again) stays. A press with no pointer behind it, from a key or a screen reader's double
- * tap, gets 20 s: the button stands last on the page and 5 s was over before anyone could step to it (access, 12-23).
+ * How long an offer (Undo, Try again) stays. A press from a key or a screen reader's double tap gets 20 s: the button
+ * stands last on the page and 5 s was over before anyone could step to it (access, 12-23). A key's click has detail 0;
+ * TalkBack's in Chrome looks like a mouse's (detail 1, pointerType 'mouse': read on the S22, Chrome 159), on a phone.
  * @param {number} ms what a finger gets @returns {number}
  */
 export function offerMs(ms) {
   const e = /** @type {any} */ (globalThis).event;
-  return ms > 0 && e && e.isTrusted && !e.detail && /^(click|key)/.test(e.type) ? Math.max(ms, 20000) : ms;
+  return ms > 0 && e && e.isTrusted && /^(click|key)/.test(e.type)
+    && (!e.detail || (e.pointerType === 'mouse' && /Android/.test(navigator.userAgent))) ? Math.max(ms, 20000) : ms;
 }
 
 /**
@@ -156,12 +158,13 @@ function _restack() {
     const t = document.getElementById(tid);
     if (t && t.classList.contains('show')) live.push([seq, t]); else _shownAt.delete(tid);
   });
-  live.sort(function (a, b) { return a[0] - b[0]; });
+  live.sort((a, b) => a[0] - b[0]);
   let off = 0;
   live.forEach(function (pair) {
     const t = pair[1];
-    let topAnchored = false;
-    try { topAnchored = getComputedStyle(t).getPropertyValue('--dock-toast-top').trim() !== 'auto' && getComputedStyle(t).getPropertyValue('--dock-toast-top').trim() !== ''; } catch (_e) { /* no CSSOM */ }
+    let top = '';
+    try { top = getComputedStyle(t).getPropertyValue('--dock-toast-top').trim(); } catch (_e) { /* no CSSOM */ }
+    const topAnchored = top && top !== 'auto';
     t.style.marginBottom = !topAnchored && off ? off + 'px' : '';
     t.style.marginTop = topAnchored && off ? off + 'px' : '';
     off += (t.offsetHeight || 0) + 8;
