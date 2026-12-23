@@ -72,17 +72,6 @@ class NativeAudioControllerTest {
         return o.toString()
     }
 
-    private fun loopJson(): String {
-        val o = JSONObject()
-        o.put("id", 1)
-        o.put("url", playable)
-        o.put("startMs", 0)
-        o.put("endMs", 10000)
-        o.put("times", 2)
-        o.put("pass", 1)
-        return o.toString()
-    }
-
     // --- load: the synchronous answers ---
 
     @Test
@@ -209,12 +198,6 @@ class NativeAudioControllerTest {
     }
 
     @Test
-    fun `loop empty string emits nothing synchronously`() {
-        controller.loop("")
-        assertTrue(emitted.isEmpty())
-    }
-
-    @Test
     fun `prewarm emits nothing synchronously`() {
         controller.prewarm()
         assertTrue(emitted.isEmpty())
@@ -297,7 +280,6 @@ class NativeAudioControllerTest {
         controller.upcoming("[]")
         controller.meta("{}")
         controller.release()
-        controller.loop(loopJson())
         controller.prewarm()
         idleMain()
         assertTrue(emitted.isEmpty())

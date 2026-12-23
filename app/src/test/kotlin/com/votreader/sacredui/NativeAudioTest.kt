@@ -4,7 +4,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 
 /**
- * Item 10 - NativeAudioPort's own surface: the two default methods, and
+ * Item 10 - NativeAudioPort's own surface: the default method, and
  * the fake the controller's doc comment promises tests use. The pure
  * decisions (NativeAudioLogic) already have NativeAudioLogicTest; this
  * file pins only what that file does not: the interface contract itself.
@@ -30,13 +30,6 @@ class NativeAudioTest {
     fun `default prewarm does nothing`() {
         val port = FakePort()
         port.prewarm()
-        assertEquals(emptyList(), port.calls)
-    }
-
-    @Test
-    fun `default loop does nothing`() {
-        val port = FakePort()
-        port.loop("{\"id\":1,\"url\":\"https://votreader.github.io/songs/x.mp3\",\"startMs\":0,\"endMs\":10000,\"times\":2,\"pass\":1}")
         assertEquals(emptyList(), port.calls)
     }
 

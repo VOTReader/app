@@ -165,7 +165,6 @@ class BridgeContractTest {
         // player-1025: the skip step, from audio-player/transport.js setSkipSeconds (guarded window.AndroidBridge).
         "audioSkip" to 1,
         "audioUpcoming" to 1,
-        "audioLoop" to 1,
         "audioRelease" to 0,
         "audioJournal" to 0,
         "audioAskNotifications" to 0,
