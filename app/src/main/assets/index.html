@@ -69,7 +69,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-ccrDPgpyV2F+AUk/XznsSyb+NrjzlnSSrdbua/vQOJk=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-UJKq9SPsCzWfVoYK+aJUd858Jom7KE2X1jwAyXdI6yU=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-Wg2xOsdGSE0+WZPj9EywMelm5q66l7j57Y8AR4nooAI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-NoOXlCfn/01sxImnOjDbKjmvfX4AmlCAaDYYC9HsYRU=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-ccrDPgpyV2F+AUk/XznsSyb+NrjzlnSSrdbua/vQOJk=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-OuskrHtxYY/4WBkbcaTM74yY038s8OioohHpsuTrEjw=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-Wg2xOsdGSE0+WZPj9EywMelm5q66l7j57Y8AR4nooAI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -262,18 +262,21 @@
     el: el, kind: m[1], after: [], words: null, held: false, moved: 0,
     wait: function () {
       if (!o.el) return;
+      o.said = null;
       var note = el.querySelector('.opening-note');
       if (!o.words) el.innerHTML = splash; else if (note) note.parentNode.removeChild(note);
     },
-    /* what went wrong, with one button or none: in the splash's place, or in one line under the words he already has */
-    say: function (text, button, onTap) {
+    /* what went wrong, with one button or none: in the splash's place, or in one line under the words he already has
+       (`under`: said there instead). Words that come after it are shown all the same, over that line (12-23). */
+    say: function (text, button, onTap, under) {
       if (!o.el) return;
       o.wait();
+      o.said = [text, button, onTap, under];
       var box = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
       box.setAttribute('role', 'alert');
       box.className = o.words ? 'opening-note' : 'hydration-loading boot-failed';
       if (!o.words) { var name = document.createElement('div'); name.className = 'hydration-loading-text'; name.textContent = 'VOTReader'; box.appendChild(name); }
-      p.className = 'boot-failed-text'; p.textContent = text; box.appendChild(p);
+      p.className = 'boot-failed-text'; p.textContent = (o.words && under) || text; box.appendChild(p);
       if (button) { b.type = 'button'; b.className = 'boot-failed-retry'; b.textContent = button; b.addEventListener('click', function () { o.wait(); onTap(); }); box.appendChild(b); }
       if (o.words) el.firstChild.appendChild(box); else { el.innerHTML = ''; el.appendChild(box); }
     },
@@ -287,7 +290,12 @@
   };
   o.wait();
   var first = window.__votFirst;
-  if (first) first.page.then(function (d) { if (d && d.html && o.el && !o.landed && !el.querySelector('.boot-failed')) show(d.html, first.key); });
+  if (first) first.page.then(function (d) {
+    if (!d || !d.html || !o.el || o.landed) return;
+    var said = o.said;
+    show(d.html, first.key);
+    if (said) o.say(said[0], said[1], said[2], said[3]);
+  });
 })();
   </script>
   <!-- Cluster A: vendor + (most) corpus + search engine (26 files, ~4.6 MB).
@@ -890,10 +898,12 @@ else (function () {
   var old = false, o = window.__votOpening;
   try { new RegExp("(?<=a)b"); } catch (e) { old = true; }
   var why = old
-    ? "This browser is too old to open VOTReader. On an iPhone or iPad, update to iOS 16.4 or later; on anything else, update the browser or open the site in another one."
+    ? "This browser is too old to open VOTReader. On an iPhone or iPad, update to iOS 16.4 or later; on anything else, update the browser or open the site in another one. The Letters are also on their own website."
     : "VOTReader did not finish loading. Check the connection and try again.";
-  function reload() { location.reload(); }
-  if (o && o.el) { o.say(why, old ? "" : "Try again", reload); return; }   /* a link's words stay, the line under them */
+  /* what helps: another try, or (12-23) the website, which old browsers open */
+  var go = old ? "thevolumesoftruth.com" : "Try again";
+  function help() { if (old) location.href = "https://www.thevolumesoftruth.com/"; else location.reload(); }
+  if (o && o.el) { o.say(why, go, help); return; }   /* a link's words stay, the line under them */
   var box = document.createElement("div");
   box.className = "hydration-loading boot-failed";
   box.setAttribute("role", "alert");
@@ -905,14 +915,12 @@ else (function () {
   say.textContent = why;
   box.appendChild(name);
   box.appendChild(say);
-  if (!old) {
-    var again = document.createElement("button");
-    again.type = "button";
-    again.className = "boot-failed-retry";
-    again.textContent = "Try again";
-    again.addEventListener("click", reload);
-    box.appendChild(again);
-  }
+  var again = document.createElement("button");
+  again.type = "button";
+  again.className = "boot-failed-retry";
+  again.textContent = go;
+  again.addEventListener("click", help);
+  box.appendChild(again);
   var host = document.getElementById("root");
   host.textContent = "";
   host.appendChild(box);

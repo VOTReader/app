@@ -152,6 +152,6 @@ export function landOpening(win = _win()) {
 export function failOpening(say, win = _win()) {
   const o = cover(win);
   if (!o) return false;
-  o.say((o.words && say.under) || say.text, say.button, say.onTap);
+  o.say(say.text, say.button, say.onTap, say.under);
   return true;
 }

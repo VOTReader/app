@@ -399,7 +399,7 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 - **Consumers:** `index.html`'s opening script, which shows it over the app until the app stands on the same words
 
 ### `__votOpening`
-- **Setter:** `index.html` — only where the address is a link somebody sent (`?p=`, `?songs=`): the page over the app until it stands on what the link names. `{ el, kind: 'p' | 'songs', after: [], words, held, moved, wait(), say(text, button, onTap), close() }`; `el` is null once it has gone; `words` is the column of the page `__votFirst` brought, once it shows, `held`/`moved` the reader's finger on it and its last scroll
+- **Setter:** `index.html` — only where the address is a link somebody sent (`?p=`, `?songs=`): the page over the app until it stands on what the link names. `{ el, kind: 'p' | 'songs', after: [], words, held, moved, said, wait(), say(text, button, onTap, under), close() }`; `el` is null once it has gone; `said` is what went wrong, said again under words that come after it; `words` is the column of the page `__votFirst` brought, once it shows, `held`/`moved` the reader's finger on it and its last scroll
 - **Consumers:** `src/utils/opening.js` (the only reader: `openingUp`, `whenOpened`, `landOpening`, `failOpening`, `closeOpening`, `settleAddress`); `index.html`'s mount script closes it when the app did not arrive
 
 ### `__finishBibleInit`

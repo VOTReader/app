@@ -97,6 +97,23 @@ describe('what he sees', () => {
     expect(document.querySelector('#opening').textContent).toContain('Two');
   });
 
+  it('words that come after something went wrong are shown all the same, with the line under them (12-23)', async () => {
+    let come = () => {};
+    await open('?p=letter:x:1', {});
+    window.__votOpening.close(); delete window.__votOpening; delete window.__votFirst;
+    document.body.innerHTML = '<div id="root"><div class="hydration-loading">VOTReader</div></div>';
+    window.history.replaceState(null, '', '/app/?p=letter:x:1');
+    window.fetch = vi.fn(() => new Promise((r) => { come = () => r({ ok: true, json: () => Promise.resolve({ html: PAGE }) }); }));
+    new Function(ASK)(); new Function(OPEN)();
+    failOpening({ text: 'Couldn’t load these words.', under: 'VOTReader did not finish loading.', button: 'Try again', onTap: vi.fn() });
+    expect(document.querySelector('#opening .boot-failed').textContent).toContain('Couldn’t load these words.');
+    come();
+    await wait(5);
+    expect(document.querySelector('#opening').textContent).toContain('Two');
+    expect(document.querySelector('#opening .boot-failed')).toBeNull();
+    expect(document.querySelector('.opening-note .boot-failed-text').textContent).toBe('VOTReader did not finish loading.');
+  });
+
   it('the phone\'s own text size, to the same step the app will take; a size he chose is left alone', async () => {
     const styles = window.getComputedStyle;
     for (const px of [17, 20, 23, 28, 53, 12]) {

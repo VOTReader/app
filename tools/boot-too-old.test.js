@@ -39,6 +39,7 @@ describe('a browser that cannot run the app is told so (platform-3)', () => {
     expect(box.getAttribute('role')).toBe('alert');
     expect(box.textContent).toMatch(/too old/);
     expect(box.textContent).toMatch(/16\.4/);
+    expect(box.querySelector('button').textContent, 'somewhere he can read (12-23)').toBe('thevolumesoftruth.com');
     expect(document.querySelector('.hydration-loading:not(.boot-failed)')).toBeNull();
   });
   it('no App in a browser that could run it: the scripts did not all load, and a reload is offered', () => {
