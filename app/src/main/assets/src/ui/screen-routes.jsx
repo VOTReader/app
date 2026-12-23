@@ -2003,6 +2003,10 @@ export function buildScreenRoutes({
         after={gardenPage >= GARDEN_TOTAL ? pageEnds({ place: { kind: 'garden', page: gardenPage }, list: null }).next : null}
         tier={settings.gardenTier || GARDEN_DEFAULT_TIER}
         onTier={(t) => updateSetting('gardenTier', t)}
+        onRead={({ vol, id, at }) => {
+          const col = /** @type {any} */ (COL_BY_KEY.get(vol));
+          navigateToLink({ type: col.kind, letterId: id, screen: col.letterScreen, surpriseAnchor: { type: 'excerpt', text: at, letterId: id } }, { sourceLetterTitle: 'A Return to The Garden' });
+        }}
       />
     ),
 

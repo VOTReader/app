@@ -13,6 +13,8 @@ import { render, cleanup, act, fireEvent, screen } from '@testing-library/react'
 import { computeAccessibleName } from 'dom-accessibility-api';
 import { GardenView } from './GardenView.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
+import { COL_BY_KEY } from '../../data/scripture-resolution.js';
+import { buildScreenRoutes } from '../screen-routes.jsx';
 
 const GLOBALS = [
   'PlatformBridge', 'gardenTierLimits', 'gardenIsCached', 'gardenPreload',
@@ -69,6 +71,8 @@ function drag(target, from, to, { y = 0, ms = 400 } = {}) {
   for (let i = 1; i <= 8; i++) send('touchmove', [t(from + (to - from) * i / 8, y * i / 8)], [t(from + (to - from) * i / 8, y * i / 8)], 1000 + ms * i / 8);
   send('touchend', [], [t(to, y)], 1000 + ms);
 }
+/** garden-pages.json as these tests have it (read once and kept, so the same rows for all of them). */
+const ROWS = [[8, 'one', 'i-am-god', 'I AM GOD', 'I am He who formed'], [9, 'three', 'god-eternal', 'God Eternal', 'Behold all creation!']];
 const strip = () => document.querySelector('.garden-strip');
 const pagesOn = () => [...document.querySelectorAll('.garden-slide')].map((s) => (s.classList.contains('garden-slide-after') ? 'after' : s.querySelector('img').alt.replace('Garden page ', '') + (s.classList.contains('is-on') ? '*' : '')));
 
@@ -349,7 +353,7 @@ describe('GardenView — accessible names (Wave 0)', () => {
   // 12-23: the pages as the book lies open, in place of a slider over numbers
   it('the pages sheet: an opening to a picture under its letter\'s name, open at this one; its words are what it opens', async () => {
     setupGardenGlobals(mkPos());
-    vi.stubGlobal('fetch', () => Promise.resolve({ json: () => Promise.resolve([[8, 'one', 'i-am-god', 'I AM GOD', 'x'], [9, 'three', 'god-eternal', 'God Eternal', 'y']]) }));
+    vi.stubGlobal('fetch', () => Promise.resolve({ json: () => Promise.resolve(ROWS) }));
     const onPageChange = vi.fn();
     renderGarden({ page: 9, onPageChange });
     await act(async () => { await Promise.resolve(); });
@@ -380,6 +384,45 @@ describe('GardenView — accessible names (Wave 0)', () => {
     expect(slide.querySelector('.garden-small').style.backgroundImage).toContain('garden-small-1.webp');
     fireEvent.load(slide.querySelector('.garden-page-img'));
     expect(slide.querySelector('.garden-small')).toBeNull();
+  });
+});
+
+/* 2026-12-23: a page's words are 6 px tall on a phone and nothing opened the letter they are from. */
+describe('GardenView — the letter a page is from', () => {
+  const withLetters = async (props) => {
+    setupGardenGlobals(mkPos());
+    globalThis.PlatformBridge.isAndroid = false;
+    vi.stubGlobal('fetch', () => Promise.resolve({ json: () => Promise.resolve(ROWS) }));
+    const r = renderGarden(props);
+    await act(async () => { await Promise.resolve(); });
+    vi.unstubAllGlobals();
+    return r;
+  };
+
+  it('stands under the photograph and under the words, names its volume, and is gone where a page has no words', async () => {
+    const onRead = vi.fn();
+    const { rerender } = await withLetters({ page: 9, onRead });
+    fireEvent.click(screen.getByRole('button', { name: /^Read in Volume Three ?God Eternal$/ }));
+    expect(onRead).toHaveBeenCalledWith({ page: 9, vol: 'three', id: 'god-eternal', title: 'God Eternal', at: 'Behold all creation!' });
+    const at = (page) => rerender(<GardenView page={page} onPageChange={() => {}} onBack={() => {}} tier="std" onRead={onRead} />);
+    at(10);
+    expect(screen.getByRole('button', { name: /^Read in Volume Three/ })).toBeTruthy();
+    at(20);
+    expect(screen.queryByRole('button', { name: /^Read in/ })).toBeNull();
+  });
+
+  it('opens at the page\'s own words, with a way back to The Garden', () => {
+    globalThis.GardenView = GardenView; globalThis.GARDEN_TOTAL = 209; globalThis.GARDEN_DEFAULT_TIER = 'standard'; globalThis.COL_BY_KEY = COL_BY_KEY;
+    const navigateToLink = vi.fn();
+    try {
+      const routes = buildScreenRoutes({ settings: {}, gardenPage: 9, setGardenPage: () => {}, goGardenBack: () => {}, navigateToLink });
+      routes['garden-view']().props.onRead({ page: 9, vol: 'three', id: 'god-eternal', title: 'God Eternal', at: 'Behold all creation!' });
+      routes['garden-view']().props.onRead({ page: 5, vol: 'wtlb2', id: 'splendor', title: 'Splendor', at: 'My splendor' });
+    } finally { for (const k of ['GardenView', 'GARDEN_DEFAULT_TIER', 'COL_BY_KEY']) delete globalThis[k]; }
+    expect(navigateToLink.mock.calls).toEqual([
+      [{ type: 'letter', letterId: 'god-eternal', screen: 'vot-three-letter', surpriseAnchor: { type: 'excerpt', text: 'Behold all creation!', letterId: 'god-eternal' } }, { sourceLetterTitle: 'A Return to The Garden' }],
+      [{ type: 'wtlb', letterId: 'splendor', screen: 'wtlb-two-entry', surpriseAnchor: { type: 'excerpt', text: 'My splendor', letterId: 'splendor' } }, { sourceLetterTitle: 'A Return to The Garden' }],
+    ]);
   });
 });
 

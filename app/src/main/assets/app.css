@@ -3743,7 +3743,7 @@
     /* The page's small copy, in the photograph's own place, until the photograph is there. Its number is said only when
        that takes a while. */
     .garden-slide { container-type:size; }
-    .garden-small { position:absolute; width:min(100cqw, 100cqh * 0.7815); aspect-ratio:1688 / 2160; background-repeat:no-repeat; }
+    .garden-small { position:absolute; width:min(100cqw, 100cqh * 0.773); aspect-ratio:0.773; background-repeat:no-repeat; }
     .garden-small.is-dim { opacity:0.14; }
     .garden-loading-text { padding:6px 14px; border-radius:var(--r-pill); background:rgba(0,0,0,0.72); animation:garden-late 0.3s 1.5s both; }
     @keyframes garden-late { from { opacity:0; } }
@@ -3758,9 +3758,20 @@
     .garden-door-note { margin:calc(-1 * var(--sp-2)) 0 var(--sp-2); color:var(--text-2); font-family:var(--font-serif); font-style:italic; font-size:var(--ts-control); text-align:center; }
     .garden-door > .bottom-nav { width:100%; }
     .garden-after { display:flex; align-items:center; gap:var(--sp-2); width:calc(100% - var(--sp-4)); max-width:26rem; min-height:var(--tap); margin:0 auto var(--sp-2); padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); border:1px solid var(--line); border-radius:var(--r-card); background:rgba(0,0,0,0.6); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); text-align:left; cursor:pointer; }
+    /* one line each: these stand over the photograph where the screen is short, and the name is whole in the pages sheet */
     .garden-after-words { flex:1; min-width:0; }
-    .garden-after small { display:block; font-size:var(--ts-meta); color:var(--text-2); }
+    .garden-after-words > * { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .garden-after small { font-size:var(--ts-meta); color:var(--text-2); }
     .garden-after svg { flex:none; }
+    /* A screen wider than the picture: it stands between the bars, and these stand in the middle of the lower one. */
+    @media (min-aspect-ratio: 6/5) {
+      .garden-fullscreen:not(.is-bare) .garden-image-area { margin:calc(var(--bar-h) + var(--inset-top, 0px)) 0 calc(3.75rem + var(--dock-sys)); }
+      .garden-goes { position:absolute; left:15.5rem; right:15.5rem; bottom:max(var(--sp-1), var(--dock-sys)); display:flex; align-items:center; justify-content:center; gap:var(--sp-3); min-height:56px; }
+      .garden-goes .garden-after { flex:0 1 26rem; width:auto; min-width:0; margin:0; padding-block:2px; }
+      .vot-large-text .garden-ctl { flex-wrap:nowrap; }
+      .vot-large-text .garden-ctl-gap { flex:1; }
+      .vot-large-text .garden-page-counter { font-size:var(--ts-value); }
+    }
     /* ═══ end READING ORDER ═══ */
     /* ── SETTINGS SCREEN ── */
     .settings-screen { min-height:100%; width:100%; box-sizing:border-box; display:flex; flex-direction:column; align-items:stretch; padding:clamp(1.25rem,3vw,2rem) clamp(1rem,4vw,3rem) 5rem; }

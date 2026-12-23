@@ -10,7 +10,8 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 import { createPageEngine } from '../pager/page-engine.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
-import { gardenLetters, gardenMayCrawl, gardenSizes, gardenSizesNote, gardenSmall, getGardenTier } from '../../utils/garden.js';
+import { COL_BY_KEY } from '../../data/scripture-resolution.js';
+import { gardenLetterAt, gardenLetters, gardenMayCrawl, gardenSizes, gardenSizesNote, gardenSmall, getGardenTier } from '../../utils/garden.js';
 
 /** The − and + buttons (WS6, mock g-page): one step of zoom about the picture's centre. */
 const ZOOM_STEP = 1.5;
@@ -72,12 +73,21 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, s
   );
 });
 
+/** A row over the controls that leaves the Garden: to the letter a page is from, to what the reading order has next.
+ *  @param {{ label: string, title: string, onClick: () => void }} props */
+const GoesTo = ({ label, title, onClick }) => (
+  <button type="button" className="garden-after" onClick={onClick}>
+    <span className="garden-after-words"><small>{label}</small><span>{title}</span></span><UiIcon name="chev" size="sm" />
+  </button>
+);
+
 /**
  * @param {{ page: number, onPageChange: (page: number) => void, onBack: () => void, tier: string, onTier?: (tier: string) => void,
- *   after?: import('../pager/page-ends.js').End | null }} props
- *   after  on the last picture: the page the reading order goes on to
+ *   onRead?: (letter: import('../../utils/garden.js').GardenLetter) => void, after?: import('../pager/page-ends.js').End | null }} props
+ *   onRead  opens the letter a page's words are from, at those words
+ *   after   on the last picture: the page the reading order goes on to
  */
-export function GardenView({ page, onPageChange, onBack, tier, onTier, after = null }) {
+export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, after = null }) {
   // No audio in the Garden (Corbin 2026-10-22 23:5x): entering pauses the player where it is.
   useNoAudioHere();
   const [failed, setFailed] = React.useState(false);   // the picture being looked at did not load: nothing to zoom
@@ -304,6 +314,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, after = n
     };
   }, [tier]);
 
+  const letter = onRead ? gardenLetterAt(letters, page) : null;
   const goNext = () => { engine.turn('next'); };
   const goPrev = () => { engine.turn('prev'); };
   // The arrow keys turn the page here too (the reading pages' are hooks/use-desktop-keyboard.js), but not under an open sheet.
@@ -568,7 +579,10 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, after = n
 
       <div className="ws1-sr-only" aria-live="polite">{said}</div>
       <div className="garden-bottom-bar">
-        {after ? <button type="button" className="garden-after" onClick={after.onClick}><span className="garden-after-words"><small>{after.label}</small>{after.title}</span><UiIcon name="chev" size="sm" /></button> : null}
+        <div className="garden-goes">
+          {letter ? <GoesTo label={'Read in ' + /** @type {any} */ (COL_BY_KEY.get(letter.vol)).label} title={letter.title} onClick={() => onRead && onRead(letter)} /> : null}
+          {after ? <GoesTo {...after} /> : null}
+        </div>
         <div className="garden-ctl">
           <button className="garden-arrow-btn" onClick={goPrev} disabled={page <= 1} title="Previous page" aria-label="Previous page">
             <UiIcon name="back" />
