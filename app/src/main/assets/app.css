@@ -3362,6 +3362,9 @@
     /* lw-ui-19: the value breaks at its spaces and hyphens onto three centred lines at most ("Text-to-" / "speech"; in a
        360 px tile at 180 % "Text-" / "to-" / "spee...", "speech" alone being wider than the tile; Up next is three lines there too); one line cut with an ellipsis read "Text-to-spe..." at 130 % on a 1024 px tablet and 180 % on a 600 px one. */
     .np-tool-value { max-width: 100%; overflow: hidden; color: var(--text-2); font-family: var(--font-ui); font-size: min(var(--ts-label), 17px); line-height: var(--lh-label); text-align: center; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+    /* 360 px at a large size: "Up next" and "Benjamin" keep to one line in their quarter of the row. */
+    .vot-large-text .np-tools .np-tool { padding-left: 1px; padding-right: 1px; }
+    .vot-large-text .np-tool-value { font-size: min(var(--ts-label), 17px, 4.2vw); }
     .np-live { display: block; width: 100%; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); text-align: left; }
     .np-live-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; margin-bottom: 8px; }
     .np-live-head > * { flex: 0 0 auto; max-width: 100%; }   /* no room for both: each keeps its line, one under the other */
