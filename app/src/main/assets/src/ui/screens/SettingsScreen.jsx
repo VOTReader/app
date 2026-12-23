@@ -1352,10 +1352,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <SelectField
               title="Bible translation"
               label="Bible translation"
-              desc={<TranslationInfoDesc />}
-              line="The words of the Bible, wherever you read it"
-              moreTitle="The Restored Name editions"
-              moreLabel="NKJV-R · KJV-R"
+              desc="The words of the Bible, wherever you read it"
+              about={<TranslationInfoDesc />}
+              aboutTitle="The Restored Name editions"
+              aboutSub="NKJV-R · KJV-R"
               find="version edition restored name yahushua language spanish español king james kjv nkjv new"
               value={settings.translation || "nkjv"}
               valueLabel={editionShownLabel(settings.translation || "nkjv")}

@@ -1,12 +1,5 @@
-/* SelectField ⓘ-description tests.
-   ─────────────────────────────────
-   The Bible Translation row now passes a React NODE as `desc` (the
-   Restored-Name editions' reasoning + the AI-assistance disclaimer,
-   TranslationInfoDesc in SettingsScreen.jsx) where every other caller passes
-   a string. Lock down: (A) a node desc renders behind the ⓘ toggle exactly
-   like a string desc — hidden until tapped, hidden again on re-tap; (B) the
-   string path keeps working. (The real TranslationInfoDesc copy is
-   preview-verified; its wording is deliberately not pinned here.) */
+/* SelectField: the row's line, its sheet, and the page about the choice that opens from the sheet's foot (the Bible
+   translation's Restored Name editions; the real copy is TranslationInfoDesc in SettingsScreen.jsx). */
 
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
@@ -28,20 +21,16 @@ describe('SelectField — description', () => {
     expect(screen.queryByLabelText('Show description for Row')).toBeNull();
   });
 
-  it('renders a React-node desc (paragraphs + list)', () => {
-    const node = (
-      <>
-        lead sentence
-        <p>Editions were prepared with AI assistance and may contain errors.</p>
-        <ul><li>rule one</li><li>rule two</li></ul>
-      </>
-    );
-    render(<SelectField title="Row" label="Row" desc={node} line="one plain line" value="a" options={OPTIONS} onChange={() => {}} />);
-    expect(screen.getByText('one plain line')).toBeTruthy();
+  it('a page about the choice opens from the foot of the picker, and the row stays one button', () => {
+    render(<SelectField label="Row" desc="one plain line" about={<p>Prepared with AI assistance.</p>} aboutTitle="The Restored editions" aboutSub="A · B"
+      value="a" options={OPTIONS} onChange={() => {}} />);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(screen.queryByText(/AI assistance/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'More about Row' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Row: Alpha' }));
+    fireEvent.click(screen.getByRole('button', { name: 'About the Restored editions' }));
+    expect(screen.getByRole('dialog', { name: 'The Restored editions' })).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: 'Row' })).toBeNull();
     expect(screen.getByText(/AI assistance/)).toBeTruthy();
-    expect(screen.getByText('rule one')).toBeTruthy();
   });
 });
 

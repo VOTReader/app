@@ -17,12 +17,11 @@ import { UiIcon } from './UiIcon.jsx';
    `valueStyle` does the same for the closed row's current-value span.
    `heard` (lw-check-a11y): the row's name for a screen reader when its shown label repeats on the same page (Sharing's
    When I copy / When I share rows); the words shown stay `label`. `sheetNote` is the sheet's muted line under the options. */
-export function SelectField({ title, label, desc, line = null, value, options, onChange, valueStyle = null, valueLabel = null,
-  find = '', moreTitle = null, moreLabel = null, sheetSub = null, sheetFoot = null, sheetTop = null, heard = null, sheetAs = null, sheetNote = '' }) {
+export function SelectField({ title = '', label, desc, value, options, onChange, valueStyle = null, valueLabel = null,
+  find = '', about = null, aboutTitle = '', aboutSub = null, sheetSub = null, sheetFoot = null, sheetTop = null, heard = null, sheetAs = null, sheetNote = '' }) {
   const [open, setOpen] = React.useState(false);
-  // WS1 settings (st-restored): a long description (a node, not a sentence) waits behind "More" under its one plain line.
-  // WS2 settings (st-restored): with a moreTitle, More opens it as a readable page in a sheet of its own.
-  const long = desc != null && typeof desc !== 'string';
+  // A page about the choice itself (`about`, titled aboutTitle) opens from the foot of the picker, so the row is one thing
+  // to press like every other row.
   const [more, setMore] = React.useState(false);
   const fieldId = React.useId();
   const sheetId = `select-sheet-${fieldId}`;
@@ -31,7 +30,7 @@ export function SelectField({ title, label, desc, line = null, value, options, o
   // valueLabel: the closed row may say more than the option's own label (U09.2: "WEB · NKJV until it downloads").
   const shown = valueLabel || selected.label;
   // WS2 settings (st-find): the row is found by its name, its line, its options' names and its synonyms.
-  const f = useSettingsFind([label, typeof desc === 'string' ? desc : '', line || '', find, ...options.map((o) => o.label)].join(' '));
+  const f = useSettingsFind([label, desc || '', find, ...options.map((o) => o.label)].join(' '));
   if (!f.show) return null;
   // `sheetAs`: a sheet built on SelectSheet that takes its props (Letter voice opens VoicePicker's one voice sheet).
   const Sheet = sheetAs || SelectSheet;
@@ -40,23 +39,22 @@ export function SelectField({ title, label, desc, line = null, value, options, o
   return (
     <div className="settings-row" data-found={f.place ? '' : undefined}>
       <div className="settings-row-head">
-        <SetRowText place={f.place} label={label} desc={long ? line : desc} descId={descId} told>
-          {long ? <button type="button" className="ui-link ws1-more" aria-expanded={more} aria-label={more ? undefined : 'More about ' + label} aria-haspopup={moreTitle ? 'dialog' : undefined} onClick={() => setMore((v) => !v)}>{more && !moreTitle ? 'Less' : 'More'}</button> : null}
-        </SetRowText>
+        <SetRowText place={f.place} label={label} desc={desc} descId={descId} told />
         <button type="button" className={'settings-select-trigger' + (valueStyle && valueStyle.display === 'none' ? ' is-bare' : '')} aria-label={(heard || label) + ': ' + shown} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? sheetId : undefined}
-          aria-describedby={desc && (!long || line) ? descId : undefined} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
+          aria-describedby={desc ? descId : undefined} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
           <span className="settings-row-value" style={valueStyle}>{shown}</span>
           <UiIcon name="chev" className="ui-row-chev" />
         </button>
       </div>
-      {long && more && !moreTitle ? <div className="settings-row-desc ws1-more-body">{desc}</div> : null}
-      {long && moreTitle ? (
-        <ActionSheet open={more} onClose={() => setMore(false)} title={moreTitle} sub={moreLabel} className="ws2-more-sheet" cancelLabel="Close">
-          <div className="ws2-more-page">{desc}</div>
+      {about ? (
+        <ActionSheet open={more} onClose={() => setMore(false)} title={aboutTitle} sub={aboutSub} className="ws2-more-sheet" cancelLabel="Close">
+          <div className="ws2-more-page">{about}</div>
         </ActionSheet>
       ) : null}
       <Sheet id={sheetId} open={open} onClose={() => setOpen(false)} title={title || label}
-        value={value} options={options} onChange={onChange} sub={sheetSub} top={sheetTop} note={sheetNote}>{sheetFoot}</Sheet>
+        value={value} options={options} onChange={onChange} sub={sheetSub} top={sheetTop} note={sheetNote}>
+        {about ? <button type="button" className="ui-link" aria-haspopup="dialog" onClick={() => { setOpen(false); setMore(true); }}>{'About ' + aboutTitle.replace(/^The /, 'the ')}</button> : sheetFoot}
+      </Sheet>
     </div>
   );
 }

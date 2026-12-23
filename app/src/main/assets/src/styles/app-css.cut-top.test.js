@@ -38,7 +38,7 @@ describe('a small control is seen to be one', () => {
     expect(rule('.ui-link')).toMatch(/border: 1px solid var\(--line\); border-radius: var\(--r-pill\)/);
     expect(rule('.bar-text-action')).toMatch(/border: 1px solid var\(--btn-line\)/);
     expect(rule('.ui-btn.is-text')).toMatch(/border-color: var\(--line\)/);
-    for (const own of ['.pl-other', '.pl-foot-link', '.pm-under', '.related-more', '.listen-recent-more', '.listen-chapters-all', '.prophecy-place', '.ws1-more', '.ws3-days-more']) {
+    for (const own of ['.pl-other', '.pl-foot-link', '.pm-under', '.related-more', '.listen-recent-more', '.listen-chapters-all', '.prophecy-place', '.ws3-days-more']) {
       expect(rule(own), own).not.toMatch(/border|background|padding|color/);
     }
   });

@@ -5773,8 +5773,6 @@
     .ws1-txtsize-foot { display:flex; align-items:center; gap:var(--sp-2); padding:var(--sp-1) var(--card-pad) var(--sp-3); }
     .ws1-txtsize-foot .txtsize-value { font-family:var(--font-ui); font-size:var(--ts-value); letter-spacing:0; color:var(--text-1); }
     .ws1-door { margin:0 0 var(--sp-3); }
-    .ws1-more { position:relative; z-index:1; align-self:flex-start; margin-top:var(--sp-2); }   /* over the row's own tap */
-    .ws1-settings .ws1-more-body { padding:0 var(--card-pad) var(--sp-3); }
     /* A Settings summary is never cut, so it wraps: with the base nowrap left on, a long one ran past the card at 360
        ('A short tour: thirteen stops, about three minu', rel12 picture 1) and under its chevron (Sharing). */
     .ws1-settings .ui-row-meta { white-space:normal; overflow-wrap:break-word; text-wrap:pretty; overflow:visible; text-overflow:clip; -webkit-line-clamp:unset; }
