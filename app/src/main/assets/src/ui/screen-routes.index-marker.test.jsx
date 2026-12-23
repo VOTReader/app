@@ -64,8 +64,14 @@ describe("the index 'you are here' marker does not follow the resume-dot setting
     const routes = makeRoutes({ activeReadKey: 'vol:one', lastReadLetterMap: { one: 'v1-letter-7' } });
     expect(find(routes['vot-one-index'](), G.VolumeLetterIndex).props.currentLetter).toBe('v1-letter-7');
   });
-  it('a volume letter index: no marker when the reader is reading another volume', () => {
-    const routes = makeRoutes({ activeReadKey: 'vol:two', lastReadLetterMap: { one: 'v1-letter-7' } });
+  /* The rule mw12 kept from the days of one dot: a letter of Volume Two, or a chapter, took the place in Volume One
+     off its contents page, and the reader who came back to it was not told where they had been. */
+  it.each(['vol:two', 'psalms', 'bible-study-purity', null])('a volume letter index: keeps its own place while %s is being read', (activeReadKey) => {
+    const routes = makeRoutes({ activeReadKey, lastReadLetterMap: { one: 'v1-letter-7', two: 'v2-letter-1' } });
+    expect(find(routes['vot-one-index'](), G.VolumeLetterIndex).props.currentLetter).toBe('v1-letter-7');
+  });
+  it('a volume letter index: no marker in a volume nothing has been read in', () => {
+    const routes = makeRoutes({ activeReadKey: 'vol:two', lastReadLetterMap: { two: 'v2-letter-1' } });
     expect(find(routes['vot-one-index'](), G.VolumeLetterIndex).props.currentLetter).toBeNull();
   });
 });

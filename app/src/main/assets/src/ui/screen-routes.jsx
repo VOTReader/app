@@ -484,8 +484,9 @@ export function buildScreenRoutes({
     const props = {
       onSelect: nav,
       onSelectPreface: col.prefaceGlobal ? nav : undefined,
-      // The index marker is not the resume dot (Wave 0 note above; sweep mw12): no showReadingDot here.
-      currentLetter: activeReadKey === ('vol:' + volKey) ? (lastReadLetterMap[volKey] || null) : null,
+      // Where the reader is in THIS volume, whatever they have read since (ov3-letter: one psalm took the place off every
+      // volume). Nor is it the resume dot (Wave 0 note above; sweep mw12): no showReadingDot here.
+      currentLetter: lastReadLetterMap[volKey] || null,
       isRead: (id) => isRead(col.readKey, id),
       progressKeyFor: (id) => getReadKey(col.readKey, id),
       markAsReadEnabled: settings.markAsRead,
