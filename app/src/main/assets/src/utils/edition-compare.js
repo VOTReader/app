@@ -7,9 +7,8 @@
    (the service worker's cache on the web, the APK's own assets) is read from
    its file, its verses taken and the ~32 MB object let go before the next
    (one at a time, never put on window, so nothing stays held); one not on
-   the device is named on a quiet "Not downloaded" line and never fetched.
-   Where the device cannot say (a page no worker controls), only the editions
-   in memory show.
+   the device is named, and fetched only when the reader taps it. Where the
+   device keeps nothing (a page no worker controls), each is fetched so.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { editionVerse } from '../data/translations.js';
@@ -124,7 +123,7 @@ export function compareEditions() {
   for (const code of editionCodes()) {
     const base = _baseOf(code);
     if (there(code) && (!base || base === 'nkjv' || there(base))) shown.push(code);
-    else if (st.missing.includes(code) || (base && st.missing.includes(base))) missing.push(code);
+    else if (st.phase === 'unsupported' || st.missing.includes(code) || (base && st.missing.includes(base))) missing.push(code);
   }
   return { shown, missing };
 }

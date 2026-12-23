@@ -102,19 +102,20 @@ describe('compareParts', () => {
 });
 
 describe('EditionCompare', () => {
-  it('shows each edition on the device under its name and names the one not downloaded, fetching only device files', async () => {
+  it('shows each edition on the device under its name, then the one not here by its whole name, fetching only device files', async () => {
     render(<EditionCompare cite="Daniel 7:13" />);
     await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
     await waitFor(() => expect(screen.getAllByText('KJV 7:13')).toHaveLength(2)); // KJV, and KJV-R over it
     expect(screen.getByText('NKJV 7:13')).toBeTruthy(); // NKJV-R, silent here, reads the NKJV
-    expect(document.querySelector('.sc-compare-note').textContent).toBe('Not downloaded: HNV. Download (5 MB)');
+    expect(document.querySelector('.sc-compare-note').textContent).toBe('Tap a translation to read it here.');
+    expect(document.querySelector('.sc-compare-get').textContent).toBe('HNVHebrew Names Version');
     const labels = [...document.querySelectorAll('.sc-compare-ed')].map((n) => n.firstChild.textContent);
-    expect(labels).toEqual(['NKJV-R', 'WEB', 'KJV', 'KJV-R']);
+    expect(labels).toEqual(['NKJV-R', 'WEB', 'KJV', 'KJV-R', 'HNV']);
     expect(fetched.map((u) => /bible-([a-z]+)\.js$/.exec(u)[1]).sort()).toEqual(['rkjv', 'rnkjv', 'web']);
     expect(window.BIBLE_WEB).toBeUndefined(); // read and let go, never put on window
   });
 
-  it('downloads the missing one from its own line, and shows it beside the rest', async () => {
+  it('a tap brings the missing one, and its words stand where its name did', async () => {
     const match = caches.match;
     let kept = false;
     vi.stubGlobal('caches', { match: vi.fn(async (url) => (kept && url === editionUrl('hnv') ? {} : match(url))) });
@@ -122,10 +123,35 @@ describe('EditionCompare', () => {
     vi.stubGlobal('fetch', vi.fn(async (url) => { if (url === editionUrl('hnv')) kept = true; return get(url); }));
     render(<EditionCompare cite="Daniel 7:13" />);
     await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: 'Download (5 MB)' }));
+    fireEvent.click(screen.getByRole('button', { name: /Hebrew Names Version/ }));
     await waitFor(() => expect(screen.getByText('HNV 7:13')).toBeTruthy());
     expect(screen.getByText('WEB 7:13')).toBeTruthy();
     expect(document.querySelector('.sc-compare-note')).toBeNull();
+    expect([...document.querySelectorAll('.sc-compare-ed')].map((n) => n.firstChild.textContent)).toEqual(['NKJV-R', 'WEB', 'KJV', 'KJV-R', 'HNV']);
+  });
+
+  it('one that cannot be fetched keeps its name, says so, and is brought by the next tap', async () => {
+    const get = fetch;
+    let down = true;
+    vi.stubGlobal('fetch', vi.fn(async (url) => { if (down && url === editionUrl('hnv')) throw new TypeError('offline'); return get(url); }));
+    render(<EditionCompare cite="Daniel 7:13" />);
+    const row = () => screen.getByRole('button', { name: /Hebrew Names Version/ });
+    await waitFor(() => expect(row()).toBeTruthy());
+    fireEvent.click(row());
+    await waitFor(() => expect(row().textContent).toContain('Couldn’t open it. Check your connection'));
+    down = false;
+    fireEvent.click(row());
+    await waitFor(() => expect(screen.getByText('HNV 7:13')).toBeTruthy());
+  });
+
+  it('where the browser keeps nothing, each edition can still be read by a tap, and nothing offers to download them all', async () => {
+    Object.defineProperty(navigator, 'serviceWorker', { value: { controller: null }, configurable: true });
+    render(<EditionCompare cite="Daniel 7:13" />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /World English Bible/ })).toBeTruthy());
+    expect(fetched).toEqual([]);
+    expect(screen.queryByRole('button', { name: /^Download/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /World English Bible/ }));
+    await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
   });
 
   it("reads Matthew from each edition's plain Matthew, not the study book id (Corbin 10-24: every edition 'Not in this translation' on Matthew 19:14)", async () => {
@@ -170,11 +196,11 @@ describe('the NKJV beside the others', () => {
     const { unmount } = render(<EditionCompare cite="Daniel 7:13" nkjv />);
     await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
     const names = () => [...document.querySelectorAll('.sc-compare-ed')].map((n) => n.firstChild.textContent);
-    expect(names()).toEqual(['NKJV', 'NKJV-R', 'WEB', 'KJV', 'KJV-R']);
+    expect(names()).toEqual(['NKJV', 'NKJV-R', 'WEB', 'KJV', 'KJV-R', 'HNV']);
     unmount();
     render(<EditionCompare cite="Daniel 7:13" />);
     await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
-    expect(names()).toEqual(['NKJV-R', 'WEB', 'KJV', 'KJV-R']);
+    expect(names()).toEqual(['NKJV-R', 'WEB', 'KJV', 'KJV-R', 'HNV']);
   });
 });
 

@@ -4,13 +4,15 @@
    Under a note card's verse, once its "Compare" is pressed, and in the
    sheet of a verse chosen on the page (VerseSheet, `nkjv`: with the NKJV as
    the first row, since no verse stands above it): the same reference in
-   every other edition on this device, each under its short name, then one dim line naming the editions not downloaded, with the
-   download. The text is never cut. Nothing is fetched until it is drawn,
-   and nothing is downloaded unasked: utils/edition-compare.js reads only
-   what is in memory or already on the device.
+   every other edition on this device, each under its short name, then every
+   edition that is not here yet, by its whole name: a tap brings that one and
+   its words stand where its name did (12-23: until then the only way to see
+   the King James beside the NKJV was to download all of them, 67 MB). What is
+   brought stays on the device, as the worker keeps every edition it fetches.
+   The text is never cut, a row never moves while it is open, and nothing is
+   fetched unasked.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { deviceCopy } from '../../utils/device-word.js';
 import { translationLabel, translationName, translationLang } from '../../data/translations.js';
 import { OfflineEditions, editionBytes, formatEditionBytes } from '../../utils/offline-editions.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -48,21 +50,25 @@ function CompareVerses({ code, text }) {
   );
 }
 
-/** @typedef {{ cite: string | null, phase: 'loading' | 'ready', shown: string[], missing: string[], rows: Record<string, CompareText | null | undefined>, none: boolean }} Seen */
+/**
+ * order: the rows, those on the device when it opened first; away: how many of them stand first
+ * asked: the editions tapped to be brought
+ * @typedef {{ cite: string | null, phase: 'loading' | 'ready', order: string[], away: number, missing: string[], asked: string[], rows: Record<string, CompareText | null | undefined>, none: boolean }} Seen
+ */
 /** @type {Seen} */
-const NOTHING = { cite: null, phase: 'loading', shown: [], missing: [], rows: {}, none: false };
+const NOTHING = { cite: null, phase: 'loading', order: [], away: 0, missing: [], asked: [], rows: {}, none: false };
 
-/** The editions not on the device, and the way to have them: Settings' own "Download all" (OfflineEditions), its progress
- *  told here. Each shows its words above as it lands. @param {{ missing: string[], alone: boolean }} props */
-function CompareMissing({ missing, alone }) {
+/** All of them at once, for reading with no signal: Settings' own "Download all" (OfflineEditions), its progress told here.
+ *  Nothing where the browser keeps nothing. @param {{ missing: string[] }} props */
+function CompareAll({ missing }) {
   const { phase, done, total } = OfflineEditions.getState();
   if (phase === 'downloading') return <p className="sc-compare-note" role="status">{'Downloading ' + Math.min(done + 1, total) + ' of ' + total + '…'}</p>;
-  if (!missing.length) return alone ? <p className="sc-compare-note">{deviceCopy('No other translations on this phone yet.')}</p> : null;
+  if (phase === 'unsupported' || missing.length < 2) return null;
   return (
     <p className="sc-compare-note">
-      {'Not downloaded: ' + missing.map(translationLabel).join(', ') + (phase === 'stopped' ? '. The download stopped. Check your connection, then try again. ' : '. ')}
+      {phase === 'stopped' ? 'The download stopped. Check your connection, then try again. ' : null}
       <button type="button" className="note-card-link" onClick={() => { void OfflineEditions.downloadAll(); }}>
-        {(phase === 'stopped' ? 'Try again' : missing.length > 1 ? 'Download all' : 'Download') + ' (' + formatEditionBytes(editionBytes(missing)) + ')'}
+        {(phase === 'stopped' ? 'Try again' : 'Download all') + ' (' + formatEditionBytes(editionBytes(missing)) + ')'}
       </button>
     </p>
   );
@@ -73,6 +79,11 @@ export function EditionCompare({ cite, nkjv = false }) {
   const [seen, setSeen] = React.useState(NOTHING);
   useStoreVersion(OfflineEditions);
   const held = OfflineEditions.getState().have.length;   // one more on the device: read again, keeping what is shown
+  const now = React.useRef(cite);
+  now.current = cite;
+  React.useEffect(() => () => { now.current = null; }, []);
+  /** @param {string} code @param {CompareText | null} text */
+  const put = (code, text) => setSeen((s) => ({ ...s, rows: { ...s.rows, [code]: text } }));
 
   React.useEffect(() => {
     if (!cite) return undefined;
@@ -89,32 +100,62 @@ export function EditionCompare({ cite, nkjv = false }) {
       const parts = compareParts(cite);
       const { shown, missing } = compareEditions();
       if (!parts.length) { setSeen({ ...NOTHING, cite, phase: 'ready', none: true }); return; }
-      setSeen((s) => ({ ...s, phase: 'ready', missing, none: false, ...(nkjv ? { shown: ['nkjv', ...shown], rows: { ...s.rows, nkjv: compareText(parts, 'nkjv') } } : { shown }) }));
-      await readCompare(cite, parts, shown, (code, text) => {
-        setSeen((s) => ({ ...s, rows: { ...s.rows, [code]: text } }));
-      }, isLive);
+      const first = nkjv ? ['nkjv', ...shown] : shown;
+      setSeen((s) => ({ ...s, phase: 'ready', missing, none: false,
+        ...(s.order.length ? {} : { order: [...first, ...missing], away: first.length }),
+        rows: nkjv ? { ...s.rows, nkjv: compareText(parts, 'nkjv') } : s.rows }));
+      await readCompare(cite, parts, shown, put, isLive);
     })();
     return () => { live = false; };
   }, [cite, held, nkjv]);
   const state = seen.cite === cite ? seen : NOTHING;
 
+  /** One edition he tapped: its file is fetched, which leaves it on the device, and its words take its row. @param {string} code */
+  const bring = async (code) => {
+    const at = /** @type {string} */ (cite);
+    const isLive = () => now.current === at;
+    setSeen((s) => ({ ...s, asked: [...s.asked, code], rows: { ...s.rows, [code]: undefined } }));
+    await readCompare(at, compareParts(at), [code], (c, text) => {
+      if (text) put(c, text);
+      else setSeen((s) => ({ ...s, asked: s.asked.filter((x) => x !== c), rows: { ...s.rows, [c]: null } }));
+    }, isLive);
+    if (isLive()) await OfflineEditions.check();
+  };
+
   if (!cite) return null;
+  /** Still to be asked for: a row that is its name. @param {string} code */
+  const away = (code) => !state.rows[code] && state.missing.includes(code) && !state.asked.includes(code);
   return (
-    <div className="sc-compare" role="group" aria-label="Other translations" aria-busy={state.phase !== 'ready' || state.shown.some((c) => state.rows[c] === undefined)}>
+    <div className="sc-compare" role="group" aria-label="Other translations" aria-busy={state.phase !== 'ready' || state.order.some((c) => state.rows[c] === undefined && !away(c))}>
       {state.phase === 'loading' ? <p className="sc-compare-note">Loading…</p> : null}
       {state.none ? <p className="sc-compare-note">This verse can’t be compared.</p> : null}
-      {state.shown.map((code) => {
+      {state.order.map((code, i) => {
         const text = state.rows[code];
+        const hint = i === state.away && state.order.some(away) ? <p className="sc-compare-note">Tap a translation to read it here.</p> : null;
+        if (away(code)) {
+          return (
+            <React.Fragment key={code}>
+              {hint}
+              <button type="button" className="sc-compare-row sc-compare-get" onClick={() => { void bring(code); }}>
+                <span className="sc-compare-ed">{translationLabel(code)}</span>
+                <span className="sc-compare-name">{translationName(code)}{text === null ? <span className="sc-compare-none">Couldn’t open it. Check your connection, then tap to try again.</span> : null}</span>
+              </button>
+            </React.Fragment>
+          );
+        }
         return (
-          <div key={code} className="sc-compare-row">
-            <span className="sc-compare-ed">{translationLabel(code)}<span className="sr-only">{', ' + translationName(code)}</span></span>
-            {text === undefined ? <p className="sc-compare-text sc-compare-wait">Reading…</p>
-              : text === null ? <p className="sc-compare-text sc-compare-none">Couldn’t open this one</p>
-                : <div className="sc-compare-body"><CompareVerses code={code} text={text} /></div>}
-          </div>
+          <React.Fragment key={code}>
+            {hint}
+            <div className="sc-compare-row">
+              <span className="sc-compare-ed">{translationLabel(code)}<span className="sr-only">{', ' + translationName(code)}</span></span>
+              {text === undefined ? <p className="sc-compare-text sc-compare-wait" role="status">Reading…</p>
+                : text === null ? <p className="sc-compare-text sc-compare-none">Couldn’t open this one</p>
+                  : <div className="sc-compare-body"><CompareVerses code={code} text={text} /></div>}
+            </div>
+          </React.Fragment>
         );
       })}
-      {state.phase === 'ready' && !state.none ? <CompareMissing missing={state.missing} alone={state.shown.length <= (nkjv ? 1 : 0)} /> : null}
+      {state.phase === 'ready' && !state.none ? <CompareAll missing={state.missing} /> : null}
     </div>
   );
 }
