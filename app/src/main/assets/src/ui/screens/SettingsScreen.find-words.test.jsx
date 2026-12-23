@@ -46,6 +46,8 @@ describe('Find a setting knows the words people type', () => {
     ['bug', 'Problem log'], ['not working', 'Problem log'],
     ['start over', 'Delete all my data'], ['factory reset', 'Delete all my data'],
     ['unread', 'Mark as read'],
+    ['text too small', 'Text size'], ['sepia', 'Theme'], ['king james', 'Bible translation'], ['screen turns off', 'Keep screen on while reading'],
+    ['close tabs', 'Tabs'], ['lost phone', 'Restore from a backup'], ['phone broke', 'Restore from a backup'], ['lock', 'Protection'], ['cookies', 'Protection'],
     ['tips', 'Show me around'], ['help', 'Show me around'],
     ['update', 'About VOTReader'], ['whats new', 'About VOTReader'], ['credits', 'About VOTReader'],
   ])('“%s” finds %s', (query, label) => {
@@ -69,6 +71,10 @@ describe('Find a setting knows the words people type', () => {
     type('sleep timer');
     expect(also()).toContain('Sleep timer');
     expect(screen.getByRole('status').textContent).toBe('That is not in Settings. It is here:');
+    type('reorder home');
+    expect(also()).toContain('The order of the cards');
+    type('my journal');
+    expect(also()).toContain('Notes, highlights and journal');
     type('highlighter color');
     expect(also()).toContain('Highlight colors');
     type('reminder');

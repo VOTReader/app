@@ -853,6 +853,8 @@ const ELSEWHERE = [
   { title: 'Reading plans', where: 'In the Yours tab', opens: 'onOpenPlans', find: 'reading plans library yours plan schedule daily year reminder remind notification notifications alarm' },
   { title: 'History', where: 'What you have opened', opens: 'onHistory', find: 'see history recent recently read opened last visited' },
   { title: 'Sleep timer', where: 'In the player, while something plays', opens: null, find: 'sleep timer stop playing bedtime night' },
+  { title: 'The order of the cards', where: 'At the foot of the Read tab', opens: null, find: 'home screen read tab reorder rearrange move sort arrange cards tiles first page' },
+  { title: 'Notes, highlights and journal', where: 'In the Yours tab', opens: null, find: 'see find list all bookmarks notebooks diary entries saved' },
   { title: 'Highlight colors', where: 'Press and hold words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
 ];
 
@@ -1297,7 +1299,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         <RootCard mode={mode}>
         <SettingsGroup sub={glance.appearance} {...groupProps('appearance')}>
           {/* WS1 settings (st-look): Theme is Dark | Light (X-hidden 1 "theme"), then text size, then the font. */}
-          <Findable label="Theme" text="dark light mode night day look colour color black white bright brightness background">
+          <Findable label="Theme" text="dark light mode night day look colour color black white bright brightness background sepia cream paper">
             <SectionLabel>Theme</SectionLabel>
             <Segmented label="Theme" className="ws1-theme" options={[{ id: 'dark', label: <><UiIcon name="moon" size="sm" />Dark</> }, { id: 'light', label: <><UiIcon name="sun" size="sm" />Light</> }]}
               value={theme === 'light' ? 'light' : 'dark'} onChange={(v) => { if (v !== theme) onThemeChange(v); }} />
@@ -1306,7 +1308,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               it default, looks better anyway") — pure-black surfaces are
               now the dark theme's own tokens in app.css. A persisted
               settings.trueBlack key is an ignored orphan. */}
-          <Findable label="Text size" text="font bigger smaller larger large small big print zoom letters scale hard to read see eyes glasses">
+          <Findable label="Text size" text="font bigger smaller larger large small tiny big print zoom magnify letters scale hard to read see eyes glasses">
             <SectionLabel>Text size</SectionLabel>
             <div className="settings-card">
               <TextSizeSliderRow
@@ -1340,7 +1342,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               line="The words of the Bible, wherever you read it"
               moreTitle="The Restored Name editions"
               moreLabel="NKJV-R · KJV-R"
-              find="version edition restored name yahushua language spanish español"
+              find="version edition restored name yahushua language spanish español king james kjv nkjv new"
               value={settings.translation || "nkjv"}
               valueLabel={editionShownLabel(settings.translation || "nkjv")}
               options={TRANSLATION_OPTIONS.map((/** @type {any} */ o) => ({ ...o, desc: String(o.desc || '').replace(/\s—\s/g, ', ') }))}
@@ -1391,7 +1393,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <SettingsRow
               label="Keep screen on while reading"
               desc="The screen doesn’t dim or lock while the app is open"
-              find="awake dim lock battery sleep dark black timeout"
+              find="awake dim lock locks battery sleep dark black timeout goes shuts"
               checked={settings.keepScreenOn !== false}
               onToggle={() => onToggle("keepScreenOn")}
             />
@@ -1682,6 +1684,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <SettingsRow
               label="Tabs"
               desc="Keep up to 50 pages open at once. When this is off, your open tabs wait for you."
+              find="close several many more than one"
               checked={!!settings.tabsEnabled}
               onToggle={() => onToggle("tabsEnabled")}
             />
@@ -1787,7 +1790,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </Findable>}
           <div className="settings-card">
             {nothingHere && mode !== 'search' ? null : <SettingsNavRow icon="reset" label="Restore from a backup" desc={deviceCopy("Pick the backup file (.votbak). Add what is missing here, or replace what is here.")}
-              find="import restore votbak load lost lose missing gone deleted notes undo recover get back bring back" disabled={backupBusy} onClick={doRestore} />}
+              find="import restore votbak txt load lost lose missing gone deleted notes undo recover get back bring back phone stolen broken broke" disabled={backupBusy} onClick={doRestore} />}
             <SettingsNavRow icon="phone" label={moveTitle()} desc={canSend && !nothingHere ? 'Send yourself a backup, then open it there' : 'Three steps: back up, send the file, restore'}
               find="new phone another other old change changed switch switching move moving transfer copy over sync device tablet computer laptop cloud icloud google drive" onClick={() => setMoving(true)} />
             <SettingsNavRow icon="check" label="Check a backup file" desc={deviceCopy("What is in it, and whether it is good. Nothing on this phone changes.")}
@@ -1804,13 +1807,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 <UiButton small className="ws2-pill-btn" onClick={() => { toggleWeekly(); }}>{weekly.on ? 'Turn off' : 'Turn on'}</UiButton>
               </DataRow>
             ) : null}
-            <DataRow label="Protection" desc={protection.line} value={protection.pill} pill find="persist persistence storage cleanup protect privacy private safe secure account login sign password who sees">
+            <DataRow label="Protection" desc={protection.line} value={protection.pill} pill find="persist persistence storage cleanup protect privacy private safe secure account login log sign password pin lock cookies tracking who sees">
               {showProtectButton ? <UiButton small className="ws2-pill-btn" onClick={() => { storageInfo.requestPersist(); }}>Protect now</UiButton> : null}
             </DataRow>
           </SettingsSection>
           {/* st-data2: how much is stored, then what goes wrong and starting over. */}
           <SettingsSection label="Storage">
-            <Findable text="Storage total app data space quota used offline library songs Garden images">
+            <Findable text="Storage total app data space quota used full free room memory offline library songs Garden images">
               <div className="ws3-meter">
                 {storageInfo.status === 'ready' && storageInfo.usage != null ? (
                   <>
@@ -1833,7 +1836,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <DataRow label="Your data" desc={userDataLine} value={userData ? formatBytes(userData.total) : 'Calculating…'} find="size bytes" />
             {/* U09.5: the web's offline library, standing (the APK carries every book in itself). */}
             {!(typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid)
-              ? <DataRow label="Reading offline" desc={<OfflineLibraryStatus />} find="offline library books cache every book without a connection ready"><OfflineLibraryReady /></DataRow> : null}
+              ? <DataRow label="Reading offline" desc={<OfflineLibraryStatus />} find="offline library books cache every book without a connection ready internet wifi signal airplane plane"><OfflineLibraryReady /></DataRow> : null}
             {dataSamples.length > 1 ? (
               <DataRow label="Growth" desc={growthLine(dataSamples)} value={formatBytes(dataSamples[dataSamples.length - 1].b)} find="trend size grows" />
             ) : null}

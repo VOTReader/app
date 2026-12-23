@@ -7,7 +7,7 @@ describe('settingsGlance', () => {
   it('a fresh profile reads as the defaults', () => {
     const g = settingsGlance({ settings: {}, theme: 'dark', textPercent: 100, fontLabel: 'System Serif' });
     expect(g.appearance).toBe('Dark · Standard text · System Serif');
-    expect(g.reading).toBe('NKJV · Headings on · Auto-scroll button off');
+    expect(g.reading).toBe('NKJV · Headings on');
     expect(g.listening).toBe('Automatic voice · Read-along on');
     expect(g.autoscroll).toBe('16 lines a minute · Button off');   // the switch is the play button on reading pages
     expect(g.topnav).toBe('Bookmark on reading pages on');

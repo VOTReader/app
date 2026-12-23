@@ -30,8 +30,9 @@ export function findWordsOf(text) {
 }
 
 /** Words that say nothing about which setting is meant ("how do I turn off the streaks"). */
-const SMALL_WORDS = new Set(['a', 'an', 'and', 'can', 'change', 'do', 'does', 'for', 'get', 'how', 'i', 'in', 'is', 'it', 'make', 'me', 'my', 'of', 'off', 'on',
-  'set', 'setting', 'settings', 'the', 'to', 'turn', 'want', 'where', 'with', 'you', 'your']);
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'are', 'at', 'be', 'by', 'can', 'cant', 'change', 'do', 'does', 'doesnt', 'dont', 'for', 'get', 'have', 'how', 'i', 'im', 'in',
+  'is', 'it', 'its', 'make', 'me', 'my', 'no', 'not', 'of', 'off', 'on', 'set', 'setting', 'settings', 'so', 'that', 'the', 'there', 'this', 'to', 'too', 'turn', 'turns', 'use', 'very',
+  'want', 'when', 'where', 'why', 'with', 'without', 'you', 'your']);
 
 /** What was typed, as the words the rows are asked for: small words drop unless nothing else was typed.
  * @param {string} query @returns {string[]} */
