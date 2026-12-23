@@ -113,21 +113,6 @@ describe('SrchSnippet (the box moves its text by whole lines)', () => {
     expect(parts(container).lines.style.marginTop, 'the phrase on the middle line').toBe('-4.5em');
   });
 
-  /* search walk item 6, the probe (2026-12-03): under "Where it appears" the lines are clamped to two (app.css FA2), so
-     their box measured two lines tall, the mark on the fourth line seemed to fit, and the box never moved. */
-  it('a text clamped to two lines is measured whole, so a mark past them is brought in', () => {
-    markLines = [4];
-    Element.prototype.getBoundingClientRect = function () {
-      const height = 2 * LH;
-      return /** @type {any} */ ({ top: 100, bottom: 100 + height, left: 0, right: 300, width: 300, height });
-    };
-    const { container, rerender } = render(<SrchSnippet text={text} terms={['beast']} />);
-    const { lines } = parts(container);
-    Object.defineProperty(lines, 'scrollHeight', { configurable: true, value: 6 * LH });
-    rerender(<SrchSnippet text={text} terms={['beast']} />);
-    expect(lines.style.marginTop).toBe('-6em'); // 4 lines × 31.5 px = 126 px = 6em of a 21 px font
-  });
-
   it('a typed word leads over a related word that comes first', () => {
     expect(leadMark([{ words: 1, rel: true }, { words: 1, rel: false }])).toBe(1);
     expect(leadMark([{ words: 1, rel: false }, { words: 3, rel: false }, { words: 3, rel: false }])).toBe(1);

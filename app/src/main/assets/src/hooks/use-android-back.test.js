@@ -230,7 +230,8 @@ describe('useAndroidBack — "Back to …" pill parity on chapter tap-throughs',
     expect(props.goStudiesHome).not.toHaveBeenCalled();
   });
 
-  it.each(['studies-home', 'blessed-index'])('%s opened from the Matthew study backs to the chapter it was opened from', (screen) => {
+  it.each(['studies-home', 'blessed-index', 'vot-one-index'])('%s opened from the Matthew study, or by its name in Search, backs to where it was opened from', (screen) => {
+    /** @type {any} */ (globalThis).COL_BY_INDEX_SC = new Map([['blessed-index', {}], ['vot-one-index', {}]]);
     const props = baseProps({ screen, fromLetterRef: { current: [{ sourceScreen: 'matthew-ch', sourceLetterTitle: 'Matthew 5' }] }, backActive: true });
     renderHook(() => useAndroidBack(props));
     expect(window.handleAndroidBack()).toBe('true');

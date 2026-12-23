@@ -55,6 +55,14 @@ describe('foldReprints', () => {
     expect(cards[0].also).toEqual([entry]);
   });
 
+  it('a text whose own name was typed whole keeps its place, the original in its "Also in" row', () => {
+    const entry = hit('wtlb', 'Peace', ABIDE);
+    const letter = hit('letter', 'I AM HE', ABIDE);
+    const topic = hit('answers', 'Regarding Peace', ABIDE);
+    const cards = foldReprints([entry, letter, topic], passageOf, TERMS, { keeps: (e) => e === entry });
+    expect(cards).toEqual([{ entry, also: [letter, topic] }]);
+  });
+
   it('never folds two originals of one standing (two letters, a letter and the verse it quotes, two entries)', () => {
     const a = hit('letter', 'One', ABIDE);
     const b = hit('letter', 'Two', ABIDE);

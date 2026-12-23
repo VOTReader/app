@@ -4,7 +4,8 @@
 
 /**
  * The first line a result's snippet box shows (search200 UX D5): whole lines only, the
- * line holding the first mark in the middle row where the text allows, a mark wrapped
+ * line holding the first mark in the middle row where the text allows (the second of two,
+ * so a verse whose second line says the words is read from its start), a mark wrapped
  * over two lines shown whole (its start always in view), and never past the last lines
  * that fill the box. Pure.
  * @param {{ startMid: number, endMid: number, lineHeight: number, height: number, rows: number }} m
@@ -18,7 +19,7 @@ export function firstLineShown({ startMid, endMid, lineHeight, height, rows }) {
   if (!(last > 0)) return 0;
   const start = Math.floor(startMid / lineHeight);
   const end = Math.max(start, Math.floor(endMid / lineHeight));
-  let first = start - Math.floor((rows - 1) / 2);
+  let first = start - Math.floor(rows / 2);
   if (end > first + rows - 1) first = Math.min(start, end - rows + 1);
   return Math.min(last, Math.max(0, first));
 }
@@ -105,9 +106,7 @@ export function SrchSnippet({ text, terms, start = undefined, typed = undefined,
         startMid: (first.top + first.bottom) / 2 - at.top,
         endMid: (last.top + last.bottom) / 2 - at.top,
         lineHeight: lh,
-        // the whole text: under "Where it appears" the lines are clamped to two until they move (app.css FA2), and
-        // their box measured only those two, so a mark past them seemed to fit and stayed hidden (search walk item 6)
-        height: Math.max(at.height, lines.scrollHeight || 0),
+        height: at.height,
         rows: Math.round(box.getBoundingClientRect().height / lh),
       });
       if (line > 0 && fs > 0) shift = '-' + Number((line * lh / fs).toFixed(4)) + 'em';

@@ -290,6 +290,18 @@ export function studyChapterIdByNum(studyId, num) {
   return ch && ch.id ? ch.id : null;
 }
 
+/**
+ * The verses a range lights in its first chapter. Across chapters ("John 14:20-15:3") the end verse is in the end
+ * chapter, so the first lights from the start verse to its end (sweep W32): 176 verses is the longest chapter (Psalm
+ * 119), and a number past the last verse lights nothing.
+ * @param {number} from @param {number|null|undefined} to @param {boolean} across @returns {number[]}
+ */
+function versesFrom(from, to, across) {
+  const vs = [];
+  for (let v = from; v <= (across ? from + 175 : to || from); v++) vs.push(v);
+  return vs;
+}
+
 export function useSearch({
   tabField,
   screen, bookId, chapterNum, letterId, studyId, studyChapterId, translation = 'nkjv',
@@ -520,13 +532,7 @@ export function useSearch({
         setBookId(effectiveBookId);
         setChapterNum(r.chapter);
         if (r.verseStart) {
-          const vs = [];
-          // Across chapters ("John 14:20-15:3") verseEnd is in the end chapter, so the first chapter
-          // lights from the start verse to its end (sweep W32): 176 verses is the longest chapter
-          // (Psalm 119), and a number past the last verse lights nothing.
-          const vEnd = r.chapterEnd > r.chapter ? r.verseStart + 175 : (r.verseEnd || r.verseStart);
-          for (let v = r.verseStart; v <= vEnd; v++) vs.push(v);
-          setSurpriseAnchor({ type: 'verse', verses: vs });
+          setSurpriseAnchor({ type: 'verse', verses: versesFrom(r.verseStart, r.verseEnd, r.chapterEnd > r.chapter) });
         } else {
           setSurpriseAnchor(null);
         }
@@ -563,7 +569,7 @@ export function useSearch({
     const doc = entry && entry.doc;
     if (!doc) return;
     const k = doc.kind;
-    if (k === 'verse' || k === 'chapter-title' || k === 'heading' || k === 'study-note' || k === 'cross-ref') {
+    if (k === 'verse' || k === 'chapter-title' || k === 'heading' || k === 'study-note' || k === 'cross-ref' || k === 'passage') {
       // doc.bookId is 'matthew' only in the Volumes engine (Study Bible);
       // Scriptures engine emits 'matthew-plain'. Route accordingly.
       setBookId(doc.bookId);
@@ -572,7 +578,9 @@ export function useSearch({
         // `edition` (search200 idea A): a verse its KJV wording found opens in the KJV for this visit (BibleChapterView);
         // the Matthew Study Bible reads one edition.
         const edition = entry.kjvWording && doc.bookId !== 'matthew' ? kjvVisitEdition(doc.translation) : null;
-        setSurpriseAnchor(edition ? { type: 'verse', verses: [doc.verseNum], edition } : { type: 'verse', verses: [doc.verseNum] });
+        // a Bible story found whole (search/passages.js) lights as a range does
+        const verses = k === 'passage' ? versesFrom(doc.verseNum, doc.verseEnd, doc.chapterEnd > doc.chapterNum) : [doc.verseNum];
+        setSurpriseAnchor(edition ? { type: 'verse', verses, edition } : { type: 'verse', verses });
       } else {
         setSurpriseAnchor(null);
       }

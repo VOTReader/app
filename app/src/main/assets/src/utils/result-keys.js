@@ -3,8 +3,7 @@
    links to reach the first result. Down now steps from the box to the first result and on, Up back again to the box. */
 
 /** What is on the way but is no result: a choice about the list, a link inside a sentence, a second button in a card. */
-const NOT_ROWS = '[role="tab"], [role="option"], .srch-more-link, .srch-corrected-link, .srch-corrected button, .srch-did-you-mean button,'
-  + ' .srch-sort-btn, .srch-scope-chip, .srch-quick-chip, .srch-clear-all, .srch-chip-remove, .srch-direct-listen';
+const NOT_ROWS = '[role="tab"], [role="option"], .srch-more-link, .ui-tool, .ui-chip, .ui-link, .srch-quick-chip, .srch-chip-remove, .srch-direct-listen';
 
 /** @param {HTMLElement | null} root @returns {HTMLButtonElement[]} */
 const rowsOf = (root) => (root ? /** @type {HTMLButtonElement[]} */ (Array.from(root.querySelectorAll('button:not([disabled])'))).filter((b) => !b.matches(NOT_ROWS)) : []);

@@ -338,8 +338,8 @@ export function useAndroidBack({
       // A study index opened from the Listening Library's Studies screen
       // (item 4b, 2026-09-24) shows the same pill: back matches it too.
       // A plan day's last page (ui/components/PlanMode.jsx) leaves the plan the same way, and so do the two lists
-      // the Matthew study's Further study opens (utils/study-links.js).
-      if ((s === "bible-ch" || s === "matthew-ch" || s === "bible-study-index" || s === "studies-home" || s === "blessed-index" || s === "plan-end") && backActiveRef.current) {
+      // the Matthew study's Further study opens (utils/study-links.js), and a list of letters opened by name in Search.
+      if ((s === "bible-ch" || s === "matthew-ch" || s === "bible-study-index" || s === "studies-home" || s === "plan-end" || COL_BY_INDEX_SC.has(s)) && backActiveRef.current) {
         tapThroughBackRef.current();
         return "true";
       }

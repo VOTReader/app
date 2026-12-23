@@ -8,7 +8,7 @@ afterEach(() => { delete (/** @type {any} */ (globalThis)).VOT_BIBLE; });
 
 describe('search-model', () => {
   it('the screen hands out the same helpers it used to export', () => {
-    for (const k of ['expandSnippetTerms', 'typedStopWords', 'scopeConflict', 'letterRefCards', 'searchMemo', 'matchCountLabel', 'groupInSiteOrder', 'correctedQuery']) {
+    for (const k of ['expandSnippetTerms', 'typedStopWords', 'letterRefCards', 'searchMemo', 'matchCountLabel', 'groupInSiteOrder', 'correctedQuery']) {
       expect(typeof (/** @type {any} */ (M))[k], k).toBe('function');
       expect((/** @type {any} */ (S))[k], k).toBe((/** @type {any} */ (M))[k]);
     }
@@ -49,9 +49,60 @@ describe('search-model', () => {
     } finally { g.resolveVerseText = prev; }
   });
 
-  it('scopeConflict and searchMemo as the screen used them', () => {
-    expect(M.scopeConflict({ kind: 'book', bookId: 'luke' }, 'volumes')).toEqual({ home: 'the Bible', tab: 'Volumes' });
-    expect(M.scopeConflict({ kind: 'book', bookId: 'matthew' }, 'volumes')).toBeNull();
-    expect(M.searchMemo('love', {}, null)).toBe(['love', 'all', 'nkjv', true, true, ''].join('\u0001'));
+  it('searchMemo: one key per query and setting, not per tab', () => {
+    expect(M.searchMemo('love', {})).toBe(['love', 'nkjv', true, true, ''].join('\u0001'));
+    expect(M.searchMemo('love', { searchCorpus: 'volumes' })).toBe(M.searchMemo('love', {}));
+    expect(M.searchMemo('love', {}, true)).not.toBe(M.searchMemo('love', {}));
+  });
+
+  it('placeLine: a chapter by its own title, a book by its length, nothing for a run or a Bible not loaded', () => {
+    const g = /** @type {any} */ (globalThis);
+    const had = g.BOOKS;
+    try {
+      delete g.BOOKS;
+      expect(M.placeLine({ kind: 'ref-book', bookId: 'jude' })).toBe('');
+      g.BOOKS = { jude: { chapters: [{ num: 1, title: 'Contend for the Faith' }] }, 'matthew-plain': { chapters: [{ num: 1 }, { num: 2, title: 'Wise Men' }] } };
+      expect(M.placeLine({ kind: 'ref-book', bookId: 'jude' })).toBe('1 chapter');
+      expect(M.placeLine({ kind: 'ref-bible', bookId: 'jude', chapter: 1 })).toBe('Contend for the Faith');
+      expect(M.placeLine({ kind: 'named-passage', bookId: 'matthew', chapter: 2 })).toBe('Wise Men');
+      expect(M.placeLine({ kind: 'ref-bible', bookId: 'matthew', chapter: 1 })).toBe('');
+      expect(M.placeLine({ kind: 'ref-bible', bookId: 'matthew', chapter: 1, chapterEnd: 2 })).toBe('');
+    } finally { g.BOOKS = had; if (had === undefined) delete g.BOOKS; }
+  });
+
+  it('matchCountLabel: the count itself, or a round floor when the engine cut it', () => {
+    expect([M.matchCountLabel(1290), M.matchCountLabel(1290, true), M.matchCountLabel(437, true), M.matchCountLabel(40, true)]).toEqual(['1,290', '1,200+', '400+', '40+']);
+  });
+});
+
+describe('the tabs of one search', () => {
+  const verse = (/** @type {string} */ bookId, /** @type {number} */ v) => ({ doc: { kind: 'verse', corpus: 'scriptures', volumeId: 'bible', bookId, chapterNum: 15, verseNum: v } });
+  const letter = (/** @type {string} */ volumeId, /** @type {string} */ kind) => ({ doc: { kind, corpus: 'volumes', volumeId, letterId: volumeId + kind } });
+
+  it('hereTab: the place Search came from, by its name; none for a place that is neither a book nor a collection', () => {
+    expect(M.hereTab({ kind: 'book', bookId: 'matthew-plain', label: 'Matthew' })).toMatchObject({ label: 'Matthew', short: 'Matthew', side: 'scriptures', vol: 'bible' });
+    expect(M.hereTab({ kind: 'volume', volumeId: 'wtlb1', label: 'Words To Live By: Part One' })).toMatchObject({ short: 'Words To Live By', side: 'volumes', vol: 'wtlb1' });
+    expect(M.hereTab(null)).toBeNull();
+    expect(M.hereTab({ kind: 'book', bookId: 'john' })).toBeNull();
+  });
+
+  it('tabsOf: each text on its side and in the place he came from, a story in its place on both', () => {
+    const story = { place: 1, terms: [], doc: { kind: 'passage', corpus: 'scriptures', bookId: 'luke', chapterNum: 15, verseNum: 11, verseEnd: 32 } };
+    const all = [letter('v1', 'letter'), verse('luke', 4), verse('luke', 13), verse('john', 1)];
+    const t = M.tabsOf(all, story, M.hereTab({ kind: 'book', bookId: 'luke', label: 'Luke' }));
+    expect(t.volumes).toEqual([all[0]]);
+    expect(t.scriptures.map((e) => e.doc.kind + ' ' + e.doc.verseNum)).toEqual(['verse 4', 'passage 11', 'verse 13', 'verse 1']);
+    expect(t.here.map((e) => e.doc.kind + ' ' + e.doc.verseNum)).toEqual(['verse 4', 'passage 11', 'verse 13']);
+    expect(M.tabsOf(all, story, M.hereTab({ kind: 'book', bookId: 'john', label: 'John' })).here).toEqual([all[3]]);
+    expect(M.tabsOf(all, null, null).here).toEqual([]);
+  });
+
+  it('kindsOf: the kinds of text there are, in one order; none when there is no choice', () => {
+    expect(M.kindsOf([letter('answers', 'answers'), letter('v1', 'letter'), letter('v2', 'letter')])).toEqual([{ id: 'letter', label: 'Letters', n: 2 }, { id: 'answers', label: 'Answers', n: 1 }]);
+    expect(M.kindsOf([letter('v1', 'letter')])).toEqual([]);
+  });
+
+  it('shortPlace: a collection by its short name beside a suggestion', () => {
+    expect([M.shortPlace('wtlb2', {}), M.shortPlace('v3', { v3: { label: 'Volume Three' } }), M.shortPlace('zz', {})]).toEqual(['Words To Live By', 'Volume Three', '']);
   });
 });

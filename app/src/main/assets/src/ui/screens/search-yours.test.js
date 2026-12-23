@@ -36,11 +36,12 @@ describe('findYours', () => {
     const r = findYours('christmas', kept);
     const n = r.find((x) => x.id === 'n1');
     expect(n.title).toBe('What this says about Christmas surprised me');
-    expect(n.where).toMatch(/^Note · /);
+    expect(n.where).toBe('Note · John 3:16');
     expect(n.endpoint).toMatchObject({ type: 'bible', bookId: 'john', chapter: 3, verse: 16 });
     const b = r.find((x) => x.id === 'b1');
     expect(b.title).toBe('Christmas morning verse');
-    expect(b.where).toMatch(/^Bookmark/);
+    expect(b.where).toBe('Bookmark · John 3:16');
+    expect(findYours('john', { bookmarks: [{ id: 'b', hlKey: 'bible:john:3:16', label: 'John 3:16' }] })[0].where, 'its name says where').toBe('Bookmark');
   });
   it('a journal row is the typed line without its marks, then the entry; a title-only hit is the title', () => {
     const r = findYours('christmas', kept);

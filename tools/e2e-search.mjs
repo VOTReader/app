@@ -6,14 +6,12 @@
    Letter 55 in the corpus that ships. This runs the queries readers actually type
    (tools/e2e-search.cases.json) against the BUILT app in headless Chrome, every
    corpus loaded and the index built exactly as the search screen builds it, and
-   asks the engine what the screen asks it (limit 6000, 400 per collection).
+   asks the engine what the screen asks it (one search of everything, limit 6000, 400 per collection).
 
    A case names a query and what must surface for it:
      q          the query as typed
-     corpus     'all' (default) | 'scriptures' | 'volumes'
-     top        the intended result must rank within this many (the screen's Best
-                Matches row is the top 5, and it is all a phone shows of a long
-                result set before a group is opened)
+     corpus     'all' (default) | 'scriptures' | 'volumes': the tab, that side's texts of the one search
+     top        the intended result must rank within this many
      ref / title / letterId   what the intended result is (any given must match)
      parse      the reference parse must carry these fields ({ kind, bookId, ... })
      corrected  the word a typo must be corrected to; null = no correction at all
@@ -84,7 +82,9 @@ try {
           }
         }
         if (c.top || c.corrected !== undefined || c.places || c.close || c.loose) {
-          const r = await E.search(c.q, { limit: 6000, perVolume: 400, corpus: c.corpus || 'all' });
+          // one search fills every tab (SearchScreen); a side's tab is that side's texts of it
+          const r = await E.search(c.q, { limit: 6000, perVolume: 400, corpus: 'all', allWords: true });
+          if (c.corpus && c.corpus !== 'all') r.results = r.results.filter((h) => (h.doc.kind === 'verse' || h.doc.corpus === 'scriptures') === (c.corpus === 'scriptures'));
           const results = r.results || [];
           const at = (c.ref || c.title || c.letterId) ? results.findIndex((x) => matches(x.doc, c)) : -1;
           res.rank = at < 0 ? null : at + 1;

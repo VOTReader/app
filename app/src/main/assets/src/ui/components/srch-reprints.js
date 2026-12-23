@@ -16,7 +16,8 @@
    Holy Day, a Bible study, an Answers topic. Two originals of one standing never
    fold (two letters, a letter and the verse it quotes), and nor does a title
    hit or a kind the table does not name; two compilations (two Answers topics)
-   do, both reprinting one original. Pure.
+   do, both reprinting one original. A text whose own name was typed whole keeps its place, the original in
+   its "Also in" row ("peace" is the entry called Peace, 2026-12-23). Pure.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** @type {Record<string, number>} */
@@ -72,9 +73,9 @@ const tierOf = (entry) => {
  * @param {any[]} results the engine's results, best first
  * @param {(entry: any) => string} passageOf the passage a hit's card shows ('' when it cannot say)
  * @param {string[]} terms the typed words
- * @param {{ take?: number, reach?: number, skip?: (entry: any, cards: {entry: any, also: any[]}[]) => boolean }} [opts]
+ * @param {{ take?: number, reach?: number, keeps?: (entry: any) => boolean, skip?: (entry: any, cards: {entry: any, also: any[]}[]) => boolean }} [opts]
  *   take: how many cards; reach: how far down the list a card's reprints are looked for (the
- *   cards themselves fill from the whole list, past a skipped copy);
+ *   cards themselves fill from the whole list, past a skipped copy); keeps: a card no original takes the place of;
  *   skip: a hit to leave out (the screen's one-card-per-text rule for a same-standing copy).
  * @returns {{ entry: any, also: any[] }[]}
  */
@@ -94,7 +95,7 @@ export function foldReprints(results, passageOf, terms, opts = {}) {
       return ct !== undefined && (ct !== t || t >= COMPILED) && samePassage(passage(c.entry), passage(r), terms);
     });
     if (home) {
-      if (t < COMPILED && t < /** @type {number} */ (tierOf(home.entry))) { home.also.unshift(home.entry); home.entry = r; }
+      if (t < COMPILED && t < /** @type {number} */ (tierOf(home.entry)) && !(opts.keeps && opts.keeps(home.entry))) { home.also.unshift(home.entry); home.entry = r; }
       else home.also.push(r);
       continue;
     }

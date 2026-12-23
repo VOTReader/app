@@ -143,16 +143,9 @@ describe('B10 item 3 — real 44px search tap targets, paid for by trimmed paddi
     expect(row['border-radius']).toBe('var(--r-field)');
   });
 
-  it('both halves of the order switch are 44px, fully rounded, the lit half inside a transparent border', () => {
-    const s = decls('.srch-sort-btn');
-    expect(atLeast44(s['min-height'])).toBe(true);
-    expect(s['border-radius']).toBe('var(--r-pill)');
-    expect(s.border).toMatch(/^\d+px solid transparent$/);
-    expect(s['background-clip']).toBe('padding-box');
-    expect(decls('.srch-sort').display).toBe('inline-flex');
-    // the old separate order row is gone: the switch sits in the count's head
-    expect(decls('.srch-filter-row')).toEqual({});
-    expect(atLeast44(decls('.srch-summary-head')['min-height'])).toBe(true);
+  it('the order is the kit\'s own value tool: the page has no rule of its own for it', () => {
+    expect(RULES.filter((x) => x.selectors.some((q) => q.includes('.srch-sort'))).map((x) => x.selectors)).toEqual([]);
+    expect(decls('.srch-list-head')['min-height']).toBe('34px');   // the tool's own height; its ::after makes the target 46
   });
 
   it('group headers are one-line rows (54px), the label sized by a --ts token', () => {
@@ -163,24 +156,19 @@ describe('B10 item 3 — real 44px search tap targets, paid for by trimmed paddi
     expect(h.padding).toBe('0 var(--card-pad)');
   });
 
-  it('the scope chip, the quick chips and Clear are 44px; the recent rows are 54px, their remove button 44x44', () => {
-    const scope = decls('.srch-scope-chip');
-    expect(atLeast44(scope['min-height'])).toBe(true);
-    expect(scope.padding).toBe('0 14px');
+  it('the quick chips are 44px; the recent rows are 54px, their remove button 44x44; a suggestion is 50px', () => {
     const chip = decls('.srch-quick-chip');
     expect(atLeast44(chip['min-height'])).toBe(true);
     expect(chip['align-items']).toBe('center');
     expect(chip.border).toBe('1px solid var(--line)');   // the outline is the chip's own edge: what shows is the whole target
-    const clear = decls('.srch-clear-all');
-    expect(atLeast44(clear['min-height'])).toBe(true);
-    expect(atLeast44(clear['min-width'])).toBe(true);
     expect(decls('.srch-recent-go')['min-height']).toBe('var(--row-h-1)');
     const rm = decls('.srch-chip-remove');
     expect([rm.width, rm.height]).toEqual(['var(--tap)', 'var(--tap)']);
     const x = decls('.srch-clear-btn');
     // 48 x 48 (L3, 2026-10-05; e2e:phone T1), overhanging the 44px pill by 2px top and bottom.
     expect([x.width, x.height]).toEqual(['48px', '48px']);
-    for (const sel of ['.srch-row', '.srch-suggest-item', '.srch-songs-row']) expect(decls(sel)['min-height'], sel).toBe('var(--row-h-1)');
+    expect(decls('.srch-row')['min-height']).toBe('var(--row-h-1)');
+    expect(atLeast44(decls('.srch-suggest-item')['min-height'])).toBe(true);
   });
 });
 
@@ -221,56 +209,45 @@ describe('B10 item 2 — a reprint folds under its original as "Also in N places
   });
 });
 
-/* WA3: the order switch lives in the count's head now; the srch-filter size container and its stacking
-   @container rule are gone, and so is the srch-corpus container. What still guards "no sideways scroll,
-   nothing scrolled off" is asserted here. */
-describe('B10 item 4 — the order switch and the corpus pills at a large Text Size, no sideways scroll', () => {
-  it('the switch sits in the count\'s head, a flex row with a gap, the count and the switch at either end; no row scrolls sideways', () => {
-    const head = decls('.srch-summary-head');
-    expect(head.display).toBe('flex');
-    expect(head.gap).toBe('8px');
-    expect(head['justify-content']).toBe('space-between');
+describe('B10 item 4 — the tabs and a list\'s head at a large Text Size, no sideways scroll', () => {
+  it('the head keeps the count and the order at either end, and wraps when they do not fit', () => {
+    const head = decls('.srch-list-head');
+    expect(head).toMatchObject({ display: 'flex', 'flex-wrap': 'wrap', gap: '8px', 'justify-content': 'space-between' });
     expect(head['overflow-x']).toBeUndefined();
-    expect(decls('.srch-sort').flex).toBe('none');
   });
 
-  it('no label inside the switch breaks mid-word: each half keeps its words on one line', () => {
-    expect(decls('.srch-sort-btn')['white-space']).toBe('nowrap');
-  });
-
-  it('the old stacking container rules are gone, not left to fight the new head', () => {
-    expect(RULES.some((r) => r.at.startsWith('@container srch-filter')), '@container srch-filter').toBe(false);
-    expect(RULES.some((r) => r.at.startsWith('@container srch-corpus')), '@container srch-corpus').toBe(false);
-    expect(decls('.srch-sort-note')).toEqual({});
-  });
-
-  it('the corpus pills share the row evenly (flex:1), so ALL, SCRIPTURES and VOLUMES stay on one track', () => {
+  it('the tabs share the row by their words, a number never cut; only the kinds of text scroll sideways, on one line', () => {
     expect(decls('.srch-corpus-row').display).toBe('flex');
-    expect(decls('.srch-corpus-btn').flex).toBe('1');
+    expect(decls('.srch-corpus-btn').flex).toBe('1 1 auto');
     expect(decls('.srch-corpus-row')['overflow-x']).toBeUndefined();
+    expect(decls('.srch-kinds.ui-chips')).toMatchObject({ 'flex-wrap': 'nowrap', 'overflow-x': 'auto' });
   });
 });
 
-/* WA3: the lit tab and the lit order half are a raised segment on the track, coloured by tokens that carry the
+/* WA3: the lit tab is a raised segment on the track, coloured by tokens that carry the
    light theme themselves, so the body.light special rule is gone. */
 describe('B10 item 5 — the chosen pill is a raised segment in either theme', () => {
-  it('no body.light rule for a lit corpus pill or a lit order half: the tokens carry the light theme', () => {
-    for (const sel of ['body.light .srch-corpus-btn.active', 'body.light .srch-sort-btn.active']) expect(decls(sel), sel).toEqual({});
+  it('no body.light rule for a lit tab: the tokens carry the light theme', () => {
+    expect(decls('body.light .srch-corpus-btn.active')).toEqual({});
   });
 
-  it('lit: the corpus pill as the segment of the kit (--accent-soft, --accent), the order half on --surface-1; unlit, no fill and --text-2', () => {
+  it('lit: the segment of the kit (--accent-soft, --accent); unlit, no fill and --text-2', () => {
     expect(decls('.srch-corpus-btn.active')).toMatchObject({ 'background-color': 'var(--accent-soft)', color: 'var(--accent)' });
-    expect(decls('.srch-sort-btn.active')).toMatchObject({ 'background-color': 'var(--surface-1)', color: 'var(--text-1)' });
     expect(decls('.srch-corpus-btn')).toMatchObject({ background: 'none', color: 'var(--text-2)' });
-    expect(decls('.srch-sort-btn')).toMatchObject({ background: 'none', color: 'var(--text-2)' });
-  });
-
-  it('the scope chip, a full-width band and not a pill, keeps its own lit state', () => {
-    expect(decls('body.light .srch-scope-chip.active')).toEqual({});
   });
 });
 
 describe('B10 item 6 — group headers pin under the search bar while their own cards scroll', () => {
+  it('a card in a list stands apart as one in a group does; All\'s few show two lines each', () => {
+    expect(decls('.srch-cards')).toMatchObject({ display: 'grid', gap: 'var(--apart)', margin: '0 var(--gutter)' });
+    expect(decls('.srch-cards.is-few .srch-snippet-scroll')['max-height']).toBe('3em');
+  });
+
+  it('every label on the page sits on its gutter', () => {
+    for (const sel of ['.srch-hint', '.srch-line']) expect(decls(sel).margin, sel).toBe('14px calc(var(--gutter) + 2px) 0');
+    expect(CSS).toMatch(/\.search-screen > :is\(\.ui-label, \.ui-label-row\), \.srch-yours > \.ui-label \{ margin-left:calc\(var\(--gutter\) \+ 2px\);/);
+  });
+
   it('the heading round each header sticks at the column top (under the search bar) above the cards', () => {
     const h = decls('.srch-group-h');
     expect(h.position).toBe('sticky');
@@ -305,15 +282,5 @@ describe('B10 item 6 — group headers pin under the search bar while their own 
     // On the S22 (edge to edge, 3-button nav, Kotlin --inset-bottom 48px) the last row sat
     // at 736-780 of a 780px column, under the Home button: a tap on it went home (land-E look).
     expect(decls('.search-screen')['padding-bottom']).toBe('var(--dock-sys)');
-  });
-});
-
-/* search200 audit 145: the "Also matching" line's Turn off is a 44px target. */
-describe('the related-words line (search200 audit 145)', () => {
-  it('its link is at least 44px tall and wide', () => {
-    const r = RULES.find((x) => x.selectors.includes('.srch-syn-line .srch-more-link') && !x.at);
-    expect(r, 'the rule').toBeTruthy();
-    expect(r.body).toMatch(/min-height:\s*44px/);
-    expect(r.body).toMatch(/min-width:\s*44px/);
   });
 });

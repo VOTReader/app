@@ -2,7 +2,7 @@
    search-model.js — SearchScreen's pure helpers (search200 audit n237, s22.3)
    ═══════════════════════════════════════════════════════════════════════
    What the Search screen works out without React or the page: the words a card marks, a reference card's
-   quote, a letter reference's cards, a scope the tab cannot reach, the count label, the site-order groups,
+   quote, a letter reference's cards, the tabs and what each holds, the count label, the site-order groups,
    the corrected query and the key a search is kept under. SearchScreen.jsx imports them (and still
    exports the ones it exported). */
 
@@ -10,6 +10,8 @@ import { kjvEncode } from '../../search/tokenize.js';
 import { applyCorrections } from '../../search/query-parse.js';
 import { verseText } from '../../utils/scripture-web/panel-model.js';
 import { editionBookId } from '../../data/translations.js';
+import { sideOf, withPassage } from '../../search/page-order.js';
+import { countOf } from '../../utils/download-tree.js';
 
 /** A verse reference card quotes at most this many verses of its range. */
 const REF_QUOTE_VERSES = 3;
@@ -29,6 +31,20 @@ export function refQuote(p, translation) {
     if (t) said.push(t);
   }
   return said.join(' ') + (said.length && (p.verseEnd || p.verseStart) > last ? ' …' : '');
+}
+
+/**
+ * What a chapter's or a book's card says under its name: the chapter's own title ("The Suffering Servant"), a book's
+ * count of chapters; '' for a run of chapters, or a Bible not yet loaded.
+ * @param {any} p  a ref-bible, named-passage or ref-book parse
+ */
+export function placeLine(p) {
+  const books = /** @type {any} */ (globalThis).BOOKS;
+  const book = books && books[editionBookId(p.bookId)];
+  if (!book || !Array.isArray(book.chapters)) return '';
+  if (p.kind === 'ref-book') return countOf(book.chapters.length, 'chapter');
+  const ch = p.chapterEnd || p.verseStart ? null : book.chapters.find((/** @type {any} */ c) => c.num === p.chapter);
+  return (ch && ch.title) || '';
 }
 
 /**
@@ -103,21 +119,6 @@ export function markStopWords(SD) {
 const NUMBERED_LETTERS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'timothy', 'flock', 'rebuke'];
 
 /**
- * A scope the tab cannot reach (search200 B2): a book of the Bible under the Volumes tab, a collection of the
- * Volumes under the Scriptures tab. Luke under Volumes said "No results in Luke". The Matthew study is a book and
- * a collection at once, so it is never one. Pure.
- * @param {any} scope  the search scope ({kind:'book', bookId} | {kind:'volume', volumeId})
- * @param {string} corpus  the tab
- * @returns {{ home: string, tab: string } | null}
- */
-export function scopeConflict(scope, corpus) {
-  if (!scope) return null;
-  if (corpus === 'volumes' && scope.bookId && scope.bookId !== 'matthew') return { home: 'the Bible', tab: 'Volumes' };
-  if (corpus === 'scriptures' && scope.volumeId && String(scope.volumeId).indexOf('matthew') !== 0) return { home: 'the Volumes', tab: 'Bible' };   // intuit-fix #3: the tab's name
-  return null;
-}
-
-/**
  * The cards a letter reference offers, each naming the letter's title: the letter
  * named when its collection holds it; for "letter N" alone, each numbered collection
  * that holds a letter N. A collection whose letters have not loaded yet gets the card
@@ -169,19 +170,64 @@ export function letterRefCards(p, D, win) {
 }
 
 /**
- * The one string a search's results, and what was opened in them, are kept under.
+ * The one string a search's results, and what was opened in them, are kept under. The tab is not in it: one pass fills
+ * them all.
  * @param {string} q  the query, trimmed
  * @param {any} settings
- * @param {any} scope
+ * @param {boolean} [typed]  every word as typed, the topic of a question not taken out
  * @returns {string}
  */
-export function searchMemo(q, settings, scope) {
+export function searchMemo(q, settings, typed = false) {
   const s = settings || {};
-  return [q, s.searchCorpus || 'all', s.translation || 'nkjv', s.searchUseStopWords !== false, s.searchSynonyms !== false, scope ? JSON.stringify(scope) : ''].join('\u0001');
+  return [q, s.translation || 'nkjv', s.searchUseStopWords !== false, s.searchSynonyms !== false, typed ? 'typed' : ''].join('\u0001');
 }
 
 /**
- * Honest result-count label: "<count>+" when the engine cut the results short
+ * The tab of the place Search was opened from: its name, in full and as the tab says it, its side, the collection its
+ * verses or letters are counted under (the engine's cap) and the texts in it. Null when it was opened from no such
+ * place. Pure.
+ * @param {any} ctx  the place ({kind:'book', bookId, label} | {kind:'volume', volumeId, label})
+ */
+export function hereTab(ctx) {
+  if (!ctx || !ctx.label) return null;
+  const plain = (/** @type {any} */ b) => String(b || '').replace('-plain', '');
+  const book = plain(ctx.bookId);
+  return {
+    label: String(ctx.label), short: SHORT[ctx.volumeId] || String(ctx.label), side: book ? 'scriptures' : 'volumes', vol: book ? 'bible' : ctx.volumeId,
+    has: (/** @type {any} */ d) => (book ? plain(d.bookId) === book : d.volumeId === ctx.volumeId),
+  };
+}
+
+/**
+ * What each tab holds of one search, a story found whole in its place among the verses. Pure.
+ * @param {any[]} results @param {any} passage  engine.js search `passage` @param {ReturnType<typeof hereTab>} here
+ */
+export function tabsOf(results, passage, here) {
+  /** @type {{ scriptures: any[], volumes: any[], here: any[] }} */
+  const out = { scriptures: [], volumes: [], here: [] };
+  for (const e of results) { out[sideOf(e.doc)].push(e); if (here && here.has(e.doc)) out.here.push(e); }
+  out.scriptures = withPassage(out.scriptures, passage);
+  if (passage && here && here.has(passage.doc)) out.here = withPassage(out.here, passage);
+  return out;
+}
+
+/** The kinds of text in the Volumes, as their second row names them. */
+const KINDS = [['letter', 'Letters'], ['wtlb', 'Words To Live By'], ['blessed', 'The Blessed'], ['holy-day', 'Holy Days'], ['answers', 'Answers'], ['bible-study', 'Studies']];
+/** The kinds among these texts, each with its count; none when there is no choice to make. @param {any[]} entries */
+export function kindsOf(entries) {
+  /** @type {Record<string, number>} */ const n = {};
+  for (const e of entries) n[e.doc.kind] = (n[e.doc.kind] || 0) + 1;
+  const out = KINDS.filter(([id]) => n[id]).map(([id, label]) => ({ id, label, n: n[id] }));
+  return out.length > 1 ? out : [];
+}
+
+/** A collection's name beside a suggestion, where its own is long. @type {Record<string, string>} */
+const SHORT = { wtlb1: 'Words To Live By', wtlb2: 'Words To Live By', flock: 'Little Flock', timothy: 'Timothy', holydays: 'Holy Days', answers: 'Answers', 'bible-studies': 'Study', matthew: 'Matthew' };
+/** @param {string} key  srchGroupKey's @param {Record<string, {label?: string}>} meta */
+export const shortPlace = (key, meta) => SHORT[key] || (meta[key] || {}).label || '';
+
+/**
+ * Honest result-count label: a round "400+" when the engine cut the results short
  * (a collection hit its cap, or the total did), else the exact count, grouped
  * ("1,290"). Pure for testability.
  * @param {number} count
@@ -189,7 +235,7 @@ export function searchMemo(q, settings, scope) {
  * @returns {string}
  */
 export function matchCountLabel(count, more) {
-  return count.toLocaleString('en-US') + (more ? '+' : '');
+  return more ? (count < 100 ? count : count - (count % 100)).toLocaleString('en-US') + '+' : count.toLocaleString('en-US');
 }
 
 /**
@@ -232,19 +278,4 @@ export function groupInSiteOrder(results, groupKey, meta) {
  */
 export function correctedQuery(query, corrections) {
   return applyCorrections(query, corrections);
-}
-
-/* "plan" or "reading plan" asks for the Reading plans screen (rp-c8s, mw18 C8). Only a query that names the plans and
-   nothing more: a few lead words ("my", "bible", "start a", "daily") then "plan(s)" or "reading plan(s)". A longer
-   phrase ("the plan of salvation", "god's plan") is a search of words and gets no row. */
-const PLANS_QUERY = /^(?:(?:start|begin|open|my|a|the|bible|daily|scripture|scriptures|volumes)\s+)*(?:reading\s+)?plans?$/;
-
-/**
- * Whether a query asks for the Reading plans screen by name. Case, extra spaces and end punctuation are ignored. Pure.
- * @param {string} query
- * @returns {boolean}
- */
-export function isPlansQuery(query) {
-  const q = String(query || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-  return PLANS_QUERY.test(q);
 }

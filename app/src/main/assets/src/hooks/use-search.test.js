@@ -647,6 +647,16 @@ describe('useSearch — handleSearchSelect (Orama doc results)', () => {
     expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [13] });
   });
 
+  it('a Bible story found whole opens at its first verse and lights them all, to the chapter\'s end when it runs on', () => {
+    const { result, props } = setup();
+    act(() => { result.current.handleSearchSelect({ doc: { kind: 'passage', bookId: 'luke', chapterNum: 15, verseNum: 11, verseEnd: 14, chapterEnd: 15 } }); });
+    expect([props.setBookId.mock.lastCall[0], props.setChapterNum.mock.lastCall[0], props.setScreen.mock.lastCall[0]]).toEqual(['luke', 15, 'bible-ch']);
+    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [11, 12, 13, 14] });
+    act(() => { result.current.handleSearchSelect({ doc: { kind: 'passage', bookId: 'genesis', chapterNum: 6, verseNum: 9, verseEnd: 19, chapterEnd: 9 } }); });
+    const lit = props.setSurpriseAnchor.mock.lastCall[0].verses;
+    expect([lit[0], lit.length]).toEqual([9, 176]);
+  });
+
   it('routes matthew verse doc to matthew-ch (study mode)', () => {
     const { result, props } = setup();
     act(() => { result.current.handleSearchSelect({ doc: { kind: 'verse', bookId: 'matthew', chapterNum: 5, verseNum: 1 } }); });

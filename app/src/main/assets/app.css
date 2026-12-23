@@ -1972,7 +1972,7 @@
       .songs-set-tools > .song-keep-note { order: 3; flex-basis: 100%; margin: 0; }
       .songs-set-chips { flex-wrap: wrap; margin: 14px 0 0; }
       .songs-chip-n { margin-left: .45em; color: var(--text-2); font-variant-numeric: tabular-nums; }
-      .ui-chip[aria-pressed="true"] .songs-chip-n, .ui-chip[aria-checked="true"] .songs-chip-n { color: inherit; }
+      .ui-chip[aria-pressed="true"] .songs-chip-n, .ui-chip[aria-checked="true"] :is(.songs-chip-n, .srch-tab-n) { color: inherit; }
       .songs-keep-for { margin: 0 0 var(--sp-2); color: var(--text-2); font-family: var(--font-ui); }
       .songs-keep-sheet .ui-group { margin-bottom: var(--sp-3); }
       .songs-keep-facts { display: flex; align-items: center; gap: 10px; margin: 6px 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
@@ -2971,7 +2971,8 @@
     /* The landed sentence (utils/landing-mark.js): Scripture Web's Open letter marks the words
        that cite the verse for the landing's 4 s, between the find wash and the current place. */
     ::highlight(vot-landing), ::highlight(vot-find-passage) { color: #ebc96f; text-decoration: underline; text-decoration-color: #d6b35f; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
-    body.light ::highlight(vot-landing), body.light ::highlight(vot-find-passage) { color: currentColor; background-color: rgba(128,87,15,0.26); text-decoration: none; }
+    body.light ::highlight(vot-find-passage),
+    body.light ::highlight(vot-landing) { color: currentColor; background-color: rgba(128,87,15,0.26); text-decoration: none; }
     body.light ::highlight(vot-find-related) { text-decoration-color: #705c26; }
     /* Find in the unit (FindInUnit): every place the searched words appear, and,
        stronger and underlined, the place being looked at. Gold like the result
@@ -3280,7 +3281,7 @@
     .root-sublist { background: none; }
     /* the boxes and tiles that rest on a sheet or in a card: a thin line round each */
     :is(.navpick-context, .link-card-box, .ws2-font-preview, .ws4-rn-rules, .ws3-prog-books, .rd-field) { border: 1px solid var(--hairline); }
-    :where(.np-chips button, .np-grid button, .np-custom, .np-upnext-earlier, .reading-along, .vot-note-hm, .inline-vot-hm, .srch-kbd, .rd-seg, .rd-tile, .rd-pair-btn, .sel-link-choice-btn, .note-row-nb, .more-menu-seg button, .more-menu-step button, .nb-picker-new-btn, .rd-link-another, .link-card-web, .link-card-remove, .ws3-pill, .ws3-clear, .tour-card .tour-btn:not(.primary), .ans-seg, .ans-disc) { box-shadow: inset 0 0 0 1px var(--hairline); }
+    :where(.np-chips button, .np-grid button, .np-custom, .np-upnext-earlier, .reading-along, .vot-note-hm, .inline-vot-hm, .rd-seg, .rd-tile, .rd-pair-btn, .sel-link-choice-btn, .note-row-nb, .more-menu-seg button, .more-menu-step button, .nb-picker-new-btn, .rd-link-another, .link-card-web, .link-card-remove, .ws3-pill, .ws3-clear, .tour-card .tour-btn:not(.primary), .ans-seg, .ans-disc) { box-shadow: inset 0 0 0 1px var(--hairline); }
     /* a card on the page */
     .ui-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     .ui-card { padding: var(--card-pad); }
@@ -3969,17 +3970,6 @@
     .srch-group.collapsed .srch-group-items { display:none; }
     .srch-card-why { margin-top:6px; font-family:var(--font-ui); font-size:var(--fs-13); font-style:italic; line-height:1.3; color:#9a9387; }
     body.light .srch-card-why { color:#6b5e4a; }
-    .srch-topic { margin:12px 16px; padding:16px; border:1px solid var(--gold-border); border-radius:12px; background:var(--bg); }
-    .srch-topic-eyebrow { font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; color: var(--label); }
-    .srch-topic-title { margin:0.3rem 0 0.35rem; font-family:var(--font-ui); font-size:var(--fs-20); font-weight:400; line-height:1.25; color:var(--cream); }
-    .srch-topic-texts { list-style:none; margin:0; padding:0; }
-    .srch-topic-texts > li + li { border-top:1px solid var(--gold-border); }
-    .srch-topic-text { display:block; box-sizing:border-box; width:100%; min-height:44px; padding:0.6rem 0; background:none; border:none; cursor:pointer; text-align:left; }
-    .srch-topic-text:active { background:var(--gold-faint); }
-    .srch-topic-quote { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-family:var(--font-ui); font-size:var(--fs-15); line-height:1.45; color:var(--cream); }
-    .srch-topic-ref { display:block; margin-top:0.25rem; font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; color: var(--label); }
-    .srch-topic-open { display:inline-flex; align-items:center; gap:0.4em; min-height:44px; margin-top:0.2rem; padding:0; background:none; border:none; cursor:pointer; font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; color: var(--accent); }
-    .srch-topic-open:active { color:var(--gold-bright); }
     .srch-snippet-scroll { max-height:4.5em; overflow:hidden; }
     .srch-places-toggle, .srch-also-toggle { display:flex; align-items:center; justify-content:space-between; gap:0.5rem; box-sizing:border-box; min-height:44px; padding:0.35rem 0; background:none; border:none; border-top:1px solid var(--gold-border); cursor:pointer; text-align:left; }
     .srch-places-toggle:active, .srch-also-toggle:active { color:var(--gold-bright); }
@@ -3995,18 +3985,16 @@
     .srch-place:active { background:var(--gold-faint); }
     .srch-place-text { flex:1; min-width:0; }
     .srch-place-go { flex-shrink:0; color:var(--gold-dim); font-size:var(--fs-15); }
-    .srch-did-you-mean { padding:0.7rem 1.2rem; background:var(--gold-faint); border-bottom:1px solid var(--gold-border); font-family:var(--font-ui); font-size:var(--fs-15); color:var(--cream-dim); }
-    .srch-did-you-mean button { background:none; border:none; color:var(--gold-bright); font-family:var(--font-ui); font-size:var(--fs-15); font-style:italic; cursor:pointer; padding:0; text-decoration:underline dotted; }
-    .srch-corrected { padding:0.6rem 1.2rem; border-bottom:1px solid var(--gold-border); font-family:var(--font-ui); font-size:var(--fs-15); font-style:italic; color:var(--cream-dim); }
-    .srch-corrected-link { background:none; border:none; padding:0.6rem 0.15rem; margin:-0.6rem -0.15rem; color:var(--gold-bright); font-family:var(--font-ui); font-size:var(--fs-15); font-style:italic; cursor:pointer; text-decoration:underline; text-underline-offset:0.15em; }
     .srch-more-link { background:none; border:none; padding:0.6rem 0.15rem; margin:-0.6rem -0.15rem; color:var(--gold-bright); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:0.15em; }
     .srch-error { padding:1rem 1.2rem; color:#d98888; font-family:var(--font-ui); font-size:var(--fs-14); background:rgba(217,136,136,0.06); border-bottom:1px solid rgba(217,136,136,0.3); }
     .srch-progress { padding:0.5rem 1rem; background:var(--bg2); color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; }
     .srch-progress-bar { height:2px; background:var(--gold-border); margin-top:0.35rem; border-radius:1px; overflow:hidden; }
     .srch-progress-bar-fill { height:100%; background:var(--gold); transition:width 0.2s; }
+    /* a search under way: a line along the foot of the tabs, so nothing moves for it */
+    .srch-busy { position:absolute; left:var(--r-field); right:var(--r-field); bottom:-1px; height:2px; overflow:hidden; pointer-events:none; }
+    .srch-busy::after { content:""; display:block; width:38%; height:100%; background:var(--gold); animation:srch-indet 1.2s ease-in-out infinite; }
     .srch-progress-bar-fill.srch-indeterminate { width:38%; animation:srch-indet 1.2s ease-in-out infinite; }
     @keyframes srch-indet { 0% { transform:translateX(-110%); } 100% { transform:translateX(270%); } }
-    .srch-loose-label, .srch-loose-more { border-top:2px solid var(--gold-border); margin-top:0.3rem; }
     /* ── WA3 search (v2 search.html, sheets v2-search-1..3): the box a pill, the tabs a segmented control, rows and
        cards on the surfaces, labels in sentence case but the 12px section label. Tokens carry the light theme. ── */
     .srch-input-row { display:flex; align-items:center; flex:1; min-width:0; height:44px; margin-right:calc(var(--gutter) - 6px); position:relative; background:var(--surface-1); border: 1px solid var(--line); border-radius:var(--r-pill); }
@@ -4025,31 +4013,21 @@
     .search-input:placeholder-shown, .vot-large-text .search-input:placeholder-shown { padding-right:14px; }
     .search-input::placeholder { font-size:min(1em, calc((100cqi - 56px) / 9.8)); }
     .srch-clear-btn { display:inline-flex; align-items:center; justify-content:center; flex:none; position:absolute; z-index:1; right:0; top:50%; transform:translateY(-50%); width:48px; height:48px; margin:0; padding:0; background:none; border:0; color:var(--text-2); cursor:pointer; }
-    .srch-corpus-row { display:flex; margin:2px var(--gutter) 0; border: 1px solid var(--line); border-radius:var(--r-field); }
-    .srch-corpus-btn { flex:1; min-height:var(--tap); border:4px solid transparent; background:none; background-clip:padding-box; border-radius:var(--r-field); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; cursor:pointer; }
-    .srch-corpus-btn.active { background-color:var(--accent-soft); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent-ring); }
-    /* large-text-n3: from 240% the three pills outgrow a phone ("Volumes" 66 px off screen at 300%); they wrap. */
+    /* The sides and the place he came from, each with its count beside its name, or under it on a narrow phone; large
+       text takes a second line. Nothing is cut off. */
+    .srch-corpus-row { position:relative; display:flex; margin:2px var(--gutter) 0; border: 1px solid var(--line); border-radius:var(--r-field); }
+    .srch-corpus-btn { flex:1 1 auto; min-height:var(--tap); padding:0 4px; border:4px solid transparent; background:none; background-clip:padding-box; border-radius:var(--r-field); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; line-height:1.15; text-align:center; cursor:pointer; }
     .vot-large-text .srch-corpus-row { flex-wrap:wrap; }
-    .vot-large-text .srch-corpus-btn { flex:1 1 auto; }
+    .srch-corpus-btn.active { background-color:var(--accent-soft); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent-ring); }
+    .srch-tab-n { color:var(--text-2); font-size:var(--ts-meta); font-weight:400; }
     /* A passage card's "Open Matthew 5" pill ran past the card edge at 300%; at large text it wraps inside the card. */
     .vot-large-text .srch-direct-open { max-width:100%; white-space:normal; text-align:center; padding-block:6px; border-radius:var(--r-card); }
-    .srch-scope-chip { display:inline-flex; align-items:center; gap:6px; min-height:var(--tap); margin:10px var(--gutter) 0; padding:0 14px; background: none; border: 1px solid var(--line); border-radius:var(--r-pill); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); text-align:left; cursor:pointer; }
-    .srch-scope-chip.active { background:var(--accent-soft); color:var(--text-1); }
-    .srch-scope-chip-icon, .srch-scope-chip-x { display:inline-flex; color:var(--accent); }
-    .srch-section-label, .srch-count, .srch-direct-k, .srch-suggest-head { font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); font-weight:500; letter-spacing:var(--track-label); text-transform:uppercase; color: var(--label); }
-    .srch-section-label { margin:var(--label-above) var(--gutter) var(--label-below); padding:0; }
-      /* look-5 (11-26): "Where it appears" sits inside .srch-groups, which already has the gutter: one inset, not two. */
-      .srch-groups > .srch-section-label { margin-left:0; margin-right:0; margin-bottom:0; }
-    .srch-section-head { display:flex; align-items:center; justify-content:space-between; margin:var(--label-above) var(--gutter) var(--label-below); }
-    .srch-section-head .srch-section-label { margin:0; }
-    .srch-clear-all { min-height:var(--tap); min-width:var(--tap); margin:-14px -8px; padding:0 8px; background:none; border:0; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-meta); cursor:pointer; }
-    /* W10: the label and its count share a line while both fit; past that the count takes the next line whole ("18 sections")
-       and the label keeps the width, never a word a line ("WHERE / IT / APPEARS" at 300%). */
-    .srch-where, .srch-suggest-head { display:flex; flex-wrap:wrap; column-gap:12px; align-items:baseline; justify-content:space-between; }
-    .srch-where span, .srch-suggest-head span + span { font-weight:400; letter-spacing:0; text-transform:none; color:var(--text-2); font-size:var(--ts-meta); white-space:nowrap; }
-    .srch-empty-hero { margin:8px var(--gutter) 0; font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); color:var(--text-2); }
-    .srch-empty-hero p { display:inline; }
-    .srch-empty-hero .srch-hint::before { content:" "; }
+    .srch-count, .srch-direct-k { font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); font-weight:500; letter-spacing:var(--track-label); text-transform:uppercase; color: var(--label); }
+    .search-screen > :is(.ui-label, .ui-label-row), .srch-yours > .ui-label { margin-left:calc(var(--gutter) + 2px); margin-right:var(--gutter); }
+    /* a line of the page's own: what may be typed, what was searched, what a side lacks */
+    .srch-hint, .srch-line { margin:14px calc(var(--gutter) + 2px) 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); line-height:var(--lh-meta); }
+    .srch-line + .srch-line { margin-top:4px; }
+    .srch-line b { color:var(--text-1); font-weight:500; }
     .search-screen .ui-group { margin:0 var(--gutter); }
     .srch-recent-row { display:flex; align-items:center; position:relative; }
     .srch-recent-go { flex:1; min-width:0; display:flex; align-items:center; gap:14px; min-height:var(--row-h-1); padding:0 0 0 var(--card-pad); background:none; border:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); text-align:left; cursor:pointer; }
@@ -4058,48 +4036,29 @@
     .srch-chip-remove { flex:none; display:inline-flex; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); margin-right:6px; padding:0; background:none; border:0; color:var(--text-3); cursor:pointer; }
     .srch-quick-row { display:flex; flex-wrap:wrap; gap:8px 6px; padding:0 var(--gutter); }
     .srch-quick-chip { display:inline-flex; align-items:center; min-height:var(--tap); padding: 0 13px; border: 1px solid var(--line); background: none; border-radius: var(--r-pill); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); cursor:pointer; }
-    .srch-row, .srch-suggest-item, .srch-songs-row { position:relative; display:flex; align-items:center; gap:14px; width:100%; min-height:var(--row-h-1); padding:8px var(--card-pad); background:none; border:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); text-align:left; cursor:pointer; }
+    .srch-row, .srch-suggest-item { position:relative; display:flex; align-items:center; gap:14px; width:100%; min-height:var(--row-h-1); padding:8px var(--card-pad); background:none; border:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); text-align:left; cursor:pointer; }
     .srch-suggest-item + .srch-suggest-item::before { content:""; position:absolute; top:0; left:var(--card-pad); right:0; height:1px; background:var(--hairline); }
-    .srch-row:active, .srch-suggest-item:active, .srch-suggest-item.active, .srch-songs-row:active, .srch-recent-go:active, .srch-quick-chip:active { background-color:var(--pressed); }
+    .srch-row:active, .srch-suggest-item:active, .srch-suggest-item.active, .srch-recent-go:active, .srch-quick-chip:active { background-color:var(--pressed); }
     .srch-row-ic { flex:none; display:inline-flex; align-items:center; justify-content:center; width:var(--icon-chip); height:var(--icon-chip); color:var(--accent); }
     .srch-row-ic svg { width:24px; height:24px; }
-    .srch-row-t, .srch-suggest-label, .srch-songs-row-text { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .srch-row-tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-    /* Fix list 10: a two-line row's title wraps to a second line ('Answers Only God Can Give' was cut at phone width). */
-    .srch-row.is-two .srch-row-t { font-family:var(--font-serif); font-size:var(--ts-headline); font-weight:500; white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
-    .srch-row-m { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text-2); font-size:var(--ts-meta); }
-    .srch-row.is-two .srch-row-m { white-space:normal; }   /* fix list 10: the two-line row's second line wraps too at large text */
-    .srch-row > svg:last-child, .srch-songs-row > svg:last-child { flex:none; color:var(--text-3); }
-    .srch-kbd, .srch-suggest-hint { flex:none; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
-    .srch-kbd { padding:5px 7px; border-radius:6px; background:var(--surface-2); line-height:1; }
-    .srch-suggest-anchor { margin:12px var(--gutter) 0; }
-    .srch-suggest-head { margin:6px 0 var(--label-below); }
-    .srch-suggest-item:not(:has(.srch-kbd)) .srch-suggest-label { font-family:var(--font-serif); font-size:var(--ts-body); font-weight:500; }
-    .srch-suggest { background:var(--surface-1); border: 1px solid var(--line); border-radius:var(--r-card); overflow:hidden; }
-    .srch-songs-row { width:calc(100% - 2 * var(--gutter)); margin:8px var(--gutter) 0; background:var(--surface-1); border: 1px solid var(--line); border-radius:var(--r-card); }
-    /* The songs line wraps (it read "13 songs …" at 300% and lost its last word from 170%); a long query breaks. */
-    .srch-songs-row .srch-songs-row-text { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
-    /* W10: the empty page's Go to rows wrap the same way ("Songs of the …" at 180% on a 360 px phone); their names
-       are fixed words, so they break only between words. Two-line rows (.is-two) keep their own clamp. */
-    .srch-row > .srch-row-t { white-space:normal; overflow:visible; text-overflow:clip; }
-    /* W10: a suggestion's name wraps too, beside its hint ("Faith Without W…" | James 2 at 100% in the phone's serif). */
-    .srch-suggest-item > .srch-suggest-label { white-space:normal; overflow:visible; text-overflow:clip; }
-    .srch-results-summary { margin:var(--label-above) var(--gutter) var(--label-below); }
-    /* feat-audit 5: the Yours card. Its label on the page gutter, in line with the count over it; "All N of yours"
-       is the way on, an accent link in the ui face, not a row title. */
-    .srch-yours .ui-label { margin-left: calc(var(--gutter) + 2px); margin-right: var(--gutter); }
-    .srch-yours { margin-bottom: 12px; }
-    .srch-yours-all .ui-row-title { font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; color: var(--accent); }
-    .srch-summary-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; min-height:var(--tap); margin:-10px 0 -8px; }
-    .srch-sort { display:inline-flex; flex:none; }
-    .srch-sort-btn { min-height:var(--tap); padding:0 12px; border:6px solid transparent; background:none; background-clip:padding-box; border-radius:var(--r-pill); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); white-space:nowrap; cursor:pointer; }
-    .srch-sort-btn.active { background-color:var(--surface-1); color:var(--text-1); }
-    .srch-syn-line { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
-    .srch-syn-line .srch-more-link { display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px; margin:-12px -4px; padding:0 4px; vertical-align:middle; color:var(--accent); text-decoration:none; }
-    .srch-top-results, .srch-direct, .srch-nearest { display:flex; flex-direction:column; gap:10px; margin:0 var(--gutter) 10px; }
-    .search-screen :is(.srch-top-results, .srch-direct) > :not(.ui-label), .search-screen .srch-nearest > :is(.srch-card, .srch-card-wrap) { background:var(--surface-1); border: 1px solid var(--line); border-radius:var(--r-card); overflow:hidden; }
-    .srch-nearest > .srch-section-label { margin:var(--label-above) 0 0; }
+    .srch-row-t { flex:1; min-width:0; }
+    .srch-row > svg:last-child { flex:none; color:var(--text-3); }
+    /* What is offered as it is typed (SrchSuggest.jsx): the thing, and where it is; a long hint goes under a long name. */
+    .srch-suggest-label { flex:1 1 11em; min-width:0; font-family:var(--font-serif); font-size:var(--ts-body); font-weight:500; line-height:1.35; }
+    .srch-suggest-hint { flex:0 1 auto; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
+    .srch-suggest-item { flex-wrap:wrap; gap:2px 14px; min-height:50px; }
+    .srch-suggest { margin:12px var(--gutter) 0; background:var(--surface-1); border: 1px solid var(--line); border-radius:var(--r-card); overflow:hidden; }
+    .srch-direct { display:flex; flex-direction:column; gap:10px; margin:14px var(--gutter) 10px; }
+    .srch-cards { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--apart); margin:0 var(--gutter); }
+    .srch-cards.is-few .srch-snippet-scroll { max-height:3em; }   /* All's first few: two lines of each (SrchSnippet reads the box's height, so its mark stays in them) */
+    .srch-list-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; min-height:34px; margin:14px var(--gutter) 10px calc(var(--gutter) + 2px); }
+    .srch-kinds.ui-chips { flex-wrap:nowrap; overflow-x:auto; margin:0 0 12px; padding:4px var(--gutter); scrollbar-width:none; }
+    .srch-kinds > .ui-chip { flex:none; }
+    .srch-place-named.ui-group, .srch-yours { margin-top:14px; }
+    .srch-yours-all .ui-row-title { color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:400; }   /* as a list's own Show more */
+    .search-screen :is(.srch-direct, .srch-cards) > :not(.ui-label, .ui-group) { background:var(--surface-1); border: 1px solid var(--line); border-radius:var(--r-card); overflow:hidden; }
     .search-screen .srch-direct > .ui-group { margin:0; }
+    .srch-direct > .ui-label { margin:14px 2px 0; }
     .srch-card { display:block; width:100%; padding:14px var(--card-pad) 12px; background:none; border:0; color:inherit; text-align:left; cursor:pointer; }
     .srch-card:active { background-color:var(--pressed); }
     .srch-card-top { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:8px; }
@@ -4113,7 +4072,7 @@
     .srch-card .search-highlight { background:none; color:var(--accent); font-weight:600; }
     .srch-card.card-direct { padding:var(--card-pad); cursor:default; }
     .card-direct .srch-card-top { margin-top:5px; }
-    .card-direct .srch-card-ref { font-size:var(--ts-title); line-height:1.25; font-weight:500; }
+    .card-direct .srch-card-ref { font-size:max(var(--ts-title), var(--ts-headline)); line-height:1.25; font-weight:500; }   /* (the title's own size stands still at large text: never under the verse's) */
     .card-direct .srch-card-snippet { color:var(--text-1); font-size:var(--ts-headline); }
     /* FINAL1 (s-ref): two equal 44 px pills, Open (primary) and Listen on the raised fill, as the mock */
     .srch-direct-acts { display:flex; gap:10px; margin-top:14px; } .srch-direct-acts > .ui-btn { flex:1 1 0; min-height:44px; } .srch-direct-acts > .srch-direct-listen { background:var(--surface-2); }
@@ -4125,6 +4084,7 @@
     .srch-place { border-top-color:var(--hairline); font-family:var(--font-serif); color:var(--text-2); }
     .srch-groups { display:grid; gap:var(--apart); margin:0 var(--gutter) 10px; }
     .srch-groups > * { min-width:0; }
+    .search-screen .srch-groups > .ui-group { margin:0; }
     .srch-group, .srch-group-items { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--apart); }
     /* the name stays at the top while its results are on screen; its own black hides them as they pass under it */
     .srch-group-h { background:var(--bg); }
@@ -4153,32 +4113,7 @@
     }
 
     .srch-group-more { display:block; width:100%; min-height:var(--row-h-1); padding:0 var(--card-pad); color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-value); text-align:left; cursor:pointer; }
-    .search-no-results { padding:36px var(--gutter) 0; text-align:center; font-family:var(--font-ui); font-size:var(--ts-value); line-height:var(--lh-meta); color:var(--text-2); }
-    .srch-none-icon { display:flex; align-items:center; justify-content:center; width:56px; height:56px; margin:0 auto 14px; color:var(--accent); }
-    .srch-none-title { margin:0 0 6px; font-family:var(--font-serif); font-size:var(--ts-sheet); font-weight:500; color:var(--text-1); }
-    .srch-no-results-tip, .srch-fewer { display:block; margin-top:4px; }
-    /* FA2 (s-results): a go-to suggestion's chevron, quiet as the rows' */
-    .srch-suggest-item > .ui-i:last-child { flex:none; margin-left:-6px; color:var(--text-3); }
-    /* intuit-fix-180: at large text a shortcut row's name was cut beside its hint ("Fai..." | "Hebrews 11"): the row
-       becomes a grid, icon | name over hint | chevron, and the name wraps whole. */
-    .vot-large-text .srch-suggest-item { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; column-gap:14px; row-gap:2px; }
-    .vot-large-text .srch-suggest-item > .srch-row-ic { grid-column:1; grid-row:1 / span 2; align-self:center; }
-    .vot-large-text .srch-suggest-item > .srch-suggest-label { grid-column:2; grid-row:1; white-space:normal; overflow:visible; }
-    .vot-large-text .srch-suggest-item > .srch-suggest-hint, .vot-large-text .srch-suggest-item > .srch-kbd { grid-column:2; grid-row:2; justify-self:start; }
-    .vot-large-text .srch-suggest-item > .ui-i:last-child { grid-column:3; grid-row:1 / span 2; align-self:center; margin-left:0; }
-    /* FA2 (s-sections): under "Where it appears" a card's passage is two lines (SrchSnippet reads the box's height, so its
-       mark stays in them), cut with an ellipsis when the passage starts at its top */
-    .srch-groups.is-where .srch-group-items .srch-snippet-scroll { max-height:3em; }
-    .srch-groups.is-where .srch-group-items .srch-snippet-lines:not([style*="margin-top"]) { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
-    /* FA2 (s-scriptures): the Scriptures tab's one collection goes straight to its verses (its head shows while closed) */
-    .srch-groups.is-lone > .srch-group:not(.collapsed) > .srch-group-h { display:none; }
     /* ── end WA3 search ── */
-    /* ── FA search: the order as one "Relevance ⌄" control (mock search.html s-results) ── */
-    /* a small control that opens a choice wears a thin outline, as the translation's does (Corbin 12-23: "small, hard to find/anticipate elements") */
-    .srch-sort-btn.srch-sort-pick { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 9px 0 13px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--accent); font-weight: 500; }
-    .srch-sort-btn.srch-sort-pick::after { content: ''; position: absolute; inset: -6px -2px; }
-    .srch-sort-btn.srch-sort-pick:active { background: var(--pressed); }
-    /* ── end FA search ── */
     .nav-search-btn { background:none; border:none; cursor:pointer; color:var(--gold); display:flex; align-items:center; justify-content:center; border-radius:var(--radius); transition:color 0.2s; min-width:44px; min-height:44px; flex-shrink:0; }
     .top-nav :is(.nav-search-btn,.settings-gear-btn,.nav-theme-btn):active { background:var(--gold-faint); }
     @media (hover:hover) { .top-nav :is(.nav-search-btn,.settings-gear-btn,.nav-theme-btn):hover { background:var(--gold-faint); color:var(--gold-bright); } }
@@ -9100,11 +9035,11 @@ body.light .install-ask-go { color: #fff; }
       mark.hl-mark { cursor: pointer; }
       .home-tile.is-lifted, .home-tile.is-lifted *, .tab-tile.is-lifted * { cursor: grabbing; }
       :is(.ui-btn, .ui-chip, .ui-seg-item, .hlx-row, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .ch-num, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
-        .srch-songs-row, .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
+        .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
         .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="true"]) { background-color: var(--hover); }
       .ui-row:has(> .ui-row-main:hover), .dl-row-main:hover, :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
       :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn):hover { border-radius: 50%; background-color: var(--hover); color: var(--text-1); }
-      :is(.note-row, .jrn-card, .ch-num, .ui-card.sty-next, .songs-sound, .songs-mine-tile, .songs-col-card, .search-screen .srch-top-results > button.srch-card):hover { border-color: var(--btn-line); }
+      :is(.note-row, .jrn-card, .ch-num, .ui-card.sty-next, .songs-sound, .songs-mine-tile, .songs-col-card, .search-screen .srch-cards > button.srch-card):hover { border-color: var(--btn-line); }
       .tab-tile-open:hover ~ .tab-tile-pic { box-shadow: 0 0 0 1px var(--btn-line); }
       .pl-check:hover > span, .ui-row-lead.is-play:hover { border-color: var(--accent); }
       .hlx-color:not([aria-checked="true"]):hover > span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--btn-line); }
@@ -9113,7 +9048,7 @@ body.light .install-ask-go { color: #fff; }
       .ui-btn.is-primary:hover:not(:active, :disabled) { filter: brightness(1.08); }
       :is(.ui-link, .ui-tool, .ui-btn.is-text):hover:not(:disabled) { border-color: var(--btn-line); background: var(--hover); }
       .bar-text-action:hover { border-color: var(--accent); }
-      :is(.srch-more-link, .srch-sort-btn, .srch-corrected-link, .note-row-source-seg):hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+      :is(.srch-more-link, .note-row-source-seg):hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
       :is(.srch-also-toggle, .srch-places-toggle):hover { color: var(--gold-bright); }
       .ans-q:hover { text-decoration-color: var(--accent); }
     }

@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   SrchYours — the Yours card on Search (feat-audit 5, hub ruling 11-28)
+   SrchYours — the reader's own notes and marks on Search (feat-audit 5, hub ruling 11-28)
    ═══════════════════════════════════════════════════════════════════════
    The reader's own bookmarks, notes and journal entries that hold the search (search-yours.js finds them). Under
-   All only, first, and only when one matches. At most YOURS_SHOWN rows, then "All N of yours", which lists them all
+   All only, first, and only when one matches. At most YOURS_SHOWN rows, then "Show all N", which lists them all
    here. A row: a bookmark's name, or a note's or entry's matched line, then where it is; a tap opens the place
    (bookmark, note) or the entry (journal). The parent keys it by the query, so a new search starts folded.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -19,12 +19,12 @@ export function SrchYours({ rows, onOpen }) {
   const shown = all ? rows : rows.slice(0, YOURS_SHOWN);
   return (
     <div className="srch-yours">
-      <ListGroup label="Yours">
+      <ListGroup label="Your notes and marks">
         {shown.map((r) => (
           <ListRow key={r.kind + ':' + r.id} noLead title={r.title} meta={r.where} onClick={() => onOpen(r)} />
         ))}
         {!all && rows.length > YOURS_SHOWN ? (
-          <ListRow className="srch-yours-all" noLead title={'All ' + rows.length + ' of yours'} onClick={() => setAll(true)} chevron={false} />
+          <ListRow className="srch-yours-all" noLead title={'Show all ' + rows.length} onClick={() => setAll(true)} chevron={false} />
         ) : null}
       </ListGroup>
     </div>

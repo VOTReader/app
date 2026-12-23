@@ -474,3 +474,24 @@ describe('a card found by its words quotes where its tap opens', () => {
     expect(container.textContent).toMatch(/1 more passage in this letter/);
   });
 });
+
+/* The new page's cards (2026-12-23). */
+describe('a card on the page', () => {
+  const head = (/** @type {Element} */ c) => [c.querySelector('.srch-card-ref').textContent, c.querySelector('.srch-card-loc').textContent];
+  it('a Bible story found whole: its verses, its own heading, its opening words', () => {
+    const story = { kind: 'passage', ref: 'Luke 15:11-32', heading: 'The Parable of the Lost Son', text: 'Then He said: “A certain man had two sons. ' + 'And he divided to them his livelihood. '.repeat(12) + 'And he was lost and is found.”' };
+    const { container } = render(<SrchCard entry={{ doc: story, terms: ['lost'] }} terms={['lost', 'son']} onSelect={() => {}} isDirect={false} />);
+    expect(head(container)).toEqual(['Luke 15:11-32', 'The Parable of the Lost Son']);
+    expect(container.querySelector('.srch-card-snippet').textContent.startsWith('Then He said')).toBe(true);
+  });
+  it('says what the reader knows of it, after where it is', () => {
+    const { container } = render(<SrchCard entry={{ ...entry(null), known: 'opened yesterday' }} terms={['shepherd']} onSelect={() => {}} isDirect={false} />);
+    expect(head(container)).toEqual(['Psalms 23:1', 'opened yesterday']);
+  });
+  it('one of the first few carries no list of its text\'s other places', () => {
+    /** @type {any} */ (globalThis).VotSearchMini = { snippet, snippetAt, highlightSpans, morePlaces };
+    const doc = { kind: 'letter', title: 'The Shepherd', ref: 'Volume One · Letter 1', letterId: 'a', text: ('I am the shepherd of the flock. ' + 'The field is wide and the day is long. '.repeat(20)).repeat(3) };
+    const has = (/** @type {any} */ more) => { const { container, unmount } = render(<SrchCard entry={{ doc }} terms={['shepherd']} onSelect={() => {}} isDirect={false} {...more} />); const n = container.querySelectorAll('.srch-places-toggle').length; unmount(); return n; };
+    expect([has({}), has({ lite: true })]).toEqual([1, 0]);
+  });
+});

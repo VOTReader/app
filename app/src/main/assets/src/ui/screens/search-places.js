@@ -1,0 +1,55 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   search-places — the app's own pages, by the names a reader types for them (2026-12-23)
+   ═══════════════════════════════════════════════════════════════════════
+   "volume 3", "bookmarks" and "settings" name a page, not words in a text. The box offers it while it is typed
+   (search/suggest.js) and the page offers it over the results once it is typed whole. `go` is the screen it opens:
+   screen-routes' _openFromSearch opens it and brings Back to the results.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { COLLECTIONS } from '../../data/scripture-resolution.js';
+
+/** @typedef {{ label: string, names: string, go: string }} Place  (names: the others it goes by) */
+
+const NUMBER = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+/** What a collection is called besides its label. @type {Record<string, string>} */
+const ALSO = {
+  rebuke: 'rebuke,lords rebuke', wtlb1: 'wtlb', wtlb2: 'wtlb', blessed: 'blessed', flock: 'little flock,lords little flock',
+  timothy: 'timothy letters,letters of timothy', holydays: 'holy days',
+};
+
+/** @type {Place[]} */
+const PAGES = [
+  { label: 'Bookmarks', names: 'my bookmarks,saved places', go: 'bookmarks-index' },
+  { label: 'Notes', names: 'my notes,notebooks', go: 'notes-index' },
+  { label: 'Highlights', names: 'my highlights', go: 'highlights-index' },
+  { label: 'Journal', names: 'my journal', go: 'journal-home' },
+  { label: 'Links', names: 'my links', go: 'links-index' },
+  { label: 'History', names: 'reading history,recently read', go: 'history' },
+  { label: 'Progress', names: 'my progress,reading progress,streak', go: 'my-progress' },
+  { label: 'Reading plans', names: 'plans,bible plan,daily reading', go: 'reading-plans' },
+  { label: 'Settings', names: 'text size,font size,dark mode,light mode,theme,backup', go: 'settings' },
+  { label: 'Listen', names: 'audio,audio bible,recordings', go: 'audio-library' },
+  { label: 'Downloads', names: 'offline', go: 'audio-library-offline' },
+  { label: 'Songs of the Letters', names: 'songs,music,hymns', go: 'audio-library-songs' },
+  { label: 'The Bible', names: 'bible,scriptures', go: 'scriptures-home' },
+  { label: 'The Volumes of Truth', names: 'volumes,volumes of truth,letters', go: 'volumes-home' },
+  { label: 'Answers', names: 'answers only god can give', go: 'answers-home' },
+  { label: 'Studies', names: 'bible studies', go: 'studies-home' },
+  { label: 'The Scripture Web', names: 'scripture web', go: 'scripture-web' },
+  { label: 'The Garden', names: 'garden,a return to the garden', go: 'garden' },
+  { label: 'About', names: 'about votreader,about this app', go: 'about' },
+];
+
+/** Every place, the collections first ("volume 3" is Volume Three). @type {Place[]} */
+export const SEARCH_PLACES = COLLECTIONS.filter((c) => c.indexScreen && c.volKey !== 'answers').map((c) => {
+  const n = NUMBER.indexOf(c.volKey) + 1;
+  return { label: c.label, names: n ? ['volume ' + n, 'vol ' + n, 'vol ' + c.volKey, 'v' + n].join(',') : ALSO[c.volKey] || '', go: /** @type {string} */ (c.indexScreen) };
+}).concat(PAGES);
+
+const plain = (/** @type {string} */ s) => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/** The place a search names whole, or null. @param {string} query @param {Place[]} [places] */
+export function placeNamed(query, places = SEARCH_PLACES) {
+  const q = plain(query);
+  return (q && places.find((p) => [p.label, ...p.names.split(',')].some((n) => plain(n) === q))) || null;
+}

@@ -52,8 +52,9 @@ it('E: a card the typed words found as typed shows no line, whatever brought it 
   expect(line(verse('Isaiah 40:11', 'He will feed His flock'), ['shepherd', 'flock'])).toBe(null);
 });
 
-it('E: a row that names its own reason keeps it (the near-meaning row)', () => {
-  expect(line(verse('Isaiah 40:11', 'He will feed His flock'), [], { why: 'by meaning' })).toBe('by meaning');
+it('E: a row whose own line says how all of it matched leaves the cards none (why empty); a topic\'s verse says it is one', () => {
+  expect(line(verse('Isaiah 40:11', 'He will feed His flock', { byMeaning: true }), ['shepherd'], { why: '' })).toBe(null);
+  expect(line(verse('Malachi 3:10', 'Bring all the tithes', { byTopic: true }), ['giving'])).toBe('on this topic');
 });
 
 it('E: with no reader for it (an older engine), no line', () => {

@@ -1,115 +1,43 @@
 /* ═══════════════════════════════════════════════════════════════════════
    SearchScreen — Cluster D (esbuild bundle-d.js)
+   ═══════════════════════════════════════════════════════════════════════
+   One search fills every tab (2026-12-23). All shows the best few of the Bible and of the Volumes, each with the way to
+   all of its own (search/page-order.js); the Bible, the Volumes and the place Search was opened from are whole lists, and
+   a tab with nothing of its own says so and shows what is about it, then the other side. What is typed offers the thing
+   itself (SrchSuggest.jsx), before anything is typed SrchStart.jsx. The page's pure parts are in search-model.js.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useRefMirror } from '../../hooks/use-ref-mirror.js';
 import { foldReprints } from '../components/srch-reprints.js';
-import { cardPassage } from '../components/SrchCard.jsx';
-import { pickTopic, topicTexts, withOwnPassage } from '../components/srch-topic.js';
-import { SrchTopicCard } from '../components/SrchTopicCard.jsx';
+import { cardHeads, cardPassage } from '../components/SrchCard.jsx';
 import { SrchYours } from '../components/SrchYours.jsx';
+import { SrchPicks, SrchStart } from '../components/SrchStart.jsx';
+import { SrchSuggest, slashListing } from '../components/SrchSuggest.jsx';
+import { Chip, ListGroup, ListRow, SectionLabel, ValueTool } from '../components/UiParts.jsx';
 import { findYours } from './search-yours.js';
+import { SEARCH_PLACES, placeNamed } from './search-places.js';
 import { fewerWords, nearestShown, NEAREST_SHOWN } from '../components/srch-empty.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { useRouteReturn, isFresh } from '../../hooks/use-route-focus.js';
 import { readingHost } from '../../utils/reading-list.js';
 import { placeTarget } from '../../utils/scroll-place.js';
-import { recall, remember } from '../components/srch-memory.js';
+import { recall, remember, docKey } from '../components/srch-memory.js';
 import { SelectSheet } from '../components/SelectField.jsx';
 import { translationLabel } from '../../data/translations.js';
-import { cardHeads } from '../components/SrchCard.jsx';
 import { formsToMark } from '../../utils/marked-forms.js';
 import { stepResult } from '../../utils/result-keys.js';
 import { deviceWord } from '../../utils/device-word.js';
-
-/* WA3 (v2 search.html s-slash): the "/" shortcuts by their plain names, each with its icon. Keyed by the engine's own
-   label (search-data.js COMMANDS), which stays as it is; a command not named here keeps that label. */
-const SRCH_CMD_UI = /** @type {Record<string, [string, string]>} */ ({
-  'Random verse or letter': ['shuffle', 'Surprise me'],
-  'Go home': ['home', 'Go to Read'],
-  'Open settings': ['gear', 'Settings'],
-  'Go to scriptures': ['book', 'The Bible'],
-  'Go to volumes': ['note', 'The Volumes of Truth'],
-  'Clear search history': ['trash', 'Clear recent searches'],
-  'Clear current search': ['x', 'Clear this search'],
-  'Show search help': ['help', 'Search help'],
-  'Rebuild search index': ['reset', 'Repair search'],
-});
-/* FA2 (s-slash): "/" alone lists the shortcuts in the mock's order; Clear current search (the field's x) and Rebuild
-   search index stay, found as they are typed. Display order only: what the engine offers is unchanged. */
-const SRCH_SLASH_ORDER = ['Random verse or letter', 'Go home', 'Go to scriptures', 'Go to volumes', 'Open settings',
-  'Show search help', 'Clear search history'];
-/** @param {any[]} list @param {string} q */
-export function slashListing(list, q) {
-  if (q !== '/' || !list.length || !list.every((x) => x.kind === 'command')) return list;
-  const at = (/** @type {any} */ x) => SRCH_SLASH_ORDER.indexOf(x.label);
-  return list.filter((x) => at(x) >= 0).sort((a, b) => at(a) - at(b));
-}
-const SRCH_SUG_ICON = /** @type {Record<string, string>} */ ({ book: 'book', passage: 'book', verse: 'book', chapter: 'book', letter: 'note', topic: 'quote', song: 'music' });
-/** @param {any} s */
-function sugLook(s) {
-  if (s.kind === 'command') return SRCH_CMD_UI[s.label] || ['search', s.label];
-  return [SRCH_SUG_ICON[s.kind] || 'search', s.label];
-}
-/** "belief, trust and grace" @param {string[]} w */
-function andList(w) { return w.length < 2 ? w.join('') : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1]; }
+import { pageSides } from '../../search/page-order.js';
+import { seenTexts, seenOf, liftSeen } from '../../search/seen.js';
+import { passageKey } from '../../search/ref-parser.js';
+import { readWhen } from './LibraryScreen.jsx';
 import {
-  refQuote, expandSnippetTerms, isStopTerm, typedStopWords, markStopWords, scopeConflict, letterRefCards,
-  searchMemo, matchCountLabel, groupInSiteOrder, correctedQuery, isPlansQuery,
+  refQuote, placeLine, expandSnippetTerms, isStopTerm, typedStopWords, markStopWords, letterRefCards, searchMemo, matchCountLabel,
+  groupInSiteOrder, correctedQuery, hereTab, tabsOf, kindsOf, shortPlace,
 } from './search-model.js';
 
-export { expandSnippetTerms, typedStopWords, scopeConflict, letterRefCards, searchMemo, matchCountLabel, groupInSiteOrder, correctedQuery };
-
-/**
- * The related words a search looked for besides the typed ones (search200 audit 145): each typed word's SYNONYM_MAP
- * group, as the engine expands it (synonyms.js expandQueryTerms), in that order, the typed words left out. None for a
- * phrase (the engine never expands one) or with synonyms off. Pure.
- * @param {{kind?:string, phrase?:string}|null} parsed
- * @param {string[]} parsedTerms
- * @param {Record<string,string[]>|null|undefined} synMap
- * @param {boolean} synonymsOn
- * @returns {string[]}
- */
-export function relatedWordsFor(parsed, parsedTerms, synMap, synonymsOn) {
-  if (!synonymsOn || !synMap || !parsed || parsed.kind !== 'text' || parsed.phrase) return [];
-  const typed = new Set((parsedTerms || []).map((t) => String(t).toLowerCase()));
-  const out = [];
-  for (const t of typed) {
-    const grp = synMap[t];
-    if (!Array.isArray(grp)) continue;
-    for (const g of grp) { const w = String(g).toLowerCase(); if (!typed.has(w) && !out.includes(w)) out.push(w); }
-  }
-  return out;
-}
-
-/* Of the related words, the ones that brought in a result the typed words did not find (search walk item 5: "Also
-   matching heathen and pagan" stood over 1,484 results the related words moved by six). Only the first RELATED_SCAN
-   results count, the ones a reader looks at. A result's own matched terms (the engine's `terms`) say it at no cost:
-   any term that is not a related word is a typed word or its form. A result that carries none (one found by meaning)
-   is read, case-blind: a typed word at a word start means the typed words found it. Pure. */
-const RELATED_SCAN = 30;
-const escRe = (/** @type {string} */ w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** @param {string[]} words @param {any[]} results @param {string[]} [typed] the words typed @returns {string[]} */
-export function relatedWordsFound(words, results, typed = []) {
-  if (!words.length || !results.length) return [];
-  const rel = new Set(words);
-  const found = new Set();
-  const typedRe = typed.filter((t) => !rel.has(t)).map((t) => new RegExp('(^|[^\\p{L}\\p{N}])' + escRe(t), 'iu'));
-  const wordRe = new Map(words.map((w) => [w, new RegExp('(^|[^\\p{L}\\p{N}])' + escRe(w) + '(?![\\p{L}\\p{N}])', 'iu')]));
-  for (const e of results.slice(0, RELATED_SCAN)) {
-    if (!e || !e.doc) continue;
-    if (Array.isArray(e.terms) && e.terms.length) {
-      const ts = e.terms.map((t) => String(t).toLowerCase());
-      if (ts.every((t) => rel.has(t))) for (const t of ts) found.add(t);
-      continue;
-    }
-    const text = (e.doc.title || '') + '\n' + (e.doc.text || '');
-    if (typedRe.some((re) => re.test(text))) continue;
-    for (const [w, re] of wordRe) if (!found.has(w) && re.test(text)) found.add(w);
-  }
-  return words.filter((w) => found.has(w));
-}
-
+export { expandSnippetTerms, typedStopWords, letterRefCards, searchMemo, matchCountLabel, groupInSiteOrder, correctedQuery };
 
 // MiniSearch is THE engine (the owner A/B'd it against the retired FlexSearch
 // Classic and kept it — typo tolerance, BM25 ranking, recent searches, warm IDB
@@ -127,26 +55,24 @@ function engineReady(/** @type {any} */ E, /** @type {string} */ translation) {
 
 /* The parses that answer with a card of their own (directEntries). */
 const NAV_KINDS = ['ref-bible', 'named-passage', 'ref-book', 'ref-letter'];
-/* The ones that are a reference under any tab (search200 B2 review): a chapter, a named passage, a letter. A bare
-   book name is not: under Volumes, "revelation" and "john" are the words the letters say. */
-const REF_CARD_KINDS = ['ref-bible', 'named-passage', 'ref-letter'];
 
-/* What a held tab is called in a sentence: "No results for “x” in the Scriptures." */
-const TAB_NAME = /** @type {Record<string, string>} */ ({ scriptures: 'the Bible', volumes: 'the Volumes' });
-/* The box names the tab it searches (search200 B5): "Search scriptures, volumes, studies…"
-   was cut off on a 360 px phone; the empty screen's hint line says what to type. */
-const PLACEHOLDER = /** @type {Record<string, string>} */ ({ all: 'Search everything', scriptures: 'Search the Bible', volumes: 'Search the Volumes' });
+/* The two sides: as a sentence names them, as their section on All is labelled, and as the box names its tab (search200
+   B5: "Search scriptures, volumes, studies…" was cut off on a 360 px phone). */
+const SIDE = /** @type {Record<string, string>} */ ({ scriptures: 'the Bible', volumes: 'the Volumes' });
+const SIDE_LABEL = /** @type {Record<string, string>} */ ({ scriptures: 'The Bible', volumes: 'The Volumes' });
+const PLACEHOLDER = /** @type {Record<string, string>} */ ({ all: 'Search everything', scriptures: 'Search the Bible', volumes: 'Search the Volumes', here: 'Search here' });
 
-// The engine keeps at most SEARCH_LIMIT hits PER COLLECTION (its perVolume
-// option), so the Bible's verses can no longer crowd the letters out of the All
-// corpus, and SEARCH_TOTAL_LIMIT in all, a bound the shipped corpus never
-// reaches ("the": about 3,300). A collection that hit its cap may hold more, so
-// its count reads "400+", and so does the summary (W0 micro-gap a: never present
-// a cap as the full count).
+// The engine keeps at most SEARCH_LIMIT hits PER COLLECTION (its perVolume option), so the Bible's verses cannot crowd
+// the letters out, and SEARCH_TOTAL_LIMIT in all, a bound the shipped corpus never reaches ("the": about 3,300). A
+// collection that hit its cap may hold more, so its count reads "400+" (W0 micro-gap a: never present a cap as the count).
 export const SEARCH_LIMIT = 400;
 export const SEARCH_TOTAL_LIMIT = 6000;
-// Book order opens every collection; each shows its first ten in reading order (sr12).
-const SRCH_BOOK_FIRST_PAGE = 10;
+/** Texts a list shows at first, and more at a time. */
+const PAGE = 10;
+/** Of the other side, under a tab that has nothing of its own. */
+const OTHER_SHOWN = 2;
+/** The longest typing the box offers things for: past it the results say it. */
+const SUGGEST_UP_TO = 40;
 
 /* SEARCH COMES BACK AS THE READER LEFT IT (search audit 2026-09-27). Back from a
    result re-ran the search from nothing, and the screen's scroll was restored
@@ -159,8 +85,46 @@ const KEYS_REST_MS = 1500;
 const NOTHING_RESTS_MS = 600;
 /** Of a late model's texts, the first ones looked at for any the shown list lacks. */
 const LATE_FROM = 5;
-/** @type {{ memo: string, allWordsFor: string, state: any } | null} */
+const IDLE = /** @type {any} */ ({ phase: 'idle', parsed: null, results: [], terms: [], error: null, capped: [], truncated: false, corrections: [] });
+/** @type {{ memo: string, q: string, typed: boolean, state: any } | null} */
 let lastSearch = null;
+
+const TYPE_SOMETHING = 'Type a word, a title or a reference to search.';
+/** One of the words a line names: 'the word “rapture”'. @param {string[]} ws */
+const quoted = (ws) => (ws.length > 1 ? 'the words ' : 'the word ') + ws.map((w) => '“' + w + '”').join(' or ');
+/** A line of the page: words, a word it stresses ({ b }) and a thing to tap ({ say, go }). @typedef {Array<string | { b: string } | { say: string, go: () => void }>} Line */
+const lineText = (/** @type {Line} */ line) => line.map((/** @type {any} */ p) => (typeof p === 'string' ? p : p.b || p.say)).join('');
+const lineOf = (/** @type {Line} */ line) => line.map((/** @type {any} */ p, i) => (typeof p === 'string' ? p : p.go
+  ? <button key={i} type="button" className="srch-more-link" onClick={p.go}>{p.say}</button> : <b key={i}>{p.b}</b>));
+
+/** What this device knows the reader has opened or marked (search/seen.js). @param {any} settings */
+function knownTexts(settings) {
+  const g = /** @type {any} */ (globalThis);
+  const of = (/** @type {string} */ store, /** @type {string} */ fn) => (g[store] && g[store][fn] ? g[store][fn]() : null) || [];
+  return seenTexts({
+    history: settings.historyEnabled === false ? [] : of('HistoryStore', 'list'),
+    marks: Object.keys(of('AnnotationStore', 'all')).concat(of('BookmarkStore', 'all').map((/** @type {any} */ b) => b.hlKey), of('NoteStore', 'list').flatMap((/** @type {any} */ n) => n.keys || [])),
+  });
+}
+/** A result's collection by its short name, beside a suggestion. @param {any} d */
+const collectionName = (d) => (d.kind === 'verse' ? d.ref : shortPlace(srchGroupKey(d), SRCH_GROUP_META));
+
+/** A list, ten at a time; how far it was opened is kept with the search (srch-memory). @param {{ entries: any[], memo: string, slot: string, card: (e: any, i: number) => any }} props */
+function PagedList({ entries, memo, slot, card }) {
+  const [shown, setShown] = React.useState(() => recall(memo, slot) || PAGE);
+  React.useEffect(() => { if (shown !== PAGE) remember(memo, slot, shown); }, [memo, slot, shown]);
+  const left = entries.length - shown;
+  return (
+    <div className="srch-cards">
+      {entries.slice(0, shown).map(card)}
+      {left > 0 ? (
+        <button type="button" className="srch-group-more" onClick={() => setShown((/** @type {number} */ n) => n + PAGE)}>
+          {left <= PAGE ? 'Show ' + left + ' more' : 'Show ' + PAGE + ' more · ' + left.toLocaleString('en-US') + ' left'}
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 /**
  * W0 (IME blur): exiting search cost up to 3 back presses because the input
@@ -171,10 +135,12 @@ let lastSearch = null;
  * while the input still holds focus, so the NEXT back press runs the
  * single-dispatcher back contract immediately.
  * @param {import('react').RefObject<HTMLInputElement|null>} inputRef
+ * @param {() => void} [onHide]  the keyboard was put away with the box still in hand: the typing is done
  * @returns {void}
  */
-export function useImeHideBlur(inputRef) {
+export function useImeHideBlur(inputRef, onHide) {
   const prevKbRef = React.useRef(0);
+  const hidden = useRefMirror(onHide);
   React.useEffect(() => {
     if (!window.visualViewport) return;
     const vv = window.visualViewport;
@@ -183,6 +149,7 @@ export function useImeHideBlur(inputRef) {
       const kh = diff > 80 ? diff : 0; // same residual-noise clamp as use-keyboard-inset
       if (kh === 0 && prevKbRef.current > 0 && inputRef.current && document.activeElement === inputRef.current) {
         inputRef.current.blur();
+        if (hidden.current) hidden.current();
       }
       prevKbRef.current = kh;
     };
@@ -196,48 +163,39 @@ export function useImeHideBlur(inputRef) {
   }, []);
 }
 
-export function SearchScreen({ query, onQueryChange, settings, onSettingsChange, onSelect, onBack, backLabel = 'Read', searchScope, searchContext, onToggleScope, onCommand, onOpenSongs = null, onOpenPlans = null, onOpenAnswers = null, listenRef = null, onOpenCite = null, onOpenJournal = null }) {
-  // Songs of the Letters (L8): ONE shortcut row at the top when the LOADED song catalog matches the query — a
-  // pure in-memory filter (findSongFamilies, bundle-d). Songs never join the MiniSearch index, so a daily catalog
-  // change never forces the index rebuild; a catalog not yet loaded shows nothing and is not fetched from here.
+export function SearchScreen({ query, onQueryChange, settings, onSettingsChange, onSelect, onBack, backLabel = 'Read', searchScope, searchContext, onToggleScope, onCommand, onOpenPlace = null, onOpenSongs = null, onOpenPlans = null, onOpenAnswers = null, listenRef = null, onOpenCite = null, onOpenJournal = null }) {
+  // Songs of the Letters (L8): ONE row when the LOADED song catalog matches the query — a pure in-memory filter
+  // (findSongFamilies, bundle-d). Songs never join the MiniSearch index, so a daily catalog change never forces the
+  // index rebuild; a catalog not yet loaded shows nothing and is not fetched from here.
   const songCatalog = typeof SongCatalog !== 'undefined' ? SongCatalog : null;
   useStoreVersion(songCatalog);
-  const songQuery = (query || '').trim();
+  const qTrim = (query || '').trim();
   // Re-read on every render (the catalog's version re-renders this screen): findSongFamilies caches its words.
-  const songsFound = songQuery.length >= 2 && typeof findSongFamilies === 'function' ? findSongFamilies(songQuery).length : 0;
+  const songsFound = qTrim.length >= 2 && typeof findSongFamilies === 'function' ? findSongFamilies(qTrim).length : 0;
   const inputRef = React.useRef(null);
-  useImeHideBlur(inputRef);
-  const memo = searchMemo((query || '').trim(), settings, searchScope);
-  const resumed = lastSearch && lastSearch.memo === memo && (query || '').trim() ? lastSearch : null;
-  const [state, setState] = React.useState(resumed ? resumed.state : { phase: 'idle', parsed: null, results: [], terms: [], error: null, total: 0, capped: [], truncated: false, corrections: [] });
+  // "Search all the words": the query searched as typed, its topic not taken out
+  const [typedFor, setTypedFor] = React.useState(lastSearch && lastSearch.typed ? lastSearch.q : '');
+  const typed = !!qTrim && typedFor === qTrim;
+  const memo = searchMemo(qTrim, settings, typed);
+  const resumed = lastSearch && lastSearch.memo === memo && qTrim ? lastSearch : null;
+  const [state, setState] = React.useState(resumed ? resumed.state : IDLE);
   // the search this screen opened on, already on screen: not run again
   const resumedFrom = React.useRef(resumed ? memo : null);
   /* A SEARCH COME BACK TO IS NOT A NEW ONE (12-22). A reload, a page Chrome dropped, or a tab whose search was not the
      last one run: its words are in the tab, and its list runs again. It opens as he left it, with the tab he had picked,
      no keyboard and no suggestions over it, and at the place he was at once the list is there. */
   const [cameBack] = React.useState(() => {
-    if (resumed || !(query || '').trim() || isFresh('search')) return null;
+    if (resumed || !qTrim || isFresh('search')) return null;
     const host = readingHost(), tab = host && host.tab();
     return { memo, at: (tab && tab.scrollPositions && tab.scrollPositions.search) || null };
   });
   const keptList = recall(memo, 'list') || {};
-  /* Under a card (a named passage, a book name) the words' matches stop at five, so the
-     card is not buried (search-2). "resurrection" and "passover" are passages AND the
-     words of hundreds of letters, and the rest were out of reach (search audit
-     2026-09-27): the summary offers them, for this query only. */
-  const [allWordsFor, setAllWordsFor] = React.useState(resumed ? resumed.allWordsFor : keptList.all ? (query || '').trim() : '');
   /* BACK TO A SEARCH KEEPS ITS PLACE (lw-check-5, 2026-12-03). On an index already ready the screen is ready from its
      first frame. It waited a frame for the effect below, so the results summary came in above a list scroll-restore
      had already placed, and the browser's scroll anchoring moved the reader 80 px down on every Back. */
   const [buildInfo, setBuildInfo] = React.useState(/** @type {() => { ready: boolean, building: boolean, progress: any, error?: string }} */ (() => ({ ready: engineReady(pickEngine(), settings.translation || 'nkjv'), building: false, progress: null })));
-  const [showSuggest, setShowSuggest] = React.useState(false);
-  const [suggestions, setSuggestions] = React.useState([]);
-  const [recents, setRecents] = React.useState([]);
-  // W0 (micro-gap b): the recent-search query whose per-chip ✕ was tapped;
-  // non-null swaps the chips row for a ConfirmStrip ("remove" vocabulary).
-  const [confirmRecent, setConfirmRecent] = React.useState(null);
-  // search200 audit 143: true while "Clear all recent searches?" asks (the same ConfirmStrip swap).
-  const [confirmClearAll, setConfirmClearAll] = React.useState(false);
+  const [recents, setRecents] = React.useState(/** @type {string[]} */ ([]));
+  const [seen] = React.useState(() => knownTexts(settings));
   const debounceRef = React.useRef(null);
   const restRef = React.useRef(/** @type {any} */ (null));
 
@@ -327,39 +285,31 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     try { el.setSelectionRange(0, restored.length); } catch { el.select(); }
   };
 
-  // Compute suggestions as-you-type. They stay closed for the query they were closed
-  // on (a pick, Escape, the clear button) and open again once it changes. A flag
-  // reset on every query change reopened them on the pick itself, which changes
-  // the query (search audit 2026-09-27).
-  /* A search Back resumes opens with them closed (search200 bugcheck #1): the list it was read from is the answer,
-     and the closed-for query did not survive the remount, so they opened over it. */
-  const [dismissedFor, setDismissedFor] = React.useState(/** @type {string|null} */ (resumed || cameBack ? query : null));
+  /* THE THING ITSELF, OFFERED AS IT IS TYPED (2026-12-23), from the names the engine holds (search/suggest.js) and the
+     app's own places. Read as the page draws, so a search come back to draws its list and what was over it in one frame.
+     The list is closed for the query it was closed on (a pick, Enter, Escape, the keyboard put away) and open again with
+     the next key; it stands in the page, so it stays while the results under it are scrolled or tapped, and Back
+     finds it as it was. */
+  const [closedFor, setClosedFor] = React.useState(/** @type {string|null} */ ((resumed || cameBack) && !keptList.open ? query : null));
   // The option the arrow keys are on (search200 B3), -1 for none: the box keeps the focus, and names it.
   const [activeSug, setActiveSug] = React.useState(-1);
-  React.useEffect(() => {
-    const q = (query || '').trim();
-    setActiveSug(-1);
-    if (!q || q.length < 1 || q.length > 40) {setSuggestions([]);setShowSuggest(false);return;}
+  React.useEffect(() => { setActiveSug(-1); }, [query]);
+  const places = React.useMemo(() => SEARCH_PLACES.filter((p) => p.go !== 'history' || settings.historyEnabled !== false), [settings.historyEnabled]);
+  const suggestions = React.useMemo(() => {
     const E = pickEngine();
-    if (!E) return;
-    /* A suggestion that would search the box's own words offers nothing (search200 UX D4): typed whole, a
-       named passage's name opened its own entry over the passage card the search put at the top, whose
-       "Named passage — open" strip sat half under the list. It is left out; the rest still open the list. */
-    const own = q.toLowerCase().replace(/\s+/g, ' ');
-    const s = slashListing(E.suggest(q, { max: 9 }).filter((x) => String(x.query || '').trim().toLowerCase().replace(/\s+/g, ' ') !== own).slice(0, 8), q);
-    setSuggestions(s);
-    // open while a cold index builds too: they read the bundle's tables, no index (h8, search200 2026-11-04)
-    setShowSuggest(s.length > 0 && dismissedFor !== query);
-  }, [query, dismissedFor]);
-  const suggestOpen = showSuggest && suggestions.length > 0;
-  /** Close the list; `dismiss`: and keep it closed for this query (Enter, Escape), where a blur or a scroll
-   *  lets the box open it again. */
-  const closeSuggest = (/** @type {boolean} */ dismiss) => {
-    setShowSuggest(false);
-    setActiveSug(-1);
-    if (dismiss) setDismissedFor(query);
-  };
-  const suggestRef = React.useRef(/** @type {HTMLDivElement|null} */ (null));
+    if (!qTrim || qTrim.length > SUGGEST_UP_TO || !E) return [];
+    /* One that would search the box's own words offers nothing (search200 UX D4): a passage's name typed whole already
+       has its card under the list. */
+    const same = (/** @type {any} */ s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const list = E.suggest(qTrim, { places, seen: (/** @type {any} */ d) => (seenOf(seen, d) || { n: 0 }).n, where: collectionName }).filter((/** @type {any} */ s) => same(s.query) !== same(qTrim));
+    return qTrim[0] === '/' ? slashListing(list, qTrim) : list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the names are the index's.
+  }, [qTrim, places, seen, buildInfo.ready]);
+  const suggestOpen = suggestions.length > 0 && closedFor !== query;
+  const closeSuggest = () => { setActiveSug(-1); setClosedFor(query); };
+  useImeHideBlur(inputRef, closeSuggest);
+
+  const searchedWith = { translation: settings.translation || 'nkjv', useStopWords: settings.searchUseStopWords !== false, synonyms: settings.searchSynonyms !== false, corpus: 'all', allWords: true, asTyped: typed };
 
   // Run search with debounce — one box, one index, everything included.
   React.useEffect(() => {
@@ -368,12 +318,11 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
        immediately whatever the index is doing, and a TEXT query waits inside the
        engine exactly where it always did. Gating here as well would put the
        decision in two places and only one of them would know the query's kind. */
-    const q = (query || '').trim();
-    if (!q) {setState({ phase: 'idle', parsed: null, results: [], terms: [], error: null, total: 0, capped: [], truncated: false, corrections: [] });return;}
+    const q = qTrim;
     // SRCH-6: a 1-char query floods the forward tokenizer with hundreds of title
     // prefix hits ("a" → every "A Warning"/"ABASEMENT"…). Require ≥2 alphanumerics
-    // before the full search; the suggest box (above) still reacts at 1 char.
-    if (q.replace(/[^\p{L}\p{N}]/gu, '').length < 2) {setState({ phase: 'idle', parsed: null, results: [], terms: [], error: null, total: 0, capped: [], truncated: false, corrections: [] });return;}
+    // before the full search; the suggestions (above) still react at 1 char.
+    if (q.replace(/[^\p{L}\p{N}]/gu, '').length < 2) {setState(IDLE);return;}
     // Stale-query guard: the engine yields the main thread mid-search, so a
     // slow older query can resolve AFTER a newer one and silently overwrite
     // its results (and after unmount, setState into a dead screen). The
@@ -386,74 +335,51 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     /* THE MEANING CAN COME AFTER THE SEARCH (sr11 S22 look, 2026-10-15). The on-device model starts when the page is
        idle, so a search typed in a session's first seconds ran on the words alone, and the screen kept that list until
        the query changed. Such a search (meaningLater) runs again once the model is ready: quietly, with no "Searching"
-       and no error over the list it replaces; a list resumed on Back is ranked again the same way. */
-    const run = (/** @type {boolean} */ quiet) => pickEngine().search(q, {
-      translation: settings.translation || 'nkjv',
-      useStopWords: settings.searchUseStopWords !== false,
-      synonyms: settings.searchSynonyms !== false,
-      scope: searchScope || null,
-      corpus: settings.searchCorpus || 'all',
-      limit: SEARCH_TOTAL_LIMIT,
-      perVolume: SEARCH_LIMIT,
-      allWords: allWordsFor === q,
-      signal: ctl ? ctl.signal : undefined
-    }).then((r) => {
+       and no error over the list it replaces; a list resumed on Back is ranked again the same way.
+       ONE SEARCH FILLS EVERY TAB (2026-12-23): both sides, whatever tab is on, so a tab is picked at once and each says
+       how many it holds. Measured the same as each side's own search (tools/search-bench/real.mjs, 'one pass'). */
+    const run = (/** @type {boolean} */ quiet) => pickEngine().search(q, { ...searchedWith, limit: SEARCH_TOTAL_LIMIT, perVolume: SEARCH_LIMIT, signal: ctl ? ctl.signal : undefined }).then((/** @type {any} */ r) => {
       if (stale || (quiet && r.error)) return;
       // SRCH4: include the matched synonyms (when synonym search is on) so the
       // snippet highlights the word that actually surfaced the verse.
-      const stop = markStopWords(/** @type {any} */ (window).VotSearchData);
-      const terms = expandSnippetTerms(
-        // search-2: under a nav card `parsed` is the CARD's kind, so the
-        // snippet terms have to come from the text reading of the same query
-        // or the hits arrive with nothing highlighted.
-        r.textQuery || r.parsed, r.parsedTerms || [],
-        /** @type {any} */ (window).VotSearchData && /** @type {any} */ (window).VotSearchData.SYNONYM_MAP,
-        settings.searchSynonyms !== false,
-        stop,
-      );
-      // `stopTyped`: the small words typed, whose engine forms ("whom" for "who") a card leaves unmarked.
-      const stopTyped = typedStopWords(r.textQuery || r.parsed, r.parsedTerms || [], stop);
-      // The related words the search looked for (search200 audit 145), for the line under the count.
-      const related = relatedWordsFor(r.textQuery || r.parsed, r.parsedTerms || [],
-        /** @type {any} */ (window).VotSearchData && /** @type {any} */ (window).VotSearchData.SYNONYM_MAP,
-        settings.searchSynonyms !== false);
-      /* `memo`: the search this list came from (search200 B2). The groups are keyed by it, not by the live memo,
-         which a tab or scope change moves at once: keyed live, the groups remounted over the OLD list (long, so
-         closed), and the new list, a lone group, arrived under the same key and stayed closed over a blank screen.
-         `refParsed`: the parse is held to the tab ("john 3:16" under Volumes is words), but a reference answers
-         under any tab, so the card reads the query across all of it (the parse needs no index). Only a
-         reference does (REF_CARD_KINDS): a bare book name under Volumes stays the words it is. */
-      const corpus = settings.searchCorpus || 'all';
-      const E = pickEngine();
-      let refParsed = null;
-      if (corpus !== 'all' && (!r.parsed || r.parsed.kind === 'text') && E && typeof E.parse === 'function') {
-        try { const p = E.parse(q, { corpus: 'all' }); if (p && REF_CARD_KINDS.indexOf(p.kind) >= 0) refParsed = p; } catch { /* words, then */ }
-      }
+      const SD = /** @type {any} */ (window).VotSearchData;
+      const stop = markStopWords(SD);
+      // search-2: under a nav card `parsed` is the CARD's kind, so the snippet terms have to come from the text
+      // reading of the same query or the hits arrive with nothing highlighted.
+      const read = r.textQuery || r.parsed, words = r.parsedTerms || [];
       // `q`: the text this list answers (search200 B9 review); the box can be ahead of it, a key typed since.
-      const done = { phase: 'done', memo, q, parsed: r.parsed, refParsed, results: r.results || [], terms, stopTyped, related, error: r.error ? String(r.error) : null, total: (r.results || []).length, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], nearWords: r.nearWords || [], absent: r.absent || [], instead: r.instead || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater };
+      const done = {
+        phase: 'done', memo, q, parsed: r.parsed, passage: r.passage || null, asked: r.asked || null, lacks: r.lacks || null,
+        results: liftSeen(r.results || [], seen, (e, k) => { /** @type {any} */ (e).known = k.n === 2 ? 'marked' : k.ts ? 'opened ' + readWhen(k.ts) : ''; }),
+        terms: expandSnippetTerms(read, words, SD && SD.SYNONYM_MAP, settings.searchSynonyms !== false, stop),
+        // `stopTyped`: the small words typed, whose engine forms ("whom" for "who") a card leaves unmarked.
+        stopTyped: typedStopWords(read, words, stop), said: words.filter((/** @type {string} */ t) => !isStopTerm(t, stop)).length,
+        error: r.error ? String(r.error) : null, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], nearWords: r.nearWords || [],
+        absent: r.absent || [], lost: r.lost || [], instead: r.instead || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater,
+      };
       /* WHAT IS SHOWN STAYS WHERE IT IS (lead 2026-12-22). A model that came late used to swap the list under the
          reader: the list keeps its order, and the texts the meaning adds come under it (`late`). */
       const shown = quiet && lastSearch && lastSearch.memo === memo && lastSearch.state.results.length ? lastSearch.state : null;
       const next = shown ? { ...shown, meaningLater: false, late: done.results.slice(0, LATE_FROM) } : done;
       const commit = () => {
-        if (!r.error) lastSearch = { memo, allWordsFor, state: next };
+        if (!r.error) lastSearch = { memo, q, typed, state: next };
         setState(next);
         if (r.meaningLater) rankWithMeaning();
       };
       /* A PAGE THAT SAYS "NOTHING" WAITS FOR THE TYPING TO REST. "in the" and "fe" hold nothing on the way to "in the
          beginning" and "feast", and the whole page flashed to say so between two letters. The next key cancels it. */
-      if (quiet || done.error || done.results.length || (done.parsed && done.parsed.kind !== 'text') || refParsed) commit();
+      if (quiet || done.error || done.results.length || (done.parsed && done.parsed.kind !== 'text')) commit();
       else if (Date.now() - typedAt >= NOTHING_RESTS_MS) commit();
       else restRef.current = setTimeout(commit, NOTHING_RESTS_MS - (Date.now() - typedAt));
-    }).catch((err) => {
+    }).catch((/** @type {any} */ err) => {
       if (stale || quiet) return;
-      setState({ phase: 'done', memo, q, parsed: null, results: [], terms: [], error: err?.message || String(err), total: 0, capped: [], truncated: false, corrections: [] });
+      setState({ ...IDLE, phase: 'done', memo, q, error: err?.message || String(err) });
     });
     const rankWithMeaning = () => {
       const E = pickEngine();
-      if (E && typeof E.whenMeaningReady === 'function') E.whenMeaningReady().then((ok) => { if (ok && !stale) run(true); });
+      if (E && typeof E.whenMeaningReady === 'function') E.whenMeaningReady().then((/** @type {boolean} */ ok) => { if (ok && !stale) run(true); });
     };
-    if (resumedFrom.current === memo && lastSearch && lastSearch.allWordsFor === allWordsFor) {
+    if (resumedFrom.current === memo && lastSearch) {
       if (lastSearch.state.meaningLater) rankWithMeaning();
       return () => { stale = true; if (ctl) ctl.abort(); };
     }
@@ -463,7 +389,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       // W0 (micro-gap c): mark the search in-flight so the UI shows a
       // live-region indicator until the engine resolves. Prior results stay
       // on screen underneath (state.results is untouched here).
-      setState((s) => ({ ...s, phase: 'searching' }));
+      setState((/** @type {any} */ s) => ({ ...s, phase: 'searching' }));
       run(false);
     }, 140);
     return () => {
@@ -472,7 +398,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       if (debounceRef.current) clearTimeout(debounceRef.current);
       if (restRef.current) clearTimeout(restRef.current);
     };
-  }, [query, buildInfo.ready, settings.translation, settings.searchUseStopWords, settings.searchSynonyms, settings.searchCorpus, searchScope, allWordsFor, memo]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- memo names the query and every setting a search is run with.
+  }, [memo, buildInfo.ready]);
 
   /* AN UPDATE'S RELOAD WAITS FOR THE KEYS TO REST (2026-12-22): a word half typed went with the page. Only while keys
      come (utils/update-hold.js); the search itself comes back after the reload (use-search.js). */
@@ -484,13 +411,33 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     return () => { clearTimeout(t); release(); };
   }, [query]);
 
-  // The search the list on screen came from (see `done` above): its groups' keys and their memory.
+  // The search the list on screen came from (see `done` above): its lists' keys and their memory.
   const listMemo = state.memo || memo;
+  const answered = typeof state.q === 'string' ? state.q : qTrim;
+  const isDone = !!qTrim && buildInfo.ready && state.phase === 'done';
+
+  /* THE TABS. A side's texts, and the place Search was opened from (searchContext): the tab he was on when he asked. */
+  const here = React.useMemo(() => hereTab(searchContext || searchScope), [searchContext, searchScope]);
+  const tab = searchScope && here ? 'here' : settings.searchCorpus || 'all';
+  const tabs = React.useMemo(() => tabsOf(state.results, state.passage, here), [state.results, state.passage, here]);
+  /** Whether a tab may hold more than it shows: the engine cut its collection, or the whole, short. */
+  const cut = (/** @type {string} */ k) => state.truncated || state.capped.some((/** @type {string} */ v) => (k === 'here' ? !!here && v === here.vol : (v === 'bible') === (k === 'scriptures')));
+  const count = (/** @type {string} */ k) => matchCountLabel(tabs[/** @type {'here'} */ (k)].length, cut(k));
+  const pickTab = (/** @type {string} */ k) => {
+    if ((k === 'here') !== !!searchScope) onToggleScope();
+    if (k !== 'here' && k !== (settings.searchCorpus || 'all')) onSettingsChange('searchCorpus', k);
+  };
+  // A new visit opens on All (search walk item 4): a tab picked once stayed picked on the next search, with no sign
+  // until results came. A list resumed on Back keeps its tab, and so does one come back to.
+  React.useEffect(() => {
+    if (!cameBack && !resumed && (settings.searchCorpus || 'all') !== 'all') onSettingsChange('searchCorpus', 'all');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
 
   /* STUDY NOTES, CHAPTER SUMMARIES AND HEADINGS (Corbin 2026-10-23, DECISIONS item 5). The engine keeps them in an
      index of their own (searchNotes, search/notes-index.js), asked once the list is on screen, so the ranked results
-     are the search's alone; the screen lists them as one group after every collection (renderNotes, below). Only a
-     search of words asks: a reference or a command has no words to find there. Keyed by the list's memo. */
+     are the search's alone; All lists them as one closed group at its end. Only a search of words asks: a reference or a
+     command has no words to find there. Keyed by the list's memo. */
   const [notes, setNotes] = React.useState(/** @type {{ memo: string, items: any[] }} */ ({ memo: '', items: [] }));
   React.useEffect(() => {
     if (state.phase !== 'done' || !state.memo || state.error || !state.parsed || state.parsed.kind !== 'text') return undefined;
@@ -498,51 +445,32 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     if (!E || typeof E.searchNotes !== 'function') return undefined;
     let stale = false;
     const forMemo = state.memo;
-    E.searchNotes(state.q, {
-      translation: settings.translation || 'nkjv',
-      useStopWords: settings.searchUseStopWords !== false,
-      corpus: settings.searchCorpus || 'all',
-      scope: searchScope || null,
-    }).then((items) => { if (!stale) setNotes({ memo: forMemo, items: Array.isArray(items) ? items : [] }); }).catch(() => {});
+    E.searchNotes(state.asked ? state.asked.topic : state.q, { translation: settings.translation || 'nkjv', useStopWords: settings.searchUseStopWords !== false, corpus: 'all', scope: null })
+      .then((/** @type {any} */ items) => { if (!stale) setNotes({ memo: forMemo, items: Array.isArray(items) ? items : [] }); }).catch(() => {});
     return () => { stale = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the list's memo names the query, tab, scope and settings it was searched with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the list's memo names the query and settings it was searched with.
   }, [state.memo, state.phase]);
   const noteItems = notes.memo && notes.memo === state.memo && state.parsed && state.parsed.kind === 'text' ? notes.items : [];
 
-  /* A NEW SEARCH LANDS AT THE TOP (search200 B2). Refining a query while scrolled down
+  /* A NEW SEARCH, OR ANOTHER TAB, LANDS AT THE TOP (search200 B2). Refining a query while scrolled down
      showed the new list from mid-list ("forgive one another" scrolled to 500, refined to
      "seventy times": the new list opened at 680). A list from a new search is a screen
      landing, the one-shot write LetterView makes on its own landing; it yields to
      scroll-restore, the lease's writer for a list resumed on Back (use-autoscroll.js), and
-     a quiet re-rank or "Show every match" keeps the search, so it keeps the place. */
+     a quiet re-rank keeps the search, so it keeps the place. */
   const screenRef = React.useRef(/** @type {HTMLDivElement|null} */ (null));
-  const landedFor = React.useRef(resumed ? memo : '');
-  const landedAt = React.useRef(0);
+  const listKey = (/** @type {string|undefined} */ m) => (m ? m + '|' + tab : '');
+  const landedFor = React.useRef(resumed ? listKey(memo) : '');
   React.useLayoutEffect(() => {
-    const m = state.memo || '';
+    const m = listKey(state.memo);
     if (!m || m === landedFor.current) return;
     const first = !landedFor.current;
     landedFor.current = m;
     if (document.body.classList.contains('scroll-restoring')) return;
     const sc = screenRef.current && screenRef.current.closest('.screen-scroll');
-    if (sc && typeof sc.scrollTo === 'function') { landedAt.current = Date.now(); sc.scrollTo({ top: first && cameBack && cameBack.memo === m ? placeTarget(sc, cameBack.at).y : 0 }); }
-  }, [state.memo, cameBack]);
-
-  /* THE SUGGESTIONS CLOSE WHEN THE RESULTS SCROLL (search200 B3): left open, the list sat
-     over the controls under it and caught their taps. The landing above is not the
-     reader's scroll: a refined query lands while its suggestions are open. */
-  React.useEffect(() => {
-    if (!suggestOpen) return undefined;
-    const sc = screenRef.current && screenRef.current.closest('.screen-scroll');
-    if (!sc) return undefined;
-    const onScroll = () => {
-      if (Date.now() - landedAt.current < 300) return;
-      setShowSuggest(false);
-      setActiveSug(-1);
-    };
-    sc.addEventListener('scroll', onScroll, { passive: true });
-    return () => sc.removeEventListener('scroll', onScroll);
-  }, [suggestOpen]);
+    if (sc && typeof sc.scrollTo === 'function') sc.scrollTo({ top: first && cameBack && cameBack.memo === state.memo ? placeTarget(sc, cameBack.at).y : 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- listKey reads the tab, which is listed.
+  }, [state.memo, tab, cameBack]);
 
   // Handle command-kind parsed results. A command runs once: the box is cleared before the command acts, so
   // reopening Search never replays a typed "/home" or "/rebuild index" (the query outlives the screen otherwise).
@@ -556,144 +484,21 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: effect should fire only when parsed-result changes. Adding onCommand would re-fire on every parent re-render that rebuilds the callback, calling the command handler multiple times for the same parsed.command. Closure always picks up the latest onCommand at the point state.parsed actually changes.
   }, [state.parsed]);
 
-  // [8] Book order — a client-side view over the fetched set (the corpus
-  // pills above narrow what is SEARCHED; this re-orders what is RENDERED —
-  // instant, no re-query). Resets when the box is cleared. The result-filter chips
-  // that sat beside it (All / Scriptures / Volumes / WTLB / Studies) were the
-  // corpus row said twice on one screen, and the one place the app wrote
-  // "WTLB"; deleted 2026-09-13 (catalogue SR1 + SR2).
-  // It used to re-sort inside the groups only: a long result set opens with every
-  // group closed under Best Matches, the one row it never touched, so the switch
-  // changed nothing a reader could see (Corbin 2026-10-14, sr12). Book order now
-  // drops Best Matches (relevance's row) and opens every collection in reading order.
+  // [8] Book order — a client-side view over a tab's own list: verses by book, chapter and verse, a collection's letters
+  // by their number, the collections in the site's order (Brianna, 2026-09-26). The order holds while the query is refined
+  // (search200 audit 146) and starts over once the box is cleared.
   const [sortMode, setSortMode] = React.useState(keptList.sort || 'relevance'); // 'relevance' | 'canonical'
   const [sortOpen, setSortOpen] = React.useState(false);
-  // The order holds while the query is refined (search200 audit 146: each key typed dropped Book order back to
-  // Relevance mid-word) and starts over once the box is cleared.
-  React.useEffect(() => { if (!(query || '').trim()) setSortMode('relevance'); }, [query]);
-  React.useEffect(() => {
-    if (state.memo) remember(state.memo, 'list', { sort: sortMode, all: !!allWordsFor && allWordsFor === state.q });
-  }, [state.memo, state.q, sortMode, allWordsFor]);
-  const bookOrder = sortMode === 'canonical';
-  // Canonical book positions: the CONSTANT map (utils/search.js) — never
-  // the lazy corpus, which usually isn't loaded on this screen (the first
-  // cut read Object.keys(BOOKS) and silently no-opped; owner-caught).
-  const bookIndex = SRCH_CANONICAL_BOOK_INDEX;
-
-  // Group results by source, the groups in the site's order.
-  const grouped = React.useMemo(
-    () => groupInSiteOrder(state.results, srchGroupKey, SRCH_GROUP_META),
-    [state.results]
-  );
-
-  // The groups whose collection hit the engine's per-collection cap (it names
-  // collections by volumeId; a group is keyed by srchGroupKey, the same id but
-  // for the Study Bible, 'matthew-study' -> 'matthew').
-  const cappedGroups = React.useMemo(() => {
-    const out = new Set();
-    if (!state.capped.length) return out;
-    const vids = new Set(state.capped);
-    for (const entry of state.results) {
-      if (entry.doc && vids.has(entry.doc.volumeId)) out.add(srchGroupKey(entry.doc));
-    }
-    return out;
-  }, [state.results, state.capped]);
-
-  // Book order re-sorts EVERY group: verses by book, chapter and verse, a
-  // collection's letters, entries and topics by their number (Brianna,
-  // 2026-09-26: the volumes in order, and the letters in each).
-  const visibleGroups = React.useMemo(() => {
-    if (!bookOrder) return grouped;
-    return grouped.map((g) => ({ key: g.key, items: srchSortCanonical(g.items, bookIndex) }));
-  }, [grouped, bookOrder, bookIndex]);
-
-  // Book order on a passage search (sr13, the S22 10-14): "I am The Lord and I do not change" opened on
-  // Genesis 4:9, one of 1,344 texts holding a few of its words, all listed in reading order. The engine
-  // marks such a search's results `close` (the typed words together) or not: Book order lists the close
-  // ones, each collection in reading order, and the rest behind one line. A search with nothing marked
-  // (a keyword, a quote), or with every result on one side, lists them all as before.
+  const [kind, setKind] = React.useState(/** @type {string} */ (keptList.kind || ''));   // of the Volumes' second row
   const [showLoose, setShowLoose] = React.useState(false);
-  React.useEffect(() => { setShowLoose(false); }, [query]);
-  const closeSplit = React.useMemo(() => {
-    if (!bookOrder) return null;
-    const isClose = (/** @type {any} */ e) => e.close === true;
-    if (!state.results.some(isClose) || !state.results.some((/** @type {any} */ e) => e.close === false)) return null;
-    const part = (/** @type {boolean} */ want) => visibleGroups
-      .map((g) => ({ key: g.key, items: g.items.filter((e) => isClose(e) === want) }))
-      .filter((g) => g.items.length > 0);
-    const loose = part(false);
-    return { close: part(true), loose, looseCount: loose.reduce((n, g) => n + g.items.length, 0) };
-  }, [bookOrder, state.results, visibleGroups]);
-
-  /** One list of collections. `view` names the order and the list (each remembers its own open groups);
-      `capped`: the list can say a collection holds more than it shows ("400+"), which a close list never does. */
-  const renderGroups = (/** @type {Array<{key: string, items: any[], more?: boolean}>} */ groups, /** @type {string} */ view, /** @type {boolean} */ capped) => (
-    <div className={'srch-groups' + (view === 'relevance' && groups.length > 1 ? ' is-where' : '')
-      + (groups.length === 1 && corpus === 'scriptures' ? ' is-lone' : '')}>
-      {/* WA3 (s-sections): the collections under one label, each a row that opens in place. */}
-      {view === 'relevance' && groups.length > 1 ? (
-        <h2 className="srch-section-label srch-where">Where it appears <span>{groups.length} sections</span></h2>
-      ) : null}
-      {groups.map((g) => (
-        <SrchGroup
-          /* Keyed by the search the list came from (state.memo, search200 B2):
-             narrowed to Scriptures, the one group left opens as a lone group
-             does, not closed as the All list had it. And by the order: each
-             order opens with its own state, and the group remembers each (a
-             group opened under Relevance is open again after a trip to Book
-             order). */
-          key={g.key + '|' + listMemo + '|' + view}
-          gkey={g.key}
-          items={g.items}
-          more={!!g.more}
-          capped={capped && cappedGroups.has(g.key)}
-          terms={state.terms}
-          stopTyped={state.stopTyped}
-          onSelect={handleSelect}
-          memo={listMemo}
-          view={view}
-          /* Book order opens every collection with its first ten, so a phone
-             draws a few cards per collection, not fifty each. */
-          page={bookOrder && groups.length > 1 ? SRCH_BOOK_FIRST_PAGE : undefined}
-          /* A long result set opens as a contents list, every collection
-             closed under Best Matches, so the reader picks the collection;
-             opening the first five used to open whichever five ranked
-             highest, which in the site's order would be the Bible and
-             Volumes One to Four whatever the query. */
-          defaultOpen={bookOrder || groups.length === 1 || state.results.length <= 30}
-        />
-      ))}
-    </div>
-  );
-
-  /** The study notes, chapter summaries and headings: one group, after the collections (opened as a short list's are). */
-  const renderNotes = () => (
-    <div className="srch-groups srch-notes">
-      <SrchGroup
-        key={'notes|' + listMemo}
-        gkey="notes"
-        items={noteItems}
-        terms={state.terms}
-        stopTyped={state.stopTyped}
-        onSelect={handleSelect}
-        memo={listMemo}
-        view="relevance"
-        defaultOpen={state.results.length <= 30}
-      />
-    </div>
-  );
+  React.useEffect(() => { if (!qTrim) setSortMode('relevance'); setShowLoose(false); }, [qTrim]);
+  React.useEffect(() => { if (state.memo) remember(state.memo, 'list', { sort: sortMode, kind, open: suggestOpen }); }, [state.memo, sortMode, kind, suggestOpen]);
+  const bookOrder = sortMode === 'canonical' && tab !== 'all';
 
   // Build "direct" fake entries from parsed ref/passage/book (shown at top before results).
-  // A reference answers under any tab (search200 B2): "john 3:16" typed under Volumes lost
-  // its card, because the engine's parse is held to the tab; `refParsed` is the query read
-  // across all of it, when the engine's own parse found words.
-  /* `engineNav`: the ENGINE read a reference, so its words stop at the closest few under the card and the card
-     stands for the row of best matches. A card from `refParsed` sits above the tab's own search, which keeps
-     its Best Matches and its count. */
-  const engineNav = !!(state.parsed && NAV_KINDS.indexOf(state.parsed.kind) >= 0);
-  const navParsed = engineNav ? state.parsed : (state.refParsed || null);
+  const named = state.parsed && NAV_KINDS.indexOf(state.parsed.kind) >= 0 ? state.parsed : null;
   const directEntries = React.useMemo(() => {
-    const p = navParsed;
+    const p = named;
     if (!p) return [];
     const curCorpus = settings.searchCorpus || 'all';
     const out = [];
@@ -703,130 +508,108 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         ? p.chapter + ':' + p.verseStart + '-' + p.chapterEnd + (p.verseEnd ? ':' + p.verseEnd : '')
         : p.chapter + (p.chapterEnd ? '-' + p.chapterEnd : '') + (p.verseStart ? ':' + p.verseStart + (p.verseEnd ? '-' + p.verseEnd : '') : ''));
       const quote = refQuote(p, settings.translation || 'nkjv');
-      out.push({ __direct: true, __corpus: curCorpus, __label: lbl, __sub: quote || (p.kind === 'named-passage' ? '' : 'Open chapter'), __quote: !!quote, __trans: quote ? translationLabel(translation) : '', ref: p });
+      out.push({ __direct: true, __corpus: curCorpus, __label: lbl, __sub: quote || placeLine(p), __quote: !!quote, __trans: quote ? translationLabel(translation) : '', ref: p });
     } else if (p.kind === 'ref-letter') {
       const lr = letterRefCards(p, /** @type {any} */ (window).VotSearchData, window);
       for (const c of lr.cards) out.push({ __direct: true, __corpus: curCorpus, ...c });
     } else if (p.kind === 'ref-book') {
-      out.push({ __direct: true, __corpus: curCorpus, __label: p.bookTitle, __sub: 'Open book', ref: p });
+      out.push({ __direct: true, __corpus: curCorpus, __label: p.bookTitle, __sub: placeLine(p), ref: p });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the collections' letters load with the index, and the cards read them off window.
-  }, [navParsed, settings.searchCorpus, settings.translation, buildInfo.ready]);
+  }, [named, settings.searchCorpus, settings.translation, buildInfo.ready]);
 
   // A letter reference to a letter that is not there says so, instead of a card that does nothing.
   const letterRefMissing = React.useMemo(() => {
-    const p = navParsed;
+    const p = named;
     if (!p || p.kind !== 'ref-letter') return null;
     return letterRefCards(p, /** @type {any} */ (window).VotSearchData, window).missing;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: as above, the letters load with the index.
-  }, [navParsed, buildInfo.ready]);
+  }, [named, buildInfo.ready]);
 
-  // Top results: the best 5 hits shown before the groups whenever there is more
-  // than one group, in every corpus. The groups follow the site's order, not
-  // relevance, so this row is where relevance leads (only for text queries —
-  // a reference the engine read already has its card; one read across every
-  // tab, `refParsed`, sits above the tab's own row, search200 B2 review).
-  const topCards = React.useMemo(() => {
-    if (!state.results.length) return [];
-    if (engineNav && directEntries.length > 0) return [];
-    if (grouped.length <= 1) return [];
-    // One card per text: a Holy Days entry reprints its letter word for word, and
-    // both took a place in the five. A reprint of another standing whose shown passage
-    // is the card's folds under it as "Also in N places" (srch-reprints.js, search200 UX
-    // B10 2); a copy the fold cannot read (the same name and opening) is left out.
-    const seen = new Set();
-    return foldReprints(state.results, (e) => cardPassage(e, state.terms, state.stopTyped), state.terms, {
-      take: 5,
-      reach: 30,
-      skip: (r) => {
-        const d = r.doc || {};
-        const k = (d.title || d.ref || '') + '|' + String(d.text || '').slice(0, 80);
-        if (seen.has(k)) return true;
-        seen.add(k);
-        return false;
-      },
+  /* A PAGE OF THE APP NAMED WHOLE ("volume 3", "bookmarks") is offered over the results once the list that offers it as it
+     is typed has closed. */
+  const place = suggestOpen ? null : placeNamed(qTrim, places);
+
+  /* THE TEXTS THE WORDS DO NOT REACH. A tab with nothing of its own shows what is nearest in meaning, and so does a search
+     that found nothing anywhere, with the query trimmed to the words some text holds; above the model's floor alone
+     (srch-empty.js). A book's tab whose verses the one search cut short ("lord" in Genesis) is searched by itself. Asked
+     for once for each search and tab. */
+  const pending = isDone && answered !== qTrim && qTrim.replace(/[^\p{L}\p{N}]/gu, '').length >= 2;
+  const searchKind = state.parsed ? state.parsed.kind : '';
+  // a passage's name is words too ("zacchaeus": the Volumes hold none of them), but the Bible answers it, whatever its words
+  const words = isDone && !pending && !state.error && !state.stopWordsOnly && (searchKind === 'text' || searchKind === 'named-passage');
+  const mine = tab === 'all' ? state.results : tabs[/** @type {'here'} */ (tab)];
+  const deeper = words && tab === 'here' && cut('here');
+  const askFor = deeper || (words && !mine.length) ? listKey(state.memo) : '';
+  const [asked, setAsked] = React.useState(/** @type {{ for: string, fewer: string, near: any[], list: any[] }} */ ({ for: '', fewer: '', near: [], list: [] }));
+  React.useEffect(() => {
+    const E = pickEngine();
+    if (!askFor || !E) return undefined;
+    let stale = false;
+    const q = answered, scope = tab === 'here' ? searchScope : null, corpus = tab === 'here' ? 'all' : tab;
+    setAsked({ for: askFor, fewer: '', near: [], list: [] });
+    const put = (/** @type {any} */ part) => { if (!stale) setAsked((a) => (a.for === askFor ? { ...a, ...part } : a)); };
+    if (deeper) {
+      E.search(q, { ...searchedWith, scope, limit: SEARCH_TOTAL_LIMIT }).then((/** @type {any} */ r) => put({ list: (r && r.results) || [] })).catch(() => {});
+      return () => { stale = true; };
+    }
+    const stop = markStopWords(/** @type {any} */ (window).VotSearchData);
+    const fewer = state.results.length ? '' : fewerWords(q, (w) => isStopTerm(w, stop), typeof E.knows === 'function' ? E.knows : null);
+    if (fewer) E.search(fewer, { ...searchedWith, limit: 1, perVolume: 1 }).then((/** @type {any} */ r) => { if (r && r.results && r.results.length) put({ fewer }); }).catch(() => {});
+    if (typeof E.nearest === 'function') {
+      const ready = typeof E.whenMeaningReady === 'function' ? E.whenMeaningReady() : Promise.resolve(true);
+      ready.then((/** @type {boolean} */ ok) => (ok && !stale ? E.nearest(q, { corpus, scope, limit: NEAREST_SHOWN * 2 }) : []))
+        .then((/** @type {any[]} */ n) => put({ near: nearestShown(n) })).catch(() => {});
+    }
+    return () => { stale = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- askFor is the search and the tab; what else it reads is theirs.
+  }, [askFor]);
+  const got = askFor && asked.for === askFor ? asked : { fewer: '', near: [], list: [] };
+  const list = got.list.length ? got.list : mine;
+
+  /* WHAT ALL SHOWS (search/page-order.js), one card a text: a Holy Days entry reprints its letter word for word, and both
+     took a place among the first. A reprint of another standing whose shown passage is the card's folds under it, "Also in
+     …" (srch-reprints.js, search200 UX B10 2); a copy the fold cannot read (the same name and opening) is left out. Under a
+     tab that lacks a typed word the other side's first texts follow. */
+  const lacked = /** @type {string[]} */ ((tab !== 'here' && !(tab === 'scriptures' && searchKind === 'named-passage') && state.lacks && state.lacks[tab]) || []);
+  const sides = React.useMemo(() => {
+    if (!state.results.length || (tab !== 'all' && mine.length && !lacked.length)) return [];
+    return pageSides(state, 'all').filter((s) => s.side !== tab).map((s) => {
+      const shown = tab === 'all' ? s.shown : Math.min(OTHER_SHOWN, s.shown);
+      if (s.side !== 'volumes') return { ...s, cards: s.entries.slice(0, shown).map((entry) => ({ entry, also: /** @type {any[]} */ ([]) })) };
+      const had = new Set();
+      const name = passageKey(answered);
+      return { ...s, cards: foldReprints(s.entries, (e) => cardPassage(e, state.terms, state.stopTyped), state.terms, {
+        take: shown, reach: 30, keeps: (e) => !!e.doc.title && passageKey(e.doc.title) === name,
+        skip: (r) => { const k = (r.doc.title || r.doc.ref || '') + '|' + String(r.doc.text || '').slice(0, 80); return had.has(k) || !had.add(k); },
+      }) };
     });
-  }, [state.results, state.terms, state.stopTyped, grouped.length, engineNav, directEntries.length]);
-  /* A SHORT LIST SHOWS EACH RESULT ONCE (search200 B2). Thirty or fewer results open
-     every group (renderGroups' defaultOpen) under Best Matches, which showed its five
-     twice. The groups hold the rest, and one that gave some up counts them as "more";
-     when the five are the whole list, the open groups are the list, with no row above.
-     A reprint folded under a card is in Best Matches too. */
-  const restGroups = React.useMemo(() => {
-    if (bookOrder || !topCards.length || state.results.length > 30) return null;
-    const inTop = new Set(topCards.flatMap((c) => [c.entry].concat(c.also)));
-    return visibleGroups
-      .map((g) => { const items = g.items.filter((e) => !inTop.has(e)); return { key: g.key, items, more: items.length < g.items.length }; })
-      .filter((g) => g.items.length > 0);
-  }, [bookOrder, topCards, state.results.length, visibleGroups]);
-  const bestRow = React.useMemo(() => (restGroups && restGroups.length === 0 ? [] : topCards), [restGroups, topCards]);
-  const listGroups = restGroups && restGroups.length > 0 ? restGroups : visibleGroups;
-  /* The texts a late model added (`late`, above), without those already shown first: under a full top row, else at
-     the list's end, so no card the reader has seen moves. */
-  const lateRow = React.useMemo(() => {
-    if (bookOrder || !state.late || !state.late.length) return [];
-    const key = (/** @type {any} */ e) => { const d = (e && e.doc) || {}; return [d.kind, d.volumeId, d.ref, d.letterId || d.studyChapterId || '', d.title].join('|'); };
-    const seen = new Set(bestRow.flatMap((c) => [c.entry].concat(c.also)).concat(state.results.slice(0, LATE_FROM)).map(key));
-    return state.late.filter((/** @type {any} */ e) => !seen.has(key(e))).slice(0, 3);
-  }, [bookOrder, state.late, state.results, bestRow]);
-  const lateCards = () => (lateRow.length > 0 ? (
-    <div className="srch-top-results srch-late">
-      <h2 className="srch-section-label">More, by meaning</h2>
-      {lateRow.map((/** @type {any} */ e, /** @type {number} */ i) => (
-        <SrchCard key={'late' + i} entry={e} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} memo={listMemo} where="late" />
-      ))}
-    </div>
-  ) : null);
-  /* A section whose results all sit in Best Matches has no header under it (search200 B2 review): "Found 21
-     matches across 8 sections" stood over three for "tittle". The summary then says the matches alone. */
-  const sectionsListed = !(restGroups && restGroups.length > 0 && restGroups.length < grouped.length);
-  /* THE TOPIC A QUESTION ASKS FOR (search200 ideas F, mockups/F-topic-card). "what does the lord say about tithing"
-     asks for a topic: the card over Best Matches names the Answers topic among the results the model is surest of,
-     wherever the words put it, when it is sure enough (srch-topic.js pickTopic: a confident wrong topic is worse
-     than none), with two or three
-     texts it quotes that the search found too; a topic quoting none of them quotes its own passage. Relevance's
-     row, as Best Matches is: Book order is the list alone. */
-  const topic = React.useMemo(() => {
-    if (engineNav || !state.results.length || typeof state.q !== 'string') return null;
-    const pick = pickTopic(state.q, state.results);
-    if (!pick) return null;
-    const found = topicTexts(pick.entry, state.results, (e) => cardPassage(e, state.terms, state.stopTyped));
-    const texts = withOwnPassage(found, pick.entry, found.length < 2 ? cardPassage(pick.entry, state.terms, state.stopTyped) : '');
-    return { entry: pick.entry, texts };
-  }, [engineNav, state.results, state.q, state.terms, state.stopTyped]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `mine` and `lacked` are the state's, by the tab.
+  }, [state, tab]);
+  /* The texts a late model added (`late`, above), without those already shown: under the sections, so no card moves. */
+  const late = React.useMemo(() => {
+    if (tab !== 'all' || !state.late) return [];
+    const had = new Set(sides.flatMap((s) => s.cards.flatMap((c) => [c.entry].concat(c.also))).concat(state.results.slice(0, LATE_FROM)).map((e) => docKey(e.doc)));
+    return state.late.filter((/** @type {any} */ e) => !had.has(docKey(e.doc))).slice(0, 3);
+  }, [state.late, state.results, sides, tab]);
 
-  /* SAY WHEN SYNONYMS ARE MATCHING (search200 audit 145, mockups/audit-ui/synonyms-line.png A). Synonym search is on by
-     default and said nothing: "trust" came marked under "faith" with no word why. A grey line under the count names
-     the related words the results hold, with Turn off; turned off here, it says so for this query, with Turn on. */
-  const relatedShown = React.useMemo(() => {
-    const related = state.related || [];
-    return relatedWordsFound(related, state.results, (state.terms || []).filter((/** @type {string} */ t) => related.indexOf(t) < 0));
-  }, [state.related, state.results, state.terms]);
-  const [synOffFor, setSynOffFor] = React.useState('');
-
-  // The switch matters when some group has two or more results to order, or when
-  // there is a Best Matches row for Book order to set aside.
-  const sortToggleVisible = bestRow.length > 0 || visibleGroups.some((g) => g.items.length > 1);
-
-  // Fuzzy book suggestion for did-you-mean — very conservative.
-  // Only fires when the query is a SHORT single-token that plausibly looks
-  // like a mistyped book name (≥4 chars, no spaces, no results, no ref parse).
-  // It reads the text the list answers (`state.q`), not the box (search200 UX D8): a key
-  // typed since put "No results for “gensisx”" up before "gensisx" was searched.
-  const didYouMean = React.useMemo(() => {
-    if (!state.parsed || state.parsed.kind !== 'text' || state.results.length || !(query || '').trim()) return null;
-    const q = (typeof state.q === 'string' ? state.q : query || '').trim();
-    if (!q || q.length < 4 || q.length > 15) return null;
-    if (/\s/.test(q)) return null; // multi-word: not a book attempt
-    if (/[0-9:.,;-]/.test(q)) return null; // has digits/punctuation: already a ref attempt
-    if (state.absent && state.absent.length) return null; // a real word: "pork" is no slip of Proverbs
-    const guess = pickEngine().fuzzyBookSuggest(q);
-    if (!guess) return null;
-    const disp = window.VotSearchData.BOOK_DISPLAY[guess] || guess;
-    if (disp.toLowerCase() === q.toLowerCase()) return null;
-    return { original: q, suggestion: disp, rewrite: disp };
-  }, [state.parsed, state.results.length, state.q, state.absent, query]);
+  /* A TAB'S OWN LIST: every text of it, best first or in book order, ten at a time. The Volumes narrow further by the kind
+     of text. Book order on a passage search (sr13: "I am The Lord and I do not change" opened on Genesis 4:9) lists the
+     close matches first, the engine's `close` marks, and the rest behind one line. */
+  const kinds = tab === 'volumes' && list.length > PAGE ? kindsOf(list) : [];
+  const picked = kinds.some((k) => k.id === kind) ? list.filter((e) => e.doc.kind === kind) : list;
+  const books = React.useMemo(() => {
+    if (!bookOrder) return null;
+    const own = picked.filter((e) => e.doc.kind !== 'passage');   // (its verses are in the list)
+    const isClose = (/** @type {any} */ e) => e.close === true;
+    const split = own.some(isClose) && own.some((e) => e.close === false);
+    const inOrder = (/** @type {any[]} */ of) => (tab === 'volumes'
+      ? groupInSiteOrder(of, srchGroupKey, SRCH_GROUP_META).map((g) => ({ key: g.key, items: srchSortCanonical(g.items, SRCH_CANONICAL_BOOK_INDEX) }))
+      : [{ key: '', items: srchSortCanonical(of, SRCH_CANONICAL_BOOK_INDEX) }]);
+    return { close: inOrder(split ? own.filter(isClose) : own), loose: split ? inOrder(own.filter((e) => !isClose(e))) : [], looseCount: split ? own.filter((e) => !isClose(e)).length : 0 };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `picked` is the list and its kind.
+  }, [bookOrder, list, kind, tab]);
 
   // Recent searches (gated by the existing history privacy toggle). Refresh
   // whenever the box is empty (mount / clear / back-to-empty) so the list also
@@ -838,33 +621,31 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // Record a query as "recent" only on an explicit commit (Enter or tapping a
   // result) — never per keystroke. Needs >=2 letters or digits (any script: a Greek or Hebrew word
   // counted none under [a-z0-9] and was never kept, sweep low) + history enabled.
-  // A search done for this very text that found nothing (no result, no reference card, no topic) is not kept: its
+  // A search done for this very text that found nothing (no result, no reference card) is not kept: its
   // chip only led back to "No results" (search200 audit 143). One still running is kept, as before.
-  const recordSearch = () => {
-    if (settings.historyEnabled === false) return;
-    const q = (query || '').trim();
-    if (q.replace(/[^\p{L}\p{N}]/gu, '').length < 2) return;
-    if (isDone && answered === qTrim && !state.error && state.results.length === 0 && directEntries.length === 0 && !topic) return;
+  const recordSearch = (q = qTrim) => {
+    if (settings.historyEnabled === false || q.replace(/[^\p{L}\p{N}]/gu, '').length < 2) return;
+    if (q === qTrim && isDone && answered === q && !state.error && !state.results.length && !directEntries.length) return;
     if (typeof window.addRecentSearch === 'function') setRecents(window.addRecentSearch(q));
   };
 
   // The query's terms ride along so the dispatcher can cut the matched excerpt
   // out of the doc and land the reader ON the passage (use-search.js).
   // `state.stopTyped`: the landing's find pill finds what the card marked (search200 UX D6).
-  const handleSelect = (entry) => { recordSearch(); onSelect(entry, state.terms, (query || '').trim(), state.stopTyped); };
+  const handleSelect = (/** @type {any} */ entry) => { recordSearch(); onSelect(entry, state.terms, state.asked ? state.asked.topic : qTrim, state.stopTyped); };
   /* feat-audit 5 (hub ruling 11-28): the reader's own bookmarks, notes and journal entries that hold the search, read
      from the stores on this device (search-yours.js), under All only; SrchYours draws them first. */
   const yoursRows = React.useMemo(() => {
-    if ((settings.searchCorpus || 'all') !== 'all' || state.phase !== 'done' || !state.parsed || state.parsed.kind !== 'text') return [];
+    if (tab !== 'all' || state.phase !== 'done' || !state.parsed || state.parsed.kind !== 'text') return [];
     const g = /** @type {any} */ (globalThis);
-    return findYours(String(state.q || query || ''), {
+    return findYours(String(state.q || ''), {
       bookmarks: g.BookmarkStore && g.BookmarkStore.all ? g.BookmarkStore.all() : [],
       notes: g.NoteStore && g.NoteStore.list ? g.NoteStore.list() : [],
       journal: g.JournalStore && g.JournalStore.all ? g.JournalStore.all() : [],
       entryTitle: g.JournalHelpers && g.JournalHelpers.entryDisplayTitle ? (/** @type {any} */ e) => g.JournalHelpers.entryDisplayTitle(e) : undefined,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the list's memo names the query and tab it was searched with.
-  }, [state.memo, state.phase, settings.searchCorpus]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the list's memo names the query it was searched with.
+  }, [state.memo, state.phase, tab]);
   /** @param {any} r */
   const openYours = (r) => {
     recordSearch();
@@ -876,145 +657,24 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // and the focus went with it (the keyboard closed under the reader's thumb).
   const clearQuery = () => {
     onQueryChange('');
-    setShowSuggest(false);
-    setActiveSug(-1);
-    setDismissedFor('');
     if (inputRef.current) inputRef.current.focus();
   };
-
-  /* A pick is a search, as Enter is: the keyboard goes down so the results it brings
-     are not under it (search200 B3). */
-  const fireSuggestion = (sug) => {
-    setDismissedFor(sug.query);
-    onQueryChange(sug.query);
-    setShowSuggest(false);
-    setActiveSug(-1);
-    if (inputRef.current) inputRef.current.blur();
+  /** Search a text the reader picked (a recent one, a pick, a correction): as Enter is, the typing is done. */
+  const searchFor = (/** @type {string} */ q) => {
+    setClosedFor(q);
+    onQueryChange(q);
+    if (inputRef.current && deviceWord() !== 'computer') inputRef.current.blur();
+  };
+  /* A TAP ON A SUGGESTION OPENS THE THING; the word being typed, and a "/" shortcut, go in the box. */
+  const pickSuggestion = (/** @type {any} */ s) => {
+    if (s.kind === 'word' || s.kind === 'command') { searchFor(s.query); return; }
+    if (s.go) { if (onOpenPlace) onOpenPlace(s.go); return; }
+    recordSearch(s.label);
+    if (s.doc) onSelect({ doc: s.doc }, [], '', []);
+    else onSelect({ __direct: true, __corpus: settings.searchCorpus || 'all', ref: pickEngine().parse(s.query, { corpus: 'all' }) }, [], '', []);
   };
 
-  // The tab in use, and the one tap out of it (search200 B2).
-  const corpus = settings.searchCorpus || 'all';
-  const tabName = TAB_NAME[corpus] || null;
-  const searchAll = () => onSettingsChange('searchCorpus', 'all');
-  // A new visit opens on All (search walk item 4): a tab picked once stayed picked on the next search, with no sign
-  // until results came. A list resumed on Back keeps its tab (its memo names the corpus), and so does one come back to.
-  React.useEffect(() => {
-    if (!cameBack && !resumed && corpus !== 'all') searchAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
-  }, []);
-  // Everywhere is no scope AND every text: the Volumes tab kept on found nothing in Luke's words again.
-  const searchEverywhere = () => { onToggleScope(); if (corpus !== 'all') searchAll(); };
-  const conflict = scopeConflict(searchScope, corpus);
-  const scopeLabel = (searchContext && searchContext.label) || (searchScope && searchScope.label) || '';
-
-  /* The recent searches and the quick picks: the empty screen's way in, and the no-results
-     screen's way on (search200 B2: it was one grey line). */
-  const pickRows = (
-    <>
-      {settings.historyEnabled !== false && recents.length > 0 && (
-        <>
-          <div className="srch-section-head">
-            <h2 className="srch-section-label">Recent</h2>
-            {confirmRecent == null && !confirmClearAll ? (
-              <button type="button" className="srch-clear-all" aria-label="Clear all recent searches"
-                onClick={() => setConfirmClearAll(true)}>Clear</button>
-            ) : null}
-          </div>
-          {confirmClearAll ? (
-            <ConfirmStrip
-              question="Clear all recent searches?"
-              yesLabel="Yes, clear"
-              onCancel={() => setConfirmClearAll(false)}
-              onConfirm={() => {
-                if (typeof window.clearRecentSearches === 'function') setRecents(window.clearRecentSearches() || []);
-                setConfirmClearAll(false);
-              }}
-            />
-          ) : confirmRecent != null ? (
-            /* W0 (micro-gap b): per-recent removal. Follows the
-               ConfirmStrip convention — per-instance useId registration
-               (back dismisses the confirm, not the screen), "remove"
-               vocabulary (the stored query list is recoverable by
-               searching again, so this is not a "delete"). The strip
-               replaces the chips row, the LinkCard actions-row swap
-               pattern. */
-            <ConfirmStrip
-              question={'Remove “' + confirmRecent + '” from recent searches?'}
-              yesLabel="Yes, remove"
-              onCancel={() => setConfirmRecent(null)}
-              onConfirm={() => {
-                if (typeof window.removeRecentSearch === 'function') setRecents(window.removeRecentSearch(confirmRecent));
-                setConfirmRecent(null);
-              }}
-            />
-          ) : (
-            /* WA3 (s-empty): the recent searches as rows of one card, a clock before each, the remove at the right. */
-            <div className="ui-group srch-recent">
-              {recents.slice(0, 12).map((r) => (
-                <div key={r} className="srch-recent-row">
-                  <button type="button" className="srch-recent-go" onClick={() => onQueryChange(r)}>
-                    <UiIcon name="clock" size="sm" /><span className="srch-recent-q">{r}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="srch-chip-remove"
-                    aria-label={'Remove recent search ' + r}
-                    onClick={() => setConfirmRecent(r)}
-                  ><UiIcon name="x" size="sm" /></button>
-                </div>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-      <h2 className="srch-section-label">Try one of these</h2>
-      <div className="srch-quick-row">
-        {SRCH_QUICK_PICKS.map((q) => (
-          <button key={q} className="srch-quick-chip" onClick={() => onQueryChange(q.toLowerCase())}>{q}</button>
-        ))}
-      </div>
-    </>
-  );
-
-  /* FA2 (s-none): nothing found offers a short list of picks, no Recent (the mock's) */
-  const nonePicks = (
-    <>
-      <h2 className="srch-section-label">Try one of these</h2>
-      <div className="srch-quick-row">
-        {SRCH_QUICK_PICKS.slice(0, 8).map((q) => (
-          <button key={q} className="srch-quick-chip" onClick={() => onQueryChange(q.toLowerCase())}>{q}</button>
-        ))}
-      </div>
-    </>
-  );
-
-  /* WA3 (s-empty "Go to"): the doors Search holds besides its words. Surprise me is the "/random" shortcut, named
-     (intuit-fix #60: no code chip on the row; the › its neighbours carry). */
-  const goRows = (
-    <>
-      <h2 className="srch-section-label">Go to</h2>
-      <div className="ui-group srch-goto">
-        <button type="button" className="srch-row" onClick={() => { if (onCommand) onCommand('random'); }}>
-          <span className="srch-row-ic" aria-hidden="true"><UiIcon name="shuffle" /></span>
-          <span className="srch-row-t">Surprise me</span><UiIcon name="chev" size="sm" />
-        </button>
-        {typeof onOpenPlans === 'function' ? (
-          <button type="button" className="srch-row" onClick={() => onOpenPlans()}>
-            <span className="srch-row-ic" aria-hidden="true"><UiIcon name="cal" /></span>
-            <span className="srch-row-t">Reading plans</span><UiIcon name="chev" size="sm" />
-          </button>
-        ) : null}
-        {typeof onOpenSongs === 'function' ? (
-          <button type="button" className="srch-row" onClick={() => onOpenSongs('')}>
-            <span className="srch-row-ic" aria-hidden="true"><UiIcon name="music" /></span>
-            <span className="srch-row-t">Songs of the Letters</span><UiIcon name="chev" size="sm" />
-          </button>
-        ) : null}
-      </div>
-    </>
-  );
-
-  /* WA3 (s-inpage, X-hidden row 67): opened from a letter or a chapter, the first row finds the words in it. The row
+  /* WA3 (s-inpage, X-hidden row 67): opened from a letter or a chapter, one row finds the words in it. The row
      is the search's own result for that text (FindInUnit marks every place on landing), so it shows only when the
      text holds them. `searchContext.at` is where the reader was (use-search.js). */
   const at = searchContext && searchContext.at;
@@ -1044,7 +704,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `at` is part of searchContext.
   }, [searchContext, state.results, state.terms, state.stopTyped]);
 
-  const handleKey = (e) => {
+  const handleKey = (/** @type {any} */ e) => {
     // A keyboard still composing a word (an IME) owns its keys, Enter among them.
     if (e.nativeEvent && e.nativeEvent.isComposing) return;
     const key = e.key;
@@ -1055,17 +715,17 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       const n = suggestions.length;
       if (!n) return;
       e.preventDefault();
-      if (!suggestOpen) { setShowSuggest(true); setActiveSug(key === 'ArrowDown' ? 0 : n - 1); return; }
+      if (!suggestOpen) { setClosedFor(null); setActiveSug(key === 'ArrowDown' ? 0 : n - 1); return; }
       setActiveSug((a) => (key === 'ArrowDown' ? (a + 1) % n : (a <= 0 ? n - 1 : a - 1)));
       return;
     }
     if (key === 'Enter') {
-      if (suggestOpen && activeSug >= 0 && suggestions[activeSug]) { e.preventDefault(); fireSuggestion(suggestions[activeSug]); return; }
+      if (suggestOpen && activeSug >= 0 && suggestions[activeSug]) { e.preventDefault(); pickSuggestion(suggestions[activeSug]); return; }
       // Enter is the search done (search200 B3): the list closes, and the box lets go of the
       // focus, so the keyboard stops covering about 40% of the results. At a computer nothing
       // is covered: the box keeps it, and Down goes to the first result.
       recordSearch();
-      closeSuggest(true);
+      closeSuggest();
       if (inputRef.current && deviceWord() !== 'computer') inputRef.current.blur();
       return;
     }
@@ -1073,110 +733,100 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       // A search box clears itself on Escape as well: closing the suggestions
       // emptied the query.
       e.preventDefault();
-      if (showSuggest) {closeSuggest(true);} else
-      if (query) {clearQuery();} else
-      onBack();
+      if (suggestOpen) closeSuggest();
+      else if (query) clearQuery();
+      else onBack();
     }
   };
 
-  /* WHAT A SCREEN READER HEARS (search200 B9). The only status region was the
-     "Searching…" bar, which came and went with its words, so nothing said the count or
-     that nothing was found (a region that arrives with its text is not read). One region
-     stays in the screen from the first frame and says each step in the screen's own
-     words; a quiet re-rank says the same count again, so it says nothing new. */
-  const qTrim = (query || '').trim();
-  const isDone = !!qTrim && buildInfo.ready && state.phase === 'done';
-  /* Under a reference card the words' matches stop at the closest few (search-2), and
-     "Found 5+ matches" read as a count of the passage (search200 B5). */
-  const closestOnly = engineNav && directEntries.length > 0 && state.truncated && allWordsFor !== qTrim;
-  const countText = closestOnly ? 'Showing closest matches' : 'Found ' + matchCountLabel(state.results.length, state.capped.length > 0 || state.truncated) + ' '
-    + (state.results.length === 1 ? 'match' : 'matches') + (sectionsListed ? ' across ' + grouped.length + ' ' + (grouped.length === 1 ? 'section' : 'sections') : '');
-  const scopeIn = searchScope && searchContext ? ' in ' + searchContext.label : tabName ? ' in ' + tabName : '';
-  /* A VERDICT NAMES THE TEXT SEARCHED (search200 B9 review). In the 140 ms before a key's
-     search runs, the box is ahead of the list: built from the box, the region said "No
-     results for “zzyzxqw”" for text not searched yet, at each key. `answered` is the text
-     the list answers; text still waiting for its search is "Searching…", said once. */
-  const answered = typeof state.q === 'string' ? state.q : qTrim;
-  /* "Did you mean zorbplex faith?" (search W6, P10): a near spelling the engine did not use (nearWords), offered where
-     the search found nothing close; one tap puts the query with it into the box. */
-  const nearFix = state.nearWords && state.nearWords.length ? correctedQuery(answered, state.nearWords) : '';
-  /* "Search desert instead" (2026-12-22): the held word an absent word may be a slip of (`instead`), never searched for
-     the reader, one tap away. It is the whole line put right, so it takes the place of the offer above. */
-  const insteadFix = state.instead && state.instead.length ? correctedQuery(answered, state.instead.concat(state.corrections || [], state.nearWords || [])) : '';
-  const insteadOffer = insteadFix && insteadFix !== answered ? (
-    <>Search <button type="button" className="srch-more-link" onClick={() => onQueryChange(insteadFix)}>{insteadFix}</button> instead</>
-  ) : null;
-  const nearOffer = insteadOffer ? null : nearFix && nearFix !== answered ? (
-    <span className="srch-fewer srch-near-fix">
-      Did you mean <button type="button" className="srch-more-link" onClick={() => onQueryChange(nearFix)}>{nearFix}</button>?
-    </span>
-  ) : null;
-  /* A real word no text holds is never searched as another ("york" is no "work", 2026-12-22). The page says so: over
-     what the other words found, or, when every word typed is such a word, as the empty page's title. */
-  const absent = /** @type {string[]} */ (state.absent || []);
-  const absentWords = absent.length ? 'No text has the word' + (absent.length > 1 ? 's ' : ' ') + absent.map((w) => '“' + w + '”').join(' or ') : '';
-  const absentLine = !absentWords || !state.results.length ? null : insteadOffer ? <>{absentWords}. {insteadOffer}.</> : <>{absentWords}. Showing results for the other words.</>;
-  const allAbsent = !!absentWords && state.results.length === 0 && absent.length === answered.split(/\s+/).length;
-  const pending = isDone && answered !== qTrim && qTrim.replace(/[^\p{L}\p{N}]/gu, '').length >= 2;
-
-  /* A SEARCH THAT FOUND NOTHING OFFERS A WAY ON (search200 ideas G, mockups/G-empty-state). Under "No results for …":
-     "Try fewer words: <the query's content words some text holds>" when that finds something under the same tab and
-     scope, and the texts nearest by meaning (engine.js nearest) above the model's floor (srch-empty.js), each tagged
-     "by meaning". Both are asked for once per search that found nothing (`emptyFor`, the list's memo); the nearest
-     wait for the model when it is still loading. */
-  const emptyFor = isDone && !pending && !state.error && state.parsed && state.parsed.kind === 'text' && state.results.length === 0 &&
-    directEntries.length === 0 && !didYouMean && !letterRefMissing && !state.stopWordsOnly && !(searchScope && conflict) ? (state.memo || '') : '';
-  const [emptyHelp, setEmptyHelp] = React.useState(/** @type {{ for: string, fewer: string, nearest: any[] }} */ ({ for: '', fewer: '', nearest: [] }));
-  React.useEffect(() => {
-    if (!emptyFor) return undefined;
-    const E = pickEngine();
-    if (!E) return undefined;
-    let stale = false;
+  // Fuzzy book suggestion for did-you-mean — very conservative.
+  // Only fires when the query is a SHORT single-token that plausibly looks
+  // like a mistyped book name (≥4 chars, no spaces, no results, no ref parse).
+  // It reads the text the list answers (`state.q`), not the box (search200 UX D8): a key
+  // typed since put "No results for “gensisx”" up before "gensisx" was searched.
+  const bookMeant = React.useMemo(() => {
     const q = answered;
-    setEmptyHelp({ for: emptyFor, fewer: '', nearest: [] });
-    const put = (/** @type {{ fewer?: string, nearest?: any[] }} */ part) => { if (!stale) setEmptyHelp((h) => (h.for === emptyFor ? { ...h, ...part } : h)); };
-    const stop = markStopWords(/** @type {any} */ (window).VotSearchData);
-    const fewer = fewerWords(q, (w) => isStopTerm(w, stop), typeof E.knows === 'function' ? E.knows : null);
-    if (fewer) {
-      E.search(fewer, {
-        translation, useStopWords: settings.searchUseStopWords !== false, synonyms: settings.searchSynonyms !== false,
-        scope: searchScope || null, corpus, limit: 1, perVolume: 1,
-      }).then((r) => { if (r && r.results && r.results.length) put({ fewer }); }).catch(() => {});
-    }
-    if (typeof E.nearest === 'function') {
-      const ready = typeof E.whenMeaningReady === 'function' ? E.whenMeaningReady() : Promise.resolve(true);
-      ready.then((ok) => (ok && !stale ? E.nearest(q, { corpus, scope: searchScope || null, limit: NEAREST_SHOWN * 2 }) : []))
-        .then((n) => put({ nearest: nearestShown(n) })).catch(() => {});
-    }
-    return () => { stale = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- emptyFor is the search (its memo holds the query, tab, scope and settings); what else it reads is that search's.
-  }, [emptyFor]);
-  const help = emptyFor && emptyHelp.for === emptyFor ? emptyHelp : null;
+    if (!words || state.results.length || q.length < 4 || q.length > 15 || /[\s0-9:.,;-]/.test(q) || (state.absent && state.absent.length)) return '';   // (a real word: "pork" is no slip of Proverbs)
+    const guess = pickEngine().fuzzyBookSuggest(q);
+    const name = guess ? window.VotSearchData.BOOK_DISPLAY[guess] || guess : '';
+    return name.toLowerCase() === q.toLowerCase() ? '' : name;
+  }, [words, state.results.length, answered, state.absent]);
+
+  /* ONE LINE SAYS WHAT WAS SEARCHED, when it is not what was typed: the topic a question asks about, a slip put right, a
+     word no text holds, a quote no text holds whole; and a side's tab says when no text of that side has the word. */
+  const absent = /** @type {string[]} */ (state.absent || []);
+  // a word no text holds and none like it ("zorbplex"), too; the one still being typed only once the typing is done
+  const gone = absent.concat((state.lost || []).filter((/** @type {string} */ w) => !suggestOpen || !answered.toLowerCase().endsWith(w)));
+  const fixed = (/** @type {any[]} */ fixes) => { const to = fixes.length ? correctedQuery(answered, fixes) : ''; return to === answered ? '' : to; };
+  /* "Search desert instead" (2026-12-22): the held word an absent word may be a slip of (`instead`), never searched for
+     the reader, one tap away, the whole line put right with it. "Did you mean" (search W6, P10): a near spelling the
+     engine did not use (nearWords), offered where the search found nothing close. */
+  const instead = fixed((state.instead || []).length ? state.instead.concat(state.corrections, state.nearWords || []) : []);
+  const near = instead ? '' : fixed(state.nearWords || []);
+  const toTap = (/** @type {string} */ q) => ({ say: q, go: () => searchFor(q) });
+  const line = /** @type {Line} */ (!isDone || pending || state.error ? [] : letterRefMissing ? [letterRefMissing]
+    : state.stopWordsOnly ? ['“' + answered + '” is in nearly every verse and letter. Add another word to search.']
+    : !state.results.length ? []
+    : state.asked ? ['Showing ', { b: state.asked.topic }, state.asked.from ? ' for “' + state.asked.from + '”. ' : '. ',
+      { say: state.asked.from ? 'Search “' + state.asked.from + '” itself' : 'Search all the words', go: () => { closeSuggest(); setTypedFor(qTrim); } }]
+    : gone.length ? [gone.length > 3 ? 'No text has most of these words. ' : 'No text has ' + quoted(gone) + '. ', ...(instead ? ['Search ', toTap(instead), ' instead.'] : ['Showing results for the other words.'])]
+    : state.corrections.length ? ['Showing ', { b: fixed(state.corrections) || answered }, ' for “' + answered + '”.']
+    : state.unquoted ? ['No exact match for “' + state.unquoted + '”. Showing results for its words.']
+    : near ? ['Did you mean ', toTap(near), '?'] : []);
+  const ofBible = tab === 'scriptures' || (tab === 'here' && !!here && here.side === 'scriptures');
+  const texts = got.near.length ? got.near : list;
+  const onTopic = !!got.near.length || lacked.length >= (state.said || 1);   // no text of the tab says a typed word
+  const about = !texts.length ? '' : onTopic
+    ? (ofBible ? ' These verses are about it.' : ' These are about it.') : ' Showing results for the other words.';
+  const sideLine = !words || tab === 'all' || !state.results.length || (list.length && !lacked.length) ? ''
+    : lacked.length ? (tab === 'scriptures' ? 'No verse has ' : 'Nothing in the Volumes has ') + quoted(lacked) + '.' + about
+    : 'Nothing for “' + answered + '” in ' + (tab === 'here' && here ? here.label : SIDE[tab]) + '.' + about;
+  const nothing = words && !state.results.length && !directEntries.length;
+  const noneLine = /** @type {Line} */ (!nothing ? [] : [absent.length && absent.length === state.said ? 'No text has ' + quoted(absent) + '. ' : 'Nothing for “' + answered + '”. ',
+    ...(bookMeant ? ['Did you mean ', toTap(bookMeant), '?'] : instead ? ['Search ', toTap(instead), ' instead.'] : near ? ['Did you mean ', toTap(near), '?']
+      : got.fewer ? ['Try fewer words: ', toTap(got.fewer)] : ['Try another word for it, or a place such as John 3:16.'])]);
+
+  /* WHAT A SCREEN READER HEARS (search200 B9). One region stays in the screen from the first frame and says each step in
+     the screen's own words; a quiet re-rank says the same count again, so it says nothing new. A VERDICT NAMES THE TEXT
+     SEARCHED (B9 review): in the 140 ms before a key's search runs, the box is ahead of the list, so text still waiting for
+     its search is "Searching…", said once. */
+  const listed = (/** @type {number} */ n, /** @type {string} */ label) => label + ' ' + (ofBible ? (n === 1 ? 'verse' : 'verses') : n === 1 ? 'match' : 'matches');
+  const listCount = listed(picked.length, matchCountLabel(picked.length, picked === mine && tab !== 'all' && cut(tab)));
   let liveText = '';
-  if (qTrim && !/[\p{L}\p{N}]/u.test(qTrim)) liveText = 'Type a word, a title or a reference to search.';
+  if (qTrim && !/[\p{L}\p{N}]/u.test(qTrim)) liveText = TYPE_SOMETHING;
   else if (qTrim && buildInfo.ready && (state.phase === 'searching' || pending)) liveText = 'Searching…';
   else if (isDone && state.error) liveText = 'Search didn’t work: ' + state.error;
   else if (isDone) {
-    const said = directEntries.map((d) => d.__label + '.');
-    if (topic && !bookOrder) said.push('Answers Only God Can Give: ' + (topic.entry.doc.title || '') + '.');
-    if (state.results.length > 0) {
-      if (state.corrections.length > 0) said.push('Showing results for ' + correctedQuery(answered, state.corrections) + '.');
-      if (absentLine) said.push(absentWords + '. ' + (insteadOffer ? 'Search ' + insteadFix + ' instead.' : 'Showing results for the other words.'));
-      said.push(countText + '.');
-    }
-    if (letterRefMissing) said.push(letterRefMissing);
-    else if (state.results.length === 0 && directEntries.length === 0) {
-      if (didYouMean) said.push('No results for “' + didYouMean.original + '”. Did you mean ' + didYouMean.suggestion + '?');
-      else if (state.stopWordsOnly) said.push('“' + answered + '” is in nearly every verse and letter. Add another word to search.');
-      else if (searchScope && conflict) said.push(scopeLabel + ' is in ' + conflict.home + ', and the ' + conflict.tab + ' tab is on.');
-      else said.push(allAbsent ? absentWords + '.' : 'No results for “' + answered + '”' + scopeIn + '.');
-      if (insteadOffer) said.push((allAbsent ? '' : absentWords + '. ') + 'Search ' + insteadFix + ' instead.');
-      if (nearOffer && !didYouMean && !state.stopWordsOnly) said.push('Did you mean ' + nearFix + '?');
-      if (help && help.fewer) said.push('Try fewer words: ' + help.fewer + '.');
-      if (help && help.nearest.length) said.push(help.nearest.length + (help.nearest.length === 1 ? ' text' : ' texts') + ' nearest by meaning.');
-    }
-    liveText = said.join(' ');
+    const found = (/** @type {string} */ k) => (tabs[/** @type {'here'} */ (k)].length ? count(k) + ' in ' + SIDE[k] : '');
+    liveText = directEntries.map((d) => d.__label + '.').concat(lineText(line), sideLine, lineText(noneLine),
+      tab !== 'all' ? (list.length ? listCount + '.' : '') : [found('scriptures'), found('volumes')].filter(Boolean).join(', ') + (state.results.length ? '.' : '')).filter(Boolean).join(' ');
   }
+
+  const card = (/** @type {string} */ slot, /** @type {any} */ more) => (/** @type {any} */ e, /** @type {number} */ i) => (
+    <SrchCard key={docKey(e.doc) + '|' + i} entry={e} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} memo={listMemo} where={slot} place={slot + '|' + i} {...more} />
+  );
+  const section = (/** @type {typeof sides[number]} */ s) => {
+    const all = s.entries.length > s.cards.reduce((n, c) => n + 1 + c.also.length, 0);
+    return (
+      <React.Fragment key={s.side}>
+        <SectionLabel aside={all ? <>All {count(s.side)}<UiIcon name="chev" size="sm" /></> : undefined} onAside={() => pickTab(s.side)}
+          asideLabel={'All ' + count(s.side) + ' in ' + SIDE[s.side]}>{tab === 'all' ? SIDE_LABEL[s.side] : 'In ' + SIDE[s.side]}</SectionLabel>
+        <div className="srch-cards is-few">{s.cards.map((c, i) => card(tab + '|' + s.side, { lite: true, also: c.also.length ? c.also : undefined })(c.entry, i))}</div>
+      </React.Fragment>
+    );
+  };
+  const listCard = sideLine && onTopic ? { why: '' } : {};   // the tab's line says how they matched
+  /** A tab's list in book order: the Volumes by collection, each open with its first ten; a book or the Bible in one run. */
+  const inBooks = (/** @type {Array<{ key: string, items: any[] }>} */ groups, /** @type {string} */ view) => (groups.length === 1
+    ? <PagedList key={view + listKey(listMemo) + kind} entries={groups[0].items} memo={listMemo} slot={'page|' + view + '|' + tab + kind} card={card(view, listCard)} />
+    : (
+      <div className="srch-groups">
+        {groups.map((g) => (
+          <SrchGroup key={g.key + '|' + listMemo + '|' + view} gkey={g.key} items={g.items} capped={state.truncated || state.capped.indexOf(g.key) >= 0} terms={state.terms} stopTyped={state.stopTyped}
+            onSelect={handleSelect} memo={listMemo} view={view} />
+        ))}
+      </div>
+    ));
 
   return (
     /* NOT LibraryNav (documented exception): the search input row REPLACES the
@@ -1206,17 +856,10 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             aria-controls={suggestOpen ? 'srch-suggest-list' : undefined}
             aria-activedescendant={suggestOpen && activeSug >= 0 ? 'srch-sug-' + activeSug : undefined}
             enterKeyHint="search"
-            placeholder={PLACEHOLDER[corpus] || PLACEHOLDER.all}
+            placeholder={PLACEHOLDER[tab] || PLACEHOLDER.all}
             value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
+            onChange={(e) => { setClosedFor(null); onQueryChange(e.target.value); }}
             onClick={tapRestored}
-            onFocus={() => setShowSuggest(suggestions.length > 0 && dismissedFor !== query)}
-            onBlur={(e) => {
-              // A tap that leaves the box closes the list; a tap on one of its options is the list's own.
-              const to = /** @type {Node|null} */ (e.relatedTarget);
-              if (to && suggestRef.current && suggestRef.current.contains(to)) return;
-              closeSuggest(false);
-            }}
             onKeyDown={handleKey}
             autoComplete="off"
             autoCorrect="off"
@@ -1230,187 +873,51 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       <div className="search-screen" ref={screenRef} onKeyDown={(e) => { if (stepResult(e, screenRef.current, inputRef.current)) e.preventDefault(); }}>
         <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{liveText}</div>
 
-        {/* FA (s-empty, s-ref, s-none, s-slash): the tabs come with results, as the mock draws them; a tab other than All
-            stays so the reader can always get back to All. */}
-        {(qTrim && !qTrim.startsWith('/') && !(engineNav && directEntries.length > 0) && !(isDone && state.results.length === 0))
-          || (settings.searchCorpus || 'all') !== 'all' ? (
+        {/* The sides, and the place he came from, from the start, each with how many it holds once something is searched. */}
         <div className="srch-corpus-row" role="tablist" aria-label="Where to search">
-          {[
-            { k: 'all', label: 'All' },
-            { k: 'scriptures', label: 'Bible' },   // intuit-fix #3: the app's own name for it (Listen and Home say Bible)
-            { k: 'volumes', label: 'Volumes' }
-          ].map((opt) => {
-            const active = (settings.searchCorpus || 'all') === opt.k;
-            return (
-              <button
-                key={opt.k}
-                role="tab"
-                aria-selected={active}
-                className={"srch-corpus-btn" + (active ? " active" : "")}
-                onClick={() => onSettingsChange('searchCorpus', opt.k)}
-              >{opt.label}</button>
-            );
-          })}
+          {[['all', 'All'], ['scriptures', 'Bible'], ['volumes', 'Volumes'], ...(here ? [['here', here.short]] : [])].map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} className={'srch-corpus-btn' + (tab === k ? ' active' : '')} onClick={() => pickTab(k)}>
+              {label.length < 13 ? label.replace(/ /g, '\u00a0') : label}{k !== 'all' && qTrim && tabs[/** @type {'here'} */ (k)].length ? <> <span className="srch-tab-n">{count(k)}</span></> : null}
+            </button>
+          ))}
+          {/* W0 (micro-gap c): a search under way; for the eye, as the status region says "Searching…" (search200 B9). */}
+          {qTrim && buildInfo.ready && state.phase === 'searching' ? <span className="srch-busy" aria-hidden="true" /> : null}
         </div>
-        ) : null}
-
-        {searchContext && (
-          <button
-            className={"srch-scope-chip " + (searchScope ? "active" : "")}
-            onClick={onToggleScope}
-            aria-label={searchScope ? 'Searching only ' + searchContext.label + '. Search everything' : undefined}
-          >
-            {searchScope ? (
-              <>
-                <span className="srch-scope-chip-icon" aria-hidden="true"><UiIcon name="check" size="sm" /></span>
-                <span>Searching only {searchContext.label}</span>
-                <span className="srch-scope-chip-x" aria-hidden="true"><UiIcon name="x" size="sm" /></span>
-              </>
-            ) : (
-              <>
-                <span className="srch-scope-chip-icon" aria-hidden="true"><UiIcon name="search" size="sm" /></span>
-                {/* the action, not the scope in force (search walk item 4): the box above says "Search everything" */}
-                <span>Search only {searchContext.label}</span>
-              </>
-            )}
-          </button>
-        )}
 
         {buildInfo.error && <div className="srch-error">{buildInfo.error}</div>}
-
-        {buildInfo.building && !buildInfo.progress && (
+        {buildInfo.building ? (
           <div className="srch-progress">
-            <span>Getting search ready…</span>
-          </div>
-        )}
-
-        {buildInfo.building && buildInfo.progress && (
-          <div className="srch-progress">
-            <span>Getting search ready… {buildInfo.progress.done.toLocaleString()} of {buildInfo.progress.total.toLocaleString()}</span>
-            <div className="srch-progress-bar">
-              <div className="srch-progress-bar-fill" style={{ width: 100 * buildInfo.progress.done / Math.max(1, buildInfo.progress.total) + '%' }} />
-            </div>
-          </div>
-        )}
-
-        {suggestOpen && (
-          <div className="srch-suggest-anchor">
-            {suggestions.every((s) => s.kind === 'command') ? (
-              <div className="srch-suggest-head" aria-hidden="true"><span>Shortcuts</span><span>Tap one, or type it</span></div>
+            <span>Getting search ready…{buildInfo.progress ? ' ' + buildInfo.progress.done.toLocaleString() + ' of ' + buildInfo.progress.total.toLocaleString() : ''}</span>
+            {buildInfo.progress ? (
+              <div className="srch-progress-bar">
+                <div className="srch-progress-bar-fill" style={{ width: 100 * buildInfo.progress.done / Math.max(1, buildInfo.progress.total) + '%' }} />
+              </div>
             ) : null}
-            <div className="srch-suggest" id="srch-suggest-list" role="listbox" aria-label="Suggestions" ref={suggestRef}>
-            {suggestions.map((s, i) => (
-              /* A click picks (search200 B3): a screen reader's activation and a keyboard's
-                 send no mousedown. The mousedown only keeps the focus in the box. */
-              <button
-                key={i}
-                type="button"
-                id={'srch-sug-' + i}
-                role="option"
-                aria-selected={i === activeSug}
-                tabIndex={-1}
-                className={'srch-suggest-item' + (i === activeSug ? ' active' : '')}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => fireSuggestion(s)}
-              >
-                <span className="srch-row-ic" aria-hidden="true"><UiIcon name={sugLook(s)[0]} /></span>
-                <span className="srch-suggest-kind sr-only">{s.kind}</span>
-                <span className="srch-suggest-label">{sugLook(s)[1]}</span>
-                {s.kind === 'command' ? <kbd className="srch-kbd">{s.query}</kbd>
-                  : s.hint ? <span className="srch-suggest-hint">{s.hint}</span> : null}
-                {/* FA2 (s-results): a go-to row opens a place, so it ends in a chevron as the mock's */}
-                {s.kind === 'command' ? null : <UiIcon name="chev" size="sm" />}
-              </button>
-            ))}
-          </div></div>
-        )}
+          </div>
+        ) : null}
+
+        {suggestOpen ? <SrchSuggest rows={suggestions} active={activeSug} onPick={pickSuggestion} /> : null}
 
         {state.error && <div className="srch-error">Search didn’t work: {state.error}</div>}
 
-        {!query && buildInfo.ready && (
-          <>
-            {/* The hero names the tab in use (search200 B2): a saved Scriptures tab sat lit
-                under "Search everything". */}
-            {/* WA3 (s-empty): one note line under the box, which already says "Search everything"; the heading stays
-                for moving by headings. */}
-            <div className="srch-empty-hero">
-              {corpus === 'scriptures' ? (
-                <>
-                  <h2 className="sr-only">Search the Bible</h2>
-                  <p>Verses across all 66 books.{' '}<button type="button" className="srch-more-link" onClick={searchAll}>Search all</button></p>
-                </>
-              ) : corpus === 'volumes' ? (
-                <>
-                  <h2 className="sr-only">Search the Volumes</h2>
-                  <p>Letters, Words To Live By, Answers and Bible studies.{' '}<button type="button" className="srch-more-link" onClick={searchAll}>Search all</button></p>
-                </>
-              ) : (
-                <>
-                  <h2 className="sr-only">Search everything</h2>
-                  <p>The letters, the Bible, studies and Answers.</p>
-                </>
-              )}
-              <p className="srch-hint">Try a reference (John 3:16), a phrase, or “exact words” in quotes.</p>
-            </div>
-            {pickRows}
-            {goRows}
-          </>
-        )}
-
-        {didYouMean && (
-          <div className="srch-did-you-mean">
-            No results for “{didYouMean.original}”. Did you mean <button onClick={() => onQueryChange(didYouMean.rewrite)}>{didYouMean.suggestion}</button>?
-          </div>
-        )}
-
-        {/* W0 (micro-gap c): in-flight indicator; the indeterminate bar animation is
-            near-zeroed by the global prefers-reduced-motion rule. The screen's one status
-            region says "Searching…" (search200 B9), so the bar is for the eye. */}
-        {query && buildInfo.ready && state.phase === 'searching' && (
-          <div className="srch-progress srch-searching" aria-hidden="true">
-            <span>Searching…</span>
-            <div className="srch-progress-bar">
-              <div className="srch-progress-bar-fill srch-indeterminate" />
-            </div>
-          </div>
-        )}
-
-        {/* "plan" or "reading plan" names the Reading plans screen (rp-c8s, mw18 C8): a row like the songs row, for a
-            query that is only that; a longer phrase ("the plan of salvation") gets none. */}
-        {typeof onOpenPlans === 'function' && isPlansQuery(query) ? (
-          <button type="button" className="srch-songs-row" onClick={() => onOpenPlans()}>
-            <span className="srch-songs-row-text">Reading plans</span>
-            <UiIcon name="chev" size="sm" />
-          </button>
+        {!query && buildInfo.ready ? (
+          <SrchStart title={PLACEHOLDER[tab]} recents={settings.historyEnabled === false ? [] : recents} setRecents={setRecents} onPick={searchFor}
+            doors={[['shuffle', 'Surprise me', () => { if (onCommand) onCommand('random'); }], ['cal', 'Reading plans', onOpenPlans ? () => onOpenPlans() : null],
+              ['music', 'Songs of the Letters', onOpenSongs ? () => onOpenSongs('') : null]]} />
         ) : null}
 
-        {songsFound > 0 && typeof onOpenSongs === 'function' ? (
-          <button type="button" className="srch-songs-row" onClick={() => onOpenSongs(songQuery)}>
-            <span className="srch-songs-row-text">{songsFound.toLocaleString('en-US')} {songsFound === 1 ? 'song matches' : 'songs match'} “{songQuery}”</span>
-            <UiIcon name="chev" size="sm" />
-          </button>
+        {/* Nothing to search for: an emoji or punctuation alone left a blank screen. */}
+        {qTrim && !/[\p{L}\p{N}]/u.test(qTrim) && !suggestOpen ? <p className="srch-line">{TYPE_SOMETHING}</p> : null}
+
+        {line.length ? <p className="srch-line">{lineOf(line)}</p> : null}
+        {sideLine ? <p className="srch-line">{sideLine}</p> : null}
+
+        {place ? (
+          <ListGroup ariaLabel="Go to" className="srch-place-named">
+            <ListRow noLead one title={place.label} value="Open" onClick={() => { if (onOpenPlace) onOpenPlace(place.go); }} />
+          </ListGroup>
         ) : null}
 
-        {query && state.phase === 'done' && state.results.length > 0 && nearOffer ? <div className="srch-corrected">{nearOffer}</div> : null}
-
-        {/* A typo the engine corrected is said out loud, never done silently:
-            "No results for “shephard”. Showing results for shepherd." The
-            corrected query is a tap that puts it in the box. */}
-        {query && state.phase === 'done' && state.results.length > 0 && state.corrections.length > 0 && (
-          <div className="srch-corrected">
-            No results for {state.corrections.map((c, i) => (
-              <React.Fragment key={c.from}>{i > 0 ? ', ' : ''}“{c.from}”</React.Fragment>
-            ))}. Showing results for{' '}
-            <button type="button" className="srch-corrected-link" onClick={() => onQueryChange(correctedQuery(answered, state.corrections))}>
-              {correctedQuery(answered, state.corrections)}
-            </button>.
-          </div>
-        )}
-
-        {query && state.phase === 'done' && absentLine ? <div className="srch-corrected">{absentLine}</div> : null}
-
-        {/* The card answers the query; the summary below counts the words' matches,
-            so it follows the card rather than seem to count it. */}
         {directEntries.length > 0 && (
           <div className="srch-direct">
             {directEntries.map((d, i) => (
@@ -1419,191 +926,102 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           </div>
         )}
 
-        {findHere && !engineNav ? (
+        {yoursRows.length > 0 ? <SrchYours key={'yours|' + listMemo} rows={yoursRows} onOpen={openYours} /> : null}
+
+        {tab === 'all' ? sides.map(section) : null}
+        {late.length ? (
           <>
-            <h2 className="srch-section-label">In the {findHere.noun} you were reading</h2>
-            <div className="ui-group srch-find-here">
-              {/* lands on the first place ("1 of 3"), never the letter's top ("3 places"): the reader asked to find the words */}
-              <button type="button" className="srch-row is-two" onClick={() => handleSelect({ ...findHere.entry, placeStart: undefined })}>
-                <span className="srch-row-tx">
-                  {/* the words this result was found for (the box runs ahead of it while a search is on its way) */}
-                  <span className="srch-row-t">Find “{answered}” in this {findHere.noun}</span>
-                  <span className="srch-row-m">{findHere.where}</span>
-                </span>
-                <UiIcon name="chev" size="sm" />
-              </button>
+            <SectionLabel>More, by meaning</SectionLabel>
+            <div className="srch-cards is-few">{late.map(card('late', { lite: true }))}</div>
+          </>
+        ) : null}
+
+        {tab !== 'all' && list.length ? (
+          <>
+            <div className="srch-list-head">
+              <span className="srch-count">{listCount}</span>
+              {/* One "Relevance ⌄" control, which opens the two orders as a choice (FA, s-results). */}
+              {picked.length > 1 ? (
+                <ValueTool name="Order" value={bookOrder ? 'Book order' : 'Relevance'} onClick={() => setSortOpen(true)} />
+              ) : null}
+            </div>
+            {kinds.length ? (
+              <div className="ui-chips srch-kinds" role="group" aria-label="Kinds of text">
+                {kinds.map((k) => (
+                  <Chip key={k.id} on={k.id === kind} onClick={() => setKind(k.id === kind ? '' : k.id)}>{k.label}<span className="srch-tab-n">{k.n.toLocaleString('en-US')}</span></Chip>
+                ))}
+              </div>
+            ) : null}
+            {!books ? <PagedList key={listKey(listMemo) + kind} entries={picked} memo={listMemo} slot={'page|' + tab + kind} card={card(tab, listCard)} /> : (
+              <>
+                {inBooks(books.close, 'book')}
+                {!books.looseCount ? null : showLoose ? (
+                  <>
+                    <SectionLabel>Partial matches</SectionLabel>
+                    {inBooks(books.loose, 'book-more')}
+                  </>
+                ) : (
+                  <div className="srch-cards">
+                    <button type="button" className="srch-group-more" onClick={() => setShowLoose(true)}>
+                      Show {books.looseCount.toLocaleString('en-US')} partial {books.looseCount === 1 ? 'match' : 'matches'}
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </>
+        ) : null}
+
+        {/* Outside the list, which goes while a search runs again under the open sheet: that took the sheet away mid-pick. */}
+        <SelectSheet open={sortOpen} onClose={() => setSortOpen(false)} title="Order results" value={sortMode}
+          options={[{ id: 'relevance', label: 'Relevance' }, { id: 'canonical', label: 'Book order' }]} onChange={(/** @type {string} */ v) => setSortMode(v)} />
+
+        {nothing ? <p className="srch-line search-no-results">{lineOf(noneLine)}</p> : null}
+        {got.near.length ? (
+          <>
+            {nothing ? <SectionLabel>Nearest by meaning</SectionLabel> : null}
+            <div className="srch-cards">{got.near.map(card('near', { terms: [], why: '' }))}</div>
+          </>
+        ) : null}
+        {tab === 'all' ? null : sides.map(section)}
+
+        {/* What else holds the words: the letter or chapter he came from, and under All the songs and the study notes and
+            headings (the tab of one volume holds that volume alone). */}
+        {isDone && (tab === 'all' ? findHere || songsFound || noteItems.length : tab === 'here' && findHere) ? (
+          <>
+            <SectionLabel>Also</SectionLabel>
+            <div className="srch-groups">
+              {findHere ? (
+                /* lands on the first place ("1 of 3"), never the letter's top ("3 places"): he asked to find the words */
+                <ListGroup ariaLabel={'In the ' + findHere.noun + ' you were reading'} className="srch-find-here">
+                  <ListRow noLead title={'Find “' + (state.asked ? state.asked.topic : answered) + '” in this ' + findHere.noun} meta={findHere.where}
+                    onClick={() => handleSelect({ ...findHere.entry, placeStart: undefined })} />
+                </ListGroup>
+              ) : null}
+              {tab === 'all' && songsFound && typeof onOpenSongs === 'function' ? (
+                <ListGroup ariaLabel="Songs" className="srch-songs">
+                  <ListRow noLead one title={songsFound.toLocaleString('en-US') + (songsFound === 1 ? ' song matches' : ' songs match') + ' “' + qTrim + '”'} onClick={() => onOpenSongs(qTrim)} />
+                </ListGroup>
+              ) : null}
+              {tab === 'all' && noteItems.length ? (
+                <SrchGroup key={'notes|' + listMemo} gkey="notes" items={noteItems} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect}
+                  memo={listMemo} view="relevance" defaultOpen={false} />
+              ) : null}
             </div>
           </>
         ) : null}
 
-        {/* A quote nothing holds word for word was searched as its words: said, not done silently. */}
-        {query && state.phase === 'done' && state.results.length > 0 && state.unquoted && (
-          <div className="srch-corrected">No exact match for “{state.unquoted}”. Showing results for its words.</div>
-        )}
-
-        {query && buildInfo.ready && state.phase === 'done' && state.results.length > 0 && (
-          /* WA3 (s-results): the count is the section label ("312 matches"), the order switch at its right; one meta
-             line under it says where (sections, or the edition on the Scriptures tab) and what else matched. */
-          <div className="srch-results-summary">
-            <div className="srch-summary-head">
-              <span className="srch-count">
-                {closestOnly ? 'Closest matches' : <>
-                  {/* W0 (micro-gap a): at the engine cap the count is a floor — "400+", not "400". */}
-                  {matchCountLabel(state.results.length, state.capped.length > 0 || state.truncated)}{' '}
-                  {corpus === 'scriptures' && grouped.length === 1 ? (state.results.length === 1 ? 'verse' : 'verses') : (state.results.length === 1 ? 'match' : 'matches')}
-                </>}
-              </span>
-              {/* [8] the order switch: both orders named, the one in use lit (one sort label, search200 audit 144). */}
-              {sortToggleVisible ? (
-                /* FA (s-results): one "Relevance ⌄" control, as the mock; it opens the two orders as a choice */
-                <div className="srch-sort">
-                  <button type="button" className="srch-sort-btn srch-sort-pick" aria-haspopup="dialog" aria-label={'Order: ' + (bookOrder ? 'Book order' : 'Relevance')}
-                    onClick={() => setSortOpen(true)}>{bookOrder ? 'Book order' : 'Relevance'}<UiIcon name="down" size="sm" /></button>
-                </div>
-              ) : null}
-            </div>
-            <div className="srch-syn-line">
-              {closestOnly ? <><button type="button" className="srch-more-link" onClick={() => setAllWordsFor(qTrim)}>Show all</button>{' '}</> : null}
-              {bookOrder ? 'Genesis to Revelation, then Volume One onward. ' : null}
-              {!closestOnly && corpus === 'scriptures' && grouped.length === 1 ? translationLabel(translation) + '. '
-                : !closestOnly && sectionsListed ? 'In ' + grouped.length + ' ' + (grouped.length === 1 ? 'section' : 'sections') + '. ' : null}
-              {settings.searchSynonyms !== false && relatedShown.length > 0 ? (
-                <>
-                  {'Also shows results for ' + (relatedShown.length > 5 ? relatedShown.slice(0, 5).join(', ') + ' and ' + (relatedShown.length - 5) + ' more' : andList(relatedShown)) + '. '}
-                  <button type="button" className="srch-more-link" onClick={() => { setSynOffFor(qTrim); onSettingsChange('searchSynonyms', false); }}>Turn off for all searches</button>
-                </>
-              ) : settings.searchSynonyms === false && synOffFor !== '' && synOffFor === qTrim ? (
-                <>
-                  {/* intuit-fix #38: it is the app-wide setting (Settings > Search), not this search only */}
-                  {'Related words are off for every search. '}
-                  <button type="button" className="srch-more-link" onClick={() => { setSynOffFor(''); onSettingsChange('searchSynonyms', true); }}>Turn on</button>
-                </>
-              ) : null}
-            </div>
-          </div>
-        )}
-
-        {/* Outside the summary, which shows only while a search is done: a search starting again under the open
-            sheet (a typed change landing, a setting) took the sheet away mid-pick. */}
-        <SelectSheet open={sortOpen} onClose={() => setSortOpen(false)} title="Order results" value={sortMode}
-          options={[{ id: 'relevance', label: 'Relevance' }, { id: 'canonical', label: 'Book order' }]} onChange={(v) => setSortMode(v)} />
-
-        {yoursRows.length > 0 ? <SrchYours key={'yours|' + listMemo} rows={yoursRows} onOpen={openYours} /> : null}
-
-        {!bookOrder && topic ? <SrchTopicCard topic={topic} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} /> : null}
-
-        {!bookOrder && bestRow.length > 0 && (
-          <div className="srch-top-results">
-            {/* The row's heading stays for moving by headings (B9); on screen the Relevance button already names it. */}
-            <h2 className="sr-only">Best matches</h2>
-            {bestRow.map((c, i) => (
-              <SrchCard key={'top' + i} entry={c.entry} also={c.also.length ? c.also : undefined} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} memo={listMemo} where="best" place={'best|' + i} />
-            ))}
-          </div>
-        )}
-        {bestRow.length >= 5 ? lateCards() : null}
-
-        {closeSplit ? (
+        {nothing ? (
           <>
-            <h2 className="srch-section-label srch-close-label">Closest matches</h2>
-            {renderGroups(closeSplit.close, 'book', false)}
-            {showLoose ? (
-              <>
-                <h2 className="srch-section-label srch-loose-label">Partial matches</h2>
-                {renderGroups(closeSplit.loose, 'book-more', true)}
-              </>
-            ) : (
-              <button type="button" className="srch-group-more srch-loose-more" onClick={() => setShowLoose(true)}>
-                Show {matchCountLabel(closeSplit.looseCount, state.capped.length > 0 || state.truncated)} partial {closeSplit.looseCount === 1 ? 'match' : 'matches'}
-              </button>
-            )}
-          </>
-        ) : listGroups.length > 0 && renderGroups(listGroups, bookOrder ? 'book' : 'relevance', true)}
-
-        {/* after the collections, never above one; under "No results" when no text holds the words (below) */}
-        {noteItems.length > 0 && state.results.length > 0 ? renderNotes() : null}
-        {bestRow.length >= 5 ? null : lateCards()}
-
-        {query && state.phase === 'done' && letterRefMissing && (
-          <div className="srch-corrected">{letterRefMissing}</div>
-        )}
-
-        {query && buildInfo.ready && state.phase === 'done' && state.results.length === 0 && directEntries.length === 0 && !didYouMean && !letterRefMissing && (
-          /* No results says where it looked and offers a way on (search200 B2): the tab or the
-             scope it was held to, a scope the tab cannot reach, a tip, and the picks. */
-          <>
-            <div className={'search-no-results' + (state.stopWordsOnly ? '' : ' has-picks')}>
-              {state.stopWordsOnly ? (
-                <>“{answered}” is in nearly every verse and letter. Add another word to search.</>
-              ) : searchScope && conflict ? (
-                <>
-                  {scopeLabel} is in {conflict.home}, and the {conflict.tab} tab is on.{' '}
-                  <button type="button" className="srch-more-link" onClick={searchAll}>Search {scopeLabel}</button>
-                  {' · '}
-                  <button type="button" className="srch-more-link" onClick={searchEverywhere}>Search everywhere</button>
-                </>
-              ) : help && help.fewer ? (
-                <>
-                  <span className="srch-none-icon" aria-hidden="true"><UiIcon name="search" /></span>
-                  <h3 className="srch-none-title">Nothing for “{answered}”{scopeIn}</h3>
-                  {nearOffer}
-                  {insteadOffer ? <span className="srch-fewer srch-near-fix">{absentWords}. {insteadOffer}.</span> : null}
-                  {/* The fewer words and the way out of the tab or scope, as one line of links (G's pick). */}
-                  <span className="srch-fewer">
-                    Try fewer words:{' '}
-                    <button type="button" className="srch-more-link" onClick={() => onQueryChange(help.fewer)}>{help.fewer}</button>
-                    {searchScope ? <>{' · '}<button type="button" className="srch-more-link" onClick={searchEverywhere}>Search everywhere</button></> :
-                      tabName ? <>{' · '}<button type="button" className="srch-more-link" onClick={searchAll}>Search all</button></> : null}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="srch-none-icon" aria-hidden="true"><UiIcon name="search" /></span>
-                  <h3 className="srch-none-title">{allAbsent ? absentWords : <>Nothing for “{answered}”{scopeIn}</>}</h3>
-                  {nearOffer}
-                  {insteadOffer ? <span className="srch-fewer srch-near-fix">{allAbsent ? null : absentWords + '. '}{insteadOffer}.</span> : null}
-                  {allAbsent ? null : searchScope ? <>{' '}<button type="button" className="srch-more-link" onClick={searchEverywhere}>Search everywhere</button></> :
-                    tabName ? <>{' '}<button type="button" className="srch-more-link" onClick={searchAll}>Search all</button></> : null}
-                </>
-              )}
-              {state.stopWordsOnly || (searchScope && conflict) || (help && help.fewer) ? null : (
-                <span className="srch-no-results-tip">{allAbsent ? 'Try another word for it' : 'Check the spelling, try fewer words'}, or type a reference such as John 3:16.</span>
-              )}
-            </div>
-            {help && help.nearest.length ? (
-              <div className="srch-nearest">
-                <h2 className="srch-section-label srch-nearest-label">Nearest by meaning</h2>
-                {help.nearest.map((e, i) => (
-                  <SrchCard key={'near' + i} entry={e} terms={[]} onSelect={handleSelect} memo={listMemo} where="near" place={'near|' + i} why="by meaning" />
-                ))}
-              </div>
-            ) : null}
-            {state.stopWordsOnly ? null : nonePicks}
+            <SrchPicks onPick={searchFor} />
             {/* WA3 (s-none, X-hidden 96): nothing found offers Answers as well as the picks. */}
-            {state.stopWordsOnly || typeof onOpenAnswers !== 'function' ? null : (
-              <>
-                <h2 className="srch-section-label">Or ask</h2>
-                <div className="ui-group srch-ask">
-                  <button type="button" className="srch-row is-two" onClick={() => onOpenAnswers(qTrim)}>
-                    <span className="srch-row-tx">
-                      <span className="srch-row-t">Answers Only God Can Give</span>
-                      <span className="srch-row-m">What does The Lord say about…</span>
-                    </span>
-                    <UiIcon name="chev" size="sm" />
-                  </button>
-                </div>
-              </>
-            )}
+            {typeof onOpenAnswers === 'function' ? (
+              <ListGroup label="Or ask">
+                <ListRow noLead title="Answers Only God Can Give" meta="What does The Lord say about…" onClick={() => onOpenAnswers(qTrim)} />
+              </ListGroup>
+            ) : null}
           </>
-        )}
-
-        {noteItems.length > 0 && state.results.length === 0 ? renderNotes() : null}
-
-        {/* Nothing to search for: an emoji or punctuation alone left a blank screen. */}
-        {query && query.trim() && !/[\p{L}\p{N}]/u.test(query) && !suggestOpen && (
-          <div className="search-no-results">Type a word, a title or a reference to search.</div>
-        )}
-
+        ) : null}
       </div>
     </ScreenLayout>
   );

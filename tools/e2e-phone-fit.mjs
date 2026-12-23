@@ -334,7 +334,7 @@ async function main() {
         set.call(box, 'love one another');
         box.dispatchEvent(new Event('input', { bubbles: true }));
       });
-      await page.waitForSelector('.srch-sort-btn', { timeout: 30000 });
+      await page.waitForSelector('.srch-cards .srch-card', { timeout: 30000 });
       await check('search');
     });
     await step('settings', async () => { await goHome(); await clickText(/^Quick settings$/); await clickText(/^Settings$/); await check('settings'); });

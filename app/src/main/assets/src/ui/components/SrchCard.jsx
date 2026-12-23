@@ -186,10 +186,13 @@ function useKjvWording(entry) {
 }
 
 /* `also`: the reprints Best Matches folded under this card (search200 UX B10 2), offered in an
-   "Also in N places" row after the snippet, each its own tap. `why`: one quiet line under the
-   snippet saying how a card that holds no typed word matched ("by meaning", search200 ideas E/G).
-   `place`: what the reader's place in the list is kept by (utils/scroll-place.js PLACES). */
-export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = '', place = undefined, stopTyped = undefined, also = undefined, why = '', listenRef = null, onOpenCite = null }) {
+   "Also in N places" row after the snippet, each its own tap. `why`: '' for a row whose own line says how all of it
+   matched ("Nearest by meaning"), so no card repeats it; left out, a card the typed words did not find as typed says so
+   (search200 ideas E/G).
+   `place`: what the reader's place in the list is kept by (utils/scroll-place.js PLACES).
+   `lite`: a card of the page's first few, with no list of the other places its text says the words in. `entry.known`:
+   what the reader knows of it ("opened yesterday", SearchScreen). */
+export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = '', place = undefined, stopTyped = undefined, also = undefined, why = undefined, listenRef = null, onOpenCite = null, lite = false }) {
   const doc = (!isDirect && entry && entry.doc) || null;
   // FEAT1 (s-ref): the letters citing this reference (a verse, a range in one chapter, or a whole chapter)
   const r0 = isDirect && entry ? entry.ref : null;
@@ -213,14 +216,14 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   const placeText = unit ? doc.text || '' : '';
   const termsKey = (hlTerms || []).join('\u0001');
   // Why a card the typed words did not find as typed is there (search200 ideas E): read here, for the cards on
-  // screen, never in the search. A row that says it of every card (the near-meaning row) passes `why` itself.
+  // screen, never in the search.
   const typedKey = (terms || []).join('\n');
   const kjvFound = !!(doc && entry.kjvWording);
   const byMeaning = !!(doc && entry.byMeaning);
   const reason = React.useMemo(() => {
     const sm = /** @type {any} */ (window).VotSearchMini;
-    if (why || !doc || !sm || typeof sm.whyMatched !== 'function') return '';
-    return whyLine(sm.whyMatched(whyText(doc), hlTerms || [], terms || [], { kjv: kjvFound, meaning: byMeaning }));
+    if (why !== undefined || !doc || !sm || typeof sm.whyMatched !== 'function') return '';
+    return whyLine(sm.whyMatched(whyText(doc), hlTerms || [], terms || [], { kjv: kjvFound, meaning: byMeaning })) || (entry.byTopic ? 'on this topic' : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- termsKey and typedKey are the term lists by value.
   }, [why, doc, termsKey, typedKey, kjvFound, byMeaning]);
   // A text only the meaning search found (engine.js meaningFirst) names the passage the model
@@ -232,10 +235,10 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
     [doc, termsKey, typedKey, placeStart]);
   const places = React.useMemo(() => {
     const sm = /** @type {any} */ (window).VotSearchMini;
-    if (!placeText || !sm || typeof sm.morePlaces !== 'function') return [];
+    if (lite || !placeText || !sm || typeof sm.morePlaces !== 'function') return [];
     return sm.morePlaces(placeText, hlTerms || [], undefined, typeof sm.snippetAt === 'function' ? placeStart : undefined, spot);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- termsKey is hlTerms by value; the array is rebuilt every render.
-  }, [placeText, termsKey, placeStart, spot]);
+  }, [lite, placeText, termsKey, placeStart, spot]);
   // `memo` names the search: a "more places" list the reader opened is open again on Back.
   // `where` is the row the card sits in: a letter in Best Matches and in its group is two
   // cards, and opening one opened both on Back.
@@ -253,8 +256,6 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   };
 
   if (isDirect) {
-    // A verse card quotes the verse, so its head says it is the way in (search200 audit 6):
-    // "Open at John 3:16". A chapter keeps its bare reference over "Open chapter".
     /* WA3 (s-ref): a passage card - its label, the reference, the words, the edition, and one worded way in:
        "Open John 3" (it lands at the verse). A book or a letter card says "Open" and its name. */
     const r = entry.ref || null;
@@ -321,9 +322,10 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   }
   const meta = SRCH_KIND_LABEL[doc.kind] || { label: doc.kind, cls: '' };
   const { named, headline, locLine } = cardHeads(doc);
-  const isVerse = doc.kind === 'verse';
+  const story = doc.kind === 'passage';   // a Bible story found whole (search/passages.js): it quotes its opening, where it opens
+  const isVerse = doc.kind === 'verse' || story;
   const edition = kjv ? translationLabel(kjv.edition) : doc.translation && doc.translation !== 'nkjv' ? translationLabel(doc.translation) : '';
-  const metaLine = [edition, isVerse && doc.heading ? cutAtWord(doc.heading, 40) : '', locLine].filter(Boolean).join(' · ');
+  const metaLine = [edition, isVerse && doc.heading ? cutAtWord(doc.heading, 40) : '', locLine, entry.known || ''].filter(Boolean).join(' · ');
   const own = cardBody(doc);
   const titled = own.titled;
   const body = kjv ? kjv.text : own.body;
@@ -344,14 +346,14 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
       </div>
       {!isVerse && metaLine ? <div className="srch-card-loc">{metaLine}</div> : null}
       <div className="srch-card-snippet">
-        <SrchSnippet text={body || ''} terms={hlTerms} typed={terms} start={titled ? undefined : placeStart} around={titled || kjv ? null : spot} />
+        <SrchSnippet text={body || ''} terms={hlTerms} typed={terms} start={story ? 0 : titled ? undefined : placeStart} around={titled || kjv ? null : spot} />
       </div>
       {why || reason ? <div className="srch-card-why">{why || reason}</div> : null}
     </button>
   );
   const reprints = (also || []).filter((r) => r && r.doc);
-  if (!places.length && !reprints.length) return card;
   const n = places.length;
+  if (!n && !reprints.length) return card;
   const sm = /** @type {any} */ (window).VotSearchMini;
   // A place is its own tap: `placeStart` rides the entry to the dispatcher, which
   // lands the reader on THAT passage instead of the snippet's (use-search.js).

@@ -79,7 +79,7 @@ function _fmtDuration(ms) {
   return Math.floor(min / 60) + 'h ' + (min % 60) + 'm';
 }
 
-export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readItems, historyCount, historyEnabled, onStartReading,
+export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHistory, settings, readItems, historyCount, historyEnabled, onStartReading,
   onEnableMarkAsRead, onOpenNotes, onOpenHighlights, onOpenBookmarks, onOpenLinks, onOpenSource }) {
   const openList = useOpenList();
   // The reading table + most-annotated titles read the lazy corpora
@@ -363,7 +363,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
   })();
 
   return (
-    <ScreenLayout utility={{ title: 'Progress', onBack, backLabel: 'Back to Yours',
+    <ScreenLayout utility={{ title: 'Progress', onBack, backLabel: 'Back to ' + backLabel,
       actions: onSearch ? [<BarAction key="s" icon="search" label="Search" onClick={onSearch} />] : [] }}>
       <div className="prg-screen lib-screen">
         {isEmpty ? (

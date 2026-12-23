@@ -574,7 +574,7 @@ describe('app.css — labels in spaced capitals are 12 px or more', () => {
   const LABELS = [
     '.select-sheet-eyebrow',
     '.footnote-list-header', '.settings-section-label',
-    '.srch-section-label', '.srch-group-header', '.ans-label',
+    '.srch-group-header', '.ans-label',
     '.section-heading',
     // Label pass 2 (2026-09-25): the personal-study screens, the index lists, and the back and Listen pills.
     '.back-hint-pill', '.note-row-date', '.note-row-nb',
@@ -889,20 +889,6 @@ describe('app.css — the dead classes stay deleted (arch-9)', () => {
     expect(bare).toMatch(/body\.light :is\(\.coverage-badge-no-recording, \.idx-min-chip\) \{ opacity: 1; \}/);
     expect(bare).toMatch(/\.ui-btn\.is-primary:active \{ background: var\(--btn-press\); \}/);
     expect(bare).toMatch(/\.ans-az-strip \.ans-az-key\s*\{padding:0\}/);
-  });
-});
-
-/* intuit-fix-180 (hub 04:33): at 180% a Search shortcut row cut its name to "Fai..." beside "Hebrews 11". From the
-   large-text step the row is a grid: icon, then the name (wrapping, never cut) over its hint, then the chevron. */
-describe('app.css — a Search shortcut row keeps its whole name at large text', () => {
-  it('is a three-column grid with the name over the hint', () => {
-    const row = ruleBlock(CSS, '.vot-large-text .srch-suggest-item {');
-    expect(row).toMatch(/display:\s*grid/);
-    expect(row).toMatch(/grid-template-columns:\s*auto minmax\(0, 1fr\) auto/);
-    const label = ruleBlock(CSS, '.vot-large-text .srch-suggest-item > .srch-suggest-label {');
-    expect(label).toMatch(/white-space:\s*normal/);
-    expect(label).toMatch(/grid-row:\s*1/);
-    expect(ruleBlock(CSS, '.vot-large-text .srch-suggest-item > .srch-suggest-hint, .vot-large-text .srch-suggest-item > .srch-kbd {')).toMatch(/grid-row:\s*2/);
   });
 });
 

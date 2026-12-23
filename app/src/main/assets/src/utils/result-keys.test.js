@@ -8,7 +8,7 @@ const press = (target, key, more) => stepResult({ key, target, ...more }, $('pag
 
 describe('stepResult', () => {
   beforeEach(() => {
-    document.body.innerHTML = '<input id="box"><div id="page"><button role="tab" id="tab">Bible</button><button class="srch-sort-btn" id="sort">Relevance</button>'
+    document.body.innerHTML = '<input id="box"><div id="page"><button role="tab" id="tab">Bible</button><button class="ui-tool" id="sort">Relevance</button>'
       + '<button class="srch-card" id="a">John 3</button><button class="srch-card" disabled>x</button><button class="srch-places-toggle" id="b">2 more</button></div>';
     $('box').focus();
   });

@@ -274,11 +274,11 @@ async function auditPhoneTapTargets(page) {
   });
   if (!typed) throw new Error('tap-target walk: no search box');
   for (let i = 0; i < 40; i++) {
-    if (await page.evaluate(() => !!document.querySelector('.srch-sort-btn'))) break;
+    if (await page.evaluate(() => !!document.querySelector('.srch-cards .srch-card'))) break;
     await pause(250);
   }
-  if (!(await page.evaluate(() => !!document.querySelector('.srch-sort-btn')))) {
-    throw new Error('tap-target walk: the sort toggle never appeared');
+  if (!(await page.evaluate(() => !!document.querySelector('.srch-cards .srch-card')))) {
+    throw new Error('tap-target walk: no result appeared');
   }
   await take('search');
   await goHome();

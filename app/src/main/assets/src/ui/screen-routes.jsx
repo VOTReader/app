@@ -733,6 +733,18 @@ export function buildScreenRoutes({
     setNavOrigin({ ...origin, returnOrigin: navOrigin || null });
     setScreen(SONGS_SCREEN);
   };
+  /** A page of the app named in Search (screens/search-places.js) opens, and its Back returns to the results: a list of
+   *  letters by the way-back stack, any other by the origin. The Bible's, the Volumes' and Listen's own pages go Back to
+   *  Read, as ever. */
+  const _openFromSearch = (/** @type {string} */ to) => {
+    const origin = { screen: 'search', label: 'Search', returnOrigin: navOrigin || null };
+    if (to === SONGS_SCREEN) { _openSongs([{ k: 'hub', q: '' }], { screen: 'search' }); return; }
+    if (to === 'garden') { setNavOrigin({ ...origin, garden: true }); handleVolumeSelect('garden'); return; }
+    if (to === 'answers-home') openAnswersLandingFromSearch('');
+    else if (to === 'studies-home' || COLLECTIONS.some((c) => c.indexScreen === to)) pushFromLetter({ sourceScreen: 'search', sourceLetterTitle: 'Search', destSnapshot: { screen: to } });
+    else if (to !== 'scriptures-home' && to !== 'volumes-home' && to !== 'audio-library') setNavOrigin(origin);
+    setScreen(to);
+  };
   // True when a frame popped and the screen stays (Back's history bookkeeping needs it, W38).
   const _songsBack = () => {
     const popped = popSongsFrame(audioColKey);
@@ -1270,6 +1282,7 @@ export function buildScreenRoutes({
         searchScope={searchScope}
         searchContext={searchContext}
         onToggleScope={() => setSearchScope((prev) => prev ? null : searchContext)}
+        onOpenPlace={_openFromSearch}
         onOpenSongs={(q) => _openSongs([{ k: 'hub', q }], { screen: 'search' })}
         onOpenPlans={goReadingPlans}
         onOpenAnswers={(/** @type {string} */ q) => { openAnswersLandingFromSearch(q); setScreen('answers-home'); }}
@@ -1370,7 +1383,7 @@ export function buildScreenRoutes({
     // The Personal Study screens.
     'my-progress': () => _kickVot(
       <MyProgressScreen
-        onBack={goNavOrigin}
+        onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)}
         onSearch={searchDoor}
         onHistory={goHistory}
         settings={settings}
@@ -1415,7 +1428,7 @@ export function buildScreenRoutes({
     'journal-home': () => _kickVot(
       <JournalHubScreen
         onSettings={goSettings}
-        onBack={goNavOrigin}
+        onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)}
         onHome={goHome}
         onOpenEntry={(eid) => goJournalViewer(eid)}
         onEditEntry={(eid) => goJournalEditor(eid)}

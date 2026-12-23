@@ -13,11 +13,15 @@ import { COL_BY_KEY, READING_CHAIN } from '../../data/scripture-resolution.js';
 const here = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(resolve(here, '../../../index.html'), 'utf8');
 
+const m = html.match(/const SRCH_GROUP_META = (\{[\s\S]*?\n\});/);
+const meta = m && new Function('return ' + m[1])();
+
 describe('Search group names match the Volumes page', () => {
+  it('lists the study notes and headings after every collection (Corbin 2026-10-23)', () => {
+    expect(meta.notes.label).toBe('Study notes and headings');
+    for (const k of Object.keys(meta)) if (k !== 'notes' && k !== 'other') expect(meta.notes.order, k).toBeGreaterThan(meta[k].order);
+  });
   it('names every listed collection the way the Volumes page does', () => {
-    const m = html.match(/const SRCH_GROUP_META = (\{[\s\S]*?\n\});/);
-    expect(m).toBeTruthy();
-    const meta = new Function('return ' + m[1])();
     for (const k of READING_CHAIN) {
       const c = COL_BY_KEY.get(k);
       expect(meta[c.searchVolId] && meta[c.searchVolId].label, k).toBe(c.label);

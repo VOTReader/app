@@ -18,21 +18,6 @@ function ruleBlock(css, selector) {
   return bare.slice(open + 1, close);
 }
 
-describe('fix list 10: Search\'s two-line rows keep their title whole', () => {
-  it('a two-line row\'s title wraps to two lines instead of cutting "Answers Only God Can Give"', () => {
-    const block = ruleBlock(CSS, '.srch-row.is-two .srch-row-t {');
-    expect(block).not.toBeNull();
-    expect(block).toMatch(/white-space:\s*normal/);
-    expect(block).toMatch(/-webkit-line-clamp:\s*2/);
-  });
-
-  it('its second line wraps too, so "What does The Lord say about…" is not cut at large text', () => {
-    const block = ruleBlock(CSS, '.srch-row.is-two .srch-row-m {');
-    expect(block).not.toBeNull();
-    expect(block).toMatch(/white-space:\s*normal/);
-  });
-});
-
 describe('fix list 43: the Speed sheet\'s fine-tune row puts its label above the stepper at large text', () => {
   it('the speed row wraps and its label takes the whole first line, as Your own does', () => {
     const wrap = ruleBlock(CSS, '.vot-large-text :is(.np-custom, .audio-speed-row) {');

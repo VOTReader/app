@@ -385,14 +385,44 @@ describe('a letter opened from a volume index or the Library drops an old search
 
 /* Search's Reading plans row (rp-c8s, mw18 C8): the row the search screen shows for "reading plan" opens the
    Reading plans screen, through the same goReadingPlans as More > Reading plans (so Back returns to the search). */
-describe('search route: Reading plans row', () => {
-  beforeEach(() => { G.SearchScreen = () => null; });
-  afterEach(() => { delete G.SearchScreen; });
+describe('search route: Reading plans row, and a page named', () => {
+  beforeEach(() => { G.SearchScreen = () => null; G.COLLECTIONS = [{ volKey: 'three', indexScreen: 'vot-three-index' }]; });
+  afterEach(() => { delete G.SearchScreen; delete G.COLLECTIONS; });
   it('hands SearchScreen goReadingPlans as onOpenPlans', () => {
     const goReadingPlans = vi.fn();
     const { routes } = makeRoutes({ screen: 'search', goReadingPlans, searchQuery: 'reading plan', setSearchQuery: vi.fn(), handleSearchSelect: vi.fn(), handleSearchCommand: vi.fn(), goSearchOrigin: vi.fn(), setSearchScope: vi.fn(), updateSetting: vi.fn() });
     const el = routes.search();
     expect(el.props.onOpenPlans).toBe(goReadingPlans);
+  });
+
+  /* 2026-12-23: a page of the app named in Search ("volume 3", "bookmarks") opens, and its Back returns to the results. */
+  it('a page named in Search opens with its way back: a list of letters or the studies by the stack, another by the origin', () => {
+    const go = (/** @type {string} */ to, over = {}) => {
+      const { routes, props } = makeRoutes({ screen: 'search', searchQuery: 'x', setSearchQuery: vi.fn(), handleSearchSelect: vi.fn(), handleSearchCommand: vi.fn(), goSearchOrigin: vi.fn(), setSearchScope: vi.fn(),
+        navOrigin: { screen: 'library-home' }, setNavOrigin: vi.fn(), handleVolumeSelect: vi.fn(), ...over });
+      routes.search().props.onOpenPlace(to);
+      return props;
+    };
+    const origin = { screen: 'search', label: 'Search', returnOrigin: { screen: 'library-home' } };
+    for (const to of ['vot-three-index', 'studies-home']) {
+      const p = go(to);
+      expect(p.pushFromLetter, to).toHaveBeenCalledWith({ sourceScreen: 'search', sourceLetterTitle: 'Search', destSnapshot: { screen: to } });
+      expect(p.setNavOrigin).not.toHaveBeenCalled();
+      expect(p.setScreen).toHaveBeenCalledWith(to);
+    }
+    for (const to of ['bookmarks-index', 'settings', 'history']) {
+      const p = go(to);
+      expect(p.setNavOrigin, to).toHaveBeenCalledWith(origin);
+      expect(p.setScreen).toHaveBeenCalledWith(to);
+    }
+    for (const to of ['scriptures-home', 'audio-library']) {
+      const p = go(to);
+      expect([p.setNavOrigin.mock.calls.length, p.setScreen.mock.lastCall]).toEqual([0, [to]]);
+    }
+    const garden = go('garden');
+    expect(garden.handleVolumeSelect).toHaveBeenCalledWith('garden');
+    expect(garden.setNavOrigin).toHaveBeenCalledWith({ ...origin, garden: true });
+    expect(go('answers-home').setScreen).toHaveBeenCalledWith('answers-home');
   });
 });
 

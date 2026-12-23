@@ -84,10 +84,10 @@ describe('the search box at large Text Size', () => {
 /* large-text-n3 (audit 2026-11-23): from 240% the three corpus pills (All, Scriptures, Volumes) are wider than a
    phone and "Volumes" ran 66 px off screen at 300% (headless, 412 px). At large text the row wraps, each pill
    still flex:1 so a lone last pill takes the whole second line. */
-describe('the corpus pills at large Text Size', () => {
+describe('the tabs at large Text Size', () => {
   it('wrap instead of running off screen', () => {
     expect(decls('.vot-large-text .srch-corpus-row')['flex-wrap']).toBe('wrap');
-    expect(decls('.vot-large-text .srch-corpus-btn').flex).toBe('1 1 auto');
+    expect(decls('.srch-corpus-btn').flex).toBe('1 1 auto');
   });
   it('stay on one track below large text', () => {
     expect(decls('.srch-corpus-row')['flex-wrap']).toBeUndefined();
@@ -102,17 +102,6 @@ describe("the passage card's Open button at large Text Size", () => {
     expect(d['white-space']).toBe('normal');
     expect(d['max-width']).toBe('100%');
     expect(d['border-radius']).toBe('var(--r-card)');
-  });
-});
-
-/* Seen live while fixing large-text-n3: the songs row's "13 songs match “mercy”" ended in "…" from 170% and read
-   "13 songs …" at 300%, which no longer says what it opens. It wraps at every size instead. */
-describe('the songs row on Search', () => {
-  it('wraps its line instead of ending it with an ellipsis', () => {
-    const d = decls('.srch-songs-row .srch-songs-row-text');
-    expect(d['white-space']).toBe('normal');
-    expect(d['text-overflow']).toBe('clip');
-    expect(d['overflow-wrap']).toBe('anywhere');
   });
 });
 
@@ -134,26 +123,6 @@ describe('the section headers at large Text Size', () => {
   });
   it('stay a flex row below large text', () => {
     expect(decls('.srch-group-header').display).toBe('flex');
-  });
-});
-
-/* W10: the empty page's Go to rows ended "Songs of the …" at 180%. They wrap between words at every size. */
-describe('the Go to rows on Search', () => {
-  it('wrap their names instead of ending them with an ellipsis', () => {
-    const d = decls('.srch-row > .srch-row-t');
-    expect(d['white-space']).toBe('normal');
-    expect(d['text-overflow']).toBe('clip');
-    expect(d['overflow-wrap']).toBeUndefined();
-  });
-});
-
-/* W10: "Where it appears | 18 sections" went a word a line at 300% (WHERE / IT / APPEARS beside 18 / sections). The
-   pair shares a line while both fit; past that the count takes the next line whole. */
-describe('the Where it appears label and its count', () => {
-  it('wrap as two whole parts', () => {
-    const d = decls('.srch-where');
-    expect(d['flex-wrap']).toBe('wrap');
-    expect(decls('.srch-where span')['white-space']).toBe('nowrap');
   });
 });
 
@@ -181,14 +150,22 @@ describe('the empty search box hint', () => {
   });
 });
 
-/* W10: a suggestion's name ("Faith Without W…" beside "James 2" at 100% in the phone's serif) and a passage card's
-   "See it in the Scripture Web" (150%) ended in "…". Both wrap between words. */
-describe('suggestion names and the passage card rows', () => {
+/* W10: a suggestion's name ("Faith Without W…" beside "James 2" at 100% in the phone's serif), the Go to rows ("Songs of
+   the …" at 180%) and a passage card's "See it in the Scripture Web" (150%) ended in "…". All wrap between words. */
+describe('the names on Search', () => {
   it('wrap instead of an ellipsis', () => {
-    for (const sel of ['.srch-suggest-item > .srch-suggest-label', '.srch-direct-also .ui-row.is-one .ui-row-title', '.ws2-also .ui-row .ui-row-title']) {
+    for (const sel of ['.srch-direct-also .ui-row.is-one .ui-row-title', '.ws2-also .ui-row .ui-row-title']) {
       const d = decls(sel);
       expect(d['white-space'], sel).toBe('normal');
       expect(d['text-overflow'], sel).toBe('clip');
     }
+    for (const sel of ['.srch-row-t', '.srch-suggest-label', '.srch-hint', '.srch-line']) {
+      expect(decls(sel)['font-family'] || decls(sel).flex, sel).toBeTruthy();
+      expect(decls(sel)['white-space'], sel).toBeUndefined();
+    }
+  });
+  it('a suggestion\'s hint takes the next line when the name needs the row', () => {
+    expect(decls('.srch-suggest-item')['flex-wrap']).toBe('wrap');
+    expect(decls('.srch-suggest-label').flex).toBe('1 1 11em');
   });
 });
