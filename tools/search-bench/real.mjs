@@ -33,7 +33,7 @@ const BASELINE = path.join(HERE, 'real/baseline.json');
 
 if (flag('--compare')) { compare(val('--compare'), argv[argv.indexOf('--compare') + 2]); process.exit(0); }
 
-const { docs: buildDocs, blocks: buildBlocks, engine, kjvVerses, unitKey, norm, ASSETS } = await import('./corpus.mjs');
+const { docs: buildDocs, blocks: buildBlocks, engine, kjvVerses, unitKey, ASSETS } = await import('./corpus.mjs');
 const { makeClasses } = await import('./classes.mjs');
 const REFIND = JSON.parse(fs.readFileSync(path.join(HERE, 'real/refind.json'), 'utf8')).cases;
 const ASKED = JSON.parse(fs.readFileSync(path.join(HERE, 'real/asked.json'), 'utf8'));
@@ -77,10 +77,14 @@ function isIt(item, want) {
   }
   const d = item.doc;
   if (want.members) return want.members.includes(unitKey(d));
+  // a story found whole answers a search for the story, never one for a verse in it
+  if (d.kind === 'passage') return want.slack > 0 && want.places.some((x) => d.chapterNum <= x.ch && d.chapterEnd >= x.ch && inRange(x, d.bookId, x.ch, d.chapterNum < x.ch ? 1 : d.verseNum, d.chapterEnd > x.ch ? 999 : d.verseEnd, 0));
   return d.kind === 'verse' && want.places.some((x) => inRange(x, d.bookId, d.chapterNum, d.verseNum, d.verseNum, want.slack));
 }
+/** The verses a passage holds, named as verses ("genesis 22:3"): a story list's pattern may name any of them. */
+const versesIn = (d) => { const b = globalThis.BOOKS[d.bookId]; const out = []; for (const c of b.chapters) for (const s of c.sections || []) for (const v of s.verses || []) if ((c.num > d.chapterNum || (c.num === d.chapterNum && v.n >= d.verseNum)) && (c.num < d.chapterEnd || (c.num === d.chapterEnd && v.n <= d.verseEnd))) out.push(plainBook(d.bookId) + ' ' + c.num + ':' + v.n); return out; };
 const placeOf = (items, want) => { const i = items.findIndex((it) => isIt(it, want)); return i < 0 ? null : i + 1; };
-const nameOf = (it) => (it.card ? 'card:' + (it.card.label || it.card.bookTitle || '') + ' ' + (it.card.chapter || '') : it.doc.kind === 'verse' ? it.doc.bookId + ' ' + it.doc.chapterNum + ':' + it.doc.verseNum : it.doc.volumeId + ' ' + (it.doc.letterNum != null ? 'L' + it.doc.letterNum + ' ' : '') + '"' + it.doc.title + '"');
+const nameOf = (it) => (it.card ? 'card:' + (it.card.label || it.card.bookTitle || '') + ' ' + (it.card.chapter || '') : it.doc.kind === 'verse' ? it.doc.bookId + ' ' + it.doc.chapterNum + ':' + it.doc.verseNum : it.doc.kind === 'passage' ? 'story: ' + it.doc.ref + ' (' + it.doc.heading + ')' : it.doc.volumeId + ' ' + (it.doc.letterNum != null ? 'L' + it.doc.letterNum + ' ' : '') + '"' + it.doc.title + '"');
 
 const rows = [];
 if (!only || only === 'refind') {
@@ -98,7 +102,7 @@ if (!only || only === 'asked') {
     const re = new RegExp(x.e, 'i');
     const items = await shown(x.q);
     // a card opens the place it names: the pattern reads it as "luke 15"
-    const at = items.findIndex((it) => re.test(it.card ? plainBook(it.card.bookId || '') + ' ' + (it.card.chapter || '') + (it.card.verseStart ? ':' + it.card.verseStart : '') + ' ' + (it.card.label || '') : nameOf(it)));
+    const at = items.findIndex((it) => re.test(it.card ? plainBook(it.card.bookId || '') + ' ' + (it.card.chapter || '') + (it.card.verseStart ? ':' + it.card.verseStart : '') + ' ' + (it.card.label || '') : it.doc.kind !== 'passage' ? nameOf(it) : kind === 'story' ? versesIn(it.doc).find((n) => re.test(n)) || '' : ''));
     rows.push({ part: 'asked', id: kind + i, kind, place: at < 0 ? null : at + 1, q: x.q, want: x.e, top: items.slice(0, 5).map(nameOf) });
   }
   for (const [i, x] of ASKED.frames.topics.entries()) {

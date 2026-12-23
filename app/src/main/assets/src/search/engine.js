@@ -72,6 +72,7 @@ import { indexAssembler, indexJSONParts } from './index-transfer.js';
 import { buildTitles, titleWords, nearWords } from './titles.js';
 import { parseLexicon } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
+import { passageTable, bestPassage } from './passages.js';
 
 /**
  * The parse kinds a direct-nav card answers ALONE.
@@ -505,6 +506,7 @@ onKjvTwin(() => {
   if (typeof document !== 'undefined' && msIndex) onIdle(() => { warmOriginals().catch(() => {}); }, { timeout: 2000, fallbackDelay: 300 });
 });
 /** @type {Map<string, string>|null} unitKey -> doc id in this index: how a meaning hit (semantic.js) names its document */ let UNIT_IDS = null;
+/** @type {ReturnType<typeof passageTable>|null} the Bible's sections over this index (passages.js) */ let PASSAGES = null;
 
 /** A KJV verb's modern form the index holds: seeth -> sees, cometh -> comes, seest -> see, knowest -> know. */
 function modernForm(/** @type {string} */ t) {
@@ -1091,6 +1093,21 @@ function unitId(/** @type {string} */ key) {
     }
   }
   return UNIT_IDS.get(key);
+}
+
+/** The Bible's sections over the index in use, read once an index. */
+function passagesNow() {
+  if (!PASSAGES && msIndex && typeof BOOKS !== 'undefined' && BOOKS) PASSAGES = passageTable(msIndex, BOOKS);
+  return PASSAGES;
+}
+
+/** The Bible story the search asks for, found whole (passages.js): null under the Volumes, a collection, or a quoted phrase. */
+function passageFor(/** @type {any} */ ctx, /** @type {string} */ corpus) {
+  const T = corpus === 'volumes' || ctx.scopeVolumeId || ctx.p.phrase || ctx.navAlso ? null : passagesNow();
+  if (!T) return null;
+  const verse = ctx.out.find((/** @type {any} */ e) => e.doc.kind === 'verse');
+  const together = !!verse && (verse.close === true || (ctx.nearOf[ctx.idOf.get(verse) || ''] || 0) >= NEAR_PHRASE_MIN);
+  return bestPassage(msIndex, T, ctx.units, { isStop: isStopTerm, meant: ctx.sem, together, bookId: ctx.scopeBookId });
 }
 
 /** How much text from a matched passage's start names its original (a unit is three sentences). */
@@ -2138,6 +2155,7 @@ function swapIn(/** @type {any} */ ms, /** @type {typeof stats} */ st) {
   VERSE_IDS = null;
   REF_FACTS = null;
   UNIT_IDS = null;
+  PASSAGES = null;
   LEMMA_CACHE.clear();
   EXCERPT_CACHE.clear();
   SOURCE_CACHE.clear();
@@ -2145,7 +2163,7 @@ function swapIn(/** @type {any} */ ms, /** @type {typeof stats} */ st) {
   ready = true;
   buildError = null;
   stats = st;
-  if (typeof document !== 'undefined') onIdle(() => { warmOriginals().then(() => warmExcerpts(ms)).catch(() => {}); }, { timeout: 2000, fallbackDelay: 300 });
+  if (typeof document !== 'undefined') onIdle(() => { warmOriginals().then(() => warmExcerpts(ms)).then(() => { passagesNow(); }).catch(() => {}); }, { timeout: 2000, fallbackDelay: 300 });
 }
 
 /* THE WARM INDEX IS READ ON THE SEARCH WORKER (sr9, 2026-10-14). MiniSearch.loadJSON restored it in one block on
@@ -2512,7 +2530,8 @@ const ENGINE = {
  * `corrections` lists each typed word that found nothing of its own and was
  * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
  * `meaningLater`: a text search the meaning model was not ready for ran on the words alone; whenMeaningReady() says when to ask again.
- * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, instead?:Array<{from:string, to:string}>, absent?:string[], stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean}>}
+ * `passage`: the Bible story asked for, found whole (passages.js); page-order.js places it among the verses.
+ * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, passage?:ReturnType<typeof bestPassage>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, instead?:Array<{from:string, to:string}>, absent?:string[], stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean}>}
  */
 async function searchWords(query, options) {
   options = options || {};
@@ -2797,7 +2816,7 @@ async function searchWords(query, options) {
     const again = await searchWords(String(query).replace(/["\u201C\u201D\u201E\u201F]/g, ' '), { ...options, _unquoted: true });
     if (again.results && again.results.length) return { ...again, unquoted: p.phrase };
   }
-  return { parsed, results: out, parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], instead: ctx.instead || [], meaningLater };
+  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], instead: ctx.instead || [], meaningLater };
 }
 
 /* A BOOK OR COLLECTION NAMED BESIDE THE WORDS (search200 sweep, scope-word.js). "malachi tithes", "faith in hebrews",
