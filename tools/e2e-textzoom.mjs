@@ -411,7 +411,8 @@ async function walkMore(page, { scale, setScale, stop, key }) {
     if (!(await select('p.letter-para', 0, 40))) throw new Error('no paragraph to select');
     await settle(1200); await stop('sel-sheet');
     await tap('^yellow highlight'); await unselect();
-    await ev(() => document.querySelectorAll('.vot-toast').forEach((t) => t.remove()));   // 'Highlighted · Undo' would lie over the note sheet
+    const noToast = () => ev(() => document.querySelectorAll('.vot-toast').forEach((t) => t.remove()));
+    await noToast();   // 'Highlighted · Undo' would lie over the note sheet, 'Bookmarked · Undo' over a tab's card (on CI)
     if (!(await select('p.letter-para', 1, 72))) throw new Error('no second paragraph to select');
     await settle(1200); await tap('^note$'); await settle(); await must('textarea', 'the note sheet'); await stop('note-sheet');
     await ev(() => { const t = document.querySelector('textarea'); if (t) t.focus(); }); await page.keyboard.type('Be steadfast. He strengthens the weak.', { delay: 5 });
@@ -420,7 +421,7 @@ async function walkMore(page, { scale, setScale, stop, key }) {
     const opened = await ev(() => { const B = window.BookmarkStore; const all = B && B.all ? B.all() : []; const b = all[all.length - 1]; if (!b || !window.__openBookmarkPopover) return false; window.__openBookmarkPopover([b.id], 200, 300, b.hlKey, null); return true; });
     if (!opened) throw new Error('no bookmark saved, or no __openBookmarkPopover');
     await settle(); await stop('bookmark'); await esc();
-    await tap('^open tabs'); await stop('tabs-sheet'); await esc();
+    await noToast(); await tap('^open tabs'); await stop('tabs-sheet'); await esc();
   });
   // a Bible verse's menu: a finger's selection inside a verse
   await step('verse-menu', async () => {
