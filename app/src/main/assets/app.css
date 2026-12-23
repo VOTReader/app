@@ -1269,7 +1269,7 @@
       }
       .audio-bar-part { color: var(--cream-muted); }
       /* Line 2 is one line of whole parts: what has no room wraps to a second line nobody sees (on a 360 px phone it
-         read "1 of 28 · 2 min le…"). At large text the second line shows. Each part's dot hangs in front of it, and the
+         read "1 of 28 · 2 min le…"), at large text too: three lines of it took a fifth of the page. Each part's dot hangs in front of it, and the
          left edge cuts off the one that starts a line. The chips come first and stay whole. */
       .audio-bar-sub {
         display: flex; align-items: center; gap: 2px 6px; min-width: 0; overflow-x: clip;
@@ -1280,7 +1280,7 @@
         overflow: hidden; font-variant-numeric: tabular-nums;
       }
       .vot-large-text .audio-bar-sub { flex-wrap: wrap; }
-      .vot-large-text .audio-bar-line2, .audio-bar-line2.is-failed { max-height: none; }
+      .vot-large-text .audio-bar-line2:is(.is-loop, .is-offline), .audio-bar-line2.is-failed { max-height: none; }
       .audio-bar-seg { position: relative; box-sizing: border-box; max-width: 100%; padding-left: 0.8em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
       .audio-bar-dot { position: absolute; left: 0.28em; }
       /* Beside the chips a part that does not fit goes too, not "2…": the nothing in front of it holds the line. */
