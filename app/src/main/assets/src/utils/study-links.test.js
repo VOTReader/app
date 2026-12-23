@@ -6,15 +6,30 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { studyLinkEndpoint } from './study-links.js';
+import { studyLinkEndpoint, studyNamedIn } from './study-links.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../data');
 const read = (f) => readFileSync(resolve(DATA, f), 'utf8');
-let links;
+let links, notes;
 beforeAll(() => {
   const ctx = vm.createContext({ window: {} });
   vm.runInContext(read('matthew.js') + '\n;globalThis.__M = MATTHEW;', ctx);
   links = ctx.__M.chapters.flatMap((c) => c.links || []);
+  notes = ctx.__M.chapters.flatMap((c) => c.scriptures || []).map((s) => s.cite);
+});
+
+describe('studyNamedIn', () => {
+  it('knows the study in every note that says "See online", under the name the study has', () => {
+    const online = notes.filter((n) => /See online/i.test(n));
+    expect(online).toHaveLength(2);
+    for (const n of online) {
+      const s = studyNamedIn(n);
+      expect(n.slice(s.from, s.from + s.name.length)).toBe(s.name);
+      expect(read('bible-studies.js')).toContain(s.name);
+      expect(read('bible-studies.js')).toContain('"slug": "' + s.at.studyId + '"');
+    }
+    expect(notes.filter((n) => studyNamedIn(n))).toEqual(online);
+  });
 });
 
 describe('studyLinkEndpoint', () => {

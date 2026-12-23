@@ -27,6 +27,7 @@ import { SelectSheet } from './SelectField.jsx';
 import { usePageMenu } from '../../utils/page-menu.js';
 import { usePageActive } from '../pager/page-context.js';
 import { keepReadersLine } from '../../utils/keep-line.js';
+import { studyNamedIn } from '../../utils/study-links.js';
 
 const STUDY_VIEWS = [{ id: 'inline', label: 'In the text' }, { id: 'pdf', label: 'At the end' }, { id: 'off', label: 'Off' }];
 
@@ -80,8 +81,17 @@ export function ModeToggle(props) {
 // `onRef`: they are gold in the class every tappable reference has, and did
 // nothing when tapped; handed a way to open one, each is a tap target, as in
 // render-text.jsx (reading-flow hunt, 2026-11-04).
-export function renderCommentaryCite(text, onRef = null) {
+// `onStudy`: a study the note names ("See online: ...") is in the app, and opens here (utils/study-links.js).
+export function renderCommentaryCite(text, onRef = null, onStudy = null) {
   if (!text) return text;
+  const study = onStudy ? studyNamedIn(text) : null;
+  if (study) {
+    return [
+      <React.Fragment key="a">{renderCommentaryCite(text.slice(0, study.from), onRef)}</React.Fragment>,
+      <a key="b" className="inline-scrip-ref" href="#" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onStudy(study.at); }}>{study.name}</a>,
+      text.slice(study.from + study.name.length),
+    ];
+  }
   // Matches "Matthew 11:14", "1 John 2:15-17", "Psalm 22:1", "Revelation 21:9, 22:17", etc.
   // The tail takes a range or a comma's verse (or chapter:verse), never the number a
   // following book starts with: the old [-,\s\d]+ read "Ephesians 1:22, 1" and left

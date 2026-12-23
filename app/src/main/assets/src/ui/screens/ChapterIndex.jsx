@@ -20,6 +20,7 @@ import { ContentsHero, ListGroup, ListRow, NextCard } from '../components/UiPart
 import { UiIcon } from '../components/UiIcon.jsx';
 import { showReadersRow } from '../../utils/reader-row.js';
 import { studyNextStep } from '../../utils/study-titles.js';
+import { Headings } from '../components/Headings.jsx';
 
 export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, restoredNames, showChapterTitle, bookmarkKeyFor, bibleAudio = null, noteWeights = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -99,12 +100,12 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
           {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, bibleAudio.bookId || book.id) ? <HeroListen {...bibleHero(bibleAudio, { ...book, id: bibleAudio.bookId || book.id })} /> : null}
         </ContentsHero>
         {next ? (
-          <NextCard step={step.k} title={titleOf(next) || 'Chapter ' + next.num}
+          <NextCard step={step.k} title={<Headings text={titleOf(next) || 'Chapter ' + next.num} />}
             meta={facts([where(next), minChip(next)])} onClick={() => onSelect(next.num)} />
         ) : null}
         <ListGroup label="Chapters" numbers={chapters.length}>
           {chapters.map((ch) => (
-            <ListRow key={ch.num} noLead className="sty-row" title={titleOf(ch) || 'Chapter ' + ch.num}
+            <ListRow key={ch.num} noLead className="sty-row" title={<Headings text={titleOf(ch) || 'Chapter ' + ch.num} />} place={'ch|' + ch.num}
               num={titleOf(ch) ? ch.num : named ? '' : undefined} numLabel="Chapter" meta={rowFacts(ch)}
               current={ch.num === currentChapter} onClick={() => onSelect(ch.num)} />
           ))}

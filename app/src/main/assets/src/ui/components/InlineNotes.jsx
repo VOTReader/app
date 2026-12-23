@@ -16,7 +16,7 @@
 import { renderCommentaryCite } from './ModeToggle.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
-export function InlineNotes({ scriptures, votNotes, onScriptureClick, onVotLetterClick, hlKeyBase }) {
+export function InlineNotes({ scriptures, votNotes, onScriptureClick, onVotLetterClick, onStudyOpen = null, hlKeyBase }) {
   if (!scriptures.length && !votNotes.length) return null;
   const ann = (suffix) => hlKeyBase ? { 'data-hl-key': hlKeyBase + '-' + suffix, 'data-hl-dom': true } : {};
   return (
@@ -33,7 +33,7 @@ export function InlineNotes({ scriptures, votNotes, onScriptureClick, onVotLette
           <div key={hlKeyBase ? hlKeyBase + '-s' + i : `s${i}`} className="inline-note-scripture inline-note-plain" {...ann('s' + i)}>
             <StaticSubtree>
               <span className="inline-note-tag">{s.ref}</span>
-              <span className="inline-note-cite">{renderCommentaryCite(s.cite, onScriptureClick ? (cite) => onScriptureClick({ ref: s.ref, cite }) : null)}</span>
+              <span className="inline-note-cite">{renderCommentaryCite(s.cite, onScriptureClick ? (cite) => onScriptureClick({ ref: s.ref, cite }) : null, onStudyOpen)}</span>
             </StaticSubtree>
           </div>
         );

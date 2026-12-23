@@ -21,6 +21,7 @@ import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { HeroPlace } from '../components/HeroPlace.jsx';
+import { Headings } from '../components/Headings.jsx';
 
 /** Books set in lines, not in paragraphs. */
 const POETIC_BOOKS = new Set(['psalms', 'proverbs', 'songofsolomon', 'lamentations', 'ecclesiastes']);
@@ -275,9 +276,9 @@ export function BibleChapterView(props) {
               {titleText ? (titleIsTappable ? (
                 <button type="button" className="hero-title-action rd-hero-sub"
                   onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(true))} title="Hide the chapter title">
-                  {titleText}
+                  <Headings text={titleText} />
                 </button>
-              ) : <p className="rd-hero-sub">{titleText}</p>) : null}
+              ) : <p className="rd-hero-sub"><Headings text={titleText} /></p>) : null}
               {canFocusTitle && titleFocusHidden && (
                 <button
                   className="hero-subtitle-restore"

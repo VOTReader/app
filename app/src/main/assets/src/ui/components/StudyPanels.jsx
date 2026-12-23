@@ -12,7 +12,7 @@
 import { renderCommentaryCite } from './ModeToggle.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
-export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLetterClick, hlKeyBase }) {
+export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLetterClick, onStudyOpen = null, hlKeyBase }) {
   const hasScriptures = scriptures && scriptures.length > 0;
   const hasVot = votNotes && votNotes.length > 0;
   if (!hasScriptures && !hasVot) return null;
@@ -35,7 +35,7 @@ export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLette
                 <div key={hlKeyBase ? hlKeyBase + '-s' + i : i} className="scripture-ref scripture-ref-note" {...ann('s' + i)}>
                   <StaticSubtree>
                     <span className="scripture-ref-tag">{s.ref}</span>
-                    <span className="scripture-ref-text">{renderCommentaryCite(s.cite, onScriptureClick ? (cite) => onScriptureClick({ ref: s.ref, cite }) : null)}</span>
+                    <span className="scripture-ref-text">{renderCommentaryCite(s.cite, onScriptureClick ? (cite) => onScriptureClick({ ref: s.ref, cite }) : null, onStudyOpen)}</span>
                   </StaticSubtree>
                 </div>
               );

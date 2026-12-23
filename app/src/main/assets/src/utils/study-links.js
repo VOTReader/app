@@ -22,6 +22,19 @@ const PAGES = {
   'thevolumesoftruth.com/wisdom_regarding_those_who_killed_the_messiah': { type: 'letter', letterId: 'wisdom-regarding-those-who-killed-the-messiah-who-is-called-christ' },
 };
 
+/** Two notes of the study name a study in words ("See online: The False Doctrine of Hell and Eternal Torment Exposed"):
+    the part of it they name, and where it is here. @type {[string, any][]} */
+const NAMED = [['The False Doctrine of Hell and Eternal Torment Exposed', STATE_OF_THE_DEAD]];
+
+/**
+ * The study a note names, where its name begins, and the endpoint that opens it; null when it names none.
+ * @param {string} note
+ */
+export function studyNamedIn(note) {
+  for (const [name, at] of NAMED) { const from = note.indexOf(name); if (from >= 0) return { name, from, at }; }
+  return null;
+}
+
 /**
  * The navigateToLink endpoint a study link opens in the app, or null when the page is only on the web.
  * @param {string} url

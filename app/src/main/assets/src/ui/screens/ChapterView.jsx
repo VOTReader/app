@@ -21,6 +21,7 @@ import { VerseNotesMark, notesOnVerse, useOpenVerseNotes } from '../components/V
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { HeroPlace } from '../components/HeroPlace.jsx';
+import { Headings } from '../components/Headings.jsx';
 
 export function ChapterView(props) {
   const { book, chapter, mode, showStudy, showEchoes, showChapterTitle, titleFocusHidden, setTitleFocusHidden, onIndex, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, onVotLetterClick, onLinkOpen, backHint, onTapThroughBack, heroExtra = null, navBack = null, onNavigateToLink, bibleAudio = null, readAlongOn = true, readAlongFollow = true } = props;
@@ -56,6 +57,10 @@ export function ChapterView(props) {
       sourceVolumeLabel: 'Study Bible',
     });
   } : null;
+  // A study a note names opens the same way. The note's words are drawn once (StaticSubtree), so they hold this one function.
+  const goRef = React.useRef(goToScriptureRef);
+  goRef.current = goToScriptureRef;
+  const openStudy = React.useCallback((/** @type {any} */ at) => { if (goRef.current) goRef.current(at); }, []);
 
   React.useEffect(() => {
     if (!surpriseAnchor || surpriseAnchor.landed || surpriseAnchor.type !== "verse") return;
@@ -131,7 +136,7 @@ export function ChapterView(props) {
           {chapter.title && showChapterTitle && !titleFocusHidden ? (
             <button type="button" className="hero-title-action rd-hero-sub"
               onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(true))} title="Tap to hide summary">
-              {chapter.title}
+              <Headings text={chapter.title} />
             </button>
           ) : (book.subtitle ? <p className="rd-hero-sub">{book.subtitle}</p> : null)}
           {chapter.title && showChapterTitle && titleFocusHidden && (
@@ -176,7 +181,7 @@ export function ChapterView(props) {
                       <BookmarkIcon hlKey={vHlKey} />
                       {' '}
                     </span>
-                    {notesOpen && <InlineNotes scriptures={here.scriptures} votNotes={here.votNotes} onScriptureClick={openCite} onVotLetterClick={onVotLetterClick} hlKeyBase={vHlKey} />}
+                    {notesOpen && <InlineNotes scriptures={here.scriptures} votNotes={here.votNotes} onScriptureClick={openCite} onVotLetterClick={onVotLetterClick} onStudyOpen={onNavigateToLink ? openStudy : null} hlKeyBase={vHlKey} />}
                     </React.Fragment>
                   );
                 })}
@@ -187,6 +192,7 @@ export function ChapterView(props) {
                   votNotes={chapter.votNotes || []}
                   onScriptureClick={openCite}
                   onVotLetterClick={onVotLetterClick}
+                  onStudyOpen={onNavigateToLink ? openStudy : null}
                   hlKeyBase={studyHlKey(book.id + '-' + chapter.num, 'panel')}
                 />
               )}
@@ -209,7 +215,7 @@ export function ChapterView(props) {
                       <BookmarkIcon hlKey={vHlKey} />
                     </div>
                     {showStudy && (scriptures.length > 0 || votNotes.length > 0) && (
-                      <InlineNotes scriptures={scriptures} votNotes={votNotes} onScriptureClick={openCite} onVotLetterClick={onVotLetterClick} hlKeyBase={vHlKey} />
+                      <InlineNotes scriptures={scriptures} votNotes={votNotes} onScriptureClick={openCite} onVotLetterClick={onVotLetterClick} onStudyOpen={onNavigateToLink ? openStudy : null} hlKeyBase={vHlKey} />
                     )}
                     {showStudy && hasEchoes && (
                       <InlineEcho scriptures={echoes.scriptures} votNotes={echoes.votNotes} />

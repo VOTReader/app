@@ -114,4 +114,14 @@ describe('renderCommentaryCite: the references a commentary note names', () => {
     fireEvent.click(ref);
     expect(onRef).toHaveBeenCalledWith('Matthew 11:14');
   });
+
+  it('opens a study the note names, and says the note word for word', () => {
+    // Matthew 5:22, 29, 30, verbatim: it said "See online" of a study the app has, and opened nothing.
+    const HELL = 'Regarding Gei-Hinnom ("hellfire, hell") — See online: The False Doctrine of Hell and Eternal Torment Exposed Bible/Letter Study';
+    const onStudy = vi.fn();
+    render(<span>{renderCommentaryCite(HELL, vi.fn(), onStudy)}</span>);
+    expect(document.body.textContent).toBe(HELL);
+    fireEvent.click(screen.getByRole('link', { name: 'The False Doctrine of Hell and Eternal Torment Exposed' }));
+    expect(onStudy).toHaveBeenCalledWith({ screen: 'bible-study-index', studyId: 'state-of-the-dead' });
+  });
 });
