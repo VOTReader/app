@@ -361,5 +361,5 @@ describe('AnswersTopic — where it stands, and its parts', () => {
       cleanup();
     }
     expect(seven).toBeGreaterThan(0);
-  });
+  }, 60000);   // draws every topic: 9 s alone, past the 20 s of the rest beside a full run
 });

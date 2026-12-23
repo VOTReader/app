@@ -24,9 +24,12 @@ describe('no line of copy calls every device a phone', () => {
       .filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f));
     // the Android app's own words (its installer, its microphone setting) and a hint only a phone is shown
     const PHONE_ONLY = /JournalRecordingSheet|ScriptureWebScreen|reading-fonts/;
+    // the tour's words go through it where every one of them is drawn
+    const DRAWN_THROUGH = /utils\/tour-steps\.js$/;
+    expect(readFileSync(root + 'ui/components/TourOverlay.jsx', 'utf8')).toMatch(/const text = deviceCopy\(/);
     const bare = [];
     for (const f of files) {
-      if (PHONE_ONLY.test(f)) continue;
+      if (PHONE_ONLY.test(f) || DRAWN_THROUGH.test(f)) continue;
       const code = readFileSync(root + f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       for (const line of code.split('\n')) {
         const said = line.replace(/(^|\s)\/\/.*$/, '');
