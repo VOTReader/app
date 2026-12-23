@@ -775,8 +775,8 @@ describe('app.css — tour and Answers boxes are sized by the visible viewport (
 
 /* READ-ALONG IN LIGHT (eyes, 2026-12-23): "color: inherit" on a highlight takes the parent element's highlight in today's
    Chrome, the dark look's pale gold: the words being read could not be read on parchment. */
-describe('app.css — the words a voice is reading keep their ink in light', () => {
-  it.each(['vot-reading', 'vot-landing'])('%s: currentColor, not inherit', (name) => {
+describe('app.css — the words a voice is reading, and the ones Find finds, keep their ink in light', () => {
+  it.each(['vot-reading', 'vot-landing', 'vot-find', 'vot-find-current'])('%s: currentColor, not inherit', (name) => {
     const rule = ruleBlock(CSS, '\n    body.light ::highlight(' + name + ') {');
     expect(rule).toMatch(/color:\s*currentColor/);
     expect(rule).not.toMatch(/color:\s*inherit/);

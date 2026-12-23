@@ -2945,8 +2945,8 @@
     /* light keeps the words' own ink: currentColor, never inherit. A highlight inherits from its parent's highlight in
        today's Chrome, so inherit is the gold two lines up, on a pale wash. */
     body.light ::highlight(vot-reading) { color: currentColor; background-color: rgba(128,87,15,0.17); }
-    body.light ::highlight(vot-find) { color: inherit; background-color: rgba(128,87,15,0.19); text-decoration: none; }
-    body.light ::highlight(vot-find-current) { color: inherit; background-color: rgba(128,87,15,0.38); text-decoration-color: #75500d; }
+    body.light ::highlight(vot-find) { color: currentColor; background-color: rgba(128,87,15,0.19); text-decoration: none; }
+    body.light ::highlight(vot-find-current) { color: currentColor; background-color: rgba(128,87,15,0.38); text-decoration-color: #75500d; }
     /* The landed sentence (utils/landing-mark.js): Scripture Web's Open letter marks the words
        that cite the verse for the landing's 4 s, between the find wash and the current place. */
     ::highlight(vot-landing) { color: #ebc96f; text-decoration: underline; text-decoration-color: #d6b35f; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
