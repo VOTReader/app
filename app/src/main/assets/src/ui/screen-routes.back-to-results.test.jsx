@@ -194,6 +194,39 @@ describe('a Bible chapter opened from a search hit backs to the results in one t
   });
 });
 
+describe('a chapter a link opened: the ‹ goes back where the pill and the phone\'s Back go', () => {
+  const at = (over = {}) => makeRoutes({
+    screen: 'bible-ch', bookId: 'revelation', chapterNum: 14, letterId: null, fromSearch: false, searchLanding: null,
+    book: { id: 'revelation', title: 'Revelation', chapters: [{ num: 14 }] }, chapter: { num: 14 },
+    fromLetterRef: { current: [{ sourceScreen: 'vot-letter', sourceLetterTitle: 'The Last Trump' }] }, ...over,
+  });
+
+  it('from a footnote: back to the letter, named as the pill names it', () => {
+    const { routes, props } = at({ backHint: PILL, backActive: true });
+    const v = find(routes['bible-ch'](), G.BibleChapterView);
+    expect(v.props.navBack.label).toBe('Volume Two · The Last Trump');
+    v.props.navBack.onBack();
+    expect(props.tapThroughBack).toHaveBeenCalledTimes(1);
+    expect(props.goBibleIdx).not.toHaveBeenCalled();
+  });
+
+  it('from History, which has no pill: back to History', () => {
+    const { routes } = at({ backActive: true, fromLetterRef: { current: [{ sourceScreen: 'history', sourceLetterTitle: 'History', silent: true }] } });
+    expect(find(routes['bible-ch'](), G.BibleChapterView).props.navBack.label).toBe('History');
+  });
+
+  it('a Matthew study chapter does the same', () => {
+    const { routes, props } = at({ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 5, chapter: { num: 5 }, backHint: PILL, backActive: true });
+    find(routes['matthew-ch'](), G.MatthewChapterView).props.navBack.onBack();
+    expect(props.tapThroughBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('opened from its own book, or with the way back gone: up to the chapters', () => {
+    const { routes } = at({ fromLetterRef: { current: [] } });
+    expect(find(routes['bible-ch'](), G.BibleChapterView).props.navBack).toBe(null);
+  });
+});
+
 describe('a Matthew study chapter and a study chapter do the same', () => {
   it('matthew-ch: the ‹, the pill and the tracker', () => {
     const { routes, props } = makeRoutes({ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 5, letterId: null, chapter: { num: 5 }, searchLanding: 'matthew-ch:5' });
