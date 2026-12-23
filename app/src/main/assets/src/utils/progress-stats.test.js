@@ -221,10 +221,9 @@ describe('mostAnnotatedSources', () => {
       const ann = { 'letter:long-letter:0': [], 'wtlb:short-entry:0': [] };
       for (let i = 0; i < 10; i++) ann['letter:long-letter:0'].push({ id: 'L' + i, groupId: 'L' + i });
       for (let i = 0; i < 3; i++) ann['wtlb:short-entry:0'].push({ id: 'S' + i, groupId: 'S' + i });
-      const out = mostAnnotatedSources(ann);
-      expect(out.map((s) => s.key)).toEqual(['wtlb:short-entry', 'letter:long-letter']);
-      expect(out[0]).toMatchObject({ per1k: 10, words: 300, count: 3 });
-      expect(out[1]).toMatchObject({ per1k: 2, words: 5000, count: 10 });
+      expect(mostAnnotatedSources(ann, 1)[0]).toMatchObject({ key: 'wtlb:short-entry', per1k: 10, words: 300, count: 3 });
+      // those chosen are listed by the count their rows show
+      expect(mostAnnotatedSources(ann).map((s) => [s.key, s.count])).toEqual([['letter:long-letter', 10], ['wtlb:short-entry', 3]]);
     } finally { delete globalThis.countItemWords; }
   });
 

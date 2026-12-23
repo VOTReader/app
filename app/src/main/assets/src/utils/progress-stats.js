@@ -377,7 +377,7 @@ function _sourceWords(srcKey) {
  * highlight spanning several keys counts once), capped at `limit`.
  *
  * Ranking is DENSITY-normalized ([28]): marks per 1k words of the source,
- * so a long letter can't win by length alone. Sources whose word count
+ * so a long letter can't win by length alone; those chosen stand by their count. Sources whose word count
  * can't resolve yet (lazy corpus) carry per1k 0 and fall back to raw-count
  * order among themselves; MyProgress pre-loads the corpora, so in practice
  * the density order settles within a beat of opening the screen.
@@ -409,5 +409,6 @@ export function mostAnnotatedSources(annData, limit = 5) {
       return { key, label: g.label, collection: g.collection, hlKey: g.hlKey, count: g.ids.size, words, per1k };
     })
     .sort((a, b) => (b.per1k - a.per1k) || (b.count - a.count) || a.label.localeCompare(b.label))
-    .slice(0, limit);
+    .slice(0, limit)
+    .sort((a, b) => b.count - a.count);   // the rows show their count: 4, 4, 3, 4 read as a mistake
 }

@@ -5387,6 +5387,7 @@
     .note-row-nb-icon { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.6; }
     /* Highlights (mock v2 l-high): the kind and colour chips, rows in one card, the words in their own mark. */
     .hlx-kinds { margin-top: var(--sp-3); }
+    .hlx-kinds .ui-seg-item { flex: 1 1 auto; }   /* by its word: at 360 "Highlighter" touched "Underline" */
     /* the colors in use: one row of dots a finger wide, narrower while ten of them share a phone's width */
     .hlx-colors { display: flex; align-items: center; margin-top: var(--sp-2); }   /* ten colors and Any fit one line at 360 px */
     .hlx-colors > .ui-chip { flex: none; margin-right: var(--sp-1); }
