@@ -5505,8 +5505,8 @@
       background: transparent; border: 0; border-radius: 0; box-shadow: none; cursor: pointer; text-align: left;
       transition: background-color var(--press) ease; color: inherit; font: inherit; -webkit-tap-highlight-color: transparent;
     }
-    .select-sheet-option:active { background: var(--surface-3); transform: none; }
-    @media (hover: hover) { .select-sheet-option:hover { background: var(--surface-3); } }
+    :is(.select-sheet-option, .ui-sheet-actions > button, .rd-menu-group > button):active { background: var(--surface-3); transform: none; }
+    @media (hover: hover) { :is(.select-sheet-option, .ui-sheet-actions > button, .rd-menu-group > button):hover { background: var(--surface-3); } }
     .select-sheet-options > .select-sheet-option.selected, body.light .select-sheet-options > .select-sheet-option.selected { border-color: var(--accent-ring); box-shadow: none; }
     .select-sheet-option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .select-sheet-option-main { display: flex; align-items: center; gap: var(--sp-3); }
@@ -9040,23 +9040,27 @@ body.light .install-ask-go { color: #fff; }
       :where(*) { scrollbar-width: thin; }   /* every box that scrolls wears the page's own bar; the browser's was a white strip on the black */
       body { --hover: var(--pressed); scrollbar-color: var(--gold-border) transparent; }
       [role="dialog"], [role="menu"] { --hover: var(--surface-3); }   /* a sheet's rows lie on the step below already */
+      .garden-fullscreen { --hover: var(--pressed); }   /* a dark room in both themes */
       mark.hl-mark { cursor: pointer; }
       .home-tile.is-lifted, .home-tile.is-lifted *, .tab-tile.is-lifted * { cursor: grabbing; }
       :is(.ui-btn, .ui-chip, .ui-seg-item, .hlx-row, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .ch-num, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
-        .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
+        .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-pick, .pl-box-main, .pl-chapter, .pl-finish, .navpick-row, .navpick-ch-btn, .prophecy-card-header, .audio-sec-chip,
+        .voice-pill, .inline-echo-pill, .ws2-radio, .garden-tier-option, .ws2-nav.settings-row-head, .ans-group-topic, .songs-tool, .songs-top-tab, .song-version-main, .np-chip, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
         .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="true"]) { background-color: var(--hover); }
       .ui-row:has(> .ui-row-main:hover), .dl-row-main:hover, :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
-      :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn):hover { border-radius: 50%; background-color: var(--hover); color: var(--text-1); }
+      :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn, .np-close, .np-star, .np-flat:not(.is-on),
+        .note-card-back, .note-card-x, .songs-find-clear, .lib-search-clear, .rd-field-clear, .ui-notice-x, .settings-step-btn, .audio-manager-round):hover:not(:disabled) { border-radius: 50%; background-color: var(--hover); color: var(--text-1); }
       :is(.note-row, .jrn-card, .ch-num, .ui-card.sty-next, .songs-sound, .songs-mine-tile, .songs-col-card, .search-screen .srch-cards > button.srch-card):hover { border-color: var(--btn-line); }
       .tab-tile-open:hover ~ .tab-tile-pic { box-shadow: 0 0 0 1px var(--btn-line); }
       .pl-check:hover > span, .ui-row-lead.is-play:hover { border-color: var(--accent); }
-      .hlx-color:not([aria-checked="true"]):hover > span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--btn-line); }
-      :is(.history-day-header, .history-week-header, .history-month-header):hover :is(.ui-label, svg), button.hero-eyebrow:hover { color: var(--text-1); }
+      .hlx-color:not([aria-checked="true"]):hover > span, .note-sheet-color-hit:hover > :not(.active), :is(.sel-color-btn, .lib-colour):not(.active, [aria-checked="true"]):hover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--btn-line); }
+      :is(.history-day-header, .history-week-header, .history-month-header):hover :is(.ui-label, svg), :is(button.hero-eyebrow, a.ans-eyebrow, .ans-bare):hover { color: var(--text-1); }
       .home-surprise:hover { color: var(--gold-bright); }
-      .ui-btn.is-primary:hover:not(:active, :disabled) { filter: brightness(1.08); }
+      :is(.ui-btn.is-primary, .audio-manager-play, .dl-footer-go, .np-custom-go):hover:not(:active, :disabled) { filter: brightness(1.08); }
+      .np-tool:hover:not(:disabled) .np-tool-word { color: var(--gold-bright); }
       :is(.ui-link, .ui-tool, .ui-btn.is-text):hover:not(:disabled) { border-color: var(--btn-line); background: var(--hover); }
       .bar-text-action:hover { border-color: var(--accent); }
-      :is(.srch-more-link, .note-row-source-seg):hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+      :is(.srch-more-link, .note-row-source-seg, .note-card-link, button.note-card-passage, .pl-more):hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
       :is(.srch-also-toggle, .srch-places-toggle):hover { color: var(--gold-bright); }
       .ans-q:hover { text-decoration-color: var(--accent); }
     }

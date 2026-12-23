@@ -76,6 +76,11 @@ describe('#7 what can be clicked answers the mouse', () => {
     expect(pressed.length).toBeGreaterThanOrEqual(2);
     pressed.forEach((p, i) => expect(p).not.toBe(ground[i]));
   });
+  it('a sheet\'s rows answer a finger and a pointer: the rule for that comes after their resting ground', () => {   // 2026-12-23: the ground won, and "Delete link" lay still under both
+    const at = (text) => { const i = RAW.indexOf(text); expect(i, text).toBeGreaterThan(-1); return i; };
+    const ground = at('.ui-sheet-actions > *, .rd-menu-group > *) { border: 1px solid var(--line);');
+    for (const state of [':active', ':hover']) expect(at(':is(.select-sheet-option, .ui-sheet-actions > button, .rd-menu-group > button)' + state)).toBeGreaterThan(ground);
+  });
   it('what is chosen already keeps its look', () => {
     for (const on of ['.is-on', '.selected', '[aria-checked="true"]', '[aria-selected="true"]', '[aria-pressed="true"]']) expect(MOUSE).toContain(on);
   });
