@@ -20,6 +20,7 @@ import { NoteCard } from '../components/NoteCard.jsx';
 import { VerseNotesMark, notesOnVerse, useOpenVerseNotes } from '../components/VerseNotes.jsx';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
+import { HeroPlace } from '../components/HeroPlace.jsx';
 
 export function ChapterView(props) {
   const { book, chapter, mode, showStudy, showEchoes, showChapterTitle, titleFocusHidden, setTitleFocusHidden, onIndex, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, onVotLetterClick, onLinkOpen, backHint, onTapThroughBack, heroExtra = null, navBack = null, onNavigateToLink, bibleAudio = null, readAlongOn = true, readAlongFollow = true } = props;
@@ -122,7 +123,7 @@ export function ChapterView(props) {
               study edition (A02.2), so it never reads as the plain Matthew. */}
           {/* r-study (W2h): place "Matthew Study Bible", title "Matthew 1", the chapter's summary in italics under it
               (tap to hide; the book's subtitle stands in), then Listen and the study-notes switch in words. */}
-          <div className="hero-eyebrow">{heroPlace}</div>
+          <HeroPlace onOpen={onIndex} opens={'All chapters of ' + book.title}>{heroPlace}</HeroPlace>
           <h1 className="hero-title">{heroName}</h1>
           {chapter.title && showChapterTitle && !titleFocusHidden ? (
             <button type="button" className="hero-title-action rd-hero-sub"

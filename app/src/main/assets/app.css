@@ -2992,6 +2992,14 @@
     /* A study's hero has room for its whole name: two balanced lines, not an ellipsis (studies pass 3). */
     .hero-eyebrow.has-col.is-study { display: block; white-space: normal; text-wrap: balance; }
     .hero-eyebrow.is-study .hero-eyebrow-col { overflow: visible; }
+    /* It opens what the page is part of: the volume's letters, the book's chapters (HeroPlace.jsx). */
+    button.hero-eyebrow { position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 auto 5px; padding: 0; border: 0; background: none; cursor: pointer; text-wrap: balance; }   /* balance: its arrow never stands on a line alone */
+    button.hero-eyebrow.has-col:not(.is-study) { display: flex; align-items: center; }
+    .vot-large-text button.hero-eyebrow.has-col { display: block; white-space: normal; }   /* a name in full on two lines before "Volume T…" on one */
+    .vot-large-text button.hero-eyebrow .hero-eyebrow-col { overflow: visible; }
+    button.hero-eyebrow::before { content: ''; position: absolute; inset: -14px; }   /* 44 px under a finger */
+    button.hero-eyebrow > .ui-inline-chev { flex: none; color: var(--accent); }
+    button.hero-eyebrow:active { color: var(--text-1); }
     .hero-title { font-family: var(--font-serif); font-weight: 500; font-size: min(var(--ts-display), 9vw); line-height: 1.17; color: var(--text-1); margin: 0; overflow-wrap: break-word; hyphens: auto; }
     .hero .hero-play-row, .sty-hero .hero-play-row { margin-top: 14px; }
     /* MERGE3: at large text on a narrow phone "Listen · 1 min" ran past both screen edges (nowrap, 334 px in a

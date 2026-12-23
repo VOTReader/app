@@ -29,6 +29,7 @@ import { AddendumHeadLines } from '../components/AddendumHead.jsx';
 import { addendumHeadLines, closingMid } from '../../utils/closing-breaks.js';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
+import { HeroPlace } from '../components/HeroPlace.jsx';
 import { ReadingTip } from '../components/ReadingTip.jsx';
 
 /** A letter of a collection by its id, preface included, or null. @param {string} volKey @param {string} id */
@@ -317,7 +318,7 @@ export function LetterView(props) {
               "Volume Two". The position label alone is honest. */}
           {/* A long collection name (a study's 108-character title) holds one line with an
               ellipsis; the position after it always shows (studies pass, 2026-11-12). */}
-          <div className={'hero-eyebrow' + (heroCol ? ' has-col' : '') + (studyMode ? ' is-study' : '')}>{heroCol ? <><span className="hero-eyebrow-col">{heroCol}</span>{heroPos ? <span className="hero-eyebrow-pos">{" \xA0\xB7\xA0 "}{heroPos}</span> : null}</> : heroPos}</div>
+          <HeroPlace onOpen={heroCol && volKey !== 'hm' ? onHome : null} opens="Contents" className={((heroCol ? 'has-col' : '') + (studyMode ? ' is-study' : '')).trim()}>{heroCol ? <><span className="hero-eyebrow-col">{heroCol}</span>{heroPos ? <span className="hero-eyebrow-pos">{" \xA0\xB7\xA0 "}{heroPos}</span> : null}</> : heroPos}</HeroPlace>
           <h1 className="hero-title">{named.name}</h1>
           {letter.subtitle && <div className="hero-subtitle">{letter.subtitle}</div>}
           {/* Streaming audio letter (2026-08-05). Presence + reader come from

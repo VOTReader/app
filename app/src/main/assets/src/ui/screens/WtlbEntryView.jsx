@@ -28,6 +28,7 @@ import { NoteCard } from '../components/NoteCard.jsx';
 import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
+import { HeroPlace } from '../components/HeroPlace.jsx';
 
 /** The key of the paragraph at position `index` (address stage: a key names the paragraph's id, not its place).
  * @param {{ id: string, paragraphs?: any[] }} entry @param {number} index */
@@ -447,7 +448,7 @@ export function WtlbEntryView(props) {
       {/* Plain black, no banner (Corbin 2026-11-01), like every reading page. */}
       <header className="hero" ref={heroRef}>
         <div className="hero-content">
-          <div className="hero-eyebrow">{eyebrow}</div>
+          <HeroPlace onOpen={partLabel ? onHome : null} opens="Contents">{eyebrow}</HeroPlace>
           <h1 className="hero-title">{entry.title}</h1>
           {/* Streaming audio entry — see LetterView's hero pill note (manifest
               rides the same lazy corpus bundle; inert peeks keep the pill for

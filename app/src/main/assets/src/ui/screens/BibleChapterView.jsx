@@ -19,6 +19,7 @@ import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { HeroPlace } from '../components/HeroPlace.jsx';
 
 /** Books set in lines, not in paragraphs. */
 const POETIC_BOOKS = new Set(['psalms', 'proverbs', 'songofsolomon', 'lamentations', 'ecclesiastes']);
@@ -253,7 +254,7 @@ export function BibleChapterView(props) {
             <div className="hero-content">
               {/* r-bible (W2h): "John 3" is the title; the chapter's headings are the italic line under it (tap it to
                   hide it; the book's subtitle stands in). */}
-              <div className="hero-eyebrow">The Bible</div>
+              <HeroPlace onOpen={onIndex} opens={book.chapters.length > 1 ? 'All chapters of ' + book.title : ''} holds={book.chapters.length > 1 ? book.chapters.length + ' chapters' : ''}>The Bible</HeroPlace>
               {/* Corbin 11-16: no translation picker in a chapter's header. The recording's edition says itself here and
                   offers the one tap back (as the search visit's row does); picking any other stays in the ⋯ menu. */}
               {recordingTextShown && (
