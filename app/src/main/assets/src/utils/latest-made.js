@@ -19,8 +19,10 @@ const named = (label, key) => {
 };
 /** @param {any} x */
 const stamp = (x) => (x ? x.updated || x.created || 0 : 0);
+/** A highlight and a journal page stand by the day they were made: a new color, or a word mended, does not make one the newest. @param {any} x */
+const made = (x) => (x ? x.created || x.updated || 0 : 0);
 /** @param {any[]} list */
-const newest = (list) => list.reduce((best, x) => (stamp(x) > stamp(best) ? x : best), null);
+const newest = (list, at = stamp) => list.reduce((best, x) => (at(x) > at(best) ? x : best), null);
 
 /**
  * @returns {Record<'notes' | 'highlights' | 'bookmarks' | 'journal' | 'links', { name: string, ts: number } | null>}
@@ -30,22 +32,22 @@ export function latestMade() {
   /** @param {string} name @param {any} ts */
   const said = (name, ts) => (name ? { name, ts } : null);
   const all = (/** @type {string} */ store) => (g[store] && typeof g[store].all === 'function' ? g[store].all() || {} : {});
-  /** The newest in a store, whether it keeps a list or a map. @param {string} store */
-  const newestIn = (store) => newest(Object.values(all(store)));
+  /** The newest in a store, whether it keeps a list or a map. @param {string} store @param {typeof stamp} [at] */
+  const newestIn = (store, at) => newest(Object.values(all(store)), at);
 
   const note = newestIn('NoteStore');
   let mark = null, markKey = '';
   const marks = all('AnnotationStore');
-  for (const key of Object.keys(marks)) for (const a of marks[key] || []) if (isCountedMark(a) && stamp(a) > stamp(mark)) { mark = a; markKey = key; }
-  const bkm = newestIn('BookmarkStore'), entry = newestIn('JournalStore'), link = newestIn('LinkStore');
+  for (const key of Object.keys(marks)) for (const a of marks[key] || []) if (isCountedMark(a) && made(a) > made(mark)) { mark = a; markKey = key; }
+  const bkm = newestIn('BookmarkStore'), entry = newestIn('JournalStore', made), link = newestIn('LinkStore');
   const ends = link ? [link.source, link.target].map((e) => String((e && e.label) || '').trim()) : [];
   const entryTitle = entry && g.JournalHelpers && typeof g.JournalHelpers.entryDisplayTitle === 'function' ? g.JournalHelpers.entryDisplayTitle(entry) : entry && entry.title;
 
   return {
     notes: note ? said(named(noteSourceLabel(note), (note.keys || [])[0]), stamp(note)) : null,
-    highlights: mark ? said(named(_bookmarkSourceLabel(markKey), markKey), stamp(mark)) : null,
+    highlights: mark ? said(named(_bookmarkSourceLabel(markKey), markKey), made(mark)) : null,
     bookmarks: bkm ? said(String(bkm.label || '').trim() || named(_bookmarkSourceLabel(bkm.hlKey), bkm.hlKey), stamp(bkm)) : null,
-    journal: entry ? said(entryTitle || 'Untitled', stamp(entry)) : null,
+    journal: entry ? said(entryTitle || 'Untitled', made(entry)) : null,
     links: link && ends[0] && ends[1] ? said(ends.join(' and '), stamp(link)) : null,
   };
 }

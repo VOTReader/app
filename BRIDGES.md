@@ -46,7 +46,7 @@ own bridges — this section mirrors them for greppability.
 ### `__openNote`
 - **Setter:** `src/hooks/use-sheet-orchestration.js:133` — `() => { window.__openNote = openNoteSheet; return () => { delete window.__openNote; }; }`
 - **Cleanup:** `delete window.__openNote` on hook teardown
-- **Consumers:** `renderer/annotation-engine.jsx:280,579` (tap on a note icon), `ui/sheets/SelectionToolbar.jsx:647,671` (tap on a note icon or a note mark)
+- **Consumers:** `renderer/annotation-engine.jsx:280,579` (tap on a note icon), `ui/sheets/SelectionToolbar.jsx:647,671` (tap on a note icon or a note mark), `ui/screens/HighlightsScreen.jsx` (⋯ on a highlight that holds a note)
 
 ### `__openLinkPickerForTarget`
 - **Setter:** `src/hooks/use-link-picker-orchestration.js:114`
@@ -59,7 +59,7 @@ own bridges — this section mirrors them for greppability.
 
 ### `__showAnnChip`
 - **Setter:** `src/hooks/use-sheet-orchestration.js:134` — `delete` on cleanup
-- **Consumers:** `ui/sheets/SelectionToolbar.jsx:676` (tap on a highlight/underline/squiggle mark that has no note)
+- **Consumers:** `ui/sheets/SelectionToolbar.jsx:676` (tap on a highlight/underline/squiggle mark that has no note), `ui/screens/HighlightsScreen.jsx` (⋯ on its row)
 
 ### `__showMultiNote`
 - **Setter:** `src/hooks/use-sheet-orchestration.js:135` — `delete` on cleanup

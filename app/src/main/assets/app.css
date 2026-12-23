@@ -5400,7 +5400,6 @@
     .hlx-row-wrap { position: relative; display: flex; align-items: flex-start; }
     .hlx-row-wrap > .hlx-row { flex: 1; min-width: 0; padding-right: 0; }
     .hlx-row-menu { display: flex; align-items: center; justify-content: center; flex: none; width: var(--tap); height: var(--tap); margin: 4px 2px 0 0; padding: 0; border: 0; background: none; color: var(--text-3); cursor: pointer; }
-    .hlx-sheet-note { margin: 0 0 var(--sp-3); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .hlx-swatch { flex: none; align-self: stretch; width: 4px; border-radius: 2px; }
     .hlx-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .hlx-text { color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); line-height: 1.5; overflow-wrap: break-word; }

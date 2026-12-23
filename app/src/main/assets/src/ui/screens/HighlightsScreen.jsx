@@ -6,7 +6,7 @@
    Study bundle-g until lz1) and reads normalizeExcerptDisplay from the window slots
    bundle-d fills — one copy of each law, and no second module state.
    mark-kinds.js is the exception: pure, stateless, a few lines (v05-04). */
-import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { isCountedMark } from '../../utils/mark-kinds.js';
 import { keyOrder } from '../../utils/made-place.js';
 import { dotLine } from '../../utils/dot-line.js';
@@ -15,10 +15,6 @@ import { foldLower } from '../../utils/fold-accents.js';
 import { Found, ListSearch, ListLine, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { Chip, EmptyState, Segmented, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { ActionSheet } from '../components/SelectField.jsx';
-import { uncoveredLine } from '../../renderer/mark-overlap.js';
-import { copyNow } from '../../utils/copy-share.js';
-import { snapshotGroups, offerUndoRemoved } from '../../utils/annotation-undo.js';
 
 /* The screen's CSS is app.css's "W2 LIBRARY FAMILY: Highlights" block (the UI pass moved it out of the old injected
    sheet, so the static sheet's tooling sees it). */
@@ -86,7 +82,7 @@ export var KIND_NAME = { highlight: 'Highlighter', underline: 'Underline', squig
 export function HighlightRow(props) {
   var m = props.mark;
   var sourceLabel = props.source || ((typeof _bookmarkSourceLabel === 'function') ? _bookmarkSourceLabel(m.hlKey) : m.hlKey);
-  var date = (typeof relativeDate === 'function') ? relativeDate(m.updated || m.created) : '';
+  var date = (typeof relativeDate === 'function') ? relativeDate(m.created || m.updated) : '';
   var hex = _hlColorHex(m.color);
   // A line and a swatch read the theme's palette token (light: the hue at 3:1 on parchment), the hex its fallback.
   var line = _HL_COLOR_HEX[m.color] ? 'var(--hl-' + (m.color === 'cyan' ? 'teal' : m.color) + ', ' + hex + ')' : hex;
@@ -102,7 +98,7 @@ export function HighlightRow(props) {
       <span className="hlx-swatch" style={{ background: line }} aria-hidden="true" />
       <span className="hlx-body">
         {m.text && <span className="hlx-text"><span className="hlx-mark" style={markStyle}><Found text={m.text} typed={props.typed} /></span></span>}
-        <span className="hlx-meta">{dotLine([sourceLabel], date)}</span>
+        <span className="hlx-meta">{dotLine([sourceLabel, props.note ? 'With a note' : ''], date)}</span>
       </span>
     </button>
   );
@@ -112,21 +108,12 @@ export function HighlightRow(props) {
     <div className="hlx-row-wrap" data-place={m.groupId}>
       {row}
       <button type="button" className="hlx-row-menu" aria-haspopup="dialog" aria-label={'Highlight options: ' + sourceLabel}
-        onClick={function() { props.onMenu(m); }}><UiIcon name="more" /></button>
+        onClick={function(e) { props.onMenu(m, e.currentTarget); }}><UiIcon name="more" /></button>
     </div>
   );
 }
 
-/** Copy a highlight's words, in quotes, and say so. @param {string} text */
-function copyMarkWords(text) {
-  var show = /** @type {any} */ (globalThis).showToast;
-  copyNow('\u201c' + String(text || '').replace(/^\u201c|\u201d$/g, '') + '\u201d').then(function(r) {
-    if (typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: r === 'copied' ? 'Copied' : 'Couldn’t copy' });
-  });
-}
-
 export function HighlightsScreen(props) {
-  var useState = React.useState;
   var useMemo = React.useMemo;
 
   var onBack = props.onBack;
@@ -141,8 +128,8 @@ export function HighlightsScreen(props) {
   var view = _v[0]; var setView = _v[1];
   var query = view.query, typeFilter = view.typeFilter, colorFilter = view.colorFilter;
   var setQuery = function(q) { setView({ query: q }); };
-  var _mn = useState(null); var menuMark = _mn[0]; var setMenuMark = _mn[1];
-  var _tr = useState(null); var toRemove = _tr[0]; var setToRemove = _tr[1];
+  useStoreVersionByName('NoteStore');
+  var hasNote = function(m) { return typeof NoteStore !== 'undefined' && !!NoteStore.get(m.groupId); };
 
   /* One walk of the store and one source label per mark per store version (sweep W69): a fresh
      _collectMarks() per render kept both memos below from ever holding, and the search and every
@@ -175,7 +162,7 @@ export function HighlightsScreen(props) {
 
   var made = useMadeList({
     rows: marks, typed: query, sort: view.sort, shelf: view.shelf, deps: [sourceOf, typeFilter, colorFilter],
-    keysOf: function(m) { return m.keys; }, timeOf: function(m) { return m.updated || m.created || 0; }, textOf: function(m) { return sourceOf.get(m).lower; },
+    keysOf: function(m) { return m.keys; }, timeOf: function(m) { return m.created || m.updated || 0; }, textOf: function(m) { return sourceOf.get(m).lower; },
     only: function(m) { return (typeFilter === 'all' || m.kind === typeFilter) && (!colorFilter || (m.color === 'cyan' ? 'teal' : m.color) === colorFilter); },
   });
   var sorted = made.shown;
@@ -199,28 +186,13 @@ export function HighlightsScreen(props) {
 
   var TYPES = [{ id: 'all', label: 'All' }, { id: 'highlight', label: 'Highlighter' }, { id: 'underline', label: 'Underline' }, { id: 'squiggle', label: 'Wavy' }];
 
-  // intuit-fix #25: the row ⋯. Remove asks first and then offers Undo, as the chip in the text does (hub 03:28); a mark that holds a note
-  // goes with its note (Notes), so here it says so instead of offering Remove.
-  function removeMark(m) {
-    var gone = snapshotGroups([m.groupId]);
-    AnnotationStore.removeGroup(m.groupId);
-    offerUndoRemoved(gone, 'Highlight removed');
+  /* A row's ⋯ opens what a tap on the mark in the text opens: its colors, its style, Add note, Copy, Share, Remove; or
+     its note, where the note's own Delete keeps the highlight or takes both. */
+  function openMenu(m, btn) {
+    if (hasNote(m)) { window.__openNote(m.groupId); return; }
+    var r = btn.getBoundingClientRect();
+    window.__showAnnChip(r.left, r.top, m.hlKey, m.groupId);
   }
-  /* held4 #32: a highlight that holds a note says where its note is ("Its note is in Notes, in the notebook Prayer.");
-     the note's own Delete offers to keep the highlight or remove both. */
-  function noteWhere(gid) {
-    var n = NoteStore.get(gid);
-    var nb = typeof NotebookStore !== 'undefined' && NotebookStore && typeof NotebookStore.get === 'function'
-      ? ((n && n.notebookIds) || []).map(function(id) { var b = NotebookStore.get(id); return b ? b.name : null; }).filter(Boolean) : [];
-    return 'Its note is in Notes' + (nb.length ? ', in the notebook' + (nb.length > 1 ? 's ' : ' ') + nb.join(', ') : '') + '.';
-  }
-  var menuHasNote = !!(menuMark && typeof NoteStore !== 'undefined' && NoteStore && typeof NoteStore.get === 'function' && NoteStore.get(menuMark.groupId));
-  var menuActions = menuMark ? [
-    { id: 'open', icon: 'book', label: 'Open in the text', onSelect: function() { var m = menuMark; setMenuMark(null); navigate(m); } },
-    { id: 'copy', icon: 'copy', label: 'Copy the words', onSelect: function() { var m = menuMark; setMenuMark(null); copyMarkWords(m.text); } },
-  ].concat(menuHasNote ? [] : [
-    { id: 'remove', icon: 'trash', label: 'Remove highlight', danger: true, onSelect: function() { var m = menuMark; setMenuMark(null); setToRemove(m); } },
-  ]) : [];
 
   return (
     <ScreenLayout utility={{ title: 'Highlights', onBack: onBack, backLabel: props.backLabel }}>
@@ -257,18 +229,10 @@ export function HighlightsScreen(props) {
             ) : (
               <MadeList name="highlights-index" items={made.items} keyOf={function(m) { return m.groupId; }}
                 list={function(rows) { return <div className="hlx-list ui-group">{rows}</div>; }}
-                row={function(m) { return <HighlightRow key={m.groupId} mark={m} source={sourceOf.get(m).text} typed={made.marks} onNavigate={navigate} onMenu={setMenuMark} />; }} />
+                row={function(m) { return <HighlightRow key={m.groupId} mark={m} source={sourceOf.get(m).text} typed={made.marks} note={hasNote(m)} onNavigate={navigate} onMenu={openMenu} />; }} />
             )}
           </>
         )}
-        <ActionSheet open={!!menuMark} onClose={function() { setMenuMark(null); }} portal className="ui-row-sheet"
-          title={menuMark ? menuMark.text : ''} sub={menuMark && sourceOf.get(menuMark) ? sourceOf.get(menuMark).text : undefined}
-          actions={menuActions}>
-          {menuHasNote ? <p className="hlx-sheet-note">{noteWhere(menuMark.groupId)} Delete the note there to keep this highlight or remove both.</p> : null}
-        </ActionSheet>
-        <ActionSheet open={!!toRemove} onClose={function() { setToRemove(null); }} portal title="Remove this highlight?"
-          sub={toRemove ? ['The words stay in the text.', uncoveredLine([toRemove.groupId], AnnotationStore)].filter(Boolean).join(' ') : ''}
-          confirm={{ label: 'Remove', danger: true, onConfirm: function() { var m = toRemove; setToRemove(null); if (m) removeMark(m); } }} />
       </div>
     </ScreenLayout>
   );
