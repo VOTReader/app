@@ -39,6 +39,7 @@
     "e2e:contrast": "node tools/e2e-contrast.mjs",
     "e2e:official": "node tools/e2e-never-official.mjs",
     "e2e:tabs": "node tools/e2e-tabs-true.mjs",
+    "e2e:select": "node tools/e2e-select.mjs",
     "e2e:plans": "node tools/e2e-plans.mjs",
     "bench:search": "node tools/search-bench.mjs",
     "bench:tri": "node tools/search-bench.mjs --set tri",

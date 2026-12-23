@@ -662,6 +662,11 @@ jobs:
         # audio (2026-09-22).
         run: npm run e2e:read
 
+      - name: End-to-end selection (a handle dragged, as an iPhone's finger does it)
+        # tools/e2e-select.mjs: up over the top bar, past the foot, down the margin, held still; ~45 s in Chrome. In
+        # Safari's own engine: SELECT_WEBKIT=path/to/playwright npm run e2e:select.
+        run: npm run e2e:select
+
       - name: End-to-end read-along (synthetic audio)
         # tools/e2e-readalong.mjs is the only check that compares the text the
         # browser RENDERS with the offsets the alignment was cut against, then

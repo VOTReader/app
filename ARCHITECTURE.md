@@ -290,6 +290,22 @@ gray   → #9e9e9e  (subtle, low-emphasis)
 
 **Back-compat:** The old palette used `'cyan'` (value `#4dd0e1`). Old saved highlights with `color: 'cyan'` still render — `.hl-cyan` and `.hl-underline.hl-cyan` rules are kept as compat shims (rendering the new teal value).
 
+### 17.7d Dragging a selection's end (`ui/sheets/selection-drag.js`)
+
+The browser draws the handles and moves the end; this file keeps the end in the reading column and rolls the column gently (60 to 320 px/s) while the end is held at its top or bottom edge. What the page hears, and may do, differs:
+
+| | a mouse | Chrome on Android | an iPhone or iPad |
+|---|---|---|---|
+| the finger or pointer | `pointermove` | nothing until the `contextmenu` at the lift | nothing at all, the lift neither |
+| may the page set the end meanwhile | yes | no: it ends the browser's drag | yes: each move starts from the selection as it stands |
+| which end moves | the focus | the focus (dragging the start turns the selection round) | either: anchor and focus are the first and the last end (`draggedEnd`) |
+| over the top bar | the end goes to the top line that shows | the column reaches up under the bar for as long (`reach`, `--sel-under`), so there are words under the finger | the end goes to the top line that shows |
+| the browser's own scroll | undone | undone if it is a leap | undone, and read: its size says where the finger is (`fingerFrom`), its silence that it has lifted |
+
+Two traps, both Safari's: a point on an absolutely placed pseudo-element of an INLINE box counts as a point of the whole paragraph, so a mark in the running text has its tap area in a child element (`.fn-tap`), never in `::after`; and a caret at the end of a wrapped line has no box (`caretBox` takes the letter beside it).
+
+`npm run e2e:select` drags a handle as an iPhone does (`tools/select-driver.mjs`), in Chrome or, with `SELECT_WEBKIT`, in Safari's engine.
+
 ### 17.7e Selection-toolbar lifecycle
 
 The toolbar uses a `dragRef` + `pointerdown`/`pointerup`/`touchend`/`contextmenu`/`selectionchange` lifecycle (rewritten in the cp1 sweep, 2026-09-26):

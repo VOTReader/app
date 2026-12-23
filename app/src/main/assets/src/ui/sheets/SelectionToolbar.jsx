@@ -18,7 +18,7 @@ import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
-import { startSelectionDrag, selectionDragging, liveColumnOf, caretAt } from './selection-drag.js';
+import { startSelectionDrag, selectionDragging, columnShifted, liveColumnOf, caretAt } from './selection-drag.js';
 import { hasWordChar, nearestWordRange } from './selection-word.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
@@ -567,7 +567,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       const pick = pickRef.current;
       if (pick && !pick.back) pick.back = { col, top: col.scrollTop };
       if (pick && col.scrollTo) col.scrollTo({ top: col.scrollTop + scroll, behavior: scrollBehavior() });
-      else col.scrollTop += scroll;
+      else { const was = col.scrollTop; col.scrollTop += scroll; columnShifted(col, col.scrollTop - was); }
     } catch (_e) { /* the selection went mid-frame: nothing to clear */ }
   }, [visible, selInfo, findHlContainer, unpad]);
   React.useEffect(() => unpad, [unpad]);
@@ -1556,7 +1556,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       ref={toolbarRef}
       onFocus={() => { focusInRef.current = true; placeInfoRef.current = selInfo; }}
       onBlur={(e) => { if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) focusInRef.current = false; }}
-      className={'sel-toolbar rd-sheet' + (adjusting ? ' is-adjusting' : '')}
+      className={'sel-toolbar rd-sheet' + (handRef.current === 'touch' ? ' by-touch' : '') + (adjusting ? ' is-adjusting' : '')}
       role="toolbar"
       aria-label={selectionName(selInfo)}
       tabIndex={-1}

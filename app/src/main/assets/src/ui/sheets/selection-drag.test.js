@@ -12,8 +12,8 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  startSelectionDrag, edgeScrollSpeed, readingEdges, liveColumnOf, selectionDragging,
-  DRAG_BAND, SPEED_MIN, SPEED_MAX, SCROLL_LEASE_MS, LEASE_MS, NO_MENU_LEASE_MS,
+  startSelectionDrag, edgeScrollSpeed, readingEdges, liveColumnOf, selectionDragging, draggedEnd, columnShifted, fingerFrom,
+  DRAG_BAND, SPEED_MIN, SPEED_MAX, SCROLL_LEASE_MS, LEASE_MS, NO_MENU_LEASE_MS, QUIET_MS, PUSH_MS,
 } from './selection-drag.js';
 
 const LINE = 28;
@@ -201,6 +201,12 @@ describe('edgeScrollSpeed', () => {
     expect(edgeScrollSpeed({ ...e, y: e.bottom + 5000 })).toBe(SPEED_MAX);
     expect(edgeScrollSpeed({ ...e, y: e.top - 5000 })).toBe(-SPEED_MAX);
   });
+  it('reaches its top speed at the glass itself where the column ends there (an iPhone\'s foot)', () => {
+    expect(edgeScrollSpeed({ y: 768, top: 100, bottom: 768, glass: 768 })).toBe(SPEED_MAX);
+    expect(edgeScrollSpeed({ y: 768 - DRAG_BAND - 1, top: 100, bottom: 768, glass: 768 })).toBe(0);
+    expect(edgeScrollSpeed({ y: 700, top: 100, bottom: 700, glass: 768 })).toBe(edgeScrollSpeed({ y: 700, top: 100, bottom: 700 }));
+  });
+
   it('keeps a still middle in a short column, and nothing for no column or no place', () => {
     const short = { top: 100, bottom: 160 };
     expect(edgeScrollSpeed({ ...short, y: 130 })).toBe(0);
@@ -593,6 +599,185 @@ describe('a browser that sends no contextmenu for a touch', () => {
     browserMovesEnd(textOn(12), 4);
     vi.advanceTimersByTime(NO_MENU_LEASE_MS + 500);
     expect(dragging()).toBe(true);
+  });
+});
+
+/* Brianna, 12-23, on an iPhone: "It's glitching out when I'm trying to highlight a selection." The page hears no touch, no
+   pointer and no contextmenu while a handle is held there, only that the selection changed; its anchor is always its first
+   end; past the column's edge the browser scrolls it every 50 ms and leaves the end behind. The page may set the end. */
+describe('an iPhone', () => {
+  /** The browser sets the selection as a range: its anchor the start, its focus the end. */
+  const appleSets = (/** @type {number} */ a, /** @type {number} */ ao, /** @type {number} */ f, /** @type {number} */ fo) => { browserSelects(textOn(a), ao, textOn(f), fo); flush(); };
+  /** The browser's own autoscroll: by as much as the finger is past the edge. */
+  const push = (/** @type {number} */ by) => { col.scrollTop += by; col.dispatchEvent(new Event('scroll')); };
+  const ends = () => [lineOf(sel.anchorNode), lineOf(sel.focusNode)].sort((a, b) => a - b);
+  const TOP = 280;   // line 10 is the first that shows, line 32 the last over the player
+
+  beforeEach(() => {
+    stop();
+    stop = startSelectionDrag({ apple: true, now: () => clock, frame: (cb) => { frameId += 1; frames.set(frameId, cb); return frameId; }, cancelFrame: (id) => { frames.delete(id); } });
+    col.scrollTop = TOP;
+    pointer('pointerdown', textOn(20).parentElement, 'touch');
+    browserSelects(textOn(20), 6, textOn(20), 11);
+    clock += 300;
+  });
+
+  it('the start handle moves the anchor: a drag like the other, and an end in sight is left to the browser', () => {
+    appleSets(17, 3, 20, 11);
+    expect(dragging()).toBe(true);
+    expect(sel.sets).toBe(0);
+    expect(frames.size).toBe(0);
+  });
+
+  it('dragged up over the top bar, where the browser takes the first words of the page, it stays on the top line that shows', () => {
+    appleSets(12, 3, 20, 11);
+    appleSets(0, 0, 20, 11);
+    expect(ends()).toEqual([10, 20]);
+    expect(col.scrollTop).toBe(TOP);
+    appleSets(0, 0, 20, 11);   // the next move of the finger there: the same again, and the anchor it goes from is the start
+    expect(ends()).toEqual([10, 20]);
+  });
+
+  it('the browser\'s own scroll past the edge is put back, the column goes gently and the end goes with it', () => {
+    appleSets(11, 3, 20, 11);
+    const steps = [];
+    for (let i = 0; i < 18; i++) { const was = col.scrollTop; push(-46); expect(col.scrollTop).toBe(was); steps.push(...runFrames(3)); }
+    const speed = steps.reduce((a, b) => a + b, 0) / (steps.length / 60);
+    expect(speed).toBeLessThan(-150);
+    expect(speed).toBeGreaterThanOrEqual(-SPEED_MAX);
+    expect(Math.min(...steps)).toBeGreaterThan(-8);   // never a jump
+    expect(ends()[1]).toBe(20);
+    expect(ends()[0]).toBe(lineAt(COL_TOP + LINE / 2));   // the top line that shows, wherever the column is now
+  });
+
+  it('the lift past the edge is the browser\'s scroll gone quiet: the column stands within a moment, and the end where it was', () => {
+    appleSets(11, 3, 20, 11);
+    for (let i = 0; i < 10; i++) { push(-46); runFrames(3); }
+    runFrames(Math.ceil(PUSH_MS / (1000 / 60)) + 1);
+    const top = col.scrollTop, was = ends();
+    expect(runFrames(60).every((s) => s === 0)).toBe(true);
+    vi.advanceTimersByTime(NO_MENU_LEASE_MS + 50); flush();
+    expect(col.scrollTop).toBe(top);
+    expect(ends()).toEqual(was);
+    expect(dragging()).toBe(false);
+  });
+
+  it(`inside the band it scrolls while the finger moves the end, and stops ${QUIET_MS} ms after it last did`, () => {
+    appleSets(20, 6, 31, 4);
+    expect(runFrames(20).reduce((a, b) => a + b, 0)).toBeGreaterThan(10);
+    runFrames(Math.ceil((QUIET_MS - 333) / (1000 / 60)) + 1);
+    expect(runFrames(30).every((s) => s === 0)).toBe(true);
+    expect(sel.sets).toBe(0);
+    appleSets(20, 6, lineAt(yOf(31) + 20), 7);
+    expect(runFrames(10).some((s) => s > 0)).toBe(true);
+  });
+
+  it('an end at the end of a wrapped line has no box in Safari: it stands beside its letter, and nothing scrolls', () => {
+    const rects = /** @type {any} */ (Range.prototype).getClientRects;
+    /** @type {any} */ (Range.prototype).getClientRects = function () {
+      if (this.startContainer !== textOn(22)) return rects.call(this);
+      const top = yOf(22) - LINE / 2;
+      return this.collapsed ? [] : [{ left: this.startOffset * 8, right: this.startOffset * 8 + 8, top, bottom: top + LINE, width: 8, height: LINE }];
+    };
+    appleSets(20, 6, 22, textOn(22).length);
+    expect(dragging()).toBe(true);
+    expect(sel.sets).toBe(0);
+    expect(frames.size).toBe(0);
+    vi.advanceTimersByTime(NO_MENU_LEASE_MS + 50); flush();
+    expect(ends()).toEqual([20, 22]);
+    expect(col.scrollTop).toBe(TOP);
+  });
+
+  it('the sheet rose and scrolled the page under a finger that had never left the handle: the page goes back under it', () => {
+    appleSets(20, 6, 30, 4);
+    vi.advanceTimersByTime(NO_MENU_LEASE_MS + 50);
+    expect(dragging()).toBe(false);
+    col.scrollTop += 7 * LINE; columnShifted(col, 7 * LINE);
+    appleSets(20, 6, 37, 5);   // what is under the finger now
+    expect(col.scrollTop).toBe(TOP);
+    expect(ends()).toEqual([20, 30]);
+  });
+
+  it('a handle taken up again after the sheet rose is where its words went: the page stays', () => {
+    appleSets(20, 6, 30, 4);
+    vi.advanceTimersByTime(NO_MENU_LEASE_MS + 50);
+    col.scrollTop += 7 * LINE; columnShifted(col, 7 * LINE);
+    appleSets(20, 6, 31, 2);
+    expect(col.scrollTop).toBe(TOP + 7 * LINE);
+    expect(ends()).toEqual([20, 31]);
+  });
+
+  it('a scroll the other way than the finger is the page\'s own (a picture came in above): it stands, and the end stays', () => {
+    appleSets(20, 6, 31, 4);
+    runFrames(6);
+    const top = col.scrollTop, was = ends();
+    push(-34);
+    expect(col.scrollTop).toBe(top - 34);
+    appleSets(20, 6, 26, 4);   // out of the band: nothing rolls
+    push(20);
+    expect(frames.size).toBe(0);
+    expect(ends()).toEqual([20, 26]);
+    expect(was).toEqual([20, 31]);
+  });
+
+  it('a second finger on the page ends it, and scrolls the page as ever', () => {
+    appleSets(20, 6, 31, 4);
+    pointer('pointerdown', textOn(25).parentElement, 'touch');
+    expect(dragging()).toBe(false);
+    col.scrollTop += 60; col.dispatchEvent(new Event('scroll'));
+    expect(col.scrollTop).toBe(TOP + 60);
+  });
+});
+
+describe('fingerFrom: where the finger is, from one step of Safari\'s own scroll', () => {
+  const box = { top: 66, bottom: 844 };
+  it('under a top bar, 66 to 86 px a step: from 75 px down to the glass\'s edge', () => {
+    expect(fingerFrom(-66, box, 844)).toBe(66 - 66);
+    expect(fingerFrom(-66.001, box, 844)).toBeCloseTo(75, 1);
+    expect(fingerFrom(-76, box, 844)).toBeCloseTo(37.5);
+    expect(fingerFrom(-86, box, 844)).toBe(0);
+    expect(fingerFrom(-400, box, 844)).toBe(0);
+  });
+  it('at the foot of the glass, up to 20 px a step; past a column that ends sooner, by as much as it is past it', () => {
+    expect(fingerFrom(10, box, 844)).toBeCloseTo(844 - 37.5);
+    expect(fingerFrom(20, box, 844)).toBe(844);
+    expect(fingerFrom(30, { top: 66, bottom: 700 }, 844)).toBe(730);
+    expect(fingerFrom(-40, box, 844)).toBe(26);
+  });
+});
+
+describe('Android: the column reaches up under the bar while a handle is held', () => {
+  it('its words stay where they were, and it is as before at the lift', () => {
+    const layout = document.createElement('div');
+    layout.className = 'screen-layout';
+    layout.appendChild(col.previousElementSibling);
+    /** @type {any} */ (document.getElementById('root')).prepend(layout);
+    layout.appendChild(col);
+    longPress(20);
+    expect(col.style.paddingTop).toBe('');
+    browserMovesEnd(textOn(18), 3);
+    const up = parseFloat(col.style.paddingTop);
+    expect(up).toBeGreaterThan(COL_TOP);
+    expect(col.style.marginTop).toBe(-up + 'px');
+    expect(col.style.getPropertyValue('--sel-under')).toBe(up + 'px');
+    expect(readingEdges(col).top).toBe(COL_TOP + up);   // jsdom lays nothing out: the box is where it was, the words begin `up` lower in it
+    lift();
+    expect([col.style.paddingTop, col.style.marginTop, col.style.getPropertyValue('--sel-under')]).toEqual(['', '', '']);
+  });
+});
+
+describe('draggedEnd', () => {
+  const a = { node: document.createTextNode('one'), offset: 1 }, b = { node: document.createTextNode('two'), offset: 2 }, c = { node: document.createTextNode('three'), offset: 3 };
+  it('the end that stays is the fixed one, whichever name the browser gives it', () => {
+    expect(draggedEnd({ a, f: b }, { a, f: c })).toEqual({ fixed: a, moving: c });
+    expect(draggedEnd({ a, f: b }, { a: c, f: b })).toEqual({ fixed: b, moving: c });   // an iPhone's start handle
+    expect(draggedEnd({ a, f: b }, { a: b, f: c })).toEqual({ fixed: b, moving: c });   // Android's: turned round
+    expect(draggedEnd({ a, f: b }, { a: c, f: a })).toEqual({ fixed: a, moving: c });
+  });
+  it('nothing moved, or another selection: no drag', () => {
+    expect(draggedEnd({ a, f: b }, { a, f: b })).toBe(null);
+    expect(draggedEnd({ a, f: b }, { a: c, f: c })).toBe(null);
+    expect(draggedEnd(null, { a, f: b })).toBe(null);
   });
 });
 

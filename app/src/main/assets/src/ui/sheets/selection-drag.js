@@ -58,6 +58,20 @@
    its own is undone (its autoscroll ran ~2000 px/s with the mouse just over
    the top bar, and none with it over the player); the wheel still scrolls.
    A selection made with the keyboard is never touched.
+
+   AN IPHONE OR IPAD (Brianna, 12-23: "It's glitching out when I'm trying to highlight a selection"). Safari tells the
+   page nothing of a finger on a handle: no touch, no pointer, no contextmenu at the lift; only that the selection
+   changed. What is known there, from WebKit's own code and tried in its engine (tools/e2e-select.mjs):
+   - It names the ends by their place, never by the hand: the anchor is the first, the focus the last. With the START
+     handle dragged it is the anchor that moves; heard as "the end did not move", nothing guarded it, and over the top
+     bar the selection ran to the first words of the page, the bar's own among them.
+   - Each move starts from the selection as it stands, so the page MAY set the end that is held.
+   - Near the glass's edge the browser scrolls the column every 50 ms, by as much as it takes the finger to be past it:
+     66 to 86 px a time at the top, where the bar stands over the column (1300 px/s and more: the page flew to its first
+     words), and leaves the end behind. That scroll is put back before it paints, and is the one word there is of the
+     finger: it is still down, and how far out (fingerFrom). So the column goes at this file's own speed, the end keeps
+     to the line at the edge, and both stop as soon as the finger is up.
+   - Inside the edge band the end follows a finger that is never quite still; with no such move for QUIET_MS it is up.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** px inside the reading text's top or bottom edge where an end held there starts the scroll. */
@@ -79,7 +93,11 @@ export const LEASE_MS = 8000;
     the selection sheet either stayed away or sat on screen taking no touches, so a tap on Copy went through it to
     the page and cleared the selection (a reader's report, 2026-11-20). Chrome on Android sends the long-press's
     own contextmenu before any drag can start, so it keeps LEASE_MS. */
-export const NO_MENU_LEASE_MS = 1200;
+export const NO_MENU_LEASE_MS = 1000;
+/** On an iPhone: the scroll goes on this long after the browser last moved the end (a finger inside the edge band)... */
+export const QUIET_MS = 300;
+/** ... or last scrolled the column itself, which it does every 50 ms while a finger is held past the edge. */
+export const PUSH_MS = 140;
 
 /** The swipe previews: inert clones of the neighbour pages (ScreenLayout). */
 const OFF_PAGE = '[inert]';
@@ -90,17 +108,18 @@ const NOT_TEXT = 'button, input, textarea, [contenteditable]:not([contenteditabl
  * How fast (px/s, + down, - up) the column scrolls for an end at `y`, or 0
  * outside the bands. The speed climbs from SPEED_MIN at the band's inner edge,
  * through a quarter of the way at the edge itself, to SPEED_MAX a band past
- * it (a finger deep in the mini player), squared so the start is soft.
- * @param {{ y: number, top: number, bottom: number, band?: number, min?: number, max?: number }} a
+ * it (a finger deep in the mini player), squared so the start is soft. Where the glass ends sooner than that (`glass`,
+ * the height of the screen: a column that reaches its foot), the top speed is reached at the glass's own edge.
+ * @param {{ y: number, top: number, bottom: number, band?: number, min?: number, max?: number, glass?: number }} a
  * @returns {number}
  */
-export function edgeScrollSpeed({ y, top, bottom, band = DRAG_BAND, min = SPEED_MIN, max = SPEED_MAX }) {
+export function edgeScrollSpeed({ y, top, bottom, band = DRAG_BAND, min = SPEED_MIN, max = SPEED_MAX, glass = Infinity }) {
   if (!(bottom > top) || !Number.isFinite(y)) return 0;
   // A short column keeps a still middle: the two bands never meet.
   const b = Math.max(1, Math.min(band, (bottom - top) / 3));
-  const speed = (/** @type {number} */ into) => { const d = Math.min(1, into / (2 * b)); return min + (max - min) * d * d; };
-  if (y > bottom - b) return speed(y - (bottom - b));
-  if (y < top + b) return -speed((top + b) - y);
+  const speed = (/** @type {number} */ into, /** @type {number} */ room) => { const d = Math.min(1, into / (b + Math.max(0, Math.min(b, room)))); return min + (max - min) * d * d; };
+  if (y > bottom - b) return speed(y - (bottom - b), glass - bottom);
+  if (y < top + b) return -speed((top + b) - y, Number.isFinite(glass) ? top : b);
   return 0;
 }
 
@@ -121,7 +140,7 @@ export function dockTop(doc = document, vh = window.innerHeight) {
     @param {Element} col @returns {{ top: number, bottom: number, left: number, right: number }} */
 export function readingEdges(col) {
   const box = col.getBoundingClientRect();
-  let top = box.top;
+  let top = box.top + (parseFloat(/** @type {HTMLElement} */ (col).style.getPropertyValue('--sel-under')) || 0);
   for (const el of col.querySelectorAll('.back-hint-row, .mini-title.shown')) {
     const r = el.getBoundingClientRect();
     if (r.height && r.bottom > top && r.top < box.top + 200) top = r.bottom;
@@ -171,16 +190,39 @@ function onColumnText(c, col) {
   return (cs.userSelect || cs.webkitUserSelect) !== 'none';
 }
 
-/** The screen box of a selection end, or null when it has none (an empty or hidden element).
+/** Where a selection end stands on the screen, or null when it has no place there (an empty or hidden element).
+    Safari gives a caret at the end of a wrapped line no box (every finger in the right margin puts one there), nor one in
+    the space between two blocks: it stands at the edge of the nearest letter beside it, or of the block beside it.
     @param {Document} doc @param {Node} node @param {number} offset */
 function caretBox(doc, node, offset) {
+  const at = (/** @type {DOMRect | undefined} */ b, /** @type {number} */ x) => (b && (b.width || b.height) ? { x, y: (b.top + b.bottom) / 2, h: b.height || 0 } : null);
   try {
     const r = doc.createRange();
     r.setStart(node, offset);
     r.collapse(true);
-    const rects = r.getClientRects();
-    const b = rects.length ? rects[0] : (node.nodeType === 3 ? null : /** @type {Element} */ (node).getBoundingClientRect());
-    return b && (b.width || b.height) ? { x: b.left, y: (b.top + b.bottom) / 2, h: b.height || 0 } : null;
+    const own = r.getClientRects()[0];
+    if (own && (own.width || own.height)) return at(own, own.left);
+    if (node.nodeType === 3) {
+      const len = /** @type {Text} */ (node).data.length;
+      for (let i = 0; i < 4; i++) {
+        for (const s of [offset - 1 - i, offset + i]) {
+          if (s < 0 || s >= len) continue;
+          r.setStart(node, s); r.setEnd(node, s + 1);
+          const q = r.getClientRects(), b = s < offset ? q[q.length - 1] : q[0];
+          if (b && b.width) return at(b, s < offset ? b.right : b.left);
+        }
+      }
+      return null;
+    }
+    const el = /** @type {Element} */ (node);
+    for (const [kid, last] of /** @type {[Node | undefined, boolean][]} */ ([[el.childNodes[offset - 1], true], [el.childNodes[offset], false]])) {
+      if (!kid) continue;
+      r.selectNodeContents(kid);
+      const q = r.getClientRects(), b = last ? q[q.length - 1] : q[0];
+      if (b && b.width) return at(b, last ? b.right : b.left);
+    }
+    const b = el.getBoundingClientRect();
+    return at(b, b.left);
   } catch (_e) { return null; }
 }
 
@@ -192,9 +234,51 @@ function lineHeightOf(col) {
   return lh > 0 && Number.isFinite(lh) ? lh : 28;
 }
 
+/** @typedef {{ node: Node, offset: number }} End one end of a selection */
+/** @param {End | null} a @param {End | null} b */
+const same = (a, b) => !!a && !!b && a.node === b.node && a.offset === b.offset;
+
+/**
+ * Which end of a selection was dragged, between two looks at it: one end stays where it was, the other moved. Android turns
+ * the selection round when its start handle is dragged (the old end becomes the anchor, S22 2026-10-22); an iPhone names the
+ * ends by their place, so there the anchor itself moves. Null: nothing moved, or this is another selection.
+ * @param {{ a: End, f: End } | null} was @param {{ a: End, f: End }} is @returns {{ fixed: End, moving: End } | null}
+ */
+export function draggedEnd(was, is) {
+  if (!was || (same(was.a, is.a) && same(was.f, is.f))) return null;
+  if (same(is.a, was.a) || same(is.a, was.f)) return { fixed: is.a, moving: is.f };
+  if (same(is.f, was.f) || same(is.f, was.a)) return { fixed: is.f, moving: is.a };
+  return null;
+}
+
+/** An iPhone or iPad, whatever browser it is (they are all Safari's engine): the only ones that know this property.
+    @param {any} win */
+const appleTouch = (win) => { try { return !!win.CSS && win.CSS.supports('-webkit-touch-callout', 'none'); } catch (_e) { return false; } };
+
+/** Safari's autoscroll counts from this far inside the glass, and never as more than this far outside it (WebKit,
+    adjustAutoscrollDestinationForInsetEdges). */
+const APPLE_INSET = 75, APPLE_MOST = 20;
+/** Where the finger is, from one step of Safari's own scroll: `by` px, + down, of a column that ends `gap` px from the
+    glass's edge that way. @param {number} by @param {{ top: number, bottom: number }} box the column's @param {number} glass */
+export function fingerFrom(by, box, glass) {
+  const down = by > 0, gap = down ? glass - box.bottom : box.top, far = Math.abs(by);
+  if (far <= gap) return down ? box.bottom + far : box.top - far;
+  const from = APPLE_INSET * (1 - Math.min(1, (far - gap) / APPLE_MOST));
+  return down ? glass - from : from;
+}
+
+/** How far past the top of the glass the column reaches while a handle is held on Android (px). */
+const REACH = 120;
+
+/** @type {((col: Element, by: number) => void) | null} */
+let _shifted = null;
+/** The sheet that rises for a selection scrolled its column by `by` px, to keep the words in sight. Where no lift is heard
+    the finger may still be on the handle: see onSelectionChange. @param {Element} col @param {number} by */
+export function columnShifted(col, by) { if (_shifted) _shifted(col, by); }
+
 /**
  * Start the selection drag guard on `doc`. Returns stop().
- * @param {{ doc?: Document, now?: () => number, frame?: (cb: FrameRequestCallback) => number, cancelFrame?: (id: number) => void }} [deps]
+ * @param {{ doc?: Document, now?: () => number, frame?: (cb: FrameRequestCallback) => number, cancelFrame?: (id: number) => void, apple?: boolean }} [deps]
  * @returns {() => void}
  */
 export function startSelectionDrag(deps = {}) {
@@ -203,9 +287,11 @@ export function startSelectionDrag(deps = {}) {
   const now = deps.now || (() => performance.now());
   const frame = deps.frame || ((cb) => win.requestAnimationFrame(cb));
   const cancelFrame = deps.cancelFrame || ((id) => win.cancelAnimationFrame(id));
+  const apple = deps.apple === undefined ? appleTouch(win) : deps.apple;
 
-  /** The selection as last seen. */
-  let last = { anchorNode: /** @type {Node | null} */ (null), anchorOffset: 0, focusNode: /** @type {Node | null} */ (null), focusOffset: 0, collapsed: true };
+  /** The selection as last seen, and the end of it that stays put in this drag. */
+  let last = /** @type {{ a: End, f: End } | null} */ (null);
+  let fixed = /** @type {End | null} */ (null);
   let pointer = 'touch';            // the last pointer that went down (a handle drag sends none)
   let mouseDown = false;
   let keyAt = -Infinity;            // a key went down: Shift+arrows move the end, leave them be
@@ -217,22 +303,52 @@ export function startSelectionDrag(deps = {}) {
   let finger = { x: 0, y: 0, at: -Infinity };
   /** The browser's last move lost the end past an edge (see SCROLL_LEASE_MS). */
   let lost = false;
+  /** An iPhone scrolls the column itself: the finger is past the edge (see onScroll). */
+  let pushed = false;
   /** px the column scrolled under the finger since the browser last moved the end. */
   let scrolled = 0;
-  /** An end we set ourselves (at the lift): its selectionchange is ours. */
-  let mine = /** @type {{ node: Node, offset: number } | null} */ (null);
+  /** A selection we set ourselves: its selectionchange is ours. */
+  let mine = /** @type {{ a: End, f: End } | null} */ (null);
   /** The column the drag is in, and its scrollTop as we last knew it (to undo a jump the browser makes). */
   let col = /** @type {Element | null} */ (null);
   let knownTop = 0;
   let dragging = false;
   let leaseTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
   let raf = 0, lastT = 0, carry = 0;
+  /** What the sheet scrolled when it rose, and where the finger was then (iPhone). */
+  let shift = /** @type {{ col: Element, by: number, y: number } | null} */ (null);
 
+  /** The page hears nothing of the finger, and may set the end it holds. */
+  const silent = () => apple && !mouseDown && pointer !== 'mouse';
+  /** Android: while a handle is held the column reaches up under the bar over it, its words where they were. A finger over the
+      bar is then over words. With none there the browser took the page's first ones, and all of the letter down from its title
+      was lit until the lift. It reaches REACH px past the glass too: an end whose line is cut by the column's edge is
+      brought in sight by the browser, two or three lines at a go. (An iPhone's own scroll there is the finger's sign, so
+      its column stays.) */
+  let under = /** @type {{ frame: HTMLElement, col: HTMLElement, margin: string, padding: string } | null} */ (null);
+  const reach = (/** @type {Element | null} */ to) => {
+    if (under && under.col === to) return;
+    if (under) {
+      under.frame.style.marginTop = under.margin;
+      under.col.style.paddingTop = under.padding;
+      under.col.style.removeProperty('--sel-under');
+      under = null;
+    }
+    const c = /** @type {HTMLElement | null} */ (to), frame = c && /** @type {HTMLElement | null} */ (c.closest('.screen-layout:not([data-list="plan"]) > *'));
+    const bar = c ? c.getBoundingClientRect().top : 0, up = bar + REACH;
+    if (!c || !frame || !(bar > 0 && bar < 160)) return;
+    under = { frame, col: c, margin: frame.style.marginTop, padding: c.style.paddingTop };
+    const margin = parseFloat(win.getComputedStyle(frame).marginTop) || 0, padding = parseFloat(win.getComputedStyle(c).paddingTop) || 0;
+    frame.style.marginTop = (margin - up) + 'px';
+    c.style.paddingTop = (padding + up) + 'px';
+    c.style.setProperty('--sel-under', up + 'px');
+  };
   const setDragging = (/** @type {boolean} */ on) => {
     dragging = on;
     if (doc.body) doc.body.classList.toggle('sel-dragging', on);
+    reach(on && !mouseDown && !silent() ? col : null);
   };
-  const stopScroll = () => { if (raf) cancelFrame(raf); raf = 0; lastT = 0; carry = 0; };
+  const stopScroll = () => { if (raf) cancelFrame(raf); raf = 0; lastT = 0; carry = 0; pushed = false; };
   const endDrag = () => {
     stopScroll();
     if (leaseTimer) { clearTimeout(leaseTimer); leaseTimer = null; }
@@ -243,13 +359,22 @@ export function startSelectionDrag(deps = {}) {
     if (leaseTimer) clearTimeout(leaseTimer);
     leaseTimer = setTimeout(() => { leaseTimer = null; if (!mouseDown) { pinEnd(); endDrag(); } }, touchMenus ? LEASE_MS : NO_MENU_LEASE_MS);
   };
+  const speedAt = (/** @type {number} */ y, /** @type {{ top: number, bottom: number }} */ e) => edgeScrollSpeed({ y, top: e.top, bottom: e.bottom, glass: win.innerHeight });
+  const elementOf = (/** @type {Node} */ n) => (n.nodeType === 1 ? /** @type {Element} */ (n) : n.parentElement);
+  const inside = (/** @type {Element} */ c, /** @type {Node} */ n) => { const el = elementOf(n); return !!el && c.contains(el) && !el.closest(OFF_PAGE); };
+  /** The end being dragged, as the selection stands now. @param {Selection} sel @returns {End | null} */
+  const movingEnd = (sel) => {
+    if (!fixed || !sel.anchorNode || !sel.focusNode) return null;
+    const a = { node: sel.anchorNode, offset: sel.anchorOffset }, f = { node: sel.focusNode, offset: sel.focusOffset };
+    return same(f, fixed) ? a : f;
+  };
 
-  /** Put the selection's end on the caret `c`, keeping its anchor. */
-  const setEnd = (/** @type {Selection} */ sel, /** @type {{ node: Node, offset: number }} */ c) => {
-    if (sel.focusNode === c.node && sel.focusOffset === c.offset) return;
-    if (!last.anchorNode) return;
-    mine = c;
-    try { sel.setBaseAndExtent(last.anchorNode, last.anchorOffset, c.node, c.offset); } catch (_e) { mine = null; }
+  /** Put the end being dragged on the caret `c`; the other stays where it is. */
+  const setEnd = (/** @type {Selection} */ sel, /** @type {End} */ c) => {
+    if (!fixed || same(movingEnd(sel), c) || same(fixed, c)) return;
+    const was = mine;
+    mine = { a: fixed, f: c };
+    try { sel.setBaseAndExtent(fixed.node, fixed.offset, c.node, c.offset); } catch (_e) { mine = was; }
   };
 
   /** The caret on the column's text at the line of `y` (kept inside the text that shows), or the nearest line
@@ -272,30 +397,40 @@ export function startSelectionDrag(deps = {}) {
       under a still finger; else it stays put. */
   const pinEnd = () => {
     const sel = win.getSelection();
-    if (!col || !sel || sel.isCollapsed || !sel.focusNode || !last.anchorNode) return;
+    if (!col || !sel || sel.isCollapsed) return;
+    const end = movingEnd(sel);
+    if (!end) return;
     const e = readingEdges(col);
-    const box = caretBox(doc, sel.focusNode, sel.focusOffset);
-    const inCol = col.contains(sel.focusNode) && !(sel.focusNode.parentElement && sel.focusNode.parentElement.closest(OFF_PAGE));
+    const box = caretBox(doc, end.node, end.offset);
     let y = null, reach = 6;
-    if (!inCol || !box) y = finger.y;
+    if (!inside(col, end.node) || !box) y = finger.y;
     else if (box.y > e.bottom) y = e.bottom;
     else if (box.y < e.top) y = e.top;
     // The text under a finger that stayed still: that line only. Past the chapter's last words there is none, and
-    // the browser's end (on those words) stands.
-    else if (Math.abs(scrolled) >= lineHeightOf(col) / 2) { y = finger.y; reach = 1; }
+    // the browser's end (on those words) stands. An iPhone's lift is known only afterwards: the end stays where it was left.
+    else if (!silent() && Math.abs(scrolled) >= lineHeightOf(col) / 2) { y = finger.y; reach = 1; }
     if (y === null) return;
     const c = caretNear(col, y, finger.x, reach);
     if (c) setEnd(sel, c);
   };
 
-  /** Each frame while the finger is at an edge: scroll the column a little (a mouse's end follows it). */
+  /** Is the finger still on the glass, as far as the page can know? */
+  const held = () => {
+    if (mouseDown) return true;
+    const quiet = now() - finger.at;
+    if (silent()) return quiet <= (pushed ? PUSH_MS : QUIET_MS);
+    return lost || quiet <= SCROLL_LEASE_MS;
+  };
+
+  /** Each frame while the finger is at an edge: scroll the column a little. The end follows where the page may set it: a
+      mouse's, and an iPhone's past the edge, where the browser leaves it behind. */
   const tick = (/** @type {number} */ t) => {
     raf = 0;
     const sel = win.getSelection();
     if (!col || !sel || sel.isCollapsed || !sel.rangeCount) { endDrag(); return; }
-    if (!mouseDown && !lost && now() - finger.at > SCROLL_LEASE_MS) { stopScroll(); return; }
+    if (!held()) { stopScroll(); return; }
     const e = readingEdges(col);
-    const v = edgeScrollSpeed({ y: finger.y, top: e.top, bottom: e.bottom });
+    const v = speedAt(finger.y, e);
     if (!v) { stopScroll(); return; }
     const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 1 / 60;
     lastT = t;
@@ -309,71 +444,92 @@ export function startSelectionDrag(deps = {}) {
       scrolled += col.scrollTop - before;
       if (col.scrollTop === before) { stopScroll(); return; }   // the column's end: nothing more to give
     }
-    if (mouseDown) { const c = caretNear(col, finger.y, finger.x); if (c) setEnd(sel, c); }
+    if (mouseDown || (silent() && (pushed || lost))) { const c = caretNear(col, finger.y, finger.x); if (c) setEnd(sel, c); }
     raf = frame(tick);
+  };
+
+  /** The first move after the sheet rose lands where the finger had been, not where its words went: the finger had never left
+      the handle. The column goes back under it, and the end onto the words it was on. @param {Selection} sel @param {End} moving */
+  const unshift = (sel, moving) => {
+    const s = shift;
+    shift = null;
+    if (!s || !s.col.isConnected) return;
+    const box = caretBox(doc, moving.node, moving.offset);
+    if (!box || Math.abs(s.by) < lineHeightOf(s.col) || Math.abs(box.y - s.y) >= Math.abs(box.y - (s.y - s.by))) return;
+    s.col.scrollTop -= s.by;
+    const c = caretAt(doc, box.x, box.y);
+    if (c && onColumnText(c, s.col)) setEnd(sel, c);
   };
 
   const onSelectionChange = () => {
     const sel = win.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount || !sel.anchorNode || !sel.focusNode) {
-      last = { anchorNode: null, anchorOffset: 0, focusNode: null, focusOffset: 0, collapsed: true };
+      last = null; fixed = null; shift = null;
       if (dragging && !mouseDown) endDrag();
       return;
     }
     const prev = last;
-    last = { anchorNode: sel.anchorNode, anchorOffset: sel.anchorOffset, focusNode: sel.focusNode, focusOffset: sel.focusOffset, collapsed: false };
-    if (mine && sel.focusNode === mine.node && sel.focusOffset === mine.offset) { mine = null; return; }   // ours
+    const is = last = { a: { node: sel.anchorNode, offset: sel.anchorOffset }, f: { node: sel.focusNode, offset: sel.focusOffset } };
+    const ours = mine;
     mine = null;
+    if (ours && same(is.f, ours.f) && same(is.a, ours.a)) return;
     // A change that moved nothing (a selectionchange the page did not cause by moving an end) is left alone: a
-    // reader who scrolled away from a selection must not have it brought back to the screen.
-    const endMoved = sel.focusNode !== prev.focusNode || sel.focusOffset !== prev.focusOffset;
-    if (!endMoved && !mouseDown) return;
-    const c = liveColumnOf(sel.anchorNode);
-    const anchorEl = sel.anchorNode.nodeType === 1 ? /** @type {Element} */ (sel.anchorNode) : sel.anchorNode.parentElement;
-    if (!c || !anchorEl || anchorEl.closest(NOT_TEXT)) { if (dragging && !mouseDown) endDrag(); return; }
+    // reader who scrolled away from a selection must not have it brought back to the screen. So is another selection
+    // than the one before: the long-press's own is not a drag. A mouse drag is one from its press.
+    const drag = draggedEnd(prev, is) || (mouseDown ? { fixed: is.a, moving: is.f } : null);
+    if (!drag) return;
+    const c = liveColumnOf(drag.fixed.node);
+    const el = elementOf(drag.fixed.node);
+    if (!c || !el || el.closest(NOT_TEXT)) { if (dragging && !mouseDown) endDrag(); return; }
     if (now() - keyAt < 500) return;
-    // A drag moves one end of a selection already there while the other stays put. Dragging the START handle turns
-    // the selection round: its old end becomes the anchor (S22, 2026-10-22). The long-press that made the selection
-    // is not a drag: Chromium sends its contextmenu, then the selectionchange. A mouse drag is one from its press.
-    const at = (/** @type {Node | null} */ n, /** @type {number} */ o) => sel.anchorNode === n && sel.anchorOffset === o;
-    const goesOn = !prev.collapsed && (at(prev.anchorNode, prev.anchorOffset) || at(prev.focusNode, prev.focusOffset));
-    const handleDrag = pointer !== 'mouse' && goesOn && now() - menuAt > 150;
+    // Chromium sends the long-press's contextmenu, then its selectionchange.
+    const handleDrag = pointer !== 'mouse' && now() - menuAt > 150;
     if (!handleDrag && !mouseDown) return;
+    fixed = drag.fixed;
+    if (shift) { unshift(sel, drag.moving); drag.moving = movingEnd(sel) || drag.moving; }
     if (!dragging || col !== c) { col = c; knownTop = c.scrollTop; }
     setDragging(true);
-    // The browser scrolled the column far, in one go, to show an end it put somewhere else: undo it.
-    if (Math.abs(c.scrollTop - knownTop) > c.clientHeight * 0.6) c.scrollTop = knownTop;
+    // The browser scrolled the column far, in one go, to show an end it put somewhere else: undo it. (An iPhone's own
+    // scroll is put back whatever its size: onScroll.)
+    if (silent()) onScroll(null);
+    else if (Math.abs(c.scrollTop - knownTop) > c.clientHeight * 0.6) c.scrollTop = knownTop;
     knownTop = c.scrollTop;
     scrolled = 0;
+    const { moving } = drag;
     const e = readingEdges(c);
     const lh = lineHeightOf(c);
-    const box = caretBox(doc, sel.focusNode, sel.focusOffset);
-    const inCol = c.contains(sel.focusNode) && !(sel.focusNode.parentElement && sel.focusNode.parentElement.closest(OFF_PAGE));
+    const box = caretBox(doc, moving.node, moving.offset);
     const vh = win.innerHeight;
     // A finger is on the screen, so an end the browser put far past the reading text's edges (more than a few
     // lines under the top bar, or off the bottom of the screen) was put there by its document-order fallback.
     const far = Math.max(3 * lh, 120);
-    const gone = !inCol || !box || box.y < e.top - far || box.y > vh + far;
-    // Which way was it dragged: the end is after the anchor (down) or before it (up).
+    const gone = !inside(c, moving.node) || (!box && !silent()) || !!box && (box.y < e.top - (silent() ? Math.min(far, e.top + lh) : far) || box.y > vh + (silent() ? lh : far));
+    // Which way was it dragged: the end is after the one that stays (down) or before it (up).
     let dir = 1;
     if (gone) {
       try {
         const r = doc.createRange();
-        r.setStart(/** @type {Node} */ (last.anchorNode), last.anchorOffset);
-        dir = r.comparePoint(sel.focusNode, sel.focusOffset) < 0 ? -1 : 1;
+        r.setStart(drag.fixed.node, drag.fixed.offset);
+        dir = r.comparePoint(moving.node, moving.offset) < 0 ? -1 : 1;
       } catch (_e) { /* keep down */ }
     }
+    const edge = dir > 0 ? e.bottom : e.top;
     if (mouseDown) {
       // The pointer tells where a mouse is (onPointerMove), and a mouse drag survives an end set from here: one the
       // browser put off the column's text goes onto the text at the edge it went past at once.
-      if (gone) { const back = caretNear(c, dir > 0 ? e.bottom : e.top, finger.x); if (back) setEnd(sel, back); }
+      if (gone) { const back = caretNear(c, edge, finger.x); if (back) setEnd(sel, back); }
       return;
     }
     lost = gone;
-    if (gone) finger = { x: finger.at > -Infinity ? finger.x : (e.left + e.right) / 2, y: dir > 0 ? e.bottom : e.top, at: now() };
-    else if (box) finger = { x: box.x, y: box.y, at: now() };
+    if (gone) {
+      const x = finger.at > -Infinity ? finger.x : (e.left + e.right) / 2;
+      // Past the edge an iPhone's own scroll has told how far out the finger is; that stands.
+      finger = { x, y: pushed ? finger.y : edge, at: now() };
+      if (silent()) { const back = caretNear(c, edge, x); if (back) setEnd(sel, back); }
+    } else if (box) finger = { x: box.x, y: pushed && speedAt(finger.y, e) * speedAt(box.y, e) > 0 ? finger.y : box.y, at: now() };
+    else finger.at = now();   // in the column, at no place that can be told: the finger is where it was, more or less
     armLease();
-    if (edgeScrollSpeed({ y: finger.y, top: e.top, bottom: e.bottom })) {
+    if (speedAt(finger.y, e)) {
       if (!raf) raf = frame(tick);
     } else {
       stopScroll();
@@ -383,21 +539,37 @@ export function startSelectionDrag(deps = {}) {
   // A scroll of the column the drag did not make, far in one go: the browser showing an end it put somewhere
   // else. Put it back before it paints.
   // A mouse drag's column moves only by tick() and the wheel: the browser's own autoscroll is undone.
-  const onScroll = (/** @type {Event} */ ev) => {
-    if (!dragging || !col || ev.target !== col) return;
+  // So is an iPhone's, whose size says how far past the edge the finger is.
+  const onScroll = (/** @type {Event | null} */ ev) => {
+    if (!dragging || !col || (ev && ev.target !== col)) return;
     if (mouseDown) {
       if (now() - wheelAt < 250) knownTop = col.scrollTop;
       else if (col.scrollTop !== knownTop) col.scrollTop = knownTop;
       return;
     }
-    if (Math.abs(col.scrollTop - knownTop) > col.clientHeight * 0.6) col.scrollTop = knownTop;
+    const by = col.scrollTop - knownTop;
+    if (silent()) {
+      if (Math.abs(by) < 1) return;
+      // Safari's own goes the way the finger is. Any other is the page's (a picture came in above, and the words kept
+      // their place): that one stands.
+      const e = readingEdges(col), near = APPLE_INSET + 2 * lineHeightOf(col);
+      const his = by > 0 ? finger.y > Math.min(e.bottom, win.innerHeight) - near : finger.y < e.top + near;
+      if (!his && Math.abs(by) <= col.clientHeight * 0.6) { knownTop = col.scrollTop; return; }
+      col.scrollTop = knownTop;
+      if (!his) return;
+      pushed = true;
+      finger = { x: finger.x, y: fingerFrom(by, col.getBoundingClientRect(), win.innerHeight), at: now() };
+      armLease();
+      if (!raf) raf = frame(tick);
+      return;
+    }
+    if (Math.abs(by) > col.clientHeight * 0.6) col.scrollTop = knownTop;
     else knownTop = col.scrollTop;
   };
   const onPointerMove = (/** @type {PointerEvent} */ e) => {
     if (!mouseDown || !col) return;
     finger = { x: e.clientX, y: e.clientY, at: now() };
-    const ed = readingEdges(col);
-    if (edgeScrollSpeed({ y: finger.y, top: ed.top, bottom: ed.bottom })) { if (!raf) raf = frame(tick); }
+    if (speedAt(finger.y, readingEdges(col))) { if (!raf) raf = frame(tick); }
     else stopScroll();
   };
   const onWheel = () => { wheelAt = now(); };
@@ -411,6 +583,7 @@ export function startSelectionDrag(deps = {}) {
   };
   const onPointerDown = (/** @type {PointerEvent} */ e) => {
     pointer = e.pointerType || 'mouse';
+    shift = null;
     if (dragging) endDrag();          // a new touch: no lift was heard, and the drag is over
     if (pointer === 'mouse' && e.button === 0) {
       const c = liveColumnOf(/** @type {Node} */ (e.target));
@@ -432,11 +605,12 @@ export function startSelectionDrag(deps = {}) {
   };
   const onPointerUp = (/** @type {Event} */ e) => {
     if (!mouseDown) { if (e && e.type === 'pointerup') onTouchLift(e); return; }
-    mouseDown = false;
     pinEnd();
+    mouseDown = false;
     endDrag();
   };
   const onKey = () => { keyAt = now(); };
+  _shifted = (c, by) => { shift = apple && pointer !== 'mouse' && finger.at > -Infinity ? { col: c, by, y: finger.y } : null; };
 
   doc.addEventListener('selectionchange', onSelectionChange);
   doc.addEventListener('scroll', onScroll, { capture: true, passive: true });
@@ -450,6 +624,7 @@ export function startSelectionDrag(deps = {}) {
   doc.addEventListener('keydown', onKey, true);
   return () => {
     endDrag();
+    _shifted = null;
     doc.removeEventListener('selectionchange', onSelectionChange);
     doc.removeEventListener('scroll', onScroll, true);
     doc.removeEventListener('contextmenu', onContextMenu, true);

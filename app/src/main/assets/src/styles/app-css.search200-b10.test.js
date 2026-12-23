@@ -57,7 +57,7 @@ describe('B10 item 1 — the mini title band', () => {
   it('hangs from a zero-height sticky anchor at its bottom edge, taking no room', () => {
     const anchor = decls('.mini-title-anchor');
     expect(anchor.position).toBe('sticky');
-    expect(anchor.top).toBe('0');
+    expect(anchor.top).toBe('var(--sel-under, 0px)');
     expect(anchor.height).toBe('0');
     const band = decls('.mini-title');
     expect(band.position).toBe('absolute');

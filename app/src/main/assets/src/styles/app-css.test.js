@@ -530,6 +530,16 @@ describe('app.css: the footnote number and its card', () => {
     expect(ruleBlock(CSS, '.fn-ref::before {')).toContain("content:'\\2060'");
     expect(ruleBlock(CSS, '.fn-ref > .fn-tap {')).toMatch(/width:calc\(100% \+ 28px\); aspect-ratio:1/);
   });
+
+  // Safari takes a point on an absolutely placed pseudo-element of an inline box for a point of the whole paragraph: a
+  // selection drawn past a footnote number sprang to the paragraph's first words (12-22 to 12-23, every iPhone).
+  it('a mark in the running text has no tap area made of a pseudo-element', () => {
+    for (const mark of ['.fn-ref', '.verse-notes-mark']) {
+      expect(ruleBlock(CSS, mark + ' {')).toMatch(/display: ?inline;/);
+      for (const m of CSS.matchAll(new RegExp('\\' + mark + '::(?:before|after) \\{([^}]*)\\}', 'g'))) expect(m[1]).not.toMatch(/position: ?absolute/);
+      expect(ruleBlock(CSS, mark + ' > .fn-tap {')).toMatch(/position: ?absolute/);
+    }
+  });
   it('the card keeps clear of the player and the keyboard, and its words scroll inside it', () => {
     const card = ruleBlock(CSS, '.note-card {');
     expect(card).toMatch(/--under:calc\(max\(var\(--dock-sys\), var\(--keyboard-height, 0px\)\) \+ 8px\)/);
