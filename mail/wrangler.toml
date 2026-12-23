@@ -7,7 +7,7 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "mail"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "9d071287-3196-40c3-9cb6-27e664f01765"
 
 # How many messages a network sent lately, in this object's memory only: it never writes to its storage.
 [[durable_objects.bindings]]
