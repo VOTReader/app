@@ -8,20 +8,22 @@ import { useSettingsFind } from './settings-find.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
 /* The name block every settings row shares: its place while finding ("Reading · The page"), its name, its line.
-   children: anything that belongs under the line inside the block (a More button, a live status line). */
-export function SetRowText({ place = null, label, labelId = undefined, desc = null, descId = undefined, children = null }) {
+   children: anything that belongs under the line inside the block (a More button, a live status line).
+   told: the row's one control says the name and the line itself, so a screen reader meets the row once, not three times. */
+export function SetRowText({ place = null, label, labelId = undefined, desc = null, descId = undefined, told = undefined, children = null }) {
   return (
     <span className="settings-row-text">
       {place ? <span className="ws2-place">{place}</span> : null}
-      <span className="settings-row-label" id={labelId}>{label}</span>
-      {desc ? <span className="settings-row-desc" id={descId}>{desc}</span> : null}
+      <span className="settings-row-label" id={labelId} aria-hidden={told}>{label}</span>
+      {desc ? <span className="settings-row-desc" id={descId} aria-hidden={told}>{desc}</span> : null}
       {children}
     </span>
   );
 }
 
 /* WS1 settings (U 8.7, 2026-11-11): a settings row is its name, its plain line, and the control. The line is
-   always shown (no "i" button to open it) and describes the switch.
+   always shown (no "i" button to open it) and describes the switch. The whole row is the switch: a tap on its words
+   turns it, so nobody has to hit 44 px (access, 12-23).
    WS2 settings (st-find): while the Settings find holds words, a row whose name, line and `find` words do not
    match draws nothing, and one that does draws its place ("Reading · The page") above its name. */
 export function SettingsRow({ label, desc = null, checked, onToggle, find = '' }) {
@@ -30,31 +32,24 @@ export function SettingsRow({ label, desc = null, checked, onToggle, find = '' }
   if (!f.show) return null;
   return (
     <div className="settings-row" data-found={f.place ? '' : undefined}>
-      <div className="settings-row-head">
-        <SetRowText place={f.place} label={label} desc={desc} descId={descId} />
-        <label className="settings-toggle">
-          {/* P1-9 (Wave 0): the text label is a SIBLING span, so this
-              wrapping <label> gives the input no accessible name — TalkBack
-              announced "checkbox, checked" with no name on every settings
-              toggle. aria-label supplies the name; role="switch" +
-              aria-checked supply the on/off semantics (the native checkbox
-              stays underneath — app.css styles the track off input:checked,
-              and the focus-visible ring lands on the track via the
-              input:focus-visible ~ .settings-toggle-track rule). */}
-          <input
-            type="checkbox"
-            role="switch"
-            checked={checked}
-            aria-checked={!!checked}
-            aria-label={label}
-            aria-describedby={desc ? descId : undefined}
-            onChange={onToggle}
-          />
-          <div className="settings-toggle-track" />
-          <div className="settings-toggle-thumb" />
-        </label>
-      </div>
+      <label className="settings-row-head">
+        <SetRowText place={f.place} label={label} desc={desc} descId={descId} told />
+        <Toggle label={label} on={checked} descId={desc ? descId : undefined} onChange={onToggle} />
+      </label>
     </div>
+  );
+}
+
+/* The switch itself; its row is the <label> around it. aria-label names it (its words are aria-hidden: `told`);
+   role="switch" + aria-checked say on or off. The native checkbox stays underneath: app.css draws the track off
+   input:checked, and the focus ring lands on the track (input:focus-visible ~ .settings-toggle-track). */
+export function Toggle({ label, on, descId = undefined, onChange }) {
+  return (
+    <span className="settings-toggle">
+      <input type="checkbox" role="switch" checked={on} aria-checked={!!on} aria-label={label} aria-describedby={descId} onChange={onChange} />
+      <span className="settings-toggle-track" />
+      <span className="settings-toggle-thumb" />
+    </span>
   );
 }
 

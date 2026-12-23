@@ -18,17 +18,15 @@ import { h, Fragment } from '../jsx-h.js';
 import { AnsSheet } from '../sheets/AnswersSheets.jsx';
 import { Chev } from './AnswersParts.jsx';
 import { SEP } from '../../utils/answers-browse.js';
+import { Toggle } from './SettingsRow.jsx';
 
 /** f10b: the Fold switch (the kit toggle), off by default, remembered per topic by the page. */
 export function FoldRow({ on, onChange }) {
   return (
-    <div className="ans-row is-2">
-      <span className="ans-row-body"><span className="ans-row-title">Fold sections</span><span className="ans-row-sub">Show headings only. Find and search still open them.</span></span>
-      <label className="settings-toggle">
-        <input type="checkbox" role="switch" checked={on} aria-checked={on} aria-label="Fold sections" onChange={(e) => onChange(e.target.checked)} />
-        <span className="settings-toggle-track" /><span className="settings-toggle-thumb" />
-      </label>
-    </div>
+    <label className="ans-row is-2">
+      <span className="ans-row-body" aria-hidden="true"><span className="ans-row-title">Fold sections</span><span className="ans-row-sub" id="ans-fold-sub">Show headings only. Find and search still open them.</span></span>
+      <Toggle label="Fold sections" on={on} descId="ans-fold-sub" onChange={(/** @type {any} */ e) => onChange(e.target.checked)} />
+    </label>
   );
 }
 

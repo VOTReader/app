@@ -75,7 +75,7 @@ describe('settings filter and lazy progress', () => {
     expect(screen.queryByRole('button', { name: 'Back up now' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Clear the search' }));
     expect(groupHeads()).toHaveLength(8);   // the root's eight group rows
-    expect(groupHead('Appearance').getAttribute('aria-expanded')).toBe('false');
+    expect(groupHead('Appearance').getAttribute('aria-expanded')).toBeNull();
     expect(document.activeElement).toBe(screen.getByLabelText('Find settings'));
   });
 
@@ -1705,7 +1705,7 @@ describe('settings groups — each group is its own screen (WS1 st-root)', () =>
   it('the root shows the eight groups as rows, then Show me around and About as rows of their own', () => {
     renderSettings({}, { onAbout: () => {} }, { expandGroups: false });
     expect(groupHeads().map((h) => h.querySelector('.settings-section-label').textContent)).toEqual(GROUPS);
-    for (const label of GROUPS) expect(groupHead(label).getAttribute('aria-expanded')).toBe('false');
+    for (const label of GROUPS) expect(groupHead(label).getAttribute('aria-expanded')).toBeNull();
     expect(screen.getByRole('button', { name: /^Show me around/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^About VOTReader/ })).toBeTruthy();
     // The root mounts no setting rows.

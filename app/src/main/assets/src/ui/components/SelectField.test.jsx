@@ -39,7 +39,7 @@ describe('SelectField — description', () => {
     render(<SelectField eyebrow="Test" title="Row" label="Row" desc={node} line="one plain line" value="a" options={OPTIONS} onChange={() => {}} />);
     expect(screen.getByText('one plain line')).toBeTruthy();
     expect(screen.queryByText(/AI assistance/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More about Row' }));
     expect(screen.getByText(/AI assistance/)).toBeTruthy();
     expect(screen.getByText('rule one')).toBeTruthy();
   });

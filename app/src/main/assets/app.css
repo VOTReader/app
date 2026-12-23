@@ -3851,7 +3851,8 @@
     .settings-card { overflow:hidden; }
     .settings-row { display:flex; flex-direction:column; align-items:stretch; gap:0; padding:0; margin:0; background:none; border:none; border-radius:0; }
     .settings-card > .settings-row:last-child { border-bottom:none; }
-    .settings-row-head { display:flex; align-items:center; row-gap:8px; }
+    .settings-row-head { position:relative; display:flex; align-items:center; row-gap:8px; }
+    label:is(.settings-row-head, .ans-row) { cursor:pointer; }   /* the whole row is the switch */
     .settings-row-grow { flex:1 1 auto; min-width:0.5rem; }
     .settings-row-text { flex:1; min-width:0; }
     .settings-row-value { text-align:right; }
@@ -3863,6 +3864,7 @@
     .settings-row-desc li::marker { color:var(--gold-dim); }
     /* Compact select trigger — the label stays in place; value + chevron open the sheet */
     .settings-select-trigger { display:flex; align-items:center; justify-content:flex-end; gap:0.35rem; cursor:pointer; font-family:inherit; }
+    .settings-select-trigger::after { content:""; position:absolute; inset:0; }   /* a tap on the row's words opens it too */
     @media (hover:hover){ .settings-select-trigger:hover .settings-row-value{ color:var(--gold-bright); } }
     /* Skip Buttons (player-1025): − [10] s + */
     .settings-step-input { width:2.2em; min-height:44px; text-align:right; font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; color:var(--text-1); background:transparent; border:0; border-radius:6px; padding:0; -moz-appearance:textfield; appearance:textfield; }
@@ -3871,7 +3873,7 @@
     /* max-width + shrinkable label: 300%-cap spill fix (chip must never run
        off-screen; the mini toggle stays, the label wraps). */
     .settings-toggle { position:relative; width:44px; height:26px; flex-shrink:0; }
-    .settings-toggle input { opacity:0; width:0; height:0; position:absolute; }
+    .settings-toggle input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; }
     .settings-toggle-track { position:absolute; inset:0; border-radius:13px; background:var(--track); transition:all 0.25s ease; cursor:pointer; }
     .settings-toggle input:checked ~ .settings-toggle-track { background:var(--gold); }
     .settings-toggle-thumb { position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--text-2); transition:transform 0.25s ease; pointer-events:none;  }
@@ -5900,7 +5902,7 @@
     .ws1-txtsize-foot { display:flex; align-items:center; gap:var(--sp-2); padding:var(--sp-1) var(--card-pad) var(--sp-3); }
     .ws1-txtsize-foot .txtsize-value { font-family:var(--font-ui); font-size:var(--ts-value); letter-spacing:0; color:var(--text-1); }
     .ws1-door { margin:0 0 var(--sp-3); }
-    .ws1-more { align-self:flex-start; margin-top:var(--sp-2); }
+    .ws1-more { position:relative; z-index:1; align-self:flex-start; margin-top:var(--sp-2); }   /* over the row's own tap */
     .ws1-settings .ws1-more-body { padding:0 var(--card-pad) var(--sp-3); }
     /* A Settings summary is never cut, so it wraps: with the base nowrap left on, a long one ran past the card at 360
        ('A short tour: thirteen stops, about three minu', rel12 picture 1) and under its chevron (Sharing). */

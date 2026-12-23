@@ -22,7 +22,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ListRow, Segmented, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
-import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, RadioRows } from '../components/SettingsRow.jsx';
+import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, RadioRows, Toggle } from '../components/SettingsRow.jsx';
 import { settingsFindContext, SettingsSection, Findable, findMatches, typedWords, useSettingsFind } from '../components/settings-find.jsx';
 import { InstallRow } from '../components/InstallCard.jsx';
 import { MovePhoneSheet, moveTitle } from '../components/MovePhoneSheet.jsx';
@@ -203,8 +203,9 @@ function HistoryClearRow({ historyCount, onClearHistory }) {
    root   - one row on the Settings root (icon chip, name, current values, chevron); a tap opens its screen.
    screen - the open group's body alone (the bar carries its name); a closed group draws nothing.
    search - a matching group under its own small head, open, while the find field holds words.
-   The head stays a .settings-group-head with aria-expanded in every mode, so the tour, the restore e2e and
-   the tests find a group the same way they always did. */
+   The head stays a .settings-group-head in every mode, so the tour, the restore e2e and the tests find a group the
+   same way; an open one says aria-expanded="true". A screen reader hears a root row as what it is, a row that opens a
+   page, and never meets the unseen head of an open one (access, 12-23: "collapsed" and "expanded, Appearance"). */
 const GROUP_ICONS = { appearance: 'sun', reading: 'book', listening: 'head', autoscroll: 'scroll', features: 'search',
   share: 'share', garden: 'img', data: 'data', progress: 'check', help: 'help' };
 function SettingsGroup({ sectionId = 'settings', label, sub, open, onToggle, hidden = false, mode = 'search', tag = null, findWords = null, children = null }) {
@@ -225,8 +226,8 @@ function SettingsGroup({ sectionId = 'settings', label, sub, open, onToggle, hid
   return (
     <section className={'settings-section is-' + mode + (open ? ' open' : '')} data-settings-group={sectionId}>
       <button type="button" className={'settings-group-head' + (root ? ' ui-row ui-row-press' : '') + (mode === 'screen' ? ' ws1-sr-only' : '')}
-        aria-expanded={open} aria-controls={open ? 'settings-group-' + sectionId : undefined} onClick={onToggle}
-        tabIndex={mode === 'screen' ? -1 : undefined}>
+        aria-expanded={root ? undefined : open} aria-controls={open ? 'settings-group-' + sectionId : undefined} onClick={onToggle}
+        tabIndex={mode === 'screen' ? -1 : undefined} aria-hidden={mode === 'screen' ? true : undefined}>
         {root ? <span className="ui-row-lead" aria-hidden="true"><UiIcon name={GROUP_ICONS[sectionId] || 'gear'} /></span> : null}
         <span className={root ? 'ui-row-text' : 'settings-group-titles'}>
           <span className={(root ? 'ui-row-title ' : '') + 'settings-section-label'}>{label}</span>
@@ -401,7 +402,7 @@ function SongsKeptRow() {
     <Findable text={deviceCopy("songs downloaded kept on this phone offline music manage")}>
     <div className="settings-row">
       <div className="settings-row-head">
-        <span className="settings-row-label">{deviceCopy("Songs on this phone")}</span>
+        <span className="settings-row-label" aria-hidden="true">{deviceCopy("Songs on this phone")}</span>
         <span className="settings-row-grow" />
         <button type="button" className="settings-select-trigger" aria-label={deviceCopy('Songs on this phone: ') + value + '. Manage'} onClick={(e) => { e.stopPropagation(); manage(); }}>
           <span className="settings-row-value">{value + ' · Manage'}</span>
@@ -1879,15 +1880,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                   on the phone, one switch, on by default, with their real size; with none, the dialog is as it was. */}
               {wipeAudioWords ? (
                 <div className="settings-row ws3-wipe-audio">
-                  <div className="settings-row-head">
-                    <SetRowText label={wipeAudioWords.label} />
-                    <label className="settings-toggle">
-                      <input type="checkbox" role="switch" checked={wipeAudio} aria-checked={wipeAudio} aria-label={wipeAudioWords.label}
-                        onChange={() => setWipeAudio((v) => !v)} />
-                      <div className="settings-toggle-track" />
-                      <div className="settings-toggle-thumb" />
-                    </label>
-                  </div>
+                  <label className="settings-row-head">
+                    <SetRowText label={wipeAudioWords.label} told />
+                    <Toggle label={wipeAudioWords.label} on={wipeAudio} onChange={() => setWipeAudio((v) => !v)} />
+                  </label>
                 </div>
               ) : null}
               {/* WS3 settings (st-wipe): Back up first, inside the dialog; the dialog stays open while it runs. */}
