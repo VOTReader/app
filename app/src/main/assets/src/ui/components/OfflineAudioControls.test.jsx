@@ -381,7 +381,7 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     expect(getByRole('tab', { name: 'On this phone' }).getAttribute('aria-selected')).toBe('true');
     expect(container.querySelector('.dl-store-big').textContent).toBe('9 MB');
     expect(container.textContent).not.toMatch(/Nothing is on this phone yet/);
-    fireEvent.click(getByRole('button', { name: /^Songs\s*2 songs\u00a0· 9 MB/ }));
+    fireEvent.click(getByRole('button', { name: /^Songs\s*2 songs\u00a0· 9\u00a0MB/ }));
     expect(window.__openSongs).toHaveBeenCalledWith([{ k: 'list', v: 'kept' }], 'Downloads');
     delete window.__openSongs;
     cleanup();

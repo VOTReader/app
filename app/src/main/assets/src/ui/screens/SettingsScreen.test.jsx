@@ -1730,7 +1730,7 @@ describe('Android v3 import — native stream not closed until the confirm settl
    screen-reader order, same discipline as the auto-scroll disclosure.
    ─────────────────────────────────────────────────────────────────────── */
 describe('settings groups — each group is its own screen (WS1 st-root)', () => {
-  const GROUPS = ['Appearance', 'Reading', 'Listening', 'Search, tabs and history', 'Sharing', 'A Return to The Garden',
+  const GROUPS = ['Appearance', 'Reading', 'Listening', 'Search, tabs and history', 'Sharing', 'The Garden',
     'Your data', 'Reading progress'];
   const back = () => fireEvent.click(screen.getByRole('button', { name: 'Back to Settings' }));
 

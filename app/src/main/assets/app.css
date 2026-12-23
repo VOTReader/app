@@ -1655,8 +1655,8 @@
       .dl-screen, .dl-sheet { --dl-brick:#c4664a; }
       body.light .dl-screen, body.light .dl-sheet { --dl-brick:#9b3a2a; }
       .dl-store { margin:0; }
-      .dl-store-top { display:flex; align-items:baseline; justify-content:space-between; gap:var(--sp-3); }
-      .dl-store-big { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-title); font-weight:500; line-height:1.2; }
+      .dl-store-top { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 var(--sp-3); }
+      .dl-store-big { color:var(--text-1); font-family:var(--font-serif); font-size:var(--fs-22); font-weight:500; line-height:1.2; }
       .dl-store-free, .dl-store-line { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
       .dl-store-line { margin:2px 0 var(--sp-3); }
       .dl-store-bar.ui-progress { height:4px; }

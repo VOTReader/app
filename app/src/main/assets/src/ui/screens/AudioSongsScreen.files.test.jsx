@@ -250,7 +250,7 @@ describe('a song page\'s Download the MP3', () => {
     renderScreen([{ k: 'song', v: 'fam-a' }]);
     const lead = SongCatalog.versionsOf(SongCatalog.familyById('fam-a'))[0];
     const row = [...document.querySelectorAll('.song-page-about .ui-row')].find((r) => r.querySelector('.ui-row-title')?.textContent === 'Download the MP3');
-    expect(row.querySelector('.ui-row-meta').textContent).toBe(formatSongBytes(lead.b) + '\u00a0· plays in any music player');
+    expect(row.querySelector('.ui-row-meta').textContent).toBe(formatSongBytes(lead.b).replace(' ', '\u00a0') + '\u00a0· plays in any music player');
     await act(async () => { fireEvent.click(row.querySelector('button') || row); });
     expect(spy).toHaveBeenCalledWith(lead);
     expect(screen.getByText('Saved to your Downloads folder')).toBeTruthy();

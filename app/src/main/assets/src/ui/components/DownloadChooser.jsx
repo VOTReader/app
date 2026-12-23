@@ -20,7 +20,7 @@
 import { formatBytes, SPACE_MARGIN } from './OfflineAudioControls.jsx';
 import { VoicePickSheet } from './VoicePicker.jsx';
 import { DownloadConfirmSheet, holdForWifi, heldForWifi, subscribeHeld } from './DownloadConfirm.jsx';
-import { ListGroup, ListRow, SectionLabel, Chip } from './UiParts.jsx';
+import { ListGroup, ListRow, SectionLabel, Chip, whole } from './UiParts.jsx';
 import { downloadVoiceOptions } from './CollectionDownload.jsx';
 import { formatClock } from './AudioSeekSlider.jsx';
 import {
@@ -188,7 +188,7 @@ function GroupRow({ node, noun, wanted, off, open, onOpen, onBox, sub, level, ch
         <button type="button" className="dl-row-main" onClick={onOpen} aria-expanded={open} aria-controls={panel}>
           <span className="dl-row-copy">
             <strong>{node.title}</strong>
-            <small>{line}</small>
+            <small>{whole(line)}</small>
             {state === 'none' && removing && removing === s.here ? <em className="dl-remove-note">Will be removed</em>
               : removing ? <em className="dl-remove-note">{removing + ' will be removed'}</em>
               : <PhoneMark here={s.here} count={s.count} />}

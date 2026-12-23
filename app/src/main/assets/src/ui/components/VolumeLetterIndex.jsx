@@ -6,7 +6,7 @@
    By, The Blessed, The Holy Days): one component, thirteen routes.
 
    Built from the UI pass's parts as a study's contents page is (vot-ui,
-   2026-11-15): the contents hero with Play all in it, the card that says where
+   2026-11-15): the contents hero with Listen in it, the card that says where
    the reader is (once a letter has been read), then one grouped list. A row is the letter's number in gold down the left edge
    (12-22: it was words in the meta line, and a list of 60 could not be scanned for one), its name, and one line of
    facts under it, the date and the reading time. A collection without dates (Words To Live By, 149 and 203 entries) has
@@ -55,12 +55,12 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
     const date = item === preface ? '' : letterDate(item.date);
     const chip = minChip(item);
     if (!date && !chip) return null;
-    return <>{date}{date && chip ? ' · ' : null}{chip}</>;
+    return <>{date}{date && chip ? '\u00a0· ' : null}{chip}</>;
   };
   /** The next card's line: "Letter 12 · April 18, 2005 · ~7 min". */
   const nextFacts = (item) => {
     const o = overOf(item), f = factsOf(item);
-    return o || f ? <>{o}{o && f ? ' · ' : null}{f}</> : null;
+    return o || f ? <>{o}{o && f ? '\u00a0· ' : null}{f}</> : null;
   };
   /** A row's line: its number is in the gutter, so the date and the time, and "Preface" for the one without a number. */
   const rowFacts = (item) => (overOf(item) && item.num == null || item === preface ? nextFacts(item) : factsOf(item));
@@ -71,7 +71,7 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
       <ContentsHero label={eyebrow || 'The Volumes of Truth'} title={volumeTitle} line={sub}>
         {/* Streaming audio (2026-08-05): the whole collection queued as one album. Absent until the lazy corpus with
             AUDIO_MANIFEST lands. */}
-        {onPlayAll ? <div className="hero-play-row"><UiButton small icon="play" onClick={onPlayAll}>Play all</UiButton></div> : null}
+        {onPlayAll ? <div className="hero-play-row"><UiButton small icon="play" onClick={onPlayAll}>Listen</UiButton></div> : null}
       </ContentsHero>
       {next ? (
         <NextCard step={next.k} title={next.ch.title}

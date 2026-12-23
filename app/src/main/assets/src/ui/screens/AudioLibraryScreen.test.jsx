@@ -321,7 +321,7 @@ describe('AudioLibraryScreen -- the Downloads line speaks the dl-rework queue', 
       batch: () => ({ done: 3, total: 30 }),
     });
     renderScreen();
-    expect(sub()).toContain('Downloading\u00a0· 3 of 30 recordings\u00a0· 191 MB left');
+    expect(sub()).toContain('Downloading\u00a0· 3 of 30 recordings\u00a0· 191\u00a0MB left');
   });
 
   it('names what did not download yet when only the will-try-again list is left', () => {

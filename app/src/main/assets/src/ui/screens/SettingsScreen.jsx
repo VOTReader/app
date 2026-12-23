@@ -45,7 +45,7 @@ import { keepView, viewOf } from '../../utils/tab-view.js';
 const GROUP_TITLES = {
   appearance: 'Appearance', reading: 'Reading', listening: 'Listening', autoscroll: 'Auto-scroll',
   // intuit-fix #74: the group holds Search, Tabs, History and the top bar's bookmark switch, named for what a reader looks for
-  features: 'Search, tabs and history', share: 'Sharing', garden: 'A Return to The Garden', data: 'Your data',
+  features: 'Search, tabs and history', share: 'Sharing', garden: 'The Garden', data: 'Your data',
   progress: 'Reading progress', help: 'Help',
 };
 
@@ -208,7 +208,7 @@ function HistoryClearRow({ historyCount, onClearHistory }) {
    same way; an open one says aria-expanded="true". A screen reader hears a root row as what it is, a row that opens a
    page, and never meets the unseen head of an open one (access, 12-23: "collapsed" and "expanded, Appearance"). */
 const GROUP_ICONS = { appearance: 'sun', reading: 'book', listening: 'head', autoscroll: 'scroll', features: 'search',
-  share: 'share', garden: 'img', data: 'data', progress: 'check', help: 'help' };
+  share: 'share', garden: 'flower', data: 'data', progress: 'check', help: 'help' };
 function SettingsGroup({ sectionId = 'settings', label, sub, open, onToggle, hidden = false, mode = 'search', tag = null, findWords = null, children = null }) {
   if (hidden) return null;
   if (mode === 'screen' && !open) return null;
@@ -1284,7 +1284,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const gardenOptions = gardenSizes();
   const gardenSub = gardenSizesNote(PlatformBridge.isAndroid);
   const gardenDoor = typeof onOpenGarden === 'function'
-    ? <UiButton wide icon="img" className="ws2-garden-door" onClick={() => { setGardenPick(false); onOpenGarden(); }}>Open A Return to The Garden</UiButton> : null;
+    ? <UiButton wide icon="flower" className="ws2-garden-door" onClick={() => { setGardenPick(false); onOpenGarden(); }}>Open The Garden</UiButton> : null;
 
   return (
     <ScreenLayout

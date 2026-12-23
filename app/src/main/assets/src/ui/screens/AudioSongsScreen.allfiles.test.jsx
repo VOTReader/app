@@ -120,7 +120,7 @@ describe('Download everything', () => {
     await install();
     renderScreen([{ k: 'hub' }]);
     const row = screen.getByRole('button', { name: /^Download everything/ });
-    expect(row.textContent).toContain('All 2 playlists\u00a0· 3 files\u00a0· ' + formatSongBytes(TOTAL));
+    expect(row.textContent).toContain('All 2 playlists\u00a0· 3 files\u00a0· ' + formatSongBytes(TOTAL).replace(' ', '\u00a0'));
   });
 
   it('no ready-made file anywhere: no row', async () => {

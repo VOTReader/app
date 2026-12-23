@@ -20,6 +20,7 @@ A place in Settings is written "in Settings, under Your data" (no arrows). "Tap"
 - **the Letters**: all of them together, like "the Bible". **a letter**, **this letter**: one. "chapters and letters" in lower case.
 - **translation**: the words of a Bible (NKJV, KJV). Not edition or version. The two Restored Name editions keep their name.
 - **voice**: who reads a recording aloud, for letters and for the Bible alike. Not edition.
+- **Listen**: the button that has this page read aloud: a letter, a chapter, a whole volume or book. **Play all**: a list of recordings or songs, from its top.
 - **recording**: the sound of one chapter or letter. Not track, audio, reading. **song**: a song.
 - **Up next**: what plays after this. Not queue.
 - **Saved**: what a reader starred. **Download / Downloads / On this phone**: what plays offline, songs too. Not keep. **MP3 files**: a song handed over as a file.
