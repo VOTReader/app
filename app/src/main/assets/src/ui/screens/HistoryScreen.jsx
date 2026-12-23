@@ -20,7 +20,7 @@ import { usePlans } from '../../utils/plan-runs.js';
 /**
  * Everything about one entry a reader might type to find it again, lowercased
  * into one haystack — the same substring contract Notes / Bookmarks / Links
- * use. Composed in DISPLAY order ("Psalms 23", "Volume One 4") so a natural
+ * use. Composed in DISPLAY order ("Psalm 23", "Volume One 4") so a natural
  * two-word query matches as a plain substring without tokenizing.
  *
  * @param {any} entry
@@ -46,7 +46,7 @@ function _entrySearchText(entry) {
     const words = historyEntryWords(entry);
     parts.push(entry.studyTitle, entry.studySlug, words.title, entry.chapterTitle, words.num, 'Part ' + entry.chapterNum);
   } else {
-    // Book title FIRST, then the number: "psalms 23" is one substring of it.
+    // Book title FIRST, then the number: "psalms 23" is one substring of it ("psalm 23" too: utils/list-find.js).
     parts.push(entry.bookTitle, entry.bookTitle + ' ' + entry.chapterNum,
       entry.chapterTitle, 'Chapter ' + entry.chapterNum, entry.bookId);
   }

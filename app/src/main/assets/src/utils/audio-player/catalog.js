@@ -17,6 +17,7 @@ import {
   _sections,
   trackUrl,
 } from './core.js';
+import { chapterName } from '../chapter-name.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
 /** @typedef {import('../audio-player.js').Rendition} Rendition */
@@ -340,7 +341,7 @@ export function _tracksFor(volKey, item, collectionLabel) {
   // A per-chapter Bible edition titles by CHAPTER (owner directive
   // 2026-08-10): a book's parts share one item title, so 150 desk rows, 150
   // shelf rows, 150 bar titles and 150 native cards all read "Psalms" and told
-  // the listener nothing about which one they were hearing. "Psalms 117" is
+  // the listener nothing about which one they were hearing. "Psalm 117" is
   // the recording's name; the chapter still rides partLabel as well, which is
   // where the desk's head line, the jump-to-text and the read credit read it.
   const byChapter = _isBibleVol(volKey) && parts.length > 1;
@@ -350,7 +351,7 @@ export function _tracksFor(volKey, item, collectionLabel) {
     const chapter = byChapter ? _chapterOfLabel(partLabel) : 0;
     return {
       key,
-      title: chapter ? title + ' ' + chapter : title,
+      title: chapter ? chapterName(title, chapter) : title,
       sub: collectionLabel || null,
       url: _assetUrlFor(volKey, p[0]),
       readerCode: p[1] || '',

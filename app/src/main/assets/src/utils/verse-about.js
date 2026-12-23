@@ -15,6 +15,7 @@
 import { bookTitle } from '../data/plan-catalog.js';
 import { addScript } from './add-script.js';
 import { verseIdOf } from './scripture-web/verse-cites.js';
+import { chapterName } from './chapter-name.js';
 
 /** @typedef {{ bookId: string, chapter: number, verse: number, verseEnd: number }} VersePart */
 /** @typedef {{ bookId: string, chapter: number, verse: number, verseEnd: number, label: string }} RelatedVerse  verseEnd: the
@@ -40,7 +41,7 @@ export function partsOf(keys) {
 }
 
 /** "John 3:16", "John 3:16-18". @param {VersePart} p */
-export const partLabel = (p) => bookTitle(p.bookId) + ' ' + p.chapter + ':' + p.verse + (p.verseEnd > p.verse ? '-' + p.verseEnd : '');
+export const partLabel = (p) => chapterName(bookTitle(p.bookId), p.chapter + ':' + p.verse + (p.verseEnd > p.verse ? '-' + p.verseEnd : ''));
 
 /** @type {Promise<any> | null} */
 let _loading = null;

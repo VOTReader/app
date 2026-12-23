@@ -14,6 +14,7 @@ import { answersRetiredPlace } from './answers-retired.js';
 import { SONGS_SCREEN, decodeSongsRoute } from './songs-route.js';
 import { scrollKeyForTabWith } from './scroll-key.js';
 import { placesUnder } from './reading-list.js';
+import { chapterName } from './chapter-name.js';
 
 /**
  * The tab-state shape these helpers consume. Sourced from useTabs (P6k-A)
@@ -75,7 +76,7 @@ export function describeTab(tab) {
 
   // Scripture flow
   if (s === 'matthew-ch' || s === 'bible-ch') {
-    const title = book ? `${book.title} ${tab.chapterNum ?? ''}`.trim() : 'Reading';
+    const title = book ? chapterName(book.title, tab.chapterNum ?? '').trim() : 'Reading';
     const ot = book && OT_BOOK_IDS && OT_BOOK_IDS.has(book.id);
     const subtitle = book ?
     book.id === 'matthew' || book.id === 'matthew-plain' ? 'New Testament · Gospels' : ot ? 'Old Testament' : 'New Testament' :
@@ -242,7 +243,7 @@ export function scrollKeyForTab(/** @type {TabState} */ tab) { const under = pla
 
 
 /**
- * The name a Back button speaks for a captured nav origin (n177): "Back to Psalms 23" rather
+ * The name a Back button speaks for a captured nav origin (n177): "Back to Psalm 23" rather
  * than a bare "Back". No origin means Back goes Home (goNavOrigin's fallback).
  * @param {TabState | null | undefined} origin
  * @returns {string}

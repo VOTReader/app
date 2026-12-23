@@ -30,6 +30,7 @@ import {
 import { bookTitle, bookAt, chapterCount, runName } from '../data/plan-catalog.js';
 import { listOf } from '../data/plan-builder.js';
 import { placeOfKey, placeName } from './reading-order.js';
+import { chapterName } from './chapter-name.js';
 
 /** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
 /** @typedef {import('../data/plan-engine.js').PlanItem} PlanItem */
@@ -84,7 +85,7 @@ export function readingName(it) {
   const place = placeOfKey(it.k);
   const n = placeName(place);
   if (n.title) return { name: n.title, from: place && place.kind === 'letter' ? [n.collection, n.sub].filter(Boolean).join(' · ') : it.t || bidOf(it) === 'matthew' ? n.collection : '' };
-  return it.t ? { name: it.t, from: it.s || '' } : { name: (bookTitle(bidOf(it)) || bidOf(it)) + ' ' + chOf(it), from: '' };
+  return it.t ? { name: it.t, from: it.s || '' } : { name: chapterName(bookTitle(bidOf(it)) || bidOf(it), chOf(it)), from: '' };
 }
 
 /** @param {PlanRun} run @param {PlanItem} it @returns {Reading} */
@@ -115,7 +116,7 @@ function chaptersLabel(items) {
   }
   const said = runs.map((r) => {
     const a = r[0], z = r[r.length - 1], at = bookTitle(bidOf(a)) || bidOf(a);
-    return bidOf(a) !== bidOf(z) ? at + ' ' + chOf(a) + ' to ' + (bookTitle(bidOf(z)) || bidOf(z)) + ' ' + chOf(z) : at + ' ' + chOf(a) + (r.length > 1 ? '-' + chOf(z) : '');
+    return bidOf(a) !== bidOf(z) ? chapterName(at, chOf(a)) + ' to ' + chapterName(bookTitle(bidOf(z)) || bidOf(z), chOf(z)) : chapterName(at, chOf(a) + (r.length > 1 ? '-' + chOf(z) : ''));
   });
   if (said.length <= 2) return said.join(', ');
   const more = items.length - runs[0].length;

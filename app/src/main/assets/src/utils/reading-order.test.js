@@ -28,7 +28,7 @@ const has = new Set(keys);
 function everyPage() {
   const out = [];
   for (const [id, book] of Object.entries({ ...g.BOOKS, 'matthew-plain': g.MATTHEW_PLAIN })) {
-    for (const c of book.chapters) out.push([id + ':' + c.num, book.title + ' ' + c.num]);
+    for (const c of book.chapters) out.push([id + ':' + c.num, (id === 'psalms' ? 'Psalm' : book.title) + ' ' + c.num]);
   }
   for (const col of COLLECTIONS) {
     if (col.volKey in NOT_IN_READING_ORDER) continue;

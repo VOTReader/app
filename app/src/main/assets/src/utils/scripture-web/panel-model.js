@@ -22,6 +22,7 @@ import { refOfVerse, arcsTouching, chapterRange } from './pick.js';
 import { clampCamera, fitPPV, verseToX } from './geometry.js';
 import { citationsForVerse, letterCiteSites, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel } from './describe.js';
+import { psalmName } from '../chapter-name.js';
 
 /**
  * One verse's text in the reader's translation, or '' until the Bible corpus has landed (the
@@ -164,7 +165,7 @@ export function zoomChapterOf(g, ids, near = -1) {
 /** A chapter's name for the zoom row: "Isaiah 7". @param {any} g @param {number} ci */
 export function chapterName(g, ci) {
   const ch = g.chapters[ci];
-  return ch ? g.books[ch[0]].title + ' ' + ch[1] : '';
+  return ch ? psalmName(g.books[ch[0]].title + ' ' + ch[1]) : '';
 }
 
 /**

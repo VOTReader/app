@@ -27,6 +27,7 @@ import { dotLine } from '../../utils/dot-line.js';
 import { useCorporaVersion } from '../../hooks/use-store-version.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
+import { psalmName } from '../../utils/chapter-name.js';
 
 /* The bundle-d slots, guarded so that rendering this screen alone (a test,
    or a host without bundle-d's slots) degrades to the raw key rather
@@ -50,9 +51,9 @@ function srcPlace(hlKey) {
  * @param {any} bkm @param {string} source @returns {{ name: string, where: string }}
  */
 export function bookmarkWords(bkm, source) {
-  var label = String(bkm.label || '').trim();
+  var label = psalmName(bkm.label).trim();
   var same = !label || label.toLowerCase() === String(source || '').trim().toLowerCase();
-  // A Bible place says its testament only when its own name is the row's title: after "Psalms 23:1" it told a reader
+  // A Bible place says its testament only when its own name is the row's title: after "Psalm 23:1" it told a reader
   // nothing and was cut off ("Old Testa…").
   var place = !same && /^bible:/.test(String(bkm.hlKey)) ? '' : srcPlace(bkm.hlKey);
   return { name: same ? (source || label || 'Bookmark') : label, where: dotLine([same ? '' : source, place, _bookmarkSourceNumber(bkm.hlKey)]) };

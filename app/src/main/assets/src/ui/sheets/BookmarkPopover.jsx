@@ -17,6 +17,7 @@ import { relativeDate } from '../../utils/dates.js';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 import { showUndoToast } from '../../utils/toast.js';
 import { opensAtLine, paragraphOf } from '../components/bookmark-place.js';
+import { psalmName } from '../../utils/chapter-name.js';
 
 /* feat-audit 2 (hub ruling 11-28): `here` is the place in view, handed over by the top bar's bookmark
    ({ key, words }; bookmark-place.js). Each bookmark shows where it opens; Move here, shown only where the place
@@ -81,14 +82,14 @@ export function BookmarkPopover({ bkmIds, x, y, onClose, onDeleteDone, here }) {
           var dateStr = relativeDate(bkm.created);
           var hasThought = !!(bkm.thought && bkm.thought.trim().length);
           var opens = opensAtLine(bkm);
-          var name = bkm.label || 'no name';   // the first of them is what the voice lands on
+          var name = psalmName(bkm.label) || 'no name';   // the first of them is what the voice lands on
           var canMove = !!(here && here.key && here.key !== paragraphOf(bkm.hlKey));
 
           return (
             <div key={bkm.id} className="bkm-popover-item">
               {!isConfirming && (
                 <>
-                  <div className="bkm-popover-label">{bkm.label || '(no name)'}</div>
+                  <div className="bkm-popover-label">{psalmName(bkm.label) || '(no name)'}</div>
                   {opens && <div className="bkm-popover-opens">{opens}</div>}
                   {dateStr && <div className="bkm-popover-date">{dateStr}</div>}
                   {/* Legacy records may still carry a saved thought — keep

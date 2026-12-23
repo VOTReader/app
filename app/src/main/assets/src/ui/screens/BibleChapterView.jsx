@@ -22,6 +22,7 @@ import { pageArrows } from '../pager/page-ends.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { HeroPlace } from '../components/HeroPlace.jsx';
 import { Headings } from '../components/Headings.jsx';
+import { chapterName } from '../../utils/chapter-name.js';
 
 /** Books set in lines, not in paragraphs. */
 const POETIC_BOOKS = new Set(['psalms', 'proverbs', 'songofsolomon', 'lamentations', 'ecclesiastes']);
@@ -207,7 +208,7 @@ export function BibleChapterView(props) {
   const heroRef = React.useRef(null);
   const heroTitle = showChapterTitle && !titleFocusHidden && displayChapterTitle ? displayChapterTitle : book.subtitle;
   const miniTitle = (
-    <MiniTitleBand heroRef={heroRef} pageKey={chapterKey} title={book.title + ' ' + chapter.num} />
+    <MiniTitleBand heroRef={heroRef} pageKey={chapterKey} title={chapterName(book.title, chapter.num)} />
   );
 
   // Only the page being read counts as read.
@@ -231,7 +232,7 @@ export function BibleChapterView(props) {
         onBack: navBack ? navBack.onBack : onIndex, backLabel: navBack ? navBack.label : book.title,
         arrows: pageArrows(ends),
         reading: true,
-        chapterBookmark: (book && chapter) ? { hlKey: 'bible:' + book.id + ':' + chapter.num, label: (book.title || book.id) + ' ' + chapter.num } : null,
+        chapterBookmark: (book && chapter) ? { hlKey: 'bible:' + book.id + ':' + chapter.num, label: chapterName(book.title || book.id, chapter.num) } : null,
         onSettings, onHistory, onSearch, theme, onThemeChange,
       })}
     >
@@ -272,7 +273,7 @@ export function BibleChapterView(props) {
                   <button type="button" className="ui-link hero-audio-own" onClick={inert ? undefined : pickOwn}>Read in {translationLabel(readerTranslation)}</button>
                 </div>
               )}
-              <h1 className="hero-title">{book.title} {chapter.num}</h1>
+              <h1 className="hero-title">{chapterName(book.title, chapter.num)}</h1>
               {titleText ? (titleIsTappable ? (
                 <button type="button" className="hero-title-action rd-hero-sub"
                   onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(true))} title="Hide the chapter title">

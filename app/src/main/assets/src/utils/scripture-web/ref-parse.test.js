@@ -36,7 +36,7 @@ describe('a reference, on the graph', () => {
     expect(place('jn 3 16')).toMatchObject({ kind: 'verse', label: 'John 3:16' });
     expect(place('Isaiah 53')).toMatchObject({ kind: 'chapter', label: 'Isaiah 53' });
     expect(place('Romans')).toMatchObject({ kind: 'book', label: 'Romans' });
-    expect(place('Psalm 23:1-6')).toMatchObject({ kind: 'range', label: 'Psalms 23:1-6' });
+    expect(place('Psalm 23:1-6')).toMatchObject({ kind: 'range', label: 'Psalm 23:1-6' });
     expect(place('1st cor 13')).toMatchObject({ kind: 'chapter', label: '1 Corinthians 13' });
   });
   it('a chapter range and a named passage frame their whole span', () => {

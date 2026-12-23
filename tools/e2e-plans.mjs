@@ -2,7 +2,7 @@
  * tools/e2e-plans.mjs - living with a reading plan, for weeks, on a phone (12-22).
  *
  * WHY. Corbin asked for a plan to be "a self-contained container while they are reading", with it plain whether his other
- * reading counts. So every case here begins with a reader who has reading of his own under way (Psalms 23, a little way
+ * reading counts. So every case here begins with a reader who has reading of his own under way (Psalm 23, a little way
  * down), then lives in a plan: with touches, the phone's Back, and the app closed and opened again on another day. After
  * every case his own reading has not moved: History, Continue reading and every page's place are what they were.
  *
@@ -115,7 +115,7 @@ const CASES = {
     await on('swipes and the Next card go through the day to its own page', { screen: 'plan-end', h1: 'Day 1 is done', parts: Array(n).fill('done').join(' ') }); await shot('done');
     await d.tap('Done'); await sleep(500); await on('Done leaves the plan', { plan: false });
     await d.root('Read'); const home = await page();
-    check(/Psalms 23/.test(home), 'Home still goes on with his own Psalms 23', home.slice(0, 260)); await shot('home');
+    check(/Psalm 23/.test(home), 'Home still goes on with his own Psalm 23', home.slice(0, 260)); await shot('home');
     await ownStays('a day read');
     await d.open('2026-12-23T07:10'); await d.root('Read'); check(/day 2/i.test(await page()), 'the next morning Home says day 2', (await page()).slice(0, 260));
     await intoPlan(); await on('and it opens on day 2', { bar: /Day 2/ });
@@ -293,7 +293,7 @@ const CASES = {
     await d.tap('Open tabs'); await sleep(900); await d.tap('History', '.tab-tile-open'); await sleep(700); await d.back(); await sleep(400); await same('back in the first tab: the plan as it was left');
     await d.tap('Footnote 3'); at.top = (await d.where()).top; await d.tap('Read chapter'); await sleep(700); const side = await d.where();
     await d.open('2026-12-22T21:40'); await on('closed on a side trip, it opens on it', { side: true, h1: side.h1 }); await d.back(); await sleep(500); await same('and Back is still the plan');
-    await d.back(); await sleep(400); check(!(await d.where()).plan, 'Back again leaves the plan'); await d.root('Read'); check(/Psalms 23|Genesis 5/.test(await page()), 'and Home still has his own reading', (await page()).slice(0, 200));
+    await d.back(); await sleep(400); check(!(await d.where()).plan, 'Back again leaves the plan'); await d.root('Read'); check(/Psalm 23|Genesis 5/.test(await page()), 'and Home still has his own reading', (await page()).slice(0, 200));
   },
 
   async screen() {

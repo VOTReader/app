@@ -4,6 +4,7 @@
 
 import { UiIcon } from '../components/UiIcon.jsx';
 import { bibleHlKey } from '../../utils/hl-keys.js';
+import { chapterName } from '../../utils/chapter-name.js';
 
 export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink }) {
   const target = refineRequest.target;
@@ -291,7 +292,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     }
     refinedTarget.key = isPartial ? baseKey + ':' + info.charStart + '-' + info.charEnd : baseKey;
     const baseLabel = item.title || target.label.replace(/\s\d+(?::\d+(?:-\d+)?)?$/, '');
-    refinedTarget.label = baseLabel + ' ' + target.chapter + ':' + verseFrag;
+    refinedTarget.label = chapterName(baseLabel, target.chapter + ':' + verseFrag);
     refinedTarget.text = info.text;
     refinedTarget.preview = info.text || (v1Obj && v1Obj.text) || '';
 
@@ -320,7 +321,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     );
   }
 
-  const titleText = (item.title || target.label.replace(/\s\d+$/, '')) + ' ' + target.chapter;
+  const titleText = chapterName(item.title || target.label.replace(/\s\d+$/, ''), target.chapter);
   const hasSelection = !!selInfo;
   const previewText = selInfo ? (selInfo.text || '') : '';
   // Step-context breadcrumb — tells the user WHERE they are in the flow and,

@@ -39,6 +39,7 @@ import { bucketDrawCount, fansOf } from './decode.js';
 import { walkDrawnRuns } from './chunk-walk.js';
 import { prophecySet, frameSet, inFrame, drawOrder } from './frame-set.js';
 import { kept, pairKept } from './filters.js';
+import { chapterName } from '../chapter-name.js';
 
 /** The most threads one pick returns: one past the tap chooser's eight, so the tap can tell eight
  * threads from the nearest eight of more (s27.3). */
@@ -491,7 +492,7 @@ export function refOfVerse(g, verseId) {
     chapter: ch[1],
     verse,
     chapterIndex: ci,
-    label: `${book.title} ${ch[1]}:${verse}`,
+    label: chapterName(book.title, ch[1] + ':' + verse),
   };
 }
 

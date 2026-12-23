@@ -32,6 +32,7 @@
 import { spanT } from './geometry.js';
 import { refOfVerse } from './pick.js';
 import { filterMasksOf } from './filters.js';
+import { chapterName } from '../chapter-name.js';
 
 /**
  * What a run of verses holds, in words: "Isaiah 50-57", "Isaiah 53:1-12", "Malachi 3 - Matthew 2"
@@ -40,9 +41,9 @@ import { filterMasksOf } from './filters.js';
  */
 export function areaLabel(g, lo, hi) {
   const a = refOfVerse(g, lo), b = refOfVerse(g, hi);
-  if (a.bookId !== b.bookId) return a.bookTitle + ' ' + a.chapter + ' - ' + b.bookTitle + ' ' + b.chapter;
-  if (a.chapter !== b.chapter) return a.bookTitle + ' ' + a.chapter + '-' + b.chapter;
-  return a.bookTitle + ' ' + a.chapter + ':' + a.verse + (b.verse > a.verse ? '-' + b.verse : '');
+  if (a.bookId !== b.bookId) return chapterName(a.bookTitle, a.chapter) + ' - ' + chapterName(b.bookTitle, b.chapter);
+  if (a.chapter !== b.chapter) return chapterName(a.bookTitle, a.chapter + '-' + b.chapter);
+  return chapterName(a.bookTitle, a.chapter + ':' + a.verse + (b.verse > a.verse ? '-' + b.verse : ''));
 }
 
 /**

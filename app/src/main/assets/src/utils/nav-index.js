@@ -38,6 +38,7 @@
  * @returns {NavItem[]}
  */
 import { bibleHlKey, entryHlBase, blockId } from './hl-keys.js';
+import { chapterName } from './chapter-name.js';
 
 export function buildNavIndex() {
   const sig = Object.keys(_allBooks()).length
@@ -95,7 +96,7 @@ export function buildNavIndex() {
         kind: 'bible-chapter',
         bookId: book.id,
         chapter: ch.num,
-        label: book.title + ' ' + ch.num,
+        label: chapterName(book.title, ch.num),
         category: bookCategory(book.id),
         title: book.title,
         aliases: aliases.map(a => a.toLowerCase())
@@ -376,7 +377,7 @@ export function searchNavIndex(query, limit) {
         const chRec = bookEntry.chapters.find(c => c.num === refP.chapter);
         if (chRec) {
           const isStudy = bookEntry.id === 'matthew';
-          const lbl = bookEntry.title + ' ' + refP.chapter + (refP.verse != null ? ':' + refP.verse + (refP.verseEnd ? '-' + refP.verseEnd : '') : '');
+          const lbl = chapterName(bookEntry.title, refP.chapter + (refP.verse != null ? ':' + refP.verse + (refP.verseEnd ? '-' + refP.verseEnd : '') : ''));
           bibleRefHit = isStudy ? {
             kind: 'study-chapter', bookId: bookEntry.id,
             chapter: refP.chapter, verse: refP.verse, verseEnd: refP.verseEnd,

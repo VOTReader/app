@@ -15,6 +15,7 @@ import { foldLower } from '../../utils/fold-accents.js';
 import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
+import { psalmName } from '../../utils/chapter-name.js';
 
 export function _linkEndpointCategory(ep) {
   if (!ep) return '';
@@ -108,6 +109,9 @@ export function _epSearchText(ep) {
   return foldLower([ep.label || '', _linkEndpointCategory(ep), ep.text || '', ep.preview || ''].join(' '));
 }
 
+/** An end's name as its row says it. @param {any} ep */
+const endName = (ep) => psalmName(ep && ep.label) || '(no longer here)';
+
 /* ── LinkRow (mock v2 l-links): From and To, each opening its own end; a door to My Web; ONE menu ── */
 /**
  * @param {{ key?: any, lnk: any, typed?: string | string[], onNavigateSource: any, onNavigateTarget: any, onMenu: any }} props typed: the search it was found by
@@ -117,7 +121,7 @@ export function LinkRow({ lnk, typed = '', onNavigateSource, onNavigateTarget, o
   var tgt = lnk.target;
   var date = (typeof relativeDate === 'function') ? relativeDate(lnk.created) : '';
   var half = function(ep, word, open) {
-    var label = ep && ep.label ? ep.label : '(no longer here)';
+    var label = endName(ep);
     var cat = _linkEndpointCategory(ep);
     var preview = (ep && (ep.text || ep.preview)) || '';
     return (
@@ -136,7 +140,7 @@ export function LinkRow({ lnk, typed = '', onNavigateSource, onNavigateTarget, o
       <div className="link-foot">
         <span className="link-foot-date">{date}</span>
         {/* intuit-fix #26: the gold "See in My Web" that sat here was the loudest thing on the card; it is in the ⋯ */}
-        <button type="button" className="ui-row-menu" onClick={function() { if (onMenu) onMenu(lnk); }} aria-label={'Link options: ' + [src, tgt].map(function(ep) { return ep && ep.label ? ep.label : '(no longer here)'; }).join(' and ')} title="Link options" aria-haspopup="dialog">
+        <button type="button" className="ui-row-menu" onClick={function() { if (onMenu) onMenu(lnk); }} aria-label={'Link options: ' + [src, tgt].map(function(ep) { return endName(ep); }).join(' and ')} title="Link options" aria-haspopup="dialog">
           <UiIcon name="more" />
         </button>
       </div>
@@ -148,8 +152,8 @@ export function LinkRow({ lnk, typed = '', onNavigateSource, onNavigateTarget, o
 /** @param {{ lnk: any, onClose: () => void, onNavigateSource: any, onNavigateTarget: any, onMyWeb?: any, onDelete: any }} props */
 export function LinkRowActionSheet({ lnk, onClose, onNavigateSource, onNavigateTarget, onMyWeb, onDelete }) {
   if (!lnk) return null;
-  var from = lnk.source && lnk.source.label ? lnk.source.label : '(no longer here)';
-  var to = lnk.target && lnk.target.label ? lnk.target.label : '(no longer here)';
+  var from = endName(lnk.source);
+  var to = endName(lnk.target);
   var when = (typeof relativeDate === 'function') ? relativeDate(lnk.created) : '';
   /** @type {any[]} */
   var actions = [

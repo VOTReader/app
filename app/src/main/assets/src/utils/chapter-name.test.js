@@ -1,0 +1,21 @@
+import { describe, it, expect } from 'vitest';
+import { chapterName, psalmName } from './chapter-name.js';
+
+describe('a chapter by its name', () => {
+  it('one psalm is a Psalm, several are Psalms, every other book keeps its title', () => {
+    expect(chapterName('John', 3)).toBe('John 3');
+    expect(chapterName('Psalms', 23)).toBe('Psalm 23');
+    expect(chapterName('Psalms', '23:1-6')).toBe('Psalm 23:1-6');
+    expect(chapterName('Psalms', '119:176')).toBe('Psalm 119:176');
+    expect(chapterName('Psalms', '1-4')).toBe('Psalms 1-4');
+    expect(chapterName('Psalms', '42-43')).toBe('Psalms 42-43');
+  });
+  it('a name kept before is said right where it is shown', () => {
+    expect(psalmName('Psalms 23:1')).toBe('Psalm 23:1');
+    expect(psalmName('Psalms 23 - Proverbs 3')).toBe('Psalm 23 - Proverbs 3');
+    expect(psalmName('Psalms 1, 3')).toBe('Psalms 1, 3');
+    expect(psalmName('Psalms')).toBe('Psalms');
+    expect(psalmName('My Psalms 5 list')).toBe('My Psalm 5 list');
+    expect(psalmName(null)).toBe('');
+  });
+});

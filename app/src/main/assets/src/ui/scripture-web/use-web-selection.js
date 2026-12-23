@@ -54,6 +54,7 @@ import { pickPersonalLinks, pickUnderlayLinks, nearestLinks, nearestUnderlay } f
 import { hitOverlay, fanAt } from './overlay-renderer.js';
 import { routeOverlayHit } from './goto.jsx';
 import { stopOf } from './use-journey.js';
+import { chapterName } from '../../utils/chapter-name.js';
 
 /**
  * What the panel is asked to show (CONTRACTS.md section 6). `arc` is an OpenBible arc id unless
@@ -133,7 +134,7 @@ export function panelOf(detail, choices, choiceChapter = -1) {
         : { mode: 'verse', verse: detail.verse }, info: detail };
     }
     if (k === 'chapter') {
-      return { spec: { mode: 'group', ids: [], label: detail.book ? detail.book.title + ' ' + detail.chapter : '', chapter: detail.chapterIndex }, info: detail };
+      return { spec: { mode: 'group', ids: [], label: detail.book ? chapterName(detail.book.title, detail.chapter) : '', chapter: detail.chapterIndex }, info: detail };
     }
     if (k === 'bundle') return { spec: { mode: 'group', ids: [], label: detail.label || '' }, info: detail };
     if (k === 'exits') {

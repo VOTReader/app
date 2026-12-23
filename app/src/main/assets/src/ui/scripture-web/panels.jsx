@@ -17,6 +17,7 @@ import { connectionTitle, arcLine, endpointLabel, plural, WEB_CREDIT, loadErrorW
 import { LINK_KIND_NAMES } from '../../utils/scripture-web/palette.js';
 import { ink } from '../../utils/scripture-web/sw-ink.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { chapterName } from '../../utils/chapter-name.js';
 
 /** The hover chip, inside the view (which an open panel narrows). */
 export function TipChip({ info, viewport }) {
@@ -59,7 +60,7 @@ export function TipChip({ info, viewport }) {
       {s.kind === 'chapter' && (
         <React.Fragment>
           <div className="sw-tip-eyebrow">Chapter</div>
-          <div className="sw-tip-ref">{s.book.title} {s.chapter}</div>
+          <div className="sw-tip-ref">{chapterName(s.book.title, s.chapter)}</div>
           <div className="sw-tip-meta">{plural(s.verses, 'verse', 'verses')} · {plural(s.connections, 'connection', 'connections')}</div>
         </React.Fragment>
       )}

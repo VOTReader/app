@@ -96,7 +96,7 @@ describe('HistoryEntryCard — letter rows', () => {
 describe('HistoryEntryCard — chapter and study rows', () => {
   it('names a chapter row as Home and the Library do, its heading under it', () => {
     show({ type: 'chapter', key: 'ch', bookId: 'psalms', bookTitle: 'Psalms', chapterNum: 23, chapterTitle: 'The Lord Is My Shepherd', ts: Date.now() });
-    expect(title()).toBe('Psalms 23');
+    expect(title()).toBe('Psalm 23');
     expect(label()).toBe('The Lord Is My Shepherd');
   });
 

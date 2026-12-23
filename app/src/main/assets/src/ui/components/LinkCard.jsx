@@ -9,6 +9,7 @@ import { relativeDate } from '../../utils/dates.js';
 import { keyTouchesVerse } from '../../utils/hl-keys.js';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { UiIcon } from './UiIcon.jsx';
+import { psalmName } from '../../utils/chapter-name.js';
 
 export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   const [expanded, setExpanded] = React.useState(false);
@@ -20,6 +21,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   const isSource = matchesSide(lnk.source.key);
   const other = isSource ? lnk.target : lnk.source;
   const thisSide = isSource ? lnk.source : lnk.target;
+  const name = psalmName(other.label);
   const preview = resolveVerseText(other);
   // Preview chain: prefer the OTHER side's text (what we linked TO),
   // then resolveVerseText (Bible/study lookup), then fall back to
@@ -43,7 +45,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
     <div className="link-card">
       <div className="link-card-box">
         <div className="link-card-direction">{isSource ? 'To' : 'From'}</div>
-        <div className="link-card-ref">{other.label}</div>
+        <div className="link-card-ref">{name}</div>
         {meta && <div className="link-card-cat">{meta}</div>}
         {rawText && (
           <div className={'rd-quote link-card-preview' + (expanded ? ' is-open' : '')}>
@@ -67,7 +69,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
       ) : (
         <div className={'link-card-actions' + (onMyWeb ? '' : ' is-2')}>
           <button type="button" className="ui-btn is-primary is-small link-card-open" onClick={open}
-            aria-label={'Open ' + other.label}><span className="link-card-open-label">Open {other.label}</span></button>
+            aria-label={'Open ' + name}><span className="link-card-open-label">Open {name}</span></button>
           {onMyWeb && (
             <button type="button" className="ui-btn is-small link-card-web" onClick={onMyWeb}>
               <UiIcon name="web" size="sm" />My Web

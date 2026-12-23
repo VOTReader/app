@@ -78,6 +78,7 @@ import { pageEnds } from './pager/page-ends.js';
 import { openYourData } from '../utils/your-data-link.js';
 import { readKind, countedReads } from '../utils/read-kind.js';
 import { deviceCopy } from '../utils/device-word.js';
+import { chapterName } from '../utils/chapter-name.js';
 
 /** Where the reader is in this book or study, whatever they have read since (as a volume's contents, 586528dcf). */
 export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
@@ -1797,7 +1798,7 @@ export function buildScreenRoutes({
         onLinkOpen={openLinkSidebar}
         readAlongOn={sharedViewProps.readAlongOn}
         readAlongFollow={sharedViewProps.readAlongFollow}
-        onStudyNotes={book.id === 'matthew-plain' ? () => navigateToLink({ type: 'bible', bookId: 'matthew', chapter: chapter.num }, { sourceLetterTitle: book.title + ' ' + chapter.num }) : null}
+        onStudyNotes={book.id === 'matthew-plain' ? () => navigateToLink({ type: 'bible', bookId: 'matthew', chapter: chapter.num }, { sourceLetterTitle: chapterName(book.title, chapter.num) }) : null}
       />
       );
       // Q8: BOOKS not loaded yet — show loading (or a retry on failure, E1).

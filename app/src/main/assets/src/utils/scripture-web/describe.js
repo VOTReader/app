@@ -23,6 +23,7 @@ import { MY_WEB_SOURCES, LINK_KIND_NAMES } from './palette.js';
 import { prophecyIndexOf } from './focus-state.js';
 import { railUnit } from './personal-graph.js';
 import { endpointFor, collectionName, letterKeyOf, letterCiteSites, COLLECTION_NAMES } from './vot-citations.js';
+import { chapterName } from '../chapter-name.js';
 
 /** What the live region says when + does nothing because it can do nothing. */
 export const ZOOM_MAX_MESSAGE = 'Zoomed all the way in';
@@ -246,8 +247,8 @@ export function describeFound(found, { g, personal, cam, v, viewFor, density }) 
     const first = refOfVerse(g, cell.lo), last = refOfVerse(g, cell.hi);
     // a run of chapters joins with an ASCII hyphen, as rangeLabel does (Permanent Rule 1; s37.3)
     const label = cell.verse ? first.label
-      : cell.chapterLo === cell.chapterHi ? first.bookTitle + ' ' + first.chapter
-      : first.bookTitle + ' ' + first.chapter + '-' + (last.bookTitle === first.bookTitle ? '' : last.bookTitle + ' ') + last.chapter;
+      : cell.chapterLo === cell.chapterHi ? chapterName(first.bookTitle, first.chapter)
+      : chapterName(first.bookTitle, first.chapter + '-' + (last.bookTitle === first.bookTitle ? '' : last.bookTitle + ' ') + last.chapter);
     const chapter = g.chapters[cell.chapterLo];
     return { kind: 'bundle', cell, label, lo: cell.lo, hi: cell.hi,
       connections: countTouching(g, cell.lo, cell.hi, density),
@@ -274,7 +275,7 @@ export function describeFound(found, { g, personal, cam, v, viewFor, density }) 
     // convergence entry point now that nothing is hidden at rest
     groups: cam && v.W ? bundleGroups(g, cam, viewFor(), lo, hi, 40).map((grp) => {
       const r = refOfVerse(g, grp.lo);
-      return Object.assign({ label: r.bookTitle + ' ' + r.chapter }, grp);
+      return Object.assign({ label: chapterName(r.bookTitle, r.chapter) }, grp);
     }) : [],
     // Opening a chapter highlights the WHOLE chapter on arrival.
     cards: [chapterCard(g.books[ch[0]], ch[1], ch[3], first)] };
@@ -288,7 +289,7 @@ export function endsOf(info) {
 /** A described hit's row title in the chooser and the Nearby list (and the panel's title). */
 export function connectionTitle(info) {
   if (info.kind === 'arc') { const [x, y] = endsOf(info); return x.label + ' ↔ ' + y.label; }
-  if (info.kind === 'chapter') return info.book.title + ' ' + info.chapter + ' — where its threads go';
+  if (info.kind === 'chapter') return chapterName(info.book.title, info.chapter) + ' — where its threads go';
   if (info.kind === 'underlay') return info.source.label + ' ↔ ' + endpointLabel(info.target);
   return endpointLabel(info.source) + ' ↔ ' + endpointLabel(info.target);
 }
@@ -357,7 +358,7 @@ export function sheetMeta(info) {
  * panel's call). */
 export function listEyebrow(mode, chapter, _lensOn) {
   return mode === 'personal' ? 'Your links'
-    : chapter ? 'Nearby · ' + chapter.book.title + ' ' + chapter.chapter
+    : chapter ? 'Nearby · ' + chapterName(chapter.book.title, chapter.chapter)
     : 'Nearby connections';
 }
 
@@ -403,7 +404,7 @@ export function summaryOf(found) {
   if (found.kind === 'bundle') {
     return found.label + ', ' + plural(found.connections, 'connection meets', 'connections meet') + ' here.';
   }
-  return found.book.title + ' ' + found.chapter + ', ' + plural(found.connections, 'connection', 'connections') + '.';
+  return chapterName(found.book.title, found.chapter) + ', ' + plural(found.connections, 'connection', 'connections') + '.';
 }
 
 /** The Volumes rail's node at a rail position, with its Volume ("The Bride, Volume Two"); '' off the rail. */
@@ -481,7 +482,7 @@ export function verseCard(eyebrow, ref) {
  * so arriving flashes the chapter rather than one line.
  */
 export function chapterCard(book, chapterNum, verses, firstRef) {
-  const label = book.title + ' ' + chapterNum;
+  const label = chapterName(book.title, chapterNum);
   return {
     eyebrow: 'Chapter', label,
     cat: typeof bookCategory === 'function' ? bookCategory(book.id) : '',

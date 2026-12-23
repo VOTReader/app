@@ -19,6 +19,7 @@
 import { chapterConnections } from '../../utils/scripture-web/chapter-connections.js';
 import { ConnectionRow } from './connection-row.jsx';
 import { WEB_CREDIT } from '../../utils/scripture-web/describe.js';
+import { chapterName } from '../../utils/chapter-name.js';
 
 const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
 
@@ -53,7 +54,7 @@ export function WebFallbackList({ graph, initialChapter, onOpen, onRetry, onBack
   const data = React.useMemo(() => chapterConnections(graph, ci), [graph, ci]);
   const ch = graph.chapters[ci];
   const book = ch ? graph.books[ch[0]] : null;
-  const label = book ? book.title + ' ' + ch[1] : '';
+  const label = book ? chapterName(book.title, ch[1]) : '';
   const last = graph.chapters.length - 1;
   // n6-06: the label opens a picker under the stepper (book select + chapter grid).
   const [picking, setPicking] = React.useState(false);
@@ -167,7 +168,7 @@ function ChapterPicker({ graph, ci, onGo, onClose }) {
       <div className="swf-picker-cap" aria-hidden="true">Chapter</div>
       <div ref={gridRef} className="swf-picker-grid" role="group" aria-label={'Chapters of ' + title}>
         {own.map((i) => (
-          <button key={i} type="button" className="swf-picker-ch" aria-label={title + ' ' + graph.chapters[i][1]}
+          <button key={i} type="button" className="swf-picker-ch" aria-label={chapterName(title, graph.chapters[i][1])}
             aria-current={i === ci ? 'true' : undefined} onClick={() => onGo(i)}>{graph.chapters[i][1]}</button>
         ))}
       </div>

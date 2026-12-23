@@ -20,6 +20,7 @@
 /* ── Source label for a bookmark ─────────────────────────────── */
 import { _bookTitle } from './note-source.js';
 import { itemNumber } from './item-noun.js';
+import { chapterName } from './chapter-name.js';
 
 export function _bookmarkSourceLabel(hlKey) {
   if (!hlKey) return 'Bookmark';
@@ -31,7 +32,7 @@ export function _bookmarkSourceLabel(hlKey) {
     var chap = parts[2];
     var verse = parts[3];
     let title = (typeof _bookTitle === 'function') ? _bookTitle(bookId) : bookId;
-    return verse ? (title + ' ' + chap + ':' + verse) : (title + ' ' + chap);
+    return chapterName(title, verse ? chap + ':' + verse : chap);
   }
 
   if (kind === 'study') {

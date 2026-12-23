@@ -34,6 +34,7 @@
 
 import { UiIcon } from '../components/UiIcon.jsx';
 import { navItemPreview } from '../../utils/nav-index.js';
+import { psalmName } from '../../utils/chapter-name.js';
 
 /** A result row's tile (mock v2 r-link1): the book for a Bible or study chapter; a letter keeps its collection's badge. */
 const isBookKind = (/** @type {string} */ kind) => /^(bible|study)/.test(kind || '');
@@ -414,12 +415,12 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
           <div key={l.id} className="navpick-link-row">
             <button className="navpick-link-endpoint" onClick={() => reuseEndpoint(l.source)}>
               <span className="navpick-link-ep-eyebrow">From</span>
-              <span className="navpick-link-ep-label">{(l.source && l.source.label) || '—'}</span>
+              <span className="navpick-link-ep-label">{psalmName(l.source && l.source.label) || '—'}</span>
             </button>
             <span className="navpick-link-arrow" aria-hidden="true">{"⇄"}</span>
             <button className="navpick-link-endpoint" onClick={() => reuseEndpoint(l.target)}>
               <span className="navpick-link-ep-eyebrow">To</span>
-              <span className="navpick-link-ep-label">{(l.target && l.target.label) || '—'}</span>
+              <span className="navpick-link-ep-label">{psalmName(l.target && l.target.label) || '—'}</span>
             </button>
           </div>
         ))}
@@ -438,7 +439,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   // r-link3 (the UI pass, mock v2 readers): once a link is made the sheet says so in one card,
   // "Linked to John 15:5", with Undo, Link another and Done in words.
   const showDone = !mode && !!lastCreatedLink;
-  const linkedTo = (lastCreatedLink && lastCreatedLink.target && lastCreatedLink.target.label) || 'the place you chose';
+  const linkedTo = psalmName(lastCreatedLink && lastCreatedLink.target && lastCreatedLink.target.label) || 'the place you chose';
   const shortSource = sourceText ? (sourceText.length > 40 ? sourceText.slice(0, 38) + '…' : sourceText) : '';
 
   return (

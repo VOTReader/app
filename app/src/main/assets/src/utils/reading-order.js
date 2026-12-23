@@ -47,6 +47,7 @@ import { GARDEN_TOTAL } from './garden.js';
 import { itemNoun, itemNumber } from './item-noun.js';
 import { chapterTitleParts, studyTitleParts } from './study-titles.js';
 import { titleSlug } from './title-slug.js';
+import { chapterName } from './chapter-name.js';
 
 /**
  * @typedef {{ kind: 'bible', bookId: string, chapter: number }} BiblePlace
@@ -108,7 +109,7 @@ function build(index) {
   });
   for (const [bookId, b] of BOOKS) {
     add(bookId, 'bible', b.title, Array.from({ length: b.chapters }, (_, i) => ({
-      place: { kind: 'bible', bookId, chapter: i + 1 }, title: b.title + ' ' + (i + 1), num: i + 1 })));
+      place: { kind: 'bible', bookId, chapter: i + 1 }, title: chapterName(b.title, i + 1), num: i + 1 })));
   }
   for (const volKey of READING_CHAIN) {
     add(volKey, 'volumes', COL_BY_KEY.get(volKey).label, letters(volKey, index.letters[volKey] || [], index.prefaced.includes(volKey)));

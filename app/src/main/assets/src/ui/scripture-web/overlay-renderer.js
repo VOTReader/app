@@ -51,6 +51,7 @@ import {
 import { drawPersonalWeb, railFrame, segmentSpan } from './rail-renderer.js';
 import { frameSet } from '../../utils/scripture-web/frame-set.js';
 import { exitCensus, exitIds, fanGroups, areaLabel } from '../../utils/scripture-web/exits.js';
+import { chapterName } from '../../utils/chapter-name.js';
 
 /**
  * @typedef {object} CanonFrame
@@ -1468,7 +1469,7 @@ function drawPlates(ctx, g, cam, L, fs, grid) {
     // the number: "23", or "140:1" where a chapter starts; the held verse names its chapter (a running
     // head over it, or on a phone's short band its reference in place of the number)
     const num = r.verse === 1 ? r.chapter + ':1' : String(r.verse);
-    const head = isHold && !compact ? String(r.bookTitle).toUpperCase() + ' ' + r.chapter : '';
+    const head = isHold && !compact ? chapterName(r.bookTitle, r.chapter).toUpperCase() : '';
     const prefix = isHold && compact ? spaced(r.abbr) + ' ' + r.chapter + ':' + r.verse : num;
     const width = c.x1 - c.x0 - 2 * pad;
     // keyed on the words themselves (s25.6: on their length, a translation whose verse ran to the

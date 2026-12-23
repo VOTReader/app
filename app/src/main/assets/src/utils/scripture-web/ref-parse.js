@@ -24,6 +24,7 @@ import { parseReference } from '../../search/ref-parser.js';
 import { searchData } from '../../search/search-data.js';
 import { refOfVerse, chapterRange, arcsTouching } from './pick.js';
 import { verseTextFor } from './describe.js';
+import { chapterName } from '../chapter-name.js';
 
 /**
  * @typedef {{ kind: 'verse'|'range'|'chapter'|'book', lo: number, hi: number, label: string,
@@ -88,7 +89,7 @@ export function versePlace(g, v) {
 export function chapterPlace(g, ci) {
   const [lo, hi] = chapterRange(g, ci);
   const c = g.chapters[ci];
-  return { kind: 'chapter', lo, hi, chapterIndex: ci, label: g.books[c[0]].title + ' ' + c[1] };
+  return { kind: 'chapter', lo, hi, chapterIndex: ci, label: chapterName(g.books[c[0]].title, c[1]) };
 }
 
 /**
@@ -127,7 +128,7 @@ export function placeOfRef(g, r) {
     const lo = vs ? Math.min(chi, clo + vs - 1) : clo;
     const hi = ve ? Math.min(ehi, elo + ve - 1) : ehi;
     const label = r.kind === 'named-passage' ? passageLabel(title, r)
-      : title + ' ' + r.chapter + (vs ? ':' + vs : '') + '-' + r.chapterEnd + (ve ? ':' + ve : '');
+      : chapterName(title, r.chapter + (vs ? ':' + vs : '') + '-' + r.chapterEnd + (ve ? ':' + ve : ''));
     return { kind: 'range', lo, hi, chapterIndex: ci, label };
   }
   if (vs) {
@@ -135,17 +136,17 @@ export function placeOfRef(g, r) {
     if (v > chi) return null;
     if (ve && ve > vs) {
       return { kind: 'range', lo: v, hi: Math.min(chi, clo + ve - 1), chapterIndex: ci,
-        label: title + ' ' + r.chapter + ':' + vs + '-' + Math.min(ve, chi - clo + 1) };
+        label: chapterName(title, r.chapter + ':' + vs + '-' + Math.min(ve, chi - clo + 1)) };
     }
     return versePlace(g, v);
   }
   return chapterPlace(g, ci);
 }
 
-/** A named passage's label as the web says it: "Matthew 5-7", "Psalms 23". */
+/** A named passage's label as the web says it: "Matthew 5-7", "Psalm 23". */
 function passageLabel(title, r) {
-  return title + ' ' + r.chapter + (r.verseStart ? ':' + r.verseStart : '')
-    + (r.chapterEnd && r.chapterEnd !== r.chapter ? '-' + r.chapterEnd + (r.verseEnd ? ':' + r.verseEnd : '') : r.verseEnd ? '-' + r.verseEnd : '');
+  return chapterName(title, r.chapter + (r.verseStart ? ':' + r.verseStart : '')
+    + (r.chapterEnd && r.chapterEnd !== r.chapter ? '-' + r.chapterEnd + (r.verseEnd ? ':' + r.verseEnd : '') : r.verseEnd ? '-' + r.verseEnd : ''));
 }
 
 /**

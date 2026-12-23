@@ -9,6 +9,7 @@ import { timeAgo } from '../../utils/dates.js';
 import { ListRow } from './UiParts.jsx';
 import { itemNumber } from '../../utils/item-noun.js';
 import { placeName } from '../../utils/reading-order.js';
+import { chapterName } from '../../utils/chapter-name.js';
 
 /**
  * How a History row names a place, shared with the Read tab's Continue and the Library's Recently read
@@ -26,7 +27,7 @@ export function historyEntryWords(entry) {
   const isStudy = entry.type === 'study-chapter';
   const n = isLetter ? entry.letterNum : entry.chapterNum;
   // A Bible chapter is named as readers name it, "John 3", its heading in the line under it.
-  if (!isLetter && !isStudy && entry.bookTitle && n) return { title: entry.bookTitle + ' ' + n, label: entry.chapterTitle || '', num: null, fallback: '' };
+  if (!isLetter && !isStudy && entry.bookTitle && n) return { title: chapterName(entry.bookTitle, n), label: entry.chapterTitle || '', num: null, fallback: '' };
   const col = isLetter && entry.volumeScreen && typeof COL_BY_INDEX_SC !== 'undefined' ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
   // A letter goes by the name and number it has now: a new letter before it moves its number, and the author may rename it.
   // A study's page is what the page says of itself: "Section Five", "Chapter 13", not "Part 5" of a study in three parts.

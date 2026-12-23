@@ -18,6 +18,7 @@ import { readingName, count, lengthText, nearDate, nounOf } from '../../utils/pl
 import { paceFacts } from '../../utils/plan-pace.js';
 import { useKept } from '../../utils/plan-nav.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
+import { chapterName } from '../../utils/chapter-name.js';
 
 /** @typedef {import('../../data/plan-builder.js').Pick} Pick */
 /**
@@ -148,7 +149,7 @@ export function PlanChoose({ picks, onPicks }) {
               {open[bk] ? (
                 <div className="pl-chapters" role="group" aria-label={bookTitle(b.id) + ', chapters'}>
                   {Array.from({ length: chapterCount(b.id) }, (_, i) => i + 1).map((c) => (
-                    <button key={c} type="button" role="switch" className="pl-chapter" aria-checked={!!p && (!p.some || p.some.includes(c))} aria-label={bookTitle(b.id) + ' ' + c} onClick={() => onPicks((q) => toggleOne(q, b, c))}>{c}</button>
+                    <button key={c} type="button" role="switch" className="pl-chapter" aria-checked={!!p && (!p.some || p.some.includes(c))} aria-label={chapterName(bookTitle(b.id), c)} onClick={() => onPicks((q) => toggleOne(q, b, c))}>{c}</button>
                   ))}
                 </div>
               ) : null}

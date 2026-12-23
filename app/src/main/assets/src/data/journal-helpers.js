@@ -36,6 +36,7 @@ import { COL_BY_KEY, findEntryContext } from './scripture-resolution.js';
 import { NoteStore } from '../stores/note-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { NOT_IN_A_NOTEBOOK } from './notebook-label.js';
+import { chapterName, psalmName } from '../utils/chapter-name.js';
 
 export var JournalHelpers = (function() {
 
@@ -337,7 +338,7 @@ export var JournalHelpers = (function() {
   /* Resolve a chapter-card to label info. */
   function resolveChapterCard(bookId, chapter) {
     if (typeof _bookTitle !== 'function') return null;
-    return { title: _bookTitle(bookId) + ' ' + chapter, eyebrow: 'Bible Chapter' };
+    return { title: chapterName(_bookTitle(bookId), chapter), eyebrow: 'Bible Chapter' };
   }
 
   /* Resolve a bookmark-card. */
@@ -345,7 +346,7 @@ export var JournalHelpers = (function() {
     if (typeof BookmarkStore === 'undefined') return null;
     var b = BookmarkStore.get(bookmarkId);
     if (!b) return null;
-    var label = b.label || 'Bookmark';
+    var label = psalmName(b.label) || 'Bookmark';
     return {
       title: label,
       eyebrow: 'Bookmark',

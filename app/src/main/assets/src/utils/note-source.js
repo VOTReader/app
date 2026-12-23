@@ -9,6 +9,7 @@
    - noteSourceNav
    - noteSourceSegments
    =================================================================== */
+import { chapterName } from './chapter-name.js';
 
 /**
  * A multi-key note record from NoteStore. Only the fields these helpers
@@ -115,7 +116,7 @@ function _chapterGroups(keys, kind) {
  */
 function _chapterGroupLabel(g) {
   const range = _verseRangeLabel(g.verses.filter(Boolean));
-  return g.title + ' ' + g.chap + (range ? ':' + range : '');
+  return chapterName(g.title, g.chap + (range ? ':' + range : ''));
 }
 
 /**

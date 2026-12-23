@@ -59,6 +59,7 @@ import { showsStop } from './use-web-selection.js';
 import { VerseList } from './verse-rows.jsx';
 import { PathBar, PathView, pathBarOver } from './path-view.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { psalmName } from '../../utils/chapter-name.js';
 
 /** Citations shown before "Show n more". */
 export const CITED_SHOWN = 2;
@@ -556,7 +557,7 @@ export function WebPanel(props) {
       // strongest threads there, "36 of 266" at the head's right, all of them lit on the web
       const rest = listItems.slice(1);
       const n = (chapter || span).listed;
-      const name = chapter ? chapter.book.title + ' ' + chapter.chapter : span.label;
+      const name = chapter ? psalmName(chapter.book.title + ' ' + chapter.chapter) : span.label;
       body = (
         <React.Fragment>
           <div className="sw-panel-head sw-inview-head">
@@ -698,7 +699,7 @@ export function WebPanel(props) {
     );
   } else if (mode === 'group' && model) {
     const chapter = detail.kind === 'chapter';
-    const title = chapter ? detail.book.title + ' ' + detail.chapter : detail.label;
+    const title = chapter ? psalmName(detail.book.title + ' ' + detail.chapter) : detail.label;
     const endpoint = chapter
       ? { type: 'bible', key: 'bible:' + detail.book.id + ':' + detail.chapter + ':1', bookId: detail.book.id,
         chapter: detail.chapter, verse: 1, verseEnd: detail.verses, label: title }

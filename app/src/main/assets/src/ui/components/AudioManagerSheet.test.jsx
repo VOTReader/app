@@ -1636,16 +1636,16 @@ describe('AudioManagerSheet — Bible rows name their chapter (A4)', () => {
     }));
     openSheet();
 
-    expect(screen.getByRole('heading', { name: 'Psalms 117' })).toBeTruthy();
-    // Counted in the book's chapters (pl-l2b; the queue's count read 'Chapter 1 of 34' over Psalms 117), and the byline does not repeat "Chapter 117" under a
+    expect(screen.getByRole('heading', { name: 'Psalm 117' })).toBeTruthy();
+    // Counted in the book's chapters (pl-l2b; the queue's count read 'Chapter 1 of 34' over Psalm 117), and the byline does not repeat "Chapter 117" under a
     // title that already says 117 (2026-08-10, the title-unique rule).
     expect(kicker()).toBe('KJV · Biblical Restoration Ministries · 117 of 150');
     expect(byline()).toBeNull();
     // 150 rows that all read "Psalms" told the listener nothing about which one they were hearing.
     openUpNext();
-    expect(nowRow().querySelector('strong').textContent).toBe('Psalms 117');
-    expect(upcomingTitles().slice(0, 3)).toEqual(['Psalms 118', 'Psalms 119', 'Psalms 120']);
-    expect(screen.getByRole('button', { name: 'Play now: Psalms 119' })).toBeTruthy();
+    expect(nowRow().querySelector('strong').textContent).toBe('Psalm 117');
+    expect(upcomingTitles().slice(0, 3)).toEqual(['Psalm 118', 'Psalm 119', 'Psalm 120']);
+    expect(screen.getByRole('button', { name: 'Play now: Psalm 119' })).toBeTruthy();
     expect(new Set(upcomingTitles()).size).toBe(upcomingTitles().length);
   });
 

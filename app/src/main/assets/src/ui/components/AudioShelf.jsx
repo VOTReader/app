@@ -13,6 +13,7 @@ import { songById } from '../../utils/song-catalog.js';
 import { formatClock } from './AudioSeekSlider.jsx';
 import { calendarDaysAgo } from '../../utils/dates.js';
 import { readerName } from '../../utils/download-tree.js';
+import { psalmName } from '../../utils/chapter-name.js';
 
 /** AudioLibraryStore lives in bundle-b; resolved at call time, never imported. */
 export function audioLibraryStore() { return /** @type {any} */ (globalThis).AudioLibraryStore || null; }
@@ -72,7 +73,7 @@ export function renditionRemainingLabel(tracks) {
 }
 
 /** @param {any} track @returns {string} */
-export function trackName(track) { return (track && track.title) || 'Untitled recording'; }
+export function trackName(track) { return psalmName(track && track.title) || 'Untitled recording'; }
 
 /**
  * A Bible chapter's title from the book's chrome ("The Fall"), or ''. U04.6.

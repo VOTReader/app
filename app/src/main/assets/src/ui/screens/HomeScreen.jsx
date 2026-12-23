@@ -33,6 +33,7 @@ import { readingChipWpm, readingProgress } from '../components/ReadingMinChip.js
 import { DoorCard } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { chapterTitleParts, studyTitleParts } from '../../utils/study-titles.js';
+import { chapterName } from '../../utils/chapter-name.js';
 
 /** Home's cards, in their default order. */
 export const READ_TILES = Object.freeze(['volumes', 'scriptures', 'answers', 'studies', 'resume', 'web', 'garden', 'surprise']);
@@ -52,7 +53,7 @@ export function continueLabel(entry) {
     const title = w.title || w.fallback;
     return { title, place: [w.label, w.title ? w.num : null].filter((p) => p && p !== title).join(', ') };
   }
-  return entry.bookTitle ? { title: entry.bookTitle + (entry.chapterNum ? ' ' + entry.chapterNum : ''), place: '' } : null;
+  return entry.bookTitle ? { title: entry.chapterNum ? chapterName(entry.bookTitle, entry.chapterNum) : entry.bookTitle, place: '' } : null;
 }
 
 /** The visit Continue goes on with: the newest. A page a link opened from the middle of another (aside,

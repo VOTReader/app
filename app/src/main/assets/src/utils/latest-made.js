@@ -11,6 +11,7 @@
 import { _bookmarkSourceLabel } from './bookmark-source.js';
 import { noteSourceLabel } from './note-source.js';
 import { isCountedMark } from './mark-kinds.js';
+import { psalmName } from './chapter-name.js';
 
 /** The label, or '' where it is only the key's own id (its title has not loaded). @param {any} label @param {any} key */
 const named = (label, key) => {
@@ -40,13 +41,13 @@ export function latestMade() {
   const marks = all('AnnotationStore');
   for (const key of Object.keys(marks)) for (const a of marks[key] || []) if (isCountedMark(a) && made(a) > made(mark)) { mark = a; markKey = key; }
   const bkm = newestIn('BookmarkStore'), entry = newestIn('JournalStore', made), link = newestIn('LinkStore');
-  const ends = link ? [link.source, link.target].map((e) => String((e && e.label) || '').trim()) : [];
+  const ends = link ? [link.source, link.target].map((e) => psalmName(e && e.label).trim()) : [];
   const entryTitle = entry && g.JournalHelpers && typeof g.JournalHelpers.entryDisplayTitle === 'function' ? g.JournalHelpers.entryDisplayTitle(entry) : entry && entry.title;
 
   return {
     notes: note ? said(named(noteSourceLabel(note), (note.keys || [])[0]), stamp(note)) : null,
     highlights: mark ? said(named(_bookmarkSourceLabel(markKey), markKey), made(mark)) : null,
-    bookmarks: bkm ? said(String(bkm.label || '').trim() || named(_bookmarkSourceLabel(bkm.hlKey), bkm.hlKey), stamp(bkm)) : null,
+    bookmarks: bkm ? said(psalmName(bkm.label).trim() || named(_bookmarkSourceLabel(bkm.hlKey), bkm.hlKey), stamp(bkm)) : null,
     journal: entry ? said(entryTitle || 'Untitled', made(entry)) : null,
     links: link && ends[0] && ends[1] ? said(ends.join(' and '), stamp(link)) : null,
   };
