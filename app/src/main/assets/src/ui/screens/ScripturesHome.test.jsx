@@ -39,9 +39,11 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
     expect(window.__loadBibleCorpus).toHaveBeenCalledTimes(1);
   });
 
-  it('a group of one book is said once', () => {
-    const { getByRole, getAllByText } = renderAt();
+  it('a group of one book stands with the group before it, under both names, and is said once', () => {
+    const { container, getByRole, getAllByText } = renderAt();
     act(() => { fireEvent.click(getByRole('radio', { name: 'New Testament' })); });
+    expect([...container.querySelectorAll('h2')].map((e) => e.textContent)).toEqual(['Gospels & Acts']);
+    expect(books(container)).toEqual(['Matthew', 'John', 'Acts']);
     expect(getAllByText('Acts')).toHaveLength(1);
   });
 

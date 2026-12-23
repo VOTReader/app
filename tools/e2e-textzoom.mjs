@@ -425,7 +425,7 @@ async function walkMore(page, { scale, setScale, stop, key }) {
   // a Bible verse's menu: a finger's selection inside a verse
   await step('verse-menu', async () => {
     await tab('Read'); await tap('^(the )?(holy scripture|holy bible|bible|scriptures)'); await tap('^old testament'); await tap('^genesis'); await settle(600);
-    if (!(await ev(() => { const b = [...document.querySelectorAll('.screen-scroll button, .screen-scroll [role="button"]')].find((x) => /^(chapter )?1$/i.test((x.getAttribute('aria-label') || x.textContent).trim())); if (b) b.click(); return !!b; }))) throw new Error('no chapter 1');
+    if (!(await ev(() => { const b = [...document.querySelectorAll('.screen-scroll button, .screen-scroll [role="button"]')].find((x) => /^(chapter )?1(?!\d)/i.test((x.getAttribute('aria-label') || x.textContent).trim())); if (b) b.click(); return !!b; }))) throw new Error('no chapter 1');
     await settle(1500); await top();
     if (!(await select('[data-hl-key]', 2, 30))) throw new Error('no verse to select');
     await settle(1200); await stop('verse-menu'); await unselect();

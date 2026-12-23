@@ -26,6 +26,15 @@ export function forgetTestament() { picked = null; }
 /** The pick this tab was left on. @returns {'ot' | 'nt' | null} */
 const keptHalf = () => { const v = viewOf('scriptures-home'); return v && (v.half === 'ot' || v.half === 'nt') ? v.half : null; };
 
+/** The groups as the page shows them: a group of one book (Acts, Revelation) stands with the one before it, under both names,
+ * so no book hangs alone with a gap over it. @param {any[]} groups */
+const shownGroups = (groups) => groups.reduce((out, g) => {
+  const before = out[out.length - 1];
+  if (g.books.length === 1 && before) out[out.length - 1] = { ...before, label: before.label + ' & ' + g.label, books: [...before.books, ...g.books] };
+  else out.push(g);
+  return out;
+}, /** @type {any[]} */ ([]));
+
 /** The testament a book is in. @param {any} bookId @returns {'ot' | 'nt'} */
 const testamentOf = (bookId) => (SCRIPTURE_GENRES.nt.some((g) => g.books.some((b) => b.id === bookId)) ? 'nt' : 'ot');
 
@@ -65,10 +74,9 @@ export function ScripturesHome({ onSelect, onBack, onSearch, translation, onTran
         <PlaceContinue place="bible" history={history} onOpen={onContinue} />
         <Segmented label="Testament" options={[{ id: 'ot', label: 'Old Testament' }, { id: 'nt', label: 'New Testament' }]} value={half} onChange={pick} />
         <div className="book-groups">
-          {SCRIPTURE_GENRES[half].map((g) => (
+          {shownGroups(SCRIPTURE_GENRES[half]).map((g) => (
             <section key={g.id} aria-label={g.label}>
-              {/* Acts and Revelation are groups of one: the book says it */}
-              {g.books.length > 1 ? <h2 className="ui-eyebrow">{g.label}</h2> : null}
+              <h2 className="ui-eyebrow">{g.label}</h2>
               <div className="book-grid">
                 {g.books.map((b) => <button key={b.id} type="button" className="book-cell" onClick={() => onSelect(b.id, true)}>{b.title}</button>)}
               </div>
