@@ -351,6 +351,8 @@ export function buildScreenRoutes({
   // hit, so the old find pill and hit marks came back on it. List opens clear the
   // anchor first; an endpoint that carries a landing (a verse, a section) sets its own.
   const _listOpen = (endpoint, meta) => { setSurpriseAnchor(null); navigateToLink(endpoint, meta); };
+  /** A chapter chosen from the one he is in (its title, ChapterPicker): "Back to John 3" stands over it. */
+  const _pickChapter = (/** @type {string} */ bookId, /** @type {number} */ chapter, /** @type {string} */ from) => _listOpen({ type: 'bible', bookId, chapter }, { sourceLetterTitle: from });
   const _planCol = (bid) => COLLECTIONS.find((c) => c.readKey === bid) || null;
   /** Volume One, Letter 1 from an empty Home, Progress or History ("Start here"; n117, n131/n352): Back returns there. */
   const _openFirstLetter = (/** @type {string} */ from) => {
@@ -1778,6 +1780,7 @@ export function buildScreenRoutes({
         book={book} chapter={chapter}
         bibleAudio={bibleAudioFor(book.id)}
         onIndex={_fromSearchIndex ? _backToIndex(goBibleIdx) : book?.chapters.length === 1 ? genreId ? () => setScreen('scripture-genre') : goScripturesHome : goBibleIdx}
+        onPickChapter={(id, n) => _pickChapter(id, n, chapterName(book.title, chapter.num))}
         onMarkRead={(payload) => markRead(bookId, chapterNum, payload)}
         readTrackKey={getReadKey(bookId, chapterNum)}
         markAsReadEnabled={_readerMarkAsRead}
@@ -1839,6 +1842,7 @@ export function buildScreenRoutes({
           setMode={setMode} setShowStudy={setShowStudy}
           markRead={markRead}
           getReadKey={getReadKey}
+          onPickChapter={(id, n) => _pickChapter(id, n, chapterName(MATTHEW.title, chapterNum))}
           goMatthewIdx={_fromSearchIndex ? _backToIndex(goMatthewIdx) : goMatthewIdx} goSearch={searchDoor} goSettings={goSettings} goHistory={goHistory}
           goToLetterFromMatthew={goToLetterFromMatthew}
           theme={theme} setTheme={setTheme} surpriseAnchor={surpriseAnchor}

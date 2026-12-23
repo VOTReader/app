@@ -2869,6 +2869,18 @@
     /* Studies pass 3: a long name ("YahuShua Fulfills Over 200 Messianic Prophecies") takes a second line. */
     .mini-title-name { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     @media (prefers-reduced-motion: reduce) { .mini-title, .mini-title.shown { transition: none; transform: none; } }
+    /* a chapter's name opens the sheet of chapters (ChapterPicker): the mark stands after the name, which stays in the middle */
+    .mini-title.opens { min-height: var(--tap); cursor: pointer; }
+    .hero-title-pick { position: relative; max-width: 100%; margin: 0; padding: 0 28px; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: center; overflow-wrap: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .hero-title-pick::before { content: ''; position: absolute; inset: -4px 0; }   /* 44 px under a finger */
+    .hero-title-pick > span { white-space: nowrap; }
+    .hero-title-pick .ui-i, .mini-title.opens .ui-i { color: var(--accent); vertical-align: middle; }
+    .hero-title-pick .ui-i { position: absolute; right: 4px; top: calc(50% - 7px); }
+    .mini-title.opens .ui-i { margin-left: 6px; }
+    .vot-large-text .hero-title-pick { padding: 0; }   /* the name keeps the whole width, the mark follows its last word */
+    .vot-large-text .hero-title-pick .ui-i { position: static; margin-left: 6px; }
+    .hero-title-pick:active, .mini-title.opens:active { color: var(--text-1); }
+    .hero-title-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-chip); }
     /* FINAL1 (r-study): a plain row in the page's own type, sentence case, no pill */
     .back-hint-pill {
       display:inline-flex; align-items:center; gap:0.35rem; max-width:100%; min-height:44px; padding:0;
@@ -4155,6 +4167,16 @@
     :is(.vol-grid, .rd-web) > .ui-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .vot-large-text .vol-grid { grid-template-columns: minmax(0, 1fr); }
     @media (max-width: 340px) { .book-cell { padding-left: 8px; padding-right: 0; letter-spacing: -0.012em; } }   /* "1 Thessalonians" whole on the smallest phones */
+    .book-cell[aria-current] { border-color: var(--accent); color: var(--accent); }
+    .book-grid.is-num { grid-template-columns: repeat(auto-fill, minmax(3.2rem, 1fr)); }
+    .is-num > .book-cell { padding: 6px 0; text-align: center; }
+    /* the sheet of chapters: its name and its one button stand still, the numbers or the books move under them */
+    .chap-pick.ui-sheet { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
+    .chap-pick > .ui-sheet-body { display: flex; flex-direction: column; min-height: 0; margin: 0; }
+    .chap-pick .ui-link { align-self: flex-start; }
+    .chap-pick .ui-seg { flex: none; }
+    .chap-pick-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: var(--sp-3); padding-bottom: calc(var(--dock-sys) + var(--sp-6)); }
+    .chap-pick-list > .book-groups { margin-top: 0; }
     .book-cell:active { background: var(--pressed); }
     .book-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .sty .ui-row-title, .sty .ui-row-meta { white-space: normal; overflow-wrap: break-word; }

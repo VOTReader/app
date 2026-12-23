@@ -21,6 +21,7 @@ import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { HeroPlace } from '../components/HeroPlace.jsx';
+import { useChapterPicker } from '../components/ChapterPicker.jsx';
 import { Headings } from '../components/Headings.jsx';
 import { chapterName } from '../../utils/chapter-name.js';
 
@@ -31,7 +32,7 @@ const POETIC_BOOKS = new Set(['psalms', 'proverbs', 'songofsolomon', 'lamentatio
 let pickedOver = '';
 
 export function BibleChapterView(props) {
-  const { book, chapter, onIndex, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null } = props;
+  const { book, chapter, onIndex, onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null } = props;
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
   const ends = usePageEnds();
@@ -207,8 +208,9 @@ export function BibleChapterView(props) {
      every part of the chapter that ran to two under it). */
   const heroRef = React.useRef(null);
   const heroTitle = showChapterTitle && !titleFocusHidden && displayChapterTitle ? displayChapterTitle : book.subtitle;
+  const pick = useChapterPicker({ name: chapterName(book.title, chapter.num), bookId: book.id, chapter: chapter.num, onPick: onPickChapter });
   const miniTitle = (
-    <MiniTitleBand heroRef={heroRef} pageKey={chapterKey} title={chapterName(book.title, chapter.num)} />
+    <MiniTitleBand heroRef={heroRef} pageKey={chapterKey} title={chapterName(book.title, chapter.num)} onOpen={pick.open} />
   );
 
   // Only the page being read counts as read.
@@ -273,7 +275,7 @@ export function BibleChapterView(props) {
                   <button type="button" className="ui-link hero-audio-own" onClick={inert ? undefined : pickOwn}>Read in {translationLabel(readerTranslation)}</button>
                 </div>
               )}
-              <h1 className="hero-title">{chapterName(book.title, chapter.num)}</h1>
+              <h1 className="hero-title">{pick.title}</h1>
               {titleText ? (titleIsTappable ? (
                 <button type="button" className="hero-title-action rd-hero-sub"
                   onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(true))} title="Hide the chapter title">
@@ -414,6 +416,7 @@ export function BibleChapterView(props) {
           textKey={translation + ':' + textTick}
         />
       )}
+      {pick.sheet}
     </ScreenLayout>
   );
 }

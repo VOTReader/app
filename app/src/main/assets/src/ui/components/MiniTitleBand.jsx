@@ -11,9 +11,10 @@
    - The band hangs from its host (`.mini-title-anchor`, a zero-height sticky
      row, or the sticky `.back-hint-row`) at the host's bottom edge, so it takes
      no room in the page and moves nothing when it shows.
-   - It is no tap target and is aria-hidden: the h1 is the page's heading, and
-     this is the same words again, for the eye. But shown, it takes the finger
-     itself and does nothing with it (app.css `.mini-title.shown`, pointer-events
+   - It is aria-hidden: the h1 is the page's heading, and this is the same words
+     again, for the eye. A chapter's opens what its h1 opens (`onOpen`, the sheet
+     of chapters); a letter's is no tap target. Shown, it takes the finger itself
+     (app.css `.mini-title.shown`, pointer-events
      auto): letting touches through opened a "Go to Scripture" card or a footnote
      it hid, and a long-press selected hidden text. Hidden, it lets them through.
    - It reads where the hero is with an IntersectionObserver on the reading
@@ -27,6 +28,8 @@
      the reader takes over. It took that for reading, so every such landing named no page.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { UiIcon } from './UiIcon.jsx';
+
 /** How far the page moves down before the band steps aside, and back up before it returns: past a resting finger's drift. */
 export const READ_DOWN = 12;
 export const LOOK_BACK = 24;
@@ -36,10 +39,10 @@ export const LANDED = 200;
 export const HAND = /** @type {const} */ (['touchstart', 'pointerdown', 'wheel', 'keydown']);
 
 /**
- * @param {{ heroRef: { current: Element | null }, eyebrow?: string, title?: string, pageKey?: string }} props
- *   heroRef: the page's `.hero`; pageKey: the page shown (a view kept mounted from one page to the next).
+ * @param {{ heroRef: { current: Element | null }, eyebrow?: string, title?: string, pageKey?: string, onOpen?: (() => void) | null }} props
+ *   heroRef: the page's `.hero`; pageKey: the page shown (a view kept mounted from one page to the next); onOpen: what a tap does.
  */
-export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '' }) {
+export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '', onOpen = null }) {
   const bandRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const [gone, setGone] = React.useState(false);      // the hero has scrolled up out of sight
   const [reading, setReading] = React.useState(false);  // the page is being read down
@@ -128,9 +131,9 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '' 
     return () => io.disconnect();
   }, [heroRef, pageKey]);
   return (
-    <div ref={bandRef} className={'mini-title' + (shown ? ' shown' : '')} aria-hidden="true">
+    <div ref={bandRef} className={'mini-title' + (onOpen ? ' opens' : '') + (shown ? ' shown' : '')} aria-hidden="true" onClick={onOpen || undefined}>
       {eyebrow ? <div className="mini-title-eyebrow">{eyebrow}</div> : null}
-      <div className="mini-title-name">{title}</div>
+      <div className="mini-title-name">{title}{onOpen ? <UiIcon name="down" size="sm" /> : null}</div>
     </div>
   );
 }

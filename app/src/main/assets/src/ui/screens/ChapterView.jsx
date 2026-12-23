@@ -22,10 +22,11 @@ import { VerseNotesMark, notesOnVerse, useOpenVerseNotes } from '../components/V
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { HeroPlace } from '../components/HeroPlace.jsx';
+import { useChapterPicker } from '../components/ChapterPicker.jsx';
 import { Headings } from '../components/Headings.jsx';
 
 export function ChapterView(props) {
-  const { book, chapter, mode, showStudy, showEchoes, showChapterTitle, titleFocusHidden, setTitleFocusHidden, onIndex, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, onVotLetterClick, onLinkOpen, backHint, onTapThroughBack, heroExtra = null, navBack = null, onNavigateToLink, bibleAudio = null, readAlongOn = true, readAlongFollow = true } = props;
+  const { book, chapter, mode, showStudy, showEchoes, showChapterTitle, titleFocusHidden, setTitleFocusHidden, onIndex, onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, onVotLetterClick, onLinkOpen, backHint, onTapThroughBack, heroExtra = null, navBack = null, onNavigateToLink, bibleAudio = null, readAlongOn = true, readAlongFollow = true } = props;
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
   const ends = usePageEnds();
@@ -104,8 +105,9 @@ export function ChapterView(props) {
   const heroRef = React.useRef(null);
   const heroPlace = bookLabel ? bookLabel + ' Study Bible' : 'Study Bible';
   const heroName = (bookLabel || book.title || '') + ' ' + chapter.num;
+  const pick = useChapterPicker({ name: heroName, bookId: book.id, chapter: chapter.num, onPick: onPickChapter });
   const miniTitle = (
-    <MiniTitleBand heroRef={heroRef} pageKey={(book && book.id) + ':' + chapter.num} eyebrow={heroPlace} title={heroName} />
+    <MiniTitleBand heroRef={heroRef} pageKey={(book && book.id) + ':' + chapter.num} eyebrow={heroPlace} title={heroName} onOpen={pick.open} />
   );
 
   return (
@@ -135,7 +137,7 @@ export function ChapterView(props) {
           {/* r-study (W2h): place "Matthew Study Bible", title "Matthew 1", the chapter's summary in italics under it
               (tap to hide; the book's subtitle stands in), then Listen and the study-notes switch in words. */}
           <HeroPlace onOpen={onIndex} opens={'All chapters of ' + book.title}>{heroPlace}</HeroPlace>
-          <h1 className="hero-title">{heroName}</h1>
+          <h1 className="hero-title">{pick.title}</h1>
           {chapter.title && showChapterTitle && !titleFocusHidden ? (
             <button type="button" className="hero-title-action rd-hero-sub"
               onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(true))} title="Tap to hide summary">
@@ -285,6 +287,7 @@ export function ChapterView(props) {
       )}
       {/* The card floats on <body>, so a page beside the one being read would put a second one there. */}
       {!inert && <NoteCard id="study-note" item={note} lookup={lookupVerse} onClose={() => setNote(null)} onGoToRef={goToScriptureRef} />}
+      {pick.sheet}
     </ScreenLayout>
   );
 }

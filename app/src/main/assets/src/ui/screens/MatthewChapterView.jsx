@@ -34,7 +34,7 @@ export function MatthewChapterView({
   markRead,
   getReadKey,
   // Nav helpers
-  goMatthewIdx, goSearch, goSettings, goHistory, goToLetterFromMatthew,
+  goMatthewIdx, onPickChapter = null, goSearch, goSettings, goHistory, goToLetterFromMatthew,
   // Visual + linking
   theme, setTheme, surpriseAnchor,
   backHint, tapThroughBack,
@@ -52,7 +52,7 @@ export function MatthewChapterView({
         showChapterTitle={settings.showChapterTitle !== false}
         titleFocusHidden={titleFocusHidden}
         setTitleFocusHidden={setTitleFocusHidden}
-        onIndex={goMatthewIdx}
+        onIndex={goMatthewIdx} onPickChapter={onPickChapter}
         onMarkRead={(payload) => markRead('matthew', chapterNum, payload)}
         readTrackKey={getReadKey ? getReadKey('matthew', chapterNum) : undefined}
         markAsReadEnabled={markAsReadEnabled === undefined ? settings.markAsRead : markAsReadEnabled}
