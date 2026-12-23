@@ -7,7 +7,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { excerptLanding } from '../../utils/excerpt-landing.js';
 import { blockReadText } from '../../utils/segment-dom-text.js';
 import { LetterListenRow, LetterSongsCard, LetterWebLinks } from '../components/LetterSongs.jsx';
-import { ListGroup, ListLink, UiButton } from '../components/UiParts.jsx';
+import { ListGroup, ListLink } from '../components/UiParts.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { landingRange, scrollLandingIntoView, markLanding, clearLanding } from '../../utils/landing-mark.js';
 import { FindInUnit } from '../components/FindInUnit.jsx';
@@ -30,6 +30,7 @@ import { addendumHeadLines, closingMid } from '../../utils/closing-breaks.js';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { HeroPlace } from '../components/HeroPlace.jsx';
+import { ReadingEndRow } from '../components/ReadingEndRow.jsx';
 import { ReadingTip } from '../components/ReadingTip.jsx';
 
 /** A letter of a collection by its id, preface included, or null. @param {string} volKey @param {string} id */
@@ -66,26 +67,6 @@ export function prophecyCardKeysOf(letter) {
     prophecyCardsOf(b).forEach((c) => keys.push(g + ":" + c.type));
   });
   return keys;
-}
-
-/**
- * U01.1: the letter's own "done" control at its end. Only the pace tracker credited a letter, so a reader who
- * finished it saw 93% and "Nothing read yet"; a tap marks it read (the route's manual markRead), Undo takes it back.
- * @param {{ read: boolean, onMark: () => void, onUndo?: () => void }} props
- */
-function MarkReadRow({ read, onMark, onUndo }) {
-  return (
-    <div className="mark-read-row">
-      {read ? (
-        <>
-          <span className="mark-read-done"><span aria-hidden="true">✓ </span>Read</span>
-          {onUndo ? <button type="button" className="ui-link mark-read-undo" onClick={onUndo} aria-label="Undo: mark as not read">Undo</button> : null}
-        </>
-      ) : (
-        <UiButton small icon="check" className="mark-read-btn" onClick={onMark}>Mark as read</UiButton>
-      )}
-    </div>
-  );
 }
 
 export function LetterView(props) {
@@ -519,8 +500,9 @@ export function LetterView(props) {
                 rule) is gone; this empty gap keeps its 2.5rem / 1.5rem of space before Mark as read and the footnotes. */}
             <div className="reading-end-gap" aria-hidden="true" />
 
-            {!studyMode && markAsReadEnabled && onMarkRead && isRead ? (
-              <MarkReadRow read={isRead(letter.id)} onMark={() => onMarkRead()} onUndo={onUnmark} />
+            {!studyMode ? (
+              <ReadingEndRow next={ends.next}
+                mark={markAsReadEnabled && onMarkRead && isRead ? { read: !!isRead(letter.id), onMark: () => onMarkRead(), onUndo: onUnmark } : null} />
             ) : null}
             {!studyMode && markAsReadEnabled && isRead ? <ReadingTip unitKey={letter.id} finished={!!isRead(letter.id)} inert={inert} /> : null}
 
@@ -582,7 +564,7 @@ export function LetterView(props) {
               <LetterWebLinks letter={letter} />
             </div>
 
-            {/* U01.3: the letter ends on Next letter. Related, songs, audio and videos sit above it, and the install
+            {/* U01.3: the page ends on Next letter too. Related, songs, audio and videos sit above it, and the install
                 offer is one line under it. */}
             <EndNav />
           </div>

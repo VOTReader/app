@@ -4,6 +4,7 @@ import { render, cleanup, fireEvent } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { LetterView } from './LetterView.jsx';
 import { LibraryNav } from '../components/LibraryNav.jsx';
+import { PageContext } from '../pager/page-context.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons',
@@ -78,8 +79,28 @@ describe('LetterView: the end of a letter (UX wave 3)', () => {
     expect(onUnmark).toHaveBeenCalledTimes(1);
   });
 
-  it('no row with Mark as read switched off in Settings', () => {
+  it('no row with Mark as read switched off in Settings and nowhere to go on to', () => {
     const { container } = view({ markAsReadEnabled: false, onMarkRead: vi.fn(), isRead: () => false });
     expect(container.querySelector('.mark-read-row')).toBeNull();
+  });
+
+  /* The Next card stands under the footnotes, the topics and the recordings: a median of 1,047 px, and up to 4,287 px,
+     below the last line on a phone (59 letters, 2026-12-22). */
+  it('the way on stands right under the last line, beside Mark as read, and the cards still end the page', () => {
+    const go = vi.fn();
+    const ends = { unit: 'letter', prev: null, next: { label: 'Next letter', title: 'After', place: { id: 'b' }, onClick: go } };
+    const page = (o) => <PageContext.Provider value={{ active: true, id: 'p', ends, frame: () => {}, bar: () => null }}>
+      <LetterView letter={LETTER} volKey="two" volumeLabel="Volume Two" theme="dark" markAsReadEnabled onNavigate={() => {}} onHome={() => {}} onMarkRead={() => {}} isRead={() => false} {...o} />
+    </PageContext.Provider>;
+    const v = render(page({}));
+    const row = v.container.querySelector('.reading-end-gap').nextElementSibling;
+    expect([...row.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Mark as read', 'Next letter']);
+    fireEvent.click(v.getByRole('button', { name: 'Next letter: After' }));
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(v.container.querySelector('.related-section ~ .bottom-nav .bottom-nav-title').textContent).toBe('After');
+    v.rerender(page({ markAsReadEnabled: false }));
+    expect([...v.container.querySelectorAll('.mark-read-row button')].map((b) => b.textContent)).toEqual(['Next letter']);
+    v.rerender(page({ studyMode: true }));
+    expect(v.container.querySelector('.mark-read-row')).toBeNull();
   });
 });

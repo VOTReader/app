@@ -8919,8 +8919,11 @@ body.light .install-ask-go { color: #fff; }
 .vot-large-text .install-step-pic { grid-column: 2; max-width: 22rem; }
 .install-steps-done { margin-top: 0.9rem; background: transparent; color: var(--gold); border: 1px solid var(--gold); }
 
-/* U01.1: "Mark as read" at a letter's end, "✓ Read · Undo" once it is. Quiet: a link, not a card. */
-.mark-read-row { display: flex; align-items: center; justify-content: center; gap: 0 var(--sp-3); margin: var(--sp-1) auto var(--sp-3); font-family: var(--font-ui); font-size: var(--ts-value); }
+/* Under a reading's last line (ReadingEndRow.jsx): "Mark as read", or "✓ Read" and Undo, and the way on. Two lines where
+   both do not fit on one. */
+.mark-read-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sp-3); margin: var(--sp-1) auto var(--sp-3); font-family: var(--font-ui); font-size: var(--ts-value); }
+.mark-read-state { display: inline-flex; align-items: center; gap: var(--sp-3); }
+.read-on-btn { max-width: 100%; }
 .mark-read-done { color: var(--accent); font-weight: 500; }
 
 /* Wave 3 large text (J-w3g1.1): rules for text sizes of 1.8 and up, keyed on the root class use-settings sets. */

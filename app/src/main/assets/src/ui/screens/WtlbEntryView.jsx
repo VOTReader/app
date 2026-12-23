@@ -31,6 +31,8 @@ import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { HeroPlace } from '../components/HeroPlace.jsx';
+import { ReadingEndRow } from '../components/ReadingEndRow.jsx';
+import { ReadingTip } from '../components/ReadingTip.jsx';
 
 /** The key of the paragraph at position `index` (address stage: a key names the paragraph's id, not its place).
  * @param {{ id: string, paragraphs?: any[] }} entry @param {number} index */
@@ -46,7 +48,7 @@ function _prettyBookId(id) {
 }
 
 export function WtlbEntryView(props) {
-  const { entry, volKey, partLabel, onHome, onSearch, onSettings, onHistory, onNavToChapter, theme, onThemeChange, onMarkRead, readTrackKey, markAsReadEnabled, scripturesDict, footnotesMode, backHint, onBack, navBack = null, onInAppLink, onNavigateToLink, readAlongOn = true, readAlongFollow = true, showSongs = true, surpriseAnchor = null, fontScale = '1', answers = null } = props;
+  const { entry, volKey, partLabel, onHome, onSearch, onSettings, onHistory, onNavToChapter, theme, onThemeChange, onMarkRead, onUnmark, isRead, readTrackKey, markAsReadEnabled, scripturesDict, footnotesMode, backHint, onBack, navBack = null, onInAppLink, onNavigateToLink, readAlongOn = true, readAlongFollow = true, showSongs = true, surpriseAnchor = null, fontScale = '1', answers = null } = props;
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
   const ends = usePageEnds();
@@ -488,10 +490,16 @@ export function WtlbEntryView(props) {
             {/* Reading-end sentinel: end of body text, before footnotes/nav. */}
             <div className="reading-end" />
 
-            {footnotesMode && <FootnoteListSection key={entry.id} page={entry.id} footnotes={footnotes} lookup={lookupVerse} onRef={openCite} onSeeInText={(num) => setNote({ num, from: 'list' })} onGoToRef={goToScriptureRef} />}
-
             {/* text-plain D05: no ✦ divider; the gap keeps its space (Corbin 2026-11-26) */}
             <div className="reading-end-gap" aria-hidden="true" />
+
+            {/* An entry ends as a letter does. Its Next card is right under this, so the row has no Next of its own. */}
+            {markAsReadEnabled && onMarkRead && isRead ? <>
+              <ReadingEndRow mark={{ read: !!isRead(entry.id), onMark: () => onMarkRead(), onUndo: onUnmark }} />
+              <ReadingTip unitKey={entry.id} finished={!!isRead(entry.id)} inert={inert} />
+            </> : null}
+
+            {footnotesMode && <FootnoteListSection key={entry.id} page={entry.id} footnotes={footnotes} lookup={lookupVerse} onRef={openCite} onSeeInText={(num) => setNote({ num, from: 'list' })} onGoToRef={goToScriptureRef} />}
 
             {/* End matter (W3-14: an entry had none). Songs of the Letters (L4): the songs made from this entry.
                 vot-ui letter-end: above Prev/Next, so an entry ends on Next entry as a letter does (U01.3). */}

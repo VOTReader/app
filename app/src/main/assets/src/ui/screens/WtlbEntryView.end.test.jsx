@@ -1,0 +1,42 @@
+// @ts-nocheck - the screen's free globals, as WtlbEntryView.modal.test.jsx
+/* The end of an entry (Words To Live By, The Blessed, the Holy Days) is a letter's end: it could be read, it counted in
+   Reading progress and in a plan, and nothing at its end said so or let the reader say so. */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, cleanup, fireEvent } from '@testing-library/react';
+import * as ReactDOM from 'react-dom';
+import { WtlbEntryView } from './WtlbEntryView.jsx';
+
+vi.mock('../../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY; } }; });
+
+const STUBS = {
+  ReactDOM, ScreenLayout: ({ children }) => <div>{children}</div>, StickyChapterNav: () => null, HomeBtn: () => null, NavButtons: () => null,
+  LibraryNav: () => null, useMarkAsRead: () => {}, WTLB_SCRIPTURES: { 'Matthew 4:4': 'But He answered and said…' }, COL_BY_KEY: new Map(),
+  colLetterArr: () => [], colPreface: () => null, lookupVersesFromBooks: () => null, StaticSubtree: ({ children }) => <>{children}</>,
+};
+beforeEach(() => { Object.assign(globalThis, STUBS); window.navHandoff = { peek: () => null, clear: () => {} }; });
+afterEach(() => { cleanup(); Object.keys(STUBS).forEach((k) => { delete globalThis[k]; }); });
+
+const ENTRY = { id: 'e2', title: 'Matters of the Heart', num: 2, paragraphs: [{ align: 'center', text: 'Man lives not by bread alone {{ref:Matthew 4:4}} but by every word' }] };
+const view = (o) => render(<WtlbEntryView entry={ENTRY} volKey="wtlb1" partLabel="Part One" theme="dark" markAsReadEnabled footnotesMode
+  onNavigate={() => {}} onHome={() => {}} onMarkRead={() => {}} isRead={() => false} {...o} />);
+
+describe('WtlbEntryView: the end of an entry', () => {
+  it('Mark as read stands under the last line, over the footnotes, and marks the entry', () => {
+    const onMarkRead = vi.fn();
+    const v = view({ onMarkRead });
+    expect([...v.container.querySelectorAll('.reading-end, .reading-end-gap, .mark-read-row, .footnote-list, .bottom-nav')].map((e) => e.className.split(' ')[0]))
+      .toEqual(['reading-end', 'reading-end-gap', 'mark-read-row', 'footnote-list', 'bottom-nav']);
+    fireEvent.click(v.getByRole('button', { name: 'Mark as read' }));
+    expect(onMarkRead.mock.calls).toEqual([[]]);   // a manual claim: no measured payload
+  });
+  it('a read entry says so, and Undo takes it back', () => {
+    const onUnmark = vi.fn();
+    const v = view({ isRead: (id) => id === 'e2', onUnmark });
+    expect(v.container.querySelector('.mark-read-done').textContent).toBe('✓ Read');
+    fireEvent.click(v.getByRole('button', { name: 'Undo: mark as not read' }));
+    expect(onUnmark).toHaveBeenCalledTimes(1);
+  });
+  it('no row with Mark as read switched off in Settings', () => {
+    expect(view({ markAsReadEnabled: false }).container.querySelector('.mark-read-row')).toBeNull();
+  });
+});
