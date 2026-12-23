@@ -35,13 +35,18 @@
    an Answers topic): the link alone, for a reader who wants to send the
    letter, not a quote. The page is read when the menu opens, from the
    data-copy-key the page declares for Copy (utils/passage-copy.js
-   pageSiteLink), so no screen passes anything in. A refused clipboard keeps
+   pageOnScreen), so no screen passes anything in. A refused clipboard keeps
    the link on screen (CopyFallbackSheet) instead of losing it.
+
+   SHARE (2026-12-23). The whole page, chapter, letter or topic, to the phone's
+   share sheet: until now only selected words could be shared, and a Bible
+   chapter had no link at all. What goes is utils/share-ending.js sharedPage.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { pageSiteLink } from '../../utils/passage-copy.js';
+import { pageOnScreen } from '../../utils/passage-copy.js';
+import { sharedPage } from '../../utils/share-ending.js';
 import { readableHost } from '../../utils/site-link.js';
-import { copyText } from '../../utils/copy-share.js';
+import { copyText, shareText, canShareText } from '../../utils/copy-share.js';
 import { CopyFallbackSheet } from '../sheets/CopyFallbackSheet.jsx';
 import { SelectSheet } from './SelectField.jsx';
 import { translationName, translationSheetOptions } from '../../data/translations.js';
@@ -98,7 +103,7 @@ export function MoreMenuBtn() {
   const ctx = React.useContext(NavMenuContext);
   const [open, setOpen] = React.useState(false);
   // The page on screen's website link, read as the menu opens (cp2).
-  const [page, setPage] = React.useState(/** @type {{link:string,reference:string}|null} */ (null));
+  const [page, setPage] = React.useState(/** @type {ReturnType<typeof pageOnScreen>} */ (null));
   const [fallback, setFallback] = React.useState(/** @type {string|null} */ (null));
   // The screen's own items (utils/page-menu.js, id-datasafe 122), read as the menu opens.
   const [pageItems, setPageItems] = React.useState(/** @type {any[]|null} */ (null));
@@ -121,7 +126,7 @@ export function MoreMenuBtn() {
   React.useLayoutEffect(() => {
     if (!open || !btnRef.current) return;
     let here = null;
-    try { here = pageSiteLink(); } catch (_e) { here = null; }   // a menu never breaks on a page it cannot name
+    try { here = pageOnScreen(); } catch (_e) { here = null; }   // a menu never breaks on a page it cannot name
     setPage(here);
     setPageItems(pageMenu());
     const layout = btnRef.current.closest('.screen-layout');
@@ -201,6 +206,15 @@ export function MoreMenuBtn() {
       else setFallback(link);
     });
   };
+  const sharePage = () => {
+    const text = page && page.source ? sharedPage(page.source) : '';
+    close(true);
+    if (!text) return;
+    shareText(text).then((outcome) => {
+      if (outcome === 'copied-instead') toast('Copied. Paste it where you want to share it.');
+      else if (outcome === 'failed') setFallback(text);
+    });
+  };
   // A Bible chapter's translation, picked from here as from Settings > Reading (mw17 A02.1).
   const canPickTranslation = !!ctx.translationHere && typeof ctx.onTranslation === 'function'
     && typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) && TRANSLATION_OPTIONS.length > 1;
@@ -244,7 +258,16 @@ export function MoreMenuBtn() {
                 {it.sub ? <span className="more-menu-item-text"><span>{it.label}</span><span className="more-menu-item-sub">{it.sub}</span></span> : <span>{it.label}</span>}
               </button>
             )) : null}
-            {page ? (
+            {page && page.source && canShareText() ? (
+              <button type="button" role="menuitem" className="more-menu-item" onClick={sharePage}>
+                <UiIcon name="share" />
+                <span className="more-menu-item-text">
+                  <span>Share</span>
+                  <span className="more-menu-item-sub">{page.source.title}</span>
+                </span>
+              </button>
+            ) : null}
+            {page && page.link ? (
               <button type="button" role="menuitem" className="more-menu-item" onClick={copyPageLink}>
                 <UiIcon name="copy" />
                 <span className="more-menu-item-text">

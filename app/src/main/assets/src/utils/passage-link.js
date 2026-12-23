@@ -39,7 +39,7 @@ export function publicPassageKey(key) {
  */
 export function passageLinkFor(key) {
   const k = publicPassageKey(key);
-  return k ? PUBLIC_APP_URL + '?p=' + encodeURIComponent(k) : null;
+  return k ? PUBLIC_APP_URL + '?p=' + k : null;   // PUBLIC_KEY holds nothing an address must escape, so "John 3:16" reads as itself in it
 }
 
 /**

@@ -133,6 +133,15 @@ export function sharedText(words, src, opts) {
   return [quotedPassage(words), note ? 'My note: ' + note : '', end].filter(Boolean).join('\n\n');
 }
 
+/** A whole page shared from the ⋯ menu: no words go with it, so it always carries its link. Of the Bible or a study
+    chapter that is the app's, which opens on the chapter itself.
+    @param {PassageSource} src @param {Record<string, any> | null} [settings] */
+export function sharedPage(src, settings = liveSettings()) {
+  const choice = endingChoice(settings, 'share', src.kind);
+  if (src.kind === 'scripture') return endingFor(src, choice === 'translation' ? choice : 'reference', 'app') + '\n' + sourceLink(src, 'app');
+  return endingFor(src, choice === 'none' ? 'link' : choice, settings && settings.shareLink === 'app' ? 'app' : 'site');
+}
+
 /** Can this source be shared with its citation as well (the letter's title and date over the link, "With title and
     date" when Share is held)? A letter or other writing, unless the reader's own setting already adds it.
     @param {PassageSource | null | undefined} src @param {ShareAction} action */

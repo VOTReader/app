@@ -354,19 +354,24 @@ export function passageSourceFor(keys, quote) {
   return sourceOf(origin, site, list[0]);
 }
 
-/** The reading page on screen as a link to its place on the site (a letter's
-    page, a compilation entry's section, an Answers topic's own page), with its
-    name: what the ⋯ menu's "Copy website link" copies (cp2). The page is the
-    one whose data-copy-key is not a swipe preview's. null on a screen that is
-    no reading page, or a page the site does not have (the Bible).
+/** The reading page on screen, for the ⋯ menu: its name, its place on the site (a letter's page, a compilation
+    entry's section, an Answers topic's own page; '' where the site has none, as for the Bible), which "Copy website
+    link" copies (cp2), and the whole page as something to share: the app's link opens it at its first block. The
+    page is the one whose data-copy-key is not a swipe preview's. null on a screen that is no reading page. A Hidden
+    Manna page is not offered to share: it is reached through its study alone.
     @param {ParentNode} [root]
-    @returns {{ link: string, reference: string } | null} */
-export function pageSiteLink(root = document) {
+    @returns {{ link: string, reference: string, source: import('./share-ending.js').PassageSource | null } | null} */
+export function pageOnScreen(root = document) {
   const host = Array.from(root.querySelectorAll('[data-copy-key]')).find((el) => !el.closest(OFF_PAGE));
   const key = host ? host.getAttribute('data-copy-key') || '' : '';
   const origin = key ? passageOrigin([key]) : null;
-  const link = origin && origin.target ? siteUrl(origin.target) : '';
-  return origin && link ? { link, reference: origin.reference } : null;
+  if (!host || !origin || (!origin.reference && !origin.target)) return null;
+  const link = origin.target ? siteUrl(origin.target) || '' : '';
+  const [kind, id] = key.split(':');
+  const ctx = kind !== 'bible' && kind !== 'study' && typeof findEntryContext === 'function' ? findEntryContext(id, kind) : null;
+  const first = host.querySelector('[data-hl-key]');
+  return { link, reference: origin.reference,
+    source: ctx && ctx.screen === 'hm-letter' ? null : sourceOf(origin, link, first ? first.getAttribute('data-hl-key') : null) };
 }
 
 /** Does the boundary at `offset` in `node` fall inside a word ("Bel|oved")?

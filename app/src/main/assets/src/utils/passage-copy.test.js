@@ -4,7 +4,7 @@
    takes on every reading surface: a verse per line, its number and a space,
    footnote digits and icons left out, and the reference on the last line. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { passageCopy, passageLabel, passageReference, passageSourceFor, pageSiteLink, isVerseKey, translationTag, sheetReference, quotedPassage, citedLabel } from './passage-copy.js';
+import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, sheetReference, quotedPassage, citedLabel } from './passage-copy.js';
 import { readingBlocksIn } from './reading-range.js';
 
 const V37 = 'On the last day, that great day of the feast, YahuShua stood and cried out, saying, “If anyone thirsts, let him come to Me and drink.';
@@ -636,18 +636,27 @@ describe('tests-9 item 13 — the uncovered branches', () => {
       .toBe('https://www.thevolumesoftruth.com/The_Wide_Path');
   });
 
-  it('pageSiteLink: the page on screen, or nothing when there is none', () => {
-    expect(pageSiteLink()).toBeNull();
+  it('pageOnScreen: the page on screen, or nothing when there is none', () => {
+    expect(pageOnScreen()).toBeNull();
     const page = document.createElement('div');
     page.setAttribute('data-copy-key', 'letter:the-wide-path');
+    page.innerHTML = '<p data-hl-key="letter:the-wide-path:0">Beloved</p>';
     document.body.appendChild(page);
-    expect(pageSiteLink()).toEqual({ link: 'https://www.thevolumesoftruth.com/The_Wide_Path', reference: 'The Wide Path (Volume Two)' });
+    expect(pageOnScreen()).toMatchObject({ link: 'https://www.thevolumesoftruth.com/The_Wide_Path', reference: 'The Wide Path (Volume Two)',
+      source: { kind: 'letter', title: 'The Wide Path', siteLink: 'https://www.thevolumesoftruth.com/The_Wide_Path', appLink: 'https://votreader.github.io/app/?p=letter:the-wide-path:0' } });
+    // A Bible chapter has no page on the site, and can still be shared: the app opens on it.
+    page.setAttribute('data-copy-key', 'bible:john:3');
+    page.innerHTML = '<p data-hl-key="bible:john:3:1">There was a man</p>';
+    expect(pageOnScreen()).toMatchObject({ link: '', source: { kind: 'scripture', title: 'John 3', appLink: 'https://votreader.github.io/app/?p=bible:john:3:1' } });
+    // Hidden Manna is reached through its study alone: its page is not offered to share.
+    page.setAttribute('data-copy-key', 'letter:manna-1');
+    expect(/** @type {any} */ (pageOnScreen()).source).toBeNull();
     // A page that declares an empty key links nowhere.
     page.remove();
     const blank = document.createElement('div');
     blank.setAttribute('data-copy-key', '');
     document.body.appendChild(blank);
-    expect(pageSiteLink()).toBeNull();
+    expect(pageOnScreen()).toBeNull();
   });
 
   it('quoteLines: a comment is not a word, and plainText skips it too', () => {

@@ -366,7 +366,7 @@ describe('NoteSheet Share outcome (A15)', () => {
     } finally { delete g.findEntryContext; delete g.StateStore; }
     expect(sent.length).toBe(2);
     expect(sent[0].text.endsWith('\n\nhttps://www.thevolumesoftruth.com/The_Wide_Path')).toBe(true);
-    expect(sent[1].text.endsWith('\n\nhttps://votreader.github.io/app/?p=letter%3Athe-wide-path%3A1')).toBe(true);
+    expect(sent[1].text.endsWith('\n\nhttps://votreader.github.io/app/?p=letter:the-wide-path:1')).toBe(true);
   });
 
   /* ODDS1: a note's Share gets the selection's "Use the other link" note (FEAT1), with the note's own text. */
@@ -392,7 +392,7 @@ describe('NoteSheet Share outcome (A15)', () => {
     expect(sent.length).toBe(2);
     // MERGE8: quoted as SHARE1 quotes every share (ASCII), then Settings' letters choice (the link alone).
     expect(sent[0].text).toBe('"anchor"\n\nMy note: Saved note\n\nhttps://www.thevolumesoftruth.com/The_Wide_Path');
-    expect(sent[1].text).toBe('"anchor"\n\nMy note: Saved note\n\nhttps://votreader.github.io/app/?p=letter%3Athe-wide-path%3A1');
+    expect(sent[1].text).toBe('"anchor"\n\nMy note: Saved note\n\nhttps://votreader.github.io/app/?p=letter:the-wide-path:1');
   });
 
   it('a share the reader cancels stays quiet', async () => {

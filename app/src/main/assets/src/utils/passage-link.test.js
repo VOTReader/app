@@ -36,7 +36,7 @@ describe('passage-link: which keys may travel', () => {
 
 describe('passage-link: the address', () => {
   it('points at the public site, whatever origin the app runs on', () => {
-    expect(passageLinkFor('bible:john:3:16')).toBe(PUBLIC_APP_URL + '?p=bible%3Ajohn%3A3%3A16');
+    expect(passageLinkFor('bible:john:3:16')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:16');
     expect(PUBLIC_APP_URL).toBe('https://votreader.github.io/app/');
   });
 
@@ -54,7 +54,7 @@ describe('passage-link: the address', () => {
   it('reads nothing from an address without a valid ?p=', () => {
     expect(sharedPassageKey('')).toBeNull();
     expect(sharedPassageKey('?x=1')).toBeNull();
-    expect(sharedPassageKey('?p=journal%3Aabc%3A0')).toBeNull();
+    expect(sharedPassageKey('?p=journal:abc:0')).toBeNull();
     expect(sharedPassageKey('?p=%E0%A4%A')).toBeNull();
   });
 });

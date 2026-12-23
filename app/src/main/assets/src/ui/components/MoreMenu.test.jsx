@@ -301,6 +301,31 @@ describe('MoreMenuBtn — Copy website link (cp2)', () => {
     expect(linkItem()).toBeUndefined();
   });
 
+  it('Share sends the whole page, a Bible chapter too, named under it; with no share sheet it is not there', async () => {
+    const shareItem = () => [...document.querySelectorAll('.more-menu [role="menuitem"]')].find((b) => /^Share/.test(b.textContent));
+    pageOf('letter:the-wide-path');
+    let s = setup();
+    s.open();
+    expect(shareItem()).toBeUndefined();
+    next();
+    const sent = [];
+    Object.defineProperty(navigator, 'share', { value: (d) => { sent.push(d.text); return Promise.resolve(); }, configurable: true, writable: true });
+    try {
+      pageOf('letter:the-wide-path');
+      s = setup();
+      s.open();
+      expect(shareItem().querySelector('.more-menu-item-sub').textContent).toBe('The Wide Path');
+      await act(async () => { fireEvent.click(shareItem()); });
+      next();
+      pageOf('', '<div data-copy-key="bible:john:7"><p data-hl-key="bible:john:7:1">After these things</p></div>');
+      s = setup();
+      s.open();
+      await act(async () => { fireEvent.click(shareItem()); });
+      expect(sent).toEqual(['https://www.thevolumesoftruth.com/The_Wide_Path', 'John 7\nhttps://votreader.github.io/app/?p=bible:john:7:1']);
+      expect(document.querySelector('.more-menu')).toBeNull();
+    } finally { delete navigator.share; }
+  });
+
   it('a refused clipboard keeps the link on screen, to copy by hand', async () => {
     g.useFocusTrap = () => ({ current: null });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) }, configurable: true, writable: true });

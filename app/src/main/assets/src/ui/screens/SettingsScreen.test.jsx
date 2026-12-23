@@ -346,7 +346,7 @@ describe('Copy & Share group', () => {
   it('previews what Copy and Share send, from the same function, for every choice and link setting', async () => {
     const { sharePreviewText } = await import('./SettingsScreen.jsx');
     const site = 'https://www.thevolumesoftruth.com/The_Wide_Path';
-    const app = 'https://votreader.github.io/app/?p=letter%3Athe-wide-path%3A1';
+    const app = 'https://votreader.github.io/app/?p=letter:the-wide-path:1';
     const cases = [
       [{}, 'copy', 'letter', '"The words you picked"\n\n' + site],
       [{ shareLink: 'app' }, 'share', 'letter', '"The words you picked"\n\n' + app],
@@ -361,7 +361,7 @@ describe('Copy & Share group', () => {
     // Scripture: the reference by default, its translation, its link (the app's: the Bible has no page on the site), nothing.
     expect(sharePreviewText('copy', 'scripture', {})).toMatch(/^"For God so loved the world that He gave His only begotten Son"\n\n\S.* 3:16$/);
     expect(sharePreviewText('share', 'scripture', { shareScripture: 'translation' })).toMatch(/ 3:16 \([A-Z][A-Za-z-]*\)$/);
-    expect(sharePreviewText('share', 'scripture', { shareScripture: 'link' })).toMatch(/ 3:16\nhttps:\/\/votreader\.github\.io\/app\/\?p=bible%3Ajohn%3A3%3A16$/);
+    expect(sharePreviewText('share', 'scripture', { shareScripture: 'link' })).toMatch(/ 3:16\nhttps:\/\/votreader\.github\.io\/app\/\?p=bible:john:3:16$/);
     expect(sharePreviewText('copy', 'scripture', { copyScripture: 'none' })).toBe('For God so loved the world that He gave His only begotten Son');
     // The cards show exactly those texts: a copy card and a share card, each with both kinds.
     for (const settings of [{}, { copyScripture: 'link', shareLetters: 'citation', shareLink: 'app' }]) {

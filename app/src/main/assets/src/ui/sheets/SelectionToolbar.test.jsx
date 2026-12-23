@@ -1384,7 +1384,7 @@ describe('SelectionToolbar — a copied passage names itself (cp1)', () => {
       raise();
       press('Share');
       await act(async () => { for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(0); });
-      expect(sent[1].text).toBe('"' + words + '"\n\nhttps://votreader.github.io/app/?p=letter%3Athe-wide-path%3A1');
+      expect(sent[1].text).toBe('"' + words + '"\n\nhttps://votreader.github.io/app/?p=letter:the-wide-path:1');
     } finally {
       delete g.findEntryContext; delete g.StateStore;
       if (origShare) Object.defineProperty(navigator, 'share', origShare);
@@ -1629,7 +1629,7 @@ describe('SelectionToolbar — hold Share for the website link (cp2)', () => {
     expect(choice('App link')).toBeTruthy();
     act(() => { fire(choice('App link'), 'click'); });
     await settle();
-    expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\nhttps://votreader.github.io/app/?p=letter%3Athe-wide-path%3A1']);
+    expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\nhttps://votreader.github.io/app/?p=letter:the-wide-path:1']);
   });
 
   it('a hold with no click after it (Android) never swallows the next keyboard or TalkBack Share (cl1 review)', async () => {
@@ -1688,7 +1688,7 @@ describe('SelectionToolbar — hold Share for the website link (cp2)', () => {
   /* FEAT1 (st-share, "Use the other link"): a plain tap shares at once with the Sharing setting's link, then a
      note names that link and offers the other for this one share; the text stays the words, a blank line, the link. */
   describe('the note after a share offers the other link', () => {
-    const APP = 'https://votreader.github.io/app/?p=letter%3Athe-wide-path%3A1';
+    const APP = 'https://votreader.github.io/app/?p=letter:the-wide-path:1';
     beforeEach(() => { _resetToasts(); g.showToast = realShowToast; g.hideToast = realHideToast; });
     afterEach(() => { _resetToasts(); delete g.showToast; delete g.hideToast; });
     const note = () => /** @type {any} */ (document.getElementById('vot-toast-share-link'));
