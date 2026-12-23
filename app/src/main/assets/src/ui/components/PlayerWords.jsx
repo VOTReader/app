@@ -30,7 +30,7 @@ const CHARS_PER_SECOND = 14;
 
 /**
  * @typedef {{ t: string, row: number }} Piece a run of words and the timing row that reads it (-1: none does)
- * @typedef {{ kind: '' | 'head' | 'title', n?: number, pieces: Piece[] }} Para
+ * @typedef {{ kind: '' | 'head' | 'title', n?: number, lead?: boolean, pieces: Piece[] }} Para lead: read before the first timed clause
  */
 
 /**
@@ -135,8 +135,8 @@ const NO_WORDS = new Set(['prophecy-group', 'cover-image', 'study-image']);
 const bare = (t) => String(t || '').replace(/\s*\([^)]*\)/g, '').replace(/[’']/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
 
 /**
- * A letter's words, paragraph by paragraph: its header lines as the voice reads them before the body (who it is from,
- * to whom it was spoken, for whom, its note line), then its blocks. A line that only repeats the title is left out:
+ * A letter's words, paragraph by paragraph: what the voice reads before the body, in the page's order (who it is from,
+ * to whom it was spoken, for whom, its note line, the question it answers, the dream it interprets), then its blocks. A line that only repeats the title is left out:
  * the title stands above.
  * @param {any} unit @param {any[] | null} rows @returns {Para[]}
  */
@@ -145,10 +145,14 @@ export function unitParas(unit, rows) {
   const note = Array.isArray(unit.noteLine)
     ? unit.noteLine.filter((/** @type {any} */ s) => s && s.t !== 'fn').map((/** @type {any} */ s) => String(s.v || s.label || '')).join('')
     : unit.noteLine;
-  const head = [unit.from, unit.spoken, unit.forLine, note]
+  const head = [unit.from, unit.spoken, unit.forLine, note, unit.metaAddendum && 'Addendum to ' + unit.metaAddendum, unit.preamble]
     .map((s) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '')).filter((s) => s && bare(s) !== title);
   /** @type {Para[]} */
-  const out = head.length ? [{ kind: 'head', pieces: [{ t: head.join('\n'), row: -1 }] }] : [];
+  const out = head.length ? [{ kind: 'head', lead: true, pieces: [{ t: head.join('\n'), row: -1 }] }] : [];
+  for (const b of Array.isArray(unit.sectionIntro) ? unit.sectionIntro : []) {
+    const t = b.segments ? segmentsDomPieces(b.segments).filter((p) => !p.fn).map((p) => p.text).join('') : String(b.text || '');
+    if (t) out.push({ kind: b.type === 'heading' ? 'title' : '', lead: true, pieces: [{ t, row: -1 }] });
+  }
   /** @type {Map<number, Array<[number, any[]]>>} */
   const by = new Map();
   (rows || []).forEach((r, i) => { if (!by.has(r[1])) by.set(r[1], []); by.get(r[1]).push([i, r]); });
@@ -251,15 +255,16 @@ export function PlayerWords({ track, time, title, onOpen }) {
   const now = useLiveIndex(find, at);
   // How far the voice is through the lit row, 0..1: from its onset to the next row's.
   const through = () => {
+    if (now < 0) return Math.max(0, Math.min(1, at / rows[0][0]));   // what is read before the first of them
     const start = rows[now][0];
     const next = rows[now + 1] ? rows[now + 1][0] : 0;
     const chars = paras.reduce((n, p) => n + p.pieces.reduce((m, q) => m + (q.row === now ? q.t.length : 0), 0), 0);
     return Math.max(0, Math.min(1, (at - start) / (next > start ? next - start : Math.max(2, chars / CHARS_PER_SECOND))));
   };
-  const box = useFollowWords(key + '|' + chapter, now, { through: rows && now >= 0 ? through : undefined });
+  // Before the first timed clause the voice reads the header lines, and the words that stand before the body.
+  const heading = !!rows && !!rows.length && now < 0 && at > 0 && !!paras.length && !!paras[0].lead;
+  const box = useFollowWords(key + '|' + chapter, now, { through: heading || (rows && now >= 0) ? through : undefined });
   if (!paras.length && !onOpen) return null;
-  // Before the first timed clause the voice reads the header lines.
-  const heading = !!rows && now < 0 && at > 0 && !!paras.length && paras[0].kind === 'head';
   const hear = (/** @type {any} */ e) => {
     const el = e.target && e.target.closest ? e.target.closest('[data-row]') : null;
     const sel = typeof window.getSelection === 'function' ? window.getSelection() : null;
@@ -281,7 +286,7 @@ export function PlayerWords({ track, time, title, onOpen }) {
       </div>
       <div className={'song-lyrics-lines np-words-lines' + (now >= 0 || heading ? ' is-live' : '')} ref={box.ref} tabIndex={0} role="region" aria-label="The words being read"
         onTouchStart={box.hand} onTouchMove={box.hand} onWheel={box.hand} onKeyDown={box.hand} onClick={hear}>
-        {paras.map((p, i) => <Paragraph key={i} para={p} now={p.pieces.some((q) => q.row === now) ? now : -1} lit={heading && i === 0} />)}
+        {paras.map((p, i) => <Paragraph key={i} para={p} now={p.pieces.some((q) => q.row === now) ? now : -1} lit={heading && !!p.lead} />)}
       </div>
     </div>
   );

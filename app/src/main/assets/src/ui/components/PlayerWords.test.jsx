@@ -128,6 +128,20 @@ describe('PlayerWords', () => {
     expect(lit()).toBe('From The Lord, Our God and Savior\nThe Word of The Lord Spoken to Timothy\nFor All Those Who Have Ears to Hear\n(Regarding the dead)');
   });
 
+  it('has the words that stand before the body (a question asked, a dream), lit while the voice reads them', () => {
+    globalThis.colLetterArr = () => [{
+      ...LETTER, from: 'From The Lord', preamble: 'This question was asked of The Lord.',
+      sectionIntro: [{ type: 'heading', text: 'A Dream of a Coming Storm' }, { type: 'para', segments: [{ t: 'text', v: 'I saw a storm coming.' }, { t: 'fn', v: '1' }] }],
+    }];
+    playLetter();
+    const r = draw(1);
+    const words = [...box().querySelectorAll('.np-words-p')].map((p) => p.textContent);
+    expect(words.slice(0, 3)).toEqual(['From The Lord\nThis question was asked of The Lord.', 'A Dream of a Coming Storm', 'I saw a storm coming.']);
+    expect(lit()).toBe(words.slice(0, 3).join(''));
+    r.rerender(<PlayerWords track={current()} time={4.5} title="" onOpen={() => {}} />);
+    expect(lit()).toBe('Many things you must overcome in the years ahead;');
+  });
+
   it('leaves out a header line that only repeats the title', () => {
     const unit = { ...LETTER, title: 'A Vision (Jesus) of the World', from: 'A Vision of the World' };
     expect(unitParas(unit, ROWS).map((p) => p.kind)).toEqual(['title', '']);
@@ -277,6 +291,16 @@ describe('the box keeps the words being read in view', () => {
     expect(calls[1]).toBe(520);            // 400 + half of 400, less 80
     redraw(r, 6.99);
     expect(calls[2]).toBe(620);            // never past its last lines
+  });
+
+  it('rolls a long opening with the voice too', () => {
+    SIZES.tall = 400;
+    globalThis.colLetterArr = () => [{ ...LETTER, preamble: 'This question was asked of The Lord.' }];
+    playLetter();
+    const r = draw(0.2);
+    expect(calls).toEqual([380]);
+    redraw(r, 1.5);                        // three quarters of the way to the first clause, at 2 s
+    expect(calls[1]).toBe(620);
   });
 
   it('leaves the box to a hand; paused, for as long as the same words are lit', () => {
