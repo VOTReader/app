@@ -264,7 +264,7 @@ export function BibleChapterView(props) {
             <div className="hero-content">
               {/* r-bible (W2h): "John 3" is the title; the chapter's headings are the italic line under it (tap it to
                   hide it; the book's subtitle stands in). */}
-              <HeroPlace onOpen={onIndex} opens={book.chapters.length > 1 ? 'All chapters of ' + book.title : ''} holds={book.chapters.length > 1 ? book.chapters.length + ' chapters' : ''}>The Bible</HeroPlace>
+              <HeroPlace onOpen={onIndex} opens={book.chapters.length > 1 ? 'All chapters of ' + book.title : ''} holds={book.chapters.length > 1 ? book.title + '\u00a0· ' + book.chapters.length + (book.id === 'psalms' ? ' psalms' : ' chapters') : ''}>The Bible</HeroPlace>
               {/* Corbin 11-16: no translation picker in a chapter's header. The recording's edition says itself here and
                   offers the one tap back (as the search visit's row does); picking any other stays in the ⋯ menu. */}
               {recordingTextShown && (

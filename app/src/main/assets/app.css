@@ -2966,7 +2966,7 @@
     button.hero-eyebrow::before { content: ''; position: absolute; inset: -14px; }   /* 44 px under a finger */
     button.hero-eyebrow > .ui-inline-chev { flex: none; color: var(--accent); }
     button.hero-eyebrow:active { color: var(--text-1); }
-    .hero-title { font-family: var(--font-serif); font-weight: 500; font-size: min(var(--ts-display), 9vw); line-height: 1.17; color: var(--text-1); margin: 0; overflow-wrap: break-word; hyphens: auto; }
+    .hero-title { font-family: var(--font-serif); font-weight: 500; font-size: min(var(--ts-display), 10vw); line-height: 1.17; color: var(--text-1); margin: 0; overflow-wrap: break-word; hyphens: auto; }
     .hero .hero-play-row, .sty-hero .hero-play-row { margin-top: 14px; }
     /* MERGE3: at large text on a narrow phone "Listen · 1 min" ran past both screen edges (nowrap, 334 px in a
        275 px row at text 3, 320 px): the pills keep inside their row and wrap their words there. */

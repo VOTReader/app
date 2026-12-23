@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-af53af662e';
+const CACHE_VERSION = 'v1.0.2-817b09e384';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '9e4edbb4933c';
+const WORKER_FINGERPRINT = '7c78a686105a';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -356,11 +356,11 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '2caf8ed33e1ad3dd2e975d3c0993fa6960a6199770deecdcd9ad1344d68ee1b4',
-  './dist/app.min.css': '99a27956d57bbacbf60d04fd54a3792794b240ffc126eed2ec51add6757a6bb0',
+  './dist/app.min.css': 'c77a32427193cd3fb7bb544731f960eaad99215c922f14125ff3c27c575332e2',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': 'cae74e398ad438f872e4e8c4e032761957da9869baa754ef02474578e89b779f',
   './dist/bundle-c.js': 'b60045209548df65422448d22f92176a0eae3599b897c445a6e43c7efd69eb59',
-  './dist/bundle-d.js': 'faaaad7b3fbeac6bcdf7cb0277387f2076052f4f48df60567da0936b0fed89b8',
+  './dist/bundle-d.js': '5ec735846ec4a542d3858174c64151e0cff128611b436cac801acda7e27b774c',
   './dist/bundle-w.js': '4457e8a866366612db152b6b4cbbab59c2fca951e305cea88051ff34f21f772f',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',

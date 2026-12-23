@@ -10,7 +10,8 @@ import { readingHost, readingOf } from '../../utils/reading-list.js';
  *   col, pos: the collection and the page's place in it ("Volume One", "Letter 7"). A long name is cut before its place is;
  *            where the line breaks (large text) it breaks after the dot, so neither the dot nor the 7 begins a line
  *   opens: what a tap brings, said to a screen reader and a mouse ("All chapters of John")
- *   holds: what is in there ("21 chapters"), after the name where the line can be tapped
+ *   holds: where the line can be tapped, what it opens in place of the name ("John · 21 chapters"): over Genesis 1 it said
+ *            "The Bible · 50 chapters", and the Bible has 1,189
  */
 export function HeroPlace({ onOpen = null, opens = '', holds = '', className = '', col = '', pos = '', children = null }) {
   const host = readingHost(), inPlan = !!host && !!readingOf(host.tab()).bar;
@@ -22,7 +23,7 @@ export function HeroPlace({ onOpen = null, opens = '', holds = '', className = '
   if (!onOpen || inPlan) return <div className={cls}>{words}</div>;
   return (
     <button type="button" className={cls} title={opens || undefined} onClick={() => onOpen()}>
-      {words}{holds ? ' · ' + holds : null}<UiIcon name="chev" size="sm" className="ui-inline-chev" />
+      {holds || words}<UiIcon name="chev" size="sm" className="ui-inline-chev" />
     </button>
   );
 }
