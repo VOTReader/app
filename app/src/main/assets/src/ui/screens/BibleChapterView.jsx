@@ -22,7 +22,7 @@ import { pageArrows } from '../pager/page-ends.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { HeroPlace } from '../components/HeroPlace.jsx';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
-import { Headings } from '../components/Headings.jsx';
+import { Headings, apostrophes } from '../components/Headings.jsx';
 import { chapterName } from '../../utils/chapter-name.js';
 
 /** Books set in lines, not in paragraphs. */
@@ -165,10 +165,8 @@ export function BibleChapterView(props) {
   BOOKS_RESTORED[book.id].chapters.find((c) => c.num === chapter.num) || null;
   const displayChapterTitle = restoredCh && restoredCh.title || chapter.title;
   const getSectionHeading = (si, sec) => {
-    if (restoredCh && restoredCh.sections && restoredCh.sections[si] && restoredCh.sections[si].heading) {
-      return restoredCh.sections[si].heading;
-    }
-    return sec.heading;
+    const restored = restoredCh && restoredCh.sections && restoredCh.sections[si];
+    return apostrophes((restored && restored.heading) || sec.heading);
   };
   React.useEffect(() => {
     if (!surpriseAnchor || surpriseAnchor.type !== "verse") return;

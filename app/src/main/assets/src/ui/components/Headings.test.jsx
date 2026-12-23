@@ -23,6 +23,10 @@ describe('Headings', () => {
     const { container } = render(<p><Headings text="Chapter 5" /></p>);
     expect(container.innerHTML).toBe('<p>Chapter 5</p>');
   });
+  it('an apostrophe is the one the verses have', () => {
+    const { container } = render(<p><Headings text="The Widow's Son at Nain Raised · The Sinful Woman Anoints Jesus' Feet" /></p>);
+    expect(container.textContent.replace(/\u00a0/g, ' ')).toBe('The Widow’s Son at Nain Raised · The Sinful Woman Anoints Jesus’ Feet');
+  });
   it('a heading longer than its line wraps inside', () => {
     const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'app.css'), 'utf8');
     expect(css).toMatch(/\.one-heading \{ display: inline-block; max-width: 100%; \}/);
