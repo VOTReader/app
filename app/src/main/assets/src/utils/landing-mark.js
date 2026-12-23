@@ -15,6 +15,7 @@
    whitespace as it maps each character back to its text node.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { canHighlight } from './css-highlight.js';
 import { announceLanding } from './scroll-place.js';
 import { focusPlace, pageHeading } from './focus-return.js';
 import { whenOpened } from './opening.js';
@@ -123,7 +124,7 @@ export function scrollLandingIntoView(el, range, behavior) {
 }
 
 /** @returns {any} the highlight registry, or null on an engine without one */
-const registry = () => (typeof CSS !== 'undefined' && CSS.highlights && typeof Highlight === 'function' ? CSS.highlights : null);
+const registry = () => (canHighlight() ? CSS.highlights : null);
 
 /** Paint the landed words (a later landing replaces an earlier one's). @param {Range | null} range */
 export function markLanding(range) {

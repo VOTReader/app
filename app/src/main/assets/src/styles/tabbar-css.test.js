@@ -46,7 +46,7 @@ describe('the tab bar CSS', () => {
     // Measured headless at 412x915 (W3a): with bottom = the bar's height the footer floated 76px over the bar and rows
     // showed under it. The padding is the bar + 16px, so the footer's own bottom takes the 16px back.
     expect(css).toContain('body.tabbar-on .screen-scroll { padding-bottom: calc(var(--dock-tabbar) + 16px); }');
-    expect(css).toContain('body.tabbar-on :is(.dl-footer, .pl-foot) { bottom: -16px; }');
+    expect(css).toContain('body.tabbar-on .dl-footer, body.tabbar-on .pl-foot { bottom: -16px; }');
     expect(css).toContain('body.tabbar-on.audio-bar-open :is(.dl-footer, .pl-foot) { bottom: calc(-0.75rem - 2px); }');
   });
 

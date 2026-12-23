@@ -39,7 +39,7 @@ describe('300 % leftovers (lw-ui-13)', () => {
   });
 
   it('a row title at large text breaks a word longer than its line instead of cutting it', () => {
-    const r = rule('.vot-large-text :is(.ui-row-title, .ui-row-meta)');
+    const r = rule('.vot-large-text .ui-row-title, .vot-large-text .ui-row-meta');
     expect(r).toMatch(/white-space:\s*normal/);
     expect(r).toMatch(/overflow-wrap:\s*break-word/);
   });

@@ -70,7 +70,9 @@ export function useKeyboardInset() {
       const field = document.activeElement;
       const fit = open && !panned && vv.height >= PAGE_MIN_PX && root.classList.contains('kb-up') &&
         !!field && !!field.closest('.screen-layout .screen-scroll, .screen-layout .top-nav');
-      root.style.setProperty('--kb-page', (fit ? Math.round(diff) : 0) + 'px');
+      // Taken off, never set to 0: a value on the root that goes or comes has the browser restyle every element of
+      // the page, and the next page opened would take the 0 off again (use-scroll-memory), 50 ms on an S22.
+      if (fit) root.style.setProperty('--kb-page', Math.round(diff) + 'px'); else root.style.removeProperty('--kb-page');
       pageToTop(was && !open);
     };
     const settle = () => pageToTop();

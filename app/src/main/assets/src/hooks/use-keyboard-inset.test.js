@@ -129,30 +129,30 @@ describe('useKeyboardInset', () => {
       vv.height = 355; vv._fire('resize');
       expect(page()).toBe('294px');
       vv.height = 649; vv._fire('resize');
-      expect(page()).toBe('0px');
+      expect(page(), 'taken off, not 0: a value left on the root costs the next page a restyle').toBe('');
     });
     it('not for a sheet’s field, which lifts its own sheet', () => {
       const vv = mockVV(649); window.innerHeight = 649;
       renderHook(() => useKeyboardInset());
       field(ENTRY + '<div class="sheet"><input></div>', 'input');
       vv.height = 355; vv._fire('resize');
-      expect(page()).toBe('0px');
+      expect(page()).toBe('');
     });
     it('not on its side, where a bar and a line are all that is left', () => {
       const vv = mockVV(274); window.innerHeight = 274;
       renderHook(() => useKeyboardInset());
       field(ENTRY, 'textarea');
       vv.height = 76; vv._fire('resize');
-      expect(page()).toBe('0px');
+      expect(page()).toBe('');
     });
     it('not where the browser has slid the page up already, until the next keyboard', () => {
       const vv = mockVV(649); window.innerHeight = 649;
       renderHook(() => useKeyboardInset());
       field(ENTRY, 'textarea');
       vv.height = 355; vv.offsetTop = 120; vv._fire('resize');
-      expect(page()).toBe('0px');
+      expect(page()).toBe('');
       vv.offsetTop = 0; vv._fire('scroll');
-      expect(page(), 'never back and forth while writing').toBe('0px');
+      expect(page(), 'never back and forth while writing').toBe('');
       vv.height = 649; vv._fire('resize');
       vv.height = 355; vv._fire('resize');
       expect(page()).toBe('294px');

@@ -138,7 +138,7 @@ describe('AudioSongsScreen -- (n3-04) the player clock does not redraw the songs
 describe('AudioSongsScreen -- (n3-04) long lists skip the rows off screen', () => {
   const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../app.css'), 'utf8');
   it('a list row is content-visibility:auto with a remembered height, whole focus rings, and none while scroll restores', () => {
-    const rule = css.match(/\.songs-list > \.songs-row \{([^}]*)\}/);
+    const rule = css.match(/\n\s*\.songs-list > \.songs-row \{([^}]*)\}/);
     expect(rule).toBeTruthy();
     expect(rule[1]).toMatch(/content-visibility:auto/);
     expect(rule[1]).toMatch(/contain-intrinsic-size:auto \d+px/);

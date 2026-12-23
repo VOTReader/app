@@ -49,7 +49,7 @@ describe('History headers at large text: wrap only when they do not fit', () => 
     expect(end).toMatch(/display:\s*flex/);
     expect(end).toMatch(/margin-left:\s*auto/);
     expect(end).toMatch(/min-width:\s*0/);
-    expect(rule('.vot-large-text :is(.history-day-label, .history-week-label)')).toMatch(/min-width:\s*0/);
+    expect(rule('.vot-large-text .history-day-label, .vot-large-text .history-week-label')).toMatch(/min-width:\s*0/);
     expect(rule('.vot-large-text .history-day-header > .history-head-end')).toMatch(/column-gap:\s*var\(--sp-3\)/);
   });
 

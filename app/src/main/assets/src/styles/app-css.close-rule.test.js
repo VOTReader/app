@@ -42,7 +42,7 @@ describe('#11 a sheet you look at or pick from shows its ×', () => {
     expect(h).toMatch(/\.jrn-insert-sheet \.sheet-handle-back/);
   });
   it('the title after the grabber leaves the × its room on the plan, What\'s New and row sheets', () => {
-    const m = CSS.match(/\.sheet-handle-row \+ :not\(:is\((.*)\) \*\)\s*\{\s*padding-right:\s*34px/);
+    const m = CSS.match(/\.sheet-handle-row:not\(:is\((.*)\) \*\) \+ \*\s*\{\s*padding-right:\s*34px/);
     expect(m).not.toBeNull();
     expect(m[1]).not.toMatch(/\.plan-sheet|\.fn-sheet|\.ui-row-sheet/);
   });

@@ -655,14 +655,15 @@ describe('bottom dock stack (cz1)', () => {
     expect(bare).not.toMatch(/\+ (58|72|130)px\)/);
   });
   it('a full-screen Garden image hides the player and the whole dock (cz5)', () => {
-    expect(decl('body:has(.garden-fullscreen, .sw-root, .sw-fallback) :is(.audio-bar, .ascroll-pill, .find-pill) {', 'display')).toBe('none');
+    const over = 'body:has(.garden-fullscreen, .sw-root, .sw-fallback) ';
+    expect(decl(['.audio-bar', '.ascroll-pill', '.find-pill'].map((s) => over + s).join(', ') + ' {', 'display')).toBe('none');
     expect(decl('body:has(.garden-fullscreen, .sw-root, .sw-fallback) {', '--dock-player')).toBe('0px');
   });
   /* Corbin 2026-10-22 23:4x: "media player should not be present on certain screen like scripture web". The web is
      a full-screen view like the Garden: the same rule hides the bar over it (and over its load-error panel, the
      screen's root when WebGL fails). Entering either also pauses the audio (useNoAudioHere, 23:5x). */
   it('the Scripture Web hides the player and the whole dock, as the Garden does', () => {
-    const rule = bare.match(/body:has\(([^)]*)\) :is\(\.audio-bar, \.ascroll-pill, \.find-pill\)\s*\{\s*display:\s*none/);
+    const rule = bare.match(/body:has\(([^)]*)\) \.audio-bar, body:has\(\1\) \.ascroll-pill, body:has\(\1\) \.find-pill\s*\{\s*display:\s*none/);
     expect(rule && rule[1].split(',').map((s) => s.trim())).toEqual(['.garden-fullscreen', '.sw-root', '.sw-fallback']);
     expect(decl('body:has(.garden-fullscreen, .sw-root, .sw-fallback) {', '--dock-transport')).toBe('0px');
   });
@@ -786,8 +787,8 @@ describe('app.css — tour and Answers boxes are sized by the visible viewport (
 /* READ-ALONG IN LIGHT (eyes, 2026-12-23): "color: inherit" on a highlight takes the parent element's highlight in today's
    Chrome, the dark look's pale gold: the words being read could not be read on parchment. */
 describe('app.css — the words a voice is reading, and the ones Find finds, keep their ink in light', () => {
-  it.each(['vot-reading', 'vot-landing', 'vot-find', 'vot-find-current'])('%s: currentColor, not inherit', (name) => {
-    const rule = ruleBlock(CSS, '\n    body.light ::highlight(' + name + ') {');
+  it.each(['vot-reading', 'vot-landing', 'vot-find-passage', 'vot-find', 'vot-find-current'])('%s: currentColor, not inherit', (name) => {
+    const rule = ruleBlock(CSS, '\n    body.light::highlight(' + name + '), .hl-each .light ::highlight(' + name + ') {');
     expect(rule).toMatch(/color:\s*currentColor/);
     expect(rule).not.toMatch(/color:\s*inherit/);
   });
@@ -886,7 +887,7 @@ describe('app.css — the dead classes stay deleted (arch-9)', () => {
     expect(new RegExp('\\.' + c.replace(/-/g, '\\-') + '(?![\\w-])').test(bare)).toBe(false);
   });
   it('only the dead member left a shared list: the live ones keep their rules', () => {
-    expect(bare).toMatch(/body\.light :is\(\.coverage-badge-no-recording, \.idx-min-chip\) \{ opacity: 1; \}/);
+    expect(bare).toMatch(/body\.light \.coverage-badge-no-recording, body\.light \.idx-min-chip \{ opacity: 1; \}/);
     expect(bare).toMatch(/\.ui-btn\.is-primary:active \{ background: var\(--btn-press\); \}/);
     expect(bare).toMatch(/\.ans-az-strip \.ans-az-key\s*\{padding:0\}/);
   });

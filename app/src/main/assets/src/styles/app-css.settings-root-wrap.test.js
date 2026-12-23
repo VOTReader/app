@@ -10,7 +10,7 @@ const CSS = readFileSync(resolve(here, '..', '..', 'app.css'), 'utf8').replace(/
 
 describe("Settings' first screen keeps every group's name whole", () => {
   it('row titles and lines on the Settings root wrap at their spaces, at every text size', () => {
-    const m = CSS.match(/(^|[}\s])\.ws1-settings\.is-root :is\(\.ui-row-title, \.ui-row-meta\)\s*\{([^}]*)\}/);
+    const m = CSS.match(/(^|[}\s])\.ws1-settings\.is-root \.ui-row-title, \.ws1-settings\.is-root \.ui-row-meta\s*\{([^}]*)\}/);
     expect(m).not.toBeNull();
     expect(m[2]).toMatch(/white-space:\s*normal/);
     expect(m[2]).toMatch(/overflow-wrap:\s*break-word/);

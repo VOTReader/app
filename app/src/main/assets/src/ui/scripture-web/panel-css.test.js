@@ -451,7 +451,7 @@ describe('Text size (access, 12-23): Go to and Filters grow with it, as the pane
     for (const sel of ['.sw-goto-ref', '.sw-goto-text', '.sw-goto-hint', '.sw-goto.is-compact .sw-goto-ref', '.sw-filter-name']) expect(rule(sel), sel).toMatch(/font-size:\s*calc\(var\(--fsc-\d+\) \* var\(--font-scale, 1\)\)/);
   });
   it('at large text a pair of verses wraps, never "Isaiah 55:8 ↔ Jerem…", and the head of Filters keeps its height', () => {
-    expect(rule('.vot-large-text :is(.sw-row-ref, .sw-goto-ref)')).toMatch(/white-space:\s*normal/);
+    expect(rule('.vot-large-text .sw-row-ref, .vot-large-text .sw-goto-ref')).toMatch(/white-space:\s*normal/);
     expect(rule('.vot-large-text .sw-filter-head')).toMatch(/flex:\s*none;\s*flex-wrap:\s*wrap/);
   });
 });

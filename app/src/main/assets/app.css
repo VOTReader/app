@@ -650,7 +650,7 @@
       /* A sticky bottom counts from the scroller's padding edge, and the padding above already clears the bar (+16px):
          so this lands the footer on the tab bar, not 76px over it with rows showing below. While the player is up the
          padding holds the player too (below), so the footer lands on the player's top edge the same way. */
-      body.tabbar-on :is(.dl-footer, .pl-foot) { bottom: -16px; }
+      body.tabbar-on .dl-footer, body.tabbar-on .pl-foot { bottom: -16px; }
       body.tabbar-on.audio-bar-open :is(.dl-footer, .pl-foot) { bottom: calc(-0.75rem - 2px); }
       body.autoscroll-on { --dock-transport: 60px; }
       body.autoscroll-on:has(.ascroll-pill.is-expanded) { --dock-transport: 106px; }  /* two 44px rows: 98px + 8 */
@@ -665,7 +665,7 @@
          (Corbin 2026-10-22 23:4x: "media player should not be present on certain screen like scripture web"), and its
          load-error panel, the screen's root when WebGL fails. Audio does not play on either (23:5x): entering one
          pauses it (useNoAudioHere), so the bar is back on leaving paused at the same spot, one tap from resuming. */
-      body:has(.garden-fullscreen, .sw-root, .sw-fallback) :is(.audio-bar, .ascroll-pill, .find-pill) { display: none; }
+      body:has(.garden-fullscreen, .sw-root, .sw-fallback) .audio-bar, body:has(.garden-fullscreen, .sw-root, .sw-fallback) .ascroll-pill, body:has(.garden-fullscreen, .sw-root, .sw-fallback) .find-pill { display: none; }
       body:has(.garden-fullscreen, .sw-root, .sw-fallback) { --dock-player: 0px; --dock-transport: 0px; --dock-context: 0px; --dock-find: 0px; }
       /* The keyboard is up (use-keyboard-inset.js marks html.kb-up): the mini player steps aside and gives its lane
          back, so nothing being typed sits under it; the notification, lock screen and headset still control the
@@ -782,7 +782,7 @@
          grey over cream); --scrim is the warm one the reader menu already uses. */
       body.light :is(.sh-modal-backdrop, .audio-manager-backdrop, .fn-sheet-backdrop, .select-sheet-backdrop,
         .link-picker-overlay, .note-sheet-overlay, .nb-picker-overlay, .multinote-overlay, .install-steps-backdrop) { background: var(--scrim); }
-      body.light :is(.coverage-badge-no-recording, .idx-min-chip) { opacity: 1; }   /* the dark gold faded read 3.2-3.7:1 */
+      body.light .coverage-badge-no-recording, body.light .idx-min-chip { opacity: 1; }   /* the dark gold faded read 3.2-3.7:1 */
       /* words drawn in the tertiary ink: --text-3 is a 3:1 ink on parchment; text takes --text-2 */
       body.light .ws3-about-build { color: var(--text-2); }
             /* ── Right-cluster alignment ──────────────────────────────────────────
@@ -995,7 +995,7 @@
       .pager-viewport .screen-scroll { scrollbar-gutter: stable; }
       /* A page is laid out whole before it is seen: true heights, so its place and its scrollbar are exact and nothing
          is drawn late as it slides in. */
-      .pager-page :is(.letter-para, .letter-poetry, .section-block, .songs-list > .songs-row) { content-visibility: visible; }
+      .pager-page .letter-para, .pager-page .letter-poetry, .pager-page .section-block, .pager-page .songs-list > .songs-row { content-visibility: visible; }
       /* The line under the top bar is the page's own, once it has scrolled: it slides with it. */
       .page-edge { position: absolute; top: 0; left: 0; right: 0; height: 1px; z-index: 6; pointer-events: none; background: var(--hairline); opacity: 0; transition: opacity 160ms ease; }
       .page-edge.is-scrolled { opacity: 1; }
@@ -1295,7 +1295,7 @@
       }
       .audio-bar-back svg { width: 30px; height: 30px; }
       .audio-bar-next svg, .audio-bar-close svg { width: 24px; height: 24px; }
-      :is(.audio-bar-back, .audio-bar-next):disabled { opacity: 0.4; cursor: default; }
+      .audio-bar-back:disabled, .audio-bar-next:disabled { opacity: 0.4; cursor: default; }
       .audio-bar-close { margin-left: 4px; }   /* 8 px before Close (brief 3a) */
       .audio-bar-controls { flex: none; margin-left: auto; display: flex; align-items: center; gap: min(0.5rem, 4px); }
       .audio-bar-act { padding: 0 6px; font-size: var(--fs-15); }
@@ -1321,7 +1321,7 @@
         .audio-bar-play:hover { background: var(--accent-soft); }
         :is(.audio-bar-back, .audio-bar-next, .audio-bar-close, .audio-bar-act):not(:disabled):hover { background: var(--gold-faint); }
       }
-      :is(.audio-bar-back, .audio-bar-next, .audio-bar-close, .audio-bar-act):not(:disabled):active { background: var(--gold-faint); }
+      .audio-bar-back:not(:disabled):active, .audio-bar-next:not(:disabled):active, .audio-bar-close:not(:disabled):active, .audio-bar-act:not(:disabled):active { background: var(--gold-faint); }
       @media (max-width: 360px) { .audio-bar-summary { gap: 8px; } }
       @media (prefers-reduced-motion: reduce) { .audio-bar-spinner { animation: none; } }
       /* Scrub preview (AudioSeekSlider, the listening desk's seek): the thumb follows the finger locally and the seek
@@ -1853,7 +1853,7 @@
       .song-page-cover .song-cover-note { font-size:var(--fs-48); }
       .song-page .song-page-what { margin:20px 0 0; }
       .songs-screen .song-page h1 { margin-top:4px; text-wrap:balance; }
-      .song-page-about :is(.ui-row-title, .ui-row-meta) { white-space:normal; overflow-wrap:break-word; }
+      .song-page-about .ui-row-title, .song-page-about .ui-row-meta { white-space:normal; overflow-wrap:break-word; }
       .song-page-line { text-wrap:balance; margin:6px 0 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); line-height:var(--lh-meta); }
       .song-page-actions { width:100%; margin-top:18px; }
       .song-page-actions > .ui-btn { flex:1 1 0; }
@@ -2578,7 +2578,7 @@
     .ref-verses { white-space:nowrap; }
     .note-card-back, .note-card-x { display:flex; flex:none; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); padding:0; border:0; border-radius:50%; background:none; color:var(--text-2); cursor:pointer; }
     .note-card-back { margin:0 -8px 0 -14px; color:var(--accent); }
-    :is(.note-card-back, .note-card-x):active { color:var(--text-1); }
+    .note-card-back:active, .note-card-x:active { color:var(--text-1); }
     /* The words scroll; the fade at the foot falls on the box's own padding once they end. */
     .note-card-body { flex:0 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 18px 18px; scrollbar-width:thin; scrollbar-color:var(--line) transparent; -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image:linear-gradient(to bottom, #000 calc(100% - 18px), transparent); }
     .note-card-words { font-size:var(--ts-body); line-height:1.55; overflow-wrap:break-word; }
@@ -2895,26 +2895,31 @@
        inside a highlight pseudo, so var(--reading-wash) went invalid at computed
        time and the wash painted NOTHING (ed1, emulator WebView 113, 2026-10-05:
        the verse was lit in the API, blank on screen; the literal painted). Keep
-       them equal to --reading-wash / --find-wash / --find-now above. */
-    ::highlight(vot-reading) { color: #ebc96f; }
+       them equal to --reading-wash / --find-wash / --find-now above.
+       ON THE ROOT, never on every element (2026-12-23): a highlight passes its colours down to the elements inside it
+       since Chrome 134. Written "::highlight(x)", each rule gave every element of a page four or five more styles to
+       work out, more than half the time it takes to style a page on a phone. An engine that does not pass them down
+       gets .hl-each (utils/css-highlight.js), and there they are on every element as before. An underline's offset is a
+       percentage: an em would be passed down as the root's, not the words' own (the em is for an engine without it). */
+    :root::highlight(vot-reading), .hl-each ::highlight(vot-reading) { color: #ebc96f; }
     /* light keeps the words' own ink: currentColor, never inherit. A highlight inherits from its parent's highlight in
        today's Chrome, so inherit is the gold two lines up, on a pale wash. */
-    body.light ::highlight(vot-reading) { color: currentColor; background-color: rgba(128,87,15,0.17); }
-    body.light ::highlight(vot-find) { color: currentColor; background-color: rgba(128,87,15,0.19); text-decoration: none; }
-    body.light ::highlight(vot-find-current) { color: currentColor; background-color: rgba(128,87,15,0.38); text-decoration-color: #75500d; }
+    body.light::highlight(vot-reading), .hl-each .light ::highlight(vot-reading) { color: currentColor; background-color: rgba(128,87,15,0.17); }
+    body.light::highlight(vot-find), .hl-each .light ::highlight(vot-find) { color: currentColor; background-color: rgba(128,87,15,0.19); text-decoration: none; }
+    body.light::highlight(vot-find-current), .hl-each .light ::highlight(vot-find-current) { color: currentColor; background-color: rgba(128,87,15,0.38); text-decoration-color: #75500d; }
     /* The landed sentence (utils/landing-mark.js): Scripture Web's Open letter marks the words
        that cite the verse for the landing's 4 s, and Search the passage it quoted. No wash under them in either theme. */
-    ::highlight(vot-landing), ::highlight(vot-find-passage) { color: #ebc96f; text-decoration: underline; text-decoration-color: #d6b35f; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
-    body.light ::highlight(vot-find-passage),
-    body.light ::highlight(vot-landing) { color: currentColor; text-decoration-color: #75500d; }
-    body.light ::highlight(vot-find-related) { text-decoration-color: #705c26; }
+    :root::highlight(vot-landing), :root::highlight(vot-find-passage), .hl-each ::highlight(vot-landing), .hl-each ::highlight(vot-find-passage) { color: #ebc96f; text-decoration: underline; text-decoration-color: #d6b35f; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; text-underline-offset: 20%; }
+    body.light::highlight(vot-landing), .hl-each .light ::highlight(vot-landing) { color: currentColor; text-decoration-color: #75500d; }
+    body.light::highlight(vot-find-passage), .hl-each .light ::highlight(vot-find-passage) { color: currentColor; text-decoration-color: #75500d; }
+    body.light::highlight(vot-find-related), .hl-each .light ::highlight(vot-find-related) { text-decoration-color: #705c26; }
     /* Find in the unit (FindInUnit): every place the searched words appear, and,
        stronger and underlined, the place being looked at. Gold like the result
        cards' marks, never a highlighter colour a reader's own marks could wear. */
-    ::highlight(vot-find) { color: #ebc96f; text-decoration: underline; text-decoration-color: #c29f57; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
-    ::highlight(vot-find-current) { color: #0a0803; background-color: #d6b35f; text-decoration: underline; text-decoration-color: #d6b35f; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+    :root::highlight(vot-find), .hl-each ::highlight(vot-find) { color: #ebc96f; text-decoration: underline; text-decoration-color: #c29f57; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-underline-offset: 20%; }
+    :root::highlight(vot-find-current), .hl-each ::highlight(vot-find-current) { color: #0a0803; background-color: #d6b35f; text-decoration: underline; text-decoration-color: #d6b35f; text-decoration-thickness: 2px; text-underline-offset: 0.2em; text-underline-offset: 20%; }
     /* search200 ideas D: what search matched for a typed word, no wash, a dotted underline (= --gold-dim, literal as above) */
-    ::highlight(vot-find-related) { text-decoration: underline dotted; text-decoration-color: #c29f57; text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; }
+    :root::highlight(vot-find-related), .hl-each ::highlight(vot-find-related) { text-decoration: underline dotted; text-decoration-color: #c29f57; text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; text-underline-offset: 18%; }
     /* Parenthetical inline scripture cite (WTLB/Blessed/trailing refs) */
     .wtlb-cite {
       font-family: var(--font-ui); font-style:italic;
@@ -2946,7 +2951,7 @@
     .hero-eyebrow { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin-bottom: 5px; overflow-wrap: break-word; }
     .hero-eyebrow.has-col { display: flex; justify-content: center; white-space: nowrap; }   /* the collection ellipsizes; the position always shows */
     .hero-eyebrow-col { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    :is(.hero-eyebrow-pos, .hero-eyebrow-dot) { flex: none; white-space: pre; }
+    .hero-eyebrow-pos, .hero-eyebrow-dot { flex: none; white-space: pre; }
     /* A study's hero has room for its whole name: two balanced lines, not an ellipsis (studies pass 3). */
     .hero-eyebrow.has-col.is-study { display: block; white-space: normal; text-wrap: balance; }
     .hero-eyebrow.is-study .hero-eyebrow-col { overflow: visible; }
@@ -3102,7 +3107,7 @@
        a title beside buttons stacks over them; a segmented control, an action-tile row and a two-column tile grid wrap
        instead of squeezing. All under .vot-large-text (1.8 and up), so standard size is untouched. */
     /* lw-ui-13: a word longer than the line (Deuteronomy at 360 px / 300 %) breaks inside itself rather than being cut to "Deute…". */
-    .vot-large-text :is(.ui-row-title, .ui-row-meta) { white-space: normal; overflow-wrap: break-word; }
+    .vot-large-text .ui-row-title, .vot-large-text .ui-row-meta { white-space: normal; overflow-wrap: break-word; }
     .vot-large-text .ui-row:has(> .ui-row-value) {
       display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "lead text chev" "lead val chev"; column-gap: 14px; row-gap: 2px;
     }
@@ -3132,7 +3137,7 @@
     .vot-large-text .note-row-anchor { line-height: 1.35; }
     .vot-large-text .ans-media-page .ans-gallery { grid-template-columns: minmax(0, 1fr); }
     /* pressed: the surface goes one step up for --press; hover (a mouse) does the same */
-    :is(.ui-row-press, .ui-btn, .ui-chip, .bottom-nav-card, .ui-door):active, .ui-group > .ui-row-press.ui-row-press:active { background: var(--pressed); }
+    .ui-row-press:active, .ui-btn:active, .ui-chip:active, .bottom-nav-card:active, .ui-door:active, .ui-group > .ui-row-press.ui-row-press:active { background: var(--pressed); }
     .ui-btn.is-primary:active { background: var(--btn-press); }
     .ui-btn.is-text:active { background: transparent; color: var(--text-1); }
     @media (hover:hover) { :is(.ui-row-press, .ui-door):hover, .ui-group > .ui-row-press.ui-row-press:hover { background: var(--pressed); } }
@@ -3151,7 +3156,7 @@
     .ui-group:not(.is-whole, .song-versions) > * { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     .ui-row { position: relative; display: flex; align-items: center; gap: calc(6px + var(--tight)); width: 100%; min-height: var(--row-h); margin: 0; padding: 10px calc(4px + var(--tight)) 10px calc(6px + var(--tight)); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; box-sizing: border-box; transition: background-color var(--press) ease; }
     .ui-row-press { cursor: pointer; }
-    :is(.ui-row, .root-sublist) + :is(.ui-row, .root-sublist)::before {
+    :is(.ui-row, .root-sublist) + .ui-row::before, :is(.ui-row, .root-sublist) + .root-sublist::before {
       content: ''; position: absolute; top: 0; left: calc(12px + var(--icon-chip) + 2 * var(--tight)); right: 0; height: 1px; background: var(--hairline); pointer-events: none; }   /* 66 px: under the text */
     .ui-group:not(.is-whole, .song-versions) > *::before { content: none; }
     .root-sublist { position: relative; }
@@ -3214,8 +3219,8 @@
     .ui-row.is-split > :is(.ui-row-lead, .ui-row-star, .ui-row-menu) { position: relative; z-index: 1; }
     .root-sublist { background: none; }
     /* the boxes and tiles that rest on a sheet or in a card: a thin line round each */
-    :is(.navpick-context, .link-card-box, .ws2-font-preview, .ws4-rn-rules, .ws3-prog-books, .rd-field) { border: 1px solid var(--hairline); }
-    :where(.np-chips button, .np-grid button, .np-custom, .np-upnext-earlier, .reading-along, .vot-note-hm, .inline-vot-hm, .rd-seg, .rd-tile, .rd-pair-btn, .sel-link-choice-btn, .note-row-nb, .more-menu-seg button, .more-menu-step button, .nb-picker-new-btn, .rd-link-another, .link-card-web, .link-card-remove, .ws3-pill, .ws3-clear, .tour-card .tour-btn:not(.primary), .ans-seg, .ans-disc) { box-shadow: inset 0 0 0 1px var(--hairline); }
+    .navpick-context, .link-card-box, .ws2-font-preview, .ws4-rn-rules, .ws3-prog-books, .rd-field { border: 1px solid var(--hairline); }
+    :where(.np-chips button), :where(.np-grid button), :where(.np-custom), :where(.np-upnext-earlier), :where(.reading-along), :where(.vot-note-hm), :where(.inline-vot-hm), :where(.rd-seg), :where(.rd-tile), :where(.rd-pair-btn), :where(.sel-link-choice-btn), :where(.note-row-nb), :where(.more-menu-seg button), :where(.more-menu-step button), :where(.nb-picker-new-btn), :where(.rd-link-another), :where(.link-card-web), :where(.link-card-remove), :where(.ws3-pill), :where(.ws3-clear), :where(.tour-card .tour-btn:not(.primary)), :where(.ans-seg), :where(.ans-disc) { box-shadow: inset 0 0 0 1px var(--hairline); }
     /* a card on the page */
     .ui-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     .ui-card { padding: var(--card-pad); }
@@ -3394,12 +3399,12 @@
     /* Settings' first screen, like the Library's: a group's name and its line wrap at their spaces instead of ending in an
        ellipsis. "A Return to The Garden" was cut from 130 % on a 360 px phone and "Install VOTReader" from 160 %; at
        100 % every name still fits on one line, so nothing moves there. */
-    .ws1-settings.is-root :is(.ui-row-title, .ui-row-meta) { white-space: normal; overflow-wrap: break-word; }
+    .ws1-settings.is-root .ui-row-title, .ws1-settings.is-root .ui-row-meta { white-space: normal; overflow-wrap: break-word; }
     .vot-large-text .library-root .ui-row-text { min-width: 50%; }   /* below large text the rows' own floor (beside .ui-row-value) */
     .library-root .ui-row-value { white-space: normal; text-align: right; }
     /* Fix list 20 (Listen's share): Saved's and Letter voice's subtitles and Downloads' 'Voice to download' were cut
        beside their value; the words wrap and the value gives room, as on the Library root. */
-    .listen-root :is(.ui-row-title, .ui-row-meta), .dl-voice-group .ui-row-title { white-space: normal; }
+    .listen-root .ui-row-title, .listen-root .ui-row-meta, .dl-voice-group .ui-row-title { white-space: normal; }
     .vot-large-text .listen-root .ui-row-text, .dl-voice-group .ui-row-text { min-width: 50%; }
     .listen-root .ui-row-value, .dl-voice-group .ui-row-value { white-space: normal; text-align: right; flex-shrink: 1; min-width: 0; }
     .ui-empty-icon { display: grid; place-items: center; margin-bottom: 14px; color: var(--accent); }
@@ -3473,7 +3478,7 @@
     .pl-pace-amount { color: var(--text-2); font-size: var(--fs-17); }
     .pl-pace-amount > b { color: var(--text-1); font-size: var(--fs-26); font-weight: 500; line-height: 1.15; }
     .pl-pace-each { color: var(--text-2); font-size: var(--fs-15); font-style: italic; }
-    :is(.pl-range, .txtsize-slider) { display: block; width: 100%; height: var(--tap); margin: 2px 0 0; padding: 0; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; touch-action: pan-y; }
+    .pl-range, .txtsize-slider { display: block; width: 100%; height: var(--tap); margin: 2px 0 0; padding: 0; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; touch-action: pan-y; }
     :is(.pl-range, .txtsize-slider)::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent) calc(var(--at, 0) * 100%), var(--track) calc(var(--at, 0) * 100%)); }
     :is(.pl-range, .txtsize-slider)::-moz-range-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent) calc(var(--at, 0) * 100%), var(--track) calc(var(--at, 0) * 100%)); }
     :is(.pl-range, .txtsize-slider)::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11.5px; border: 4px solid var(--surface-1); border-radius: var(--r-round); background: var(--accent); box-shadow: 0 0 0 1.3px var(--accent); }
@@ -3566,7 +3571,7 @@
     .pl-chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; padding: 10px 14px 14px; background: var(--pl-warm); }
     .pl-chapter { min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-chip); background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--fs-16); cursor: pointer; }
     .pl-chapter[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }   /* its line and its gold number say it; a book of them filled was a slab of gold */
-    :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-read-open):active { background: var(--pressed); }
+    .pl-pick:active, .pl-day-row:active, .pl-box-main:active, .pl-read-open:active { background: var(--pressed); }
     :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-box-open, .pl-read-open, .pl-more, .pl-check, .pl-chapter, .pl-weekday, .pm-day, .pm-back):focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; border-radius: var(--r-chip); }
     /* large text: the words get the line; what stood beside them goes under */
     .vot-large-text .pl-day-row, .vot-large-text .pl-gap { flex-wrap: wrap; gap: 0 10px; }
@@ -3591,7 +3596,7 @@
     /* A notice under the bar (storage, the offline library) stands on the frame, between the bar and the day's line. */
     body:has(.screen-layout[data-list="plan"]:not([inert] *)) .sh-banner { background: var(--pl-frame); }
     .top-nav.pm-bar { background: var(--pl-frame); color: var(--pl-frame-ink); padding-left: var(--sp-1); padding-right: var(--sp-1); }
-    .top-nav.pm-bar :is(.bar-action, .nav-more-btn) { color: var(--pl-frame-gold); }
+    .top-nav.pm-bar .bar-action, .top-nav.pm-bar .nav-more-btn { color: var(--pl-frame-gold); }
     .pm-day, .pm-back { display: flex; align-items: center; flex: 1; min-width: 0; height: 100%; min-height: var(--tap); margin: 0; padding: 0; border: 0; background: none; color: var(--pl-frame-gold); font-family: var(--font-ui); cursor: pointer; }
     .pm-day > svg { flex: none; width: 24px; height: 24px; margin: 0 10px; }
     /* the name stands in the middle of the bar; a long one takes the room kept free on its left before it is cut */
@@ -4294,7 +4299,7 @@
        headers on one row by letting the arrow run a few px into the header's own padding (October, 412 px / 220 %), and
        those still fit on one row here. Between the count and its arrow the header's own gap stays. */
     .vot-large-text :is(.history-day-header, .history-week-header, .history-month-header) { flex-wrap:wrap; column-gap:var(--sp-2); row-gap:2px; }
-    .vot-large-text :is(.history-day-label, .history-week-label) { min-width:0; overflow-wrap:break-word; }
+    .vot-large-text .history-day-label, .vot-large-text .history-week-label { min-width:0; overflow-wrap:break-word; }
     /* A month's name is one word and never breaks inside it ('NOVEM / BER' at 360 px / 250 %): its label keeps its
        min-content width, so when name, count and arrow do not fit the count and arrow drop under it instead. */
     .vot-large-text .history-head-end { display:flex; align-items:center; margin-left:auto; min-width:0; }
@@ -4600,7 +4605,7 @@
       -webkit-user-select: none; user-select: none;
     }
     body.light .rd-sheet { box-shadow: 0 -10px 30px rgba(0,0,0,0.14); }
-    :is(.rd-sheet, .rd-form-sheet)::before { content: ''; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--surface-3); }
+    .rd-sheet::before, .rd-form-sheet::before { content: ''; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--surface-3); }
     /* From 768 px the selection sheet and the highlight chip keep to the reading column, as .fn-sheet and .select-sheet do
        (lw-ui-17: 915 px wide on a phone on its side, beside a 760 px column). left/right 0 with a max-width and auto margins
        centre them; rdSheetIn animates transform, so not that. Here, after the base rule, at its specificity. */
@@ -5443,7 +5448,7 @@
     .sheet-handle-back { position: absolute; top: calc(100% - 26px); right: -10px; margin: 0; color: var(--text-2); }
     /* what follows the grabber (the title, or a head with its own words at the right) leaves the x its room */
     /* #11 (2026-11-28): the plan and row sheets show their x now, so their title takes the room too */
-    .sheet-handle-row + :not(:is(.ui-sheet.has-foot, .jrn-insert-sheet, .audio-manager-sheet, .ans-sheet) *) { padding-right: 34px; }
+    .sheet-handle-row:not(:is(.ui-sheet.has-foot, .jrn-insert-sheet, .audio-manager-sheet, .ans-sheet) *) + * { padding-right: 34px; }
     .sheet-handle-back:active { color: var(--text-1); }
     .sheet-handle-bar { width: 36px; height: 4px; background: var(--track); }
     /* #11 close rule (hub 02:39, revises POL1 and POL6): a sheet you look at or pick from shows its x, top right, muted,
@@ -5474,7 +5479,7 @@
     .select-sheet-title { margin-bottom: 14px; }
     /* a picker's options: one inset group of rows; the chosen one carries the radio */
     /* a sheet's rows stand apart too, a little closer than a page's (Corbin 12-22) */
-    :is(.select-sheet-options, .ui-sheet-actions, .rd-menu-group) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+    .select-sheet-options, .ui-sheet-actions, .rd-menu-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
     :is(.select-sheet-options > .select-sheet-option, .ui-sheet-actions > *, .rd-menu-group > *) { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     :is(.select-sheet-options, .ui-sheet-actions, .rd-menu-group) > .ui-row::before { content: none; }   /* a card has no line of the row it was */
     .select-sheet-option {
@@ -6609,7 +6614,7 @@
     body.sel-dragging .screen-scroll { user-select: text; -webkit-user-select: text; }
     /* What stands after the words (Keep reading, where a topic is from, what a study is) is no part of them: an end
        dragged past the last line stays on it. */
-    :is(.ans-foot, .ans-credit, .what-this-is-words) { user-select: none; -webkit-user-select: none; }
+    .ans-foot, .ans-credit, .what-this-is-words { user-select: none; -webkit-user-select: none; }
 
     /* ═══════════════════════════════════════════════════════════════════
        THE SCRIPTURE WEB (bundle-f)
@@ -7778,7 +7783,7 @@
     .sw-goto.is-compact .sw-goto-ref { font-size: calc(var(--fsc-16) * var(--font-scale, 1)); }
     .sw-goto.is-compact .sw-goto-text { font-size: calc(var(--fsc-14) * var(--font-scale, 1)); }
     /* At large text a list's words wrap: "Isaiah 55:8 ↔ Jerem…" had lost the verse it is about. The preview keeps three lines. */
-    .vot-large-text :is(.sw-row-ref, .sw-goto-ref) { white-space: normal; overflow-wrap: break-word; }
+    .vot-large-text .sw-row-ref, .vot-large-text .sw-goto-ref { white-space: normal; overflow-wrap: break-word; }
     .vot-large-text :is(.sw-row-text, .sw-goto-text) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; }
     .sw-goto-chev { flex: none; color: var(--sw-text-muted); }
     .is-moved > .sw-goto-row.is-sel .sw-goto-chev { color: var(--sw-gold); }
@@ -7889,7 +7894,7 @@
     .sw-filter-dot.is-middle { background: #4f70d4; }
     .sw-filter-dot.is-far { background: #54c25e; }
     .sw-filter-toggles, .sw-filter-books { display: flex; align-items: center; gap: 8px; }
-    .vot-large-text :is(.sw-filter-toggles, .sw-filter-books) { flex-wrap: wrap; }
+    .vot-large-text .sw-filter-toggles, .vot-large-text .sw-filter-books { flex-wrap: wrap; }
     .vot-large-text .sw-filter-book { flex-basis: 100%; }
     .sw-root .sw-filter-toggles .sw-toggle { flex: 1 1 0; min-width: 0; min-height: 38px; justify-content: center; gap: 8px; padding: 0 8px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: var(--sw-title); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); }
     .vot-large-text .sw-filter-toggles .sw-toggle { flex-basis: 100%; }
@@ -8117,8 +8122,8 @@
    the words around them (WCAG 2.5.8's inline exception). The source chip link is 21.75 + 28 = 49.75 already.
    An inline topic or letter link in the reading text takes the cites' 44 too (acceptance U10: it was 21 tall); a link
    that IS its row (A12, A18: link rows and a one-name "Also see:") stays static, so its ::before fills the row instead */
-.ans-eyebrow,.ans-src a,.ans-bare,.ans-note-ref,.ans-chip,.ans-alsosee,.ans-reading :is(.wtlb-cite,.letter-link-ref){position:relative}
-.ans-eyebrow::before,.ans-src a::before,.ans-bare::before,.ans-note-ref::before,.ans-reading :is(.wtlb-cite,.letter-link-ref)::before{content:"";position:absolute;inset:-14px}
+.ans-eyebrow,.ans-src a,.ans-bare,.ans-note-ref,.ans-chip,.ans-alsosee,.ans-reading .wtlb-cite, .ans-reading .letter-link-ref{position:relative}
+.ans-eyebrow::before,.ans-src a::before,.ans-bare::before,.ans-note-ref::before,.ans-reading .wtlb-cite::before, .ans-reading .letter-link-ref::before{content:"";position:absolute;inset:-14px}
 .ans-eyebrow::before{inset:-15px} /* r2 */
 .ans-chip::before{content:"";position:absolute;inset:-4px 0}
 /* A cite's or link's own words (span.ans-tb, AnswersTopic.jsx) sit above every band: two bands overlap where links share
@@ -8281,7 +8286,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 
 /* Large text: Text Size 2 and up (class on the Answers .screen-layout at fontScale >= 2); the tablets take the
    ts2 layout from the app's large-text step (1.8, .vot-large-text) on (intuit-fix-180: two columns put one word per line) */
-.ans-ts2 .ans-reading :is(.is-center,.letter-poetry){text-align:left}
+.ans-ts2 .ans-reading .is-center, .ans-ts2 .ans-reading .letter-poetry{text-align:left}
 .ans-ts2 .ans-reading .letter-poetry{display:block;margin-left:0}
 .ans-ts2 .ans-reading{-webkit-hyphens:auto;hyphens:auto} /* heads inherit it, but Blink hyphenates only lowercase English words
    (5+ letters, 2+2), so this serves the body; heads keep words whole by size (the 10vw stop above) */
@@ -8573,7 +8578,7 @@ body.autoscroll-on .ans-runhead{visibility:hidden}
 .ans-landing .ans-az-head{position:static;padding:20px 0 var(--sp-2);border:0;background:none}
 .ans-landing [data-az]{scroll-margin-top:52px}
 .ans-landing .ans-sechead{margin:22px 0 var(--sp-2)}
-.ans-landing :is(.ans-count,.ans-note){font-family:var(--font-ui);font-size:var(--ts-meta);font-style:normal;color:var(--text-2)}
+.ans-landing .ans-count, .ans-landing .ans-note{font-family:var(--font-ui);font-size:var(--ts-meta);font-style:normal;color:var(--text-2)}
 .ans-landing .ans-note{margin:10px 0 var(--sp-2)}
 .ans-box .ans-row{min-height:var(--row-h);padding:10px 12px 10px 16px}
 .ans-box+.ans-box{margin-top:var(--sp-6)}
@@ -8620,7 +8625,7 @@ nav:has(.ans-bar-field) .tabs-nav-btn{display:none}
 .ans-landing .ans-empty+.ans-box{margin-top:var(--sp-4)}
 .ans-res{display:block;width:100%;padding:14px 16px;border: 1px solid var(--line); border-radius:var(--r-card);background:var(--surface-1);color:var(--text-1)}
 .ans-res+.ans-res{margin-top:10px}
-.ans-res :is(.ans-row-title,.ans-row-sub,.ans-hit-src){display:block}
+.ans-res .ans-row-title, .ans-res .ans-row-sub, .ans-res .ans-hit-src{display:block}
 .ans-bar-field .ans-search-input:focus{box-shadow:0 0 0 1.5px var(--accent) inset}
 .ans-res .ans-row-title{font-size:var(--ts-headline)}
 .ans-res .ans-hit-snip{margin-top:var(--sp-2);font-size:var(--ts-body);line-height:1.45;color:var(--text-2)}
@@ -8639,7 +8644,7 @@ button.ans-runhead:active{background:var(--pressed)}
 div.ans-runhead{border-color:transparent}
 .ans-runhead > .ans-runhead-bar{display:none}
 .ans-runhead.is-hidden{transform:none;opacity:0}
-.ans-runhead :is(.ans-runhead-num,.ans-runhead-t){display:none}
+.ans-runhead .ans-runhead-num, .ans-runhead .ans-runhead-t{display:none}
 .ans-runhead .ans-ico{width:var(--icon-sm);height:var(--icon-sm);color:var(--accent)}
 .ans-runhead .ans-runhead-text{flex:0 1 auto}
 /* ANS1: one above the bar (100), under every sheet, menu, the tour and the Tabs screen; its sides come from the bar's own
