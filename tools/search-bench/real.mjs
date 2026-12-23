@@ -8,7 +8,8 @@
                 first try, g what it was about, w a bit of its wording half remembered. 40 % of the texts are HELD: they
                 are counted and never printed (tuning reads the open ones).
    asked.json   the recon's own lists, all open: topics, stories, questions, letters by title, lines, typos, a side named
-                in the words, a topic asked in a sentence (frames), everyday words, and the most read verses by one word.
+                in the words, a topic asked in a sentence (frames), everyday words, the most read verses by one word, and topics whose
+                verses everyone knows (known).
 
    A row is right when the text looked for is on the page, and WHERE it is is the score: the first thing shown, among the
    first three, the first five (what a reader sees without scrolling), the first ten. The page is the app's own order
@@ -120,6 +121,13 @@ if (!only || only === 'asked') {
     const items = await shown(x, { corpus: 'scriptures' });
     const at = items.findIndex((it) => isIt(it, { places: famous, slack: 0 }));
     rows.push({ part: 'asked', id: 'famous' + i, kind: 'famous', place: at < 0 ? null : at + 1, q: x, want: 'one of the most read verses', top: items.slice(0, 5).map(nameOf) });
+  }
+  for (const [i, x] of ASKED.known.entries()) {
+    const items = await shown(x.q, { corpus: 'scriptures' });
+    const places = x.v.map(ref).filter(Boolean);
+    if (places.length !== x.v.length) throw new Error('known ' + x.q + ': a reference the parser does not read');
+    const at = items.findIndex((it) => isIt(it, { places, slack: 0 }));
+    rows.push({ part: 'asked', id: 'known' + i, kind: 'known', place: at < 0 ? null : at + 1, in5: items.slice(0, 5).filter((it) => isIt(it, { places, slack: 0 })).length, q: x.q, want: x.v.join('; '), top: items.slice(0, 5).map(nameOf) });
   }
   for (const [i, x] of ASKED.everyday.entries()) {
     const items = await shown(x);

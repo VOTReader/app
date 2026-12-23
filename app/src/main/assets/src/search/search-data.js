@@ -14,6 +14,8 @@
    search-data.js has always run by the time search does.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { dataFile } from './data-file.js';
+
 /**
  * @typedef {Object} SearchData
  * @property {Set<string>} STOP_WORDS
@@ -83,20 +85,10 @@ export function searchData() {
 /* THE READER'S WORDS (2026-12-23): what is typed for what the texts say, in search-words.json at the assets root, read
    beside the index and never at boot. `synonyms` go both ways (a word in two groups reads the last; 'lord', 'god' and
    'father' are in none, being in every search); `passages` are the names a passage goes by. */
-/** The longest a search waits for the file, once. */
-const WORDS_WAIT_MS = 2000;
-/** @type {string|null} */ let wordsFile = null;
-/** @type {Promise<void>|null} */ let wordsLoad = null;
-/** Name the file (ui/_entry-d.js). @param {string|null} url */
-export function setReaderWordsSource(url) { wordsFile = url; wordsLoad = null; }
-/** Resolves once the words are in the tables, or a search need wait for them no longer. */
-export function readerWords() {
-  if (!wordsFile || wordsLoad) return wordsLoad || Promise.resolve();
-  const read = fetch(wordsFile).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(takeReaderWords);
-  read.catch(() => { wordsLoad = null; });   // the next search asks again
-  wordsLoad = Promise.race([read.catch(() => {}), new Promise((done) => { setTimeout(done, WORDS_WAIT_MS); })]).then(() => {});
-  return wordsLoad;
-}
+const FILE = dataFile((json) => takeReaderWords(json));
+/** Name the file (ui/_entry-d.js); readerWords() resolves once its words are in the tables (data-file.js). */
+export const setReaderWordsSource = FILE.source;
+export const readerWords = FILE.ready;
 /** "john 14:1-16:33" as a named passage's fields. @param {string} at */
 function passageAt(at) {
   const m = /^(\S+) (\d+)(?::(\d+))?(?:-(?:(\d+):)?(\d+))?$/.exec(at);

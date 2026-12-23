@@ -2,7 +2,7 @@
    A stage of engine.js searchWords (audit 232: one stage per module, the run's state in one context object).
 
    READS ctx.out / ctx.idOf, ctx.limit, ctx.p, ctx.phraseToks, ctx.filtered, ctx.run, ctx.typedTokens, ctx.typedContent,
-   ctx.keyword, ctx.frame, ctx.STOP, ctx.S (the token store), ctx.runAt, ctx.nearOf, ctx.alignHeld, ctx.sem, ctx.named,
+   ctx.keyword, ctx.frame, ctx.inTopic, ctx.STOP, ctx.S (the token store), ctx.runAt, ctx.nearOf, ctx.alignHeld, ctx.sem, ctx.named,
    ctx.admittedDocs, ctx.landedByTitle, ctx.titleTop, ctx.byWords, ctx.allowed, ctx.fresh, ctx.readInKjv, ctx.ownShare,
    ctx.spent / ctx.pause, ctx.eng.
    WRITES ctx.over (texts were left past the limit); sets each result's placeStart, close, meaning and kjvWording, and
@@ -95,7 +95,7 @@ export async function finishResults(ctx) {
     const frameOnly = (/** @type {any} */ e) => {
       const ts = e.terms || [];
       return ts.every((/** @type {string} */ t) => frameSet.has(t) || STOP.has(t)) && !semIds.has(idOf.get(e) || '') &&
-        !named(e.doc) && !admittedDocs.has(e.doc) && !titleTop.has(e);
+        !named(e.doc) && !admittedDocs.has(e.doc) && !titleTop.has(e) && !(ctx.inTopic && ctx.inTopic(e));
     };
     const asked = out.filter((e) => !frameOnly(e));
     if (asked.length && asked.length < out.length) {

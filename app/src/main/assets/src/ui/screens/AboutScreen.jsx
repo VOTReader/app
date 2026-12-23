@@ -71,7 +71,7 @@ function CreditsBody({ makers }) {
       <SectionLabel>Scripture cross-references</SectionLabel>
       <div className="ui-card ws3-credit about-credit">
         <p className="ws3-credit-title"><a className="ws3-credit-link" href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noopener noreferrer">OpenBible.info</a></p>
-        <p className="ws3-credit-text">Cross-reference data, used under CC-BY.</p>
+        <p className="ws3-credit-text">Cross references, and the verses readers voted for on each topic. Used under CC-BY.</p>
       </div>
       {/* Songs of the Letters (L8): the consented credits the catalog publishes (never an email), most songs first. */}
       <SectionLabel>Songs of the Letters</SectionLabel>

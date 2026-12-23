@@ -273,48 +273,6 @@ var BOOK_DISPLAY = {
   revelation:'Revelation'
 };
 
-// ─── Simple Porter-style stemmer (compact, tailored for scripture English) ───
-// Strips common inflections: plurals, -ing, -ed, -ly, -ness, -ment, -tion, -ation.
-function stemWord(w) {
-  if (!w || w.length < 4) return w;
-  w = w.toLowerCase();
-  var endings = [
-    'ational','ization','fulness','ousness','iveness','icate','ically',
-    'ation','ement','ation','ities','eness','ement','ation',
-    'ness','ment','tion','sion','able','ible','ance','ence','ship',
-    'less','ful','ous','ive','ize','ise','ing','ed','ly','es','s',
-    'er','or','al'
-  ];
-  for (var i = 0; i < endings.length; i++) {
-    var e = endings[i];
-    if (w.length > e.length + 2 && w.endsWith(e)) {
-      var stem = w.slice(0, w.length - e.length);
-      // guard against over-stemming short stems
-      if (stem.length >= 3) return stem;
-    }
-  }
-  return w;
-}
-
-// ─── Phonetic key (Soundex-like, tuned for names) ───
-function phoneticKey(s) {
-  if (!s) return '';
-  s = s.toLowerCase().replace(/[^a-z]/g, '');
-  if (!s) return '';
-  var map = {b:'1',f:'1',p:'1',v:'1',c:'2',g:'2',j:'2',k:'2',q:'2',s:'2',x:'2',z:'2',
-             d:'3',t:'3',l:'4',m:'5',n:'5',r:'6'};
-  var out = s[0].toUpperCase();
-  var last = map[s[0]] || '';
-  for (var i = 1; i < s.length; i++) {
-    var c = map[s[i]] || '';
-    if (c && c !== last) out += c;
-    last = c;
-    if (out.length >= 4) break;
-  }
-  while (out.length < 4) out += '0';
-  return out;
-}
-
 // ─── Word numbers (for "Letter Five" etc.) ───
 var WORD_NUMS = {
   one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,

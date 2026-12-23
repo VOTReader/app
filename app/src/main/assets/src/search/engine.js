@@ -37,6 +37,7 @@
 
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
+import { byWorth, keepTopic, setWorth, setWorthSource, worthReady } from './worth.js';
 import { buildMiniSearchOptions, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
 import { parseReference, fuzzyBookSuggest, levenshtein } from './ref-parser.js';
@@ -2406,6 +2407,7 @@ function init(options) {
   loadAlignLexicon(true); // beside the corpora (B7): a text search waits for it, not the build
   loadKjvTwin(true); // the KJV wording too (kjv-twin.js), waited for the same way
   void readerWords(); // and what readers type for what the texts say (search-data.js)
+  void worthReady(); // and which verses matter most (worth.js)
   // One build at a time (each swaps in its index): this call is looked at again when it ends.
   // A build for this edition that fails fails this call; one for another edition does not.
   if (building) return buildingFor === code ? building.then(() => init(opts)) : building.then(() => init(opts), () => init(opts));
@@ -2521,7 +2523,7 @@ const ENGINE = {
  * `nearWords`: a near spelling the search did not use ({ from, to }), for the screen to offer as "Did you mean".
  * `absent`: each typed word that is a real word no text holds; the results are what the other words found.
  * `instead`: for an absent word that may be a slip of a held one ({ from, to }), that word, for the screen to offer.
- * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, _topic?:boolean, _story?:boolean, signal?:{aborted:boolean}}} [options]
+ * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, _topic?:boolean, _story?:boolean,  _typed?:string, signal?:{aborted:boolean}}} [options]
  * `signal`: when it is aborted the search stops at its next turn and returns `aborted: true`, no results (sr7).
  * `corrections` lists each typed word that found nothing of its own and was
  * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
@@ -2561,6 +2563,7 @@ async function searchWords(query, options) {
   await ensureReady(options);
   await warmOriginals();
   await alignLexiconReady();
+  await worthReady();
   // a search the screen moved past while it waited to start stops here, not at its first page turn (search200 bugcheck #11)
   if (options.signal && options.signal.aborted) return { parsed, results: [], aborted: true };
   // rebuild() dropped the index while this search waited (sweep 2026-10-14 v061): it waits for the new one
@@ -2699,6 +2702,8 @@ async function searchWords(query, options) {
   const { rankedIds, run } = ctx;
   // A QUOTE REMEMBERED WITH ITS SLIPS (search200 B4): search/stage-align.js
   { const r = await alignQuote(ctx); if (r) return r; }
+  // THE VERSES THAT MATTER MOST, for a word or a topic: search/worth.js
+  byWorth(ctx);
 
   rankedIds.sort((a, b) => scoreMap[b] - scoreMap[a]);
 
@@ -2793,6 +2798,7 @@ async function searchWords(query, options) {
   Object.assign(ctx, { parsed, frame, corpusFilter, scopeBookId, scopeVolumeId,
     inUse, twinInUse, rerun: () => searchWords(query, options) });
   { const r = await meaningFuse(ctx); if (r) return r; }
+  keepTopic(ctx);   // a known topic's verses lead the verses still (worth.js)
   /** @type {Awaited<ReturnType<typeof semanticDocs>>} */ const sem = ctx.sem;
   /** A search the model was not ready for: its words' order stands, and says the meaning comes later (semanticReady). */
   const meaningLater = ctx.meaningLater;
@@ -2887,7 +2893,8 @@ async function searchNamed(query, options) {
   for (const scope of scopes) {
     const r = await searchWords(sw.rest, { ...o, scope, limit: 10 });
     if (r.aborted) return r;
-    kept = kept.concat(r.results || []);
+    // (a topic's verse that does not say the word, worth.js, is no sign the book holds it)
+    kept = kept.concat((r.results || []).filter((/** @type {any} */ e) => e.terms && e.terms.length));
   }
   if (!kept.length) return plain;
   kept.sort((a, b) => b.score - a.score);
@@ -3170,5 +3177,8 @@ export const VotSearchMini = {
   // readerWords() loads them for a box that reads named passages without a search (the Scripture Web's)
   setReaderWordsSource,
   setReaderWords: takeReaderWords,
+  // which verses matter most (worth.js): the app names its file, the benchmark gives the table
+  setWorthSource,
+  setWorth,
   readerWords,
 };

@@ -271,6 +271,8 @@ VotSearchMini.setAlignLexiconSource('search-lexicon.json');
 VotSearchMini.setKjvTwinSource('search-kjv-twin.json');
 // What readers type for what the texts say: synonyms, the names passages go by (search-data.js takeReaderWords).
 VotSearchMini.setReaderWordsSource('search-words.json');
+// Which verses matter most, and which are read for a topic (search/worth.js).
+VotSearchMini.setWorthSource('search-worth.json');
 
 // ── Expose what is read by bare name on window ────────────────────────────────
 // Bridges the ES-module Cluster D to its classic-script consumers (the

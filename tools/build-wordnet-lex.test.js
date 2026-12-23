@@ -57,7 +57,7 @@ const UTILS_SRC = resolve(ROOT, 'app/src/main/assets/src/utils');
 
 // The search files the script reaches (dynamic imports in
 // build-wordnet-lex.mjs, plus what corpus.mjs/index-builder.js pull in).
-const SEARCH_FILES = ['tokenize.js', 'ranking.js', 'passage.js', 'align.js', 'lexicon.js', 'word-forms.js', 'search-data.js', 'index-builder.js'];
+const SEARCH_FILES = ['tokenize.js', 'ranking.js', 'passage.js', 'align.js', 'lexicon.js', 'word-forms.js', 'search-data.js', 'data-file.js', 'index-builder.js'];
 const UTILS_FILES = ['segment-dom-text.js', 'format-b-inline.js'];
 
 // The corpus files loadCorpus() runs (tools/search-bench/corpus.mjs CORPORA).

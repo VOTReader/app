@@ -220,7 +220,7 @@ describe('AboutScreen — the OpenBible.info credit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Credits and privacy' }));   // WS4 (fr-1): one tap from page one
     const credit = [...container.querySelectorAll('.about-credit')].find((p) => /OpenBible/.test(p.textContent));
     expect(credit, 'the OpenBible.info credit line').toBeTruthy();
-    expect(credit.querySelector('.ws3-credit-text').textContent).toBe('Cross-reference data, used under CC-BY.');
+    expect(credit.querySelector('.ws3-credit-text').textContent).toBe('Cross references, and the verses readers voted for on each topic. Used under CC-BY.');
     const link = credit.querySelector('a');
     expect(link.getAttribute('href')).toBe('https://www.openbible.info/labs/cross-references/');
     expect(link.getAttribute('rel')).toMatch(/noopener/);

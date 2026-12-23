@@ -109,6 +109,8 @@ export async function engine() {
   // SEARCH_KJV=off none
   if (E.setKjvTwin) E.setKjvTwin(await kjvTwin(process.env.SEARCH_KJV ?? 'shipped'));
   await readerWords();
+  // which verses matter most (worth.js), the table the app ships; SEARCH_WORTH=off none
+  if (E.setWorth && process.env.SEARCH_WORTH !== 'off') E.setWorth(JSON.parse(fs.readFileSync(path.join(ASSETS, 'search-worth.json'), 'utf8')));
   const meaning = await startMeaning();
   return { E, initMs: Date.now() - t0, meaning };
 }
