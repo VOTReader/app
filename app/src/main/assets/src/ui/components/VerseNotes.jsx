@@ -48,7 +48,7 @@ export function VerseNotesMark({ verse, count, open, onToggle }) {
     <span className={'verse-notes-mark' + (open ? ' is-open' : '')} aria-expanded={open}
       onClick={(e) => { e.stopPropagation(); onToggle(); }}
       {...iconButtonProps((count === 1 ? '1 study note' : count + ' study notes') + ' on verse ' + verse, onToggle)}>
-      <UiIcon name="chev" />
+      <UiIcon name="chev" /><i className="fn-tap" aria-hidden="true" />
     </span>
   );
 }

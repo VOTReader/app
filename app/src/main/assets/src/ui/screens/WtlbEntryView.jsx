@@ -310,7 +310,7 @@ export function WtlbEntryView(props) {
       }}
       title={n === '*' ? 'Footnote' : `Footnote ${n}`}
     >
-      {n}
+      {n}<i className="fn-tap" aria-hidden="true" />
     </span>
   );
 

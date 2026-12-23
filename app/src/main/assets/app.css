@@ -2385,7 +2385,7 @@
          break before it), and the box around it is the size of a finger. */
       .verse-notes-mark { position: relative; display: inline; color: var(--accent); cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
       .verse-notes-mark::before { content: '\2060\00a0\00a0\00a0\00a0'; }
-      .verse-notes-mark::after { content: ''; position: absolute; inset: -9px -12px; border-radius: var(--r-chip); }
+      .verse-notes-mark > .fn-tap { position: absolute; inset: -9px -12px; border-radius: var(--r-chip); }
       .verse-notes-mark svg { position: absolute; right: 0; top: 50%; width: 0.72em; height: 0.72em; margin-top: -0.3em; stroke-width: 2.4; transform: rotate(90deg); transition: transform 0.18s ease; }
       .verse-notes-mark.is-open svg { transform: rotate(-90deg); }
       .verse-notes-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
@@ -2576,11 +2576,13 @@
        page of nineteen of them is still a page of words. Everything is in em of the words it follows. It is drawn by the
        inline box itself and takes no height of its own (line-height 0), so its line is no taller than the next; the word
        joiner before it (drawn, so never in the text that is copied or measured) keeps it on its word's line, and nowrap keeps
-       the bubble whole there (it broke at its own padding). One digit is a circle, two a short pill. ::after is what a finger lands on, 14 px past the bubble all round (tools/smoke-ci.js
-       probes it). While its note is open the bubble is lit. */
+       the bubble whole there (it broke at its own padding). One digit is a circle, two a short pill. .fn-tap is what a finger lands on, 14 px past the bubble all round (tools/smoke-ci.js
+       probes it). It is an element and never a pseudo-element of the number: Safari takes a point on the pseudo-element of
+       an inline box for a point of the whole paragraph, so a selection drawn past a number sprang back to the paragraph's
+       first words (Brianna's iPhone, 12-23; tools/e2e-select.mjs). While its note is open the bubble is lit. */
     .fn-ref { position:relative; z-index:0; top:-0.46em; display:inline; margin:0 0.14em 0 0.2em; padding:0.02em 0.4em; border:1px solid var(--fn-ring); border-radius:1em; background:var(--fn-fill); color:var(--accent); font-family:var(--font-ui); font-size:0.64em; font-style:normal; font-weight:600; font-variant-numeric:tabular-nums lining-nums; line-height:0; letter-spacing:0; white-space:nowrap; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .fn-ref::before { content:'\2060'; }
-    .fn-ref::after { content:''; position:absolute; z-index:-1; top:50%; left:50%; width:calc(100% + 28px); aspect-ratio:1; border-radius:50%; transform:translate(-50%, -50%); }
+    .fn-ref > .fn-tap { position:absolute; z-index:-1; top:50%; left:50%; width:calc(100% + 28px); aspect-ratio:1; border-radius:50%; transform:translate(-50%, -50%); }
     .fn-ref[data-note-open] { border-color:var(--accent); background:var(--accent); color:var(--accent-ink); }
     .fn-ref:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
     @media (hover: hover) { .fn-ref:not([data-note-open]):hover { border-color:var(--accent); } }

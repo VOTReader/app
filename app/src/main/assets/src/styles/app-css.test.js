@@ -528,7 +528,7 @@ describe('app.css: the footnote number and its card', () => {
     expect(num).toMatch(/line-height:\s*0/);
     expect(num).toMatch(/display:\s*inline;/);   // inline-block would let the line break before it, word joiner or not
     expect(ruleBlock(CSS, '.fn-ref::before {')).toContain("content:'\\2060'");
-    expect(ruleBlock(CSS, '.fn-ref::after {')).toMatch(/width:calc\(100% \+ 28px\); aspect-ratio:1/);
+    expect(ruleBlock(CSS, '.fn-ref > .fn-tap {')).toMatch(/width:calc\(100% \+ 28px\); aspect-ratio:1/);
   });
   it('the card keeps clear of the player and the keyboard, and its words scroll inside it', () => {
     const card = ruleBlock(CSS, '.note-card {');

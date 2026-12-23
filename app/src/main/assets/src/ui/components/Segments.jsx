@@ -30,7 +30,7 @@ export function Segments({ segments, onFnClick, onScripClick, onLetterClick, onI
           aria-haspopup="dialog"
           aria-label={`Footnote ${seg.v}`}
           title={`Footnote ${seg.v}`}
-        >{seg.v}</span>
+        >{seg.v}<i className="fn-tap" aria-hidden="true" /></span>
       );
     }
     if (seg.t === "letter-link") {
