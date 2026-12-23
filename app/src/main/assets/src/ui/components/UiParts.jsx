@@ -148,6 +148,8 @@ export function ListRow({ icon, lead, over, title, meta, value, mark = null, men
         {over ? <span className="ui-row-over">{over}</span> : null}
         <span className="ui-row-title">{title}</span>
         {meta ? <span className="ui-row-meta">{meta}</span> : null}
+        {/* a row that is no button is read as one run of text: "Entries0" (access, 12-23) */}
+        {value != null && value !== '' && !onClick ? <span className="sr-only">{',\u00A0'}</span> : null}
       </span>
       {value != null && value !== '' ? <span className={cx('ui-row-value', /^\d{1,3}$/.test(String(value)) && 'is-count')}>{value}</span> : null}
       {mark ? (

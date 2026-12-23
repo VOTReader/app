@@ -336,10 +336,11 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     <div key={key} className="prg-row">
       <div className="prg-row-head">
         <span className="prg-row-label">{name}</span>
+        <span className="sr-only">{',\u00A0'}</span>
         <span className="ui-row-value prg-row-tally">{value}</span>
       </div>
       <div className="ui-progress prg-bar" aria-hidden="true"><span className="prg-bar-fill" style={{ width: pct + '%' }} /></div>
-      {sub ? <span className="ui-row-meta prg-words-note">{sub}</span> : null}
+      {sub ? <><span className="sr-only">{',\u00A0'}</span><span className="ui-row-meta prg-words-note">{sub}</span></> : null}
     </div>
   );
   /* product-settings-n2 (audit 11-23): the old note said nothing was recorded, but the streak dwell
@@ -362,6 +363,19 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     return m && typeof MONTH_ABBR !== 'undefined' ? MONTH_ABBR[Number(m[2]) - 1] + ' ' + Number(m[3]) : '';
   })();
 
+  /* The chart, said (access, 12-23): it was fourteen dates as the store writes them, nearly all "0 words". The week's
+     words, then each day that has any, by its name. */
+  const daysSaid = () => {
+    const days = wordDays || [], last = days.length - 1;
+    const name = (/** @type {string} */ date, /** @type {number} */ i) => {
+      if (i >= last - 1) return i === last ? 'Today' : 'Yesterday';
+      const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(date);
+      return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : date;
+    };
+    const said = days.flatMap((d, i) => (d.words > 0 ? [name(d.date, i) + ': ' + _fmtWords(d.words) + (d.words === 1 ? ' word' : ' words')] : []));
+    return said.length ? (weekWords ? _fmtWords(weekWords) : 'No') + (weekWords === 1 ? ' word' : ' words') + ' in the last 7 days. ' + said.join('. ') + '.' : 'None yet.';
+  };
+
   return (
     <ScreenLayout utility={{ title: 'Progress', onBack, backLabel: 'Back to ' + backLabel,
       actions: onSearch ? [<BarAction key="s" icon="search" label="Search" onClick={onSearch} />] : [] }}>
@@ -374,7 +388,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
           </>
         ) : <>
         <p className="sr-only prg-summary">{summary}</p>
-        <div className="prg-tiles">
+        <div className="prg-tiles" aria-hidden="true">
           <div className="prg-tile"><b>{readStreak.toLocaleString('en-US')}</b><span>{readStreak === 1 ? 'day reading in a row' : 'days reading in a row'}</span></div>
           <div className="prg-tile"><b>{totalRead.toLocaleString('en-US')}</b><span>{readSaid}</span></div>
           {wordDays ? <div className="prg-tile"><b>{_fmtWords(weekWords)}</b><span>{weekWords === 1 ? 'word read this week' : 'words read this week'}</span></div>
@@ -385,7 +399,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
           return (
             <div className="ui-card prg-days-wrap" role="group" aria-label="Words read, last 14 days">
               <span className="sr-only">
-                {wordDays.map((d) => `${d.date}: ${_fmtWords(d.words)} words`).join('; ')}
+                {daysSaid()}
               </span>
               <div className="prg-days-head" aria-hidden="true">
                 <span>Last 14 days</span>

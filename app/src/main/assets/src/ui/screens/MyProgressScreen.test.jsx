@@ -283,12 +283,19 @@ describe('MyProgressScreen — last-14-days bars', () => {
     expect(bars[13].style.height).toBe('50%');
     expect(bars[0].style.height).toBe('');
     const summaries = [...wrap.querySelectorAll('.sr-only')].map((el) => el.textContent);
-    expect(summaries[0]).toContain('d12: 500 words');
-    expect(summaries[0]).toContain('d13: 250 words');
+    expect(summaries[0], 'only the days with words, by name').toBe('750 words in the last 7 days. Yesterday: 500 words. Today: 250 words.');
     // intuit-fix #71: the week's words are said once, on the tile above; the chart's head names only its span
     expect(wrap.querySelector('.prg-days-head').textContent).toBe('Last 14 days');
     expect(tile(container, 'words read this week')).toBe('750');
     expect(container.textContent.match(/words? (read )?this week/g)).toHaveLength(1);
+  });
+
+  it('to the voice a day has its name, and the tiles are the sentence above them', () => {
+    const days = Array.from({ length: 14 }, (_, i) => ({ date: '2026-12-' + (10 + i), words: i === 2 ? 1 : 0 }));
+    setupGlobals({ stats: { words: 1, wpm: null, days } });
+    const { container } = renderScreen();
+    expect(container.querySelector('.prg-days-wrap .sr-only').textContent).toBe('No words in the last 7 days. Saturday, December 12: 1 word.');
+    expect(container.querySelector('.prg-tiles').getAttribute('aria-hidden')).toBe('true');
   });
 
   it('renders no bars at all when ReadingStatsStore is absent', () => {
@@ -348,7 +355,7 @@ describe('MyProgressScreen — reading section', () => {
     const { container } = renderScreen({ readItems: { 'v1:mark:1': 1, 'v1:mark:2': 1, 'v1:mark:3': 1, 'v1:mark:4': 1 } });
     const row = container.querySelector('.prg-row');
     expect(row.textContent).toContain('New Testament');
-    expect(row.textContent).toContain('4 of 16');
+    expect(row.querySelector('.prg-row-head').textContent, 'said with a pause between the two').toBe('New Testament,\u00A04 of 16');
     expect(container.querySelector('.prg-bar-fill').style.width).toBe('25%');
   });
 
@@ -411,7 +418,7 @@ describe('MyProgressScreen — library counts + most annotated', () => {
     } });
     const { container } = renderScreen();
     const rows = [...container.querySelectorAll('[aria-labelledby="prg-h-library"] .prg-fact')].map((r) => r.textContent);
-    expect(rows).toEqual(['Notes3', 'Highlights1', 'Bookmarks1', 'Links2']);
+    expect(rows).toEqual(['Notes,\u00A03', 'Highlights,\u00A01', 'Bookmarks,\u00A01', 'Links,\u00A02']);
   });
 
   it('renders the most-annotated list through the real aggregator (title + collection + count)', () => {
