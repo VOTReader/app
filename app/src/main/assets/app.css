@@ -869,6 +869,9 @@
          previous/next cards at every letter's end painted their titles in Arial/Roboto under a serif page
          (zones L1, 2026-10-05; tools/e2e-phone-fit.mjs F1). Any class that names a family still wins. */
       button, input, select, textarea { font-family: inherit; }
+      /* An older Safari starts a flex button's lines at the left, whatever its text-align (WebKit 16.4: align-items
+         flex-start on every button): the Next card's name stood on the side of the Previous one. */
+      button { align-items: normal; }
       /* An older Safari paints its own white search box over background: none (WebKit 16.4). */
       input[type="search"] { -webkit-appearance: none; appearance: none; }
       /* READING TEXT (12-22): the reader's own reading font (--font-body, Settings > Reading font) reaches the text itself, a
