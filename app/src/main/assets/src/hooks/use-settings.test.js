@@ -304,9 +304,10 @@ describe('useSettings — reading-font routing', () => {
     try {
       document.documentElement.style.removeProperty('--font-body');
       mount({ savedSettings: { fontStyle: 'cardo' } });
-      expect(load.mock.calls).toEqual([["1em 'Cardo', serif"], ["italic 1em 'Cardo', serif"]]);
+      // Its letters, and its symbols (vot-glyphs.woff2): one that comes late has the whole page laid out again.
+      expect(load.mock.calls).toEqual([["1em 'Cardo', serif", 'a'], ["1em 'Cardo', serif", '✦'], ["italic 1em 'Cardo', serif", 'a'], ["italic 1em 'Cardo', serif", '✦']]);
       mount({ savedSettings: { fontStyle: 'cardo' }, theme: 'light' });
-      expect(load).toHaveBeenCalledTimes(2);
+      expect(load).toHaveBeenCalledTimes(4);
     } finally { delete (/** @type {any} */ (document)).fonts; }
   });
 
