@@ -900,6 +900,20 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     expect(chip()).toBe('Saved');
   });
 
+  it('a blank page says nothing of being saved and offers nothing to delete; its first words bring both', async () => {
+    const entry = JournalStore.add({ title: '', blocks: [JournalHelpers.newBlock('p', { text: '' })] });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    expect(document.querySelector('.jrn-saved-ind')).toBe(null);
+    expect(document.querySelector('.jrn-block-del-btn')).toBe(null);
+    expect(document.querySelector('.jrn-blocks').className).toContain('is-lone');
+    expect(document.querySelector('.jrn-grow').getAttribute('data-rep')).toBe('Start writing…');   // the page's own height for its invitation
+    JournalStore.whenSaved = () => Promise.resolve(true);
+    fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'In the morning' } });
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); await Promise.resolve(); });
+    expect(chip()).toBe('Saved');
+    expect(document.querySelector('.jrn-block-del-btn')).not.toBe(null);
+  });
+
   // lw-check-7 #12 (TalkBack): the chip itself was role=status, so every autosave pause while typing said
   // "Saving… Saved". Only a failure, and the 'Saved' that clears it, are said; the chip stays readable.
   it("says nothing on an ordinary save; says 'Not saved' and the 'Saved' after it", async () => {

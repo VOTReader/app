@@ -259,6 +259,8 @@
   // the same grab-left / destroy-right separation the tab cards use.
   // touch-action:none = grabbing it never scrolls; the drag starts instantly.
   R('.jrn-editor .jrn-blocks { padding-left: 44px; }');
+  // One block has no grip, so no gutter: its words start under the title's (22 px, less the block's own 10).
+  R('.jrn-editor .jrn-blocks.is-lone { padding-left: 12px; }');
   R('.jrn-block-drag-btn { position: absolute; top: 6px; left: -38px; width: 26px; height: 26px; border-radius: 50%; background: transparent; border: 1px solid transparent; color: var(--gold-dim); cursor: grab; display: flex; align-items: center; justify-content: center; padding: 0; opacity: 0.62; transition: opacity 0.12s, color 0.12s; z-index: 2; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }');
   R('.jrn-block-drag-btn:hover { opacity: 1; color: var(--gold); }');
   R('body.light :is(.jrn-block-del-btn, .jrn-block-drag-btn) { opacity: 0.8; }');   // LIGHT2: the light gold-dim at .62 read 2.65:1

@@ -1368,14 +1368,15 @@ export function JournalEditorScreen(props) {
       // reader can tell them apart ("Paragraph 3", "Heading 1").
       var sameKind = 0;
       for (var k = 0; k <= idx; k++) if (blocks[k] && blocks[k].type === b.type) sameKind++;
+      var invites = idx === 0 ? 'Start writing…' : b.type === 'h2' ? 'Heading' : 'Keep writing…';
       return (
         <div {...common}>
-          <div className={'jrn-grow ' + (b.type === 'h2' ? 'jrn-grow-h2' : 'jrn-grow-p')} data-rep={b.text || ''}>
+          <div className={'jrn-grow ' + (b.type === 'h2' ? 'jrn-grow-h2' : 'jrn-grow-p')} data-rep={b.text || invites}>
             <textarea
               className={'jrn-block-textarea' + (b.type === 'h2' ? ' h2' : '')}
               rows={1}
               value={b.text || ''}
-              placeholder={idx === 0 ? 'Start writing…' : b.type === 'h2' ? 'Heading' : 'Keep writing…'}
+              placeholder={invites}
               aria-label={(b.type === 'h2' ? 'Heading ' : 'Paragraph ') + sameKind}
               onChange={function(e) { patchBlock(idx, { text: e.target.value }); trackCaret(idx, e.target); }}
               onFocus={function(e) { focusTextarea(idx, e.target); }}
@@ -1386,7 +1387,7 @@ export function JournalEditorScreen(props) {
             />
           </div>
           {blockFormatUI(idx)}
-          {blockDeleteUI(idx)}
+          {blocks.length > 1 || b.text ? blockDeleteUI(idx) : null}
           {blockDragUI(idx)}
         </div>
       );
@@ -1524,10 +1525,11 @@ export function JournalEditorScreen(props) {
   // entry's own menu when the entry is stored (Pin to the top / Unpin). No gear, no app-wide
   // menu (rule 11): Search, History and Settings left the bar with LibraryNav.
   var storedEntry = entryId && typeof JournalStore !== 'undefined' ? JournalStore.get(entryId) : null;
+  var written = !!title || blocks.length > 1 || !!(blocks[0] && (blocks[0].text || blocks[0].type !== 'p'));   // a blank page has nothing to call saved
   var utility = {
     title: '',
     lead: <BarTextAction label="Done" onClick={function() { commitSave(); onBack && onBack(); }} />,
-    actions: [<span key="saved" className="jrn-saved-ind">{savedLabel}</span>, <span key="saved-said" className="sr-only" role="status">{savedSaid}</span>],
+    actions: [written || savedLabel !== 'Saved' ? <span key="saved" className="jrn-saved-ind">{savedLabel}</span> : null, <span key="saved-said" className="sr-only" role="status">{savedSaid}</span>],
     menu: storedEntry ? <BarMenu label="Entry options" expanded={showEntryMenu} onClick={function() { setShowEntryMenu(true); }} /> : null
   };
 
@@ -1581,7 +1583,7 @@ export function JournalEditorScreen(props) {
             })}
           </div>
         ) : null}
-        <div ref={blocksContainerRef} className="jrn-blocks jrn-body-surface" onClick={focusLastTextBlock}>
+        <div ref={blocksContainerRef} className={'jrn-blocks jrn-body-surface' + (blocks.length < 2 ? ' is-lone' : '')} onClick={focusLastTextBlock}>
           {blocks.map(function(b, idx) { return renderEditableBlock(b, idx); })}
         </div>
       </div>
