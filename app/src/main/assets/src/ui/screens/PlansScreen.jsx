@@ -83,7 +83,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead }) {
   /** @type {any[]} */ const actions = [];
   if (view.v === 'start') {
     body = <PlanStart draft={draft} onDraft={setDraft} now={now} isRead={isRead} onChoose={() => { setPicks(draft.picks); pushPlanView({ v: 'choose' }); }}
-      onStart={() => { const next = runOfDraft(draft, new Date(), isRead); if (!next) return; saveRun(next); setDraft(newDraft()); started(next.id); }} />;
+      onStart={() => { const next = runOfDraft(draft, new Date(), isRead); if (!next) return; saveRun(next); setDraft(newDraft()); started(next.id); if (typeof StorageHealth !== 'undefined') StorageHealth.checkFirstDataCreation(); }} />;
     if (earlier.length || running.length) actions.push(<BarTextAction label="Your plans" onClick={() => pushPlanView({ v: 'list' })} />);
   } else if (view.v === 'choose') {
     title = 'Choose what to read';

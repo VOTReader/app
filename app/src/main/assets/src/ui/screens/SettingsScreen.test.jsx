@@ -476,6 +476,19 @@ describe('Listening group', () => {
     expect(row('Your data').querySelector('.settings-row-desc').textContent).not.toContain('songs');
   });
 
+  it('in a Safari tab the Protection row says what Safari does, not that the data is kept', async () => {
+    teardownSettingsGlobals();
+    setupSettingsGlobals({
+      useStorageInfo: () => ({ status: 'ready', usage: 5e8, quota: 2e9, persisted: false, persistDenied: false, persistable: false, safariWeek: true }),
+      measureUserData: () => Promise.resolve({ total: 2e6, structured: 2e6, media: 0, mediaCount: 0 }),
+    });
+    renderSettings();
+    await act(async () => { await Promise.resolve(); });
+    const protection = row('Protection');
+    expect(protection.textContent).toContain('Safari may delete what you save here if you don’t open VOTReader for 7 days');
+    expect(within(protection).getByText('Not protected', { exact: true })).toBeTruthy();
+  });
+
   it('the Protection row does not call an unbacked phone Saved: the APK has no persistence lever, so it says On this device', async () => {
     teardownSettingsGlobals();
     setupSettingsGlobals({

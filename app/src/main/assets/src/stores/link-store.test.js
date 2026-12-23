@@ -12,9 +12,10 @@
 */
 
 import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'IndexedDB is not available' write failures (console-clean)
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { LinkStore, persistLink, lnkId, hlId } from './link-store.js';
 import { mergeArrayStore } from './store-merge.js';
+import { StorageHealth } from '../utils/storage-health.js';
 
 // Build a typed endpoint for persistLink — coerces the literal so
 // `type: 'bible'` narrows to the LinkEndpoint union instead of widening to
@@ -403,6 +404,18 @@ describe('LinkStore — persistLink dedup contract', () => {
     expect(link.source.key).toBe('bible:gen:1:1');
     expect(link.target.key).toBe('letter:foo:0');
     expect(LinkStore.all().length).toBe(1);
+  });
+
+  it('a link that is made asks the Safari tab warning; one that is there already does not', () => {
+    const check = vi.spyOn(StorageHealth, 'checkFirstDataCreation').mockReturnValue(/** @type {any} */ ({ shouldBlock: false }));
+    try {
+      const source = ep({ type: 'bible', key: 'bible:gen:1:1', label: 'Gen 1:1' });
+      const target = ep({ type: 'letter', key: 'letter:foo:0', label: 'Foo' });
+      persistLink(source, target);
+      expect(LinkStore.all().length).toBe(1);
+      persistLink(source, target);
+      expect(check).toHaveBeenCalledTimes(1);
+    } finally { check.mockRestore(); }
   });
 
   it('returns the existing link on duplicate persist (no second record)', () => {

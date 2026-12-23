@@ -106,6 +106,17 @@ describe('toggleSavedRecording (s09.3)', () => {
     cap.remove();
   });
 
+  it('a star put on asks the Safari tab warning, one taken off does not', () => {
+    const check = vi.fn(() => ({ shouldBlock: false }));
+    /** @type {any} */ (globalThis).StorageHealth = { checkFirstDataCreation: check };
+    try {
+      toggleSavedRecording({ toggleSaved: () => true }, NEW);
+      expect(check).toHaveBeenCalledTimes(1);
+      toggleSavedRecording({ toggleSaved: () => false }, NEW);
+      expect(check).toHaveBeenCalledTimes(1);
+    } finally { delete /** @type {any} */ (globalThis).StorageHealth; }
+  });
+
   it('Undo still hides the toast when the library has no undoEviction', () => {
     const library = { maxSaved: 100, wouldEvict: vi.fn(() => OLD), toggleSaved: vi.fn(() => true) };
     expect(toggleSavedRecording(library, NEW)).toBe(true);

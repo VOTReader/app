@@ -48,6 +48,7 @@ function _noteInstalled() {
 }
 
 /** Which way this browser installs, from the live environment. */
+export function installFlowNow() { return _flow(); }
 function _flow() {
   const g = /** @type {any} */ (globalThis);
   const nav = typeof navigator !== 'undefined' ? navigator : /** @type {any} */ ({});
@@ -444,14 +445,15 @@ function InstallAsk({ kind, onInstall, onLater, onHave }) {
 }
 
 /**
- * The SHOW ME HOW sheet: numbered steps, a picture where there is one, Done.
+ * The SHOW ME HOW sheet: numbered steps, a picture where there is one, Done. Nothing for a browser with no steps.
  * @param {{ flow: keyof typeof STEPS, onDone: () => void, onClose: () => void }} props
  */
-function InstallSteps({ flow, onDone, onClose }) {
+export function InstallSteps({ flow, onDone, onClose }) {
   const s = STEPS[flow];
-  const trapRef = useFocusTrap(true);
+  const trapRef = useFocusTrap(!!s);
   const id = React.useId();
-  useModalRegistry({ id: 'install-steps:' + id, dismiss: onClose, active: true });
+  useModalRegistry({ id: 'install-steps:' + id, dismiss: onClose, active: !!s });
+  if (!s) return null;
   return ReactDOM.createPortal(
     <div className="install-steps-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       {/* data-focus-self: focus goes to the sheet, not to Done at its foot. Focusing Done scrolled a sheet

@@ -52,6 +52,9 @@ export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = 
           </li>
         ))}
       </ol>
+      {empty && typeof StorageHealth !== 'undefined' && StorageHealth.getPlatform() === 'safari-tab' && deviceWord() !== 'computer' ? (
+        <p className="move-note">Is VOTReader on your Home Screen? Open it there. Safari can’t see what you saved in it. What you saved in Safari itself may be deleted if you don’t open VOTReader for 7 days, and only a backup brings it back.</p>
+      ) : null}
       <p className="move-note">Downloaded songs and recordings are not in the file. Download them again {empty ? 'here' : 'there'}.</p>
     </ActionSheet>
   );

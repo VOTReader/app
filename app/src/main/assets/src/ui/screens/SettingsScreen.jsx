@@ -24,7 +24,7 @@ import { ListRow, Segmented, SectionLabel, UiButton } from '../components/UiPart
 import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
 import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, RadioRows, Toggle } from '../components/SettingsRow.jsx';
 import { settingsFindContext, SettingsSection, Findable, findMatches, typedWords, useSettingsFind } from '../components/settings-find.jsx';
-import { InstallRow } from '../components/InstallCard.jsx';
+import { InstallRow, InstallSteps, installFlowNow } from '../components/InstallCard.jsx';
 import { MovePhoneSheet, moveTitle } from '../components/MovePhoneSheet.jsx';
 import { phoneIsEmpty } from '../../utils/phone-empty.js';
 import { ReadProgressItems } from '../components/ReadProgressItems.jsx';
@@ -1014,6 +1014,11 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const priv = ' There is no account, and nobody else sees your notes.';
   const protection = (() => {
     if (storageInfo.status === 'loading') return { line: 'Checking…', pill: null };
+    // Before the rest: a tab in Safari said "kept on this phone" (2026-12-23), and Safari clears it after a week away.
+    if (storageInfo.safariWeek) {
+      return { line: 'Safari may delete what you save here if you don’t open VOTReader for 7 days. Back up now, add VOTReader to your '
+        + (installFlowNow() === 'mac-safari' ? 'Dock' : 'Home Screen') + ', and restore the backup there.' + priv, pill: 'Not protected' };
+    }
     if (storageInfo.status === 'unavailable') return { line: 'This browser may clear your data by itself. Back up regularly to keep it safe.', pill: null };
     if (storageInfo.persisted) return { line: 'The browser will not clear your data by itself.' + priv, pill: 'Protected' };
     if (storageInfo.persistDenied) return { line: 'The browser said no. Back up regularly to keep your data safe.', pill: 'Not protected' };
@@ -1023,6 +1028,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     // The pill names where the data is, not a protection: this row cannot see whether anything backs it up.
     return { line: deviceCopy('Your data is kept on this phone.') + priv, pill: deviceCopy('On this phone') };
   })();
+  const [installSteps, setInstallSteps] = React.useState(false);
   const showProtectButton = storageInfo.status === 'ready' && storageInfo.persistable;
 
   // "Your data" = the bytes of the user's OWN content (the set Export
@@ -1814,7 +1820,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             ) : null}
             <DataRow label="Protection" desc={protection.line} value={protection.pill} pill find="persist persistence storage cleanup protect privacy private safe secure account login log sign password pin lock cookies tracking who sees">
               {showProtectButton ? <UiButton small className="ws2-pill-btn" onClick={() => { storageInfo.requestPersist(); }}>Protect now</UiButton> : null}
+              {storageInfo.safariWeek && installFlowNow() ? <UiButton small className="ws2-pill-btn" onClick={() => setInstallSteps(true)}>Show me how</UiButton> : null}
             </DataRow>
+            {installSteps ? <InstallSteps flow={/** @type {any} */ (installFlowNow())} onDone={() => setInstallSteps(false)} onClose={() => setInstallSteps(false)} /> : null}
           </SettingsSection>
           {/* st-data2: how much is stored, then what goes wrong and starting over. */}
           <SettingsSection label="Storage">

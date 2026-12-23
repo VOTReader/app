@@ -187,13 +187,12 @@
         max-height: calc(100vh - 3rem); max-height: calc(100dvh - 3rem);
         overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
       }
-      .sh-modal-title { margin: 0 2px 10px; }
+      .sh-modal .sh-modal-title { margin: 0 2px 10px; }
       .sh-modal-text { margin: 0 2px 12px; }
       .sh-modal-steps {
         margin: 0 2px 14px; padding-left: 1.4rem;
         color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-control); line-height: 1.5;
       }
-      .sh-modal-instructions { margin-bottom: 4px; }
       .sh-modal-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
       .sh-modal .sh-modal-btn { width: 100%; white-space: normal; text-align: center; padding-top: 8px; padding-bottom: 8px; }
       .vot-large-text .sh-modal .sh-modal-btn { border-radius: var(--r-card); padding-inline: 12px; }   /* a two-line pill crowds its words' corners */

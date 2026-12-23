@@ -20,6 +20,7 @@ export function toggleSavedRecording(library, track) {
   if (!library || typeof library.toggleSaved !== 'function') return false;
   const pushed = typeof library.wouldEvict === 'function' ? library.wouldEvict(track) : null;
   const saved = !!library.toggleSaved(track);
+  if (saved && typeof StorageHealth !== 'undefined') StorageHealth.checkFirstDataCreation();   // a tab in Safari: after a week away it is gone
   if (saved && pushed) {
     // Toasts share one spot, and this one carries an action: any other toast up (the KJV switch line from a Listen
     // a moment before, seen on the S22) steps aside rather than sit under it.

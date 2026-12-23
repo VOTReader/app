@@ -375,6 +375,13 @@ describe('risk flags', () => {
     expect(r.risks).not.toContain(RISK.NOT_PERSISTED);
   });
 
+  it('Safari 16, which has no estimate(), still has the safari-7day risk in a tab and not on the Home Screen', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.SAFARI_TAB, storageApi: /** @type {any} */ ({}) });
+    expect((await StorageHealth.assess()).risks).toEqual([RISK.SAFARI_7DAY]);
+    StorageHealth._resetForTests({ platform: PLATFORM.SAFARI_TAB, standalone: true, storageApi: /** @type {any} */ ({}) });
+    expect((await StorageHealth.assess()).risks).toEqual([]);
+  });
+
   it('installed PWA (standalone) suppresses the safari-7day risk', async () => {
     StorageHealth._resetForTests({
       platform: PLATFORM.SAFARI_TAB,

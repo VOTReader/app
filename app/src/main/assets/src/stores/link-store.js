@@ -32,6 +32,7 @@ import { mergeArrayStore } from './store-merge.js';
 import { HOLY_DAYS_LETTER_IDS, verseKeyParts, keyTouchesVerse } from '../utils/hl-keys.js';
 import { recordsAlongKey, recordsAtOrBelow } from './key-prefix-index.js';
 import { keepListMembers } from './list-members.js';
+import { StorageHealth } from '../utils/storage-health.js';
 
 /**
  * A link endpoint (either source or target). The `key` is the hlKey
@@ -351,5 +352,6 @@ export function persistLink(sourceEndpoint, targetEndpoint) {
   /** @type {Link} */
   const link = { id: lnkId(), source: sourceEndpoint, target: targetEndpoint, created: Date.now() };
   LinkStore.add(link);
+  StorageHealth.checkFirstDataCreation();   // a tab in Safari: after a week away it is gone
   return link;
 }

@@ -15,7 +15,7 @@
      plan      "Start a reading plan" on Home's up-next card
    Two answer something and are not held back, but each still takes the session,
    so nothing else follows it:
-     safari-save   "Before you start saving" (SafariFlows.jsx): it answers the reader's own first save
+     safari-save   "Keep what you save here" (SafariFlows.jsx): it answers the reader's own first save
      whats-new     "Updated · What's new" (utils/update-toast.js): Corbin 09-10, "no matter what screen"
    When more than one is due, the earlier in WAIT_ORDER goes first and the rest wait for a later session:
    a surface that is due says so with want(), and a later one does not take the session from it.

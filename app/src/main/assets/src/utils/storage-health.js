@@ -490,7 +490,8 @@ async function _assessImpl() {
   var prevTier = _report ? _report.tier : null;
 
   if (!storage || typeof storage.estimate !== 'function') {
-    var fallbackRisks = _writeFailedThisSession ? [RISK.WRITE_FAILED] : [];
+    // Safari 16 has no estimate(): its tab still clears what is saved after a week away.
+    var fallbackRisks = _computeRisks(platform, /** @type {any} */ (null), null, _writeFailedThisSession, false, null, _isStandalone());
     var fallback = /** @type {StorageHealthReport} */ ({
       tier: _writeFailedThisSession ? TIER.READONLY : TIER.HEALTHY,
       platform: platform,
@@ -867,7 +868,7 @@ function _checkFirstDataCreation(resume) {
   return { shouldBlock: true, reason: 'safari-7day' };
 }
 
-/* The reader's answer to "Before you start saving" outlasts the session (newcomer, 2026-11-27: the walk found it
+/* The reader's answer to "Keep what you save here" outlasts the session (newcomer, 2026-11-27: the walk found it
    came back at every session's first save). "I understand the risk" ends it on this browser; "Not now" rests it
    SAFARI_REST_DAYS. Its own vot-* key, so Clear All wipes it and no backup carries it. */
 export const SAFARI_ANSWER_KEY = 'vot-safari-7day';

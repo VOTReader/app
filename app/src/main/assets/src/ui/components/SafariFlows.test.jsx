@@ -6,6 +6,7 @@
 import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'IndexedDB is not available' write failures (console-clean)
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, act } from '@testing-library/react';
+import * as ReactDOM from 'react-dom';
 import { Safari7DayModal, IosPwaWelcomeCard } from './SafariFlows.jsx';
 import { StateStore } from '../../stores/state-store.js';
 import { AnnotationStore } from '../../stores/annotation-store.js';
@@ -13,6 +14,7 @@ import { BookmarkStore } from '../../stores/bookmark-store.js';
 import { JournalStore } from '../../stores/journal-store.js';
 import { NoteStore } from '../../stores/note-store.js';
 
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 let _listeners;
 let _version;
 let _report;
@@ -51,6 +53,8 @@ beforeEach(() => {
   };
 
   /** @type {any} */ (globalThis).useModalRegistry = vi.fn();
+  /** @type {any} */ (globalThis).ReactDOM = ReactDOM;
+  Object.defineProperty(navigator, 'userAgent', { value: IPHONE, configurable: true });
 
   // W13 (sweep 2026-10-13): the REAL stores, not mocks of an API none of them has. The old mocks
   // gave StateStore a keyed get/set and the data stores a getAll(); the real StateStore.get()
@@ -65,8 +69,10 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  delete /** @type {any} */ (navigator).userAgent;
   delete /** @type {any} */ (globalThis).StorageHealth;
   delete /** @type {any} */ (globalThis).useModalRegistry;
+  delete /** @type {any} */ (globalThis).ReactDOM;
   delete /** @type {any} */ (globalThis).AnnotationStore;
   delete /** @type {any} */ (globalThis).BookmarkStore;
   delete /** @type {any} */ (globalThis).JournalStore;
@@ -85,8 +91,8 @@ describe('Safari7DayModal', () => {
     _report = _makeReport({ safariGateBlocked: true });
     var { container } = render(<Safari7DayModal />);
     expect(container.querySelector('.sh-modal-backdrop')).not.toBeNull();
-    expect(container.querySelector('.sh-modal-title').textContent).toBe('Before you start saving');
-    const dialog = screen.getByRole('dialog', { name: 'Before you start saving' });
+    expect(container.querySelector('.sh-modal-title').textContent).toBe('Keep what you save here');
+    const dialog = screen.getByRole('dialog', { name: 'Keep what you save here' });
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
@@ -121,57 +127,51 @@ describe('Safari7DayModal', () => {
   it('keeps its data-safety sentences word for word', () => {
     _report = _makeReport({ safariGateBlocked: true });
     var { container } = render(<Safari7DayModal />);
-    expect(container.querySelector('.sh-modal-text').textContent).toBe("Safari may delete your notes and highlights if you don’t open VOTReader for 7 days. To keep them, add VOTReader to your Home Screen.");
+    expect(container.querySelector('.sh-modal-text').textContent).toBe("Safari may delete everything you save here if you don’t open VOTReader for 7 days. To keep it, add VOTReader to your Home Screen and open it from there.");
   });
 
-  it('"Show me how" shows instructions', () => {
+  it('"Show me how" is the steps with their pictures; Done is back at the answer', () => {
     _report = _makeReport({ safariGateBlocked: true });
     var { container } = render(<Safari7DayModal />);
-    var howBtn = Array.from(container.querySelectorAll('.sh-modal-btn')).find(
-      (b) => b.textContent.includes('Show me how')
-    );
-    expect(container.querySelector('.sh-modal-instructions')).toBeNull();
-    act(() => { /** @type {HTMLElement} */ (howBtn).click(); });
-    expect(container.querySelector('.sh-modal-instructions')).not.toBeNull();
+    act(() => { screen.getByRole('button', { name: 'Show me how' }).click(); });
+    expect(container.querySelector('.sh-modal')).toBeNull();
+    // Safari keeps Share under the ••• button now: the picture steps say so, the one line here did not.
+    expect(screen.getByRole('dialog', { name: 'Add to Home Screen' }).textContent).toContain('Tap the ••• button');
+    act(() => { screen.getByRole('button', { name: 'Done' }).click(); });
+    expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
   });
 
   // Sweep v065: iPadOS Safari reports navigator.platform 'MacIntel', so a platform-only test
   // handed iPad readers the Mac menu path ("File > Add to Dock"), which does not exist on iPad.
   // A touch screen is what tells the two apart (a Mac reports maxTouchPoints 0).
   describe('instructions per device', () => {
-    /** @param {string} platform @param {number} maxTouchPoints */
-    function _openInstructions(platform, maxTouchPoints) {
-      Object.defineProperty(navigator, 'platform', { value: platform, configurable: true });
+    /** @param {string} ua @param {number} maxTouchPoints */
+    function _openInstructions(ua, maxTouchPoints) {
+      Object.defineProperty(navigator, 'userAgent', { value: ua, configurable: true });
       Object.defineProperty(navigator, 'maxTouchPoints', { value: maxTouchPoints, configurable: true });
       _report = _makeReport({ safariGateBlocked: true, platform: 'safari-tab' });
       var { container } = render(<Safari7DayModal />);
-      var howBtn = Array.from(container.querySelectorAll('.sh-modal-btn')).find(
-        (b) => b.textContent.includes('Show me how')
-      );
-      act(() => { /** @type {HTMLElement} */ (howBtn).click(); });
-      return /** @type {HTMLElement} */ (container.querySelector('.sh-modal-instructions')).textContent;
+      var said = container.querySelector('.sh-modal-text').textContent;
+      act(() => { screen.getByRole('button', { name: 'Show me how' }).click(); });
+      return said + screen.getByRole('dialog').textContent;
     }
+    const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15';
 
     afterEach(() => {
-      delete /** @type {any} */ (navigator).platform;
+      Object.defineProperty(navigator, 'userAgent', { value: IPHONE, configurable: true });
       delete /** @type {any} */ (navigator).maxTouchPoints;
     });
 
-    it('an iPad (MacIntel with a touch screen) gets the Share > Add to Home Screen steps', () => {
-      var text = _openInstructions('MacIntel', 5);
-      expect(text).toContain('Add to Home Screen');
-      expect(text).not.toContain('Add to Dock');
+    it('an iPad (a Macintosh with a touch screen) gets the Home Screen steps', () => {
+      var text = _openInstructions(MAC, 5);
+      expect(text).toContain('Tap Add to Home Screen');
+      expect(text).not.toContain('Dock');
     });
 
-    it('a Mac (MacIntel, no touch) gets File > Add to Dock', () => {
-      var text = _openInstructions('MacIntel', 0);
-      expect(text).toContain('Add to Dock');
-      expect(text).not.toContain('Add to Home Screen');
-    });
-
-    it('an iPhone gets the Share > Add to Home Screen steps', () => {
-      var text = _openInstructions('iPhone', 5);
-      expect(text).toContain('Add to Home Screen');
+    it('a Mac (no touch) gets File > Add to Dock', () => {
+      var text = _openInstructions(MAC, 0);
+      expect(text).toContain('Choose Add to Dock');
+      expect(text).not.toContain('Home Screen');
     });
   });
 

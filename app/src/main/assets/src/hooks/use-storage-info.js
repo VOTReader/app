@@ -31,6 +31,7 @@
  *   persisted: boolean | null,
  *   persistDenied: boolean,
  *   persistable: boolean,
+ *   safariWeek: boolean,
  *   requestPersist: () => Promise<void>,
  * }} StorageInfo
  */
@@ -66,6 +67,9 @@ export function useStorageInfo() {
   const persistable = Array.isArray(report.risks)
     && report.risks.indexOf('not-persisted') !== -1;
 
+  // A tab in Safari: it clears what a website has saved when the website is not opened for 7 days.
+  const safariWeek = Array.isArray(report.risks) && report.risks.indexOf('safari-7day') !== -1;
+
   const requestPersist = React.useCallback(async () => {
     var granted = await StorageHealth.requestPersistence();
     if (!granted) setPersistDenied(true);
@@ -78,6 +82,7 @@ export function useStorageInfo() {
     persisted: report.persisted,
     persistDenied: persistDenied,
     persistable: persistable,
+    safariWeek: safariWeek,
     requestPersist: requestPersist,
   };
 }

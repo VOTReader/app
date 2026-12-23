@@ -3,9 +3,9 @@
    ═══════════════════════════════════════════════════════════════════════
    Two components:
    1. Safari7DayModal — fires on the first data-creating gesture in a
-      Safari tab, until the reader answers it (newcomer 2026-11-27: the
-      answer is stored; it no longer returns every session). Warns about
-      7-day eviction.
+      Safari tab, or straight after it (a plan, a link, a star: they save first),
+      until the reader answers it (newcomer 2026-11-27: the answer is stored; it
+      no longer returns every session). Warns about 7-day eviction.
    2. IosPwaWelcomeCard — shows on boot in iOS PWA with empty storage.
       Guides user to import data from Safari.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -13,15 +13,18 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { phoneIsEmpty } from '../../utils/phone-empty.js';
 import { note } from '../../utils/unasked.js';
+import { InstallSteps, installFlowNow } from './InstallCard.jsx';
 
 export function Safari7DayModal() {
   useStoreVersion(StorageHealth);
   var report = StorageHealth.getReport();
 
   var visible = report.safariGateBlocked && !StorageHealth.isDismissed('safari-7day');
-  var trapRef = useFocusTrap(visible);
+  // The install steps with their pictures stand in for this card while they are open.
+  var [steps, setSteps] = React.useState(false);
+  var trapRef = useFocusTrap(visible && !steps);
 
-  useModalRegistry({ id: 'safari-7day-modal', dismiss: _dismiss, active: visible });
+  useModalRegistry({ id: 'safari-7day-modal', dismiss: _dismiss, active: visible && !steps });
 
   /* Back or Escape: this session only. The two buttons are the reader's answer and outlast it (newcomer,
      2026-11-27): "Don’t ask again" for good, "Not now" for a while (storage-health's SAFARI_REST_DAYS). */
@@ -35,37 +38,24 @@ export function Safari7DayModal() {
   // It answers the reader's own first save, so it is never held back; nothing else unasked follows it this session.
   React.useEffect(() => { if (visible) note('safari-save'); }, [visible]);
 
-  var [showInstructions, setShowInstructions] = React.useState(false);
-
   if (!visible) return null;
-
-  // iPadOS Safari reports navigator.platform 'MacIntel' too (sweep v065); a touch screen is what
-  // tells it apart (a Mac reports 0 touch points), as InstallCard's touchMac does.
-  var isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform || '')
-    && !((navigator.maxTouchPoints || 0) > 1);
+  var flow = installFlowNow();
+  if (steps && flow) return <InstallSteps flow={/** @type {any} */ (flow)} onDone={() => setSteps(false)} onClose={() => setSteps(false)} />;
 
   return (
     <div className="sh-modal-backdrop">
-      <div className="sh-modal" ref={trapRef} role="dialog" aria-modal="true" aria-label="Before you start saving">
-        <h3 className="ui-sheet-title sh-modal-title">Before you start saving</h3>
+      <div className="sh-modal" ref={trapRef} role="dialog" aria-modal="true" aria-label="Keep what you save here">
+        <h3 className="ui-sheet-title sh-modal-title">Keep what you save here</h3>
         <p className="ui-sheet-body sh-modal-text">
-          {"Safari may delete your notes and highlights if you don’t open VOTReader for 7 days. "}
-          {"To keep them, add VOTReader to your Home Screen."}
+          {"Safari may delete everything you save here if you don’t open VOTReader for 7 days. "}
+          {"To keep it, add VOTReader to your " + (flow === 'mac-safari' ? 'Dock' : 'Home Screen') + " and open it from there."}
         </p>
-        {showInstructions && (
-          <div className="sh-modal-instructions">
-            {isMac
-              ? <p className="ui-sheet-body sh-modal-text">In Safari, open the <strong>File</strong> menu and choose <strong>Add to Dock</strong>.</p>
-              : <p className="ui-sheet-body sh-modal-text">Tap the <strong>Share</strong> button, then <strong>Add to Home Screen</strong>.</p>
-            }
-          </div>
-        )}
         <div className="sh-modal-actions">
-          {!showInstructions && (
-            <button className="ui-btn is-primary sh-modal-btn sh-modal-btn-primary" onClick={() => setShowInstructions(true)}>
+          {flow ? (
+            <button className="ui-btn is-primary sh-modal-btn sh-modal-btn-primary" onClick={() => setSteps(true)}>
               Show me how
             </button>
-          )}
+          ) : null}
           <button className="ui-btn sh-modal-btn sh-modal-btn-secondary" onClick={() => _answer('understood')}>
             Don’t ask again
           </button>
