@@ -31,6 +31,7 @@ import { usePageTurns } from './hooks/use-page-turns.js';
 import { useTour } from './hooks/use-tour.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
+import { useBackWatch } from './hooks/use-back-watch.js';
 
 const { useState, useEffect } = React;
 
@@ -416,6 +417,7 @@ function App() {
      Android via window.AndroidBridge guard. See use-history-sync.js for
      the design + the _suppressNextPush carve-out that (c)/(d) use to
      prevent back-induced navigations from re-pushing entries. */
+  useBackWatch(screen);   // first: it hears the entry the next line may add
   useHistorySync({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
     genreId, gardenPage, journalEntryId,

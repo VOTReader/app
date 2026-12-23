@@ -120,7 +120,7 @@ fixed in the data, never in the renderer.
   `tools/e2e-restore-fresh.mjs` against a fresh profile.
 
 **Navigation state.** Tabs, history and back behaviour live in `src/hooks/use-tabs.js`, `src/hooks/use-nav.js`,
-`src/hooks/use-history.js` and `src/hooks/use-android-back.js`, and they persist through `src/stores/state-store.js`.
+`src/hooks/use-history.js` and `src/hooks/use-android-back.js`, and they persist through `src/stores/state-store.js`. In Chrome on a phone `src/hooks/use-back-watch.js` holds Back where the browser would leave the app: a sheet over Home, or history entries added with no touch.
 ARCHITECTURE.md opens with the tab state machine and the three back-pill systems.
 
 **Hard rule for scroll.** `.screen-scroll`'s `scrollTop` has five sanctioned writers under one lease. Read the
