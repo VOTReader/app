@@ -168,7 +168,6 @@ import { NoteRow } from './components/NoteRow.jsx';
 import { LinkCard } from './components/LinkCard.jsx';
 import { LinkIcon } from './components/LinkIcon.jsx';
 import { BookmarkIcon } from './components/BookmarkIcon.jsx';
-import { HolyDaysPlaylistHeader } from './components/HolyDaysPlaylistHeader.jsx';
 import { AudioPlayerBar } from './components/AudioPlayerBar.jsx';
 import { TabBar } from './components/TabBar.jsx';
 import { StorageHealthBanner } from './components/StorageHealthBanner.jsx';
@@ -335,7 +334,7 @@ Object.assign(window, {
   FootnoteListSection, ConfirmStrip,
   SrchCard, SrchSnippet, SrchGroup,
   SettingsRow, SelectField, FontPickerRow, VolumeLetterIndex, HistoryEntryCard,
-  NoteRow, LinkCard, LinkIcon, BookmarkIcon, HolyDaysPlaylistHeader,
+  NoteRow, LinkCard, LinkIcon, BookmarkIcon,
   AudioPlayerBar, TabBar,
   StorageHealthBanner, Safari7DayModal, IosPwaWelcomeCard,
   AppShellOverlays, AppShellSheets, AnnotationDomSync,

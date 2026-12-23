@@ -68,6 +68,7 @@ import { isAnswersGroupKey } from '../utils/answers-retired.js';
 import { answersSectionAnchor } from '../utils/answers-sections.js';
 import { GARDEN_DEFAULT_TIER, GARDEN_TOTAL } from '../utils/garden.js';
 import { GardenDoor } from './screens/GardenDoor.jsx';
+import { HolyDaysWebLinks } from './components/HolyDaysWebLinks.jsx';
 import { WriteScreen } from './screens/WriteScreen.jsx';
 import { setWriteDoor } from '../utils/write-door.js';
 import { studiesInOrder } from './screens/StudiesHome.jsx';
@@ -1895,8 +1896,7 @@ export function buildScreenRoutes({
 
     'holy-days-index': () => _wrapVot((
       <ScreenLayout utility={_idxBar()}>
-        {/* The playlists sit under the title and Play All (2026-09-25), not above the page. */}
-        <VolumeLetterIndex volumeTitle="Regarding The Holy Days" eyebrow="The Appointed Times" letters={colLetterArr(COL_BY_KEY.get('holydays')).map((e) => ({ ...e, date: e.date || e.sourceLabel || '' }))} {...colIdxProps('holydays')} headerExtra={<HolyDaysPlaylistHeader />} />
+        <VolumeLetterIndex volumeTitle="Regarding The Holy Days" eyebrow="The Appointed Times" letters={colLetterArr(COL_BY_KEY.get('holydays')).map((e) => ({ ...e, date: e.date || e.sourceLabel || '' }))} {...colIdxProps('holydays')} after={<HolyDaysWebLinks />} />
       </ScreenLayout>
     )),
 

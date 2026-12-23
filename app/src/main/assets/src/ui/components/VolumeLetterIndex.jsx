@@ -27,10 +27,10 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
  * @param {{ volumeTitle: string, eyebrow?: string, sub?: string, noun?: string, letters: any[], preface?: any,
  *   onSelect: (id: any) => void, onSelectPreface?: (id: any) => void, currentLetter?: any, isRead?: (id: any) => boolean,
  *   progressKeyFor?: (id: any) => string, markAsReadEnabled?: boolean,
- *   onPlayAll?: () => void, sections?: any[], onPlaySection?: (i: number) => void, headerExtra?: any }} props
- *   noun: what one item is called ("letter"; "entry" for Words To Live By and The Blessed)
+ *   onPlayAll?: () => void, sections?: any[], onPlaySection?: (i: number) => void, after?: any }} props
+ *   noun: what one item is called ("letter"; "entry" for Words To Live By and The Blessed); after: what stands under the list
  */
-export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', letters, preface, onSelect, onSelectPreface, currentLetter, isRead, progressKeyFor, markAsReadEnabled, onPlayAll, sections, onPlaySection, headerExtra }) {
+export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', letters, preface, onSelect, onSelectPreface, currentLetter, isRead, progressKeyFor, markAsReadEnabled, onPlayAll, sections, onPlaySection, after = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // The letter the reader is in is on the screen on the way in.
   React.useEffect(() => { showReadersRow(pageRef.current, 'instant'); }, []);
@@ -77,8 +77,6 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
           meta={nextFacts(next.ch)} onClick={() => open(next.ch)} />
       ) : null}
       {sections && onPlaySection ? <AudioSectionChips sections={sections} onPlay={onPlaySection} /> : null}
-      {/* A collection's own extras under its title (Holy Days' two playlists). */}
-      {headerExtra || null}
       <ListGroup label="Contents" aside={countOf(letters.length, noun)} numbers={letters.length}>
         {order.map((item) => (
           <ListRow key={item.id} noLead one={!dated} className="sty-row" title={item.title}
@@ -87,6 +85,7 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
             current={item.id === currentLetter} onClick={() => open(item)} />
         ))}
       </ListGroup>
+      {after}
     </div>
   );
 }

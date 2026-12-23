@@ -1188,26 +1188,6 @@
          byte-identical: 16px root × the same /16 value). Reading surfaces keep
          a ~constant CHARACTER measure by the same mechanism. The shell
          (--col-max) and fixed sheets stay px — they anchor overlay geometry. */
-      /* Holy Days' two playlists (the redesign, 2026-09-25). They were two boxed
-         tiles ABOVE the page's own title, most of a phone's first screen; now two
-         quiet link rows under the title and Play All (VolumeLetterIndex's
-         headerExtra), the Library rows' language, with a ↗ for leaving the app. */
-      .hd-playlists { max-width: 26rem; margin: 1.25rem auto 0; text-align: left; border-top: 1px solid var(--border); }
-      .hd-playlist-btn {
-        display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: center;
-        min-height: 3.25rem; box-sizing: border-box; padding: 0.55rem 0.2rem;
-        border-bottom: 1px solid var(--border); color: var(--cream-dim); text-decoration: none; cursor: pointer;
-        transition: background 0.18s;
-      }
-      .hd-playlist-btn::after { content: '↗'; grid-column: 3; grid-row: 1 / span 2; color: var(--gold-dim); font-size: var(--fs-16); }
-      @media (hover: hover) {
-        .hd-playlist-btn:hover { background: var(--gold-faint); }
-        .hd-playlist-btn:hover .hd-playlist-label { color: var(--gold-bright); }
-      }
-      .hd-playlist-btn svg { grid-column: 1; grid-row: 1 / span 2; width: 20px; height: 20px; color: var(--gold); }
-      .hd-playlist-label { grid-column: 2; font-family: var(--font-ui); font-size: var(--fs-16); color: var(--cream-dim); }
-      .hd-playlist-sub { grid-column: 2; font-family: var(--font-ui); font-size: var(--fs-13); color: var(--cream-muted); }
-
       /* ── AUDIO PLAYER — the mini bar (player brief 2026-10-22, 3a and 3g; pictures player-mockups/01-04) ── */
       /* The mini-player (AudioPlayerBar) is PINNED CHROME: fixed to the
          bottom, mounted once, above every screen but UNDER the bottom sheets
@@ -2368,7 +2348,7 @@
       @supports (width: min(1px, 2px)) {
         .bottom-nav { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(140px, 7rem)), 1fr)); }
       }
-      .bottom-nav-card { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; text-align: left; color: inherit; cursor: pointer; min-width: 0; overflow-wrap: break-word; }
+      .bottom-nav-card { display: flex; flex-direction: column; justify-content: flex-start; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; text-align: left; color: inherit; cursor: pointer; min-width: 0; overflow-wrap: break-word; }
       @media (hover: hover) { .bottom-nav-card:hover { background: var(--pressed); } }
       .bottom-nav-card.next { text-align: right; }
       .bottom-nav-label { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); overflow-wrap: break-word; }
@@ -4242,11 +4222,12 @@
     .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.4rem), 1fr)); gap: var(--sp-2); }
     /* a book is a card of its own too: "1 Thessalonians" stands on one line at 360 px, and whole at 320 */
     .book-cell { min-height: var(--tap); padding: 6px 2px 6px 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: 1.2; text-align: left; overflow-wrap: break-word; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    /* the seven volumes, two to a row (VolumesHome), the last across both; one to a row at large text */
-    .vol-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* the seven volumes (VolumesHome) and a letter's links to the website, two to a row, an odd last one across both;
+       one to a row at large text */
+    :is(.vol-grid, .rd-web) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .vol-grid > .ui-row { align-items: start; padding: 9px 4px 9px 14px; }
-    .vol-grid > .ui-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
-    .vot-large-text .vol-grid { grid-template-columns: minmax(0, 1fr); }
+    :is(.vol-grid, .rd-web) > .ui-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .vot-large-text :is(.vol-grid, .rd-web) { grid-template-columns: minmax(0, 1fr); }
     @media (max-width: 340px) { .book-cell { padding-left: 8px; padding-right: 0; letter-spacing: -0.012em; } }   /* "1 Thessalonians" whole on the smallest phones */
     .book-cell:active { background: var(--pressed); }
     .book-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
