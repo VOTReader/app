@@ -215,16 +215,16 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
     const says = [title, facts, failLine ? '' : left].filter(Boolean).join(', ').replace(/ · /g, ', ').replace(/\.$/, '');
     const play = () => (current ? AudioPlayer.toggle() : AudioPlayer.playTrack(resume));
     lead = (
-      <LeadCard told={!failLine} id="listen-now" label="Continue listening" name={title}
-        facts={failLine ? <span className="listen-failed">{failLine}</span> : resume.sub || trackMeta(resume)} aside={failLine ? null : left}
+      <LeadCard icon="head" label="Continue listening" name={title} facts={facts} failed={!!failLine} aside={failLine ? null : left}
         progress={current ? <ContinueProgress /> : kept ? <PlayedLine t={kept.t} d={kept.d} /> : null}
         open={current ? { onClick: () => requestFullPlayer(), label: 'Open the player: ' + says } : { onClick: play, label: 'Listen: ' + says }}
         action={{ icon: active ? 'pause' : 'play', busy: isLoading, label: (active ? 'Pause: ' : 'Play: ') + title, onClick: play }} />
     );
   } else if (startHere) {
     lead = (
-      <LeadCard told id="listen-now" label="Start here" name={startHere.name} facts={startHere.facts}
-        action={{ icon: 'play', label: 'Play', onClick: startHere.onPlay }} />
+      <LeadCard icon="head" label="Start here" name={startHere.name} facts={startHere.facts}
+        open={{ onClick: startHere.onPlay, label: 'Listen: ' + startHere.name + ', ' + startHere.facts.replace(' · ', ', ') }}
+        action={{ icon: 'play', label: 'Play: ' + startHere.name, onClick: startHere.onPlay }} />
     );
   }
 

@@ -24,12 +24,9 @@ describe('#18 the Safari warning scrolls inside the screen at large text', () =>
   });
 });
 
-describe('#20 a row with a value beside it wraps its words instead of cutting them', () => {
-  it('title and meta wrap in rows that hold a .ui-row-value', () => {
-    const b = rule('.ui-row:has(.ui-row-value) :is(.ui-row-title, .ui-row-meta)');
-    expect(b).toMatch(/white-space:\s*normal/);
-    // no break-word: at text 2 it split a long word ('Chapt/er 3' in History) where the large-text rules cut it before
-    expect(b).not.toMatch(/overflow-wrap/);
+describe('#20 a row wraps its words instead of cutting them', () => {
+  it('title and meta take more lines when they are long, in every row (12-22: "Download the next week\u2026" was cut beside its switch)', () => {
+    for (const part of ['.ui-row-title', '.ui-row-meta']) expect(rule(part), part).not.toMatch(/nowrap|ellipsis/);
   });
 });
 

@@ -134,21 +134,40 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
     plan ? { id: 'plan', label: plan.label.replace(/ · Day [\d,]+$/, ''), name: plan.title, more: [(plan.label.match(/Day [\d,]+$/) || [])[0], plan.sub].filter(Boolean).join(' · '), open: plan.open } : null,
   ].filter((half) => half !== null);
 
-  // The one card. A plan is never "Continue reading"; it leads only while nothing else has been read.
-  const planLeads = !!plan && nothingRead;
-  let lead = null;
-  if (place) {
-    const where = continueWhere(newest, place);
-    lead = (
-      <LeadCard told id="home-now" label="Continue reading" name={place.title} facts={where} aside={leftWords(at)} pct={at ? at.pct : null}
-        action={{ label: 'Continue', onClick: () => onContinue && onContinue(newest) }} />
-    );
-  } else if (planLeads && plan) {
-    lead = <LeadCard told id="home-now" label="Your reading plan" name={plan.title} facts={plan.sub} open={plan.read ? { onClick: plan.open, ariaLabel: 'Open the plan' } : null}
-      action={{ label: plan.read ? 'Read' : 'Open', onClick: plan.read || plan.open }} />;
-  } else if (nothingRead && onStartHere) {
-    lead = <LeadCard told id="home-now" label="Start here" name="Chosen by God" facts="Volume One · Letter 1" action={{ label: 'Begin', onClick: onStartHere }} />;
-  }
+  /** Every card, what it says and what a tap on it does; null: it has nothing to say today. @type {Record<string, any>} */
+  const CARDS = {
+    resume: halves.length ? { name: halves[0].label } : null,
+    volumes: { icon: 'letters', label: 'Prophetic Letters', name: 'The Volumes of Truth', line: 'Letters from The Lord, Our God and Savior' },
+    scriptures: { icon: 'bible', label: 'Holy Scripture', name: 'The Bible', line: 'Genesis to Revelation · ' + editionShownLabel(translation) },
+    answers: { icon: 'answers', label: 'Topics & Doctrines', name: 'Answers Only God Can Give', line: 'The Lord sets the record straight',
+      // a fresh visit: the landing forgets a query or an open commandment left from before (Back from a topic keeps them)
+      onClick: () => { resetAnswersLanding(); onSelect('answers'); } },
+    studies: { icon: 'studies', label: 'Study Editions', name: 'Studies', line: 'Letter Studies · Matthew Study Bible' },
+    web: onScriptureWeb ? { icon: 'arcs', name: 'Scripture Web', onClick: onScriptureWeb } : null,
+    garden: onGarden ? { icon: 'flower', name: 'The Garden', onClick: onGarden } : null,
+    surprise: showSurprise ? { name: 'Surprise me', onClick: openSurprise } : null,
+  };
+  const [order, setOrder] = React.useState(() => (typeof HomeOrderStore !== 'undefined' ? HomeOrderStore.get() : []));
+  const shown = readTileOrder(order).filter((id) => CARDS[id]);
+  /** @param {string[]} next @param {string} id @param {boolean} up */
+  const saveOrder = (next, id, up) => {
+    if (typeof HomeOrderStore !== 'undefined') HomeOrderStore.set(next);
+    setOrder(next);
+    setHomeStatus('');
+    setMoved(CARDS[id].name + ' moved ' + (up ? 'up.' : 'down.'));
+  };
+  // The cards on the page change places among themselves; one that is not there today keeps its own.
+  const hold = useHoldToMove(shown, (ids, id) => {
+    let k = 0;
+    saveOrder([...new Set([...order, ...ids])].map((o) => (ids.includes(o) ? ids[k++] : o)), id, ids.indexOf(id) < shown.indexOf(id));
+  });
+
+  /** What every card takes: its place in the column, the hold that carries it, Alt+arrow, and its tap. @param {string} id @param {number} i */
+  const cardProps = (id, i) => ({
+    ...hold.bind(id, i), 'data-tile': id, 'aria-describedby': 'home-reorder-hint',
+    onClick: () => { if (hold.held()) return; if (CARDS[id].onClick) CARDS[id].onClick(); else onSelect(id); },
+    onKeyDown: (/** @type {any} */ e) => { const moved = altArrowReorder(e, order, shown, i); if (moved) saveOrder(moved.order, id, moved.up); },
+  });
 
   return (
     <ScreenLayout root navChildren={rootNavStart({ title: 'VOTReader', mark: true, onSearch: searchEnabled !== false ? onSearch : undefined })}
@@ -163,19 +182,38 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
         </div>
         <div className="ui-doors">
           <h2 className="sr-only">Read</h2>
-          {shown.map((id, i) => (
-            <DoorCard key={id} {...DOORS[id]} {...hold.bind(id, i)} className="home-tile" data-tile={id} aria-describedby="home-reorder-hint"
-              onClick={() => openDoor(id)} onPointerEnter={() => warmDestination(id)} onFocus={() => warmDestination(id)}
-              onKeyDown={(/** @type {any} */ e) => {
-                const moved = altArrowReorder(e, order, shown, i);
-                if (moved) saveOrder(moved.order, id, moved.up);
-              }} />
-          ))}
+          {shown.map((id, i) => {
+            const { btnRef, ...card } = cardProps(id, i);
+            const { icon, label, name, line } = CARDS[id];
+            if (id === 'resume') {   // the row is what is carried; a tap is a half's own
+              const { onClick: _tap, 'aria-describedby': hint, ...row } = card;
+              return (
+                <div key={id} {...row} ref={btnRef} className="home-tile home-resume">
+                  {halves.map((half) => (
+                    <button key={half.id} type="button" className={'home-half home-' + half.id} aria-describedby={hint} onClick={() => { if (!hold.held()) half.open(); }}>
+                      <span className="home-half-label">{half.label}</span>
+                      <span className="home-half-name">{half.name}</span>
+                      {half.more ? <span className="home-half-more sr-only">{half.more}</span> : null}
+                    </button>
+                  ))}
+                </div>
+              );
+            }
+            // Surprise me keeps its own look, a mark over two words. Wave 0 / C2-C [C8]: the visible caption opens the
+            // accessible name (label-in-name), and the name says what the button does.
+            if (id === 'surprise') {
+              return (
+                <button key={id} type="button" {...card} ref={btnRef} className="home-tile home-surprise surprise-btn" disabled={surpriseBusy} aria-busy={surpriseBusy}
+                  title="Surprise me: open any chapter or letter" aria-label="Surprise me: open any chapter or letter">
+                  <UiIcon name="surprise" /><span aria-hidden="true">Surprise me</span>
+                </button>
+              );
+            }
+            return <DoorCard key={id} icon={icon} label={label} name={name} line={line} {...card} btnRef={btnRef} className={'home-tile home-' + id}
+              onPointerEnter={() => warmDestination(id)} onFocus={() => warmDestination(id)} />;
+          })}
           <span id="home-reorder-hint" hidden>To move this card, press and hold it, then drag. Or press Alt with an arrow key.</span>
-          <HomeOrder cards={shown.map((id) => ({ id, name: DOORS[id].name }))} onMove={(i, up) => { const next = swapShown(order, shown, i, up); if (next) saveOrder(next, shown[i], up); }} />
-          {onScriptureWeb || onGarden ? <h2 className="sr-only">Explore</h2> : null}
-          {onScriptureWeb ? <DoorCard className="home-web" icon="arcs" name="Scripture Web" onClick={onScriptureWeb} /> : null}
-          {onGarden ? <DoorCard className="home-garden" icon="flower" name="The Garden" onClick={onGarden} /> : null}
+          <HomeOrder cards={shown.map((id) => ({ id, name: CARDS[id].name }))} onMove={(i, up) => { const next = swapShown(order, shown, i, up); if (next) saveOrder(next, shown[i], up); }} />
         </div>
         <p className={homeStatus ? 'home-status' : 'sr-only'} role="status">{homeStatus || moved}</p>
       </div>

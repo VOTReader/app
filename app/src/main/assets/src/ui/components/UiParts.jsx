@@ -34,40 +34,25 @@ export const whole = (text) => (typeof text !== 'string' || !/\d-\d/.test(text) 
   : text.split(/(\S*\d-\d\S*)/).map((s, i) => (i % 2 ? <span key={i} className="ui-nowrap">{s}</span> : s)));
 
 /**
- * The lead card: the screen's one warm card and its one filled button ("Continue reading"). `facts` is one line under
- * the name, `aside` its right end ("4 min left"); `pct` 0-100 draws how far (`progress`, a node, draws it instead: Listen's
- * moves by the second). `action.icon` leads the words (Play) where the arrow would end them. `open`: the words above the
- * button open something of their own (the player), with a chevron. `second`: one outlined button beside the filled one.
- * @param {{ label: any, name: any, facts?: any, aside?: any, pct?: number | null, progress?: any,
- *   action: { label: any, onClick: () => void, ariaLabel?: string, busy?: boolean, icon?: string },
- *   second?: { label: any, icon: string, onClick: () => void, ariaLabel?: string } | null, open?: { onClick: () => void, ariaLabel: string } | null,
- *   id?: string, told?: boolean }} props  `told`: a screen reader hears the card as the eye takes it,
- *   the label as its heading and one button that says the rest ("Continue: Grafted In, Volume Three, Letter 27, 4 min
- *   left"), not each line on its own and then all of them again. Its words are strings, then.
+ * The card that plays (Continue listening, The Lord's Word only): a door whose words open it and whose end is a round play
+ * button, as a row's is. Corbin 12-22, on the big warm card with a filled button that stood here: "too prominent, too
+ * gaudy ... clean, our app look, but subdued". `facts` is the one line under the name, `aside` its end ("4 min left"),
+ * `progress` a node that draws how far. `second`: one more round button before the play (Shuffle). A screen reader hears
+ * the label as a heading, then one button that says the words, then the round ones.
+ * @param {{ icon?: string, label: any, name: string, facts?: string | null, aside?: string | null, failed?: boolean, progress?: any,
+ *   open: { label: string, onClick: () => void }, action: { label: string, icon: string, onClick: () => void, busy?: boolean },
+ *   second?: { label: string, icon: string, onClick: () => void } | null }} props  every label is the button's whole name
  */
-export function LeadCard({ label, name, facts, aside, pct = null, progress = null, action, second = null, open = null, id, told = false }) {
-  const uid = React.useId();
-  const nameId = (id || uid) + '-name';
-  const Label = told ? 'h2' : 'span', Name = told ? 'p' : 'h2';
-  const words = (
-    <>
-      <Label className="ui-eyebrow">{label}</Label>
-      <Name className="ui-lead-name" id={nameId} aria-hidden={told || undefined}>{whole(name)}</Name>
-      {facts || aside ? <p className="ui-lead-facts" aria-hidden={told || undefined}>{facts ? <span>{whole(facts)}</span> : null}{aside ? <span>{aside}</span> : null}</p> : null}
-    </>
-  );
-  const says = told ? action.label + ': ' + [name, facts, aside || (pct != null ? Math.round(pct) + '% read' : '')].filter(Boolean).join(', ').split(' · ').join(', ') : action.ariaLabel;
+export function LeadCard({ icon, label, name, facts, aside, failed = false, progress = null, open, action, second = null }) {
+  const line = [facts, aside].filter(Boolean).join(' · ');
   return (
-    <section className={cx('ui-card', 'is-lead', 'ui-lead', open && 'is-open')} aria-labelledby={told ? undefined : nameId}>
-      {words}
-      {open ? <button type="button" className="ui-lead-open" onClick={open.onClick} aria-label={open.ariaLabel}><UiIcon name="chev" /></button> : null}
-      {progress}
-      {pct != null ? <span className="ui-progress" role="img" aria-label={Math.round(pct) + '% read'} aria-hidden={told || undefined}><span style={{ width: Math.max(0, Math.min(100, pct)) + '%' }} /></span> : null}
-      <div className="ui-lead-acts">
-        <button type="button" className={cx('ui-btn', 'is-primary', !action.icon && 'is-go')} onClick={action.onClick} aria-label={says} aria-busy={action.busy || undefined}>
-          {action.icon ? <UiIcon name={action.icon} filled /> : null}{action.label}{action.icon ? null : <UiIcon name="go" />}
-        </button>
-        {second ? <button type="button" className="ui-btn" onClick={second.onClick} aria-label={second.ariaLabel}><UiIcon name={second.icon} />{second.label}</button> : null}
+    <section className="ui-door is-own ui-lead">
+      {icon ? <UiIcon name={icon} className="ui-door-icon" /> : null}
+      <div className="ui-door-text">
+        <h2 className="ui-eyebrow">{label}</h2>
+        <span className="ui-door-name" aria-hidden="true">{whole(name)}</span>
+        {line ? <span className={cx('ui-door-line', failed && 'listen-failed')} aria-hidden="true">{whole(line)}</span> : null}
+        {progress}
       </div>
       <button type="button" className="ui-lead-open" onClick={open.onClick} aria-label={open.label} />
       {[second, action].map((b) => (b ? (

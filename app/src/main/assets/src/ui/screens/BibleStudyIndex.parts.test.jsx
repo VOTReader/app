@@ -164,21 +164,9 @@ describe('BibleStudyIndex: coming back to it', () => {
   });
 });
 
-describe('BibleStudyIndex: read marks', () => {
-  it('a read chapter carries the round tick, named "Read"', () => {
-    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={(id) => id === 'ch3'} />);
-    const tick = q('.ui-row-mark.is-tick', rows()[2]);
-    expect(tick.getAttribute('aria-label')).toBe('Read');
-    expect(q('.ui-row-mark', rows()[0])).toBeNull();
-  });
-  it('read again: still only the tick, no count (the count lives in Settings > Reading progress)', () => {
-    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={(id) => id === 'pre'} />);
-    const mark = q('.ui-row-mark.is-tick', rows()[0]);
-    expect(mark.getAttribute('aria-label')).toBe('Read');
-    expect(mark.textContent).not.toContain('×');
-  });
-  it('with "Mark as read" off nothing is marked and the label counts the parts', () => {
-    render(<BibleStudyIndex {...common} isRead={() => true} />);
+describe('BibleStudyIndex: what has been read', () => {
+  it('is not marked, as on a volume\'s page (Corbin 12-22): the label counts the parts, a part its sections', () => {
+    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={(id) => id === 'pre' || id === 'ch1'} />);
     expect(q('.ui-row-mark')).toBeNull();
     expect(text(document, '.ui-label-aside')).toBe('2 parts');
     expect(text(part(0), '.ui-row-meta')).toBe('Who is called · 2 sections');

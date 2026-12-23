@@ -403,9 +403,9 @@
         --cream:       #ece6db;   /* was #ffffff: warm off-white, 16.8:1 on #000 (the calmer dark, above) */
         --cream-dim:   var(--ink-cream-dim);
         --cream-muted: var(--ink-cream-muted);
-        --reading-wash: rgba(214,179,95,0.20);   /* the read-along wash: ::highlight(vot-reading) and a song's current lyric line */
-        --find-wash:    rgba(200,164,86,0.24);   /* a searched word on the page: ::highlight(vot-find), the result cards' mark */
-        --find-now:     rgba(214,179,95,0.52);   /* the place being looked at: ::highlight(vot-find-current) */
+        --reading-wash: transparent;   /* read along: the words being read turn gold (::highlight(vot-reading)); in light a wash */
+        --find-wash:    transparent;   /* a searched word on the page is gold and underlined; in light a wash */
+        --find-now:     #d6b35f;       /* the place being looked at: ::highlight(vot-find-current), black on gold */
         --radius:      6px;
         --transition:  0.2s ease;
 
@@ -3160,10 +3160,10 @@
     .vot-large-text .note-row-anchor { line-height: 1.35; }
     .vot-large-text .ans-media-page .ans-gallery { grid-template-columns: minmax(0, 1fr); }
     /* pressed: the surface goes one step up for --press; hover (a mouse) does the same */
-    :is(.ui-row-press, .ui-btn, .ui-chip, .bottom-nav-card, .ui-door):active { background: var(--surface-2); }
+    :is(.ui-row-press, .ui-btn, .ui-chip, .bottom-nav-card, .ui-door):active, .ui-group > .ui-row-press.ui-row-press:active { background: var(--pressed); }
     .ui-btn.is-primary:active { background: var(--btn-press); }
     .ui-btn.is-text:active { background: transparent; color: var(--text-1); }
-    @media (hover:hover) { :is(.ui-row-press, .ui-door):hover { background: var(--surface-2); } }
+    @media (hover:hover) { :is(.ui-row-press, .ui-door):hover, .ui-group > .ui-row-press.ui-row-press:hover { background: var(--pressed); } }
     /* Fix list #12: two equal columns cut 'Scripture Web' onto two lines at text 1; each pill now takes its words' width
        and grows, and when both no longer fit (large text) each takes a full row. */
     /* Explore's two buttons are the secondary button: surface fill, primary text, gold icon */
@@ -3171,7 +3171,12 @@
     /* the grouped list: one card per group; a row is a thin gold icon, the name and one line under it, an optional value, at
        most one state mark, a menu or a chevron */
     .ui-group { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
-    .ui-group.is-inset { border-color: var(--hairline); background: none; }
+    /* THINGS STAND APART (Corbin 12-22: "clearer delineation and spaces between various UI elements", and of the first pictures:
+       "this is how I want all lists to look, icons where applicable, and space between"): each row of a list is a card of its own,
+       --apart from the next, on a page and in a sheet, as Home's cards are. One box ruled into rows is only for what is one
+       thing: a table of counts, a page's points (.is-whole). A song's versions keep their own look. */
+    .ui-group:not(.is-whole, .song-versions) { display: grid; gap: var(--apart); border: 0; border-radius: 0; background: none; overflow: visible; }
+    .ui-group:not(.is-whole, .song-versions) > * { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     .ui-row { position: relative; display: flex; align-items: center; gap: calc(6px + var(--tight)); width: 100%; min-height: var(--row-h); margin: 0; padding: 10px calc(4px + var(--tight)) 10px calc(6px + var(--tight)); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; box-sizing: border-box; transition: background-color var(--press) ease; }
     .ui-row-press { cursor: pointer; }
     :is(.ui-row, .root-sublist) + :is(.ui-row, .root-sublist)::before {
@@ -3198,16 +3203,9 @@
     .ui-row-text.has-num > * { grid-column: 2; }
     .ui-row-text.has-num > .ui-row-num { grid-column: 1; grid-row: 1; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); font-variant-numeric: tabular-nums; text-align: right; }
     .ui-row-text.has-num:has(> .ui-row-over) > .ui-row-num { grid-row: 2; }
-    .ui-row-title { color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ui-row-meta { margin-top: 1px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    /* Fix list #20: a value beside a row (a notebook's name, a count) left the words no room and cut them ('Move to a notebo…');
-       the words wrap instead, as they already do at large text. */
-    .ui-row:has(.ui-row-value) :is(.ui-row-title, .ui-row-meta) { white-space: normal; }
-    .ui-row-meta:has(> .ui-meta-cut) { display: flex; }
-    /* large text wraps every meta line: a cut/keep line flows as plain text there, or the cut part becomes a one-word
-       column ('P... 2... O...' in Bookmarks at text 2) */
-    .vot-large-text .ui-row-meta:has(> .ui-meta-cut) { display: block; }
-    .vot-large-text .ui-meta-keep { white-space: normal; } .ui-meta-cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ui-meta-keep { flex: none; white-space: pre; }
+    .ui-row-title { color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); overflow: hidden; overflow-wrap: break-word; text-wrap: pretty; }   /* whole, over more lines when long: never cut */
+    .ui-row-meta { margin-top: 1px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); overflow: hidden; overflow-wrap: break-word; }
+    .ui-meta-keep { white-space: pre; } .vot-large-text .ui-meta-keep { white-space: normal; }   /* a date's words stay together */
     .ui-row-value { flex: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); }
     /* A short title beside a long value lost its letters ("V…" beside "The one Listen plays", Collection Download's
        Voice row from 155 % on a 360 px phone): the value never shrank and the words had min-width 0. Below large text
@@ -3249,23 +3247,12 @@
     /* a card on the page */
     .ui-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     .ui-card { padding: var(--card-pad); }
-    .ui-card.is-lead { background: var(--lead-fill); }
-    /* THE LEAD CARD (LeadCard, UiParts.jsx): the label, the name large, one line of facts, how far, and the screen's one
-       filled button. */
-    .ui-lead { display: block; width: 100%; padding: 14px var(--card-pad) var(--card-pad); text-align: left; box-sizing: border-box; }
-    .ui-lead > .ui-eyebrow { display: block; margin: 0; }
-    .ui-lead-name { display: block; margin: 5px 0 0; color: var(--text-1); font-size: var(--fs-28); font-weight: 500; line-height: 1.15; overflow-wrap: break-word; text-wrap: balance; }
-    .ui-lead-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--sp-3); margin: 3px 0 0; color: var(--text-2); font-size: var(--fs-15); line-height: 1.3; }
-    .ui-lead > .ui-progress { display: block; margin: 9px 0 0; }
-    .ui-lead-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 13px; }
-    .ui-lead-acts > .ui-btn { flex: 1 1 auto; font-size: var(--fs-18); }
-    .ui-lead-acts > .is-primary { flex: 999 1 9rem; }
-    /* the words that open something of their own (the player on Listen): one press over all of them, a door's chevron */
-    .ui-lead.is-open { position: relative; }
-    .ui-lead-open { position: absolute; inset: 0; display: flex; justify-content: flex-end; padding: 16px 10px 0 0; border: 0; border-radius: var(--r-card); background: none; color: var(--accent); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    .ui-lead-open > .ui-i { width: 20px; height: 20px; stroke-width: 1.8; }
-    .ui-lead.is-open > .ui-lead-name { padding-right: 24px; }
-    .ui-lead.is-open > .ui-lead-acts { position: relative; }
+    /* THE CARD THAT PLAYS (LeadCard, UiParts.jsx; Continue listening): a door whose words open it (one press over all of it),
+       with a round play button at its end. */
+    .ui-lead { position: relative; cursor: default; }
+    .ui-lead-open { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; border-radius: var(--r-card); background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .ui-lead-act { position: relative; flex: none; margin: 0; }
+    .ui-lead .ui-progress { display: block; margin: 7px 0 1px; }
     /* A DOOR (DoorCard): a card that opens a place. Icon, label, name, one italic line; slim has the name alone. */
     .ui-doors { display: flex; flex-direction: column; gap: var(--apart); }
     .ui-door { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 54px; margin: 0; padding: 10px 10px 11px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card-fill); color: inherit; font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -3423,12 +3410,14 @@
     .ui-seg-item { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--seg-h); padding: 0 4px; border: 0; border-radius: var(--r-chip); background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; flex: 1 1 0; min-width: min-content; white-space: normal; text-align: center; text-wrap: balance; overflow-wrap: break-word; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
     .ui-seg-item::after { content: ''; position: absolute; inset: -4px 0; }
     .ui-seg-item:is([aria-checked="true"], [aria-selected="true"]) { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-ring); }
-    /* a tool that shows its value (rule 14): the sort above a list, in gold with a down chevron */
-    .ui-tool { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 32px; padding: 0 2px; border: 0; border-radius: var(--r-field); background: none; color: var(--text-1); font-family: var(--font-ui); text-align: center; cursor: pointer; }
+    /* a tool that shows its value (rule 14): the sort above a list, in gold with a down chevron. A small control that opens a choice
+       wears a thin outline, as the translation's does (Corbin 12-23). */
+    .ui-tool { position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 0 9px 0 13px; border: 1px solid var(--line); border-radius: var(--r-pill); background: none; color: var(--text-1); font-family: var(--font-ui); text-align: center; cursor: pointer; }
+    .ui-tool::after { content: ''; position: absolute; inset: -6px -2px; }
     .ui-tool svg { color: var(--accent); width: 16px; height: 16px; order: 2; }
     .ui-tool-value { color: var(--accent); font-size: var(--ts-meta); font-weight: 500; line-height: 1.3; white-space: nowrap; }
     /* keyboard focus on every component: a 2 px gold ring, 2 px out */
-    :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool, .ui-row-press, .ui-row-main, .ui-row-menu, .ui-link, .bar-action, .bar-text-action, .ui-door, .home-surprise, .ui-stepper > button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool, .ui-row-press, .ui-row-main, .ui-row-menu, .ui-link, .bar-action, .bar-text-action, .ui-door, .home-half, .home-surprise, .ui-stepper > button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* the empty state: a thin gold icon, the title, one sentence on how it fills, one button that goes there */
     .ui-empty { display: flex; flex-direction: column; align-items: center; padding: 64px var(--gutter) 0; text-align: center; } #dl-tabpanel > .ui-empty { padding-top: 44px; }
     .ui-empty .ui-btn { max-width: 100%; height: auto; min-height: var(--btn-h); white-space: normal; }
@@ -3602,9 +3591,8 @@
     .pl-box-open { flex: none; display: grid; place-items: center; width: 44px; height: 48px; margin: 0; padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; }
     .pl-chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; padding: 10px 14px 14px; background: var(--pl-warm); }
     .pl-chapter { min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-chip); background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--fs-16); cursor: pointer; }
-    .pl-chapter[aria-checked="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-    body.light .pl-chapter[aria-checked="true"] { color: var(--bg); }
-    :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-read-open):active { background: var(--surface-2); }
+    .pl-chapter[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }   /* its line and its gold number say it; a book of them filled was a slab of gold */
+    :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-read-open):active { background: var(--pressed); }
     :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-box-open, .pl-read-open, .pl-more, .pl-check, .pl-chapter, .pl-weekday, .pm-day, .pm-back):focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; border-radius: var(--r-chip); }
     /* large text: the words get the line; what stood beside them goes under */
     .vot-large-text .pl-day-row, .vot-large-text .pl-gap { flex-wrap: wrap; gap: 0 10px; }
@@ -3720,7 +3708,7 @@
     .vot-large-text .garden-ctl { flex-wrap:wrap; justify-content:center; row-gap:0; padding-block:4px; }
     .vot-large-text .garden-ctl-gap { flex:0 0 100%; height:0; }
     .garden-arrow-btn { flex:none; width:var(--tap); height:var(--tap); display:flex; align-items:center; justify-content:center; background:none; border:0; border-radius:var(--r-pill); color:var(--text-1); cursor:pointer; }
-    .garden-arrow-btn:active, .garden-back-btn:active, .garden-page-counter:active { background:var(--surface-2); }
+    .garden-arrow-btn:active, .garden-back-btn:active, .garden-page-counter:active { background:var(--pressed); }
     .garden-arrow-btn:disabled { opacity:0.35; pointer-events:none; }
     .garden-page-counter { display:inline-flex; align-items:center; gap:var(--sp-1); min-height:var(--tap); padding:0 var(--sp-2); border:0; border-radius:var(--r-chip); background:none; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; cursor:pointer; white-space:nowrap; }
     .vot-large-text .garden-page-counter { font-size:min(var(--ts-value), 5.6vw); padding:0 var(--sp-2); }   /* intuit-fix-180: at 200% the next arrow wrapped alone */
@@ -5777,7 +5765,7 @@
     .ws1-find-clear { display:grid; place-items:center; width:var(--tap); height:var(--tap); margin-right:calc(-1 * var(--sp-3)); border:0; background:none; color:var(--text-2); }
     .ws1-find-status { margin:var(--sp-3) var(--sp-1); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     .ws1-find-status.ui-label { margin-bottom:0; color:var(--text-2); font-size:var(--ts-label); }
-    .ws1-root-card { margin-bottom:var(--grid-gap); }
+    .ws1-root-card { margin-bottom:var(--sp-6); }
     .ws1-settings .settings-section.is-root { margin:0; }
     .settings-group-head.ui-row { min-height:var(--row-h); margin:0; padding:var(--sp-3) calc(4px + var(--tight)) var(--sp-3) calc(6px + var(--tight)); gap:calc(6px + var(--tight)); border:0; border-radius:inherit; background:none; box-shadow:none; transform:none; text-align:left; }
     /* MERGE2b (mock st-root .t): a group's name is the shared row title, serif --ts-headline at --fw-name. */
@@ -6042,13 +6030,9 @@
     .ws4-found-card:not(:has([data-found])) { display:none; }
     .ws4-found-card.is-first { margin-bottom:0; }
     .ws4-found-card.is-last { margin-top:0; }
-    .ws4-found-card.is-first:has(~ .ws4-found-card [data-found]) { border-bottom:0; border-bottom-left-radius:0; border-bottom-right-radius:0; }
-    .ws4-found-card.is-first:has([data-found]) ~ .ws4-found-card { border-top-color:var(--hairline); border-top-left-radius:0; border-top-right-radius:0; }
-    .ws4-found-card :is(.settings-card, .ws2-found) { margin:0; border:0; border-radius:0; background:none; overflow:visible; }
+    .ws4-found-card .settings-card, .ws4-found-card .ws2-found { margin:0 0 var(--apart); }
     .ws4-found-card .settings-group-body { margin:0; }
-    .ws4-found-card .settings-row, .ws4-found-card .ws2-found { border-bottom:0; border-top:1px solid var(--hairline); margin-top:-1px; }
-    .ws4-found-card .ws2-found .settings-row { border-top:0; }
-    .ws1-settings ::highlight(ws4-find) { background-color:rgba(214,179,95,0.15); color:#d6b35f; }
+    .ws1-settings ::highlight(ws4-find) { color:#d6b35f; }
     body.light .ws1-settings ::highlight(ws4-find) { background-color:rgba(128,87,15,0.12); color:#75500d; }
     .ws4-rn-quote { margin:0 0 var(--sp-1); color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); line-height:var(--lh-headline); font-style:italic; }
     .ws2-more-page .ws4-rn-src { margin:0 0 var(--sp-3); }
@@ -8570,7 +8554,6 @@ a[target="_blank"]:has(svg.ans-ico,svg.ans-ext)::after,:is(.ans-linkrow,.ans-als
    opens it, so a landing would name no topic); while it shows, a toast that drops in under the nav
    sits under it instead (the dock lane, cz1); a sheet keeps its own height */
 body.autoscroll-on .ans-runhead{visibility:hidden}
-@media (max-width:1023px){body:has(.ans-runhead:not(.is-hidden)):not(:has(.ans-sheet)){--dock-under-nav:calc(var(--dock-nav-bottom) + var(--offline-strip-h,0px) + 56px)}}
 
 /* A search landing in a Format B entry (WtlbEntryView landedPara): the matched
    paragraph glows twice in the letters' highlight gold and fades back out
@@ -8651,10 +8634,6 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-box .ans-tablet{position:relative}
 .ans-box .ans-tablet .ans-tablet-go{position:absolute;right:10px;top:9px;height:calc(var(--ts-label) * 1.45);display:inline-flex;align-items:center;color:var(--cream-muted)}
 .vot-large-text .ans-box .ans-tablet .ans-tablet-go{position:static;height:auto;margin-left:auto}
-.vot-large-text .ans-box .ans-tablet:nth-child(-n+5){border-right:0} /* one column there: no middle line, and V has its hairline */
-.vot-large-text .ans-box .ans-tablet:nth-child(5){border-bottom:1px solid var(--hairline)}
-.ans-groups .ans-group{border-bottom:1px solid var(--hairline)}
-.ans-groups .ans-group:last-child{border-bottom:0}
 .ans-groups .ans-group-row{width:100%;border-bottom:0}
 .ans-group.is-open>.ans-group-row .ans-row-title{color:var(--accent)}
 .ans-group-topics{margin:0;padding:0 0 var(--sp-2);list-style:none}
@@ -8664,9 +8643,11 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-ask .ans-ask-label{display:block;margin:0 0 6px}
 .ans-group-all{margin:2px 0 0 28px}
 /* 0125 D: the topic's one quiet line under its title, which opens the parts; a part's foot names it and goes on */
-.ans-hero .ans-contents-line{display:inline-flex;align-items:center;gap:2px;width:auto;min-height:var(--tap);margin:2px 0 0;padding:0;border:0;background:none;color:var(--text-2);font-family:var(--font-ui);font-size:var(--ts-meta);text-align:left}
-.ans-hero .ans-contents-line .ans-chev{color:var(--text-3)}
+.ans-hero .ans-contents-line{display:inline-flex;align-items:center;gap:4px;width:auto;min-height:var(--chip-h);margin:8px 0 0;padding:var(--sp-1) 10px var(--sp-1) 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:none;color:var(--text-2);font-family:var(--font-ui);font-size:var(--ts-meta);text-align:left}
+.ans-hero .ans-contents-line:active{background:var(--pressed)}
+.ans-hero .ans-contents-line .ans-chev{color:var(--accent)}
 .ans-part-foot{margin:28px 0 4px;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
+.ans-group-all{min-height:var(--tap);padding:0 10px 0 16px;border:1px solid var(--line);border-radius:var(--r-pill);color:var(--accent)}
 .ans-bar-field{position:relative;flex:1;min-width:0;margin:0 var(--sp-4) 0 4px}
 .ans-bar-field .ans-search-input{display:block;width:100%;height:var(--tap);padding:0 44px 0 16px;border: 1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-1);color:var(--text-1);font-family:var(--font-ui);font-size:var(--ts-control);outline:none;-webkit-appearance:none}
 .ans-bar-field .ans-search-btn{position:absolute;top:0;right:0;width:44px;height:var(--tap);padding:0;border:0;background:none;color:var(--text-2)}

@@ -15,7 +15,7 @@ import { PlaceContinue } from '../components/PlaceContinue.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { coverageCopy } from '../../utils/audio-coverage.js';
-import { studyTitleParts, studyReadingOrder } from '../../utils/study-titles.js';
+import { studyTitleParts } from '../../utils/study-titles.js';
 import { studyTime } from '../../utils/study-length.js';
 import { readingChipWpm } from '../components/ReadingMinChip.jsx';
 import { MATTHEW_STUDY, readingSections } from '../../utils/reading-order.js';
@@ -34,7 +34,7 @@ export function studiesInOrder(getStudyById) {
   })).filter(Boolean);
 }
 
-export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, backLabel = 'Back to Read', onSearch, markAsReadEnabled = false, isStudyChapterRead = null, history = null, onContinue }) {
+export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, backLabel = 'Back to Read', onSearch, history = null, onContinue }) {
   // Q8.2: pre-fire the Matthew Study Bible corpus load. By the time the
   // user picks a study from the list, the 618 KB corpus is already
   // downloading in parallel.
@@ -65,15 +65,14 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
     if (s.locked) return 'Not ready yet';
     const coverage = studyCoverage(s);
     const copy = coverageCopy(coverage.state);
-    const done = progressOf(s);
     // "16 parts · ~36 min · Listen to 14 of 16": the parts are named once, where the size stands before it
-    const detail = studyCoverageDetail(coverage, s.parts ? 'chapters' : done ? 'parts' : '');
+    const detail = studyCoverageDetail(coverage, s.parts ? 'chapters' : '');
     // Half-baked 10 (main e6a9d2638): plain words. intuit-fix #65: one audio phrase, every recorded row starts "Listen":
     // "Listen along" (all of it, words light), "Listen to 14 of 16" (part of it), "Listen" (recorded, untimed);
     // no recording stays "Text only" (hub 09-22: the row admits it before the tap). The title keeps the sentence.
     const label = coverage.state === 'no-recording' ? 'Text only' : detail ? 'Listen to ' + detail
       : coverage.state === 'listening-only' ? 'Listen' : 'Listen along';
-    return <>{done || sizeOf(s)}{' · '}<span className="sty-cov" title={copy.title}>{label}</span></>;
+    return <>{sizeOf(s)}{' · '}<span className="sty-cov" title={copy.title}>{label}</span></>;
   };
 
   return (

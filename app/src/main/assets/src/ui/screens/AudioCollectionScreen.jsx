@@ -18,7 +18,7 @@ import { OfflineCollectionMark, OfflineNote, rowOnPhone, useOfflineAudio, useOnl
 import { CollectionDownload } from '../components/CollectionDownload.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { useListView } from '../components/LibraryList.jsx';
-import { EmptyState, ListGroup, ListRow, RowPlay, SectionLabel, Segmented, UiButton, readMark } from '../components/UiParts.jsx';
+import { EmptyState, ListGroup, ListRow, RowPlay, SectionLabel, Segmented, UiButton } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
 import { editionName, editionReading } from './AudioBibleScreen.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -453,8 +453,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                           <ListRow key={track.url} current={playingThis}
                             lead={<RowPlay label={'Play ' + name + ' ' + chapterNum} onClick={() => AudioPlayer.playBibleBook({ volKey, bookId: item.id, label, chapterNum })} />}
                             title={track.partLabel || ('Chapter ' + chapterNum)} meta={chapterTitleOf(track) || null}
-                            value={secondsOf(track.url) ? formatClock(secondsOf(track.url)) : ''}
-                            mark={readMark(!!isItemRead && isItemRead(item.id, chapterNum))} />
+                            value={secondsOf(track.url) ? formatClock(secondsOf(track.url)) : ''} />
                         );
                       })}
                       {allChapters !== item.id && chapters.length > CHAPTERS_SHOWN ? (

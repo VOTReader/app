@@ -75,8 +75,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
       );
     }
     const isOpen = expandedPart === part.num;
-    const done = partChapters.filter(read).length;
-    const facts = [part.subtitle, countOf(partChapters.length, 'section').replace(' ', '\u00a0'), done ? done + ' read' : studyTime(partChapters, _wpm)].filter(Boolean).join(' · ');
+    const facts = [part.subtitle, countOf(partChapters.length, 'section').replace(' ', '\u00a0'), studyTime(partChapters, _wpm)].filter(Boolean).join(' · ');
     return (
       <React.Fragment key={'p' + part.num}>
         <ListRow noLead className="sty-row sty-part" num={part.num} numLabel="Part" title={part.title} meta={facts}
@@ -124,8 +123,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
           {onListen ? <div className="hero-play-row"><UiButton small icon="head" onClick={onListen}>Listen</UiButton></div> : null}
         </ContentsHero>
         {nextCard()}
-        <ListGroup label="Contents"
-          aside={readN > 0 ? readN + ' of ' + order.length + ' read' : [countOf(study.parts ? study.parts.length : order.length, 'part'), studyTime(order, _wpm)].filter(Boolean).join(' · ')}>
+        <ListGroup label="Contents" aside={[countOf(study.parts ? study.parts.length : order.length, 'part'), studyTime(order, _wpm)].filter(Boolean).join(' · ')}>
           {study.parts ? (
             <>
               {study.prefaceId ? chapterRow(resolveChapter(study.prefaceId), study.parts) : null}

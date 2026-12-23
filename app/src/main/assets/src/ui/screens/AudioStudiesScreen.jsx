@@ -18,6 +18,7 @@
 import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
 import { useStoreVersionByName, usePlayerShape } from '../../hooks/use-store-version.js';
+import { readingSections } from '../../utils/reading-order.js';
 
 /** @returns {Array<any>} the loaded studies in the order the Studies page has them, [] until bible-studies.js lands */
 function studiesList() {

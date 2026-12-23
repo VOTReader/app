@@ -16,9 +16,16 @@
    the phone turned) goes by the line that was the first on screen (line, page-line.js), or a place deep in a long
    paragraph lands lines away; past the last paragraph (the footnotes, Mark as read) it is the same share of the rest of
    the page (anchorH, anchorTail). 12-22.
+   A place within TOP_PX of the top IS the top: a nudge left it there, and it cut the page's title in half under the
+   bar on every return (the cut top, 2026-12-22).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { BLOCKS, lineNow } from './page-line.js';
+
+/** Less than this far down is the top (px): Home's title stands in its first 34, twice that at the largest text. */
+const TOP_PX = 48;
+/** @param {number} y */
+const orTop = (y) => (y < TOP_PX ? 0 : y);
 
 /** @param {{ width: number, height: number }} r */
 export function hasBox(r) { return r.width > 0 || r.height > 0; }
@@ -95,8 +102,8 @@ export function placeTarget(el, saved) {
     const height = blockOf(el, anchorKey).getBoundingClientRect().height, page = /** @type {Element} */ (el);
     const other = saved.anchorH > 0 && Math.abs(height - saved.anchorH) > 1;
     const line = other && legacyY > 0 && Array.isArray(saved.line) ? lineTop(page, saved.line) : null;
-    if (line == null && anchorOff < 0 && isFirstContent(el, anchorKey)) return { y: legacyY, anchored: true };
-    const y = Math.max(0, Math.round(line != null ? line : aTop + (other ? offsetNow(anchorOff, saved, height, page.scrollHeight - aTop - height) : anchorOff)));
+    if (line == null && anchorOff < 0 && isFirstContent(el, anchorKey)) return { y: orTop(legacyY), anchored: true };
+    const y = orTop(Math.round(line != null ? line : aTop + (other ? offsetNow(anchorOff, saved, height, page.scrollHeight - aTop - height) : anchorOff)));
     return { y, anchored: !saved.anchorTail || y <= page.scrollHeight - page.clientHeight + 2 };
   }
   return { y: orTop(legacyY), anchored: false };

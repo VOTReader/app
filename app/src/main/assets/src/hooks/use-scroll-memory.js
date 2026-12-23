@@ -101,6 +101,8 @@
 import { useRefMirror } from './use-ref-mirror.js';
 import { captureAnchor, placeTarget, announcePlaced } from '../utils/scroll-place.js';
 import { lineToKeep } from '../utils/page-line.js';
+import { navHandoff } from '../utils/nav-handoff.js';
+import { pageToTop } from '../utils/page-top.js';
 import { scrollKeyOf, landingMade, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
@@ -669,7 +671,10 @@ export function useScrollMemory({
       || key === 'journal-home' && String(prevKey).lastIndexOf('journal-editor', 0) === 0
       // Settings and About, when it is no way back: the tab keeps no record of them then (utils/tab-view.js, viewsOver).
       || (key === 'settings' || key === 'about') && prevKey !== key && !(activeTab && activeTab.views && activeTab.views[key]));
-    const saved = songsPush || listAnew ? null : activeTab && activeTab.scrollPositions && activeTab.scrollPositions[key];
+    const anew = songsPush || listAnew || homeAnew;
+    const saved = anew ? null : activeTab && activeTab.scrollPositions && activeTab.scrollPositions[key];
+    // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
+    if (anew) { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; }
     // A page turned to already stands where it belongs, and so does a page turned back to (ui/pager/ReaderPager.jsx).
     if (__scrollEl && /** @type {any} */ (__scrollEl).votPlaced) return;
 

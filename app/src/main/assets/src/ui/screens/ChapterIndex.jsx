@@ -5,10 +5,11 @@
 
    Built from the UI pass's parts as a volume's contents page is (vot-ui,
    2026-11-15): the contents hero with the book's Listen, the card that says
-   where the reader is, every chapter's number at once for a longer book (12-22;
-   it was a strip to push sideways, 150 circles for Psalms), then the
-   chapters by name. A row is the chapter's number in gold down the left edge, its
-   heading, and one line of facts ("5 min"); the one mark says it has been read. */
+   where the reader is, then the chapters. A row is the chapter's number in gold
+   down the left edge, its heading, and one line of facts ("5 min"). One way to a
+   chapter, its row (Corbin 12-22, on the grid of numbers that stood above them:
+   "I'm not sure I like doubling up on the chapter selector, I think we should just
+   leave it to the cards themselves"), and nothing says what has been read. */
 
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';

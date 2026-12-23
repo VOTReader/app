@@ -220,7 +220,7 @@ const GROUPS_SHOWN = 8;
 
 /** The way from the Answers box to the app's own search, with the same words. */
 const SearchAllRow = (/** @type {{ q: string, onClick: (q: string) => void }} */ { q, onClick }) => (
-  <AnsRow one icon="search" title={`Search everything for “${q}”`} onClick={() => { rememberQuery(q); onClick(q); }} />
+  <AnsRow one title={`Search everything for “${q}”`} onClick={() => { rememberQuery(q); onClick(q); }} />
 );
 
 /** f06: the results, one group per topic, its first hit under it; f06b when nothing answers. */

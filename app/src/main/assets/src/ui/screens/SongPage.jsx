@@ -148,8 +148,8 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
           {letter ? (
             <ListRow noLead over={cat.songLetterOver(lead)} title={letter.title || 'Open the letter'} meta={letter.colLabel || null} onClick={openLetter} />
           ) : null}
-          {instrumental ? <ListRow icon="quote" title="Lyrics" meta="Instrumental" /> : lines.length ? (
-            <ListRow icon="quote" title="Lyrics" meta={cat.isWordOnly(worded) ? 'Word for word · lyrics transcribed' : songLyricsFoot(wordsVerbatim, letter)}
+          {instrumental ? <ListRow noLead title="Lyrics" meta="Instrumental" /> : lines.length ? (
+            <ListRow noLead title="Lyrics" meta={cat.isWordOnly(worded) ? 'Word for word · lyrics transcribed' : songLyricsFoot(wordsVerbatim, letter)}
               ariaLabel={(lyricsOpen ? 'Hide the lyrics of ' : 'Show the lyrics of ') + fam.t} onClick={() => show({ lyrics: !lyricsOpen })} />
           ) : null}
           {sounds.length ? <ListRow noLead over="Sound" title={sounds.join(' · ')} onClick={() => onPush({ k: 'hub', st: lead.g })} /> : null}

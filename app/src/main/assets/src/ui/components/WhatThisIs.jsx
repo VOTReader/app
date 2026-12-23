@@ -44,8 +44,8 @@ export function WhatThisIs() {
     <section className="what-this-is" aria-label="About VOTReader">
       <p className="what-this-is-words" ref={ref}>This is VOTReader. It was made by a disciple for personal study; it is not the canonical source.</p>
       <ListGroup ariaLabel="About VOTReader">
-        <LinkRow href="https://www.thevolumesoftruth.com" icon="out" title="thevolumesoftruth.com" meta="The canonical text, audio, video and PDFs" />
-        <ListRow icon="book" title="What else is here" meta="The Letters, the whole Bible, the studies and the songs" onClick={() => { if (window.__goHome) window.__goHome(); }} />
+        <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The canonical text, audio, video and PDFs" />
+        <ListRow noLead title="What else is here" meta="The Letters, the whole Bible, the studies and the songs" onClick={() => { if (window.__goHome) window.__goHome(); }} />
         <InstallRow Row={ListRow} />
       </ListGroup>
     </section>

@@ -83,6 +83,12 @@ function siteName(link) {
   try { return readableHost(new URL(link).host); } catch (_e) { return ''; }
 }
 
+/** At large text a site's name is wider than the row: it breaks before its ".com", never inside the word. @param {string} s */
+function beforeDot(s) {
+  const i = s.lastIndexOf('.');
+  return i > 0 ? <>{s.slice(0, i)}<wbr />{s.slice(i)}</> : s;
+}
+
 /** @param {string} text */
 function toast(text) {
   if (typeof showToast === 'function') showToast({ id: 'vot-toast-copy', className: 'vot-toast', text });
@@ -243,7 +249,7 @@ export function MoreMenuBtn() {
                 <UiIcon name="copy" />
                 <span className="more-menu-item-text">
                   <span>Copy website link</span>
-                  <span className="more-menu-item-sub">{siteName(page.link)}</span>
+                  <span className="more-menu-item-sub">{beforeDot(siteName(page.link))}</span>
                 </span>
               </button>
             ) : null}

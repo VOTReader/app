@@ -844,10 +844,10 @@ const BACKUP_WORDS = 'keep backup back up export save copy safe restore';
 /** What people look for in Settings and is somewhere else: its name, the place, the words it is asked for with, and the
     prop that opens it (none: the row only says where it is). Shown under Also while finding. */
 const ELSEWHERE = [
-  { icon: 'cal', title: 'Reading plans', where: 'In the Library', opens: 'onOpenPlans', find: 'reading plans plan schedule daily year reminder remind notification notifications alarm' },
-  { icon: 'clock', title: 'History', where: 'What you have opened', opens: 'onHistory', find: 'see history recent recently read opened last visited' },
-  { icon: 'moon', title: 'Sleep timer', where: 'In the player, while something plays', opens: null, find: 'sleep timer stop playing bedtime night' },
-  { icon: 'pen', title: 'Highlight colors', where: 'Press and hold words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
+  { title: 'Reading plans', where: 'In the Library', opens: 'onOpenPlans', find: 'reading plans plan schedule daily year reminder remind notification notifications alarm' },
+  { title: 'History', where: 'What you have opened', opens: 'onHistory', find: 'see history recent recently read opened last visited' },
+  { title: 'Sleep timer', where: 'In the player, while something plays', opens: null, find: 'sleep timer stop playing bedtime night' },
+  { title: 'Highlight colors', where: 'Press and hold words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
 ];
 
 export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
@@ -2074,10 +2074,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <>
             {foundCount || !elsewhere.length ? <SectionLabel>Also</SectionLabel> : null}
             <div className="ui-group ws2-also">
-              {backupHit ? <ListRow className="ws4-backup-hit" icon="data" title="Back up now" meta="In Your data" onClick={() => { changeSettingsQuery(''); openScreen('data'); }} /> : null}
-              {elsewhere.map((e) => <ListRow key={e.title} icon={e.icon} title={e.title} meta={e.where} onClick={(e.opens && doors[e.opens]) || undefined} />)}
+              {backupHit ? <ListRow className="ws4-backup-hit" noLead title="Back up now" meta="In Your data" onClick={() => { changeSettingsQuery(''); openScreen('data'); }} /> : null}
+              {elsewhere.map((e) => <ListRow key={e.title} noLead title={e.title} meta={e.where} onClick={(e.opens && doors[e.opens]) || undefined} />)}
               {typeof onSearchLibrary === 'function'
-                ? <ListRow icon="search" title={'Search for “' + settingsQuery.trim() + '”'} meta="In the books and letters" onClick={() => onSearchLibrary(settingsQuery.trim())} /> : null}
+                ? <ListRow noLead title={'Search for “' + settingsQuery.trim() + '”'} meta="In the books and letters" onClick={() => onSearchLibrary(settingsQuery.trim())} /> : null}
             </div>
           </>
         )}

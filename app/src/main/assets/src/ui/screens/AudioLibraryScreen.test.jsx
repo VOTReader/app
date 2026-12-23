@@ -108,11 +108,12 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     renderScreen({ onOpenSaved });
     expect(screen.getByRole('heading', { level: 1, name: 'Listen' })).toBeTruthy();
     expect(screen.getByText('Continue listening')).toBeTruthy();
-    expect(document.querySelector('.ui-lead-name').textContent).toBe('The Narrow Path');   // no part label: the title alone
-    fireEvent.click(screen.getByRole('button', { name: /^Play: The Narrow Path, / }));
+    expect(document.querySelector('.ui-lead .ui-door-name').textContent).toBe('The Narrow Path');   // no part label: the title alone
+    expect(document.querySelector('.is-primary'), 'a quiet card, no filled button (Corbin 12-22)').toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Play: The Narrow Path' }));
     expect(player.playTrack).toHaveBeenCalledWith(recentTrack);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Continue listening', 'Listen to', 'Yours']);   // the card's recording is not listed again under it
-    expect([...document.querySelectorAll('.ui-door-name')].map((n) => n.textContent)).toEqual(['The Volumes of Truth', 'The Bible']);
+    expect([...document.querySelectorAll('button.ui-door .ui-door-name')].map((n) => n.textContent)).toEqual(['The Volumes of Truth', 'The Bible']);
     // The saved shelf is a doorway, with its count.
     expect(screen.queryByText('The Wide Path')).toBeNull();
     const saved = screen.getByRole('button', { name: /^Saved/ });
@@ -142,8 +143,9 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     renderScreen({ startHere: { name: 'Chosen by God', facts: 'Volume One · Letter 1', onPlay } });
     expect(screen.queryByText('Continue listening')).toBeNull();
     expect(screen.queryByText('Recently played')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Play: Chosen by God, Volume One, Letter 1' }));
-    expect(onPlay).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Play: Chosen by God' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Listen: Chosen by God, Volume One, Letter 1' }));
+    expect(onPlay).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('button', { name: /^Saved/ }).textContent).toBe('SavedWhat you star is listed here');
   });
 
