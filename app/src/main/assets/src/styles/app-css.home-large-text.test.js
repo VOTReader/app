@@ -16,7 +16,7 @@ function rule(sel, src = CSS) {
 }
 
 describe('Home at every Text size: nothing cut off', () => {
-  it.each(['.ui-lead-name', '.ui-door-name', '.ui-door-line'])('%s wraps: no clamp, no ellipsis, a long word breaks inside itself', (sel) => {
+  it.each(['.ui-door-name', '.ui-door-line'])('%s wraps: no clamp, no ellipsis, a long word breaks inside itself', (sel) => {
     const r = rule(sel);
     expect(r).toMatch(/overflow-wrap:\s*break-word/);
     expect(r).not.toMatch(/line-clamp|text-overflow|nowrap|overflow:\s*hidden/);
@@ -25,9 +25,5 @@ describe('Home at every Text size: nothing cut off', () => {
   it('a card has no fixed height, and one column at every width', () => {
     for (const sel of ['.ui-lead', '.ui-door']) expect(rule(sel), sel).not.toMatch(/(^|[;\s])height:/);
     expect(rule('.ui-doors')).toMatch(/flex-direction:\s*column/);
-  });
-
-  it("the facts line's end drops under it instead of squeezing it", () => {
-    expect(rule('.ui-lead-facts')).toMatch(/flex-wrap:\s*wrap/);
   });
 });

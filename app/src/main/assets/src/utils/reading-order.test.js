@@ -91,12 +91,14 @@ describe('the gate: nothing in the app is outside the order', () => {
 });
 
 describe('the order is the site\'s own, worked out from the registry', () => {
-  it('the Bible, the Volumes, the Garden, the studies with Matthew\'s last, then Answers', () => {
+  it('the Bible, the Volumes, the Garden, the studies in their page\'s own order, then Answers', () => {
     const parts = readingSections().map((s) => s.part);
     expect(parts.filter((p, i) => p !== parts[i - 1])).toEqual(['bible', 'volumes', 'garden', 'studies', 'answers']);
     const ids = (part) => readingSections().filter((s) => s.part === part).map((s) => s.id);
     expect(ids('volumes')).toEqual(READING_CHAIN);
-    expect(ids('studies')).toEqual([...g.BIBLE_STUDIES.slice().sort((a, b) => a.order - b.order).map((s) => s.slug), MATTHEW_STUDY]);
+    // Corbin 12-22: as before both overhauls. Every study is there, and one the list does not name yet comes last.
+    expect(ids('studies')).toEqual(['more-than-a-man', MATTHEW_STUDY, 'purity', 'state-of-the-dead', 'grace-and-the-law', 'lamb-of-god', 'trinity-exposed', 'odds-chart']);
+    expect(ids('studies').filter((id) => id !== MATTHEW_STUDY).sort()).toEqual(g.BIBLE_STUDIES.map((s) => s.slug).sort());
     expect(ids('bible')[0]).toBe('genesis');
     expect(ids('bible').slice(-1)).toEqual(['revelation']);
   });
@@ -245,8 +247,8 @@ describe('names, in the words the app uses', () => {
     expect(say('volume-two:the-wide-path')).toEqual(['Previous \xB7 Volume One | Embrace The Cornerstone, Wherein Flows Springs of Living Water', 'Next letter | The Seventh Day']);
     expect(say('garden-door')).toEqual(['Previous \xB7 Holy Days | The Feasts of The Lord', 'Next study | YAHUSHUA More Than a Man']);
     expect(say('bible-study-purity:purity-ch1')[1]).toBe('Next \xB7 Part Two | Avoiding Sin');
-    expect(say('matthew:28')[1]).toBe('Next | Answers Only God Can Give');
-    expect(say('answers:answers-main-page')[0]).toBe('Previous study | Matthew Study Bible');
+    expect(say('matthew:28')[1]).toBe('Next study | Purity');
+    expect(say('answers:answers-main-page')[0]).toBe('Previous study | Odds Chart');
     expect(say(keys[keys.length - 1])[1]).toBe(null);
     // a list with its own order says which way it goes: Genesis 1 after Matthew 3 is still Next
     expect(endName('next', placeOfKey('matthew-plain:3'), placeOfKey('genesis:1'))).toEqual({ label: 'Next book', title: 'Genesis 1' });

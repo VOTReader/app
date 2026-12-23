@@ -502,9 +502,10 @@
          the text. Everything around the content reads these tokens, never a raw color. The rules that keep it calm:
            - the hairline outline (--line) belongs to a CARD ON THE PAGE. Rows inside it split on --hairline, and nothing
              inside a card gets a box of its own;
-           - one filled button per screen (--btn); every other button is an outline (--btn-line) or words;
-           - gold is where you can act or where you are. In light the filled button is slate (--btn), the accent bronze, so a
-             button never reads --accent for its fill;
+           - one filled button per screen (--btn); every other button is an outline (--btn-line) or words. In dark the fill is
+             a warm tint under gold words, never a slab of gold (Corbin 12-22: "nothing should be excessive or gaudy in the
+             entire app, clean, our app look, but subdued"); in light it is slate;
+           - gold is where you can act or where you are. A button never reads --accent for its fill;
            - 12 px corners. A circle is only a mark (a radio, a tick, a color), a play button or a thumb.
          The older tokens above stay for the code that still reads them; a role that already had a token aliases it (--accent
          IS --gold), so the two cannot drift. The light twins are in body.light below. */
@@ -514,8 +515,7 @@
         --surface-2:   #18120a;   /* pressed, selected, a group inside a sheet */
         --surface-3:   #281f12;   /* a control on surface-2, the grab handle */
         --sheet:       #0e0a06;   /* what floats over the page: sheets, menus, toasts, the mini player */
-        --card-fill:   linear-gradient(135deg, #030302, #0a0804);   /* a door on a root (Home's cards) */
-        --lead-fill:   linear-gradient(135deg, #1a130a, #0e0a06);   /* the one warm card (Continue) */
+        --card-fill:   linear-gradient(135deg, #030302, #0a0804);   /* a door on a root (Home's cards), the card that plays */
         --line:        rgba(214,179,95,0.27);   /* the hairline round a card, a field, a sheet */
         --hairline:    rgba(214,179,95,0.17);   /* between the rows inside it, over the tab bar */
         --track:       rgba(214,179,95,0.2);    /* a progress bar's rest, a slider's, a switch that is off */
@@ -531,10 +531,13 @@
         --accent-ink:  #0a0803;
         --accent-soft: rgba(214,179,95,0.14);
         --accent-ring: rgba(214,179,95,0.45);
+        --fn-ring:     rgba(214,179,95,0.42);   /* the bubble round a footnote's number: its line and its fill */
+        --fn-fill:     rgba(214,179,95,0.08);
         /* buttons: the one filled button, and the outline every other one wears */
-        --btn:         var(--gold);
-        --btn-ink:     #0a0803;
-        --btn-press:   var(--gold-bright);
+        --btn:         #1e170a;
+        --btn-ink:     var(--gold);
+        --btn-press:   #2c2210;
+        --btn-edge:    rgba(214,179,95,0.5);   /* the filled one's line */
         --btn-line:    rgba(214,179,95,0.5);
         --btn-text:    var(--gold);
         /* the small letterspaced label; the name of a door (a card that opens a place); the bar's icons */
@@ -542,9 +545,7 @@
         --door:        var(--gold);
         --bar-ink:     var(--gold);
         --tone-danger: #e2776b;   /* destroying something, a failed save */
-        /* Home's titles: the light behind them, the shine on the gold, the rule's fade, the ampersand, Surprise me's words */
-        --home-light:  rgba(226,160,82,0.1), rgba(226,160,82,0.055) 42%, rgba(226,160,82,0.016) 74%, transparent 100%;
-        --home-shine:  0 0 14px rgba(214,179,95,0.2);
+        /* Home's titles: the rule's fade, the ampersand, Surprise me's words. No light behind a title, on any page (Corbin 12-22) */
         --home-rule:   transparent, rgba(214,179,95,0.34), transparent;
         --home-amp:    var(--gold-bright);
         --home-words:  var(--gold-dim);
@@ -729,7 +730,6 @@
         --surface-3:   #ddcfb2;
         --sheet:       #f7efe0;
         --card-fill:   linear-gradient(#f0e4cd, #f0e4cd);
-        --lead-fill:   linear-gradient(#f0e4cd, #f0e4cd);
         --line:        rgba(134,96,31,0.34);
         --hairline:    rgba(134,96,31,0.2);
         --track:       #d6c8ab;
@@ -743,14 +743,15 @@
         --accent-ink:  #f5ecdb;
         --accent-soft: rgba(128,87,15,0.12);
         --accent-ring: rgba(128,87,15,0.45);
+        --fn-ring:     rgba(128,87,15,0.42);
+        --fn-fill:     rgba(128,87,15,0.07);
         --btn:         #152325;
         --btn-ink:     #f5ecdb;
         --btn-press:   #2a3d40;
+        --btn-edge:    #152325;
         --btn-line:    #5a6661;
         --btn-text:    #152325;
         --label:       var(--gold);
-        --home-light:  transparent, transparent;
-        --home-shine:  none;
         --home-rule:   transparent, rgba(134,96,31,0.34), var(--gold);
         --home-amp:    var(--gold);
         --home-words:  var(--text-1);
@@ -1458,7 +1459,7 @@
       .audio-manager-round svg { width: 26px; height: 26px; }
       .np-transport .np-skip svg { width: 34px; height: 34px; }
       .np-transport .audio-manager-round { border: 0; color: var(--text-1); } /* listen.html au-player: bare icons around the one gold disc */
-      .audio-manager-play { width: 76px; height: 76px; border-color: var(--btn); background: var(--btn); color: var(--btn-ink); }
+      .audio-manager-play { width: 76px; height: 76px; border-color: var(--btn-edge); background: var(--btn); color: var(--btn-ink); }
       .audio-manager-play svg { width: 32px; height: 32px; }
       .audio-manager-play.is-loading { animation: audio-bar-pulse 1.1s ease-in-out infinite; }
       .np-flat { width: 48px; height: 48px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: none; color: var(--cream-dim); cursor: pointer; }
@@ -1545,7 +1546,7 @@
       .np-custom.is-active { background: var(--accent-soft); }
       :is(.audio-speed-row, .np-custom) .ui-stepper-value { min-width: 3.6em; }
       .audio-speed-fine, .np-custom-label { flex: 1; min-width: 0; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; }
-      .np-custom-go { min-height: var(--btn-h-sm); margin-left: 4px; padding: 0 var(--sp-4); border: 0; border-radius: var(--r-pill); background: var(--btn); color: var(--btn-ink); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; cursor: pointer; }
+      .np-custom-go { min-height: var(--btn-h-sm); margin-left: 4px; padding: 0 var(--sp-4); border: 1.3px solid var(--btn-edge); border-radius: var(--r-pill); background: var(--btn); color: var(--btn-ink); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; cursor: pointer; }
       /* Voice: radio rows in one group, the mark on the right. */
       /* The standard ConfirmStrip, wrapped for the sheet: it supplies its own surface here. */
       .audio-manager-voice-confirm { margin: 0.6rem 0; padding: 0.35rem 0.15rem 0; border-top: 1px solid var(--hairline); }
@@ -1696,7 +1697,7 @@
       .dl-footer-text p { margin:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; line-height:1.35; }
       .dl-footer-text .dl-footer-sub { margin-top:2px; color:var(--text-2); font-size:var(--ts-meta); font-weight:400; }
       .dl-footer-warn { color:var(--dl-brick); }
-      .dl-footer-go { flex:0 0 auto; min-height:var(--btn-h); padding:0 26px; border:0; border-radius:var(--r-pill); background: var(--btn); color: var(--btn-ink); font-family:var(--font-ui); font-size:var(--ts-control); font-weight:500; cursor:pointer; }
+      .dl-footer-go { flex:0 0 auto; min-height:var(--btn-h); padding:0 26px; border:1.3px solid var(--btn-edge); border-radius:var(--r-pill); background: var(--btn); color: var(--btn-ink); font-family:var(--font-ui); font-size:var(--ts-control); font-weight:500; cursor:pointer; }
       .dl-footer-go:disabled { background:var(--surface-3); color:var(--text-3); cursor:default; }
       .dl-sheet-body { max-height:50vh; overflow-y:auto; margin:var(--sp-2) 0 0; }
       .dl-sheet-kicker { margin:var(--sp-4) 0 var(--sp-1); color: var(--label); font-family:var(--font-ui); font-size:var(--ts-label); font-weight:500; letter-spacing:var(--track-label); text-transform:uppercase; }
@@ -2004,9 +2005,9 @@
       /* a line of chips that slides, bleeding to the screen's edges as a rail does */
       .songs-chips.songs-chip-line { position: relative; flex-wrap: nowrap; margin: 14px calc(var(--songs-pad) * -1) 0; padding: 4px var(--songs-pad); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
       .songs-chip-line > .ui-chip { flex: none; }
-      /* the Lord's Word only: the hub's one warm card, the lead card on top and its three sets under a hairline */
+      /* the Lord's Word only: the hub's first card, what plays on top and its three sets under a hairline */
       .ui-card.songs-word { margin-top: 14px; padding: 0; overflow: hidden; }
-      .songs-word > .ui-lead { border: 0; border-radius: 0; background: none; }
+      .songs-word > .ui-lead, .songs-word > .ui-lead:active, .songs-word > .ui-lead:hover { border: 0; border-radius: 0; background: none; }
       .songs-word-rows { border-top: 1px solid var(--line); }
       .songs-word-rows .ui-row-title { color: var(--door); }
       .songs-partly { margin-top: 10px; }
@@ -2014,8 +2015,8 @@
       /* the sounds: two columns of small doors, each with a cover of its own */
       .songs-sounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .songs-sound { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 60px; padding: 7px 10px 7px 7px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card-fill); color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
-      @media (max-width: 379.98px) { .songs-sound { gap: 9px; padding-right: 6px; } .songs-sound .song-cover.song-cover { width: 40px; height: 40px; } .songs-word .ui-lead-name { font-size: var(--fs-26); } .songs-word-rows .ui-row-title { font-size: var(--ts-body); } .songs-word-rows .ui-row-value { margin: 0 -5px; } }
-      .songs-word .ui-lead-facts, .songs-made { text-wrap: balance; }
+      @media (max-width: 379.98px) { .songs-sound { gap: 9px; padding-right: 6px; } .songs-sound .song-cover.song-cover { width: 40px; height: 40px; } .songs-word-rows .ui-row-title { font-size: var(--ts-body); } .songs-word-rows .ui-row-value { margin: 0 -5px; } }
+      .songs-word .ui-door-line, .songs-made { text-wrap: balance; }
       .songs-sound .song-cover { width: 46px; height: 46px; border: 0; border-radius: 9px; }
       .songs-sound-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
       .songs-sound-name { font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; line-height: 1.2; overflow-wrap: break-word; }
@@ -2558,20 +2559,19 @@
     /* ═══ FOOTNOTES ═══ the number in the text, the card a tap opens, the list at the page's end.
        Mechanism: hooks/use-note-place.js and ui/components/NoteCard.jsx, FootnoteListSection.jsx, NoteParts.jsx.
 
-       The number: a raised gold numeral, sized in em of the words it follows. No ring: a page of nineteen of them stays a page
-       of words. It takes no height of its own (line-height 0), so its line is no taller than the next; the word joiner
-       before it (drawn, so never in the text that is copied or measured) keeps it on its word's line. ::after is what a
-       finger lands on, 14 px past the number all round (tools/smoke-ci.js probes it), and the disc that lights while its note
-       is open: --disc is its radius, a hair past the numeral, so it stays off the letters beside it. */
-    .fn-ref { --disc:min(0.68em, 100% - 14px + 0.13em); position:relative; z-index:0; top:-0.42em; display:inline; margin:0; padding:0 0.18em; color:var(--accent); font-family:var(--font-ui); font-size:0.7em; font-style:normal; font-weight:600; font-variant-numeric:tabular-nums lining-nums; line-height:0; letter-spacing:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+       The number: a small gold bubble (Corbin 12-22: "so it's obvious they are tappable"), a thin ring on a faint fill, so a
+       page of nineteen of them is still a page of words. Everything is in em of the words it follows. It is drawn by the
+       inline box itself and takes no height of its own (line-height 0), so its line is no taller than the next; the word
+       joiner before it (drawn, so never in the text that is copied or measured) keeps it on its word's line, and nowrap keeps
+       the bubble whole there (it broke at its own padding). One digit is a circle, two a short pill. ::after is what a finger lands on, 14 px past the bubble all round (tools/smoke-ci.js
+       probes it). While its note is open the bubble is lit. */
+    .fn-ref { position:relative; z-index:0; top:-0.46em; display:inline; margin:0 0.14em 0 0.2em; padding:0.02em 0.4em; border:1px solid var(--fn-ring); border-radius:1em; background:var(--fn-fill); color:var(--accent); font-family:var(--font-ui); font-size:0.64em; font-style:normal; font-weight:600; font-variant-numeric:tabular-nums lining-nums; line-height:0; letter-spacing:0; white-space:nowrap; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .fn-ref::before { content:'\2060'; }
     .fn-ref::after { content:''; position:absolute; z-index:-1; top:50%; left:50%; width:calc(100% + 28px); aspect-ratio:1; border-radius:50%; transform:translate(-50%, -50%); }
-    .fn-ref[data-note-open] { color:var(--accent-ink); }
-    .fn-ref[data-note-open]::after { background:radial-gradient(closest-side, var(--accent) var(--disc), transparent calc(var(--disc) + 1px)); }
-    .fn-ref:focus-visible { outline:none; }
-    .fn-ref:focus-visible:not([data-note-open])::after { background:radial-gradient(closest-side, transparent var(--disc), var(--accent) calc(var(--disc) + 0.5px), var(--accent) calc(var(--disc) + 1.5px), transparent calc(var(--disc) + 2px)); }
-    @media (hover: hover) { .fn-ref:not([data-note-open]):hover::after { background:radial-gradient(closest-side, var(--accent-soft) var(--disc), transparent calc(var(--disc) + 1px)); } }
-    .hl-mark .fn-ref:not([data-note-open]) { color:inherit; }
+    .fn-ref[data-note-open] { border-color:var(--accent); background:var(--accent); color:var(--accent-ink); }
+    .fn-ref:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+    @media (hover: hover) { .fn-ref:not([data-note-open]):hover { border-color:var(--accent); } }
+    .hl-mark .fn-ref:not([data-note-open]) { border-color:currentColor; background:none; color:inherit; }
     /* a reference in the words, and a row of the list, lit the same way */
     :is(.inline-scrip-ref, .wtlb-cite)[data-note-open] { border-radius:4px; background:var(--accent-soft); color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
     :is(.scripture-ref, .inline-note-scripture)[data-note-open] { background:var(--accent-soft); }
@@ -2658,9 +2658,8 @@
     .footnote-list-top { display:flex; align-items:center; justify-content:space-between; min-height:var(--tap); }
     .footnote-list-header { font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); font-weight:500; letter-spacing:var(--track-label); text-transform:uppercase; color:var(--label); }
     .footnote-list-all { display:inline-flex; align-items:center; gap:var(--sp-1); min-height:var(--tap); margin:0; padding:0 var(--sp-1); border:0; background:none; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-meta); font-weight:500; cursor:pointer; }
-    .footnote-list-card { border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
-    .footnote-list-item { display:grid; grid-template-columns:2em minmax(0, 1fr) 24px; overflow:clip; padding:18px 16px 20px; font-size:var(--ts-control); line-height:1.55; scroll-margin-top:80px; -webkit-tap-highlight-color:transparent; }
-    .footnote-list-item + .footnote-list-item { border-top:1px solid var(--hairline); }
+    .footnote-list-card { display:grid; gap:10px; }
+    .footnote-list-item { display:grid; grid-template-columns:2em minmax(0, 1fr) 24px; overflow:clip; border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); padding:14px 16px 16px; font-size:var(--ts-control); line-height:1.55; scroll-margin-top:80px; -webkit-tap-highlight-color:transparent; }
     .footnote-list-item:not([data-open]), .footnote-list-head { cursor:pointer; }
     .footnote-list-head { display:contents; }
     .footnote-list-num { grid-area:1 / 1; color:var(--accent); font-family:var(--font-ui); font-weight:600; font-variant-numeric:tabular-nums lining-nums; }
@@ -3158,7 +3157,7 @@
     .ui-row-lead.is-play[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
     .listen-screen .ui-row-main[aria-current="true"] .ui-row-title { color: var(--accent); }
     .ui-row-lead.is-play svg { width: 13px; height: 13px; margin-left: 1px; }
-    .ui-row-lead.is-cover { border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--lead-fill); font-size: var(--fs-15); font-weight: 500; }
+    .ui-row-lead.is-cover { border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--card-fill); font-size: var(--fs-15); font-weight: 500; }
     .ui-row-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
     /* a contents list's numbers (12-22): gold, down the left edge, each on its title's first line, so one can be found by running
        an eye down them; two digits wide, three where the list goes past 99 */
@@ -3215,26 +3214,15 @@
     .ui-row.is-split > :is(.ui-row-lead, .ui-row-star, .ui-row-menu) { position: relative; z-index: 1; }
     .root-sublist { background: var(--accent-soft); }
     .root-sublist .root-row { padding-left: 26px; }
-    /* a card on the page; the lead card is the one warm one (Continue), at most one a screen */
+    /* a card on the page */
     .ui-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     .ui-card { padding: var(--card-pad); }
-    .ui-card.is-lead { background: var(--lead-fill); }
-    /* THE LEAD CARD (LeadCard, UiParts.jsx): the label, the name large, one line of facts, how far, and the screen's one
-       filled button. */
-    .ui-lead { display: block; width: 100%; padding: 14px var(--card-pad) var(--card-pad); text-align: left; box-sizing: border-box; }
-    .ui-lead > .ui-eyebrow { display: block; }
-    .ui-lead-name { display: block; margin: 5px 0 0; color: var(--text-1); font-size: var(--fs-28); font-weight: 500; line-height: 1.15; overflow-wrap: break-word; text-wrap: balance; }
-    .ui-lead-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--sp-3); margin: 3px 0 0; color: var(--text-2); font-size: var(--fs-15); line-height: 1.3; }
-    .ui-lead > .ui-progress { display: block; margin: 9px 0 0; }
-    .ui-lead-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 13px; }
-    .ui-lead-acts > .ui-btn { flex: 1 1 auto; font-size: var(--fs-18); }
-    .ui-lead-acts > .is-primary { flex: 999 1 9rem; }
-    /* the words that open something of their own (the player on Listen): one press over all of them, a door's chevron */
-    .ui-lead.is-open { position: relative; }
-    .ui-lead-open { position: absolute; inset: 0; display: flex; justify-content: flex-end; padding: 16px 10px 0 0; border: 0; border-radius: var(--r-card); background: none; color: var(--accent); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    .ui-lead-open > .ui-i { width: 20px; height: 20px; stroke-width: 1.8; }
-    .ui-lead.is-open > .ui-lead-name { padding-right: 24px; }
-    .ui-lead.is-open > .ui-lead-acts { position: relative; }
+    /* THE CARD THAT PLAYS (LeadCard, UiParts.jsx; Continue listening): a door whose words open it (one press over all of it),
+       with a round play button at its end. */
+    .ui-lead { position: relative; cursor: default; }
+    .ui-lead-open { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; border-radius: var(--r-card); background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .ui-lead-act { position: relative; flex: none; margin: 0; }
+    .ui-lead .ui-progress { display: block; margin: 7px 0 1px; }
     /* A DOOR (DoorCard): a card that opens a place. Icon, label, name, one italic line; slim has the name alone. */
     .ui-doors { display: flex; flex-direction: column; gap: 10px; }
     .ui-door { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 54px; margin: 0; padding: 10px 10px 11px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card-fill); color: inherit; font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -3247,31 +3235,29 @@
     .ui-door-chev { width: 20px; height: 20px; margin-left: -6px; color: var(--accent); stroke-width: 1.8; }
     .vot-large-text .ui-door { align-items: flex-start; }
     .vot-large-text .ui-door-chev { align-self: center; }
-    /* a door a reader is holding, then carrying (use-hold-to-move.js): the finger's gesture, not the page's scroll or Chrome's menu */
-    .ui-door.home-tile { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    /* the reader's own (Continue reading, the plan), not a place: its name is ink and its line stands upright */
+    .ui-door.is-own .ui-door-name { color: var(--text-1); }
+    .ui-door.is-own .ui-door-line { font-style: normal; }
+    .ui-lead:active:not(:has(> .ui-lead-open:active)) { background: var(--card-fill); }   /* the round button's press is its own */
+    @media (hover:hover) { .ui-lead:hover:not(:has(> .ui-lead-open:hover)) { background: var(--card-fill); } }
+    /* a card a reader is holding, then carrying (use-hold-to-move.js): the finger's gesture, not the page's scroll or Chrome's menu */
+    .home-tile { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
     .ui-door.is-held { border-color: var(--btn-line); }
-    .ui-door.is-lifted, .ui-door.is-lifted:active { position: relative; z-index: 2; border-color: var(--accent); background: var(--sheet); box-shadow: var(--shadow-float); }
+    .home-tile.is-lifted, .home-tile.is-lifted:active { position: relative; z-index: 2; border-color: var(--accent); background: var(--sheet); box-shadow: var(--shadow-float); }
 
-    /* ── HOME (HomeScreen.jsx, the kept mockup) ── the app's mark in the bar, the two titles in a faint light, one column of
-       cards, Surprise me. The light starts behind the bar, so the bar paints its upper half itself. */
-    .home-root, .sty { position: relative; }
+    /* ── HOME (HomeScreen.jsx, the kept mockup) ── the app's mark in the bar, the two titles, one column of cards. */
     .home-root { padding-top: 3px; }
-    :is(.home-root, .sty)::before { content: ''; position: absolute; z-index: -1; top: 0; left: calc(50% - 50vw); width: 100vw; height: 180px; background: radial-gradient(ellipse 210px 130px at 50% 44px, var(--home-light)); pointer-events: none; }
-    .screen-layout:has(> .screen-scroll :is(.home-root, .sty)) > .top-nav { background: radial-gradient(ellipse 210px 130px at 50% calc(100% + 44px), var(--home-light)), var(--bg); }
     .top-nav-root > .app-mark { margin: -4px auto 0 0; }
     .home-head { text-align: center; }
     .home-head > p { margin: 0; }
-    .home-head > .home-head-1 { color: var(--gold); font-size: var(--fs-26); line-height: 1.2; letter-spacing: 0.05em; text-shadow: var(--home-shine); }
-    .home-head > .home-head-amp { margin-top: 1px; color: var(--home-amp); font-size: var(--fs-24); font-style: italic; font-weight: 500; line-height: 1; text-shadow: var(--home-shine); }
+    .home-head > .home-head-1 { color: var(--gold); font-size: var(--fs-26); line-height: 1.2; letter-spacing: 0.05em; }
+    .home-head > .home-head-amp { margin-top: 1px; color: var(--home-amp); font-size: var(--fs-24); font-style: italic; font-weight: 500; line-height: 1; }
     .home-head > .home-head-2 { color: var(--text-1); font-size: var(--fs-20); font-style: italic; line-height: 1.3; letter-spacing: 0.02em; }
     .ui-rule { display: flex; align-items: center; gap: var(--sp-3); margin: 10px 0 13px; }
     .ui-rule::before, .ui-rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, var(--home-rule)); }
     .ui-rule::after { transform: scaleX(-1); }
     .ui-rule > i { width: 7px; height: 7px; background: var(--label); transform: rotate(45deg); }
-    /* the plan: the reader's own thing, not a place, so its name is ink and its line stands upright */
-    .home-plan .ui-door-name { margin-top: 0; color: var(--text-1); }
-    .home-plan .ui-door-line { font-style: normal; }
-    .home-surprise { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 10px auto 0; padding: 10px 28px 12px; border: 0; border-radius: var(--r-pill); background: none; color: var(--accent); font: inherit; font-size: var(--fs-15); line-height: 1.3; cursor: pointer; }
+    .home-surprise { display: flex; flex-direction: column; align-items: center; align-self: center; gap: 4px; margin: 0; padding: 10px 28px 12px; border: 0; border-radius: var(--r-pill); background: none; color: var(--accent); font: inherit; font-size: var(--fs-15); line-height: 1.3; cursor: pointer; }
     .home-surprise > .ui-i { width: 36px; height: 36px; }
     .home-surprise > span { color: var(--home-words); }
     .home-surprise:active { color: var(--gold-bright); }
@@ -3338,7 +3324,7 @@
        corners. Red only for destroying something, and only its words and its line. */
     .ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: var(--btn-h); padding: 0 16px; border: 1.3px solid var(--btn-line); border-radius: var(--r-pill); background: none; color: var(--btn-text); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; line-height: 1.2; white-space: nowrap; cursor: pointer; box-sizing: border-box; transition: background-color var(--press) ease; }
     .ui-btn svg { color: inherit; }
-    .ui-btn.is-primary { border-color: var(--btn); background: var(--btn); color: var(--btn-ink); }
+    .ui-btn.is-primary { border-color: var(--btn-edge); background: var(--btn); color: var(--btn-ink); }
     .ui-btn.is-text { border-color: transparent; background: none; color: var(--accent); }
     .ui-btn.is-small { position: relative; min-height: var(--btn-h-sm); padding: 0 14px; gap: 7px; font-size: var(--ts-value); }
     .ui-btn.is-small::after { content: ''; position: absolute; inset: -3px 0; }
@@ -3595,7 +3581,6 @@
     .vot-large-text .pl-foot { flex-wrap: wrap; gap: 8px 14px; }
     .vot-large-text .pl-foot > .ui-btn { flex: 1 1 auto; }
     .vot-large-text .pl-foot-text { flex: 1 1 100%; }
-    .home-plan { margin-top: 10px; }
 
     /* ── PLAN MODE (Corbin 12-22: "a self-contained container while they are reading"). The bar and a thin frame in the
        plan's own tint (dark: the lead card's hue, a step up; light: the slate), and the page a panel inside it with a gold
@@ -3668,7 +3653,7 @@
     .garden-fullscreen { position:fixed; inset:0; z-index:100; background:#000; display:flex; flex-direction:column; color-scheme:dark;
       --text-1:rgba(255,255,255,0.92); --text-2:rgba(255,255,255,0.62); --text-3:rgba(255,255,255,0.4); --accent:var(--ink-gold); --accent-ink:#1a1407;
       --sheet:#0e0a06; --surface-1:#1c1b18; --surface-2:#2a2824; --surface-3:#36332d; --hairline:rgba(255,255,255,0.08);
-      --line:rgba(214,179,95,0.27); --btn:var(--ink-gold); --btn-ink:#0a0803; --btn-press:var(--ink-gold); --btn-line:rgba(214,179,95,0.5); --btn-text:var(--ink-gold); }
+      --line:rgba(214,179,95,0.27); --btn:#1e170a; --btn-ink:var(--ink-gold); --btn-press:#2c2210; --btn-edge:rgba(214,179,95,0.5); --btn-line:rgba(214,179,95,0.5); --btn-text:var(--ink-gold); }
     .garden-image-area { flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; touch-action:none; }
     .garden-page-img { display:block; max-width:100%; max-height:100%; object-fit:contain; }
     .garden-loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
@@ -4146,8 +4131,7 @@
     .sty-hero > .ui-rule { margin: var(--sp-4) 0 0; }
     .sty-hero .ui-eyebrow { text-wrap: balance; }
     .sty-hero p { margin: var(--sp-2) 0 0; color: var(--text-2); font-family: var(--font-serif); font-size: var(--fs-15); font-style: italic; line-height: 1.45; text-wrap: balance; }
-    .sty-next { display: block; width: 100%; margin-top: var(--sp-4); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .sty-next-main { display: flex; align-items: center; gap: var(--sp-3); }
+    .sty-next { display: flex; align-items: center; gap: var(--sp-3); width: 100%; margin-top: var(--sp-4); color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .sty-next .ui-row-title { margin-top: 2px; }
     .sty > .ui-seg { margin-top: var(--sp-4); }
     /* the Bible's books, one testament at a time (ScripturesHome): a group's name, its books in as many columns as fit */
@@ -4165,20 +4149,10 @@
     .vol-grid > .ui-row:nth-child(n + 3) { border-top-color: var(--hairline); }
     .vol-grid > .ui-row:nth-child(even) { border-left: 1px solid var(--hairline); }
     .vol-grid > .ui-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
-    /* the read tick stands beside the name; in a cell too narrow for that, beside the years, which take a line of their own there */
-    .vol-grid .ui-row-mark { position: absolute; right: 8px; top: 9px; }
-    @container vot-rows (max-width: 22.5rem) {
-      :root:not(.vot-large-text) .vol-grid .ui-row-mark { top: auto; bottom: 9px; }
-    }
     .vot-large-text .vol-grid { grid-template-columns: minmax(0, 1fr); }
     .vot-large-text .vol-grid > .ui-row:nth-child(n + 2) { border-top-color: var(--hairline); border-left: 0; }
-    /* a book's chapters by number (ChapterIndex): one read wears the soft gold, the one the reader is in the full gold */
-    .ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(var(--tap), 2.7rem), 1fr)); gap: var(--sp-2); }
-    .ch-num { min-height: var(--tap); padding: 0; border: 1px solid var(--line); border-radius: var(--r-chip); background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-control); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    .ch-num.is-read { background: var(--accent-soft); color: var(--accent); }
-    .ch-num[aria-current=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 500; }
-    :is(.book-cell, .ch-num:not([aria-current])):active { background: var(--surface-2); }
-    :is(.book-cell, .ch-num):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .book-cell:active { background: var(--surface-2); }
+    .book-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .sty .ui-row-title, .sty .ui-row-meta { white-space: normal; overflow-wrap: break-word; }
     .sty-sub { display: block; margin-top: 1px; color: var(--text-2); font-size: var(--fs-15); font-weight: 400; font-style: italic; }
     .sty-row[aria-current=true] { box-shadow: inset 3px 0 0 var(--accent); }
@@ -4398,7 +4372,7 @@
     .tab-tile-open { position:absolute; inset:0; z-index:1; margin:0; padding:0; border:0; border-radius:14px; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .tab-tile-pic { position:relative; display:block; width:100%; aspect-ratio:var(--glass-w, 412) / var(--glass-h, 915); overflow:hidden; border-radius:14px; background:var(--bg); box-shadow:0 0 0 1px var(--gold-border); transition:box-shadow var(--press) ease; }
     .tab-tile-open:active ~ .tab-tile-pic { box-shadow:0 0 0 1px var(--accent); }
-    .tab-tile.is-on .tab-tile-pic { box-shadow:0 0 0 2px var(--accent); }
+    .tab-tile.is-on .tab-tile-pic { box-shadow:0 0 0 1.5px var(--btn-line); }   /* its name is gold; the frame stays quiet (12-22) */
     /* A page of its own (utils/page-picture.js): everything in it is drawn by the app's stylesheet inside its shadow root. */
     .page-picture { position:absolute; inset:0; display:block; overflow:hidden; contain:strict; pointer-events:none; }
     /* No picture yet: the page's name on a quiet page, never an empty card. */
@@ -8031,7 +8005,7 @@
         min-height: 48px; padding: 0 16px; border-radius: var(--r-pill);
         border: 1px solid var(--btn-line); background: transparent; color: var(--btn-text); cursor: pointer;
       }
-      .tour-btn.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); flex: 1; }
+      .tour-btn.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn-edge); flex: 1; }
       .tour-btn.quiet { border-color: transparent; color: var(--cream-muted); padding: 0 10px; }
       .tour-btn[disabled] { opacity: 0.45; cursor: default; }
       .tour-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
@@ -8047,7 +8021,7 @@
       .tour-inline .tour-prompt-title { color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; }
       /* font-size below is the fallback for a WebView before Chromium 79, which drops the later min() cap (hub 11-15: keep fallback pairs) */
       .tour-inline .tour-btn { flex: 0 0 auto; min-height: var(--btn-h-sm); padding: 0 16px; border: 0; border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; letter-spacing: 0; text-transform: none; }
-      .tour-inline .tour-btn.primary { flex: 0 0 auto; background: var(--btn); color: var(--btn-ink); font-weight: 500; }
+      .tour-inline .tour-btn.primary { flex: 0 0 auto; border: 1.3px solid var(--btn-edge); background: var(--btn); color: var(--btn-ink); font-weight: 500; }
       .tour-inline .tour-btn.quiet { padding: 0 10px; background: none; color: var(--text-2); }
       .tour-wait {
         position: fixed; left: 12px; right: 12px; bottom: var(--dock-message, 16px); z-index: 322; text-align: center;
@@ -8089,7 +8063,7 @@
       .settings-help-btn {
         font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500;
         min-height: 48px; padding: 0 16px; border-radius: var(--r-pill); width: 100%;
-        border: 1px solid var(--btn); background: var(--btn); color: var(--btn-ink); cursor: pointer;
+        border: 1px solid var(--btn-edge); background: var(--btn); color: var(--btn-ink); cursor: pointer;
       }
       .settings-help-note { font-family: var(--font-ui); font-size: var(--fs-14); color: var(--cream-muted); margin: 8px 0 0; line-height: 1.4; }
       /* A08.4: the Help body sits on the same 0.95rem inset as every settings row. */
@@ -8747,8 +8721,8 @@ nav:has(.ans-bar-field) .tabs-nav-btn{display:none}
 .ans-sheet .ans-seg .ans-tab::after{display:none}
 .ans-sheet .ans-card{border-color:var(--line);border-radius:var(--r-field)} /* the edge: a Parchment card on a light sheet, a Night one on a dark sheet */
 .ans-card-foot{margin-top:20px}
-.ans-sheet .ans-card-foot .ans-btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:var(--btn-h);margin:0;border:0;border-radius:var(--r-pill);background: var(--btn);color: var(--btn-ink);font-family:var(--font-ui);font-size:var(--ts-control);font-weight:500}
-.ans-sheet .ans-card-foot .ans-btn .ans-ico{color:var(--accent-ink)}
+.ans-sheet .ans-card-foot .ans-btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:var(--btn-h);margin:0;border:1.3px solid var(--btn-edge);border-radius:var(--r-pill);background: var(--btn);color: var(--btn-ink);font-family:var(--font-ui);font-size:var(--ts-control);font-weight:500}
+.ans-sheet .ans-card-foot .ans-btn .ans-ico{color:var(--btn-ink)}
 .ans-card-copy{display:flex;justify-content:center;width:100%;min-height:var(--btn-h);margin-top:4px;font-family:var(--font-ui);font-size:var(--ts-control);color:var(--text-2)}
 /* a-about: the page's title, one line on what this is, then two cards */
 .ans-about-t{margin:6px 0 0;font-family:var(--font-serif);font-size:var(--ts-headline);font-weight:500;color:var(--text-1)}
@@ -8839,7 +8813,7 @@ body.light .install-step-num { color: #fff; }
 .install-ask-icon { display: block; width: min(3.5rem, 72px); height: min(3.5rem, 72px); margin: 0 auto 0.6rem; border-radius: 22%; }
 .install-ask-go {
   display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 52px; margin-top: 0.5rem;
-  padding: 0.4rem 16px; border-radius: var(--r-pill); border: 1px solid var(--gold); background: var(--btn); color: var(--btn-ink); cursor: pointer; text-decoration: none;
+  padding: 0.4rem 16px; border-radius: var(--r-pill); border: 1px solid var(--btn-edge); background: var(--btn); color: var(--btn-ink); cursor: pointer; text-decoration: none;
   /* visual2-2: the app's button face (.ui-btn's font, case and pill), not the one Cinzel control left on the main screens. */
   font-family: var(--font-ui); font-size: var(--fs-16); font-weight: 500; letter-spacing: 0; text-transform: none;
 }

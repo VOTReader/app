@@ -9,12 +9,13 @@
    2026-11-15): the contents hero with Play all in it, the card that says where
    the reader is (once a letter has been read), then one grouped list. A row is the letter's number in gold down the left edge
    (12-22: it was words in the meta line, and a list of 60 could not be scanned for one), its name, and one line of
-   facts under it, the date and the reading time; the one mark says it has been read. A collection without dates
-   (Words To Live By, 149 and 203 entries) has its reading time at the row's end, so a row is one line. */
+   facts under it, the date and the reading time. A collection without dates (Words To Live By, 149 and 203 entries) has
+   its reading time at the row's end, so a row is one line. What has been read is not marked here (Corbin 12-22: no
+   "29 of 29 read", no check beside a letter); Settings > Reading progress has it, letter by letter. */
 
 import { AudioSectionChips } from './AudioPlayButton.jsx';
 import { readingChipWpm, readingMinChip } from './ReadingMinChip.jsx';
-import { ContentsHero, ListGroup, ListRow, NextCard, UiButton, readMark } from './UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, NextCard, UiButton } from './UiParts.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { letterDate } from '../../utils/dates.js';
 import { showReadersRow } from '../../utils/reader-row.js';
@@ -41,7 +42,6 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
 
   const order = preface ? [preface, ...letters] : letters;
   const read = (item) => !!(markAsReadEnabled && item && isRead && isRead(item.id));
-  const readN = order.filter(read).length;
   // Only while there is a way to go: at none read ("Start here") and all read ("Read again") the first row says it.
   const step = studyNextStep(order, currentLetter, read);
   const next = step && (step.k === 'Continue' || step.k === 'Up next') ? step : null;
@@ -74,19 +74,16 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
       </ContentsHero>
       {next ? (
         <NextCard step={next.k} title={next.ch.title}
-          meta={nextFacts(next.ch)}
-          done={readN} total={order.length} onClick={() => open(next.ch)} />
+          meta={nextFacts(next.ch)} onClick={() => open(next.ch)} />
       ) : null}
       {sections && onPlaySection ? <AudioSectionChips sections={sections} onPlay={onPlaySection} /> : null}
       {/* A collection's own extras under its title (Holy Days' two playlists). */}
       {headerExtra || null}
-      <ListGroup label="Contents" aside={readN > 0 ? readN + ' of ' + order.length + ' read' : countOf(letters.length, noun)}
-        numbers={letters.length}>
+      <ListGroup label="Contents" aside={countOf(letters.length, noun)} numbers={letters.length}>
         {order.map((item) => (
           <ListRow key={item.id} noLead one={!dated} className="sty-row" title={item.title}
             num={item === preface || item.num == null ? '' : item.num} numLabel={cap(noun)}
             meta={dated || item === preface ? rowFacts(item) : null} value={dated || item === preface ? null : minChip(item)}
-            mark={readMark(read(item))}
             current={item.id === currentLetter} onClick={() => open(item)} />
         ))}
       </ListGroup>

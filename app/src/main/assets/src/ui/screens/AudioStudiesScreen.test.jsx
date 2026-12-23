@@ -132,7 +132,7 @@ describe('the Studies screen (listen.html au-studies)', () => {
     render(<AudioStudiesScreen onBack={noop} onOpenStudy={onOpenStudy} onReadStudy={noop} />);
     expect(screen.getByRole('heading', { name: 'Studies' })).toBeTruthy();
     // a study is named as the Studies list names it: its name, less the "- Bible/Letter Study" its title ends in
-    expect(titles('With audio')).toEqual([STUDIES[1].title, 'Purity']);
+    expect(titles('With audio')).toEqual(['Purity', STUDIES[1].title]);   // the order of the Studies page (12-22)
     expect(screen.getByText('3 chapters · 2 recorded')).toBeTruthy();
     expect(screen.getByText('2 chapters · all recorded')).toBeTruthy();
     expect(screen.getByText('2 studies')).toBeTruthy();

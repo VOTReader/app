@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useHoldToMove — hold a card, then carry it to a new place in its column
    ═══════════════════════════════════════════════════════════════════════
-   Home's four cards (12-22; the gesture the one-column Home had until
-   11-10). The lifecycle is the app's one press-and-drag (press-drag.js: the
+   Home's cards (12-22; the gesture the one-column Home had until 11-10).
+   The lifecycle is the app's one press-and-drag (press-drag.js: the
    hold, the scroll held still while a card is up, the click after a drag
    swallowed, a dead pointer stream let go). This file owns the column's
    geometry and what a carried card looks like.
@@ -11,9 +11,12 @@
    cards it passes step aside by its height, and let go it glides into its
    slot. Then the new order is handed over and every transform is dropped
    before that order is painted. Cards may differ in height (large text).
+   A card held near the top or the bottom of the screen takes the page along,
+   so the first can be carried to the last place of a column taller than it.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { createPressDrag, pickupBuzz } from '../../utils/press-drag.js';
+import { dockTop, edgeScrollSpeed } from '../sheets/selection-drag.js';
 
 const GLIDE = 'transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1)';
 const GLIDE_MS = 210;
@@ -24,6 +27,48 @@ const GLIDE_MS = 210;
  */
 export function slotFor(boxes, from, mid) {
   return boxes.reduce((n, b, i) => n + (i !== from && mid > b.top + b.height / 2 ? 1 : 0), 0);
+}
+
+/**
+ * Under the top bar and over the tab bar and the mini player: what of the page the reader sees while a card is up.
+ * @param {Element} page @returns {{ top: number, bottom: number }}
+ */
+function seen(page) {
+  const r = page.getBoundingClientRect(), tabs = document.querySelector('.tabbar');
+  return { top: r.top, bottom: Math.min(r.bottom, dockTop(), tabs ? tabs.getBoundingClientRect().top : r.bottom) };
+}
+
+/** The carried card under the finger, wherever the page has gone since; the cards it has passed, a step out of its way. @param {any} g */
+function carry(g) {
+  const { els, boxes, page, stood } = g.data, from = g.idx, me = boxes[from];
+  const dy = g.lastY - g.startY + (page ? page.scrollTop - stood : 0);
+  els[from].style.transform = 'translateY(' + dy + 'px) scale(1.02)';
+  const to = slotFor(boxes, from, me.top + dy + me.height / 2);
+  if (to === g.data.to) return;
+  g.data.to = to;
+  const step = me.height + (boxes.length > 1 ? boxes[1].top - boxes[0].top - boxes[0].height : 0);
+  els.forEach((/** @type {HTMLElement} */ el, /** @type {number} */ i) => {
+    if (i === from || !el) return;
+    const by = i > from && i <= to ? -step : i < from && i >= to ? step : 0;
+    el.style.transition = GLIDE;
+    el.style.transform = by ? 'translateY(' + by + 'px)' : '';
+  });
+}
+
+/** While a card is up: held at an edge of the screen, it takes the page along. @param {any} g */
+function takeAlong(g) {
+  const { page } = g.data, edge = seen(page);
+  let last = 0, owed = 0, moved = false;
+  const tick = (/** @type {number} */ t) => {
+    moved = moved || Math.abs(g.lastY - g.startY) > 12;   // one picked up near an edge waits there for the finger
+    const v = moved ? edgeScrollSpeed({ y: g.lastY, ...edge, band: 72, max: 520 }) : 0;
+    owed = v ? owed + v * (last ? Math.min(0.05, (t - last) / 1000) : 0) : 0;
+    last = t;
+    const step = Math.trunc(owed);
+    if (step) { owed -= step; page.scrollTop += step; carry(g); }
+    g.data.frame = requestAnimationFrame(tick);
+  };
+  g.data.frame = requestAnimationFrame(tick);
 }
 
 /**
@@ -60,24 +105,14 @@ export function useHoldToMove(ids, onMove) {
         g.data.els = els;
         g.data.boxes = els.map((el) => { const r = el ? el.getBoundingClientRect() : { top: 0, height: 0 }; return { top: r.top, height: r.height }; });
         g.data.to = g.idx;
+        g.data.page = els[g.idx] ? els[g.idx].closest('.screen-scroll') : null;
         if (els[g.idx]) els[g.idx].classList.add('is-lifted');
+        if (g.data.page) { g.data.stood = g.data.page.scrollTop; takeAlong(g); }
         pickupBuzz(30);
       },
-      onDragMove: (g, _x, y) => {
-        const { els, boxes } = g.data, from = g.idx, me = boxes[from], dy = y - g.startY;
-        els[from].style.transform = 'translateY(' + dy + 'px) scale(1.02)';
-        const to = slotFor(boxes, from, me.top + dy + me.height / 2);
-        if (to === g.data.to) return;
-        g.data.to = to;
-        const step = me.height + (boxes.length > 1 ? boxes[1].top - boxes[0].top - boxes[0].height : 0);
-        els.forEach((el, i) => {
-          if (i === from || !el) return;
-          const by = i > from && i <= to ? -step : i < from && i >= to ? step : 0;
-          el.style.transition = GLIDE;
-          el.style.transform = by ? 'translateY(' + by + 'px)' : '';
-        });
-      },
+      onDragMove: carry,
       onCommit: (g) => {
+        cancelAnimationFrame(g.data.frame);
         const { ids: was, els, boxes, to } = g.data, from = g.idx, me = boxes[from];
         const rest = to > from ? boxes[to].top + boxes[to].height - me.height : boxes[to].top;
         els[from].style.transition = GLIDE;
@@ -93,7 +128,7 @@ export function useHoldToMove(ids, onMove) {
         const timer = setTimeout(end, GLIDE_MS);
         drop.current = end;
       },
-      onAbortDrag: calm,
+      onAbortDrag: (g) => { cancelAnimationFrame(g.data.frame); calm(); },
     });
   }
 

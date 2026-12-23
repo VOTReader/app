@@ -384,9 +384,10 @@ describe('screen-routes — the Listening Library returns to its actual origin',
     expect(routes['my-progress']().props.onOpenMilestones).toBeUndefined();
   });
 
+  // The player's "Open the letter" on the Listen root, where its card opens the player (12-22: no Read button on it).
   it('Listening Library Text opens with a silent one-shot return to the shelf (no pill, Back still returns)', () => {
-    const { routes, props } = makeRoutes();
-    routes['audio-library']().props.onOpenTrack({ key: 'one:wide-path' });
+    const { props } = makeRoutes({ screen: 'audio-library' });
+    window.__openAudioText({ key: 'one:wide-path' });
     expect(props.pushFromLetter).toHaveBeenCalledWith({
       sourceScreen: 'audio-library',
       sourceLetterTitle: 'Listen',
@@ -397,8 +398,8 @@ describe('screen-routes — the Listening Library returns to its actual origin',
   });
 
   it('a Bible-edition track jumps to the PLAYING chapter through navigateToLink (2026-08-09 desk-title jump)', () => {
-    const { routes, props } = makeRoutes();
-    routes['audio-library']().props.onOpenTrack({ key: 'bible-brm-kjv:jeremiah', partLabel: 'Chapter 46' });
+    const { props } = makeRoutes({ screen: 'audio-library' });
+    window.__openAudioText({ key: 'bible-brm-kjv:jeremiah', partLabel: 'Chapter 46' });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { type: 'bible', bookId: 'jeremiah', chapter: 46 },
       { sourceLetterTitle: 'Listen', silent: true }
@@ -409,8 +410,8 @@ describe('screen-routes — the Listening Library returns to its actual origin',
   });
 
   it('an unlabeled Bible part lands on chapter 1', () => {
-    const { routes, props } = makeRoutes();
-    routes['audio-library']().props.onOpenTrack({ key: 'bible-wop-nkjv:matthew', partLabel: null });
+    const { props } = makeRoutes({ screen: 'audio-library' });
+    window.__openAudioText({ key: 'bible-wop-nkjv:matthew', partLabel: null });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { type: 'bible', bookId: 'matthew-plain', chapter: 1 },
       { sourceLetterTitle: 'Listen', silent: true }

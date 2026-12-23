@@ -282,17 +282,17 @@ function Mosaic({ covers, className = '' }) {
 }
 
 /**
- * The Lord's Word only: the hub's lead card and its one filled button, with the three ways His words are sung or read
- * under it. The words open all of them.
+ * The Lord's Word only: the hub's first card, and under it the three ways His words are sung or read. The words open all
+ * of them.
  * @param {{ sets: { set: any, n: number }[], n: number, onOpen: (name: string) => void, onPlay: (shuffle: boolean) => void, extra?: any }} props
  */
 function WordCard({ sets, n, onOpen, onPlay, extra = null }) {
   return (
-    <div className="ui-card is-lead songs-word">
-      <LeadCard label={'Nothing added · ' + songCountLabel(n)} name="The Lord’s Word only" facts="Every word is from a Letter or from Scripture"
-        open={{ onClick: () => onOpen(ONLY), ariaLabel: 'The Lord’s Word only, all ' + songCountLabel(n) }}
-        action={{ label: 'Play', icon: 'play', onClick: () => onPlay(false), ariaLabel: 'Play the songs of the Lord’s Word only' }}
-        second={n > 1 ? { label: 'Shuffle', icon: 'shuffle', onClick: () => onPlay(true), ariaLabel: 'Shuffle the songs of the Lord’s Word only' } : null} />
+    <div className="ui-card songs-word">
+      <LeadCard icon="songs" label={'Nothing added · ' + songCountLabel(n)} name="The Lord’s Word only" facts="Every word is from a Letter or from Scripture"
+        open={{ onClick: () => onOpen(ONLY), label: 'The Lord’s Word only, all ' + songCountLabel(n) }}
+        action={{ icon: 'play', onClick: () => onPlay(false), label: 'Play the songs of the Lord’s Word only' }}
+        second={n > 1 ? { icon: 'shuffle', onClick: () => onPlay(true), label: 'Shuffle the songs of the Lord’s Word only' } : null} />
       <div className="songs-word-rows">
         {sets.map((x) => <ListRow key={x.set.name} icon={x.set.icon} one title={x.set.title} value={songCountLabel(x.n)} onClick={() => onOpen(x.set.name)} />)}
         {extra}

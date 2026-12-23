@@ -282,7 +282,9 @@ describe("everything main 53ae2f891 kept for a reader, opened by this build", ()
     for (const f of [WelcomedFlagStore, AboutSeenFlagStore, GardenWarningFlagStore, AnnHintDismissedFlagStore, TourDoneFlagStore]) expect(f.is()).toBe(true);
     expect(RecentNavStore.list()).toHaveLength(2);
     expect([ProphecyCardsStore.getOne('prophecy-1'), ProphecyCardsStore.getOne('prophecy-2')]).toEqual([true, false]);
-    expect(HomeOrderStore.get()).toEqual(Object.fromEntries(MAIN.databases['votreader'].stores['vot-home-order'].records).v);
+    // the reader's own order of the doors, with the cards that joined it since (12-22) where they stood
+    const keptOrder = Object.fromEntries(MAIN.databases['votreader'].stores['vot-home-order'].records).v;
+    expect(HomeOrderStore.get().filter((id) => keptOrder.includes(id))).toEqual(keptOrder);
     expect(LibraryOrderStore.get().length).toBeGreaterThan(0);
     expect(GardenPosStore.get()).toBe(4);
     // Journal: the entry, its notebook, index and stats, the mark on its block, and its photo's bytes.

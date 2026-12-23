@@ -151,7 +151,7 @@ export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapt
  * @property {() => void} goSettings
  * @property {() => void} goAbout
  * @property {() => void} goVolumesHome
- * @property {() => void} goGardenBack  the Garden's Back: Home when Home's Explore door opened it, else Volumes (walk #76)
+ * @property {() => void} goGardenBack  the Garden's Back: where the reader came in, else Home (walk #76)
  * @property {() => void} openGardenFromHome  Home's Explore door to the Garden (walk #76)
  * @property {() => void} goScripturesHome
  * @property {() => void} goBibleIdx
@@ -1519,14 +1519,11 @@ export function buildScreenRoutes({
       <VolumesHome
         onSelect={(id) => {
           _startNewTrail();
-          // Home's Garden door, left at its first-visit notice, must not send this visit's Back Home (walk #76).
-          if (id === 'garden' && navOrigin && navOrigin.garden) setNavOrigin(navOrigin.returnOrigin || null);
           handleVolumeSelect(id);
         }}
         onBack={goHome}
         onSearch={searchDoor}
         history={_placeHistory} onContinue={_openHistoryEntry}
-        isLetterRead={settings.markAsRead ? (col, letter) => isRead(col.readKey, letter.id) : null}
       />
     ),
     'audio-library': () => (
@@ -1537,7 +1534,6 @@ export function buildScreenRoutes({
         onOpenBible={() => _enterAudioSub('audio-library-bible')}
         onOpenOffline={() => _enterAudioSub('audio-library-offline')}
         onOpenSongs={() => { setAudioColKey(encodeSongsRoute([{ k: 'hub' }])); _enterAudioSub(SONGS_SCREEN); }}
-        onOpenTrack={(track) => _openAudioText(track, 'audio-library')}
         startHere={{ name: 'Chosen by God', facts: 'Volume One · Letter 1', onPlay: _playFirstLetter }}
         onSearch={searchDoor}
         onSettings={goSettings}
@@ -1718,10 +1714,7 @@ export function buildScreenRoutes({
         }}
         onBack={goHome}
         onSearch={searchDoor}
-        // intuit-fix #40: each row's progress, by the keys the study's own page reads (Matthew by chapter number)
-        markAsReadEnabled={settings.markAsRead}
         history={_placeHistory} onContinue={_openHistoryEntry}
-        isStudyChapterRead={(s, ch) => (s.isMatthewStudy ? isRead('matthew', ch.num) : isRead(studyReadKey(s.slug), ch.id))}
       />
     ),
     'bible-idx': () => {
@@ -1977,7 +1970,7 @@ export function buildScreenRoutes({
     'garden-door': () => (
       <GardenDoor
         onOpen={() => { setNavOrigin({ screen: 'garden-door', garden: true, returnOrigin: navOrigin || null }); handleVolumeSelect('garden'); }}
-        onBack={goVolumesHome}
+        onBack={goHome}
         onSearch={searchDoor} onSettings={goSettings} onHistory={goHistory}
         theme={theme} onThemeChange={setTheme}
       />

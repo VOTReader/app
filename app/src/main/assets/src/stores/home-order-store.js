@@ -14,7 +14,7 @@
    so existing installs get the new object store via
    onupgradeneeded.
 
-   Shape: string[] (6 home-tile ids in display order). The validation
+   Shape: string[] (Home's card ids in display order). The validation
    logic used to live in HomeScreen and demanded an exact match —
    "saved array must have exactly DEFAULT_ORDER.length entries AND
    every DEFAULT_ORDER id must appear in saved" — which meant one
@@ -47,10 +47,17 @@ import { CachedStore, extendStore } from './cached-store.js';
  *  Listening Library moved home from the Library + Volumes entry points);
  *  'answers' (Answers Only God Can Give) joined 2026-09-22; 'songs' (Songs of
  *  the Letters) joined 2026-09-25, right after 'listening'. An existing
- *  saved order keeps its arrangement and gains each beside its neighbour. */
+ *  saved order keeps its arrangement and gains each beside its neighbour.
+ *  2026-12-22: every card on Home can be carried, so the ones that stood fixed
+ *  joined: 'now' (Continue reading) and 'plan' above the four doors, 'web',
+ *  'garden' and 'surprise' under them. */
 export const DEFAULT_HOME_ORDER = Object.freeze([
-  'volumes', 'scriptures', 'answers', 'studies', 'listening', 'songs', 'library', 'settings', 'history',
+  'now', 'plan', 'volumes', 'scriptures', 'answers', 'studies', 'web', 'garden', 'surprise', 'listening', 'songs', 'library', 'settings', 'history',
 ]);
+/** The cards that stood fixed: an order made while they did keeps them where they were, above and under the four doors. */
+const ABOVE = ['now', 'plan'];
+const UNDER = ['web', 'garden', 'surprise'];
+const DOORS = ['volumes', 'scriptures', 'answers', 'studies'];
 
 /**
  * Merge a saved order (known string ids only, deduped) with the defaults:
@@ -61,6 +68,11 @@ export const DEFAULT_HOME_ORDER = Object.freeze([
  */
 function placeMissing(clean) {
   const out = clean.slice();
+  if (DOORS.some((id) => out.includes(id))) {
+    out.unshift(...ABOVE.filter((id) => !out.includes(id)));
+    const under = UNDER.filter((id) => !out.includes(id));
+    if (under.length === UNDER.length) out.splice(Math.max(...DOORS.map((id) => out.indexOf(id))) + 1, 0, ...under);
+  }
   DEFAULT_HOME_ORDER.forEach((id, d) => {
     if (out.includes(id)) return;
     for (let p = d - 1; p >= 0; p--) {

@@ -81,7 +81,7 @@ export function PlanPage({ run, now, onAll, onStarted }) {
             : <DayRow key={r.day} run={run} now={now} {...r} />))}</ul> : null}
         </div>
       ) : null}
-      <section className="ui-card is-lead pl-today" aria-label={v.label}>
+      <section className="ui-card pl-today" aria-label={v.label}>
         <p className="pl-today-head"><span className="ui-eyebrow">{v.label}</span>{v.right && list ? <span className="pl-today-right">{v.right}</span> : null}</p>
         {v.missed ? <p className="pl-missed">{v.missed.text}</p> : null}
         {facts ? <><p className="pl-big">{facts.amount}</p><p className="pl-today-facts"><span>{facts.dates}</span></p></> : null}

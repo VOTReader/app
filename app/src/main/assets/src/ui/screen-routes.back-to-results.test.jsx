@@ -297,9 +297,8 @@ describe('a letter opened from a volume index or the Library drops an old search
 
   it('a Listening Library Text open clears the anchor', () => {
     const { routes, props } = makeRoutes({ screen: 'audio-library', fromSearch: false, searchLanding: null });
-    const lib = routes['audio-library']();
-    expect(lib, 'the audio-library route did not render - this measured nothing').toBeTruthy();
-    lib.props.onOpenTrack({ key: 'two:the-wide-path' });
+    expect(routes['audio-library'](), 'the audio-library route did not render - this measured nothing').toBeTruthy();
+    window.__openAudioText({ key: 'two:the-wide-path' });
     expect(props.setSurpriseAnchor).toHaveBeenCalledWith(null);
     expect(props.setScreen).toHaveBeenCalledWith('vot-letter');
   });

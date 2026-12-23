@@ -5,23 +5,21 @@
 
    Built from the UI pass's parts as a volume's contents page is (vot-ui,
    2026-11-15): the contents hero with the book's Listen, the card that says
-   where the reader is, every chapter's number at once for a longer book (12-22;
-   it was a strip to push sideways, 150 circles for Psalms), then the
-   chapters by name. A row is the chapter's number in gold down the left edge, its
-   heading, and one line of facts ("~5 min"); the one mark says it has been read. */
+   where the reader is, then the chapters. A row is the chapter's number in gold
+   down the left edge, its heading, and one line of facts ("~5 min"). One way to a
+   chapter, its row (Corbin 12-22, on the grid of numbers that stood above them:
+   "I'm not sure I like doubling up on the chapter selector, I think we should just
+   leave it to the cards themselves"), and nothing says what has been read. */
 
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
-import { ContentsHero, ListGroup, ListRow, NextCard, SectionLabel, readMark } from '../components/UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, NextCard } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { showReadersRow } from '../../utils/reader-row.js';
 import { studyNextStep } from '../../utils/study-titles.js';
-
-/** From this many chapters on, the numbers stand above the names: below it the names all fit on a screen. */
-const NUMBERS_FROM = 8;
 
 export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, restoredNames, showChapterTitle, bookmarkKeyFor, bibleAudio = null, noteWeights = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -83,14 +81,11 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
   const chapters = book.chapters;
   const named = chapters.some((ch) => !!titleOf(ch));
   const read = (ch) => !!(markAsReadEnabled && ch && isRead && isRead(ch.num));
-  const readN = chapters.filter(read).length;
   const byId = chapters.map((ch) => ({ id: ch.num, ch }));
   const step = studyNextStep(byId, currentChapter, (x) => read(x.ch));
   // The card shows only once there is progress (Continue / Up next): at zero it repeated row 1 word for word and, at
   // text 2.0, pushed every chapter row off the first screen; all read ('Read again') leaves the list to speak.
   const next = step && (step.k === 'Continue' || step.k === 'Up next') ? step.ch.ch : null;
-  const numbers = chapters.length >= NUMBERS_FROM;
-  const howFar = readN > 0 ? readN + ' of ' + chapters.length + ' read' : undefined;
 
   return (
     <ScreenLayout
@@ -105,26 +100,12 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
         </ContentsHero>
         {next ? (
           <NextCard step={step.k} title={titleOf(next) || 'Chapter ' + next.num}
-            meta={facts([where(next), minChip(next)])}
-            done={readN} total={chapters.length} onClick={() => onSelect(next.num)} />
+            meta={facts([where(next), minChip(next)])} onClick={() => onSelect(next.num)} />
         ) : null}
-        {numbers ? (
-          <>
-            <SectionLabel aside={howFar}>Chapters</SectionLabel>
-            <nav className="ch-grid" aria-label="Chapter numbers">
-              {chapters.map((ch) => (
-                <button key={ch.num} type="button" className={'ch-num' + (read(ch) ? ' is-read' : '')}
-                  aria-label={'Chapter ' + ch.num + (read(ch) ? ', read' : '')} aria-current={ch.num === currentChapter ? 'true' : undefined}
-                  onClick={() => onSelect(ch.num)}>{ch.num}</button>
-              ))}
-            </nav>
-          </>
-        ) : null}
-        <ListGroup label={numbers ? 'By name' : 'Chapters'} aside={numbers ? undefined : howFar} numbers={chapters.length}>
+        <ListGroup label="Chapters" numbers={chapters.length}>
           {chapters.map((ch) => (
             <ListRow key={ch.num} noLead className="sty-row" title={titleOf(ch) || 'Chapter ' + ch.num}
               num={titleOf(ch) ? ch.num : named ? '' : undefined} numLabel="Chapter" meta={rowFacts(ch)}
-              mark={readMark(read(ch))}
               current={ch.num === currentChapter} onClick={() => onSelect(ch.num)} />
           ))}
         </ListGroup>

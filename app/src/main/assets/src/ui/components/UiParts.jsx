@@ -8,13 +8,13 @@
    block in app.css, on the tokens under THE LOOK. No raw color, no new radius,
    no box inside a card.
 
-     the page   LeadCard (the one warm card: Continue) · DoorCard in a .ui-doors
-                column (opens a place) · SectionLabel · ListGroup + ListRow
+     the page   DoorCard in a .ui-doors column (opens a place) · LeadCard (a door
+                that plays: Continue listening) · SectionLabel · ListGroup + ListRow
      to press   UiButton (primary = the filled one; secondary = outline;
                 text) · Chip · Segmented · Switch · Stepper · ValueTool
      a contents page (Volumes, a volume, the Bible, a book, Studies, a study): ContentsHero, then NextCard (where the
                 reader is in it), then its lists
-     to say     EmptyState · Notice · readMark
+     to say     EmptyState · Notice
      elsewhere  the bars: RootNav.jsx (a root's, utilityNav for an inner page,
                 BarAction, BarTextAction) · sheets: SelectField.jsx (SelectSheet,
                 ActionSheet) · icons: UiIcon.jsx · toasts: utils/toast.js
@@ -34,37 +34,32 @@ export const whole = (text) => (typeof text !== 'string' || !/\d-\d/.test(text) 
   : text.split(/(\S*\d-\d\S*)/).map((s, i) => (i % 2 ? <span key={i} className="ui-nowrap">{s}</span> : s)));
 
 /**
- * The lead card: the screen's one warm card and its one filled button ("Continue reading"). `facts` is one line under
- * the name, `aside` its right end ("4 min left"); `pct` 0-100 draws how far (`progress`, a node, draws it instead: Listen's
- * moves by the second). `action.icon` leads the words (Play) where the arrow would end them. `open`: the words above the
- * button open something of their own (the player), with a chevron. `second`: one outlined button beside the filled one.
- * @param {{ label: any, name: any, facts?: any, aside?: any, pct?: number | null, progress?: any,
- *   action: { label: any, onClick: () => void, ariaLabel?: string, busy?: boolean, icon?: string },
- *   second?: { label: any, icon: string, onClick: () => void, ariaLabel?: string } | null, open?: { onClick: () => void, ariaLabel: string } | null,
- *   className?: string, id?: string }} props
+ * The card that plays (Continue listening, The Lord's Word only): a door whose words open it and whose end is a round play
+ * button, as a row's is. Corbin 12-22, on the big warm card with a filled button that stood here: "too prominent, too
+ * gaudy ... clean, our app look, but subdued". `facts` is the one line under the name, `aside` its end ("4 min left"),
+ * `progress` a node that draws how far. `second`: one more round button before the play (Shuffle). A screen reader hears
+ * the label as a heading, then one button that says the words, then the round ones.
+ * @param {{ icon: string, label: any, name: string, facts?: string | null, aside?: string | null, failed?: boolean, progress?: any,
+ *   open: { label: string, onClick: () => void }, action: { label: string, icon: string, onClick: () => void, busy?: boolean },
+ *   second?: { label: string, icon: string, onClick: () => void } | null }} props  every label is the button's whole name
  */
-export function LeadCard({ label, name, facts, aside, pct = null, progress = null, action, second = null, open = null, className = '', id }) {
-  const uid = React.useId();
-  const nameId = (id || uid) + '-name';
-  const words = (
-    <>
-      <span className="ui-eyebrow">{label}</span>
-      <h2 className="ui-lead-name" id={nameId}>{whole(name)}</h2>
-      {facts || aside ? <p className="ui-lead-facts">{facts ? <span>{whole(facts)}</span> : null}{aside ? <span>{aside}</span> : null}</p> : null}
-    </>
-  );
+export function LeadCard({ icon, label, name, facts, aside, failed = false, progress = null, open, action, second = null }) {
+  const line = [facts, aside].filter(Boolean).join(' · ');
   return (
-    <section className={cx('ui-card', 'is-lead', 'ui-lead', open && 'is-open', className)} aria-labelledby={nameId}>
-      {words}
-      {open ? <button type="button" className="ui-lead-open" onClick={open.onClick} aria-label={open.ariaLabel}><UiIcon name="chev" /></button> : null}
-      {progress}
-      {pct != null ? <span className="ui-progress" role="img" aria-label={Math.round(pct) + '% read'}><span style={{ width: Math.max(0, Math.min(100, pct)) + '%' }} /></span> : null}
-      <div className="ui-lead-acts">
-        <button type="button" className={cx('ui-btn', 'is-primary', !action.icon && 'is-go')} onClick={action.onClick} aria-label={action.ariaLabel} aria-busy={action.busy || undefined}>
-          {action.icon ? <UiIcon name={action.icon} filled /> : null}{action.label}{action.icon ? null : <UiIcon name="go" />}
-        </button>
-        {second ? <button type="button" className="ui-btn" onClick={second.onClick} aria-label={second.ariaLabel}><UiIcon name={second.icon} />{second.label}</button> : null}
+    <section className="ui-door is-own ui-lead">
+      <UiIcon name={icon} className="ui-door-icon" />
+      <div className="ui-door-text">
+        <h2 className="ui-eyebrow">{label}</h2>
+        <span className="ui-door-name" aria-hidden="true">{whole(name)}</span>
+        {line ? <span className={cx('ui-door-line', failed && 'listen-failed')} aria-hidden="true">{whole(line)}</span> : null}
+        {progress}
       </div>
+      <button type="button" className="ui-lead-open" onClick={open.onClick} aria-label={open.label} />
+      {[second, action].map((b) => (b ? (
+        <button key={b.icon === 'shuffle' ? 's' : 'p'} type="button" className="ui-row-lead is-play ui-lead-act" onClick={b.onClick} aria-label={b.label} aria-busy={/** @type {any} */ (b).busy || undefined}>
+          <UiIcon name={b.icon} filled={b.icon !== 'shuffle'} />
+        </button>
+      ) : null))}
     </section>
   );
 }
@@ -407,22 +402,19 @@ export function ContentsHero({ label, title, line, children }) {
 }
 
 /**
- * Where the reader is in this place, under a contents page's hero: "Continue" (left open) or "Up next", the name, one line
- * of facts, and how far through. A page nothing has been read in shows none: its first row says the same.
- * @param {{ step: string, title: any, meta?: any, done?: number, total?: number, onClick: () => void }} props
+ * Where the reader is in this place, under a contents page's hero: "Continue" (left open) or "Up next", the name and one
+ * line of facts. A page nothing has been read in shows none: its first row says the same.
+ * @param {{ step: string, title: any, meta?: any, onClick: () => void }} props
  */
-export function NextCard({ step, title, meta, done = 0, total = 0, onClick }) {
+export function NextCard({ step, title, meta, onClick }) {
   return (
-    <button type="button" className="ui-card is-lead ui-row-press sty-next" onClick={onClick}>
-      <span className="sty-next-main">
-        <span className="ui-row-text">
-          <span className="ui-eyebrow">{step}</span>
-          <span className="ui-row-title">{title}</span>
-          {meta ? <span className="ui-row-meta">{meta}</span> : null}
-        </span>
-        <UiIcon name="chev" className="ui-row-chev" />
+    <button type="button" className="ui-card ui-row-press sty-next" onClick={onClick}>
+      <span className="ui-row-text">
+        <span className="ui-eyebrow">{step}</span>
+        <span className="ui-row-title">{title}</span>
+        {meta ? <span className="ui-row-meta">{meta}</span> : null}
       </span>
-      {done > 0 && total > 0 ? <span className="ui-progress" aria-hidden="true"><span style={{ width: Math.round((100 * done) / total) + '%' }} /></span> : null}
+      <UiIcon name="chev" className="ui-row-chev" />
     </button>
   );
 }
@@ -456,11 +448,4 @@ export function HeroTitle({ children }) {
     return () => { live = false; if (ro) ro.disconnect(); if (raf) cancelAnimationFrame(raf); };
   }, [children]);
   return <h1 ref={ref}>{children}</h1>;
-}
-
-/** A read item's one row mark (rule 12): the round tick, whatever the count. How many times it has been read
- * lives in Settings > Reading progress, which drills down to each item (Corbin 11-29: the "×13" moved off the
- * index screens). @param {boolean} read @returns {{ label: string, tick: boolean } | null} */
-export function readMark(read) {
-  return read ? { tick: true, label: 'Read' } : null;
 }

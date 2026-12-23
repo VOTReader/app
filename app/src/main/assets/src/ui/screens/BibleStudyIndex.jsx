@@ -7,7 +7,7 @@
    says where to go next, and one grouped list as The Scriptures of Truth
    has. A part is a row that opens its sections under it. */
 
-import { ContentsHero, ListGroup, ListRow, NextCard, UiButton, readMark as readMarkOf } from '../components/UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, NextCard, UiButton } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
@@ -39,7 +39,6 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
   // The study in reading order: the preface, then each part's sections; a study without parts is its list.
   const order = studyReadingOrder(study);
   const read = (ch) => !!(markAsReadEnabled && ch && isRead(ch.id));
-  const readN = order.filter(read).length;
   const next = studyNextStep(order, currentChapter, read);
 
   // "~N min" in a row's meta line (the one shared chip). Not on a chapter holding
@@ -52,9 +51,6 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
 
   const names = (ch) => (ch.title ? chapterTitleParts(ch.title, head) : { over: '', name: 'Part ' + ch.num });
 
-  /** A read chapter's one mark (the kit's readMark). */
-  const readMark = (ch) => readMarkOf(read(ch));
-
   /** A section's number in the gutter ('' for one without: the preface). A list whose titles count themselves
       ("Section One: ...", "Part One: ...", or untitled ones named "Part 2") has no gutter. */
   const counts = (ch) => !ch.title || /^(Section|Part) /.test(names(ch).over);
@@ -63,7 +59,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
     if (!ch) return null;
     const t = names(ch);
     return (
-      <ListRow key={ch.id} noLead className="sty-row" num={numOf(ch, list)} numLabel="Part" over={t.over || null} title={t.name} meta={minChip(ch)} mark={readMark(ch)}
+      <ListRow key={ch.id} noLead className="sty-row" num={numOf(ch, list)} numLabel="Part" over={t.over || null} title={t.name} meta={minChip(ch)}
         current={ch.id === currentChapter} onClick={() => onSelect(ch.id)} />
     );
   };
@@ -77,12 +73,11 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
       return (
         <ListRow key={'p' + part.num} noLead className="sty-row" num={part.num} numLabel="Part" title={part.title}
           meta={part.subtitle || chip ? <>{part.subtitle}{part.subtitle && chip ? ' · ' : null}{chip}</> : null}
-          mark={readMark(ch)} current={ch.id === currentChapter} onClick={() => onSelect(ch.id)} />
+          current={ch.id === currentChapter} onClick={() => onSelect(ch.id)} />
       );
     }
     const isOpen = expandedPart === part.num;
-    const done = partChapters.filter(read).length;
-    const facts = [part.subtitle, countOf(partChapters.length, 'section'), done ? done + ' read' : ''].filter(Boolean).join(' · ');
+    const facts = [part.subtitle, countOf(partChapters.length, 'section')].filter(Boolean).join(' · ');
     return (
       <React.Fragment key={'p' + part.num}>
         <ListRow noLead className="sty-row sty-part" num={part.num} numLabel="Part" title={part.title} meta={facts}
@@ -92,7 +87,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
     );
   };
 
-  /** The card under the hero: where to go next, and how far through the study the reader is. */
+  /** The card under the hero: where to go next. */
   const nextCard = () => {
     // none read ("Start here") or all read ("Read again"): the first row says the same
     if (!next || (next.k !== 'Continue' && next.k !== 'Up next')) return null;
@@ -102,7 +97,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
     const chip = minChip(next.ch);
     return (
       <NextCard step={next.k} title={t.name} meta={where || chip ? <>{where}{where && chip ? ' · ' : null}{chip}</> : null}
-        done={readN} total={order.length} onClick={() => onSelect(next.ch.id)} />
+        onClick={() => onSelect(next.ch.id)} />
     );
   };
 
@@ -130,8 +125,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
           {onListen ? <div className="hero-play-row"><UiButton small icon="head" onClick={onListen}>Listen</UiButton></div> : null}
         </ContentsHero>
         {nextCard()}
-        <ListGroup label="Contents"
-          aside={readN > 0 ? readN + ' of ' + order.length + ' read' : countOf(study.parts ? study.parts.length : order.length, 'part')}>
+        <ListGroup label="Contents" aside={countOf(study.parts ? study.parts.length : order.length, 'part')}>
           {study.parts ? (
             <>
               {study.prefaceId ? chapterRow(resolveChapter(study.prefaceId), study.parts) : null}

@@ -107,20 +107,17 @@ describe('ChapterIndex — current-chapter marker', () => {
     expect(rows[3].querySelector('.ui-row-meta')).toBeNull();
   });
 
-  it('a longer book shows every chapter by number: read ones say so, the open one is current, a tap opens it', () => {
+  it('a longer book has one way to a chapter too, its row: no second picker of numbers above them (Corbin 12-22)', () => {
     setupGlobals();
     const onSelect = vi.fn();
     const long = { id: 'x', title: 'Long', chapters: Array.from({ length: 9 }, (_, i) => ({ num: i + 1, title: 'T' + (i + 1), verses: [] })) };
     renderIndex({ book: long, onSelect, markAsReadEnabled: true, isRead: (n) => n < 3, currentChapter: 4 });
-    const cells = [...document.querySelectorAll('.ch-num')];
-    expect(cells.map((c) => c.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
-    expect(cells[1].getAttribute('aria-label')).toBe('Chapter 2, read');
-    expect(cells.filter((c) => c.getAttribute('aria-current')).map((c) => c.textContent)).toEqual(['4']);
-    fireEvent.click(cells[6]);
+    expect(document.querySelector('nav.ch-grid, .ch-num')).toBeNull();
+    const rows = [...document.querySelectorAll('.ui-group .sty-row')];
+    expect(rows).toHaveLength(9);
+    expect(rows.filter((r) => r.getAttribute('aria-current')).map((r) => r.querySelector('.ui-row-title').textContent)).toEqual(['T4']);
+    fireEvent.click(rows[6]);
     expect(onSelect).toHaveBeenCalledWith(7);
-    cleanup();
-    renderIndex({});   // three chapters: their names are all in view, so no numbers
-    expect(document.querySelector('.ch-grid')).toBeNull();
   });
 
   it('says where to go next only once there is progress: none at zero, Continue, Up next', () => {
@@ -134,7 +131,8 @@ describe('ChapterIndex — current-chapter marker', () => {
     cleanup();
     renderIndex({ markAsReadEnabled: true, isRead: (n) => n === 1 });
     expect(document.querySelector('.sty-next .ui-eyebrow').textContent).toBe('Up next');
-    expect(document.querySelector('.ui-label-aside').textContent).toBe('1 of 3 read');
+    expect(document.querySelector('.ui-label-aside'), 'nothing on the page counts what has been read (Corbin 12-22)').toBeNull();
+    expect(document.querySelector('.ui-row-mark')).toBeNull();
   });
 
   it('cancels the delayed current-card scroll when navigation unmounts the index', () => {

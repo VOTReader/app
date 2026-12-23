@@ -1,7 +1,5 @@
 // @ts-nocheck — free-var globals stubbed per test (bundle-d)
-/* intuit-fix #40: the Studies shelf said nothing of how far the reader had got; read marks showed only inside a
-   study. A started study's row now says "N of M read" where its size went, counted the way the study's own page
-   counts (the preface, then each part's sections), and only while Mark as read is on. */
+/* The Studies page: what a row says of its study (its size, whether it can be listened to), and the hero's plain words. */
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { StudiesHome } from './StudiesHome.jsx';
@@ -15,7 +13,6 @@ const STUDIES = [
     parts: [{ num: 1, chapterIds: ['l1', 'l2'] }, { num: 2, chapterIds: ['l3'] }] },
   { id: 'trinity', slug: 'trinity', title: 'The Trinity', chapters: [{ id: 't1' }] },
 ];
-const READ = new Set(['p1', 'p2', 'l0', 'l2']);
 
 beforeEach(() => {
   window.ScreenLayout = ({ children }) => <div>{children}</div>;
@@ -25,25 +22,18 @@ beforeEach(() => {
 afterEach(() => { cleanup(); for (const k of GLOBALS) delete window[k]; });
 
 const noop = () => {};
-const home = (markAsReadEnabled) => render(
+const home = () => render(
   <StudiesHome studies={STUDIES} studiesLoading={false} studiesError={null} onRetry={noop} onSelectStudy={noop} onBack={noop}
-    onSearch={noop} markAsReadEnabled={markAsReadEnabled} isStudyChapterRead={(s, ch) => READ.has(ch.id)} />,
+    onSearch={noop} />,
 );
 const metas = () => [...document.querySelectorAll('.sty-row')].map((r) => r.textContent);
 
-describe('Studies shelf: how far you are in each study (intuit-fix #40)', () => {
-  it('a started study says N of M read in place of its size; an unstarted one keeps its size', () => {
-    home(true);
+describe('a row of the Studies page', () => {
+  it('says the study\'s size, never how much of it has been read (Corbin 12-22, as on a volume\'s page)', () => {
+    home();
     const [purity, lamb, trinity] = metas();
-    expect(purity).toContain('2 of 3 read');
-    expect(purity).not.toContain('3 parts');
-    expect(lamb).toContain('2 of 4 read');            // preface + 3 sections, as the study's own page counts
-    expect(trinity).not.toMatch(/read/);
-  });
-
-  it('says nothing of progress while Mark as read is off', () => {
-    home(false);
-    metas().forEach((m) => expect(m).not.toMatch(/ of \d+ read/));
+    expect(purity).toContain('3 parts'); expect(lamb).toContain('2 parts'); expect(trinity).toContain('1 part');
+    metas().forEach((m) => expect(m).not.toMatch(/ of \\d+ read/));
   });
 
   it('the reading order is the one the study page uses: preface, then each part in turn', () => {
@@ -54,7 +44,7 @@ describe('Studies shelf: how far you are in each study (intuit-fix #40)', () => 
 
 describe('StudiesHome -- the hero says what is on the shelf in plain words (intuit-fix #65)', () => {
   it('names the shelf without slashes or "VOT"', () => {
-    const { container } = home(true);
+    const { container } = home();
     const sub = container.querySelector('.sty-hero p').textContent;
     expect(sub).toBe('Studies of the Bible and the Letters, and the Matthew Study Bible');
     expect(sub).not.toMatch(/\/|VOT/);

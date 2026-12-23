@@ -23,7 +23,7 @@ export function GardenDoor({ onOpen, onBack, onSearch, onSettings, onHistory, th
   return (
     <ScreenLayout
       placeKey="garden-door"
-      navChildren={LibraryNav({ onBack, backLabel: 'Volumes', arrows: pageArrows(ends), reading: true, onSettings, onHistory, onSearch, theme, onThemeChange })}
+      navChildren={LibraryNav({ onBack, backLabel: 'Read', arrows: pageArrows(ends), reading: true, onSettings, onHistory, onSearch, theme, onThemeChange })}
     >
       <header className="hero"><div className="hero-content">
         <div className="hero-eyebrow">The Volumes of Truth</div>

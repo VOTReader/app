@@ -40,14 +40,10 @@ describe('HomeOrderStore — DEFAULT_HOME_ORDER constant', () => {
     expect(Object.isFrozen(DEFAULT_HOME_ORDER)).toBe(true);
   });
 
-  it('has exactly 9 entries (the canonical tile count)', () => {
-    expect(DEFAULT_HOME_ORDER.length).toBe(9);
-  });
-
-  it('contains the canonical tile ids', () => {
-    expect(new Set(DEFAULT_HOME_ORDER)).toEqual(new Set([
-      'volumes', 'scriptures', 'answers', 'studies', 'listening', 'songs', 'library', 'settings', 'history',
-    ]));
+  it('is Home as it comes, every card of it (12-22: each can be carried), then the ids older versions knew', () => {
+    expect([...DEFAULT_HOME_ORDER]).toEqual([
+      'now', 'plan', 'volumes', 'scriptures', 'answers', 'studies', 'web', 'garden', 'surprise', 'listening', 'songs', 'library', 'settings', 'history',
+    ]);
   });
 });
 
@@ -62,11 +58,21 @@ describe('HomeOrderStore — get() schema merge', () => {
 
   it('returns a full valid permutation as-is', () => {
     // Same length, same id set, different order.
-    const customOrder = ['settings', 'library', 'history', 'listening', 'volumes', 'answers', 'scriptures', 'studies', 'songs'];
+    const customOrder = ['garden', 'settings', 'library', 'history', 'listening', 'volumes', 'plan', 'answers', 'surprise', 'scriptures', 'studies', 'now', 'songs', 'web'];
     HomeOrderStore.set(customOrder);
 
     const order = HomeOrderStore.get();
     expect(order).toEqual(customOrder);
+  });
+
+  it('GROWS: an order made while only the four doors could move keeps every other card where it stood (12-22)', () => {
+    // Corbin 12-22: "All elements should be draggable". Continue reading and the plan stood above the doors, Scripture Web,
+    // The Garden and Surprise me under them: so they stand until they are carried, whatever the order of the doors.
+    const onHome = (/** @type {string[]} */ o) => o.filter((id) => !['listening', 'songs', 'library', 'settings', 'history'].includes(id));
+    /** @type {any} */ (HomeOrderStore)._cache = ['studies', 'answers', 'scriptures', 'volumes', 'listening', 'songs', 'library', 'settings', 'history'];
+    expect(onHome(HomeOrderStore.get())).toEqual(['now', 'plan', 'studies', 'answers', 'scriptures', 'volumes', 'web', 'garden', 'surprise']);
+    /** @type {any} */ (HomeOrderStore)._cache = ['settings', 'scriptures', 'library', 'history', 'listening', 'songs', 'volumes', 'answers', 'studies'];
+    expect(onHome(HomeOrderStore.get())).toEqual(['now', 'plan', 'scriptures', 'volumes', 'answers', 'studies', 'web', 'garden', 'surprise']);
   });
 
   it('GROWS: a save predating a new tile keeps its arrangement, the tile joins its neighbour', () => {
@@ -80,7 +86,7 @@ describe('HomeOrderStore — get() schema merge', () => {
     ];
 
     expect(HomeOrderStore.get()).toEqual(
-      ['settings', 'library', 'history', 'listening', 'songs', 'volumes', 'scriptures', 'answers', 'studies']);
+      ['now', 'plan', 'settings', 'library', 'history', 'listening', 'songs', 'volumes', 'scriptures', 'answers', 'studies', 'web', 'garden', 'surprise']);
   });
 
   it('GROWS: Songs of the Letters joins right after the Listening Library, wherever the reader moved it', () => {
@@ -90,7 +96,7 @@ describe('HomeOrderStore — get() schema merge', () => {
       'history', 'listening', 'volumes', 'scriptures', 'answers', 'studies', 'library', 'settings',
     ];
     expect(HomeOrderStore.get()).toEqual(
-      ['history', 'listening', 'songs', 'volumes', 'scriptures', 'answers', 'studies', 'library', 'settings']);
+      ['now', 'plan', 'history', 'listening', 'songs', 'volumes', 'scriptures', 'answers', 'studies', 'web', 'garden', 'surprise', 'library', 'settings']);
     /** @type {any} */ (HomeOrderStore)._cache = [
       'volumes', 'scriptures', 'answers', 'studies', 'listening', 'library', 'settings', 'history',
     ];
@@ -110,7 +116,7 @@ describe('HomeOrderStore — get() schema merge', () => {
       'settings', 'library', 'history', 'volumes', 'scriptures', 'studies',
     ];
     expect(HomeOrderStore.get()).toEqual(
-      ['settings', 'library', 'history', 'volumes', 'scriptures', 'answers', 'studies', 'listening', 'songs']);
+      ['now', 'plan', 'settings', 'library', 'history', 'volumes', 'scriptures', 'answers', 'studies', 'web', 'garden', 'surprise', 'listening', 'songs']);
   });
 
   it('SHRINKS: a retired id is dropped in place, the rest of the arrangement survives', () => {
@@ -122,7 +128,7 @@ describe('HomeOrderStore — get() schema merge', () => {
     ];
 
     expect(HomeOrderStore.get()).toEqual(
-      ['settings', 'library', 'history', 'listening', 'songs', 'volumes', 'scriptures', 'answers', 'studies']);
+      ['now', 'plan', 'settings', 'library', 'history', 'listening', 'songs', 'volumes', 'scriptures', 'answers', 'studies', 'web', 'garden', 'surprise']);
   });
 
   it('drops a foreign id from an import payload the same way', () => {
@@ -130,10 +136,9 @@ describe('HomeOrderStore — get() schema merge', () => {
       'history', 'settings', 'library', 'listening', 'studies', 'answers', 'scriptures', 'foreign-id',
     ];
 
-    // 'volumes' was never in the save and precedes every tile by default,
-    // so it lands before the nearest one that follows it: 'scriptures'.
+    // 'volumes' was never in the save: after 'plan', the nearest that precedes it by default.
     expect(HomeOrderStore.get()).toEqual(
-      ['history', 'settings', 'library', 'listening', 'songs', 'studies', 'answers', 'volumes', 'scriptures']);
+      ['now', 'plan', 'volumes', 'history', 'settings', 'library', 'listening', 'songs', 'studies', 'answers', 'scriptures', 'web', 'garden', 'surprise']);
   });
 
   it('dedupes a corrupted save and restores the missing ids beside their neighbours', () => {
@@ -163,7 +168,7 @@ describe('HomeOrderStore — get() schema merge', () => {
 
 describe('HomeOrderStore — set()', () => {
   it('persists a valid order', () => {
-    const customOrder = ['history', 'settings', 'library', 'listening', 'songs', 'studies', 'answers', 'scriptures', 'volumes'];
+    const customOrder = ['history', 'settings', 'library', 'listening', 'songs', 'surprise', 'garden', 'web', 'studies', 'answers', 'scriptures', 'volumes', 'plan', 'now'];
     HomeOrderStore.set(customOrder);
 
     expect(HomeOrderStore.get()).toEqual(customOrder);
@@ -171,7 +176,7 @@ describe('HomeOrderStore — set()', () => {
 
   it('persists a defensive COPY — caller cannot mutate the cache by mutating its input', () => {
     /** @type {any} */
-    const input = ['volumes', 'scriptures', 'answers', 'studies', 'listening', 'songs', 'library', 'settings', 'history'];
+    const input = [...DEFAULT_HOME_ORDER];
     HomeOrderStore.set(input);
 
     // Mutate the caller's array — the saved data should not change.
@@ -180,7 +185,7 @@ describe('HomeOrderStore — set()', () => {
     const stored = HomeOrderStore.get();
     // The stored order still matches DEFAULT_HOME_ORDER (the input's
     // mutation didn't bleed in).
-    expect(stored.length).toBe(9);
+    expect(stored.length).toBe(DEFAULT_HOME_ORDER.length);
     expect(stored).toEqual([...DEFAULT_HOME_ORDER]);
   });
 

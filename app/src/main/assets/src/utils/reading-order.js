@@ -78,6 +78,10 @@ const STUDY_READ = 'bible-study-';
 
 const BOOKS = new Map(BIBLE_BOOKS.map((b) => [String(b[0]), { title: String(b[1]), chapters: Number(b[2]) }]));
 
+/** The studies in the order their page had before both overhauls (Corbin 12-22: "I want the studies listed in order how they
+ *  were"), the Matthew Study Bible second. A new one, not named here yet, comes after them. */
+const STUDY_ORDER = ['more-than-a-man', MATTHEW_STUDY, 'purity', 'state-of-the-dead', 'grace-and-the-law', 'lamb-of-god', 'trinity-exposed', 'odds-chart'];
+
 /** A study's row in the index: [id, title, first number, in parts, chapters]. @param {string} id */
 const studyRow = (id) => READING_INDEX.studies.find((s) => s[0] === id);
 
@@ -110,16 +114,22 @@ function build(index) {
     add(volKey, 'volumes', COL_BY_KEY.get(volKey).label, letters(volKey, index.letters[volKey] || [], index.prefaced.includes(volKey)));
   }
   add('garden', 'garden', GARDEN_NAME, [{ place: GARDEN_DOOR, title: GARDEN_NAME, num: null }]);
-  for (const [id, title, first, , chapters] of index.studies) {
+  const matthew = BOOKS.get('matthew-plain');
+  for (const id of new Set([...STUDY_ORDER, ...index.studies.map((s) => s[0])])) {
+    if (id === MATTHEW_STUDY) {
+      add(id, 'studies', 'Matthew Study Bible', Array.from({ length: matthew ? matthew.chapters : 0 }, (_, i) => ({
+        place: { kind: 'study', studyId: id, chapterId: i + 1 }, title: 'Matthew ' + (i + 1), num: i + 1 })));
+      continue;
+    }
+    const study = index.studies.find((s) => s[0] === id);
+    if (!study) continue;
+    const [, title, first, , chapters] = study;
     add(id, 'studies', studyTitleParts(title).head, chapters.map((/** @type {any} */ row, /** @type {number} */ i) => {
       const num = first + i;
       const [name, own] = Array.isArray(row) ? row : [row, id + '-ch' + num];
       return { place: { kind: 'study', studyId: id, chapterId: own }, title: name, num };
     }));
   }
-  const matthew = BOOKS.get('matthew-plain');
-  add(MATTHEW_STUDY, 'studies', 'Matthew Study Bible', Array.from({ length: matthew ? matthew.chapters : 0 }, (_, i) => ({
-    place: { kind: 'study', studyId: MATTHEW_STUDY, chapterId: i + 1 }, title: 'Matthew ' + (i + 1), num: i + 1 })));
   add(ANSWERS, 'answers', COL_BY_KEY.get(ANSWERS).label, letters(ANSWERS, index.answers, true));
   return out;
 }

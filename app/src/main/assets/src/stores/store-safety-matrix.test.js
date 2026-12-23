@@ -69,7 +69,7 @@ const ROWS = [
   { name: 'vot-prophecy-cards', mod: './prophecy-cards-store.js', exp: 'ProphecyCardsStore', merge: false,
     write: (s, t) => s.setAll({ ...s.getAll(), ['card:' + t]: false }), has: (s, t) => s.getAll()['card:' + t] === false },
   { name: 'vot-home-order', mod: './home-order-store.js', exp: 'HomeOrderStore', merge: false,
-    write: (s, t) => s.set(t === 'a' ? ['library', 'volumes'] : ['history', 'volumes']), has: (s, t) => s.get()[0] === (t === 'a' ? 'library' : 'history') },
+    write: (s, t) => s.set(t === 'a' ? ['library', 'volumes'] : ['history', 'volumes']), has: (s, t) => s.get().indexOf(t === 'a' ? 'library' : 'history') < s.get().indexOf('volumes') },
   { name: 'vot-library-order', mod: './library-order-store.js', exp: 'LibraryOrderStore', merge: false,
     write: (s, t) => s.set(t === 'a' ? ['notes', 'journal'] : ['journal', 'notes']), has: (s, t) => s.get()[0] === (t === 'a' ? 'notes' : 'journal') },
   { name: 'vot-note-default', mod: './note-default-store.js', exp: 'NoteDefaultStore', merge: false,

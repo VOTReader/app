@@ -18,10 +18,14 @@
 import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { readingSections } from '../../utils/reading-order.js';
 
-/** @returns {Array<any>} the loaded studies registry, [] until bible-studies.js lands */
+/** @returns {Array<any>} the loaded studies in the order the Studies page has them, [] until bible-studies.js lands */
 function studiesList() {
-  return typeof BIBLE_STUDIES !== 'undefined' && Array.isArray(BIBLE_STUDIES) ? BIBLE_STUDIES : [];
+  if (typeof BIBLE_STUDIES === 'undefined' || !Array.isArray(BIBLE_STUDIES)) return [];
+  const order = readingSections().map((s) => s.id);
+  const at = (/** @type {any} */ s) => { const i = order.indexOf(s.id); return i < 0 ? order.length : i; };
+  return BIBLE_STUDIES.slice().sort((a, b) => at(a) - at(b));
 }
 
 /**

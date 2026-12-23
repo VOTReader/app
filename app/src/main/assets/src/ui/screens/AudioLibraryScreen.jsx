@@ -2,9 +2,10 @@
    AudioLibraryScreen -- the LISTEN tab's root.
 
    Built as Home is (THE LOOK, 12-22), top to bottom:
-     one card     Continue listening: what is in the player, else the newest recording played, else "Start here"; the
-                  screen's one filled button plays or pauses it. The card IS the player on this root (no mini player
-                  here), so its words open the full player, and "Read" beside Play opens the recording's text
+     one card     Continue listening: what is in the player, else the newest recording played, else "Start here". A door
+                  like the others (Corbin 12-22: the big one was "too gaudy"), with a round play button at its end. It IS
+                  the player on this root (no mini player here), so its words open the full player, where the letter's
+                  own card opens the text; with nothing in the player they play it, as every recording's row does
      four doors   the Volumes, the Bible, Studies, Songs of the Letters, with the pictures those places wear on Home
      Yours        Saved, and Downloads with its live line
      Recently     played: a tap on a row plays it, as in every list of recordings; the one in the card is not repeated
@@ -163,13 +164,12 @@ function ContinueProgress() {
  *   onOpenStudies?: () => void,
  *   onOpenOffline?: () => void,
  *   onOpenSongs?: () => void,
- *   onOpenTrack: (track: any) => void,
  *   startHere?: { name: string, facts: string, onPlay: () => void } | null,
  *   onSearch: () => void,
  *   onSettings: () => void,
  * }} props
  */
-export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, onOpenBible, onOpenOffline, onOpenSongs, onOpenTrack, startHere = null, onSearch, onSettings }) {
+export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, onOpenBible, onOpenOffline, onOpenSongs, startHere = null, onSearch, onSettings }) {
   const library = audioLibraryStore();
   React.useSyncExternalStore(
     React.useCallback((callback) => library && typeof library.subscribe === 'function' ? library.subscribe(callback) : () => {}, [library]),
@@ -238,20 +238,20 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
 
   let lead = null;
   if (resume) {
-    const title = continueTitle(resume);
+    const title = continueTitle(resume), facts = failLine || resume.sub || trackMeta(resume);
+    const says = [title, facts, failLine ? '' : left].filter(Boolean).join(', ').replace(/ · /g, ', ').replace(/\.$/, '');
+    const play = () => (current ? AudioPlayer.toggle() : AudioPlayer.playTrack(resume));
     lead = (
-      <LeadCard id="listen-now" label="Continue listening" name={title}
-        facts={failLine ? <span className="listen-failed">{failLine}</span> : resume.sub || trackMeta(resume)} aside={failLine ? null : left}
+      <LeadCard icon="head" label="Continue listening" name={title} facts={facts} failed={!!failLine} aside={failLine ? null : left}
         progress={current ? <ContinueProgress /> : kept ? <PlayedLine t={kept.t} d={kept.d} /> : null}
-        open={current ? { onClick: () => requestFullPlayer(), ariaLabel: 'Open the player: ' + title + (failLine ? '. ' + failLine.replace(/\.$/, '') : '') } : null}
-        action={{ icon: active ? 'pause' : 'play', label: active ? 'Pause' : 'Play', busy: isLoading, ariaLabel: (active ? 'Pause: ' : 'Play: ') + title,
-          onClick: () => (current ? AudioPlayer.toggle() : AudioPlayer.playTrack(resume)) }}
-        second={hasTextDestination(resume) ? { icon: 'book', label: 'Read', ariaLabel: 'Read: ' + trackName(resume), onClick: () => onOpenTrack(resume) } : null} />
+        open={current ? { onClick: () => requestFullPlayer(), label: 'Open the player: ' + says } : { onClick: play, label: 'Listen: ' + says }}
+        action={{ icon: active ? 'pause' : 'play', busy: isLoading, label: (active ? 'Pause: ' : 'Play: ') + title, onClick: play }} />
     );
   } else if (startHere) {
     lead = (
-      <LeadCard id="listen-now" label="Start here" name={startHere.name} facts={startHere.facts}
-        action={{ icon: 'play', label: 'Play', ariaLabel: 'Play: ' + startHere.name + ', ' + startHere.facts, onClick: startHere.onPlay }} />
+      <LeadCard icon="head" label="Start here" name={startHere.name} facts={startHere.facts}
+        open={{ onClick: startHere.onPlay, label: 'Listen: ' + startHere.name + ', ' + startHere.facts.replace(' · ', ', ') }}
+        action={{ icon: 'play', label: 'Play: ' + startHere.name, onClick: startHere.onPlay }} />
     );
   }
 

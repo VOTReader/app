@@ -15,13 +15,13 @@ import { PlaceContinue } from '../components/PlaceContinue.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { coverageCopy } from '../../utils/audio-coverage.js';
-import { studyTitleParts, studyReadingOrder } from '../../utils/study-titles.js';
+import { studyTitleParts } from '../../utils/study-titles.js';
 import { MATTHEW_STUDY, readingSections } from '../../utils/reading-order.js';
 import { _matthew } from '../../data/scripture-resolution.js';
 
 /**
- * The studies as the page lists them: in reading order (what Next opens after one is the row under it), the Matthew Study
- * Bible among them. A study whose text has not loaded yet is left out until it has.
+ * The studies as the page lists them: in reading order (what Next opens after one is the row under it; the order they had
+ * before the overhauls, reading-order.js STUDY_ORDER), the Matthew Study Bible among them. A study whose text has not loaded yet is left out until it has.
  * @param {(id: string) => any} getStudyById @returns {any[]}
  */
 export function studiesInOrder(getStudyById) {
@@ -32,7 +32,7 @@ export function studiesInOrder(getStudyById) {
   })).filter(Boolean);
 }
 
-export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, onSearch, markAsReadEnabled = false, isStudyChapterRead = null, history = null, onContinue }) {
+export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, onSearch, history = null, onContinue }) {
   // Q8.2: pre-fire the Matthew Study Bible corpus load. By the time the
   // user picks a study from the list, the 618 KB corpus is already
   // downloading in parallel.
@@ -58,15 +58,6 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
      BEFORE the tap. 52 study chapters have no recording at all (align's
      census), which nothing on the way in used to admit. The word carries the
      sentence behind it in its title. A locked study promises nothing yet. */
-  /* intuit-fix #40: a started study says how far the reader has got, "N of M read", where its size went, counted over
-     the order its own page counts (studyReadingOrder); nothing while Mark as read is off or nothing is read yet. */
-  const progressOf = (s) => {
-    if (!markAsReadEnabled || typeof isStudyChapterRead !== 'function') return null;
-    const order = studyReadingOrder(s);
-    const n = order.filter((ch) => isStudyChapterRead(s, ch)).length;
-    return n > 0 ? n + ' of ' + order.length + ' read' : null;
-  };
-
   const factsOf = (s) => {
     if (s.locked) return 'Not ready yet';
     const coverage = studyCoverage(s);
@@ -77,7 +68,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
     // no recording stays "Text only" (hub 09-22: the row admits it before the tap). The title keeps the sentence.
     const label = coverage.state === 'no-recording' ? 'Text only' : detail ? 'Listen to ' + detail
       : coverage.state === 'listening-only' ? 'Listen' : 'Listen along';
-    return <>{progressOf(s) || sizeOf(s)}{' · '}<span className="sty-cov" title={copy.title}>{label}</span></>;
+    return <>{sizeOf(s)}{' · '}<span className="sty-cov" title={copy.title}>{label}</span></>;
   };
 
   return (

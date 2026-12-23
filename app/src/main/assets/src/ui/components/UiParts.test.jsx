@@ -6,27 +6,27 @@ import { UiIcon, UI_ICONS } from './UiIcon.jsx';
 
 afterEach(cleanup);
 
-describe('the lead card and the doors (12-22)', () => {
-  it('the lead card: a section named by its name, facts, how far, and one filled button', () => {
-    const go = vi.fn();
-    const { container } = render(<LeadCard label="Continue reading" name="Rejection" facts="Volume Three" aside="4 min left" pct={40} action={{ label: 'Continue', onClick: go, ariaLabel: 'Continue reading Rejection' }} />);
-    const card = container.querySelector('section.ui-card.is-lead');
-    expect(document.getElementById(card.getAttribute('aria-labelledby')).textContent).toBe('Rejection');
-    expect(card.querySelector('.ui-eyebrow').textContent).toBe('Continue reading');
-    expect(card.querySelector('.ui-lead-facts').textContent).toBe('Volume Three4 min left');
-    expect(card.querySelector('.ui-progress').getAttribute('aria-label')).toBe('40% read');
-    expect(card.querySelector('.ui-progress > span').getAttribute('style')).toMatch(/width:\s*40%/);
-    const btns = card.querySelectorAll('button');
-    expect(btns.length).toBe(1);
-    expect(btns[0].className).toContain('is-primary');
-    expect(btns[0].getAttribute('aria-label')).toBe('Continue reading Rejection');
-    fireEvent.click(btns[0]); expect(go).toHaveBeenCalledTimes(1);
+describe('the card that plays and the doors (12-22)', () => {
+  it('the card that plays: a door whose words open it, a round play button at its end, and no filled button', () => {
+    const open = vi.fn(), play = vi.fn(), shuffle = vi.fn();
+    const { container, getByRole } = render(<LeadCard icon="head" label="Continue listening" name="Rejection" facts="Volume Three" aside="4 min left" progress={<i className="how-far" />}
+      open={{ label: 'Open the player: Rejection, Volume Three, 4 min left', onClick: open }} action={{ icon: 'play', label: 'Play: Rejection', onClick: play }} second={{ icon: 'shuffle', label: 'Shuffle', onClick: shuffle }} />);
+    const card = container.querySelector('section.ui-door.ui-lead');
+    expect(getByRole('heading', { level: 2 }).textContent).toBe('Continue listening');
+    expect(card.querySelector('.ui-door-line').textContent).toBe('Volume Three · 4 min left');
+    expect(card.querySelector('.how-far')).not.toBeNull();
+    // the words are drawn, and said once: by the button that lies over them
+    for (const s of ['.ui-door-name', '.ui-door-line']) expect(card.querySelector(s).getAttribute('aria-hidden'), s).toBe('true');
+    expect([...card.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open the player: Rejection, Volume Three, 4 min left', 'Shuffle', 'Play: Rejection']);
+    expect(card.querySelector('.is-primary')).toBeNull();
+    card.querySelectorAll('button').forEach((b) => fireEvent.click(b));
+    expect([open, shuffle, play].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
   });
 
-  it('nothing it was not given: no facts line, no bar', () => {
-    const { container } = render(<LeadCard label="Start here" name="Genesis 1" action={{ label: 'Start', onClick: () => {} }} />);
-    expect(container.querySelector('.ui-lead-facts')).toBeNull();
-    expect(container.querySelector('.ui-progress')).toBeNull();
+  it('nothing it was not given: no facts line, no second button', () => {
+    const { container } = render(<LeadCard icon="head" label="Start here" name="Genesis 1" open={{ label: 'Listen: Genesis 1', onClick: () => {} }} action={{ icon: 'play', label: 'Play: Genesis 1', onClick: () => {} }} />);
+    expect(container.querySelector('.ui-door-line')).toBeNull();
+    expect(container.querySelectorAll('button')).toHaveLength(2);
   });
 
   it('a door is one button, read as label, name, line; the slim one is its name alone; extras land on the button', () => {

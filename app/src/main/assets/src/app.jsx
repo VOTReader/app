@@ -459,15 +459,15 @@ function App() {
       else setGardenWarningOpen(true);
     }
   };
-  /* walk #76: the Garden has a door on Home's Explore row as well as the Volumes page's last row. Its Back (the
-     screen's and the phone's) goes where the reader came in: Home through that door (navOrigin.garden), else Volumes. */
+  /* walk #76: the Garden's Back (the screen's and the phone's) goes where the reader came in (navOrigin.garden), else
+     Home, the one place it is found since 12-22 (Corbin). */
   const openGardenFromHome = () => {
     setNavOrigin({ screen: "home", garden: true, returnOrigin: navOriginRef.current || null });
     handleVolumeSelect("garden");
   };
   const goGardenBack = () => {
     const o = navOriginRef.current;
-    if (o && o.garden) goNavOrigin();else goVolumesHome();
+    if (o && o.garden) goNavOrigin();else goHome();
   };
 
   /* handleSearchSelect (80-line result dispatcher) + handleSearchCommand

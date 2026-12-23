@@ -655,7 +655,7 @@ describe('ProphecyCardsStore.setAll', () => {
    ═══════════════════════════════════════════════════════════════ */
 describe('HomeOrderStore.set', () => {
   it('persists a valid order', () => {
-    const customOrder = ['settings', 'library', 'history', 'listening', 'songs', 'volumes', 'answers', 'scriptures', 'studies'];
+    const customOrder = [...DEFAULT_HOME_ORDER].reverse();
     HomeOrderStore.set(customOrder);
     expect(HomeOrderStore.get()).toEqual(customOrder);
   });

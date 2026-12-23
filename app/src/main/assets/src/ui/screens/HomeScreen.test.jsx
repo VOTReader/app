@@ -1,6 +1,7 @@
 // @ts-nocheck — free-var globals stubbed per test (bundle-d screen contract)
-/* HomeScreen — the READ tab's root, the kept mockup (12-22): the mark and three icons in the bar, the two titles, one card
-   (Continue, or where to start), the plan's own card, four doors in the reader's order, Scripture Web, The Garden, Surprise me. */
+/* HomeScreen — the READ tab's root, the kept mockup (12-22): the mark and three icons in the bar, the two titles, and one
+   column of cards, all alike and all in the reader's own order: Continue reading (or where to start), the plan while one
+   runs, the four doors, Scripture Web, The Garden, Surprise me. */
 
 import 'fake-indexeddb/auto';   // the plan tests save runs in ReadingPlanStore (IDB); a failed save's toast would leak
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
@@ -20,7 +21,7 @@ function setupGlobals() {
   globalThis.ThemeBtn = () => null;
   globalThis.NavButtons = NavButtons;
   globalThis.HomeOrderStore = {
-    get: () => ['volumes', 'scriptures', 'studies', 'listening', 'library', 'settings', 'history'],
+    get: () => ['now', 'plan', 'volumes', 'scriptures', 'studies', 'answers', 'web', 'garden', 'surprise', 'listening', 'library', 'settings', 'history'],
     set: () => {},
   };
   globalThis.translationLabel = () => 'NKJV';
@@ -47,7 +48,8 @@ const renderHome = (props = {}) => render(
   />
 );
 
-const doorNames = () => [...document.querySelectorAll('.home-tile .ui-door-name')].map((t) => t.textContent);
+const cards = () => [...document.querySelectorAll('.home-tile')];
+const doorNames = () => cards().map((t) => (t.querySelector('.ui-door-name') || t).textContent);
 const LETTER = { type: 'letter', letterId: 'chosen-by-god', letterTitle: 'Chosen by God', letterNum: 1, volumeScreen: 'vot-one-index', ts: 2 };
 
 describe('HomeScreen — the Read root', () => {
@@ -66,13 +68,13 @@ describe('HomeScreen — the Read root', () => {
     expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull();
   });
 
-  it('reads top to bottom: the titles, one card, the four doors, Scripture Web, The Garden, Surprise me; no Listen, no Today', () => {
+  it('reads top to bottom: the titles, Continue reading, the four doors, Scripture Web, The Garden, Surprise me; no Listen, no Today', () => {
     setupGlobals();
     const { container } = renderHome({ history: [LETTER], onContinue: vi.fn(), onGarden: vi.fn() });
     expect([...container.querySelectorAll('.home-head > p')].map((p) => p.textContent)).toEqual(['The Volumes of Truth', '&', 'The Scriptures of Truth']);
     expect([...container.querySelectorAll('.home-root button')].map((b) => (b.querySelector('.ui-door-name') || b).textContent))
-      .toEqual(['Continue', 'The Volumes of Truth', 'The Bible', 'Studies', 'Answers Only God Can Give', 'Scripture Web', 'The Garden', 'Surprise me']);
-    expect(container.querySelectorAll('.is-primary').length).toBe(1);   // one filled button a screen
+      .toEqual(['Chosen by God', 'The Volumes of Truth', 'The Bible', 'Studies', 'Answers Only God Can Give', 'Scripture Web', 'The Garden', 'Surprise me']);
+    expect(container.querySelector('.is-primary, .ui-progress'), 'every card alike: nothing filled (Corbin 12-22: "too prominent too gaudy")').toBeNull();
     expect(container.textContent).not.toMatch(/Listen|Today|Start a reading plan/);
     expect(container.querySelector('.root-search, .upnext, .root-section')).toBeNull();
   });
@@ -86,19 +88,20 @@ describe('HomeScreen — the Read root', () => {
     expect(onSelect.mock.calls.map((c) => c[0])).toEqual(['volumes', 'answers']);
   });
 
-  it('keeps the four in the saved order, ignores the ids that left Home, and adds any it lacks', () => {
-    expect(readTileOrder(['history', 'studies', 'library', 'volumes'])).toEqual(['studies', 'volumes', 'scriptures', 'answers']);
+  it('keeps the cards in the saved order, ignores the ids that left Home, and adds any it lacks', () => {
+    expect(readTileOrder(['history', 'studies', 'library', 'garden', 'volumes'])).toEqual(['studies', 'garden', 'volumes', ...READ_TILES.filter((id) => !['studies', 'garden', 'volumes'].includes(id))]);
     expect(readTileOrder(null)).toEqual([...READ_TILES]);
   });
 
-  it('Alt+arrow moves a door, stores it and says so', () => {
+  it('Alt+arrow moves a card past the next one on the page, stores it and says so', () => {
     setupGlobals();
     HomeOrderStore.set = vi.fn();
-    renderHome();
-    fireEvent.keyDown(document.querySelectorAll('.home-tile')[1], { key: 'ArrowUp', altKey: true });
+    renderHome({ history: [LETTER], onContinue: vi.fn() });
+    fireEvent.keyDown(cards()[0], { key: 'ArrowDown', altKey: true });   // no plan runs: its place between the two is stepped over
     expect(HomeOrderStore.set).toHaveBeenCalledTimes(1);
-    expect(readTileOrder(HomeOrderStore.set.mock.calls[0][0]).slice(0, 2)).toEqual(['scriptures', 'volumes']);
-    expect(screen.getByRole('status').textContent).toBe('The Bible moved up.');
+    expect(HomeOrderStore.set.mock.calls[0][0].slice(0, 4)).toEqual(['volumes', 'plan', 'now', 'scriptures']);
+    expect(screen.getByRole('status').textContent).toBe('Continue reading moved down.');
+    expect(doorNames().slice(0, 3)).toEqual(['The Volumes of Truth', 'Chosen by God', 'The Bible']);
   });
 
   it('keeps corpora idle until a destination is approached, even with Surprise enabled', () => {
@@ -132,9 +135,9 @@ describe('HomeScreen — the Read root', () => {
   });
 });
 
-/* Hold a door and carry it (use-hold-to-move.js): the order is saved under the ids Home no longer shows too, and the click
-   that ends a drag opens nothing. */
-describe('HomeScreen — hold a door to move it', () => {
+/* Hold a card and carry it (use-hold-to-move.js), any of them (Corbin 12-22: "All elements should be draggable"): the order is
+   saved under the ids Home does not show too, and the click that ends a drag opens nothing. */
+describe('HomeScreen — hold a card to move it', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
   const boxes = [0, 80, 160, 240].map((top) => ({ top, height: 70 }));
@@ -151,7 +154,7 @@ describe('HomeScreen — hold a door to move it', () => {
     HomeOrderStore.set = vi.fn();
     const onSelect = vi.fn();
     renderHome({ onSelect });
-    const doors = [...document.querySelectorAll('.home-tile')];
+    const doors = cards();
     doors.forEach((d, i) => { d.getBoundingClientRect = () => ({ top: i * 80, height: 70, left: 0, width: 300, bottom: i * 80 + 70, right: 300 }); });
     const at = (type, y) => { const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 50, clientY: y, button: 0 }); Object.defineProperty(e, 'pointerId', { value: 1 }); Object.defineProperty(e, 'pointerType', { value: 'touch' }); return e; };
     act(() => { doors[0].dispatchEvent(at('pointerdown', 30)); });
@@ -162,10 +165,60 @@ describe('HomeScreen — hold a door to move it', () => {
     act(() => { document.dispatchEvent(at('pointerup', 200)); });
     act(() => { doors[0].click(); });
     act(() => { vi.advanceTimersByTime(300); });
-    expect(HomeOrderStore.set.mock.calls).toEqual([[['scriptures', 'studies', 'volumes', 'answers', 'listening', 'library', 'settings', 'history']]]);
-    expect(doorNames()).toEqual(['The Bible', 'Studies', 'The Volumes of Truth', 'Answers Only God Can Give']);
+    expect(HomeOrderStore.set.mock.calls).toEqual([[['now', 'plan', 'scriptures', 'studies', 'volumes', 'answers', 'web', 'garden', 'surprise', 'listening', 'library', 'settings', 'history']]]);
+    expect(doorNames()).toEqual(['The Bible', 'Studies', 'The Volumes of Truth', 'Answers Only God Can Give', 'Scripture Web', 'Surprise me']);
     expect(doors.every((d) => !d.style.transform && !d.classList.contains('is-lifted'))).toBe(true);
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  const press = (type, y) => { const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 50, clientY: y, button: 0 }); Object.defineProperty(e, 'pointerId', { value: 1 }); return e; };
+  it('every card can be carried: Continue reading to the bottom, Surprise me to the top', () => {
+    setupGlobals();
+    let saved = HomeOrderStore.get();
+    HomeOrderStore.get = () => saved; HomeOrderStore.set = (o) => { saved = o; };
+    const onContinue = vi.fn(), onSurprise = vi.fn();
+    renderHome({ history: [LETTER], onContinue, onSurprise, onGarden: vi.fn() });
+    const place = () => cards().forEach((d, i) => { d.getBoundingClientRect = () => ({ top: i * 80, height: 70, left: 0, width: 300, bottom: i * 80 + 70, right: 300 }); });
+    const carry = (el, from, to) => {
+      place();
+      act(() => { el.dispatchEvent(press('pointerdown', from)); });
+      act(() => { vi.advanceTimersByTime(500); });
+      act(() => { document.dispatchEvent(press('pointermove', to)); });
+      act(() => { document.dispatchEvent(press('pointerup', to)); });
+      act(() => { el.click(); });
+      act(() => { vi.advanceTimersByTime(700); });
+    };
+    carry(cards()[0], 30, 900);
+    expect(doorNames()).toEqual(['The Volumes of Truth', 'The Bible', 'Studies', 'Answers Only God Can Give', 'Scripture Web', 'The Garden', 'Surprise me', 'Chosen by God']);
+    carry(cards()[6], 6 * 80 + 30, 10);
+    expect(doorNames()).toEqual(['Surprise me', 'The Volumes of Truth', 'The Bible', 'Studies', 'Answers Only God Can Give', 'Scripture Web', 'The Garden', 'Chosen by God']);
+    expect(onContinue).not.toHaveBeenCalled(); expect(onSurprise).not.toHaveBeenCalled();
+    expect(saved.filter((id) => !READ_TILES.includes(id)), 'the ids Home does not show keep their own places').toEqual(['listening', 'library', 'settings', 'history']);
+  });
+
+  it('held at the bottom of the screen a card takes the page along, and stays under the finger', () => {
+    setupGlobals();
+    const Bare = globalThis.ScreenLayout;
+    globalThis.ScreenLayout = (p) => <div className="screen-scroll"><Bare {...p} /></div>;
+    renderHome({ history: [LETTER], onContinue: vi.fn() });
+    const page = document.querySelector('.screen-scroll');
+    page.getBoundingClientRect = () => ({ top: 56, bottom: 456, height: 400, left: 0, right: 300, width: 300 });
+    cards().forEach((d, i) => { d.getBoundingClientRect = () => ({ top: 60 + i * 80 - page.scrollTop, height: 70, left: 0, width: 300, bottom: 130 + i * 80 - page.scrollTop, right: 300 }); });
+    const card = cards()[0];
+    act(() => { card.dispatchEvent(press('pointerdown', 90)); });
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(page.scrollTop, 'a card only lifted leaves the page alone').toBe(0);
+    act(() => { document.dispatchEvent(press('pointermove', 300)); });
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(page.scrollTop, 'in the middle too').toBe(0);
+    act(() => { document.dispatchEvent(press('pointermove', 450)); });
+    act(() => { vi.advanceTimersByTime(500); });
+    const went = page.scrollTop;
+    expect(went).toBeGreaterThan(30);
+    expect(card.style.transform).toBe('translateY(' + (360 + went) + 'px) scale(1.02)');
+    act(() => { document.dispatchEvent(press('pointerup', 450)); });
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(page.scrollTop, 'let go, it stands still').toBe(went);
   });
 });
 
@@ -284,9 +337,8 @@ describe('NavButtons — the icon cluster names itself', () => {
   });
 });
 
-/* The one card (12-22, Corbin's second round): the reader's own newest place, never a plan. The plan has its own quiet card
-   and leads only while nothing else has been read. */
-describe('HomeScreen — the one card, and the plan beside it', () => {
+/* The reader's own two cards (12-22): his newest place, never a plan, and the plan beside it. Both as quiet as the doors. */
+describe('HomeScreen — Continue reading, and the plan', () => {
   afterEach(() => { delete globalThis.COL_BY_INDEX_SC; delete globalThis.READ_VERSION_ID; delete globalThis.ReadingStatsStore; delete globalThis.readingMinutes; delete window.ReadingPlanStore; localStorage.clear(); });
 
   it('continues the newest place in one tap, named by its title and place', () => {
@@ -294,43 +346,40 @@ describe('HomeScreen — the one card, and the plan beside it', () => {
     globalThis.COL_BY_INDEX_SC = new Map([['vot-one-index', { label: 'Volume One', readKey: 'volume-one' }]]);
     const onContinue = vi.fn();
     const { container } = renderHome({ history: [LETTER, { ...LETTER, letterTitle: 'Older', ts: 1 }], onContinue, onStartHere: vi.fn() });
-    const card = container.querySelector('.ui-lead');
-    expect(card.textContent).toBe('Continue readingChosen by GodVolume One · Letter 1Continue');
-    expect(card.querySelector('.ui-progress')).toBeNull();   // nothing recorded: no bar, no guess
-    fireEvent.click(screen.getByRole('button', { name: 'Continue: Chosen by God, Volume One · Letter 1' }));
+    const card = container.querySelector('.home-now');
+    expect(card.textContent).toBe('Continue readingChosen by GodVolume One · Letter 1');   // nothing recorded: no guess at what is left
+    fireEvent.click(card);
     expect(onContinue).toHaveBeenCalledWith(LETTER);
-    expect(screen.queryByRole('button', { name: /^Begin/ })).toBeNull();
+    expect(container.textContent).not.toContain('Start here');
   });
 
-  it('says how far and what is left, from the read tracker\'s own record', () => {
+  it('says what is left, from the read tracker\'s own record', () => {
     setupGlobals();
     globalThis.COL_BY_INDEX_SC = new Map([['vot-one-index', { label: 'Volume One', readKey: 'volume-one' }]]);
     globalThis.READ_VERSION_ID = 'v1';
     globalThis.readingMinutes = (words) => Math.round(words / 230);
     const records = { 'v1:volume-one:chosen-by-god': { b: 10, c: [0, 1, 2, 3], w: 600, tw: 1500, t: 1 } };
     globalThis.ReadingStatsStore = { getProgress: (k) => records[k] || null, measuredWpm: () => null };
-    const { container, rerender } = renderHome({ history: [LETTER], onContinue: vi.fn() });
-    expect(container.querySelector('.ui-lead-facts').textContent).toBe('Volume One · Letter 14 min left');
-    expect(container.querySelector('.ui-progress').getAttribute('aria-label')).toBe('40% read');
+    const { container } = renderHome({ history: [LETTER], onContinue: vi.fn() });
+    expect(container.querySelector('.home-now .ui-door-line').textContent).toBe('Volume One · Letter 1 · 4 min left');
     records['v1:volume-one:chosen-by-god'] = { b: 2, c: [0, 1], t: 1 };
     cleanup();
-    expect(renderHome({ history: [LETTER], onContinue: vi.fn() }).container.querySelector('.ui-lead-facts').textContent).toBe('Volume One · Letter 1Read');
-    void rerender;
+    expect(renderHome({ history: [LETTER], onContinue: vi.fn() }).container.querySelector('.home-now .ui-door-line').textContent).toBe('Volume One · Letter 1 · Read');
   });
 
   it('before any reading it says where to begin, which opens the first letter', () => {
     setupGlobals();
     const onStartHere = vi.fn();
     const { container } = renderHome({ history: [], onContinue: vi.fn(), onStartHere });
-    expect(container.querySelector('.ui-lead').textContent).toBe('Start hereChosen by GodVolume One · Letter 1Begin');
-    fireEvent.click(screen.getByRole('button', { name: 'Begin: Chosen by God, Volume One, Letter 1' }));
+    expect(container.querySelector('.home-now').textContent).toBe('Start hereChosen by GodVolume One · Letter 1');
+    fireEvent.click(container.querySelector('.home-now'));
     expect(onStartHere).toHaveBeenCalledTimes(1);
   });
 
   it('with History switched off there is no card', () => {
     setupGlobals();
     renderHome({ historyEnabled: false, history: [LETTER], onContinue: vi.fn(), onStartHere: vi.fn() });
-    expect(document.querySelector('.ui-lead')).toBeNull();
+    expect(document.querySelector('.home-now')).toBeNull();
   });
 
   const openPlans = vi.fn();
@@ -349,23 +398,23 @@ describe('HomeScreen — the one card, and the plan beside it', () => {
   it('a running plan is its own card under Continue, and opens the plan; a Bible plan never wakes the Volumes', async () => {
     await withPlan();
     const { container } = renderHome({ history: [LETTER], onContinue: vi.fn() });
-    expect(container.querySelector('.ui-lead-name').textContent).toBe('Chosen by God');
-    expect(container.querySelector('.ui-lead').textContent).not.toMatch(/Bible in a Year|Genesis/);
+    expect(container.querySelector('.home-now').textContent).toMatch(/^Continue readingChosen by God/);
+    expect(container.querySelector('.home-now').textContent).not.toMatch(/Bible in a Year|Genesis/);
     const plan = container.querySelector('.home-plan');
     expect(plan.textContent).toMatch(/^Reading plan · Day 1Genesis 1-3The Bible · \d+ min$/);
-    expect(container.querySelector('.ui-lead').compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector('.home-now').compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(plan);
     expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'r1' }]);
     expect(window.__loadVotCorpus).not.toHaveBeenCalled();
   });
 
-  it('with nothing else read the plan stands first, alone: no Start here beside it and no second plan card', async () => {
+  it('with nothing else read the plan stands first, alone: no Start here beside it', async () => {
     await withPlan();
     const { container } = renderHome({ history: [], onStartHere: vi.fn() });
-    expect(container.querySelector('.ui-lead').textContent).toMatch(/^Your reading planGenesis 1-3The Bible · \d+ minRead$/);
-    expect(container.querySelector('.home-plan')).toBeNull();
+    expect(doorNames()[0]).toBe('Genesis 1-3');
+    expect(container.querySelector('.home-now')).toBeNull();
     expect(container.textContent).not.toContain('Start here');
-    fireEvent.click(container.querySelector('.ui-lead button'));
+    fireEvent.click(container.querySelector('.home-plan'));
     expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'r1' }]);
   });
 

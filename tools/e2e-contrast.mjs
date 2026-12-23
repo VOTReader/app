@@ -361,7 +361,7 @@ async function runTheme(theme) {
   await step('bible', async () => {
     await tab('Read'); await tap('^(the )?(holy scripture|holy bible|bible|scriptures)'); await stop('bible-landing');
     await tap('^old testament'); await tap('^genesis'); await sleep(600); await stop('bible-book');
-    await ev(() => { const b = [...document.querySelectorAll('.screen-scroll button, .screen-scroll [role="button"]')].find((x) => /^(chapter )?1$/i.test((x.getAttribute('aria-label') || x.textContent).trim())); if (!b) throw new Error('no chapter 1'); b.click(); }); await sleep(1500); await top(); await stop('bible-chapter');
+    await ev(() => { const b = [...document.querySelectorAll('.screen-scroll button, .screen-scroll [role="button"]')].find((x) => /^chapter 1(\D|$)/i.test((x.getAttribute('aria-label') || x.textContent).trim())); if (!b) throw new Error('no chapter 1'); b.click(); }); await sleep(1500); await top(); await stop('bible-chapter');
   });
   await step('study', async () => { await tab('Read'); await tap('^(bible )?stud(y|ies)'); await stop('studies'); await ev(() => { const r = document.querySelectorAll('.ui-row-press, .ui-row'); if (r[0]) r[0].click(); }); await sleep(1500); await top(); await stop('study'); });
 
@@ -404,7 +404,7 @@ async function runTheme(theme) {
   });
 
   // the Garden
-  await step('garden', async () => { await tab('Read'); await tap('volumes of truth'); await tap('a return to the garden'); await stop('garden-gate'); await tap('^open the garden'); await sleep(2000); await stop('garden-page'); await esc(2); await ev(() => window.__screenBack && window.__screenBack()); });
+  await step('garden', async () => { await tab('Read'); await tap('^the garden'); await stop('garden-gate'); await tap('^open the garden'); await sleep(2000); await stop('garden-page'); await esc(2); await ev(() => window.__screenBack && window.__screenBack()); });
 
   // toasts
   await step('toast', async () => { await tab('Read'); await ev(() => window.showToast && window.showToast({ id: 'vot-toast-ctx', className: 'vot-toast', text: 'Saved to your notes', durationMs: 20000 })); await sleep(700); await stop('toast'); });

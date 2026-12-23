@@ -86,19 +86,16 @@ describe('VolumeLetterIndex — "~N min" reading-time chip', () => {
   });
 });
 
-describe('VolumeLetterIndex — read marks', () => {
-  const rowMark = (c) => c.querySelector('.ui-group .ui-row-mark');
-  it('a read letter renders the round tick named Read', () => {
-    const { container } = renderIndex({ markAsReadEnabled: true, isRead: () => true });
-    expect(rowMark(container).classList.contains('is-tick')).toBe(true);
-    expect(rowMark(container).getAttribute('aria-label')).toBe('Read');
-  });
-
-  it('a letter read many times still shows only the tick: the count lives in Settings > Reading progress (11-29)', () => {
-    const { container } = renderIndex({ markAsReadEnabled: true, isRead: () => true, readCount: () => 13 });
-    expect(rowMark(container).classList.contains('is-tick')).toBe(true);
-    expect(container.textContent).not.toContain('×');
-    expect(container.textContent).not.toContain('13 times');
+describe('VolumeLetterIndex — what has been read', () => {
+  it('is not marked: no "29 of 29 read", no check beside a letter, no bar (Corbin 12-22)', () => {
+    for (const isRead of [() => true, (id) => id === 'the-wide-path']) {
+      const { container } = renderIndex({ markAsReadEnabled: true, isRead });
+      expect(container.querySelector('.ui-row-mark')).toBeNull();
+      expect(container.querySelector('.ui-progress')).toBeNull();
+      expect(container.querySelector('.ui-label-aside').textContent).toMatch(/^\d+ letters?$/);
+      expect(container.textContent).not.toMatch(/\bread\b/i);
+      cleanup();
+    }
   });
 });
 
@@ -133,11 +130,10 @@ describe('VolumeLetterIndex — the kit page (vot-ui 2026-11-15)', () => {
     cleanup();
     expect(renderIndex({ letters: [LETTER_A, B], markAsReadEnabled: true, isRead: () => true }).container.querySelector('.sty-next')).toBeNull();
   });
-  it('one read: the card says Up next and the group says 1 of 2 read', () => {
+  it('one read: the card says Up next', () => {
     const { container } = renderIndex({ letters: [LETTER_A, B], markAsReadEnabled: true, isRead: (id) => id === 'the-wide-path' });
     expect(container.querySelector('.sty-next').textContent).toContain('Up next');
     expect(container.querySelector('.sty-next').textContent).toContain('The Seventh Day');
-    expect(container.textContent).toContain('1 of 2 read');
   });
   it('the preface opens through onSelectPreface and its meta line starts "Preface"', () => {
     const got = [];

@@ -107,11 +107,12 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     renderScreen({ onOpenSaved });
     expect(screen.getByRole('heading', { level: 1, name: 'Listen' })).toBeTruthy();
     expect(screen.getByText('Continue listening')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'The Narrow Path' })).toBeTruthy();   // no part label: the title alone
+    expect(document.querySelector('.ui-lead .ui-door-name').textContent).toBe('The Narrow Path');   // no part label: the title alone
+    expect(document.querySelector('.is-primary'), 'a quiet card, no filled button (Corbin 12-22)').toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Play: The Narrow Path' }));
     expect(player.playTrack).toHaveBeenCalledWith(recentTrack);
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['The Narrow Path', 'Listen to', 'Yours']);   // the card's recording is not listed again under it
-    expect([...document.querySelectorAll('.ui-door-name')].map((n) => n.textContent)).toEqual(['The Volumes of Truth', 'The Bible']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Continue listening', 'Listen to', 'Yours']);   // the card's recording is not listed again under it
+    expect([...document.querySelectorAll('button.ui-door .ui-door-name')].map((n) => n.textContent)).toEqual(['The Volumes of Truth', 'The Bible']);
     // The saved shelf is a doorway, with its count.
     expect(screen.queryByText('The Wide Path')).toBeNull();
     const saved = screen.getByRole('button', { name: /^Saved/ });
@@ -133,8 +134,9 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     renderScreen({ startHere: { name: 'Chosen by God', facts: 'Volume One · Letter 1', onPlay } });
     expect(screen.queryByText('Continue listening')).toBeNull();
     expect(screen.queryByText('Recently played')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Play: Chosen by God, Volume One · Letter 1' }));
-    expect(onPlay).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Play: Chosen by God' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Listen: Chosen by God, Volume One, Letter 1' }));
+    expect(onPlay).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('button', { name: /^Saved/ }).textContent).toBe('SavedWhat you star is listed here');
   });
 
@@ -176,18 +178,15 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     expect(onOpenBible).toHaveBeenCalledTimes(1);
   });
 
-  it('the active recording: its progress, pause, and its text from Read', () => {
+  it('the active recording: its progress and pause', () => {
     setPlayerState({ queue: [savedTrack], qi: 0, status: 'playing', time: 48, duration: 120 });
-    const openTrack = vi.fn();
-    renderScreen({ onOpenTrack: openTrack });
+    renderScreen();
     expect(screen.getByText('Continue listening'), 'au-root: always Continue listening').toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open the player: The Wide Path · Part 1' })).toBeTruthy();
-    expect(document.querySelector('.ui-lead-facts').textContent).toBe('Volume One1 min left');
+    expect(screen.getByRole('button', { name: 'Open the player: The Wide Path, Part 1, Volume One, 1 min left' })).toBeTruthy();
+    expect(document.querySelector('.ui-lead .ui-door-line').textContent).toBe('Volume One · 1 min left');
     expect(screen.getByRole('progressbar', { name: 'Playback position' }).getAttribute('aria-valuenow')).toBe('40');
     fireEvent.click(screen.getByRole('button', { name: 'Pause: The Wide Path · Part 1' }));
     expect(player.toggle).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Read: The Wide Path' }));
-    expect(openTrack).toHaveBeenCalledWith(savedTrack);
   });
 
   // FIXA (REVIEW-listen 1): the mini bar hides on this root, so the card is the way to the full player, and a failed
@@ -198,19 +197,21 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     const off = onFullPlayerRequest(asked);
     try {
       renderScreen();
-      fireEvent.click(screen.getByRole('button', { name: 'Open the player: The Wide Path · Part 1' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Open the player: The Wide Path, Part 1/ }));
       expect(asked).toHaveBeenCalledTimes(1);
       cleanup();
       setPlayerState({ queue: [savedTrack], qi: 0, status: 'paused', failed: 'signal', time: 48, duration: 120 });
       renderScreen();
       expect(screen.getByText('You’re offline. Your place is kept.')).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Open the player: The Wide Path · Part 1. You’re offline. Your place is kept' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Open the player: The Wide Path, Part 1, You’re offline. Your place is kept' })).toBeTruthy();
     } finally { off(); }
   });
 
-  it('with nothing in the player, the card has nothing to open: its play continues the newest recording', () => {
+  it('with nothing in the player, the card has nothing to open: its words play the newest recording, as a row does', () => {
     renderScreen();
     expect(screen.queryByRole('button', { name: /^Open the player/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Listen: The Narrow Path/ }));
+    expect(player.playTrack).toHaveBeenCalledWith(recentTrack);
   });
 
   it('the Continue title says a Bible chapter once ("Genesis 1"), and a letter’s part', () => {
