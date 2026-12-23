@@ -1522,7 +1522,7 @@
       .np-sheet-backdrop { position: fixed; inset: 0; z-index: 260; background: var(--scrim, rgba(0, 0, 0, 0.62)); animation: audio-manager-fade 0.16s ease-out; }
       .np-sheet {
         position: fixed; z-index: 261; left: 50%; bottom: max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)); transform: translateX(-50%);
-        width: min(620px, 100%); max-height: calc(88vh - var(--inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain;
+        width: min(620px, 100%); max-height: calc(88dvh - var(--inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain;
         /* FIXC: the lift (bottom) already clears --inset-bottom, the APK's nav bar; the padding adds only what a
            browser's own safe area asks beyond it (it added the whole inset again, a nav bar's blank band). */
         padding: var(--sp-2) var(--sp-4) calc(var(--sp-4) + max(0px, env(safe-area-inset-bottom, 0px) - var(--inset-bottom, 0px))); background: var(--sheet); color: var(--text-1);
@@ -2626,7 +2626,7 @@
     /* n166 the other editions (EditionCompare.jsx), under the words: a row each on hairlines */
     .sc-compare { margin-top:14px; }
     /* The verse's own sheet (12-22, VerseSheet): one height for its three lists, which scroll under the head. */
-    .select-sheet.verse-sheet { display:flex; flex-direction:column; height:clamp(75vh, 36rem, 92vh); max-height:min(92vh, 48rem); padding-bottom:0; overflow:hidden; outline:none; }   /* rem: taller with the reader's text */
+    .select-sheet.verse-sheet { display:flex; flex-direction:column; height:clamp(75dvh, 36rem, 92dvh); max-height:min(92dvh, 48rem); padding-bottom:0; overflow:hidden; outline:none; }   /* rem: taller with the reader's text */
     .verse-sheet > * { flex:none; }
     .verse-sheet > .verse-sheet-list { flex:1; min-height:0; margin:8px calc(-1 * var(--gutter)) 0; padding:0 var(--gutter) calc(var(--dock-sys) + var(--sp-6)); overflow-y:auto; overscroll-behavior:contain; }
     .verse-sheet .sc-compare { margin-top:0; }
@@ -3711,8 +3711,9 @@
     .garden-fullscreen.is-bare .garden-top-bar, .garden-fullscreen.is-bare .garden-bottom-bar { display:none; }
     .garden-unbare-btn { position:absolute; z-index:11; top:max(var(--sp-2), var(--inset-top, 0px)); right:var(--sp-2); width:var(--tap); height:var(--tap); display:flex; align-items:center; justify-content:center; border:0; border-radius:var(--r-pill); background:rgba(0,0,0,0.45); color:var(--text-1); opacity:0.7; cursor:pointer; }
     /* The pages (GardenPages.jsx): each opening of the book as a small picture over the name of its letter. The sheet
-       keeps its height and the pictures scroll in it, so the page number and the image size stay in reach. */
-    .garden-pages-sheet.ui-sheet { display:flex; flex-direction:column; height:min(92vh, 60rem); max-height:none; padding-bottom:0; overflow:hidden; }
+       keeps its height and the pictures scroll in it, so the page number and the image size stay in reach. Never taller
+       than what a browser's bars and its keyboard leave (dvh: vh counts the page with Safari's bars away). */
+    .garden-pages-sheet.ui-sheet { display:flex; flex-direction:column; height:min(92dvh, 60rem, calc(100dvh - var(--keyboard-height, 0px) - var(--inset-top, 0px))); max-height:none; padding-bottom:0; overflow:hidden; }
     .garden-pages-sheet > .ui-sheet-body { flex:1; min-height:0; display:flex; flex-direction:column; }
     .garden-pairs { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; display:grid; grid-template-columns:repeat(auto-fill, minmax(9.25rem, 1fr)); grid-auto-rows:max-content; align-content:start; gap:var(--sp-3); margin:0 calc(-1 * var(--sp-1)); padding:var(--sp-1) var(--sp-1) var(--sp-4); }
     .garden-pair { display:flex; flex-direction:column; min-width:0; padding:0; border:1px solid var(--line); border-radius:var(--r-card); background:none; color:var(--text-1); text-align:left; cursor:pointer; overflow:hidden; }
@@ -4591,7 +4592,7 @@
        never moves the page): style switch, ten colours in a row, worded tiles, then a pair row. ── */
     .rd-sheet {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 9000;
-      display: flex; flex-direction: column; max-height: 85vh; overflow-y: auto;
+      display: flex; flex-direction: column; max-height: 85dvh; overflow-y: auto;
       background: var(--sheet); border-top: 1px solid var(--line); border-radius: var(--r-sheet) var(--r-sheet) 0 0;
       padding: var(--sp-5) var(--gutter) calc(var(--dock-sys) + var(--sp-6));
       box-shadow: 0 -10px 30px rgba(0,0,0,0.6);
@@ -8792,7 +8793,7 @@ button.ans-runhead.is-under::after{content:none}
 
 .install-steps-backdrop { position: fixed; inset: 0; z-index: 400; background: rgba(0,0,0,0.6); display: flex; align-items: flex-end; justify-content: center; }
 .install-steps {
-  box-sizing: border-box; width: 100%; max-width: 34rem; max-height: 92vh; overflow-y: auto;
+  box-sizing: border-box; width: 100%; max-width: 34rem; max-height: 92dvh; overflow-y: auto;
   /* visual2-2 (11-26): px sides, as every other sheet. 1rem sides grew to 48px at the largest text and pushed the title
      off the screen. */
   padding: 1.25rem 16px calc(1rem + var(--dock-sys)); border-top: 1px solid var(--gold-border);
@@ -8945,9 +8946,9 @@ body.light .install-ask-go { color: #fff; }
        click that opened it. So a menu drops from its button, the sheet of a selection or a mark stands by the words, and a
        sheet to pick from, write in or answer stands in the middle. The pull handle is a finger's: gone here, its room kept. ── */
     @media (min-width: 768px) and (min-height: 500px) {
-      .more-menu.rd-menu-sheet { top: var(--near-top, 60px); right: var(--near-right, 8px); bottom: auto; left: auto; width: min(24rem, calc(100vw - 16px)); max-height: calc(100vh - var(--near-top, 60px) - 12px); margin: 0; padding: 8px; }
+      .more-menu.rd-menu-sheet { top: var(--near-top, 60px); right: var(--near-right, 8px); bottom: auto; left: auto; width: min(24rem, calc(100vw - 16px)); max-height: calc(100dvh - var(--near-top, 60px) - 12px); margin: 0; padding: 8px; }
       .rd-menu-scrim { background: none; }
-      .rd-sheet { top: var(--near-top, auto); left: var(--near-left, 0); right: auto; bottom: auto; width: min(28rem, calc(100vw - 24px)); max-height: calc(100vh - 24px); margin: 0; padding: var(--sp-4); }
+      .rd-sheet { top: var(--near-top, auto); left: var(--near-left, 0); right: auto; bottom: auto; width: min(28rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: 0; padding: var(--sp-4); }
       .note-sheet-overlay, .nb-picker-overlay, .link-sidebar-overlay, .link-picker-overlay { align-items: center; }
       .select-sheet { top: 0; bottom: var(--keyboard-height, 0px); height: fit-content; max-height: min(80vh, 48rem); max-width: 36rem; margin: auto; padding-bottom: var(--sp-6); transform: none; }
       .link-picker-sheet { max-height: min(80vh, 48rem); }

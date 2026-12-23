@@ -972,3 +972,14 @@ describe('app.css — what the keyboard goes to is not under the player or the t
     expect(r).toMatch(/scroll-margin/);
   });
 });
+
+describe('app.css — a tall sheet fits what Safari shows, not the page with its bars away', () => {
+  it('no height of 80 % or more counts in vh alone (dvh, which knows the bars)', () => {
+    const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+    const tall = [...bare.matchAll(/(?:^|[;{\s])(?:max-)?height:\s*[^;}]*\b(?:8\d|9\d)vh[^;}]*/g)].map((m) => m[0].trim());
+    expect(tall.filter((d) => !/min\(80vh, 48rem\)/.test(d))).toEqual([]);   // those two stand in the middle of a wide screen
+  });
+  it('the Garden pages leave room for the keyboard their page number brings up', () => {
+    expect(ruleBlock(CSS, '.garden-pages-sheet.ui-sheet')).toContain('var(--keyboard-height, 0px)');
+  });
+});
