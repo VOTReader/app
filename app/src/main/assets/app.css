@@ -1777,24 +1777,7 @@
       .settings-downloads-bar { grid-column:1; display:block; height:6px; border-radius:3px; background:var(--gold-faint); overflow:hidden; }
       .settings-downloads-bar > span { display:block; height:100%; background:var(--gold); }
       .offline-editions-bar { margin:0 0.95rem 0.45rem; }
-      /* wrap: the card gained prev/next (2026-08-09), so five controls can sit
-         here — at 360px they wrap onto a second line instead of overflowing. */
-      .audio-library-icon-button { width:44px; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; padding:0; border:1px solid transparent; border-radius:7px; background:transparent; color:var(--gold-dim); cursor:pointer; }.audio-library-icon-button svg { width:18px; height:18px; }.audio-library-save-button.is-saved { color:var(--gold); background:var(--gold-faint); border-color:var(--line); }
-      /* The hub's scrubber is the shared AudioSeekSlider (2026-08-09) — the
-         painted-div progressbar it replaces could be read but never moved.
-         Same --seek-pct fill contract as the bar's and the desk's. */
-      /* Prev/next beside Resume — same conditional rules as the mini-player. */
-      .audio-library-row { position:relative; display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:center; gap:.56rem; padding:.42rem .5rem; border-top:1px solid var(--hairline); transition:background .16s ease; }.audio-library-row:first-child { border-top:0; }.audio-library-row.is-current { background:var(--gold-faint); }.audio-library-row.is-current::before { content:""; position:absolute; left:0; top:.5rem; bottom:.5rem; width:2px; background:var(--gold); border-radius:0 2px 2px 0; }
-      .audio-library-row-play { width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; padding:0; border:1px solid var(--line); border-radius:50%; background:var(--gold-faint); color:var(--gold); cursor:pointer; }.audio-library-row-play svg { width:17px; height:17px; }.audio-library-row-play.is-playing { border-color:var(--gold); background:var(--gold); color:#17130a; }
-      .audio-library-row-copy { min-width:0; min-height:47px; padding:.1rem 0; display:flex; flex-direction:column; justify-content:center; gap:.12rem; }.audio-library-row-copy strong { overflow:hidden; color:var(--cream); font-size:var(--fs-13); font-weight:500; line-height:1.25; text-overflow:ellipsis; white-space:nowrap; }.audio-library-row-copy small { overflow:hidden; color:var(--cream-dim); font-size:var(--fs-10); font-style:italic; text-overflow:ellipsis; white-space:nowrap; }
-      .audio-library-row-actions { display:flex; align-items:center; justify-content:flex-end; gap:.1rem; }.audio-library-row-actions > span { max-width:5.4rem; overflow:hidden; padding:0 .12rem; color:var(--cream-dim); font-size:var(--fs-10); text-align:right; text-overflow:ellipsis; white-space:nowrap; }.audio-library-row-actions > span.audio-library-remaining { color:var(--gold-dim); font-variant-numeric:tabular-nums; }
-      .audio-library-icon-button:focus-visible, .audio-library-row-play:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
-      /* On parchment the primary action is a dark-gold button, so its text is the page ground, not the
-         near-black meant for the bright gold of the dark theme: #17130a read 2.97:1 on light --gold and
-         2.54:1 on the hover ground; var(--bg) reads 5.59:1 and 6.54:1. */
-      @media (hover:hover) {.audio-library-icon-button:hover { background:var(--gold-faint); color:var(--gold); }.audio-library-row:hover { background:var(--gold-faint); }.audio-library-row-play:hover { border-color:var(--gold); background:var(--gold-faint); } }
-      @media (prefers-reduced-motion:reduce) { .audio-library-row { transition:none; } }
-      @media (max-width:560px) { .audio-library-screen { padding-left:var(--gutter); padding-right:var(--gutter); }.audio-library-row { grid-template-columns:44px minmax(0,1fr); gap:.54rem; padding:.46rem .45rem; }.audio-library-row-actions { grid-column:2; justify-content:flex-start; margin-top:-.22rem; }.audio-library-row-actions > span { max-width:none; padding-left:0; text-align:left; } }
+      @media (max-width:560px) { .audio-library-screen { padding-left:var(--gutter); padding-right:var(--gutter); } }
       /* ── SONGS OF THE LETTERS: the hub and its lists (L2, 2026-09-25). The approved pictures final-01/02/07 and their
          build rules: primary actions FILLED gold, secondary OUTLINED, 56 px covers, one 44 px round play per row that
          fills gold while its song plays, navigation rows with a plain chevron (never circled). Tokens only. ── */
@@ -3688,10 +3671,17 @@
     /* The strip the pictures turn on (page-engine.js): each slide is the screen, and 16 px of black parts it from the next. */
     .garden-strip { position:absolute; top:0; bottom:0; left:0; width:calc(100% + 16px); }
     .garden-strip.is-moving { will-change:transform; }
-    .garden-slide { position:absolute; top:0; bottom:0; width:calc(100% - 16px); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    .garden-slide { container-type:size; position:absolute; top:0; bottom:0; width:calc(100% - 16px); display:flex; align-items:center; justify-content:center; overflow:hidden; }
     .garden-slide-after p { margin:0; padding:0 var(--gutter); color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); text-align:center; }
     .garden-slide-after span { display:block; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); }
-    .garden-page-img { display:block; max-width:100%; max-height:100%; object-fit:contain; }
+    /* The page's own shape, as large as its place allows; two of them on a wide screen. The right one lies a pixel over the
+       left, or a line of black showed down the middle of the photograph. */
+    .garden-spread { flex:none; position:relative; display:flex; width:min(100cqw, 100cqh * 0.773); aspect-ratio:0.773; }
+    .garden-spread.is-two { width:min(100cqw, 100cqh * 1.546); aspect-ratio:1.546; }
+    .garden-pic { flex:1; min-width:0; position:relative; }
+    .garden-pic + .garden-pic { margin-left:-1px; }
+    .garden-page-img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+    .is-two .garden-page-img { object-fit:cover; }
     .garden-loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
     .garden-loading .ui-empty { padding-top:0; margin-top:-21vh; }
     .garden-loading .ui-empty .ui-btn { min-width:124px; }
@@ -3742,8 +3732,9 @@
     .garden-size { display:flex; align-items:center; gap:var(--sp-3); min-height:var(--tap); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); }
     /* The page's small copy, in the photograph's own place, until the photograph is there. Its number is said only when
        that takes a while. */
-    .garden-slide { container-type:size; }
-    .garden-small { position:absolute; width:min(100cqw, 100cqh * 0.773); aspect-ratio:0.773; background-repeat:no-repeat; }
+    .garden-small { position:absolute; inset:0; background-repeat:no-repeat; }
+    .garden-loading.is-left { left:auto; right:50%; width:min(50cqw, 100cqh * 0.773); }
+    .garden-loading.is-right { left:50%; width:min(50cqw, 100cqh * 0.773); }
     .garden-small.is-dim { opacity:0.14; }
     .garden-loading-text { padding:6px 14px; border-radius:var(--r-pill); background:rgba(0,0,0,0.72); animation:garden-late 0.3s 1.5s both; }
     @keyframes garden-late { from { opacity:0; } }
@@ -8319,7 +8310,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 .ans-reading .is-right{text-align:right}
 
 /* A2. Inline icons: the read tick (14) and the external mark inside running text (.8em, like the bare glyph) */
-.ans-tick,.ans-chev.ans-kick{width:14px;height:14px;flex:none;vertical-align:-2px} /* (R2's kicker chevron too) */
+.ans-tick{width:14px;height:14px;flex:none;vertical-align:-2px}
 .ans-ext{width:.8em;height:.8em;margin-left:.2em;vertical-align:-.05em}
 
 /* A3. Flex rows: .ans-meta's margin-top is for block flow only */
@@ -8474,7 +8465,6 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 .ans-linkrow.is-card>.ans-linkrow-t{font-weight:500}
 
 /* R2. Previous row: its 14px chevron sits in the kicker ("‹ Previous"), so the title starts on the Next row's line */
-.ans-kick{margin-right:2px} /* its size: A2 */
 
 /* R3. A–Z strip: the right edge fades while more keys lie beyond it (27 keys, about 8 in view at 412). The strip's scroll
    handler adds .is-end once scrollLeft reaches the end. The fade is a sticky 48px veil in --bg over the last keys, not a
@@ -9008,14 +8998,14 @@ body.light .install-ask-go { color: #fff; }
       .garden-fullscreen { --hover: var(--pressed); }   /* a dark room in both themes */
       mark.hl-mark { cursor: pointer; }
       .home-tile.is-lifted, .home-tile.is-lifted *, .tab-tile.is-lifted * { cursor: grabbing; }
-      :is(.ui-btn, .ui-chip, .ui-seg-item, .hlx-row, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .ch-num, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
+      :is(.ui-btn, .ui-chip, .ui-seg-item, .hlx-row, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
         .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-pick, .pl-box-main, .pl-chapter, .pl-finish, .navpick-row, .navpick-ch-btn, .prophecy-card-header, .audio-sec-chip,
         .voice-pill, .inline-echo-pill, .ws2-radio, .ws2-nav.settings-row-head, .ans-group-topic, .songs-tool, .songs-top-tab, .song-version-main, .np-chip, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
         .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="true"]) { background-color: var(--hover); }
       .ui-row:has(> .ui-row-main:hover), .dl-row-main:hover, :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
       :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn, .np-close, .np-star, .np-flat:not(.is-on),
         .note-card-back, .note-card-x, .songs-find-clear, .lib-search-clear, .rd-field-clear, .ui-notice-x, .settings-step-btn, .audio-manager-round):hover:not(:disabled) { border-radius: 50%; background-color: var(--hover); color: var(--text-1); }
-      :is(.note-row, .jrn-card, .ch-num, .ui-card.sty-next, .songs-sound, .songs-mine-tile, .songs-col-card, .search-screen .srch-cards > button.srch-card):hover { border-color: var(--btn-line); }
+      :is(.note-row, .jrn-card, .ui-card.sty-next, .songs-sound, .songs-mine-tile, .songs-col-card, .search-screen .srch-cards > button.srch-card):hover { border-color: var(--btn-line); }
       .tab-tile-open:hover ~ .tab-tile-pic { box-shadow: 0 0 0 1px var(--btn-line); }
       .pl-check:hover > span, .ui-row-lead.is-play:hover { border-color: var(--accent); }
       .hlx-color:not([aria-checked="true"]):hover > span, .note-sheet-color-hit:hover > :not(.active), :is(.sel-color-btn, .lib-colour):not(.active, [aria-checked="true"]):hover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--btn-line); }

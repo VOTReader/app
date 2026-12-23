@@ -8,7 +8,7 @@
    render coverage, not just a unit.
 */
 
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent, screen } from '@testing-library/react';
 import { computeAccessibleName } from 'dom-accessibility-api';
 import { GardenView } from './GardenView.jsx';
@@ -99,6 +99,19 @@ describe('GardenView — what it downloads, and at what size', () => {
     cleanup();
     conn({ type: 'cellular' });
     expect([...asked(true)]).toEqual([50]);
+  });
+  it('the page in view has the line to itself: the ones beside it and ahead are asked for once it is there', () => {
+    setupGardenGlobals(mkPos());
+    globalThis.gardenIsCached = () => false;
+    globalThis.gardenTierLimits = () => ({ ahead: 2, lru: 5 });
+    globalThis.gardenPreload = vi.fn();
+    renderGarden({ page: 50 });
+    const asked = () => [...document.querySelectorAll('.garden-page-img[src]')].map((i) => i.alt);
+    expect(asked()).toEqual(['Garden page 50']);
+    expect(globalThis.gardenPreload.mock.calls.map((c) => c[0])).toEqual([50]);
+    fireEvent.load(document.querySelector('.is-on .garden-page-img'));
+    expect(asked()).toEqual(['Garden page 49', 'Garden page 50', 'Garden page 51']);
+    expect(new Set(globalThis.gardenPreload.mock.calls.map((c) => c[0]))).toEqual(new Set([50, 51, 52]));
   });
   it('the size of the pictures is chosen in the Garden itself', () => {
     setupGardenGlobals(mkPos());
@@ -384,6 +397,72 @@ describe('GardenView — accessible names (Wave 0)', () => {
     expect(slide.querySelector('.garden-small').style.backgroundImage).toContain('garden-small-1.webp');
     fireEvent.load(slide.querySelector('.garden-page-img'));
     expect(slide.querySelector('.garden-small')).toBeNull();
+  });
+});
+
+/* 2026-12-23: a spread of the book, cut in two on a screen with room for both. */
+describe('GardenView — two pages side by side on a wide screen', () => {
+  let wide, told;
+  beforeEach(() => {
+    wide = true; told = new Set();
+    vi.stubGlobal('matchMedia', (q) => ({ get matches() { return q.includes('min-aspect-ratio') && wide; }, addEventListener: (_, cb) => told.add(cb), removeEventListener: (_, cb) => told.delete(cb) }));
+    setupGardenGlobals(mkPos());
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  const turnScreen = (to) => act(() => { wide = to; for (const cb of told) cb(); });
+  const inView = () => [...document.querySelectorAll('.is-on .garden-page-img')].map((i) => i.alt.replace('Garden page ', ''));
+  function Book({ from, onPage = () => {} }) {
+    const [page, setPage] = React.useState(from);
+    return <GardenView page={page} onPageChange={(p) => { onPage(p); setPage(p); }} onBack={() => {}} tier="std" />;
+  }
+
+  it('the opening a page is in, whichever of the two it is; Next goes to the next opening', () => {
+    const onPage = vi.fn();
+    render(<Book from={88} onPage={onPage} />);
+    expect(inView()).toEqual(['87', '88']);
+    expect(document.querySelector('.garden-page-counter').textContent).toBe('Pages 87-88 of 209');
+    fireEvent.click(screen.getByRole('button', { name: 'Next pages' }));
+    expect(onPage).toHaveBeenLastCalledWith(89);
+    expect(inView()).toEqual(['89', '90']);
+    fireEvent.click(screen.getByRole('button', { name: 'Previous pages' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous pages' }));
+    expect(inView()).toEqual(['85', '86']);
+  });
+
+  it('the last page stands alone, and nothing comes after it', () => {
+    render(<Book from={208} />);
+    expect(inView()).toEqual(['207', '208']);
+    fireEvent.click(screen.getByRole('button', { name: 'Next pages' }));
+    expect(inView()).toEqual(['209']);
+    expect(screen.getByRole('button', { name: 'Page 209 of 209: go to a page' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next pages' }).disabled).toBe(true);
+  });
+
+  it('turning the screen keeps the page and full screen, and asks for no page on the way', () => {
+    render(<Book from={88} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+    turnScreen(false);
+    expect(inView()).toEqual(['88']);
+    expect(document.querySelectorAll('.garden-slide')).toHaveLength(3);
+    expect(document.querySelector('.garden-strip').style.transform).toBe('translate3d(0%,0,0)');
+    expect(document.querySelector('.garden-slide.is-on').style.left).toBe('0%');
+    turnScreen(true);
+    expect(inView()).toEqual(['87', '88']);
+    expect(document.querySelectorAll('.garden-slide')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Leave full screen' })).toBeTruthy();
+  });
+
+  it('one of the two that did not come says so by its number, and is the one asked for again', () => {
+    globalThis.gardenIsCached = () => false;
+    render(<Book from={87} />);
+    const [left, right] = document.querySelectorAll('.is-on .garden-page-img');
+    fireEvent.load(left); fireEvent.error(right);
+    expect(screen.getByRole('status').textContent).toMatch(/^Page 88 didn’t load/);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    const [l2, r2] = document.querySelectorAll('.is-on .garden-page-img');
+    expect(l2).toBe(left); expect(r2).not.toBe(right);
+    fireEvent.error(l2); fireEvent.error(r2);
+    expect(screen.getByRole('status').textContent).toMatch(/^Pages 87 and 88 didn’t load/);
   });
 });
 

@@ -23,52 +23,77 @@ const DOUBLE_TAP_ZOOM = 2.5;
 /** How long after a turn its page is said (Android drops words that come in the moment of the press). */
 const SAY_MS = 400;
 
-/** One picture on the strip: its small copy until it is there, and a way to ask again when it did not come.
- *  @param {{ page: number, slot: number, tier: string, on: boolean, imgRef: any, onFailed: (failed: boolean) => void }} props
- *    on: the picture being looked at; the others stand beside it, out of view and out of a screen reader's way */
-const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, slot, tier, on, imgRef, onFailed }) {
-  const [state, setState] = React.useState(() => (gardenIsCached(page, tier) ? 'shown' : 'loading'));
+/* A screen this wide has room for the book as it lies open: the photograph and the words beside it (app.css asks the same). */
+const WIDE = '(min-aspect-ratio: 6/5)';
+const wideNow = () => typeof window.matchMedia === 'function' && window.matchMedia(WIDE).matches;
+const onWide = (/** @type {() => void} */ cb) => {
+  if (typeof window.matchMedia !== 'function') return () => {};
+  const m = window.matchMedia(WIDE);
+  m.addEventListener('change', cb);
+  return () => m.removeEventListener('change', cb);
+};
+
+/** "Page 9", or "Pages 9 and 10". */
+const named = (/** @type {number[]} */ pages) => (pages.length > 1 ? 'Pages ' : 'Page ') + pages.join(' and ');
+/** The pages in view with this one: itself, or the opening it is in (the last page has none beside it). */
+const inView = (/** @type {number} */ page, /** @type {boolean} */ two) => {
+  const left = two ? 2 * Math.ceil(page / 2) - 1 : page;
+  return two && left < GARDEN_TOTAL ? [left, left + 1] : [left];
+};
+
+/** One place on the strip, a page or an opening: each picture's small copy until it is there, and a way to ask again when
+ *  one did not come.
+ *  @param {{ page: number, two: boolean, slot: number, tier: string, on: boolean, wait: boolean, imgRef: any, onCame: (page: number, how: string) => void }} props
+ *    page: the first one; on: the place being looked at; the others stand beside it, out of view and out of a screen reader's way
+ *    wait: what is being looked at is still on its way, and has the line to itself: a place beside asks for nothing yet */
+const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, two, slot, tier, on, wait, imgRef, onCame }) {
+  const pages = inView(page, two);
+  const [state, setState] = React.useState(/** @returns {string[]} */ () => pages.map((p) => (gardenIsCached(p, tier) ? 'shown' : 'loading')));
+  const mark = (/** @type {number} */ i, /** @type {string} */ to) => setState((s) => s.map((x, j) => (j === i ? to : x)));
   // UX: retry counter on the <img> key, so a retry REMOUNTS the img and the browser issues a fresh request for the same URL.
-  const [tick, setTick] = React.useState(0);
+  const [ticks, setTicks] = React.useState(() => pages.map(() => 0));
+  const failed = pages.filter((_, i) => state[i] === 'failed');
+  const none = failed.length === pages.length;
   // UX: Garden is the app's ONE network feature — a failed page must not dead-end. The retry first evicts the stale FAILED
   // preload entry (gardenPreload no-ops while it lingers, so neither the crawl nor the look-ahead would ever fetch it again).
   const retry = () => {
-    delete gardenImageCache[gardenCacheKey(page, tier)];
-    setState('loading');
-    setTick((t) => t + 1);
+    for (const p of failed) delete gardenImageCache[gardenCacheKey(p, tier)];
+    setTicks((t) => t.map((n, i) => (state[i] === 'failed' ? n + 1 : n)));
+    setState((s) => s.map((x) => (x === 'failed' ? 'loading' : x)));
   };
   // One that failed while it stood beside is asked for again when the reader comes to it.
   const was = React.useRef(on);
   React.useEffect(() => {
-    if (on && !was.current && state === 'failed') retry();
+    if (on && !was.current && failed.length) retry();
     was.current = on;
   }, [on]); // eslint-disable-line react-hooks/exhaustive-deps -- arriving is what asks again, not failing
-  React.useEffect(() => { if (on) onFailed(state === 'failed'); }, [on, state, onFailed]);
+  const how = none ? 'failed' : state.includes('loading') ? 'loading' : 'shown';
+  React.useEffect(() => { if (on) onCame(page, how); }, [on, page, how, onCame]);
+  const said = on && failed.length ? failed : pages.filter((_, i) => state[i] !== 'shown');
   return (
     <div className={'garden-slide' + (on ? ' is-on' : '')} style={{ left: slot * 100 + '%' }} aria-hidden={on ? undefined : true}>
-      {state === 'shown' ? null : <div className={'garden-small' + (state === 'failed' ? ' is-dim' : '')} style={gardenSmall(page)} />}
-      {state === 'shown' ? null : (
-        <div className="garden-loading">
-          {on && state === 'failed' ? (
+      <div className={'garden-spread' + (pages.length > 1 ? ' is-two' : '')} ref={on ? imgRef : null}>
+        {pages.map((p, i) => (
+          <div key={p} className="garden-pic">
+            {state[i] === 'shown' ? null : <div className={'garden-small' + (state[i] === 'failed' ? ' is-dim' : '')} style={gardenSmall(p)} />}
+            <img key={ticks[i]} src={on || !wait || state[i] !== 'loading' ? gardenUrl(p, tier) : undefined} alt={`Garden page ${p}`} className="garden-page-img"
+              style={{ opacity: state[i] === 'shown' ? 1 : 0, transition: "opacity 0.3s" }}
+              onLoad={() => mark(i, 'shown')} onError={() => mark(i, 'failed')} />
+          </div>
+        ))}
+      </div>
+      {said.length ? (
+        <div className={'garden-loading' + (said.length === pages.length ? '' : said[0] === page ? ' is-left' : ' is-right')}>
+          {on && failed.length ? (
             // WS6 (mock g-fail): the one failed-page state, an empty state with Try again; the bars stay.
-            <EmptyState icon="img" title={`Page ${page} didn’t load`}
+            <EmptyState icon="img" title={`${named(failed)} didn’t load`}
               text={PlatformBridge.isAndroid ? deviceCopy("Check your connection, then try again. The pages you have seen stay on this phone.") : 'The photographs come from the internet. Check your connection, then try again.'}
               action={{ label: "Try again", onClick: retry }} />
           ) : (
-            <div className="garden-loading-text">{`Loading page ${page}…`}</div>
+            <div className="garden-loading-text">{`Loading ${named(said).toLowerCase()}…`}</div>
           )}
         </div>
-      )}
-      <img
-        ref={on ? imgRef : null}
-        key={tick}
-        src={gardenUrl(page, tier)}
-        alt={`Garden page ${page}`}
-        className="garden-page-img"
-        style={{ opacity: state === 'shown' ? 1 : 0, transition: "opacity 0.3s" }}
-        onLoad={() => setState('shown')}
-        onError={() => setState('failed')}
-      />
+      ) : null}
     </div>
   );
 });
@@ -90,7 +115,9 @@ const GoesTo = ({ label, title, onClick }) => (
 export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, after = null }) {
   // No audio in the Garden (Corbin 2026-10-22 23:5x): entering pauses the player where it is.
   useNoAudioHere();
-  const [failed, setFailed] = React.useState(false);   // the picture being looked at did not load: nothing to zoom
+  // How the place being looked at is doing ('loading', 'shown', 'failed'), and the page it was said of.
+  const [came, setCame] = React.useState({ page: 0, how: 'loading' });
+  const onCame = React.useCallback((/** @type {number} */ p, /** @type {string} */ how) => setCame((c) => (c.page === p && c.how === how ? c : { page: p, how })), []);
   const [pagesOpen, setPagesOpen] = React.useState(false);
   const [letters, setLetters] = React.useState(/** @type {import('../../utils/garden.js').GardenLetter[]} */ ([]));
   React.useEffect(() => {
@@ -115,19 +142,31 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
   const zoomState = React.useRef({ scale: 1, tx: 0, ty: 0 });
 
   /* ── The page turn: the reading pages' own engine (ui/pager/page-engine.js) ──
-     The pictures stand side by side on a strip, picture `base` at its start; the finger, the arrows and the keys all end
+     The pictures stand side by side on a strip, one to a place, or an opening to a place on a wide screen (`two`); a place
+     is counted from 1 as a page is, and `at` is the one `page` is in. Place `base` is at the strip's start; the finger, the arrows and the keys all end
      in the engine, which slides the strip and then says where the reader is (turned). A page the app itself goes to
      (from the pages sheet, the remembered page) starts the strip anew at that picture. After the last picture stands the name of
      what the reading order goes on to. */
   const stripRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  const [strip, setStrip] = React.useState({ base: page });
-  const [headed, setHeaded] = React.useState(page);   // where a quick run of turns has got to, ahead of `page`
-  const last = GARDEN_TOTAL + (after ? 1 : 0);
-  const lo = Math.max(1, Math.min(page, headed) - 1);
-  const hi = Math.min(last, Math.max(page, headed) + 1);
-  const now = React.useRef({ base: strip.base, lo, hi, last });
-  now.current = { base: strip.base, lo, hi, last };
-  const sent = React.useRef(/** @type {number[]} */ ([]));   // the pages the engine has told the app of
+  const two = React.useSyncExternalStore(onWide, wideNow);
+  const at = two ? Math.ceil(page / 2) : page;
+  const places = two ? Math.ceil(GARDEN_TOTAL / 2) : GARDEN_TOTAL;
+  const [strip, setStrip] = React.useState({ base: at, two });
+  const [run, setRun] = React.useState({ to: at, two });   // where a quick run of turns has got to, ahead of `at`
+  // Turned on its side, the screen counts its places anew: what was counted the other way is not read again.
+  const base = strip.two === two ? strip.base : at;
+  const headed = run.two === two ? run.to : at;
+  const last = places + (after ? 1 : 0);
+  const lo = Math.max(1, Math.min(at, headed) - 1);
+  const hi = Math.min(last, Math.max(at, headed) + 1);
+  const how = came.page === inView(page, two)[0] ? came.how : 'loading';
+  const failed = how === 'failed';   // nothing to zoom
+  const wait = how === 'loading';
+  const waitRef = React.useRef(wait);
+  waitRef.current = wait;
+  const now = React.useRef({ base, lo, hi, last, two, places });
+  now.current = { base, lo, hi, last, two, places };
+  const sent = React.useRef(/** @type {number[]} */ ([]));   // the places the engine has told the app of
   const [engine] = React.useState(() => createPageEngine({
     strip: () => stripRef.current,
     width: () => (stripRef.current ? stripRef.current.getBoundingClientRect().width : window.innerWidth),
@@ -136,32 +175,33 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     mount(slot) {
       const p = now.current.base + slot;
       if (p < 1 || p > now.current.last) return false;
-      if (p < now.current.lo || p > now.current.hi) ReactDOM.flushSync(() => setHeaded(p));
+      if (p < now.current.lo || p > now.current.hi) ReactDOM.flushSync(() => setRun({ to: p, two: now.current.two }));
       return true;
     },
     turned(slot) {
       const p = now.current.base + slot;
-      if (p > GARDEN_TOTAL) { if (afterRef.current) afterRef.current.onClick(); return; }
+      if (p > now.current.places) { if (afterRef.current) afterRef.current.onClick(); return; }
       sent.current.push(p);
-      onPageChangeRef.current(p);
+      onPageChangeRef.current(now.current.two ? 2 * p - 1 : p);
     },
     rested(slot) {
-      setHeaded(now.current.base + slot);
+      setRun({ to: now.current.base + slot, two: now.current.two });
       // A picture left while it was zoomed goes back to its whole self once it is out of view.
-      if (stripRef.current) for (const el of /** @type {NodeListOf<HTMLElement>} */ (stripRef.current.querySelectorAll('.garden-slide:not(.is-on) .garden-page-img'))) { el.style.transform = ''; el.style.willChange = ''; }
+      if (stripRef.current) for (const el of /** @type {NodeListOf<HTMLElement>} */ (stripRef.current.querySelectorAll('.garden-slide:not(.is-on) .garden-spread'))) { el.style.transform = ''; el.style.willChange = ''; }
     },
     moving(on) { if (stripRef.current) stripRef.current.classList.toggle('is-moving', on); },
   }));
-  const shownRef = React.useRef(page);
+  const shownRef = React.useRef({ at, two });
   React.useLayoutEffect(() => {
-    if (shownRef.current === page) return;
-    shownRef.current = page;
-    const i = sent.current.indexOf(page);
+    const was = shownRef.current;
+    if (was.at === at && was.two === two) return;
+    shownRef.current = { at, two };
+    const i = was.two === two ? sent.current.indexOf(at) : -1;
     if (i >= 0) { sent.current.splice(0, i + 1); return; }
     sent.current = [];
-    setStrip({ base: page });
-    setHeaded(page);
-  }, [page]);
+    setStrip({ base: at, two });
+    setRun({ to: at, two });
+  }, [at, two]);
   React.useLayoutEffect(() => { engine.reset(); }, [engine, strip]);
   React.useEffect(() => {
     const resized = () => engine.resized();
@@ -260,18 +300,19 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     gestureState.current.active = false;
     gestureState.current.type = null;
     applyZoom();
-  }, [page, tier, applyZoom]);
+  }, [at, two, tier, applyZoom]);
 
-  // Priority preload: current page + a per-tier look-ahead (immediate, no throttle).
+  // Priority preload: what is in view, and once that is there a per-tier look-ahead (no throttle). Asked for all at once,
+  // a page of 1.2 MB shared a slow line with ten others and took a minute to come (12-23).
   // PERF-2: the ahead count scales DOWN for higher-res tiers so a burst of huge Ultra
   // decodes can't spike memory; it's bounded so the priority window fits the LRU cap.
   React.useEffect(() => {
-    gardenPreload(page, tier);
-    const ahead = gardenTierLimits(tier).ahead;
-    for (let i = page + 1; i <= Math.min(page + ahead, GARDEN_TOTAL); i++) {
-      gardenPreload(i, tier);
-    }
-  }, [page, tier]);
+    const seen = inView(page, two);
+    for (const p of seen) gardenPreload(p, tier);
+    if (wait) return;
+    const end = seen[seen.length - 1];
+    for (let i = end + 1; i <= Math.min(end + gardenTierLimits(tier).ahead, GARDEN_TOTAL); i++) gardenPreload(i, tier);
+  }, [page, two, tier, wait]);
 
   // Background sequential crawl: fills in all pages from 1 forward, throttled.
   // Restarts when tier changes (because all existing cached pages are for a
@@ -287,6 +328,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
 
     const crawlNext = () => {
       if (cancelled) return;
+      if (waitRef.current) { crawlRef.current = setTimeout(crawlNext, GARDEN_CRAWL_DELAY); return; }   // the page in view first
       // PF5: the done-marker is the gardenCrawled Set (survives LRU eviction of the
       // decoded bitmap), NOT the live-image cache — otherwise an evicted page would
       // be re-crawled forever, and the live refs would never be freed.
@@ -354,10 +396,10 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     const on = document.activeElement;
     if (on instanceof HTMLButtonElement && on.disabled && pillRef.current) pillRef.current.focus({ preventScroll: true });
     setSaid('');
-    const say = setTimeout(() => { if (document.activeElement !== pillRef.current) setSaid(`Page ${page} of ${GARDEN_TOTAL}`); }, SAY_MS);
+    const say = setTimeout(() => { if (document.activeElement !== pillRef.current) setSaid(`${named(inView(page, two))} of ${GARDEN_TOTAL}`); }, SAY_MS);
     const unsay = setTimeout(() => setSaid(''), SAY_MS + 3000);
     return () => { clearTimeout(say); clearTimeout(unsay); };
-  }, [page]);
+  }, [page, two]);
 
   // Pinch-zoom, pan, double-tap, and wheel zoom — all via CSS transform.
   // Replaces the old WebView zoom (setZoomEnabled/resetZoom bridge calls)
@@ -567,12 +609,12 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
 
       <div className="garden-image-area" ref={imgAreaRef}>
         <div className="garden-strip" ref={stripRef}>
-          {Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((p) => (p > GARDEN_TOTAL ? (
-            <div key="after" className="garden-slide garden-slide-after" style={{ left: (p - strip.base) * 100 + '%' }} aria-hidden="true">
+          {Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((p) => (p > places ? (
+            <div key="after" className="garden-slide garden-slide-after" style={{ left: (p - base) * 100 + '%' }} aria-hidden="true">
               {after ? <p><span>{after.label}</span>{after.title}</p> : null}
             </div>
           ) : (
-            <GardenSlide key={tier + '-' + p} page={p} slot={p - strip.base} tier={tier} on={p === page} imgRef={imgElRef} onFailed={setFailed} />
+            <GardenSlide key={tier + (two ? '-two-' : '-') + p} page={two ? 2 * p - 1 : p} two={two} slot={p - base} tier={tier} on={p === at} wait={wait} imgRef={imgElRef} onCame={onCame} />
           )))}
         </div>
       </div>
@@ -584,14 +626,14 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
           {after ? <GoesTo {...after} /> : null}
         </div>
         <div className="garden-ctl">
-          <button className="garden-arrow-btn" onClick={goPrev} disabled={page <= 1} title="Previous page" aria-label="Previous page">
+          <button className="garden-arrow-btn" onClick={goPrev} disabled={at <= 1} title={two ? 'Previous pages' : 'Previous page'} aria-label={two ? 'Previous pages' : 'Previous page'}>
             <UiIcon name="back" />
           </button>
-          <button ref={pillRef} className="garden-page-counter" onClick={() => setPagesOpen(true)} aria-label={`Page ${page} of ${GARDEN_TOTAL}: go to a page`}>
-            {`Page ${page} of ${GARDEN_TOTAL}`}
+          <button ref={pillRef} className="garden-page-counter" onClick={() => setPagesOpen(true)} aria-label={`${named(inView(page, two))} of ${GARDEN_TOTAL}: go to a page`}>
+            {`${named(inView(page, two)).replace(' and ', '-')} of ${GARDEN_TOTAL}`}
             <UiIcon name="down" size="sm" className="garden-page-chevron" />
           </button>
-          <button className="garden-arrow-btn" onClick={goNext} disabled={page >= GARDEN_TOTAL && !after} title="Next page" aria-label="Next page">
+          <button className="garden-arrow-btn" onClick={goNext} disabled={at >= places && !after} title={two ? 'Next pages' : 'Next page'} aria-label={two ? 'Next pages' : 'Next page'}>
             <UiIcon name="chev" />
           </button>
           <span className="garden-ctl-gap" />
