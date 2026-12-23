@@ -42,8 +42,14 @@ export function isShown(el, root = null) {
 /** How long an offer waits for its dialog, in ms (a sheet opens within a frame or two of the tap). */
 export const OFFER_MS = 1500;
 
-/** @type {{ el: HTMLElement | null, at: number }} */
+/** @type {{ el: HTMLElement | null, at: number, updated?: boolean }} */
 const _st = sharedState('focus-return', () => ({ el: null, at: 0 }));
+
+/** This document was reloaded for an update (update-toast.js, in bundle-b), and whoever gives the voice its place back asks
+ *  (use-route-focus.js, in bundle-d). */
+export function markBackFromUpdate() { _st.updated = true; }
+/** @returns {boolean} */
+export function isBackFromUpdate() { return !!_st.updated; }
 
 /** The opener is about to go: the next dialog returns focus to `el` if nothing better is left.
  * @param {Element | null | undefined} el */

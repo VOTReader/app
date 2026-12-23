@@ -20,7 +20,7 @@
      browser's Back (use-history-sync.js) and the "Back to ..." pill all land alike; a jump to a page
      further down (a Home tab from deep in) is a new open. navOrigin is one slot and stays as it is.
    - Invisible to a touch or mouse reader: focus({ preventScroll: true }) always, never an input (no keyboard
-     pops up), nothing before the reader's first key or touch (boot, an update reload), and the ring is
+     pops up), nothing before the reader's first key or touch (boot; after an update's reload the place he was at, backFromUpdate below), and the ring is
      :focus-visible only (app.css), and only after a key: html.by-tap (onInput below). It writes no scrollTop: .screen-scroll keeps its five sanctioned writers
      (use-autoscroll.js, THE SCROLLTOP LEASE).
    - It never takes focus from an open sheet or dialog or from a field being typed in, nor while the tab
@@ -35,7 +35,7 @@
 export const ROUTE_FOCUSABLE = 'a[href], button, summary, [role="button"], [role="link"], [role="tab"], [role="switch"], '
   + '[role="menuitem"], [role="option"], [role="radio"], [tabindex]:not([tabindex="-1"])';
 import { sharedState } from '../utils/shared-state.js';
-import { spotOf, pageHeading, focusHeading } from '../utils/focus-return.js';
+import { spotOf, pageHeading, focusHeading, focusPlace, isBackFromUpdate } from '../utils/focus-return.js';
 import { useTabsOpen } from '../utils/tab-switcher-state.js';
 
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
@@ -48,6 +48,9 @@ const STACK_CAP = 40;
 const DRAW_MS = 500;
 /** How long a sheet or menu that still holds focus (closing as its row opens a screen) is waited for, in ms. */
 const HOLD_MS = 1200;
+/** After an update's reload: how long the page has to put the reader back where he was, and how long it is waited for, in ms. */
+const BACK_MS = 700;
+const BACK_CAP_MS = 8000;
 /** When a press is looked back on: at once, and again for a row that goes once its record is stored, in ms. */
 const PRESS_MS = [60, 250, 700];
 
@@ -151,6 +154,20 @@ export function routeHeading(root) {
     if (h && nameOf(h)) return /** @type {HTMLElement} */ (h);
   }
   return /** @type {HTMLElement | null} */ (root.querySelector('.bar-back, .top-nav [aria-label^="Back"]'));
+}
+
+/** The first verse or paragraph that begins on the glass of a page read part way (else the one that runs through it);
+ *  null at a page's top, and on a page that is not a reading. @param {Element} root @returns {HTMLElement | null} */
+export function placeOnGlass(root) {
+  const col = [...root.querySelectorAll('.screen-scroll')].find((c) => !c.closest(OFFSTAGE) && c.querySelector('[data-hl-key]'));
+  if (!col || col.scrollTop < 1) return null;
+  const bar = root.querySelector('.top-nav');
+  const top = Math.max(col.getBoundingClientRect().top, bar ? bar.getBoundingClientRect().bottom : 0);
+  const seen = /** @type {HTMLElement[]} */ ([...col.querySelectorAll('[data-hl-key]')]).filter((el) => {
+    const b = el.getBoundingClientRect();
+    return b.height > 0 && b.bottom > top + 1 && b.top < window.innerHeight;
+  });
+  return seen.find((el) => el.getBoundingClientRect().top >= top - 1) || seen[0] || null;
 }
 
 /** Focus without moving anything: no scroll, and a heading takes focus only by script (tabindex -1).
@@ -268,11 +285,29 @@ export function createRouteFocus(doc, opts = {}) {
     attempt();
   };
 
+  /** An update reloads the page under the reader, and a screen reader was left on nothing: it said "0 percent" of the
+   *  loading page and then no word more, though the page stood there again (TalkBack on the S22, 2026-12-23). It has the
+   *  verse he was at, or the page's title, once the page has put him back; no ring, and never after his own first touch. */
+  const backFromUpdate = () => {
+    const until = now() + BACK_CAP_MS;
+    const attempt = () => {
+      if (!attached || interacted || overlay || !focusLost()) return;
+      const root = liveRouteRoot(doc);
+      const to = root && (placeOnGlass(root) || routeHeading(root));
+      if (to) focusPlace(to, true); else if (now() < until) setTimeout(attempt, BACK_MS);
+    };
+    setTimeout(attempt, BACK_MS);
+  };
+
   const settle = () => {
     scheduled = false;
     if (!attached) return;
     const key = pageKey();
-    if (lastKey === null) { lastKey = key; lastTab = tab; pageRoot = liveRouteRoot(doc); stacks.set(tab, [{ key, opener: null }]); return; }
+    if (lastKey === null) {
+      lastKey = key; lastTab = tab; pageRoot = liveRouteRoot(doc); stacks.set(tab, [{ key, opener: null }]);
+      if (isBackFromUpdate()) backFromUpdate();
+      return;
+    }
     if (overlay) return; // the tab switcher owns focus; the change counts once it closes
     if (key === lastKey && tab === lastTab) return;
     const stack = stacks.get(tab) || [];

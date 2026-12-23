@@ -80,6 +80,7 @@ import { getBuildVersion, fetchServerBuildVersion } from './build-version.js';
 import { showToast, hideToast } from './toast.js';
 import { takeNewItems, openWhatsNew } from './whats-new.js';
 import { note } from './unasked.js';
+import { markBackFromUpdate } from './focus-return.js';
 
 /** localStorage key. Listed in cached-store.js's LS_SKIP_LIST so the one-time
  *  vot-* sweep leaves it alone. */
@@ -100,7 +101,7 @@ export function markUpdateReload() {
 function takeUpdateReload() {
   try {
     const v = sessionStorage.getItem(UPDATE_RELOAD_FLAG);
-    if (v !== null) sessionStorage.removeItem(UPDATE_RELOAD_FLAG);
+    if (v !== null) { sessionStorage.removeItem(UPDATE_RELOAD_FLAG); markBackFromUpdate(); }
     return v !== null;
   } catch (_e) { return false; }
 }

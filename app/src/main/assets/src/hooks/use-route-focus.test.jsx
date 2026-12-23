@@ -8,9 +8,11 @@ import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { useRouteFocus, useRouteSubpage, useRouteReturn, RouteFocusContext, describeOpener, findOpener, routeUnit, openRouteFresh } from './use-route-focus.js';
+import { useRouteFocus, useRouteSubpage, useRouteReturn, RouteFocusContext, describeOpener, findOpener, routeUnit, openRouteFresh, placeOnGlass } from './use-route-focus.js';
+import { announceUpdateIfAny, markUpdateReload } from '../utils/update-toast.js';
 import { RouteSlot } from '../components/RouteSlot.jsx';
 import { pageHeading } from '../utils/focus-return.js';
+import { sharedState } from '../utils/shared-state.js';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { utilityNav, rootNavStart } from '../ui/components/RootNav.jsx';
 
@@ -372,6 +374,37 @@ describe('invisible to a touch or mouse reader, and never a thief', () => {
     act(() => api.go('volumes'));
     await frames();
     expect(active()).toBe(document.body);
+  });
+
+  it('after an update has reloaded the page the voice stands on its title, with no ring, and not once he has touched it', async () => {
+    markUpdateReload(); // what the page before said as it reloaded, and this one reads as it starts
+    await act(async () => { await announceUpdateIfAny(); });
+    await boot();
+    expect(active()).toBe(document.body); // the page is being put back first
+    await frames(900);
+    expect(desc(active())).toBe('H1:Home');
+    expect(active().hasAttribute('data-landed')).toBe(true);
+    cleanup();
+    await boot();
+    fireEvent.pointerDown(document.body);
+    await frames(900);
+    expect(active()).toBe(document.body);
+    sharedState('focus-return', () => ({})).updated = false;
+  });
+
+  it('a page read part way: the first verse that begins on the glass; at its top, none', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<nav class="top-nav"></nav><main class="screen-scroll" inert><p data-hl-key="beside">x</p></main>'
+      + '<main class="screen-scroll">' + [1, 2, 3, 4].map((n) => '<p data-hl-key="v-' + n + '">verse</p>').join('') + '</main>';
+    document.body.appendChild(root);
+    const at = (el, top, bottom) => { el.getBoundingClientRect = () => ({ top, bottom, height: bottom - top, left: 0, right: 100, width: 100 }); };
+    const col = root.querySelectorAll('.screen-scroll')[1];
+    at(root.querySelector('.top-nav'), 0, 60); at(col, 0, 700);
+    [...col.children].forEach((p, i) => at(p, -200 + i * 150, -60 + i * 150)); // 1 gone, 2 under the bar, 3 begins on the glass
+    expect(placeOnGlass(root)).toBe(null);
+    Object.defineProperty(col, 'scrollTop', { value: 300 });
+    expect(placeOnGlass(root).getAttribute('data-hl-key')).toBe('v-3');
+    root.remove();
   });
 
   it('focus in an open sheet stays there through a screen change', async () => {
