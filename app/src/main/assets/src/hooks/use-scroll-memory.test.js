@@ -744,6 +744,20 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
       expect(el.scrollTop).toBe(1000);
     });
 
+    it('nor do rows that change places, though nothing changes its size', async () => {
+      const row = land();
+      const other = addAnchor('y', 0);
+      row.at = 400;
+      el.insertBefore(row, other);
+      await act(async () => {});
+      expect(el.scrollTop).toBe(400);
+      document.dispatchEvent(new Event('touchstart'));
+      row.at = 700;
+      el.appendChild(row);
+      await act(async () => {});
+      expect(el.scrollTop, 'his hand is on it').toBe(400);
+    });
+
     it('the browser does not move the page meanwhile, and does again once his hand is on it', () => {
       land();
       expect(el.style.overflowAnchor).toBe('none');
