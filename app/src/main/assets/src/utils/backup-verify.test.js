@@ -34,7 +34,7 @@ const v3Manifest = {
   const objOf = (n, f) => Object.fromEntries(Array.from({ length: n }, (_, i) => ['k' + i, f(i)]));
   const listOf = (n) => Array.from({ length: n }, (_, i) => ({ id: 'x' + i }));
   v3Manifest.stores = {
-    'vot-notes': objOf(12, () => ({})), 'vot-annotations': objOf(40, () => [{ id: 'm' }]),
+    'vot-notes': objOf(12, () => ({})), 'vot-annotations': objOf(40, (i) => [{ id: 'm' + i, kind: 'highlight' }]),
     'vot-journal': { list: listOf(5) }, 'vot-bookmarks': listOf(3), 'vot-links': listOf(7),
   };
 }
@@ -75,6 +75,19 @@ describe('summarizeBackupManifest', () => {
   });
 });
 
+/* 2026-12-23: the restore sheet said 12 highlights where the Highlights list showed 7: a highlight over three verses was
+   counted three times, and so was the hidden mark under a note without a color. */
+it('highlights are counted as the Highlights list counts them', () => {
+  const a = (id, groupId, over = {}) => ({ id, groupId, kind: 'highlight', color: 'yellow', ...over });
+  const s = summarizeBackupManifest({ exportVersion: 3, stores: { 'vot-annotations': {
+    'bible:john:3:16': [a('1', 'g1'), a('2', 'g2', { kind: 'underline' })],
+    'bible:john:3:17': [a('3', 'g1')],
+    'bible:john:3:18': [a('4', 'g1'), a('5', 'g3', { color: 'blank' })],
+  } } });
+  expect(s.highlights).toBe(2);
+  expect(formatVerifyReport({ ...s, highlights: 0, records: 0 }, 'ok', 'v3').message).toContain(': nothing you made. ');
+});
+
 describe('formatVerifyReport', () => {
   const s = summarizeBackupManifest(v3Manifest);
 
@@ -84,8 +97,7 @@ describe('formatVerifyReport', () => {
     expect(r.message).toContain('12 notes');
     expect(r.message).toContain('40 highlights');
     expect(r.message).toContain('5 journal entries');
-    expect(r.message).toContain('67 records across 5 kinds of data');
-    expect(r.message).toContain('2 photos and voice notes');
+    expect(r.message).toContain('7 links, plus 2 photos and voice notes');
     // id-datasafe 156: the CRC covers the records; media was only checked for size.
     expect(r.message).toContain('Everything in it can be read. Photos and voice notes were checked by their size only.');
     expect(formatVerifyReport({ ...s, mediaCount: 0 }, 'ok', 'v3').message).not.toContain('Photos');
@@ -120,9 +132,7 @@ describe('formatVerifyReport', () => {
   it('singulars + unknown date stay grammatical', () => {
     const one = summarizeBackupManifest({ exportVersion: 3, stores: { 'vot-notes': { n1: {} } }, media: [{ id: 'x', size: 5 }] });
     const r = formatVerifyReport(one, 'ok', 'v3');
-    expect(r.message).toContain('1 note — ');
-    expect(r.message).toContain('1 record across 1 kind of data');
-    expect(r.message).toContain('1 photo or voice note (');
+    expect(r.message).toContain(': 1 note, plus 1 photo or voice note (');
     expect(r.message).toContain('an unknown date');
   });
 });
@@ -321,9 +331,7 @@ describe('Verify counts the journal a real export carries', () => {
     const s = summarizeBackupManifest(read.manifest);
     expect(s.journal).toBe(5);
     const r = formatVerifyReport(s, read.integrity, 'v3');
-    expect(r.message).toContain('2 notes, 5 journal entries, 1 bookmark, 2 journal notebooks — ');   // data-7: notebooks named too
-    // 5 entries + 2 journal notebooks + 2 notes + 1 bookmark.
-    expect(r.message).toContain('10 records across 4 kinds of data');
+    expect(r.message).toContain('2 notes, 5 journal entries, 1 bookmark, 2 journal notebooks. ');   // data-7: notebooks named too
   });
 
   it('legacy v2: buildExportPayload → JSON → Verify reports all 5 journal entries', async () => {
@@ -331,7 +339,6 @@ describe('Verify counts the journal a real export carries', () => {
     if (!built.ok) throw new Error('export failed');
     const r = formatVerifyReport(summarizeBackupManifest(JSON.parse(JSON.stringify(built.payload))), 'absent', 'legacy');
     expect(r.message).toContain('5 journal entries');
-    expect(r.message).toContain('10 records across 4 kinds of data');
   });
 
   it('a backup written before countsVersion, which declares 1, verifies as the 5 it holds', async () => {
@@ -341,7 +348,6 @@ describe('Verify counts the journal a real export carries', () => {
     expect(old.counts['vot-journal']).toBe(1);
     const r = formatVerifyReport(summarizeBackupManifest(old), 'absent', 'v3');
     expect(r.message).toContain('5 journal entries');
-    expect(r.message).toContain('10 records across 4 kinds of data');
   });
 });
 
@@ -381,22 +387,19 @@ describe('Verify counts the highlights a real export carries', () => {
 
     const r = formatVerifyReport(summarizeBackupManifest(read.manifest), read.integrity, 'v3');
     expect(r.message).toContain('Backup from ');
-    expect(r.message).toContain(': 5 highlights — ');
-    // The record total stays the store rule the counts block and import
-    // reconciliation use: one record per annotated passage.
-    expect(r.message).toContain('2 records across 1 kind of data');
+    expect(r.message).toContain(': 5 highlights. ');
   });
 
   it('legacy v2: the same library verifies as 5 highlights', async () => {
     const built = await buildExportPayload(exportCtx());
     if (!built.ok) throw new Error('export failed');
     const r = formatVerifyReport(summarizeBackupManifest(JSON.parse(JSON.stringify(built.payload))), 'absent', 'legacy');
-    expect(r.message).toContain(': 5 highlights — ');
+    expect(r.message).toContain(': 5 highlights. ');
   });
 
   it('one mark is one highlight; a key with an empty list adds none', () => {
     const s = summarizeBackupManifest({ exportVersion: 3, stores: { 'vot-annotations': { k1: [mark('a1')], k2: [] } } });
-    expect(formatVerifyReport(s, 'ok', 'v3').message).toContain(': 1 highlight — ');
+    expect(formatVerifyReport(s, 'ok', 'v3').message).toContain(': 1 highlight. ');
   });
 
   it('a key that is not a list makes the restore skip the whole store: no highlights, marked skipped', () => {
@@ -433,9 +436,9 @@ describe('summarizeBackupManifest: the kinds past the first four (data-7)', () =
 
   it('the Verify line names them', () => {
     const r = formatVerifyReport(summarizeBackupManifest(doc), 'mismatch', 'v3');
-    expect(r.message).toContain(': 2 links, 2 notebooks, 1 journal notebook, 1 reading plan, 3 places marked read — ');
+    expect(r.message).toContain(': 2 links, 2 notebooks, 1 journal notebook, 1 reading plan, 3 places marked read. ');
     const one = formatVerifyReport(summarizeBackupManifest({ exportVersion: 3, stores: { 'vot-links': [{ id: 'l' }], 'vot-state': { readItems: { 'v1:john:3': 1 } } } }), 'ok', 'v3');
-    expect(one.message).toContain(': 1 link, 1 place marked read — ');
+    expect(one.message).toContain(': 1 link, 1 place marked read. ');
   });
 
 
@@ -447,7 +450,7 @@ describe('summarizeBackupManifest: the kinds past the first four (data-7)', () =
     expect(odd.skipped).toEqual(['links', 'notebooks']);   // the restore refuses both shapes, so it writes neither
     expect(summarizeBackupManifest({ exportVersion: 3, stores: { 'vot-state': null } }).readMarks).toBe(0);
     expect(summarizeBackupManifest({ exportVersion: 3, stores: { 'vot-state': 'x' } }).readMarks).toBe(0);
-    expect(formatVerifyReport(old, 'ok', 'v3').message).toContain(': 1 note — ');
+    expect(formatVerifyReport(old, 'ok', 'v3').message).toContain(': 1 note. ');
   });
 
   it('a real export: read marks across several books verify as one each, though the state is one record', async () => {
@@ -472,7 +475,7 @@ describe('summarizeBackupManifest: the kinds past the first four (data-7)', () =
     expect(s.readMarks).toBe(97);
     expect(s.links).toBe(1);
     const r = formatVerifyReport(s, read.integrity, 'v3');
-    expect(r.message).toContain(': 1 link, 97 places marked read — ');
+    expect(r.message).toContain(': 1 link, 97 places marked read. ');
   });
 });
 
@@ -499,7 +502,7 @@ describe('summarizeBackupManifest: a v1 backup counted from its data block', () 
     expect([s.notes, s.bookmarks, s.links, s.readMarks]).toEqual([2, 1, 3, 2]);
     expect(s.storeCount).toBe(4);   // notes, bookmarks, links, state; the flag, the broken string and the other key are not stores
     expect(s.records).toBe(2 + 1 + 3 + 2);
-    expect(formatVerifyReport(s, 'absent', 'legacy').message).toContain(': 2 notes, 1 bookmark, 3 links, 2 places marked read — 8 records across 4 kinds of data.');
+    expect(formatVerifyReport(s, 'absent', 'legacy').message).toContain(': 2 notes, 1 bookmark, 3 links, 2 places marked read. ');
   });
 
   it('a v2 file with a stores block is read from it, never also from data', () => {

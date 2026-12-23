@@ -6023,7 +6023,10 @@
     .ws3-count-n { color:var(--text-2); font-size:var(--ts-meta); }
     /* data-2: the restore confirm's "Backup | This phone" columns. */
     /* The pair keeps its two columns; at large text it moves under the label, right-aligned. */
-    .ws3-counts.has-here .ws3-count { flex-wrap:wrap; column-gap:var(--sp-4); }
+    /* A long name takes a second line and its numbers stay beside it; at large text the numbers go under it. */
+    .ws3-counts.has-here .ws3-count { column-gap:var(--sp-4); }
+    .ws3-counts.has-here .ws3-count > span:first-child { min-width:0; text-wrap:balance; }
+    .vot-large-text .ws3-counts.has-here .ws3-count { flex-wrap:wrap; }
     .ws3-count-pair { display:flex; gap:var(--sp-4); margin-left:auto; }
     .ws3-count-pair .ws3-count-n { min-width:5em; text-align:right; white-space:nowrap; }
     /* Large text: the pair's basis is its natural width (two 5 em columns of the count size and their gap), so

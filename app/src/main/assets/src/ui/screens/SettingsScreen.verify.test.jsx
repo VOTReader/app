@@ -87,7 +87,7 @@ describe('Verify a Backup (web)', () => {
     expect(sheet.textContent).toContain('every part was checked');
     expect(sheet.textContent).toMatch(/Notes\s*3/);
     expect(sheet.textContent).toMatch(/Bookmarks\s*2/);
-    expect(sheet.textContent).toContain('1 photo (');
+    expect(sheet.textContent).toContain('Everything in it can be read. Photos and voice notes were checked by their size only.');
     expect(sheet.textContent).toContain('Restore it');
     expect(Array.from(sheet.querySelectorAll('button')).some((b) => b.textContent === 'Done')).toBe(false);
     expect(sheet.querySelector(':scope > .ui-sheet-foot')).toBeNull();
@@ -145,7 +145,6 @@ describe('Verify a Backup (web)', () => {
     const sheet = (await screen.findByText('Some photos or voice notes are not in this backup')).closest('[role="dialog"]');
     expect(sheet.textContent).toContain('1 photo your journal shows is not in this file');
     // The short line the intact sheet uses, plus the warning: not the whole report again under the counts.
-    expect(sheet.textContent).toContain('1 photo (4 B). 1 photo your journal shows');
     expect(sheet.textContent).not.toContain('Everything in it can be read');
     expect(sheet.textContent).toContain('every part was checked');
   });

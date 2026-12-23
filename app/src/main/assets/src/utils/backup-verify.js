@@ -16,6 +16,7 @@ import { countStoreRecords, readsStoresBlock } from './backup.js';
 import { validateStorePayload, isKnownBackupPart } from './import-validators.js';
 import { storesSkippedWith, isSkippedWithSource } from './backup-related.js';
 import { deviceCopy } from './device-word.js';
+import { countMarks } from './mark-kinds.js';
 
 /**
  * Summarize a backup manifest (v3) or whole payload (legacy v1/v2 — same
@@ -193,8 +194,9 @@ export function summarizeBackupManifest(manifest) {
   let highlights = 0;
   if (stores && writes('vot-annotations')) {
     const ann = stores['vot-annotations'];
+    // As the Highlights list counts them: one over three verses is one, and a note without a color is not one.
     if (ann && typeof ann === 'object' && !Array.isArray(ann)) {
-      for (const list of Object.values(ann)) if (Array.isArray(list)) highlights += list.length;
+      highlights = countMarks(ann);
     }
   }
   // data-7: read marks live in vot-state's readItems, inside the one record the store rule counts for the
@@ -368,7 +370,8 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
     if (!Number.isNaN(d.getTime())) when = d.toLocaleString();
   }
   const parts = describeBackupKinds(s);
-  const detail = parts.length ? parts.join(', ') + ' — ' : '';
+  // The reader's own kinds; "67 records across 5 kinds of data" told him nothing.
+  const detail = parts.length ? parts.join(', ') : s.records ? 'settings and other data' : 'nothing you made';
   let mediaBit = '';
   if (integrity === 'truncated' && s.mediaCount) {
     if (salvaged) {
@@ -391,9 +394,7 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
     mediaBit = ', plus ' + mediaWords(s)
       + (s.mediaBytes ? ' (' + formatBytes(s.mediaBytes) + ')' : '');
   }
-  const body = 'Backup from ' + when + ': ' + detail + s.records
-    + ' record' + (s.records === 1 ? '' : 's') + ' across ' + s.storeCount
-    + ' kind' + (s.storeCount === 1 ? '' : 's') + ' of data' + mediaBit + '. ';
+  const body = 'Backup from ' + when + ': ' + detail + mediaBit + '. ';
 
   // A store the restore will skip is a warning whatever the checksum says: the file reads back, but that part of it
   // will not restore. Named in plain words, here and on the sheet, not only to screen readers.

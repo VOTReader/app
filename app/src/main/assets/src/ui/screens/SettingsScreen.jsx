@@ -34,7 +34,7 @@ import { deviceCopy, deviceWord } from '../../utils/device-word.js';
 import { openWrite } from '../../utils/write-door.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
-import { mediaWords, describeMissingMedia, SESSION_ONLY_LINE } from '../../utils/backup-verify.js';
+import { describeMissingMedia, SESSION_ONLY_LINE } from '../../utils/backup-verify.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
@@ -588,10 +588,8 @@ export function _verifyWords(r) {
   let line = r.message;
   // lw-data-6: a file whose only fault is a missing photo or voice note reads like the intact one, plus the warning.
   if (s && (r.level === 'ok' || (missing.warn && settled && !skips && !damaged))) {
-    line = s.records.toLocaleString('en-US') + (s.records === 1 ? ' record' : ' records') + ' of ' + s.storeCount
-      + (s.storeCount === 1 ? ' kind' : ' kinds')
-      + (s.mediaCount ? ', plus ' + mediaWords(s) + (s.mediaBytes ? ' (' + formatBytes(s.mediaBytes) + ')' : '') : '')
-      + '.' + (missing.text ? ' ' + missing.text : '')
+    // The rows under it hold the numbers; "1,214 records of 17 kinds" said nothing to a reader.
+    line = (missing.warn ? missing.text : 'Everything in it can be read.' + (missing.text ? ' ' + missing.text : ''))
       + (s.mediaCount && r.integrity === 'ok' ? ' Photos and voice notes were checked by their size only.' : '');
   }
   return { s, title, sub, line };

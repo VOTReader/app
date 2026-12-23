@@ -39,7 +39,7 @@ const MANIFEST = {
 };
 const LEGACY = {
   app: 'VOTReader', exportVersion: 2, exportDate: '2026-07-01T12:00:00.000Z',
-  data: {}, stores: { 'vot-annotations': { a: [{ id: 'a1' }], b: [{ id: 'b1' }] } }, media: {},
+  data: {}, stores: { 'vot-annotations': { a: [{ id: 'a1', kind: 'highlight' }], b: [{ id: 'b1', kind: 'highlight' }] } }, media: {},
 };
 
 const INSTALLED = [];
@@ -1375,7 +1375,7 @@ describe('data-2: before an import writes, the library is kept; the sheet shows 
       app: 'VOTReader', exportVersion: 2, exportDate: '2026-07-01T12:00:00.000Z', data: {},
       stores: {
         'vot-notes': { g1: {}, g2: {} },
-        'vot-annotations': { k1: [{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }] },
+        'vot-annotations': { k1: ['a1', 'a2', 'a3'].map((id) => ({ id, kind: 'highlight' })) },
         'vot-links': [{ id: 'l1' }],
         'vot-reading-plans': [{ id: 'p1' }, { id: 'p2' }],
         'vot-state': { readItems: { 'v1:genesis:1': 1, 'v1:john:3': 1 } },
