@@ -275,7 +275,7 @@ export var JournalMediaStore = (function() {
    * @returns {MediaRecord | null}
    */
   function typed(rec) {
-    if (rec && rec.mime && rec.blob && !rec.blob.type && typeof rec.blob.slice === 'function') rec.blob = rec.blob.slice(0, rec.blob.size, rec.mime);
+    if (rec && rec.blob && !rec.blob.type && rec.blob.slice) rec.blob = rec.blob.slice(0, rec.blob.size, rec.mime);
     return rec;
   }
   /**
