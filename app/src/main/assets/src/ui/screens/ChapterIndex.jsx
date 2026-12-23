@@ -9,7 +9,8 @@
    down the left edge, its heading, and one line of facts ("5 min"). One way to a
    chapter, its row (Corbin 12-22, on the grid of numbers that stood above them:
    "I'm not sure I like doubling up on the chapter selector, I think we should just
-   leave it to the cards themselves"), and nothing says what has been read. */
+   leave it to the cards themselves"), and nothing says what has been read. The
+   Psalms alone, 150 rows, have a button that opens their numbers in a sheet. */
 
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
@@ -21,6 +22,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { showReadersRow } from '../../utils/reader-row.js';
 import { studyNextStep } from '../../utils/study-titles.js';
 import { Headings } from '../components/Headings.jsx';
+import { ChapterSheet } from '../components/ChapterPicker.jsx';
 
 export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, restoredNames, showChapterTitle, bookmarkKeyFor, bibleAudio = null, noteWeights = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -80,6 +82,8 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
     return bm || f ? <>{bm}{f}</> : null;
   };
   const chapters = book.chapters;
+  // The Psalms are sixteen screens of rows: Psalm 119 by its number. No other book is that long, and theirs has the rows alone.
+  const [picking, setPicking] = React.useState(false);
   const named = chapters.some((ch) => !!titleOf(ch));
   const read = (ch) => !!(markAsReadEnabled && ch && isRead && isRead(ch.num));
   const byId = chapters.map((ch) => ({ id: ch.num, ch }));
@@ -103,13 +107,14 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
           <NextCard step={step.k} title={<Headings text={titleOf(next) || 'Chapter ' + next.num} />}
             meta={facts([where(next), minChip(next)])} onClick={() => onSelect(next.num)} />
         ) : null}
-        <ListGroup label="Chapters" numbers={chapters.length}>
+        <ListGroup label="Chapters" numbers={chapters.length} aside={chapters.length > 99 ? 'Go to a psalm' : undefined} onAside={() => setPicking(true)}>
           {chapters.map((ch) => (
             <ListRow key={ch.num} noLead className="sty-row" title={<Headings text={titleOf(ch) || 'Chapter ' + ch.num} />} place={'ch|' + ch.num}
               num={titleOf(ch) ? ch.num : named ? '' : undefined} numLabel="Chapter" meta={rowFacts(ch)}
               current={ch.num === currentChapter} onClick={() => onSelect(ch.num)} />
           ))}
         </ListGroup>
+        {picking ? <ChapterSheet only bookId={book.id} chapter={currentChapter} onPick={(_id, n) => onSelect(n)} onClose={() => setPicking(false)} /> : null}
       </div>
     </ScreenLayout>
   );

@@ -15,6 +15,7 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { utilityNav } from '../components/RootNav.jsx';
+import * as ReactDOM from 'react-dom';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { ChapterIndex } from './ChapterIndex.jsx';
 import { LibraryNav } from '../components/LibraryNav.jsx';
@@ -263,5 +264,32 @@ describe('chapterIndexCurrentChapter — where the reader is in a book (route he
   });
   it('is nothing in a book not begun', () => {
     expect(routes.chapterIndexCurrentChapter('psalms', { genesis: 4 })).toBe(null);
+  });
+});
+
+describe('ChapterIndex — a psalm by its number (12-23)', () => {
+  const long = { ...BOOK, chapters: Array.from({ length: 150 }, (_, i) => ({ num: i + 1, title: 'Psalm title ' + (i + 1) })) };
+  afterEach(() => { delete globalThis.ReactDOM; delete globalThis.SCRIPTURE_GENRES; });
+
+  it('the Psalms offer "Go to a psalm"; the one he is in opens too, and there is no other book to choose', () => {
+    setupGlobals();
+    globalThis.ReactDOM = ReactDOM;
+    globalThis.SCRIPTURE_GENRES = { ot: [], nt: [] };
+    const onSelect = vi.fn();
+    const r = renderIndex({ book: long, onSelect, currentChapter: 23 });
+    fireEvent.click(r.getByRole('button', { name: 'Go to a psalm' }));
+    expect(r.getByRole('dialog', { name: 'Psalms' })).toBeTruthy();
+    expect(r.queryByRole('button', { name: 'Another book' })).toBeNull();
+    fireEvent.click(r.getByRole('button', { name: 'Psalm 119' }));
+    expect(onSelect).toHaveBeenLastCalledWith(119);
+    expect(r.queryByRole('dialog')).toBeNull();
+    fireEvent.click(r.getByRole('button', { name: 'Go to a psalm' }));
+    fireEvent.click(r.getByRole('button', { name: 'Psalm 23' }));
+    expect(onSelect).toHaveBeenLastCalledWith(23);
+  });
+
+  it('a shorter book has its rows alone', () => {
+    setupGlobals();
+    expect(renderIndex().queryByRole('button', { name: 'Go to a psalm' })).toBeNull();
   });
 });

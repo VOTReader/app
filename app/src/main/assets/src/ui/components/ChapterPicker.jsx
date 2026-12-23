@@ -40,15 +40,16 @@ export function BookGroups({ half, onPick, at = '' }) {
   );
 }
 
-/** @param {{ bookId: string, chapter: number, onPick: (bookId: string, chapter: number) => void, onClose: () => void }} props
- *   bookId: 'matthew' for the Matthew Study Bible, which stays in the study for its own chapters */
-function PickerSheet({ bookId, chapter, onPick, onClose }) {
+/** @param {{ bookId: string, chapter?: number | null, onPick: (bookId: string, chapter: number) => void, onClose: () => void, only?: boolean }} props
+ *   bookId: 'matthew' for the Matthew Study Bible, which stays in the study for its own chapters; only: from the book's own
+ *   page, so there is no other book to choose, and the chapter he is in opens like the rest */
+export function ChapterSheet({ bookId, chapter, onPick, onClose, only = false }) {
   const own = bookId === 'matthew' ? 'matthew-plain' : bookId;
   const [book, setBook] = React.useState(chapterCount(own) > 1 ? own : '');
   const [half, setHalf] = React.useState(() => testamentOf(own));
   const listRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   /** @param {string} id @param {number} n */
-  const go = (id, n) => { onClose(); if (id !== own || n !== chapter) onPick(id === own ? bookId : id, n); };
+  const go = (id, n) => { onClose(); if (only || id !== own || n !== chapter) onPick(id === own ? bookId : id, n); };
   const open = (/** @type {string} */ id) => { if (chapterCount(id) > 1) setBook(id); else go(id, 1); };
   // A list starts at its top; the numbers, where the chapter he is in is on the screen (Psalm 119).
   React.useLayoutEffect(() => {
@@ -57,7 +58,7 @@ function PickerSheet({ bookId, chapter, onPick, onClose }) {
   }, [book, half]);
   return (
     <ActionSheet open portal className="chap-pick" title={book ? bookTitle(book) : 'The Bible'} onClose={onClose}>
-      {book ? <button type="button" className="ui-link" onClick={() => { setHalf(testamentOf(book)); setBook(''); }}>Another book</button>
+      {only ? null : book ? <button type="button" className="ui-link" onClick={() => { setHalf(testamentOf(book)); setBook(''); }}>Another book</button>
         : <Segmented label="Testament" options={[{ id: 'ot', label: 'Old Testament' }, { id: 'nt', label: 'New Testament' }]} value={half} onChange={(/** @type {any} */ h) => setHalf(h)} />}
       <div className="chap-pick-list" ref={listRef}>
         {book ? (
@@ -86,6 +87,6 @@ export function useChapterPicker({ name, bookId, chapter, onPick = null }) {
   return {
     title: <button type="button" className="hero-title-pick" aria-haspopup="dialog" title="Go to another chapter" onClick={tapToggle(open)}>{name.slice(0, last)}<span>{name.slice(last)}<UiIcon name="down" size="sm" /></span></button>,
     open,
-    sheet: on ? <PickerSheet bookId={bookId} chapter={chapter} onPick={onPick} onClose={() => setOn(false)} /> : null,
+    sheet: on ? <ChapterSheet bookId={bookId} chapter={chapter} onPick={onPick} onClose={() => setOn(false)} /> : null,
   };
 }
