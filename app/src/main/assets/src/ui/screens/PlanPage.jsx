@@ -48,6 +48,7 @@ function DayRow({ run, day, when, label, done, now }) {
     <li className={'pl-day' + (open ? ' is-open' : '')}>
       <button type="button" className="pl-day-row" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="pl-day-when">{when}</span><span className="pl-day-what">{whole(label)}</span>{done ? <><span className="ws1-sr-only">, read</span><UiIcon name="check" size="sm" className="pl-day-ok" /></> : null}
+        <UiIcon name={open ? 'up' : 'down'} size="sm" className="pl-chev" />
       </button>
       {d ? <DayReadings readings={d.readings} now={now} onOpen={(r) => openReading(run.id, day, r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} /> : null}
     </li>
