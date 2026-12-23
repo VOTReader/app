@@ -200,7 +200,7 @@ describe('LibraryScreen — History', () => {
     const now = new Date(2026, 10, 10, 9);
     expect(readWhen(new Date(2026, 10, 10, 1).getTime(), now)).toBe('today');
     expect(readWhen(new Date(2026, 10, 9, 23).getTime(), now)).toBe('yesterday');
-    expect(readWhen(new Date(2026, 10, 3).getTime(), now)).toBe('Nov 3');
+    expect(readWhen(new Date(2026, 10, 3).getTime(), now)).toBe('1 week ago');
     expect(readWhen(undefined, now)).toBe('');
   });
 });

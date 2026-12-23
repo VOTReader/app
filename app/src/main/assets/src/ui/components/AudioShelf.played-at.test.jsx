@@ -11,7 +11,7 @@ describe('relativePlayedAt', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-13T12:00:00Z'));
     const now = Date.now();
-    expect(relativePlayedAt(now - 10 * 1000)).toBe('Just now');
+    expect(relativePlayedAt(now - 10 * 1000)).toBe('just now');
     expect(relativePlayedAt(now - 5 * 60000)).toBe('5 min ago');
     expect(relativePlayedAt(now - 3 * 3600000)).toBe('3 hours ago');
     expect(relativePlayedAt(now - 2 * 86400000)).toBe('2 days ago');
@@ -27,10 +27,10 @@ describe('relativePlayedAt', () => {
     vi.setSystemTime(at(2026, 10, 4, 8));
     expect(relativePlayedAt(at(2026, 10, 2, 23))).toBe('2 days ago');
     // yesterday 07:00 from 08:00 today is 25 hours: one day
-    expect(relativePlayedAt(at(2026, 10, 3, 7))).toBe('1 day ago');
+    expect(relativePlayedAt(at(2026, 10, 3, 7))).toBe('yesterday');
     // the day clocks went back (2026-11-01): 00:15 the day before is 48 h 15 min in Denver, one calendar day
     vi.setSystemTime(at(2026, 10, 1, 23, 30));
-    expect(relativePlayedAt(at(2026, 9, 31, 0, 15))).toBe('1 day ago');
+    expect(relativePlayedAt(at(2026, 9, 31, 0, 15))).toBe('yesterday');
     // across a month and a year
     vi.setSystemTime(at(2027, 0, 1, 0, 30));
     expect(relativePlayedAt(at(2026, 11, 30, 23, 0))).toBe('2 days ago');

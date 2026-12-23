@@ -22,6 +22,7 @@ import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
 import { DoorCard, ListGroup, ListRow } from '../components/UiParts.jsx';
 import { useOpenList } from '../components/LibraryList.jsx';
+import { calendarDaysAgo, relativeDate } from '../../utils/dates.js';
 import { dotLine } from '../../utils/dot-line.js';
 import { latestMade } from '../../utils/latest-made.js';
 import { countOf } from '../../utils/download-tree.js';
@@ -36,16 +37,13 @@ const LIBRARY_COUNT_STORES = Object.freeze(['NoteStore', 'LinkStore', 'BookmarkS
 export const RECENT_ROWS = 3;
 
 /**
- * When a History row was read, in a word: "today", "yesterday", or the date.
+ * When a History row was read, by the day: "today", "yesterday", "3 days ago", or the date.
  * @param {any} ts @param {Date} [now] @returns {string}
  */
 export function readWhen(ts, now = new Date()) {
   if (typeof ts !== 'number' || !isFinite(ts)) return '';
-  const day = (/** @type {Date} */ d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((day(now) - day(new Date(ts))) / 86400000);
-  if (days <= 0) return 'today';
-  if (days === 1) return 'yesterday';
-  return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const days = calendarDaysAgo(ts, now.getTime());
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : relativeDate(ts, now.getTime());
 }
 
 /** The second line of a History row: its place ("Volume Two, Letter 14", or the Bible) and when. @param {any} entry @param {any} lab */

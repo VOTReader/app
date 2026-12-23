@@ -11,7 +11,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { AUDIO_RESUME_END_FRACTION, isSongKey, songIdOfKey } from '../../utils/audio-track.js';
 import { songById } from '../../utils/song-catalog.js';
 import { formatClock } from './AudioSeekSlider.jsx';
-import { calendarDaysAgo } from '../../utils/dates.js';
+import { relativeDate } from '../../utils/dates.js';
 import { readerName } from '../../utils/download-tree.js';
 import { psalmName } from '../../utils/chapter-name.js';
 
@@ -111,16 +111,7 @@ function playedAtKnown(stamp) {
 /** @param {any} stamp @returns {string} '' when the play time is unknown */
 export function relativePlayedAt(stamp) {
   if (!playedAtKnown(stamp)) return '';
-  const delta = Math.max(0, Date.now() - stamp);
-  const minutes = Math.floor(delta / 60000);
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return minutes + ' min ago';
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return hours + (hours === 1 ? ' hour ago' : ' hours ago');
-  // A day or more: counted in calendar days, as History's day headers and utils/dates.js's labels are (#61): a
-  // play on Monday at 23:00 read "1 day ago" under Monday's header on Wednesday morning.
-  const days = Math.max(1, calendarDaysAgo(stamp, Date.now()));
-  return days + (days === 1 ? ' day ago' : ' days ago');
+  return relativeDate(Math.min(stamp, Date.now()));   // in the words of every other list: "yesterday", "3 days ago", "Jan 14"
 }
 
 /**

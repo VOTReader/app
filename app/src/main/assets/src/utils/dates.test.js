@@ -26,9 +26,9 @@ describe('relativeDate', () => {
     expect(relativeDate(undefined)).toBe('');
   });
 
-  it('"Just now" under a minute', () => {
-    expect(relativeDate(NOW - 30_000)).toBe('Just now');
-    expect(relativeDate(NOW)).toBe('Just now');
+  it('"just now" under a minute', () => {
+    expect(relativeDate(NOW - 30_000)).toBe('just now');
+    expect(relativeDate(NOW)).toBe('just now');
   });
 
   it('"N min ago" for 1..59 minutes', () => {
@@ -42,7 +42,7 @@ describe('relativeDate', () => {
   });
 
   it('"N days ago" for 1..6 days', () => {
-    expect(relativeDate(NOW - 1 * DAY)).toBe('1 day ago');
+    expect(relativeDate(NOW - 1 * DAY)).toBe('yesterday');
     expect(relativeDate(NOW - 6 * DAY)).toBe('6 days ago');
   });
 
@@ -55,7 +55,7 @@ describe('relativeDate', () => {
     const out = relativeDate(NOW - 60 * DAY);
     expect(typeof out).toBe('string');
     expect(out.length).toBeGreaterThan(0);
-    expect(out).not.toMatch(/ago|Just now/);  // not a relative string
+    expect(out).not.toMatch(/ago|just now|yesterday/);  // not a relative string
   });
 
   // Sweep W69: toLocaleDateString with options builds a new ICU formatter per call, and the Library
@@ -121,10 +121,10 @@ describe('a day or more ago counts calendar days, not 24-hour blocks', () => {
     expect(relativeDate(ts)).toBe(want);
   };
 
-  it('23:00 the day before yesterday is "2 days ago" at 08:00; yesterday is "1 day ago"; under a day is hours', () => {
+  it('23:00 the day before yesterday is "2 days ago" at 08:00; the day before is "yesterday"; under a day is hours', () => {
     vi.setSystemTime(at(2026, 10, 4, 8, 0));          // Wednesday 08:00
     both(at(2026, 10, 2, 23, 0), '2 days ago');         // Monday 23:00, 33 hours
-    both(at(2026, 10, 3, 7, 0), '1 day ago');           // Tuesday 07:00, 25 hours
+    both(at(2026, 10, 3, 7, 0), 'yesterday');           // Tuesday 07:00, 25 hours
     both(at(2026, 10, 3, 23, 0), '9 hours ago');
   });
 
@@ -132,16 +132,16 @@ describe('a day or more ago counts calendar days, not 24-hour blocks', () => {
     vi.setSystemTime(at(2026, 10, 1, 0, 30));
     both(at(2026, 9, 30, 23, 30), '2 days ago');        // Friday 23:30: 25 hours, two midnights
     vi.setSystemTime(at(2026, 10, 1, 1, 30));
-    both(at(2026, 9, 31, 1, 0), '1 day ago');
+    both(at(2026, 9, 31, 1, 0), 'yesterday');
     // 23:30: Saturday 00:15 is 48 h 15 min back (the repeated hour), which 24-hour blocks called "2 days ago".
     vi.setSystemTime(at(2026, 10, 1, 23, 30));
-    both(at(2026, 9, 31, 0, 15), '1 day ago');
+    both(at(2026, 9, 31, 0, 15), 'yesterday');
     expect(calendarDaysAgo(at(2026, 9, 31, 0, 15), Date.now())).toBe(1);
   });
 
   it('the spring gap, 2027-03-14: 01:59 and 03:00', () => {
     vi.setSystemTime(at(2027, 2, 14, 1, 59));
-    both(at(2027, 2, 13, 1, 0), '1 day ago');
+    both(at(2027, 2, 13, 1, 0), 'yesterday');
     vi.setSystemTime(at(2027, 2, 14, 3, 0));
     both(at(2027, 2, 12, 3, 30), '2 days ago');         // 46 h 30 min in Denver (the lost hour): still two days
     expect(calendarDaysAgo(at(2027, 2, 13, 0, 0), Date.now())).toBe(1);
@@ -149,7 +149,7 @@ describe('a day or more ago counts calendar days, not 24-hour blocks', () => {
 
   it('New Year: 2026-12-31 23:30 and 2027-01-01 00:30', () => {
     vi.setSystemTime(at(2026, 11, 31, 23, 30));
-    both(at(2026, 11, 30, 22, 0), '1 day ago');
+    both(at(2026, 11, 30, 22, 0), 'yesterday');
     vi.setSystemTime(at(2027, 0, 1, 0, 30));
     both(at(2026, 11, 30, 23, 30), '2 days ago');
     both(at(2026, 11, 25, 12, 0), '1 week ago');        // 7 calendar days, last year: still relative
@@ -157,7 +157,7 @@ describe('a day or more ago counts calendar days, not 24-hour blocks', () => {
 
   it('a leap day counts: 2028-02-29 and the day after', () => {
     vi.setSystemTime(at(2028, 1, 29, 12, 0));
-    both(at(2028, 1, 28, 9, 0), '1 day ago');
+    both(at(2028, 1, 28, 9, 0), 'yesterday');
     vi.setSystemTime(at(2028, 2, 1, 8, 0));
     both(at(2028, 1, 28, 20, 0), '2 days ago');         // 36 hours, Feb 29 between
   });

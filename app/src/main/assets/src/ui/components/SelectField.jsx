@@ -156,9 +156,9 @@ export function SelectSheet({ id, open, onClose, eyebrow, title, value, options,
      onConfirm that returns false keeps the sheet open (a refused name).
      `alt: { label, onClick }` puts a plain choice in Cancel's place; `only` drops Cancel.
    Both can carry `label` (the gold label over the title) and `sub` (one muted
-   line under it: "Chosen by God · Just now"), and `lead`, a small picture beside them.
+   line under it: "Chosen by God · just now"), and `lead`, a small picture beside them.
 
-     <ActionSheet open={!!row} onClose={close} title={row.text} sub="Chosen by God · Just now"
+     <ActionSheet open={!!row} onClose={close} title={row.text} sub="Chosen by God · just now"
        actions={[{ id: 'open', icon: 'book', label: 'Open in the letter', onSelect: openIt },
                  { id: 'del', icon: 'trash', label: 'Delete note', danger: true, onSelect: askDelete }]} />
    ──────────────────────────────────────────────────────────────────────── */
