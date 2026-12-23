@@ -1419,9 +1419,7 @@ export function buildScreenRoutes({
     ),
     // backHint/tapThroughBack: the cross-screen pill. A note in a notebook, a
     // Links/Bookmarks/Highlights row whose source is a journal paragraph, or a
-    // journal card from another entry all land HERE and used to have no way
-    // back. The viewer renders exactly ONE pill — its private journal→journal
-    // stack first, this one otherwise.
+    // journal card from another entry all land HERE.
     'journal-viewer': () => _kickVot(
       <JournalViewerScreen
         onSettings={goSettings}
@@ -1436,7 +1434,6 @@ export function buildScreenRoutes({
             _listOpen(endpoint, meta || { sourceLetterTitle: 'Journal' });
           }
         }}
-        onOpenJournalEntry={(eid) => goJournalViewer(eid)}
         onOpenNotebook={(nbId, sourceTitle) => {
           // Drop the user straight into that notebook's screen in the Notes
           // hub. The navHandoff 'notesReturnCtx' slot is consumed by
@@ -1446,7 +1443,7 @@ export function buildScreenRoutes({
           // returns in one tap, matching every other journal card.
           window.navHandoff.set('notesReturnCtx', { tab: 'notebooks', drilledNbId: nbId, anew: true, backPill: sourceTitle ? { title: sourceTitle } : null });
           // returnOrigin chains the Journal hub's own origin (sweep mw12), as every sibling hop does.
-          setNavOrigin({ screen: 'journal-viewer', returnOrigin: navOrigin || null });
+          setNavOrigin({ screen: 'journal-viewer', journalEntryId, returnOrigin: navOrigin || null });
           setScreen('notes-index');
         }}
         onSearch={searchDoor}

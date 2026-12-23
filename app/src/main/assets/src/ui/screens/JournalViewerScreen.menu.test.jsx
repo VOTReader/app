@@ -68,7 +68,6 @@ afterEach(() => {
   delete window.LibraryNav;
   delete window.JournalStore;
   delete window.JournalHelpers;
-  delete window.__journalBackStack;
 });
 
 describe('JournalViewerScreen — decongested nav + ⋯ entry menu', () => {

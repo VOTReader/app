@@ -207,11 +207,6 @@ old per-slot line numbers had drifted). The backing store is a window-held Map
 (`window.__navHandoffSlots`) so writers in bundle-b and readers in bundle-d
 share it. (`__pendingLinkExcerpt` was removed in D2 — write-only dead code.)
 
-### `__journalBackStack`
-- **Setter:** `src/ui/screens/JournalViewerScreen.jsx` (render and `onJournalCard`) — lazy-init (`if (!window.__journalBackStack) window.__journalBackStack = []`)
-- **Cleanup:** when the Journal hub opens or edits an entry (`src/ui/screens/JournalHubScreen.jsx` `dropBackFramesInto`) and when `navigateToLink` opens a journal entry from outside (`src/hooks/use-navigate-to-link.js`), the frames whose `destId` is that entry are dropped in place. Frames into other entries survive a detour through a chapter or note, and the hub never clears on mount, because a tab switch to a tab on journal-home mounts it (sweep v046)
-- **Consumers:** JournalViewerScreen back pill / nav arrow, and use-android-back.js's journal-viewer branch
-
 ---
 
 ## 6. Android-bridge handlers (Kotlin → JS callbacks)

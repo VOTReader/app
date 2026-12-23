@@ -44,15 +44,14 @@ Owned by `hooks/use-from-letter-stack.js`. **That module header is the contract;
 - **`backHint` vs `backActive` are NOT the same thing** (07-30 split). An entry pushed with **`silent: true`** suppresses the PILL but stays a live back target — History pushes these, because the owner does not want a pill on links tapped from History, but hardware back must still return there. So: `backHint` = the `{title, volumeLabel}` the pill renders (null for silent entries), `backActive` = "a live top entry exists, silent or not". **Hardware back keys off `backActive`. The pill keys off `backHint`.** Wiring one to the other reintroduces the bug.
 - `tapThroughBack()` pops the top and restores its captured position; it also clears the `pendingHighlight` nav-handoff slot.
 - **`pushFromLetter` is the only writer.** `openInAppLetter` / `goToLetterFromMatthew` / the deferred `_navToLinkRef.current` body all call it. Legacy pushes without a `destSnapshot` keep the multi-level letter→letter behavior.
-- **journal-viewer precedence** (`JournalViewerScreen`): the private journal→journal stack wins; only if it is empty does the cross-screen `backHint` render. The pill calls `tapThroughBack` **directly**, not `window.handleAndroidBack` — the hardware-back handler's journal branch walks the same precedence in the same order (see `hooks/use-android-back.js`), and routing the pill through it would mean re-deriving the decision twice.
+- **journal-viewer** (`JournalViewerScreen`): the arrow, the pill and hardware back all go to the live `backHint`, else to the journal hub. A card in one entry that opens another is a tap-through like any other (`journalEntryId` is a tracked field), so the way back is the tab's own and outlives a reload. Writing in the entry (`journal-editor`) is a detour: the entry's way back waits for Save or Back.
 
-### The three pill systems (all live — know which one you are in)
+### The two pill systems (both live — know which one you are in)
 
 1. **`fromLetterStack` / `backHint`** — THE canonical cross-screen back pill, above. Any new tap-through goes here.
-2. **The journal→journal private stack** (`__journalBackStack`, JournalViewerScreen) — entry-to-entry navigation WITHIN the journal. A satellite: it never leaves the journal, and it takes precedence over System 1 on that one screen.
-3. **`notesReturnCtx`** (`utils/nav-handoff.js`, set by NotesIndexScreen / screen-routes, consumed by NotesIndexScreen on mount) — a one-shot handoff that restores the notes hub's `{tab, drilledNbId}` and its own `backPill` label when you come back. Also a satellite: it restores UI STATE, it is not a nav stack.
+2. **`notesReturnCtx`** (`utils/nav-handoff.js`, set by NotesIndexScreen / screen-routes, consumed by NotesIndexScreen on mount) — a one-shot handoff that restores the notes hub's `{tab, drilledNbId}` and its own `backPill` label when you come back. Also a satellite: it restores UI STATE, it is not a nav stack.
 
-Systems 2 and 3 are deliberate and stay. Do not "unify" them into System 1 — but do not add a fourth.
+System 2 is deliberate and stays. Do not "unify" it into System 1 — but do not add a third. (The journal had a private entry-to-entry stack, `__journalBackStack`, until 12-23: in memory only, so a reload lost it, and one for all tabs.)
 
 ---
 

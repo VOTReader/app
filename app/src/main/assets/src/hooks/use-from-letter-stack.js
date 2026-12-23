@@ -232,6 +232,8 @@ export function useFromLetterStack({
   const _detourFrom = (dest) => {
     if (!dest) return false;
     if (searchOrigin && _matchesAt(dest, searchOrigin)) return true;
+    // An entry being edited: Save and Back both return to it.
+    if (screen === 'journal-editor' && dest.screen === 'journal-viewer' && dest.journalEntryId === journalEntryId) return true;
     for (let o = navOrigin, n = 0; o && n < 8; o = o.returnOrigin, n++) {
       if (_matchesAt(dest, o)) return true;
     }

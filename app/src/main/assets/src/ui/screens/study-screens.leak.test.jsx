@@ -77,7 +77,6 @@ afterEach(() => {
   modalRegistry._reset();
   installed.forEach((k) => { delete globalThis[k]; });
   installed.clear();
-  delete window.__journalBackStack;
   delete window.__screenBack;
 });
 

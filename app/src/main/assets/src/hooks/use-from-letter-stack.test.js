@@ -252,6 +252,40 @@ describe('reopenFootnoteOf', () => {
   });
 });
 
+// ── B2) between journal entries ─────────────────────────────────────────
+describe('useFromLetterStack — the journal\'s own way back', () => {
+  const at = (/** @type {string} */ id) => ({ screen: 'journal-viewer', journalEntryId: id });
+  /** Entry eA's card opened eB. */
+  const opened = () => {
+    const h = setup(at('eB'));
+    act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'journal-viewer', sourceJournalEntryId: 'eA', sourceLetterTitle: 'Entry A', destSnapshot: at('eB') })); });
+    expect(h.result.current.backHint.title).toBe('Entry A');
+    return h;
+  };
+
+  it('outlives writing in the entry, and a notebook opened from it', () => {
+    const h = opened();
+    h.rerender({ screen: 'journal-editor', journalEntryId: 'eB' });
+    expect(h.result.current.backActive, 'the editor has its own Back').toBe(false);
+    h.rerender(at('eB'));
+    expect(h.result.current.backHint.title).toBe('Entry A');
+    h.rerender({ screen: 'notes-index', journalEntryId: 'eB', navOrigin: at('eB') });
+    h.rerender(at('eB'));
+    expect(h.result.current.backHint.title).toBe('Entry A');
+    act(() => { h.result.current.tapThroughBack(); });
+    expect(h.setters.setJournalEntryId).toHaveBeenCalledWith('eA');
+  });
+
+  it('goes when he opens the entry from the Journal, or writes in another', () => {
+    const h = opened();
+    h.rerender({ screen: 'journal-home', journalEntryId: 'eB' }); h.rerender(at('eB'));
+    expect(h.result.current.backHint).toBeNull();
+    const other = opened();
+    other.rerender({ screen: 'journal-editor', journalEntryId: 'eC' });
+    expect(other.result.current.fromLetterStack).toHaveLength(0);
+  });
+});
+
 // ── C) the prune effect ─────────────────────────────────────────────────
 
 describe('useFromLetterStack — prune effect', () => {

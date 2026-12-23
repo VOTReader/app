@@ -399,34 +399,9 @@ describe('useAndroidBack — P1-12 History tap-through return path', () => {
 });
 
 describe('useAndroidBack — journal-viewer back mirrors the viewer’s one pill', () => {
-  // The viewer renders ONE pill with a fixed precedence: its private
-  // journal→journal stack (window.__journalBackStack) first, then the
-  // cross-screen back target. Hardware back walks the same order — before
-  // Phase 3 it unconditionally went to the journal hub, stranding anyone who
-  // arrived from a notebook note.
-  afterEach(() => { delete window.__journalBackStack; });
-
-  it('pops the journal→journal stack when its top targets the open entry', () => {
-    window.__journalBackStack = [{ destId: 'e2', fromId: 'e1', fromTitle: 'Morning' }];
-    const props = baseProps({ screen: 'journal-viewer', journalEntryId: 'e2', backActive: true });
-    renderHook(() => useAndroidBack(props));
-    expect(window.handleAndroidBack()).toBe('true');
-    expect(props.goJournalViewer).toHaveBeenCalledWith('e1');
-    expect(window.__journalBackStack).toHaveLength(0);
-    expect(props.tapThroughBack).not.toHaveBeenCalled();
-    expect(props.setScreen).not.toHaveBeenCalledWith('journal-home');
-  });
-
-  it('a journal→journal top for a DIFFERENT entry is ignored (matches jrnBack’s destId gate)', () => {
-    window.__journalBackStack = [{ destId: 'other', fromId: 'e1', fromTitle: 'Morning' }];
-    const props = baseProps({ screen: 'journal-viewer', journalEntryId: 'e2' });
-    renderHook(() => useAndroidBack(props));
-    window.handleAndroidBack();
-    expect(props.goJournalViewer).not.toHaveBeenCalled();
-    expect(props.setScreen).toHaveBeenCalledWith('journal-home');
-  });
-
-  it('with no journal stack but a live back target, pops the cross-screen stack', () => {
+  // Before Phase 3 hardware back went to the journal hub whatever the pill said, stranding anyone who arrived from a
+  // notebook note.
+  it('with a live back target, pops the tap-through stack', () => {
     const props = baseProps({ screen: 'journal-viewer', journalEntryId: 'e2', backActive: true });
     renderHook(() => useAndroidBack(props));
     expect(window.handleAndroidBack()).toBe('true');
@@ -434,7 +409,23 @@ describe('useAndroidBack — journal-viewer back mirrors the viewer’s one pill
     expect(props.setScreen).not.toHaveBeenCalledWith('journal-home');
   });
 
-  it('with neither, still falls back to the journal hub (regression guard)', () => {
+  it('from one entry to the one it was opened from: the browser is told no page changed', () => {
+    const clear = vi.fn(); const g = /** @type {any} */ (globalThis); const was = g.clearSuppressNextHistoryPush;
+    g.clearSuppressNextHistoryPush = clear;
+    try {
+      const back = (/** @type {string} */ sourceScreen) => {
+        const h = renderHook(() => useAndroidBack(baseProps({ screen: 'journal-viewer', journalEntryId: 'e2', backActive: true, fromLetterRef: { current: [{ sourceScreen }] } })));
+        clear.mockClear();
+        window.handleAndroidBack();
+        h.unmount();
+        return clear.mock.calls.length;
+      };
+      expect(back('journal-viewer')).toBe(1);
+      expect(back('bible-ch')).toBe(0);
+    } finally { g.clearSuppressNextHistoryPush = was; }
+  });
+
+  it('without one, falls back to the journal hub (regression guard)', () => {
     const props = baseProps({ screen: 'journal-viewer', journalEntryId: 'e2' });
     renderHook(() => useAndroidBack(props));
     expect(window.handleAndroidBack()).toBe('true');

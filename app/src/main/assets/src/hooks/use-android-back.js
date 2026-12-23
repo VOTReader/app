@@ -26,12 +26,9 @@
    │                                             marks vot-about-seen)     │
    │  5. notes/links/bookmarks/highlights-index → library                  │
    │     · journal-home                        → library                  │
-   │     · journal-viewer                      → __journalBackStack pop,   │
-   │                                             else backActive →         │
+   │     · journal-viewer                      → backActive →              │
    │                                             tapThroughBack, else      │
-   │                                             journal-home — the SAME   │
-   │                                             precedence the viewer's   │
-   │                                             ONE pill renders.         │
+   │                                             journal-home, as its pill │
    │     · journal-editor                      → goJournalViewer           │
    │  6. library                               → goHome                   │
    │  7. search                                → goSearchOrigin            │
@@ -361,19 +358,15 @@ export function useAndroidBack({
       // Songs of the Letters: Back pops the Songs stack (audioColKey) first, then leaves by the origin (screen-routes owns both).
       // W38: a popped frame keeps the screen (no nav-key change), so it clears the flag like the other in-place backs.
       if (s === "audio-library-songs") {if (typeof window.__songsBack === "function") {if (window.__songsBack()) clearSuppressNextHistoryPush();} else goNavOrigin();return "true";} else
-      // journal-viewer renders ONE pill with a fixed precedence (the viewer's
-      // private journal→journal stack first, then the cross-screen back
-      // target). Hardware back must not disagree with what's on screen, so it
-      // walks the same order before falling back to the journal hub — which is
-      // all line 259 used to do, stranding anyone who arrived from a notebook.
+      // journal-viewer: where its pill goes, else the journal hub. An entry opened from a card in another entry goes
+      // back to that one with no nav-key change (journalEntryId is not in it; see navigation-tabs-2 above).
       if (s === "journal-viewer") {
-        const _jst = (typeof window !== 'undefined' && window.__journalBackStack) || null;
-        if (_jst && _jst.length && _jst[_jst.length - 1].destId === journalEntryIdRef.current) {
-          // journalEntryId is not in the nav key (see navigation-tabs-2 note
-          // above) — this pop only ever changes it, so self-clear here too.
-          goJournalViewer(_jst.pop().fromId);clearSuppressNextHistoryPush();return "true";
+        if (backActiveRef.current) {
+          const from = fromLetterRef.current[fromLetterRef.current.length - 1];
+          tapThroughBackRef.current();
+          if (from && from.sourceScreen === s) clearSuppressNextHistoryPush();
+          return "true";
         }
-        if (backActiveRef.current) {tapThroughBackRef.current();return "true";}
         setScreen("journal-home");return "true";
       } else
       // POL4: the editor's own Back (screen-routes owns it): a plan note returns to its plan, a new entry to the list.

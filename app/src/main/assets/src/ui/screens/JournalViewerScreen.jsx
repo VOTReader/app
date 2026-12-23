@@ -706,11 +706,9 @@ export function JournalViewerScreen(props) {
   var onBack = props.onBack;
   var onEdit = props.onEdit;
   var onNavigateToLink = props.onNavigateToLink;
-  var onOpenJournalEntry = props.onOpenJournalEntry;
   var onOpenNotebook = props.onOpenNotebook;
   // The cross-screen back-pill (useFromLetterStack). Non-null when the user
-  // arrived here from a notebook note / Links row / journal card — the case
-  // that previously stranded them. jrnBack (below) takes precedence: ONE pill.
+  // arrived here from a notebook note, a Links row or a card in another entry.
   var backHint = props.backHint;
   var tapThroughBack = props.tapThroughBack;
 
@@ -741,20 +739,11 @@ export function JournalViewerScreen(props) {
     };
   }, []);
 
-  if (typeof window !== 'undefined' && !window.__journalBackStack) window.__journalBackStack = [];
-  var _jstack = (typeof window !== 'undefined' && window.__journalBackStack) || [];
-  var jrnBack = (_jstack.length && entry && _jstack[_jstack.length - 1].destId === entry.id)
-    ? _jstack[_jstack.length - 1] : null;
-  // Also the nav-bar back arrow, so all three affordances (arrow, pill,
-  // hardware back — use-android-back.js's journal-viewer branch) agree on the
-  // same precedence: journal→journal stack, then the cross-screen pill, then
-  // the journal hub.
+  // The nav-bar arrow, the pill and hardware back (use-android-back.js's journal-viewer branch) agree: where he came
+  // from, else the journal hub.
+  var backTo = 'Back to ' + (backHint ? (backHint.volumeLabel ? backHint.volumeLabel + ' · ' : '') + backHint.title : 'Journal');
   function jrnGoBack() {
-    if (jrnBack && _jstack.length) {
-      _jstack.pop();
-      if (onOpenJournalEntry) { onOpenJournalEntry(jrnBack.fromId); return; }
-    }
-    if (!jrnBack && backHint && tapThroughBack) { tapThroughBack(); return; }
+    if (backHint && tapThroughBack) { tapThroughBack(); return; }
     onBack && onBack();
   }
 
@@ -762,7 +751,7 @@ export function JournalViewerScreen(props) {
   // Delete with the three-step confirm: JournalCardMenu). No gear, no app-wide menu (rule 11).
   function utilityBar(withEntry) {
     return {
-      title: '', onBack: jrnGoBack, backLabel: 'Back to Journal',
+      title: '', onBack: jrnGoBack, backLabel: backTo,
       actions: withEntry && onEdit ? [<BarTextAction key="edit" label="Edit" onClick={function() { onEdit(); }} />] : [],
       menu: withEntry ? <BarMenu label="Entry options" expanded={menuOpen} onClick={function() { setMenuOpen(true); }} /> : null
     };
@@ -801,16 +790,7 @@ export function JournalViewerScreen(props) {
       if (ep && onNavigateToLink) onNavigateToLink(ep, sourceMeta);
     },
     onJournalCard: function(eid) {
-      if (eid && entry && eid !== entry.id && typeof window !== 'undefined') {
-        if (!window.__journalBackStack) window.__journalBackStack = [];
-        if (window.__journalBackStack.length > 20) window.__journalBackStack.shift();
-        window.__journalBackStack.push({
-          destId: eid,
-          fromId: entry.id,
-          fromTitle: JournalHelpers.entryDisplayTitle(entry) || 'Untitled'
-        });
-      }
-      onOpenJournalEntry && onOpenJournalEntry(eid);
+      if (eid && eid !== entry.id && onNavigateToLink) onNavigateToLink({ type: 'journal', entryId: eid }, { sourceLetterTitle: JournalHelpers.entryDisplayTitle(entry) || 'Untitled' });
     },
     onNotebookCard: function(nbId) {
       // Pass the source label so the notebook screen can raise the same
@@ -880,20 +860,9 @@ export function JournalViewerScreen(props) {
   return (
     <ScreenLayout utility={utilityBar(true)}>
       <div className="jrn-viewer">
-        {jrnBack ? (
+        {backHint ? (
           <div className="back-hint-row">
-            <button className="back-hint-pill" onClick={jrnGoBack} aria-label={'Back to ' + jrnBack.fromTitle}>
-              <span className="back-hint-lead"><UiIcon name="back" size="sm" className="back-hint-arrow" />Back to</span>{' '}
-              <span className="back-hint-title">{jrnBack.fromTitle}</span>
-            </button>
-          </div>
-        ) : backHint ? (
-          // ONE pill max — .back-hint-row is position:sticky, so two of them
-          // would double-cover the entry. tapThroughBack is called DIRECTLY,
-          // not via window.handleAndroidBack, whose journal-viewer branch
-          // would have to re-derive this same decision.
-          <div className="back-hint-row">
-            <button className="back-hint-pill" onClick={function() { tapThroughBack && tapThroughBack(); }} aria-label={'Back to ' + (backHint.volumeLabel ? backHint.volumeLabel + ' · ' + backHint.title : backHint.title)}>
+            <button className="back-hint-pill" onClick={jrnGoBack} aria-label={backTo}>
               <span className="back-hint-lead"><UiIcon name="back" size="sm" className="back-hint-arrow" />Back to</span>{' '}
               <span className="back-hint-title">{backHint.volumeLabel ? backHint.volumeLabel + ' · ' + backHint.title : backHint.title}</span>
             </button>
