@@ -180,7 +180,7 @@ export var JournalHelpers = (function() {
       }
       if (b2.type === 'chapter-card') {
         var title = (typeof _bookTitle === 'function') ? _bookTitle(b2.bookId) : b2.bookId;
-        return '[' + title + ' ' + b2.chapter + ']';
+        return '[' + chapterName(title, b2.chapter) + ']';
       }
       if (b2.type === 'verse-block') return '[' + (b2.ref || 'Scripture') + ']';
       if (b2.type === 'bookmark-card') return '[Bookmark]';

@@ -4,6 +4,8 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { foldLower } from '../../utils/fold-accents.js';
+import { findInList } from '../../utils/list-find.js';
+import { psalmName } from '../../utils/chapter-name.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { SheetHandle } from '../components/SheetHandle.jsx';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
@@ -153,12 +155,7 @@ export function JournalInsertSheet(props) {
 
   function filterByText(items, getText) {
     // accents off on both sides (i18n-text-n4)
-    var q = foldLower(query.trim());
-    if (!q) return items;
-    return items.filter(function(item) {
-      var hay = getText(item) || '';
-      return foldLower(hay).indexOf(q) >= 0;
-    });
+    return findInList(items, query, function(item) { return foldLower(getText(item) || ''); });
   }
 
   function renderBookmarkPicker() {
@@ -179,7 +176,7 @@ export function JournalInsertSheet(props) {
                 return (
                   <button key={b.id} type="button" className="jrn-picker-item" onClick={function() { chooseBookmark(b); }}>
                     <span className="jrn-picker-text">
-                      <span className="jrn-picker-label">{b.label || 'Bookmark'}</span>
+                      <span className="jrn-picker-label">{psalmName(b.label) || 'Bookmark'}</span>
                       <span className="jrn-picker-cat">{sourceLabel(b.hlKey)}</span>
                     </span>
                   </button>

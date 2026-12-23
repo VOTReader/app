@@ -49,7 +49,7 @@ export function findInList(rows, typed, textOf, place) {
   const q = typedWords(typed);
   if (!q) return rows;
   const spaced = q.includes(' '), more = spaced && place ? place.words : () => '', said = (place && place.said) || '';
-  const text = /psalms \d/.test(q) ? (/** @type {T} */ r) => psalms(textOf(r)) : textOf;
+  const text = q.includes('psalm') ? (/** @type {T} */ r) => psalms(textOf(r)) : textOf;
   const there = q.replace(/\bvol(?:ume|\.)? ?([1-7])\b/g, (_, n) => 'volume ' + SEVEN[n - 1]);   // "vol 2" is Volume Two
   const inWords = (/** @type {string} */ t) => (said ? placeAt(t, q) >= 0 || placeAt(t, said) >= 0 : t.includes(q));
   const whole = rows.filter((r) => inWords(text(r)) || more(r).includes(there) || !!(place && place.is && place.is(r)));
@@ -79,7 +79,7 @@ export function foundSpans(text, typed) {
   /** @param {string} w @param {boolean} start only at the start of a word */
   const mark = (w, start) => { for (let at = t.indexOf(w); at >= 0; at = t.indexOf(w, at + w.length)) if (!start || at === 0 || !WORD.test(t[at - 1])) out.push([at, at + w.length]); };
   mark(q, false);
-  if (!out.length && /psalms \d/.test(q)) mark(q.replace(/psalms (?=\d)/g, 'psalm '), false);
+  if (!out.length && /psalms( \d|$)/.test(q)) mark(q.replace(/psalms(?= \d|$)/g, 'psalm'), false);
   if (!out.length && q.includes(' ')) {
     q.split(' ').filter((w) => w.length > 1 && !/^[\d:-]+$/.test(w)).forEach((w) => mark(w, true));   // a lone number is everywhere
     out.sort((a, b) => a[0] - b[0]);

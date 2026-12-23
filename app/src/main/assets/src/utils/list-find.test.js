@@ -67,6 +67,11 @@ describe('findInList with places', () => {
     expect(marked('2 Kings 1:3', '1 chron 7', '1 chronicles 7')).toEqual([]);
     expect(marked('Psalm 23 and Psalm 231', 'ps 23', 'psalms 23')).toEqual(['Psalm 23']);
   });
+  it('the book on its own, "psalms", finds a row that names one of them', () => {
+    const rows = ['Psalm 23:1', 'Psalms 1-4', 'John 3:16'];
+    for (const typed of ['psalm', 'psalms', 'Psalms ']) expect(findInList(rows, typed, foldLower)).toEqual(rows.slice(0, 2));
+    expect(foundSpans(rows[0], 'psalms').map(([a, b]) => rows[0].slice(a, b))).toEqual(['Psalm']);
+  });
   it('"psalm 23" is found where he wrote Psalm 23 and where the book is Psalms', () => {
     const rows = ['We read Psalm 23 aloud', 'Psalms 23:1', 'Psalms 123:1'];
     expect(findInList(rows, 'psalm 23', foldLower)).toEqual(rows.slice(0, 2));
