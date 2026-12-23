@@ -94,20 +94,15 @@ export function choosePassage(own = null) {
   return choose(el, el);
 }
 
-/** A tap on the verse `own` (ui/sheets/verse-tap.js): chosen whole. With verses already chosen by a tap (`info`, the
- *  toolbar's selInfo) it is taken in with them, and all between: a passage without handles to drag. A tap on a chosen
- *  verse lets it go, and what follows it; the first of several goes alone.
+/** A tap on the verse `own` (ui/sheets/verse-tap.js): chosen whole, and it alone. One verse, one sheet: with the sheet up
+ *  (`info`, the toolbar's selInfo) the sheet goes to the verse tapped and the one before it is let go (Corbin 12-23; it used to
+ *  be taken in with it, and two lit verses under one sheet read as two sheets open). A tap on the verse that is chosen
+ *  lets it go. Several verses are taken with a hold and its handles.
  *  @param {Element} own @param {any} [info] @returns {boolean} false: no verse is chosen any more */
 export function tapPassage(own, info = null) {
-  const all = blocksOf(own.closest('.screen-scroll')), keys = keysOf(info);
-  const index = (/** @type {string} */ key) => all.findIndex((el) => el.getAttribute('data-hl-key') === key);
-  const at = all.indexOf(own), from = index(keys[0]), to = index(keys[keys.length - 1]);
-  if (at < 0) return false;
-  if (from < 0 || to < 0) return choose(own, own);
-  if (at < from) return choose(own, all[to]);
-  if (at > to) return choose(all[from], own);
-  if (from === to) return false;
-  return at === from ? choose(all[from + 1], all[to]) : choose(all[from], all[at - 1]);
+  const keys = keysOf(info);
+  if (!blocksOf(own.closest('.screen-scroll')).includes(own) || (keys.length === 1 && keys[0] === own.getAttribute('data-hl-key'))) return false;
+  return choose(own, own);
 }
 
 /** The verses of a mark that covers them whole, chosen together. @param {Element[]} verses */

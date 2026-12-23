@@ -1,5 +1,5 @@
 /* A tap on a verse (12-22). It did nothing: a verse's sheet came only with a hold, which nobody finds who is not told. A
-   tap chooses the whole verse and raises that sheet; the next verse tapped is taken in; what a tap already did (a link,
+   tap chooses the whole verse and raises that sheet; it goes to the next verse tapped; what a tap already did (a link,
    the voice's jump, a mark on some words, a double tap's full screen) stays as it was. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -157,19 +157,19 @@ describe('a tap on a verse', () => {
     expect(has('Search')).toBe(true);
   });
 
-  it('the next verse tapped is taken in with it, and a chosen one tapped again is let go', () => {
+  // Corbin 12-23: "they should be mutually exclusive ... you shouldn't be able to have multiple up at the same time"
+  it('one verse at a time: the sheet goes to the next verse tapped, and the chosen one tapped again is let go', () => {
     render(<Reader />);
     tap(verse(2));
     tap(verse(4));
-    expect(name()).toBe('John 3:2-4');
-    tap(verse(4));
-    expect(name()).toBe('John 3:2-3');
-    tap(verse(2));
-    expect(name()).toBe('John 3:3');
+    expect(name()).toBe('John 3:4');
+    expect(words()).toBe(V[3]);
     tap(verse(1));
-    expect(name()).toBe('John 3:1-3');
-    tap(verse(2)); tap(verse(1));
+    expect(name()).toBe('John 3:1');
+    expect(words()).toBe(V[0]);
+    tap(verse(1));
     expect(sheet()).toBeNull();
+    expect(words()).toBe('');
   });
 
   it('a tap beside the verses puts the sheet away; the page can be scrolled under it', () => {
