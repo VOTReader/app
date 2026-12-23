@@ -14,6 +14,7 @@
    it. One row per letter, in reading order, opening at its first citation.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { addScript } from '../add-script.js';
 import { expandCites, citationsForVerse, COLLECTION_ORDER } from './vot-citations.js';
 
 /** @type {Promise<any> | null} */
@@ -26,12 +27,7 @@ export function ensureVerseCites() {
   if (_loading) return _loading;
   if (typeof document === 'undefined') return Promise.resolve(null);
   _loading = new Promise((resolve) => {
-    const script = document.createElement('script');
-    script.src = 'src/data/verse-cites.js';
-    script.async = true;
-    script.onload = () => resolve(w.VERSE_CITES || null);
-    script.onerror = () => { _loading = null; resolve(null); };
-    document.head.appendChild(script);
+    addScript('src/data/verse-cites.js', () => resolve(w.VERSE_CITES || null), () => { _loading = null; resolve(null); });
   });
   return _loading;
 }

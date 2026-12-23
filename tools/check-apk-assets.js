@@ -14,8 +14,8 @@
  *
  * index.html's own <script>/<link> tags are NOT the whole runtime surface.
  * This gate reads the DYNAMIC injections out of the source and proves each
- * one survives the ignore list. Two loader shapes are recognised: the
- * translation loader's `el.src = 'src/data/…'` and, since c41, the app's own
+ * one survives the ignore list. Two loader shapes are recognised:
+ * `addScript('src/data/…', …)` (utils/add-script.js; also a bare `el.src = …`) and, since c41, the app's own
  * lazy-loader primitive `__makeLazyLoader(name, 'src/data/…', …)` used by
  * src/utils/sync-loaders.js for the read-along timing files — a shape this
  * gate could not see before, which would have let a "dead weight" exclusion
@@ -45,7 +45,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ASSETS = join(ROOT, 'app', 'src', 'main', 'assets');
 const GRADLE = join(ROOT, 'app', 'build.gradle.kts');
 
-/** Every `script.src = 'literal'` / `= "literal"` in the assets source tree. */
+/** Every `addScript('literal', …)` (utils/add-script.js) and `script.src = 'literal'` in the assets source tree. */
 function collectInjectedPaths() {
   const found = new Set();
   const walk = (dir) => {
@@ -54,10 +54,10 @@ function collectInjectedPaths() {
       if (e.isDirectory()) { if (e.name !== 'dist') walk(p); continue; }
       if (!/\.(js|jsx)$/.test(e.name) || /\.test\.(js|jsx)$/.test(e.name)) continue;
       const src = readFileSync(p, 'utf8');
-      // script.src = 'src/data/bible-studies.js'
-      for (const m of src.matchAll(/\.src\s*=\s*['"]([^'"]+\.js)['"]/g)) found.add(m[1]);
-      // script.src = 'src/data/bible-' + code + '.js'  → expand the family
-      for (const m of src.matchAll(/\.src\s*=\s*['"]([^'"]*\/)([a-z-]*)-['"]\s*\+/gi)) {
+      // addScript('src/data/bible-studies.js', …), script.src = 'src/data/bible-studies.js'
+      for (const m of src.matchAll(/(?:\.src\s*=|addScript\()\s*['"]([^'"]+\.js)['"]/g)) found.add(m[1]);
+      // addScript('src/data/bible-' + code + '.js', …)  → expand the family
+      for (const m of src.matchAll(/(?:\.src\s*=|addScript\()\s*['"]([^'"]*\/)([a-z-]*)-['"]\s*\+/gi)) {
         found.add({ dir: m[1], prefix: m[2] + '-' });
       }
       // __makeLazyLoader('audio-sync', 'src/data/audio-sync.js', null) — the

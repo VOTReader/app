@@ -42,6 +42,7 @@ import { isSongId, isSongUrl } from './audio-track.js';
 import { OfflineAudio } from './offline-audio.js';
 import { downloadsWait, onGateChange } from './download-gate.js';
 import { askToKeepStorage } from './keep-storage.js';
+import { phoneSize } from './format-bytes.js';
 
 /** Permanent Rule 5's guard: a song is 2-7 MB; nothing larger is ever read into memory to be kept. */
 const MAX_SONG_BYTES = 40e6;
@@ -336,12 +337,7 @@ async function _room() {
 }
 
 /** "3.4 MB", "64 MB", "3.8 GB" (decimal units, as a phone's storage screen shows them). @param {number} n */
-export function formatSongBytes(n) {
-  if (!(n > 0)) return '0 MB';
-  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + ' GB';
-  const mb = n / 1e6;
-  return (mb < 10 ? mb.toFixed(1).replace(/\.0$/, '') : String(Math.round(mb))) + ' MB';
-}
+export const formatSongBytes = (n) => phoneSize(n) || '0 MB';
 
 /** @param {string} key @param {string} text @returns {{ ok: boolean, text: string }} */
 function _say(key, text) {

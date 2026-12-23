@@ -6,9 +6,14 @@
    was behind a hold, which nobody finds who is not told. A tap now chooses the whole verse and raises the same sheet a
    hold does (SelectionToolbar); a hold still chooses words.
 
-   verseAt says which verse a tap is on. What a tap already does stays as it was: a link, a footnote's number, a note's
-   icon, a mark on some of the words, and, while the chapter is read aloud, the voice's jump to the words tapped
-   (ReadAlongHighlight.jsx, which marks that click handled). The verse's own number always chooses it.
+   verseAt says which verse a tap is on: its words or its number, not the page's edge, the room after a verse's last word
+   or the gap between two. What a tap already does stays as it was: a link, a footnote's number, a note's icon, a mark
+   on some of the words, and, while the chapter is read aloud, the voice's jump to the words tapped
+   (ReadAlongHighlight.jsx, which marks that click handled).
+
+   NOBODY GETS IT BY ACCIDENT (Corbin 12-22): the finger that stops a rolling page, a thumb resting on it and a second
+   finger choose nothing (SelectionToolbar's `refusedAt`), and who reads with a finger on the words turns it off in
+   Settings, Reading ("Tap a verse to open it"). A hold is the same either way.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { isVerseKey } from '../../utils/passage-copy.js';
@@ -20,8 +25,22 @@ const OWN_TAP = 'a, button, input, textarea, select, summary, label, [role="butt
 /** The words of a verse stand in one of these, with its number beside them (BibleChapterView, ChapterView). */
 const VERSE = '.verse, .verse-line';
 const VERSES = '.verses-block, .verses-inline';
-/** Between two lines the tap lands on the block behind them: it means the words this near (CSS px). */
-const NEAR_X = 24, NEAR_Y = 20;
+/** How far off the end of a line, and off the small number, a finger still means them (CSS px). */
+const EDGE = 10;
+
+/** The page moved this lately (ms): the finger that lands stops it, or set out to before it had stopped (S22, 12-22: Chrome
+ *  sends no click for a finger on a fast roll, and one for the roll's last, slow second). */
+export const ROLLING_MS = 350;
+/** A finger down longer than this (ms) was resting, not tapping. */
+export const TAP_MS = 300;
+
+/** The reader's own choice (Settings, Reading). On until it is turned off. */
+export function tapOpensVerse() {
+  try {
+    const s = typeof StateStore !== 'undefined' && StateStore ? StateStore.get() : null;
+    return !(s && s.settings && s.settings.tapVerse === false);
+  } catch (_e) { return true; }
+}
 
 /** @param {Element | null} el @returns {HTMLElement | null} */
 function verseBlock(el) {
@@ -31,22 +50,31 @@ function verseBlock(el) {
   return at.closest('.screen-scroll') && !at.closest(OFF_PAGE) ? /** @type {HTMLElement} */ (at) : null;
 }
 
-/** The verse a tap at (x, y) is on, or null: the page's edge, a heading, a control.
+/** Whether (x, y) is on the verse's words or its number: on a line of them, or between two of its lines.
+ *  @param {HTMLElement} words @param {number} x @param {number} y */
+function onVerse(words, x, y) {
+  const all = document.createRange();
+  all.selectNodeContents(words);
+  const lines = typeof all.getClientRects === 'function' ? [...all.getClientRects()] : [];
+  if (!lines.length) return true;   // no layout to ask
+  const pitch = parseFloat(getComputedStyle(words).lineHeight) || 0;
+  const box = words.closest(VERSE), num = box && box.querySelector('.verse-num');
+  const near = (/** @type {DOMRect} */ r, /** @type {number} */ dy) => x >= r.left - EDGE && x <= r.right + EDGE && y >= r.top - dy && y <= r.bottom + dy;
+  return lines.some((r) => near(r, Math.max(1, (pitch - r.height) / 2))) || (!!num && [...num.getClientRects()].some((r) => near(r, EDGE)));
+}
+
+/** The verse a tap at (x, y) is on, or null: the page's edge, the gap between two verses, a heading, a control.
  *  @param {EventTarget | null} target @param {number} x @param {number} y @returns {HTMLElement | null} */
 export function verseAt(target, x, y) {
   const el = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
   if (!el || el.closest(OWN_TAP)) return null;
-  const on = verseBlock(el);
-  if (on || !el.closest(VERSES)) return on;
-  const caret = caretAt(document, x, y);
-  if (!caret || caret.node.nodeType !== 3) return null;
-  const r = document.createRange();
-  const end = (caret.node.textContent || '').length;
-  r.setStart(caret.node, Math.max(0, Math.min(caret.offset, end - 1)));
-  r.setEnd(caret.node, Math.min(end, r.startOffset + 1));
-  const b = r.getBoundingClientRect();
-  const dx = Math.max(b.left - x, x - b.right, 0), dy = Math.max(b.top - y, y - b.bottom, 0);
-  return dx <= NEAR_X && dy <= NEAR_Y ? verseBlock(caret.node.parentElement) : null;
+  let on = verseBlock(el);
+  // Between two lines of a verse that runs on in its paragraph the tap lands on the block behind them.
+  if (!on && el.closest(VERSES)) {
+    const caret = caretAt(document, x, y);
+    on = caret && caret.node.nodeType === 3 ? verseBlock(caret.node.parentElement) : null;
+  }
+  return on && onVerse(on, x, y) ? on : null;
 }
 
 const WORD = /[\p{L}\p{N}]/u;

@@ -21,6 +21,7 @@
    second bundled copy would be a second catalog state.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { BIBLE_BOOKS } from '../data/canon-books.js';
 import { OWN_LETTER_COLS } from '../data/scripture-resolution.js';
 import { SONG_KEY_PREFIX, isSongId, isSongKey, isSongUrl, songIdOfKey } from './audio-track.js';
 import { NetStatus, isNetworkError } from './net-status.js';
@@ -801,13 +802,7 @@ function _vfeatFirst(fam, list) {
 /** The rank of a set's songs in a mixed list: the hub's order. @type {Record<string, number>} */
 const TIER_RANK = Object.freeze(Object.fromEntries(SONG_SETS.map((name, i) => [name, i])));
 /** The books of the Bible in canon order, as a source key names them ('psalms:23', '1samuel:2', 'matthew-plain:5'). */
-const BIBLE_BOOKS = ['genesis', 'exodus', 'leviticus', 'numbers', 'deuteronomy', 'joshua', 'judges', 'ruth', '1samuel', '2samuel',
-  '1kings', '2kings', '1chronicles', '2chronicles', 'ezra', 'nehemiah', 'esther', 'job', 'psalms', 'proverbs', 'ecclesiastes',
-  'songofsolomon', 'isaiah', 'jeremiah', 'lamentations', 'ezekiel', 'daniel', 'hosea', 'joel', 'amos', 'obadiah', 'jonah',
-  'micah', 'nahum', 'habakkuk', 'zephaniah', 'haggai', 'zechariah', 'malachi', 'matthew', 'mark', 'luke', 'john', 'acts',
-  'romans', '1corinthians', '2corinthians', 'galatians', 'ephesians', 'philippians', 'colossians', '1thessalonians',
-  '2thessalonians', '1timothy', '2timothy', 'titus', 'philemon', 'hebrews', 'james', '1peter', '2peter', '1john', '2john',
-  '3john', 'jude', 'revelation'];
+const BOOK_ORDER = BIBLE_BOOKS.map(([id]) => id.replace(/-plain$/, ''));
 const LEAD_MARKS = /^[^\p{L}\p{N}]+/u;
 const OPENS_NUMBER = /^\p{N}/u;
 const _collator = typeof Intl !== 'undefined' && typeof Intl.Collator === 'function'
@@ -854,8 +849,8 @@ function _textPos(fam, lead) {
     const at = _letterAt(head, tail);
     return [0, c >= 0 ? c : OWN_LETTER_COLS.length, at >= 0 ? at : 1e6];
   }
-  const book = BIBLE_BOOKS.indexOf(head.replace(/-plain$/, ''));
-  return [1, book >= 0 ? book : BIBLE_BOOKS.length, Number.parseInt(tail, 10) || 0];
+  const book = BOOK_ORDER.indexOf(head.replace(/-plain$/, ''));
+  return [1, book >= 0 ? book : BOOK_ORDER.length, Number.parseInt(tail, 10) || 0];
 }
 
 /** A title as it files: the marks before its first letter or number dropped ("_The Origin of Life_" files under T). @param {string} t */

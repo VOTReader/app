@@ -24,7 +24,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
-import { verseAt, versesOfMark } from './verse-tap.js';
+import { verseAt, versesOfMark, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { countOf } from '../../utils/download-tree.js';
@@ -849,7 +849,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         if (window.__openNote) { window.__openNote(groupId); return true; }
       }
       // A mark on whole verses is chosen as its verses are (onVerseTap, below).
-      if (versesOfMark(groupId)) return false;
+      if (tapOpensVerse() && versesOfMark(groupId)) return false;
       // Chip opens at its default position (the tap / long-press point). A tap
       // creates no native selection handles, and the long-press path collapses
       // the selection before this fires, so no downward offset is needed.
@@ -873,6 +873,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     // A TAP ON A VERSE (verse-tap.js) chooses it whole. `mayChoose`: settled as the finger lands. A tap that puts
     // something away (a menu, a hold's selection) chooses nothing.
     let mayChoose = true;
+    // A touch that is no tap: it stopped a rolling page, was a second finger, or rested. Its click comes just after the lift.
+    let noTap = false, refusedAt = -Infinity;
     let mouseHeld = false;   // a mouse dragging over words while the sheet stays up: it comes back once let go
     let lastClick = -Infinity;
     let nativeTimer = /** @type {any} */ (null);
@@ -887,7 +889,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     const otherSheetOpen = () => typeof modalRegistry !== 'undefined' && !!modalRegistry && modalRegistry.openIds().some((/** @type {string} */ id) => id !== 'selection-toolbar' && id !== BESIDE_ID);
     const onVerseTap = (/** @type {EventTarget | null} */ target, /** @type {number} */ x, /** @type {number} */ y) => {
       const up = choosing();
-      if (window.__scrollLiftPending || !(up || mayChoose)) return;
+      if (window.__scrollLiftPending || performance.now() - refusedAt < 700 || !(up || (mayChoose && tapOpensVerse()))) return;
       const verse = verseAt(target, x, y);
       const mark = verse && !up && target instanceof Element ? target.closest('mark.hl-mark') : null;
       const marked = mark ? versesOfMark(mark.getAttribute('data-group-id') || '') : null;
@@ -913,9 +915,13 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
 
     // Pointer/touch lifecycle: track drag state and commit on release
     let pointerDownTime = 0;
+    let pressedAt = 0;
     const onPointerDown = (e) => {
       if (toolbarRef.current && toolbarRef.current.contains(e.target)) return;
       handRef.current = e.pointerType || '';
+      pressedAt = performance.now();
+      noTap = e.isPrimary === false || Date.now() - lastScroll.at < ROLLING_MS;
+      refusedAt = -Infinity;
       // While verses are being chosen the sheet stays: this is the next verse, or the page being scrolled to it.
       mouseHeld = handRef.current === 'mouse';
       mayChoose = choosing();
@@ -933,6 +939,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     };
     const onPointerUp = (e) => {
       mouseHeld = false;
+      if (noTap || (handRef.current !== 'mouse' && performance.now() - pressedAt >= TAP_MS)) refusedAt = performance.now();
       if (!dragRef.current) return;
       dragRef.current = false;
       const sel = window.getSelection();
@@ -1423,12 +1430,12 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     /** @type {any} */ (window).__openScriptureWeb(d.start);
   }, [selInfo]);
 
+  const closeSheet = () => { window.getSelection().removeAllRanges(); setVisible(false); };
   const openAbout = (/** @type {string} */ tab) => {
     if (!verses) return;
     offerFocusReturn(selectionPlace(selInfo));
     setAbout({ tab, label: verses.label, parts: verses.parts, edition: editionOf(verses.first), web: webDoor && webDoor.start });
-    window.getSelection().removeAllRanges();
-    setVisible(false);
+    closeSheet();
   };
 
   // AOGCG O6, Share as a card: offered on a passage of an Answers topic. Its citation and date are the
@@ -1536,7 +1543,6 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       />
     );
   };
-  const closeSheet = () => { window.getSelection().removeAllRanges(); setVisible(false); };
   const hasPair = selInfo.listen || (webDoor && !verses) || cardKey || selInfo.existingHl || mvHasExisting;
   return (
     <div

@@ -7,6 +7,8 @@
    so _entry-d.js and window.ensureScriptureWebData are as they were.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { addScript } from '../add-script.js';
+
 /**
  * Inject the graph asset once, the same way bible-studies.js is loaded.
  * It is precached into the STABLE corpus cache, so this is a cache hit
@@ -20,15 +22,10 @@ export function ensureScriptureWebData(force) {
   if (force) _swDataPromise = null;
   if (_swDataPromise) return _swDataPromise;
   _swDataPromise = new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'src/data/scripture-web-data.js';
-    script.async = true;
-    script.onload = () => {
+    addScript('src/data/scripture-web-data.js', () => {
       if (window.SCRIPTURE_WEB_DATA) resolve(window.SCRIPTURE_WEB_DATA);
       else reject(new Error('scripture-web-data.js loaded but defined nothing'));
-    };
-    script.onerror = () => { _swDataPromise = null; reject(new Error('Couldn’t fetch the cross-reference data.')); };
-    document.head.appendChild(script);
+    }, () => { _swDataPromise = null; reject(new Error('Couldn’t fetch the cross-reference data.')); });
   });
   return _swDataPromise;
 }

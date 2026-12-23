@@ -21,6 +21,19 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 /**
+ * "18 MB", "6.4 MB", "1.5 GB": decimal units, as a phone's storage screen shows them, for everything about downloads.
+ * '' for nothing.
+ * @param {number} n bytes
+ * @returns {string}
+ */
+export function phoneSize(n) {
+  if (!(n > 0)) return '';
+  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + ' GB';
+  const mb = n / 1e6;
+  return (mb < 10 ? mb.toFixed(1).replace(/\.0$/, '') : String(Math.round(mb))) + ' MB';
+}
+
+/**
  * Format a byte count as a human-readable string with one decimal
  * place for KB and above. Always one space between the number and
  * the unit (e.g. "45.3 MB", not "45.3MB"). Returns "?" for null /

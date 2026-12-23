@@ -18,6 +18,7 @@
 import { hideToast, showToast } from '../../utils/toast.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { phoneSize as formatBytes } from '../../utils/format-bytes.js';
 
 /** The phone keeps this much free beyond a download (OfflineAudioStore's SPACE_MARGIN). */
 export const SPACE_MARGIN = 200 * 1024 * 1024;
@@ -90,17 +91,7 @@ export function OfflineNote({ text }) {
   return <p className="offline-note" role="status">{text}</p>;
 }
 
-/**
- * "18 MB", "6.4 MB", "1.5 GB" (decimal units, as a phone's storage screen shows them); '' for nothing.
- * @param {number} n bytes
- * @returns {string}
- */
-export function formatBytes(n) {
-  if (!(n > 0)) return '';
-  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + ' GB';
-  const mb = n / 1e6;
-  return (mb < 10 ? mb.toFixed(1).replace(/\.0$/, '') : String(Math.round(mb))) + ' MB';
-}
+export { formatBytes };
 
 /**
  * Where a unit of recordings (one row's reading, or a whole collection) stands on the phone.

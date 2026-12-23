@@ -241,6 +241,8 @@ export function useSettings({ savedSettings, theme }) {
       // Fullscreen gesture is on by default. The hint count is deliberately
       // persisted so the brief teaching toast stops after a few uses.
       doubleTapFullscreen: true, fullscreenHintCount: 0,
+      // A tap on a verse chooses it and raises its sheet (ui/sheets/verse-tap.js); a hold does either way (Corbin 2026-12-22).
+      tapVerse: true,
       tabsEnabled: true,
       searchEnabled: true, historyEnabled: true,
       // Synonym Search is read as `!== false` and written by toggleSetting, which

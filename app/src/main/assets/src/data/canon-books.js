@@ -9,7 +9,8 @@
    Pure data.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/** [bookId as in BOOKS, title, chapters], canonical order (index.html BIBLE_BOOK_LIST). */
+/** [bookId as in BOOKS, title, chapters], canonical order (index.html BIBLE_BOOK_LIST).
+ *  @type {ReadonlyArray<readonly [string, string, number]>} */
 export const BIBLE_BOOKS = Object.freeze([
   ['genesis', 'Genesis', 50], ['exodus', 'Exodus', 40], ['leviticus', 'Leviticus', 27], ['numbers', 'Numbers', 36],
   ['deuteronomy', 'Deuteronomy', 34], ['joshua', 'Joshua', 24], ['judges', 'Judges', 21], ['ruth', 'Ruth', 4],

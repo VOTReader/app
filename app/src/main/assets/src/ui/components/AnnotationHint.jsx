@@ -23,6 +23,8 @@
      them (bare tests) never shows the row.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { tapOpensVerse } from '../sheets/verse-tap.js';
+
 /** Re-render on a store's notify; a missing store (bare tests) never notifies. @param {any} store */
 function useVersion(store) {
   const ok = !!(store && typeof store.subscribe === 'function' && typeof store.getVersion === 'function');
@@ -62,7 +64,7 @@ const VERSE_WORDS = 'Tap a verse to highlight it, write a note, copy it, or see 
 export function AnnotationHintItem({ onDone }) {
   const wanted = useAnnotationHintWanted();
   if (!wanted) return null;
-  const verses = [...document.querySelectorAll('.verses-block')].some((el) => !el.closest('[inert]'));
+  const verses = tapOpensVerse() && [...document.querySelectorAll('.verses-block')].some((el) => !el.closest('[inert]'));
   return (
     <button type="button" role="menuitem" className="more-menu-item more-menu-hint"
       onClick={() => { AnnHintDismissedFlagStore.set(); onDone(); }}>

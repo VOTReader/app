@@ -1394,6 +1394,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onToggle={() => onToggle("keepScreenOn")}
             />
             <SettingsRow
+              label="Tap a verse to open it"
+              desc="A color, a note, the verses and letters related to it. With this off, press and hold the verse."
+              find="touch finger popup sheet highlight by accident bible verse menu"
+              checked={settings.tapVerse !== false}
+              onToggle={() => onToggle("tapVerse")}
+            />
+            <SettingsRow
               label="Double-tap for full screen"
               desc="Double-tap an empty part of the page. It is also in the ⋯ menu."
               find="fullscreen click"

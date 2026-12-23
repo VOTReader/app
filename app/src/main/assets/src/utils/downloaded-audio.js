@@ -12,16 +12,9 @@
      the queue beside it (vot.offlineAudioQueue). Kept songs are blobs in the library database's offline-songs store,
      which the wipe deletes with everything else, so on the web they always go and the switch covers the recordings.
    ═══════════════════════════════════════════════════════════════════════ */
+import { phoneSize } from './format-bytes.js';
 import { OfflineAudio } from './offline-audio.js';
 import { OFFLINE_AUDIO_CACHE, INDEX_KEY, QUEUE_KEY } from './offline-audio-web.js';
-
-/** Decimal units, as the phone's storage screen and the Downloads screen show them ("48 MB", "1.2 GB"). @param {number} n */
-function _size(n) {
-  if (!(n > 0)) return '';
-  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + ' GB';
-  const mb = n / 1e6;
-  return (mb < 10 ? mb.toFixed(1).replace(/\.0$/, '') : String(Math.round(mb))) + ' MB';
-}
 
 /**
  * What is downloaded now. recordings/songs are what the switch covers; webSongs are the web's kept songs, which go
@@ -58,7 +51,7 @@ export function downloadedAudioSummary() {
 export function downloadedAudioWords(s) {
   if (!s || !(s.recordings + s.songs)) return null;
   const noun = s.recordings && s.songs ? 'Downloaded recordings and songs' : s.songs ? 'Downloaded songs' : 'Downloaded recordings';
-  const size = _size(s.recordingBytes + s.songBytes);
+  const size = phoneSize(s.recordingBytes + s.songBytes);
   return {
     label: noun + (size ? ' · ' + size : ''),
     goes: noun + ' go too.',

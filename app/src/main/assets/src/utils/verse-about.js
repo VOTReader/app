@@ -13,6 +13,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { bookTitle } from '../data/plan-catalog.js';
+import { addScript } from './add-script.js';
 import { verseIdOf } from './scripture-web/verse-cites.js';
 
 /** @typedef {{ bookId: string, chapter: number, verse: number, verseEnd: number }} VersePart */
@@ -50,12 +51,7 @@ export function ensureVerseRelated() {
   if (w.VERSE_RELATED) return Promise.resolve(w.VERSE_RELATED);
   if (!_loading) {
     _loading = new Promise((resolve) => {
-      const script = document.createElement('script');
-      script.src = 'src/data/verse-related.js';
-      script.async = true;
-      script.onload = () => resolve(w.VERSE_RELATED || null);
-      script.onerror = () => { _loading = null; resolve(null); };
-      document.head.appendChild(script);
+      addScript('src/data/verse-related.js', () => resolve(w.VERSE_RELATED || null), () => { _loading = null; resolve(null); });
     });
   }
   return _loading;

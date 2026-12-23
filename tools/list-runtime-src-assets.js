@@ -8,21 +8,21 @@
  * artifact) and then copies a handful of files back in. That copy-back was a
  * hand-maintained glob, `src/data/bible-*.js`, and it silently rotted: the
  * Scripture Web landed `src/data/scripture-web-data.js` (2.6 MB, injected by
- * ScriptureWebScreen via `script.src`), which matches no `bible-*` glob, so the
+ * the Scripture Web), which matches no `bible-*` glob, so the
  * deploy would have dropped it and the screen would 404 on the live PWA while
  * working perfectly in local preview. Nothing failed loudly; the file just
  * wasn't there.
  *
  * The fix is to DERIVE the list from the source that does the loading instead of
- * restating it in YAML. Any future `script.src = 'src/data/<something>.js'` is
+ * restating it in YAML. Any future `addScript('src/data/<something>.js', …)` is
  * picked up automatically, and `--check` fails the build if a derived file is
  * missing from disk or if the service worker precaches a src/ path this scan
  * doesn't see (the two lists must agree, or one of them is wrong).
  *
- * Loader shapes recognised (see src/data/translations.js + ScriptureWebScreen):
- *   script.src = 'src/data/bible-studies.js'        -> exact filename
- *   script.src = 'src/data/scripture-web-data.js'   -> exact filename
- *   script.src = 'src/data/bible-' + code + '.js'   -> prefix, expanded to a glob
+ * Loader shapes recognised (src/utils/add-script.js and its callers):
+ *   addScript('src/data/bible-studies.js', …)       -> exact filename
+ *   addScript('src/data/scripture-web-data.js', …)  -> exact filename
+ *   addScript('src/data/bible-' + code + '.js', …)  -> prefix, expanded to a glob
  *
  * Usage:
  *   node tools/list-runtime-src-assets.js            # print paths, one per line

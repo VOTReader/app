@@ -11,6 +11,8 @@
    - translateVerse
    =================================================================== */
 
+import { addScript } from '../utils/add-script.js';
+
 export const _translationPromises = {}; // code -> Promise that resolves when loaded
 export const _translationLoaded = {};   // code -> true once global is available
 export let _bibleStudiesPromise = null;
@@ -60,19 +62,14 @@ function _loadTranslationScript(code) {
   if (window[globalName]) {_translationLoaded[code] = true;return Promise.resolve();}
   if (_translationPromises[code]) return _translationPromises[code];
   _translationPromises[code] = new Promise((resolve) => {
-    const script = document.createElement('script');
-    script.src = 'src/data/bible-' + code + '.js';
-    script.async = true;
-    script.onload = () => {_translationLoaded[code] = true;resolve(undefined);};
-    script.onerror = () => {
+    addScript('src/data/bible-' + code + '.js', () => {_translationLoaded[code] = true;resolve(undefined);}, () => {
       // ERR2: don't cache the failure — clear the slot so a later open retries,
       // and trace it (the NKJV fallback is otherwise invisible: the user just
       // sees their chosen translation silently revert with no explanation).
       delete _translationPromises[code];
       try { if (window.DiagnosticLog) window.DiagnosticLog.warn('translation', 'failed to load ' + code); } catch (_e) {}
       resolve(undefined);
-    };
-    document.head.appendChild(script);
+    });
   });
   return _translationPromises[code];
 }
@@ -81,11 +78,7 @@ export function loadBibleStudies() {
   if (typeof BIBLE_STUDIES !== 'undefined') return Promise.resolve(true);
   if (_bibleStudiesPromise) return _bibleStudiesPromise;
   _bibleStudiesPromise = new Promise((resolve) => {
-    const script = document.createElement('script');
-    script.src = 'src/data/bible-studies.js';
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => {
+    addScript('src/data/bible-studies.js', () => resolve(true), () => {
       // ERR1: do NOT cache the failed promise — null it so a retry (or the next
       // Studies open) re-attempts the load, instead of stranding the user on a
       // permanent "Letter Studies coming soon." dead-end. Resolve FALSE so the
@@ -94,8 +87,7 @@ export function loadBibleStudies() {
       _bibleStudiesPromise = null;
       try { if (window.DiagnosticLog) window.DiagnosticLog.error('studies', 'failed to load bible-studies.js'); } catch (_e) {}
       resolve(false);
-    };
-    document.head.appendChild(script);
+    });
   });
   return _bibleStudiesPromise;
 }

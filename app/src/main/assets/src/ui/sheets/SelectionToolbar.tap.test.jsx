@@ -30,16 +30,18 @@ const words = () => String(window.getSelection());
 const verse = (/** @type {number} */ n) => /** @type {HTMLElement} */ (document.querySelector('[data-hl-key="' + KEY(n) + '"]'));
 const has = (/** @type {string} */ n) => !!within(/** @type {HTMLElement} */ (sheet())).queryByRole('button', { name: n });
 
-function pointer(/** @type {Element} */ el, /** @type {string} */ type, /** @type {string} */ kind) {
-  const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 50, clientY: 50 });
+function pointer(/** @type {Element} */ el, /** @type {string} */ type, /** @type {string} */ kind, { x = 50, y = 50, primary = true } = {}) {
+  const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
   Object.defineProperty(ev, 'pointerType', { value: kind });
+  Object.defineProperty(ev, 'isPrimary', { value: primary });
   el.dispatchEvent(ev);
 }
 /** A finger's tap as Chrome sends it: the press, the lift, the old selection gone, the click. */
-function tap(/** @type {Element} */ el, { wait = 200, kind = 'touch' } = {}) {
+function tap(/** @type {Element} */ el, { wait = 200, kind = 'touch', held = 0, primary = true } = {}) {
   act(() => {
-    pointer(el, 'pointerdown', kind);
-    pointer(el, 'pointerup', kind);
+    pointer(el, 'pointerdown', kind, { primary });
+    vi.advanceTimersByTime(held);
+    pointer(el, 'pointerup', kind, { primary });
     const s = /** @type {Selection} */ (window.getSelection()); s.removeAllRanges();
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 50, clientY: 50 }));
   });
@@ -58,10 +60,69 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   const s = window.getSelection(); if (s) s.removeAllRanges();
-  for (const k of ['HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'modalRegistry']) delete g[k];
+  for (const k of ['StateStore', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'modalRegistry']) delete g[k];
   window.__showAnnChip = null;
   vi.restoreAllMocks();
   vi.useRealTimers();
+});
+
+describe('what is no tap on a verse', () => {
+  /** Lay the page out: each verse one line of words 200 wide at x 60, 24 high, 40 apart; the number at x 30. */
+  const laidOut = () => {
+    const rect = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) => /** @type {any} */ ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h });
+    const row = (/** @type {Element | null} */ el) => [...document.querySelectorAll('.verse')].findIndex((v) => v.contains(el));
+    Range.prototype.getClientRects = function () { const i = row(this.startContainer.parentElement); return /** @type {any} */ (i < 0 ? [] : [rect(60, 100 + 40 * i, 200, 24)]); };
+    vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function () { const i = row(this); return /** @type {any} */ (i < 0 ? [] : [rect(30, 100 + 40 * i, 8, 12)]); });
+  };
+  const had = Range.prototype.getClientRects;
+  afterEach(() => { Range.prototype.getClientRects = had; });
+  const at = (/** @type {number} */ x, /** @type {number} */ y, /** @type {Element} */ el) => {
+    act(() => { pointer(el, 'pointerdown', 'touch', { x, y }); pointer(el, 'pointerup', 'touch', { x, y }); el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y })); });
+    act(() => { vi.advanceTimersByTime(300); });
+    const up = name();
+    if (up) fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Close' }));
+    return up;
+  };
+
+  it('the page’s edge, the room after the last word, the gap between two verses; the words and the number are', () => {
+    render(<Reader />);
+    laidOut();
+    const box = /** @type {Element} */ (verse(2).closest('.verse'));   // as wide as the page: the browser says "on it" for all of these
+    expect(at(100, 150, verse(2))).toBe('John 3:2');
+    expect(at(34, 146, /** @type {Element} */ (box.querySelector('.verse-num')))).toBe('John 3:2');
+    expect(at(5, 150, box)).toBeNull();
+    expect(at(330, 150, box)).toBeNull();
+    expect(at(100, 171, box)).toBeNull();
+  });
+
+  it('the finger that stops a rolling page, one that rests, and a second one', () => {
+    render(<Reader />);
+    const page = /** @type {Element} */ (document.querySelector('.screen-scroll'));
+    act(() => { page.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(30); });
+    tap(verse(2));
+    expect(sheet()).toBeNull();
+    act(() => { vi.advanceTimersByTime(1000); });
+    tap(verse(2), { held: 350 });
+    expect(sheet()).toBeNull();
+    act(() => { vi.advanceTimersByTime(1000); });
+    tap(verse(2), { primary: false });
+    expect(sheet()).toBeNull();
+    act(() => { vi.advanceTimersByTime(1000); });
+    tap(verse(2));
+    expect(name()).toBe('John 3:2');
+  });
+
+  it('any, once the reader has turned it off: a held verse still opens, and a whole verse’s mark is a mark again', () => {
+    g.StateStore = { get: () => ({ settings: { tapVerse: false } }) };
+    render(<Reader />);
+    tap(verse(2));
+    expect(sheet()).toBeNull();
+    expect(words()).toBe('');
+    const text = /** @type {Text} */ (verse(3).firstChild), r = document.createRange();
+    r.setStart(text, 0); r.setEnd(text, 5);
+    act(() => { /** @type {Selection} */ (window.getSelection()).addRange(r); document.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true })); vi.advanceTimersByTime(500); });
+    expect(name()).toBe('John 3:3');
+  });
 });
 
 describe('a tap on a verse', () => {

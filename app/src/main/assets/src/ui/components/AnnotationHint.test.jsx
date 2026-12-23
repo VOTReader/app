@@ -58,6 +58,11 @@ describe('AnnotationHintItem', () => {
     page.innerHTML = '<div class="verses-block"></div>';
     render(<AnnotationHintItem onDone={() => {}} />);
     expect(row().textContent).toContain('Tap a verse to highlight it');
+    cleanup();
+    globalThis.StateStore = { get: () => ({ settings: { tapVerse: false } }) };
+    render(<AnnotationHintItem onDone={() => {}} />);
+    expect(row().textContent, 'turned off: a hold is the way').toContain('Press and hold');
+    delete globalThis.StateStore;
     page.remove();
   });
 
