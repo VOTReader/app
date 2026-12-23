@@ -240,10 +240,11 @@ export const LETTER_VIEW_ROUTES = Object.freeze([
   ['vot-flock-letter', 'flock', "Letters to The Lord's Little Flock"],
   ['vot-rebuke-letter', 'rebuke', "The Lord's Rebuke"],
 ].map((r) => Object.freeze(r)));
-/** The WtlbEntryView routes: [route, volKey, partLabel]. */
+/** The WtlbEntryView routes: [route, volKey, partLabel], the collection's whole name as its registry row has it: "Part One"
+    alone, over an entry and on the lock screen, was part one of anything. */
 export const ENTRY_VIEW_ROUTES = Object.freeze([
-  ['wtlb-one-entry', 'wtlb1', 'Part One'],
-  ['wtlb-two-entry', 'wtlb2', 'Part Two'],
+  ['wtlb-one-entry', 'wtlb1', 'Words To Live By: Part One'],
+  ['wtlb-two-entry', 'wtlb2', 'Words To Live By: Part Two'],
   ['blessed-entry', 'blessed', 'The Blessed'],
 ].map((r) => Object.freeze(r)));
 

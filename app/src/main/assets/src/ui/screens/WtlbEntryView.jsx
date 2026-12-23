@@ -31,6 +31,7 @@ import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { HeroPlace } from '../components/HeroPlace.jsx';
+import { itemNumber } from '../../utils/item-noun.js';
 import { ReadingEndRow } from '../components/ReadingEndRow.jsx';
 import { ReadingTip } from '../components/ReadingTip.jsx';
 
@@ -104,10 +105,10 @@ export function WtlbEntryView(props) {
   const heroRef = React.useRef(null);
   // (An Answers topic names itself in its running head instead.)
   // s23.7: the hero and the band name the entry in the same words (an entry with no number keeps no dangling " · ")
-  const eyebrow = [partLabel, entry.num].filter((x) => x != null && x !== '').join(' · ');
+  const place = itemNumber(typeof COL_BY_KEY !== 'undefined' ? COL_BY_KEY.get(volKey) : null, entry.num);
   const miniTitle = isAns ? null : (
     <MiniTitleBand heroRef={heroRef} pageKey={entry.id} title={entry.title}
-      eyebrow={eyebrow} />
+      eyebrow={[partLabel, place].filter(Boolean).join(' · ')} />
   );
   const jumpTimerRef = React.useRef(/** @type {any} */ (null));
   React.useEffect(() => () => clearTimeout(jumpTimerRef.current), []);
@@ -435,7 +436,7 @@ export function WtlbEntryView(props) {
         // C2-C [C3]: the label names the REAL destination like every sibling
         // reading screen does (LetterView says its volume, ChapterView says
         // its book). 'Index' described a generic noun, not a place — the
-        // index this returns to is Part One / Part Two / The Blessed /
+        // index this returns to is Words To Live By: Part One / The Blessed /
         // Regarding The Holy Days, which partLabel already carries.
         // navBack (screen-routes _navBack): back to the results, or to the page that opened this one; else up to the contents.
         onBack: ansBack ? ansBack.onBack : navBack ? navBack.onBack : onHome,
@@ -453,7 +454,7 @@ export function WtlbEntryView(props) {
       {/* Plain black, no banner (Corbin 2026-11-01), like every reading page. */}
       <header className="hero" ref={heroRef}>
         <div className="hero-content">
-          <HeroPlace onOpen={partLabel ? onHome : null} opens="Contents">{eyebrow}</HeroPlace>
+          <HeroPlace onOpen={partLabel ? onHome : null} opens="Contents" col={partLabel} pos={place} />
           <h1 className="hero-title">{entry.title}</h1>
           {/* Streaming audio entry — see LetterView's hero pill note (manifest
               rides the same lazy corpus bundle; inert peeks keep the pill for

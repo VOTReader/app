@@ -19,6 +19,19 @@ describe('HeroPlace', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
+  /* "Volume One / · Letter 7" at a large text size: the dot began the second line. */
+  it('a collection and the place in it: the dot belongs to the name, and the line can break only after it', () => {
+    render(<HeroPlace onOpen={() => {}} col="Volume One" pos="Letter 7" />);
+    const line = document.querySelector('button.hero-eyebrow.has-col');
+    expect([...line.querySelectorAll('span')].map((s) => s.textContent)).toEqual(['Volume One', '\xA0\xA0\xB7\xA0 ', 'Letter 7']);
+    cleanup();
+    render(<HeroPlace col="Odds Chart" pos="" />);
+    expect(document.querySelector('.hero-eyebrow').textContent).toBe('Odds Chart');
+    cleanup();
+    render(<HeroPlace pos="Letter 7" />);
+    expect(document.querySelector('.hero-eyebrow:not(.has-col)').textContent).toBe('Letter 7');
+  });
+
   it('is only words where there is nothing to open', () => {
     render(<HeroPlace>Hidden Manna</HeroPlace>);
     expect(document.querySelector('button')).toBe(null);

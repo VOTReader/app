@@ -3004,7 +3004,7 @@
     .hero-eyebrow { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin-bottom: 5px; overflow-wrap: break-word; }
     .hero-eyebrow.has-col { display: flex; justify-content: center; white-space: nowrap; }   /* the collection ellipsizes; the position always shows */
     .hero-eyebrow-col { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .hero-eyebrow-pos { flex: none; white-space: pre; }
+    :is(.hero-eyebrow-pos, .hero-eyebrow-dot) { flex: none; white-space: pre; }
     /* A study's hero has room for its whole name: two balanced lines, not an ellipsis (studies pass 3). */
     .hero-eyebrow.has-col.is-study { display: block; white-space: normal; text-wrap: balance; }
     .hero-eyebrow.is-study .hero-eyebrow-col { overflow: visible; }
@@ -3013,6 +3013,7 @@
     button.hero-eyebrow.has-col:not(.is-study) { display: flex; align-items: center; }
     .vot-large-text button.hero-eyebrow.has-col { display: block; white-space: normal; }   /* a name in full on two lines before "Volume T…" on one */
     .vot-large-text button.hero-eyebrow .hero-eyebrow-col { overflow: visible; }
+    .vot-large-text .hero-eyebrow-dot, .hero-eyebrow.is-study .hero-eyebrow-dot { white-space: normal; }   /* the line may end after the dot: "Volume One ·", "Letter 7" */
     button.hero-eyebrow::before { content: ''; position: absolute; inset: -14px; }   /* 44 px under a finger */
     button.hero-eyebrow > .ui-inline-chev { flex: none; color: var(--accent); }
     button.hero-eyebrow:active { color: var(--text-1); }

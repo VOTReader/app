@@ -299,7 +299,7 @@ export function LetterView(props) {
               "Volume Two". The position label alone is honest. */}
           {/* A long collection name (a study's 108-character title) holds one line with an
               ellipsis; the position after it always shows (studies pass, 2026-11-12). */}
-          <HeroPlace onOpen={heroCol && volKey !== 'hm' ? onHome : null} opens="Contents" className={((heroCol ? 'has-col' : '') + (studyMode ? ' is-study' : '')).trim()}>{heroCol ? <><span className="hero-eyebrow-col">{heroCol}</span>{heroPos ? <span className="hero-eyebrow-pos">{" \xA0\xB7\xA0 "}{heroPos}</span> : null}</> : heroPos}</HeroPlace>
+          <HeroPlace onOpen={heroCol && volKey !== 'hm' ? onHome : null} opens="Contents" className={studyMode ? 'is-study' : ''} col={heroCol} pos={heroPos} />
           <h1 className="hero-title">{named.name}</h1>
           {letter.subtitle && <div className="hero-subtitle">{letter.subtitle}</div>}
           {/* Streaming audio letter (2026-08-05). Presence + reader come from

@@ -827,7 +827,7 @@ async function main() {
       // the row: in the live page, and in the drawn neighbour (where = live | next | prev)
       const mar = (where) => page.evaluate((s) => {
         const el = document.querySelector(s);
-        return el ? !!el.querySelector('.mark-read-row') : null;
+        return el ? !!el.querySelector('.mark-read-btn, .mark-read-state') : null;   // .mark-read-row alone may hold only Next
       }, where === 'live' ? LIVE : besideSel(where));
       const armed = await mar('live');
       out.more.plan = { letter: ids.v7p, markAsReadOnPlanPage: armed };

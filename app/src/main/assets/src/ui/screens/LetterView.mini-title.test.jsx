@@ -137,7 +137,7 @@ describe('LetterView — the sticky mini title (B10 item 1)', () => {
 describe('LetterView — a study names its parts (A02.10)', () => {
   it('a study in Parts says Part in the eyebrow and the band', () => {
     renderLetter({ studyMode: true, volumeLabel: 'Purity' }, { ...LETTER, num: 1, unitWord: 'Part' });
-    expect(document.querySelector('.hero-eyebrow').textContent).toBe('Purity \xA0\xB7\xA0 Part 1');
+    expect(document.querySelector('.hero-eyebrow').textContent).toBe('Purity\xA0\xA0\xB7\xA0 Part 1');
     expect(band().querySelector('.mini-title-eyebrow').textContent).toBe('Purity \xB7 Part 1');
   });
 
@@ -149,7 +149,7 @@ describe('LetterView — a study names its parts (A02.10)', () => {
       const eb = document.querySelector('.hero-eyebrow');
       expect(eb.classList.contains('has-col')).toBe(true);
       expect(eb.querySelector('.hero-eyebrow-col').textContent).toBe('YAHUSHUA More Than a Man');
-      expect(eb.querySelector('.hero-eyebrow-pos').textContent).toBe(' \xA0\xB7\xA0 Chapter 1');
+      expect(eb.querySelector('.hero-eyebrow-pos').textContent).toBe('Chapter 1');
       expect(band().querySelector('.mini-title-eyebrow').textContent).toBe('YAHUSHUA More Than a Man \xB7 Chapter 1');
     } finally { delete globalThis.studyShortTitle; }
   });
@@ -159,7 +159,7 @@ describe('LetterView — a study names its parts (A02.10)', () => {
     globalThis.studyShortTitle = (t) => t.slice(0, t.indexOf(':'));
     try {
       renderLetter({ studyMode: true, volumeLabel: STUDY }, { ...LETTER, title: 'Section One: YahuShua The Messiah, God With Us', num: 1, unitWord: 'Chapter' });
-      expect(document.querySelector('.hero-eyebrow-pos').textContent).toBe('  ·  Section One');
+      expect(document.querySelector('.hero-eyebrow-pos').textContent).toBe('Section One');
       expect(document.querySelector('.hero-title').textContent).toBe('YahuShua The Messiah, God With Us');
       expect(band().querySelector('.mini-title-eyebrow').textContent).toBe('YAHUSHUA More Than a Man · Section One');
       expect(band().querySelector('.mini-title-name').textContent).toBe('YahuShua The Messiah, God With Us');

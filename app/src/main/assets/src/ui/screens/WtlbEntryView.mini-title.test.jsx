@@ -68,7 +68,8 @@ const band = () => document.querySelector('.mini-title');
 describe('WtlbEntryView — the sticky mini title (B10 item 1)', () => {
   it('names the entry, its collection and number over its title, hidden until the hero has gone', () => {
     renderEntry();
-    expect(band().querySelector('.mini-title-eyebrow').textContent).toBe('The Words of The Lord To His Brethren \xB7 12');
+    expect(band().querySelector('.mini-title-eyebrow').textContent).toBe('The Words of The Lord To His Brethren \xB7 Entry 12');
+    expect(document.querySelector('.hero-eyebrow').textContent).toBe('The Words of The Lord To His Brethren\xA0\xA0\xB7\xA0 Entry 12');
     expect(band().querySelector('.mini-title-name').textContent).toBe('Service and Sacrifice');
     expect(band().classList.contains('shown')).toBe(false);
     const io = liveIO();

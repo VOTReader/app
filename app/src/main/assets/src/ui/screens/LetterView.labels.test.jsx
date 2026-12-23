@@ -111,7 +111,7 @@ describe('LetterView — the collection label is never invented [C2]', () => {
 
   it('keeps the separator + position label intact when it does know', () => {
     renderLetter({ volumeLabel: 'The Lord’s Rebuke' }, { ...LETTER, num: 0 });
-    expect(eyebrow()).toBe('The Lord’s Rebuke \xA0\xB7\xA0 Preface');
+    expect(eyebrow()).toBe('The Lord’s Rebuke\xA0\xA0\xB7\xA0 Preface');
   });
 
   it('hands the audio queue a NULL sub instead of a wrong collection', () => {
