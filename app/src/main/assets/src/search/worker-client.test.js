@@ -80,6 +80,67 @@ describe('a restore', () => {
   });
 });
 
+/* ONE PART, THEN A FRAME (12-23). The index's parts came back to back and no frame got in between them: letters typed
+   in the first ten seconds after the app opened showed up to 2 s late on a slow phone. */
+describe('a run of parts and the frames between', () => {
+  /** Long enough for one frame and the timer behind it. */
+  const FRAME = 20;
+  /** The page's clock: each part taken turns it on by 9 ms. */
+  let clock = 0;
+  /** @type {any[]} */ let parts = [];
+  const taken = (/** @type {any} */ m) => { parts.push(m.part); clock += 9; };
+  /** Seven parts and the end, all sent at once; the page has read what came with them. */
+  const run = async () => {
+    script.restore = (_m, post) => { for (let i = 1; i <= 7; i++) post({ part: i }); post({ done: true }); };
+    const c = /** @type {any} */ (searchWorker());
+    await vi.advanceTimersByTimeAsync(FRAME); // the hello is over
+    const r = watch(c.request('restore', {}, taken, 20000));
+    await vi.advanceTimersByTimeAsync(0);
+    return r;
+  };
+  beforeEach(() => {
+    clock = 0;
+    parts = [];
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('a share is taken, the page draws, then the next, in order, the end last', async () => {
+    const r = await run();
+    expect(parts, '20 ms are past with the third').toEqual([1, 2, 3]);
+    await vi.advanceTimersByTimeAsync(FRAME);
+    expect(parts).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(r.state).toBe('pending');
+    await vi.advanceTimersByTimeAsync(FRAME);
+    expect(parts).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(r.state).toEqual({ value: expect.objectContaining({ done: true }) });
+  });
+
+  it('a page nobody sees takes them as they come (its timers run once a second)', async () => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const r = await run();
+    expect(parts).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(r.state).toEqual({ value: expect.objectContaining({ done: true }) });
+  });
+
+  it('where no frame comes, the rest follows all the same', async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    const r = await run();
+    expect(parts).toEqual([1, 2, 3]);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(parts).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(r.state).toEqual({ value: expect.objectContaining({ done: true }) });
+  });
+
+  it('what still waits is dropped with a worker that is given up', async () => {
+    const r = await run();
+    made.onerror();
+    await vi.advanceTimersByTimeAsync(FRAME * 5);
+    expect(parts).toEqual([1, 2, 3]);
+    expect(r.state).toEqual({ error: 'search worker failed' });
+  });
+});
+
 describe('the meaning model on the worker', () => {
   it('a query the worker never answers ends, and this thread takes the model', async () => {
     script['meaning-start'] = (_m, post) => post({ done: true, ok: true, status: 'ready', units: 3 });
