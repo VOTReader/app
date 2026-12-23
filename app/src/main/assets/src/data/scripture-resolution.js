@@ -256,7 +256,8 @@ export function splitCompoundRef(refStr) {
 // first "Co…"). Keys are despaced+lowercased to match `q`; VALUES are the
 // despaced canonical id/title — a value that matches no book is harmless (it
 // just falls through to the prefix pass), so the table is fail-safe.
-const BOOK_ALIASES = {
+/** @type {Record<string, string>} */
+export const BOOK_ALIASES = {
   gen: 'genesis', ge: 'genesis', exod: 'exodus', exo: 'exodus', ex: 'exodus',
   lev: 'leviticus', lv: 'leviticus', num: 'numbers', nu: 'numbers', nm: 'numbers',
   deut: 'deuteronomy', deu: 'deuteronomy', dt: 'deuteronomy',

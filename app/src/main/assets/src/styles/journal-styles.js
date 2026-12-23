@@ -184,8 +184,9 @@
 
   // Viewer
   R('.jrn-viewer { display: flex; flex-direction: column; flex: 1; padding-bottom: 60px; }');
+  R('.jrn-turn { margin: 16px 22px 0; }');   // the page before and the page after, at the end of an entry
   R('.jrn-viewer-meta, .jrn-editor-meta { padding: 22px 22px 12px; }');
-  R('.jrn-viewer-blocks { padding: 8px 22px 100px; display: flex; flex-direction: column; gap: 12px; }');
+  R('.jrn-viewer-blocks { padding: 8px 22px 24px; display: flex; flex-direction: column; gap: 12px; }');
   // POL5: the mock's reading text (base.css .read: serif 19/29, --t1), not a 16 px dim line.
   R('.jrn-viewer-blocks .jrn-p { font-family: var(--font-body); font-size: calc(var(--fs-16) * 1.1875); line-height: 1.53; color: var(--text-1); margin: 4px 0; }');
   R('.jrn-viewer-blocks .jrn-h2 { font-family: var(--font-ui); color: var(--label); font-size: var(--fs-18); font-weight: 500; text-transform: uppercase; letter-spacing: var(--track-label); margin: 18px 0 4px; }');

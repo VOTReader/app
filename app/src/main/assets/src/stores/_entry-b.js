@@ -80,6 +80,7 @@ import { ExpandableText, JrnExpandable } from '../components/ExpandableText.jsx'
 // in bundle-d and read both as globals (bundle-d's ceiling is frozen, and neither file imports anything d has).
 import { LongList } from '../ui/components/LongList.jsx';
 import { findInList, foundSpans, nearFound, typedWords } from '../utils/list-find.js';
+import { WrittenRefs } from '../ui/components/WrittenRefs.jsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { HydrationGate } from '../components/HydrationGate.jsx';
 import { OriginalWords } from '../ui/components/OriginalWords.jsx';
@@ -227,7 +228,7 @@ Object.assign(window, {
   JournalStore, JournalNotebookStore,
   // Components
   ExpandableText, JrnExpandable,
-  LongList, findInList, foundSpans, nearFound, typedWords,
+  LongList, findInList, foundSpans, nearFound, typedWords, WrittenRefs,
   ErrorBoundary,
   HydrationGate,
   // Hooks

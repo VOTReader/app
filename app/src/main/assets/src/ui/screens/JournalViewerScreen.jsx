@@ -27,15 +27,17 @@ export function jrnRenderInline(text, callbacks) {
   callbacks = callbacks || {};
   var nodes = [];
   var keyCounter = 0;
+  /** @param {string} t the plain words: a place written in them opens too */
+  var words = function(t) { return callbacks.onWrittenRef ? <WrittenRefs key={'i' + (keyCounter++)} text={t} onRef={callbacks.onWrittenRef} /> : t; };
   var re = /\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
   var last = 0;
   var m;
   while ((m = re.exec(text)) !== null) {
-    if (m.index > last) nodes.push(text.substring(last, m.index));
+    if (m.index > last) nodes.push(words(text.substring(last, m.index)));
     if (m[1] != null) {
-      nodes.push(<strong key={'i' + (keyCounter++)}>{m[1]}</strong>);
+      nodes.push(<strong key={'i' + (keyCounter++)}>{words(m[1])}</strong>);
     } else if (m[2] != null) {
-      nodes.push(<em key={'i' + (keyCounter++)}>{m[2]}</em>);
+      nodes.push(<em key={'i' + (keyCounter++)}>{words(m[2])}</em>);
     } else if (m[3] != null) {
       var ref = m[3].trim();
       // A COMPOUND chip ("Isaiah 40:13; Romans 11:34" — live in the-blessed.js)
@@ -113,7 +115,7 @@ export function jrnRenderInline(text, callbacks) {
     }
     last = m.index + m[0].length;
   }
-  if (last < text.length) nodes.push(text.substring(last));
+  if (last < text.length) nodes.push(words(text.substring(last)));
   return nodes;
 }
 
@@ -797,6 +799,7 @@ export function JournalViewerScreen(props) {
       // "Back to My Journal · <title>" pill the reading screens get.
       if (onOpenNotebook) onOpenNotebook(nbId, sourceMeta.sourceLetterTitle);
     },
+    onWrittenRef: function(endpoint) { onNavigateToLink && onNavigateToLink(endpoint, sourceMeta); },
     onScriptureRef: function(ref) {
       // {{ref:Book C:V}} in journal text used to call window.__openScriptureSheet,
       // a bridge NO screen ever installs — the gold link rendered tappable but
@@ -854,6 +857,18 @@ export function JournalViewerScreen(props) {
     onBack && onBack();
   }
 
+  // The pages before and after this one, by the day they were written, as the Journal lists them.
+  var pages = JournalStore.all().sort(function(a, b) { return (a.created || a.updated || 0) - (b.created || b.updated || 0); });
+  var here = pages.findIndex(function(e) { return e.id === entry.id; });
+  var turnTo = function(e, word, next) {
+    return e && onOpenJournalEntry ? (
+      <button type="button" className={'bottom-nav-card' + (next ? ' next' : '')} onClick={function() { onOpenJournalEntry(e.id); }}>
+        <div className="bottom-nav-label">{word + ' \xB7 ' + JournalHelpers.shortDate(e.created || e.updated)}</div>
+        <div className="bottom-nav-title">{JournalHelpers.entryDisplayTitle(e) || 'Untitled'}</div>
+      </button>
+    ) : null;
+  };
+
   // An entry the reader gave no title goes by its date here: its first words, which name it in the list, stand right below.
   var ownTitle = String(entry.title || '').trim();
 
@@ -897,6 +912,7 @@ export function JournalViewerScreen(props) {
             );
           })}
         </div>
+        {pages.length > 1 ? <div className="bottom-nav jrn-turn">{turnTo(pages[here - 1], 'Earlier', false)}{turnTo(pages[here + 1], 'Later', true)}</div> : null}
       </div>
       {menuOpen && (
         <JournalCardMenu

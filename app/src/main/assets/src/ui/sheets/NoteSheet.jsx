@@ -18,9 +18,9 @@ import {
 } from '../../utils/note-draft.js';
 
 /**
- * @param {{ groupId: any, startInEditMode: any, freshGroup?: any, onClose: any, onOpenNotebookPicker?: any }} props
+ * @param {{ groupId: any, startInEditMode: any, freshGroup?: any, onClose: any, onOpenNotebookPicker?: any, onNavigate?: any }} props
  */
-export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpenNotebookPicker }) {
+export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpenNotebookPicker, onNavigate }) {
   // Subscribe to NoteStore + AnnotationStore mutations. Each store's _bump
   // triggers a re-render of this component via useSyncExternalStore.
   // The imperative DOM highlight layer re-applies off the same store
@@ -341,7 +341,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
             {showColors && colours}
             <div className="rd-quote note-sheet-anchor">{truncatedAnchor}</div>
             {note.body
-              ? <div className="note-sheet-body">{note.body}</div>
+              ? <div className="note-sheet-body"><WrittenRefs text={note.body} onRef={onNavigate && ((to) => { onClose(); onNavigate(to, { sourceLetterTitle: _bookmarkSourceLabel(segs[0].key) }); })} /></div>
               : <button type="button" className="ui-btn is-text note-sheet-empty-btn" onClick={() => setMode('edit')}><UiIcon name="pen" size="sm" />Write a note</button>}
             <div className="note-sheet-date">{[when, where].filter(Boolean).join(' · ')}</div>
             </div>

@@ -65,6 +65,19 @@ afterEach(() => {
   delete window.relativeDate;
 });
 
+describe('NoteSheet while reading', () => {
+  it('a place written in the note opens, with the note’s page to come back to', () => {
+    setupStores({ body: 'Compare with Isa. 40:31.' });
+    window._bookmarkSourceLabel = () => 'The Wide Path';
+    const onClose = vi.fn(), onNavigate = vi.fn();
+    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={onClose} onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByText('Isa. 40:31'));
+    expect(onClose).toHaveBeenCalled();
+    expect(onNavigate).toHaveBeenCalledWith({ type: 'bible', bookId: 'isaiah', chapter: 40, verse: 31 }, { sourceLetterTitle: 'The Wide Path' });
+    delete window._bookmarkSourceLabel;
+  });
+});
+
 describe('NoteSheet while writing', () => {
   it('the box is as tall as its words, and Save stands outside what scrolls', () => {
     setupStores({ body: 'Saved note' });

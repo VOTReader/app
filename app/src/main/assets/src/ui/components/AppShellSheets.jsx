@@ -247,6 +247,7 @@ export function AppShellSheets({
           freshGroup={!!noteSheetTarget.freshGroup}
           onClose={closeNoteSheet}
           onOpenNotebookPicker={(gid) => setNotebookPickerTarget(gid)}
+          onNavigate={navigateToLink}
         />
       )}
       {notebookPickerTarget && (

@@ -44,6 +44,7 @@ import { suppressNextHistoryPush, clearSuppressNextHistoryPush } from './app/src
 import { SheetHandle } from './app/src/main/assets/src/ui/components/SheetHandle.jsx';
 import { LongList } from './app/src/main/assets/src/ui/components/LongList.jsx';
 import { findInList, foundSpans, nearFound, typedWords } from './app/src/main/assets/src/utils/list-find.js';
+import { WrittenRefs } from './app/src/main/assets/src/ui/components/WrittenRefs.jsx';
 /* NOT here, deliberately: the audio machinery bundle-h's Listening Library
    screens read as window slots (AudioShelf's rows and icons, the seek slider,
    the coverage badge, the audio tables). A module imported in this setup file
@@ -75,8 +76,8 @@ globalThis.flushBeforeLazyReload = flushBeforeLazyReload;
 // (1d) SheetHandle — the shared grabber/close module every bottom sheet
 //      renders as a free variable (same production reality as above).
 globalThis.SheetHandle = SheetHandle;
-// (1d') the reader's lists: LongList and what a search over them finds, bundle-b's globals to the screens in bundle-d.
-Object.assign(globalThis, { LongList, findInList, foundSpans, nearFound, typedWords });
+// (1d') the reader's lists and words: LongList, what a search over them finds, and the places written in a note, bundle-b's globals to the screens in bundle-d.
+Object.assign(globalThis, { LongList, findInList, foundSpans, nearFound, typedWords, WrittenRefs });
 // (1e) useReadTracker — ScreenLayout calls it as a free variable on every
 //      screen (2026-08-03 read detector). The REAL hook, not a stub: it
 //      self-disarms when no reading view holds the __onReadingComplete
