@@ -43,7 +43,7 @@ function setup(gear, over = {}) {
   return { value, utils, btn, sheet, open, item, names };
 }
 
-const BLOCK = ['Smaller text', 'Larger text', 'Dark', 'Light', 'History', 'Reading plans', 'Settings'];
+const BLOCK = ['Smaller text', 'Larger text', 'Dark', 'Light', 'History', 'Reading plans', 'Settings', 'Send feedback'];
 
 describe('the gear opens Quick settings', () => {
   it.each([
@@ -130,7 +130,7 @@ describe('the gear opens Quick settings', () => {
     const s = setup(<RootGear onSettings={vi.fn()} />);
     s.open();
     act(() => { fireEvent.keyDown(s.sheet(), { key: 'ArrowUp' }); });
-    expect(document.activeElement).toBe(s.item('Settings'));
+    expect(document.activeElement).toBe(s.item('Send feedback'));
     act(() => { fireEvent.keyDown(s.sheet(), { key: 'ArrowDown' }); });
     expect(document.activeElement).toBe(s.item('Smaller text'));
   });
@@ -181,7 +181,7 @@ describe('one block in both hosts', () => {
     const gear = rowsOf('.quick-settings-sheet');
     expect(reader).toEqual([
       'Look: Text size | Smaller text | Larger text | Theme | Dark | Light',
-      'More places: History | Reading plans | Settings',
+      'More places: History | Reading plans | Settings | Send feedback',
     ]);
     expect(gear).toEqual(reader);
     act(() => { globalThis.modalRegistry.peek().dismiss(); });

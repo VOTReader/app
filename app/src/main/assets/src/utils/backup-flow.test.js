@@ -893,7 +893,7 @@ describe('Clear All Personal Data', () => {
     expect(bridge.clearGardenCache).toHaveBeenCalled();
     expect(bridge.nativeClearRecordings).toHaveBeenCalled();   // the voice memos (cacheDir/recordings) go with the rest
     expect(globalThis.indexedDB.deleteDatabase.mock.calls.map((c) => c[0]))
-      .toEqual(['votreader', 'vot-journal-media', 'vot-thumbs', 'vot-search-cache', 'vot-minisearch-cache', 'vot-merge-undo']);
+      .toEqual(['votreader', 'vot-journal-media', 'vot-thumbs', 'vot-search-cache', 'vot-minisearch-cache', 'vot-merge-undo', 'votreader-mail']);
     expect(localStorage.getItem('vot-state')).toBeNull();
     expect(localStorage.getItem('other')).toBe('kept');
     // W9: the next boot meets the fresh database this wipe made; only Clear All's own token holds there.
@@ -1087,7 +1087,7 @@ describe('sweep v034: the safety copies go only once the library has', () => {
     deletes(() => 'onsuccess');
     await createBackupFlow(ctx).clearAllPersonalData();
     expect(order).toEqual(['beginClear',
-      'delete votreader', 'delete vot-journal-media', 'delete vot-thumbs', 'delete vot-search-cache', 'delete vot-minisearch-cache', 'delete vot-merge-undo',
+      'delete votreader', 'delete vot-journal-media', 'delete vot-thumbs', 'delete vot-search-cache', 'delete vot-minisearch-cache', 'delete vot-merge-undo', 'delete votreader-mail',
       'clearRecordings', 'clearSnapshots', 'clearWeeklyCopies']);
     expect(lastToast()).toBe('All your data is deleted. Reloading…');
   });

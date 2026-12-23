@@ -204,13 +204,13 @@ describe('MoreMenuBtn — the compact bar', () => {
   it('arrow keys move between the items and wrap', () => {
     const s = setup();
     s.open();
-    const order = ['Full screen', 'Smaller text', 'Larger text', 'Dark', 'Light', 'History', 'Settings'];
+    const order = ['Full screen', 'Smaller text', 'Larger text', 'Dark', 'Light', 'History', 'Settings', 'Send feedback'];
     act(() => { fireEvent.keyDown(s.menu(), { key: 'ArrowUp' }); });
-    expect(document.activeElement).toBe(s.item('Settings'));
+    expect(document.activeElement).toBe(s.item('Send feedback'));
     act(() => { fireEvent.keyDown(s.menu(), { key: 'ArrowDown' }); });
     expect(document.activeElement).toBe(s.item(order[0]));
     act(() => { fireEvent.keyDown(s.menu(), { key: 'End' }); });
-    expect(document.activeElement).toBe(s.item('Settings'));
+    expect(document.activeElement).toBe(s.item('Send feedback'));
   });
 });
 

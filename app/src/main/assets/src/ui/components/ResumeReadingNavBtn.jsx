@@ -59,6 +59,7 @@ const DOT_HIDDEN_SCREENS = new Set([
   'library', 'my-progress', 'notes-index', 'links-index', 'bookmarks-index',
   'highlights-index', 'journal-home', 'journal-viewer', 'journal-editor',
   'about',
+  'write',
 ]);
 
 export function ResumeReadingNavBtn() {

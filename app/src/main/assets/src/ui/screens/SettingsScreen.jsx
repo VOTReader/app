@@ -31,6 +31,7 @@ import { ReadProgressItems } from '../components/ReadProgressItems.jsx';
 import { phoneTextScale, seedTextScale } from '../../utils/phone-text-scale.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy, deviceWord } from '../../utils/device-word.js';
+import { openWrite } from '../../utils/write-door.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
 import { mediaWords, describeMissingMedia, SESSION_ONLY_LINE } from '../../utils/backup-verify.js';
@@ -450,8 +451,11 @@ const HELP_WORDS = {
   help: 'help guide tutorial learn how it works tips hints tricks new start introduction',
   phone: 'install download app icon home screen add put computer phone',
   info: 'about version update updates new changes changed what whats credits privacy policy source website canonical official who made this',
+  mail: 'contact feedback message email write complain complaint suggest suggestion idea wish request bug broken wrong mistake typo report problem support ask question developer maker anonymous screenshot',
 };
-/** @param {{ icon: 'help' | 'phone' | 'info', title: string, meta: string, onClick: () => void }} props */
+/** Send feedback, on the root and among what Find finds. @param {{ Row?: any }} props */
+const WriteRow = ({ Row = ListRow }) => <Row icon="mail" title="Send feedback" meta="Something wrong, or an idea? No name needed." onClick={openWrite} />;
+/** @param {{ icon: 'help' | 'phone' | 'info' | 'mail', title: string, meta: string, onClick: () => void }} props */
 function HelpRow({ icon, title, meta, onClick }) {
   return <SettingsNavRow icon={icon} label={title} desc={meta} find={HELP_WORDS[icon]} onClick={onClick} />;
 }
@@ -2048,6 +2052,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <div className="settings-card">
             <HelpRow icon="help" title="Show me around" meta={tourLine} onClick={startTour} />
             <InstallRow Row={HelpRow} />
+            <WriteRow Row={HelpRow} />
             {typeof onAbout === 'function' ? <AboutRootRow Row={HelpRow} onAbout={onAbout} /> : null}
           </div>
         </SettingsGroup>}
@@ -2062,6 +2067,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               {/* PO2 19: the one place to install. It lived only in the Help group below, which the root never
                   opens, so since st-root (2026-11-11) no reader could reach it (found 2026-11-20). */}
               <InstallRow />
+              <WriteRow />
               {typeof onAbout === 'function' ? (
                 <AboutRootRow onAbout={onAbout} />
               ) : null}

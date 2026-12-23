@@ -22,6 +22,8 @@ import { closeOpening } from '../utils/opening.js';
 const CRASH_COUNT_KEY = 'vot-crash-count';
 const CRASH_FIRST_MS_KEY = 'vot-crash-first-ms';
 const CRASH_RECOVER_KEY = 'vot-crash-recover';
+/** What went wrong, for Send feedback (utils/mailbox.js MAIL_CRASH_KEY). */
+const MAIL_CRASH_KEY = 'vot-mail-crash';
 const CRASH_WINDOW_MS = 20000;
 
 /**
@@ -116,6 +118,11 @@ export class ErrorBoundary extends React.Component {
               This page keeps failing. Go to the Read tab instead; nothing you saved is touched.
             </p>
           )}
+          {/* ov3-mail: whoever sees this has something to tell him; the app opens again on that page, clear of this one. */}
+          <button type="button" className="ui-btn is-text" style={{ marginTop: 10 }}
+            onClick={() => { try { sessionStorage.setItem(MAIL_CRASH_KEY, String(this.state.error).slice(0, 200)); sessionStorage.setItem(CRASH_RECOVER_KEY, 'write'); } catch (_e) { /* non-fatal */ } location.reload(); }}>
+            Send feedback
+          </button>
         </div>
       </div>
     );

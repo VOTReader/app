@@ -154,7 +154,7 @@ describe('Install VOTReader in Help (PO2 19)', () => {
       renderSettings({}, { onAbout: () => {} }, { expandGroups: false });
       const help = document.querySelector('[data-settings-group="help"]');
       const titles = [...help.querySelectorAll('.ui-row-title')].map((t) => t.textContent);
-      expect(titles).toEqual(['Show me around', 'Install VOTReader', 'About VOTReader']);
+      expect(titles).toEqual(['Show me around', 'Install VOTReader', 'Send feedback', 'About VOTReader']);
       const install = screen.getByRole('button', { name: /Install VOTReader/ });
       expect(install.textContent).toContain('Put it on your home screen');
       fireEvent.click(install);

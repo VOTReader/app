@@ -77,6 +77,18 @@ describe('ErrorBoundary — E4 crash-loop guard', () => {
   });
 });
 
+describe('ErrorBoundary: Send feedback (ov3-mail)', () => {
+  it('opens the app again on that page, with what went wrong', () => {
+    const { getByText } = render(<ErrorBoundary><Boom /></ErrorBoundary>);
+    /** @type {any} */ (window.location.reload).mockClear();
+    fireEvent.click(getByText('Send feedback'));
+    expect(sessionStorage.getItem('vot-crash-recover')).toBe('write');
+    expect(sessionStorage.getItem('vot-mail-crash')).toMatch(/^Error: /);
+    expect(window.location.reload).toHaveBeenCalledTimes(1);
+    sessionStorage.removeItem('vot-mail-crash');
+  });
+});
+
 describe('ErrorBoundary — ERR3 custom fallback (AppShell chrome boundaries)', () => {
   it('fallback={null} renders nothing on a crash — no nuclear panel, but still logged', () => {
     const { container, queryByText } = render(<ErrorBoundary fallback={null}><Boom /></ErrorBoundary>);

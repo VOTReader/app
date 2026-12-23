@@ -59,7 +59,7 @@ export const SECTIONS = Object.freeze({
   'notes-index': on('library'), 'highlights-index': on('library'), 'bookmarks-index': on('library'),
   'links-index': on('library'), 'journal-home': on('library'), 'history': on('library'),
   // ── the bar, the tab you came from still lit ──
-  'search': KEEP, 'settings': KEEP, 'about': KEEP,
+  'search': KEEP, 'settings': KEEP, 'about': KEEP, 'write': KEEP,
   // ── full-height pages: every reader, the web, the journal's page ──
   'vot-one-letter': FULL, 'vot-letter': FULL, 'vot-three-letter': FULL, 'vot-four-letter': FULL, 'vot-five-letter': FULL,
   'vot-six-letter': FULL, 'vot-seven-letter': FULL, 'vot-timothy-letter': FULL, 'vot-flock-letter': FULL,

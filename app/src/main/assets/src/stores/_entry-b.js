@@ -137,6 +137,8 @@ import { useDocumentTitle } from '../hooks/use-document-title.js';
 import { useTabTitleMemo } from '../hooks/use-tab-title-memo.js';
 import { useLazyBundles } from '../hooks/use-lazy-bundles.js';
 import { useDesktopKeyboard } from '../hooks/use-desktop-keyboard.js';
+import { Mailbox } from '../utils/mailbox.js';
+import { WriteScreen } from '../ui/screens/WriteScreen.jsx';
 import { useSharedPassageLink } from '../hooks/use-shared-passage-link.js';
 import { useSharedSongsLink } from '../hooks/use-shared-songs-link.js';
 import { useStorageInfo } from '../hooks/use-storage-info.js';
@@ -294,7 +296,10 @@ Object.assign(window, {
   findEntryContext, lookupVersesFromBooks,
   resolveVotLetter, isHiddenManna,
   votNoteVolLabel,
+  // A message to the maker (WriteScreen): the page, its draft and its outbox.
+  Mailbox, WriteScreen,
 });
+Mailbox.start();
 
 // ── Service worker (W3) — web-only, gated by PlatformBridge ────────────
 registerServiceWorker();

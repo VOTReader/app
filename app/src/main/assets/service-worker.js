@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-99c1e1b62a';
+const CACHE_VERSION = 'v1.0.2-984dea64c1';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'd06671524b00';
+const WORKER_FINGERPRINT = '86fbd132e85c';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -335,16 +335,16 @@ const firstInstall = () => !(self.registration && self.registration.active);
  */
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
-  './': 'dce8bf3d0a3d79aaed4115047030d93d0af8d6aad569d22478e0e008cdec64dd',
-  './dist/app.min.css': '189cacd33a723e4afa42494325927f2cee5f6f61dc93153645b45e6f43253a80',
+  './': '6c0ae9ab6d3dcb68836e97d12225d3136629b50717ae05b21cdf775ff4537e03',
+  './dist/app.min.css': 'd3268f75fea82c5393c96c3d9998f9fb1999ef29fab543d4f4e5d38c2c861590',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '4d97bcefe3e30b7f9d92487ccd9abe7000abc53264253be77695dce828bf0da4',
+  './dist/bundle-b.js': '9f2350029bba26facc58ed5c1130380c5dbc8d77afddc1c04122518472755029',
   './dist/bundle-c.js': 'b60045209548df65422448d22f92176a0eae3599b897c445a6e43c7efd69eb59',
-  './dist/bundle-d.js': 'd03780fd22d91c75fb05b4a0451b6a60962fa72eb12b19a1be63227953019544',
+  './dist/bundle-d.js': '82f5053b097321e8ef89b1bf886f26c964b9af78d46a6d4da1ceae61252be2d8',
   './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
-  './index.html': 'dce8bf3d0a3d79aaed4115047030d93d0af8d6aad569d22478e0e008cdec64dd',
+  './index.html': '6c0ae9ab6d3dcb68836e97d12225d3136629b50717ae05b21cdf775ff4537e03',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': 'ab14c48ce301351256986283805b0d8113d528dbd531ef6bad711042bbe447d6',
@@ -1396,7 +1396,53 @@ async function drainSongVotes() {
 
 self.addEventListener('sync', (event) => {
   if (event.tag === 'song-votes') event.waitUntil(drainSongVotes());
+  if (event.tag === 'mail') event.waitUntil(navigator.locks ? navigator.locks.request(MAIL_DB, drainMail) : drainMail());
 });
+
+// ── A message to the maker: Background Sync empties the outbox (ov3-mail) ──
+// utils/mailbox.js keeps each message as 'out:<id>' in a database of its own
+// ('votreader-mail', store 'box') and asks for the sync 'mail' when it is sent,
+// so one written offline goes later with the app closed. The Worker takes the
+// same id once (mail/README.md). The lock keeps this and an open page from
+// sending the same pictures twice.
+const MAIL_URL = 'https://mail.votreader.workers.dev/v1/message';
+const MAIL_DB = 'votreader-mail';
+
+function mailBox(mode, fn) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(MAIL_DB);
+    // Never made here: a phone where nobody wrote has none.
+    req.onupgradeneeded = () => req.transaction.abort();
+    req.onerror = (e) => { e.preventDefault(); resolve(undefined); };
+    req.onsuccess = () => {
+      const db = req.result;
+      let out;
+      const tx = db.transaction('box', mode);
+      fn(tx.objectStore('box'), (v) => { out = v; });
+      tx.oncomplete = () => { db.close(); resolve(out); };
+      tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  });
+}
+
+async function postMail(item) {
+  const form = new FormData();
+  form.set('m', JSON.stringify({ id: item.id, words: item.words, helps: item.helps, answer: item.answer }));
+  item.pics.forEach((p) => form.append('p', p, 'p.jpg'));
+  const res = await fetch(MAIL_URL, { method: 'POST', body: form, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
+  return res.status;
+}
+
+async function drainMail() {
+  const list = await mailBox('readonly', (store, done) => { store.getAll(IDBKeyRange.bound('out:', 'out:~')).onsuccess = (e) => done(e.target.result); });
+  for (const item of (list || []).sort((a, b) => a.at - b.at)) {
+    if (item.state === 'refused') continue;
+    const status = await postMail(item);                      // no network: this throws, and the browser asks again
+    if (status >= 200 && status < 300) await mailBox('readwrite', (store) => store.delete('out:' + item.id));
+    else if (status === 429 || status >= 500) throw new Error('a message waits for later');
+    // Closed (410) or refused (400, 413, 415): the page finds it in the box and says so.
+  }
+}
 
 // ── Fetch: cache-first for core, cache-on-use for corpus ────────
 

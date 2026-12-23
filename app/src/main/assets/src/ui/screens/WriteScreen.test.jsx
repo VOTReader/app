@@ -1,0 +1,70 @@
+// @ts-nocheck — free-var globals stubbed (the app's shell and NetStatus)
+/* Send feedback: who it goes to, what goes with it, and what the page says once it is sent. */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
+import { WriteScreen } from './WriteScreen.jsx';
+import { Mailbox } from '../../utils/mailbox.js';
+import { ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
+import { UiIcon } from '../components/UiIcon.jsx';
+
+const FACTS = [{ key: 'page', label: 'Where you were', value: 'Genesis 3 · KJV' }, { key: 'app', label: 'Version', value: 'v1.0.2' }];
+let offline;
+beforeEach(() => {
+  Mailbox._reset();
+  offline = false;
+  globalThis.ScreenLayout = ({ children, utility }) => <div><h1>{utility.title}</h1><button onClick={utility.onBack}>{utility.backLabel}</button>{children}</div>;
+  globalThis.NetStatus = { subscribe: () => () => {}, getVersion: () => 0, isOffline: () => offline };
+  vi.spyOn(Mailbox, 'load').mockResolvedValue(undefined);
+  vi.spyOn(Mailbox, 'facts').mockResolvedValue(FACTS);
+  vi.spyOn(console, 'warn').mockImplementation(() => {});   // no IndexedDB here
+});
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); delete globalThis.ScreenLayout; delete globalThis.NetStatus; });
+
+const draw = async (props) => { const r = render(<WriteScreen onBack={() => {}} backLabel="Back" origin={null} settings={{}} parts={{ ListRow, SectionLabel, UiButton, UiIcon }} {...props} />); await act(async () => {}); return r; };
+const type = (words) => fireEvent.change(screen.getByLabelText('Your message'), { target: { value: words } });
+const button = (name) => screen.getByRole('button', { name });
+
+describe('WriteScreen', () => {
+  it('says first who it goes to, and asks for nothing but words', async () => {
+    const { container } = await draw();
+    expect(container.querySelector('.wm p').textContent).toBe('It goes to the disciple who made this app, not to Timothy or the ministry. No name goes with it.');
+    expect(button('Send').disabled).toBe(true);
+    type('The page jumps.');
+    expect(button('Send').disabled).toBe(false);
+  });
+
+  it('sends only the lines left on, and says it is sent', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 204 })));
+    await draw();
+    type('The page jumps.');
+    fireEvent.click(screen.getByRole('switch', { name: /Where you were/ }));
+    fireEvent.click(button('Send'));
+    await vi.waitFor(() => screen.getByRole('heading', { name: 'Sent' }));
+    expect(JSON.parse(fetch.mock.calls[0][1].body.get('m'))).toMatchObject({ words: 'The page jumps.', helps: [['Version', 'v1.0.2']], answer: '' });
+    expect(screen.getByRole('status').textContent).toContain('No one can see who wrote it, so no answer comes.');
+    fireEvent.click(button('Write another'));
+    expect(screen.getByLabelText('Your message').value).toBe('');
+  });
+
+  it('offline it says when it goes, and one that waits can be taken back', async () => {
+    offline = true;
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    await draw();
+    expect(screen.getByRole('status').textContent).toBe('You’re offline. It goes when you’re online and the app is open.');
+    type('Later');
+    fireEvent.click(button('Send'));
+    await vi.waitFor(() => screen.getByRole('heading', { name: 'Kept' }));
+    fireEvent.click(button('Write another'));
+    await act(async () => { fireEvent.click(button('Take back')); });
+    expect(screen.getByLabelText('Your message').value).toBe('Later');
+    expect(screen.queryByText('Not sent yet')).toBeNull();
+  });
+
+  it('when he has closed it, says so and that the words are kept', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 410 })));
+    await draw();
+    type('Anyone there?');
+    fireEvent.click(button('Send'));
+    await vi.waitFor(() => screen.getByText(/^Feedback is closed for now\. Your message is kept on this/));
+  });
+});

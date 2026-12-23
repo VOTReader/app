@@ -6097,6 +6097,19 @@
     .ws3-new-empty { padding:0 var(--gutter) var(--sp-5); }
     .ws3-about .ui-row-meta, .ws3-new-empty .ui-row-meta { white-space:normal; overflow:visible; }
     /* ── end WS3 settings ── */
+    /* ── Send feedback (WriteScreen.jsx) ── */
+    .wm-words { min-height:9.5em; max-height:60vh; field-sizing:content; resize:none; }
+    .wm-pics { display:flex; gap:var(--sp-2); margin-top:var(--sp-3); }
+    .wm-pic { position:relative; flex:0 1 auto; min-width:72px; }
+    .wm-pic img { display:block; width:100%; height:112px; border:1px solid var(--line); border-radius:var(--r-field); object-fit:cover; }
+    .wm-pic button { position:absolute; top:0; right:0; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; background:none; color:var(--accent); cursor:pointer; }
+    .wm-pic button svg { box-sizing:content-box; padding:4px; border:1px solid var(--line); border-radius:var(--r-pill); background:var(--bg); }
+    .wm-acts { display:flex; flex-wrap:wrap; gap:var(--sp-3); margin-top:var(--sp-3); }
+    .wm-acts .ui-btn { flex:1 1 auto; }
+    .wm .ui-empty-text { overflow-wrap:anywhere; }
+    .wm .ws3-about-line:first-child { margin-top:0; }
+    .wm .ws3-about-line:empty { display:none; }
+    /* ── end Send feedback ── */
     /* ── WS4 settings (st-find, st-restored, st-verify, fr-1, fr-2) ── */
     .about-site { display: inline-block; max-width: 100%; }   /* the site's address stays whole on its line */
     /* what a search of Settings finds: the same cards, apart, without the groups they live in */

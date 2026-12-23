@@ -210,7 +210,7 @@ function runBackRouter() {
      by the tap-through stack its opener pushed, else the letter-screen rule). */
 /** @type {Record<string, 'origin' | 'home' | 'scriptures' | 'studies' | 'searchOrigin' | 'answers'>} */
 const BACK_BY_SCREEN = {
-  'settings': 'origin', 'history': 'origin', 'about': 'origin', 'reading-plans': 'origin', 'scripture-web': 'origin',
+  'settings': 'origin', 'history': 'origin', 'about': 'origin', 'write': 'origin', 'reading-plans': 'origin', 'scripture-web': 'origin',
   'audio-library-volumes': 'origin', 'audio-library-collection': 'origin',
   'audio-library-saved': 'origin', 'audio-library-studies': 'origin', 'audio-library-bible': 'origin', 'audio-library-offline': 'origin',
   'notes-index': 'origin', 'my-progress': 'origin', 'links-index': 'origin', 'bookmarks-index': 'origin',

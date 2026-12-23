@@ -39,6 +39,7 @@ import { markFirstRunSession } from '../../utils/unasked.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
 import { keepView, useTabView } from '../../utils/tab-view.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { openWrite } from '../../utils/write-door.js';
 
 const LIBRARY_POINTS = [
   'Every volume and letter of The Volumes of Truth.',
@@ -155,6 +156,7 @@ function AboutHome({ onBack, onYourData }) {
               {tour ? <ListRow noLead title="Show me around" ariaLabel={'Show me around. ' + tourMeta()}
                 value={tourMins > 0 ? tourMins + ' min' : null} onClick={() => tour.start('settings')} /> : null}
               <ListRow noLead title="Credits and privacy" onClick={() => setPage('credits')} />
+              <ListRow noLead title="Send feedback" meta="Something wrong, or an idea? No name needed." onClick={openWrite} />
             </div>
             {v.build ? <p className="ws3-about-build">{v.build}</p> : null}
           </>

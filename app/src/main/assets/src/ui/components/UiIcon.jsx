@@ -48,6 +48,7 @@ export const UI_ICONS = {
   film: [["rect",{"x":"4","y":"5","width":"16","height":"14","rx":"2.5"}],["path",{"d":"M10 9.5v5l4.5-2.5z"}]],
   pdf: [["path",{"d":"M7 3.5h7l4 4V20.5H7zM14 3.5v4h4M9.5 13h5M9.5 16.5h5"}]],
   note: [["path",{"d":"M6 4h9l4 4v12H6zM15 4v4h4M9 13h6M9 16.5h4"}]],
+  mail: [["path",{"d":"M3.5 6h17v12h-17zM4 7l8 6 8-6"}]],
   pen: [["path",{"d":"M14.5 5.5l4 4L9 19H5v-4zM4 21h16"}]],
   // intuit-fix #59: a highlighter (a chisel-tipped marker over its ink line) for Highlights; the pen means Edit
   // intuit-fix #72: a painter's palette for a colour choice (the sparkle stays What's new's)

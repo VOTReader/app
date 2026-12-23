@@ -42,3 +42,21 @@ describe('privacy.html: song votes and Android Auto Backup disclosures', () => {
     expect(html).toMatch(/photos, voice notes and downloaded audio are excluded/);
   });
 });
+
+// ov3-mail: what the page says of feedback is held to what sends it and to what the page beside it shows.
+describe('privacy.html: feedback', () => {
+  const mail = (/<h2>Feedback<\/h2>([\s\S]*?)<h2>/.exec(html) || [])[1] || '';
+  const read = (p) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), p), 'utf-8');
+  it('names who gets it, where it goes and what is not kept', () => {
+    expect(mail).toMatch(/the disciple who made this app, not to Timothy or the ministry/);
+    expect(mail).toMatch(/mail\.votreader\.workers\.dev/);
+    expect(mail).toMatch(/Discord/);
+    expect(mail).toMatch(/network address is used for a moment to hold back floods of messages and is never written down/);
+    expect(read('./mailbox.js')).toMatch(/https:\/\/mail\.votreader\.workers\.dev\//);
+  });
+  it('names every line that can go with it', () => {
+    const labels = [...read('./mailbox.js').matchAll(/key: '\w+', label: '([^']+)'/g)].map((m) => m[1]);
+    expect(labels).toEqual(['What went wrong', 'Where you were', 'Version', 'Browser and screen']);
+    expect(mail).toMatch(/where you were in the app, its version, your browser and screen, and after a crash the error/);
+  });
+});

@@ -58,6 +58,10 @@
        song like or unlike to it from the page, and the service worker's
        Background Sync drains the same outbox; in the APK, native code sends
        them (SongVotes.kt) and the page does not.
+       https://mail.votreader.workers.dev (ov3-mail, 2026-12-23) is in connect-src:
+       the Worker that takes a message to the app's maker (mail/README.md).
+       utils/mailbox.js posts to it when a reader presses Send, and the service
+       worker's Background Sync what waited.
        Cloudflare Web Analytics (cfa1, Corbin 2026-09-26 21:3x): its beacon
        (static.cloudflareinsights.com in script-src) posts one page view per
        app open to cloudflareinsights.com (connect-src); spa off, no cookies,
@@ -69,7 +73,7 @@
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
-    connect-src 'self' https://votreader.github.io https://audio.votreader.workers.dev https://votes.votreader.workers.dev https://cloudflareinsights.com;
+    connect-src 'self' https://votreader.github.io https://audio.votreader.workers.dev https://votes.votreader.workers.dev https://mail.votreader.workers.dev https://cloudflareinsights.com;
     media-src 'self' blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     object-src 'none';
     frame-src 'none';

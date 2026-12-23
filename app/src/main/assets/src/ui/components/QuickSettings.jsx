@@ -21,6 +21,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
+import { openWrite } from '../../utils/write-door.js';
 
 /** The Settings slider's range and the block's step (SettingsScreen's TextSizeSliderRow: 0.8-3). */
 export const MENU_SCALE_MIN = 0.8;
@@ -105,6 +106,11 @@ export function QuickSettingsRows({ ctx, go, lookLead = null, onSettings = null,
         {here !== 'settings' ? (
           <button type="button" role="menuitem" className="more-menu-item" onClick={go(toSettings)}>
             <UiIcon name="gear" /><span>Settings</span><UiIcon name="chev" size="sm" />
+          </button>
+        ) : null}
+        {ctx.screen !== 'write' ? (
+          <button type="button" role="menuitem" className="more-menu-item" onClick={go(openWrite)}>
+            <UiIcon name="mail" /><span>Send feedback</span><UiIcon name="chev" size="sm" />
           </button>
         ) : null}
       </div>

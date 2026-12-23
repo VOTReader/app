@@ -68,6 +68,9 @@ import { isAnswersGroupKey } from '../utils/answers-retired.js';
 import { answersSectionAnchor } from '../utils/answers-sections.js';
 import { GARDEN_DEFAULT_TIER, GARDEN_TOTAL } from '../utils/garden.js';
 import { GardenDoor } from './screens/GardenDoor.jsx';
+import { ListRow, SectionLabel, UiButton } from './components/UiParts.jsx';
+import { UiIcon } from './components/UiIcon.jsx';
+import { setWriteDoor } from '../utils/write-door.js';
 import { studiesInOrder } from './screens/StudiesHome.jsx';
 import { searchBackActive, isSearchLook, RESULTS_LABEL } from '../utils/search-visit.js';
 import { PANEL_MODES } from './scripture-web/use-web-selection.js';
@@ -708,6 +711,8 @@ export function buildScreenRoutes({
   // The listening desk (AudioManagerSheet) renders outside the routed tree,
   // so it reaches the opener through this bridge — reassigned every build so
   // the closure always carries the CURRENT screen for the back pill.
+  // Send feedback, from Settings, About and the ⋯ menu. goAbout keeps the way back; the last setScreen is the one that counts.
+  if (!bgDraw) setWriteDoor(() => { goAbout(); setScreen('write'); });
   if (!bgDraw) window.__openAudioText = (track) => _openAudioText(track, screen);
   // Same bridge shape for the desk's Voice chips: switching Bible edition
   // there has to move settings.bibleAudio too, or every Listen pill elsewhere
@@ -1323,6 +1328,9 @@ export function buildScreenRoutes({
         /* "I have used VOTReader before": Settings, Your data with the steps of moving open; Back is the Read tab. */
         onMove={() => { AboutSeenFlagStore.set(); goHome(); openYourData('move'); goSettings(); }}
       />
+    ),
+    'write': () => (
+      <WriteScreen onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} origin={navOrigin} settings={settings} parts={{ ListRow, SectionLabel, UiButton, UiIcon }} />
     ),
     'history': () => (
       <HistoryScreen

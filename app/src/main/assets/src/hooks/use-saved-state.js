@@ -178,14 +178,23 @@ export function useSavedState() {
       // durable write (usePersistedState) then persists the safe shape, ending
       // the loop. Wrapped — sessionStorage may be unavailable.
       try {
-        if (sessionStorage.getItem('vot-crash-recover')) {
+        const recover = sessionStorage.getItem('vot-crash-recover');
+        if (recover) {
           if (!unloaded) {
             sessionStorage.removeItem('vot-crash-recover');
             sessionStorage.removeItem('vot-crash-count');
             sessionStorage.removeItem('vot-crash-first-ms');
           }
           s.screen = 'home';
+          const at = Array.isArray(s.tabs) ? s.tabs[s.activeTabIdx || 0] || s.tabs[0] : null;
+          const where = at ? [at.screen, at.bookId, at.chapterNum, at.letterId].filter(Boolean).join(' ') : '';
           if (Array.isArray(s.tabs)) s.tabs.forEach((t) => { t.screen = 'home'; });
+          // The panel's Send feedback: the tab he was on opens on that page, which says where it crashed.
+          if (recover === 'write') {
+            if (at) at.screen = 'write'; else s.screen = 'write';
+            const said = sessionStorage.getItem('vot-mail-crash');
+            if (!unloaded && said && where) sessionStorage.setItem('vot-mail-crash', said + ' · ' + where);
+          }
         }
       } catch (_e) { /* sessionStorage unavailable — nothing to recover */ }
       // One-time scroll-memory heal (2026-06-05). A prior bug let a stale

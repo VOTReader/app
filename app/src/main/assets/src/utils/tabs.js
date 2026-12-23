@@ -167,6 +167,7 @@ export function describeTab(tab) {
   if (s === 'library') return { title: 'Yours', subtitle: 'What you wrote and marked', resolved: true };
   if (s === 'my-progress') return { title: 'Progress', subtitle: 'How far you are', resolved: true };
   if (s === 'about') return { title: 'About', subtitle: 'VOTReader', resolved: true };
+  if (s === 'write') return { title: 'Send feedback', subtitle: 'About this app', resolved: true };
 
   // Default → Home
   return { title: 'Read', subtitle: 'The Letters and the Bible', resolved: true };

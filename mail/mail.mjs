@@ -47,7 +47,7 @@ if (cmd === 'list' || cmd === 'all') {
   const rows = ask(`SELECT m.*, (SELECT COUNT(*) FROM pictures p WHERE p.id = m.id) AS pics FROM messages m ${cmd === 'all' ? '' : 'WHERE done = 0'} ORDER BY at`);
   for (const r of rows) console.log(head(r) + '\n    ' + (r.words.replace(/\s+/g, ' ').slice(0, 200) || '(pictures only)'));
   if (!rows.length) console.log('Nothing open.');
-  if (ask("SELECT v FROM setting WHERE k = 'closed'").length) console.log('Writing is closed (node mail/mail.mjs on).');
+  if (ask("SELECT v FROM setting WHERE k = 'closed'").length) console.log('Feedback is closed (node mail/mail.mjs on).');
 } else if (cmd === 'show') {
   const r = find(id);
   console.log([head(r), '', r.words, '', ...JSON.parse(r.helps).map((/** @type {string[]} */ h) => h[0] + ': ' + h[1])].join('\n'));
@@ -70,7 +70,7 @@ if (cmd === 'list' || cmd === 'all') {
   console.log(ask(`DELETE FROM messages WHERE ${which} RETURNING id`).length + ' deleted.');
 } else if (cmd === 'off' || cmd === 'on') {
   ask(cmd === 'off' ? "INSERT OR REPLACE INTO setting VALUES ('closed', '1')" : "DELETE FROM setting WHERE k = 'closed'");
-  console.log(cmd === 'off' ? 'Writing is closed. The app says so and keeps what is typed.' : 'Writing is open.');
+  console.log(cmd === 'off' ? 'Feedback is closed. The app says so and keeps what is typed.' : 'Feedback is open.');
 } else {
   console.error('list | all | show ID | pictures ID [DIR] | done ID ["note"] | clear [ID] | off | on');
   process.exit(1);

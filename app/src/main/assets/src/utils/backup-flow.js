@@ -1514,8 +1514,9 @@ export function createBackupFlow(ctx) {
       // v033: a user-data delete is waited on through 'blocked' and for up to
       // 30 s (3 s cut a large delete on a slow phone short), and one still
       // running then is 'pending', not failed (_deleteIdbDatabase).
+      // A message to the maker not sent yet (mailbox.js MAIL_DB) is the reader's too, best-effort in the same way.
       // ORDER-merge: the copy a merge keeps for Undo is the reader's data too (merge-undo.js MERGE_UNDO_DB); best-effort like the caches.
-      const NONCRITICAL_DB_NAMES = ['vot-thumbs', 'vot-search-cache', 'vot-minisearch-cache', MERGE_UNDO_DB];
+      const NONCRITICAL_DB_NAMES = ['vot-thumbs', 'vot-search-cache', 'vot-minisearch-cache', MERGE_UNDO_DB, 'votreader-mail'];
       let toldBlocked = false;
       const onBlocked = () => {
         if (toldBlocked) return;

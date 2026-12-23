@@ -475,6 +475,17 @@ describe('_validateTabState — 13 coercion rules', () => {
       expect(sessionStorage.getItem('vot-crash-count')).toBeNull();
     });
 
+    it('ov3-mail: Send feedback on the crash panel opens that page on the tab he was on, and says where it crashed', () => {
+      sessionStorage.setItem('vot-crash-recover', 'write');
+      sessionStorage.setItem('vot-mail-crash', 'TypeError: x');
+      StateStore._cache = /** @type {any} */ ({ screen: 'bible-ch', activeTabIdx: 1,
+        tabs: [{ screen: 'home' }, { screen: 'bible-ch', chapterNum: 5, bookId: 'genesis' }] });
+      const { result } = renderHook(() => useSavedState());
+      expect(result.current.tabs.map((/** @type {any} */ t) => t.screen)).toEqual(['home', 'write']);
+      expect(sessionStorage.getItem('vot-mail-crash')).toBe('TypeError: x · bible-ch genesis 5');
+      sessionStorage.removeItem('vot-mail-crash');
+    });
+
     it('E4: without the recover flag, a valid persisted screen is untouched', () => {
       StateStore._cache = /** @type {any} */ ({
         screen: 'bible-ch', chapterNum: 5, bookId: 'genesis',
