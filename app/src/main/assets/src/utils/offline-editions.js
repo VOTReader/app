@@ -34,6 +34,9 @@ export const EDITION_BYTES = {
   lsv: 4717716,
   ylt: 4725155,
   rvr: 4482323,
+  net: 4616670,
+  gnv: 4743673,
+  ebr: 4976176,
 };
 
 /** @param {string} code */

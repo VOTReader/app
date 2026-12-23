@@ -23,8 +23,8 @@ export function loadTranslation(code) {
   // an imported backup, and is concatenated into a <script> src below. Allow
   // only a bare lowercase token so a crafted value can never shape the URL
   // (path traversal, a second origin via "//host", a query/fragment). Every
-  // real id (TRANSLATION_OPTIONS in index.html: web/bsb/hnv/kjv/asv/lsv/ylt/
-  // rnkjv/rkjv/rvr) is 2–5 lowercase letters; an unknown-but-safe code just 404s
+  // real id (TRANSLATION_OPTIONS in index.html: web/bsb/net/hnv/kjv/gnv/asv/
+  // lsv/ylt/ebr/rnkjv/rkjv/rvr) is 2–5 lowercase letters; an unknown-but-safe code just 404s
   // → NKJV fallback. Defense-in-depth over script-src 'self' + the
   // same-origin string wrap.
   if (!/^[a-z]{2,8}$/.test(code)) return Promise.resolve();

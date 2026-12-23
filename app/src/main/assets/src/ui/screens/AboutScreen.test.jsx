@@ -55,7 +55,7 @@ describe('AboutScreen — the one-page welcome', () => {
     setupGlobals();
     const { container } = renderAbout();
     expect(container.querySelector('.ws4-fr-lead').textContent).toBe('The Volumes of Truth are the Word of The Lord, given through His servant Timothy.');
-    expect(container.querySelector('.ws4-fr-holds').textContent).toBe('Every letter of The Volumes of Truth, the whole Bible in eleven translations, the studies, and the Letters and the Bible read aloud.');
+    expect(container.querySelector('.ws4-fr-holds').textContent).toBe('Every letter of The Volumes of Truth, the whole Bible in fourteen translations, the studies, and the Letters and the Bible read aloud.');
   });
 
   it('keeps the two points that say it is not the official source, word for word, and nothing else', () => {
@@ -190,6 +190,18 @@ describe('AboutScreen — the Songs of the Letters credit (L8)', () => {
 /* The CC-BY obligation for the Scripture Web's cross-reference dataset (OpenBible.info). About
    carries it on its first page; since Q5 the web carries it too (the legend's tail, the panel's
    footer, the guide's footer), and none of those replaces this one. */
+describe('AboutScreen — the NET Bible credit', () => {
+  it('carries the line and the link the NET Bible asks of an app that shows it', () => {
+    setupGlobals();
+    const { container } = renderAbout();
+    fireEvent.click(screen.getByRole('button', { name: 'Credits and privacy' }));
+    const credit = container.querySelector('.about-net-credit');
+    expect(credit.textContent).toMatch(/Quotations designated \(NET\) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L\.L\.C\./);
+    const links = [...credit.querySelectorAll('a')];
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['NET', 'https://netbible.org'], ['netbible.com', 'https://netbible.com']]);
+  });
+});
+
 describe('AboutScreen — the OpenBible.info credit', () => {
   it('names the dataset, links it and states the licence on the Credits and privacy page', () => {
     setupGlobals();

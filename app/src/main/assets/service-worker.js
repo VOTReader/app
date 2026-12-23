@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-2ab097b648';
-const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: the two websites brought level (Answers' new topics and edits, the letters' edits). Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
+const CACHE_VERSION = 'v1.0.2-20aa1c8fe8';
+const CORPUS_VERSION = 'c83'; // c82->c83 (2026-12-23): three more Bibles, lazy like the others: the NET Bible, the Geneva Bible 1599 and Rotherham's Emphasized Bible 1902. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '7438afc302ce';
+const WORKER_FINGERPRINT = '651d4befae4c';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -335,16 +335,16 @@ const firstInstall = () => !(self.registration && self.registration.active);
  */
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
-  './': 'be9d3216be50ed24d7023fad3b914b4a5a585b070c452775bbce5bf9a41ea777',
+  './': '6cb1d20276aaba8e32923c0d56dab3511acec5c971a93d2f1fce481d5d395475',
   './dist/app.min.css': 'fca173e908a22739a56776e961b0bbb2cf20df4cb9b6a0044fed6f44ccdbdc87',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '43b79a708e4d795192a6dc3e34aae5ed079d94af07540f278a474f74a4e0962d',
   './dist/bundle-c.js': 'e63250fee907cc3756d0903514b8da0992dd1c836169399087df0408d8570d36',
-  './dist/bundle-d.js': '1f3f96ec616e79c11ed9408707d534d5a15190a5a4792161e17b6949c99e1c3f',
+  './dist/bundle-d.js': '673068d25baac1ead3801d70e8101cd3275b482999f4aa3116e6f8f38f58f2d6',
   './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
-  './index.html': 'be9d3216be50ed24d7023fad3b914b4a5a585b070c452775bbce5bf9a41ea777',
+  './index.html': '6cb1d20276aaba8e32923c0d56dab3511acec5c971a93d2f1fce481d5d395475',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': 'ab14c48ce301351256986283805b0d8113d528dbd531ef6bad711042bbe447d6',
@@ -441,9 +441,12 @@ const ASSET_REVISIONS = {
   './src/data/audio-sync.js': 'a0ece003c28a655ef14ce0344415a976cb73d67d3ffff0fed5f8f112a4645818',
   './src/data/bible-asv.js': '552b7ae92a206f103f53f51f33cc8b90365156244aab6b7c47f8da5d16d6a34b',
   './src/data/bible-bsb.js': 'c6298eeaaba6bf491a0cbfe6f22ba3d19357ad29c6c88acd6f5bf4791347a6bd',
+  './src/data/bible-ebr.js': '38ed1dc466640239a298bf31889241861514d611f06444a5c8d0435ede247d88',
+  './src/data/bible-gnv.js': 'baf5db0316d7519d708182fbc75d809052be50fb4becba7065dc5f06e329b075',
   './src/data/bible-hnv.js': '582c866ccba90aa63170c958bda79d554f32dc5749a6949bb289aa51f96eeead',
   './src/data/bible-kjv.js': '7aa0b3b47411894814df1d735f42eae82edc4727ed9fc6c05255fed46537bd5f',
   './src/data/bible-lsv.js': '6678117eba2a0633c3ef7f912a406183fbcbe7a64597517fcac50b1862cb6256',
+  './src/data/bible-net.js': '2f2e8ad6e854f0664d6fca02d6516619f7848eaa98c1c689266b6105627cf4f3',
   './src/data/bible-rkjv.js': '8aff1bbb50beaee6f9e6e215ca1de0dcaef61ce75fb637522c43aa6c3f94ed57',
   './src/data/bible-rnkjv.js': 'fba44c03cc99eb2532009df85f41bddb8a587972090915bd2776c7734fa61c5e',
   './src/data/bible-rvr.js': '6c7451ca2517f4b5ea69bb37daf10f88d19bd68b600793f99b4f1ff650e3bca8',

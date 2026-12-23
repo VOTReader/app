@@ -132,6 +132,7 @@ tools/_align-proof/
 tools/_align-work/
 FLOCK-SYNC-ATTENTION.txt
 tools/_rvr-cache/
+tools/_bibles-cache/
 # pipeline-11 (2026-12-02): Android Studio's project folder is per machine; none of it is tracked.
 /.idea/
 

@@ -1775,7 +1775,7 @@ export function validateKjvInvariants(map, opts = {}) {
 
 /**
  * The sixteen verses the Textus Receptus carries and the critical-text
- * translations (ASV, BSB, and four of them the WEB / HNV) omit or leave empty.
+ * translations (ASV, BSB, NET, EBR, and four of them the WEB / HNV) omit or leave empty.
  * Keyed `bookId chapter:verse` in the Format E ids (Matthew is matthew-plain).
  * Any translation may lack these; nothing else is allowlisted for every file.
  */
@@ -2045,6 +2045,10 @@ const FORMAT_E_TRANSLATIONS = [
   { file: 'bible-ylt.js', varName: 'BIBLE_YLT' },
   // Reina-Valera 1960, Spanish (tools/regen-rvr.js, es1 2026-10-14): KJV verse numbering, every verse.
   { file: 'bible-rvr.js', varName: 'BIBLE_RVR' },
+  // The NET Bible, Geneva 1599 and Rotherham 1902 (tools/regen-net-ebr-gnv.py, 2026-12-23): KJV verse numbering.
+  { file: 'bible-net.js', varName: 'BIBLE_NET' },
+  { file: 'bible-gnv.js', varName: 'BIBLE_GNV' },
+  { file: 'bible-ebr.js', varName: 'BIBLE_EBR' },
   // Restored-Name NT overlays (tools/gen-restored-nt.mjs) — sparse: only
   // changed verses; completeness is skipped, subset-vs-reference is enforced.
   { file: 'bible-rnkjv.js', varName: 'BIBLE_RNKJV', sparse: true },

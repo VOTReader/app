@@ -42,7 +42,7 @@ import { deviceCopy } from '../../utils/device-word.js';
 
 const LIBRARY_POINTS = [
   'Every volume and letter of The Volumes of Truth.',
-  'The whole Bible in eleven translations, with two Restored Name editions and the Spanish Reina-Valera 1960.',
+  'The whole Bible in fourteen translations, with two Restored Name editions and the Spanish Reina-Valera 1960.',
   'Every PDF, Bible study and letter study.',
   'The Letters and the Bible, read aloud.',
 ];
@@ -83,6 +83,11 @@ function CreditsBody({ makers }) {
       <div className="ui-card ws3-credit">
         <p className="ws3-credit-title">The Restored Name editions</p>
         <p className="ws3-credit-text">NKJV-R and KJV-R were prepared with AI assistance and machine-checked against the Greek.</p>
+      </div>
+      {/* The NET Bible's own terms (netbible.com/copyright): free to use with this line, and an app links the name NET. */}
+      <div className="ui-card ws3-credit about-net-credit">
+        <p className="ws3-credit-title"><a className="ws3-credit-link" href="https://netbible.org" target="_blank" rel="noopener noreferrer">NET</a> Bible®</p>
+        <p className="ws3-credit-text">Scripture quoted by permission. Quotations designated (NET) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L.L.C. <a className="ws3-credit-link" href="https://netbible.com" target="_blank" rel="noopener noreferrer">netbible.com</a> All rights reserved.</p>
       </div>
     </>
   );
@@ -181,7 +186,7 @@ const WELCOME_POINTS = [
 ];
 const WELCOME_KEEP = ['Yours stays yours.', deviceCopy('Your notes, journal and highlights stay on this phone. To back them up, open Settings, then Your data.')];
 /* What the app holds, in one line, from LIBRARY_POINTS (newcomer; the hub cleared the wording 2026-11-27). */
-const WELCOME_HOLDS = 'Every letter of The Volumes of Truth, the whole Bible in eleven translations, the studies, and the Letters and the Bible read aloud.';
+const WELCOME_HOLDS = 'Every letter of The Volumes of Truth, the whole Bible in fourteen translations, the studies, and the Letters and the Bible read aloud.';
 
 /**
  * The first run: one page (newcomer, Corbin 2026-11-27: "Make sure new users aren't bombarded with info, only what is
