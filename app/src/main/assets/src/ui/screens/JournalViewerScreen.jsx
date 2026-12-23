@@ -2,6 +2,7 @@
    JournalViewerScreen — Cluster B (esbuild bundle-b.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 
@@ -714,10 +715,7 @@ export function JournalViewerScreen(props) {
   var tapThroughBack = props.tapThroughBack;
 
   // Subscribe to JournalStore — viewer re-renders when entry mutates.
-  React.useSyncExternalStore(
-    React.useCallback(function(cb) { return JournalStore.subscribe(cb); }, []),
-    function() { return JournalStore.getVersion(); }
-  );
+  useStoreVersion(JournalStore);
   var entry = entryId ? JournalStore.get(entryId) : null;
 
   // Entry-options ⋯ sheet (pin/delete live there — the top nav only carries

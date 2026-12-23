@@ -2,15 +2,13 @@
    BookmarkIcon — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { iconButtonProps } from '../../renderer/icon-button.js';
 
 export function BookmarkIcon({ hlKey }) {
   // Subscribe to BookmarkStore mutations — re-renders this component
   // whenever a bookmark is added / removed / updated.
-  React.useSyncExternalStore(
-    React.useCallback((cb) => BookmarkStore.subscribe(cb), []),
-    () => BookmarkStore.getVersion()
-  );
+  useStoreVersion(BookmarkStore);
   const bookmarks = BookmarkStore.getForKeyPrefix(hlKey);
   if (!bookmarks || bookmarks.length === 0) return null;
 

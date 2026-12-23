@@ -32,7 +32,7 @@ import { DoorCard, LeadCard, ListGroup, ListRow, RowPlay } from '../components/U
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { audioPositionsStore, remainingLabel, relativePlayedAt } from '../components/AudioShelf.jsx';
 import { requestFullPlayer, playerFailLine } from '../components/player-open.js';
-import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
+import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
 /** Rows shown before "Show all" — enough to recognize the trail, short enough
@@ -149,12 +149,9 @@ function ContinueProgress() {
  */
 export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, onOpenBible, onOpenOffline, onOpenSongs, startHere = null, onSearch, onSettings }) {
   const library = audioLibraryStore();
-  React.useSyncExternalStore(
-    React.useCallback((callback) => library && typeof library.subscribe === 'function' ? library.subscribe(callback) : () => {}, [library]),
-    React.useCallback(() => library && typeof library.getVersion === 'function' ? library.getVersion() : 0, [library])
-  );
+  useStoreVersion(library);
   // Not the 1 Hz clock: only the card's progress line draws it, and it subscribes on its own (s18.3).
-  React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), AudioPlayer.getShape);
+  usePlayerShape();
   useAudioPositions();
 
   // The VOT registry and manifest are lazy. Warming them here lets the rows name real available recordings
@@ -190,10 +187,7 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
   const offline = useOfflineAudio();
   // Songs of the Letters (L2): the row names the real count once the catalog is in (fetched once per launch).
   const songs = typeof SongCatalog !== 'undefined' ? SongCatalog : null;
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (songs ? songs.subscribe(cb) : () => {}), [songs]),
-    React.useCallback(() => (songs ? songs.getVersion() : 0), [songs])
-  );
+  useStoreVersion(songs);
   React.useEffect(() => { if (songs && !songs.loaded) void songs.load(); }, [songs]);
   // The number the Songs page itself says: a song sung in several versions is one song.
   const songTotal = songs && songs.loaded ? songs.familiesFor({}).length : 0;

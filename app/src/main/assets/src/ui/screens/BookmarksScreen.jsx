@@ -16,6 +16,7 @@
    reader outside this file, so they ride with the screen.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { _bookmarkSourcePlace, _bookmarkSourceNumber } from '../../utils/bookmark-source.js';
 import { ListRow, EmptyState } from '../components/UiParts.jsx';
@@ -110,10 +111,7 @@ export function BookmarksScreen(props) {
   var onNavigateToSource = props.onNavigateToSource;
 
   // Subscribe to BookmarkStore — re-renders when any bookmark mutates.
-  var bkmVer = React.useSyncExternalStore(
-    React.useCallback(function(cb) { return BookmarkStore.subscribe(cb); }, []),
-    function() { return BookmarkStore.getVersion(); }
-  );
+  var bkmVer = useStoreVersion(BookmarkStore);
 
   var useState = React.useState;
   var useMemo = React.useMemo;

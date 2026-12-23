@@ -5,15 +5,13 @@
    words) with Open <place> | My Web | Remove under it. (The name is the old right-hand panel's.)
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 
 export function LinkSidebar({ hlKey, onClose, onNavigate }) {
   // Subscribe to LinkStore — sidebar re-renders when any link is created
   // or removed.
-  React.useSyncExternalStore(
-    React.useCallback((cb) => LinkStore.subscribe(cb), []),
-    () => LinkStore.getVersion()
-  );
+  useStoreVersion(LinkStore);
   const trapRef = useFocusTrap(!!hlKey);
   // Letter/WTLB/Blessed/Holy-Days blocks anchor links by block-index, but
   // excerpts append ":start-end" to the stored endpoint key. Use prefix

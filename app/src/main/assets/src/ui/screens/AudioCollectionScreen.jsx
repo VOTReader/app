@@ -31,7 +31,7 @@ import { formatClock } from '../components/AudioSeekSlider.jsx';
 import { queueTime } from '../components/PlayerSheets.jsx';
 import { WAITING_LINE } from '../components/player-open.js';
 import { secondsOf, lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
-import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
+import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
 import { itemNoun, itemNumber } from '../../utils/item-noun.js';
 import { useSyncedSections } from '../components/AudioPlayButton.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
@@ -128,7 +128,7 @@ export function tracksSeconds(tracks) {
  */
 export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Listen', onOpenText, isItemRead = null }) {
   // Not the 1 Hz clock: nothing here draws it (s18.3).
-  React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), AudioPlayer.getShape);
+  usePlayerShape();
   useAudioPositions();
   // Recording lengths (U04.1) ride a lazy file: paint again when it lands.
   useStoreVersion(lengthsStore);
@@ -159,10 +159,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   const [menuFor, setMenuFor] = React.useState(/** @type {string | null} */ (null));
   // The Save star on every row (X-hidden-decisions: "Save a recording" was hidden in the player's menu).
   const library = audioLibraryStore();
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (library && typeof library.subscribe === 'function' ? library.subscribe(cb) : () => {}), [library]),
-    React.useCallback(() => (library && typeof library.getVersion === 'function' ? library.getVersion() : 0), [library])
-  );
+  useStoreVersion(library);
   // Downloads to the phone (item 8): the store where downloads are possible (the Android app, or a browser: cf1), else null; and the signal.
   const offline = useOfflineAudio();
   const online = useOnline();

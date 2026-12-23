@@ -258,7 +258,8 @@ describe("everything main 53ae2f891 kept for a reader, opened by this build", ()
     expect([saved.fontStyle, saved.touched && saved.touched.fontStyle, now.fontStyle]).toEqual(['classic', undefined, 'source-serif-4']);
     const picked = renderHook(() => useSettings({ savedSettings: { ...clone(saved), touched: { ...saved.touched, fontStyle: true } }, theme: 'light' }));
     expect(picked.result.current.settings.fontStyle).toBe('classic');
-    expect(Object.keys(now).filter((k) => !(k in saved)).sort()).toEqual(['copyLetters', 'copyScripture', 'keepStarred', 'shareLetters', 'shareScripture']);
+    expect(Object.keys(now).filter((k) => !(k in saved)).sort()).toEqual(['copyLetters', 'copyScripture', 'keepStarred', 'shareLetters', 'shareScripture', 'tapVerse']);
+    expect(now.tapVerse).toBe(true);
     expect(now.showReadingDot).toBe(true);   // a stored choice stands; the off default is for an empty profile
     expect([now.fontScale, now.showScrollNotch, now.answersReadingPath, now.dwellMs]).toEqual(['1.3', false, false, '45000']);
     expect(now.touched).toEqual(saved.touched);

@@ -2,6 +2,7 @@
    JournalHubScreen — Cluster B (esbuild bundle-b.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
@@ -100,10 +101,7 @@ export function JournalHubScreen(props) {
   var onCreateEntry = props.onCreateEntry;
 
   // Subscribe to JournalStore — hub re-renders on any entry mutation.
-  React.useSyncExternalStore(
-    React.useCallback(function(cb) { return JournalStore.subscribe(cb); }, []),
-    function() { return JournalStore.getVersion(); }
-  );
+  useStoreVersion(JournalStore);
 
   var _v = useListView('journal-home', { tab: 'all', query: '', sortNewest: true });
   var tab = _v[0].tab, query = _v[0].query, sortNewest = _v[0].sortNewest, setView = _v[1];

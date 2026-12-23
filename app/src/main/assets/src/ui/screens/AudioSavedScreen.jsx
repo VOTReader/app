@@ -19,7 +19,7 @@ import { remainingLabel } from '../components/AudioShelf.jsx';
 import { formatClock } from '../components/AudioSeekSlider.jsx';
 import { secondsOf } from '../../utils/audio-lengths.js';
 import { readerName } from '../../utils/download-tree.js';
-import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
 /** The song catalog (bundle-d's SongCatalog), or null before it is wired. @returns {any} */
@@ -59,12 +59,9 @@ function savedLabel(shown, total) {
  */
 export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenTrack, onOpenVolumes }) {
   const library = audioLibraryStore();
-  React.useSyncExternalStore(
-    React.useCallback((callback) => library && typeof library.subscribe === 'function' ? library.subscribe(callback) : () => {}, [library]),
-    React.useCallback(() => library && typeof library.getVersion === 'function' ? library.getVersion() : 0, [library])
-  );
+  useStoreVersion(library);
   // Not the 1 Hz clock: nothing here draws it (s18.3).
-  React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), AudioPlayer.getShape);
+  usePlayerShape();
   useAudioPositions();
   // The VOT registry and manifest are lazy, and a row REBUILDS its collection around itself rather than playing alone
   // (2026-08-10), which it can only do once those have landed. This screen is reachable directly (a restored tab).
@@ -74,10 +71,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
   useStoreVersionByName('__votCorpus');
   // The song catalog is fetched once per launch; the saved songs name themselves once it is in.
   const cat = songCatalog();
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (cat ? cat.subscribe(cb) : () => {}), [cat]),
-    React.useCallback(() => (cat ? cat.getVersion() : 0), [cat])
-  );
+  useStoreVersion(cat);
   React.useEffect(() => { if (cat && !cat.loaded) void cat.load(); }, [cat]);
 
   const [query, setQuery] = React.useState('');

@@ -30,6 +30,8 @@
    hint, and Next still works.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
+
 const TOUR_RING_PAD = 8;
 const TARGET_WAIT_MS = 3000;
 /* The target is scrolled into view whenever it is off screen during this window after the stop
@@ -201,10 +203,7 @@ function _sameRect(a, b) {
 
 export function TourOverlay({ waitMs = TARGET_WAIT_MS } = {}) {
   const ctl = typeof TourController !== 'undefined' ? TourController : null;
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (ctl ? ctl.subscribe(cb) : () => {}), [ctl]),
-    () => (ctl ? ctl.getVersion() : 0)
-  );
+  useStoreVersion(ctl);
   const st = ctl ? ctl.getState() : { active: false };
   const step = st.step;
   const active = !!(ctl && st.active);

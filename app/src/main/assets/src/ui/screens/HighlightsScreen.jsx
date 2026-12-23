@@ -6,6 +6,7 @@
    Study bundle-g until lz1) and reads normalizeExcerptDisplay from the window slots
    bundle-d fills — one copy of each law, and no second module state.
    mark-kinds.js is the exception: pure, stateless, a few lines (v05-04). */
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { isCountedMark } from '../../utils/mark-kinds.js';
 import { keyReadingPlace } from '../../utils/hl-keys.js';
 import { dotLine } from '../../utils/dot-line.js';
@@ -169,10 +170,7 @@ export function HighlightsScreen(props) {
 
   // Subscribe to AnnotationStore — highlights are AnnotationStore entries
   // with kind=highlight or kind=underline.
-  var annVer = React.useSyncExternalStore(
-    React.useCallback(function(cb) { return AnnotationStore.subscribe(cb); }, []),
-    function() { return AnnotationStore.getVersion(); }
-  );
+  var annVer = useStoreVersion(AnnotationStore);
 
   // Newest first until the reader turns it; the filters are by type (all/highlight/underline/squiggle) and by color.
   var _v = useListView('highlights-index', { sortNewest: true, query: '', typeFilter: 'all', colorFilter: /** @type {string | null} */ (null) });

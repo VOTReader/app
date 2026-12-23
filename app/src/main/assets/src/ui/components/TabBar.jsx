@@ -21,6 +21,7 @@
    use-keyboard-inset).
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { TABS, TAB_LABELS, TAB_ROOTS, sectionOf, barShown, tabTap, litTab } from '../../utils/app-sections.js';
 import { navHandoff } from '../../utils/nav-handoff.js';
 import { UiIcon } from './UiIcon.jsx';
@@ -40,10 +41,7 @@ function useRootClass(name) {
 
 /** A flag store's or controller's version, so a change re-renders the bar. @param {any} store */
 function useVersion(store) {
-  React.useSyncExternalStore(
-    React.useCallback((/** @type {() => void} */ cb) => (store && typeof store.subscribe === 'function' ? store.subscribe(cb) : () => {}), [store]),
-    () => (store && typeof store.getVersion === 'function' ? store.getVersion() : 0),
-  );
+  useStoreVersion(store);
 }
 
 /** Scroll the page's scroller to the top (the lit tab, tapped again on its root). */

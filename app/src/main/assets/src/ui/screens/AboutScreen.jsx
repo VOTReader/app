@@ -22,10 +22,7 @@ export function songMakers() {
     here, before Home asks for it (the same once-per-launch fetch, HomeScreen's useSongCatalogCount). */
 function useSongCatalog() {
   const cat = typeof SongCatalog !== 'undefined' ? SongCatalog : null;
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (cat ? cat.subscribe(cb) : () => {}), [cat]),
-    () => (cat ? cat.getVersion() : 0)
-  );
+  useStoreVersion(cat);
   React.useEffect(() => {
     if (!cat || cat.loaded) return undefined;
     const t = setTimeout(() => { if (!cat.loaded) void cat.load(); }, 1500);
@@ -33,6 +30,7 @@ function useSongCatalog() {
   }, [cat]);
 }
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { useBuildInfo, versionWords, LinkRow, tourMeta } from '../components/about-parts.jsx';

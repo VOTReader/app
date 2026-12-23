@@ -298,10 +298,7 @@ function paintFound(el, words) {
 function AudioRateRow() {
   const store = /** @type {any} */ (globalThis).AudioLibraryStore;
   // Re-render when the desk (or an import) changes the rate behind us.
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (store && typeof store.subscribe === 'function') ? store.subscribe(cb) : () => {}, [store]),
-    () => (store && typeof store.getVersion === 'function') ? store.getVersion() : 0
-  );
+  useStoreVersion(store);
   const rates = /** @type {number[]} */ (/** @type {any} */ (globalThis).AUDIO_PLAYBACK_RATES) || [];
   // No store (or no rate registry) = nothing honest to show or write.
   if (!store || typeof store.getPlaybackRate !== 'function' || rates.length === 0) return null;
@@ -386,10 +383,7 @@ function SkipStepRow({ value, onChange }) {
  */
 function SongsKeptRow() {
   const keep = /** @type {any} */ (globalThis).SongKeep;
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (keep ? keep.subscribe(cb) : () => {}), [keep]),
-    () => (keep ? keep.getVersion() : 0)
-  );
+  useStoreVersion(keep);
   if (!keep || keep.availability() === 'none') return null;
   const ids = keep.keptIds();
   const missing = keep.missing();
@@ -422,10 +416,7 @@ function SongsKeptRow() {
  */
 function DownloadsStorageRow() {
   const off = OfflineAudio;
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (off ? off.subscribe(cb) : () => {}), [off]),
-    () => (off ? off.getVersion() : 0)
-  );
+  useStoreVersion(off);
   const open = /** @type {any} */ (window).__openDownloads;
   if (!off || !off.available() || typeof open !== 'function') return null;
   const n = off.items().length;
@@ -946,10 +937,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // (the backup stop rings Export inside Your Data), open it — whether Settings
   // mounted for the stop or was already on screen when the tour started here.
   const _tour = typeof TourController !== 'undefined' ? TourController : null;
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (_tour ? _tour.subscribe(cb) : () => {}), [_tour]),
-    () => (_tour ? _tour.getVersion() : 0)
-  );
+  useStoreVersion(_tour);
   const startTour = () => { if (typeof TourController !== 'undefined') TourController.start('settings'); };
   // The counts come from the tour; with no controller on the page the line states no number rather than a stale one.
   const tourLine = 'A short tour: ' + (_tour && typeof _tour.stopsWord === 'function' && typeof _tour.minutesWord === 'function'

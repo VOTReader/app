@@ -2,15 +2,13 @@
    LinkIcon — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { iconButtonProps } from '../../renderer/icon-button.js';
 
 export function LinkIcon({ hlKey, onClick }) {
   // Subscribe to LinkStore — icon appears/disappears as links are
   // created/removed for this passage.
-  React.useSyncExternalStore(
-    React.useCallback((cb) => LinkStore.subscribe(cb), []),
-    () => LinkStore.getVersion()
-  );
+  useStoreVersion(LinkStore);
   // A verse counts what its Links sidebar lists (mw17 s29.4): part of the
   // verse and a span covering it, not only the whole verse.
   const links = LinkStore.getTouching(hlKey);

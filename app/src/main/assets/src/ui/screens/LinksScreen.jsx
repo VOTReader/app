@@ -7,6 +7,7 @@
 /* Human-readable category label for a link endpoint.
    Mirrors the logic in LinkCard inside index.html so the two surfaces
    stay in sync. */
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState, Notice, UiButton } from '../components/UiParts.jsx';
@@ -184,10 +185,7 @@ export function LinksScreen(props) {
   var onNavigateToTarget = props.onNavigateToTarget;
 
   // Subscribe to LinkStore — index re-renders on any link mutation.
-  React.useSyncExternalStore(
-    React.useCallback(function(cb) { return LinkStore.subscribe(cb); }, []),
-    function() { return LinkStore.getVersion(); }
-  );
+  useStoreVersion(LinkStore);
   // (props.onHome drives the empty state's one button; historyEnabled is accepted but unused.)
 
   var useState = React.useState;

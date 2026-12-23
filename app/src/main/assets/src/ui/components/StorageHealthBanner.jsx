@@ -309,10 +309,7 @@ export function StorageHealthBanner({ onNavigateSettings }) {
 /** Bytes of recordings and kept songs on this phone, kept current; 0 where this app keeps no downloads. */
 function useHeldDownloadBytes() {
   const off = OfflineAudio;
-  React.useSyncExternalStore(
-    React.useCallback((/** @type {() => void} */ cb) => off.subscribe(cb), [off]),
-    () => off.getVersion(),
-  );
+  useStoreVersion(off);
   if (!off.available()) return 0;
   const songs = typeof off.songItems === 'function' ? off.songItems().reduce((/** @type {number} */ n, /** @type {any} */ it) => n + ((it && it.bytes) || 0), 0) : 0;
   return (off.totalBytes() || 0) + songs;

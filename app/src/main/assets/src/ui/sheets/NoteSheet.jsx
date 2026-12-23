@@ -2,6 +2,7 @@
    NoteSheet — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { noteCanKeepHighlight, deleteNoteWithUndo, sayNoteSaved } from '../../utils/annotation-undo.js';
@@ -25,14 +26,8 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   // triggers a re-render of this component via useSyncExternalStore.
   // The imperative DOM highlight layer re-applies off the same store
   // subscriptions (useDomAnnotationSync), so no manual refresh is needed.
-  React.useSyncExternalStore(
-    React.useCallback((cb) => NoteStore.subscribe(cb), []),
-    () => NoteStore.getVersion()
-  );
-  React.useSyncExternalStore(
-    React.useCallback((cb) => AnnotationStore.subscribe(cb), []),
-    () => AnnotationStore.getVersion()
-  );
+  useStoreVersion(NoteStore);
+  useStoreVersion(AnnotationStore);
   const note = NoteStore.get(groupId);
   const segs = AnnotationStore.getByGroup(groupId);
   // dl4 (utils/note-draft.js): words typed here before a kill, a closed tab or a crash

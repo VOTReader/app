@@ -22,6 +22,7 @@
    remain in utils/audio-player.js. The screen only renders that public state.
 */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from './UiIcon.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { BIBLE_AUDIO_EDITIONS, bibleAudioOffered, displayPartLabel, queuePlace, songIdOfKey, upNextWord } from '../../utils/audio-track.js';
@@ -306,10 +307,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
   // AudioLibraryStore belongs to bundle-b. Resolve it at render time instead of importing that bundle's source here,
   // which would duplicate its singleton when esbuild builds bundle-d.
   const library = libraryStore();
-  React.useSyncExternalStore(
-    React.useCallback((callback) => library && typeof library.subscribe === 'function' ? library.subscribe(callback) : () => {}, [library]),
-    React.useCallback(() => library && typeof library.getVersion === 'function' ? library.getVersion() : 0, [library])
-  );
+  useStoreVersion(library);
 
   // The whole screen follows a drag down on its head, and closes past the line (U06.8).
   const grab = useDragToClose(onClose, (target) => /** @type {HTMLElement | null} */ (target.closest('.audio-manager-sheet')));

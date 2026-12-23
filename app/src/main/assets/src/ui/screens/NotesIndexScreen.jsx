@@ -5,6 +5,7 @@
 /* Free globals, not imports: this screen ships in bundle-d (the lazy Personal
    Study bundle-g until lz1) and reads normalizeExcerptDisplay from the window slots
    bundle-d fills — one copy of each law, and no second module state. */
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { composeNotesExport, notesExportFilename, shareNotesExport } from '../../utils/notes-export.js';
 import { clearNoteDraft } from '../../utils/note-draft.js';
 import { deleteNoteWithUndo, noteCanKeepHighlight } from '../../utils/annotation-undo.js';
@@ -96,14 +97,8 @@ function _lastTab() {
 export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, onStartReading, onNavigateToSource, navOrigin = null, backLabel }) {
   // Subscribe to NoteStore + NotebookStore mutations so the index re-renders
   // on any add/remove/rename/membership change.
-  const noteVer = React.useSyncExternalStore(
-    React.useCallback((cb) => NoteStore.subscribe(cb), []),
-    () => NoteStore.getVersion()
-  );
-  const nbVer = React.useSyncExternalStore(
-    React.useCallback((cb) => NotebookStore.subscribe(cb), []),
-    () => NotebookStore.getVersion()
-  );
+  const noteVer = useStoreVersion(NoteStore);
+  const nbVer = useStoreVersion(NotebookStore);
   // All notes — annotations on letters, scripture, AND journal paragraphs.
   // Notes from inside journal entries are real annotations and belong here,
   // labeled with their journal source via noteSourceLabel. list() builds and

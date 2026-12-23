@@ -171,10 +171,7 @@ export function SongListRow({ song, title, mark = false, line = '', versions = 0
   // Each row hears the keep store and Saved itself: the letter card and the hub draw rows without subscribing to them.
   useStoreVersion(SongKeep);
   const library = songLibrary();
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (library && typeof library.subscribe === 'function' ? library.subscribe(cb) : () => {}), [library]),
-    React.useCallback(() => (library && typeof library.getVersion === 'function' ? library.getVersion() : 0), [library])
-  );
+  useStoreVersion(library);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const id = song && song.id ? String(song.id) : '';
   const kept = !!id && SongKeep.isKept(id);

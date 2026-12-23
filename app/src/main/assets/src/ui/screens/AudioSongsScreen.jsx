@@ -28,7 +28,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { SongFilesAction, SongFilesSheet, SongFilesAllRow, SongFilesAllSheet } from '../components/SongFilesParts.jsx';
 import { OWN_LETTER_COLS } from '../../data/scripture-resolution.js';
-import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
 import { shareText } from '../../utils/copy-share.js';
 import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
 import { songsFrameOfKey } from '../../utils/songs-route.js';
@@ -643,22 +643,13 @@ function barTitleOf(top, library) {
  */
 export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBackLabel = 'Listen' }) {
   const cat = catalog();
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (cat ? cat.subscribe(cb) : () => {}), [cat]),
-    React.useCallback(() => (cat ? cat.getVersion() : 0), [cat])
-  );
+  useStoreVersion(cat);
   const library = audioLibraryStore();
-  React.useSyncExternalStore(
-    React.useCallback((cb) => library && typeof library.subscribe === 'function' ? library.subscribe(cb) : () => {}, [library]),
-    React.useCallback(() => library && typeof library.getVersion === 'function' ? library.getVersion() : 0, [library])
-  );
+  useStoreVersion(library);
   React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), playerMark);
   // sy4-3: the All-time loved shelf reads the daily tallies.
   const vstore = votes();
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (vstore ? vstore.subscribe(cb) : () => {}), [vstore]),
-    React.useCallback(() => (vstore ? vstore.getVersion() : 0), [vstore])
-  );
+  useStoreVersion(vstore);
   React.useEffect(() => { if (vstore) { void vstore.load(); void vstore.loadTally(); } }, [vstore]);
   // The letters' titles (the Find box and "From the letter") ride the lazy VOT corpus.
   useStoreVersionByName('__votCorpus');

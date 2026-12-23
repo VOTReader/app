@@ -6,6 +6,7 @@
    words can be opened.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { AUDIO_RESUME_END_FRACTION, isSongKey, songIdOfKey } from '../../utils/audio-track.js';
 import { songById } from '../../utils/song-catalog.js';
@@ -28,10 +29,7 @@ export function audioPositionsStore() { return /** @type {any} */ (globalThis).A
  */
 export function useAudioPositions() {
   const store = audioPositionsStore();
-  React.useSyncExternalStore(
-    React.useCallback((callback) => (store && typeof store.subscribe === 'function' ? store.subscribe(callback) : () => {}), [store]),
-    React.useCallback(() => (store && typeof store.getVersion === 'function' ? store.getVersion() : 0), [store])
-  );
+  useStoreVersion(store);
 }
 
 /**

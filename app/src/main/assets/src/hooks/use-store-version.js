@@ -32,3 +32,6 @@ export function useStoreVersion(store) {
 export function useStoreVersionByName(name) {
   return useStoreVersion(/** @type {any} */ (globalThis)[name]);
 }
+
+/** Re-render when what is loaded in the player, or whether it plays, changes; not on every tick of its clock. */
+export const usePlayerShape = () => React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), AudioPlayer.getShape);

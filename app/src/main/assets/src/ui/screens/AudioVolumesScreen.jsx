@@ -15,7 +15,7 @@ import { itemNoun, tracksSeconds } from './AudioCollectionScreen.jsx';
 import { letterVoiceValue } from './AudioLibraryScreen.jsx';
 import { VoicePickSheet, AUTOMATIC_VOICE, LETTER_VOICE_NOTE } from '../components/VoicePicker.jsx';
 import { ListGroup, ListRow } from '../components/UiParts.jsx';
-import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
+import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
 /* Cluster H (the Listening Library) - bundle-d since lz1 (2026-10-13); it
@@ -59,7 +59,7 @@ export function sizeWords(col, n, totalSec) {
 export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpenCollection, letterReader, onSetLetterReader }) {
   const [voiceOpen, setVoiceOpen] = React.useState(false);
   // Not the 1 Hz clock: nothing here draws it (s18.3).
-  React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), AudioPlayer.getShape);
+  usePlayerShape();
   const online = useOnline();
   const off = useOfflineAudio();
   /** Recordings of this collection on the phone (counted by letter, as the rows are). @param {string} volKey */

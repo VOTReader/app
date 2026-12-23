@@ -2,6 +2,7 @@
    SearchScreen — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { foldReprints } from '../components/srch-reprints.js';
 import { cardPassage } from '../components/SrchCard.jsx';
 import { pickTopic, topicTexts, withOwnPassage } from '../components/srch-topic.js';
@@ -200,10 +201,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // pure in-memory filter (findSongFamilies, bundle-d). Songs never join the MiniSearch index, so a daily catalog
   // change never forces the index rebuild; a catalog not yet loaded shows nothing and is not fetched from here.
   const songCatalog = typeof SongCatalog !== 'undefined' ? SongCatalog : null;
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (songCatalog ? songCatalog.subscribe(cb) : () => {}), [songCatalog]),
-    React.useCallback(() => (songCatalog ? songCatalog.getVersion() : 0), [songCatalog])
-  );
+  useStoreVersion(songCatalog);
   const songQuery = (query || '').trim();
   // Re-read on every render (the catalog's version re-renders this screen): findSongFamilies caches its words.
   const songsFound = songQuery.length >= 2 && typeof findSongFamilies === 'function' ? findSongFamilies(songQuery).length : 0;

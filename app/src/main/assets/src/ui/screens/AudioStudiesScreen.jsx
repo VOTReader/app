@@ -17,8 +17,7 @@
 
 import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
-import { useStoreVersionByName } from '../../hooks/use-store-version.js';
-import { readingSections } from '../../utils/reading-order.js';
+import { useStoreVersionByName, usePlayerShape } from '../../hooks/use-store-version.js';
 
 /** @returns {Array<any>} the loaded studies in the order the Studies page has them, [] until bible-studies.js lands */
 function studiesList() {
@@ -81,7 +80,7 @@ function studyRowTitle(study) {
 
 export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onOpenStudy, onReadStudy }) {
   // Not the 1 Hz clock: nothing here draws it (s18.3).
-  React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), AudioPlayer.getShape);
+  usePlayerShape();
   // The recordings ride the lazy VOT corpus (the manifest) and the studies are
   // their own lazy file: warm both, and re-render as each lands.
   React.useEffect(() => {

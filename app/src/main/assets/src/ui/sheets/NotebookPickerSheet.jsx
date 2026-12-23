@@ -14,6 +14,7 @@
    store-side cleanup leaves its notes in Not in a notebook).
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 import { sayNoteMoved } from '../../utils/annotation-undo.js';
@@ -21,14 +22,8 @@ import { sayNoteMoved } from '../../utils/annotation-undo.js';
 export function NotebookPickerSheet({ groupId, onClose }) {
   // Subscribe to both stores. The note's notebookIds list is in NoteStore;
   // the available notebooks list is in NotebookStore.
-  React.useSyncExternalStore(
-    React.useCallback((cb) => NoteStore.subscribe(cb), []),
-    () => NoteStore.getVersion()
-  );
-  React.useSyncExternalStore(
-    React.useCallback((cb) => NotebookStore.subscribe(cb), []),
-    () => NotebookStore.getVersion()
-  );
+  useStoreVersion(NoteStore);
+  useStoreVersion(NotebookStore);
   const note = NoteStore.get(groupId);
   const notebooks = NotebookStore.list();
   const [newName, setNewName] = React.useState('');

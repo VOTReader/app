@@ -5,6 +5,7 @@
    BIBLE_AUDIO_EDITIONS, bibleAudioOffered and bibleEditionCoverage are bundle-a / bundle-d globals.
 */
 
+import { usePlayerShape } from '../../hooks/use-store-version.js';
 import { ListGroup, ListRow } from '../components/UiParts.jsx';
 import { bibleBookCount } from './AudioLibraryScreen.jsx';
 
@@ -35,7 +36,7 @@ export function editionReading(edition) {
  * @param {{ onBack: () => void, backLabel?: string, onOpenEdition: (volKey: string) => void }} props
  */
 export function AudioBibleScreen({ onBack, backLabel = 'Back to Listen', onOpenEdition }) {
-  React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), AudioPlayer.getShape);
+  usePlayerShape();
   const editions = Object.values(BIBLE_AUDIO_EDITIONS).filter(bibleAudioOffered);
   const counted = editions.map((edition) => ({ edition, books: bibleBookCount(edition.volKey) }));
   const whole = counted.filter((e) => e.books > 1);

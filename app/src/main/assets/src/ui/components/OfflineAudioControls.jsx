@@ -35,10 +35,7 @@ function _store() {
  */
 export function useOfflineAudio() {
   const s = _store();
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (s ? s.subscribe(cb) : () => {}), [s]),
-    () => (s ? s.getVersion() : 0),
-  );
+  useStoreVersion(s);
   // A Remove waiting out its Undo, or a download held for a signal, changes what every count says.
   React.useSyncExternalStore(_subPage, _pageVersion);
   const off = s && s.available() ? s : null;
@@ -279,10 +276,7 @@ export function rowOnPhone(off, tracks) {
 export function useListenMinutes(tracks, paced = false) {
   const store = /** @type {any} */ (globalThis).AudioLibraryStore;
   const lib = store && typeof store.getPlaybackRate === 'function' ? store : null;
-  React.useSyncExternalStore(
-    React.useCallback((/** @type {() => void} */ cb) => (lib && typeof lib.subscribe === 'function' ? lib.subscribe(cb) : () => {}), [lib]),
-    () => (lib && typeof lib.getVersion === 'function' ? lib.getVersion() : 0),
-  );
+  useStoreVersion(lib);
   const rate = paced && lib ? Number(lib.getPlaybackRate()) : 1;
   const lengths = typeof AudioLengths !== 'undefined' ? AudioLengths : null;
   useStoreVersion(lengths ? lengths.lengthsStore : null);
