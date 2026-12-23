@@ -489,6 +489,22 @@ describe('Listening group', () => {
     expect(within(protection).getByText('Not protected', { exact: true })).toBeTruthy();
   });
 
+  it('in the Home Screen app the Protection row does not say the browser may clear it', async () => {
+    teardownSettingsGlobals();
+    setupSettingsGlobals({
+      useStorageInfo: () => ({ status: 'unavailable', usage: null, quota: null, persisted: false, persistDenied: false, persistable: false, safariWeek: false }),
+      measureUserData: () => Promise.resolve({ total: 2e6, structured: 2e6, media: 0, mediaCount: 0 }),
+    });
+    const was = StorageHealth.getPlatform;
+    StorageHealth.getPlatform = /** @type {any} */ (() => 'safari-pwa');
+    try {
+      renderSettings();
+      await act(async () => { await Promise.resolve(); });
+      expect(row('Protection').textContent).toContain('If you delete VOTReader from this phone, it goes too, so keep a backup.');
+      expect(row('Protection').textContent).not.toContain('by itself');
+    } finally { StorageHealth.getPlatform = was; }
+  });
+
   it('the Protection row does not call an unbacked phone Saved: the APK has no persistence lever, so it says On this device', async () => {
     teardownSettingsGlobals();
     setupSettingsGlobals({

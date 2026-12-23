@@ -14,7 +14,7 @@
    as the rest of this cluster.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { OPEN_YOUR_DATA_EVENT } from '../../utils/your-data-link.js';
+import { OPEN_YOUR_DATA_EVENT, openYourData } from '../../utils/your-data-link.js';
 import { InstallPopup } from './InstallCard.jsx';
 import { MergeResultSheet } from './MergeResultSheet.jsx';
 
@@ -43,7 +43,7 @@ export function AppShellOverlays({
     <>
       <StorageHealthBanner onNavigateSettings={() => toSettingsRef.current()} />
       <Safari7DayModal />
-      <IosPwaWelcomeCard onNavigateSettings={() => setScreen('settings')} />
+      <IosPwaWelcomeCard onBringOver={() => openYourData()} />
       {/* The install popup comes up by itself on Home when the browser can install the app (Corbin 2026-11-20). */}
       <InstallPopup screen={screen} />
       {/* ORDER-merge: a merge's result (counts, Done, Undo) on the boot after its reload */}

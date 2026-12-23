@@ -187,7 +187,7 @@ describe('Safari7DayModal', () => {
 describe('IosPwaWelcomeCard', () => {
   it('renders nothing when platform is not safari-pwa', () => {
     _report = _makeReport({ platform: 'chrome' });
-    var { container } = render(<IosPwaWelcomeCard onNavigateSettings={() => {}} />);
+    var { container } = render(<IosPwaWelcomeCard onBringOver={() => {}} />);
     expect(container.querySelector('.sh-welcome-card')).toBeNull();
   });
 
@@ -199,28 +199,28 @@ describe('IosPwaWelcomeCard', () => {
   ])('renders nothing on safari-pwa when the reader already has %s', (_what, seed) => {
     _report = _makeReport({ platform: 'safari-pwa' });
     seed();
-    var { container } = render(<IosPwaWelcomeCard onNavigateSettings={() => {}} />);
+    var { container } = render(<IosPwaWelcomeCard onBringOver={() => {}} />);
     expect(container.querySelector('.sh-welcome-card')).toBeNull();
   });
 
   it('an empty journal ({ list: [] }) and empty maps are not data: the card shows', () => {
     _report = _makeReport({ platform: 'safari-pwa' });
     AnnotationStore.replaceAll(/** @type {any} */ ({ 'vol-two:1': [] }));
-    var { container } = render(<IosPwaWelcomeCard onNavigateSettings={() => {}} />);
+    var { container } = render(<IosPwaWelcomeCard onBringOver={() => {}} />);
     expect(container.querySelector('.sh-welcome-card')).not.toBeNull();
   });
 
   it('renders nothing while a data store has not really loaded (degraded reads as empty, not as no data)', () => {
     _report = _makeReport({ platform: 'safari-pwa' });
     /** @type {any} */ (JournalStore)._state = 'degraded';
-    var { container } = render(<IosPwaWelcomeCard onNavigateSettings={() => {}} />);
+    var { container } = render(<IosPwaWelcomeCard onBringOver={() => {}} />);
     expect(container.querySelector('.sh-welcome-card')).toBeNull();
   });
 
   it('renders nothing when safari-pwa but already welcomed', () => {
     _report = _makeReport({ platform: 'safari-pwa' });
     localStorage.setItem('vot-ios-pwa-welcomed', '1');
-    var { container } = render(<IosPwaWelcomeCard onNavigateSettings={() => {}} />);
+    var { container } = render(<IosPwaWelcomeCard onBringOver={() => {}} />);
     expect(container.querySelector('.sh-welcome-card')).toBeNull();
   });
 
@@ -228,7 +228,7 @@ describe('IosPwaWelcomeCard', () => {
     _report = _makeReport({ platform: 'safari-pwa' });
     const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('SecurityError'); });
     try {
-      var { container } = render(<IosPwaWelcomeCard onNavigateSettings={() => {}} />);
+      var { container } = render(<IosPwaWelcomeCard onBringOver={() => {}} />);
       expect(container.querySelector('.sh-welcome-card')).toBeNull();
     } finally {
       spy.mockRestore();
@@ -237,7 +237,7 @@ describe('IosPwaWelcomeCard', () => {
 
   it('renders welcome card when safari-pwa + empty + not welcomed', () => {
     _report = _makeReport({ platform: 'safari-pwa' });
-    var { container } = render(<IosPwaWelcomeCard onNavigateSettings={() => {}} />);
+    var { container } = render(<IosPwaWelcomeCard onBringOver={() => {}} />);
     expect(container.querySelector('.sh-welcome-card')).not.toBeNull();
     expect(container.querySelector('.sh-modal-title').textContent).toBe('Welcome to VOTReader');
     const dialog = screen.getByRole('dialog', { name: 'Welcome to VOTReader' });
@@ -248,7 +248,7 @@ describe('IosPwaWelcomeCard', () => {
   it('"skip" remembers itself in its own key, hides the card, and leaves vot-state exactly as it was', () => {
     _report = _makeReport({ platform: 'safari-pwa' });
     const before = JSON.parse(JSON.stringify(StateStore.get()));
-    var { container } = render(<IosPwaWelcomeCard onNavigateSettings={() => {}} />);
+    var { container } = render(<IosPwaWelcomeCard onBringOver={() => {}} />);
     var skipBtn = Array.from(container.querySelectorAll('.sh-modal-btn')).find(
       (b) => b.textContent.includes('new here')
     );
@@ -259,15 +259,15 @@ describe('IosPwaWelcomeCard', () => {
     // losing the reader's tabs, settings and read marks.
     expect(StateStore.get()).toEqual(before);
     cleanup();
-    var again = render(<IosPwaWelcomeCard onNavigateSettings={() => {}} />);
+    var again = render(<IosPwaWelcomeCard onBringOver={() => {}} />);
     expect(again.container.querySelector('.sh-welcome-card')).toBeNull();
   });
 
-  it('"import" remembers itself, leaves vot-state alone and calls onNavigateSettings', () => {
+  it('"import" remembers itself, leaves vot-state alone and calls onBringOver', () => {
     _report = _makeReport({ platform: 'safari-pwa' });
     const before = JSON.parse(JSON.stringify(StateStore.get()));
     var nav = vi.fn();
-    var { container } = render(<IosPwaWelcomeCard onNavigateSettings={nav} />);
+    var { container } = render(<IosPwaWelcomeCard onBringOver={nav} />);
     var importBtn = Array.from(container.querySelectorAll('.sh-modal-btn')).find(
       (b) => b.textContent.includes('Bring my data')
     );
@@ -279,7 +279,7 @@ describe('IosPwaWelcomeCard', () => {
 
   it('registers with useModalRegistry when visible', () => {
     _report = _makeReport({ platform: 'safari-pwa' });
-    render(<IosPwaWelcomeCard onNavigateSettings={() => {}} />);
+    render(<IosPwaWelcomeCard onBringOver={() => {}} />);
     expect(/** @type {any} */ (globalThis).useModalRegistry).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'ios-pwa-welcome', active: true })
     );

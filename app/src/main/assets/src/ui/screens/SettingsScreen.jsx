@@ -1022,6 +1022,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
       return { line: 'Safari may delete what you save here if you don’t open VOTReader for 7 days. Back up now, add VOTReader to your '
         + (installFlowNow() === 'mac-safari' ? 'Dock' : 'Home Screen') + ', and restore the backup there.' + priv, pill: 'Not protected' };
     }
+    // On the Home Screen (or a Mac's Dock) Safari clears nothing by itself, whatever estimate() can say there.
+    if (StorageHealth.getPlatform() === 'safari-pwa') {
+      return { line: deviceCopy('What you save stays here. If you delete VOTReader from this phone, it goes too, so keep a backup.') + priv, pill: deviceCopy('On this phone') };
+    }
     if (storageInfo.status === 'unavailable') return { line: 'This browser may clear your data by itself. Back up regularly to keep it safe.', pill: null };
     if (storageInfo.persisted) return { line: 'The browser will not clear your data by itself.' + priv, pill: 'Protected' };
     if (storageInfo.persistDenied) return { line: 'The browser said no. Back up regularly to keep your data safe.', pill: 'Not protected' };

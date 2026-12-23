@@ -91,9 +91,9 @@ function _rememberWelcomed() {
  * true) replaces the whole vot-state, so fixing only the guard would have
  * turned the reader's tabs, settings and read marks into a string.
  *
- * @param {{ onNavigateSettings: () => void }} props
+ * @param {{ onBringOver: () => void }} props  opens Settings, Your data, where Restore from a backup is
  */
-export function IosPwaWelcomeCard({ onNavigateSettings }) {
+export function IosPwaWelcomeCard({ onBringOver }) {
   var platform = (typeof StorageHealth !== 'undefined') ? StorageHealth.getPlatform() : 'unknown';
   var [dismissed, setDismissed] = React.useState(false);
 
@@ -110,14 +110,14 @@ export function IosPwaWelcomeCard({ onNavigateSettings }) {
 
   function _goImport() {
     _skip();
-    onNavigateSettings();
+    onBringOver();
   }
 
   if (!visible) return null;
 
   return (
     <div className="sh-modal-backdrop sh-welcome-card">
-      <div className="sh-modal" ref={trapRef} role="dialog" aria-modal="true" aria-label="Welcome to VOTReader">
+      <div className="sh-modal" ref={trapRef} role="dialog" aria-modal="true" aria-label="Welcome to VOTReader" data-focus-self="">
         <h3 className="ui-sheet-title sh-modal-title">Welcome to VOTReader</h3>
         <p className="ui-sheet-body sh-modal-text">
           {"If you used VOTReader in Safari before, what you made there "}
