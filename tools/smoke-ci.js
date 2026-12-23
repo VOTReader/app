@@ -118,7 +118,7 @@ async function auditCompactReadingNav(page) {
     // affordance now names that destination instead of the generic word
     // "Index" — so the live assertion names it too (and is stronger for it:
     // "Back to Index" would have passed on any WTLB-family screen).
-    const hasBack = labels.some((label) => /Back to Part One/i.test(String(label)));
+    const hasBack = labels.some((label) => /Back to Words To Live By: Part One/i.test(String(label)));
     const hasHome = labels.some((label) => /^Home$/i.test(String(label)));
     return { ok: clipped.length === 0 && hasBack && hasHome, clipped, hasBack, hasHome, items };
   });
