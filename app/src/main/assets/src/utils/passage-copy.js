@@ -88,6 +88,7 @@ import { passageLinkFor } from './passage-link.js';
 import { quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
 import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange } from './reading-range.js';
+import { tongueOf } from './book-category.js';
 
 /** The Matthew Study Bible's text is its own (corrected) edition, not a translation Settings picks. */
 const STUDY_TAG = ' (Study Bible)';
@@ -134,6 +135,7 @@ export function translationTag(key) {
   if (p[0] !== 'bible' || !p[1] || !isTranslatedBook(p[1])) return '';
   if (typeof StateStore === 'undefined' || !StateStore) return '';
   const code = editionOf(key);
+  if (code === 'orig') return ' (' + tongueOf(p[1]) + ')';   // "John 3:16 (Greek)"
   const opts = typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) ? TRANSLATION_OPTIONS : [];
   const found = opts.find((o) => o.id === code);
   return ' (' + (found ? citedLabel(found.label) : 'NKJV') + ')';

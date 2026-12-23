@@ -2049,6 +2049,8 @@ const FORMAT_E_TRANSLATIONS = [
   { file: 'bible-net.js', varName: 'BIBLE_NET' },
   { file: 'bible-gnv.js', varName: 'BIBLE_GNV' },
   { file: 'bible-ebr.js', varName: 'BIBLE_EBR' },
+  // The Hebrew Old Testament and the Greek New (tools/gen-original-words.py, 2026-12-23): KJV verse numbering, every verse.
+  { file: 'bible-orig.js', varName: 'BIBLE_ORIG' },
   // Restored-Name NT overlays (tools/gen-restored-nt.mjs) — sparse: only
   // changed verses; completeness is skipped, subset-vs-reference is enforced.
   { file: 'bible-rnkjv.js', varName: 'BIBLE_RNKJV', sparse: true },

@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 505 distinct identifiers.
+// Total: 508 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -57,6 +57,7 @@ declare const BIBLE_HNV: any;
 declare const BIBLE_KJV: any;
 declare const BIBLE_LSV: any;
 declare const BIBLE_NET: any;
+declare const BIBLE_ORIG: any;
 declare const BIBLE_RKJV: any;
 declare const BIBLE_RNKJV: any;
 declare const BIBLE_RVR: any;
@@ -190,6 +191,8 @@ declare const OLD_PLANS: any;
 declare const OT_BOOK_IDS: any;
 declare const OfflineAudio: any;
 declare const OfflineSongsStore: any;
+declare const OriginalText: any;
+declare const OriginalWords: any;
 declare const PlansScreen: any;
 declare const ProphecyCard: any;
 declare const ProphecyCardsStore: any;
@@ -519,6 +522,7 @@ interface Window {
   BIBLE_KJV: any;
   BIBLE_LSV: any;
   BIBLE_NET: any;
+  BIBLE_ORIG: any;
   BIBLE_RKJV: any;
   BIBLE_RNKJV: any;
   BIBLE_RVR: any;
@@ -658,6 +662,8 @@ interface Window {
   OT_BOOK_IDS: any;
   OfflineAudio: any;
   OfflineSongsStore: any;
+  OriginalText: any;
+  OriginalWords: any;
   PlansScreen: any;
   PlatformBridge: any;
   ProphecyCard: any;

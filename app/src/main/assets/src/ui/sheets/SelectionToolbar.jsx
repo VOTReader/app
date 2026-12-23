@@ -18,7 +18,7 @@ import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
-import { startSelectionDrag, selectionDragging, liveColumnOf } from './selection-drag.js';
+import { startSelectionDrag, selectionDragging, liveColumnOf, caretAt } from './selection-drag.js';
 import { hasWordChar, nearestWordRange } from './selection-word.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
@@ -28,6 +28,8 @@ import { verseAt, versesOfMark, tapOpensVerse, ROLLING_MS, TAP_MS } from './vers
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { countOf } from '../../utils/download-tree.js';
+import { tongueOf } from '../../utils/book-category.js';
+import { offsetIn } from '../components/ReadAlongHighlight.jsx';
 
 /** lw-check-6: the verse (or reading block) a selection starts in. The toolbar goes with the selection as its Note or
  *  Link sheet opens; the sheet's focus trap gives focus back here, not to <body> (TalkBack said only "Webview").
@@ -42,6 +44,10 @@ function selectionPlace(info) {
 // The chrome list is shared with applyDOMHighlights' re-anchor (v05-02): what the recorder leaves out, the re-finder must too.
 import { ANNOTATION_CHROME } from '../../renderer/anchor-view.js';
 import { snapshotGroups, offerUndoRemoved, offerUndoAdded } from '../../utils/annotation-undo.js';
+
+/** Does the page show this verse in Hebrew or Greek? Its own lang says so: the Study Bible's Matthew, and a verse whose
+ *  edition is still on its way, are in English under the same setting. @param {string} key */
+const isOriginal = (key) => !!document.querySelector(['he', 'el'].map((l) => '[lang=' + l + '] [data-hl-key="' + key + '"]').join());
 
 /** The Undo toast's word for a new mark (U06.2). @param {string} kind */
 const markedLabel = (kind) => (kind === 'underline' ? 'Underlined' : kind === 'squiggle' ? 'Wavy underline added' : 'Highlighted');
@@ -323,7 +329,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   // AOGCG O6: the share card a passage of an Answers topic became, its sheet open once the toolbar has closed.
   const [card, setCard] = React.useState(/** @type {import('../../utils/answers-extras.js').AnswersCard | null} */ (null));
   // What stands around the verses that were chosen (VerseSheet), open once the toolbar has closed.
-  const [about, setAbout] = React.useState(/** @type {{ tab: string, label: string, parts: any[], edition: string, web: any } | null} */ (null));
+  const [about, setAbout] = React.useState(/** @type {{ tab: string, label: string, parts: any[], edition: string, offset?: number, web: any } | null} */ (null));
   const verses = React.useMemo(() => versesOf(selInfo), [selInfo]);
   const { letters: quoting } = useLettersCiting(visible && verses ? verses.parts : null);
   // cp2: holding Share (or right-clicking it, or its context-menu key) offers
@@ -877,6 +883,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     let nativeTimer = /** @type {any} */ (null);
     /** The second click of a double tap that went full screen. */
     let spentTap = /** @type {{ until: number, x: number, y: number } | null} */ (null);
+    /** The last tap on a Hebrew or Greek word. */
+    let wordTapAt = -Infinity;
     const choosing = () => visibleRef.current && !!pickRef.current;
     const putAway = () => {
       pickRef.current = null;
@@ -888,6 +896,17 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       const up = choosing();
       if (window.__scrollLiftPending || performance.now() - refusedAt < 700 || !(up || (mayChoose && tapOpensVerse()))) return;
       const verse = verseAt(target, x, y);
+      // In the Hebrew and Greek a tap opens the word it is on, once no second tap (full screen) has come: a press
+      // clears the timer. A hold chooses words, as anywhere.
+      const key = verse && !up ? verse.getAttribute('data-hl-key') || '' : '';
+      if (key && isOriginal(key)) {
+        const on = caretAt(document, x, y), web = webDoorOf({ hlKey: key });
+        const word = { tab: 'words', label: passageLabel(key), parts: partsOf([key]), edition: 'orig', offset: on ? offsetIn(verse, on.node, on.offset) : 0, web: web && web.start };
+        wordTapAt = performance.now();
+        if (stillTimer) clearTimeout(stillTimer);
+        stillTimer = setTimeout(() => setAbout(word), 250);
+        return;
+      }
       const mark = verse && !up && target instanceof Element ? target.closest('mark.hl-mark') : null;
       const marked = mark ? versesOfMark(mark.getAttribute('data-group-id') || '') : null;
       if (marked) choosePassages(marked);
@@ -903,9 +922,10 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     // The tap was the first of two: full screen, and nothing is chosen.
     const onFullscreenGesture = (/** @type {any} */ e) => {
       const p = pickRef.current;
-      if (!p || performance.now() - p.at > DOUBLE_TAP_MS + 80) return;
+      if (performance.now() - (p ? p.at : wordTapAt) > DOUBLE_TAP_MS + 80) return;
       const d = e.detail || {};
       spentTap = { until: performance.now() + DOUBLE_TAP_MS, x: Number(d.x) || 0, y: Number(d.y) || 0 };
+      if (!p) return;
       if (p.back) p.back.col.scrollTop = p.back.top;
       putAway();
     };
@@ -1637,8 +1657,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
           title={canHoldShare ? 'Share (press and hold for more choices)' : 'Share'}
         ><UiIcon name="share" /><span>Share</span></button>
         {/* product-3: Search switched off (window.__searchOff, use-search.js) drops the Search tile. A whole verse is not
-            searched for: its own words would find it. */}
-        {window.__searchOff !== true && !(verses && verses.whole) ? <button className="rd-tile sel-action-btn" onClick={handleSearch} title="Search"><UiIcon name="search" /><span>Search</span></button> : null}
+            searched for: its own words would find it; nor a Hebrew or Greek word, since Search reads English. */}
+        {window.__searchOff !== true && !(verses && (verses.whole || isOriginal(verses.first))) ? <button className="rd-tile sel-action-btn" onClick={handleSearch} title="Search"><UiIcon name="search" /><span>Search</span></button> : null}
       </div>
       {/* What stands around a verse: each opens its list in one sheet (VerseSheet). */}
       {verses && onNavigate && (
@@ -1647,6 +1667,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
           <button type="button" className="rd-tile" onClick={() => openAbout('letters')} aria-haspopup="dialog" disabled={!!quoting && !quoting.length}>
             <UiIcon name="letters" /><span>{!quoting ? 'Letters' : quoting.length ? countOf(quoting.length, 'letter') : 'No letters'}</span></button>
           <button type="button" className="rd-tile" onClick={() => openAbout('compare')} aria-haspopup="dialog" aria-label="Compare translations"><UiIcon name="list" /><span>Compare</span></button>
+          <button type="button" className="rd-tile" onClick={() => openAbout('words')} aria-haspopup="dialog">
+            <b className="ow-tile" aria-hidden="true">{tongueOf(verses.parts[0].bookId) === 'Hebrew' ? 'א' : 'α'}</b><span>{tongueOf(verses.parts[0].bookId)}</span></button>
         </div>
       )}
       {/* The pair row: Listen from here (only on text with a recording), a letter's

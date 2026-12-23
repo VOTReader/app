@@ -3,9 +3,10 @@
    ═══════════════════════════════════════════════════════════════════════
    What stands around the verse just chosen on the page (SelectionToolbar's
    second row of tiles): the verses related to it, written out in the edition
-   he is reading; the letters that quote it, each opening where it does; and
-   the verse in every other translation on this device. One sheet with three
-   lists, since whoever looks at one often wants the next. A verse or letter
+   he is reading; the letters that quote it, each opening where it does; the
+   verse in every other translation on this device; and its Hebrew or Greek,
+   word by word. One sheet with four lists, since whoever looks at one often
+   wants the next. A verse or letter
    opened from here has "Back to John 3:16" over it.
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -18,6 +19,7 @@ import { endpointFor } from '../../utils/scripture-web/vot-citations.js';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { countOf } from '../../utils/download-tree.js';
+import { tongueOf } from '../../utils/book-category.js';
 
 /** A related passage longer than this is written out this far, then "…". */
 const VERSES_SHOWN = 4;
@@ -39,7 +41,7 @@ function Related({ parts, label, edition, onOpen, onWeb }) {
   const rows = React.useMemo(() => (data ? relatedVerses(data, parts) : []), [data, parts]);
   if (failed) return <EmptyState title="Couldn’t load the related verses" text="Check your connection, then try again." action={{ label: 'Try again', onClick: load }} />;
   if (!data) return <p className="sc-compare-note">Loading…</p>;
-  const code = isTranslationLoaded(edition) ? edition : 'nkjv';
+  const code = edition !== 'orig' && isTranslationLoaded(edition) ? edition : 'nkjv';   // beside the Hebrew and Greek, in English
   return (
     <>
       {rows.map((r) => {
@@ -69,30 +71,33 @@ function Letters({ parts, label, onOpen }) {
 }
 
 /**
- * @param {{ tab: string, label: string, parts: VersePart[], edition: string, onTab: (tab: string) => void, onClose: () => void,
+ * @param {{ tab: string, label: string, parts: VersePart[], edition: string, offset?: number, onTab: (tab: string) => void, onClose: () => void,
  *   onNavigate: (endpoint: any, meta: any) => void, onWeb: (() => void) | null }} props
  */
-export function VerseSheet({ tab, label, parts, edition, onTab, onClose, onNavigate, onWeb }) {
+export function VerseSheet({ tab, label, parts, edition, offset, onTab, onClose, onNavigate, onWeb }) {
   const trapRef = useFocusTrap(true);
   useModalRegistry({ id: 'verse-sheet', dismiss: onClose });
   const listRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   React.useEffect(() => { if (listRef.current) listRef.current.scrollTop = 0; }, [tab]);
   const open = (/** @type {any} */ endpoint) => { onClose(); onNavigate(endpoint, { sourceLetterTitle: label }); };
-  // A long passage is compared by its first verses, and says which.
-  const compared = parts.map((p) => partLabel({ ...p, verseEnd: Math.min(p.verseEnd, p.verse + MAX_VERSES - 1) })).join('; ');
+  // A long passage is compared, and read in Hebrew or Greek, by its first verses, and says which.
+  const first = React.useMemo(() => parts.map((p) => ({ ...p, verseEnd: Math.min(p.verseEnd, p.verse + MAX_VERSES - 1) })), [parts]);
+  const compared = first.map(partLabel).join('; ');
   return ReactDOM.createPortal(
     <>
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
-      <div className="select-sheet verse-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="verse-sheet-title">
+      <div className="select-sheet verse-sheet" ref={trapRef} data-focus-self="" role="dialog" aria-modal="true" aria-labelledby="verse-sheet-title">
         <SheetHandle onClose={onClose} />
-        <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{tab === 'compare' ? compared : label}</h2></div>
+        <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{tab === 'compare' || tab === 'words' ? compared : label}</h2></div>
         <Segmented label="Show" value={tab} onChange={onTab}
-          options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: 'Letters' }, { id: 'compare', label: 'Compare' }]} />
-        <div className="verse-sheet-list" ref={listRef}>
-          {tab === 'related' ? <Related parts={parts} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
-          {tab === 'letters' ? <Letters parts={parts} label={label} onOpen={open} /> : null}
-          {tab === 'compare' ? <EditionCompare cite={compared} nkjv /> : null}
-        </div>
+          options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueOf(parts[0].bookId) }]} />
+        {tab === 'words' ? <OriginalWords parts={first} offset={offset} Empty={EmptyState} /> : (
+          <div className="verse-sheet-list" ref={listRef}>
+            {tab === 'related' ? <Related parts={parts} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
+            {tab === 'letters' ? <Letters parts={parts} label={label} onOpen={open} /> : null}
+            {tab === 'compare' ? <EditionCompare cite={compared} nkjv /> : null}
+          </div>
+        )}
       </div>
     </>,
     document.body

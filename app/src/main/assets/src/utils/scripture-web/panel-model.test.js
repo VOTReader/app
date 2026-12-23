@@ -322,6 +322,8 @@ describe('shared pieces', () => {
     expect(pm.verseText(ref, 'kjv')).toBe('KJV TEXT john 3:16');
     expect(pm.verseText(ref, 'web')).toBe('TEXT john 3:16');
     expect(pm.verseText(ref, 'nkjv')).toBe('TEXT john 3:16');
+    globalThis.translateVerse = () => 'οὕτως γὰρ ἠγάπησεν';
+    expect(pm.verseText(ref, 'orig'), 'beside the Hebrew and Greek the web stays in English').toBe('TEXT john 3:16');
   });
 });
 

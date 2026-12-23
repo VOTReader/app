@@ -248,7 +248,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // warm boot restores the serialized index from the Cache API (~0.3s) instead
   // of rebuilding (~10s) behind the progress bar. A change of edition here
   // builds again behind it.
-  const translation = settings.translation || 'nkjv';
+  const translation = settings.translation === 'orig' ? 'nkjv' : settings.translation || 'nkjv';   // the engine's own rule (editionAsked)
   React.useEffect(() => {
     const E = pickEngine();
     if (!E) {
@@ -703,7 +703,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         ? p.chapter + ':' + p.verseStart + '-' + p.chapterEnd + (p.verseEnd ? ':' + p.verseEnd : '')
         : p.chapter + (p.chapterEnd ? '-' + p.chapterEnd : '') + (p.verseStart ? ':' + p.verseStart + (p.verseEnd ? '-' + p.verseEnd : '') : ''));
       const quote = refQuote(p, settings.translation || 'nkjv');
-      out.push({ __direct: true, __corpus: curCorpus, __label: lbl, __sub: quote || (p.kind === 'named-passage' ? '' : 'Open chapter'), __quote: !!quote, __trans: quote ? translationLabel(settings.translation || 'nkjv') : '', ref: p });
+      out.push({ __direct: true, __corpus: curCorpus, __label: lbl, __sub: quote || (p.kind === 'named-passage' ? '' : 'Open chapter'), __quote: !!quote, __trans: quote ? translationLabel(translation) : '', ref: p });
     } else if (p.kind === 'ref-letter') {
       const lr = letterRefCards(p, /** @type {any} */ (window).VotSearchData, window);
       for (const c of lr.cards) out.push({ __direct: true, __corpus: curCorpus, ...c });

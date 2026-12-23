@@ -401,4 +401,8 @@ describe('translationLang (es1)', () => {
   it('answers nothing when the registry is not loaded', () => {
     expect(translationLang('rvr')).toBeUndefined();
   });
+  it('tells the Hebrew from the Greek by the verse itself', () => {
+    expect(translationLang('orig', 'בְּרֵאשִׁית בָּרָא אֱלֹהִים')).toBe('he');
+    expect(translationLang('orig', 'Ἐν ἀρχῇ ἦν ὁ λόγος')).toBe('el');
+  });
 });

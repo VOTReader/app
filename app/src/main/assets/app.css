@@ -2289,13 +2289,14 @@
          the highlight/link toolbar reliably anchors to one data-hl-key. */
       .verses-block .verse {
         display: block; margin-bottom: 0.5rem;
-        padding-left: 1.8rem; position: relative;
+        padding-inline-start: 1.8rem; position: relative;   /* the number's side: the right one in Hebrew */
+        overflow-wrap: break-word;   /* a long Greek word at the largest text */
       }
       .verses-block .verse .verse-num {
         font-family: var(--font-ui); font-size: var(--fs-11); color: var(--gold);
-        position: absolute; left: 0; top: 0.2rem;
+        position: absolute; inset-inline-start: 0; top: 0.2rem;
         letter-spacing: 0.05em; line-height: 1;
-        vertical-align: baseline; margin-right: 0;
+        vertical-align: baseline; margin-inline-end: 0;
       }
       /* Default for any stray .verse outside .verses-block (legacy) */
       .verse-num {
@@ -2659,7 +2660,7 @@
     /* n166 the other editions (EditionCompare.jsx), under the words: a row each on hairlines */
     .sc-compare { margin-top:14px; }
     /* The verse's own sheet (12-22, VerseSheet): one height for its three lists, which scroll under the head. */
-    .select-sheet.verse-sheet { display:flex; flex-direction:column; height:75vh; padding-bottom:0; overflow:hidden; }
+    .select-sheet.verse-sheet { display:flex; flex-direction:column; height:clamp(75vh, 36rem, 92vh); max-height:min(92vh, 48rem); padding-bottom:0; overflow:hidden; outline:none; }   /* rem: taller with the reader's text */
     .verse-sheet > * { flex:none; }
     .verse-sheet > .verse-sheet-list { flex:1; min-height:0; margin:8px calc(-1 * var(--gutter)) 0; padding:0 var(--gutter) calc(var(--dock-sys) + var(--sp-6)); overflow-y:auto; overscroll-behavior:contain; }
     .verse-sheet .sc-compare { margin-top:0; }
@@ -2670,6 +2671,23 @@
     .verse-sheet .ui-row + .ui-row::before { left:var(--card-pad); right:var(--card-pad); }
     .verse-sheet-row .ui-row-title { color:var(--accent); white-space:normal; overflow-wrap:break-word; }
     .verse-sheet-row .ui-row-meta { margin-top:3px; color:var(--text-1); font-family:var(--font-body); font-size:var(--ts-control); line-height:1.5; white-space:normal; }
+    /* A verse in Hebrew or Greek (OriginalWords.jsx): each word over its English, and the card of the one tapped */
+    .ow-words { display:flex; flex-wrap:wrap; gap:8px 14px; padding:4px 0 10px; }
+    .ow-word { display:flex; flex-direction:column; align-items:center; min-height:44px; padding:0; border:0; background:none; color:var(--text-1); font-family:var(--font-body); font-size:var(--fs-22); line-height:1.4; }
+    .ow-word > :lang(he), .verse:lang(he), .sc-compare-text:lang(he) { font-size:1.2em; }
+    .ow-word[aria-checked="true"] { color:var(--accent); box-shadow:0 2px 0 var(--accent); }
+    .ow-english { max-width:9rem; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:1.3; }
+    .ow-card { max-height:55%; overflow-y:auto; box-sizing:border-box; margin:0 calc(-1 * var(--gutter)); padding:12px var(--gutter) calc(var(--dock-sys) + var(--sp-3)); border-top:1px solid var(--line); font-family:var(--font-body); font-size:var(--ts-control); line-height:1.5; }
+    /* At large text the name, the lists' names and the words scroll as one, under the card at the foot: they had no room left over it. */
+    .vot-large-text .verse-sheet:has(.ow-card) { overflow-y:auto; }
+    .vot-large-text .verse-sheet > .verse-sheet-list:has(+ .ow-card) { flex:none; overflow:visible; }
+    .vot-large-text .ow-card { position:sticky; bottom:0; max-height:45vh; background:var(--sheet); }
+    .vot-large-text .ow-word { scroll-margin-bottom:50vh; }
+    .ow-card p { margin:0 0 6px; }
+    .ow-card b { color:var(--accent); font-size:var(--fs-24); font-weight:500; }
+    .ow-card i, .ow-card .ow-more { color:var(--text-2); }
+    .ow-card .ow-more { font-size:var(--ts-meta); }
+    .ow-tile { color:var(--accent); font:500 var(--fs-20)/var(--icon) var(--font-body); }
     .sc-compare-row { display:grid; grid-template-columns:4rem 1fr; column-gap:8px; padding:10px 0; box-shadow:inset 0 1px 0 var(--hairline); }
     .sc-compare-ed { padding-top:0.2rem; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-label); font-weight:500; letter-spacing:var(--track-label); overflow-wrap:anywhere; }
     .sc-compare-row > .sc-compare-text, .sc-compare-body { grid-column:2; min-width:0; }
@@ -3937,8 +3955,8 @@
     .section-block { margin-bottom:1.8rem; content-visibility:auto; contain-intrinsic-size:auto 500px; }
     .section-heading { font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; color: var(--label); margin-bottom:0.8rem; } /* text-plain D06: no underline (Corbin 2026-11-26) */
     /* Poetic books (Psalms, Proverbs, etc.) render each verse on its own line */
-    .verses-block.is-poetry .verse { display:block; margin-bottom:0.5rem; text-indent:0; padding-left:1.8rem; position:relative; }
-    .verses-block.is-poetry .verse .verse-num { position:absolute; left:0; top:0.15rem; }
+    .verses-block.is-poetry .verse { display:block; margin-bottom:0.5rem; text-indent:0; padding-inline-start:1.8rem; position:relative; }
+    .verses-block.is-poetry .verse .verse-num { position:absolute; inset-inline-start:0; top:0.15rem; }
     .section-heading-psalm119 { display:flex; align-items:center; gap:0.75rem; margin-bottom:0.7rem; padding-bottom:0.4rem; border-bottom:1px solid var(--gold-border); }
     .hebrew-letter { font-size:var(--fs-48); line-height:1; color:transparent; -webkit-text-stroke:1.5px var(--gold); font-family:var(--font-body); flex-shrink:0; }
     .hebrew-letter-name { font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; color: var(--label); }
@@ -4719,11 +4737,10 @@
     .sel-toolbar-actions > .rd-tile:last-child:nth-child(3n+2),
     .sel-toolbar-actions > .rd-tile:nth-last-child(2):nth-child(3n+1) { grid-column: span 3; }
     /* What stands around a verse (12-22): related verses, letters, compare. */
-    .sel-verse-tiles { grid-template-columns: 1.25fr 1fr 1fr; margin-top: 8px; }
+    .sel-verse-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 8px; }
     .sel-verse-tiles > .rd-tile:disabled { color: var(--text-2); cursor: default; }
     .sel-verse-tiles > .rd-tile:disabled svg { opacity: 0.45; }
     .vot-large-text .sel-verse-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .vot-large-text .sel-verse-tiles > .rd-tile:first-child { grid-column: span 2; }
     .vot-large-text .sel-toolbar.rd-sheet { max-height: 60vh; }   /* the words it is for stay in sight above it; the rest scrolls */
     /* All of them in one row where their names fit it (12-22): up to about 112 % text at 360 px, 130 % at 412. */
     .sel-toolbar.rd-sheet { container: sel-sheet / inline-size; }
@@ -8917,8 +8934,8 @@ body.light .install-ask-go { color: #fff; }
 /* Wave 3 large text (J-w3g1.1): rules for text sizes of 1.8 and up, keyed on the root class use-settings sets. */
 .vot-large-text .pill-left { display: none; }   /* RC.8: "RESUME · 1 MIN LE" was cut at both screen edges at 300% */
 /* U05.5: the verse number sits inline before its words; its 1.8rem gutter (86 px at 300%) left 8 to 10 letters a line. */
-.vot-large-text .verses-block .verse { padding-left: 0; }
-.vot-large-text .verses-block .verse .verse-num { position: static; margin-right: 0.35em; vertical-align: 0.15em; }
+.vot-large-text .verses-block .verse { padding-inline-start: 0; }
+.vot-large-text .verses-block .verse .verse-num { position: static; margin-inline-end: 0.35em; vertical-align: 0.15em; }
 /* J-w3g1.1: spaced capitals (Cinzel eyebrows, headers) spread a fifth of an em per letter, which at 300% pushed
    short labels onto three lines. In the reading area every letter gap is held to 1 px at large sizes. */
 .vot-large-text .screen-scroll * { letter-spacing: min(0.04em, 1px) !important; }

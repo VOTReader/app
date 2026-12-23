@@ -78,7 +78,9 @@ import { JournalStore, JournalNotebookStore } from './journal-store.js';
 import { ExpandableText, JrnExpandable } from '../components/ExpandableText.jsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { HydrationGate } from '../components/HydrationGate.jsx';
+import { OriginalWords } from '../ui/components/OriginalWords.jsx';
 import { DataSafety } from '../utils/data-safety.js';
+import { OriginalText } from '../utils/original-words.js';
 import { announceLibraryChange, heldByOtherTab } from '../utils/other-tabs.js';
 
 // ── Platform bridge (W1.1) ──────────────────────────────────────────────
@@ -185,6 +187,8 @@ Object.assign(window, {
   isStoreWriteFenced,
   // datasafe 10-05: the banner's Restore, Clear All and Import (bundle-d) reach it here.
   DataSafety,
+  // The Hebrew and Greek under a verse, for VerseSheet and the chapter page (bundle-d).
+  OriginalText, OriginalWords,
   // W8: Clear All and Import (bundle-d) tell the other open tabs, and an Import in a tab
   // whose library another tab changed is refused (utils/other-tabs.js).
   announceLibraryChange, heldByOtherTab,

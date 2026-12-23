@@ -2242,7 +2242,7 @@ async function buildOnWorker(docs, save, onProgress) {
     out of the warm cache (a corpus failed to load: that index must not replace a whole one there). */
 async function build(options) {
   options = options || {};
-  const code = options.translation || 'nkjv';
+  const code = editionAsked(options) || 'nkjv';
   const sig = dataSignature(code);
 
   // Warm cache: restore the serialized index (~0.3s) instead of rebuilding (~10s), unless rebuild() asked.
@@ -2360,9 +2360,14 @@ function shownEdition(/** @type {string} */ code) {
   return !base || base === 'nkjv' || w['BIBLE_' + String(base).toUpperCase()] ? code : 'nkjv';
 }
 
+/** The edition a call names. A reader of the Hebrew and Greek types English: he searches the NKJV. */
+function editionAsked(/** @type {{translation?:string}|undefined} */ options) {
+  return options && options.translation === 'orig' ? 'nkjv' : options && options.translation;
+}
+
 /** The edition a call means: the one it names, else the one built or being built, else NKJV. */
 function editionOf(/** @type {{translation?:string}|undefined} */ options) {
-  return (options && options.translation) || buildingFor || stats.translation || 'nkjv';
+  return editionAsked(options) || buildingFor || stats.translation || 'nkjv';
 }
 
 /** Whether the index in use was built for this edition from the data the corpora hold now. */
@@ -3034,7 +3039,7 @@ function suggest(query, opts) {
 function rebuild(options) {
   options = options || {};
   const go = () => {
-    const code = options.translation || stats.translation || 'nkjv';
+    const code = editionAsked(options) || stats.translation || 'nkjv';
     ready = false;
     msIndex = null;
     coldNext = true;

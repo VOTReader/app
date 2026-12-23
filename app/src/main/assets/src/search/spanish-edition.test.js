@@ -162,6 +162,17 @@ describe('a Spanish query in the Spanish edition (i18n-text-n2)', () => {
     expect((await E.search('Mc 4', { translation: 'rvr' })).parsed.bookId).toBe('mark');
   });
 
+  it('a reader of the Hebrew and Greek searches the English: the NKJV index is his, built or asked for', async () => {
+    g.loadTranslation = vi.fn(() => Promise.resolve());
+    await E.init({ translation: 'orig' });
+    expect(E.isCurrent({ translation: 'orig' })).toBe(true);
+    expect(E.isCurrent({ translation: 'nkjv' })).toBe(true);
+    const r = await E.search('the Lord is my shepherd', { translation: 'orig' });
+    expect(first(r)).toBe('psalms 23:1');
+    expect(r.results[0].doc.translation || 'nkjv').toBe('nkjv');
+    expect(g.loadTranslation, 'its text is not read for a search').not.toHaveBeenCalled();
+  });
+
   it('the English edition reads as it did: "the lord is my shepherd" is Psalm 23:1, "Ez 37" Ezra', async () => {
     await E.init({ translation: 'nkjv' });
     expect(first(await E.search('the lord is my shepherd', { translation: 'nkjv' }))).toBe('psalms 23:1');

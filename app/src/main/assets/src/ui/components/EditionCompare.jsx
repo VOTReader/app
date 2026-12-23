@@ -33,13 +33,13 @@ export function VerseWords({ verses }) {
   );
 }
 
-/** @param {{ text: CompareText }} props */
-function CompareVerses({ text }) {
+/** @param {{ code: string, text: CompareText }} props */
+function CompareVerses({ code, text }) {
   const many = text.length > 1;
   return (
     <>
       {text.map((part) => (
-        <p key={part.label} className="sc-compare-text">
+        <p key={part.label} className="sc-compare-text" dir="auto" lang={translationLang(code, part.verses.map((v) => v.text).join())}>
           {many ? <span className="sc-compare-part">{part.label + ' '}</span> : null}
           {part.verses.some((v) => v.text) ? <VerseWords verses={part.verses} /> : <span className="sc-compare-none">Not in this translation</span>}
         </p>
@@ -110,7 +110,7 @@ export function EditionCompare({ cite, nkjv = false }) {
             <span className="sc-compare-ed">{translationLabel(code)}<span className="sr-only">{', ' + translationName(code)}</span></span>
             {text === undefined ? <p className="sc-compare-text sc-compare-wait">Reading…</p>
               : text === null ? <p className="sc-compare-text sc-compare-none">Couldn’t open this one</p>
-                : <div className="sc-compare-body" lang={translationLang(code)}><CompareVerses text={text} /></div>}
+                : <div className="sc-compare-body"><CompareVerses code={code} text={text} /></div>}
           </div>
         );
       })}

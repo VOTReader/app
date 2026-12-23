@@ -7,7 +7,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { OfflineEditions, EDITION_BYTES, editionCodes, editionBytes, formatEditionBytes, editionUrl, editionShownLabel } from './offline-editions.js';
+import { OfflineEditions, EDITION_BYTES, editionCodes, editionBytes, editionFiles, formatEditionBytes, editionUrl, editionShownLabel } from './offline-editions.js';
 import { OfflineEditionsRow } from '../ui/components/OfflineEditionsRow.jsx';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -45,13 +45,13 @@ afterEach(() => {
 });
 
 describe('the edition sizes', () => {
-  it('EDITION_BYTES names every shipped edition but NKJV, at its file\'s real size (within 2 %)', () => {
+  it('EDITION_BYTES names every shipped edition but NKJV, at its files\' real size (within 2 %)', () => {
     const html = readFileSync(resolve(ASSETS, 'index.html'), 'utf8');
     const block = /const TRANSLATION_OPTIONS = \[([\s\S]*?)\];/.exec(html)[1];
     const ids = [...block.matchAll(/id: '([a-z]+)'/g)].map((m) => m[1]).filter((id) => id !== 'nkjv');
     expect(Object.keys(EDITION_BYTES).sort()).toEqual([...ids].sort());
     for (const id of ids) {
-      const size = statSync(resolve(ASSETS, 'src/data/bible-' + id + '.js')).size;
+      const size = editionFiles(id).reduce((sum, url) => sum + statSync(resolve(ASSETS, url)).size, 0);
       expect(Math.abs(EDITION_BYTES[id] - size) / size, id).toBeLessThan(0.02);
     }
   });
@@ -117,6 +117,19 @@ describe('OfflineEditions.downloadAll', () => {
     vi.mocked(globalThis.fetch).mockImplementation(async () => /** @type {any} */ ({ ok: true }));
     expect(await OfflineEditions.downloadAll()).toBe('stopped');
     expect(OfflineEditions.getState().have).toEqual([]);
+  });
+
+  it('the Hebrew and Greek come with what their words mean, and are not held until all of it is', async () => {
+    const w = stubWorld({ held: ['web', 'kjv', 'rkjv', 'orig'] });
+    vi.stubGlobal('TRANSLATION_OPTIONS', [...OPTIONS, { id: 'orig', label: 'HEB/GK' }]);
+    vi.mocked(globalThis.fetch).mockImplementation(async (url) => { w.fetched.push(url); w.cached.add(url); return /** @type {any} */ ({ ok: true }); });
+    expect(await OfflineEditions.check()).toBe('partial');
+    expect(OfflineEditions.getState().missing).toEqual(['orig']);
+    expect(editionShownLabel('orig'), 'its text may be here').toBe('HEB/GK');
+    expect(await OfflineEditions.downloadAll()).toBe('complete');
+    expect(w.fetched).toHaveLength(69);
+    expect(w.fetched).toContain('./src/data/strongs-greek.js');
+    expect(w.fetched).toContain('./src/data/words-3john.js');
   });
 
   it('two taps share one run', async () => {

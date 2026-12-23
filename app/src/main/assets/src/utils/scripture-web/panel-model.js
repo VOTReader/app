@@ -31,7 +31,7 @@ export const GROUP_ROWS = 40;
  * panel re-renders when it does). The NKJV base comes from the app's resolver; translateVerse
  * swaps in the chosen edition when it is loaded and falls back to that base when it is not.
  * @param {{ bookId: string, chapter: number, verse: number }} ref
- * @param {string} [translation]  settings.translation ('nkjv' when absent)
+ * @param {string} [translation]  settings.translation ('nkjv' when absent, and for the Hebrew and Greek)
  * @returns {string}
  */
 export function verseText(ref, translation) {
@@ -40,7 +40,7 @@ export function verseText(ref, translation) {
   try {
     base = resolveVerseText({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse }) || '';
   } catch (_e) { return ''; }
-  if (!base || !translation || translation === 'nkjv' || typeof translateVerse !== 'function') return base;
+  if (!base || !translation || translation === 'nkjv' || translation === 'orig' || typeof translateVerse !== 'function') return base;
   try {
     return translateVerse(ref.bookId, ref.chapter, { n: ref.verse, text: base }, translation) || base;
   } catch (_e) { return base; }

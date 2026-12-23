@@ -23,7 +23,7 @@ A place in Settings is written "in Settings, under Your data" (no arrows). "Tap"
 - **Up next**: what plays after this. Not queue.
 - **Saved**: what a reader starred. **Download / Downloads / On this phone**: what plays offline, songs too. Not keep. **MP3 files**: a song handed over as a file.
 - **backup**: the file. **Back up now**; **Restore from a backup**, by **Add what is missing** or **Replace** (on a phone with nothing on it, just **Restore**). **Move to a new phone**. Not export, import, merge. **automatic copies**: not snapshots.
-- **related verses**: the verses that go with one, on its own sheet. **Compare**: the same verse in the other translations. **"4 letters"**: the letters that quote it.
+- **related verses**: the verses that go with one, on its own sheet. **Compare**: the same verse in the other translations. **"4 letters"**: the letters that quote it. **Hebrew** or **Greek**: the verse in the language it was written in, word by word; as a translation to read, **Hebrew and Greek**. Not original, interlinear, lexicon.
 - **check mark** (not tick): what is read. **gold mark**: a verse the Volumes cite, in the Scripture Web.
 - **voice note** (not memo), **photo**, **journal entry**, **notebook**, **footnote**, **study notes**.
 - **a length**: "4 min", "1 h 49 min", "3 min left", for reading and for listening. No "~", no "about".

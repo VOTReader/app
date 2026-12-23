@@ -187,9 +187,6 @@ describe('AboutScreen — the Songs of the Letters credit (L8)', () => {
   });
 });
 
-/* The CC-BY obligation for the Scripture Web's cross-reference dataset (OpenBible.info). About
-   carries it on its first page; since Q5 the web carries it too (the legend's tail, the panel's
-   footer, the guide's footer), and none of those replaces this one. */
 describe('AboutScreen — the NET Bible credit', () => {
   it('carries the line and the link the NET Bible asks of an app that shows it', () => {
     setupGlobals();
@@ -202,6 +199,20 @@ describe('AboutScreen — the NET Bible credit', () => {
   });
 });
 
+describe('AboutScreen — the Hebrew and Greek credit', () => {
+  it('names where the words and Strong’s dictionaries are from, with their licences', () => {
+    setupGlobals();
+    const { container } = renderAbout();
+    fireEvent.click(screen.getByRole('button', { name: 'Credits and privacy' }));
+    const credit = container.querySelector('.about-words-credit');
+    expect(credit.textContent).toMatch(/STEPBible\.org, Tyndale House Cambridge, CC BY 4\.0, adapted\. Strong’s dictionaries \(1890\): Open Scriptures, CC BY-SA\./);
+    expect(credit.querySelector('a').getAttribute('href')).toBe('https://www.stepbible.org');
+  });
+});
+
+/* The CC-BY obligation for the Scripture Web's cross-reference dataset (OpenBible.info). About
+   carries it on its first page; since Q5 the web carries it too (the legend's tail, the panel's
+   footer, the guide's footer), and none of those replaces this one. */
 describe('AboutScreen — the OpenBible.info credit', () => {
   it('names the dataset, links it and states the licence on the Credits and privacy page', () => {
     setupGlobals();

@@ -1,6 +1,7 @@
 // @ts-nocheck: reads the data files with node:fs
-/* What stands around a verse (12-22): from the sheet a tap raises, its related verses, the letters that quote it and the
-   verse in the other translations, one sheet with three lists. The files the app loads by itself are put on window. */
+/* What stands around a verse (12-22): from the sheet a tap raises, its related verses, the letters that quote it, the
+   verse in the other translations and its Hebrew or Greek word by word, one sheet with four lists. The files the app
+   loads by itself are put on window. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, screen, fireEvent, within } from '@testing-library/react';
 import ReactDOM from 'react-dom';
@@ -8,6 +9,9 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
+import { OriginalText } from '../../utils/original-words.js';
+import { OriginalWords } from '../components/OriginalWords.jsx';
+import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../../data');
 const fileGlobal = (/** @type {string} */ name, /** @type {string} */ id) => new Function(readFileSync(DATA + '/' + name, 'utf8') + '; return ' + id + ';')();
@@ -18,7 +22,9 @@ const BOOKS = {
   romans: book('romans', 'Romans', 5, [{ n: 8, text: 'But God demonstrates His own love toward us' }]),
 };
 const w = /** @type {any} */ (window), g = /** @type {any} */ (globalThis);
-const NAMES = ['VERSE_RELATED', 'VERSE_CITES', '__ALL_BOOKS', '__openScriptureWeb', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'ReactDOM'];
+/** What words-<book>.js and strongs-<tongue>.js put on window. */
+const shipped = (/** @type {string[]} */ ...names) => { const on = /** @type {any} */ ({}); for (const n of names) new Function('window', readFileSync(DATA + '/' + n + '.js', 'utf8'))(on); return on; };
+const NAMES = ['ORIGINAL_WORDS', 'STRONGS', 'OriginalText', 'OriginalWords', 'StateStore', 'VERSE_RELATED', 'VERSE_CITES', '__ALL_BOOKS', '__openScriptureWeb', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'ReactDOM'];
 /** @type {Record<string, PropertyDescriptor | undefined>} */
 let saved = {};
 /** @type {any} */
@@ -31,7 +37,7 @@ beforeEach(() => {
     VERSE_RELATED: RELATED, VERSE_CITES: CITES, __ALL_BOOKS: BOOKS, ReactDOM, HL_COLORS: ['yellow'], HighlightStore: { get: () => [] },
     AnnotationStore: { get: () => [], getByGroup: () => [], subscribe: () => () => {} }, NoteStore: { get: () => null },
     SheetHandle: (/** @type {any} */ { onClose }) => <button type="button" onClick={onClose}>Close</button>,
-    useFocusTrap: () => ({ current: null }), useModalRegistry: () => {},
+    useFocusTrap: () => ({ current: null }), useModalRegistry: () => {}, OriginalText, OriginalWords,
   });
   onNavigate = vi.fn();
   vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});   // jsdom drops the selection as focus moves
@@ -44,22 +50,27 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** The page with a verse on it, tapped. */
-function tapped(/** @type {string} */ key, /** @type {string} */ text) {
-  render(<><div className="screen-scroll"><div className="verses-block"><span className="verse"><span data-hl-key={key}>{text}</span></span></div></div>
-    <SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+/** A finger's tap on the verse; `between` runs after the press. */
+function tap(wait = 300, between = () => {}) {
   const el = /** @type {HTMLElement} */ (document.querySelector('[data-hl-key]'));
   const send = (/** @type {string} */ type) => {
     const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 50, clientY: 50, detail: 1 });
     Object.defineProperty(ev, 'pointerType', { value: 'touch' });
     el.dispatchEvent(ev);
   };
-  act(() => { send('pointerdown'); send('pointerup'); send('click'); });
-  act(() => { vi.advanceTimersByTime(300); });
+  act(() => { send('pointerdown'); between(); send('pointerup'); send('click'); });
+  act(() => { vi.advanceTimersByTime(wait); });
+}
+/** The page with a verse on it, tapped. */
+function tapped(/** @type {string} */ key, /** @type {string} */ text, /** @type {string} */ lang, wait = 300) {
+  render(<><div className="screen-scroll"><div className="verses-block"><span className="verse" lang={lang}><span data-hl-key={key}>{text}</span></span></div></div>
+    <SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+  tap(wait);
 }
 const tile = (/** @type {RegExp} */ name) => within(screen.getByRole('toolbar')).getByRole('button', { name });
 const sheet = () => screen.queryByRole('dialog', { name: /^John 3:16$/ });
 const inSheet = () => within(/** @type {HTMLElement} */ (sheet()));
+const card = () => /** @type {HTMLElement} */ (document.querySelector('.ow-card'));
 
 describe('the lists around a verse', () => {
   it('Related verses: each written out, and one opens with the verse it was opened from', () => {
@@ -106,5 +117,77 @@ describe('the lists around a verse', () => {
     expect(inSheet().getByRole('button', { name: /^Romans 5:8/ })).toBeTruthy();
     fireEvent.click(inSheet().getByRole('button', { name: 'Close' }));
     expect(sheet()).toBeNull();
+  });
+
+  it('Greek: each word over its English, the first one’s card open, and a tap on another shows that one’s', async () => {
+    Object.assign(g, shipped('words-john', 'strongs-greek'));
+    tapped('bible:john:3:16', 'For God so loved the world');
+    fireEvent.click(tile(/Greek$/));
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    const words = [...sheet().querySelectorAll('.ow-word')];
+    expect(words).toHaveLength(26);
+    expect(words[0].getAttribute('aria-checked')).toBe('true');
+    expect(card().textContent).toContain('houtōs');
+    fireEvent.click(inSheet().getByRole('radio', { name: 'ἠγάπησεν loved' }));
+    expect(card().textContent).toContain('to love (in a social or moral sense)');
+    expect(card().textContent).toContain('Strong’s G25, ἀγαπάω');
+    expect(words[2].querySelector('span').getAttribute('lang')).toBe('el');
+    expect(sheet().textContent).toContain('STEPBible.org (CC BY)');
+  });
+
+  it('Hebrew: from the right, and a word Strong gives no number has only its grammar', async () => {
+    Object.assign(g, shipped('words-genesis', 'strongs-hebrew'));
+    tapped('bible:genesis:4:15', 'And the LORD said to him');
+    fireEvent.click(tile(/Hebrew$/));
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    const box = /** @type {HTMLElement} */ (document.querySelector('.ow-words'));
+    expect(box.getAttribute('dir')).toBe('rtl');
+    fireEvent.click([...box.querySelectorAll('.ow-word')].find((b) => /to him$/.test(b.textContent || '')));
+    expect(card().textContent).toContain('with “him, his”');
+    expect(card().textContent).not.toContain('Strong');
+  });
+
+  it('with the Hebrew and Greek on the page, a tap opens the word under the finger, and no menu', async () => {
+    Object.assign(g, shipped('words-john', 'strongs-greek'));
+    const text = OriginalText.verses({ bookId: 'john', chapter: 3, verse: 16, verseEnd: 16 })[0].words.map((x) => x.text).join(' ');
+    /** @type {any} */ (document).caretPositionFromPoint = () => ({ offsetNode: document.querySelector('[data-hl-key]')?.firstChild, offset: text.indexOf('κόσμον') + 3 });
+    tapped('bible:john:3:16', text, 'el');
+    delete (/** @type {any} */ (document)).caretPositionFromPoint;
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    expect(sheet().querySelector('.ow-word[aria-checked="true"]').textContent).toBe('κόσμον, world,');
+    fireEvent.click(inSheet().getByRole('radio', { name: 'Related verses' }));
+    expect(inSheet().getByRole('button', { name: /^Romans 5:8/ }).textContent, 'the verses around it are in English').toContain('But God demonstrates His own love toward us');
+  });
+
+  it('words still in English under that setting (the Study Bible, an edition on its way) have the menu', () => {
+    g.StateStore = { get: () => ({ settings: { translation: 'orig' } }) };
+    tapped('study:matthew-5:3', 'Blessed are the poor in spirit');
+    expect(tile(/Greek$/)).toBeTruthy();
+    expect(document.querySelector('.verse-sheet')).toBeNull();
+  });
+
+  it('two taps on such a word are full screen, as anywhere, and open nothing', () => {
+    Object.assign(g, shipped('words-john', 'strongs-greek'));
+    tapped('bible:john:3:16', 'οὕτως γὰρ ἠγάπησεν', 'el', 150);
+    expect(sheet()).toBeNull();
+    tap(1000, () => { document.dispatchEvent(new CustomEvent(FULLSCREEN_GESTURE_EVENT, { detail: { x: 50, y: 50 } })); });
+    expect(sheet()).toBeNull();
+    tap();
+    expect(sheet()).not.toBeNull();
+  });
+
+  it('says when the words could not come, and tries again', async () => {
+    let there = false;
+    vi.spyOn(OriginalText, 'load').mockImplementation(() => (there ? Promise.resolve() : Promise.reject(new Error('offline'))));
+    tapped('bible:john:3:16', 'For God so loved the world');
+    fireEvent.click(tile(/Greek$/));
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(sheet().textContent).toContain('Couldn’t load the Greek');
+    there = true;
+    Object.assign(g, shipped('words-john', 'strongs-greek'));
+    fireEvent.click(inSheet().getByRole('button', { name: 'Try again' }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(sheet().querySelectorAll('.ow-word')).toHaveLength(26);
   });
 });

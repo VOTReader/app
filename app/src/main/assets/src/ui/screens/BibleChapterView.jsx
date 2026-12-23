@@ -84,6 +84,10 @@ export function BibleChapterView(props) {
   const recordingTextShown = matchingRecording && isTranslationLoaded(translation);
   // rs1: the edition whose words are on the page, which a copied reference names (utils/passage-copy.js).
   const shownTranslation = isTranslationLoaded(translation) ? translation : 'nkjv';
+  // The Hebrew and Greek on the page: its words' meanings come with it, so a tap finds them there, offline too.
+  React.useEffect(() => {
+    if (!inert && shownTranslation === 'orig') OriginalText.load(book.id).catch(() => { /* the sheet asks again */ });
+  }, [inert, shownTranslation, book.id]);
   // RC.12: the hero line is the only sign of the switch, and a Listen started mid-chapter has it off-screen, so each
   // switch says so once (KJV on, the reader's own edition back on Close). A chapter that opens already switched
   // leaves it to the hero line; a swipe peek never speaks.
@@ -317,14 +321,14 @@ export function BibleChapterView(props) {
 
           {(() => {
             const headingsVisible = showSectionHeadings && !headingsFocusHidden;
-            // A Spanish edition's verses carry lang="es" once its text is on the page
-            // (until then translateVerse answers with the English NKJV).
-            const verseLang = isTranslationLoaded(translation) ? translationLang(translation) : undefined;
             const renderVerse = (v, vi) => {
               const vHlKey = bibleHlKey(book.id, chapter.num, v.n);
               const vText = translateVerse(book.id, chapter.num, v, translation);
+              // A Spanish, Hebrew or Greek verse says so once its text is on the page (until then translateVerse
+              // answers with the English NKJV).
+              const verseLang = translationLang(shownTranslation, vText);
               return (
-                <span key={vi} id={`v-${v.n}`} lang={verseLang} className={`verse${highlightedVerses.includes(v.n) ? " verse-surprise" : ""}`}>
+                <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} className={`verse${highlightedVerses.includes(v.n) ? " verse-surprise" : ""}`}>
                   {/* The space ends the number's word (rs1): "16For" was one word, so a long-press on a verse's
                       first word took its number too. app.css keeps it from collapsing at the end of the gutter
                       box (white-space: pre), where it shows nothing. */}

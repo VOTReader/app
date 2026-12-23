@@ -42,7 +42,7 @@ import { deviceCopy } from '../../utils/device-word.js';
 
 const LIBRARY_POINTS = [
   'Every volume and letter of The Volumes of Truth.',
-  'The whole Bible in fourteen translations, with two Restored Name editions and the Spanish Reina-Valera 1960.',
+  'The whole Bible in fourteen translations, with two Restored Name editions and the Spanish Reina-Valera 1960, and in Hebrew and Greek, word by word.',
   'Every PDF, Bible study and letter study.',
   'The Letters and the Bible, read aloud.',
 ];
@@ -88,6 +88,11 @@ function CreditsBody({ makers }) {
       <div className="ui-card ws3-credit about-net-credit">
         <p className="ws3-credit-title"><a className="ws3-credit-link" href="https://netbible.org" target="_blank" rel="noopener noreferrer">NET</a> Bible®</p>
         <p className="ws3-credit-text">Scripture quoted by permission. Quotations designated (NET) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L.L.C. <a className="ws3-credit-link" href="https://netbible.com" target="_blank" rel="noopener noreferrer">netbible.com</a> All rights reserved.</p>
+      </div>
+      {/* The words under a verse (tools/gen-original-words.py): CC BY 4.0, and Strong's Hebrew dictionary CC BY-SA, as our copy of it is. */}
+      <div className="ui-card ws3-credit about-words-credit">
+        <p className="ws3-credit-title">Hebrew and Greek</p>
+        <p className="ws3-credit-text">The words, their English and their grammar: <a className="ws3-credit-link" href="https://www.stepbible.org" target="_blank" rel="noopener noreferrer">STEPBible.org</a>, Tyndale House Cambridge, CC BY 4.0, adapted. Strong’s dictionaries (1890): Open Scriptures, CC BY-SA.</p>
       </div>
     </>
   );

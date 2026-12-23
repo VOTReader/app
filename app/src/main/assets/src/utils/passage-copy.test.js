@@ -247,6 +247,13 @@ describe('labels', () => {
     expect(translationTag('bible:john:3:16')).toBe('');
   });
 
+  it('the Hebrew and Greek are cited by the language the book was written in', () => {
+    g.StateStore = { get: () => ({ settings: { copyScripture: 'translation', translation: 'orig' } }) };
+    expect(translationTag('bible:genesis:1:1')).toBe(' (Hebrew)');
+    expect(translationTag('bible:john:3:16')).toBe(' (Greek)');
+    expect(passageReference(['bible:john:7'])).toBe('John 7 (Greek)');
+  });
+
   /* cite-r (Corbin 2026-10-26): "When copy pasting, nkjv r and KJV R should drop the R". A copy or share
      out of a restored-name edition cites the edition it restores; the app's own labels keep the R. */
   it('a restored-name edition is cited by the edition it restores: NKJV-R as NKJV, KJV-R as KJV', () => {

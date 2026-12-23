@@ -20,9 +20,10 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { isTranslationLoaded, translationLabel } from '../data/translations.js';
+import { BIBLE_BOOKS } from '../data/canon-books.js';
 import { useStoreVersion } from '../hooks/use-store-version.js';
 
-/** Bytes of each edition's file (src/data/bible-<code>.js); offline-editions.test.js checks them against the files. */
+/** Bytes of each edition's files (editionFiles); offline-editions.test.jsx checks them against the files. */
 export const EDITION_BYTES = {
   rnkjv: 181184,
   web: 4593893,
@@ -37,10 +38,17 @@ export const EDITION_BYTES = {
   net: 4616670,
   gnv: 4743673,
   ebr: 4976176,
+  orig: 20267429,
 };
 
 /** @param {string} code */
 export function editionUrl(code) { return './src/data/bible-' + code + '.js'; }
+
+/** All an edition opens offline with: its text, and for the Hebrew and Greek what each word means (original-words.js). @param {string} code */
+export function editionFiles(code) {
+  const words = code === 'orig' ? ['strongs-hebrew', 'strongs-greek', ...BIBLE_BOOKS.map((b) => 'words-' + b[0])] : [];
+  return [editionUrl(code), ...words.map((name) => './src/data/' + name + '.js')];
+}
 
 /** The editions that live in a file of their own: every shipped option but NKJV, in the picker's order. */
 export function editionCodes() {
@@ -86,7 +94,7 @@ function _supported() {
 
 /** @param {string} code */
 async function _cached(code) {
-  try { return !!(await caches.match(editionUrl(code))); } catch (_e) { return false; }
+  try { return (await Promise.all(editionFiles(code).map((url) => caches.match(url)))).every(Boolean); } catch (_e) { return false; }
 }
 
 /** @returns {Promise<{ have: string[], missing: string[] }>} */
@@ -129,10 +137,13 @@ export const OfflineEditions = {
       for (const code of todo) {
         let ok = false;
         try {
-          const res = await fetch(editionUrl(code));
-          // The worker has put the file in its cache before it answers (corpusFirst awaits the put).
-          if (res.body && typeof res.body.cancel === 'function') { try { await res.body.cancel(); } catch (_e) { /* done with it */ } }
-          ok = res.ok && await _cached(code);
+          for (const url of editionFiles(code)) {
+            const res = await fetch(url);
+            // The worker has put the file in its cache before it answers (corpusFirst awaits the put).
+            if (res.body && typeof res.body.cancel === 'function') { try { await res.body.cancel(); } catch (_e) { /* done with it */ } }
+            if (!res.ok) throw new Error(url + ' ' + res.status);
+          }
+          ok = await _cached(code);
         } catch (_e) { ok = false; }
         if (!ok) {
           const now = await _read();
@@ -166,7 +177,7 @@ export const OfflineEditions = {
 export function editionShownLabel(code) {
   const c = code || 'nkjv';
   const label = translationLabel(c);
-  if (c === 'nkjv' || isTranslationLoaded(c)) return label;
+  if (c === 'nkjv' || c === 'orig' || isTranslationLoaded(c)) return label;   // 'orig' is missing until every word's meaning is here; its text may be
   return _state.missing.includes(c) ? label + ' · NKJV until it downloads' : label;
 }
 

@@ -1,5 +1,5 @@
 // @ts-nocheck — free-var globals stubbed per test; only render-affecting props passed
-/* BibleChapterView — a Spanish edition's verses say they are Spanish (es1).
+/* BibleChapterView — a Spanish, Hebrew or Greek edition's verses say what they are (es1).
    The app is English (<html lang="en">). With the Reina-Valera 1960 chosen, each
    verse carries lang="es" from the registry (translationLang), so a screen reader
    speaks it in Spanish while the headings and menus around it stay English. Until
@@ -20,7 +20,7 @@ import { BibleChapterView } from './BibleChapterView.jsx';
 const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'useMarkAsRead', 'useModalRegistry', 'OT_BOOK_IDS', 'HighlightableText', 'bibleHlKey',
-  'LinkIcon', 'BookmarkIcon', 'TRANSLATION_OPTIONS', 'BIBLE_RVR',
+  'LinkIcon', 'BookmarkIcon', 'TRANSLATION_OPTIONS', 'BIBLE_RVR', 'BIBLE_ORIG', 'OriginalText',
 ];
 let priorScrollIntoView;
 
@@ -74,6 +74,17 @@ describe('BibleChapterView — lang on a Spanish edition\'s verses (es1)', () =>
     const v = container.querySelector('#v-16');
     expect(v.textContent).toContain('(nkjv)');
     expect(v.hasAttribute('lang')).toBe(false);
+  });
+  it('Hebrew reads from the right, Greek from the left, and the words’ meanings come with the chapter', () => {
+    globalThis.OriginalText = { load: vi.fn(() => Promise.resolve()) };
+    globalThis.BIBLE_ORIG = { john: { 3: [{ n: 16, text: 'οὕτως γὰρ ἠγάπησεν ὁ θεὸς' }] } };
+    const { container, rerender } = render(view('orig'));
+    const v = () => container.querySelector('#v-16');
+    expect([v().getAttribute('lang'), v().getAttribute('dir')]).toEqual(['el', null]);
+    expect(globalThis.OriginalText.load).toHaveBeenCalledWith('john');
+    globalThis.BIBLE_ORIG = { john: { 3: [{ n: 16, text: 'וַיֹּאמֶר אֱלֹהִים' }] } };
+    rerender(view('orig'));
+    expect([v().getAttribute('lang'), v().getAttribute('dir')]).toEqual(['he', 'rtl']);
   });
   it('leaves English editions to the page\'s own language', () => {
     const { container } = render(view('nkjv'));
