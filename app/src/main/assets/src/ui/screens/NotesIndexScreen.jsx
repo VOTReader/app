@@ -7,6 +7,7 @@
    bundle-d fills — one copy of each law, and no second module state. */
 import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
 import { composeNotesExport, notesExportFilename, shareNotesExport } from '../../utils/notes-export.js';
+import { shareNote } from '../../utils/share-note.js';
 import { clearNoteDraft } from '../../utils/note-draft.js';
 import { deleteNoteWithUndo, noteCanKeepHighlight } from '../../utils/annotation-undo.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
@@ -294,7 +295,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
       { id: 'edit', icon: 'pen', label: 'Edit note', onSelect: () => (onEditNote ? onEditNote(note.groupId) : onOpenNote(note.groupId)) },
       { id: 'move', icon: 'journal', label: 'Move to a notebook', value: nbs.length ? (nbs.length === 1 ? nbs[0].name : countOf(nbs.length, 'notebook')) : 'Not in one',
         onSelect: () => { if (onMoveNote) onMoveNote(note.groupId); } },
-      { id: 'share', icon: 'share', label: 'Share', onSelect: () => exportNotes(noteSourceLabel(note), [note]) },
+      { id: 'share', icon: 'share', label: 'Share', onSelect: () => { void shareNote(note, (typeof AnnotationStore !== 'undefined' && AnnotationStore.getByGroup(note.groupId)) || []); } },
       { id: 'delete', icon: 'trash', label: 'Delete note', danger: true, onSelect: () => setNoteToDelete(note) },
     );
     if (!onMoveNote) return acts.filter((a) => a.id !== 'move');

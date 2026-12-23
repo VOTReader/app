@@ -3,13 +3,10 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
-import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { noteCanKeepHighlight, deleteNoteWithUndo, sayNoteSaved } from '../../utils/annotation-undo.js';
 import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
-import { shareText, shareLinkSetting, LINK_NAME, offerOtherLink } from '../../utils/copy-share.js';
-import { passageSourceFor } from '../../utils/passage-copy.js';
-import { sharedText, canSwapLink } from '../../utils/share-ending.js';
+import { noteAnchor, shareNote } from '../../utils/share-note.js';
 import { relativeDate } from '../../utils/dates.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
@@ -119,7 +116,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     return null;
   }
   const color = note.color || 'yellow';
-  const anchor = normalizeExcerptDisplay(note.fullText || segs.map(s => s.ann.text || '').join(' … '));
+  const anchor = noteAnchor(note, segs);
   const truncatedAnchor = anchor.length > 220 ? anchor.slice(0, 220) + '…' : anchor;
 
   // A "fresh" note = opened straight into edit mode with no saved body yet.
@@ -215,44 +212,8 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     onClose();
   };
 
-  // A15: the outcome is reported, never swallowed. The note stays open on
-  // screen, so a refusal points the reader at its text rather than at a
-  // second sheet; a cancelled native share stays quiet.
-  const share = () => {
-    // n6-08: the passage travels with a link (since 2026-11-11 the link alone), as the
-    // selection Share's does (A8); the link names the passage, never the
-    // note, and the reader's own journal sends the words alone.
-    // U07.2: the passage goes in quotes with its reference (Copy's: "John 3:16 (NKJV)") and the reader's words as
-    // "My note:", so the note can't read as part of the verse.
-    // share-fn (Corbin 2026-10-25): the link is the website's where the passage has a
-    // page there, as the selection's Share sends, unless Share Includes says App Link.
-    // SHARE1 (Corbin 2026-11-12): what follows is Settings > Sharing > When I share (utils/share-ending.js), named by
-    // the note's first and last blocks ("John 3:16-18"); "My note:" sits between the quote and it.
-    const keys = [...new Set(segs.map((s) => s.key))];
-    const source = passageSourceFor(keys.length > 1 ? [keys[0], keys[keys.length - 1]] : keys, anchor.split(' … ').map((l) => l.split(/\s+/)));
-    const textFor = (/** @type {'app' | 'site'} */ w) => sharedText(anchor, source, { action: 'share', target: w, note: note.body || '' });
-    // ODDS1: where the text sent carries a link that has another (SHARE1's canSwapLink), the note after a share closed again
-    // names it and offers the other (FEAT1's), as the selection's Share does.
-    const which = shareLinkSetting();
-    const text = textFor(which);
-    const other = canSwapLink(source, 'share') ? /** @type {'app' | 'site'} */ (which === 'site' ? 'app' : 'site') : null;
-    const otherText = other ? textFor(other) : '';
-    shareText(text).then((outcome) => {
-      if (typeof showToast !== 'function') return;
-      if (other && outcome !== 'failed') {
-        offerOtherLink(which, outcome, () => shareText(otherText).then((again) => {
-          if (again === 'copied-instead') showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: 'Copied with the ' + LINK_NAME[other] + ' link. Paste it where you want to share it.' });
-        }));
-        return;
-      }
-      if (outcome === 'copied-instead') {
-        showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: 'Copied instead. Paste the note where you want to share it.' });
-      } else if (outcome === 'failed') {
-        showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: 'Couldn’t share or copy. Select the note’s text to copy it by hand.', durationMs: 6000, ariaLive: 'assertive' });
-      }
-    });
-  };
-
+  // The note stays open on screen, so a refused share can point the reader at its text (utils/share-note.js).
+  const share = () => { void shareNote(note, segs); };
 
   // r-note / r-note-view (the UI pass, mock v2 readers): one bottom sheet. Writing: a title, the words as a
   // quote, the text area, "Colour" (style switch, blank + ten), a Notebook row, Cancel | Save. Reading: the

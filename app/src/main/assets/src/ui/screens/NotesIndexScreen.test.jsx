@@ -310,6 +310,24 @@ describe('NotesIndexScreen — a note’s menu', () => {
     delete window.navHandoff;
   });
 
+  /* 2026-12-23: one note went out as an export document ("# John 3:16 / 1 note · Exported ..."), while the note's own
+     sheet sent the passage and the thought. */
+  it('Share sends the passage and what the reader wrote, as the note’s own sheet does', async () => {
+    localStorage.setItem('vot-notes-tab', 'all-notes');
+    const sent = /** @type {any[]} */ ([]);
+    const orig = Object.getOwnPropertyDescriptor(navigator, 'share');
+    Object.defineProperty(navigator, 'share', { configurable: true, value: (/** @type {any} */ d) => { sent.push(d); return Promise.resolve(); } });
+    const note = window.NoteStore.list()[0];
+    window.AnnotationStore = { getByGroup: () => [{ key: 'bible:john:3:16', ann: { text: 'For God so loved' } }] };
+    try {
+      const { getAllByRole } = render(<NotesIndexScreen {...props} />);
+      fireEvent.click(getAllByRole('button', { name: /^Note options/ })[0]);
+      fireEvent.click(rowNamed(document.body, 'Share'));
+      await act(async () => { await Promise.resolve(); });
+      expect(sent[0].text).toBe('"' + (note.fullText || 'For God so loved') + '"\n\nMy note: ' + note.body + '\n\nJohn 3:16');
+    } finally { if (orig) Object.defineProperty(navigator, 'share', orig); else delete /** @type {any} */ (navigator).share; }
+  });
+
   it('Delete note asks first, then removes the note (no highlight to keep)', () => {
     localStorage.setItem('vot-notes-tab', 'all-notes');
     const remove = vi.fn(), removeGroup = vi.fn();
