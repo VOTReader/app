@@ -60,6 +60,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
       if (document.activeElement === ta && ta.selectionEnd === ta.value.length) middle.scrollTop += Math.max(0, ta.getBoundingClientRect().bottom + 4 - middle.getBoundingClientRect().bottom);
     });
     ro.observe(middle);
+    ro.observe(ta);   // once the sheet is as tall as it gets, only the box still grows
     return () => ro.disconnect();
   }, [mode]);
 

@@ -176,6 +176,9 @@ describe('journal-styles — the page written on is the page read', () => {
     expect(of('html.kb-up .jrn-ebar', 'bottom')).toBe('max(var(--keyboard-height, 0px), var(--inset-bottom, 0px))');
     expect(of('.screen-scroll:has(.jrn-ebar)', 'scroll-padding-bottom')).toBe('84px');
   });
+  it('the bar shows no scrollbar of its own (a strip along the keyboard on a phone)', () => {
+    expect(of('.jrn-ebar', 'scrollbar-width')).toBe('none');
+  });
 });
 
 describe('journal-styles — New entry at large text (intuit-fix-180)', () => {

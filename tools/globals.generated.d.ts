@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 516 distinct identifiers.
+// Total: 517 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -70,7 +70,6 @@ declare const BIBLE_WEB: any;
 declare const BIBLE_YLT: any;
 declare const BOOKS: any;
 declare const BOOKS_RESTORED: any;
-declare const BOOK_ALIASES: any;
 declare const BOOK_INDEX: any;
 declare const BibleChapterView: any;
 declare const BibleStudyChapterView: any;
@@ -94,6 +93,7 @@ declare const ChapterView: any;
 declare const ConfirmStrip: any;
 declare const DataSafety: any;
 declare const DiagnosticLog: any;
+declare const EntryDate: any;
 declare const ErrorBoundary: any;
 declare const ExpandableText: any;
 declare const FontPickerRow: any;
@@ -271,6 +271,7 @@ declare const WTLB_SCRIPTURES: any;
 declare const WTLB_TWO: any;
 declare const WelcomedFlagStore: any;
 declare const WriteScreen: any;
+declare const WrittenRefs: any;
 declare const WtlbEntryView: any;
 declare const _CROSS_CHAPTER_TAIL: any;
 declare const _NAV_ICONS: any;
@@ -543,7 +544,6 @@ interface Window {
   BIBLE_YLT: any;
   BOOKS: any;
   BOOKS_RESTORED: any;
-  BOOK_ALIASES: any;
   BOOK_INDEX: any;
   BibleChapterView: any;
   BibleStudyChapterView: any;
@@ -568,6 +568,7 @@ interface Window {
   ConfirmStrip: any;
   DataSafety: any;
   DiagnosticLog: any;
+  EntryDate: any;
   ErrorBoundary: any;
   ExpandableText: any;
   FontPickerRow: any;
@@ -752,6 +753,7 @@ interface Window {
   WTLB_TWO: any;
   WelcomedFlagStore: any;
   WriteScreen: any;
+  WrittenRefs: any;
   WtlbEntryView: any;
   _CROSS_CHAPTER_TAIL: any;
   _NAV_ICONS: any;

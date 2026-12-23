@@ -320,12 +320,12 @@
   R('.jrn-saved-ind { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); padding: 0 var(--sp-1); margin-left: auto; }');
   // Sweep item 8: the block being written keeps the plain page (no grey box behind a paragraph); the caret marks it.
   // The bottom bar: Insert (gold) + Photo, Voice, Excerpt, above the system bar and any player.
-  R('.jrn-ebar { position: fixed; left: 0; right: 0; bottom: calc(max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px)); z-index: 40; display: flex; gap: var(--sp-2); padding: 10px 12px 12px; background: var(--bg); border-top: 1px solid var(--hairline); overflow-x: auto; }');
+  R('.jrn-ebar { position: fixed; left: 0; right: 0; bottom: calc(max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px)); z-index: 40; display: flex; gap: var(--sp-2); padding: 10px 12px 12px; background: var(--bg); border-top: 1px solid var(--hairline); overflow-x: auto; scrollbar-width: none; }');
   // On the web the keyboard covers the page's foot: the bar stands on the keyboard, where it is wanted most, and the
   // line being written is kept clear of it.
   R('html.kb-up .jrn-ebar { bottom: max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)); }');
   R('.screen-scroll:has(.jrn-ebar) { scroll-padding-bottom: 84px; }');
-  R('.jrn-ebar .ui-btn { flex: 0 0 auto; gap: 6px; }');
+  R('.jrn-ebar .ui-btn { flex: 0 0 auto; gap: 6px; padding-inline: min(14px, 3.05vw); }');   // the four whole at 360 px
   R('.jrn-ebar-say { flex: 1; align-self: center; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }');
   // intuit-fix #68: at large text the bar still scrolls; its far edge fades so a cut button reads as more, not broken.
   R('.vot-large-text .jrn-ebar { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }');

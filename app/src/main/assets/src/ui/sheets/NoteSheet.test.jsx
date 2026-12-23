@@ -89,6 +89,22 @@ describe('NoteSheet while writing', () => {
     expect(middle.contains(box)).toBe(true);
     expect(middle.contains(screen.getByRole('button', { name: 'Save' }))).toBe(false);
   });
+  it('a line added at the end is brought up whole, also once the sheet is as tall as it gets', () => {
+    setupStores({ body: 'Saved note' });
+    /** @type {{ cb: () => void, seen: Element[] }[]} */ const made = [];
+    vi.stubGlobal('ResizeObserver', class { constructor(cb) { this.seen = []; this.cb = cb; made.push(this); } observe(el) { this.seen.push(el); } unobserve() {} disconnect() {} });
+    try {
+      const { container } = render(<NoteSheet groupId="g1" startInEditMode onClose={() => {}} />);
+      const ta = screen.getByLabelText('Note text');
+      const middle = /** @type {HTMLElement} */ (container.querySelector('.rd-note-middle'));
+      const ro = made.find((o) => o.seen.includes(ta));
+      expect(ro && ro.seen).toEqual([middle, ta]);
+      ta.getBoundingClientRect = () => /** @type {any} */ ({ bottom: 300 });
+      middle.getBoundingClientRect = () => /** @type {any} */ ({ bottom: 270 });
+      ro.cb();
+      expect(middle.scrollTop).toBe(34);
+    } finally { vi.unstubAllGlobals(); }
+  });
 });
 
 describe('NoteSheet empty-note action', () => {
