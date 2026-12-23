@@ -95,12 +95,14 @@ describe('a plan day', () => {
 describe('the calls, on the tab on screen', () => {
   it('open, turn and side trip change the tab, one patch each', () => {
     let t = tab({ screen: 'reading-plans' }); let n = 0;
-    setReadingHost({ tab: () => t, patch: (p) => { n++; t = { ...t, ...(typeof p === 'function' ? p(t) : p) }; } });
+    const reopen = vi.fn();
+    setReadingHost({ tab: () => t, patch: (p) => { n++; t = { ...t, ...(typeof p === 'function' ? p(t) : p) }; }, reopen });
     const id = () => readingOf(t).list.id; expect(id()).toBe(''); expect(turnPage('next')).toBe(false);
     openReadingList('plan:r1:6', P('genesis:16')); expect(id()).toBe('plan:r1:6');
     expect(turnPage('next')).toBe(true); expect(t.chapterNum).toBe(17); expect(turnPage('prev')).toBe(true); expect(turnPage('prev')).toBe(false);
-    t = { ...t, screen: 'bible-ch', bookId: 'john', chapterNum: 3, fromLetterStack: [...t.fromLetterStack, { sourceScreen: 'bible-ch', sourceBookId: 'genesis', sourceChapterNum: 16, destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 3 } }] };
+    t = { ...t, screen: 'bible-ch', bookId: 'john', chapterNum: 3, fromLetterStack: [...t.fromLetterStack, { sourceScreen: 'bible-ch', sourceBookId: 'genesis', sourceChapterNum: 16, sourceSheet: { tab: 'related' }, destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 3 } }] };
     returnToReadingList(); expect(t).toMatchObject({ bookId: 'genesis', chapterNum: 16 }); expect(n).toBe(4);
+    expect(reopen.mock.calls.map(([e]) => e.sourceSheet)).toEqual([{ tab: 'related' }]);   // the verse's sheet it was opened from
   });
   it('the engine, once up, does the turning', () => { const turn = vi.fn(() => true); setPageEngine({ turn }); expect(turnPage('prev')).toBe(true); expect(turn).toHaveBeenCalledWith('prev'); });
 });

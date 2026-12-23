@@ -210,7 +210,7 @@ export function returnPatch(tab) {
 
 /* ── the calls the app uses, on the tab on screen ── */
 
-/** @typedef {{ tab: () => any, patch: (p: any) => void }} Host */
+/** @typedef {{ tab: () => any, patch: (p: any) => void, reopen?: (entry: any) => void }} Host  reopen: the note or the verse's sheet a page was left from */
 /** @type {Host | null} */
 let _host = null;
 /** App hands over the tab on screen (hooks/use-page-turns.js). @param {Host | null} host */
@@ -221,5 +221,10 @@ export function readingHost() { return _host; }
 /** Read `place` in the list `id`: it opens there, and Back returns to this screen. @param {string} id @param {Place} place @param {string} [title] */
 export function openReadingList(id, place, title) { if (_host) _host.patch((/** @type {any} */ t) => openPatch(t, id, place, title)); }
 
-/** Back from a side trip to the list's page. */
-export function returnToReadingList() { if (_host) _host.patch(returnPatch); }
+/** Back from a side trip to the list's page, with what stood open over it. */
+export function returnToReadingList() {
+  if (!_host) return;
+  const tab = _host.tab(), d = _stackDepth(tab);
+  if (d >= 0 && _host.reopen) _host.reopen(tab.fromLetterStack[tab.fromLetterStack.length - 1 - d]);
+  _host.patch(returnPatch);
+}

@@ -5,6 +5,7 @@ import { listIsOver, readingOf, placesUnder, setReadingHost } from '../utils/rea
 import { plansLeft } from '../utils/plan-nav.js';
 import { keepView, viewsOver } from '../utils/tab-view.js';
 import { readsHere } from '../ui/pager/reader-frame.jsx';
+import { reopenFrom } from './use-from-letter-stack.js';
 
 /**
  * @param {{ activeTab: any, updateActiveTab: (patchOrFn: any) => void, tabs?: any[], activeTabIdx?: number }} args
@@ -19,7 +20,7 @@ export function usePageTurns({ activeTab, updateActiveTab, tabs = [], activeTabI
   // Handed over in the first render too: the screen under App is drawn in it, and a screen that keeps its pages in the tab
   // (Reading plans) asks for them as it mounts.
   const host = React.useRef(/** @type {import('../utils/reading-list.js').Host | null} */ (null));
-  if (!host.current) { host.current = { tab: () => now.current.activeTab, patch: (p) => now.current.updateActiveTab(p) }; setReadingHost(host.current); }
+  if (!host.current) { host.current = { tab: () => now.current.activeTab, patch: (p) => now.current.updateActiveTab(p), reopen: reopenFrom }; setReadingHost(host.current); }
   React.useLayoutEffect(() => {
     setReadingHost(host.current);
     return () => setReadingHost(null);
