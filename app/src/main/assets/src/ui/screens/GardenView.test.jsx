@@ -563,6 +563,50 @@ describe('GardenView — where am I, without looking', () => {
   });
 });
 
+describe('GardenView — the phone\'s Back, which Chrome spends on leaving full screen', () => {
+  let full;
+  const go = (el) => act(() => { full = el; document.dispatchEvent(new Event('fullscreenchange')); vi.advanceTimersByTime(300); });
+  const open = (ua) => {
+    vi.useFakeTimers();
+    vi.stubGlobal('navigator', new Proxy(navigator, { get: (t, k) => (k === 'userAgent' ? ua : Reflect.get(t, k)) }));
+    full = null;
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => full });
+    setupGardenGlobals(mkPos());
+    const onBack = vi.fn();
+    render(<GardenView page={5} onPageChange={() => {}} onBack={onBack} tier="1600" />);
+    go(document.documentElement);
+    return onBack;
+  };
+  const PHONE = 'Mozilla/5.0 (Linux; Android 10; K) Chrome/159.0.0.0 Mobile';
+  afterEach(() => { delete document.fullscreenElement; vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+  it('leaves the Garden at the first press', () => {
+    const onBack = open(PHONE);
+    expect(onBack).not.toHaveBeenCalled();
+    go(null);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('brings the bars back when they are put away, and closes a sheet that is open, and stays', () => {
+    const onBack = open(PHONE);
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+    go(null);
+    expect(screen.getByRole('button', { name: 'Full screen' })).toBeTruthy();
+    const dismiss = vi.fn();
+    vi.stubGlobal('modalRegistry', { isAnyOpen: () => true, peek: () => ({ dismiss }) });
+    go(document.documentElement);
+    go(null);
+    expect(dismiss).toHaveBeenCalledWith('back');
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it('an iPad, where a swipe down leaves full screen too, stays in the Garden', () => {
+    const onBack = open('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.0 Safari/605.1.15');
+    go(null);
+    expect(onBack).not.toHaveBeenCalled();
+  });
+});
+
 describe('GardenView — pinch must not leak into the swipe test (gap-garden-viewer-and-image-cache-5)', () => {
   // g.tapStartX/Y is written only by onTouchStart's single-finger branch and
   // was never invalidated once a second finger arrives and the gesture

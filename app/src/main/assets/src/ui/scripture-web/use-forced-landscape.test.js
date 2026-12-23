@@ -5,7 +5,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import * as React from 'react';
-import { useForcedLandscape, EXIT_SETTLE_MS } from './use-forced-landscape.js';
+import { useForcedLandscape } from './use-forced-landscape.js';
+import { EXIT_SETTLE_MS } from '../../hooks/use-fullscreen-exit.js';
 
 let full = null;
 let shown = 'visible';

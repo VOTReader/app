@@ -10,6 +10,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 import { createPageEngine } from '../pager/page-engine.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
+import { useFullscreenExit } from '../../hooks/use-fullscreen-exit.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 import { gardenLetterAt, gardenLetters, gardenMayCrawl, gardenSizes, gardenSizesNote, gardenSmall, getGardenTier } from '../../utils/garden.js';
 
@@ -389,6 +390,13 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     byTap.current = false;
     if (to) to.focus({ preventScroll: true });
   }, [bare]);
+  // Chrome on a phone spends the first Back on leaving full screen: it does what Back means here, and closes what is open
+  // first. Only there: an iPad leaves full screen by a swipe down as well, and a computer says itself what its Esc does.
+  useFullscreenExit(() => {
+    if (!/Android/.test(navigator.userAgent)) return;
+    const top = typeof modalRegistry !== 'undefined' && modalRegistry.isAnyOpen() ? modalRegistry.peek() : null;
+    if (top) top.dismiss('back'); else if (bare) setBare(false); else onBack();
+  });
 
   // A turned page is said ("Page 8 of 209, I AM GOD": the letter its words are from is all of it a voice can tell), a beat
   // after the press, when the voice has done with the button, and gone again so it is no stop of its own. Not while the

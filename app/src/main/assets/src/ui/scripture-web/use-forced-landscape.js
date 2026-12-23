@@ -11,6 +11,7 @@
    coordinates into the rotated screen's own CSS space. */
 
 import { rotatePointer } from '../../utils/scripture-web/geometry.js';
+import { useFullscreenExit } from '../../hooks/use-fullscreen-exit.js';
 
 /** The longest short side, CSS px, that is a phone's (Q11): past it a portrait viewport is a
  * tablet or a window, and keeps its own orientation. */
@@ -30,9 +31,6 @@ export function wantsRotation() {
     return typeof window.matchMedia === 'function' && !!window.matchMedia('(pointer: coarse)').matches;
   } catch (_e) { return false; }
 }
-
-/** How long a fullscreen exit waits to see the page still shown before it counts as leaving (ms). */
-export const EXIT_SETTLE_MS = 250;
 
 /**
  * @param {() => void} schedule  the frame loop's (use-frame-scheduler.js)
@@ -102,32 +100,8 @@ export function useForcedLandscape(schedule, onLeave) {
     };
   }, []);
 
-  // The browser's way out of fullscreen is the way out of the web (the hub's seam walk F4,
-  // 2026-10-22). Chrome on a phone spends the first Back on leaving fullscreen, and the page
-  // never sees it: the web stayed up in a cramped 705x274 strip under the browser's bars, and
-  // two more presses got out. Fullscreen comes in only with the web (immersive, above) and
-  // nothing in it leaves fullscreen, so its end while the web is up means the reader asked out:
-  // leave, as Esc already does on a desktop. Leaving the app ends fullscreen too, so the exit
-  // counts only if the page is still shown a moment later.
-  const onLeaveRef = React.useRef(onLeave);
-  onLeaveRef.current = onLeave;
-  React.useEffect(() => {
-    if (typeof document === 'undefined') return undefined;
-    let held = !!document.fullscreenElement;
-    let timer = 0;
-    const onChange = () => {
-      const now = !!document.fullscreenElement;
-      if (held && !now) {
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-          if (document.visibilityState === 'visible' && !document.fullscreenElement && onLeaveRef.current) onLeaveRef.current();
-        }, EXIT_SETTLE_MS);
-      }
-      held = now;
-    };
-    document.addEventListener('fullscreenchange', onChange);
-    return () => { clearTimeout(timer); document.removeEventListener('fullscreenchange', onChange); };
-  }, []);
+  // The browser's way out of fullscreen is the way out of the web, as Esc is on a desktop.
+  useFullscreenExit(onLeave);
 
   // loc() reads the rotation from a ref so it can stay identity-stable; keep
   // that ref in step with the state it mirrors, and repaint
