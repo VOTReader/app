@@ -23,7 +23,7 @@
      since browsers block programmatic .click() outside one), Tier B.3
      fullscreen (the zoom trio and the base64 import picker are retired, dead-code-docs-n1), Tier C recording (MediaRecorder + AnalyserNode,
      the JournalRecordingSheet code consolidated here; mime webm/opus →
-     ogg/opus → "error:unsupported-codec", no wav fallback).
+     ogg/opus → mp4, in Safari mp4 first, no wav fallback).
    Web back-nav (planned as W1.5) lives in use-android-back.js and the
    modal registry's Escape dispatcher, not here. Still a placeholder:
    haptic (Category 4).
@@ -661,10 +661,10 @@ function webPickImportFile() {
 // - MediaStream tracks are .stop()-ed on every exit path (stop / cancel /
 //   error) per [[mediastream-track-cleanup]] — leaked tracks keep the mic
 //   indicator active + hardware allocated.
-// - Mime negotiation strictly webm/opus → ogg/opus → 'error:unsupported-codec'
-//   per [[mediarecorder-mime-policy]] — NO wav fallback (would 10× per-memo
-//   storage size). Existing 4-candidate list (webm-no-codec, mp4) intentionally
-//   removed in favor of the policy memo's discipline.
+// - Mime negotiation webm/opus → ogg/opus → mp4 (in Safari mp4 first: before
+//   18.4 it records nothing else) → 'error:unsupported-codec', per
+//   [[mediarecorder-mime-policy]] — NO wav fallback (would 10× per-memo
+//   storage size).
 
 const _webRecorder = {
   /** @type {any} */ mediaStream: null,
@@ -768,21 +768,23 @@ function webNativeRecordStart() {
   if (typeof MediaRecorder === 'undefined') return 'error:no-MediaRecorder';
   if (!_webRecorder.mediaStream) return 'error:no-stream';
 
-  // Strict mime negotiation per [[mediarecorder-mime-policy]]
-  const candidates = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus'];
+  // Safari before 18.4 records mp4 and nothing else, and one that knows webm still plays mp4 on every Apple phone the
+  // note may move to: there it is mp4 (AAC, as the Android app records), elsewhere opus.
+  const opus = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus'];
+  const candidates = /^Apple/.test(navigator.vendor || '') ? ['audio/mp4', ...opus] : [...opus, 'audio/mp4'];
   let mime = '';
   for (const c of candidates) {
     if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) { mime = c; break; }
   }
   if (!mime) {
-    // Neither opus codec available — surface clean error, DO NOT fall back to wav
+    // None of them — surface clean error, DO NOT fall back to wav
     _webRecorderCleanup();
     return 'error:unsupported-codec';
   }
 
   /** @type {any} */ let rec;
   try {
-    rec = new MediaRecorder(_webRecorder.mediaStream, { mimeType: mime });
+    rec = new MediaRecorder(_webRecorder.mediaStream, mime === 'audio/mp4' ? { mimeType: mime, audioBitsPerSecond: 96000 } : { mimeType: mime });
   } catch (e) {
     _webRecorderCleanup();
     return 'error:' + ((/** @type {any} */ (e) && /** @type {any} */ (e).message) || e);
@@ -806,7 +808,8 @@ function webNativeRecordStart() {
     // _webRecorder.chunks) cannot invalidate it.
     const finalMime = _webRecorder.mime || mime;
     const blob = new Blob(_webRecorder.chunks, { type: finalMime });
-    const durMs = _webRecorder.accumulatedMs;
+    // 'recording' still: the browser stopped it by itself (the microphone was taken away)
+    const durMs = _webRecorder.accumulatedMs + (_webRecorder.state === 'recording' ? Date.now() - _webRecorder.startTimeMs : 0);
     _fireRecordingComplete(null, durMs, finalMime, blob);
     _webRecorderCleanup();
   };
@@ -819,6 +822,7 @@ function webNativeRecordStart() {
     if (AudioCtx) {
       const ctx = new AudioCtx();
       _webRecorder.audioContext = ctx;
+      if (ctx.state === 'suspended' && ctx.resume) ctx.resume().catch(() => {});   // Safari: the tap is spent on the microphone's question
       const source = ctx.createMediaStreamSource(_webRecorder.mediaStream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;

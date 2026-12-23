@@ -1008,7 +1008,44 @@ describe('PlatformBridge — Web recording (MediaRecorder + AnalyserNode)', () =
     expect(mockMediaRecorderCtor).toHaveBeenCalledWith(mockStream, { mimeType: 'audio/ogg;codecs=opus' });
   });
 
-  it('nativeRecordStart returns "error:unsupported-codec" when NEITHER webm/opus NOR ogg/opus supported (no wav fallback)', async () => {
+  // 2026-12-23: only webm and ogg were asked for, and Safari before 18.4 records neither: every such iPhone read
+  // "This browser can't record. Try another browser." WebKit's MediaRecorderProvider::isSupported (7615 to 7620) takes mp4 alone.
+  describe('mp4', () => {
+    const vendor = (/** @type {string} */ value) => Object.defineProperty(globalThis.navigator, 'vendor', { value, configurable: true });
+    afterEach(() => { delete (/** @type {any} */ (globalThis.navigator)).vendor; });
+    /** @param {string} who @param {string[]} supported */
+    const chosen = async (who, supported) => {
+      vendor(who);
+      setupMediaRecorderMock(supported);
+      bridge = await importBridge();
+      bridge.requestMicPermission();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(bridge.nativeRecordStart()).toBe('ok');
+      return mockMediaRecorderCtor.mock.calls[0][1].mimeType;
+    };
+    it('an iPhone that records mp4 and nothing else records mp4', async () => {
+      expect(await chosen('Apple Computer, Inc.', ['audio/mp4'])).toBe('audio/mp4');
+    });
+    it('an iPhone that knows webm too still records mp4, which an older one can play', async () => {
+      expect(await chosen('Apple Computer, Inc.', ['audio/webm;codecs=opus', 'audio/mp4'])).toBe('audio/mp4');
+    });
+    it('Chrome, which can do both, stays with opus', async () => {
+      expect(await chosen('Google Inc.', ['audio/webm;codecs=opus', 'audio/mp4'])).toBe('audio/webm;codecs=opus');
+    });
+  });
+
+  it('a recording the browser ends by itself has its length', async () => {
+    const done = vi.fn();
+    /** @type {any} */ (globalThis.window).__onNativeRecordingComplete = done;
+    bridge.requestMicPermission();
+    await new Promise((r) => setTimeout(r, 0));
+    bridge.nativeRecordStart();
+    await new Promise((r) => setTimeout(r, 40));
+    recOnStop();
+    expect(done.mock.calls[0][1]).toBeGreaterThanOrEqual(35);
+  });
+
+  it('nativeRecordStart returns "error:unsupported-codec" when none of webm, ogg and mp4 is supported (no wav fallback)', async () => {
     setupMediaRecorderMock([]);  // nothing supported
     bridge = await importBridge();
     bridge.requestMicPermission();
