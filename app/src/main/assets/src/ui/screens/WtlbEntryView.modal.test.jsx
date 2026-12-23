@@ -27,6 +27,7 @@ import * as ReactDOM from 'react-dom';
 import { WtlbEntryView } from './WtlbEntryView.jsx';
 import { LibraryNav } from '../components/LibraryNav.jsx';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
+import { navHandoff } from '../../utils/nav-handoff.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY; } }; });
@@ -164,8 +165,21 @@ describe('WtlbEntryView: a footnote of the entry\'s own', () => {
     expect(sheet().className).toContain('open');
     expect(sheet().textContent).toContain('I AM COME');
     fireEvent.click([...sheet().querySelectorAll('.note-acts button')].find((b) => b.textContent === 'Read letter'));
-    expect(onInAppLink).toHaveBeenCalledWith(expect.objectContaining(link), { sourceLetterTitle: ENTRY.title, sourceVolumeLabel: 'Part Two' });
+    expect(onInAppLink).toHaveBeenCalledWith(expect.objectContaining(link), { sourceLetterTitle: ENTRY.title, sourceVolumeLabel: 'Part Two', sourceNote: { num: '*' } });
     expect(modalRegistry.isAnyOpen()).toBe(false);
+  });
+
+  it('back from the page it opened, the card is open again; a hand-off for another page is left alone', () => {
+    navHandoff.set('reopenFootnote', { page: ENTRY.id, note: { ref: 'Matthew 4:4', site: null } });
+    renderEntry({});
+    expect(sheet().className).toContain('open');
+    expect(document.querySelector('[data-note-open]').textContent).toContain('Matthew 4:4');
+    expect(navHandoff.peek('reopenFootnote')).toBeNull();
+    cleanup();
+    navHandoff.set('reopenFootnote', { page: 'another-page', note: { num: '*' } });
+    renderEntry({});
+    expect(modalRegistry.isAnyOpen()).toBe(false);
+    navHandoff.clear('reopenFootnote');
   });
 });
 

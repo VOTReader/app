@@ -92,6 +92,9 @@ import { anchorAfterBack } from '../utils/scroll-key.js';
 import { atTextEnd } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
 
+/** How long a page a link opened is only looked at (the app on the screen). */
+const LOOK_MS = 180000;
+
 /** Is the page on the screen a page being read whose last line he has not come to? Asked as a link in it is followed. @param {any} place */
 function midPage(place) {
   const col = typeof __scrollEl === 'undefined' ? null : /** @type {any} */ (__scrollEl);
@@ -99,20 +102,23 @@ function midPage(place) {
 }
 
 /**
- * share-fn: the footnote a tap-through left from, handed back to the page it lives on
- * (navHandoff 'reopenFootnote', which LetterView matches against its letter.id), or null.
+ * share-fn: the note a tap-through left from (a footnote, or a passage's card), handed back to the page it
+ * lives on (navHandoff 'reopenFootnote', which useNoteReopen matches against that page's id), or null.
  * A Bible study's chapter is a LetterView page whose letter.id is the CHAPTER's id
  * (BibleStudyChapterView's shim); the entry's sourceLetterId there is only the letter the
  * app had open before, so naming it missed the chapter's own footnote and left the hand-off
  * for that earlier letter, whose footnote of the same number opened the next time it was
  * read (reading-flow hunt, 2026-11-04). Both Back paths (the pill, hardware Back) use this.
  * @param {any} entry  a fromLetterStack entry
- * @returns {{ letterId: string, num: string } | null}
+ * @returns {{ page: string, note: import('../ui/components/NoteCard.jsx').NoteItem } | null}
  */
 export function reopenFootnoteOf(entry) {
-  if (!entry || entry.sourceFootnote == null) return null;
-  const page = entry.sourceScreen === 'bible-study-chapter' ? entry.sourceStudyChapterId : entry.sourceLetterId;
-  return page ? { letterId: page, num: entry.sourceFootnote } : null;
+  // sourceFootnote: the number alone, in a tab kept from an earlier version
+  const note = entry && (entry.sourceNote || (entry.sourceFootnote != null ? { num: entry.sourceFootnote } : null));
+  if (!note) return null;
+  const page = entry.sourceScreen === 'bible-study-chapter' ? entry.sourceStudyChapterId
+    : entry.sourceScreen === 'matthew-ch' ? 'matthew-' + entry.sourceChapterNum : entry.sourceLetterId;
+  return page ? { page, note } : null;
 }
 
 /**
@@ -283,7 +289,17 @@ export function useFromLetterStack({
   const backHint = _hintOf(_liveTop);
   const backActive = !!_liveTop;
   // A page a link opened from the middle of another, not turned from since: a look at something in the page he is reading.
-  const aside = !!_liveTop && !!_liveTop.midway && !_liveTop.turned;
+  const look = _liveTop && _liveTop.midway && !_liveTop.turned ? _liveTop : null;
+  // A look that lasts is reading: after three minutes on it, the app on the screen, it is the page he is on, and
+  // Continue goes on with it, not with the page he left (back on that page, with that one again).
+  const [readOn, setReadOn] = React.useState(/** @type {any} */ (null));
+  React.useEffect(() => {
+    if (!look || look === readOn) return undefined;
+    let left = LOOK_MS / 5000;
+    const clock = setInterval(() => { if (document.visibilityState !== 'hidden' && --left <= 0) { clearInterval(clock); setReadOn(look); } }, 5000);
+    return () => clearInterval(clock);
+  }, [look, readOn]);
+  const aside = !!look && look !== readOn;
   // TABS3: the same two for ANOTHER place of this tab (a swipe neighbour, drawn as it will be): top is the entry as
   // the turn there would hand it on.
   /** @param {any} place @param {any} [top] @returns {{ backHint: any, backActive: boolean }} */

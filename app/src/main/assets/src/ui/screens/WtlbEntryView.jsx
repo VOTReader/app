@@ -27,6 +27,7 @@ import { highlightExcerptInDom } from '../../utils/highlight.jsx';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand, stickyCover } from '../components/MiniTitleBand.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
+import { useNoteReopen } from '../../hooks/use-note-place.js';
 import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
@@ -83,7 +84,7 @@ export function WtlbEntryView(props) {
   // A passage opened from its card: navigateToLink owns the verse's flash, the "Back to …" pill and Android Back.
   const goToScriptureRef = onNavigateToLink ? (/** @type {any} */ endpoint) => {
     setNote(null);
-    onNavigateToLink(endpoint, { sourceLetterTitle: entry.title, sourceVolumeLabel: partLabel || null });
+    onNavigateToLink(endpoint, { sourceLetterTitle: entry.title, sourceVolumeLabel: partLabel || null, sourceNote: note });
   } : null;
   const wtlbMainRef = React.useRef(null);
   /* The entry's title: the voice's place before its first timed row (the
@@ -258,6 +259,7 @@ export function WtlbEntryView(props) {
     if (!inert) AudioPlayer.prewarm(volKey, entry.id);
   }, [volKey, entry.id, inert]);
   React.useEffect(() => { setNote(null); }, [entry.id, inert]);   // a page left behind keeps nothing open
+  useNoteReopen(entry.id, inert, setNote);
 
   const _attrCollectionLabel = (volStr) => {
     if (!volStr) return null;
@@ -528,7 +530,7 @@ export function WtlbEntryView(props) {
 
       {/* The card floats on <body>, so a page beside the one being read would put a second one there. */}
       {!inert && <NoteCard id="wtlb-note" item={note} footnotes={footnotes} lookup={lookupVerse} onClose={() => setNote(null)} onGoToRef={goToScriptureRef}
-        onInAppLink={onInAppLink ? (/** @type {any} */ link) => { setNote(null); onInAppLink(link, { sourceLetterTitle: entry.title, sourceVolumeLabel: partLabel || null }); } : null} />}
+        onInAppLink={onInAppLink ? (/** @type {any} */ link) => { setNote(null); onInAppLink(link, { sourceLetterTitle: entry.title, sourceVolumeLabel: partLabel || null, sourceNote: note }); } : null} />}
     </ScreenLayout>
   );
 }

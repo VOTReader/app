@@ -378,7 +378,7 @@ describe('useAndroidBack — P1-12 History tap-through return path', () => {
     const props = baseProps({ screen: 'vot-one-letter', fromLetterRef: { current: stack }, backActive: true });
     renderHook(() => useAndroidBack(props));
     window.handleAndroidBack();
-    expect(window.navHandoff.set).toHaveBeenCalledWith('reopenFootnote', { letterId: 'grace-and-the-law-ch7', num: '8' });
+    expect(window.navHandoff.set).toHaveBeenCalledWith('reopenFootnote', { page: 'grace-and-the-law-ch7', note: { num: '8' } });
     expect(props.setStudyChapterId).toHaveBeenCalledWith('grace-and-the-law-ch7');
     expect(props.setScreen).toHaveBeenCalledWith('bible-study-chapter');
   });

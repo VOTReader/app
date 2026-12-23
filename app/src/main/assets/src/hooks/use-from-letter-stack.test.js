@@ -122,6 +122,23 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
     col.innerHTML = '';
   });
 
+  it('a look that lasts three minutes on the screen is reading, and time in the background is not', () => {
+    vi.useFakeTimers();
+    const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      /** @type {any} */ (globalThis).__scrollEl = col;
+      const h = setup(john);
+      act(() => { h.result.current.pushFromLetter(entry()); });
+      act(() => { vi.advanceTimersByTime(600000); });
+      expect(h.result.current.aside).toBe(true);
+      seen.mockReturnValue('visible');
+      act(() => { vi.advanceTimersByTime(170000); });
+      expect(h.result.current.aside).toBe(true);
+      act(() => { vi.advanceTimersByTime(15000); });
+      expect(h.result.current.aside).toBe(false);
+    } finally { seen.mockRestore(); vi.useRealTimers(); }
+  });
+
   it('a page turned to from there is reading on', () => {
     expect(follow(john, { turned: true }).aside).toBe(false);
   });
@@ -221,7 +238,7 @@ describe('useFromLetterStack — tapThroughBack', () => {
     const { result } = setup();
     act(() => { result.current.pushFromLetter({ sourceScreen: 'vot-seven-letter', sourceLetterId: 'proclaim', sourceFootnote: '2' }); });
     act(() => { result.current.tapThroughBack(); });
-    expect(navHandoff.peek('reopenFootnote')).toEqual({ letterId: 'proclaim', num: '2' });
+    expect(navHandoff.peek('reopenFootnote')).toEqual({ page: 'proclaim', note: { num: '2' } });
     navHandoff.clear('reopenFootnote');
     act(() => { result.current.pushFromLetter({ sourceScreen: 'vot-seven-letter', sourceLetterId: 'proclaim', sourceFootnote: null }); });
     act(() => { result.current.tapThroughBack(); });
@@ -236,19 +253,23 @@ describe('useFromLetterStack — tapThroughBack', () => {
     const { result } = setup();
     act(() => { result.current.pushFromLetter({ sourceScreen: 'bible-study-chapter', sourceLetterId: 'keep-the-passover', sourceStudyId: 'grace-and-the-law', sourceStudyChapterId: 'grace-and-the-law-ch7', sourceFootnote: '8' }); });
     act(() => { result.current.tapThroughBack(); });
-    expect(navHandoff.peek('reopenFootnote')).toEqual({ letterId: 'grace-and-the-law-ch7', num: '8' });
+    expect(navHandoff.peek('reopenFootnote')).toEqual({ page: 'grace-and-the-law-ch7', note: { num: '8' } });
     navHandoff.clear('reopenFootnote');
   });
 });
 
 describe('reopenFootnoteOf', () => {
   it('names the page the footnote lives on, or nothing', () => {
-    expect(reopenFootnoteOf({ sourceScreen: 'vot-seven-letter', sourceLetterId: 'proclaim', sourceFootnote: '2' })).toEqual({ letterId: 'proclaim', num: '2' });
-    expect(reopenFootnoteOf({ sourceScreen: 'bible-study-chapter', sourceLetterId: 'x', sourceStudyChapterId: 'purity-ch1', sourceFootnote: '3' })).toEqual({ letterId: 'purity-ch1', num: '3' });
+    expect(reopenFootnoteOf({ sourceScreen: 'vot-seven-letter', sourceLetterId: 'proclaim', sourceFootnote: '2' })).toEqual({ page: 'proclaim', note: { num: '2' } });
+    expect(reopenFootnoteOf({ sourceScreen: 'bible-study-chapter', sourceLetterId: 'x', sourceStudyChapterId: 'purity-ch1', sourceFootnote: '3' })).toEqual({ page: 'purity-ch1', note: { num: '3' } });
     expect(reopenFootnoteOf({ sourceScreen: 'bible-study-chapter', sourceLetterId: 'x', sourceStudyChapterId: null, sourceFootnote: '3' })).toBeNull();
     expect(reopenFootnoteOf({ sourceScreen: 'vot-seven-letter', sourceLetterId: null, sourceFootnote: '2' })).toBeNull();
     expect(reopenFootnoteOf({ sourceScreen: 'vot-seven-letter', sourceLetterId: 'proclaim', sourceFootnote: null })).toBeNull();
     expect(reopenFootnoteOf(null)).toBeNull();
+    // a passage's card, and the Matthew study's, whose page is its chapter
+    const passage = { ref: 'John 3:16', site: null };
+    expect(reopenFootnoteOf({ sourceScreen: 'wtlb-one-letter', sourceLetterId: 'the-way', sourceNote: passage })).toEqual({ page: 'the-way', note: passage });
+    expect(reopenFootnoteOf({ sourceScreen: 'matthew-ch', sourceLetterId: 'x', sourceChapterNum: 5, sourceNote: passage })).toEqual({ page: 'matthew-5', note: passage });
   });
 });
 

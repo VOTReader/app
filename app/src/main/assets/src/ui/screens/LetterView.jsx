@@ -23,6 +23,7 @@ import { studyTitleParts, chapterTitleParts, isFigureRow, headingRepeatsName } f
 import { prophecyCardsOf, ProphecyPlace } from '../components/ProphecyGroup.jsx';
 import { StudyFigure, studyFigureKind } from '../components/StudyFigure.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
+import { useNoteReopen } from '../../hooks/use-note-place.js';
 import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
 import { useListView } from '../components/LibraryList.jsx';
 import { AddendumHeadLines } from '../components/AddendumHead.jsx';
@@ -171,15 +172,8 @@ export function LetterView(props) {
     } else {
       setHighlightExcerpt(null);
     }
-    // share-fn: Back from a letter opened inside one of this letter's footnotes
-    // opens that footnote again.
-    const reopen = window.navHandoff.peek('reopenFootnote');
-    if (reopen && reopen.letterId === letter.id) {
-      window.navHandoff.clear('reopenFootnote');
-      if (letter.footnotes && letter.footnotes[reopen.num]) setNote({ num: reopen.num });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- letter.id is the identity (footnotes are corpus data)
   }, [letter.id, inert]);
+  useNoteReopen(letter.id, inert, setNote);
 
   React.useEffect(() => {
     if (!highlightExcerpt) return;
@@ -253,13 +247,13 @@ export function LetterView(props) {
   // (from-letter stack); the meta names THIS letter for the pill.
   const goToScriptureRef = onNavigateToLink ? (/** @type {any} */ endpoint) => {
     setNote(null);
-    onNavigateToLink(endpoint, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel || null });
+    onNavigateToLink(endpoint, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel || null, sourceNote: note });
   } : null;
 
-  // A page a note links to. share-fn: the push names the footnote the card shows, so Back opens it again.
+  // A page a note links to. share-fn: the push names the note the card shows, so Back opens it again.
   const openNoteLink = onInAppLink ? (/** @type {any} */ link) => {
     setNote(null);
-    onInAppLink(link, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel, sourceFootnote: note ? note.num : null });
+    onInAppLink(link, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel, sourceNote: note });
   } : null;
 
   const fnProps = { onFnClick: openFn, onScripClick: openRef, onLetterClick, onInAppLink: wrappedInAppLink, studyMode, footnotes: studyMode ? letter.footnotes : null, highlightText: highlightExcerpt };

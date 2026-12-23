@@ -54,12 +54,12 @@
      pendingScrollFlash string (the pendingScrollHlKey to flash) | null
         writer: use-shared-passage-link (a shared letter passage, U07.6)
         reader: use-dom-annotation-sync (take when the scroll finds the block: one pulse)
-     reopenFootnote     {letterId, num} | null
+     reopenFootnote     {page, note} | null
         writer: use-from-letter-stack / use-android-back (Back from a page opened
-                inside a footnote: its push carried sourceFootnote, share-fn).
-                letterId is the PAGE's id, as LetterView's letter.id: a Bible
+                out of a note's card: its push carried sourceNote, share-fn).
+                page is the PAGE's id, as LetterView's letter.id: a Bible
                 study chapter's own id there (reopenFootnoteOf)
-        reader: LetterView (peek on mount; opens that footnote's sheet again, then clears)
+        reader: useNoteReopen, on the three pages with notes (peek on mount; opens that card again, then clears)
      openAtTop          string (the screen's scroll key: 'home') | null
         writer: TabBar (the Read tab) / HomeBtn, just before they go Home
         reader: use-scroll-memory (take on every change of screen: that screen opens at its top, not at its place)

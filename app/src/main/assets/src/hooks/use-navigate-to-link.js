@@ -261,6 +261,7 @@ export function useNavigateToLink({
       sourceJournalEntryId: journalEntryId,
       sourceLetterTitle: (meta && meta.sourceLetterTitle) || null,
       sourceVolumeLabel: (meta && meta.sourceVolumeLabel) || null,
+      sourceNote: (meta && meta.sourceNote) || null,   // the note its "Read chapter" was tapped in: Back opens it again
       // `silent` suppresses the pill but not the back target — History links
       // are the one pill-less path (agent design; see useFromLetterStack).
       silent: !!(meta && meta.silent),

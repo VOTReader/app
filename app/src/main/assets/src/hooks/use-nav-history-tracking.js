@@ -55,7 +55,8 @@
      aside (optional)
        A link in the middle of another page opened this one (useFromLetterStack).
        The visit is recorded `aside`: Continue reading goes on with the page he
-       left, not with it (HomeScreen continueEntry).
+       left, not with it (HomeScreen continueEntry). A look that lasts stops
+       being one, and the visit is recorded again without the word.
 
    READS FROM GLOBAL SCOPE (cross-bundle, like the rest of the app):
      MATTHEW              — _matthew() result, attached via _entry-b
@@ -106,6 +107,7 @@ export function useNavHistoryTracking({
      Set ONLY on a successful record, which is what makes the retry below
      safe: an unrecorded position keeps re-evaluating on later renders. */
   const recordedKeyRef = React.useRef(/** @type {string | null} */ (null));
+  const recordedAsideRef = React.useRef(false);   // it was written as a look; once it is more than that, it is written again
   // A visit is delimited by leaving its nav position, not by component
   // lifetime. Without this, study → index → that same study could never
   // record its return visit because `recordedKeyRef` retained the old key.
@@ -138,9 +140,9 @@ export function useNavHistoryTracking({
       recordedKeyRef.current = null;
       lastNavKeyRef.current = navKey;
     }
-    if (recordedKeyRef.current === navKey) return;
+    if (recordedKeyRef.current === navKey && (aside || !recordedAsideRef.current)) return;
     /** Mark this position recorded — called only where an entry was written. */
-    const done = () => { recordedKeyRef.current = navKey; };
+    const done = () => { recordedKeyRef.current = navKey; recordedAsideRef.current = aside; };
 
     if (screen === 'matthew-ch' && chapterNum) {
       // Q8.2: MATTHEW is lazy-loaded. Landing here via saved tab state runs

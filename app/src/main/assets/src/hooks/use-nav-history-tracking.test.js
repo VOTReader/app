@@ -123,6 +123,16 @@ describe('useNavHistoryTracking — a page a link opened', () => {
     expect(visit(true).aside).toBe(true);
     expect(visit(false)).not.toHaveProperty('aside');
   });
+
+  it('a look that became reading is recorded once more, without the word, and only once', () => {
+    const props = { ...baseProps(), screen: 'matthew-ch', chapterNum: 5 };
+    const h = renderHook((/** @type {any} */ p) => useNavHistoryTracking({ ...props, ...p }), { initialProps: { aside: true } });
+    h.rerender({ aside: true });
+    expect(props.addToHistory).toHaveBeenCalledTimes(1);
+    h.rerender({ aside: false }); h.rerender({ aside: false }); h.rerender({ aside: true });
+    expect(props.addToHistory).toHaveBeenCalledTimes(2);
+    expect(props.addToHistory.mock.calls[1][0]).not.toHaveProperty('aside');
+  });
 });
 
 describe('useNavHistoryTracking — matthew-ch branch', () => {

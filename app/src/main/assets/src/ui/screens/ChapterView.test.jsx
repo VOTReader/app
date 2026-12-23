@@ -221,7 +221,7 @@ describe('ChapterView: Further study opens the pages the app has', () => {
     fireEvent.click(rows[0]);
     expect(onNavigateToLink).toHaveBeenCalledTimes(1);
     expect(onNavigateToLink.mock.calls[0][0]).toMatchObject({ screen: 'answers-entry', letterId: 'regarding-marriage' });
-    expect(onNavigateToLink.mock.calls[0][1]).toEqual({ sourceLetterTitle: 'Matthew 2', sourceVolumeLabel: 'Study Bible' });
+    expect(onNavigateToLink.mock.calls[0][1]).toEqual({ sourceLetterTitle: 'Matthew 2', sourceVolumeLabel: 'Study Bible', sourceNote: null });
   });
 
   it('a page the app does not have stays a link to the web', () => {
@@ -269,7 +269,7 @@ describe('ChapterView: a cited scripture opens on the note card', () => {
       expect(card()).toBeNull();
       expect(onNavigateToLink).toHaveBeenCalledWith(
         { type: 'bible', bookId: 'john', chapter: 3, verse: 16 },
-        { sourceLetterTitle: 'Matthew 2', sourceVolumeLabel: 'Study Bible' },
+        { sourceLetterTitle: 'Matthew 2', sourceVolumeLabel: 'Study Bible', sourceNote: { ref: expect.any(String) } },
       );
       cleanup();
       renderCh({ onNavigateToLink: null, showStudy: true });   // a host with nowhere to go offers none

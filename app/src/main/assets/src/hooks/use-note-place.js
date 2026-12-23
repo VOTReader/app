@@ -26,6 +26,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { scrollBehavior } from '../utils/reduced-motion.js';
+import { navHandoff } from '../utils/nav-handoff.js';
 
 /** What opens a note. */
 const OPENERS = '.fn-ref, .inline-scrip-ref, .wtlb-cite, .scripture-ref, .inline-note-scripture';
@@ -51,6 +52,34 @@ export function numberInText(num) {
   if (num == null) return null;
   const root = pageScroller() || document;
   return /** @type {HTMLElement | null} */ (root.querySelector('.fn-ref[data-fn-num="' + String(num).replace(/"/g, '\\"') + '"]'));
+}
+
+/** The reference in the page a card without a number was opened from: the one with those words nearest the middle of
+ *  the screen, or null. @param {string | undefined} ref @returns {HTMLElement | null} */
+function refInText(ref) {
+  if (!ref) return null;
+  const mid = window.innerHeight / 2;
+  const far = (/** @type {Element} */ el) => Math.abs(el.getBoundingClientRect().top - mid);
+  const says = (/** @type {Element} */ el) => {   // "(John 3:16)", or the study's row "5:27Exodus 20:14"; not "1 John 3:16"
+    const t = (el.textContent || '').replace(/[\s)]+$/, '');
+    return t.endsWith(ref) && t.charAt(t.length - ref.length - 1) !== ' ';
+  };
+  const same = [...(pageScroller() || document).querySelectorAll(OPENERS)].filter(says);
+  return /** @type {HTMLElement | null} */ (same.sort((a, b) => far(a) - far(b))[0] || null);
+}
+
+/**
+ * Back from a page opened out of a note's card: that card is open again (navHandoff 'reopenFootnote', written by both
+ * ways back). Called after the page's own effect that shuts the note of the page before.
+ * @param {string} page @param {boolean} inert @param {(note: import('../ui/components/NoteCard.jsx').NoteItem) => void} setNote
+ */
+export function useNoteReopen(page, inert, setNote) {
+  React.useEffect(() => {
+    const back = inert ? null : navHandoff.peek('reopenFootnote');
+    if (!back || back.page !== page) return;
+    navHandoff.clear('reopenFootnote');
+    setNote({ ...back.note });
+  }, [page, inert, setNote]);
 }
 
 /** Its row in the list at the page's end. @param {string | number | null | undefined} num @returns {HTMLElement | null} */
@@ -132,7 +161,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     if (!item) return undefined;
     const tap = tapRef.current;
     const fresh = tap && tap.el.isConnected && performance.now() - tap.at < TAP_MS ? tap.el : null;
-    light(fresh || numberInText(item.num));
+    light(fresh || (item.num != null ? numberInText(item.num) : refInText(item.ref)));
     if (item.from === 'list') bringToMiddle(anchorRef.current, rail || !cardRef.current ? undefined : cardRef.current.offsetTop);
     else if (!rail) keepClear();
     if (rail && anchorRef.current) { levelRef.current = item.from === 'list' ? window.innerHeight / 2 : anchorRef.current.getBoundingClientRect().top; standLevel(); }

@@ -17,6 +17,7 @@ import { studyLinkEndpoint } from '../../utils/study-links.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
+import { useNoteReopen } from '../../hooks/use-note-place.js';
 import { VerseNotesMark, notesOnVerse, useOpenVerseNotes } from '../components/VerseNotes.jsx';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
@@ -34,6 +35,7 @@ export function ChapterView(props) {
   /* The passage open from the study's notes (NoteCard.jsx). */
   const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
   const openCite = (/** @type {{ cite: string }} */ s) => setNote({ ref: s.cite });
+  useNoteReopen(book.id + '-' + chapter.num, inert, setNote);
   /* A reference opened from a note's commentary ("(Matthew 11:14)") need not be among the study's own passages. */
   const lookupVerse = (/** @type {string} */ ref) => MATTHEW_NKJV[ref] || (typeof lookupVersesFromBooks === 'function' ? lookupVersesFromBooks(ref) : null) || null;
   const [highlightedVerses, setHighlightedVerses] = React.useState([]);   // the landed verses, 4 s: where a read-along starts
@@ -55,6 +57,7 @@ export function ChapterView(props) {
     onNavigateToLink(endpoint, {
       sourceLetterTitle: chapterRef(chapter.num),
       sourceVolumeLabel: 'Study Bible',
+      sourceNote: note,
     });
   } : null;
   // A study a note names opens the same way. The note's words are drawn once (StaticSubtree), so they hold this one function.
