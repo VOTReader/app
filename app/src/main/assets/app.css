@@ -5331,6 +5331,9 @@
     .lib-screen { max-width: 45rem; margin: 0 auto; padding: var(--sp-1) var(--gutter) var(--sp-8); box-sizing: border-box; }
     .lib-seg { margin-bottom: var(--sp-3); }
     .lib-search { margin-bottom: 0; }
+    .lib-search input::-webkit-search-cancel-button { display: none; }
+    .lib-search-clear { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-right: calc(-1 * var(--sp-3)); padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; }
+    .lib-search .lib-search-clear svg { width: 18px; height: 18px; color: inherit; }
     .lib-qline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-2); margin: 14px 2px var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .vot-large-text .lib-qline { row-gap: 6px; }
     /* the number always, what is counted where there is room for it (it wraps under the one line shown): the title says it too */
@@ -5760,6 +5763,8 @@
     .picker-verse-selectable.is-selected { border-radius: 4px; background: var(--accent-soft); box-shadow: 0 0 0 5px var(--accent-soft); }
     .is-selected .picker-verse-num { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 6px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); vertical-align: 0.15em; }
     .ui-field.picker-find-bar { flex-shrink: 0; margin: 0 var(--gutter) 8px; padding-right: 4px; border-bottom: 0; }
+    /* the browser's own x, in the page's ink instead of its blue */
+    .picker-find-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: linear-gradient(45deg, transparent 47%, var(--text-2) 47% 53%, transparent 53%), linear-gradient(-45deg, transparent 47%, var(--text-2) 47% 53%, transparent 53%); background-size: 14px 14px; background-position: center; background-repeat: no-repeat; }
     .rd-field .picker-find-count { font-family: var(--font-ui); font-size: var(--ts-meta); letter-spacing: 0; color: var(--text-2); }
     .rd-field .picker-find-nav { display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; color: var(--text-1); }
     .link-sidebar-overlay { position: fixed; inset: 0; z-index: 8000; display: flex; align-items: flex-end; justify-content: center; padding-top: var(--inset-top, 0px); padding-bottom: max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)); background: var(--scrim); animation: selectSheetBackdropIn 0.2s ease; }

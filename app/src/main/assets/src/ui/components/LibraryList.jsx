@@ -81,7 +81,8 @@ function useFittingPlaceholder(ref, full) {
 }
 
 /**
- * The search pill: a muted icon and a type=search field. Its placeholder shortens to its first word only where the
+ * The search pill: a muted icon, a type=search field, and an x while it holds words, which leaves the keyboard as it was.
+ * Enter puts the keyboard away: the list under it has answered already. Its placeholder shortens to its first word only where the
  * whole one would be cut (fittingPlaceholder); the field's accessible name is always the whole one.
  * @param {{ placeholder: string, label?: string, value: string, onChange: (v: string) => void, className?: string }} props
  */
@@ -91,8 +92,9 @@ export function ListSearch({ placeholder, label, value, onChange, className = ''
   return (
     <label className={'ui-field lib-search' + (className ? ' ' + className : '')}>
       <UiIcon name="search" />
-      <input ref={ref} type="search" placeholder={shown} aria-label={label || placeholder} value={value}
-        onChange={(e) => onChange(e.target.value)} />
+      <input ref={ref} type="search" enterKeyHint="search" placeholder={shown} aria-label={label || placeholder} value={value}
+        onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); }} />
+      {value ? <button type="button" className="lib-search-clear" aria-label="Clear search" onMouseDown={(e) => e.preventDefault()} onClick={() => onChange('')}><UiIcon name="x" size="sm" /></button> : null}
     </label>
   );
 }

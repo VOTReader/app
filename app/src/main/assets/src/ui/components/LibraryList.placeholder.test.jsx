@@ -3,7 +3,7 @@
    360 px phone Chrome cut "Search history" to "Search hi…". The placeholder shortens to its first word only where the
    whole one does not fit; the field's accessible name keeps every word. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, act } from '@testing-library/react';
+import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { ListSearch, fittingPlaceholder } from './LibraryList.jsx';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -25,6 +25,22 @@ describe('fittingPlaceholder', () => {
 });
 
 describe('ListSearch', () => {
+  it('an x stands in it while it holds words: one tap empties it and the keyboard stays; Enter puts the keyboard away', () => {
+    const typed = [];
+    const { container, rerender } = render(<ListSearch placeholder="Search notes" value="" onChange={(v) => typed.push(v)} />);
+    const clear = () => container.querySelector('button[aria-label="Clear search"]');
+    expect(clear()).toBeNull();
+    rerender(<ListSearch placeholder="Search notes" value="still waters" onChange={(v) => typed.push(v)} />);
+    const input = container.querySelector('input');
+    input.focus();
+    expect(fireEvent.mouseDown(clear())).toBe(false);   // the tap does not take the focus from the field
+    fireEvent.click(clear());
+    expect(typed).toEqual(['']);
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(document.activeElement).not.toBe(input);
+  });
+
   it('in jsdom (no layout) the field shows its whole placeholder and is named by it', () => {
     const { container } = render(<ListSearch placeholder="Search history" value="" onChange={() => {}} />);
     const input = container.querySelector('input');
