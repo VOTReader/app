@@ -26,6 +26,9 @@ import { DownloadStrip, stripModel } from '../components/DownloadStrip.jsx';
 import { DownloadQueue } from '../components/DownloadQueue.jsx';
 import { countOf, readerName } from '../../utils/download-tree.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { SongKeep } from '../../utils/song-keep.js';
+import { songCountLabel } from '../components/SongParts.jsx';
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 
 export { REMOVED_TOAST_ID };
 /** Rows an opened group shows before "Show all 30". */
@@ -241,7 +244,7 @@ function StorageCard({ used, songs, free }) {
         <strong className="dl-store-big">{used ? formatBytes(used) : 'Nothing yet'}</strong>
         {free >= 0 ? <span className="dl-store-free">{formatBytes(free) + ' free'}</span> : null}
       </div>
-      <p className="dl-store-line">{used ? [deviceCopy('On this phone · plays offline'), songs ? 'songs ' + formatBytes(songs) : ''].filter(Boolean).join(' · ') : deviceCopy('On this phone')}</p>
+      <p className="dl-store-line">{used ? [deviceCopy('On this phone · plays offline'), songs && songs < used ? 'songs ' + formatBytes(songs) : ''].filter(Boolean).join(' · ') : deviceCopy('On this phone')}</p>
       <div className="ui-progress dl-store-bar" aria-hidden="true">
         {used && all > 0 ? <span style={{ width: Math.max(1.5, (used / all) * 100) + '%' }} /> : null}
       </div>
@@ -276,7 +279,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   const [tab, setTab] = React.useState(() => {
     if (at) return at.tab;
     const p = off && typeof off.pending === 'function' ? off.pending() : { busy: 0, failed: [] };
-    return off && (off.items().length || p.busy || p.failed.length) ? 'phone' : 'choose';
+    return off && (off.items().length || SongKeep.keptIds().length || p.busy || p.failed.length) ? 'phone' : 'choose';
   });
   const [focus] = React.useState(() => (at && at.focus) || null);
   const [asking, setAsking] = React.useState(/** @type {null | { kind: 'all' } | { kind: 'branch', id: string }} */ (null));
@@ -287,7 +290,10 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   const readerOf = React.useMemo(() => readerLookup(), []);
   const sections = shelfSections(items, readerOf);
   const total = off ? off.totalBytes() : 0;
-  const songs = off && typeof off.songItems === 'function' ? off.songItems().reduce((n, it) => n + (it.bytes || 0), 0) : 0;
+  // The songs on the phone are SongKeep's to count: in a browser they are a store of their own, and this screen said
+  // "Nothing is on this phone yet" over forty of them.
+  useStoreVersion(SongKeep);
+  const songIds = SongKeep.keptIds(), songs = SongKeep.bytesOf(songIds);
   const free = off ? off.freeBytes() : -1;
   const many = (/** @type {number} */ n) => countOf(n, 'recording');
   const recordings = sections.reduce((n, s) => n + s.branches.reduce((m, b) => m + b.rows.length, 0), 0);
@@ -329,6 +335,9 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
       AudioPlayer.playTrack({ key: it.key, title: it.title, url: it.url, sub: null, readerCode: reader, partLabel: null });
     }
   };
+  // The songs come off on their own page, so with some here this button is not "everything".
+  const removeAllWord = songIds.length ? 'Remove all recordings' : 'Remove everything';
+  const openKeptSongs = () => { const open = /** @type {any} */ (window).__openSongs; if (typeof open === 'function') open([{ k: 'list', v: 'kept' }], 'Downloads'); };
   const tabs = (
     <div className="ui-seg dl-tabs" role="tablist" aria-label="Downloads">
       {/** @type {Array<['choose' | 'phone', string]>} */ ([['choose', 'Choose'], ['phone', deviceCopy('On this phone')]]).map(([id, name]) => (
@@ -437,7 +446,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
       </div>
     );
   };
-  const asked = asking && asking.kind === 'all' ? { title: 'Remove everything?', n: recordings, noun: 'recording', bytes: total }
+  const asked = asking && asking.kind === 'all' ? { title: removeAllWord + '?', n: recordings, noun: 'recording', bytes: total }
     : askedBranch ? { title: 'Remove ' + askedBranch.title + '?', n: askedBranch.rows.length, noun: askedBranch.noun, bytes: askedBranch.bytes } : null;
   const doRemove = () => {
     if (!off || !asking) return;
@@ -463,6 +472,11 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
             </p>
           ) : null}
 
+          {songIds.length ? (
+            <ListGroup label="Songs of the Letters" className="dl-phone">
+              <ListRow noLead title="Songs" meta={songCountLabel(songIds.length) + ' · ' + formatBytes(songs)} onClick={openKeptSongs} />
+            </ListGroup>
+          ) : null}
           {branchesAll.length ? (
             <>
               {running ? (
@@ -477,11 +491,11 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
               {/* With one recording its own bin is the whole job (Codex critique of the built screens, 2026-09-24). */}
               {recordings > 1 && !running ? (
                 <div className="dl-remove-all">
-                  <UiButton kind="text" danger icon="trash" onClick={() => setAsking({ kind: 'all' })}>Remove everything</UiButton>
+                  <UiButton kind="text" danger icon="trash" onClick={() => setAsking({ kind: 'all' })}>{removeAllWord}</UiButton>
                 </div>
               ) : null}
             </>
-          ) : (
+          ) : songIds.length ? null : (
             <EmptyState icon="phone" title={deviceCopy("Nothing is on this phone yet")}
               text="In Choose, tap what you want, then tap Download. It then plays offline too."
               action={off ? { label: 'Choose downloads', onClick: () => setTab('choose') } : null} />

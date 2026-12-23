@@ -10,6 +10,7 @@ import {
   OfflineCollectionMark, TrackOnPhone, downloadWhenOnline, formatBytes, 
 } from './OfflineAudioControls.jsx';
 import { AudioOfflineScreen, groupShelf, openDownloadsAt } from '../screens/AudioOfflineScreen.jsx';
+import { SongKeep } from '../../utils/song-keep.js';
 
 const U = (id) => 'https://github.com/VOTReader/votreader-assets/releases/download/audio-v1/' + id + '.mp3';
 const T = (id, extra = {}) => ({ key: 'one:' + id, title: 'Letter ' + id, url: U(id), ...extra });
@@ -369,6 +370,31 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
       'Ruth0 of 2 chapters · the rest are on their way',
       'Volume Two1 of 2 recordings · the rest are on their way',
     ]);
+  });
+
+  it('songs kept on the phone are on this screen: counted in its total, a row that opens their list, never "Nothing is on this phone yet"', () => {
+    fakeStore();
+    vi.spyOn(SongKeep, 'keptIds').mockReturnValue(['a', 'b']);
+    vi.spyOn(SongKeep, 'bytesOf').mockReturnValue(9e6);
+    window.__openSongs = vi.fn();
+    const { container, getByRole } = render(<AudioOfflineScreen onBack={() => {}} />);
+    expect(getByRole('tab', { name: 'On this phone' }).getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector('.dl-store-big').textContent).toBe('9 MB');
+    expect(container.textContent).not.toMatch(/Nothing is on this phone yet/);
+    fireEvent.click(getByRole('button', { name: /^Songs\s*2 songs · 9 MB/ }));
+    expect(window.__openSongs).toHaveBeenCalledWith([{ k: 'list', v: 'kept' }], 'Downloads');
+    delete window.__openSongs;
+    cleanup();
+    // beside recordings: both count, and the button that takes the recordings does not claim to take the songs
+    const s = fakeStore();
+    save(s, 'a', 18_000_000, 'I Am The Passover');
+    save(s, 'b', 12_000_000, 'Matthew 1');
+    const both = render(<AudioOfflineScreen onBack={() => {}} />);
+    expect(both.container.querySelector('.dl-store').textContent).toBe('39 MB5 GB freeOn this phone · plays offline · songs 9 MB');
+    expect(both.queryByRole('button', { name: 'Remove everything' })).toBeNull();
+    fireEvent.click(both.getByRole('button', { name: 'Remove all recordings' }));
+    expect(both.getByRole('dialog').textContent).toMatch(/Remove all recordings\?2 recordings come off this phone and free 30 MB/);
+    vi.restoreAllMocks();
   });
 
   it('nothing on the phone opens Choose; the empty shelf says how to fill it and its button goes there (au-dlphone0)', () => {

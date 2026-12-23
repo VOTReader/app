@@ -3416,7 +3416,8 @@
     .ui-btn.is-go { justify-content: space-between; }
     .ui-btn.is-danger { border-color: currentColor; color: var(--tone-danger); }
     .ui-btn.is-wide { width: 100%; }
-    .vot-large-text .ui-btn.is-wide { white-space: normal; text-align: center; padding-block: 6px; }   /* "Open A Return to The Garden" ran out of both its sides */
+    .vot-large-text .song-keep-remove-all { max-width: 100%; }
+    .vot-large-text :is(.ui-btn.is-wide, .song-keep-remove-all) { white-space: normal; text-align: center; padding-block: 6px; }   /* "Open A Return to The Garden" ran out of both its sides */
     .ui-btn:disabled { opacity: 0.5; cursor: default; }
     /* the check: a round 22 px mark, a quiet ring when off, filled accent with an ink tick (or dash, part of it) when on; .is-radio
        shows an accent ring and dot instead (Build a plan, Downloads; vot-ui 11-16 sweep item 1+2) */

@@ -12,6 +12,7 @@ import { formatBytes } from '../../utils/format-bytes.js';
 import { StorageHealthBanner, useStorageHealth } from './StorageHealthBanner.jsx';
 import { OfflineLibrary } from '../../utils/offline-library.js';
 import { OfflineAudio } from '../../utils/offline-audio.js';
+import { SongKeep } from '../../utils/song-keep.js';
 import { renderHook, act } from '@testing-library/react';
 
 beforeEach(() => {
@@ -587,7 +588,8 @@ describe('StorageHealthBanner — a full phone offers the downloads first (lw-en
   const holding = (recBytes, songBytes = []) => {
     vi.spyOn(OfflineAudio, 'available').mockReturnValue(true);
     vi.spyOn(OfflineAudio, 'totalBytes').mockReturnValue(recBytes);
-    vi.spyOn(OfflineAudio, 'songItems').mockReturnValue(/** @type {any} */ (songBytes.map((bytes) => ({ bytes }))));
+    vi.spyOn(SongKeep, 'keptIds').mockReturnValue(songBytes.map((_b, i) => 'song' + i));
+    vi.spyOn(SongKeep, 'bytesOf').mockReturnValue(songBytes.reduce((n, b) => n + b, 0));
     g.window.__openDownloads = vi.fn();
   };
   afterEach(() => { vi.restoreAllMocks(); delete g.window.__openDownloads; });

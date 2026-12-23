@@ -33,6 +33,7 @@ import { storeNames } from '../../utils/store-labels.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { OfflineAudio } from '../../utils/offline-audio.js';
+import { SongKeep } from '../../utils/song-keep.js';
 
 /** ds5 s16.1: a banner action that failed says so; the banner itself stays. Runs fn now (a throw is a rejection). */
 function _attempt(/** @type {() => any} */ fn) {
@@ -310,7 +311,7 @@ export function StorageHealthBanner({ onNavigateSettings }) {
 function useHeldDownloadBytes() {
   const off = OfflineAudio;
   useStoreVersion(off);
+  useStoreVersion(SongKeep);
   if (!off.available()) return 0;
-  const songs = typeof off.songItems === 'function' ? off.songItems().reduce((/** @type {number} */ n, /** @type {any} */ it) => n + ((it && it.bytes) || 0), 0) : 0;
-  return (off.totalBytes() || 0) + songs;
+  return (off.totalBytes() || 0) + SongKeep.bytesOf(SongKeep.keptIds());
 }

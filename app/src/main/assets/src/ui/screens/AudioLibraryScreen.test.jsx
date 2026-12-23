@@ -30,6 +30,7 @@ import * as AudioCoverage from '../../utils/audio-coverage.js';
 import { AudioSeekSlider } from '../components/AudioSeekSlider.jsx';
 import { CoverageBadge } from '../components/CoverageBadge.jsx';
 import { onFullPlayerRequest } from '../components/player-open.js';
+import { SongKeep } from '../../utils/song-keep.js';
 
 const savedTrack = {
   key: 'one:wide-path', title: 'The Wide Path', sub: 'Volume One', partLabel: 'Part 1',
@@ -279,6 +280,11 @@ describe('AudioLibraryScreen -- the offline line counts what is on the phone (RC
     offlineWith(2);
     renderScreen();
     expect(line()).toBe('You’re offline. 2 recordings on this phone still play.');
+    cleanup();
+    const keptSongs = vi.spyOn(SongKeep, 'keptIds').mockReturnValue(['a']);
+    renderScreen();
+    expect(line()).toBe('You’re offline. 2 recordings and 1 song on this phone still play.');
+    keptSongs.mockRestore();
     cleanup();
     offlineWith(1);
     renderScreen();

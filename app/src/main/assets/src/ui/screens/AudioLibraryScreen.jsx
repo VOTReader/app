@@ -32,7 +32,8 @@ import { DoorCard, LeadCard, ListGroup, ListRow, RowPlay } from '../components/U
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { audioPositionsStore, remainingLabel, relativePlayedAt } from '../components/AudioShelf.jsx';
 import { requestFullPlayer, playerFailLine } from '../components/player-open.js';
-import { songwriterOf } from '../components/SongParts.jsx';
+import { songwriterOf, songCountLabel } from '../components/SongParts.jsx';
+import { SongKeep } from '../../utils/song-keep.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
 import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
@@ -48,9 +49,14 @@ const RECENT_PREVIEW = 5;
  * @returns {string}
  */
 function offlineShelfLine(off) {
-  const n = off && typeof off.items === 'function' ? off.items().length : 0;
-  if (!n) return deviceCopy('You’re offline. No recordings are saved on this phone yet.');
-  return 'You’re offline. ' + (n === 1 ? deviceCopy('1 recording on this phone still plays.') : n + deviceCopy(' recordings on this phone still play.'));
+  const n = off && typeof off.items === 'function' ? off.items().length : 0, songs = SongKeep.keptIds().length;
+  if (!n && !songs) return deviceCopy('You’re offline. No recordings are saved on this phone yet.');
+  return 'You’re offline. ' + onPhone(n, songs).join(' and ') + deviceCopy(n + songs === 1 ? ' on this phone still plays.' : ' on this phone still play.');
+}
+
+/** "29 recordings", "40 songs": what is on the phone, each only where there is some. @param {number} n @param {number} songs @returns {string[]} */
+function onPhone(n, songs) {
+  return [n ? (n === 1 ? '1 recording' : n + ' recordings') : '', songs ? songCountLabel(songs) : ''].filter(Boolean);
 }
 
 /** Clear history, with a 5 s Undo (s18.8: it emptied the list at one tap with no way back). @param {any} library */
@@ -82,9 +88,10 @@ function downloadsLine(/** @type {any} */ offline, /** @type {any} */ queueLine,
     return queueLine.line1 + (queueLine.reason == null && queueLine.leftBytes ? ' · ' + queueLine.leftBytes + ' left' : '');
   }
   if (busy) return 'Downloading · ' + (busy === 1 ? '1 recording' : busy + ' recordings') + ' to go';
-  if (!downloads.length) return 'Download for offline listening';
-  // listen.html au-root: "29 recordings · 238 MB".
-  return (downloads.length === 1 ? '1 recording' : downloads.length + ' recordings') + ' · ' + formatBytes(offline.totalBytes());
+  const songs = SongKeep.keptIds();
+  if (!downloads.length && !songs.length) return 'Download for offline listening';
+  // listen.html au-root: "29 recordings · 238 MB"; the songs on the phone count too.
+  return [...onPhone(downloads.length, songs.length), formatBytes((offline ? offline.totalBytes() : 0) + SongKeep.bytesOf(songs))].join(' · ');
 }
 
 /** The Letter Voice choices, one list for Settings > Listening and the Volumes' listening page (listen item 1, the one voice
@@ -194,6 +201,7 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
   // The number the Songs page itself says: a song sung in several versions is one song.
   const songTotal = songs && songs.loaded ? songs.familiesFor({}).length : 0;
   const downloads = offline ? offline.items() : [];
+  useStoreVersion(SongKeep);
   const busy = offline && typeof offline.pending === 'function' ? offline.pending().busy : 0;
   const online = useOnline();
   const queueLine = offline ? stripModel(offline, online) : null;
