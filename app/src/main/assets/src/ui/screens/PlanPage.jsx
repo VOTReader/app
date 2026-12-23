@@ -13,7 +13,7 @@ import { UiButton, whole } from '../components/UiParts.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { DayReadings, PlanHead, WhatCounts } from '../components/PlanParts.jsx';
 import { planNow, planDaysView, dayOf, finishedFacts } from '../../utils/plan-now.js';
-import { saveRun, goOn, startAgain } from '../../utils/plan-runs.js';
+import { saveRun, deleteRun, goOn, startAgain } from '../../utils/plan-runs.js';
 import { toggleCheck, openReading } from '../../utils/plan-mode.js';
 import { countsAnywhere, startToday } from '../../data/plan-engine.js';
 import { countChoice } from '../../data/plan-catalog.js';
@@ -59,8 +59,8 @@ function DayRow({ run, day, when, label, done, now }) {
 const LONG_PAST = 8, RECENT = 6;
 const daysText = (/** @type {number} */ n) => (n === 1 ? 'Day 1' : 'Days 1-' + n.toLocaleString('en-US'));
 
-/** @param {{ run: PlanRun, now: Date, onAll: () => void, onStarted: (id: string) => void }} props */
-export function PlanPage({ run, now, onAll, onStarted }) {
+/** @param {{ run: PlanRun, now: Date, onAll: () => void, onStarted: (id: string) => void, onDeleted: () => void }} props */
+export function PlanPage({ run, now, onAll, onStarted, onDeleted }) {
   const v = planNow(run, now), days = React.useMemo(() => planDaysView(run, now), [run, now]);
   const [pastOpen, setPastOpen] = useKept('past', false), [pastAll, setPastAll] = useKept('past-all', false), [allOpen, setAllOpen] = useKept('all', false), [counts, setCountsOpen] = React.useState(false);
   const open = (/** @type {string} */ k) => openReading(run.id, readDay, k);
@@ -118,6 +118,7 @@ export function PlanPage({ run, now, onAll, onStarted }) {
         </div>
       ) : null}
       <button type="button" className="ui-link pl-foot-link" onClick={onAll}>All reading plans</button>
+      {v.state === 'stopped' || facts ? <button type="button" className="ui-link pl-foot-link" onClick={() => { deleteRun(run); onDeleted(); }}>Delete this plan</button> : null}
       <CountsSheet run={run} open={counts} onClose={() => setCountsOpen(false)} />
     </div>
   );

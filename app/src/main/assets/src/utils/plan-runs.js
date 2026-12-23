@@ -16,6 +16,7 @@ import { planNow, settle, lastRead, readingsLabel } from './plan-now.js';
 import { withNewLetters } from './plan-edit.js';
 import { supported as reminderSupported, syncPlanReminders, onReminderOpen } from './plan-reminder.js';
 import { openPlanNav } from './plan-nav.js';
+import { showUndoToast } from './toast.js';
 import { planHost, planStore, openReading } from './plan-mode.js';
 
 /** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
@@ -66,6 +67,14 @@ export function usePlans() {
 
 /** @param {PlanRun} run */
 export function saveRun(run) { const s = planStore(); if (s) s.put(run); }
+
+/** Delete a plan that is over, with a way back; what was read in it stays read in the app. @param {PlanRun} run */
+export function deleteRun(run) {
+  const s = planStore();
+  if (!s) return;
+  s.remove(run.id);
+  showUndoToast('vot-toast-plan-deleted', runName(run) + ' deleted', () => s.put(run), { durationMs: 8000 });
+}
 
 /** Stop a plan: it stays, with what was read, among the earlier plans. @param {PlanRun} run @param {Date} now */
 export const stopped = (run, now) => ({ ...run, status: /** @type {'stopped'} */ ('stopped'), updated: now.getTime(), stopped: todayKey(now) });

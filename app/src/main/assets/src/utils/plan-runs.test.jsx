@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
-import { usePlanKeeper, usePlanLine, usePlans, planLine, goOn, startAgain, stopped } from './plan-runs.js';
+import { usePlanKeeper, usePlanLine, usePlans, planLine, goOn, startAgain, stopped, deleteRun } from './plan-runs.js';
 import { planNow } from './plan-now.js';
 import { setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
 import { missedDates, pauseRun, runStatus, tickItem, todayKey } from '../data/plan-engine.js';
@@ -114,6 +114,16 @@ describe('planLine: Home\'s own row for the plan', () => {
     expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'st-ontrack' }]);
     act(() => ReadingPlanStore.remove('st-ontrack'));
     expect(result.current).toBe(null);
+  });
+});
+
+describe('a plan that is over can be deleted', () => {
+  it('is gone from the plans, and Undo brings it back as it was', () => {
+    ReadingPlanStore.replaceAll([clone(R.stopped), clone(R.ontrack)]);
+    deleteRun(/** @type {any} */ (ReadingPlanStore.get('st-stopped')));
+    expect(ReadingPlanStore.all().map((r) => r.id)).toEqual(['st-ontrack']);
+    /** @type {any} */ (document.querySelector('#vot-toast-plan-deleted .vot-undo-btn')).click();
+    expect(clone(ReadingPlanStore.get('st-stopped'))).toEqual(clone(R.stopped));
   });
 });
 

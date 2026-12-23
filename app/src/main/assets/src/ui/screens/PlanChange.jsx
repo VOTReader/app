@@ -48,7 +48,7 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
       <ListGroup className="pl-rows">
         <ListRow noLead title={paused ? 'Continue' : 'Pause'} chevron={false} meta={paused ? 'The days away don’t count as missed' : 'For a trip or a full week. No day counts as missed.'}
           onClick={() => { saveRun(paused ? resumeRun(run, new Date()) : pauseRun(run, new Date())); onDone(); }} />
-        <ListRow noLead chevron={false} title="Stop this plan" meta="You find it under Earlier, and can continue it there" onClick={() => { saveRun(stopped(run, new Date())); onStopped(); }} />
+        <ListRow noLead chevron={false} title="Stop this plan" meta="Under Earlier you can continue it or delete it" onClick={() => { saveRun(stopped(run, new Date())); onStopped(); }} />
       </ListGroup>
     </div>
   );
