@@ -103,7 +103,7 @@ import { captureAnchor, placeTarget, atTextEnd, announcePlaced } from '../utils/
 import { lineToKeep } from '../utils/page-line.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { pageToTop } from '../utils/page-top.js';
-import { scrollKeyOf, landingMade, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
+import { scrollKeyOf, isReadingKey, landingMade, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
 import { isSearchLook } from '../utils/search-visit.js';
 import { COL_BY_INDEX_SC, COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
@@ -155,6 +155,44 @@ function mergeScrollPosition(map, key, record) {
   const excess = keys.length - SCROLL_POSITIONS_MAX;
   for (let i = 0; i < excess; i++) delete next[keys[i]];
   return next;
+}
+
+const seen = (/** @type {any} */ rec) => (rec && rec.at) || 0;
+
+/** Where he was last in a page, in whichever tab that was, one since closed too. @param {any} own this tab's place in it
+ *  @param {any[]} tabs @param {string} key */
+function lastPlace(own, tabs, key) {
+  let best = own;
+  for (const t of tabs) {
+    for (const map of [t.scrollPositions, t.placesLeft]) {
+      const rec = map && map[key];
+      if (rec && (!best || seen(rec) > seen(best))) best = rec;
+    }
+  }
+  return best;
+}
+
+/**
+ * Tabs that are closed leave what was read in them to one that stays: a letter half read there, opened the day after,
+ * opened at its beginning, under a "29% read" (12-23). They are kept beside its own places (`placesLeft`), which the way
+ * back goes by.
+ * @template {any} T @param {T} tab @param {any[]} gone @returns {T}
+ */
+export function withPlacesOf(tab, gone) {
+  const t = /** @type {any} */ (tab);
+  const left = { ...(t.placesLeft || {}) };
+  let more = false;
+  for (const g of gone) {
+    for (const map of [g.scrollPositions, g.placesLeft]) {
+      for (const key of Object.keys(map || {})) {
+        if (!isReadingKey(key) || left[key] && seen(left[key]) >= seen(map[key])) continue;
+        left[key] = map[key]; more = true;
+      }
+    }
+  }
+  if (!more) return tab;
+  const keys = Object.keys(left).sort((a, b) => seen(left[a]) - seen(left[b])).slice(-SCROLL_POSITIONS_MAX);
+  return { ...t, placesLeft: Object.fromEntries(keys.map((k) => [k, left[k]])) };
 }
 
 // The scroll key of what is on screen (getScrollKey, the Songs frames, the genre page) lives in utils/scroll-key.js,
@@ -704,16 +742,23 @@ export function useScrollMemory({
     const sameEntry = !switchedRef.current && prevKey !== key && !!journalEntryId
       && String(prevKey).replace('journal-viewer-', 'journal-editor-') === key.replace('journal-viewer-', 'journal-editor-');
     const places = activeTab && activeTab.scrollPositions;
-    const saved = anew ? null : sameEntry && live && live.key === prevKey ? recordOf(live) : places && places[sameEntry ? prevKey : key];
+    const own = places && places[sameEntry ? prevKey : key];
+    // Back, another tab and the app opened again find the page as this tab had it. Opened any other way, a page that is
+    // read opens where he was in it last, in whichever tab.
+    const { was, now } = wayRef.current;
+    const goesTo = !opening && !switchedRef.current && prevKey !== key && now >= was;
+    const saved = anew ? null
+      : sameEntry ? (live && live.key === prevKey ? recordOf(live) : own)
+      : goesTo && tabs && isReadingKey(key) ? lastPlace(own, tabs, key) : own;
     // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
     const atTop = () => { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; };
     if (anew) atTop();
+    else if (saved && saved !== own) { liveScrollRef.current = { key, ...saved }; liveDirtyRef.current = true; }   // it is this tab's place now
     // A page he picks from its contents or a search, or that a link in another page opens, is opened to be read: read to its
     // end before, it opened on its last line and the cards after it. Then it opens at its top; half read, where he was.
     // Back, another tab, the app opened again, Continue reading and the lists of what he has read return to a page: exactly there.
-    const { was, now } = wayRef.current;
     const stack = (activeTab && activeTab.fromLetterStack) || [];
-    const picked = !opening && !switchedRef.current && prevKey !== key && now >= was && (
+    const picked = goesTo && (
       now > was ? !RETURNS.has(stack[now - 1].sourceScreen)
         : CONTENTS.test(prevKey) || COL_BY_INDEX_SC.has(prevKey) || prevKey === 'search' && isSearchLook({ ...activeTab, screen, bookId, chapterNum, letterId, studyId, studyChapterId }));
     // A page turned to already stands where it belongs, and so does a page turned back to (ui/pager/ReaderPager.jsx).

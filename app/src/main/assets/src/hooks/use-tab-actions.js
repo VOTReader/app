@@ -34,6 +34,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { newTab, studyNotesOf } from './use-tabs.js';
+import { withPlacesOf } from './use-scroll-memory.js';
 import { showToast, showUndoToast, hideToast } from '../utils/toast.js';
 import { noteTabAction } from './use-navigate-to-link.js';
 import { useRefMirror } from './use-ref-mirror.js';
@@ -136,7 +137,8 @@ export function useTabActions({ tabState, cancelDwell, withLivePlace = (tab) => 
       });
       const stack = closedRef.current;
       if (!stack.includes(entry)) { stack.push(entry); if (stack.length > CLOSED_UNDO_DEPTH) stack.shift(); }
-      return next;
+      // What was read in them opens where it was left, whichever tab it is opened in (use-scroll-memory.js lastPlace).
+      return [withPlacesOf(next[0], entry.tabs.map((t) => t.tab)), ...next.slice(1)];
     });
     // The macrotask runs once React has flushed the updater above, so the close is on the stack.
     setTimeout(() => { if (entry.tabs.length && closedRef.current.includes(entry)) undoToast(say(entry.tabs.map((t) => t.tab)), 'Undo', () => restoreRef.current()); }, 0);
@@ -197,7 +199,7 @@ export function useTabActions({ tabState, cancelDwell, withLivePlace = (tab) => 
     freshRef.current = null;
     cancelDwell();
     const next = list.filter((/** @type {any} */ t) => t.id !== f.id);
-    setTabs(next); setActiveTabIdx(next.indexOf(from));
+    setTabs(next.map((/** @type {any} */ t) => (t === from ? withPlacesOf(t, [list[at]]) : t))); setActiveTabIdx(next.indexOf(from));
     return from.screen || 'home';
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refs and setters: see above
   }, []);

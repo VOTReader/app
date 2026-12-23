@@ -38,6 +38,12 @@ export function getScrollKey(scr, bid, cnum, lid, sid, scid, jid, gid, byLetter)
   return scr;
 }
 
+/** Is this the key of a page that is read (a chapter, a letter, an entry, a part of a study, a journal entry; in a plan or
+ *  not)? The rest are lists and the app's own pages. @param {string} key */
+export function isReadingKey(key) {
+  return /^(?!answers-|.*-index$)(?:(?:letter|wtlb2?|blessed|holyday|entry|study|journal-viewer)-|.+-\d+$)/.test(key.slice(key.lastIndexOf('/') + 1));
+}
+
 // ── The Songs screens' frames (W2-01, Songs walk 2026-09-25) ───────────────
 // Songs of the Letters is ONE routed screen ('audio-library-songs') whose
 // stack of frames (the hub, a list, a song page, the readings) rides the

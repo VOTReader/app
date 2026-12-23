@@ -65,6 +65,29 @@ describe('the place of a closed tab', () => {
   });
 });
 
+describe('what was read in a closed tab', () => {
+  const p = (/** @type {number} */ y, /** @type {number} */ at) => ({ y, at });
+  it('is left with one that stays: the pages read, not the lists, the latest of each, beside its own places', () => {
+    const t = mount([tab('a', { scrollPositions: { 'letter-x': p(10, 1) } }),
+      tab('b', { scrollPositions: { 'letter-x': p(700, 9), 'john-3': p(400, 5), 'volumes-home': p(50, 9), 'wtlb-one-index': p(50, 9), 'answers-group-answers-group-5': p(60, 9), 'plan:r1:6/genesis-16': p(80, 9) }, placesLeft: { 'study-purity-1': p(90, 2) } }),
+      tab('c', { scrollPositions: { 'john-3': p(200, 8) } })], 1);
+    t.does((r) => r.closeOtherTabs(0));
+    expect(t.now().list[0].scrollPositions).toEqual({ 'letter-x': p(10, 1) });
+    expect(t.now().list[0].placesLeft).toEqual({ 'study-purity-1': p(90, 2), 'john-3': p(200, 8), 'letter-x': p(700, 9), 'plan:r1:6/genesis-16': p(80, 9) });
+    expect(t.on()).toBe('a');
+  });
+  it('is left with the Home that stands in for the last one, and goes on from a new tab that Back closes', () => {
+    const t = mount([tab('a', { scrollPositions: { 'letter-x': p(700, 9) } })], 0);
+    t.does((r) => r.closeAllTabs());
+    expect(t.now().list[0]).toMatchObject({ screen: 'home', placesLeft: { 'letter-x': p(700, 9) } });
+    const u = mount([tab('a')], 0);
+    u.does((r) => r.openNewTab());
+    u.does((r) => r.leaveNewTab());
+    expect(u.ids()).toBe('a');
+    expect(u.now().list[0].placesLeft).toBeUndefined();
+  });
+});
+
 describe('closing one tab', () => {
   it('says which one, and Undo puts it back in its place', () => {
     const t = mount(strip('abc'), 0);

@@ -1202,6 +1202,27 @@ describe('useScrollMemory — index screens key per book / study / genre (sweep 
     });
   });
 
+  it('a page opens where he was in it last, in whichever tab, one since closed too; Back goes by this tab', () => {
+    const p = (/** @type {number} */ y, /** @type {number} */ at) => ({ y, pct: 0.3, anchorKey: null, anchorOff: 0, at });
+    tab.scrollPositions = { 'letter-beta': p(100, 1) };
+    tab.placesLeft = { 'letter-beta': p(500, 5) };
+    tab2.scrollPositions = { 'letter-beta': p(900, 9), 'vot-index': p(300, 9) };
+    const at = (/** @type {any} */ over) => ({ ...baseProps(over), tabs: [tab, tab2] });
+    const { rerender } = renderHook((q) => useScrollMemory(q), { initialProps: at({ screen: 'history' }) });
+    const go = (/** @type {any} */ over) => { rerender(at(over)); settleRestoreRaf(); return el.scrollTop; };
+    expect(go({ letterId: 'beta' })).toBe(900);
+    go({ screen: 'settings' });
+    expect(tab.scrollPositions['letter-beta'], 'it is this tab\'s own from now on').toMatchObject({ y: 900 });
+    expect(go({ screen: 'vot-index' }), 'a list is each tab\'s own').toBe(0);
+    delete tab2.scrollPositions['letter-beta']; tab.scrollPositions['letter-beta'] = p(100, 1);
+    expect(go({ letterId: 'beta' })).toBe(500);
+    tab.fromLetterStack = [{ sourceScreen: 'test-letter' }];
+    go({ letterId: 'gamma' });
+    tab.scrollPositions['letter-beta'] = p(100, 1);
+    tab.fromLetterStack = [];
+    expect(go({ letterId: 'beta' }), 'Back').toBe(100);
+  });
+
   it('a page left without a scroll keeps its place, marked as where he has just been', () => {
     tab.scrollPositions['letter-alpha'] = { y: 700, pct: 0.5, anchorKey: null, anchorOff: 0, at: 5 };
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
