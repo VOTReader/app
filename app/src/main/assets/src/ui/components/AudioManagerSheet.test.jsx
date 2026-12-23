@@ -1385,14 +1385,15 @@ describe('AudioManagerSheet — a restored bar describes nothing it does not kno
     restoring: true, sourceMode: 'collection', ...over,
   });
 
-  it('says "Loading…" rather than "1 of 1", and never relabels prev as Restart', () => {
+  it('claims no "1 of 1" and no empty queue, and never relabels prev as Restart', () => {
     render(<AudioManagerSheet open state={restoredState()} onClose={() => {}} />);
     expect(screen.queryByRole('button', { name: 'Start again' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Previous recording' })).toBeTruthy();
     // …and no "1 of 1", which would be a claim about a queue nobody has built.
     expect(kicker()).toBe('Volume One');
     openUpNext();
-    expect(upNextSub()).toBe('Loading…');
+    expect(document.querySelector('.np-upnext-sheet').textContent).toContain('What comes after shows here once you press Play.');
+    expect(document.querySelector('.np-upnext-sheet').textContent).not.toContain('To add more');
     expect(nowRow().querySelector('small').textContent).toBe('Volume One');
   });
 

@@ -25,7 +25,7 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from './UiIcon.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
-import { BIBLE_AUDIO_EDITIONS, bibleAudioOffered, displayPartLabel, queuePlace, songIdOfKey, upNextWord } from '../../utils/audio-track.js';
+import { BIBLE_AUDIO_EDITIONS, bibleAudioOffered, displayPartLabel, songIdOfKey, upNextWord } from '../../utils/audio-track.js';
 import { songById, familyById, versionsOf, songLetterOver } from '../../utils/song-catalog.js';
 import { SongCover, ChoiceSheet, ShuffleIcon, RepeatIcon, NextIcon, PrevIcon, songClock, songLetterOf } from './SongParts.jsx';
 import { SongLyricsCard } from './SongDeskParts.jsx';
@@ -33,7 +33,7 @@ import { SongVoteAsk } from './SongVoteParts.jsx';
 import { AudioSeekSlider, formatClock as formatTime } from './AudioSeekSlider.jsx';
 import { useDragToClose } from './SheetHandle.jsx';
 import { hasTextDestination, PlayIcon, PauseIcon } from './AudioShelf.jsx';
-import { SpeedSheet, SleepSheet, VoiceSheet, UpNextSheet } from './PlayerSheets.jsx';
+import { SpeedSheet, SleepSheet, VoiceSheet, UpNextSheet, placeWord, useWholeQueue } from './PlayerSheets.jsx';
 import { PlayerWords } from './PlayerWords.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { deviceCopy, deviceWord } from '../../utils/device-word.js';
@@ -312,9 +312,10 @@ export function AudioManagerSheet({ open, state, onClose }) {
   // The whole screen follows a drag down on its head, and closes past the line (U06.8).
   const grab = useDragToClose(onClose, (target) => /** @type {HTMLElement | null} */ (target.closest('.audio-manager-sheet')));
 
+  const { queue, qi, known } = useWholeQueue(state, renders);
+
   if (!open || typeof document === 'undefined') return null;
-  const queue = Array.isArray(state.queue) ? state.queue : [];
-  const current = queue[state.qi] || null;
+  const current = queue[qi] || null;
   if (!current) return null;
 
   const playing = state.status === 'playing';
@@ -322,15 +323,14 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const active = playing || loading;
   const reader = AudioPlayer.readerLabel(current.readerCode);
   const saved = !!(library && typeof library.isSaved === 'function' && library.isSaved(current));
-  const upcoming = Math.max(0, queue.length - (state.qi + 1));
+  const upcoming = Math.max(0, queue.length - (qi + 1));
   const songId = songIdOfKey(current.key);
   const song = songId ? songById(songId) : null;
   const voices = songId ? null : voiceChoices(current);
-  // A boot-restored bar is ONE placeholder track standing in for a queue whose shape nobody knows yet: the real one
-  // is rebuilt on the first transport tap. The screen stays neutral until the rebuild answers (2026-08-10).
-  const restoring = !!state.restoring;
+  // After a restart the queue's shape is not known until it has been read again (useWholeQueue): the screen says
+  // nothing of it till then (2026-08-10).
   // A queue of one turns prev into a Restart rather than a dead control.
-  const single = !restoring && queue.length < 2;
+  const single = known && queue.length < 2;
   const skipSec = AudioPlayer.skipSeconds();
   // A WTLB compilation: the letter under the clock is the title, its place among the file's letters under it.
   const live = AudioPlayer.liveLetter();
@@ -338,13 +338,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const marks = songId ? null : AudioPlayer.sectionMarks();
   const entry = live && marks ? marks.findIndex((m) => m.key === live.key) : -1;
   const heading = liveTitle || current.title;
-  // Counted in recordings, as the bar and the collection screens count them (queuePlace).
-  // A Bible chapter counts in its book ("Chapter 3 of 21" over John 3): a book plays from the chapter picked, so the
-  // queue's own count read "Chapter 1 of 19" there.
-  const bibleCh = AudioPlayer.bibleChapterOfTrack(current);
-  const bibleParts = bibleCh > 0 ? ((/** @type {any} */ (globalThis).BIBLE_AUDIO_MANIFEST || {})[current.key] || []) : [];
-  const counted = bibleParts.length >= bibleCh && bibleCh > 0 ? { at: bibleCh, of: bibleParts.length } : queuePlace(queue, state.qi);
-  const kickerAt = songId || restoring || (single && !bibleCh) || counted.of < 2 ? '' : counted.at + ' of ' + counted.of;
+  const kickerAt = placeWord(current, queue, qi);
   const kickerFrom = songId ? (current.sub || 'Songs of the Letters') : (current.sub || (kickerAt ? '' : 'The Volumes of Truth'));
   // Suppressed when it would only echo the title: a per-chapter Bible track is titled "Genesis 2" and labelled
   // "Chapter 2" (2026-08-10). The label itself is untouched; see displayPartLabel.
@@ -382,7 +376,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
     else toggleSavedRecording(library, current);
   };
   const rateWord = (Math.round(state.rate * 100) / 100) + '×';
-  const upWord = restoring ? '' : upcoming ? upNextWord(queue, state.qi) : 'None left';
+  const upWord = !known ? '' : upcoming ? upNextWord(queue, qi) : 'None left';
 
   const play = (
     <button
@@ -486,7 +480,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
               <button type="button" className={'np-flat' + (state.shuffle ? ' is-on' : '')} role="switch" aria-checked={!!state.shuffle} aria-label="Shuffle" onClick={() => AudioPlayer.setShuffle(!state.shuffle)}><ShuffleIcon /></button>
               <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.prev()} aria-label="Previous song"><PrevIcon /></button>
               {play}
-              <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={!restoring && upcoming < 1 && repeat !== 'all'} aria-label="Next song"><NextIcon /></button>
+              <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={known && upcoming < 1 && repeat !== 'all'} aria-label="Next song"><NextIcon /></button>
               <button type="button" className={'np-flat' + (repeat !== 'off' ? ' is-on' : '')}
                 aria-label={repeat === 'one' ? 'Repeat: this song' : repeat === 'all' ? 'Repeat: all songs' : 'Repeat: off'}
                 onClick={() => AudioPlayer.setRepeat(nextRepeat)}><RepeatIcon one={repeat === 'one'} /></button>
@@ -497,8 +491,8 @@ export function AudioManagerSheet({ open, state, onClose }) {
               <button type="button" className="audio-manager-round np-skip" onClick={() => AudioPlayer.skip(-skipSec)} aria-label={'Back ' + skipSec + ' seconds'}><SkipIcon dir={-1} sec={skipSec} /></button>
               {play}
               <button type="button" className="audio-manager-round np-skip" onClick={() => AudioPlayer.skip(skipSec)} aria-label={'Forward ' + skipSec + ' seconds'}><SkipIcon dir={1} sec={skipSec} /></button>
-              {/* Live while restoring: the placeholder's length says nothing about the queue the tap rebuilds (sweep v021). */}
-              <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={!restoring && upcoming < 1} aria-label="Next recording"><NextItemIcon /></button>
+              {/* Live until the queue is known: the placeholder's length says nothing about the queue the tap rebuilds (sweep v021). */}
+              <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={known && upcoming < 1} aria-label="Next recording"><NextItemIcon /></button>
             </div>
           )}
           <div className="np-tools">
@@ -514,7 +508,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
               <Tool label={voices ? 'Voice, ' + voices.activeLabel :'Voice: ' + (reader || 'this recording has one')} word="Voice"
                 value={voiceTileWord(voices ? voices.activeLabel : reader)} disabled={!voices} className="np-tool-voice" onClick={() => setSheet('voice')}><UiIcon name="mic" /></Tool>
             )}
-            <Tool label={'Up next' + (upcoming ? ', ' + upNextWord(queue, state.qi) : '')} word="Up next" value={upWord} onClick={() => setSheet('upnext')}><ListIcon /></Tool>
+            <Tool label={'Up next' + (upcoming ? ', ' + upNextWord(queue, qi) : '')} word="Up next" value={upWord} onClick={() => setSheet('upnext')}><ListIcon /></Tool>
             {songId ? (
               <Tool label={'Song page of ' + name} word="Song page" value="Open" haspopup={false} disabled={!canPage}
                 onClick={() => { window.__openSongs([{ k: 'song', v: song.f }], ''); onClose(); }}><UiIcon name="music" /></Tool>

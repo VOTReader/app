@@ -320,7 +320,7 @@ describe('AudioPlayerBar — visibility + the reading-surface body class', () =>
       emit('ended');                                                   // the seam
       expect(title()).toBe('Volume Two · Solo Letter');                // the first track after the crossing
       emit('playing');
-      expect(line2()).toMatch(/ · Volume Two$/);   // the sub names it too (last, A07.12)
+      expect(line2()).toMatch(/(^| · )Volume Two$/);   // the sub names it too (last, A07.12)
     } finally {
       delete globalThis.COLLECTIONS; delete globalThis.COL_BY_KEY; delete globalThis.colPreface; delete globalThis.colLetterArr;
     }

@@ -48,7 +48,7 @@
      songs         songs queues, shuffle, repeat, version switch
      voice-place   where another voice says the same words
      queue         the play* entry points, the site order, queue edits
-     restore       rebuild a restored bar, resume across the update reload and a close
+     restore       rebuild a restored bar (and look at its queue before), resume across the update reload and a close
      transport     toggle, next/prev, playAt, seek, skip, speed, stop, stopWithUndo/undoStop, finished/replayFinished, pauseIfPlaying
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -58,6 +58,7 @@ import {
   collectionHasAudio,
   firstReaderCode,
   hasAudio,
+  placeOf,
   playbackTracks,
   readerLabel,
   renditionsFor,
@@ -91,7 +92,7 @@ import {
   switchVoiceInPlace,
   undoClearUpcoming,
 } from './audio-player/queue.js';
-import { _flushOnHide, _onBeforeUpdateReload, _resumeAfterUpdate } from './audio-player/restore.js';
+import { _flushOnHide, _onBeforeUpdateReload, peekRestored, playRestoredAt, _resumeAfterUpdate } from './audio-player/restore.js';
 import { liveLetter, sectionLetterKeyAt, sectionMarks, sectionOpeningKey, _watchSectionTitles } from './audio-player/sections.js';
 import { _sleepOnVisible, clearSleepTimer, getSleepRemainingSeconds, setSleepAtQueueEnd, setSleepAtTrackEnd, setSleepTimer } from './audio-player/sleep.js';
 import { playSongs, setRepeat, setShuffle, switchSongVersion } from './audio-player/songs.js';
@@ -233,6 +234,7 @@ export const AudioPlayer = {
   setRepeat,
   bibleChapterStart,
   bibleChapterOfTrack,
+  placeOf,
   sectionLetterKeyAt,
   sectionOpeningKey,
   liveLetter,
@@ -254,6 +256,8 @@ export const AudioPlayer = {
   setSleepAtQueueEnd,
   clearSleepTimer,
   playAt,
+  peekRestored,
+  playRestoredAt,
   removeUpcoming,
   insertUpcoming,
   moveUpcoming,

@@ -113,6 +113,62 @@ describe('AudioPlayerBar — a boot-restored bar is not a queue of one (sweep v0
     expect(st.qi).toBe(2);
     expect(FakeAudio.last.src).toBe(URL_OF('idA2'));
     expect(document.querySelector('.audio-bar-title').textContent).toBe('The Wide Path · Part 2');
-    expect(line2()).toBe('2 of 3 · Volume One');   // counted in recordings: Letter A's two parts are one
+    expect(line2()).toBe('1 of 2 · Volume One');   // the volume's first letter after its preface, as its list numbers it
+  });
+
+  it('Up next is the whole queue before the first Play, and a row of it plays', async () => {
+    await boot();
+    render(<AudioPlayerBar />);
+    fireEvent.click(document.querySelector('.audio-bar-summary'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    fireEvent.click(document.querySelector('[aria-label^="Up next"]'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    const sheet = document.querySelector('.np-upnext-sheet');
+    expect([...sheet.querySelectorAll('.np-upnext-list strong')].map((e) => e.textContent)).toEqual(['The Seventh Day']);
+    expect(sheet.textContent).toContain('1 left');
+    expect(sheet.textContent).toContain('Earlier (2)');
+    expect(sheet.querySelector('.np-grip:not(.is-spacer), .np-row-x')).toBeNull();   // nothing to edit until it is rebuilt
+    expect(sheet.textContent).not.toContain('Clear Up next');
+    const st = AudioPlayer.getState();
+    expect(st.restoring).toBe(true);                                                  // a look moves nothing
+    expect(st.queue).toHaveLength(1);
+    expect(st.time).toBe(123);
+    fireEvent.click(sheet.querySelector('.np-upnext-list .audio-manager-queue-main'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(AudioPlayer.getState().qi).toBe(3);
+    expect(AudioPlayer.getState().time).toBe(0);
+    expect(FakeAudio.last.src).toBe(URL_OF('idC'));
+    expect(sheet.querySelector('.np-upnext-list strong')).toBeNull();
+  });
+
+  it('a bar nobody opens loads no corpus', async () => {
+    delete globalThis.AUDIO_MANIFEST;
+    globalThis.__loadVotCorpus = vi.fn(async () => { globalThis.AUDIO_MANIFEST = MANIFEST; });
+    try {
+      await boot();
+      render(<AudioPlayerBar />);
+      await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+      expect(globalThis.__loadVotCorpus).not.toHaveBeenCalled();
+      fireEvent.click(document.querySelector('.audio-bar-summary'));
+      await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+      expect(globalThis.__loadVotCorpus).toHaveBeenCalled();
+      expect(document.querySelector('[aria-label="Up next, 1 left"]')).toBeTruthy();
+    } finally { delete globalThis.__loadVotCorpus; }
+  });
+
+  it('a study goes on into its next chapter after a restart', async () => {
+    globalThis.AUDIO_MANIFEST = { 'study:ch1': [['idS1', 'T']], 'study:ch2': [['idS2', 'T']], 'study:ch3': [['idS3', 'T']] };
+    globalThis.loadBibleStudies = vi.fn(async () => { globalThis.BIBLE_STUDIES = [{ id: 's', title: 'S', chapters: ['ch1', 'ch2', 'ch3'].map((id) => ({ id, title: id })) }]; return true; });
+    const saved = SNAPSHOT;
+    try {
+      localStorage.setItem('vot-audio-pos', JSON.stringify({ ...saved, volKey: 'study', label: 'S', key: 'study:ch2', startKey: 'study:ch1', startReader: undefined, qi: 1,
+        track: { ...saved.track, key: 'study:ch2', title: 'ch2', sub: 'S', partLabel: null, url: URL_OF('idS2') } }));
+      vi.resetModules();
+      ({ AudioPlayer } = await import('../../utils/audio-player.js'));
+      const seen = await AudioPlayer.peekRestored();
+      expect(seen.queue.map((t) => t.key)).toEqual(['study:ch1', 'study:ch2', 'study:ch3']);
+      expect(seen.qi).toBe(1);
+      expect(AudioPlayer.placeOf(seen.queue[1])).toEqual({ at: 2, of: 3 });
+    } finally { delete globalThis.BIBLE_STUDIES; delete globalThis.loadBibleStudies; }
   });
 });

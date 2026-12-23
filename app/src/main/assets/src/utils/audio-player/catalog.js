@@ -58,6 +58,34 @@ export function bibleChapterOfTrack(track) {
   return _chapterOfTrack(track);
 }
 
+/**
+ * A recording's place in its own collection, as that collection's list numbers it: letter 6 of Volume Seven is "6 of
+ * 67" wherever the queue began (counted in the queue, the letter picked was always "1 of 62"). A Bible chapter counts
+ * in its book, a study's chapter in its study. `at` is 0 for a preface, which has no number. Null while the corpus is
+ * not in memory, and for what has no such place (a song, a compilation).
+ *
+ * @param {Track | null | undefined} track
+ * @returns {{ at: number, of: number } | null}
+ */
+export function placeOf(track) {
+  const key = track && typeof track.key === 'string' ? track.key : '';
+  const volKey = _volKeyOf(key);
+  if (!volKey) return null;
+  const chapter = _chapterOfTrack(track);
+  if (chapter > 0) {
+    const parts = (_bibleManifest() || {})[key];
+    return Array.isArray(parts) && parts.length >= chapter ? { at: chapter, of: parts.length } : null;
+  }
+  const id = key.slice(volKey.length + 1);
+  const items = _collectionItems(volKey, id) || [];
+  const i = items.findIndex((it) => it && it.id === id);
+  if (i < 0) return null;
+  const g = _g();
+  const col = g.COL_BY_KEY && g.COL_BY_KEY.get(volKey);
+  const prefaced = col && typeof g.colPreface === 'function' && g.colPreface(col) ? 1 : 0;
+  return { at: i + 1 - prefaced, of: items.length - prefaced };
+}
+
 /* ── manifest queries ─────────────────────────────────────────────────── */
 
 /**

@@ -5,6 +5,7 @@
 import { AUDIO_BIBLE_RELEASE_PREFIX, normalizeAudioTrack, rewindAfter } from '../audio-track.js';
 import { loadSongCatalog, songQueue } from '../song-catalog.js';
 import {
+  _collectionItems,
   playbackTracks,
   _renditionByReader,
   renditionsFor,
@@ -28,7 +29,7 @@ import {
 import { getPreciseTime, _markPaused, _startAt } from './engine.js';
 import { _offlineNotice, _unreachable } from './offline.js';
 import { _watchSectionTitles } from './sections.js';
-import { _persist, _setLastPersistSec } from './persist.js';
+import { _persist, _resumeAt, _setLastPersistSec } from './persist.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
 
@@ -193,7 +194,6 @@ async function _rebuild() {
   // in the wait joins this rebuild instead, sweep v021), so a different one after the awaits below means the reader
   // has moved on while the corpus loaded: the rebuild is void, never a resurrection of a bar they closed (sweep v82).
   const placeholder = _state.queue;
-  const g = _g();
   // Only the awaits below can open the window: the wrapper reads `_waiting` the moment this returns to it. While
   // it is open the bar is still the restored one, so it keeps saying so: Next stays shown on the bar and live on
   // the desk, not hidden again by the one-track placeholder for as long as the corpus takes (sweep v021).
@@ -203,21 +203,13 @@ async function _rebuild() {
   _state.status = 'loading';
   _notify();
   try {
-    if (r.mode === 'songs') {
-      try { await loadSongCatalog(); } catch (_e) { /* no catalog — fall through to the placeholder track */ }
-    } else if (r.mode !== 'custom') {
-      try {
-        if (_isBibleVol(r.volKey)) {
-          if (!_bibleManifest() && typeof g.__loadBibleCorpus === 'function') await g.__loadBibleCorpus();
-        } else if (!_manifest() && typeof g.__loadVotCorpus === 'function') await g.__loadVotCorpus();
-      } catch (_e) { /* corpus load failed — fall through to the placeholder track */ }
+    if (r.mode !== 'custom') {
+      const load = _sourceLoad(r);
+      if (load) { try { await load; } catch (_e) { /* no catalog, no corpus: fall through to the placeholder track */ } }
     } else if (r.volKey) {
       // s31.1: an edited run goes on into the next unit of the site order, which needs the corpus by the time its
       // last track starts. Its own queue does not, so the load is asked for here and not waited on.
-      const load = _isBibleVol(r.volKey) ? (_bibleManifest() ? null : g.__loadBibleCorpus) : (_manifest() ? null : g.__loadVotCorpus);
-      if (typeof load === 'function') {
-        try { void Promise.resolve(load()).catch(() => {}); } catch (_e) { /* no corpus: the run ends where it is */ }
-      }
+      try { void Promise.resolve(_sourceLoad(r)).catch(() => {}); } catch (_e) { /* no corpus: the run ends where it is */ }
     }
   } finally {
     _waiting = false;
@@ -225,6 +217,45 @@ async function _rebuild() {
   }
   if (_state.queue !== placeholder) return false;
   if (!_startWanted) { _setPendingRestore(r); _notify(); return false; }
+  const { queue, qi, resumeAt, fellBack } = _queueOf(r);
+  // startPartIndex rides along, or the first persist after a restore drops the
+  // horizon it just replayed and the SECOND boot regrows part 1.
+  // A songs source keeps the session's repeat (_applySnapshot restored it).
+  _setSource(r.mode === 'songs'
+    ? { mode: 'songs', volKey: 'song', label: r.label, startKey: r.startKey || null, filter: r.filter, one: !!r.one, seed: r.seed, shuffle: !!r.shuffle, ids: r.ids, wrap: !!r.wrap, swaps: r.swaps || null, down: r.down || null }
+    : { mode: r.mode, volKey: r.volKey, label: r.label, startKey: r.startKey || null, startIndex: r.startIndex, startReader: r.startReader || null, reader: r.reader || null, startPartIndex: r.startPartIndex || null, portion: !!r.portion });
+  _state.queue = queue;
+  _watchSectionTitles();
+  _state.qi = qi;
+  // The snapshot's own clock is authoritative here — it is the freshest thing
+  // known about this exact track — so the boot restore does NOT consult the
+  // per-recording map. Unchanged behavior; only the seek call is now shared.
+  _startAt(() => resumeAt);
+  return fellBack ? 'placeholder' : 'queue';
+}
+
+/** The load the saved queue is rebuilt from (the song catalog, or the corpus of its edition); null when it is in
+ *  memory, so a rebuild stays inside the tap. @param {any} r - the pending-restore descriptor @returns {Promise<any> | null} */
+function _sourceLoad(r) {
+  if (r.mode === 'songs') return loadSongCatalog();
+  const g = _g();
+  const bible = _isBibleVol(r.volKey);
+  /** @param {any} load */
+  const ask = (load) => (typeof load === 'function' ? load() : null);
+  const corpus = (bible ? _bibleManifest() : _manifest()) ? null : ask(bible ? g.__loadBibleCorpus : g.__loadVotCorpus);
+  // A study's chapters are its collection, and the studies are a file of their own.
+  if (r.volKey !== 'study' || g.BIBLE_STUDIES) return corpus;
+  const studies = ask(g.loadBibleStudies);
+  return studies || corpus ? Promise.all([corpus, studies]) : null;
+}
+
+/**
+ * The queue a descriptor stands for, the place of its recording in it and the second to start at. Reads only.
+ * @param {any} r - the pending-restore descriptor
+ * @returns {{ queue: Track[], qi: number, resumeAt: number, fellBack: boolean }}
+ */
+function _queueOf(r) {
+  const g = _g();
   /** @type {Track[]} */
   let queue = [];
   if (r.mode === 'custom') {
@@ -249,12 +280,8 @@ async function _rebuild() {
       for (const t of _rebuiltTracks(r, item)) queue.push(t);
     }
   } else {
-    const col = (typeof g.COL_BY_KEY !== 'undefined') ? g.COL_BY_KEY.get(r.volKey) : null;
-    const pref = (col && typeof g.colPreface === 'function') ? g.colPreface(col) : null;
-    const arr = (col && typeof g.colLetterArr === 'function') ? g.colLetterArr(col) : [];
-    const items = r.mode === 'letter'
-      ? [pref, ...arr].filter((i) => i && (r.key === r.volKey + ':' + i.id))
-      : (pref ? [pref, ...arr] : arr);
+    const all = _collectionItems(r.volKey, String(r.key || '').slice(r.volKey.length + 1)) || [];
+    const items = r.mode === 'letter' ? all.filter((i) => i && (r.key === r.volKey + ':' + i.id)) : all;
     for (const item of items) {
       for (const t of _rebuiltTracks(r, item)) queue.push(t);
     }
@@ -284,7 +311,9 @@ async function _rebuild() {
   // would otherwise land on chapter 1 and seek the whole book's time into it.
   const migrated = _migrateWholeBookResume(r, queue);
   if (migrated) resumeAt = migrated.time;
-  let qi = migrated ? migrated.qi : (r.url ? queue.findIndex((item) => item.url === r.url) : -1);
+  // Its own place first: a queue the listener made can hold the same recording twice.
+  let qi = migrated ? migrated.qi : !r.url ? -1
+    : queue[r.qi] && queue[r.qi].url === r.url ? r.qi : queue.findIndex((item) => item.url === r.url);
   if (qi < 0 && r.key) {
     // A rebuilt queue holds each letter in the reading a fresh play would queue
     // (_rebuiltTracks), so a listener resuming another reading of it (a voice
@@ -319,20 +348,34 @@ async function _rebuild() {
     // position is not.
     resumeAt = 0;
   }
-  // startPartIndex rides along, or the first persist after a restore drops the
-  // horizon it just replayed and the SECOND boot regrows part 1.
-  // A songs source keeps the session's repeat (_applySnapshot restored it).
-  _setSource(r.mode === 'songs'
-    ? { mode: 'songs', volKey: 'song', label: r.label, startKey: r.startKey || null, filter: r.filter, one: !!r.one, seed: r.seed, shuffle: !!r.shuffle, ids: r.ids, wrap: !!r.wrap, swaps: r.swaps || null, down: r.down || null }
-    : { mode: r.mode, volKey: r.volKey, label: r.label, startKey: r.startKey || null, startIndex: r.startIndex, startReader: r.startReader || null, reader: r.reader || null, startPartIndex: r.startPartIndex || null, portion: !!r.portion });
-  _state.queue = queue;
-  _watchSectionTitles();
-  _state.qi = qi;
-  // The snapshot's own clock is authoritative here — it is the freshest thing
-  // known about this exact track — so the boot restore does NOT consult the
-  // per-recording map. Unchanged behavior; only the seek call is now shared.
-  _startAt(() => resumeAt);
-  return fellBack ? 'placeholder' : 'queue';
+  return { queue, qi, resumeAt, fellBack };
+}
+
+/**
+ * The queue behind a restored bar, to look at: Up next after a restart said "Loading…" and "To add more…" over a queue
+ * of hundreds, because only a Play rebuilds it. Nothing of the player's state moves. Null when nothing is waiting to be
+ * rebuilt, or it cannot be (no corpus).
+ * @returns {Promise<{ queue: Track[], qi: number } | null>}
+ */
+export async function peekRestored() {
+  const r = _pendingRestore;
+  if (!r) return null;
+  if (r.mode !== 'custom') { try { await _sourceLoad(r); } catch (_e) { /* the placeholder is all there is */ } }
+  if (_pendingRestore !== r) return null;
+  const { queue, qi, fellBack } = _queueOf(r);
+  return fellBack ? null : { queue, qi };
+}
+
+/**
+ * Play a row of the queue peekRestored showed: the restored bar moves to that recording (at the place it was left,
+ * as playAt starts one), then rebuilds as its Play does. Offline, one that is not on the phone says so and moves nothing.
+ * @param {number} index @param {Track} track
+ */
+export function playRestoredAt(index, track) {
+  if (!_pendingRestore || !track) return;
+  if (_unreachable(track)) { _offlineNotice(track); return; }
+  Object.assign(_pendingRestore, { qi: index, url: track.url, key: track.key, time: _resumeAt(track), at: 0 });
+  void _rebuildRestoredQueue();
 }
 
 /* ── resume across the update's self-reload (Corbin, 2026-09-10) ──────────

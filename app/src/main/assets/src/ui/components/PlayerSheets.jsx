@@ -20,7 +20,7 @@
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { secondsOf, lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
-import { displayPartLabel, queuePlace, upNextWord } from '../../utils/audio-track.js';
+import { displayPartLabel, queuePlace, songIdOfKey, upNextWord } from '../../utils/audio-track.js';
 import { AudioSpeedControl, AudioSpeedReadout } from './AudioSpeedControl.jsx';
 import { ActionSheet } from './SelectField.jsx';
 import { VoicePickSheet, voiceKind, voiceRank } from './VoicePicker.jsx';
@@ -308,10 +308,10 @@ function rowHeights(li, dir) {
 }
 
 /**
- * One upcoming (or played) row.
- * @param {{ track: any, index: number, qi: number, count: number, played: boolean, nowSub?: string, onRemove: (index: number) => void }} props
+ * One upcoming (or played) row; `fixed` in a queue the player has not rebuilt yet, which can be played from, not edited.
+ * @param {{ track: any, index: number, qi: number, count: number, played: boolean, fixed: boolean, nowSub?: string, onRemove: (index: number) => void }} props
  */
-function QueueRow({ track, index, qi, count, played, nowSub, onRemove }) {
+function QueueRow({ track, index, qi, count, played, fixed, nowSub, onRemove }) {
   // The collection the playing one is from is said once, on it; a row repeats only what differs (au-upnext: "3:19").
   const words = queueRowWords(nowSub && track.sub === nowSub && !chapterTitleOf(track) ? { ...track, sub: '' } : track);
   const ref = React.useRef(/** @type {HTMLLIElement | null} */ (null));
@@ -320,7 +320,7 @@ function QueueRow({ track, index, qi, count, played, nowSub, onRemove }) {
   const canMoveUp = index > qi + 1;
   const canMoveDown = index < count - 1;
   const start = (/** @type {'grip'|'swipe'} */ mode) => (/** @type {any} */ e) => {
-    if (played) return;
+    if (played || fixed) return;
     if (mode === 'grip') e.stopPropagation();
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_e) { /* a synthetic pointer */ }
     drag.current = { x: e.clientX, y: e.clientY, mode, id: e.pointerId };
@@ -349,9 +349,9 @@ function QueueRow({ track, index, qi, count, played, nowSub, onRemove }) {
     <li ref={ref} className={(played ? 'is-played' : '') + (moving ? ' is-moving' : '') + (shift.y ? ' is-dragging' : '')}>
       {shift.x ? <span className={'np-row-remove' + (shift.x > 0 ? ' is-right' : '')} aria-hidden="true">Remove</span> : null}
       <div className="np-row" style={moving ? { transform: 'translate(' + shift.x + 'px,' + shift.y + 'px)' } : undefined}
-        onPointerDown={played ? undefined : start('swipe')} onPointerMove={move} onPointerUp={end} onPointerCancel={cancel}>
+        onPointerDown={played || fixed ? undefined : start('swipe')} onPointerMove={move} onPointerUp={end} onPointerCancel={cancel}>
         {/* listen.html au-upnext: grip | title over meta | ×; the row number went (the order is the list's own). */}
-        {played ? <span className="np-grip is-spacer" aria-hidden="true" /> : (
+        {played || fixed ? <span className="np-grip is-spacer" aria-hidden="true" /> : (
           <button type="button" className="np-grip" aria-label={'Reorder ' + words.title} aria-keyshortcuts="ArrowUp ArrowDown Delete"
             onPointerDown={start('grip')} onPointerMove={move} onPointerUp={end} onPointerCancel={cancel}
             onKeyDown={(e) => {
@@ -365,7 +365,7 @@ function QueueRow({ track, index, qi, count, played, nowSub, onRemove }) {
         <button
           type="button"
           className="audio-manager-queue-main"
-          onClick={() => { if (!moving) AudioPlayer.playAt(index); }}
+          onClick={() => { if (fixed) AudioPlayer.playRestoredAt(index, track); else if (!moving) AudioPlayer.playAt(index); }}
           aria-label={(played ? 'Play again: ' : 'Play now: ') + words.title}
         >
           <span>
@@ -373,7 +373,7 @@ function QueueRow({ track, index, qi, count, played, nowSub, onRemove }) {
             <small>{words.sub}<TrackOnPhone url={track.url} /></small>
           </span>
         </button>
-        {played ? null : (
+        {played || fixed ? null : (
           <>
             {/* What a finger does by drag, as buttons a screen reader can reach. */}
             <span className="np-row-sr">
@@ -392,10 +392,41 @@ function QueueRow({ track, index, qi, count, played, nowSub, onRemove }) {
   );
 }
 
+/**
+ * Where a recording stands, "6 of 67": in its own collection as that numbers it, else (a compilation, a corpus not
+ * here yet) in the queue. '' for a song, for one alone and for a preface, which has no number.
+ * @param {any} track @param {any[]} queue @param {number} qi @returns {string}
+ */
+export function placeWord(track, queue, qi) {
+  if (songIdOfKey(track.key)) return '';
+  const p = AudioPlayer.placeOf(track) || queuePlace(queue, qi);
+  return p.at > 0 && p.of > 1 ? p.at + ' of ' + p.of : '';
+}
+
+/**
+ * The queue and the place in it. After a restart the player holds one recording until the first Play rebuilds the
+ * rest, so until then the queue is read for the eye alone (AudioPlayer.peekRestored): `known` says it is here.
+ * @param {any} state
+ * @param {boolean} open whether anything shows it: a bar nobody opened loads no corpus
+ * @returns {{ queue: any[], qi: number, known: boolean }}
+ */
+export function useWholeQueue(state, open) {
+  const restoring = !!state.restoring;
+  const [seen, setSeen] = React.useState(/** @type {{ queue: any[], qi: number } | null} */ (null));
+  React.useEffect(() => {
+    if (!restoring || !open) { setSeen(null); return undefined; }
+    let on = true;
+    AudioPlayer.peekRestored().then((whole) => { if (on && whole) setSeen(whole); });
+    return () => { on = false; };
+  }, [restoring, open]);
+  if (restoring && seen) return { ...seen, known: true };
+  return { queue: Array.isArray(state.queue) ? state.queue : [], qi: state.qi, known: !restoring };
+}
+
 /** @param {{ state: any, onClose: () => void }} props */
 export function UpNextSheet({ state, onClose }) {
-  const queue = Array.isArray(state.queue) ? state.queue : [];
-  const current = queue[state.qi] || null;
+  const { queue, qi, known } = useWholeQueue(state, true);
+  const current = queue[qi] || null;
   const [earlier, setEarlier] = React.useState(false);
   const [laterPages, setLaterPages] = React.useState(0);
   const [earlierPages, setEarlierPages] = React.useState(0);
@@ -414,18 +445,17 @@ export function UpNextSheet({ state, onClose }) {
   React.useEffect(() => { void lengthsReady(); }, []);
   if (!current) return null;
   const restoring = !!state.restoring;
-  const upcoming = queue.length - (state.qi + 1);
-  const counted = queuePlace(queue, state.qi);
+  const upcoming = queue.length - (qi + 1);
+  const place = placeWord(current, queue, qi);
   const playing = state.status === 'playing' || state.status === 'loading';
   // Time left in the queue: the playing one's rest and every upcoming row's length, when all of them are known.
   let left = Math.max(0, (Number(state.duration) || secondsOf(current.url) || 0) - (Number(state.time) || 0));
-  for (let i = state.qi + 1; i < queue.length && left >= 0; i++) { const s = secondsOf(queue[i].url); left = s ? left + s : -1; }
-  const sub = restoring ? 'Loading…'
-    : [upcoming > 0 ? upNextWord(queue, state.qi) : 'Nothing after this one', upcoming > 0 && left > 0 ? queueTime(left) : ''].filter(Boolean).join(' · ');
+  for (let i = qi + 1; i < queue.length && left >= 0; i++) { const s = secondsOf(queue[i].url); left = s ? left + s : -1; }
+  const sub = !known ? '' : [upcoming > 0 ? upNextWord(queue, qi) : 'Nothing after this one', upcoming > 0 && left > 0 ? queueTime(left) : ''].filter(Boolean).join(' · ');
   const curLeft = Math.max(0, (Number(state.duration) || 0) - (Number(state.time) || 0));
   const windowed = queue.length > QUEUE_WINDOW_MIN;
-  const to = windowed ? Math.min(queue.length, state.qi + 1 + QUEUE_PAGE + laterPages * QUEUE_PAGE) : queue.length;
-  const playedFrom = windowed ? Math.max(0, state.qi - QUEUE_PAGE - earlierPages * QUEUE_PAGE) : 0;
+  const to = windowed ? Math.min(queue.length, qi + 1 + QUEUE_PAGE + laterPages * QUEUE_PAGE) : queue.length;
+  const playedFrom = windowed ? Math.max(0, qi - QUEUE_PAGE - earlierPages * QUEUE_PAGE) : 0;
   const remove = (/** @type {number} */ index) => {
     const track = queue[index];
     if (!track || !AudioPlayer.removeUpcoming(index)) return;
@@ -437,7 +467,7 @@ export function UpNextSheet({ state, onClose }) {
   };
   /** @param {any} track @param {number} index */
   const row = (track, index) => (
-    <QueueRow key={track.url + ':' + index} track={track} index={index} qi={state.qi} count={queue.length} played={index < state.qi} nowSub={current.sub} onRemove={remove} />
+    <QueueRow key={track.url + ':' + index} track={track} index={index} qi={qi} count={queue.length} played={index < qi} fixed={restoring} nowSub={current.sub} onRemove={remove} />
   );
   return (
     <PlayerSheet
@@ -446,7 +476,7 @@ export function UpNextSheet({ state, onClose }) {
       <div className="np-upnext-now" aria-current="true">
         <span className="np-upnext-now-copy">
           <strong>{queueRowWords(current).title}</strong>
-          <small>{[restoring || counted.of < 2 ? null : counted.at + ' of ' + counted.of, current.sub, curLeft > 0 ? formatClock(curLeft) + ' left' : ''].filter(Boolean).join(' · ')}<TrackOnPhone url={current.url} /></small>
+          <small>{[known ? place : '', current.sub, curLeft > 0 ? formatClock(curLeft) + ' left' : ''].filter(Boolean).join(' · ')}<TrackOnPhone url={current.url} /></small>
         </span>
         <button type="button" className="audio-manager-round np-upnext-play" onClick={() => AudioPlayer.toggle()} aria-label={playing ? 'Pause' : 'Play'}>
           {playing ? <PauseIcon /> : <PlayIcon />}
@@ -456,27 +486,27 @@ export function UpNextSheet({ state, onClose }) {
         </button>
       </div>
       <p className="sr-only" aria-live="polite">{note}</p>
-      {state.qi > 0 ? (
+      {qi > 0 ? (
         <button type="button" className="np-upnext-earlier" aria-expanded={earlier} onClick={() => setEarlier(!earlier)}>
-          Earlier ({state.qi})<UiIcon name={earlier ? 'down' : 'chev'} size="sm" className="ui-inline-chev" />
+          Earlier ({qi})<UiIcon name={earlier ? 'down' : 'chev'} size="sm" className="ui-inline-chev" />
         </button>
       ) : null}
-      {earlier && state.qi > 0 ? (
+      {earlier && qi > 0 ? (
         <>
           {playedFrom > 0 ? (
             <button type="button" className="audio-manager-queue-page" onClick={() => {
               setEarlierPages((n) => n + 1);
-              setNote('Showing ' + (state.qi - Math.max(0, playedFrom - QUEUE_PAGE)) + ' earlier recordings.');
+              setNote('Showing ' + (qi - Math.max(0, playedFrom - QUEUE_PAGE)) + ' earlier recordings.');
             }}>{'Show ' + Math.min(QUEUE_PAGE, playedFrom) + ' earlier'}</button>
           ) : null}
-          <ol className="np-upnext-played">{queue.slice(playedFrom, state.qi).map((t, i) => row(t, playedFrom + i))}</ol>
+          <ol className="np-upnext-played">{queue.slice(playedFrom, qi).map((t, i) => row(t, playedFrom + i))}</ol>
         </>
       ) : null}
-      <ol className="np-upnext-list">{queue.slice(state.qi + 1, to).map((t, i) => row(t, state.qi + 1 + i))}</ol>
+      <ol className="np-upnext-list">{queue.slice(qi + 1, to).map((t, i) => row(t, qi + 1 + i))}</ol>
       {to < queue.length ? (
         <button type="button" className="audio-manager-queue-page" onClick={() => {
           setLaterPages((n) => n + 1);
-          setNote('Showing ' + (Math.min(queue.length, to + QUEUE_PAGE) - state.qi - 1) + ' of ' + upcoming + ' upcoming recordings.');
+          setNote('Showing ' + (Math.min(queue.length, to + QUEUE_PAGE) - qi - 1) + ' of ' + upcoming + ' upcoming recordings.');
         }}>{'Show ' + Math.min(QUEUE_PAGE, queue.length - to) + ' later'}</button>
       ) : null}
       {upcoming > 0 && !restoring ? <p className="np-sheet-note np-upnext-note">Drag a handle to change the order. Tap × to take one out.</p> : null}
@@ -484,7 +514,7 @@ export function UpNextSheet({ state, onClose }) {
       {upcoming > 0 && !restoring ? (
         <div className="np-upnext-foot"><button type="button" className="ui-link np-sheet-link" onClick={clear}>Clear Up next</button></div>
       ) : null}
-      {upcoming > 0 ? null : <p className="audio-manager-empty">To add more, open the menu of any recording and tap Play next or Add to Up next.</p>}
+      {upcoming > 0 ? null : <p className="audio-manager-empty">{known ? 'To add more, open the menu of any recording and tap Play next or Add to Up next.' : 'What comes after shows here once you press Play.'}</p>}
       {undo ? (
         <div className="np-undo" role="status">
           <span>{undo.text}</span>

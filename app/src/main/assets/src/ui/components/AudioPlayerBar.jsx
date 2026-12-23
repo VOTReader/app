@@ -32,6 +32,7 @@ import { SongKeep } from '../../utils/song-keep.js';
 import { OfflineAudio } from '../../utils/offline-audio.js';
 import { PlayIcon, PauseIcon } from './AudioShelf.jsx';
 import { AudioManagerSheet } from './AudioManagerSheet.jsx';
+import { placeWord } from './PlayerSheets.jsx';
 import { useStillLoading } from './AudioPlayButton.jsx';
 import { formatClock as fmt } from './AudioSeekSlider.jsx';
 import { onFullPlayerRequest, playerFailLine } from './player-open.js';
@@ -380,18 +381,17 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   // for a queue rebuilt on the first tap, maybe a whole book (sweep v021).
   const restoring = !!st.restoring;
   const single = !restoring && queue.length < 2;
-  // Place in the QUEUE, not in the book: "3 of 30". Derived, never stored — and
-  // silent at 1 of 1, which is noise, not news, and while restoring, when the
-  // queue's length is not known yet.
-  // With no signal the player passes over what is not on the phone (downloads brief 3j, picture 17): the place counts
-  // what it will play, and line 2 says how many it skips.
+  // The letter's place in its collection, "6 of 67" (placeWord): the number its own page has, on the cover too.
+  // With no signal the player passes over what is not on the phone (downloads brief 3j, picture 17): line 2 counts
+  // what it will play, and says how many it skips.
   const onPhone = !online && !restoring && !single && !songIdOfKey(track.key) ? queuePlaceOnPhone(queue, st.qi, unitOnPhone) : null;
-  const counted = onPhone && onPhone.skipped && onPhone.at ? onPhone : queuePlace(queue, st.qi);
   // A Bible chapter's bar says the chapter (its title) and the time left; "1 of 19" counted the rest of the book's
   // queue, which stays in Up next (half-baked 13).
   const bibleChapter = /^Chapter \d+$/.test(String(track.partLabel || '').trim());
-  const place = single || restoring || bibleChapter || counted.of < 2 ? null : counted.at + ' of ' + counted.of;
-  const skippedLine = onPhone && onPhone.skipped && onPhone.at ? 'Skipped ' + onPhone.skipped + deviceCopy(' not on this phone') : null;
+  const own = bibleChapter ? '' : placeWord(track, queue, st.qi);
+  const skips = !!(onPhone && onPhone.skipped && onPhone.at);
+  const place = onPhone && skips && onPhone.of > 1 ? onPhone.at + ' of ' + onPhone.of : own;
+  const skippedLine = onPhone && skips ? 'Skipped ' + onPhone.skipped + deviceCopy(' not on this phone') : null;
   // Why the last start failed (brief 3g), while the bar sits paused on it. Offline (player brief 3g): nothing ahead of
   // it is on the phone either, or it was the last one.
   const failed = st.status === 'paused' ? st.failed : null;
@@ -490,9 +490,9 @@ export function AudioPlayerBar({ hidden = false } = {}) {
         aria-label={summaryLabel}
         aria-expanded={managerOpen}
       >
-        {/* readers.html r-listen: a letter in a run shows its place as the cover ("1" of 29); alone, the book. */}
-        <span className={'audio-bar-mark' + (!songId && place ? ' is-num' : '')} aria-hidden="true">
-          {songId ? <SongCover song={song || { id: songId }} className="audio-bar-cover" /> : place ? counted.at : <BookMark />}
+        {/* readers.html r-listen: a letter shows its number as the cover; what has none, the book. */}
+        <span className={'audio-bar-mark' + (!songId && own ? ' is-num' : '')} aria-hidden="true">
+          {songId ? <SongCover song={song || { id: songId }} className="audio-bar-cover" /> : own ? own.slice(0, own.indexOf(' ')) : <BookMark />}
         </span>
         <span className="audio-bar-summary-text">
           <span className="audio-bar-title">
