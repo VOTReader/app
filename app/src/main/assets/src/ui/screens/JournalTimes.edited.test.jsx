@@ -1,6 +1,6 @@
 /* A05.3 + s20.8: journal times said nothing about edits. The hub card showed
    updated||created as if it were when the entry was written, and the viewer
-   showed only when it was written. The viewer says both; the hub card shows the day
+   showed only when it was written. The viewer adds the later day a page was taken up again; the hub card shows the day
    it was written, and in the order "Last edited" the edit, which says so. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
@@ -36,15 +36,15 @@ const viewerLine = () => /** @type {HTMLElement} */ (document.querySelector('.jr
 const cardLine = () => /** @type {HTMLElement} */ (document.querySelector('.jrn-card-date')).textContent;
 
 describe('journal times say when an entry was edited (A05.3, s20.8)', () => {
-  it('viewer: written and edited the same day', () => {
+  it('viewer: an evening of writing is one writing', () => {
     setup([entry(at(22, 19, 8), at(22, 19, 12))]);
     render(<JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} />);
-    expect(viewerLine()).toBe('October 22, 2026 · Written 7:08 PM · edited 7:12 PM');
+    expect(viewerLine()).toBe('October 22, 2026 · 7:08 PM');
   });
   it('viewer: edited on a later day names that day', () => {
     setup([entry(at(22, 19, 8), at(24, 9, 5))]);
     render(<JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} />);
-    expect(viewerLine()).toBe('October 22, 2026 · Written 7:08 PM · edited October 24, 2026 · 9:05 AM');
+    expect(viewerLine()).toBe('October 22, 2026 · 7:08 PM · Edited ' + JournalHelpers.shortDate(at(24, 9, 5)));
   });
   it('viewer: a save within the minute is not an edit', () => {
     setup([entry(at(22, 19, 8), at(22, 19, 8, 40))]);

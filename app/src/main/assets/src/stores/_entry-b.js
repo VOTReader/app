@@ -81,6 +81,7 @@ import { ExpandableText, JrnExpandable } from '../components/ExpandableText.jsx'
 import { LongList } from '../ui/components/LongList.jsx';
 import { findInList, foundSpans, nearFound, typedWords } from '../utils/list-find.js';
 import { WrittenRefs } from '../ui/components/WrittenRefs.jsx';
+import { EntryDate } from '../ui/components/EntryDate.jsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { HydrationGate } from '../components/HydrationGate.jsx';
 import { OriginalWords } from '../ui/components/OriginalWords.jsx';
@@ -228,7 +229,7 @@ Object.assign(window, {
   JournalStore, JournalNotebookStore,
   // Components
   ExpandableText, JrnExpandable,
-  LongList, findInList, foundSpans, nearFound, typedWords, WrittenRefs,
+  LongList, findInList, foundSpans, nearFound, typedWords, WrittenRefs, EntryDate,
   ErrorBoundary,
   HydrationGate,
   // Hooks

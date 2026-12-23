@@ -74,6 +74,22 @@ afterEach(() => {
   try { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); } catch (_e) { /* jsdom */ }
 });
 
+describe('JournalEditorScreen — the day of an entry', () => {
+  it('a new day is kept, the words and their edit date stay, and what is typed after it does not undo it', () => {
+    const entry = JournalStore.add({ title: 'Sabbath', blocks: [JournalHelpers.newBlock('p', { text: 'first' })] });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    fireEvent.change(document.querySelector('.date-pick input'), { target: { value: '2024-03-09' } });
+    const moved = JournalStore.get(entry.id);
+    expect(JournalHelpers.longDate(moved.created)).toBe('March 9, 2024');
+    expect(moved.updated).toBe(entry.updated + 1);
+    fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'first and more' } });
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    const saved = JournalStore.get(entry.id);
+    expect(saved.blocks[0].text).toBe('first and more');
+    expect(JournalHelpers.longDate(saved.created)).toBe('March 9, 2024');
+  });
+});
+
 describe('JournalEditorScreen — background-kill data safety', () => {
   it('J2 — flushes the latest title + body text to JournalStore on pagehide (no timer advance)', () => {
     const entry = JournalStore.add({ title: 'orig', blocks: [JournalHelpers.newBlock('p', { text: 'first' })] });

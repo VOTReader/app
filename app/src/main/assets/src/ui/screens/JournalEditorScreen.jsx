@@ -1619,10 +1619,7 @@ export function JournalEditorScreen(props) {
             />
           </div>
           {initial && initial.created ? (
-            <div className="jrn-editor-date">
-              {JournalHelpers.longDate(initial.created)}
-              <span className="jrn-card-time">{' · ' + JournalHelpers.shortTime(initial.created)}</span>
-            </div>
+            <EntryDate key={entryId} at={(storedEntry || initial).created} onPick={function(ts) { JournalStore.update(entryId, { created: ts }, { keepDate: true }); }}><UiIcon name="down" size="sm" /></EntryDate>
           ) : null}
         </div>
         {keptOffer.length ? (

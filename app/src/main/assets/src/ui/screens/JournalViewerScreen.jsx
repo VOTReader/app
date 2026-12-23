@@ -887,15 +887,9 @@ export function JournalViewerScreen(props) {
           <h1 className="jrn-viewer-title">{ownTitle || JournalHelpers.longDate(entry.created)}</h1>
           <div className="jrn-viewer-date">
             {ownTitle ? JournalHelpers.longDate(entry.created) + ' · ' : ''}
-            {/* s20.8: an entry edited more than a minute after it was written says
-                when, with the edit's date too when that is another day. */}
-            {entry.updated && entry.created && entry.updated - entry.created > 60000 ? (
-              <span className="jrn-card-time">{'Written ' + JournalHelpers.shortTime(entry.created) + ' · edited '
-                + (JournalHelpers.longDate(entry.updated) !== JournalHelpers.longDate(entry.created) ? JournalHelpers.longDate(entry.updated) + ' · ' : '')
-                + JournalHelpers.shortTime(entry.updated)}</span>
-            ) : (
-              <span className="jrn-card-time">{JournalHelpers.shortTime(entry.created)}</span>
-            )}
+            <span className="jrn-card-time">{JournalHelpers.shortTime(entry.created)}</span>
+            {/* An evening's writing is one writing; a page taken up again on a later day says which. */}
+            {entry.updated > entry.created && JournalHelpers.longDate(entry.updated) !== JournalHelpers.longDate(entry.created) ? ' · Edited ' + JournalHelpers.shortDate(entry.updated) : null}
             {entry.pinned && ' · Pinned'}
           </div>
         </div>
