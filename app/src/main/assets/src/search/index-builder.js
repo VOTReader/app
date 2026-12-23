@@ -66,12 +66,22 @@ function formatBReadText(text) {
   }).join('');
 }
 
+/** What each card of a prophecy is called (ProphecyGroup.jsx CARD_TAGS), when it has no name of its own. */
+const CARD_TAG = /^(?:Old Testament Prophecy|Fulfilled in the New Testament|Fulfillment in the Volumes of Truth)$/;
+
 /** Recursively collect text from a Bible-study chapter's nested content tree. */
 function collectStudyText(node, out) {
   if (!node) return;
   if (typeof node === 'string') { out.push(node); return; }
   if (Array.isArray(node)) { for (let i = 0; i < node.length; i++) collectStudyText(node[i], out); return; }
   if (typeof node === 'object') {
+    // A prophecy by its name and its cards' own (132 were on screen and in no search); what the cards quote is the
+    // Bible's and the letters', found there.
+    if (node.type === 'prophecy-group') {
+      const names = [node, node.ot, node.nt, node.vot].map((part) => part && part.label).filter((name) => name && !CARD_TAG.test(name));
+      out.push([...new Set(names)].map((name) => (/[.?!]$/.test(name) ? name : name + '.')).join(' '));
+      return;
+    }
     // A heading shows a scripture ref as the bare reference ("The Sign of Jonah (Matthew 12:39-40)").
     if (node.text) out.push(String(node.text).replace(/\{\{ref:([^}]+)\}\}/g, (_m, ref) => ref.trim()));
     if (node.content) collectStudyText(node.content, out);

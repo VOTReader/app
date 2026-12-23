@@ -96,8 +96,12 @@ describe("letter and study bodies are indexed as the reader reads them (no footn
     expect(studies.length).toBeGreaterThan(20);
     const all = studies.map((d) => d.text).join('\n');
     // A letter-link carries its words in `label` (no `v`), so it used to vanish
-    // (109 of them sit in study paragraphs; prophecy groups are not indexed).
+    // (109 of them sit in study paragraphs).
     expect(all).toContain('"Without Spot or Blemish" - Volume Four');
+    // a prophecy is found by its name and its cards' own, never by a card's standing title
+    expect(all).toContain('YahuShua Is Lord. The Messiah Would Be Called Lord. YahuShua Was Called Lord.');
+    expect(all).toContain('The Messiah Would Be Humble.');
+    expect(all).not.toContain('Fulfilled in the New Testament');
     expect(all).not.toContain('{{ref:');
     expect(leaks('bible-study')).toEqual([]);
   });
