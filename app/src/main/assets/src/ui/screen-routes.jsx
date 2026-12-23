@@ -78,8 +78,9 @@ import { pageEnds } from './pager/page-ends.js';
 import { openYourData } from '../utils/your-data-link.js';
 import { readKind, countedReads } from '../utils/read-kind.js';
 
-export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapters) {
-  return activeReadKey === readKey ? (lastReadChapters[readKey] || null) : null;
+/** Where the reader is in this book or study, whatever they have read since (as a volume's contents, 586528dcf). */
+export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
+  return lastReadChapters[readKey] || null;
 }
 
 /**
@@ -127,7 +128,6 @@ export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapt
  * @property {import('../hooks/use-tabs.js').TabSetter<'titleFocusHidden'>} setTitleFocusHidden
  * @property {import('../hooks/use-tabs.js').Tab['headingsFocusHidden']} headingsFocusHidden
  * @property {import('../hooks/use-tabs.js').TabSetter<'headingsFocusHidden'>} setHeadingsFocusHidden
- * @property {*} activeReadKey
  * @property {(key: any, commitFn: any) => void} setActiveReadKey
  * @property {*} lastReadChapters
  * @property {import('react').Dispatch<any>} setLastReadChapters
@@ -267,7 +267,7 @@ export function buildScreenRoutes({
   titleFocusHidden, setTitleFocusHidden,
   headingsFocusHidden, setHeadingsFocusHidden,
   // ── Read progress + history ──
-  activeReadKey, setActiveReadKey,
+  setActiveReadKey,
   lastReadChapters, setLastReadChapters,
   lastReadLetterMap, setLastReadForVol,
   readItems, readHistory,
@@ -1687,7 +1687,7 @@ export function buildScreenRoutes({
           // the Bible — never "Books").
           backLabel={fromSearch ? RESULTS_LABEL : fromStudies ? 'Studies' : 'The Bible'}
           onSearch={searchDoor}
-          currentChapter={chapterIndexCurrentChapter('matthew', activeReadKey, lastReadChapters)}
+          currentChapter={chapterIndexCurrentChapter('matthew', lastReadChapters)}
           isRead={(num) => isRead('matthew', num)}
           progressKeyFor={(num) => getReadKey('matthew', num)}
           // C2-C [C7] / BACKLOG [29a]: the commentary-weight chip. Only the
@@ -1736,7 +1736,7 @@ export function buildScreenRoutes({
           onBack={fromSearch ? _backToResults : genreId ? () => setScreen('scripture-genre') : goScripturesHome}
           backLabel={fromSearch ? RESULTS_LABEL : 'The Bible'}
           onSearch={searchDoor}
-          currentChapter={chapterIndexCurrentChapter(bookId, activeReadKey, lastReadChapters)}
+          currentChapter={chapterIndexCurrentChapter(bookId, lastReadChapters)}
           isRead={(num) => isRead(bookId, num)}
           progressKeyFor={(num) => getReadKey(bookId, num)}
           markAsReadEnabled={settings.markAsRead}
@@ -1848,7 +1848,7 @@ export function buildScreenRoutes({
           onSelect={(chId) => { _startNewTrail(); selectStudyChapter(studyId, chId); }}
           onBack={goStudiesHome}
           onSearch={searchDoor}
-          currentChapter={chapterIndexCurrentChapter(studyReadKey(study.slug), activeReadKey, lastReadChapters)}
+          currentChapter={chapterIndexCurrentChapter(studyReadKey(study.slug), lastReadChapters)}
           isRead={(chId) => isRead(studyReadKey(study.slug), chId)}
           progressKeyFor={(chId) => getReadKey(studyReadKey(study.slug), chId)}
           markAsReadEnabled={settings.markAsRead}

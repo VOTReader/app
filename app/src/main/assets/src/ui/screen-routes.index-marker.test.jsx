@@ -56,9 +56,9 @@ describe("the index 'you are here' marker does not follow the resume-dot setting
     const routes = makeRoutes({ activeReadKey: 'bible-study-purity', lastReadChapters: { 'bible-study-purity': 'purity-ch2' } });
     expect(find(routes['bible-study-index'](), G.BibleStudyIndex).props.currentChapter).toBe('purity-ch2');
   });
-  it('Bible Study index: no marker when the reader is reading something else', () => {
+  it('Bible Study index: keeps its own place while something else is being read', () => {
     const routes = makeRoutes({ activeReadKey: 'vol:one', lastReadChapters: { 'bible-study-purity': 'purity-ch2' } });
-    expect(find(routes['bible-study-index'](), G.BibleStudyIndex).props.currentChapter).toBeNull();
+    expect(find(routes['bible-study-index'](), G.BibleStudyIndex).props.currentChapter).toBe('purity-ch2');
   });
   it('a volume letter index: marks the letter last read with the dot off', () => {
     const routes = makeRoutes({ activeReadKey: 'vol:one', lastReadLetterMap: { one: 'v1-letter-7' } });

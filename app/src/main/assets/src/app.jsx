@@ -611,7 +611,7 @@ function App() {
     settings, toggleSetting, updateSetting,
     titleFocusHidden, setTitleFocusHidden,
     headingsFocusHidden, setHeadingsFocusHidden,
-    activeReadKey, setActiveReadKey,
+    setActiveReadKey,
     lastReadChapters, setLastReadChapters,
     lastReadLetterMap, setLastReadForVol,
     readItems, readHistory,

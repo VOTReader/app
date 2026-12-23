@@ -257,17 +257,11 @@ describe('MATTHEW_NOTE_RATIO — the measured table', () => {
   });
 });
 
-describe('chapterIndexCurrentChapter — reading-dot decouple (route helper)', () => {
-  it('returns the last-read chapter whenever the book is the active read', () => {
-    // The reading-dot toggle (settings.showReadingDot) is deliberately NOT
-    // an input: the index marker answers "where was I in this book", which
-    // the nav-dot setting has no business hiding.
-    expect(routes.chapterIndexCurrentChapter('psalms', 'psalms', { psalms: 23 })).toBe(23);
+describe('chapterIndexCurrentChapter — where the reader is in a book (route helper)', () => {
+  it('is the chapter read last in it, whatever has been read since', () => {
+    expect(routes.chapterIndexCurrentChapter('psalms', { psalms: 23, genesis: 4 })).toBe(23);
   });
-  it('returns null for a book that is not the active read', () => {
-    expect(routes.chapterIndexCurrentChapter('psalms', 'genesis', { psalms: 23 })).toBe(null);
-  });
-  it('returns null when nothing was read in the active book', () => {
-    expect(routes.chapterIndexCurrentChapter('psalms', 'psalms', {})).toBe(null);
+  it('is nothing in a book not begun', () => {
+    expect(routes.chapterIndexCurrentChapter('psalms', { genesis: 4 })).toBe(null);
   });
 });
