@@ -55,6 +55,8 @@ const drag = async (/** @type {any[][]} */ legs) => {
       await new Promise((r) => setTimeout(r, 14));
       if (k % 3 === 0) await look('leg ' + i);
     }
+    x = tx; y = ty;   // however slow the machine, the finger gets there
+    if (!still) F.to(x, y);
   }
   F.up();
   const lift = performance.now();
