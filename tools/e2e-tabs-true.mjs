@@ -457,12 +457,16 @@ async function main() {
       await finished();
     }
     await markBeside();
-    const peekSig = await pageSig(besideSel(dir) + ' .screen-scroll');
+    let peekSig = await pageSig(besideSel(dir) + ' .screen-scroll');
     // The page stands a few pixels behind the finger: the drag begins once the finger has moved far enough to be one.
     const stoodAt = await page.evaluate(() => {
       const on = document.querySelector('.pager-page.is-active'); const v = document.querySelector('.pager-viewport');
       return on && v ? on.getBoundingClientRect().left - v.getBoundingClientRect().left - v.clientLeft : null;
     });
+    // It becomes the page that fills most of the screen. A finger that caught a slide with far to go (`pre`: a quick machine) can
+    // leave the page the arrow was bringing in on top: that page is then the one to compare, not the one beside it.
+    const stays = !!pre && stoodAt != null && Math.abs(stoodAt) < rect.w / 2;
+    if (stays) peekSig = await pageSig(LIVE);
     if (atRel) await atRel();   // TABS5: a look at the drawn neighbour with the finger still down
     // With --shots, a swipe that fails S1/S2 keeps every frame and what changed in the page around release (2045).
     if (SHOTS) await page.evaluate(() => {
@@ -537,9 +541,9 @@ async function main() {
     if (domDiff && SHOTS) for (const [k, v] of [['peek', peekSig], ['page', liveSig]]) writeFileSync(join(SHOTS, `tabs2-dom-${label}-x${throttle}-${k}.txt`), v ? v.top + '\n' + v.lines.join('\n') : '-');
     // each frame's finger offset: the last move dispatched before it
     const behind = stoodAt == null ? 0 : Math.max(0, Math.abs(dx) - Math.abs(stoodAt)); const real = (d) => (d == null ? d : Math.sign(d) * Math.max(0, Math.round(Math.abs(d) - behind)));   // the glass draws it on whole pixels
-    for (const f of frames) { let d = null; for (const l of log) if (l.t <= f.t) d = l.dx; f.finger = d; f.dx = real(d); }
-    const r = await ana.evaluate((fr, rc, d, t, s, m, ts) => window.__ana.swipe(fr, rc, d, t, s, m, ts), frames, rect, real(dx), tRel, win.fromSec - settle.from, ov, settle.from);
-    r.behind = Math.round(behind * 10) / 10;
+    for (const f of frames) { let d = null; for (const l of log) if (l.t <= f.t) d = l.dx; f.finger = d; f.dx = stays ? null : real(d); }
+    const r = await ana.evaluate((fr, rc, d, t, s, m, ts) => window.__ana.swipe(fr, rc, d, t, s, m, ts), frames, rect, stays ? -Math.sign(dx) * (rect.w - Math.round(Math.abs(stoodAt))) : real(dx), tRel, win.fromSec - settle.from, ov, settle.from);
+    r.behind = Math.round(behind * 10) / 10; if (stays) r.stays = true;
     r.slideEndMs = tSlideEnd ? Math.round((tSlideEnd - tRel) * 1000) : null;
     if (win.by === 'transitionend') r.slideLateMs = win.lateMs;
     r.label = label; r.throttle = throttle; r.dom = domDiff || 'same'; r.top = liveSig && liveSig.top;
