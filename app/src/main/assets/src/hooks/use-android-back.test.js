@@ -980,6 +980,21 @@ describe('useAndroidBack — W1.5(c) Escape key (web only)', () => {
     press();
     expect(suppress).not.toHaveBeenCalled();
     expect(props.goNavOrigin).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);   // the next one goes back
+    el.remove();
+  });
+
+  it('a search field with words in it is left to the browser, which empties it; empty, it is left', () => {
+    const el = Object.assign(document.createElement('input'), { type: 'search', value: 'mercy' });
+    document.body.appendChild(el);
+    el.focus();
+    renderHook(() => useAndroidBack(baseProps({ screen: 'settings' })));
+    expect(press().defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(el);
+    el.value = '';
+    press();
+    expect(document.activeElement).toBe(document.body);
+    el.remove();
   });
 
   it('is not installed on Android, and is removed on unmount', () => {

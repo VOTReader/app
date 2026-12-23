@@ -455,12 +455,11 @@ export function useAndroidBack({
           picker's search box, etc.) should dismiss the SHEET on Escape,
           not just blur the input — even though the input is the active
           element. The active modal is the more user-meaningful unit.
-       6. activeElement is editable: skip. document.activeElement is an
-          input/textarea/contenteditable. The browser's default Escape
-          behavior is to blur the field (or clear it on some inputs);
-          letting that run is the right UX — navigating away because the
-          user pressed Escape to dismiss a soft keyboard or unfocus a
-          search box would be jarring. This gate runs AFTER the registry
+       6. activeElement is editable (input/textarea/contenteditable):
+          leave the field, not the page. No browser does that by itself
+          (2026-12-23: a journal page had no way out by keyboard); what one
+          does do is empty a search field that has words in it, and that
+          comes first. The next Escape goes back. This gate runs AFTER the registry
           check (so sheets dismiss correctly) and BEFORE handleAndroidBack
           (so plain inputs blur without nav).
        7. Else: route to handleAndroidBack via the same suppress + clear
@@ -505,8 +504,8 @@ export function useAndroidBack({
 
       // activeElement gate. If a plain input is focused (search bar,
       // settings text field, journal title, etc.) with no modal open,
-      // Escape should blur the field — browser default — not navigate
-      // away. Runs AFTER the registry check above so a sheet with an
+      // Escape leaves the field and not the page; a search field with
+      // words in it is emptied first, which the browser does. Runs AFTER the registry check above so a sheet with an
       // input inside still dismisses the sheet correctly.
       // isContentEditable lives on HTMLElement, not Element, so the
       // instanceof narrow is what makes tsc happy without a cast.
@@ -516,6 +515,7 @@ export function useAndroidBack({
         active.tagName === 'TEXTAREA' ||
         active.isContentEditable
       )) {
+        if (!(active instanceof HTMLInputElement && active.type === 'search' && active.value)) active.blur();
         return;
       }
 
