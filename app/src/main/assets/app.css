@@ -4560,6 +4560,8 @@
     .hl-mark.hl-blank { padding: 0; }
     .hl-mark.hl-cont-l { padding-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
     .hl-mark.hl-cont-r { padding-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    /* A run over a footnote number goes round its bubble: the digit alone was painted or underlined in it. */
+    .fn-ref .hl-mark, .fn-ref .hl-note.is-active { padding: 0; background: none !important; text-decoration: none; }
     .hl-keep { white-space: nowrap; }
     /* Trailing note icon — appears once per note group, after the
        last segment. Inline-block so it sits on the baseline; small
