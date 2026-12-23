@@ -631,6 +631,8 @@
         --dock-nav-bottom: calc(var(--inset-top, 0px) + var(--bar-h));
         /* the APK writes --inset-top on the root's style and that wins; a browser gives its own (an iPhone's notch) */
         --inset-top: env(safe-area-inset-top, 0px);
+        /* a phone on its side: the notch and the round corners, for what runs the whole width (a column in the middle clears them) */
+        --inset-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
       }
       body.audio-bar-open { --dock-player: var(--audio-bar-h, 65px); }   /* measured by AudioPlayerBar; 64 + its top border */
       /* The tab bar (TabBar.jsx, the layout pass 2026-11-10) is the dock's new bottom row while it shows: it owns the
@@ -1362,7 +1364,7 @@
       }
       .audio-manager-sheet.now-playing {
         position: fixed; z-index: 201; inset: 0; display: flex; flex-direction: column; overflow: hidden;
-        padding: calc(max(env(safe-area-inset-top, 0px), var(--inset-top, 0px)) + 4px) 16px calc(12px + var(--dock-sys));
+        padding: calc(max(env(safe-area-inset-top, 0px), var(--inset-top, 0px)) + 4px) max(16px, var(--inset-side, 0px)) calc(12px + var(--dock-sys));   /* on its side: the words and Next stood behind the notch */
         background: var(--bg); color: var(--cream);
         animation: np-rise 0.22s cubic-bezier(0.22, 0.8, 0.28, 1);
       }
@@ -3694,7 +3696,7 @@
     .garden-loading-text { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); }
     /* gap-garden-viewer-and-image-cache-7: the bars calc the injected insets in, like every other chrome surface. */
     .garden-top-bar { position:absolute; top:0; left:0; right:0; z-index:10; display:flex; align-items:center; gap:var(--sp-2); min-height:var(--bar-h);
-      padding:max(var(--sp-1), var(--inset-top, 0px)) var(--sp-2) var(--sp-1); background:#000; }
+      padding:max(var(--sp-1), var(--inset-top, 0px)) max(var(--sp-2), var(--inset-side, 0px)) var(--sp-1); background:#000; }
     .garden-back-btn { flex:none; width:var(--tap); height:var(--tap); display:flex; align-items:center; justify-content:center; background:none; border:0; border-radius:var(--r-chip); color:var(--text-1); cursor:pointer; }
     .garden-title { flex:1; min-width:0; margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     /* lw-ui-8: 'A Return to T…' at text 1.8; the title takes two lines there (the bar floats over the page's top margin) */
@@ -3714,7 +3716,7 @@
     .vot-large-text .garden-page-counter { font-size:min(var(--ts-value), 5.6vw); padding:0 var(--sp-2); }   /* intuit-fix-180: at 200% the next arrow wrapped alone */
     .garden-page-chevron { flex:none; opacity:0.75; }
     .garden-fullscreen.is-bare .garden-top-bar, .garden-fullscreen.is-bare .garden-bottom-bar { display:none; }
-    .garden-unbare-btn { position:absolute; z-index:11; top:max(var(--sp-2), var(--inset-top, 0px)); right:var(--sp-2); width:var(--tap); height:var(--tap); display:flex; align-items:center; justify-content:center; border:0; border-radius:var(--r-pill); background:rgba(0,0,0,0.45); color:var(--text-1); opacity:0.7; cursor:pointer; }
+    .garden-unbare-btn { position:absolute; z-index:11; top:max(var(--sp-2), var(--inset-top, 0px)); right:max(var(--sp-2), var(--inset-side, 0px)); width:var(--tap); height:var(--tap); display:flex; align-items:center; justify-content:center; border:0; border-radius:var(--r-pill); background:rgba(0,0,0,0.45); color:var(--text-1); opacity:0.7; cursor:pointer; }
     /* The pages (GardenPages.jsx): each opening of the book as a small picture over the name of its letter. The sheet
        keeps its height and the pictures scroll in it, so the page number and the image size stay in reach. Never taller
        than what a browser's bars and its keyboard leave (dvh: vh counts the page with Safari's bars away). */
@@ -3764,7 +3766,7 @@
     /* A screen wider than the picture: it stands between the bars, and these stand in the middle of the lower one. */
     @media (min-aspect-ratio: 6/5) {
       .garden-fullscreen:not(.is-bare) .garden-image-area { margin:calc(var(--bar-h) + var(--inset-top, 0px)) 0 calc(3.75rem + var(--dock-sys)); }
-      .garden-bottom-bar { display:flex; align-items:center; min-height:56px; padding:0 var(--sp-2) max(var(--sp-1), var(--dock-sys)); background:#000; }
+      .garden-bottom-bar { display:flex; align-items:center; min-height:56px; padding:0 max(var(--sp-2), var(--inset-side, 0px)) max(var(--sp-1), var(--dock-sys)); background:#000; }
       .garden-ctl { display:contents; }
       .garden-ctl-gap { display:none; }
       .garden-ctl-gap ~ button { order:2; }
@@ -4363,10 +4365,10 @@
 
     /* ── the tab switcher (TabSwitcher.jsx): every tab as a card in the screen's own shape ── */
     .tab-switcher { position:fixed; inset:0; z-index:400; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
-    .tab-switcher-bar { flex:none; position:relative; z-index:2; margin-inline:max(0px, calc((100% - 64rem) / 2)); }   /* as wide as the tiles under it */
+    .tab-switcher-bar { flex:none; position:relative; z-index:2; margin-inline:max(var(--inset-side, 0px), calc((100% - 64rem) / 2)); }   /* as wide as the tiles under it */
     .tab-switcher-scroll { flex:1; min-height:0; overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:none; }
     .tab-switcher-scroll::-webkit-scrollbar { display:none; }
-    .tab-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:22px 16px; box-sizing:border-box; width:100%; max-width:64rem; margin:0 auto; padding:14px var(--gutter) calc(112px + var(--dock-sys)); list-style:none; }
+    .tab-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:22px 16px; box-sizing:border-box; width:100%; max-width:64rem; margin:0 auto; padding:14px max(var(--gutter), var(--inset-side, 0px)) calc(112px + var(--dock-sys)); list-style:none; }
     @media (min-width:600px) { .tab-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:26px 22px; } }
     @media (min-width:900px) { .tab-grid { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
     .tab-grid.is-one { grid-template-columns:minmax(0, 1fr); max-width:min(66vw, 20rem); padding-inline:0; }

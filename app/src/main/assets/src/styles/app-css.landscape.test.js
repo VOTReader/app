@@ -51,6 +51,10 @@ describe('a phone on its side (lw-ui-17)', () => {
     expect(rule('.poetry-line', RAW)).not.toMatch(/white-space:\s*nowrap/);
     expect(RAW).not.toMatch(/\.poetry-line\s*\{[^}]*white-space:\s*nowrap/);
   });
+  it('#4: what runs the whole width keeps clear of an iPhone\'s notch and round corners (12-23: the player\'s words began behind it)', () => {
+    expect(RAW).toMatch(/--inset-side:\s*max\(env\(safe-area-inset-left, 0px\), env\(safe-area-inset-right, 0px\)\)/);
+    for (const sel of ['.audio-manager-sheet.now-playing', '.tab-switcher-bar', '.tab-grid', '.garden-top-bar', '.garden-unbare-btn']) expect(rule(sel, RAW), sel).toContain('var(--inset-side, 0px)');
+  });
   it('#1: a phone held upright is not in that query', () => {
     // 800 px high upright phones, and the 760 px rule for short PC windows, keep the pinned dock
     expect(/max-height:\s*500px/.test('@media (max-height: 760px)')).toBe(false);

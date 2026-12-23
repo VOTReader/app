@@ -319,7 +319,7 @@
   R('.jrn-saved-ind { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); padding: 0 var(--sp-1); margin-left: auto; }');
   // Sweep item 8: the block being written keeps the plain page (no grey box behind a paragraph); the caret marks it.
   // The bottom bar: Insert (gold) + Photo, Voice, Excerpt, above the system bar and any player.
-  R('.jrn-ebar { position: fixed; left: 0; right: 0; bottom: calc(max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px)); z-index: 40; display: flex; gap: var(--sp-2); padding: 10px 12px 12px; background: var(--bg); border-top: 1px solid var(--hairline); overflow-x: auto; scrollbar-width: none; }');
+  R('.jrn-ebar { position: fixed; left: 0; right: 0; bottom: calc(max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px)); z-index: 40; display: flex; gap: var(--sp-2); padding: 10px max(12px, var(--inset-side, 0px)) 12px; background: var(--bg); border-top: 1px solid var(--hairline); overflow-x: auto; scrollbar-width: none; }');
   // On the web the keyboard covers the page's foot: the bar stands on the keyboard, where it is wanted most, and the
   // line being written is kept clear of it.
   R('html.kb-up .jrn-ebar { bottom: max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)); }');
