@@ -318,11 +318,12 @@ try {
   console.log('AFTER FULL READ:', JSON.stringify(result1));
 
   // PARTIAL READ: back to the index, open a multi-block letter, read only
-  // the top, flick to the bottom for less than the 800ms credit floor, then
+  // the top, flick to its middle for less than the 800ms credit floor, then
   // navigate away. The honest reading frontier says "first unread block"
-  // while the saved scroll position says "bottom" — reopening must land at
+  // while the saved scroll position says "the middle" — reopening must land at
   // the SAVED POSITION (the frontier jump was retired 2026-08-04); the
-  // frontier data itself must still be recorded.
+  // frontier data itself must still be recorded. Left at its END instead, the
+  // letter opens at its top when it is picked again (place, 2026-12-23).
   await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /back/i.test(x.getAttribute('aria-label') || '')); if (b) b.click(); });
   await sleep(900);
   await page.evaluate(() => {
@@ -332,8 +333,10 @@ try {
   await sleep(600);
   const key2 = await page.evaluate(() => window.__readTrackerMeta && window.__readTrackerMeta.key);
   await sleep(3000);  // read only the visible top — partial
-  await scrollStep(1000000);
-  await sleep(100);   // too brief to credit the bottom, but scroll memory sees it
+  const midway = await page.evaluate(() => { const sc = document.querySelector('.pager-page.is-active .screen-scroll'); return Math.round((sc.scrollHeight - sc.clientHeight) * 0.6 - sc.scrollTop); });
+  await scrollStep(midway);
+  await sleep(100);   // too brief to credit the middle, but scroll memory sees it
+  const leftAt = await page.evaluate(() => document.querySelector('.pager-page.is-active .screen-scroll').scrollTop);
   await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /back/i.test(x.getAttribute('aria-label') || '')); if (b) b.click(); });
   await sleep(1200);
 
@@ -353,7 +356,7 @@ try {
     }
   }
 
-  // Reopen that same letter. Scroll memory restores the bottom and NOTHING
+  // Reopen that same letter. Scroll memory restores the middle and NOTHING
   // moves it afterwards.
   await page.evaluate(() => {
     const rows = [...document.querySelectorAll('.sty .ui-group .sty-row')].filter((b) => b.querySelector('.idx-min-chip'));
@@ -378,7 +381,20 @@ try {
       target,
     };
   }, key2, expectedUnread);
-  console.log('AFTER REOPEN (scroll-position resume):', JSON.stringify(resume));
+  console.log('AFTER REOPEN (scroll-position resume):', JSON.stringify({ leftAt, ...resume }));
+
+  // Left at its end, a letter picked from its volume opens at its top: it opened on its last line and the cards after it.
+  await page.evaluate(() => { const sc = document.querySelector('.pager-page.is-active .screen-scroll'); sc.scrollTop = sc.scrollHeight; });
+  await sleep(100);
+  await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /back/i.test(x.getAttribute('aria-label') || '')); if (b) b.click(); });
+  await sleep(1200);
+  await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.sty .ui-group .sty-row')].filter((b) => b.querySelector('.idx-min-chip'));
+    if (rows[3]) rows[3].click();
+  });
+  await sleep(2200);
+  const again = await page.evaluate(() => ({ key: window.__readTrackerMeta && window.__readTrackerMeta.key, scrollTop: document.querySelector('.pager-page.is-active .screen-scroll').scrollTop }));
+  console.log('AFTER THE END, PICKED AGAIN:', JSON.stringify(again));
 
   // Assertions
   const fails = [];
@@ -395,10 +411,11 @@ try {
   // target === -1 means the expected block (or the scroller) could not be
   // located — that must FAIL loudly, not degrade into a vacuous pass.
   if (resume.target < 0) fails.push('frontier target block not locatable (selector/expectedUnread broke): ' + JSON.stringify(resume));
-  // Non-vacuity: the saved bottom and the frontier block must be MORE than a
-  // viewport apart, or "landed at the saved position" proves nothing.
-  else if (!(resume.maxTop > resume.viewport && Math.abs(resume.maxTop - resume.target) > resume.viewport)) fails.push('fixture too short to distinguish scroll-restore from a frontier jump: ' + JSON.stringify(resume));
-  else if (!(Math.abs(resume.scrollTop - resume.maxTop) <= resume.viewport)) fails.push('reopen did not resume at the SAVED scroll position (frontier jump back?): ' + JSON.stringify(resume));
+  // Non-vacuity: the saved place must be MORE than a viewport from the top, the frontier block and the end, or
+  // "landed at the saved position" proves nothing.
+  else if (![0, resume.target, resume.maxTop].every((y) => Math.abs(leftAt - y) > resume.viewport)) fails.push('fixture too short to distinguish scroll-restore from a frontier jump: ' + JSON.stringify({ leftAt, ...resume }));
+  else if (!(Math.abs(resume.scrollTop - leftAt) <= 60)) fails.push('reopen did not resume at the SAVED scroll position (frontier jump back?): ' + JSON.stringify({ leftAt, ...resume }));
+  if (again.key !== key2 || again.scrollTop !== 0) fails.push('a letter left at its end and picked from its volume did not open at its top: ' + JSON.stringify(again));
   if (result2.progress['v1:volume-one:a-word-of-warning']) fails.push('completed item still has a frontier (should be cleared)');
 
   if (fails.length) { console.error('E2E FAIL:\n  ' + fails.join('\n  ')); process.exitCode = 1; }
