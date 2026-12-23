@@ -254,7 +254,7 @@ export function draggedEnd(was, is) {
 
 /** An iPhone or iPad, whatever browser it is (they are all Safari's engine): the only ones that know this property.
     @param {any} win */
-const appleTouch = (win) => { try { return !!win.CSS && win.CSS.supports('-webkit-touch-callout', 'none'); } catch (_e) { return false; } };
+export const appleTouch = (win) => { try { return !!win.CSS && win.CSS.supports('-webkit-touch-callout', 'none'); } catch (_e) { return false; } };
 
 /** Safari's autoscroll counts from this far inside the glass, and never as more than this far outside it (WebKit,
     adjustAutoscrollDestinationForInsetEdges). */

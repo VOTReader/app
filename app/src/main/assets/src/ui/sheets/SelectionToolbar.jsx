@@ -18,7 +18,7 @@ import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
-import { startSelectionDrag, selectionDragging, columnShifted, liveColumnOf, caretAt } from './selection-drag.js';
+import { startSelectionDrag, selectionDragging, columnShifted, liveColumnOf, caretAt, appleTouch } from './selection-drag.js';
 import { hasWordChar, nearestWordRange } from './selection-word.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
@@ -67,6 +67,16 @@ function isAnnotationChrome(n, container) {
     el = el.parentElement;
   }
   return false;
+}
+
+/** Focus to `el`, and the chosen words stay chosen. Safari lets go of a selection as soon as something that does not hold it
+    takes the focus (WebKit, clearSelectionIfNeeded): the toolbar rose, took the focus, had no words any more and left again
+    (Brianna, 12-23). @param {HTMLElement} el */
+function focusKeepingWords(el) {
+  const sel = window.getSelection();
+  const was = sel && sel.rangeCount && !sel.isCollapsed ? { a: sel.anchorNode, ao: sel.anchorOffset, f: sel.focusNode, fo: sel.focusOffset } : null;
+  el.focus({ preventScroll: true });
+  if (sel && was && was.a && was.f && (!sel.rangeCount || sel.isCollapsed)) sel.setBaseAndExtent(was.a, was.ao, was.f, was.fo);
 }
 
 /** AOGCG O6: the Answers topic paragraph a selection starts in, or null off Answers.
@@ -361,7 +371,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   }, [visible]);
   // Raised without a mouse (12-22), the toolbar takes focus: under TalkBack a double-tap-and-hold on a verse raised it
   // without a word, at the far end of the page's order. A finger sees no difference (no ring without a keyboard). The
-  // mouse's and Shift+arrows' selections leave focus where it is.
+  // mouse's and Shift+arrows' selections leave focus where it is, and so does a finger's on an iPhone: there the words and
+  // their handles are Safari's own, and it lets go of them with the focus (focusKeepingWords chooses them again, for the steps).
   const handRef = React.useRef('');                                                      // the last pointer's type
   const takeFocusRef = React.useRef(/** @type {'' | 'sheet' | 'steps'} */ (''));
   const raiseRef = React.useRef(/** @type {(() => void) | null} */ (null));               // computeAndShow, below
@@ -371,9 +382,9 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     takeFocusRef.current = '';
     const el = /** @type {HTMLElement | null} */ (toolbarRef.current);
     if (!visible) { setSaid(false); return; }
-    if (!how || !el) return;
+    if (!how || !el || (how === 'sheet' && appleTouch(window))) return;
     const to = /** @type {HTMLElement} */ ((how === 'steps' && el.querySelector('.sel-steps [data-step="next"]:not([aria-disabled])')) || el);
-    to.focus({ preventScroll: true });
+    focusKeepingWords(to);
   }, [visible]);
   React.useEffect(() => {
     onPassageChosen(() => { takeFocusRef.current = 'steps'; setSaid(true); if (raiseRef.current) raiseRef.current(); });
@@ -952,6 +963,14 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       stillTimer = setTimeout(() => showWhenStill(STILL_WAITS), 150);
     };
 
+    // Safari may take a touch for its own (a word held, a scroll) and then tells no lift: the press is over for the page, and
+    // the words it chose raise the toolbar as they settle. (Android's contextmenu does that there.)
+    const onTouchCancel = () => {
+      if (!dragRef.current || !appleTouch(window)) return;
+      dragRef.current = false;
+      onSelectionChange();
+    };
+
     // Tap-to-open the action chip — the path differs by platform because a tap
     // on a highlight <mark> fires different events on desktop vs Android:
     //   - DESKTOP (mouse): `click` fires reliably on the mark, so onClick
@@ -1045,6 +1064,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('pointerup', onPointerUp);
     document.addEventListener('touchend', onPointerUp);
+    document.addEventListener('touchcancel', onTouchCancel);
     document.addEventListener('click', onClick);
     window.addEventListener('click', onSpentClick, true);   // first of all: before any sheet's own listener
     document.addEventListener('contextmenu', onContextMenu);
@@ -1057,6 +1077,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('pointerup', onPointerUp);
       document.removeEventListener('touchend', onPointerUp);
+      document.removeEventListener('touchcancel', onTouchCancel);
       document.removeEventListener('click', onClick);
       window.removeEventListener('click', onSpentClick, true);
       document.removeEventListener('contextmenu', onContextMenu);

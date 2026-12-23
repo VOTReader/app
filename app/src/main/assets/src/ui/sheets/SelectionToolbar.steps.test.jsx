@@ -53,8 +53,9 @@ describe('a verse chosen by keyboard', () => {
   it('the door chooses a whole verse of the page being read, says it, and stands the reader on the steps', () => {
     render(<Reader />);
     expect(toolbar()).toBeNull();
-    openDoor();   // (jsdom drops the selection as focus moves, so what is chosen is read from what is said)
+    openDoor();
     expect(said()).toBe('John 3:1: ' + V[0]);
+    expect(words(), 'jsdom lets go of the words as the focus moves, as Safari does: they are chosen again').toBe(V[0]);
     expect(document.activeElement).toBe(step('Next verse'));
     expect(step('Previous verse').getAttribute('aria-disabled')).toBe('true');   // the page beside it is no verse before
   });
@@ -102,6 +103,7 @@ describe('a word chosen by a hold', () => {
     hold('touch');
     const bar = /** @type {HTMLElement} */ (toolbar());
     expect(document.activeElement).toBe(bar);
+    expect(words(), 'and the word stays chosen').toBe('man');
     expect(bar.getAttribute('aria-label'), 'the words are in its name: TalkBack leaves a description out').toBe('John 3:2: man. Text selection actions');
     expect(within(bar).queryByRole('status'), 'an empty one is said as "status"').toBeNull();
     const steps = /** @type {Element} */ (bar.querySelector('.sel-steps'));
@@ -112,6 +114,38 @@ describe('a word chosen by a hold', () => {
     expect(said(), 'the new words, not first the old ones').toBe('John 3:2: ' + V[1]);
     expect(steps.className).toContain('is-open');
     expect(step('Whole verse')).toBeTruthy();   // still there: the focus is on it
+  });
+
+  it('on an iPhone the focus stays where it is: Safari lets go of the words, and of their handles, as it moves', () => {
+    vi.stubGlobal('CSS', { escape: (/** @type {string} */ s) => s, supports: (/** @type {string} */ p) => p === '-webkit-touch-callout' });
+    const moved = vi.spyOn(HTMLElement.prototype, 'focus');
+    try {
+      render(<Reader />);
+      hold('touch');
+      expect(toolbar()).not.toBeNull();
+      expect(moved).not.toHaveBeenCalled();
+      expect(words()).toBe('man');
+    } finally { moved.mockRestore(); vi.unstubAllGlobals(); }
+  });
+
+  it('on an iPhone a touch that Safari took for itself raises it too, though no lift is told', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('CSS', { escape: (/** @type {string} */ s) => s, supports: (/** @type {string} */ p) => p === '-webkit-touch-callout' });
+    try {
+      render(<Reader />);
+      const text = /** @type {Text} */ (/** @type {Element} */ (document.querySelector('[data-hl-key="' + KEY(2) + '"]')).firstChild);
+      const down = new MouseEvent('pointerdown', { bubbles: true }); Object.defineProperty(down, 'pointerType', { value: 'touch' });
+      act(() => {
+        /** @type {Element} */ (text.parentElement).dispatchEvent(down);
+        /** @type {Selection} */ (window.getSelection()).setBaseAndExtent(text, 5, text, 8);
+        document.dispatchEvent(new Event('selectionchange'));
+        vi.advanceTimersByTime(900);
+      });
+      expect(toolbar(), 'not under a finger that is still down').toBeNull();
+      act(() => { /** @type {Element} */ (text.parentElement).dispatchEvent(new Event('touchcancel', { bubbles: true })); vi.advanceTimersByTime(900); });
+      expect(toolbar()).not.toBeNull();
+      expect(words()).toBe('man');
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('a mouse\u2019s selection leaves focus where it was', () => {
