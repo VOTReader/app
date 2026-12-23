@@ -76,6 +76,7 @@ beforeEach(async () => {
   globalThis.colLetterArr = (col) => ITEMS[col.volKey] || [];
   localStorage.removeItem('vot-audio-pos');
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => true });
+  Object.defineProperty(window.navigator, 'vendor', { configurable: true, value: 'Google Inc.' });   // jsdom calls itself Apple's, where an element needs a tap first
   window.AndroidBridge = { setAudioActive: vi.fn(), setAudioNowPlaying: vi.fn() };
   vi.resetModules();
   AudioPlayer = (await import('./audio-player.js')).AudioPlayer;
@@ -86,6 +87,7 @@ afterEach(() => {
   if (typeof arbiter === 'function') document.removeEventListener('play', arbiter, true);
   for (const k of ['AUDIO_MANIFEST', 'COLLECTIONS', 'COL_BY_KEY', 'colPreface', 'colLetterArr', '__votAudioArbiter', 'Audio']) delete globalThis[k];
   delete window.AndroidBridge;
+  delete window.navigator.vendor;
 });
 
 const urls = () => AudioPlayer.getState().queue.map((t) => t.url);

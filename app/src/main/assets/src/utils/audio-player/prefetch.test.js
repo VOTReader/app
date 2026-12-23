@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
   offline: false,
   el: /** @type {any} */ (null),
   ahead: /** @type {any} */ (null),
-  handOver: true,
+  needsTap: false,
   pendingRestore: /** @type {any} */ (null),
   state: { status: 'playing', queue: /** @type {any[]} */ ([]), qi: 0 },
 }));
@@ -20,7 +20,7 @@ vi.mock('./core.js', () => ({
   get _el() { return h.el; },
   get _ahead() { return h.ahead; },
   _setAhead: (/** @type {any} */ v) => { h.ahead = v; },
-  _canHandOver: () => h.handOver,
+  _needsTap: () => h.needsTap,
   get _native() { return h.native; },
   get _pendingRestore() { return h.pendingRestore; },
   get _state() { return h.state; },
@@ -46,7 +46,7 @@ class FakeAudio {
   /** @param {string} type @param {() => void} fn */
   addEventListener(type, fn) { this.listeners[type] = fn; }
   removeAttribute(/** @type {string} */ name) { if (name === 'src') this.src = ''; }
-  load() {}
+  load() { this.loads = (this.loads || 0) + 1; }
   pause() { this.paused = true; }
   /** @param {string} type */
   fire(type) { this.listeners[type](); }
@@ -70,7 +70,7 @@ beforeEach(async () => {
   h.native = false;
   h.offline = false;
   h.ahead = null;
-  h.handOver = true;
+  h.needsTap = false;
   h.pendingRestore = null;
   h.el = fullyBuffered();
   h.state = { status: 'playing', queue: [track('a'), track('b'), track('c'), track('d')], qi: 0 };
@@ -177,11 +177,39 @@ describe('audio-player prefetch', () => {
     expect(FakeAudio.made).toHaveLength(2);
   });
 
-  it('hands nothing over where every element needs its own tap (Safari), nor one that failed', () => {
+  it('in Safari loads ahead only into an element a tap has reached, and takes back one that is refused', () => {
+    h.needsTap = true;
+    const tap = (/** @type {boolean} */ on) => Object.defineProperty(navigator, 'userActivation', { value: { isActive: on }, configurable: true });
+    try {
+      tap(false);
+      P._readySpare();
+      P._maybePrefetchNext();
+      expect(FakeAudio.made).toHaveLength(0);          // nothing spent on what may never sound
+      tap(true);
+      P._readySpare();
+      P._readySpare();
+      const w = /** @type {any} */ (warmer());
+      expect([FakeAudio.made.length, w.loads, w.src]).toEqual([1, 1, '']);   // readied once, nothing asked for
+      tap(false);
+      P._maybePrefetchNext();
+      expect(w.src).toBe(track('b').url);
+      const played = /** @type {any} */ (new FakeAudio());
+      expect(P._takeAhead(track('b').url) === w).toBe(true);
+      P._giveSpare(played);
+      expect(P._takeBack(w) === played).toBe(true);    // refused all the same: the first one plays on
+      expect(w.src).toBe('');
+      h.state.qi = 1;
+      P._maybePrefetchNext();
+      expect(w.src).toBe('');                          // and this one waits for the next tap
+      tap(true);
+      P._readySpare();
+      P._maybePrefetchNext();
+      expect(w.src).toBe(track('c').url);
+    } finally { delete (/** @type {any} */ (navigator)).userActivation; }
+  });
+
+  it('hands over nothing that failed', () => {
     P._maybePrefetchNext();
-    h.handOver = false;
-    expect(P._takeAhead(track('b').url)).toBeNull();
-    h.handOver = true;
     /** @type {any} */ (warmer()).error = { code: 2 };
     expect(P._takeAhead(track('b').url)).toBeNull();
   });

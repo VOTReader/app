@@ -4,9 +4,9 @@
 import { AUDIO_BIBLE_RELEASE_PREFIX } from '../audio-track.js';
 import {
   _ahead,
-  _canHandOver,
   _el,
   _native,
+  _needsTap,
   _offline,
   _pendingRestore,
   _setAhead,
@@ -28,12 +28,19 @@ import { OfflineAudio } from '../offline-audio.js';
    one-audio arbitration never sees a detached element. fetch() is not an option here — connect-src deliberately
    excludes the asset hosts; media-src is the allowed lane. */
 
+/* Safari lets an element sound only after a play() or a load() on it inside a tap, and from then on for good. So a tap
+   while the player is up readies the spare element with an empty load() (no request), and only a readied one loads
+   ahead: until 2026-12-23 an iPhone loaded every next recording into an element that was never allowed to play it.
+   One that is refused all the same is taken back (_takeBack), and the element that has played goes on. */
+
 /** How far ahead to look for a recording that needs the network. One is held at a time. */
 const LOOK_AHEAD = 2;
 /** The element that loads ahead. */
 let _warmEl = /** @type {HTMLAudioElement | null} */ (null);
 /** Elements that have this module's listeners (they swap places with the player's own). */
 const _known = new WeakSet();
+/** Elements a tap has reached (Safari). */
+const _tapped = new WeakSet();
 let _warmTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 /** A load that gets nothing for this long is let go and tried again. A slow one is left to finish. */
 const WARM_QUIET_MS = 45000;
@@ -127,7 +134,7 @@ function _hire(w) {
  * @param {string} src @returns {HTMLAudioElement | null}
  */
 export function _takeAhead(src) {
-  if (!_ahead || _ahead.url !== src || _ahead.el.error || !_canHandOver()) return null;
+  if (!_ahead || _ahead.url !== src || _ahead.el.error) return null;
   const { el } = _ahead;
   _clearWarmTimer();
   _setAhead(null);
@@ -139,12 +146,42 @@ export function _takeAhead(src) {
 export function _giveSpare(el) {
   try { el.pause(); } catch (_e) { /* already detached */ }
   _hire(el);
+  _tapped.add(el);
   _empty(el);
+}
+
+/** The browser would not let `refused` sound: it waits for a tap again, and the element that has played is given back
+ *  to play on. @param {HTMLAudioElement} refused @returns {HTMLAudioElement | null} */
+export function _takeBack(refused) {
+  const el = _warmEl;
+  if (!el || el === refused) return null;
+  _stopWarming();
+  _giveSpare(refused);
+  _tapped.delete(refused);
+  return el;
+}
+
+/** Safari: ready the spare element. Only inside a tap does it do anything there. */
+export function _readySpare() {
+  if (!_needsTap() || _native || _ahead) return;
+  const act = /** @type {any} */ (navigator).userActivation;
+  if (!act || !act.isActive) return;
+  if (!_warmEl) _hire(new Audio());
+  const el = /** @type {HTMLAudioElement} */ (_warmEl);
+  if (_tapped.has(el)) return;
+  _tapped.add(el);
+  try { el.load(); } catch (_e) { /* the next tap tries again */ _tapped.delete(el); }
+}
+
+// A start can come after its tap (a list still loading), and a refused element waits for the next one.
+if (_needsTap() && typeof document !== 'undefined') {
+  document.addEventListener('click', () => { if (_state.status !== 'idle') _readySpare(); }, true);
 }
 
 export function _maybePrefetchNext() {
   if (_native) return;   // m3: native already holds the next recording (upcoming) and buffers it itself
   if (_state.status === 'idle' || _pendingRestore) return;
+  if (_needsTap() && !(_warmEl && _tapped.has(_warmEl))) return;
   if (_offline() || _connectionPoor() || !_mainFullyBuffered()) return;
   const targets = _warmTargets();
   if (_ahead && targets.includes(_ahead.url)) return;   // still coming up: held until its turn

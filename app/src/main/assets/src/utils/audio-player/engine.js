@@ -59,7 +59,7 @@ import {
   _setFinishedUrl,
   _setLastPersistSec,
 } from './persist.js';
-import { _giveSpare, _maybePrefetchNext, _takeAhead } from './prefetch.js';
+import { _giveSpare, _maybePrefetchNext, _readySpare, _takeAhead, _takeBack } from './prefetch.js';
 import { _seamHold, _seamStop, _seamTick } from './seam.js';
 import { _followSectionLetter, _resetSectionFollow, _setSecLastT } from './sections.js';
 import { _sleepAtTrackEndFire, _sleepEnded, _sleepOnPlay, _sleepTimerFire, _sleepsAtThisEnd, _syncSleepVolume } from './sleep.js';
@@ -689,11 +689,19 @@ export function _start(placeOf) {
     try { el.currentTime = at; _nativePlaced = at; } catch (_e) { /* the seek after the load still lands it */ }
   }
   const p = el.play();
+  _readySpare();
   // play() rejects on autoplay policy / load failure; the 'error' listener owns
   // the load-failure message. A policy refusal fires no 'error' at all, so it
   // is handled here: the bar must not sit in 'loading' forever, and the update
   // resume (below) turns it into a tap on the update toast.
-  if (p && typeof p.then === 'function') p.then(() => { late._setResumeAfterUpdateArmed(false); }, (err) => { late._playRefused(err); });
+  if (p && typeof p.then === 'function') p.then(() => { late._setResumeAfterUpdateArmed(false); }, (err) => {
+    // Safari would not let the element that loaded ahead sound: the one that has played takes the recording over.
+    const back = ahead && _el === ahead && err && err.name === 'NotAllowedError' ? _takeBack(ahead) : null;
+    if (!back) { late._playRefused(err); return; }
+    const to = _state.time;
+    _setEl(back);
+    _startAt(() => to);
+  });
   // Cold-start stall watchdog (observed on-device 2026-08-06): the very first
   // request of a session can hang inside the WebView network stack — no
   // 'error', no progress, 'loading' forever — while an immediate retry

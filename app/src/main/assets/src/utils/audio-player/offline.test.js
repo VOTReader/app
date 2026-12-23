@@ -7,7 +7,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 const h = vi.hoisted(() => ({
   el: /** @type {any} */ (null),
   ahead: /** @type {any} */ (null),
-  handOver: true,
   native: false,
   offline: false,
   netOffline: false,
@@ -59,7 +58,6 @@ vi.mock('./core.js', () => ({
   get _native() { return h.native; },
   get _el() { return h.el; },
   get _ahead() { return h.ahead; },
-  _canHandOver: () => h.handOver,
   _offline: () => h.offline,
   OFFLINE_MSG: 'OFFLINE',
   _toast: h.toast,
@@ -83,7 +81,6 @@ beforeEach(async () => {
   O = await import('./offline.js');
   h.el = null;
   h.ahead = null;
-  h.handOver = true;
   h.native = false;
   h.offline = false;
   h.netOffline = false;
@@ -138,9 +135,6 @@ describe('audio-player offline', () => {
     expect(O._unreachable(letterTrack)).toBe(false);
     expect(O._unreachable({ ...letterTrack, url: 'https://cdn.example/other.mp3' })).toBe(true);
     h.ahead.el.buffered = upTo(60);              // the rest of it would need the signal
-    expect(O._unreachable(letterTrack)).toBe(true);
-    h.ahead.el.buffered = upTo(100);
-    h.handOver = false;                          // Safari: another element would have to ask for it again
     expect(O._unreachable(letterTrack)).toBe(true);
   });
 

@@ -39,7 +39,7 @@ class FakeAudio extends EventTarget {
   // is why _start() must apply the chosen rate AFTER pointing at the track.
   get src() { return this._src; }
   set src(v) { this._src = v; this.srcHistory.push(v); this.currentTime = 0; this.readyState = 0; this.playbackRate = this.defaultPlaybackRate; }
-  play() { this.played = true; this.paused = false; return Promise.resolve(); }
+  play() { FakeAudio.sounding = this; this.played = true; this.paused = false; return Promise.resolve(); }
   pause() { if (!this.paused) { this.paused = true; this.dispatchEvent(new Event('pause')); } }
   load() { this.loadCalls++; }
   // The queue warmer releases its connection via removeAttribute('src'),
@@ -1877,7 +1877,7 @@ describe('audio-player — gentle queue prefetch', () => {
   /** Start a collection, mark the current track fully buffered, tick 1s. */
   function primeFullyBuffered() {
     AudioPlayer.playCollection({ volKey: 'vol1', items: ITEMS, collectionLabel: 'Volume One' });
-    const main = FakeAudio.last;
+    const main = FakeAudio.sounding;
     main.dispatchEvent(new Event('playing'));
     main.duration = 100;
     main.buffered = buffered(100);
@@ -1888,7 +1888,13 @@ describe('audio-player — gentle queue prefetch', () => {
 
   /** Chrome: a second element may sound without a tap of its own (jsdom calls itself Apple's). */
   const inChrome = () => Object.defineProperty(window.navigator, 'vendor', { configurable: true, value: 'Google Inc.' });
-  afterEach(() => { delete window.navigator.vendor; });
+  beforeEach(inChrome);
+  afterEach(() => { delete window.navigator.vendor; delete window.navigator.userActivation; });
+  /** An iPhone, its finger just off a button. */
+  const inSafari = () => {
+    delete window.navigator.vendor;
+    Object.defineProperty(window.navigator, 'userActivation', { configurable: true, value: { isActive: true } });
+  };
 
   /** The next recording has come in whole. */
   function loaded(warm) {
@@ -1912,7 +1918,6 @@ describe('audio-player — gentle queue prefetch', () => {
   });
 
   it('at the seam the element that holds the next recording plays it, and the two take turns', () => {
-    inChrome();
     const main = primeFullyBuffered();
     const warm = FakeAudio.last;
     loaded(warm);
@@ -1941,7 +1946,6 @@ describe('audio-player — gentle queue prefetch', () => {
   });
 
   it('with no signal at the seam, a next recording that came in whole plays on', () => {
-    inChrome();
     const main = primeFullyBuffered();
     const warm = FakeAudio.last;
     loaded(warm);
@@ -1950,12 +1954,33 @@ describe('audio-player — gentle queue prefetch', () => {
     expect([warm.paused, warm.srcHistory.length, AudioPlayer.getState().waiting]).toEqual([false, 1, false]);
   });
 
-  it('in Safari the one element goes on by itself, as each needs a tap of its own', () => {
+  it('in Safari an element a tap has reached plays what it holds', () => {
+    inSafari();
+    const main = primeFullyBuffered();
+    const warm = FakeAudio.last;
+    expect([warm === main, warm.src, warm.loadCalls]).toEqual([false, URL_OF('idA1'), 1]);
+    loaded(warm);
+    main.dispatchEvent(new Event('ended'));
+    expect([warm.paused, warm.srcHistory.length, main.src]).toEqual([false, 1, '']);
+  });
+
+  it('in Safari an element that is refused all the same gives way to the one that has played, at the same place', async () => {
+    inSafari();
     const main = primeFullyBuffered();
     const warm = FakeAudio.last;
     loaded(warm);
+    warm.play = () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
     main.dispatchEvent(new Event('ended'));
-    expect([main.src, main.paused, warm.played]).toEqual([URL_OF('idA1'), false, false]);
+    await vi.waitFor(() => expect(main.src).toBe(URL_OF('idA1')));
+    expect([main.paused, warm.src, AudioPlayer.getState().status, AudioPlayer.getState().qi]).toEqual([false, '', 'loading', 1]);
+    main.dispatchEvent(new Event('playing'));
+    expect(AudioPlayer.getState().status).toBe('playing');
+  });
+
+  it('in Safari nothing is loaded ahead when no tap has reached a second element', () => {
+    delete window.navigator.vendor;
+    const main = primeFullyBuffered();
+    expect(FakeAudio.last).toBe(main);
   });
 
   it('never warms while the current track is still buffering', () => {
@@ -4198,6 +4223,7 @@ describe('audio-player — per-chapter Bible edition (BRM KJV)', () => {
     // The skip in _warmTargets tests exactly one prefix (audio-bible-v1), so
     // this falls out of the switch rather than needing its own rule: a chapter
     // file is letter-sized, and warming it is the same start-latency win.
+    Object.defineProperty(window.navigator, 'vendor', { configurable: true, value: 'Google Inc.' });   // jsdom calls itself Apple's
     AudioPlayer.playBibleBook({ volKey: 'bible-brm-kjv', bookId: 'jonah', label: null });
     const main = FakeAudio.last;
     main.dispatchEvent(new Event('playing'));
@@ -4205,6 +4231,7 @@ describe('audio-player — per-chapter Bible edition (BRM KJV)', () => {
     main.buffered = { length: 1, end: () => 100 };
     main.currentTime = 1;
     main.dispatchEvent(new Event('timeupdate'));
+    delete window.navigator.vendor;
     const warm = FakeAudio.last;
     expect(warm).not.toBe(main);                           // a warmer WAS created
     expect(warm.src).toBe(OT('brm1_jonah_002'));

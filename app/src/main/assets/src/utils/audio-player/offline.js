@@ -11,7 +11,6 @@ import { bibleChapterOfTrack, renditionsFor, _volKeyOf } from './catalog.js';
 import { NetStatus } from '../net-status.js';
 import {
   _ahead,
-  _canHandOver,
   _isSong,
   _native,
   _el,
@@ -25,7 +24,7 @@ import {
 
 /** All of this recording is in the element that loads ahead: it plays with no signal. @param {string} url @returns {boolean} */
 function _heldWhole(url) {
-  if (!_ahead || _ahead.url !== url || !_canHandOver()) return false;
+  if (!_ahead || _ahead.url !== url) return false;
   const { duration, buffered, error } = _ahead.el;
   return !error && duration > 0 && !!buffered && buffered.length === 1 && buffered.end(0) >= duration - 0.5;
 }
