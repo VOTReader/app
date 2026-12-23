@@ -1,0 +1,27 @@
+# Writing to the maker of the app (ov3-mail). Deploy and operate: mail/README.md.
+name = "mail"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mail"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# How many messages a network sent lately, in this object's memory only: it never writes to its storage.
+[[durable_objects.bindings]]
+name = "GATE"
+class_name = "Gate"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Gate"]
+
+# Every 10 minutes: what Discord did not take at once goes again.
+[triggers]
+crons = ["*/10 * * * *"]
+
+# No logs, traces or analytics of its own: nobody's address may stay anywhere.
+[observability]
+enabled = false

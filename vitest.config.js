@@ -43,6 +43,7 @@ const config = defineConfig({
       'tools/**/*.test.{js,jsx}',
       'relay/**/*.test.js', // the offline-audio relay Worker (cf1)
       'votes/**/*.test.js', // the song-votes Worker (sync sy4)
+      'mail/**/*.test.js', // the Worker that takes messages to the app's maker
     ],
     // Default reporter ('default') is fine for v1. Add 'json' / 'junit'
     // when CI reporting needs structured output.
