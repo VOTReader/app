@@ -1356,6 +1356,8 @@
       .song-lyrics-card { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--gold-border); border-radius: 10px; background: var(--bg3); }
       .song-lyrics-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
       .song-lyrics-head > span { color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; }
+      .vot-large-text .song-lyrics-head { flex-wrap: wrap; padding-bottom: 4px; }
+      .np-body-lyrics .song-lyrics-head { flex: none; }   /* on two lines it keeps them: the words scroll under it, not over it */
       .song-lyrics-follow.is-on { border-color: var(--accent-ring); background: var(--accent-soft); }
       .song-lyrics-lines { position: relative; max-height: 13.5em; margin-top: 6px; overflow-y: auto; overscroll-behavior: contain; }
       .song-lyrics-lines:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -1701,6 +1703,8 @@
       .dl-chip.is-from { box-shadow:0 0 0 2px var(--accent); }
       .dl-footer { position:sticky; bottom:calc(var(--dock-player) + var(--dock-sys)); z-index:3; display:flex; align-items:center; gap:var(--sp-3); margin:var(--sp-4) calc(var(--gutter) * -1) 0; padding:var(--sp-3) var(--gutter); border-top:1px solid var(--hairline); background: var(--bg); }
       .dl-footer-text { flex:1 1 auto; min-width:0; }
+      .vot-large-text .dl-footer { flex-wrap:wrap; }
+      .vot-large-text .dl-footer > :is(.dl-footer-text, .dl-footer-go) { flex:1 1 100%; }
       .dl-footer-text p { margin:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; line-height:1.35; }
       .dl-footer-text .dl-footer-sub { margin-top:2px; color:var(--text-2); font-size:var(--ts-meta); font-weight:400; }
       .dl-footer-warn { color:var(--dl-brick); }
@@ -3137,6 +3141,9 @@
     .vot-large-text .ui-row > .ui-row-chev { grid-area: chev; }
     /* a count of up to three digits keeps its place at the right: alone under the words, "2" says nothing */
     .vot-large-text .ui-row:has(> .ui-row-value.is-count) { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "lead text val chev"; }
+    /* a row with no icon keeps no gap for one: its words start where its neighbours' do */
+    .vot-large-text .ui-row.no-lead:has(> .ui-row-value) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text chev" "val chev"; }
+    .vot-large-text .ui-row.no-lead:has(> .ui-row-value.is-count) { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "text val chev"; }
     .vot-large-text .ui-row > .ui-row-value.is-count { justify-self: end; }
     /* a contents row has no icon: no empty column before its number */
     .vot-large-text .ui-row.no-lead:has(> .ui-row-text.has-num):has(> .ui-row-value) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text chev" "val chev"; }
@@ -3366,6 +3373,7 @@
     .ui-btn.is-go { justify-content: space-between; }
     .ui-btn.is-danger { border-color: currentColor; color: var(--tone-danger); }
     .ui-btn.is-wide { width: 100%; }
+    .vot-large-text .ui-btn.is-wide { white-space: normal; text-align: center; padding-block: 6px; }   /* "Open A Return to The Garden" ran out of both its sides */
     .ui-btn:disabled { opacity: 0.5; cursor: default; }
     /* the check: a round 22 px mark, a quiet ring when off, filled accent with an ink tick (or dash, part of it) when on; .is-radio
        shows an accent ring and dot instead (Build a plan, Downloads; vot-ui 11-16 sweep item 1+2) */
@@ -5847,7 +5855,7 @@
     .ws2-opt-lead svg { width:24px; height:24px; }
     .ws2-pic-line { fill:currentColor; opacity:.7; }
     .ws2-pic-dot { fill:var(--accent); }
-    .ws2-sheet-sub { padding:0 var(--gutter) var(--sp-3); }
+    .ws2-sheet-sub { padding:0 0 var(--sp-3); }
     .ws2-sheet-foot { padding:var(--sp-3) var(--gutter) var(--sp-5); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     .ws2-font-preview { margin:0 0 var(--sp-3); padding:var(--card-pad); border-radius:var(--r-card); background:var(--surface-2); }
     .ws2-font-preview p { margin:0; }
@@ -6002,6 +6010,8 @@
     .related-more { display: flex; width: fit-content; margin: var(--apart) auto 0; }   /* Show all N topics, under the Related Topics cards */
     .ui-row.ws3-version { gap:var(--sp-3); padding-right:var(--card-pad); }
     .ws3-version .ui-row-text { flex:1; min-width:0; }
+    .vot-large-text .ui-row.ws3-version { flex-wrap:wrap; }   /* beside the button, "Version" stood a letter a line */
+    .vot-large-text .ws3-version > .ui-row-text { flex-basis:100%; }
     .ws3-about-build { margin:var(--sp-4) 0 0; color:var(--text-3); font-family:var(--font-ui); font-size:var(--ts-label); text-align:center; }
     .ws3-credit { margin-bottom:var(--sp-2); }
     .ws3-credit-title { margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-body); line-height:var(--lh-headline); }
@@ -6497,6 +6507,8 @@
     .vot-large-text .settings-group-head .settings-section-label { overflow-wrap: anywhere; }
     .vot-large-text .settings-row-head { padding-left: var(--card-pad); padding-right: var(--card-pad); }
     .vot-large-text .settings-select-trigger { max-width: 100%; flex: 1 1 100%; justify-content: space-between; text-align: left; }
+    .vot-large-text .ws1-settings .settings-select-trigger { padding-left: 0; }   /* under the name, in line with it */
+    .vot-large-text .settings-select-trigger.is-bare { flex: none; }   /* only its arrow (the value is the line under the name): it stays at the name's right */
     .vot-large-text .settings-select-trigger .settings-row-value { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; overflow: visible; }
     .vot-large-text .txtsize-controls { flex-wrap: wrap; padding: 0 12px; }
     .vot-large-text .txtsize-controls .txtsize-slider { flex: 1 1 100%; }

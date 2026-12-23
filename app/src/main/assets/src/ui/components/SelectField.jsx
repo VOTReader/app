@@ -43,7 +43,7 @@ export function SelectField({ eyebrow, title, label, desc, line = null, value, o
         <SetRowText place={f.place} label={label} desc={long ? line : desc} descId={descId}>
           {long ? <button type="button" className="ui-link ws1-more" aria-expanded={more} aria-haspopup={moreTitle ? 'dialog' : undefined} onClick={() => setMore((v) => !v)}>{more && !moreTitle ? 'Less' : 'More'}</button> : null}
         </SetRowText>
-        <button type="button" className="settings-select-trigger" aria-label={(heard || label) + ': ' + shown} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? sheetId : undefined}
+        <button type="button" className={'settings-select-trigger' + (valueStyle && valueStyle.display === 'none' ? ' is-bare' : '')} aria-label={(heard || label) + ': ' + shown} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? sheetId : undefined}
           aria-describedby={desc && (!long || line) ? descId : undefined} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
           <span className="settings-row-value" style={valueStyle}>{shown}</span>
           <UiIcon name="chev" className="ui-row-chev" />
