@@ -323,7 +323,7 @@ describe('GardenView — accessible names (Wave 0)', () => {
     setupGardenGlobals(mkPos());
     renderGarden({ page: 5 });
     fireEvent.click(screen.getByRole('button', { name: 'Page 5 of 209: go to a page' }));
-    expect(screen.getByRole('spinbutton', { name: 'Go to page' })).toBeTruthy();
+    expect(screen.getByRole('spinbutton', { name: 'Go to page, 1 to 209' })).toBeTruthy();
   });
 
   // ideas audit A10.2: the counter is a pill that says it jumps, and the field has its Go
@@ -334,47 +334,52 @@ describe('GardenView — accessible names (Wave 0)', () => {
     const pill = screen.getByRole('button', { name: /^Page 5 of 209/ });
     expect(pill.querySelector('.garden-page-chevron')).toBeTruthy();
     fireEvent.click(pill);
-    const field = screen.getByRole('spinbutton', { name: 'Go to page' });
-    fireEvent.change(field, { target: { value: '120' } });
+    const field = screen.getByRole('spinbutton', { name: /^Go to page/ });
     const go = screen.getByRole('button', { name: 'Go' });
-    fireEvent.blur(field, { relatedTarget: go });
+    expect(go.disabled).toBe(true);
+    fireEvent.change(field, { target: { value: '210' } });
+    fireEvent.click(go);
+    expect(onPageChange).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: '120' } });
     fireEvent.click(go);
     expect(onPageChange).toHaveBeenCalledWith(120);
-    expect(screen.queryByRole('spinbutton', { name: 'Go to page' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Pages' })).toBeNull();
   });
 
-  // 10-22 sweep, Discovery views 2: a scrubber across the 209 pages; the number follows it, Go commits
-  it('the scrubber starts at this page, moves the number without turning the page, and Go goes there', () => {
+  // 12-23: the pages as the book lies open, in place of a slider over numbers
+  it('the pages sheet: an opening to a picture under its letter\'s name, open at this one; its words are what it opens', async () => {
     setupGardenGlobals(mkPos());
+    vi.stubGlobal('fetch', () => Promise.resolve({ json: () => Promise.resolve([[8, 'one', 'i-am-god', 'I AM GOD', 'x'], [9, 'three', 'god-eternal', 'God Eternal', 'y']]) }));
     const onPageChange = vi.fn();
-    renderGarden({ page: 5, onPageChange });
-    fireEvent.click(screen.getByRole('button', { name: /^Page 5 of 209/ }));
-    const scrub = screen.getByRole('slider', { name: 'Page' });
-    expect(scrub.value).toBe('5');
-    expect(scrub.getAttribute('max')).toBe('209');
-    fireEvent.change(scrub, { target: { value: '150' } });
-    expect(screen.getByRole('spinbutton', { name: 'Go to page' }).value).toBe('150');
-    expect(scrub.getAttribute('aria-valuetext')).toBe('Page 150 of 209');
-    expect(onPageChange).not.toHaveBeenCalled();            // dragging fetches no page on the way
-    const go = screen.getByRole('button', { name: 'Go' });
-    fireEvent.blur(scrub, { relatedTarget: go });           // to Go is inside the form: still open
-    fireEvent.click(go);
-    expect(onPageChange).toHaveBeenCalledWith(150);
-  });
-
-  it('the scrubber: Enter goes; the sheet closes by its scrim (WS6: a labelled sheet, mock g-jump)', () => {
-    setupGardenGlobals(mkPos());
-    const onPageChange = vi.fn();
-    renderGarden({ page: 5, onPageChange });
-    fireEvent.click(screen.getByRole('button', { name: /^Page 5 of 209/ }));
-    let scrub = screen.getByRole('slider', { name: 'Page' });
-    fireEvent.change(scrub, { target: { value: '42' } });
-    fireEvent.keyDown(scrub, { key: 'Enter' });
-    expect(onPageChange).toHaveBeenCalledWith(42);
-    fireEvent.click(screen.getByRole('button', { name: /^Page 5 of 209/ }));
-    scrub = screen.getByRole('slider', { name: 'Page' });
+    renderGarden({ page: 9, onPageChange });
+    await act(async () => { await Promise.resolve(); });
+    vi.unstubAllGlobals();
+    const open = () => fireEvent.click(screen.getByRole('button', { name: /^Page 9 of 209/ }));
+    open();
+    const here = screen.getByRole('button', { name: 'God Eternal, pages 9 and 10' });
+    expect(here.getAttribute('aria-current')).toBe('page');
+    expect(document.activeElement).toBe(here);
+    expect(document.querySelectorAll('.garden-pair')).toHaveLength(105);
+    expect(screen.getByRole('button', { name: 'page 209' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'I AM GOD, pages 7 and 8' }));
+    expect(onPageChange).toHaveBeenLastCalledWith(8);      // the words' page, not the photograph's
+    expect(screen.queryByRole('dialog', { name: 'Pages' })).toBeNull();
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'pages 19 and 20' }));
+    expect(onPageChange).toHaveBeenLastCalledWith(19);
+    open();
     fireEvent.click(document.querySelector('.select-sheet-backdrop'));
-    expect(screen.queryByRole('slider', { name: 'Page' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Pages' })).toBeNull();
+  });
+
+  it('until the photograph is there its small copy stands in its place', () => {
+    setupGardenGlobals(mkPos());
+    globalThis.gardenIsCached = () => false;
+    renderGarden({ page: 9 });
+    const slide = document.querySelector('.garden-slide.is-on');
+    expect(slide.querySelector('.garden-small').style.backgroundImage).toContain('garden-small-1.webp');
+    fireEvent.load(slide.querySelector('.garden-page-img'));
+    expect(slide.querySelector('.garden-small')).toBeNull();
   });
 });
 

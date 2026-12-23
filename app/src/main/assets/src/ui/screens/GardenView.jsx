@@ -3,13 +3,14 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useNoAudioHere } from '../components/AudioPlayerBar.jsx';
-import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
-import { EmptyState, UiButton, ValueTool } from '../components/UiParts.jsx';
+import { GardenPages } from '../components/GardenPages.jsx';
+import { SelectSheet } from '../components/SelectField.jsx';
+import { EmptyState } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 import { createPageEngine } from '../pager/page-engine.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
-import { gardenMayCrawl, gardenSizes, gardenSizesNote, getGardenTier } from '../../utils/garden.js';
+import { gardenLetters, gardenMayCrawl, gardenSizes, gardenSizesNote, gardenSmall, getGardenTier } from '../../utils/garden.js';
 
 /** The − and + buttons (WS6, mock g-page): one step of zoom about the picture's centre. */
 const ZOOM_STEP = 1.5;
@@ -21,7 +22,7 @@ const DOUBLE_TAP_ZOOM = 2.5;
 /** How long after a turn its page is said (Android drops words that come in the moment of the press). */
 const SAY_MS = 400;
 
-/** One picture on the strip: itself, "Loading page N…" until it is there, and a way to ask again when it did not come.
+/** One picture on the strip: its small copy until it is there, and a way to ask again when it did not come.
  *  @param {{ page: number, slot: number, tier: string, on: boolean, imgRef: any, onFailed: (failed: boolean) => void }} props
  *    on: the picture being looked at; the others stand beside it, out of view and out of a screen reader's way */
 const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, slot, tier, on, imgRef, onFailed }) {
@@ -44,6 +45,7 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, s
   React.useEffect(() => { if (on) onFailed(state === 'failed'); }, [on, state, onFailed]);
   return (
     <div className={'garden-slide' + (on ? ' is-on' : '')} style={{ left: slot * 100 + '%' }} aria-hidden={on ? undefined : true}>
+      {state === 'shown' ? null : <div className={'garden-small' + (state === 'failed' ? ' is-dim' : '')} style={gardenSmall(page)} />}
       {state === 'shown' ? null : (
         <div className="garden-loading">
           {on && state === 'failed' ? (
@@ -79,10 +81,14 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, after = n
   // No audio in the Garden (Corbin 2026-10-22 23:5x): entering pauses the player where it is.
   useNoAudioHere();
   const [failed, setFailed] = React.useState(false);   // the picture being looked at did not load: nothing to zoom
-  const [jumpMode, setJumpMode] = React.useState(false);
+  const [pagesOpen, setPagesOpen] = React.useState(false);
+  const [letters, setLetters] = React.useState(/** @type {import('../../utils/garden.js').GardenLetter[]} */ ([]));
+  React.useEffect(() => {
+    let live = true;
+    gardenLetters().then((l) => { if (live && l.length) setLetters(l); });
+    return () => { live = false; };
+  }, []);
   const [sizing, setSizing] = React.useState(false);   // the image sizes, from the pages sheet
-  const [jumpInput, setJumpInput] = React.useState("");
-  const jumpRef = React.useRef(null);
   const crawlRef = React.useRef(null);
   const pageRef = React.useRef(page);
   pageRef.current = page;
@@ -101,7 +107,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, after = n
   /* ── The page turn: the reading pages' own engine (ui/pager/page-engine.js) ──
      The pictures stand side by side on a strip, picture `base` at its start; the finger, the arrows and the keys all end
      in the engine, which slides the strip and then says where the reader is (turned). A page the app itself goes to
-     ("Go to a page", the remembered page) starts the strip anew at that picture. After the last picture stands the name of
+     (from the pages sheet, the remembered page) starts the strip anew at that picture. After the last picture stands the name of
      what the reading order goes on to. */
   const stripRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const [strip, setStrip] = React.useState({ base: page });
@@ -298,27 +304,20 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, after = n
     };
   }, [tier]);
 
-  // Focus jump input when it opens
-  React.useEffect(() => {
-    if (jumpMode && jumpRef.current) jumpRef.current.focus();
-  }, [jumpMode]);
-
   const goNext = () => { engine.turn('next'); };
   const goPrev = () => { engine.turn('prev'); };
   // The arrow keys turn the page here too (the reading pages' are hooks/use-desktop-keyboard.js), but not under an open sheet.
   React.useEffect(() => {
-    if (jumpMode || sizing) return undefined;
+    if (pagesOpen || sizing) return undefined;
     const onKey = (/** @type {KeyboardEvent} */ e) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') engine.turn(e.key === 'ArrowRight' ? 'next' : 'prev');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [engine, jumpMode, sizing]);
+  }, [engine, pagesOpen, sizing]);
 
-  // WS6 (mock g-jump): "Go to a page" is a labelled sheet; it opens on this page and closes by Go, its x, Back or the scrim.
-  const openJump = () => { setJumpInput(String(page)); setJumpMode(true); };
-  const closeJump = React.useCallback(() => { setJumpMode(false); setJumpInput(""); }, []);
+  const closePages = React.useCallback(() => setPagesOpen(false), []);
   // Full screen (mock g-page): the bars step aside for the picture; one small button brings them back.
   const [bare, setBare] = React.useState(false);
   // The button that was pressed goes with its bar: the one that takes it back has the focus then, and the other way about.
@@ -348,13 +347,6 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, after = n
     const unsay = setTimeout(() => setSaid(''), SAY_MS + 3000);
     return () => { clearTimeout(say); clearTimeout(unsay); };
   }, [page]);
-
-  const handleJump = () => {
-    const n = parseInt(jumpInput, 10);
-    if (n >= 1 && n <= GARDEN_TOTAL) onPageChange(n);
-    setJumpMode(false);
-    setJumpInput("");
-  };
 
   // Pinch-zoom, pan, double-tap, and wheel zoom — all via CSS transform.
   // Replaces the old WebView zoom (setZoomEnabled/resetZoom bridge calls)
@@ -541,7 +533,6 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, after = n
     clampZoom();
     applyZoom();
   };
-  const scrubValue = jumpInput === "" ? page : Math.min(GARDEN_TOTAL, Math.max(1, parseInt(jumpInput, 10) || page));
 
   return (
     /* NOT LibraryNav (documented exception): this is the one screen that bypasses
@@ -582,7 +573,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, after = n
           <button className="garden-arrow-btn" onClick={goPrev} disabled={page <= 1} title="Previous page" aria-label="Previous page">
             <UiIcon name="back" />
           </button>
-          <button ref={pillRef} className="garden-page-counter" onClick={openJump} aria-label={`Page ${page} of ${GARDEN_TOTAL}: go to a page`}>
+          <button ref={pillRef} className="garden-page-counter" onClick={() => setPagesOpen(true)} aria-label={`Page ${page} of ${GARDEN_TOTAL}: go to a page`}>
             {`Page ${page} of ${GARDEN_TOTAL}`}
             <UiIcon name="down" size="sm" className="garden-page-chevron" />
           </button>
@@ -599,41 +590,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, after = n
         </div>
       </div>
 
-      <ActionSheet open={jumpMode} onClose={closeJump} title="Go to a page" className="garden-jump-sheet">
-        <form className="garden-jump-form" onSubmit={(e) => {e.preventDefault();handleJump();}}>
-          <div className="garden-jump-row">
-            <label className="ui-field is-square garden-jump-field">
-              <input
-                ref={jumpRef}
-                type="number"
-                min="1"
-                max={GARDEN_TOTAL}
-                className="garden-jump-input"
-                value={jumpInput}
-                onChange={(e) => setJumpInput(e.target.value)}
-                placeholder={String(page)}
-                aria-label="Go to page"
-              />
-              <span className="garden-jump-hint">of {GARDEN_TOTAL}</span>
-            </label>
-            <UiButton kind="primary" type="submit" className="garden-jump-go">Go</UiButton>
-          </div>
-          {/* The scrubber (10-22 sweep, Discovery views 2): drag across the 209 pages and the number follows;
-              Go goes there, so a drag fetches no page on the way. */}
-          <input type="range" className="garden-jump-scrub" min="1" max={GARDEN_TOTAL} step="1"
-            value={scrubValue}
-            onChange={(e) => setJumpInput(e.target.value)}
-            onKeyDown={(e) => {if (e.key === "Enter") {e.preventDefault();handleJump();}}}
-            aria-label="Page" aria-valuetext={`Page ${scrubValue} of ${GARDEN_TOTAL}`} />
-          <div className="garden-jump-ends" aria-hidden="true"><span>1</span><span>Drag to flip through</span><span>{GARDEN_TOTAL}</span></div>
-        </form>
-        {onTier ? (
-          <div className="garden-size">
-            <span>Image size</span>
-            <ValueTool name="Image size" value={getGardenTier(tier).label} onClick={() => { closeJump(); setSizing(true); }} />
-          </div>
-        ) : null}
-      </ActionSheet>
+      <GardenPages open={pagesOpen} page={page} letters={letters} onClose={closePages} onPick={(p) => { closePages(); onPageChange(p); }}
+        size={getGardenTier(tier).label} onSize={onTier ? () => { closePages(); setSizing(true); } : null} />
       {onTier ? (
         <SelectSheet open={sizing} onClose={() => setSizing(false)} title="Image size" value={tier} options={gardenSizes()}
           sub={gardenSizesNote(PlatformBridge.isAndroid)} onChange={onTier} />

@@ -78,6 +78,13 @@ function collectInjectedPaths() {
       // VotSearchMini.setReaderWordsSource('search-words.json') — the synonyms and named passages — and
       // setWorthSource('search-worth.json'), the verses that matter most, alike.
       for (const m of src.matchAll(/set(?:ReaderWords|Worth)Source\(\s*['"]([^'"]+)['"]\s*\)/g)) found.add(m[1]);
+      // fetch('garden-pages.json') — a data file fetched by name (utils/garden.js: the letters of the Garden's pages).
+      for (const m of src.matchAll(/\bfetch\(\s*['"]([^'":]+\.json)['"]/g)) found.add(m[1]);
+      // garden-small-${sheet}.webp — the Garden's small pictures, a family by number (utils/garden.js gardenSmall).
+      for (const m of src.matchAll(/url\(([a-z-]+-)\$\{[^}]*\}(\.webp)\)/g)) {
+        const sheets = readdirSync(ASSETS).filter((f) => f.startsWith(m[1]) && f.endsWith(m[2]));
+        if (sheets.length) sheets.forEach((f) => found.add(f)); else found.add(m[1] + '1' + m[2]);
+      }
     }
   };
   walk(ASSETS);

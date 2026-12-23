@@ -57,6 +57,41 @@ export function gardenMayCrawl(/** @type {boolean} */ keeps) {
   return keeps && !(c && (c.saveData || c.type === 'cellular' || /(^|-)2g$/.test(c.effectiveType || '')));
 }
 
+/** One page of the Garden as it is seen small: a style for an element of its shape. The pictures come with the app, on
+ *  nine sheets of 24 pages, 8 across and 3 down (tools/gen-garden-small.py).
+ *  @param {number} page
+ *  @param {1 | 2} [wide]  2: this page and the one facing it (page is the left one, an odd number) */
+export function gardenSmall(page, wide = 1) {
+  const i = page - 1;
+  const across = 8 / wide;
+  /* 2% larger than its place and centered in it, or a scaled edge shows a line of the neighbor's picture */
+  const at = (/** @type {number} */ cell, /** @type {number} */ of) => (cell * 1.02 + 0.01) / (of * 1.02 - 1) * 100;
+  return {
+    backgroundImage: `url(garden-small-${Math.floor(i / 24) + 1}.webp)`,
+    backgroundSize: `${across * 102}% 306%`,
+    backgroundPosition: `${at((i % 8) / wide, across)}% ${at(Math.floor(i % 24 / 8), 3)}%`,
+  };
+}
+
+/** @typedef {{ page: number, vol: string, id: string, title: string, at: string }} GardenLetter
+ *    the letter a page's words are from (vol: its collection's volKey), and the words they start at there */
+
+let _letters = /** @type {Promise<GardenLetter[]> | null} */ (null);
+/** Which letter each page of words is from (garden-pages.json, fetched when the Garden is opened).
+ *  @returns {Promise<GardenLetter[]>}  none when it cannot be read; the next asking tries again */
+export function gardenLetters() {
+  if (!_letters) {
+    _letters = fetch('garden-pages.json').then((r) => r.json())
+      .then((rows) => rows.map((/** @type {any[]} */ [page, vol, id, title, at]) => ({ page, vol, id, title, at })))
+      .catch(() => { _letters = null; return []; });
+  }
+  return /** @type {Promise<GardenLetter[]>} */ (_letters);
+}
+
+/** The letter of the opening a page is in: the photograph's is that of the words facing it.
+ *  @param {GardenLetter[]} letters @param {number} page */
+export const gardenLetterAt = (letters, page) => letters.find((l) => Math.ceil(l.page / 2) === Math.ceil(page / 2)) || null;
+
 /** Default tier id when no user preference is set. */
 export const GARDEN_DEFAULT_TIER = "standard";
 

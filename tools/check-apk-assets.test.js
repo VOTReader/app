@@ -244,3 +244,28 @@ describe('check-apk-assets — no dead src file is packaged (platform-6)', { tim
     expect(r.stderr).toContain('src/data/plan-engine.js');
   });
 });
+
+/* 2026-12-23, the Garden: a data file fetched by name, and a family of pictures named by number in a style's url(). */
+const LOADER_WITH_GARDEN = LOADER_LITERAL + `
+fetch('garden-pages.json');
+const bg = \`url(garden-small-\${n}.webp)\`;
+`;
+
+describe('check-apk-assets — the Garden\'s own files', { timeout: SPAWN_TIMEOUT_MS }, () => {
+  it('counts the letters\' file and every sheet of small pictures among the assets it checks', () => {
+    const r = runGate(mirror({ gradle: GRADLE_WITH_BLOCK, loader: LOADER_WITH_GARDEN, rootFiles: ['garden-pages.json', 'garden-small-1.webp', 'garden-small-2.webp'] }));
+    expect(r.status, r.all).toBe(0);
+    expect(r.stdout).toMatch(/\[apk-assets\] OK — 4 runtime-injected/);
+  });
+
+  it('FAILS when the ignore list would leave one out of the APK, or it is not on disk', () => {
+    const gradle = GRADLE_WITH_BLOCK.replace('"app.jsx"', '"app.jsx", "*.webp"');
+    const r = runGate(mirror({ gradle, loader: LOADER_WITH_GARDEN, rootFiles: ['garden-pages.json', 'garden-small-1.webp'] }));
+    expect(r.status, r.all).toBe(1);
+    expect(r.stderr).toContain('garden-small-1.webp');
+    const none = runGate(mirror({ gradle: GRADLE_WITH_BLOCK, loader: LOADER_WITH_GARDEN }));
+    expect(none.status, none.all).toBe(1);
+    expect(none.stderr).toContain('garden-pages.json');
+    expect(none.stderr).toContain('garden-small-1.webp');
+  });
+});

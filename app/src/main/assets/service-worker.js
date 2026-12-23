@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-6bf60ebb6f';
+const CACHE_VERSION = 'v1.0.2-4cbd544550';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '479fde13d987';
+const WORKER_FINGERPRINT = '979e0d14add5';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -113,6 +113,18 @@ const CORE_ASSETS = [
   './icons/icon-32.png',
   './icons/icon-16.png',
   './garden-cover.jpg',   // the Garden's page in the reading order (ui/screens/GardenDoor.jsx)
+  // Its pages small (its pages sheet, and a page's place until the photograph comes: ~1.2 MB once, then carried from
+  // version to version) and the letters their words are from.
+  './garden-pages.json',
+  './garden-small-1.webp',
+  './garden-small-2.webp',
+  './garden-small-3.webp',
+  './garden-small-4.webp',
+  './garden-small-5.webp',
+  './garden-small-6.webp',
+  './garden-small-7.webp',
+  './garden-small-8.webp',
+  './garden-small-9.webp',
   './study-cover-mtam.jpg',
   './study-cover-lamb.jpg',
   './study-title-part-one-title.jpg',
@@ -344,14 +356,15 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '2caf8ed33e1ad3dd2e975d3c0993fa6960a6199770deecdcd9ad1344d68ee1b4',
-  './dist/app.min.css': 'ba3c5ba157258d8e62575725b8f415dbd49b0a860bdd1b849f3d9e006fae1da6',
+  './dist/app.min.css': '0e0b757be0b22f1b28c26f691964cb0904f292cb2a6ed2b191e66ded12461c76',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '0a714199bcc85049fff8c12ee414efc99eacffcf215565b69b49052746fc0c5d',
   './dist/bundle-c.js': 'b60045209548df65422448d22f92176a0eae3599b897c445a6e43c7efd69eb59',
-  './dist/bundle-d.js': 'e6ee84e88dbffc2eba8d63636d4fb229514482f50c27a651e5fc042fb6b5244e',
+  './dist/bundle-d.js': '2aa37a8347325748c23025eff3fbd9e0bcab0e106154f9f62cc43dcd6cccb44e',
   './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
+  './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',
   './index.html': '2caf8ed33e1ad3dd2e975d3c0993fa6960a6199770deecdcd9ad1344d68ee1b4',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
@@ -437,6 +450,15 @@ const ASSET_REVISIONS = {
   './fonts/reading/vollkorn-latin-wght-normal.woff2': '40a805a97fee6022c92d8e8741da3a229c70fcc59babe427603604e640e4bc4f',
   './fonts/vot-glyphs.woff2': '8902e799825d00e497601220a3ae1739544ea6cf1f0bb11437056c903631bdd1',
   './garden-cover.jpg': '62472d17b571c4ece87f0fb84588397b3872617cb0a9f1f8d9a3123293a11220',
+  './garden-small-1.webp': '8c5e535bb6abf04e89830f9b6c183ff5cf4e48d164649bd1828bc0fe88de0a6b',
+  './garden-small-2.webp': '9181236b92f621e1cd970c5906f2bc0c1aca86c95b8524786f079c97f8f1009c',
+  './garden-small-3.webp': '31288aef5faac43b931e28cdcf1f3cdbb684755e5b2dca87c5ce46d4a43e6d45',
+  './garden-small-4.webp': '3ede5b0823e04cc5a34141e5b8e3a18727a9df420045d85a119ed59f8e344ed9',
+  './garden-small-5.webp': 'd83ed23513ab931cf30dbc27d39a8b1ade172b1edfdebca5ac546325719dd88f',
+  './garden-small-6.webp': '73712c00da85d49f2dc95ed0d588c0b3c3582ffe0ce9dce00507dd3210a9b177',
+  './garden-small-7.webp': '548b043cc8f3e1b180f80e4056bef6c7873ca8f5c29b2b538aabb28bd0d331af',
+  './garden-small-8.webp': 'eab99e8576269e732cc91791096ecf491c4958d5be8c0f28ecbd08b6c5bb94cd',
+  './garden-small-9.webp': '608124832729c6e47d64bcfebd33237c6ab95fce9b91731a6ac39e79f857f165',
   './icons/icon-16.png': '21d405b51c61d6897dee0ef0ee1b08002e0b9f8d9e0dc21f3edb384645572b84',
   './icons/icon-180.png': '2b481c13a85b5b76ae4ac3db59e4a276c7e45d3efb73f1389d219290bc8cf9d2',
   './icons/icon-192-maskable.png': '30db2fd74f893d6313290562ad8d3a60a152e6ae198da6fa1fcbb55803378256',
