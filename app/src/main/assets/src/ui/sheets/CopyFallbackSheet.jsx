@@ -20,6 +20,7 @@
 
 import { copyFromSelection } from '../../utils/copy-share.js';
 import { SheetHandle } from '../components/SheetHandle.jsx';
+import { byHand } from '../../utils/device-word.js';
 
 /**
  * @param {{ text: string, verb?: 'copy' | 'share', what?: string, onClose: () => void, onCopied: () => void }} props
@@ -66,7 +67,7 @@ export function CopyFallbackSheet({ text, verb, what = 'passage', onClose, onCop
         </h2>
         <p id="copy-fallback-help" className="ui-sheet-body copy-fallback-help">
           {stillBlocked
-            ? 'Still blocked. Press and hold the ' + what + ', choose Select all, then Copy.'
+            ? 'Still blocked. ' + byHand('Press and hold', 'Right-click') + ' the ' + what + ', choose Select all, then Copy.'
             : 'Copy the selected ' + what + ' below, or try again.'}
         </p>
         <textarea

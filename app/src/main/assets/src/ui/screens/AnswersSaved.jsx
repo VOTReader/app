@@ -24,6 +24,7 @@ import { relativeDate } from '../../utils/dates.js';
 import { ANSWERS_MAIN_PAGE_ID } from '../../utils/answers-shelves.js';
 import { BarAction } from '../components/RootNav.jsx';
 import { AnsRow, LeadTitle, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
+import { byHand } from '../../utils/device-word.js';
 /* Fix list 7: copy inside the tap (copyNow) and say how it went; the words wear one pair of quotes, as the list
    shows them, even when the marked text already opens on a curly quote. */
 function copyWords(/** @type {string} */ text) {
@@ -84,7 +85,7 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
           </section>
         ) : null}
         {sum ? <p className="ans-saved-note">{sum + ', in the site’s order. They are also in the Yours tab, with your other highlights.'}</p> : marked.length ? null : (
-          <EmptyState icon="mark" title="No saved answers yet" text="Tap the bookmark at the top of an answer, or press and hold a line and tap a color. You find both here."
+          <EmptyState icon="mark" title="No saved answers yet" text={'Tap the bookmark at the top of an answer, or ' + byHand('press and hold', 'drag across') + ' a line and tap a color. You find both here.'}
             action={{ label: 'Open the “Start here” page', onClick: () => onOpenTopic(ANSWERS_MAIN_PAGE_ID, null, 'Saved answers') }} />
         )}
         {sum || marked.length ? null : <button type="button" className="ui-link ans-textbtn ans-saved-surprise" onClick={surprise}>Surprise me</button>}

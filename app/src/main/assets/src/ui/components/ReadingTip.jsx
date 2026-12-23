@@ -10,6 +10,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 import { useAnnotationHintWanted } from './AnnotationHint.jsx';
 import { useUnasked } from '../../hooks/use-unasked.js';
+import { byHand } from '../../utils/device-word.js';
 
 /** The page the tip came up on this session; null until it has. */
 let _tipUnit = /** @type {string | null} */ (null);
@@ -44,7 +45,7 @@ export function ReadingTip({ unitKey, finished, inert = false }) {
     <div className="tour-prompt tour-strip tour-inline reading-tip" role="note" aria-labelledby={'reading-tip-' + unitKey}>
       <p className="ui-label tour-prompt-kicker">Tip</p>
       <p className="tour-prompt-text" id={'reading-tip-' + unitKey}>
-        <span className="tour-prompt-title">Press and hold any line</span>
+        <span className="tour-prompt-title">{byHand('Press and hold', 'Drag across')} any line</span>
         <span className="tour-prompt-meta">to highlight it, or to write a note beside it.</span>
       </p>
       <div className="tour-row">

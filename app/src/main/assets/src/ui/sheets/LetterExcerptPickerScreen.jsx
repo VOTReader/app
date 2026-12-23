@@ -5,6 +5,7 @@
 import { UiIcon } from '../components/UiIcon.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { excerptBlocks, formatBFootnotesMode, piecesQuote } from '../../utils/excerpt-pieces.js';
+import { byHand } from '../../utils/device-word.js';
 
 export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink }) {
   const target = refineRequest.target;
@@ -266,7 +267,7 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
       >
         {subtitleText && <div className="picker-letter-subtitle">{subtitleText}</div>}
         {hasSelection && <div className="picker-selection-hint">{'"' + (selInfo.text.length > 80 ? selInfo.text.slice(0, 77) + '…' : selInfo.text) + '"'}</div>}
-        {!hasSelection && <div className="picker-selection-hint picker-selection-hint-empty">Press and hold a word, then drag to choose words from one paragraph. Or use the button below to {returnTargetInsteadOfLink ? 'add' : 'link'} the whole {entryNoun}.</div>}
+        {!hasSelection && <div className="picker-selection-hint picker-selection-hint-empty">{byHand('Press and hold a word, then drag', 'Drag across the page')} to choose words from one paragraph. Or use the button below to {returnTargetInsteadOfLink ? 'add' : 'link'} the whole {entryNoun}.</div>}
         {blocks.map(b => (
           <p
             key={b.key}

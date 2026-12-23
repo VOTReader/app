@@ -30,7 +30,7 @@ import { phoneIsEmpty } from '../../utils/phone-empty.js';
 import { ReadProgressItems } from '../components/ReadProgressItems.jsx';
 import { phoneTextScale, seedTextScale } from '../../utils/phone-text-scale.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
-import { deviceCopy, deviceWord } from '../../utils/device-word.js';
+import { byHand, deviceCopy, deviceWord } from '../../utils/device-word.js';
 import { openWrite } from '../../utils/write-door.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
@@ -854,7 +854,7 @@ const ELSEWHERE = [
   { title: 'Sleep timer', where: 'In the player, while something plays', opens: null, find: 'sleep timer stop playing bedtime night' },
   { title: 'The order of the cards', where: 'At the foot of the Read tab', opens: null, find: 'home screen read tab reorder rearrange move sort arrange cards tiles first page' },
   { title: 'Notes, highlights and journal', where: 'In the Yours tab', opens: null, find: 'see find list all bookmarks notebooks diary entries saved' },
-  { title: 'Highlight colors', where: 'Press and hold words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
+  { title: 'Highlight colors', where: byHand('Press and hold', 'Drag across') + ' words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
 ];
 
 export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
@@ -1400,7 +1400,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             />
             <SettingsRow
               label="Tap a verse to open it"
-              desc="A color, a note, the verses and letters related to it. With this off, press and hold the verse."
+              desc={'A color, a note, the verses and letters related to it. With this off, ' + byHand('press and hold', 'drag across') + ' the verse.'}
               find="touch finger popup sheet highlight by accident bible verse menu"
               checked={settings.tapVerse !== false}
               onToggle={() => onToggle("tapVerse")}

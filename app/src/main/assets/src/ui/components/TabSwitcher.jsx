@@ -44,6 +44,7 @@ import { fits, loadPictures, pictureOf, sameStyles, subscribePictures, takeLive 
 import { setTabsOpen, useTabsOpen } from '../../utils/tab-switcher-state.js';
 import { tabContentKey, tabLabel } from '../../utils/tabs.js';
 import { hideToast } from '../../utils/toast.js';
+import { byHand } from '../../utils/device-word.js';
 
 const EASE = 'cubic-bezier(0.22, 0.8, 0.24, 1)';
 const OPEN_MS = 320; const GROW_MS = 270; const GLIDE_MS = 220; const GONE_MS = 130;
@@ -503,7 +504,7 @@ function Sheets({ sheet, setSheet, tabs, actions, twice, loose, close, note }) {
   return (
     <>
       <ActionSheet open={!!sheet && sheet.kind === 'all'} onClose={done} title={tabs.length === 1 ? 'One tab' : `${tabs.length} tabs`} actions={all}>
-        {all.length ? null : <p className="ui-sheet-note">Every tab is pinned. Press and hold a tab to unpin it.</p>}
+        {all.length ? null : <p className="ui-sheet-note">Every tab is pinned. {byHand('Press and hold', 'Right-click')} a tab to unpin it.</p>}
       </ActionSheet>
       <ActionSheet open={!!t && sheet.kind === 'tab'} onClose={done} title={label.title} sub={label.subtitle || undefined} actions={one} />
       <ActionSheet open={!!t && sheet.kind === 'name'} onClose={done} title="Name this tab" className="tab-name-sheet" confirm={{ label: 'Save', onConfirm: rename }}>

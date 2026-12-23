@@ -49,5 +49,9 @@ export function deviceCopy(s) {
   return s.replace(/\b(phone)(s?)\b/gi, (_m, p, plural) => _cased(p, word) + plural);
 }
 
+/** What a hand does here, in a line of copy. At a computer nothing answers a press and hold: words are dragged across,
+ *  a card is dragged, a tab right-clicked. @param {string} finger @param {string} mouse @returns {string} */
+export const byHand = (finger, mouse) => (deviceWord() === 'computer' ? mouse : finger);
+
 /** Tests only: forget the decided word, so the next call looks again. */
 export function _resetDeviceWord() { _word = null; }

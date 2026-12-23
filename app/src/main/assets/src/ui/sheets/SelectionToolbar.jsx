@@ -44,6 +44,7 @@ function selectionPlace(info) {
 // The chrome list is shared with applyDOMHighlights' re-anchor (v05-02): what the recorder leaves out, the re-finder must too.
 import { ANNOTATION_CHROME } from '../../renderer/anchor-view.js';
 import { snapshotGroups, offerUndoRemoved, offerUndoAdded } from '../../utils/annotation-undo.js';
+import { byHand } from '../../utils/device-word.js';
 
 /** Does the page show this verse in Hebrew or Greek? Its own lang says so: the Study Bible's Matthew, and a verse whose
  *  edition is still on its way, are in English under the same setting. @param {string} key */
@@ -1654,7 +1655,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
           onPointerLeave={onShareRelease}
           onPointerCancel={onShareRelease}
           onContextMenu={onShareMenu}
-          title={canHoldShare ? 'Share (press and hold for more choices)' : 'Share'}
+          title={canHoldShare ? 'Share (' + byHand('press and hold', 'right-click') + ' for more choices)' : 'Share'}
         ><UiIcon name="share" /><span>Share</span></button>
         {/* product-3: Search switched off (window.__searchOff, use-search.js) drops the Search tile. A whole verse is not
             searched for: its own words would find it; nor a Hebrew or Greek word, since Search reads English. */}

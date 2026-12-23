@@ -2,7 +2,7 @@
 /* visual2-6: the copy names the device it runs on ("phone" on a phone, "computer" on a PC). */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
-import { deviceWord, deviceCopy, _resetDeviceWord } from './device-word.js';
+import { byHand, deviceWord, deviceCopy, _resetDeviceWord } from './device-word.js';
 import { NotOnPhone } from '../ui/components/OfflineAudioControls.jsx';
 
 /** @param {Record<string, boolean>} on @param {number} [short] */
@@ -34,6 +34,34 @@ describe('no line of copy calls every device a phone', () => {
       for (const line of code.split('\n')) {
         const said = line.replace(/(^|\s)\/\/.*$/, '');
         if (/\b(this|your) phone\b/i.test(said) && !/deviceCopy|deviceWord/.test(said)) bare.push(f + ': ' + said.trim().slice(0, 90));
+      }
+    }
+    expect(bare).toEqual([]);
+  });
+});
+
+/* 2026-12-23: the first tip told a reader with a mouse to press and hold a line, and nothing answered. */
+describe('what a hand does', () => {
+  it('a finger presses and holds, a mouse drags across', () => {
+    const line = () => byHand('Press and hold', 'Drag across') + ' any line';
+    device({ '(pointer: coarse)': true });
+    expect(line()).toBe('Press and hold any line');
+    device({ '(pointer: coarse)': true }, 820);
+    expect(line()).toBe('Press and hold any line');
+    device({ '(pointer: fine)': true }, 1080);
+    expect(line()).toBe('Drag across any line');
+  });
+
+  it('no line tells a reader to press and hold without knowing what is in the hand', async () => {
+    const { readFileSync, readdirSync } = await import('fs');
+    const { resolve, dirname } = await import('path');
+    const { fileURLToPath } = await import('url');
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), '..') + '/';
+    const bare = [];
+    for (const f of ['ui', 'utils', 'hooks'].flatMap((d) => readdirSync(root + d, { recursive: true }).map((n) => d + '/' + String(n).split('\\').join('/')))) {
+      if (!/\.jsx?$/.test(f) || /\.test\.|InstallCard/.test(f)) continue;   // InstallCard: a phone's own steps
+      for (const line of readFileSync(root + f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').split('\n')) {
+        if (/\bpress and hold\b/i.test(line.replace(/(^|\s)\/\/.*$/, '')) && !line.includes('byHand(')) bare.push(f + ': ' + line.trim().slice(0, 90));
       }
     }
     expect(bare).toEqual([]);

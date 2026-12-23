@@ -6,7 +6,7 @@ and `tools/` for the old words before changing one.
 Voice: plain, short, warm without chatter. Sentence case. Curly quotes ’ “ ”, one … character. No "please", no "sorry", no exclamation marks.
 American spelling, "A, B and C". A sentence ends with a period; a button, label or two-word toast does not.
 "Couldn’t", never "Could not", "Failed", "Unable", "Error:". An error says what happened, then what to do. An empty page says how to fill it.
-A place in Settings is written "in Settings, under Your data" (no arrows). "Tap", and "press and hold" (not click, press, long-press, hold down).
+A place in Settings is written "in Settings, under Your data" (no arrows). "Tap", and "press and hold" (not click, press, long-press, hold down); at a computer, where nothing answers a hold, what the mouse does instead: byHand() (utils/device-word.js).
 
 ## Places
 - **Read, Listen, Yours**: the three tabs. Never "Home". "the Read tab" in a sentence. (Yours was "Library" until 2026-12-23: a library is where the books are, and the tab holds the plans, progress, notes, marks and history. Its id in the code is still `library`.)

@@ -42,6 +42,8 @@
    reader chose, untouched.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { byHand } from './device-word.js';
+
 export const TOUR_WORDS = Object.freeze([
   'The Volumes of Truth', 'The Bible', 'Tap Listen',
   'The words light up as they are read', 'verse by verse', 'Journal', 'New Entry',
@@ -94,7 +96,7 @@ const BANNED = ['tutorial', 'onboarding', 'coach mark', 'coachmark', 'modal', 'U
     bookmark" against "Highlight, or Note"). The second sentence names what the bar really holds
     (SelectionToolbar: the colours, then Note, Link, Copy, Share; n88, A06.8): it said "Highlight, or
     Note", and the bar has no Highlight button. */
-export const HIGHLIGHT_GESTURE_WORDS = 'Press and hold any line for a moment. Then tap a color to highlight it, or tap Note, Link, Copy or Share.';
+export const HIGHLIGHT_GESTURE_WORDS = byHand('Press and hold any line for a moment.', 'Drag across any line with the mouse.') + ' Then tap a color to highlight it, or tap Note, Link, Copy or Share.';
 
 /** THE FIRST LETTER (n114, A08.1): Volume One, Letter 1, "Chosen by God" (short, with a recording). The tour's
     letter stops open it, first run's Begin Reading opens it, and the tour is offered over it there. */
@@ -151,7 +153,7 @@ const STOPS = [
     title: 'Mark what speaks to you',
     text: HIGHLIGHT_GESTURE_WORDS + ' You find your highlights and notes in the Yours tab.',
     tip: 'Try it now, or tap Next and I will show you.',
-    after: 'See the color? Press and hold any line to do this yourself, any time. Tap Next when you are ready.',
+    after: 'See the color? ' + byHand('Press and hold', 'Drag across') + ' any line to do this yourself, any time. Tap Next when you are ready.',
     primary: 'Next',
   },
   /* THE WEB GETS A STOP (Corbin, 2026-09-11: "add a stop about it to the tutorial … both the

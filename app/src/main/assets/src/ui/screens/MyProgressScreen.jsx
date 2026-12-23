@@ -36,6 +36,7 @@ import { runName } from '../../data/plan-catalog.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
+import { byHand } from '../../utils/device-word.js';
 
 /* Free globals, not imports: this screen ships in bundle-d (the lazy Personal
    Study bundle-g until lz1) and reads onIdle from the window slots
@@ -445,7 +446,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
         {section('prg-h-library', 'Notes and marks', facts(libraryFacts))}
 
         {section('prg-h-annotated', 'Most marked', topSources.length === 0 ? (
-          <div className="prg-note">Nothing marked yet. Press and hold any words as you read, then tap a color.</div>
+          <div className="prg-note">Nothing marked yet. {byHand('Press and hold', 'Drag across')} any words as you read, then tap a color.</div>
         ) : (
           topSources.map((s) => {
             const ep = onOpenSource && typeof _bookmarkSourceEndpoint === 'function' ? _bookmarkSourceEndpoint(s.hlKey) : null;

@@ -19,6 +19,7 @@ import {
 import { BarAction } from '../components/RootNav.jsx';
 import { AnsIcon, Chev, useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { ChartViewer, AboutSheet } from '../sheets/AnswersSheets.jsx';
+import { byHand } from '../../utils/device-word.js';
 
 /** A sub with soft breaks after its slashes, so a channel's long address wraps at a slash. */
 function slashBreaks(s) {
@@ -70,7 +71,7 @@ export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onOpe
         {idx ? (
           <>
             {/* WA2 (a-media): eyebrow heads, charts as two-up tiles, videos and lists in cards; the long lists open in place */}
-            <div className="ans-sechead"><h2 className="ans-h2">Charts</h2><span className="ans-count">Open here · pinch to zoom</span></div>
+            <div className="ans-sechead"><h2 className="ans-h2">Charts</h2><span className="ans-count">Open here · {byHand('pinch', 'scroll')} to zoom</span></div>
             <div className="ans-gallery">
               {idx.charts.map((c) => (
                 <button key={c.src} type="button" className="ans-thumb" aria-haspopup="dialog" onClick={() => setChart(c)}>
