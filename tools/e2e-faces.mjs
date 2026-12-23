@@ -150,6 +150,7 @@ export function textCuts() {
     // the whole page, not just the first screen (a tile below the fold is still what a reader scrolls to)
     if (!(r.width > 0 && r.height > 0) || r.right < 0 || r.left > vw) continue;
     if (r.width < 2 || r.height < 2) continue;
+    if (el.offsetWidth <= 4 && /inset\(50%\)/.test(cs.clipPath)) continue;   // a button for a screen reader alone, drawn only when it has the focus
     const text = el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40);
     const fs = parseFloat(cs.fontSize);
     // clipped by ellipsis or clamp (the box itself, or its nearest block when the run is inline)

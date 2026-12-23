@@ -140,7 +140,10 @@ try {
       // On the 'more' stops a sheet or a player lies over the page: a control covered at its own centre by something that is
       // not part of it is under that layer, not beside it, and only what a reader can touch is compared (lw-engine-13).
       const onTop = (e) => { const r = e.getBoundingClientRect(); const t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !!t && (e === t || e.contains(t) || t.contains(e)); };
-      const els = [...document.querySelectorAll('button,[role=button],a,input,select,textarea')].filter(vis).filter((e) => !more || onTop(e));
+      // A control kept for a screen reader or the keyboard alone lies in a box of one pixel until it has the focus (the selection
+      // toolbar's paragraph steps, a tab's "Move, pin or name"): nobody sees it, so it covers nothing.
+      const unseen = (e) => { for (let p = e; p && p !== document.body; p = p.parentElement) if (p.offsetWidth <= 1 && p.offsetHeight <= 1 && getComputedStyle(p).overflow !== 'visible') return true; return false; };
+      const els = [...document.querySelectorAll('button,[role=button],a,input,select,textarea')].filter((e) => vis(e) && !unseen(e)).filter((e) => !more || onTop(e));
       // A control inside a sideways strip (a book's chapter-number strip) passes the edge by design: it scrolls into view.
       // A strip is a box laid out as one line (flex without wrap, or nowrap text) that scrolls sideways and not
       // down. overflow-x alone is not enough: a box with only overflow-y: auto computes overflow-x to auto too
@@ -176,10 +179,10 @@ try {
         const [s, g] = a.r.width * a.r.height <= b.r.width * b.r.height ? [a, b] : [b, a];
         const near = s.e.parentElement && (s.e.parentElement.contains(g.e) || (s.e.parentElement.parentElement && s.e.parentElement.parentElement.contains(g.e)));
         if (!near) return false;
-        // lw-ui-19: 'inside' allows a 4 px overhang: Search's clear button is the 48 x 48 target e2e-phone-fit's T1 asks for,
+        // lw-ui-19: 'inside' allows an overhang (12 px since 2026-12-23: a tab's × is a 44 px target whose mark stands at the tile's edge): Search's clear button is the 48 x 48 target e2e-phone-fit's T1 asks for,
         // centred on a 44 px pill whose field is 42 px inside its border, so it overhangs the field by 3 px top and bottom and
         // was listed as overlapping it at every width and scale (28 ledger lines) though it is the case this rule names.
-        const OVER = 4;
+        const OVER = 12;
         if (s.r.left < g.r.left - OVER || s.r.top < g.r.top - OVER || s.r.right > g.r.right + OVER || s.r.bottom > g.r.bottom + OVER) return false;
         const hit = document.elementFromPoint((s.r.left + s.r.right) / 2, (s.r.top + s.r.bottom) / 2);
         return !!hit && (hit === s.e || s.e.contains(hit));
@@ -223,13 +226,13 @@ try {
         const cpl = Math.round(t.length / lines);
         if (cpl > 95 && (!measure || cpl > measure.cpl)) measure = { cpl, w: Math.round(p.getBoundingClientRect().width), text: t.slice(0, 24), sel: (p.className && typeof p.className === 'string' ? p.tagName.toLowerCase() + '.' + p.className.split(' ')[0] : p.tagName.toLowerCase()) };
       }
-      // wide-sheet skips scrims and the full-screen player (a screen, not a sheet)
+      // wide-sheet skips scrims, the full-screen player and the Tabs page (screens, not sheets)
       const H = window.innerHeight;
       // lw-ui-18: wide means wider than the reading COLUMN while the app is one: below 768 px the app is the whole
       // screen (app.css W4.1), so a sheet as wide as the screen is as wide as the column, as .rd-sheet is by design.
       const colEl = document.querySelector('.screen-layout');
       const colW = colEl ? colEl.getBoundingClientRect().width : vw;
-      const wideSheet = vw >= 720 && colW < vw - 2 ? [...document.querySelectorAll('[role=dialog], [role=menu], [class*="sheet"]')].filter((e) => { if (/backdrop|overlay|scrim|-layer\b|now-playing/.test(String(e.className))) return false; const r = e.getBoundingClientRect(); return r.width >= vw - 2 && r.height > 80 && r.top < H && r.bottom > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).position === 'fixed'; }).map((e) => e.getAttribute('aria-label') || String(e.className).split(' ')[0]) : [];
+      const wideSheet = vw >= 720 && colW < vw - 2 ? [...document.querySelectorAll('[role=dialog], [role=menu], [class*="sheet"]')].filter((e) => { if (/backdrop|overlay|scrim|-layer\b|now-playing|tab-switcher/.test(String(e.className))) return false; const r = e.getBoundingClientRect(); return r.width >= vw - 2 && r.height > 80 && r.top < H && r.bottom > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).position === 'fixed'; }).map((e) => e.getAttribute('aria-label') || String(e.className).split(' ')[0]) : [];
       return { measure, wideSheet, screen: name, title: document.title, nav: nav ? Math.round(nav.getBoundingClientRect().height * 10) / 10 : null, overflowX: document.documentElement.scrollWidth - vw, offRight, ellipsed, crushed, overlaps };
     }, name, moreMode);
     const stop = async (name) => {

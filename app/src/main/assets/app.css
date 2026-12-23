@@ -7684,7 +7684,10 @@
     .sw-root .tabs-nav-btn-box { background: var(--sw-glass); border-color: var(--sw-panel-edge); }
     .sw-root .tabs-nav-btn:active .tabs-nav-btn-box { background: var(--sw-active-fill); border-color: var(--sw-gold); }
     .sw-root.sw-compact.sw-panel-open .tabs-nav-btn { display: none; }
-    /* the ⋯ menu: worded rows, a short fact under the rare ones */
+    /* the ⋯ menu: worded rows, a short fact under the rare ones. Open, it lies over the filters' pill (z 5), and the first
+       visit's line waits until it closes: on a tablet that line covered the menu's first words */
+    .sw-root.sw-menu-open .sw-controls { z-index: 6; }
+    .sw-root.sw-menu-open .sw-first-line { visibility: hidden; }
     .sw-root.sw-collapse.sw-menu-open .sw-menu.sw-wmenu {
       position: absolute; top: calc(100% + 6px); right: 0; bottom: auto; left: auto; width: 262px;
       display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 6px 0;
