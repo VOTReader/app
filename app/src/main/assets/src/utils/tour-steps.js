@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    tour-steps — "Show me around": the stops, as data
    ═══════════════════════════════════════════════════════════════════════
-   ES module, bundle-b (via tour-controller). Pure: no React, no DOM except
+   ES module, bundle-d (via tour-controller). Pure: no React, no DOM except
    findTarget(), so the copy and the order are unit-tested as plain data.
 
    A stop says WHERE it lives (`screen`), HOW the tour gets there (`enter`, a

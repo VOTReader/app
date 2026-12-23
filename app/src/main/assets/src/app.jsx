@@ -28,6 +28,7 @@ import { lookOf } from './utils/tab-pictures.js';
 import { resolveActiveContent } from './utils/active-content.js';
 import { ReaderPager } from './ui/pager/ReaderPager.jsx';
 import { usePageTurns } from './hooks/use-page-turns.js';
+import { useTour } from './hooks/use-tour.js';
 
 const { useState, useEffect } = React;
 

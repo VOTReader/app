@@ -1,9 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
    TourController — runs "Show me around"
    ═══════════════════════════════════════════════════════════════════════
-   ES module, bundle-b (window-exposed by _entry-b so the Home strip,
-   Settings and the overlay, all bundle-d since lz1, talk to the
-   same one). A tiny store in the shape of every other store here: subscribe /
+   ES module, bundle-d with everything that shows it (from bundle-b,
+   2026-12-23); on the window, where the screens and bundle-b's audio
+   player look it up when they need it. A tiny store in the shape of every other store here: subscribe /
    getVersion / getState, read by React with useSyncExternalStore.
 
    WHO CALLS WHAT

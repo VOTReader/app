@@ -223,6 +223,7 @@ import { SettingsScreen } from './screens/SettingsScreen.jsx';
 import { SearchScreen } from './screens/SearchScreen.jsx';
 import { GardenView } from './screens/GardenView.jsx';
 import { TourOverlay } from './components/TourOverlay.jsx';
+import { TourController } from '../utils/tour-controller.js';
 // The MiniSearch engine, THE app's search engine (Classic/FlexSearch retired 2026-07-02).
 import { VotSearchMini } from '../search/engine.js';
 import { getRecentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } from '../search/recent-searches.js';
@@ -356,7 +357,7 @@ Object.assign(window, {
   // The screens you go TO (bundles e-h until lz1)
   SettingsScreen, SearchScreen,
   GardenView,
-  TourOverlay,
+  TourOverlay, TourController,
   VotSearchMini,
   getRecentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches,
   ScriptureWebScreen,

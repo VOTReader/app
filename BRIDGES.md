@@ -390,7 +390,7 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 ### Page globals
 
 ### `__lent`
-- **Setter:** `src/stores/_entry-b.js` — an object: module path under `src/` → the names bundle-d uses of it
+- **Setter:** `src/stores/_entry-b.js` — one object with the names bundle-d uses of the modules listed in `tools/esbuild-lent.mjs`
 - **Cleanup:** none (stable for the page's life)
 - **Consumers:** `dist/bundle-d.js`, as it starts: `tools/esbuild-lent.mjs` (build:d) turns its imports of those modules into reads of this, so each stands once in the app. Never read it by hand: import the module.
 

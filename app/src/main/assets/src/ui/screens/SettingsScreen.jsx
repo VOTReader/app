@@ -1782,9 +1782,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                   <UiButton kind="primary" wide icon="dl" disabled={backupBusy} onClick={doBackUp}>Back up now</UiButton>
                   {canSend ? <UiButton wide icon="share" className="ws3-backup-second" disabled={backupBusy} onClick={doSend}>Send a copy</UiButton> : null}
                   {/* intuit-fix #28: where it goes (a save picker where the phone or browser has one, else Downloads) and how to keep it */}
-                  <p className="ws3-backup-line ws3-backup-where">{deviceCopy(canSend
-                    ? 'Back up now saves the file where you choose, or in Downloads. Send a copy hands it to your email or Google Drive, so you have it if this phone is lost.'
-                    : 'It is saved where you choose, or in your Downloads folder. Send yourself a copy too, in case this phone is lost.')}</p>
+                  <p className="ws3-backup-line ws3-backup-where">{canSend
+                    ? deviceCopy('Back up now saves the file where you choose, or in Downloads. Send a copy hands it to your email or Google Drive, so you have it if this phone is lost.')
+                    : deviceCopy('It is saved where you choose, or in your Downloads folder. Send yourself a copy too, in case this phone is lost.')}</p>
                 </>
               )}
             </div>

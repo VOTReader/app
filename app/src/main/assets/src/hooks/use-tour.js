@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useTour — hands the tour its six navigation verbs
    ═══════════════════════════════════════════════════════════════════════
-   ES module, bundle-b. App() calls this once with its own nav helpers and
+   ES module, bundle-d. App() calls this once with its own nav helpers and
    state setters; the hook builds the small vocabulary the stops in
    utils/tour-steps.js use (`enter` / `act` keys) and attaches it to
    TourController on every render, so the tour always navigates with the

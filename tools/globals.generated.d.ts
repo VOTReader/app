@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 517 distinct identifiers.
+// Total: 516 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -1067,7 +1067,6 @@ interface Window {
   useTabTitleMemo: any;
   useTabs: any;
   useTapThrough: any;
-  useTour: any;
   useTranslationLoader: any;
   useUnsavedNotesRestore: any;
   useUpdateHold: any;

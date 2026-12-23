@@ -18,9 +18,9 @@
    - A tap on the row is "Got it": it sets the flag and closes the menu.
      SelectionToolbar sets the same flag on the reader's first long-press
      (hint1), so once the gesture is learned the row goes for good.
-   - Stores and TourController are bundle-b bare globals (never imported: a
-     second bundled copy would be a second, silent state); a host without
-     them (bare tests) never shows the row.
+   - Stores (bundle-b's) and TourController are bare globals (a second
+     bundled copy of a store would be a second, silent state); a host
+     without them (bare tests) never shows the row.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { tapOpensVerse } from '../sheets/verse-tap.js';

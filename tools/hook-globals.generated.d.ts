@@ -57,7 +57,6 @@ declare const useTabActions: typeof import('../app/src/main/assets/src/hooks/use
 declare const useTabTitleMemo: typeof import('../app/src/main/assets/src/hooks/use-tab-title-memo.js').useTabTitleMemo;
 declare const useTabs: typeof import('../app/src/main/assets/src/hooks/use-tabs.js').useTabs;
 declare const useTapThrough: typeof import('../app/src/main/assets/src/hooks/use-tap-through.js').useTapThrough;
-declare const useTour: typeof import('../app/src/main/assets/src/hooks/use-tour.js').useTour;
 declare const useTranslationLoader: typeof import('../app/src/main/assets/src/hooks/use-translation-loader.js').useTranslationLoader;
 declare const useUnsavedNotesRestore: typeof import('../app/src/main/assets/src/hooks/use-unsaved-notes-restore.js').useUnsavedNotesRestore;
 declare const useUpdateHold: typeof import('../app/src/main/assets/src/hooks/use-update-hold.js').useUpdateHold;

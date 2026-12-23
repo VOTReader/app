@@ -6,6 +6,7 @@ import { execFileSync } from './test-spawn.js'; // file stdio: no pipe another w
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripComments, moduleState, optionsFromScript, ALLOWED } from './check-bundle-state.js';
+import { LENT } from './esbuild-lent.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = resolve(HERE, '..', 'app', 'src', 'main', 'assets', 'src');
@@ -98,11 +99,16 @@ describe('the real bundles', () => {
     const where = real().where;
     // arch-1: the history flag lives in bundle-b only; screen-routes calls b's global.
     expect(where['hooks/use-history-sync.js']).toEqual(['b']);
-    // bundles-n1 and bundles-n2: both bundles carry the module, so its state must be in sharedState.
-    for (const f of ['utils/answers-from-search.js', 'utils/toast.js']) {
-      expect(where[f], f).toEqual(['b', 'd']);
-      expect(moduleState(readFileSync(resolve(SRC, f), 'utf-8')), f).toEqual([]);
-    }
+    // bundles-n1: both bundles carry the module, so its state must be in sharedState.
+    expect(where['utils/answers-from-search.js']).toEqual(['b', 'd']);
+    expect(moduleState(readFileSync(resolve(SRC, 'utils/answers-from-search.js'), 'utf-8'))).toEqual([]);
+    // bundles-n2: the toasts are bundle-b's, lent to d.
+    expect(where['utils/toast.js']).toEqual(['b']);
+  }, 60000);
+
+  it('a module bundle-b lends (tools/esbuild-lent.mjs) stands in bundle-b alone', () => {
+    const where = real().where;
+    for (const f of Object.keys(LENT)) expect([f, where[f]]).toEqual([f, ['b']]);
   }, 60000);
 
   it('every ALLOWED entry gives its reason', () => {

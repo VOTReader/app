@@ -50,8 +50,6 @@ export const BUNDLES = ['b', 'c', 'd'];
 export const ALLOWED = {
   'data/plan-engine.js': 'a WeakMap memo of a pure computation: each copy fills it with the same values',
   'utils/word-count.js': 'a WeakMap memo of a pure count: each copy fills it with the same values',
-  'utils/fold-accents.js': 'a Map memo of a pure per-character accent fold: each copy fills the same values',
-  'utils/device-word.js': 'a memo of a pure read of the pointer and screen size: each copy decides the same word for the same device',
 };
 
 /** Strip comments, keep strings and line breaks (so line numbers and column 0 survive). @param {string} src */

@@ -38,7 +38,7 @@ import '../styles/journal-styles.js';
 
 // ── Stores ──────────────────────────────────────────────────────────────
 import { CachedStore, hasAnyPendingStores, setStoreWriteFence, isStoreWriteFenced } from './cached-store.js';
-import { showToast, hideToast } from '../utils/toast.js';
+import { showToast, hideToast, showUndoToast } from '../utils/toast.js';
 // Build identity (2026-08-11) — Settings' "App version" row asks the service
 // worker which build is actually serving the page, and the server what the
 // newest build is. Lives in bundle-b beside sw-register.js (same subsystem).
@@ -47,7 +47,6 @@ import { navHandoff } from '../utils/nav-handoff.js';
 import { READING_FONTS, readingFontById } from '../utils/reading-fonts.js';
 import { IDBAdapter } from './idb-adapter.js';
 import { WelcomedFlagStore, AboutSeenFlagStore, GardenWarningFlagStore, AnnHintDismissedFlagStore, TourDoneFlagStore } from './app-flag-stores.js';
-import { TourController } from '../utils/tour-controller.js';
 import { ProphecyCardsStore } from './prophecy-cards-store.js';
 import { StateStore } from './state-store.js';
 import { HistoryStore } from './history-store.js';
@@ -119,7 +118,6 @@ import { holdUpdateReload, beforeLazyReload, flushBeforeLazyReload } from '../ut
 import { useHistorySync, suppressNextHistoryPush } from '../hooks/use-history-sync.js';
 import { useNavHistoryTracking } from '../hooks/use-nav-history-tracking.js';
 import { useNav } from '../hooks/use-nav.js';
-import { useTour } from '../hooks/use-tour.js';
 import { useSearch } from '../hooks/use-search.js';
 import { useBibleStudies } from '../hooks/use-bible-studies.js';
 import { useJournalMutations } from '../hooks/use-journal-mutations.js';
@@ -166,6 +164,24 @@ import { TABS, TAB_LABELS, TAB_ROOTS, barShown, litTab, sectionOf, tabTap } from
 import { scrollKeyForTabWith } from '../utils/scroll-key.js';
 import { resolveVotLetter, isHiddenManna } from '../data/letter-linking.js';
 import { votNoteVolLabel } from '../data/vot-note-label.js';
+// lent to bundle-d only (window.__lent below)
+import { announceLanding, announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
+import { FOCUSABLE_SELECTOR, focusHeading, focusPlace, isShown, offerFocusReturn, pageHeading, spotOf } from '../utils/focus-return.js';
+import { clearLanding, landingRange, markLanding, scrollLandingIntoView } from '../utils/landing-mark.js';
+import { NOTE_DRAFT_DELAY_MS, clearNoteDraft, clearNoteDraftWhenSaved, noteDraftRecoverable, readNoteDraft, writeNoteDraft } from '../utils/note-draft.js';
+import { phoneTextScale, seedTextScale } from '../utils/phone-text-scale.js';
+import { BACKUP_LOCK, backupLockBusy, canQueryBackupLock, withBackupLockIfFree, withBackupLockWithin } from '../utils/backup-lock.js';
+import { keepReadersLine } from '../utils/keep-line.js';
+import { OPEN_EVENT, byDay, openWhatsNew } from '../utils/whats-new.js';
+import { noteDone, noteGaveUp, noteLoading } from '../utils/wait-notice.js';
+import { applyBackupMeta, readBackupMeta } from '../utils/song-votes-backup.js';
+import { deviceCopy, deviceWord } from '../utils/device-word.js';
+import { answersRetiredPlace, isAnswersGroupKey } from '../utils/answers-retired.js';
+import { formsToMark } from '../utils/marked-forms.js';
+import { _connection, bulkDownloadsOk, networkType } from '../utils/metered-link.js';
+import { foldAccents, foldLower } from '../utils/fold-accents.js';
+import { PUBLIC_APP_URL, passageLinkFor } from '../utils/passage-link.js';
+import { AUDIO_BIBLE_RELEASE_PREFIX, AUDIO_PLAYBACK_RATES, AUDIO_RATE_MAX, AUDIO_RATE_MIN, AUDIO_READERS, AUDIO_RESUME_END_FRACTION, AUDIO_RESUME_MIN_SEC, AUDIO_RESUME_REWIND_SEC, BIBLE_AUDIO_EDITIONS, SLEEP_REWIND_SEC, SONG_KEY_PREFIX, audioAssetUrl, audioReaderLabel, bibleAudioAssetUrl, bibleAudioEdition, bibleAudioOffered, bibleReleaseTagFor, bibleSyncEditionFor, bibleSyncGlobalFor, displayPartLabel, formatAudioRate, isSongId, isSongKey, isSongUrl, isVotAudioUrl, normalizeAudioRate, normalizeAudioTrack, queuePlace, queuePlaceOnPhone, recordedBookId, resolveBibleAudio, rewindAfter, songIdOfKey, upNextWord } from '../utils/audio-track.js';
 
 // ── Journal UI (screens) ────────────────────────────────────────────────
 // The hub, the viewer and the editor left this cluster for the lazy bundle-g
@@ -210,7 +226,6 @@ Object.assign(window, {
   READING_FONTS, readingFontById,
   IDBAdapter,
   WelcomedFlagStore, AboutSeenFlagStore, GardenWarningFlagStore, AnnHintDismissedFlagStore, TourDoneFlagStore,
-  TourController,
   ProphecyCardsStore,
   StateStore,
   HistoryStore,
@@ -260,7 +275,6 @@ Object.assign(window, {
   useHistorySync, suppressNextHistoryPush,
   useNavHistoryTracking,
   useNav,
-  useTour,
   useSearch,
   useBibleStudies,
   useJournalMutations,
@@ -307,15 +321,66 @@ Object.assign(window, {
 // What bundle-d reads from here instead of carrying a second copy: the modules and names of LENT in tools/esbuild-lent.mjs
 // (its test holds the two lists together). It loads after this file and reads them as it starts.
 window.__lent = {
-  'data/scripture-resolution.js': { COLLECTIONS, COL_BY_KEY, COL_BY_LETTER_SC, COL_BY_READ_KEY, LETTER_SCREEN_SET, OWN_LETTER_COLS, READING_CHAIN, _boundaryShort, _matthew, colLetterArr, colPreface, editionBookId, findBook, splitCompoundRef },
-  'data/canon-books.js': { BIBLE_BOOKS },
-  'stores/idb-chunks.js': { PIECES_PER_TX, chunkOwner, commitNow, deleteValue, foldRows, getValue, isChunkKey, writeQueue, writeValue },
-  'stores/journal-media-store.js': { JournalMediaStore },
-  'utils/app-sections.js': { TABS, TAB_LABELS, TAB_ROOTS, barShown, litTab, sectionOf, tabTap },
-  'utils/build-version.js': { fetchServerBuildVersion, getBuildVersion },
-  'utils/import-validators.js': { findUnsafeKey, isKnownBackupPart, validateStorePayload, validateV3MediaMetadata },
-  'utils/platform-bridge.js': { PlatformBridge },
-  'utils/scroll-key.js': { scrollKeyForTabWith },
+  // data/canon-books.js
+  BIBLE_BOOKS,
+  // data/scripture-resolution.js
+  COLLECTIONS, COL_BY_KEY, COL_BY_LETTER_SC, COL_BY_READ_KEY, LETTER_SCREEN_SET, OWN_LETTER_COLS, READING_CHAIN, _boundaryShort, _matthew, colLetterArr, colPreface, editionBookId, findBook, splitCompoundRef,
+  // hooks/use-modal-registry.js
+  modalRegistry,
+  // stores/app-flag-stores.js
+  AboutSeenFlagStore, TourDoneFlagStore,
+  // stores/idb-chunks.js
+  PIECES_PER_TX, chunkOwner, commitNow, deleteValue, foldRows, getValue, isChunkKey, writeQueue, writeValue,
+  // stores/journal-media-store.js
+  JournalMediaStore,
+  // utils/answers-retired.js
+  answersRetiredPlace, isAnswersGroupKey,
+  // utils/app-sections.js
+  TABS, TAB_LABELS, TAB_ROOTS, barShown, litTab, sectionOf, tabTap,
+  // utils/audio-track.js
+  AUDIO_BIBLE_RELEASE_PREFIX, AUDIO_PLAYBACK_RATES, AUDIO_RATE_MAX, AUDIO_RATE_MIN, AUDIO_READERS, AUDIO_RESUME_END_FRACTION, AUDIO_RESUME_MIN_SEC, AUDIO_RESUME_REWIND_SEC, BIBLE_AUDIO_EDITIONS, SLEEP_REWIND_SEC, SONG_KEY_PREFIX, audioAssetUrl, audioReaderLabel, bibleAudioAssetUrl, bibleAudioEdition, bibleAudioOffered, bibleReleaseTagFor, bibleSyncEditionFor, bibleSyncGlobalFor, displayPartLabel, formatAudioRate, isSongId, isSongKey, isSongUrl, isVotAudioUrl, normalizeAudioRate, normalizeAudioTrack, queuePlace, queuePlaceOnPhone, recordedBookId, resolveBibleAudio, rewindAfter, songIdOfKey, upNextWord,
+  // utils/backup-lock.js
+  BACKUP_LOCK, backupLockBusy, canQueryBackupLock, withBackupLockIfFree, withBackupLockWithin,
+  // utils/build-version.js
+  fetchServerBuildVersion, getBuildVersion,
+  // utils/device-word.js
+  deviceCopy, deviceWord,
+  // utils/focus-return.js
+  FOCUSABLE_SELECTOR, focusHeading, focusPlace, isShown, offerFocusReturn, pageHeading, spotOf,
+  // utils/fold-accents.js
+  foldAccents, foldLower,
+  // utils/import-validators.js
+  findUnsafeKey, isKnownBackupPart, validateStorePayload, validateV3MediaMetadata,
+  // utils/keep-line.js
+  keepReadersLine,
+  // utils/landing-mark.js
+  clearLanding, landingRange, markLanding, scrollLandingIntoView,
+  // utils/marked-forms.js
+  formsToMark,
+  // utils/metered-link.js
+  _connection, bulkDownloadsOk, networkType,
+  // utils/nav-handoff.js
+  navHandoff,
+  // utils/note-draft.js
+  NOTE_DRAFT_DELAY_MS, clearNoteDraft, clearNoteDraftWhenSaved, noteDraftRecoverable, readNoteDraft, writeNoteDraft,
+  // utils/passage-link.js
+  PUBLIC_APP_URL, passageLinkFor,
+  // utils/phone-text-scale.js
+  phoneTextScale, seedTextScale,
+  // utils/platform-bridge.js
+  PlatformBridge,
+  // utils/scroll-key.js
+  scrollKeyForTabWith,
+  // utils/scroll-place.js
+  announceLanding, announcePlaced, atTextEnd, captureAnchor, placeTarget,
+  // utils/song-votes-backup.js
+  applyBackupMeta, readBackupMeta,
+  // utils/toast.js
+  hideToast, showToast, showUndoToast,
+  // utils/wait-notice.js
+  noteDone, noteGaveUp, noteLoading,
+  // utils/whats-new.js
+  OPEN_EVENT, byDay, openWhatsNew,
 };
 
 // ── Service worker (W3) — web-only, gated by PlatformBridge ────────────
