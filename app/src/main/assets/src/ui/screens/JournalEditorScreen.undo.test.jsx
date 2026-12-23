@@ -72,7 +72,14 @@ function openEntry(blocks) {
   return entry;
 }
 
+/** The bar's ⋯, Move or delete parts: a text part shows its × and its handle only then. */
+function arrange() {
+  fireEvent.click(document.querySelector('button[aria-label="Entry options"]'));
+  fireEvent.click([...document.querySelectorAll('button')].find((b) => /Move or delete parts/.test(b.textContent || '')));
+}
+
 function deleteFirstBlock() {
+  if (!document.querySelector('.jrn-block .jrn-block-del-btn')) arrange();
   fireEvent.click(document.querySelectorAll('.jrn-block-del-btn')[0]);
   fireEvent.click(document.querySelector('[data-testid="confirm-del"]'));
   flushTimers(1); // the macrotask that shows the toast + arms cleanup
@@ -169,6 +176,7 @@ describe('JournalEditorScreen - a deleted block takes its marks (n4-06)', () => 
     const sum = vi.spyOn(JournalStore, 'associatedDataSummary').mockReturnValue('2 highlights and 1 note');
     const first = JournalHelpers.newBlock('p', { text: 'first' });
     const entry = openEntry([first, JournalHelpers.newBlock('p', { text: 'second' })]);
+    arrange();
     fireEvent.click(document.querySelectorAll('.jrn-block-del-btn')[0]);
     expect(sum).toHaveBeenCalledWith(entry.id, first.id);
     expect(document.querySelector('[data-testid="confirm-del"]').getAttribute('data-q')).toBe('Delete this and its 2 highlights and 1 note?');
@@ -358,6 +366,7 @@ describe('JournalEditorScreen — the caret index follows a block delete (ds5 s2
     ta.setSelectionRange(2, 2);
     fireEvent.focus(ta);
     deleteFirstBlock();
+    fireEvent.click(document.querySelector('.jrn-ebar .ui-btn'));   // Done with arranging: the page takes words again
     fireEvent.click(document.querySelector('.jrn-ebar-insert'));
     fireEvent.click(document.querySelector('[data-testid="open-rec"]'));
     fireEvent.click(document.querySelector('[data-testid="rec-save"]'));

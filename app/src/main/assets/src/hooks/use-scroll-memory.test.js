@@ -994,6 +994,30 @@ describe('useScrollMemory — journal viewer/editor keys are PER-ENTRY', () => {
   });
 });
 
+describe('useScrollMemory — one journal entry, read and written', () => {
+  const at = (screen, id) => baseProps({ screen, letterId: null, journalEntryId: id });
+  it('Edit and Done keep the page where it stands, whatever place the other view held', () => {
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-editor', 'e1') });
+    settleRestoreRaf();
+    act(() => { scrollTo(120); vi.advanceTimersByTime(150); });
+    rerender(at('journal-viewer', 'e1'));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(120);
+    act(() => { scrollTo(700); vi.advanceTimersByTime(150); });
+    rerender(at('journal-editor', 'e1'));   // it was left at 120 when it was last written
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(700);
+  });
+  it('another entry still opens at its own place', () => {
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-viewer', 'e1') });
+    settleRestoreRaf();
+    act(() => { scrollTo(700); vi.advanceTimersByTime(150); });
+    rerender(at('journal-editor', 'e2'));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(0);
+  });
+});
+
 describe('useScrollMemory — index screens key per book / study / genre (sweep v119)', () => {
   // The bare screen name made every book's chapter grid share ONE slot: Psalms'
   // 150-chapter grid left scrolled down restored its offset onto Genesis's grid.

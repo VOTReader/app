@@ -260,6 +260,9 @@ export function JournalEditorScreen(props) {
   // id-datasafe2 161: { idx, start, end } while a text block holds a selection;
   // it brings the slim B / I / Scripture row under that block.
   const [fmtSel, setFmtSel] = useState(null);
+  // The page is for writing: a part's handle and × show only while the reader arranges the parts (the bar's ⋯).
+  const [arranging, setArranging] = useState(false);
+  useModalRegistry({ id: 'journal-arrange', dismiss: function() { setArranging(false); }, active: arranging });
 
   // ─── Block drag-to-reorder (grip handle) ────────────────────
   // Block drag rides the SHARED pointer-events lifecycle (utils/press-drag.js
@@ -994,6 +997,7 @@ export function JournalEditorScreen(props) {
   // The updater stays pure: the caret and the tail paragraph's id are read
   // and minted out here, so a re-run computes the same list and focus.
   function insertBlockBelow(block) {
+    var writesHere = block.type === 'p';   // a new paragraph is where the caret goes next
     var info = activeTextareaRef.current;
     var idx = info && info.idx != null ? info.idx : -1;
     var caret = info ? (info.caret != null ? info.caret : (info.el ? info.el.selectionStart : 0)) : 0;
@@ -1004,7 +1008,8 @@ export function JournalEditorScreen(props) {
       if (idx >= 0 && idx < next.length) {
         focusTarget = { id: next[idx].id, caret: caret };
         next.splice(idx + 1, 0, block);
-        if (idx + 1 === next.length - 1) next.push({ id: tailId, type: 'p', text: '' });
+        if (writesHere) focusTarget = { id: block.id, caret: 0 };
+        else if (idx + 1 === next.length - 1) next.push({ id: tailId, type: 'p', text: '' });
       } else {
         // No caret context (e.g. picker insert with no focused textarea).
         // Append, then ensure EXACTLY ONE trailing empty paragraph to keep
@@ -1012,8 +1017,11 @@ export function JournalEditorScreen(props) {
         // entry with blank gaps after several embeds.
         var last = next[next.length - 1];
         if (last && last.type === 'p' && !(last.text || '').trim()) {
-          next.splice(next.length - 1, 0, block); // insert before the blank p
+          if (!writesHere) next.splice(next.length - 1, 0, block); // insert before the blank p
           focusTarget = { id: last.id, caret: 0 };
+        } else if (writesHere) {
+          next.push(block);
+          focusTarget = { id: block.id, caret: 0 };
         } else {
           next.push(block);
           next.push({ id: tailId, type: 'p', text: '' });
@@ -1234,14 +1242,15 @@ export function JournalEditorScreen(props) {
     pendingFocusRef.current = { id: cur.id, caret: out.start, end: out.end };
     setFmtSel({ idx: sel.idx, start: out.start, end: out.end });
   }
-  function blockFormatUI(idx) {
-    if (!fmtSel || fmtSel.idx !== idx) return null;
+  // It stands in the bottom bar's place, at the thumb and above the keyboard: under its block it lay far below the
+  // words in a long paragraph.
+  function formatBar() {
     // Pressing a button must not take focus (and the selection) from the textarea.
     var keep = function(e) { e.preventDefault(); };
     var press = function() { fmtPressRef.current = true; };
     var lift = function() { setTimeout(function() { fmtPressRef.current = false; }, 0); };
     return (
-      <div className="jrn-fmt-row" role="toolbar" aria-label="Mark the selected words"
+      <div className="jrn-ebar jrn-fmt-row" role="toolbar" aria-label="Mark the selected words"
         onPointerDown={press} onPointerUp={lift} onPointerCancel={lift}>
         <button type="button" className="jrn-fmt-btn jrn-fmt-bold" onMouseDown={keep} onClick={function() { applyFormat('bold'); }} aria-label="Bold" title="Bold">B</button>
         <button type="button" className="jrn-fmt-btn jrn-fmt-italic" onMouseDown={keep} onClick={function() { applyFormat('italic'); }} aria-label="Italic" title="Italic">I</button>
@@ -1251,6 +1260,61 @@ export function JournalEditorScreen(props) {
   }
   function focusTextarea(idx, el) {
     activeTextareaRef.current = { idx: idx, el: el, caret: el ? el.selectionStart : 0 };
+  }
+
+  // ─── Writing across parts ───────────────────────────────────
+  // Backspace before a paragraph's first letter does what it does on any page: an empty paragraph goes, and one with
+  // words joins the text above it. A paragraph that carries marks stays its own part (its marks are keyed to it).
+  function joinBack(idx) {
+    var arr = blocksRef.current;
+    var cur = arr[idx], above = arr[idx - 1];
+    if (!cur || !above) return false;
+    var words = cur.text || '';
+    var aboveIsText = above.type === 'p' || above.type === 'h2';
+    if (!aboveIsText && (words || idx === arr.length - 1)) return false;   // below a photo there is always a line to write on
+    var eid = entryIdRef.current;
+    if (eid && typeof JournalStore !== 'undefined' && JournalStore.associatedDataSummary && JournalStore.associatedDataSummary(eid, cur.id)) return false;
+    var next = arr.slice();
+    next.splice(idx, 1);
+    if (aboveIsText) {
+      var at = (above.text || '').length;
+      next[idx - 1] = Object.assign({}, above, { text: (above.text || '') + words });
+      pendingFocusRef.current = { id: above.id, caret: at };
+      activeTextareaRef.current = null;
+    }
+    blocksRef.current = next;
+    setBlocks(next);
+    setFmtSel(null);
+    scheduleSave();
+    return true;
+  }
+  function textKeyDown(idx, e) {
+    var el = e.target;
+    if (e.key === 'Backspace' && el.selectionStart === 0 && el.selectionEnd === 0 && joinBack(idx)) e.preventDefault();
+  }
+  // A heading is one line: Enter in it starts the paragraph under it (a pasted heading of several lines splits there too).
+  function changeText(idx, b, value) {
+    var cut = b.type === 'h2' ? value.indexOf('\n') : -1;
+    if (cut < 0) { patchBlock(idx, { text: value }); return; }
+    var para = JournalHelpers.newBlock('p', { text: value.slice(cut + 1) });
+    pendingFocusRef.current = { id: para.id, caret: 0 };
+    setBlocks(function(arr) {
+      var next = arr.slice();
+      next[idx] = Object.assign({}, next[idx], { text: value.slice(0, cut) });
+      next.splice(idx + 1, 0, para);
+      return next;
+    });
+    scheduleSave();
+  }
+  // The title wraps as it does when read. It holds no line breaks: Enter goes on to the words.
+  function changeTitle(value) {
+    if (value.indexOf('\n') < 0) { setTitle(value); scheduleSave(); return; }
+    if (value.replace(/\n/g, '') === title) { focusFirstText(); return; }
+    setTitle(value.replace(/\s*\n\s*/g, ' ')); scheduleSave();
+  }
+  function focusFirstText() {
+    var ta = blocksContainerRef.current && blocksContainerRef.current.querySelector('.jrn-block textarea');
+    if (ta) { ta.focus(); ta.setSelectionRange(0, 0); }
   }
 
   // ─── Shared delete affordance ─────────────────────────────
@@ -1314,7 +1378,7 @@ export function JournalEditorScreen(props) {
   }
 
   function blockDragUI(idx) {
-    if (blocks.length < 2) return null;
+    if (!arranging || blocks.length < 2) return null;
     return (
       <button
         className="jrn-block-drag-btn"
@@ -1346,11 +1410,10 @@ export function JournalEditorScreen(props) {
 
   // ─── Block render — editable variants ───────────────────────
   function renderEditableBlock(b, idx) {
-    // Text blocks (p/h2/quote) get is-text: their delete × stays a whisper
-    // until the block is focused — a per-paragraph always-on control read
-    // as clutter ("not too crowded", session-3 plainness pass). Media/card
-    // blocks keep the always-visible × (they have no focus state).
+    // Text (p/h2/quote) carries no control while it is written: the page looks as it does when it is read, and a
+    // paragraph goes by its own Backspace. A photo, a voice note or a card keeps its ×. Arranging shows every × and handle.
     var isText = b.type === 'p' || b.type === 'h2' || b.type === 'quote';
+    var textDeleteUI = arranging && (blocks.length > 1 || b.text || b.cite) ? blockDeleteUI(idx) : null;
     var common = {
       key: b.id,
       className: 'jrn-block jrn-block-edit' + (isText ? ' is-text' : '') + (idx === dragIdx ? ' dragging' : ''),
@@ -1377,8 +1440,10 @@ export function JournalEditorScreen(props) {
               rows={1}
               value={b.text || ''}
               placeholder={invites}
+              readOnly={arranging}
               aria-label={(b.type === 'h2' ? 'Heading ' : 'Paragraph ') + sameKind}
-              onChange={function(e) { patchBlock(idx, { text: e.target.value }); trackCaret(idx, e.target); }}
+              onChange={function(e) { changeText(idx, b, e.target.value); trackCaret(idx, e.target); }}
+              onKeyDown={function(e) { textKeyDown(idx, e); }}
               onFocus={function(e) { focusTextarea(idx, e.target); }}
               onSelect={function(e) { trackCaret(idx, e.target); }}
               onKeyUp={function(e) { trackCaret(idx, e.target); }}
@@ -1386,8 +1451,7 @@ export function JournalEditorScreen(props) {
               onBlur={function(e) { blurText(idx, e); }}
             />
           </div>
-          {blockFormatUI(idx)}
-          {blocks.length > 1 || b.text ? blockDeleteUI(idx) : null}
+          {textDeleteUI}
           {blockDragUI(idx)}
         </div>
       );
@@ -1401,6 +1465,7 @@ export function JournalEditorScreen(props) {
                 rows={1}
                 value={b.text || ''}
                 placeholder="Quoted text…"
+                readOnly={arranging}
                 aria-label="Quoted text"
                 onChange={function(e) { patchBlock(idx, { text: e.target.value }); trackCaret(idx, e.target); }}
                 onFocus={function(e) { focusTextarea(idx, e.target); }}
@@ -1410,10 +1475,10 @@ export function JournalEditorScreen(props) {
                 onBlur={function(e) { blurText(idx, e); }}
               />
             </div>
-            {blockFormatUI(idx)}
             <input
               type="text"
               className="jrn-block-quote-cite"
+              readOnly={arranging}
               value={b.cite || ''}
               placeholder="Citation (optional)"
               aria-label="Quote citation"
@@ -1421,7 +1486,7 @@ export function JournalEditorScreen(props) {
               onBlur={function() { commitSave(); }}
             />
           </div>
-          {blockDeleteUI(idx)}
+          {textDeleteUI}
           {blockDragUI(idx)}
         </div>
       );
@@ -1500,7 +1565,7 @@ export function JournalEditorScreen(props) {
   // ─── Body click → focus last text block ─────────────────────
   function focusLastTextBlock(e) {
     // Only fire when the user taps blank space (not a block child).
-    if (e.target !== e.currentTarget) return;
+    if (e.target !== e.currentTarget || arranging) return;
     var container = blocksContainerRef.current;
     if (!container) return;
     var tas = container.querySelectorAll('.jrn-block-textarea');
@@ -1528,7 +1593,7 @@ export function JournalEditorScreen(props) {
   var written = !!title || blocks.length > 1 || !!(blocks[0] && (blocks[0].text || blocks[0].type !== 'p'));   // a blank page has nothing to call saved
   var utility = {
     title: '',
-    lead: <BarTextAction label="Done" onClick={function() { commitSave(); onBack && onBack(); }} />,
+    lead: <BarTextAction label="Done" onClick={function() { if (arranging) { setArranging(false); return; } commitSave(); onBack && onBack(); }} />,
     actions: [written || savedLabel !== 'Saved' ? <span key="saved" className="jrn-saved-ind">{savedLabel}</span> : null, <span key="saved-said" className="sr-only" role="status">{savedSaid}</span>],
     menu: storedEntry ? <BarMenu label="Entry options" expanded={showEntryMenu} onClick={function() { setShowEntryMenu(true); }} /> : null
   };
@@ -1541,15 +1606,18 @@ export function JournalEditorScreen(props) {
           {/* The screen's heading for a screen reader's heading list; the title
               field below is what the eye reads as one (sr-only paints nothing). */}
           <h1 className="sr-only">Journal entry</h1>
-          <input
-            className="jrn-editor-title"
-            type="text"
-            value={title}
-            placeholder="Title (optional)"
-            aria-label="Entry title"
-            onChange={function(e) { setTitle(e.target.value); scheduleSave(); }}
-            onBlur={function() { commitSave(); }}
-          />
+          <div className="jrn-grow jrn-grow-title" data-rep={title || 'Title (optional)'}>
+            <textarea
+              className="jrn-editor-title"
+              rows={1}
+              value={title}
+              placeholder="Title (optional)"
+              aria-label="Entry title"
+              enterKeyHint="next"
+              onChange={function(e) { changeTitle(e.target.value); }}
+              onBlur={function() { commitSave(); }}
+            />
+          </div>
           {initial && initial.created ? (
             <div className="jrn-editor-date">
               {JournalHelpers.longDate(initial.created)}
@@ -1583,12 +1651,17 @@ export function JournalEditorScreen(props) {
             })}
           </div>
         ) : null}
-        <div ref={blocksContainerRef} className={'jrn-blocks jrn-body-surface' + (blocks.length < 2 ? ' is-lone' : '')} onClick={focusLastTextBlock}>
+        <div ref={blocksContainerRef} className={'jrn-blocks jrn-body-surface' + (arranging ? ' is-arranging' : '')} onClick={focusLastTextBlock}>
           {blocks.map(function(b, idx) { return renderEditableBlock(b, idx); })}
         </div>
       </div>
       {/* mock v2 l-jedit: Insert and the three quick picks along the bottom (the + FAB is gone). */}
-      {!showRec && (
+      {showRec ? null : arranging ? (
+        <div className="jrn-ebar">
+          <span className="jrn-ebar-say">{blocks.length > 1 ? 'Drag a part by its handle to move it.' : 'Tap × to delete a part.'}</span>
+          <button type="button" className="ui-btn is-primary is-small" onClick={function() { setArranging(false); }}>Done</button>
+        </div>
+      ) : fmtSel ? formatBar() : (
         <div className="jrn-ebar" role="toolbar" aria-label="Add to the entry">
           <button type="button" className="ui-btn is-primary is-small jrn-ebar-insert" onClick={openInsertSheet}><UiIcon name="plus" size="sm" />Insert</button>
           <button type="button" className="ui-btn is-small" onClick={handleInsertImage}><UiIcon name="img" size="sm" />Photo</button>
@@ -1600,7 +1673,9 @@ export function JournalEditorScreen(props) {
       {showEntryMenu && storedEntry && (
         <ActionSheet open onClose={function() { setShowEntryMenu(false); }} title={title || 'Untitled'} className="ui-row-sheet"
           actions={[{ id: 'pin', icon: 'pin', label: storedEntry.pinned ? 'Unpin' : 'Pin to the top',
-            onSelect: function() { setShowEntryMenu(false); JournalStore.togglePin(entryId); } }]} />
+            onSelect: function() { setShowEntryMenu(false); JournalStore.togglePin(entryId); } }]
+            .concat(written && !arranging ? [{ id: 'arrange', icon: 'grip', label: 'Move or delete parts',
+              onSelect: function() { setShowEntryMenu(false); setFmtSel(null); setArranging(true); } }] : [])} />
       )}
       {showInsert && (
         <JournalInsertSheet

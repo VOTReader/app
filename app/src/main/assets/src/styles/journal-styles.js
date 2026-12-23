@@ -58,7 +58,9 @@
   R('.jrn-editor { display: flex; flex-direction: column; flex: 1; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }');
   // Entry date under the editor title — same quiet eyebrow the viewer shows,
   // so the editor reads as the same document, not a different place.
-  R('.jrn-blocks { padding: 6px 18px 24px; display: flex; flex-direction: column; gap: 0; }');
+  // The page written on is the page read: the viewer's gutters, gaps, sizes and lines (.jrn-viewer-blocks below), so
+  // Edit and Done change nothing but the caret.
+  R('.jrn-blocks { padding: 8px 22px 24px; display: flex; flex-direction: column; gap: 12px; }');
   R('.jrn-body-surface { min-height: 65vh; cursor: text; }');
   R('.jrn-block { position: relative; padding: 0; }');
   // Auto-growing textareas — CSS grid replica, NO JS measuring. The wrapper
@@ -71,27 +73,24 @@
   // the WRAPPER (both children inherit it) so the two can never drift.
   R('.jrn-grow { display: grid; width: 100%; }');
   R('.jrn-grow::after { content: attr(data-rep) " "; visibility: hidden; pointer-events: none; }');
-  R('.jrn-grow::after, .jrn-grow > textarea { grid-area: 1 / 1 / 2 / 2; font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: pre-wrap; overflow-wrap: break-word; box-sizing: border-box; width: 100%; min-width: 0; border: none; margin: 0; padding: 4px; overflow: hidden; }');
+  R('.jrn-grow::after, .jrn-grow > textarea { grid-area: 1 / 1 / 2 / 2; font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: pre-wrap; overflow-wrap: break-word; box-sizing: border-box; width: 100%; min-width: 0; border: none; margin: 0; padding: 0; overflow: hidden; }');
   R('.jrn-grow > textarea { resize: none; }');
-  R('.jrn-grow-p { font-family: var(--font-body); font-size: var(--fs-16); line-height: 1.65; }');
-  R('.jrn-grow-h2 { font-family: var(--font-ui); font-size: var(--fs-18); font-weight: 500; line-height: 1.65; text-transform: uppercase; letter-spacing: var(--track-label); }');
+  R('.jrn-grow-p { font-family: var(--font-body); font-size: calc(var(--fs-16) * 1.1875); line-height: 1.53; margin: 4px 0; }');
+  R('.jrn-grow-h2 { font-family: var(--font-ui); font-size: var(--fs-18); font-weight: 500; text-transform: uppercase; letter-spacing: var(--track-label); margin: 18px 0 4px; }');
   R('.jrn-grow-quote { font-family: var(--font-body); font-style: italic; font-size: var(--fs-16); line-height: 1.6; }');
-  R('.jrn-grow-quote::after, .jrn-grow-quote > textarea { padding: 2px 0; }');
-  R('.jrn-block-textarea { background: none; color: var(--cream-dim); outline: none; border-radius: 4px; transition: background 0.15s; min-height: 28px; }');
-  R('.jrn-block-textarea.h2 { color: var(--gold); }');
+  R('.jrn-grow-title { font-family: var(--font-serif); font-size: var(--ts-display); line-height: 1.2; font-weight: 500; }');
+  R('.jrn-block-textarea { background: none; color: var(--text-1); outline: none; }');
+  R('.jrn-block-textarea.h2 { color: var(--label); }');
   R('.jrn-block-quote { border-left: 3px solid var(--gold); padding: 10px 0 10px 18px; margin: 4px 0; }');
   R('.jrn-block-quote textarea { background: none; color: var(--cream); outline: none; }');
   R('.jrn-block-quote-cite { width: 100%; background: none; border: none; outline: none; font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); margin-top: 8px; }');
-  // id-datasafe2 161: the B / I / Scripture row under a block holding a selection.
-  R('.jrn-fmt-row { display: flex; gap: 6px; margin-top: 6px; }');
+  // id-datasafe2 161: B / I / Scripture, in the bottom bar's place while words are selected.
   R('.jrn-fmt-btn { min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: var(--r-card); background: var(--surface-1); border: 1px solid var(--line); color: var(--gold); font-family: var(--font-ui); font-size: var(--fs-14); cursor: pointer; }');
   R('.jrn-fmt-bold { font-weight: 500; }');
   R('.jrn-fmt-italic { font-style: italic; }');
   R('.jrn-fmt-btn:active { background: var(--gold-faint); }');
   R('.jrn-fmt-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }');
   R('.jrn-divider { text-align: center; padding: 16px 0; color: var(--gold); letter-spacing: 1em; font-size: var(--fs-14); user-select: none; }');
-  // Media blocks get visual breathing room so they read as inline interrupts
-  R('.jrn-block:has(.jrn-embed-image), .jrn-block:has(.jrn-embed-audio), .jrn-block:has(.jrn-embed-letter), .jrn-block:has(.jrn-embed-chapter), .jrn-block:has(.jrn-embed-bookmark), .jrn-block:has(.jrn-embed-note), .jrn-block:has(.jrn-embed-journal), .jrn-block:has(.jrn-embed-verse) { margin: 8px 0; }');
 
   // Embed cards
   R('.jrn-embed-letter, .jrn-embed-chapter, .jrn-embed-bookmark, .jrn-embed-note, .jrn-embed-journal { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); padding: 14px 38px 14px 16px; cursor: pointer; position: relative; transition: background 0.15s, border-color 0.15s; }');
@@ -186,7 +185,7 @@
 
   // Viewer
   R('.jrn-viewer { display: flex; flex-direction: column; flex: 1; padding-bottom: 60px; }');
-  R('.jrn-viewer-meta { padding: 22px 22px 12px; }');
+  R('.jrn-viewer-meta, .jrn-editor-meta { padding: 22px 22px 12px; }');
   R('.jrn-viewer-blocks { padding: 8px 22px 100px; display: flex; flex-direction: column; gap: 12px; }');
   // POL5: the mock's reading text (base.css .read: serif 19/29, --t1), not a 16 px dim line.
   R('.jrn-viewer-blocks .jrn-p { font-family: var(--font-body); font-size: calc(var(--fs-16) * 1.1875); line-height: 1.53; color: var(--text-1); margin: 4px 0; }');
@@ -233,7 +232,7 @@
   R('.jrn-embed-journal-excerpt.is-heading .jrn-emb-excerpt-body { font-family: var(--font-ui); font-style: normal; text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); font-size: var(--fs-16); }');
 
   // Unified block delete (×) + inline confirm in the editor
-  R('.jrn-block-edit { position: relative; padding-right: 36px; display: flex; flex-direction: column; }');
+  R('.jrn-block-edit { display: flex; flex-direction: column; }');
   R('.jrn-block-del-btn { position: absolute; top: 8px; right: 4px; width: 26px; height: 26px; border-radius: 50%; background: transparent; border: 1px solid transparent; color: var(--gold-dim); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; opacity: 0.62; transition: opacity 0.12s, color 0.12s, background 0.12s, border-color 0.12s; z-index: 2; }');
   R('.jrn-block-del-btn:hover { opacity: 1; color: var(--tone-danger); background: rgba(199, 92, 74, 0.12); border-color: rgba(199, 92, 74, 0.45); }');
   R('.jrn-block-del-btn:active { transform: scale(0.92); }');
@@ -241,31 +240,21 @@
   // 44px effective tap target (WL4 pattern): the visual stays a subtle 26px
   // circle but the hit area meets the touch-target floor.
   R('.jrn-block-del-btn::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; }');
-  // Plainness (session 3): TEXT blocks show their delete × as a whisper until
-  // the block is engaged — one always-on control per paragraph read as
-  // clutter. Media/card blocks (no focus state) keep the default visibility.
-  // Sweep item 8 (11-16): a text block's × shows only on the block being written (one x on the page, not one per
-  // paragraph); a tap on an unfocused block's corner lands in its text, never on a hidden delete.
-  R('.jrn-block-edit.is-text .jrn-block-del-btn { opacity: 0; pointer-events: none; }');
-  R('.jrn-block-edit.is-text:focus-within .jrn-block-del-btn { opacity: 0.8; pointer-events: auto; }');
-  R('.jrn-block-edit.is-text .jrn-block-del-btn:hover { opacity: 1; }');
-  // Every editor block reads as a discrete gold-outlined card. Text, quote and
-  // divider blocks (which have no inner embed border of their own) get the same
-  // outline the card / image / audio blocks already carry, so the editor is
-  // visually uniform — one gold-bordered box per block.
-  R('.jrn-block-edit .jrn-block-quote { border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: var(--r-card); background: var(--surface-1); padding: 10px 14px 10px 15px; }');
-  // Drag-to-reorder grip — lives in a left gutter (the editor's .jrn-blocks
-  // gets padding-left:44px below), the opposite corner from the delete x —
-  // the same grab-left / destroy-right separation the tab cards use.
-  // touch-action:none = grabbing it never scrolls; the drag starts instantly.
-  R('.jrn-editor .jrn-blocks { padding-left: 44px; }');
-  // One block has no grip, so no gutter: its words start under the title's (22 px, less the block's own 10).
-  R('.jrn-editor .jrn-blocks.is-lone { padding-left: 12px; }');
-  R('.jrn-block-drag-btn { position: absolute; top: 6px; left: -38px; width: 26px; height: 26px; border-radius: 50%; background: transparent; border: 1px solid transparent; color: var(--gold-dim); cursor: grab; display: flex; align-items: center; justify-content: center; padding: 0; opacity: 0.62; transition: opacity 0.12s, color 0.12s; z-index: 2; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }');
-  R('.jrn-block-drag-btn:hover { opacity: 1; color: var(--gold); }');
-  R('body.light :is(.jrn-block-del-btn, .jrn-block-drag-btn) { opacity: 0.8; }');   // LIGHT2: the light gold-dim at .62 read 2.65:1
+  // A photo or a card wears its × in its own corner (no gutter, so it stands where it stands when read); the arrow
+  // that says "opens" goes while writing, for a tap opens nothing here.
+  R('.jrn-block-edit:has(> .jrn-embed-image) > .jrn-block-del-btn { background: var(--bg); border-color: var(--line); color: var(--text-1); opacity: 0.9; }');
+  R('.jrn-block-edit :is(.jrn-emb-arrow, .jrn-emb-notebook-arrow) { display: none; }');
+  R('.jrn-block-edit .jrn-emb-date { right: 40px; }');
+  // Arranging (the bar's ⋯, Move or delete parts): handles in a left gutter, × in a right one, long words cut to
+  // three lines so a part is a thing to move. touch-action:none = grabbing a handle never scrolls.
+  R('.jrn-blocks.is-arranging { padding-left: 52px; padding-right: 46px; cursor: default; }');
+  R('.is-arranging .jrn-grow { max-height: 4.6em; overflow: hidden; pointer-events: none; }');
+  R('.is-arranging .jrn-block-del-btn { right: -38px; opacity: 1; }');
+  R('.jrn-block-drag-btn { position: absolute; top: 6px; left: -38px; width: 26px; height: 26px; border-radius: 50%; background: transparent; border: 1px solid transparent; color: var(--gold); cursor: grab; display: flex; align-items: center; justify-content: center; padding: 0; opacity: 0.85; transition: opacity 0.12s; z-index: 2; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }');
+  R('.jrn-block-drag-btn:hover { opacity: 1; }');
+  R('body.light .jrn-block-del-btn { opacity: 0.8; }');   // LIGHT2: the light gold-dim at .62 read 2.65:1
   R('.jrn-block-drag-btn:active { cursor: grabbing; }');
-  R('.jrn-block-drag-btn svg { width: 15px; height: 15px; pointer-events: none; }');
+  R('.jrn-block-drag-btn svg { width: 20px; height: 20px; pointer-events: none; }');
   R('.jrn-block-drag-btn::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }');
   // Dragged original stays as a dimmed ghost holding its slot; the flying
   // clone follows the finger as a framed card (mirrors the tab-card drag).
@@ -325,18 +314,19 @@
   // ── W2c (mock v2 l-jview, l-jedit, l-jins, l-jrec) ─────────────────────────────
   // The entry's head: the title in the reader's face, the date as a plain meta line.
   R('.jrn-viewer-title, .jrn-editor-title { font-family: var(--font-serif); font-size: var(--ts-display); line-height: 1.2; font-weight: 500; color: var(--text-1); margin: 0; }');
-  R('.jrn-editor-title { width: 100%; background: none; border: none; outline: none; padding: 0; }');
-  R('.jrn-editor-title::placeholder { color: var(--text-3); font-style: italic; font-weight: 400; }');
-  R('.vot-large-text .jrn-editor-title { font-size: min(var(--ts-display), 9vw); }');   // intuit-fix-180: an input cannot wrap; at 180% the placeholder read 'Title (optio...'
+  R('.jrn-editor-title { background: none; outline: none; }');
+  R('.jrn-editor-title::placeholder { color: var(--text-3); font-style: italic; }');
   R('.jrn-viewer-date, .jrn-editor-date { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin-top: var(--sp-1); }');
-  R('.jrn-editor-meta { padding: 14px 22px 4px; }');
   R('.jrn-saved-ind { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); padding: 0 var(--sp-1); margin-left: auto; }');
-  // Writing: no boxes; the block being written sits on surface-1 (mock .blk.on).
-  R('.jrn-block-edit .jrn-grow-p, .jrn-block-edit .jrn-grow-h2 { border: none; border-radius: var(--r-field); background: none; padding: 8px 10px; transition: background var(--press); }');
   // Sweep item 8: the block being written keeps the plain page (no grey box behind a paragraph); the caret marks it.
   // The bottom bar: Insert (gold) + Photo, Voice, Excerpt, above the system bar and any player.
   R('.jrn-ebar { position: fixed; left: 0; right: 0; bottom: calc(max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px)); z-index: 40; display: flex; gap: var(--sp-2); padding: 10px 12px 12px; background: var(--bg); border-top: 1px solid var(--hairline); overflow-x: auto; }');
+  // On the web the keyboard covers the page's foot: the bar stands on the keyboard, where it is wanted most, and the
+  // line being written is kept clear of it.
+  R('html.kb-up .jrn-ebar { bottom: max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)); }');
+  R('.screen-scroll:has(.jrn-ebar) { scroll-padding-bottom: 84px; }');
   R('.jrn-ebar .ui-btn { flex: 0 0 auto; gap: 6px; }');
+  R('.jrn-ebar-say { flex: 1; align-self: center; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }');
   // intuit-fix #68: at large text the bar still scrolls; its far edge fades so a cut button reads as more, not broken.
   R('.vot-large-text .jrn-ebar { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }');
   // Insert: ten tiles in four groups, one view.

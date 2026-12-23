@@ -693,7 +693,12 @@ export function useScrollMemory({
       // Settings and About, when it is no way back: the tab keeps no record of them then (utils/tab-view.js, viewsOver).
       || (key === 'settings' || key === 'about') && prevKey !== key && !(activeTab && activeTab.views && activeTab.views[key]));
     const anew = songsPush || listAnew || homeAnew;
-    const saved = anew ? null : activeTab && activeTab.scrollPositions && activeTab.scrollPositions[key];
+    // Edit and Done turn one journal entry between reading and writing: the same page (journal-styles.js), so it stays
+    // where it stands. Not a new entry's Done, which goes to the list.
+    const sameEntry = !switchedRef.current && prevKey !== key && !!journalEntryId
+      && String(prevKey).replace('journal-viewer-', 'journal-editor-') === key.replace('journal-viewer-', 'journal-editor-');
+    const places = activeTab && activeTab.scrollPositions;
+    const saved = anew ? null : sameEntry && live && live.key === prevKey ? recordOf(live) : places && places[sameEntry ? prevKey : key];
     // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
     const atTop = () => { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; };
     if (anew) atTop();

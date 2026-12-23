@@ -9047,12 +9047,13 @@ body.light .install-ask-go { color: #fff; }
     /* A root's bar (Home, Listen, Library) is as wide as the column under it, so its title and its gear stand over the cards'
        edges; a page with a Back keeps the reader's width, so Back is in one place all the way home. */
     @media (min-width: 768px) and (min-height: 500px) { .screen-layout > .top-nav-root { --col-max: 36rem; } }
-    /* The journal's page (journal-styles.js, which loads later: hence the body): the words start under their title, the grip stands
-       in the margin, and Insert, Photo and Voice stand under the page instead of at the window's far left. A mouse's scroll bar keeps 10 px at each side. */
+    /* The journal's page (journal-styles.js, which loads later: hence the body): Insert, Photo and Voice stand under the page
+       instead of at the window's far left. A mouse's scroll bar keeps 10 px at each side. */
     @media (min-width: 900px) and (min-height: 500px) {
-      body .jrn-editor .jrn-blocks { padding-left: 8px; }
       body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 22px); }
     }
+    /* On its side a phone's keyboard leaves room for the words only. */
+    @media (orientation: landscape) and (max-height: 500px) { html.kb-up .jrn-ebar { display: none; } }
     @media (min-width: 900px) and (min-height: 500px) and (hover: hover) { body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 32px); } }
     /* Where the player is a panel at the right (900 px up), its Speed, Sleep and Up next rise in the panel, over the buttons that open them. */
     @media (min-width: 900px) and (min-height: 500px) { .np-sheet { left: auto; right: 0; width: 440px; transform: none; animation: roomIn 0.14s ease-out; } }

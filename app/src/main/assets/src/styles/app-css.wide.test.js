@@ -75,9 +75,8 @@ describe('#7 what can be clicked answers the mouse', () => {
 });
 
 describe('#9 the journal is written on a page, not across a window', () => {
-  it('from 900 px the words start under the title and the bar\'s buttons under the page', () => {
+  it('from 900 px the bar\'s buttons stand under the page', () => {
     const rule = block('@media (min-width: 900px) and (min-height: 500px) {\n      body .jrn');
-    expect(rule).toContain('body .jrn-editor .jrn-blocks { padding-left: 8px; }');
     expect(rule).toContain('body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 22px); }');
   });
 });

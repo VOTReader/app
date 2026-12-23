@@ -34,8 +34,8 @@ beforeEach(() => {
   globalThis.JournalMediaStore = { compressImage: vi.fn(), put: vi.fn(), delete: vi.fn() };
   globalThis.showToast = () => {};
   globalThis.StorageHealth = { onWriteFailure: () => {}, onWriteSuccess: () => {} };   // a landed save reports success (fake-indexeddb)
-  globalThis.ScreenLayout = ({ navChildren, children }) =>
-    React.createElement('div', null, navChildren, React.createElement('div', { className: 'screen-scroll' }, children));
+  globalThis.ScreenLayout = ({ utility, children }) =>
+    React.createElement('div', null, utility && utility.menu, React.createElement('div', { className: 'screen-scroll' }, children));
   globalThis.LibraryNav = () => null;
   globalThis.ConfirmStrip = () => null;
   globalThis.JournalImageBlock = () => null;
@@ -65,12 +65,19 @@ function stubRects() {
   return blocks;
 }
 
+/** The bar's ⋯, Move or delete parts: a text part shows its × and its handle only then. */
+function arrange() {
+  fireEvent.click(document.querySelector('button[aria-label="Entry options"]'));
+  fireEvent.click([...document.querySelectorAll('button')].find((b) => /Move or delete parts/.test(b.textContent || '')));
+}
+
 function renderEditor(texts) {
   const entry = JournalStore.add({
     title: 'reorder',
     blocks: texts.map((t) => JournalHelpers.newBlock('p', { text: t })),
   });
   render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+  arrange();
   return entry;
 }
 
@@ -113,7 +120,7 @@ describe('JournalHelpers.moveBlock', () => {
 });
 
 describe('journal block drag-to-reorder', () => {
-  it('renders a grip per block, but none when the entry has a single block', () => {
+  it('arranging gives a grip to each block, but none when the entry has a single block', () => {
     renderEditor(['one', 'two', 'three']);
     expect(document.querySelectorAll('.jrn-block-drag-btn').length).toBe(3);
     cleanup();

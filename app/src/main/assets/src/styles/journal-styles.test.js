@@ -159,11 +159,22 @@ describe('journal-styles — the injected sheet parses', () => {
   });
 });
 
-describe('journal-styles — the editor title at large text (intuit-fix-180)', () => {
-  it("caps the title's size so 'Title (optional)' fits a 360 px phone (an input cannot wrap; it read 'Title (optio...' at 180%)", () => {
-    const r = rulesFor(rules, '.vot-large-text .jrn-editor-title');
-    expect(r).toHaveLength(1);
-    expect(decl(r[0].body, 'font-size')).toBe('min(var(--ts-display), 9vw)');
+describe('journal-styles — the page written on is the page read', () => {
+  const of = (sel, prop) => decl(rulesFor(rules, sel)[0].body, prop);
+  it('the head, the gutters and the gaps are the same', () => {
+    expect(of('.jrn-viewer-meta, .jrn-editor-meta', 'padding')).toBe('22px 22px 12px');
+    expect(of('.jrn-blocks', 'padding')).toMatch(/^8px 22px /);
+    expect(of('.jrn-viewer-blocks', 'padding')).toMatch(/^8px 22px /);
+    expect(of('.jrn-blocks', 'gap')).toBe(of('.jrn-viewer-blocks', 'gap'));
+  });
+  it('a paragraph and a heading are set the same, and the title wraps in the same letters', () => {
+    for (const p of ['font-family', 'font-size', 'line-height', 'margin']) expect(of('.jrn-grow-p', p), p).toBe(of('.jrn-viewer-blocks .jrn-p', p));
+    for (const p of ['font-family', 'font-size', 'font-weight', 'letter-spacing', 'margin']) expect(of('.jrn-grow-h2', p), p).toBe(of('.jrn-viewer-blocks .jrn-h2', p));
+    for (const p of ['font-family', 'font-size', 'font-weight', 'line-height']) expect(of('.jrn-grow-title', p), p).toBe(of('.jrn-viewer-title, .jrn-editor-title', p));
+  });
+  it('the bar stands on the keyboard, and the line being written stays clear of it', () => {
+    expect(of('html.kb-up .jrn-ebar', 'bottom')).toBe('max(var(--keyboard-height, 0px), var(--inset-bottom, 0px))');
+    expect(of('.screen-scroll:has(.jrn-ebar)', 'scroll-padding-bottom')).toBe('84px');
   });
 });
 
@@ -208,27 +219,19 @@ describe('journal-styles — delete and drag', () => {
     expect(decl(after, 'inset')).toBe('-9px');
   });
 
-  it('text blocks whisper their delete until the block is being written', () => {
-    const quiet = rulesFor(rules, '.jrn-block-edit.is-text .jrn-block-del-btn')[0].body;
-    expect(decl(quiet, 'opacity')).toBe('0');
-    expect(decl(quiet, 'pointer-events')).toBe('none');
-    const engaged = rulesFor(rules, '.jrn-block-edit.is-text:focus-within .jrn-block-del-btn')[0].body;
-    expect(decl(engaged, 'opacity')).toBe('0.8');
-    expect(decl(engaged, 'pointer-events')).toBe('auto');
+  it('a quote carries its gold left border, written or read', () => {
+    expect(decl(rulesFor(rules, '.jrn-block-quote')[0].body, 'border-left')).toBe('3px solid var(--gold)');
+    expect(rulesFor(rules, '.jrn-block-edit .jrn-block-quote')).toHaveLength(0);
   });
 
-  it('quote blocks carry the gold left border inside the editor card', () => {
-    const body = rulesFor(rules, '.jrn-block-edit .jrn-block-quote')[0].body;
-    expect(decl(body, 'border-left')).toBe('3px solid var(--gold)');
-  });
-
-  it('the drag grip lives in a left gutter, opposite the delete', () => {
+  it('while arranging, the grip lives in a left gutter, opposite the delete', () => {
     const grip = rulesFor(rules, '.jrn-block-drag-btn')[0].body;
     expect(decl(grip, 'left')).toBe('-38px');
     expect(decl(grip, 'touch-action')).toBe('none');
     expect(decl(grip, 'cursor')).toBe('grab');
     expect(decl(rulesFor(rules, '.jrn-block-drag-btn:active')[0].body, 'cursor')).toBe('grabbing');
-    expect(decl(rulesFor(rules, '.jrn-editor .jrn-blocks')[0].body, 'padding-left')).toBe('44px');
+    expect(decl(rulesFor(rules, '.jrn-blocks.is-arranging')[0].body, 'padding-left')).toBe('52px');
+    expect(decl(rulesFor(rules, '.jrn-blocks.is-arranging')[0].body, 'padding-right')).toBe('46px');
   });
 
   it('a dragged block dims in place and flies as a framed card', () => {

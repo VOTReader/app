@@ -28,12 +28,19 @@ import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
 import { navHandoff } from '../../utils/nav-handoff.js';
+import { modalRegistry } from '../../hooks/use-modal-registry.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
 vi.mock('../../stores/journal-stats-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStatsStore() { return /** @type {any} */ (globalThis).JournalStatsStore; } }; });
 vi.mock('../../stores/journal-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStore() { return 'JournalStore' in globalThis ? /** @type {any} */ (globalThis).JournalStore : real.JournalStore; } }; });
 vi.mock('../../utils/storage-health.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get StorageHealth() { return /** @type {any} */ (globalThis).StorageHealth; } }; });
+
+/** The bar's ⋯, Move or delete parts: a text part shows its × and its handle only then. */
+function arrange() {
+  fireEvent.click(document.querySelector('button[aria-label="Entry options"]'));
+  fireEvent.click([...document.querySelectorAll('button')].find((b) => /Move or delete parts/.test(b.textContent || '')));
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -481,6 +488,7 @@ describe('JournalEditorScreen — an image insert keeps edits made while it save
     render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
 
     const land = pickPhotoAndHold();
+    arrange();
     act(() => { fireEvent.keyDown(document.querySelectorAll('.jrn-block-drag-btn')[0], { key: 'ArrowDown' }); });
     await land();
 
@@ -682,6 +690,7 @@ describe('JournalEditorScreen — P1-7: blank entries prune on exit', () => {
     const ex = document.querySelector('.jrn-ebar-excerpt');
     expect(ex.getAttribute('aria-label')).toBe('Excerpt');
     expect(ex.textContent).toBe('');
+    arrange();
     const blockX = document.querySelector('.jrn-block-del-btn svg').innerHTML;
     const had = window.JournalMediaStore;
     window.JournalMediaStore = { objectUrl: () => Promise.resolve('blob:memo'), get: () => Promise.resolve(null) };
@@ -900,18 +909,23 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     expect(chip()).toBe('Saved');
   });
 
-  it('a blank page says nothing of being saved and offers nothing to delete; its first words bring both', async () => {
+  it('a blank page says nothing of being saved and offers nothing to arrange; its first words bring both', async () => {
     const entry = JournalStore.add({ title: '', blocks: [JournalHelpers.newBlock('p', { text: '' })] });
     render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
     expect(document.querySelector('.jrn-saved-ind')).toBe(null);
-    expect(document.querySelector('.jrn-block-del-btn')).toBe(null);
-    expect(document.querySelector('.jrn-blocks').className).toContain('is-lone');
-    expect(document.querySelector('.jrn-grow').getAttribute('data-rep')).toBe('Start writing…');   // the page's own height for its invitation
+    const canArrange = () => {
+      fireEvent.click(document.querySelector('button[aria-label="Entry options"]'));
+      const has = [...document.querySelectorAll('button')].some((b) => /Move or delete parts/.test(b.textContent || ''));
+      act(() => { modalRegistry.peek().dismiss(); });
+      return has;
+    };
+    expect(canArrange()).toBe(false);
+    expect(document.querySelector('.jrn-block .jrn-grow').getAttribute('data-rep')).toBe('Start writing…');   // the page's own height for its invitation
     JournalStore.whenSaved = () => Promise.resolve(true);
     fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'In the morning' } });
     await act(async () => { window.dispatchEvent(new Event('pagehide')); await Promise.resolve(); });
     expect(chip()).toBe('Saved');
-    expect(document.querySelector('.jrn-block-del-btn')).not.toBe(null);
+    expect(canArrange()).toBe(true);
   });
 
   // lw-check-7 #12 (TalkBack): the chip itself was role=status, so every autosave pause while typing said
@@ -1074,5 +1088,68 @@ describe('JournalEditorScreen — a durability wait that lands after the globals
       JournalStore.whenSaved = realWhenSaved;
       globalThis.JournalStore = JournalStore;
     }
+  });
+});
+
+/* The page written on is the page read (2026-12-23): no box, handle or × beside the words. */
+describe('JournalEditorScreen — writing on the page', () => {
+  const P = (text, id) => ({ id, type: 'p', text });
+  const open = (blocks, title = 't') => {
+    const entry = JournalStore.add({ title, blocks });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    return entry;
+  };
+  const areas = () => [...document.querySelectorAll('.jrn-block-textarea')];
+  const backspaceAt0 = (ta) => { ta.focus(); ta.setSelectionRange(0, 0); return fireEvent.keyDown(ta, { key: 'Backspace' }); };
+
+  it('text carries no control while it is written; a photo keeps its ×', () => {
+    open([P('one', 'a'), { id: 'b', type: 'image', mediaId: 'm' }, P('two', 'c')]);
+    expect(document.querySelectorAll('.jrn-block-drag-btn')).toHaveLength(0);
+    expect([...document.querySelectorAll('.jrn-block-del-btn')].map((x) => x.closest('[data-block-id]').getAttribute('data-block-id'))).toEqual(['b']);
+    arrange();
+    expect(document.querySelectorAll('.jrn-block-drag-btn')).toHaveLength(3);
+    expect(document.querySelectorAll('.jrn-block-del-btn')).toHaveLength(3);
+    expect(areas().every((t) => t.readOnly)).toBe(true);
+    fireEvent.click([...document.querySelectorAll('button')].find((b) => b.textContent === 'Done'));   // the bar's Done ends arranging first
+    expect(document.querySelectorAll('.jrn-block-drag-btn')).toHaveLength(0);
+  });
+
+  it('Backspace before the first letter joins the paragraph to the one above, the caret between them', () => {
+    open([P('one ', 'a'), P('two', 'b')]);
+    expect(backspaceAt0(areas()[1])).toBe(false);   // taken: the browser does nothing more
+    expect(areas().map((t) => t.value)).toEqual(['one two']);
+    expect(document.activeElement).toBe(areas()[0]);
+    expect(areas()[0].selectionStart).toBe(4);
+  });
+
+  it('a paragraph with marks is not joined away (its marks are keyed to it), nor the last line under a photo', () => {
+    const marks = vi.spyOn(JournalStore, 'associatedDataSummary').mockReturnValue('1 highlight');
+    open([P('one', 'a'), P('two', 'b')]);
+    backspaceAt0(areas()[1]);
+    expect(areas().map((t) => t.value)).toEqual(['one', 'two']);
+    marks.mockRestore();
+    cleanup();
+    open([{ id: 'x', type: 'image', mediaId: 'm' }, P('', 'y')]);
+    backspaceAt0(areas()[0]);
+    expect(areas()).toHaveLength(1);
+  });
+
+  it('Enter in a heading starts the paragraph under it', () => {
+    open([{ id: 'h', type: 'h2', text: 'Hosea' }, P('later', 'p')]);
+    fireEvent.change(areas()[0], { target: { value: 'Hos\nea' } });
+    expect(areas().map((t) => t.value)).toEqual(['Hos', 'ea', 'later']);
+    expect(document.activeElement).toBe(areas()[1]);
+  });
+
+  it('the title wraps and holds no line break: Enter goes on to the words, a pasted break is a space', () => {
+    const entry = open([P('one', 'a')], 'A long day');
+    const t = document.querySelector('.jrn-editor-title');
+    expect(t.tagName).toBe('TEXTAREA');
+    fireEvent.change(t, { target: { value: 'A long day\n' } });
+    expect(t.value).toBe('A long day');
+    expect(document.activeElement).toBe(areas()[0]);
+    fireEvent.change(t, { target: { value: 'A long\nday by the lake' } });
+    fireEvent.blur(t);
+    expect(JournalStore.get(entry.id).title).toBe('A long day by the lake');
   });
 });
