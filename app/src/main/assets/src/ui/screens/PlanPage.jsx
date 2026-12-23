@@ -47,7 +47,7 @@ function DayRow({ run, day, when, label, done, now }) {
   return (
     <li className={'pl-day' + (open ? ' is-open' : '')}>
       <button type="button" className="pl-day-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="pl-day-when">{when}</span><span className="pl-day-what">{whole(label)}</span>{done ? <UiIcon name="check" size="sm" className="pl-day-ok" /> : null}
+        <span className="pl-day-when">{when}</span><span className="pl-day-what">{whole(label)}</span>{done ? <><span className="ws1-sr-only">, read</span><UiIcon name="check" size="sm" className="pl-day-ok" /></> : null}
       </button>
       {d ? <DayReadings readings={d.readings} now={now} onOpen={(r) => openReading(run.id, day, r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} /> : null}
     </li>
@@ -66,6 +66,14 @@ export function PlanPage({ run, now, onAll, onStarted }) {
   const list = v.state === 'today' || waits;
   const ahead = allOpen ? days.ahead : days.ahead.slice(0, 6);
   const facts = v.state === 'finished' ? finishedFacts(run, now) : null;
+  // A day done, a plan begun or gone on with: the card says something new and the control that did it is gone. The card has
+  // the focus then, so "Day 1 is done" is the next thing a voice says.
+  const card = React.useRef(/** @type {HTMLElement | null} */ (null)), pressed = React.useRef({ label: '', at: 0 });
+  React.useLayoutEffect(() => {
+    const was = pressed.current, at = document.activeElement;
+    if (!was.label || was.label === v.label || Date.now() - was.at > 2000) return;
+    if (card.current && (!at || at === document.body || card.current.contains(at))) card.current.focus({ preventScroll: true });
+  }, [v.label]);
   const again = () => { const next = startAgain(run, new Date()); saveRun(next); onStarted(next.id); };
   return (
     <div className="root-screen pl-page">
@@ -73,7 +81,7 @@ export function PlanPage({ run, now, onAll, onStarted }) {
       {days.past && !facts ? (
         <div className="ui-group pl-days">
           <button type="button" className="pl-day-row" aria-expanded={pastOpen} onClick={() => setPastOpen(!pastOpen)}>
-            <span className="pl-day-when">{days.past.days === 1 ? 'Day 1' : 'Days 1 to ' + days.past.days}</span><span className="pl-day-what">{whole(days.past.label)}</span>
+            <span className="pl-day-when">{days.past.days === 1 ? 'Day 1' : 'Days 1 to ' + days.past.days}</span><span className="pl-day-what">{whole(days.past.label)}</span><span className="ws1-sr-only">, read</span>
             <UiIcon name="check" size="sm" className="pl-day-ok" /><UiIcon name={pastOpen ? 'up' : 'down'} size="sm" className="pl-chev" />
           </button>
           {pastOpen ? <ul className="pl-day-list">{days.past.rows.map((r) => ('gap' in r
@@ -81,7 +89,7 @@ export function PlanPage({ run, now, onAll, onStarted }) {
             : <DayRow key={r.day} run={run} now={now} {...r} />))}</ul> : null}
         </div>
       ) : null}
-      <section className="ui-card pl-today" aria-label={v.label}>
+      <section className="ui-card is-lead pl-today" aria-label={v.label} ref={card} tabIndex={-1} onClickCapture={() => { pressed.current = { label: v.label, at: Date.now() }; }}>
         <p className="pl-today-head"><span className="ui-eyebrow">{v.label}</span>{v.right && list ? <span className="pl-today-right">{v.right}</span> : null}</p>
         {v.missed ? <p className="pl-missed">{v.missed.text}</p> : null}
         {facts ? <><p className="pl-big">{facts.amount}</p><p className="pl-today-facts"><span>{facts.dates}</span></p></> : null}

@@ -18,6 +18,8 @@
 
 import { sharedState } from './shared-state.js';
 
+/** Fields that are typed in. */
+const TYPED = 'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"]';
 /** What Tab can stop on. A tabindex of -1 takes a control out: a sheet's grab pill, a roving menu's other rows. */
 export const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -119,14 +121,17 @@ export function focusPlace(el) {
 
 /** Where a control stands, kept from before it goes: a bookmark's row is deleted, a question gives its button back as a
  *  new element. `focus()` then puts focus on what stands there now: the same control of the row that moved up, else
- *  that row's first, else the row above when it was the last. The search stays inside the page or the dialog the control was in.
+ *  that row's first, else the row above when it was the last. A "Show all" under a list gives it to the first row that
+ *  was not there before. The search stays inside the page or the dialog the control was in.
  * @param {HTMLElement | null} el @returns {{ focus: () => boolean } | null} */
 export function spotOf(el) {
   if (!el || el === document.body || !el.parentElement) return null;
-  /** @type {Array<{ parent: Element, at: number }>} */
+  const within = (/** @type {Element} */ box) => /** @type {HTMLElement[]} */ ([...(box.matches(FOCUSABLE_SELECTOR) ? [box] : []), ...box.querySelectorAll(FOCUSABLE_SELECTOR)].filter((n) => isShown(n)));
+  /** @type {Array<{ parent: Element, at: number, above: Element | null, had: number }>} */
   const chain = [];
   for (let n = /** @type {Element} */ (el); n.parentElement && !n.matches('.screen-layout, .screen-scroll, [role="dialog"], body'); n = n.parentElement) {
-    chain.push({ parent: n.parentElement, at: Array.prototype.indexOf.call(n.parentElement.children, n) });
+    const above = n.previousElementSibling;
+    chain.push({ parent: n.parentElement, at: Array.prototype.indexOf.call(n.parentElement.children, n), above, had: above ? within(above).length : 0 });
   }
   const same = el.tagName + '.' + el.className;
   const page = pageHeading();
@@ -136,12 +141,12 @@ export function spotOf(el) {
       // the page turned since ("Open" in a row's menu): its heading is the place, not whatever stands here now
       const now = pageHeading();
       if (name !== (now && now.textContent)) return false;
-      for (const { parent, at } of chain) {
+      for (const { parent, at, above, had } of chain) {
         if (!parent.isConnected) continue;
         const here = parent.children[Math.min(at, parent.children.length - 1)];
         if (!here || here.closest('[inert], [aria-hidden="true"]')) continue;
-        const all = /** @type {HTMLElement[]} */ ([here, ...here.querySelectorAll('*')].filter((n) => n.matches(FOCUSABLE_SELECTOR) && isShown(n)));
-        const to = all.find((n) => n.tagName + '.' + n.className === same) || all[0];
+        const all = within(here).filter((n) => !n.matches(TYPED)); // never a field: a phone's keyboard would come up
+        const to = (here === above && all.length > had && all[had]) || all.find((n) => n.tagName + '.' + n.className === same) || all[0];
         if (!to) continue;
         try { to.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
         if (document.activeElement === to) return true;

@@ -89,6 +89,7 @@ const ROUTES = {
   web: () => <div className="sw-root" role="application" aria-label="The Scripture Web" tabIndex={0}><button type="button" onClick={() => api.go('home')}>Back</button><h1>The Scripture Web</h1></div>,
   garden: () => <div className="garden-fullscreen"><button type="button" onClick={() => api.go('home')}>Back</button><h1>A Return to The Garden</h1></div>,
   results: () => <ResultsLike />,
+  lists: () => <ListsLike />,
   /* An Answers entry opened at a section (WtlbEntryView's jumpToPara): the page focuses that heading itself. */
   anchored: () => <Anchored />,
   /* A reading screen: every chapter is the same screen id (bible-ch); the chapter is its unit. */
@@ -117,6 +118,21 @@ function ResultsLike() {
       <button type="button" onClick={() => api.go('hit')}>Result one</button>
       <button type="button" onClick={() => api.go('hit')}>Result two</button>
       <button type="button" onClick={() => api.go('chapter', 'john:4')}>Result in John</button>
+    </Layout>
+  );
+}
+
+/* A list that shows more, a row that goes, a question that closes with its own press. */
+function ListsLike() {
+  const [all, setAll] = React.useState(false);
+  const [rows, setRows] = React.useState(['Row 1', 'Row 2', 'Row 3']);
+  const more = ['Row 4', 'Row 5'];
+  return (
+    <Layout nav={utilityNav({ title: 'A list', onBack: () => api.go('home') })}>
+      <div className="ui-group">
+        <ul>{[...rows, ...(all ? more : [])].map((r) => <li key={r}><button type="button" onClick={() => setTimeout(() => setRows((was) => was.filter((x) => x !== r)), 100)}>{r}</button></li>)}</ul>
+        {all ? null : <button type="button" onClick={() => setAll(true)}>Show all</button>}
+      </div>
     </Layout>
   );
 }
@@ -299,6 +315,41 @@ describe('Back gives focus to the control that opened the page, by any road', ()
     const input = document.createElement('input');
     root.appendChild(input);
     expect(describeOpener(input, root), 'a field is never an opener (no keyboard pops up on Back)').toBeNull();
+  });
+});
+
+describe('a control that goes with its own press gives the focus to what stands in its place', () => {
+  const at = async () => { await boot(); act(() => api.go('lists')); await frames(); };
+  const text = () => desc(active());
+
+  it('"Show all" gives it to the first row that was not there before', async () => {
+    await at();
+    press(named(/^Show all$/)[0]);
+    await frames(120);
+    expect(text()).toBe('BUTTON:Row 4');
+  });
+
+  it('a row put away gives it to the row that moved up, though it goes a moment after the press', async () => {
+    await at();
+    press(named(/^Row 2$/)[0]);
+    await frames(150);
+    await frames(700);
+    expect(text()).toBe('BUTTON:Row 3');
+  });
+
+  it('after a mouse nothing is moved, nor when the reader went on elsewhere', async () => {
+    await at();
+    const b = named(/^Show all$/)[0];
+    b.focus();
+    const mouse = new MouseEvent('click', { bubbles: true });
+    Object.defineProperty(mouse, 'pointerType', { value: 'mouse' });
+    act(() => { b.dispatchEvent(mouse); });
+    await frames(300);
+    expect(active()).toBe(document.body);
+    press(named(/^Row 1$/)[0]);
+    named(/^Row 5$/)[0].focus();
+    await frames(400);
+    expect(text()).toBe('BUTTON:Row 5');
   });
 });
 

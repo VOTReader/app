@@ -54,6 +54,27 @@ describe('focus follows the reader through Reading plans', () => {
     expect(document.activeElement).toBe(button('Reading plans'));
   });
 
+  it('the last check of a day: the card has the focus and its name is "Day 1 is done"; a day read is said to be read', async () => {
+    render(<App />);
+    await settle();
+    await press(button('Reading plans'));
+    await press(button(/^Start/));
+    const boxes = () => screen.queryAllByRole('checkbox', { checked: false });
+    const n = boxes().length;
+    for (let i = 0; i < n; i++) {
+      const box = boxes()[0];
+      await press(box);
+      if (i < n - 1) expect(document.activeElement, 'a check that leaves more to read stays where it is').toBe(box);
+    }
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Day 1 is done' }));
+    expect(button(/Day 1.*, read/)).toBeTruthy();
+    // "All 297 days" goes with its own press: the first day that was not there before
+    await press(button(/^All \d+ days$/));
+    await act(async () => { await new Promise((r) => setTimeout(r, 120)); });
+    const days = [...document.querySelectorAll('.pl-days')].pop().querySelectorAll('.pl-day-row');
+    expect([...days].indexOf(document.activeElement)).toBe(6);
+  });
+
   it('how much a day is a slider with a name, and its value is said once', async () => {
     render(<App />);
     await press(button('Reading plans'));

@@ -25,6 +25,7 @@
      (use-autoscroll.js, THE SCROLLTOP LEASE).
    - It never takes focus from an open sheet or dialog or from a field being typed in, nor while the tab
      switcher is open. (The pages of its cards are documents of their own: no query here finds them.)
+   - A control that goes with its own press gives the focus to what stands in its place (onPress below).
    - Switching tabs moves nothing while focus still sits on something
      alive; only focus that fell to <body> goes to the new tab's heading. Swiping between chapters is not a
      page change here (the screen stays).
@@ -34,6 +35,7 @@
 export const ROUTE_FOCUSABLE = 'a[href], button, summary, [role="button"], [role="link"], [role="tab"], [role="switch"], '
   + '[role="menuitem"], [role="option"], [role="radio"], [tabindex]:not([tabindex="-1"])';
 import { sharedState } from '../utils/shared-state.js';
+import { spotOf, pageHeading, focusHeading } from '../utils/focus-return.js';
 import { useTabsOpen } from '../utils/tab-switcher-state.js';
 
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
@@ -46,6 +48,8 @@ const STACK_CAP = 40;
 const DRAW_MS = 500;
 /** How long a sheet or menu that still holds focus (closing as its row opens a screen) is waited for, in ms. */
 const HOLD_MS = 1200;
+/** When a press is looked back on: at once, and again for a row that goes once its record is stored, in ms. */
+const PRESS_MS = [60, 250, 700];
 
 /** A page key without its reading: the screen and its own page. @param {string | null} k */
 const bareKey = (k) => String(k || '').split('#')[0];
@@ -169,7 +173,7 @@ export function createRouteFocus(doc, opts = {}) {
   /** @type {string | null} */ let lastKey = null; let lastTab = '';
   /** What last had focus on the live page: { key, desc } (desc null: focus left the page for the bar, the player). */
   /** @type {{ key: string, desc: { sig: string, n: number } | null } | null} */ let lastFocus = null;
-  let interacted = false; let scheduled = false; let gen = 0; let attached = false;
+  let interacted = false; let scheduled = false; let gen = 0; let attached = false; let pressed = 0;
   /** Where focus was as App named the change (its layout effect, before the new page's own effects run): a
    *  page that gives focus to a place of its own as it opens (an Answers entry at a section) moved it since. */
   /** @type {Element | null} */ let focusAtChange = null;
@@ -199,6 +203,21 @@ export function createRouteFocus(doc, opts = {}) {
     });
   };
   const onInput = () => { interacted = true; };
+
+  /** A press that takes its own control away ("Show all", the last check of a plan's day, a row put away) left a keyboard
+   *  and a voice on nothing, at the top of everything (2026-12-22). What stands in its place has the focus then, or what the
+   *  page itself gave it to; a sheet that opened has its own. Not after a mouse, whose reader sees where they are. @param {Event} e */
+  const onPress = (e) => {
+    interacted = true;
+    const el = /** @type {HTMLElement | null} */ (doc.activeElement);
+    if (!el || el === doc.body || el.matches(EDITABLE) || /** @type {any} */ (e).pointerType === 'mouse' || !el.contains(/** @type {Node} */ (e.target))) return;
+    const spot = spotOf(el); const key = lastKey; const tb = lastTab; const my = ++pressed;
+    PRESS_MS.forEach((ms) => setTimeout(() => {
+      if (my !== pressed || !attached || !focusLost() || lastKey !== key || lastTab !== tb || pageKey() !== key || overlay) return;
+      if (doc.querySelector('[aria-modal="true"]') || (spot && spot.focus())) return;
+      focusHeading(pageHeading(doc));
+    }, ms));
+  };
 
   /** True while focus sits where it must not be taken from: a sheet, a dialog, a field. */
   const focusHeld = () => {
@@ -296,14 +315,14 @@ export function createRouteFocus(doc, opts = {}) {
       doc.addEventListener('focusin', onFocusIn, true);
       doc.addEventListener('keydown', onInput, true);
       doc.addEventListener('pointerdown', onInput, true);
-      doc.addEventListener('click', onInput, true); // a screen reader's double tap may come as a click alone
+      doc.addEventListener('click', onPress, true); // a screen reader's double tap may come as a click alone
       schedule(); // the first page, should the frame have come before this
       return () => {
         attached = false; gen++; // a landing still waiting for its page stops here
         doc.removeEventListener('focusin', onFocusIn, true);
         doc.removeEventListener('keydown', onInput, true);
         doc.removeEventListener('pointerdown', onInput, true);
-        doc.removeEventListener('click', onInput, true);
+        doc.removeEventListener('click', onPress, true);
       };
     },
     /** Whether opening screen `s` now is a return to the page just before the live one (Back by any road).
