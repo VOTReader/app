@@ -525,7 +525,7 @@ export function AudioPlayerBar({ hidden = false } = {}) {
       {songId && !single ? (
         <button type="button" className="audio-bar-next" onClick={() => AudioPlayer.next()} disabled={!restoring && st.qi + 1 >= queue.length && st.repeat !== 'all'} aria-label="Next song"><NextIcon /></button>
       ) : null}
-      <button type="button" className="audio-bar-close" onClick={closeWithUndo} aria-label="Close player">
+      <button type="button" className="audio-bar-close" onClick={closeWithUndo} aria-label="Stop and close player">{/* the full player's arrow is "Close player": it folds away, the sound goes on */}
         <CloseGlyph />
       </button>
       </div>

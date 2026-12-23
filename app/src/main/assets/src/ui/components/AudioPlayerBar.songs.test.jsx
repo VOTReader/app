@@ -117,7 +117,7 @@ describe('the mini-player song skin (final-08, player brief picture 03)', () => 
     expect(within(bar).queryByRole('button', { name: 'Back 10 seconds' })).toBeNull();   // songs: Play / Next / Close
     fireEvent.click(within(bar).getByRole('button', { name: 'Next song' }));
     expect(AudioPlayer.getState().qi).toBe(1);
-    fireEvent.click(within(bar).getByRole('button', { name: 'Close player' }));
+    fireEvent.click(within(bar).getByRole('button', { name: 'Stop and close player' }));
     expect(AudioPlayer.getState().status).toBe('idle');
   });
 

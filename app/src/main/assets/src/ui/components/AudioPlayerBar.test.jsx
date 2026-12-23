@@ -412,7 +412,7 @@ describe('AudioPlayerBar — transport', () => {
     playWholeCollection();
     emit('playing');
     const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
-    expect(names.slice(1)).toEqual(['Back 10 seconds', 'Pause', 'Close player']);
+    expect(names.slice(1)).toEqual(['Back 10 seconds', 'Pause', 'Stop and close player']);
     expect(screen.queryByRole('slider')).toBeNull();
     expect(document.querySelector('.audio-bar-pull')).toBeNull();
   });
@@ -482,7 +482,7 @@ describe('AudioPlayerBar — transport', () => {
     expect(title()).toBe('A Word of Warning');
     for (let i = 0; i < 3; i++) drive(() => AudioPlayer.next());
     emit('ended');
-    fireEvent.click(screen.getByRole('button', { name: 'Close player' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close player' }));   // finished: nothing plays, so nothing to stop
     expect(bar()).toBeNull();
     expect(barOpenClass()).toBe(false);
   });
@@ -502,7 +502,7 @@ describe('AudioPlayerBar — transport', () => {
     act(() => { el().currentTime = 6; el().dispatchEvent(new Event('timeupdate')); });
     expect(localStorage.getItem('vot-audio-pos')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close player' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop and close player' }));
     expect(AudioPlayer.getState().status).toBe('idle');
     expect(AudioPlayer.getState().queue).toHaveLength(0);
     expect(el().src).toBe('');                                // connection dropped
@@ -517,7 +517,7 @@ describe('AudioPlayerBar — transport', () => {
     drive(() => AudioPlayer.next());
     emit('playing');
     clockAt(42, 300);
-    fireEvent.click(screen.getByRole('button', { name: 'Close player' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop and close player' }));
     expect(bar()).toBeNull();
     const toast = document.getElementById('vot-toast-audio-stopped');
     expect(toast.textContent).toBe('StoppedUndo');
