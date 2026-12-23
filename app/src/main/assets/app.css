@@ -3688,18 +3688,18 @@
     .garden-loading-text { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); }
     /* gap-garden-viewer-and-image-cache-7: the bars calc the injected insets in, like every other chrome surface. */
     .garden-top-bar { position:absolute; top:0; left:0; right:0; z-index:10; display:flex; align-items:center; gap:var(--sp-2); min-height:var(--bar-h);
-      padding:max(var(--sp-1), var(--inset-top, 0px)) var(--sp-2) var(--sp-1); background:linear-gradient(to bottom, rgba(0,0,0,0.72), rgba(0,0,0,0)); }
+      padding:max(var(--sp-1), var(--inset-top, 0px)) var(--sp-2) var(--sp-1); background:#000; }
     .garden-back-btn { flex:none; width:var(--tap); height:var(--tap); display:flex; align-items:center; justify-content:center; background:none; border:0; border-radius:var(--r-chip); color:var(--text-1); cursor:pointer; }
     .garden-title { flex:1; min-width:0; margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     /* lw-ui-8: 'A Return to T…' at text 1.8; the title takes two lines there (the bar floats over the page's top margin) */
     .vot-large-text .garden-title { white-space: normal; text-overflow: clip; font-size: min(var(--ts-headline), 10vw); line-height: 1.2; text-wrap: balance; }   /* 320 px at 200 %: a third line lay on the photograph */
-    .garden-bottom-bar { position:absolute; bottom:0; left:0; right:0; z-index:10; padding:var(--sp-6) var(--sp-2) max(var(--sp-1), var(--dock-sys)); background:linear-gradient(to top, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0)); pointer-events:none; }
-    /* Bare controls on the dark, like the bar above; between them the picture itself takes the finger. */
+    .garden-bottom-bar { position:absolute; bottom:0; left:0; right:0; z-index:10; padding:0 0 max(var(--sp-1), var(--dock-sys)); background:linear-gradient(#000, #000) no-repeat 0 100% / 100% calc(max(var(--sp-1), var(--dock-sys)) + 1px); pointer-events:none; }
+    /* Black, like the bar above: over a page made larger its words ran through the controls' (12-23). */
     .garden-bottom-bar button { pointer-events:auto; }
-    .garden-ctl { display:flex; align-items:center; min-height:56px; }
+    .garden-ctl { display:flex; align-items:center; min-height:56px; padding:0 var(--sp-2); background:#000; }
     .garden-ctl-gap { flex:1; }
     /* intuit-fix-180: at large text the page pill pushed the zoom pair off the screen; the bar wraps, zoom centred under */
-    .vot-large-text .garden-ctl { flex-wrap:wrap; justify-content:center; row-gap:0; padding-block:4px; }
+    .vot-large-text .garden-ctl { flex-wrap:wrap; justify-content:center; row-gap:0; padding-top:4px; }
     .vot-large-text .garden-ctl-gap { flex:0 0 100%; height:0; }
     .garden-arrow-btn { flex:none; width:var(--tap); height:var(--tap); display:flex; align-items:center; justify-content:center; background:none; border:0; border-radius:var(--r-pill); color:var(--text-1); cursor:pointer; }
     .garden-arrow-btn:active, .garden-back-btn:active, .garden-page-counter:active { background:var(--pressed); }
@@ -3748,7 +3748,7 @@
     .garden-door > .ui-btn { width:min(100%, 300px); }
     .garden-door-note { margin:calc(-1 * var(--sp-2)) 0 var(--sp-2); color:var(--text-2); font-family:var(--font-serif); font-style:italic; font-size:var(--ts-control); text-align:center; }
     .garden-door > .bottom-nav { width:100%; }
-    .garden-after { display:flex; align-items:center; gap:var(--sp-2); width:calc(100% - var(--sp-4)); max-width:26rem; min-height:var(--tap); margin:0 auto var(--sp-2); padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); border:1px solid var(--line); border-radius:var(--r-card); background:rgba(0,0,0,0.6); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); text-align:left; cursor:pointer; }
+    .garden-after { display:flex; align-items:center; gap:var(--sp-2); width:calc(100% - 2 * var(--sp-4)); max-width:26rem; min-height:var(--tap); margin:0 auto var(--sp-2); padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); border:1px solid var(--line); border-radius:var(--r-card); background:#000; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); text-align:left; cursor:pointer; }
     /* one line each: these stand over the photograph where the screen is short, and the name is whole in the pages sheet */
     .garden-after-words { flex:1; min-width:0; }
     .garden-after-words > * { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -3757,10 +3757,12 @@
     /* A screen wider than the picture: it stands between the bars, and these stand in the middle of the lower one. */
     @media (min-aspect-ratio: 6/5) {
       .garden-fullscreen:not(.is-bare) .garden-image-area { margin:calc(var(--bar-h) + var(--inset-top, 0px)) 0 calc(3.75rem + var(--dock-sys)); }
-      .garden-goes { position:absolute; left:15.5rem; right:15.5rem; bottom:max(var(--sp-1), var(--dock-sys)); display:flex; align-items:center; justify-content:center; gap:var(--sp-3); min-height:56px; }
+      .garden-bottom-bar { display:flex; align-items:center; min-height:56px; padding:0 var(--sp-2) max(var(--sp-1), var(--dock-sys)); background:#000; }
+      .garden-ctl { display:contents; }
+      .garden-ctl-gap { display:none; }
+      .garden-ctl-gap ~ button { order:2; }
+      .garden-goes { order:1; flex:1; min-width:0; display:flex; justify-content:center; gap:var(--sp-3); padding:0 max(0px, min(8.5rem, 100vw - 60rem)) 0 var(--sp-2); }   /* under the middle of the picture where there is room */
       .garden-goes .garden-after { flex:0 1 26rem; width:auto; min-width:0; margin:0; padding-block:2px; }
-      .vot-large-text .garden-ctl { flex-wrap:nowrap; }
-      .vot-large-text .garden-ctl-gap { flex:1; }
       .vot-large-text .garden-page-counter { font-size:var(--ts-value); }
     }
     /* ═══ end READING ORDER ═══ */

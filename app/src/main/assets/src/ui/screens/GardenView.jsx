@@ -19,6 +19,7 @@ const ZOOM_STEP = 1.5;
 export const GARDEN_CRAWL_DELAY = 500;
 const MAX_ZOOM = 5;
 const DOUBLE_TAP_MS = 300;
+const HOLD_MS = 500;   // a finger that rests longer is no tap
 const DOUBLE_TAP_ZOOM = 2.5;
 /** How long after a turn its page is said (Android drops words that come in the moment of the press). */
 const SAY_MS = 400;
@@ -220,7 +221,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     startDist: 0, startScale: 1, startTx: 0, startTy: 0,
     midX: 0, midY: 0,
     panStartX: 0, panStartY: 0,
-    tapStartX: 0, tapStartY: 0,
+    tapStartTime: 0, tapStartX: 0, tapStartY: 0,
     lastTapTime: 0, lastTapX: 0, lastTapY: 0,
   });
 
@@ -371,16 +372,19 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
   }, [engine, pagesOpen, sizing]);
 
   const closePages = React.useCallback(() => setPagesOpen(false), []);
-  // Full screen (mock g-page): the bars step aside for the picture; one small button brings them back.
+  // Full screen (mock g-page): the bars step aside for the picture; a tap on it does the same, and brings them back.
   const [bare, setBare] = React.useState(false);
   // The button that was pressed goes with its bar: the one that takes it back has the focus then, and the other way about.
+  // A tap on the picture pressed no button, and moves no focus (it drew a ring round the one in the corner).
+  const byTap = React.useRef(false);
   const fullRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   const unbareRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   const wasBare = React.useRef(false);
   React.useLayoutEffect(() => {
     if (wasBare.current === bare) return;
     wasBare.current = bare;
-    const to = bare ? unbareRef.current : fullRef.current;
+    const to = byTap.current ? null : bare ? unbareRef.current : fullRef.current;
+    byTap.current = false;
     if (to) to.focus({ preventScroll: true });
   }, [bare]);
 
@@ -407,9 +411,12 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
   React.useEffect(() => {
     const area = imgAreaRef.current;
     if (!area) return;
+    let tapped = 0;   // a tap that may yet be the first of two
 
     const onTouchStart = (e) => {
       const g = gestureState.current;
+      clearTimeout(tapped);
+      g.tapStartTime = Date.now();
       // gap-garden-viewer-and-image-cache-5: latch for the life of the whole
       // gesture (cleared only once every finger has lifted, in onTouchEnd)
       // so a pinch that degrades finger-by-finger can never be mistaken for
@@ -508,6 +515,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
               g.lastTapTime = now;
               g.lastTapX = t.clientX;
               g.lastTapY = t.clientY;
+              if (now - g.tapStartTime < HOLD_MS && !e.target.closest('button')) tapped = setTimeout(() => { byTap.current = true; setBare((b) => !b); }, DOUBLE_TAP_MS);
             }
           } else {
             g.lastTapTime = 0;
@@ -569,6 +577,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     area.addEventListener('wheel', onWheel, { passive: false });
 
     return () => {
+      clearTimeout(tapped);
       area.removeEventListener('touchstart', onTouchStart);
       area.removeEventListener('touchmove', onTouchMove);
       area.removeEventListener('touchend', onTouchEnd);

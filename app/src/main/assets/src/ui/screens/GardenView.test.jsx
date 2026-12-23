@@ -610,6 +610,57 @@ describe('GardenView — pinch must not leak into the swipe test (gap-garden-vie
   });
 });
 
+describe('GardenView — a tap on the picture puts the bars away and brings them back', () => {
+  const area = () => document.querySelector('.garden-image-area');
+  const bare = () => document.querySelector('.garden-fullscreen').classList.contains('is-bare');
+  const tap = (held = 0, on = area()) => {
+    fireTouch(on, 'touchstart', [{ clientX: 100, clientY: 200 }]);
+    act(() => { vi.advanceTimersByTime(held); });
+    fireTouch(on, 'touchend', [], [{ clientX: 100, clientY: 200 }]);
+  };
+  const wait = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+  beforeEach(() => { vi.useFakeTimers(); setupGardenGlobals(mkPos()); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('once the moment for a second tap has passed', () => {
+    renderGarden({ page: 5 });
+    tap(); wait(200);
+    expect(bare()).toBe(false);
+    wait(150);
+    expect(bare()).toBe(true);
+    expect(document.activeElement.getAttribute('aria-label')).not.toBe('Leave full screen');   // no ring in the corner
+    tap(); wait(350);
+    expect(bare()).toBe(false);
+  });
+
+  it('two taps zoom and leave the bars as they are', () => {
+    renderGarden({ page: 5 });
+    tap(); wait(120); tap(); wait(1000);
+    expect(bare()).toBe(false);
+  });
+
+  it('a swipe, a long press and a tap that became a pinch leave them too', () => {
+    renderGarden({ page: 5 });
+    tap(700); wait(1000);
+    expect(bare()).toBe(false);
+    fireTouch(area(), 'touchstart', [{ clientX: 300, clientY: 200 }]);
+    fireTouch(area(), 'touchmove', [{ clientX: 200, clientY: 200 }]);
+    fireTouch(area(), 'touchend', [], [{ clientX: 200, clientY: 200 }]);
+    wait(1000);
+    expect(bare()).toBe(false);
+    tap(); wait(100);
+    fireTouch(area(), 'touchstart', [{ clientX: 100, clientY: 200 }, { clientX: 300, clientY: 200 }]);
+    wait(1000);
+    expect(bare()).toBe(false);
+  });
+
+  it('nothing is left running when the Garden closes', () => {
+    const { unmount } = renderGarden({ page: 5 });
+    tap(); unmount();
+    expect(() => wait(1000)).not.toThrow();
+  });
+});
+
 /* Corbin 2026-10-22 23:5x: "Audio should not play in those two screens" (the Garden and the Scripture Web). Entering
    the Garden pauses the player where it is; the bar hides over it (app.css cz5) and nothing resumes by itself. */
 describe('GardenView — no audio here', () => {

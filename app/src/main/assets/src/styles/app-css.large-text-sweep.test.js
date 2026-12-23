@@ -1,6 +1,7 @@
 /* lw-ui-8 (large-text sweep, 12-02): nothing that carries meaning is cut off at text 180 % on a 360 px phone.
    Each block pins the CSS one screen's fix rests on; the pictures are in D:/Swarm/lanes/lw-ui/out/pics/b8/. */
 import { describe, it, expect } from 'vitest';
+import { gardenSizes } from '../utils/garden.js';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -152,9 +153,8 @@ describe('About: a link row shows its whole address', () => {
 describe('Image quality (Garden): a size never splits from its unit', () => {
   // 1.8 / 360 px: 'Mobile · about 110' then 'MB' alone.
   it('the label joins the number and MB, and the dot to the name, with no-break spaces', () => {
-    const jsx = readFileSync(resolve(here, '..', 'ui', 'screens', 'SettingsScreen.jsx'), 'utf8');
-    const line = jsx.split(/\r?\n/).find((l) => l.includes('t.label + ')) || '';
-    expect(line).toContain("t.label + '\\u00a0· about '");
-    expect(line).toContain(".replace(' ', '\\u00a0')");
+    const labels = gardenSizes().map((s) => s.label);
+    expect(labels.length).toBeGreaterThan(1);
+    for (const l of labels) expect(l).toMatch(/^\S+\u00a0· about [\d.,]+\u00a0[MG]B$/);
   });
 });
