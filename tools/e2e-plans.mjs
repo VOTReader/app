@@ -68,10 +68,10 @@ const go = async () => { await d.tap('', '.pl-today .ui-btn.is-go'); await sleep
 const intoPlan = async () => { await d.plans(); await go(); };
 const menu = async (/** @type {string} */ row) => { await d.tap('More', '.pm-bar .nav-more-btn'); await d.tap(row, 'button'); await sleep(500); };
 const shot = (/** @type {string} */ name) => d.shot(id + '-' + name);
-/** The page on screen is this one, in the plan. @param {string} what @param {{ h1?: string | RegExp, bar?: string | RegExp, parts?: string | RegExp, plan?: boolean, side?: boolean, screen?: string }} want */
+/** The page on screen is this one, in the plan. @param {string} what @param {{ h1?: string | RegExp, bar?: string | RegExp, parts?: string | RegExp, lit?: string, plan?: boolean, side?: boolean, screen?: string }} want */
 async function on(what, want) {
   const w = await d.where(), is = (/** @type {any} */ v, /** @type {any} */ x) => x === undefined || (x instanceof RegExp ? x.test(v) : typeof x === 'string' ? v === x : v === x);
-  check(is(w.h1, want.h1) && is(w.bar, want.bar) && is(w.parts, want.parts) && is(w.screen, want.screen) && w.plan === (want.plan !== false) && w.side === !!want.side, what, w);
+  check(is(w.h1, want.h1) && is(w.bar, want.bar) && is(w.parts, want.parts) && is(w.lit, want.lit) && is(w.screen, want.screen) && w.plan === (want.plan !== false) && w.side === !!want.side, what, w);
   return w;
 }
 /** Read the page to its end and go on, by swipe or by the card at its end. @param {'swipe' | 'card'} [by] */
@@ -169,7 +169,9 @@ const CASES = {
     await reader({ runs: [planOf([{ t: 'l', id: 'wtlb1', some: null }], { mode: 'minutes', n: 4 })] });
     await d.plans(); await shot('plan'); await go(); await on('a day of eight', { bar: /1 of 8/, h1: 'Introduction' });
     const row = async (/** @type {string} */ name) => { await d.tap('', '.pm-day'); await d.tap(name, '.pl-read-open'); await sleep(600); };
-    await readOn(); await on('on to the second', { bar: /2 of 8/, parts: /^done here -/ });
+    await readOn(); await on('on to the second', { bar: /2 of 8/, parts: /^done here -/, lit: 'Come, Love Awaits You' });
+    await d.swipe('prev'); await on('back on one already read, its name is the lit one', { bar: /1 of 8/, h1: 'Introduction', parts: /^done - -/, lit: 'Introduction' }); await shot('back');
+    await d.tap('Come, Love Awaits You', '.pm-strip > button'); await sleep(600); await on('a tap on a name goes there', { bar: /2 of 8/, h1: 'Come, Love Awaits You', lit: 'Come, Love Awaits You' });
     await d.tap('', '.pm-day'); const list = await d.text('.pm-sheet'); check((list.match(/Entry \d/g) || []).length === 8, 'its list holds all eight', list); await shot('list');
     await d.tap('Serving Others in Love', '.pl-read-open'); await sleep(600); await on('a tap in the list goes there, in the plan', { bar: /8 of 8/, h1: 'Serving Others in Love' });
     await readOn(); await on('the end of the day says it is not done', { screen: 'plan-end', h1: 'The end of day 1' }); await shot('end');

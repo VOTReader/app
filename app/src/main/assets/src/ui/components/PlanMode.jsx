@@ -8,7 +8,7 @@
    - the plan's bar stands in the reader bar's place, at its height: X
      leaves, the plan and the day in the middle, today's list, the reading
      tools (the reader's own … menu). No tabs, no search: those are the rest
-     of the app. Under it one part of a line for each reading of the day.
+     of the app. Under it the day's readings by name (DayStrip.jsx).
    - the frame (app.css, .screen-layout[data-list="plan"]) is the plan's
      warm tint, and the page is a panel inside it; the pages turn in there.
    - a link tapped in the text is a side trip: the frame stays and the bar
@@ -25,9 +25,10 @@ import { UiIcon } from './UiIcon.jsx';
 import { whole } from './UiParts.jsx';
 import { ActionSheet } from './SelectField.jsx';
 import { DayReadings, Ornament } from './PlanParts.jsx';
+import { DayStrip } from './DayStrip.jsx';
 import { MoreMenuBtn } from './MoreMenu.jsx';
 import { useChapterBookmark } from './ChapterBookmarkBtn.jsx';
-import { planNow, dayOf, finishedFacts, planDaysView, count } from '../../utils/plan-now.js';
+import { planNow, dayOf, finishedFacts, planDaysView } from '../../utils/plan-now.js';
 import { planHost, planStore, planOnScreen, planOfList, planListId, planDayList, toggleCheck, openReading, checkOff, canListenInPlan, listenInPlan } from '../../utils/plan-mode.js';
 import { useNow, usePlanVersion, saveRun } from '../../utils/plan-runs.js';
 import { usePageMenu } from '../../utils/page-menu.js';
@@ -59,9 +60,6 @@ function leavePlan() {
   if (!planNavKept()) openPlanNav(views);   // opened from Home, or from a tab saved before 12-22: no page of Reading plans is kept
   if (!host.leave()) host.openPlans(views);
 }
-
-/** Up to this many readings the day's line is a piece for each; past it the pieces are too small to see, and it is one line filling up. */
-const MANY = 24;
 
 /**
  * The plan's bar (the reading list's Bar, mounted by the page-turn engine in the reader bar's place).
@@ -103,16 +101,14 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
         ) : (<>
           <button type="button" className="bar-action" aria-label="Leave the plan" onClick={leavePlan}><UiIcon name="x" /></button>
           <button type="button" className="pm-day" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={runName(run) + ', ' + (pos ? pos.label : '') + '. The day’s readings'}>
-            <span className="pm-mid"><span className={'pm-name' + (runName(run).length > 20 ? ' is-long' : '')}>{runName(run)}</span><span className="pm-where">{pos && pos.done ? <UiIcon name="check" size="sm" /> : null}{pos ? pos.label : ''}</span></span>
+            <span className="pm-mid"><span className={'pm-name' + (runName(run).length > 28 ? ' is-long is-longer' : runName(run).length > 20 ? ' is-long' : '')}>{runName(run)}</span><span className="pm-where">{pos && pos.done ? <UiIcon name="check" size="sm" /> : null}{pos ? pos.label : ''}</span></span>
             <UiIcon name="plan" />
           </button>
         </>)}
         <MoreMenuBtn />
       </nav>
-      <div className="pm-parts" role="img" aria-label={count(parts.readings.length - left.length, 'reading') + ' of ' + parts.readings.length + ' read'}>
-        {parts.readings.length <= MANY ? parts.readings.map((r) => <i key={r.k} data-state={r.done ? 'done' : !sideTrip && r.k === here ? 'here' : undefined} />)
-          : [parts.readings.length - left.length, left.length].map((n, i) => (n ? <i key={i} data-state={i ? undefined : 'done'} style={{ flexGrow: n }} /> : null))}
-      </div>
+      {sideTrip ? null : <DayStrip readings={parts.readings} here={here} day={'Day ' + (day + 1).toLocaleString('en-US')}
+        onOpen={(r) => { if (r.k === here) setOpen(true); else openReading(run.id, day, r.k); }} />}
       <ActionSheet id="plan-day" portal open={open} onClose={() => setOpen(false)} title={'Day ' + (day + 1).toLocaleString('en-US') + ' of ' + totalDays(run).toLocaleString('en-US')}
         sub={left.length ? minutesFor(words) + ' min left' : 'All read'} className="pm-sheet"
         confirm={{ alt: { label: 'Open the plan', onClick: () => { const h = planHost(); if (h) h.openPlans([{ v: 'home' }, { v: 'plan', id: run.id }]); } }, label: 'Close', onConfirm: () => true }}>

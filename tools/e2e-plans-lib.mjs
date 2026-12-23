@@ -40,7 +40,8 @@ function look() {
   return {
     screen: tab.screen, tabs: (st.tabs || []).length, plan: !!frame && frame.dataset.list === 'plan', side: !!frame && !!frame.dataset.side, bar: words(nav), barH: nav ? Math.round(nav.getBoundingClientRect().height * 10) / 10 : 0,
     h1: words(page && page.querySelector('h1')), top: col ? Math.round(col.scrollTop) : 0, max: col ? col.scrollHeight - col.clientHeight : 0,
-    cards: page ? [...page.querySelectorAll('.bottom-nav-card')].map(words) : [], parts: [...document.querySelectorAll('.pm-parts i')].map((i) => /** @type {any} */ (i).dataset.state || '-').join(' '),
+    cards: page ? [...page.querySelectorAll('.bottom-nav-card')].map(words) : [], parts: [...document.querySelectorAll('.pm-strip > button')].map((b) => /** @type {any} */ (b).dataset.state || (b.hasAttribute('aria-current') ? 'here' : '-')).join(' '),
+    lit: words(document.querySelector('.pm-strip > [aria-current]')),
     listId: tab.listId || '', listAt: tab.listAt || '', open: [...document.querySelectorAll('[role="dialog"]')].filter((x) => x.getClientRects().length && !x.closest('[inert]')).map((x) => x.id || x.className).join(' '),
   };
 }

@@ -3478,8 +3478,8 @@
        pl-* the plan pages (ui/screens/Plan*.jsx, PlansScreen.jsx, ui/components/PlanParts.jsx), pm-* reading inside a plan
        (ui/components/PlanMode.jsx). Built on the shared parts; a card is .ui-card / .ui-group, a button .ui-btn. One tint:
        a row that is open or chosen wears --pl-warm: in dark next to nothing (its mark says it), in light a shade. ── */
-    :root { --pl-warm: #000; --pl-frame: #000; --pl-frame-ink: #ece6db; --pl-frame-dim: #c9bfab; --pl-frame-gold: #d6b35f; --pl-frame-line: rgba(214,179,95,0.8); --pl-frame-track: rgba(255,255,255,0.2); --pl-frame-here: rgba(214,179,95,0.62); }
-    body.light { --pl-warm: #ead9b8; --pl-frame: #1b2d2f; --pl-frame-ink: #f5ecdb; --pl-frame-dim: #cdc7b7; --pl-frame-gold: #dcbb6d; --pl-frame-line: rgba(134,96,31,0.55); --pl-frame-track: rgba(245,236,219,0.2); --pl-frame-here: rgba(220,187,109,0.62); }
+    :root { --pl-warm: #000; --pl-frame: #000; --pl-frame-ink: #ece6db; --pl-frame-dim: #c9bfab; --pl-frame-gold: #d6b35f; --pl-frame-line: rgba(214,179,95,0.8); }
+    body.light { --pl-warm: #ead9b8; --pl-frame: #1b2d2f; --pl-frame-ink: #f5ecdb; --pl-frame-dim: #cdc7b7; --pl-frame-gold: #dcbb6d; --pl-frame-line: rgba(134,96,31,0.55); }
     .pl-page { padding-bottom: 40px; font-family: var(--font-ui); }
     .pl-page > .pl-seg { margin-top: 12px; }
     .pl-page > .ui-btn { margin-top: 12px; }
@@ -3628,15 +3628,27 @@
     .pm-name, .pm-where { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pm-name { font-size: var(--fsc-17); font-weight: 500; letter-spacing: 0.02em; }
     .pm-name.is-long { font-size: var(--fsc-15); letter-spacing: 0; line-height: 1.3; }
+    .pm-name.is-longer { font-size: var(--fsc-14); }   /* "Volumes and Scriptures in a year" whole at 412 */
     .pm-where { margin-top: 1px; color: var(--pl-frame-dim); font-size: var(--fsc-14); }
     .pm-where > svg { display: inline-block; width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; color: var(--pl-frame-gold); stroke-width: 2.4; }
     .pm-back { justify-content: flex-start; gap: 4px; padding-left: 8px; font-size: var(--fsc-17); font-weight: 500; text-align: left; }
     .pm-back > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pm-parts { flex: none; display: flex; align-items: center; gap: 4px; height: 9px; padding: 0 14px; background: var(--pl-frame); }
-    .pm-parts > i { flex: 1; height: 3px; border-radius: 2px; background: var(--pl-frame-track); }
-    /* here: lit, not full. A part-filled one said how far down the page the reader was, and was wrong. */
-    .pm-parts > i[data-state="here"] { background: var(--pl-frame-here); }
-    .pm-parts > i[data-state="done"] { background: var(--pl-frame-gold); }
+    /* The day's readings by name (DayStrip.jsx): a check before each one read, a gold line round the one on the page. 38 px of
+       it to the finger, 28 to the eye. It stands in the middle when it fits; its ends fade when it goes on. */
+    .pm-strip { flex: none; display: flex; height: 38px; padding: 0 14px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: var(--pl-frame); -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent); }
+    .pm-strip > button { flex: none; display: flex; align-items: center; margin: 0; padding: 0 1px; border: 0; background: none; color: var(--pl-frame-dim); font-family: var(--font-ui); font-size: var(--fsc-14); cursor: pointer; }
+    .pm-strip > button:first-child { margin-left: auto; }
+    .pm-strip > button:last-child { margin-right: auto; }
+    .pm-strip > button > span { display: flex; align-items: center; gap: 4px; box-sizing: border-box; max-width: 12em; height: 28px; padding: 0 9px; border: 1px solid transparent; border-radius: var(--r-pill); }
+    .pm-strip b { min-width: 0; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pm-strip svg { flex: none; width: 13px; height: 13px; color: var(--pl-frame-gold); stroke-width: 2.4; }
+    .pm-strip > [aria-current] { color: var(--pl-frame-ink); }
+    .pm-strip > [aria-current] > span { max-width: min(24em, 76vw); border-color: var(--pl-frame-gold); }
+    .pm-strip > [aria-current] b { font-weight: 500; }
+    .pm-strip > button:focus-visible { outline: none; }
+    .pm-strip > button:focus-visible > span { outline: 2px solid var(--pl-frame-gold); outline-offset: -1px; }
+    /* it is the page's title too, so the band that names a scrolled page has nothing to add */
+    .screen-layout[data-list="plan"]:not([data-side]) .mini-title { display: none; }
     /* A plan checks its own readings, and its bar is the only one: no button for the first, no second name over the second. */
     .screen-layout[data-list="plan"]:not([data-side]) .mark-read-row, .screen-layout[data-list="plan"] > .ans-runhead { display: none; }
     /* One step from the plan the page's own "Back to" would say what the bar says; a step further it leads elsewhere and stays. */
