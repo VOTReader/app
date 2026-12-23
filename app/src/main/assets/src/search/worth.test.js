@@ -59,6 +59,23 @@ describe('byWorth', () => {
     byWorth(c);
     expect(order(c).slice(0, 3)).toEqual(['l', 'm1', 'p2']);
   });
+  /* "lord's supper": 1 Corinthians 11:20 alone says it, and the voters named the verses round it. */
+  it('a phrase one verse or two say in a row is theirs before the topic\'s; said by more, the topic\'s verses keep their lead', () => {
+    const ends = { wanted: 'end times', units: [{ term: 'end', origin: 0, literal: true }, { term: 'times', origin: 1, literal: true }], typedTokens: ['end', 'times'], termMask: { g1: 3, p1: 3, g2: 1 } };
+    const scores = () => ({ scoreMap: { l: 40, p1: 30, g1: 10, g2: 1, x: 0.5 } });
+    const one = run({ ...ends, ...scores(), runAt: { p1: 0 }, heldWhole: ['p1'] });
+    byWorth(one);
+    expect(order(one).slice(0, 3)).toEqual(['l', 'p1', 'g2']);
+    const none = run({ ...ends, ...scores() });
+    byWorth(none);
+    expect(order(none).slice(0, 2)).toEqual(['l', 'g2']);
+    const more = run({ ...ends, ...scores(), runAt: { p1: 0, g1: 0, m1: 0 }, heldWhole: ['p1', 'g1', 'm1'] });
+    more.rankedIds.push('m1');
+    more.scoreMap.m1 = 0.5;
+    more.docLookup.m1 = { kind: 'verse', bookId: 'matthew', chapterNum: 1, verseNum: 1 };
+    byWorth(more);
+    expect(order(more).slice(0, 2)).toEqual(['l', 'g2']);
+  });
   it('a quote, a longer search, +/- words and no table are left alone', () => {
     for (const over of [{ p: { phrase: 'be still', must: [], mustNot: [] } }, { keyword: false }, { p: { phrase: null, must: ['light'], mustNot: [] } }, { p: { phrase: null, must: [], mustNot: ['dark'] } }]) {
       const c = run({ wanted: 'worries', ...over });

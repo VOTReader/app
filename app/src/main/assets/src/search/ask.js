@@ -43,7 +43,7 @@ const OPENINGS = [
   [/^(?:the\s+)?bible\s+story\s+(?:of|about|where|when)\s+/, 'scriptures', 'story'],
   [/^(?:the\s+)?story\s+(?:of|about|where|when)\s+/, null, 'story'],
   // (never "give me wisdom", "teach me your ways", "show me your glory": those are prayers in the texts)
-  [/^(?:(?:tell|teach|show)\s+me\s+(?:more\s+)?about|(?:looking|searching|search)\s+for|explain)\s+/],
+  [/^(?:(?:tell|teach|show)\s+me\s+(?:more\s+)?about|explain)\s+/],
   [/^(?:everything|anything|something|info(?:rmation)?|teachings?|lessons?|thoughts?)\s+(?:about|on|regarding)\s+/],
   [/^(?:the\s+)?(?:biblical\s+|bible\s+)?(?:meaning|definition)\s+of\s+/],
   // "who is melchizedek", "what are the feasts"
@@ -52,16 +52,18 @@ const OPENINGS = [
 /** A topic of more words than this is a sentence: "who is responsible for the death of jesus", "does science contradict
     the bible" are searched as typed. */
 const NAMED_WORDS = 4;
-/** ...and each ending, with the most words before it. @type {Array<[RegExp, Side?, number?]>} */
+/** ...and each ending, with the most words before it. No text says "bible"; the texts say "reasoned from the Scriptures",
+    "according to the Scriptures" and "trust in Your word". @type {Array<[RegExp, Side?, number?]>} */
 const ENDINGS = [
-  [new RegExp(`\\s+(?:in|from|according\\s+to)\\s+${BIBLE}$`), 'scriptures'],
+  [/\s+(?:(?:in|from|according\s+to)\s+(?:(?:the|holy)\s+)*bible|in\s+(?:(?:the|holy)\s+)*scriptures?)$/, 'scriptures'],
   [new RegExp(`\\s+(?:in|from)\\s+${VOLUMES}$`), 'volumes'],
   [new RegExp(`\\s+(?:bible\\s+${VERSES}|scriptures|verses|bible)$`), 'scriptures', NAMED_WORDS],
   [/\s+(?:bible\s+)?(?:meaning|definition)$/],
 ];
 
-/** A question or a sentence cut off at its end is no topic: "does god exist in the bible", "contradict the". */
-const SENTENCE = /^(?:does|do|did|is|are|was|were|can|could|should|will|if|why)\s|\s(?:the|a|an|of|in|to|and|or)$/;
+/** A question or a sentence cut off at its end is no topic: "does god exist in the bible", "contradict the", "read your";
+    nor is what a reader calls the verses: "good bible verses". */
+const SENTENCE = /^(?:does|do|did|is|are|was|were|can|could|should|will|if|why)\s|(?:^|\s)(?:the|a|an|of|in|to|and|or|my|your|his|our|holy|good|best|favou?rite|popular|famous|short)$/;
 
 /**
  * The topic a query asks for and the side it names, or null when it is no such question: the opening off, then the
@@ -87,7 +89,7 @@ export function readAsk(query) {
   }
   for (const [re, names, most] of ENDINGS) {
     const rest = topic.replace(re, '');
-    if (rest === topic || (topic === q && (words(rest) > (most || NAMED_WORDS + 2) || SENTENCE.test(rest)))) continue;
+    if (rest === topic || SENTENCE.test(rest) || (topic === q && words(rest) > (most || NAMED_WORDS + 2))) continue;
     side = side || names || null;
     topic = rest;
     break;

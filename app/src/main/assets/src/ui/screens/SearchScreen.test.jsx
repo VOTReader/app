@@ -273,6 +273,22 @@ describe('the tabs', () => {
     expect(searches()[1][1].scope).toEqual(john);
     expect(cards()).toHaveLength(5);
   });
+
+  it('...and says nothing about the book until that is back; a question is searched there as its topic', async () => {
+    const ruth = { kind: 'book', bookId: 'ruth', label: 'Ruth' };
+    /** @type {(r: any) => void} */ let back = () => {};
+    const own = new Promise((r) => { back = r; });
+    answers((q, o) => (o.scope ? own : { results: verses(2), capped: ['bible'], said: 1, parsedTerms: ['love'], asked: { topic: 'love', side: 'scriptures' } }));
+    const p = props({ searchContext: ruth });
+    const r = await typeIn(p, 'what does the bible say about love');
+    r.rerender(<SearchScreen {...p} searchScope={ruth} query="what does the bible say about love" />);
+    await settle();
+    expect(searches()[1][0]).toBe('love');
+    expect(lines().join(' ')).not.toMatch(/Nothing/);
+    back({ results: verses(1, 'ruth') });
+    await settle();
+    expect(cards()).toEqual(['ruth 1:1']);
+  });
 });
 
 describe('All', () => {
@@ -568,6 +584,7 @@ describe('the line that says what was searched', () => {
       [{ absent: ['covid', 'vaccine'] }, 'covid vaccine lies', 'No text has the words “covid” or “vaccine”. Showing results for the other words.'],
       [{ lost: ['zorbplex'] }, 'zorbplex faith', 'No text has the word “zorbplex”. Showing results for the other words.'],
       [{ absent: ['tiene'], lost: ['oidos', 'oiga', 'yque'] }, 'el que tiene oidos oiga yque', 'No text has most of these words. Showing results for the other words.'],
+      [{ absent: ['feedback'], parsedTerms: ['feedback'] }, 'feedback', 'No text has the word “feedback”. These are the nearest by meaning.'],
       [{ absent: ['prosecution'], instead: [{ from: 'prosecution', to: 'persecution' }] }, 'christian prosecution', 'No text has the word “prosecution”. Search christian persecution instead.'],
       [{ absent: ['dessert'], instead: [{ from: 'dessert', to: 'desert' }], corrections: [{ from: 'shephard', to: 'shepherd' }] }, 'shephard dessert', 'No text has the word “dessert”. Search shepherd desert instead.'],
       [{ unquoted: 'love thy enemy' }, '"love thy enemy"', 'No exact match for “love thy enemy”. Showing results for its words.'],

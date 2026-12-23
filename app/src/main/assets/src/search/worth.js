@@ -28,6 +28,8 @@ const TOPIC = 8;
 const TOPIC_LEAD = 4;
 /** A line this many verses say is known by the best known of them. */
 const MANY = 4;
+/** ...and by this many or fewer, it is those verses' own. */
+const FEW = 2;
 /** The words' part of a topic's verse that does not say the word, beside the best that do. */
 const JOINS = 0.6;
 
@@ -95,6 +97,9 @@ export function byWorth(ctx) {
   const content = ctx.units.filter((/** @type {any} */ u) => u.literal && !ctx.eng.isStopTerm(u.term));
   const free = rank.size > 0 || content.length < 2;
   const verses = rankedIds.filter((/** @type {string} */ id) => docLookup[id] && docLookup[id].kind === 'verse' && (line ? say.has(id) : free || id in ctx.runAt));
+  // a phrase of two words or more that a few verses alone say in a row ("the lord's supper") is theirs, voted for or not
+  const sayers = rank.size && content.length > 1 ? verses.filter((/** @type {string} */ id) => id in ctx.runAt) : [];
+  if (sayers.length <= FEW) for (const id of sayers) rank.set(keyOf(docLookup[id]), 1);
   const rungs = verses.map((/** @type {string} */ id) => scoreMap[id]).sort((/** @type {number} */ a, /** @type {number} */ b) => b - a);
   const best = rungs.slice(0, 10);
   const joins = best.length ? JOINS * best.reduce((/** @type {number} */ a, /** @type {number} */ x) => a + x, 0) / best.length : 1;

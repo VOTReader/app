@@ -2950,6 +2950,8 @@ function titleAsks(q) {
  */
 async function search(query, options) {
   const plain = expandContractions(query);
+  // a reference and a command are answered at once: they wait for no table
+  if (/^(?:ref-(?:bible|letter)|command)$/.test((readReference(query, options || {}) || {}).kind || '')) return searchNamed(query, options);
   const free = !(options && (options.asTyped || options.scope));
   let ask = free ? readAsk(plain) : null;
   if (free) await Promise.all([readerWords(), worthReady()]);
@@ -2989,7 +2991,7 @@ async function search(query, options) {
         const rest = r.results.filter((/** @type {any} */ e) => !mine.has(docKey(e.doc)));
         r.results = [...sayers.slice(0, 2), ...rest.slice(0, 1), ...sayers.slice(2), ...rest.slice(1)];
       }
-      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) return { ...r, ...(known && known === plainly[0] ? {} : { asked: { topic: said || topic, side, ...(said ? { from: topic } : {}) } }) };
+      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) return { ...r, ...(known && known === plainly[0] ? {} : { asked: { topic: applyCorrections(said || topic, r.corrections || []), side, ...(said ? { from: topic } : {}) } }) };
     }
   }
   const r = await searchNamed(query, known ? { ...options, _topic: true, _typed: known.topic } : options);

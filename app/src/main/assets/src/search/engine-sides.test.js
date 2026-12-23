@@ -85,6 +85,13 @@ describe('one search, two sides', () => {
     expect(refs(r)).toEqual(['stars', 'Isaiah 47:13']);
   });
 
+  it('a slip in a question is put right in the topic it names; two letters still being typed are no slip', async () => {
+    const r = await E.search('what does the bible say about compasion');
+    expect([r.asked.topic, r.corrections]).toEqual(['compassion', [{ from: 'compasion', to: 'compassion' }]]);
+    const typing = await E.search('virgin sh');
+    expect([typing.corrections, typing.lost, refs(typing)[0]]).toEqual([[], [], 'Isaiah 7:14']);
+  });
+
   it('an everyday word a letter says itself: that letter first, then the letters\' own word for it; its verses, the topic its row names', async () => {
     const r = await E.search('stall');
     expect(r.asked).toMatchObject({ topic: 'astrology', from: 'stall' });

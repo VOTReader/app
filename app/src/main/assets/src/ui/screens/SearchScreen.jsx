@@ -491,7 +491,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const [sortOpen, setSortOpen] = React.useState(false);
   const [kind, setKind] = React.useState(/** @type {string} */ (keptList.kind || ''));   // of the Volumes' second row
   const [showLoose, setShowLoose] = React.useState(false);
-  React.useEffect(() => { if (!qTrim) setSortMode('relevance'); setShowLoose(false); }, [qTrim]);
+  React.useEffect(() => { if (!qTrim) { setSortMode('relevance'); setKind(''); } setShowLoose(false); }, [qTrim]);
   React.useEffect(() => { if (state.memo) remember(state.memo, 'list', { sort: sortMode, kind, open: suggestOpen }); }, [state.memo, sortMode, kind, suggestOpen]);
   const bookOrder = sortMode === 'canonical' && tab !== 'all';
 
@@ -542,7 +542,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const mine = tab === 'all' ? state.results : tabs[/** @type {'here'} */ (tab)];
   const deeper = words && tab === 'here' && cut('here');
   const askFor = deeper || (words && !mine.length) ? listKey(state.memo) : '';
-  const [asked, setAsked] = React.useState(/** @type {{ for: string, fewer: string, near: any[], list: any[] }} */ ({ for: '', fewer: '', near: [], list: [] }));
+  const [asked, setAsked] = React.useState(/** @type {{ for: string, fewer: string, near: any[], list: any[], done?: boolean }} */ ({ for: '', fewer: '', near: [], list: [] }));
   React.useEffect(() => {
     const E = pickEngine();
     if (!askFor || !E) return undefined;
@@ -551,7 +551,9 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     setAsked({ for: askFor, fewer: '', near: [], list: [] });
     const put = (/** @type {any} */ part) => { if (!stale) setAsked((a) => (a.for === askFor ? { ...a, ...part } : a)); };
     if (deeper) {
-      E.search(q, { ...searchedWith, scope, limit: SEARCH_TOTAL_LIMIT }).then((/** @type {any} */ r) => put({ list: (r && r.results) || [] })).catch(() => {});
+      // a question or an everyday word is searched here as it was in the one search
+      const by = state.asked || {}, told = (here && here.side === 'scriptures' && by.from) || by.topic || q;
+      E.search(told, { ...searchedWith, scope, limit: SEARCH_TOTAL_LIMIT }).then((/** @type {any} */ r) => put({ list: (r && r.results) || [], done: true })).catch(() => put({ done: true }));
       return () => { stale = true; };
     }
     const stop = markStopWords(/** @type {any} */ (window).VotSearchData);
@@ -565,7 +567,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     return () => { stale = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- askFor is the search and the tab; what else it reads is theirs.
   }, [askFor]);
-  const got = askFor && asked.for === askFor ? asked : { fewer: '', near: [], list: [] };
+  const got = askFor && asked.for === askFor ? asked : { fewer: '', near: [], list: [], done: false };
+  const looking = deeper && !got.done;   // the book's own search is on its way: nothing is said of it, or shown beside it, until then
   const list = got.list.length ? got.list : mine;
 
   /* WHAT ALL SHOWS (search/page-order.js), one card a text: a Holy Days entry reprints its letter word for word, and both
@@ -757,6 +760,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const absent = /** @type {string[]} */ (state.absent || []);
   // a word no text holds and none like it ("zorbplex"), too; the one still being typed only once the typing is done
   const gone = absent.concat((state.lost || []).filter((/** @type {string} */ w) => !suggestOpen || !answered.toLowerCase().endsWith(w)));
+  const unsaid = gone.length > 0 && gone.length >= (state.said || Infinity);   // no text says any of it: the list is by meaning
   const fixed = (/** @type {any[]} */ fixes) => { const to = fixes.length ? correctedQuery(answered, fixes) : ''; return to === answered ? '' : to; };
   /* "Search desert instead" (2026-12-22): the held word an absent word may be a slip of (`instead`), never searched for
      the reader, one tap away, the whole line put right with it. "Did you mean" (search W6, P10): a near spelling the
@@ -769,7 +773,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     : !state.results.length ? []
     : state.asked ? ['Showing ', { b: state.asked.topic }, state.asked.from ? ' for “' + state.asked.from + '”. ' : '. ',
       { say: state.asked.from ? 'Search “' + state.asked.from + '” itself' : 'Search all the words', go: () => { closeSuggest(); setTypedFor(qTrim); } }]
-    : gone.length ? [gone.length > 3 ? 'No text has most of these words. ' : 'No text has ' + quoted(gone) + '. ', ...(instead ? ['Search ', toTap(instead), ' instead.'] : ['Showing results for the other words.'])]
+    : gone.length ? [gone.length > 3 ? 'No text has most of these words. ' : 'No text has ' + quoted(gone) + '. ', ...(instead ? ['Search ', toTap(instead), ' instead.'] : [unsaid ? 'These are the nearest by meaning.' : 'Showing results for the other words.'])]
     : state.corrections.length ? ['Showing ', { b: fixed(state.corrections) || answered }, ' for “' + answered + '”.']
     : state.unquoted ? ['No exact match for “' + state.unquoted + '”. Showing results for its words.']
     : near ? ['Did you mean ', toTap(near), '?'] : []);
@@ -778,7 +782,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const onTopic = !!got.near.length || lacked.length >= (state.said || 1);   // no text of the tab says a typed word
   const about = !texts.length ? '' : onTopic
     ? (ofBible ? ' These verses are about it.' : ' These are about it.') : ' Showing results for the other words.';
-  const sideLine = !words || tab === 'all' || !state.results.length || (list.length && !lacked.length) ? ''
+  const sideLine = !words || looking || tab === 'all' || !state.results.length || (list.length && !lacked.length) ? ''
     : lacked.length ? (tab === 'scriptures' ? 'No verse has ' : 'Nothing in the Volumes has ') + quoted(lacked) + '.' + about
     : 'Nothing for “' + answered + '” in ' + (tab === 'here' && here ? here.label : SIDE[tab]) + '.' + about;
   const nothing = words && !state.results.length && !directEntries.length;
@@ -805,17 +809,18 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const card = (/** @type {string} */ slot, /** @type {any} */ more) => (/** @type {any} */ e, /** @type {number} */ i) => (
     <SrchCard key={docKey(e.doc) + '|' + i} entry={e} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} memo={listMemo} where={slot} place={slot + '|' + i} {...more} />
   );
+  const quiet = unsaid ? { why: '' } : {};   // the line over the list says how they matched
   const section = (/** @type {typeof sides[number]} */ s) => {
     const all = s.entries.length > s.cards.reduce((n, c) => n + 1 + c.also.length, 0);
     return (
       <React.Fragment key={s.side}>
         <SectionLabel aside={all ? <>All {count(s.side)}<UiIcon name="chev" size="sm" /></> : undefined} onAside={() => pickTab(s.side)}
           asideLabel={'All ' + count(s.side) + ' in ' + SIDE[s.side]}>{tab === 'all' ? SIDE_LABEL[s.side] : 'In ' + SIDE[s.side]}</SectionLabel>
-        <div className="srch-cards is-few">{s.cards.map((c, i) => card(tab + '|' + s.side, { lite: true, also: c.also.length ? c.also : undefined })(c.entry, i))}</div>
+        <div className="srch-cards is-few">{s.cards.map((c, i) => card(tab + '|' + s.side, { lite: true, also: c.also.length ? c.also : undefined, ...quiet })(c.entry, i))}</div>
       </React.Fragment>
     );
   };
-  const listCard = sideLine && onTopic ? { why: '' } : {};   // the tab's line says how they matched
+  const listCard = sideLine && onTopic ? { why: '' } : quiet;
   /** A tab's list in book order: the Volumes by collection, each open with its first ten; a book or the Bible in one run. */
   const inBooks = (/** @type {Array<{ key: string, items: any[] }>} */ groups, /** @type {string} */ view) => (groups.length === 1
     ? <PagedList key={view + listKey(listMemo) + kind} entries={groups[0].items} memo={listMemo} slot={'page|' + view + '|' + tab + kind} card={card(view, listCard)} />
@@ -983,7 +988,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             <div className="srch-cards">{got.near.map(card('near', { terms: [], why: '' }))}</div>
           </>
         ) : null}
-        {tab === 'all' ? null : sides.map(section)}
+        {tab === 'all' || looking || (got.list.length && !lacked.length) ? null : sides.map(section)}
 
         {/* What else holds the words: the letter or chapter he came from, and under All the songs and the study notes and
             headings (the tab of one volume holds that volume alone). */}

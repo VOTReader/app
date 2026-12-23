@@ -17,6 +17,11 @@ describe('readAsk: the topic a question asks for', () => {
     expect(readAsk('what does god say about tithing')).toMatchObject({ topic: 'tithing', side: null });
     expect(readAsk('what does the lord say about tithing')).toMatchObject({ topic: 'tithing', side: null });
   });
+  it('words the texts say themselves are no frame, nor is a phrase cut short', () => {
+    for (const q of ['reasoned from the scriptures', 'christ died according to the scriptures', 'trust in the word of god', 'search for the lord', 'search for wisdom like silver', 'read your bible', 'the holy bible', 'good bible verses']) expect(readAsk(q), q).toBeNull();
+    expect(topic('what does the bible say about reading the bible')).toBe('reading the bible');
+    expect([topic('marriage according to the bible'), topic('angels in the scriptures'), topic('healing scriptures')]).toEqual(['marriage', 'angels', 'healing']);
+  });
   it('a verse asked for by what it says is searched by its words', () => {
     expect(readAsk('where in the bible does it say god is love')).toEqual({ topic: 'god is love', side: 'scriptures', kind: 'line' });
     expect(readAsk('where does it say god is love')).toEqual({ topic: 'god is love', side: null, kind: 'line' });

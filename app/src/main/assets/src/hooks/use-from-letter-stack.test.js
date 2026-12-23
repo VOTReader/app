@@ -342,6 +342,23 @@ describe('useFromLetterStack — prune effect', () => {
     expect(result.current.backHint).toEqual({ title: 'Answers', volumeLabel: null });
   });
 
+  /* "volume 3" opened from Search (2026-12-23): a letter read from its contents, then Back, and Back again to the results. */
+  it.each([
+    ['a volume’s contents', 'vot-three-index', [{ screen: 'vot-three-letter', letterId: 'a' }]],
+    ['the studies', 'studies-home', [{ screen: 'bible-study-index', studyId: 's' }, { screen: 'bible-study-chapter', studyId: 's', studyChapterId: 'c' }]],
+  ])('%s opened from Search keeps its way back under what is opened there', (_name, contents, inside) => {
+    const { result, rerender } = setup({ screen: contents });
+    act(() => { result.current.pushFromLetter(entry({ sourceScreen: 'search', sourceLetterTitle: 'Search', destSnapshot: { screen: contents } })); });
+    for (const at of inside) {
+      rerender(at);
+      expect([result.current.fromLetterStack.length, result.current.backActive], at.screen).toEqual([1, false]);
+    }
+    rerender({ screen: contents });
+    expect(result.current.backHint).toMatchObject({ title: 'Search' });
+    rerender({ screen: 'vot-four-letter', letterId: 'b' });
+    expect(result.current.fromLetterStack, 'a letter of another volume').toHaveLength(0);
+  });
+
   it('a search opened somewhere else does not hold the entry', () => {
     const { result, rerender } = setup({ screen: 'bible-ch', bookId: 'john', chapterNum: 3 });
     act(() => { result.current.pushFromLetter(entry({ destSnapshot: bibleDest })); });

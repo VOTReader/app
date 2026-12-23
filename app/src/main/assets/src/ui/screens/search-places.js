@@ -38,6 +38,7 @@ const PAGES = [
   { label: 'The Scripture Web', names: 'scripture web', go: 'scripture-web' },
   { label: 'The Garden', names: 'garden,a return to the garden', go: 'garden' },
   { label: 'About', names: 'about votreader,about this app', go: 'about' },
+  { label: 'Send feedback', names: 'feedback,contact,report a problem,report a mistake', go: 'write' },
 ];
 
 /** Every place, the collections first ("volume 3" is Volume Three). @type {Place[]} */

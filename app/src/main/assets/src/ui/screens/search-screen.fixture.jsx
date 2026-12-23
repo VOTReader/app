@@ -36,8 +36,8 @@ export const props = (more) => ({
 export const engine = () => /** @type {any} */ (window).VotSearchMini;
 /** Every search finds this. @param {any} r */
 export const finds = (r) => { engine().search = vi.fn(() => Promise.resolve({ parsed: { kind: 'text' }, parsedTerms: [], results: [], ...r })); };
-/** Every search answers by its query. @param {(q: string, o: any) => any} f */
-export const answers = (f) => { engine().search = vi.fn((q, o) => Promise.resolve({ parsed: { kind: 'text' }, parsedTerms: [], results: [], ...f(q, o) })); };
+/** Every search answers by its query, at once or when what `f` promises comes. @param {(q: string, o: any) => any} f */
+export const answers = (f) => { engine().search = vi.fn(async (q, o) => ({ parsed: { kind: 'text' }, parsedTerms: [], results: [], ...(await f(q, o)) })); };
 /** The typing rests, the search runs and answers. @param {number} [ms] */
 export const settle = async (ms = 900) => {
   act(() => { vi.advanceTimersByTime(ms); });
