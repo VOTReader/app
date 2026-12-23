@@ -495,18 +495,12 @@ export function buildScreenRoutes({
     // Streaming audio (2026-08-05): whole-collection queue, Bandcamp-album
     // style. Props stay absent until the lazy VOT corpus (which carries
     // AUDIO_MANIFEST) lands — the index re-renders with them once it does.
-    // WTLB parts ALSO ship dedicated range-compilation tracks → chips.
     if (AudioPlayer.collectionHasAudio(volKey)) {
       props.onPlayAll = () => {
         const pref = colPreface(col);
         const arr = colLetterArr(col);
         AudioPlayer.playCollection({ volKey, items: pref ? [pref, ...arr] : arr, collectionLabel: col.label });
       };
-      const secs = AudioPlayer.sectionsFor(volKey);
-      if (secs) {
-        props.sections = secs;
-        props.onPlaySection = (i) => AudioPlayer.playSection(volKey, i, col.label);
-      }
     }
     return props;
   };

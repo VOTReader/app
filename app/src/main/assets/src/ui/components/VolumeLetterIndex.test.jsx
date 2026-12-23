@@ -58,7 +58,7 @@ describe('VolumeLetterIndex — "N min" reading-time chip', () => {
 
   it('counts Format B paragraph entries through the same shared counter', () => {
     setupCounters();
-    renderIndex({ letters: [ENTRY_B] });
+    renderIndex({ letters: [ENTRY_B, LETTER_A].map((l) => ({ ...l, date: '' })) });
     expect(document.querySelector('.idx-min-chip').textContent).toBe('1 min');
   });
 
@@ -74,9 +74,21 @@ describe('VolumeLetterIndex — "N min" reading-time chip', () => {
     expect(document.querySelector('.idx-min-chip')).toBeNull();
   });
 
-  it('keeps the time estimate on an entry row (Words To Live By is one list now, not two columns)', () => {
+  /* Words To Live By: 149 rows said "1 min" each. */
+  it('a time nearly every entry takes is said once, over the list; a row says only what differs', () => {
     setupCounters();
-    renderIndex({ letters: [ENTRY_B], noun: 'entry' });
+    const many = Array.from({ length: 19 }, (_, i) => ({ ...ENTRY_B, id: 'e' + i, num: i + 1 }));
+    const long = { ...ENTRY_B, id: 'long', num: 20, paragraphs: [{ align: 'justify', text: words(690) }] };
+    globalThis.ReadingStatsStore = { measuredWpm: () => null, getProgress: (k) => (k === 'k:e3' ? { b: 4, c: [0, 1], w: 100, tw: 230, t: 1 } : null) };
+    const { container } = renderIndex({ letters: [...many, long], noun: 'entry', progressKeyFor: (id) => 'k:' + id });
+    expect(container.querySelector('.ui-label-aside').textContent).toBe('20 entries · about 1 min each');
+    expect([...container.querySelectorAll('.sty-row .ui-row-value')].map((v) => v.textContent)).toEqual(['43% read · 1 min left', '3 min']);
+  });
+
+  it('where the times differ, each entry row keeps its own, at its end', () => {
+    setupCounters();
+    const { container } = renderIndex({ letters: [ENTRY_B, { ...ENTRY_B, id: 'c', num: 12, paragraphs: [{ align: 'justify', text: words(690) }] }], noun: 'entry' });
+    expect(container.querySelector('.ui-label-aside').textContent).toBe('2 entries');
     const row = document.querySelector('.ui-group .sty-row');
     expect(row.querySelector('.ui-row-over')).toBeNull();
     expect(row.querySelector('.ui-row-num').textContent).toBe('Entry 11');

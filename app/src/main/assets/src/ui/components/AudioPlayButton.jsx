@@ -5,16 +5,12 @@
    caller owns the click (it builds the queue and hands it to AudioPlayer);
    these render the gold Cinzel affordance and nothing else.
 
-   Three variants, one component because they differ only in text, glyph
-   and box:
-     'listen'  — letter / WTLB hero pill: "▶ Listen", or "▶ Resume · N min
-                 left" when a Listen tap would pick the recording up part-way
-                 (Corbin 2026-10-14, ra4, replacing the 2026-08-06 "always
-                 exactly Listen"; the player bar carries the reader attribution)
-     'playall' — collection index header pill ("Play All")
-     'chip'    — the small per-section chips under a WTLB index
+   It reads "▶ Listen", or "▶ Resume · N min left" when a Listen tap would
+   pick the recording up part-way (Corbin 2026-10-14, ra4, replacing the
+   2026-08-06 "always exactly Listen"; the player bar carries the reader
+   attribution).
 
-   HeroListen wraps the 'listen' pill in its hero row for the Bible screens:
+   HeroListen wraps the pill in its hero row for the Bible screens:
    offline (Corbin 2026-10-05) a chapter whose recording is not on the phone
    gets a disabled pill and one calm line why (NetStatus via useSongsOnline).
    While its own chapter is the recording in the player it says what the audio
@@ -60,8 +56,8 @@ export function useSyncedSections(sections) {
   const vc = votCorpus();
   const corpusWaiting = !!(vc && !vc.loaded && !vc.error);
   const waiting = !table && !audioSyncSectionsSettled();
-  // The chips never ask for the corpus themselves: both screens that show them (AudioCollectionScreen and the
-  // WTLB index) load it already, and pulling all 14 collections for a chip's label is not worth it. They wait.
+  // The chips never ask for the corpus themselves: the screen that shows them (AudioCollectionScreen) loads it
+  // already, and pulling all 14 collections for a chip's label is not worth it. They wait.
   return React.useMemo(() => {
     if (!sections) return sections;
     if (table) {
@@ -137,47 +133,33 @@ export function listenFace({ playing, loading, late, waiting = false, resume, mi
 
 /**
  * @param {object} props
- * @param {'listen'|'playall'|'chip'} [props.variant]
- * @param {string} [props.label] chip text; on the pills, an aria-label override
+ * @param {string} [props.label] an aria-label override
  * @param {() => void} [props.onClick]
  * @param {string} [props.className]
  * @param {boolean} [props.disabled] offline and nothing to play (HeroListen)
- * @param {{ at: number, left: number } | null} [props.resume] the 'listen' pill reads Resume · N min left
- * @param {{ text: string, label: string, pause: boolean, busy: boolean } | null} [props.face] the 'listen' pill's
+ * @param {{ at: number, left: number } | null} [props.resume] the pill reads Resume · N min left
+ * @param {{ text: string, label: string, pause: boolean, busy: boolean } | null} [props.face] the pill's
  *   words and state while its recording is the one in the player (listenFace); it outranks `resume`
- * @param {number | null} [props.minutes] the 'listen' pill reads Listen · 12 min
+ * @param {number | null} [props.minutes] the pill reads Listen · 12 min
  * @param {string|number} [props.key] list key — declared because this repo's
  *   `React` is a global `any`, so JSX adds no React.Attributes of its own and
  *   an undeclared `key=` fails `npm run typecheck`.
  */
-export function AudioPlayButton({ variant = 'listen', label, onClick, className, disabled = false, resume = null, face = null, minutes = null }) {
-  const chip = variant === 'chip';
-  const playAll = variant === 'playall';
-  const listen = chip || playAll ? null : face || listenFace({ playing: false, loading: false, late: false, resume, minutes });
-  // playall's own words unless a caller names its pill (a study's contents page says Listen)
-  const text = chip ? (label || 'Play') : playAll ? (label || 'Play All') : listen.text;
+export function AudioPlayButton({ label, onClick, className, disabled = false, resume = null, face = null, minutes = null }) {
+  const listen = face || listenFace({ playing: false, loading: false, late: false, resume, minutes });
 
   return (
     <button
       type="button"
-      className={(chip ? 'audio-sec-chip' : 'hero-play-pill') + (listen && listen.pause ? ' is-playing' : '')
-        + (listen && listen.busy ? ' is-loading' : '') + (className ? ' ' + className : '')}
+      className={'hero-play-pill' + (listen.pause ? ' is-playing' : '') + (listen.busy ? ' is-loading' : '') + (className ? ' ' + className : '')}
       onClick={onClick}
       disabled={disabled}
-      aria-busy={listen && listen.busy ? true : undefined}
-      // A chip's visible text is the section name, so the accessible name says
-      // what the tap DOES ("Play Part 3 · 40–59") while still containing the
-      // visible label (WCAG 2.5.3). The pills already read as verbs.
-      aria-label={chip ? 'Play ' + text : (label || (listen ? listen.label : text))}
+      aria-busy={listen.busy ? true : undefined}
+      aria-label={label || listen.label}
     >
-      {listen && listen.pause ? (
+      {listen.pause ? (
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" />
-        </svg>
-      ) : playAll ? (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 6h11M4 12h11M4 18h7" />
-          <path d="M16 13.5l6 3.5-6 3.5z" fill="currentColor" stroke="none" />
         </svg>
       ) : (
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -185,9 +167,9 @@ export function AudioPlayButton({ variant = 'listen', label, onClick, className,
         </svg>
       )}
       {/* RC.8: at large text "· N min left" drops (app.css .vot-large-text .pill-left), so Resume fits the phone. */}
-      {text.startsWith('Continue · ')
-        ? <span>Continue<span className="pill-left">{text.slice('Continue'.length)}</span></span>
-        : <span>{text}</span>}
+      {listen.text.startsWith('Continue · ')
+        ? <span>Continue<span className="pill-left">{listen.text.slice('Continue'.length)}</span></span>
+        : <span>{listen.text}</span>}
     </button>
   );
 }
@@ -270,22 +252,4 @@ export function bibleHero(bibleAudio, book, chapterNum) {
       return ed ? { short: ed.short || ed.label, onClick: () => AudioPlayer.playBibleBook({ volKey: ed.volKey, bookId: book.id, label: ed.label, chapterNum }) } : null;
     },
   };
-}
-
-/**
- * The compilation chips under a WTLB index header.
- * @param {object} props
- * @param {Array<Array<string>>} [props.sections] [label, id, reader] triples
- * @param {(index: number) => void} props.onPlay
- */
-export function AudioSectionChips({ sections, onPlay }) {
-  const shown = useSyncedSections(sections);
-  if (!shown || !shown.length) return null;
-  return (
-    <div className="audio-sec-chips">
-      {shown.map((s, i) => (
-        <AudioPlayButton key={s[1] || i} variant="chip" label={s[0]} onClick={() => onPlay(i)} />
-      ))}
-    </div>
-  );
 }

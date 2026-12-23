@@ -56,6 +56,26 @@ export function readingProgress(progressKey, wpm = null, words = 0) {
   return { pct: Math.min(99, Math.round(fraction * 100)), left: leftWords > 0 && typeof readingMinutes === 'function' ? readingMinutes(leftWords, wpm) : null, done: false };
 }
 
+/** The minutes an item takes at the reader's pace, 0 where nothing can be counted. @param {any} item @param {number | null} [wpm] */
+export function minutesOf(item, wpm = null) {
+  if (typeof countItemWords !== 'function' || typeof readingMinutes !== 'function') return 0;
+  const words = countItemWords(item);
+  return words > 0 ? readingMinutes(words, wpm) : 0;
+}
+
+/**
+ * The time nearly every item of a list takes, for the list to say once: "1 min" stood on each of the 149 rows of Words To
+ * Live By. 0 where fewer than nine in ten agree: there each row's own time says something.
+ * @param {any[]} items @param {number | null} [wpm] @returns {number}
+ */
+export function usualMinutes(items, wpm = null) {
+  /** @type {Map<number, number>} */
+  const n = new Map();
+  for (const it of items) { const m = minutesOf(it, wpm); n.set(m, (n.get(m) || 0) + 1); }
+  for (const [m, k] of n) if (m > 0 && k >= items.length * 0.9) return m;
+  return 0;
+}
+
 /**
  * The chip for one item, or null when there is nothing honest to show.
  *
@@ -63,14 +83,15 @@ export function readingProgress(progressKey, wpm = null, words = 0) {
  * @param {string | null} [progressKey]  the tracker's `v1:<bookId>:<cid>` key;
  *                          omit (or pass null) for the cold chip only
  * @param {number | null} [wpm]  from {@link readingChipWpm}
+ * @param {number} [usual]  the list's own time ({@link usualMinutes}): an unread item that takes it says nothing
  * @returns {any} a JSX <span> or null
  */
-export function readingMinChip(item, progressKey = null, wpm = null) {
+export function readingMinChip(item, progressKey = null, wpm = null, usual = 0) {
   if (typeof countItemWords !== 'function' || typeof readingMinutes !== 'function') return null;
   const words = countItemWords(item);
   if (words <= 0) return null;
   const at = readingProgress(progressKey, wpm, words);
   if (at && !at.done) return <span className="idx-min-chip in-progress">{at.pct}% read · {at.left} min left</span>;
   const m = readingMinutes(words, wpm);
-  return m > 0 ? <span className="idx-min-chip">{m} min</span> : null;
+  return m > 0 && m !== usual ? <span className="idx-min-chip">{m} min</span> : null;
 }

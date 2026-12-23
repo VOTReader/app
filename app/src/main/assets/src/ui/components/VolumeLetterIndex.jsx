@@ -10,11 +10,11 @@
    the reader is (once a letter has been read), then one grouped list. A row is the letter's number in gold down the left edge
    (12-22: it was words in the meta line, and a list of 60 could not be scanned for one), its name, and one line of
    facts under it, the date and the reading time. A collection without dates (Words To Live By, 149 and 203 entries) has
-   its reading time at the row's end, so a row is one line. What has been read is not marked here (Corbin 12-22: no
+   its reading time at the row's end, so a row is one line; where nearly every entry takes the same, the list says it once and a
+   row only what differs. Its longer recordings are on Listen's page of it ("In longer sittings"), not here. What has been read is not marked here (Corbin 12-22: no
    "29 of 29 read", no check beside a letter); Settings > Reading progress has it, letter by letter. */
 
-import { AudioSectionChips } from './AudioPlayButton.jsx';
-import { readingChipWpm, readingMinChip } from './ReadingMinChip.jsx';
+import { readingChipWpm, readingMinChip, usualMinutes } from './ReadingMinChip.jsx';
 import { ContentsHero, ListGroup, ListRow, NextCard, UiButton } from './UiParts.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { letterDate } from '../../utils/dates.js';
@@ -27,10 +27,10 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
  * @param {{ volumeTitle: string, eyebrow?: string, sub?: string, noun?: string, letters: any[], preface?: any,
  *   onSelect: (id: any) => void, onSelectPreface?: (id: any) => void, currentLetter?: any, isRead?: (id: any) => boolean,
  *   progressKeyFor?: (id: any) => string, markAsReadEnabled?: boolean,
- *   onPlayAll?: () => void, sections?: any[], onPlaySection?: (i: number) => void, after?: any }} props
+ *   onPlayAll?: () => void, after?: any }} props
  *   noun: what one item is called ("letter"; "entry" for Words To Live By and The Blessed); after: what stands under the list
  */
-export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', letters, preface, onSelect, onSelectPreface, currentLetter, isRead, progressKeyFor, markAsReadEnabled, onPlayAll, sections, onPlaySection, after = null }) {
+export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', letters, preface, onSelect, onSelectPreface, currentLetter, isRead, progressKeyFor, markAsReadEnabled, onPlayAll, after = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // The letter the reader is in is on the screen on the way in.
   React.useEffect(() => { showReadersRow(pageRef.current, 'instant'); }, []);
@@ -38,7 +38,9 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
   // "N min" in a row's facts, or "N% read · M min left" for one the reader is part way through
   // (the one shared chip, components/ReadingMinChip.jsx, keyed as the tracker records).
   const _wpm = readingChipWpm();
-  const minChip = (item) => readingMinChip(item, progressKeyFor ? progressKeyFor(item.id) : null, _wpm);
+  const dated = letters.some((l) => !!letterDate(l.date));
+  const usual = dated ? 0 : usualMinutes(letters, _wpm);
+  const minChip = (item, but = 0) => readingMinChip(item, progressKeyFor ? progressKeyFor(item.id) : null, _wpm, but);
 
   const order = preface ? [preface, ...letters] : letters;
   const read = (item) => !!(markAsReadEnabled && item && isRead && isRead(item.id));
@@ -60,7 +62,6 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
     const o = overOf(item), f = factsOf(item);
     return o || f ? <>{o}{o && f ? ' · ' : null}{f}</> : null;
   };
-  const dated = letters.some((l) => !!letterDate(l.date));
   /** A row's line: its number is in the gutter, so the date and the time, and "Preface" for the one without a number. */
   const rowFacts = (item) => (overOf(item) && item.num == null || item === preface ? nextFacts(item) : factsOf(item));
   const open = (item) => (item === preface ? (onSelectPreface && onSelectPreface(item.id)) : onSelect(item.id));
@@ -68,20 +69,19 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
   return (
     <div className="sty" ref={pageRef}>
       <ContentsHero label={eyebrow || 'The Volumes of Truth'} title={volumeTitle} line={sub}>
-        {/* Streaming audio (2026-08-05): the whole collection queued as one album; Words To Live By also
-            offers its parts' range recordings. Absent until the lazy corpus with AUDIO_MANIFEST lands. */}
+        {/* Streaming audio (2026-08-05): the whole collection queued as one album. Absent until the lazy corpus with
+            AUDIO_MANIFEST lands. */}
         {onPlayAll ? <div className="hero-play-row"><UiButton small icon="play" onClick={onPlayAll}>Play all</UiButton></div> : null}
       </ContentsHero>
       {next ? (
         <NextCard step={next.k} title={next.ch.title}
           meta={nextFacts(next.ch)} onClick={() => open(next.ch)} />
       ) : null}
-      {sections && onPlaySection ? <AudioSectionChips sections={sections} onPlay={onPlaySection} /> : null}
-      <ListGroup label="Contents" aside={countOf(letters.length, noun)} numbers={letters.length}>
+      <ListGroup label="Contents" aside={<>{countOf(letters.length, noun)}{usual ? <span className="pill-left">{' \u00b7 about ' + usual + ' min each'}</span> : null}</>} numbers={letters.length}>
         {order.map((item) => (
           <ListRow key={item.id} noLead one={!dated} className="sty-row" title={item.title}
             num={item === preface || item.num == null ? '' : item.num} numLabel={cap(noun)}
-            meta={dated || item === preface ? rowFacts(item) : null} value={dated || item === preface ? null : minChip(item)}
+            meta={dated || item === preface ? rowFacts(item) : null} value={dated || item === preface ? null : minChip(item, usual)}
             current={item.id === currentLetter} onClick={() => open(item)} />
         ))}
       </ListGroup>
