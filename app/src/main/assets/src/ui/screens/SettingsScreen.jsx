@@ -966,6 +966,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   }, [_tourGroup]);
   // "Move to a new phone": its steps, from its row or from the welcome page.
   const [moving, setMoving] = React.useState(false);
+  const fromWelcome = React.useRef(false);   // closing them then leads to the Read tab: he has nothing here yet to set (12-23)
   // id-datasafe2 171: "Open Your Data" (the write-failure toast) lands here with the group
   // open and in view, whether Settings mounts for it or was already on screen.
   React.useEffect(() => {
@@ -974,6 +975,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
       if (!ask) return;
       setSettingsQuery('');
       setMoving(ask === 'move');
+      fromWelcome.current = ask === 'move';
       setOpenGroups((prev) => (prev.has('data') ? prev : new Set(['data'])));
       setTimeout(() => {
         const el = document.querySelector('[data-settings-group="data"]');
@@ -1872,8 +1874,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </SettingsSection>
         </SettingsGroup>
 
-        <MovePhoneSheet open={moving} onClose={() => setMoving(false)} empty={nothingHere} busy={backupBusy}
-          backedUp={!!_lastBackupAt() && _daysAgo(_lastBackupAt()) === 'today'} onBackUp={doBackUp} onSend={canSend ? doSend : undefined} onRestore={doRestore} />
+        <MovePhoneSheet open={moving} empty={nothingHere} busy={backupBusy}
+          onClose={() => { setMoving(false); if (fromWelcome.current && nothingHere && typeof onBack === 'function') onBack(); fromWelcome.current = false; }}
+          backedUp={!!_lastBackupAt() && _daysAgo(_lastBackupAt()) === 'today'} onBackUp={doBackUp} onSend={canSend ? doSend : undefined}
+          onRestore={() => { fromWelcome.current = false; setMoving(false); doRestore(); }} />
         {/* The wipe dialog and the two backup sheets live OUTSIDE the groups (redesign 2026-07-31): their mount
             must not depend on a group's open state; the restore confirm arrives ASYNC after a native file picker. */}
         {wipeConfirm && (

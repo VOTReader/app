@@ -1345,7 +1345,7 @@ export function buildScreenRoutes({
         onTour={() => { AboutSeenFlagStore.set(); goHome(); TourController.start('prompt'); }}
         onYourData={() => { openYourData(); goSettings(); }}
         /* "I have used VOTReader before": Settings, Your data with the steps of moving open; Back is the Read tab. */
-        onMove={() => { AboutSeenFlagStore.set(); goHome(); openYourData('move'); goSettings(); }}
+        onMove={() => { AboutSeenFlagStore.set(); goHome(); openYourData('move'); setNavOrigin({ screen: 'home', returnOrigin: null }); setScreen('settings'); }}
       />
     ),
     'write': () => (

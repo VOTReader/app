@@ -2,7 +2,7 @@
 /* 2026-12-22: getting a new phone. "new phone", "move" and "transfer" found nothing in Settings; a phone with nothing on
    it led with "Back up now"; and the gold answer on the restore sheet there, "Add what is missing", left the reader's
    text size, theme and open tabs on the old phone without a word. */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { setupSettingsGlobals, teardownSettingsGlobals, renderSettings } from './settings-harness.jsx';
 import { openYourData } from '../../utils/your-data-link.js';
@@ -88,6 +88,29 @@ describe('Move to a new phone', () => {
     renderSettings({}, {}, { expandGroups: false });
     act(() => { openYourData('move'); });
     expect(gold(sheet())).toEqual(['Restore from a backup']);
+  });
+
+  it('closed without a file it leads back, to where the welcome page would have gone; from its own row it only closes (12-23)', () => {
+    phone();
+    const onBack = vi.fn();
+    renderSettings({}, { onBack }, { expandGroups: false });
+    act(() => { openYourData('move'); });
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Move to a new phone' })).toBeNull();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: /^Move to a new phone/ }));
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Close' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('picking the file keeps him in Your data: that is where the restore answers (12-23)', () => {
+    phone();
+    const onBack = vi.fn();
+    renderSettings({}, { onBack }, { expandGroups: false });
+    act(() => { openYourData('move'); });
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Restore from a backup' }));
+    expect(screen.queryByRole('dialog', { name: 'Move to a new phone' })).toBeNull();
+    expect(onBack).not.toHaveBeenCalled();
   });
 
   it('the plain way to Your data opens no sheet', () => {
