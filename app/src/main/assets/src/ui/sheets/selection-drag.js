@@ -71,7 +71,8 @@
      words), and leaves the end behind. That scroll is put back before it paints, and is the one word there is of the
      finger: it is still down, and how far out (fingerFrom). So the column goes at this file's own speed, the end keeps
      to the line at the edge, and both stop as soon as the finger is up.
-   - Inside the edge band the end follows a finger that is never quite still; with no such move for QUIET_MS it is up.
+   - Inside the edge band the end follows a finger that is never quite still; with no such move for QUIET_MS, or, where
+     the column goes slowly, for the time a line and a bit takes to pass, it is up.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** px inside the reading text's top or bottom edge where an end held there starts the scroll. */
@@ -418,7 +419,8 @@ export function startSelectionDrag(deps = {}) {
   const held = () => {
     if (mouseDown) return true;
     const quiet = now() - finger.at;
-    if (silent()) return quiet <= (pushed ? PUSH_MS : QUIET_MS);
+    // The end moves as the next line comes under the finger: at the band's inner edge, 60 px/s, that takes half a second.
+    if (silent()) return quiet <= (pushed ? PUSH_MS : QUIET_MS) || (!pushed && !!col && Math.abs(scrolled) < 1.3 * lineHeightOf(col));
     return lost || quiet <= SCROLL_LEASE_MS;
   };
 

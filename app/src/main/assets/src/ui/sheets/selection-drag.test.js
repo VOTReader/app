@@ -662,10 +662,15 @@ describe('an iPhone', () => {
     expect(dragging()).toBe(false);
   });
 
-  it(`inside the band it scrolls while the finger moves the end, and stops ${QUIET_MS} ms after it last did`, () => {
+  it(`inside the band it scrolls while the finger moves the end, and stops ${QUIET_MS} ms after it last did, or a line and a bit further on`, () => {
     appleSets(20, 6, 31, 4);
-    expect(runFrames(20).reduce((a, b) => a + b, 0)).toBeGreaterThan(10);
-    runFrames(Math.ceil((QUIET_MS - 333) / (1000 / 60)) + 1);
+    // Slow enough that a line takes longer than QUIET_MS to pass: it must not stop for want of a word from the finger.
+    const first = runFrames(Math.ceil(QUIET_MS / (1000 / 60)) + 2).reduce((a, b) => a + b, 0);
+    expect(first).toBeGreaterThan(10);
+    expect(first).toBeLessThan(LINE);
+    const more = runFrames(90).reduce((a, b) => a + b, 0);
+    expect(first + more).toBeGreaterThanOrEqual(LINE);
+    expect(first + more).toBeLessThan(1.6 * LINE);
     expect(runFrames(30).every((s) => s === 0)).toBe(true);
     expect(sel.sets).toBe(0);
     appleSets(20, 6, lineAt(yOf(31) + 20), 7);
