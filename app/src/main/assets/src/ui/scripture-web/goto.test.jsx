@@ -17,8 +17,7 @@ import { focusState } from '../../utils/scripture-web/focus-state.js';
 let prevData;
 beforeAll(async () => {
   prevData = window.VotSearchData;
-  // @ts-ignore -- a classic script: it sets window.VotSearchData
-  await import('../../../search-data.js');
+  await import('../../search/search-tables.fixture.js');   // sets window.VotSearchData
 });
 afterAll(() => { window.VotSearchData = prevData; });
 

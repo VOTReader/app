@@ -160,6 +160,7 @@ function mirror() {
   mkdirSync(searchDir, { recursive: true });
   mkdirSync(utilsDir, { recursive: true });
   copyFileSync(SEARCH_DATA, join(assetsDir, 'search-data.js'));
+  copyFileSync(resolve(ROOT, 'app/src/main/assets/search-words.json'), join(assetsDir, 'search-words.json'));
   for (const f of SEARCH_FILES) copyFileSync(resolve(SEARCH_SRC, f), join(searchDir, f));
   for (const f of UTILS_FILES) copyFileSync(resolve(UTILS_SRC, f), join(utilsDir, f));
   for (const f of CORPORA) {

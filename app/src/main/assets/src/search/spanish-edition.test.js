@@ -18,8 +18,7 @@ const g = /** @type {any} */ (globalThis);
 /** @type {any} */ let prevData;
 beforeAll(async () => {
   prevData = window.VotSearchData;
-  // @ts-ignore -- a classic script: it sets window.VotSearchData
-  await import('../../search-data.js');
+  await import('./search-tables.fixture.js');   // sets window.VotSearchData
 });
 afterAll(() => { window.VotSearchData = prevData; });
 afterEach(() => setSearchEdition('nkjv'));

@@ -14,8 +14,7 @@ import { VotSearchMini as E } from '../../search/engine.js';
 /** @type {any} */ let REAL;
 beforeAll(async () => {
   prevData = window.VotSearchData;
-  // @ts-ignore -- a classic script: it sets window.VotSearchData (the synonym table: shepherd, pastor)
-  await import('../../../search-data.js');
+  await import('../../search/search-tables.fixture.js');   // sets window.VotSearchData
   REAL = window.VotSearchData;
 });
 afterAll(() => { window.VotSearchData = prevData; });

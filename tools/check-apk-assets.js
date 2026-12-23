@@ -75,6 +75,8 @@ function collectInjectedPaths() {
       // wording (search200 fix1 "ed"), fetched the same way; without it a verse is
       // searched in the reader's edition alone.
       for (const m of src.matchAll(/setKjvTwinSource\(\s*['"]([^'"]+)['"]\s*\)/g)) found.add(m[1]);
+      // VotSearchMini.setReaderWordsSource('search-words.json') — the synonyms and named passages, alike.
+      for (const m of src.matchAll(/setReaderWordsSource\(\s*['"]([^'"]+)['"]\s*\)/g)) found.add(m[1]);
     }
   };
   walk(ASSETS);

@@ -49,7 +49,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { loadCorpus, ASSETS } from './search-bench/corpus.mjs';
+import { loadCorpus, readerWords, ASSETS } from './search-bench/corpus.mjs';
 import { corpusVocabulary, underOtherWord, wordnetCredit, lexiconAsset } from './lexicon-lib.mjs';
 
 const arg = (/** @type {string} */ k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -101,6 +101,7 @@ if (!src || !fs.existsSync(src)) {
 }
 
 loadCorpus();
+await readerWords();
 const g = /** @type {any} */ (globalThis);
 const STOP = g.VotSearchData.STOP_WORDS_TRIMMED;
 const vocab = await corpusVocabulary((s) => joinApostropheS(kjvEncode(s)));

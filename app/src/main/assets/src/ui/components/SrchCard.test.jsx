@@ -291,8 +291,7 @@ describe('SrchCard marks a small word only beside a typed one (search200 B7)', (
   /** @type {any} */ let REAL;
   beforeAll(async () => {
     prev = window.VotSearchData;
-    // @ts-ignore -- a classic script: it sets window.VotSearchData
-    await import('../../../search-data.js');
+    await import('../../search/search-tables.fixture.js');   // sets window.VotSearchData
     REAL = window.VotSearchData;
   });
   beforeEach(() => {

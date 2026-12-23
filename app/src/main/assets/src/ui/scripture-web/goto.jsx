@@ -152,6 +152,8 @@ export function useGoTo(web) {
   const [moved, setMoved] = React.useState(false);
   const [edges, setEdges] = React.useState(/** @type {{ left: any, right: any }} */ ({ left: null, right: null }));
   const inputRef = React.useRef(null);
+  // the names passages go by ("love chapter") are search's words, read when a box first needs them
+  React.useEffect(() => { const E = /** @type {any} */ (window).VotSearchMini; if (isOpen && E && E.readerWords) void E.readerWords(); }, [isOpen]);
   // the box is a dialog: Tab stays in it, and focus goes home when it closes (useFocusTrap,
   // the app's free-global hook; dialog-focus-contract.test.js). Home is where homeRef says: the
   // web once a place is chosen (choose), the opener on Escape (close); else the trap's own, the

@@ -20,8 +20,7 @@ const g = decodeGraph(runInNewContext(readFileSync(ASSET, 'utf8') + ';SCRIPTURE_
 let prev;
 beforeAll(async () => {
   prev = window.VotSearchData;
-  // @ts-ignore -- a classic script: it sets window.VotSearchData
-  await import('../../../search-data.js');
+  await import('../../search/search-tables.fixture.js');   // sets window.VotSearchData
 });
 afterAll(() => { window.VotSearchData = prev; });
 afterEach(() => { delete globalThis.resolveVerseText; });

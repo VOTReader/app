@@ -269,6 +269,8 @@ import { App } from '../app.jsx';
 VotSearchMini.setAlignLexiconSource('search-lexicon.json');
 // Every verse's KJV wording, read beside the reader's edition (search200 fix1 "ed", kjv-twin.js): loaded the same way.
 VotSearchMini.setKjvTwinSource('search-kjv-twin.json');
+// What readers type for what the texts say: synonyms, the names passages go by (search-data.js takeReaderWords).
+VotSearchMini.setReaderWordsSource('search-words.json');
 
 // ── Expose what is read by bare name on window ────────────────────────────────
 // Bridges the ES-module Cluster D to its classic-script consumers (the

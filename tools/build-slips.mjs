@@ -58,7 +58,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
-import { loadCorpus, ASSETS } from './search-bench/corpus.mjs';
+import { loadCorpus, readerWords, ASSETS } from './search-bench/corpus.mjs';
 import { corpusVocabulary, underOtherWord, swaps, movedIn, npmi, slipCredit, lexiconAsset } from './lexicon-lib.mjs';
 
 const OUT = (() => { const i = process.argv.indexOf('--out'); return i > 0 ? process.argv[i + 1] : null; })();
@@ -79,6 +79,7 @@ const MIN_COUNT = 3;
 const MIN_VPAIRS = 2;
 
 loadCorpus();
+await readerWords();
 const g = /** @type {any} */ (globalThis);
 const STOP = g.VotSearchData.STOP_WORDS_TRIMMED;
 const toks = (/** @type {string} */ s) => joinApostropheS(kjvEncode(s));

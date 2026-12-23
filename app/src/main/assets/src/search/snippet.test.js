@@ -362,8 +362,7 @@ describe('search200 B7: marks for what was typed, a run as one, never a dateline
   /** @type {any} */ let REAL;
   beforeAll(async () => {
     prev = window.VotSearchData;
-    // @ts-ignore -- a classic script: it sets window.VotSearchData
-    await import('../../search-data.js');
+    await import('./search-tables.fixture.js');   // sets window.VotSearchData
     REAL = window.VotSearchData;
   });
   beforeEach(() => { window.VotSearchData = REAL; });

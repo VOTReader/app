@@ -108,8 +108,16 @@ export async function engine() {
   // every verse's KJV wording read beside the NKJV (kjv-twin.js), the file the app ships, as the app runs;
   // SEARCH_KJV=off none
   if (E.setKjvTwin) E.setKjvTwin(await kjvTwin(process.env.SEARCH_KJV ?? 'shipped'));
+  await readerWords();
   const meaning = await startMeaning();
   return { E, initMs: Date.now() - t0, meaning };
+}
+
+/** The words a reader types for the texts' own (search-words.json), into the tables the search reads. */
+export async function readerWords() {
+  loadCorpus();
+  const { takeReaderWords } = await import(pathToFileURL(path.join(ASSETS, 'src/search/search-data.js')).href);
+  takeReaderWords(JSON.parse(fs.readFileSync(path.join(ASSETS, 'search-words.json'), 'utf8')));
 }
 
 /** The KJV wording the app ships (search-kjv-twin.json), parsed; null for 'off'. */

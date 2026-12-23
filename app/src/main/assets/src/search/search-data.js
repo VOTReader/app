@@ -80,6 +80,57 @@ export function searchData() {
   return spanish ? spanishView(base) : base;
 }
 
+/* THE READER'S WORDS (2026-12-23): what is typed for what the texts say, in search-words.json at the assets root, read
+   beside the index and never at boot. `synonyms` go both ways (a word in two groups reads the last; 'lord', 'god' and
+   'father' are in none, being in every search); `passages` are the names a passage goes by. */
+/** The longest a search waits for the file, once. */
+const WORDS_WAIT_MS = 2000;
+/** @type {string|null} */ let wordsFile = null;
+/** @type {Promise<void>|null} */ let wordsLoad = null;
+/** Name the file (ui/_entry-d.js). @param {string|null} url */
+export function setReaderWordsSource(url) { wordsFile = url; wordsLoad = null; }
+/** Resolves once the words are in the tables, or a search need wait for them no longer. */
+export function readerWords() {
+  if (!wordsFile || wordsLoad) return wordsLoad || Promise.resolve();
+  const read = fetch(wordsFile).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(takeReaderWords);
+  read.catch(() => { wordsLoad = null; });   // the next search asks again
+  wordsLoad = Promise.race([read.catch(() => {}), new Promise((done) => { setTimeout(done, WORDS_WAIT_MS); })]).then(() => {});
+  return wordsLoad;
+}
+/** "john 14:1-16:33" as a named passage's fields. @param {string} at */
+function passageAt(at) {
+  const m = /^(\S+) (\d+)(?::(\d+))?(?:-(?:(\d+):)?(\d+))?$/.exec(at);
+  if (!m) return null;
+  const verses = !!m[3];
+  const to = m[5] ? Number(m[5]) : null;
+  /** @type {any} */ const p = { bookId: m[1], chapter: Number(m[2]) };
+  if (verses) p.verseStart = Number(m[3]);
+  if (m[4]) p.chapterEnd = Number(m[4]);
+  if (to) { if (verses) p.verseEnd = to; else p.chapterEnd = to; }
+  return p;
+}
+/** Put the file's words into the shared tables. @param {{ synonyms?: string[], passages?: string[][] }} file  a passage: its reference, its names */
+export function takeReaderWords(file) {
+  const D = typeof window !== 'undefined' && window.VotSearchData;
+  if (!D) return;
+  const list = (/** @type {string} */ s) => s.split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
+  const map = bare();
+  for (const line of file.synonyms || []) { const group = list(line); for (const w of group) map[w] = group; }
+  const index = bare();
+  /** @type {any[]} */ const passages = [];
+  for (const [at, names] of file.passages || []) {
+    const p = passageAt(at);
+    if (!p) continue;
+    p.keys = list(names);
+    passages.push(p);
+    for (const k of p.keys) index[k] = p;
+  }
+  D.SYNONYM_MAP = map;
+  D.NAMED_PASSAGES = passages;
+  D.NAMED_PASSAGE_INDEX = index;
+  VIEWS.delete(D);
+}
+
 /* A SPANISH BIBLE IS SEARCHED IN SPANISH (i18n-text-n2, n3; audit 2026-11-23). With the Reina-Valera picked, a
    Spanish query ran through the English tables alone: "el", "es" and "mi" counted as words a verse must hold,
    "pastor" was searched as "shepherd" too, and "Ez 37" opened Ezra. While the edition searched is Spanish, every

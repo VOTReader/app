@@ -1,5 +1,5 @@
 /* ═════════════════════════════════════════════════════════════════════════
-   VotReader Search Data — named passages, synonyms, abbreviations, stop words
+   VotReader Search Data — abbreviations, stop words, collections (the named passages and synonyms: search-words.json)
    Exposed as window.VotSearchData. Pure data, no logic. Safe to reload.
 ═════════════════════════════════════════════════════════════════════════ */
 (function () {
@@ -273,260 +273,6 @@ var BOOK_DISPLAY = {
   revelation:'Revelation'
 };
 
-// ─── Named passages (~130 — exhaustive) ───
-// { query keys: } → { bookId, chapter, verseStart?, verseEnd?, chapterEnd? }
-// Multi-chapter ranges use chapterEnd. Multi-verse uses verseStart + verseEnd.
-var NAMED_PASSAGES = [
-  // ─── NT narrative ───
-  { keys:['sermon on the mount','sermon mount'],                          bookId:'matthew',       chapter:5,  chapterEnd:7 },
-  { keys:['beatitudes'],                                                   bookId:'matthew',       chapter:5,  verseStart:3,  verseEnd:12 },
-  { keys:["lord's prayer",'lords prayer','our father','pater noster'],     bookId:'matthew',       chapter:6,  verseStart:9,  verseEnd:13 },
-  { keys:['golden rule'],                                                  bookId:'matthew',       chapter:7,  verseStart:12 },
-  { keys:['great commission'],                                             bookId:'matthew',       chapter:28, verseStart:18, verseEnd:20 },
-  { keys:['good samaritan','parable good samaritan'],                      bookId:'luke',          chapter:10, verseStart:25, verseEnd:37 },
-  { keys:['prodigal son','parable prodigal son'],                          bookId:'luke',          chapter:15, verseStart:11, verseEnd:32 },
-  { keys:['rich young ruler'],                                             bookId:'matthew',       chapter:19, verseStart:16, verseEnd:30 },
-  { keys:['good shepherd'],                                                bookId:'john',          chapter:10, verseStart:1,  verseEnd:18 },
-  { keys:['bread of life'],                                                bookId:'john',          chapter:6 },
-  { keys:['i am statements','i am sayings'],                               bookId:'john',          chapter:6 },
-  { keys:['upper room discourse','farewell discourse'],                    bookId:'john',          chapter:13, chapterEnd:17 },
-  { keys:['vine and branches','true vine','i am the vine'],                                bookId:'john',          chapter:15 },
-  { keys:['high priestly prayer'],                                         bookId:'john',          chapter:17 },
-  { keys:['olivet discourse'],                                             bookId:'matthew',       chapter:24, chapterEnd:25 },
-  { keys:['seven woes','woes pharisees'],                                  bookId:'matthew',       chapter:23 },
-  { keys:['passion narrative'],                                            bookId:'matthew',       chapter:26, chapterEnd:27 },
-  { keys:['last supper'],                                                  bookId:'matthew',       chapter:26, verseStart:17, verseEnd:30 },
-  { keys:['garden of gethsemane','gethsemane'],                            bookId:'matthew',       chapter:26, verseStart:36, verseEnd:46 },
-  { keys:['crucifixion'],                                                  bookId:'matthew',       chapter:27, verseStart:27 },
-  { keys:['resurrection'],                                                 bookId:'matthew',       chapter:28 },
-  { keys:['road to emmaus','emmaus road'],                                 bookId:'luke',          chapter:24, verseStart:13, verseEnd:35 },
-  { keys:['doubting thomas'],                                              bookId:'john',          chapter:20, verseStart:24, verseEnd:29 },
-  { keys:['great catch of fish','miraculous catch'],                       bookId:'john',          chapter:21, verseStart:1,  verseEnd:14 },
-  { keys:['transfiguration'],                                              bookId:'matthew',       chapter:17, verseStart:1,  verseEnd:13 },
-  { keys:['born again','nicodemus'],                                       bookId:'john',          chapter:3,  verseStart:1,  verseEnd:21 },
-  { keys:['lost sheep','parable of the lost sheep'],                       bookId:'luke',          chapter:15, verseStart:3,  verseEnd:7 },
-  { keys:['lost coin','parable of the lost coin'],                         bookId:'luke',          chapter:15, verseStart:8,  verseEnd:10 },
-  { keys:["lord's supper",'lords supper'],                                 bookId:'1corinthians',  chapter:11, verseStart:20, verseEnd:34 },
-  { keys:['walking on water','jesus walks on water','jesus walking on water'], bookId:'matthew',       chapter:14, verseStart:22, verseEnd:33 },
-  { keys:['feeding of the 5000','feeding five thousand','feeding 5000'],   bookId:'matthew',       chapter:14, verseStart:13, verseEnd:21 },
-  { keys:['feeding of the 4000','feeding four thousand'],                  bookId:'matthew',       chapter:15, verseStart:32, verseEnd:39 },
-  { keys:['nativity','birth of jesus','birth of christ'],                  bookId:'luke',          chapter:2,  verseStart:1,  verseEnd:20 },
-  { keys:['wise men','magi','visit of the magi'],                          bookId:'matthew',       chapter:2,  verseStart:1,  verseEnd:12 },
-  { keys:['flight to egypt','flight into egypt'],                          bookId:'matthew',       chapter:2,  verseStart:13, verseEnd:23 },
-  { keys:['baptism of jesus','baptism of christ'],                         bookId:'matthew',       chapter:3,  verseStart:13, verseEnd:17 },
-  { keys:['temptation of christ','temptation of jesus'],                   bookId:'matthew',       chapter:4,  verseStart:1,  verseEnd:11 },
-  { keys:['wedding at cana','water into wine'],                            bookId:'john',          chapter:2,  verseStart:1,  verseEnd:11 },
-  { keys:['woman at the well','samaritan woman'],                          bookId:'john',          chapter:4,  verseStart:1,  verseEnd:42 },
-  { keys:['raising of lazarus','lazarus raised'],                          bookId:'john',          chapter:11 },
-  { keys:['triumphal entry','palm sunday'],                                bookId:'matthew',       chapter:21, verseStart:1,  verseEnd:11 },
-  { keys:['pentecost','day of pentecost'],                                 bookId:'acts',          chapter:2 },
-  { keys:['conversion of saul','damascus road','saul conversion'],         bookId:'acts',          chapter:9,  verseStart:1,  verseEnd:19 },
-  { keys:['macedonian call'],                                              bookId:'acts',          chapter:16, verseStart:6,  verseEnd:10 },
-  { keys:['shipwreck','paul shipwreck'],                                   bookId:'acts',          chapter:27 },
-  { keys:['widows mite',"widow's mite"],                                   bookId:'mark',          chapter:12, verseStart:41, verseEnd:44 },
-  { keys:['sheep and goats','separating sheep goats'],                     bookId:'matthew',       chapter:25, verseStart:31, verseEnd:46 },
-  { keys:['parable of the sower','sower parable'],                         bookId:'matthew',       chapter:13, verseStart:1,  verseEnd:23 },
-  { keys:['parable of the talents','talents parable'],                     bookId:'matthew',       chapter:25, verseStart:14, verseEnd:30 },
-  { keys:['parable of the ten virgins','ten virgins','wise and foolish virgins'],                     bookId:'matthew',       chapter:25, verseStart:1,  verseEnd:13 },
-
-  // ─── NT doctrine ───
-  { keys:['armor of god','whole armor of god','armour of god','whole armour of god'], bookId:'ephesians',     chapter:6,  verseStart:10, verseEnd:18 },
-  { keys:['fruit of the spirit','fruits of the spirit'],                   bookId:'galatians',     chapter:5,  verseStart:22, verseEnd:23 },
-  { keys:['works of the flesh','fruits of the flesh'],                     bookId:'galatians',     chapter:5,  verseStart:19, verseEnd:21 },
-  { keys:['love chapter','charity chapter','chapter on love'],             bookId:'1corinthians',  chapter:13 },
-  { keys:['faith chapter','hall of faith'],                                bookId:'hebrews',       chapter:11 },
-  { keys:['roman road','romans road','road to salvation'],                 bookId:'romans',        chapter:3,  verseStart:23 },
-  { keys:['gifts of the spirit','spiritual gifts'],                        bookId:'1corinthians',  chapter:12 },
-  { keys:['body of christ'],                                               bookId:'1corinthians',  chapter:12, verseStart:12, verseEnd:27 },
-  { keys:['mind of christ'],                                               bookId:'1corinthians',  chapter:2,  verseStart:16 },
-  { keys:['new creation'],                                                 bookId:'2corinthians',  chapter:5,  verseStart:17 },
-  { keys:['predestination'],                                               bookId:'romans',        chapter:8,  verseStart:28, verseEnd:30 },
-  { keys:['justification by faith'],                                       bookId:'romans',        chapter:5 },
-  { keys:['all things work together','romans 8','nothing can separate','more than conquerors'], bookId:'romans', chapter:8 },
-  { keys:['philippian hymn','philippians hymn','kenosis hymn'],            bookId:'philippians',   chapter:2,  verseStart:5,  verseEnd:11 },
-  { keys:['colossian hymn','christ hymn'],                                 bookId:'colossians',    chapter:1,  verseStart:15, verseEnd:20 },
-  { keys:['household code','household codes'],                             bookId:'ephesians',     chapter:5,  verseStart:22, verseEnd:33 },
-  { keys:['faith without works'],                                          bookId:'james',         chapter:2 },
-  { keys:['tongue is a fire','taming the tongue'],                         bookId:'james',         chapter:3 },
-
-  // ─── OT narrative (Genesis) ───
-  { keys:['creation story','in the beginning'],                            bookId:'genesis',       chapter:1 },
-  { keys:['fall of man','fall','the fall','garden of eden','adam and eve'], bookId:'genesis',      chapter:3 },
-  { keys:['cain and abel'],                                                bookId:'genesis',       chapter:4 },
-  { keys:['noahs ark',"noah's ark",'the flood','noah and the flood'],      bookId:'genesis',       chapter:6,  chapterEnd:9 },
-  { keys:['creation','creation account','days of creation'],             bookId:'genesis',       chapter:1,  chapterEnd:2 },
-  { keys:['tower of babel'],                                               bookId:'genesis',       chapter:11 },
-  { keys:['call of abraham','abraham called'],                             bookId:'genesis',       chapter:12 },
-  { keys:['covenant with abraham','abrahamic covenant'],                   bookId:'genesis',       chapter:15 },
-  { keys:['binding of isaac','akedah','sacrifice of isaac'],               bookId:'genesis',       chapter:22 },
-  { keys:['jacobs ladder',"jacob's ladder"],                               bookId:'genesis',       chapter:28, verseStart:10, verseEnd:22 },
-  { keys:['wrestling with the angel','jacob wrestling'],                   bookId:'genesis',       chapter:32, verseStart:22 },
-  { keys:["joseph's coat",'josephs coat','coat of many colors'],           bookId:'genesis',       chapter:37 },
-  { keys:['joseph in egypt'],                                              bookId:'genesis',       chapter:39, chapterEnd:50 },
-  { keys:['sodom and gomorrah'],                                           bookId:'genesis',       chapter:19 },
-
-  // ─── OT narrative (Exodus-Deuteronomy) ───
-  { keys:['moses in the basket','baby moses'],                             bookId:'exodus',        chapter:2,  verseStart:1,  verseEnd:10 },
-  { keys:['burning bush'],                                                 bookId:'exodus',        chapter:3 },
-  { keys:['ten plagues','plagues of egypt'],                               bookId:'exodus',        chapter:7,  chapterEnd:12 },
-  { keys:['passover'],                                                     bookId:'exodus',        chapter:12 },
-  { keys:['red sea crossing','parting of the red sea'],                    bookId:'exodus',        chapter:14 },
-  { keys:['manna from heaven','manna'],                                    bookId:'exodus',        chapter:16 },
-  { keys:['ten commandments','decalogue'],                                 bookId:'exodus',        chapter:20, verseStart:1,  verseEnd:17 },
-  { keys:['golden calf'],                                                  bookId:'exodus',        chapter:32 },
-  { keys:['tabernacle'],                                                   bookId:'exodus',        chapter:25 },
-  { keys:['shema','hear o israel'],                                        bookId:'deuteronomy',   chapter:6,  verseStart:4,  verseEnd:9 },
-  { keys:['priestly blessing','aaronic blessing'],                         bookId:'numbers',       chapter:6,  verseStart:24, verseEnd:26 },
-  { keys:['twelve spies','spies canaan'],                                  bookId:'numbers',       chapter:13 },
-  { keys:["balaams donkey","balaam's donkey",'balaam'],                    bookId:'numbers',       chapter:22 },
-
-  // ─── OT narrative (Joshua-Kings) ───
-  { keys:['walls of jericho','jericho'],                                   bookId:'joshua',        chapter:6 },
-  { keys:['deborah and barak'],                                            bookId:'judges',        chapter:4 },
-  { keys:["gideons fleece","gideon's fleece",'gideon'],                    bookId:'judges',        chapter:6 },
-  { keys:['samson and delilah','samson'],                                  bookId:'judges',        chapter:16 },
-  { keys:['ruth and boaz','ruth boaz'],                                    bookId:'ruth',          chapter:2 },
-  { keys:["hannah's prayer",'hannahs prayer'],                             bookId:'1samuel',       chapter:2,  verseStart:1,  verseEnd:10 },
-  { keys:["samuels call","samuel's call"],                                 bookId:'1samuel',       chapter:3 },
-  { keys:['saul anointed','anointing of saul'],                            bookId:'1samuel',       chapter:10 },
-  { keys:['david and goliath'],                                            bookId:'1samuel',       chapter:17 },
-  { keys:['david and jonathan'],                                           bookId:'1samuel',       chapter:18 },
-  { keys:['david and bathsheba'],                                          bookId:'2samuel',       chapter:11 },
-  { keys:["absaloms rebellion","absalom's rebellion"],                     bookId:'2samuel',       chapter:15 },
-  { keys:["solomons wisdom","solomon's wisdom"],                           bookId:'1kings',        chapter:3 },
-  { keys:['temple dedication'],                                            bookId:'1kings',        chapter:8 },
-  { keys:['queen of sheba'],                                               bookId:'1kings',        chapter:10 },
-  { keys:['elijah on mount carmel','prophets of baal'],                    bookId:'1kings',        chapter:18 },
-  { keys:["elijahs chariot","elijah's chariot",'chariot of fire'],         bookId:'2kings',        chapter:2 },
-  { keys:["elishas mantle","elisha's mantle"],                             bookId:'2kings',        chapter:2 },
-  { keys:['naaman the leper','naaman'],                                    bookId:'2kings',        chapter:5 },
-  { keys:["hezekiahs prayer","hezekiah's prayer"],                         bookId:'2kings',        chapter:19 },
-  { keys:["josiahs reforms","josiah's reforms"],                           bookId:'2kings',        chapter:23 },
-  { keys:['fall of jerusalem'],                                            bookId:'2kings',        chapter:25 },
-
-  // ─── OT prophetic ───
-  { keys:['shepherd psalm','psalm 23',"lord is my shepherd"],              bookId:'psalms',        chapter:23 },
-  { keys:['psalm 1','blessed is the man'],                                 bookId:'psalms',        chapter:1 },
-  { keys:['psalm 51','create in me a clean heart'],                        bookId:'psalms',        chapter:51 },
-  { keys:['psalm 91','he who dwells'],                                     bookId:'psalms',        chapter:91 },
-  { keys:['psalm 119'],                                                    bookId:'psalms',        chapter:119 },
-  { keys:['psalm 139','fearfully and wonderfully made'],                   bookId:'psalms',        chapter:139 },
-  { keys:['suffering servant','isaiah 53'],                                bookId:'isaiah',        chapter:53 },
-  { keys:['emmanuel prophecy','virgin birth prophecy','isaiah 7'],         bookId:'isaiah',        chapter:7,  verseStart:14 },
-  { keys:['for unto us a child is born','isaiah 9'],                       bookId:'isaiah',        chapter:9,  verseStart:6,  verseEnd:7 },
-  { keys:['throne room vision','isaiah 6','holy holy holy'],               bookId:'isaiah',        chapter:6 },
-  { keys:['valley of dry bones','dry bones'],                              bookId:'ezekiel',       chapter:37 },
-  { keys:['son of man vision','daniel 7'],                                 bookId:'daniel',        chapter:7 },
-  { keys:['seventy weeks','70 weeks'],                                     bookId:'daniel',        chapter:9,  verseStart:24, verseEnd:27 },
-  { keys:['fiery furnace','shadrach meshach abednego'],                    bookId:'daniel',        chapter:3 },
-  { keys:['lions den',"lion's den",'daniel in the lions den'],             bookId:'daniel',        chapter:6 },
-  { keys:['writing on the wall','mene mene tekel'],                        bookId:'daniel',        chapter:5 },
-  { keys:['jonah and the fish','jonah and the whale'],                     bookId:'jonah',         chapter:1 },
-  { keys:['valley of decision'],                                           bookId:'joel',          chapter:3,  verseStart:14 },
-
-  // ─── Revelation ───
-  { keys:['armageddon'],                                                   bookId:'revelation',    chapter:16, verseStart:12, verseEnd:16 },
-  { keys:['four horsemen','4 horsemen','horsemen apocalypse','four horsemen of the apocalypse'],             bookId:'revelation',    chapter:6 },
-  { keys:['seven seals','7 seals'],                                        bookId:'revelation',    chapter:6 },
-  { keys:['seven trumpets','7 trumpets'],                                  bookId:'revelation',    chapter:8,  chapterEnd:11 },
-  { keys:['seven bowls','7 bowls','seven vials','seven plagues revelation'], bookId:'revelation',  chapter:16 },
-  { keys:['woman and dragon','woman clothed with the sun'],                bookId:'revelation',    chapter:12 },
-  { keys:['two witnesses'],                                                bookId:'revelation',    chapter:11,  verseStart:1,  verseEnd:14 },
-  { keys:['mark of the beast','666'],                                      bookId:'revelation',    chapter:13 },
-  { keys:['whore of babylon','harlot babylon','mystery babylon'],          bookId:'revelation',    chapter:17 },
-  { keys:['millennial reign','1000 year reign','millennium'],              bookId:'revelation',    chapter:20 },
-  { keys:['great white throne','white throne judgment'],                   bookId:'revelation',    chapter:20, verseStart:11 },
-  { keys:['new jerusalem','holy city'],                                    bookId:'revelation',    chapter:21 },
-  { keys:['tree of life'],                                                 bookId:'revelation',    chapter:22,  verseStart:1,  verseEnd:5 }
-];
-
-// Flatten to lookup: every key → passage entry
-var NAMED_PASSAGE_INDEX = {};
-for (var _np = 0; _np < NAMED_PASSAGES.length; _np++) {
-  var _entry = NAMED_PASSAGES[_np];
-  for (var _k = 0; _k < _entry.keys.length; _k++) {
-    NAMED_PASSAGE_INDEX[_entry.keys[_k].toLowerCase()] = _entry;
-  }
-}
-
-// ─── Synonym expansion (scripture-aware, bi-directional) ───
-// Each group: a token matches any member; query is expanded to include all.
-var SYNONYM_GROUPS = [
-  ['mercy','compassion','pity','loving-kindness','lovingkindness','chesed'],
-  ['love','charity','agape'],
-  ['flesh','body','carnal','carnality'],
-  ['spirit','ruach','pneuma','ghost'],
-  ['word','logos','rhema'],
-  // NOTE: the generic words 'lord' / 'god' / 'father' were intentionally trimmed
-  // from these two name groups — they are far too common to expand every query
-  // into the full set of messianic / deity names. The name<->name synonyms stay.
-  ['yahushua','yeshua','yahshua','yahusha','yeshu','jesus','christ','messiah'],
-  ['yahuwah','yahweh','yhwh','jehovah','elohim','adonai'],
-  // Names the KJV's New Testament spells from the Greek, and Immanuel as the Volumes
-  // write it (search audit 2026-09-27: "Elias" and "Esaias" found nothing).
-  ['elijah','elias'],
-  ['isaiah','esaias'],
-  ['jonah','jonas'],
-  ['jeremiah','jeremias','jeremy'],
-  ['elisha','eliseus'],
-  ['hosea','osee'],
-  ['zion','sion'],
-  ['immanuel','emmanuel','immanu el'],
-  ['holy spirit','holy ghost','ruach hakodesh','comforter','advocate','helper'],
-  ['heaven','heavens','paradise','celestial'],
-  ['hell','sheol','hades','gehenna','grave','pit','lake of fire'],
-  // "adversary" is the enemy group's alone (a word in two groups read only the last; search200 bugcheck #8)
-  ['satan','devil','accuser','lucifer','dragon','serpent'],
-  ['angel','angels','messenger','heavenly host'],
-  ['prayer','supplication','intercession','petition'],
-  ['sin','iniquity','transgression','trespass','wickedness'],
-  ['salvation','saved','redemption','deliverance'],
-  ['faith','belief','trust'],
-  ['repent','repentance','turn','return'],
-  ['forgive','forgiveness','pardon','remission'],
-  ['resurrection','raised','rising','rose again'],
-  ['righteous','righteousness','just','justified','justification'],
-  ['gospel','good news','evangel'],
-  ['kingdom','reign','dominion'],
-  ['sabbath','rest','shabbat'],
-  ['commandment','law','torah','precept','statute','ordinance'],
-  ['prophet','prophecy','prophesy','seer'],
-  ['temple','sanctuary','tabernacle','house of god'],
-  ['sacrifice','offering','oblation'],
-  ['covenant','testament','pact'],
-  ['anxious','anxiety','worry','worried','fear','fearful','afraid'],
-  ['joy','joyful','rejoice','gladness'],
-  ['peace','shalom','tranquility'],
-  ['grace','favor','unmerited favor'],
-  ['truth','veracity','verity'],
-  ['wisdom','understanding','knowledge','discernment'],
-  ['heart','soul','mind','inner being'],
-  ['light','illumination','brightness'],
-  ['darkness','dark','shadow','night'],
-  ['water','waters','sea','ocean'],
-  ['fire','flame','burning'],
-  ['blood','lifeblood'],
-  ['bread','loaf','manna'],
-  ['wine','vine','cup'],
-  ['sheep','flock','lamb'],
-  ['shepherd','pastor'],
-  ['wolf','wolves','beast','beasts'],
-  ['enemy','foe','adversary'],
-  ['friend','brother','neighbor'],
-  ['king','ruler','monarch','sovereign'],
-  ['servant','slave','bondservant','handmaid'],
-  ['nation','gentile','heathen','pagan'],
-  ['end times','last days','end of age','end of the world','tribulation','apocalypse','eschaton']
-];
-
-var SYNONYM_MAP = {};
-for (var _sg = 0; _sg < SYNONYM_GROUPS.length; _sg++) {
-  var _group = SYNONYM_GROUPS[_sg];
-  for (var _gi = 0; _gi < _group.length; _gi++) {
-    SYNONYM_MAP[_group[_gi].toLowerCase()] = _group;
-  }
-}
-
 // ─── Simple Porter-style stemmer (compact, tailored for scripture English) ───
 // Strips common inflections: plurals, -ing, -ed, -ly, -ness, -ment, -tion, -ation.
 function stemWord(w) {
@@ -663,7 +409,7 @@ function _bare(o) { return Object.assign(Object.create(null), o); }
 window.VotSearchData = {
   STOP_WORDS: STOP_WORDS,
   STOP_WORDS_TRIMMED: STOP_WORDS_TRIMMED,
-  SYNONYM_MAP: _bare(SYNONYM_MAP),   // SR4: scripture-aware synonym expansion (opt-in via settings.searchSynonyms)
+  SYNONYM_MAP: _bare({}),   // filled from search-words.json, as the named passages are (src/search/search-data.js takeReaderWords)
   BOOK_ABBREVS: _bare(BOOK_ABBREVS),
   BOOK_NAMES_ES: _bare(BOOK_NAMES_ES),
   BOOK_ABBREVS_ES: _bare(BOOK_ABBREVS_ES),
@@ -673,8 +419,8 @@ window.VotSearchData = {
   NAME_FORMS_ES: _bare(NAME_FORMS_ES),
   NAME_ARTICLES_ES: NAME_ARTICLES_ES,
   BOOK_DISPLAY: _bare(BOOK_DISPLAY),
-  NAMED_PASSAGES: NAMED_PASSAGES,
-  NAMED_PASSAGE_INDEX: _bare(NAMED_PASSAGE_INDEX),
+  NAMED_PASSAGES: [],
+  NAMED_PASSAGE_INDEX: _bare({}),
   WORD_NUMS: _bare(WORD_NUMS),
   ROMAN_NUMS: _bare(ROMAN_NUMS),
   VOLUME_COLLECTIONS: VOLUME_COLLECTIONS,

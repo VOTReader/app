@@ -15,8 +15,7 @@ describe('whyMatched: why a card is there', () => {
   /** @type {any} */ let REAL;
   beforeAll(async () => {
     prev = window.VotSearchData;
-    // @ts-ignore -- a classic script: it sets window.VotSearchData
-    await import('../../search-data.js');
+    await import('./search-tables.fixture.js');   // sets window.VotSearchData
     REAL = window.VotSearchData;
   });
   beforeEach(() => { window.VotSearchData = REAL; });

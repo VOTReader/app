@@ -10,8 +10,7 @@ import { snippet, snippetAt, highlightSpans, morePlaces } from '../../search/sni
 /** @type {any} */ let prevData;
 beforeAll(async () => {
   prevData = window.VotSearchData;
-  // @ts-ignore -- a classic script: it sets window.VotSearchData (the synonym table: shepherd, pastor)
-  await import('../../../search-data.js');
+  await import('../../search/search-tables.fixture.js');   // sets window.VotSearchData
 });
 afterAll(() => { window.VotSearchData = prevData; });
 beforeEach(() => {

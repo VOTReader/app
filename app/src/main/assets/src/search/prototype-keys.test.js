@@ -25,8 +25,7 @@ const GLOBALS = {
 let prev;
 beforeAll(async () => {
   prev = window.VotSearchData;
-  // @ts-ignore -- a classic script: it sets window.VotSearchData
-  await import('../../search-data.js');
+  await import('./search-tables.fixture.js');   // sets window.VotSearchData
   for (const k of Object.keys(GLOBALS)) /** @type {any} */ (globalThis)[k] = /** @type {any} */ (GLOBALS)[k];
   await VotSearchMini.init();
 });

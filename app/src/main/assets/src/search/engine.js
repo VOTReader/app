@@ -36,7 +36,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import MiniSearch from './vendor/minisearch.js';
-import { searchData, setSearchEdition } from './search-data.js';
+import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
 import { buildMiniSearchOptions, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
 import { parseReference, fuzzyBookSuggest, levenshtein } from './ref-parser.js';
@@ -2391,6 +2391,7 @@ function init(options) {
   if (!opts.background && paceIdle) { paceIdle = false; if (hurryTurn) hurryTurn(); }
   loadAlignLexicon(true); // beside the corpora (B7): a text search waits for it, not the build
   loadKjvTwin(true); // the KJV wording too (kjv-twin.js), waited for the same way
+  void readerWords(); // and what readers type for what the texts say (search-data.js)
   // One build at a time (each swaps in its index): this call is looked at again when it ends.
   // A build for this edition that fails fails this call; one for another edition does not.
   if (building) return buildingFor === code ? building.then(() => init(opts)) : building.then(() => init(opts), () => init(opts));
@@ -2533,6 +2534,7 @@ async function searchWords(query, options) {
      because "the index was not built" is otherwise satisfied by a search() that
      stopped building for everything. */
   query = expandContractions(query);
+  await readerWords(); // the named passages it may be: a small file, waited for once
   setSearchEdition(editionOf(options)); // a Spanish edition reads its own small words, synonyms and books (search-data.js)
   let parsed = readReference(query, { corpus });
   if (!parsed) return { parsed: null, results: [] };
@@ -3126,4 +3128,9 @@ export const VotSearchMini = {
   // (setKjvTwinSource, ui/_entry-d.js); the benchmark and tests set one directly (setKjvTwin, parsed: parseKjvTwin)
   setKjvTwin,
   setKjvTwinSource,
+  // what readers type for what the texts say (search-data.js): the app names its file, the benchmark gives the words;
+  // readerWords() loads them for a box that reads named passages without a search (the Scripture Web's)
+  setReaderWordsSource,
+  setReaderWords: takeReaderWords,
+  readerWords,
 };
