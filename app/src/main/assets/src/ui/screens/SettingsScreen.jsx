@@ -344,9 +344,12 @@ function SkipStepRow({ value, onChange }) {
   const sec = clamp(value);
   /** Text in the box while it is being typed in; null = showing the setting. */
   const [typed, setTyped] = React.useState(/** @type {string | null} */ (null));
+  /** The new length for a screen reader, from the first change on: the press stays on − or +, which say only their names. */
+  const [said, setSaid] = React.useState('');
   const set = (/** @type {number} */ n) => {
     const next = clamp(n);
     AudioPlayer.setSkipSeconds(next);
+    setSaid(next + ' seconds');
     if (next !== sec) onChange(next);
   };
   const commit = () => {
@@ -364,7 +367,7 @@ function SkipStepRow({ value, onChange }) {
         <span className="ui-stepper" role="group" aria-labelledby="settings-skip-label">
           <button type="button" aria-label="Shorter skip" disabled={sec <= lo}
             onClick={() => set(Math.ceil(sec / SKIP_STEP_BY) * SKIP_STEP_BY - SKIP_STEP_BY)}><UiIcon name="minus" size="sm" /></button>
-          <input type="number" inputMode="numeric" className="settings-step-input" aria-label="Skip seconds"
+          <input type="number" inputMode="numeric" className="settings-step-input" aria-label="Skip length in seconds"
             min={lo} max={hi} step={1} value={typed === null ? String(sec) : typed}
             onFocus={() => setTyped('')} placeholder={String(sec)}
             onChange={(e) => setTyped(e.target.value)} onBlur={commit}
@@ -375,6 +378,7 @@ function SkipStepRow({ value, onChange }) {
           <span className="settings-step-unit" aria-hidden="true">s</span>
           <button type="button" aria-label="Longer skip" disabled={sec >= hi}
             onClick={() => set(Math.floor(sec / SKIP_STEP_BY) * SKIP_STEP_BY + SKIP_STEP_BY)}><UiIcon name="plus" size="sm" /></button>
+          <span className="sr-only" aria-live="polite">{said}</span>
         </span>
       </div>
     </div>

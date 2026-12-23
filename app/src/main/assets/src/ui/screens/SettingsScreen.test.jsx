@@ -541,10 +541,13 @@ describe('Listening group', () => {
     const labels = groupRowLabels('Listening');
     expect(labels.indexOf('Skip length')).toBe(labels.indexOf('Speed') + 1);
     const r = row('Skip length');
-    const box = within(r).getByRole('spinbutton', { name: 'Skip seconds' });
+    const box = within(r).getByRole('spinbutton', { name: 'Skip length in seconds' });
     expect(box.value).toBe('10');
+    const said = r.querySelector('[aria-live="polite"]');
+    expect(said.textContent).toBe('');
     fireEvent.click(within(r).getByRole('button', { name: 'Longer skip' }));
     expect(onSetting).toHaveBeenLastCalledWith('skipSeconds', 15);
+    expect(said.textContent).toBe('15 seconds');   // access (12-23): the press said nothing to a screen reader
     fireEvent.click(within(r).getByRole('button', { name: 'Shorter skip' }));
     expect(onSetting).toHaveBeenLastCalledWith('skipSeconds', 5);
     fireEvent.focus(box);
