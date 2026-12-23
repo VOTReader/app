@@ -72,6 +72,7 @@
     "useSongKeep": "read as a free global by AudioSongsScreen.jsx (lazy bundles e-h until lz1 folded them into d, 2026-10-13); its tests stub the global. Converting is a follow-up that rewrites those tests first."
   },
   "stores/_entry-b.js": {
+    "JournalHelpers": "vitest.setup.js imports EntryDate, so importing it there would load journal-helpers and the stores behind it before any test file's vi.mock could replace their dependencies",
     "ReadingStatsStore": "vitest.setup.js imports use-read-tracker, so importing it there would load reading-stats-store -> cached-store before any test file's vi.mock could replace their dependencies"
   }
 }

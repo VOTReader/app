@@ -13,7 +13,9 @@
  * The rule: a module in two or more of b/c/d holds no module-scope state.
  * Shared state goes through utils/shared-state.js (one object on
  * window.__votShared for every copy), or the consumer in the other bundle
- * calls bundle-b's window global instead of importing the module.
+ * calls bundle-b's window global instead of importing the module, or the
+ * module is lent (tools/esbuild-lent.mjs): bundle-d's import of it is then a
+ * read of bundle-b's copy, and it stands in b alone.
  *
  * WHAT COUNTS AS STATE (comments stripped first; module scope = column 0,
  * and the body of a top-level IIFE, `(function () { ... })()` or
@@ -37,6 +39,7 @@
 import { readFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lent } from './esbuild-lent.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = 'app/src/main/assets/src/';
@@ -49,7 +52,6 @@ export const ALLOWED = {
   'utils/word-count.js': 'a WeakMap memo of a pure count: each copy fills it with the same values',
   'utils/fold-accents.js': 'a Map memo of a pure per-character accent fold: each copy fills the same values',
   'utils/device-word.js': 'a memo of a pure read of the pointer and screen size: each copy decides the same word for the same device',
-  'stores/idb-chunks.js': 'the generation counter only salts ids that also carry Date.now and Math.random, and the told-inexact set only dedupes a warning (a second copy can warn once more); d\'s copy serves thumb-store',
 };
 
 /** Strip comments, keep strings and line breaks (so line numbers and column 0 survive). @param {string} src */
@@ -163,11 +165,12 @@ export function moduleState(src) {
   return found;
 }
 
-/** esbuild options from a package.json `esbuild <entry> --flag ...` script, for an in-memory metafile build. @param {string} script */
+/** esbuild options from a package.json `esbuild <entry> --flag ...` script (or `node tools/esbuild-lent.mjs <entry> --flag ...`), for an in-memory metafile build. @param {string} script */
 export function optionsFromScript(script) {
-  const words = script.trim().split(/\s+/);
-  if (words[0] !== 'esbuild') throw new Error('not an esbuild command: ' + script);
-  const o = { entryPoints: [], bundle: false, write: false, metafile: true, logLevel: 'silent', absWorkingDir: ROOT };
+  const lends = /^node tools\/esbuild-lent\.mjs /.test(script.trim());
+  const words = script.trim().split(/\s+/).slice(lends ? 1 : 0);
+  if (!lends && words[0] !== 'esbuild') throw new Error('not an esbuild command: ' + script);
+  const o = { entryPoints: [], bundle: false, write: false, metafile: true, logLevel: 'silent', absWorkingDir: ROOT, ...(lends ? { plugins: [lent()] } : {}) };
   for (const w of words.slice(1)) {
     if (!w.startsWith('--')) { o.entryPoints.push(w); continue; }
     const [flag, ...rest] = w.slice(2).split(/[=:]/);
