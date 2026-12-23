@@ -105,6 +105,25 @@ async function _read() {
   return { have, missing };
 }
 
+/**
+ * Fetch an edition's files through the worker, which has each in its cache before it answers (corpusFirst awaits the put);
+ * one that is there already comes from there.
+ * @param {string} code @returns {Promise<boolean>} whether all of them are on the device now
+ */
+async function _bring(code) {
+  try {
+    for (const url of editionFiles(code)) {
+      const res = await fetch(url);
+      if (res.body && typeof res.body.cancel === 'function') { try { await res.body.cancel(); } catch (_e) { /* done with it */ } }
+      if (!res.ok) return false;
+    }
+    return await _cached(code);
+  } catch (_e) { return false; }
+}
+
+/** The Hebrew and Greek's words are here, or on their way. */
+let _asked = false;
+
 export const OfflineEditions = {
   /** @param {() => void} cb */
   subscribe(cb) { _listeners.add(cb); return () => { _listeners.delete(cb); }; },
@@ -135,17 +154,7 @@ export const OfflineEditions = {
       const todo = missing.slice();
       _set({ phase: todo.length ? 'downloading' : 'complete', have, missing, done: 0, total: todo.length });
       for (const code of todo) {
-        let ok = false;
-        try {
-          for (const url of editionFiles(code)) {
-            const res = await fetch(url);
-            // The worker has put the file in its cache before it answers (corpusFirst awaits the put).
-            if (res.body && typeof res.body.cancel === 'function') { try { await res.body.cancel(); } catch (_e) { /* done with it */ } }
-            if (!res.ok) throw new Error(url + ' ' + res.status);
-          }
-          ok = await _cached(code);
-        } catch (_e) { ok = false; }
-        if (!ok) {
+        if (!(await _bring(code))) {
           const now = await _read();
           _set({ phase: 'stopped', have: now.have, missing: now.missing });
           return _state.phase;
@@ -163,8 +172,18 @@ export const OfflineEditions = {
     return _running;
   },
 
+  /** The rest of the Hebrew and Greek for a reader who is in them: Settings says a pick downloads, and the pick brings
+   *  only their text. Quietly; where the connection goes, the next chapter goes on with it. */
+  async bringWords() {
+    if (_asked || !_supported() || _running) return;
+    _asked = true;
+    if (await _cached('orig')) return;
+    _asked = await _bring('orig');
+    await OfflineEditions.check();
+  },
+
   /** Tests only. */
-  _reset() { _state = { phase: 'unknown', have: [], missing: [], done: 0, total: 0 }; _running = null; _version += 1; },
+  _reset() { _state = { phase: 'unknown', have: [], missing: [], done: 0, total: 0 }; _running = null; _asked = false; _version += 1; },
 };
 
 /* ── The picked edition as the reader sees it (U09.2 / s05.1, id-myweb B 2026-10-23) ──────────────────────────────

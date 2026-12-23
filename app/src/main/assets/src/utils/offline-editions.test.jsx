@@ -132,6 +132,24 @@ describe('OfflineEditions.downloadAll', () => {
     expect(w.fetched).toContain('./src/data/words-3john.js');
   });
 
+  it('a reader in the Hebrew and Greek gets the rest of them quietly, once; a lost connection goes on at the next chapter', async () => {
+    const w = stubWorld({ held: ['web', 'kjv', 'rkjv', 'orig'] });
+    vi.stubGlobal('TRANSLATION_OPTIONS', [...OPTIONS, { id: 'orig', label: 'HEB/GK' }]);
+    let there = false;
+    vi.mocked(globalThis.fetch).mockImplementation(async (url) => {
+      if (!there && /words-job/.test(url)) throw new TypeError('Failed to fetch');
+      w.cached.add(url); return /** @type {any} */ ({ ok: true });
+    });
+    await OfflineEditions.bringWords();
+    expect(OfflineEditions.getState()).toMatchObject({ phase: 'partial', missing: ['orig'] });
+    there = true;
+    await OfflineEditions.bringWords();
+    expect(OfflineEditions.getState()).toMatchObject({ phase: 'complete', missing: [] });
+    vi.mocked(globalThis.fetch).mockClear();
+    await OfflineEditions.bringWords();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
   it('two taps share one run', async () => {
     const w = stubWorld();
     const a = OfflineEditions.downloadAll();

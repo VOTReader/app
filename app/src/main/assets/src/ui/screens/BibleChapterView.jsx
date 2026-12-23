@@ -16,6 +16,7 @@ import { translateVerse, loadTranslation, translationLabel, translationLang, hol
 import { recordingTranslationFor, textForRecording } from '../../utils/audio-text-edition.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
+import { OfflineEditions } from '../../utils/offline-editions.js';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -86,7 +87,8 @@ export function BibleChapterView(props) {
   const shownTranslation = isTranslationLoaded(translation) ? translation : 'nkjv';
   // The Hebrew and Greek on the page: its words' meanings come with it, so a tap finds them there, offline too.
   React.useEffect(() => {
-    if (!inert && shownTranslation === 'orig') OriginalText.load(book.id).catch(() => { /* the sheet asks again */ });
+    if (inert || shownTranslation !== 'orig') return;
+    OriginalText.load(book.id).catch(() => { /* the sheet asks again */ }).then(() => OfflineEditions.bringWords());
   }, [inert, shownTranslation, book.id]);
   // RC.12: the hero line is the only sign of the switch, and a Listen started mid-chapter has it off-screen, so each
   // switch says so once (KJV on, the reader's own edition back on Close). A chapter that opens already switched
