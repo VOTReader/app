@@ -4,6 +4,8 @@
    this, and each gets its own copy: a module two bundles share must hold no state (tools/check-bundle-state.js).
    The Wi-Fi-only switch and its listeners stay in download-gate.js, which only bundle d imports. */
 
+import { isIpad } from './ipad.js';
+
 /** @returns {any} the browser's NetworkInformation, or null */
 export function _connection() {
   if (typeof navigator === 'undefined') return null;
@@ -21,7 +23,7 @@ export function networkType() {
    meaning search's ~45 MB at launch and the next one ~14 MB of song covers, on Data Saver and on mobile data too.
    Such a download goes ahead only on a link that is not metered as far as the browser can tell: the phone app (its
    files are on board), Wi-Fi or Ethernet, or a desktop browser that reports no type. Data Saver, mobile data, and a
-   phone that cannot tell (an iPhone) wait: the meaning files come with the first Search, the covers as they are seen. */
+   phone or tablet that cannot tell (an iPhone, an iPad) wait: the meaning files come with the first Search, the covers as they are seen. */
 const MOBILE_UA = /Mobi|Android|iPhone|iPad|iPod/i;
 /** @returns {boolean} a large background download may start now */
 export function bulkDownloadsOk() {
@@ -33,6 +35,6 @@ export function bulkDownloadsOk() {
   if (typeof navigator === 'undefined') return true;
   const hint = /** @type {any} */ (navigator).userAgentData;
   if (hint && typeof hint.mobile === 'boolean') return !hint.mobile;
-  return !MOBILE_UA.test(String(navigator.userAgent || ''));
+  return !isIpad() && !MOBILE_UA.test(String(navigator.userAgent || ''));
 }
 

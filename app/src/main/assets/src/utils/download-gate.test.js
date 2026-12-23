@@ -125,6 +125,13 @@ describe('bulkDownloadsOk (platform-2)', () => {
     define(navigator, 'userAgent', IPHONE);
     expect(bulkDownloadsOk()).toBe(false);
   });
+  it('an iPad, which says it is a Mac, waits like an iPhone; a Mac goes', () => {
+    define(navigator, 'connection', undefined);
+    define(navigator, 'userAgent', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15');
+    expect(bulkDownloadsOk()).toBe(true);
+    define(navigator, 'maxTouchPoints', 5);
+    expect(bulkDownloadsOk()).toBe(false);
+  });
   it('the client hint wins over the user-agent string', () => {
     define(navigator, 'connection', undefined);
     define(navigator, 'userAgent', DESKTOP);

@@ -67,6 +67,22 @@ describe('InstallSteps: the numbered steps', () => {
     expect(document.querySelector('.install-steps')).toBeNull();
   });
 
+  it('an iPad, which says it is a Mac, is sent to the Share button at its top, not to an iPhone\'s bottom bar', () => {
+    ua = UA.macSafari;
+    Object.defineProperty(window.navigator, 'maxTouchPoints', { configurable: true, value: 5 });
+    try {
+      openRow();
+      expect([...document.querySelectorAll('.install-step-title')].map((x) => x.textContent)).toEqual(['Tap Share', 'Tap Add to Home Screen', 'Tap Add']);
+      expect(document.querySelector('.install-step-note').textContent).toBe('The square with an arrow pointing up, at the top right.');
+      // beside another app its Safari is an iPhone's, the bar at the bottom
+      cleanup();
+      vi.stubGlobal('innerWidth', 507);
+      openRow();
+      expect(document.querySelector('.install-step-title').textContent).toBe('Tap the ••• button');
+      vi.unstubAllGlobals();
+    } finally { delete window.navigator.maxTouchPoints; }
+  });
+
   /* Focus used to go to Done, the first control, at the sheet's foot: a sheet taller than the screen opened
      scrolled to its last step (seen at 200% text, 2026-11-20). The sheet takes focus itself. */
   it('opens at its first step: focus is on the sheet, not on Done at its foot', () => {

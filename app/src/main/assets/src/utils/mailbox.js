@@ -31,6 +31,7 @@
 import { JournalMediaStore } from '../stores/journal-media-store.js';
 import { getBuildVersion, fetchServerBuildVersion } from './build-version.js';
 import { PlatformBridge } from './platform-bridge.js';
+import { isIpad } from './ipad.js';
 
 export const MAIL_URL = 'https://mail.votreader.workers.dev/v1/message';
 export const MAIL_DB = 'votreader-mail';
@@ -281,14 +282,15 @@ function _place(origin, settings) {
   return name;
 }
 
-/** "Chrome 159 on Android", the browser and the system by name and number, nothing finer. @param {string} ua */
-export function browserWords(ua) {
+/** "Chrome 159 on Android", the browser and the system by name and number, nothing finer. An iPad says it is a Mac, so it is asked.
+ * @param {string} ua @param {boolean} [ipad] */
+export function browserWords(ua, ipad = isIpad()) {
   /** @type {[RegExp, string][]} */
   const browsers = [[/\bEdgA?\/(\d+)/, 'Edge'], [/SamsungBrowser\/(\d+)/, 'Samsung Internet'], [/(?:Firefox|FxiOS)\/(\d+)/, 'Firefox'], [/(?:Chrome|CriOS)\/(\d+)/, 'Chrome'], [/Version\/([\d.]+).*Safari/, 'Safari']];
   /** @type {[RegExp, string][]} */
   const systems = [[/iPhone|iPad/, 'iOS'], [/Android/, 'Android'], [/Windows/, 'Windows'], [/Mac OS/, 'Mac'], [/CrOS/, 'ChromeOS'], [/Linux/, 'Linux']];
   const b = browsers.find(([re]) => re.test(ua)), s = systems.find(([re]) => re.test(ua));
-  return (b ? b[1] + ' ' + (/** @type {RegExpExecArray} */ (b[0].exec(ua)))[1] : 'A browser') + (s ? ' on ' + s[1] : '');
+  return (b ? b[1] + ' ' + (/** @type {RegExpExecArray} */ (b[0].exec(ua)))[1] : 'A browser') + (ipad ? ' on iPad' : s ? ' on ' + s[1] : '');
 }
 
 /**

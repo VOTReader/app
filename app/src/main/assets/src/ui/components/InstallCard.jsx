@@ -15,6 +15,7 @@ import { want, claim, canShow, finishedReadings, readOnEarlierDay, isFirstRunSes
 import { installFlow, shouldOffer, earned, noteShown, dismiss, seemsInstalled, markStandalone, hasInstallPrompt, wasInstalled, subscribeInstall, promptInstall } from '../../utils/install-offer.js';
 import { ListRow } from './UiParts.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
+import { isIpad } from '../../utils/ipad.js';
 
 const STATE_KEY = 'vot-install-offer';
 
@@ -57,8 +58,7 @@ function _flow() {
     hasPrompt: hasInstallPrompt(),
     isApk: !!(g.PlatformBridge && g.PlatformBridge.isAndroid),
     standalone: !!(g.StorageHealth && typeof g.StorageHealth._isStandalone === 'function' && g.StorageHealth._isStandalone()),
-    // iPadOS Safari says "Macintosh"; a touch screen gives it away.
-    touchMac: /Macintosh/.test(ua) && (nav.maxTouchPoints || 0) > 1,
+    touchMac: isIpad(nav),
   });
 }
 
@@ -75,6 +75,16 @@ const STEPS = {
     steps: [
       ['install/ios-1.jpg', 'Tap the ••• button', 'At the bottom right. On an older iPhone the Share button is on the bottom bar: tap it and go to step 3.'],
       ['install/ios-2.jpg', 'Tap Share', null],
+      ['install/ios-3.jpg', 'Tap Add to Home Screen', 'Scroll down the list if you do not see it.'],
+      ['install/ios-4.jpg', 'Tap Add', 'VOTReader is now on your home screen.'],
+    ],
+  },
+  /* An iPad keeps Share in the bar at the top; it has no bar at the bottom. */
+  'ipad-safari': {
+    title: 'Add to Home Screen',
+    intro: 'In Safari:',
+    steps: [
+      [null, 'Tap Share', 'The square with an arrow pointing up, at the top right.'],
       ['install/ios-3.jpg', 'Tap Add to Home Screen', 'Scroll down the list if you do not see it.'],
       ['install/ios-4.jpg', 'Tap Add', 'VOTReader is now on your home screen.'],
     ],
@@ -449,7 +459,8 @@ function InstallAsk({ kind, onInstall, onLater, onHave }) {
  * @param {{ flow: keyof typeof STEPS, onDone: () => void, onClose: () => void }} props
  */
 export function InstallSteps({ flow, onDone, onClose }) {
-  const s = STEPS[flow];
+  // side by side with another app its Safari is an iPhone's, the bar at the bottom
+  const s = STEPS[flow === 'ios-safari' && isIpad() && window.innerWidth >= 600 ? 'ipad-safari' : flow];
   const trapRef = useFocusTrap(!!s);
   const id = React.useId();
   useModalRegistry({ id: 'install-steps:' + id, dismiss: onClose, active: !!s });

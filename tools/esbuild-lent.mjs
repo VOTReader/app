@@ -37,6 +37,7 @@ export const LENT = [
   'utils/format-bytes.js',
   'utils/hl-keys.js',
   'utils/import-validators.js',
+  'utils/ipad.js',
   'utils/keep-line.js',
   'utils/landing-mark.js',
   'utils/list-find.js',
