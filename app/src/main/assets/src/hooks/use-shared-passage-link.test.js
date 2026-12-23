@@ -41,7 +41,7 @@ describe('openSharedPassage', () => {
     expect(nav).toHaveBeenCalledTimes(1);
     const [ep, meta] = nav.mock.calls[0];
     expect(ep).toMatchObject({ type: 'bible', bookId: 'john', chapter: 3, verse: 16, key: 'bible:john:3:16' });
-    expect(meta).toMatchObject({ silent: true });
+    expect(meta).toEqual({ silent: true });         // no name of its own: the arrow names the page he was on
   });
 
   it('keeps any other query parameter on the address', () => {

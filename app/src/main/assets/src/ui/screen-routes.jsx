@@ -548,7 +548,10 @@ export function buildScreenRoutes({
     if (backActive) {
       const top = (fromLetterRef && Array.isArray(fromLetterRef.current) ? fromLetterRef.current : []).slice(-1)[0] || {};
       const place = backHint ? (backHint.volumeLabel ? backHint.volumeLabel + ' · ' : '') + backHint.title
-        : top.sourceScreen === 'home' ? 'Read' : top.sourceLetterTitle || 'previous';
+        : (top.sourceScreen !== 'home' && top.sourceLetterTitle) || navOriginLabel({
+          screen: top.sourceScreen, bookId: top.sourceBookId, chapterNum: top.sourceChapterNum, letterId: top.sourceLetterId,
+          studyId: top.sourceStudyId, studyChapterId: top.sourceStudyChapterId,
+        });
       return { onBack: tapThroughBack, label: place };
     }
     return fromSurprise ? { onBack: () => { _leaveSurprise(); goHome(); }, label: 'Read' } : null;

@@ -255,6 +255,11 @@ describe('a letter-shaped page a link opened: its ‹ goes back there too, and t
     expect(find(routes['vot-letter'](), G.LetterView).props.navBack.label).toBe('Read');
   });
 
+  it('from a link somebody sent, over the page he was on: back to that page, by its name', () => {
+    const { routes } = letterAt({ backHint: null, fromLetterRef: { current: [{ sourceScreen: 'scriptures-home', sourceLetterTitle: null, silent: true }] } });
+    expect(find(routes['vot-letter'](), G.LetterView).props.navBack.label).toBe('The Bible');
+  });
+
   it('Words To Live By and a study part do the same', () => {
     const w = letterAt({ screen: 'wtlb-one-entry', letterId: 'faith-and-works', activeVolKey: 'wtlb1', activeLetter: ENTRY });
     expect(find(w.routes['wtlb-one-entry'](), G.WtlbEntryView).props.navBack.label).toBe('Volume Two · The Last Trump');

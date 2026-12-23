@@ -107,7 +107,7 @@ function openKey(win, key, navigateToLink, final) {
     // scroll that finds its block to flash it once (use-dom-annotation-sync).
     if (ep && ep.type !== 'bible' && win.navHandoff) win.navHandoff.set('pendingScrollFlash', ep.key || key);
     landOpening(win);
-    navigateToLink(ep, { sourceLetterTitle: 'Shared passage', silent: true });
+    navigateToLink(ep, { silent: true });
   };
   const load = kind === 'bible' ? win.__loadBibleCorpus
     : kind === 'study' ? win.__loadMatthewCorpus
