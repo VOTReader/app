@@ -126,6 +126,38 @@ describe('what is no tap on a verse', () => {
   });
 });
 
+describe('a finger held between two lines, where Chrome chooses no word', () => {
+  const hold = (/** @type {Element} */ el, kind = 'touch') => {
+    act(() => { pointer(el, 'pointerdown', kind); vi.advanceTimersByTime(600); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 50 })); vi.advanceTimersByTime(300); });
+  };
+  afterEach(() => { delete /** @type {any} */ (document).caretPositionFromPoint; });
+
+  it('chooses the verse whole: TalkBack holds every verse at its middle', () => {
+    render(<Reader />);
+    hold(/** @type {Element} */ (verse(2).closest('.verse')));   // the gap is the verse's box, not its words
+    expect(name()).toBe('John 3:2');
+    expect(words()).toBe(V[1]);
+  });
+
+  it('in a letter, whose paragraph can be screens long, the word that stands there', () => {
+    render(<Reader />);
+    const p = /** @type {Element} */ (document.querySelector('[data-hl-key="letter:one:0"]'));
+    /** @type {any} */ (document).caretPositionFromPoint = () => ({ offsetNode: p.firstChild, offset: 4 });
+    hold(p);
+    expect(sheet()).toBeTruthy();
+    expect(words()).toBe('letter’s');
+  });
+
+  it('nothing on a link or beside the words, nor for a mouse’s right button', () => {
+    render(<Reader />);
+    hold(screen.getByText('a link'));
+    hold(screen.getByText('The New Birth'));
+    hold(/** @type {Element} */ (verse(2).closest('.verse')), 'mouse');
+    expect(sheet()).toBeNull();
+    expect(words()).toBe('');
+  });
+});
+
 describe('a tap on a verse', () => {
   it('chooses all of it at once, and its sheet says which it is; the cross puts it away', () => {
     render(<Reader />);

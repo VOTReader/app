@@ -24,7 +24,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
-import { verseAt, versesOfMark, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
+import { verseAt, versesOfMark, holdBetweenLines, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { countOf } from '../../utils/download-tree.js';
@@ -1017,10 +1017,13 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     // one thing a long-press must still do is raise the selection toolbar when
     // it produced a TEXT SELECTION: on Android the native selection machinery
     // swallows the post-selection pointerup/touchend, so `contextmenu` is the
-    // only reliable signal that a fresh selection is ready to act on. A bare
+    // only reliable signal that a fresh selection is ready to act on. A finger
+    // held between two lines of the text chooses there (verse-tap.js). A bare
     // long-press with nothing selected (collapsed selection), or a selection
     // outside reading text, is left alone — no toolbar, native menu intact.
     const onContextMenu = (e) => {
+      const had = window.getSelection();
+      if (handRef.current === 'touch' && (!had || had.isCollapsed)) holdBetweenLines(e.target, e.clientX, e.clientY);
       const sel = window.getSelection();
       if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
       // Any reading text in it raises the toolbar, whichever ends sit on verse

@@ -18,7 +18,9 @@
 
 import { isVerseKey } from '../../utils/passage-copy.js';
 import { OFF_PAGE } from '../../utils/reading-range.js';
+import { choosePassages } from '../../utils/passage-pick.js';
 import { caretAt } from './selection-drag.js';
+import { nearestWordRange } from './selection-word.js';
 
 /** What answers a tap itself. */
 const OWN_TAP = 'a, button, input, textarea, select, summary, label, [role="button"], [role="link"], [role="dialog"], .fn-ref, .letter-link-ref, .inline-scrip-ref, .scripture-ref, .verse-link-icon, .inline-bookmark-icon, .hl-note-icon';
@@ -75,6 +77,26 @@ export function verseAt(target, x, y) {
     on = caret && caret.node.nodeType === 3 ? verseBlock(caret.node.parentElement) : null;
   }
   return on && onVerse(on, x, y) ? on : null;
+}
+
+/** A hold between two lines, where Chrome finds no word and chooses none. TalkBack presses a verse at its middle, which is
+ *  such a gap for every second one (S22, 12-23: 17 of John 3's 36 verses said nothing to a hold). A verse is chosen whole, as
+ *  by a tap: words a script chose have no handles to go on with. Elsewhere a block can be screens long: the word there.
+ *  @param {EventTarget | null} target @param {number} x @param {number} y @returns {boolean} whether words are chosen */
+export function holdBetweenLines(target, x, y) {
+  const verse = verseAt(target, x, y);
+  if (verse) { choosePassages([verse]); return true; }
+  const block = target instanceof Element && !target.closest(OWN_TAP) ? /** @type {HTMLElement | null} */ (target.closest('.screen-scroll [data-hl-key]')) : null;
+  const caret = block && !block.closest(OFF_PAGE) && onVerse(block, x, y) ? caretAt(document, x, y) : null;
+  const sel = window.getSelection();
+  if (!block || !caret || !sel || caret.node.nodeType !== 3 || !block.contains(caret.node)) return false;
+  const r = document.createRange();
+  r.setStart(caret.node, caret.offset);
+  const word = nearestWordRange(r);
+  if (!word) return false;
+  sel.removeAllRanges();
+  sel.addRange(word);
+  return true;
 }
 
 const WORD = /[\p{L}\p{N}]/u;
