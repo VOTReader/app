@@ -17,6 +17,7 @@ import { translationLabel, translationName, translationLang } from '../../data/t
 import { OfflineEditions, editionBytes, formatEditionBytes } from '../../utils/offline-editions.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { focusPlace } from '../../utils/focus-return.js';
+import { citedLabel } from '../../utils/passage-copy.js';
 import { bibleReady, compareEditions, compareParts, compareText, readCompare } from '../../utils/edition-compare.js';
 
 /** @typedef {import('../../utils/edition-compare.js').CompareText} CompareText */
@@ -42,7 +43,7 @@ function CompareVerses({ code, text }) {
   return (
     <>
       {text.map((part) => (
-        <p key={part.label} className="sc-compare-text" dir="auto" lang={translationLang(code, part.verses.map((v) => v.text).join())}>
+        <p key={part.label} className="sc-compare-text" data-copy-ref={part.label + ' (' + citedLabel(translationLabel(code)) + ')'} dir="auto" lang={translationLang(code, part.verses.map((v) => v.text).join())}>
           {many ? <span className="sc-compare-part">{part.label + ' '}</span> : null}
           {part.verses.some((v) => v.text) ? <VerseWords verses={part.verses} /> : <span className="sc-compare-none">Not in this translation</span>}
         </p>

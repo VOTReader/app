@@ -165,7 +165,10 @@ export const AnnotationStore = extendStore(
       /** @type {{ key: string, ann: Annotation }[]} */
       const out = [];
       Object.keys(data).forEach(k => data[k].forEach(h => { if (h.groupId === groupId) out.push({ key: k, ann: h }); }));
-      return out;
+      // In the order they are read, not the order their verses were first marked in ("Isaiah 53:8-7"). A prophecy card's
+      // parts stand intro, ot, nt, vot. The answers and Holy Days keep their own: a block's id there is not always its place.
+      const at = (/** @type {string} */ k) => k.replace(':ot:', ':m:');
+      return out.sort((a, b) => (/^(bible|study|letter):/.test(a.key) ? at(a.key).localeCompare(at(b.key), 'en', { numeric: true }) : 0));
     },
 
     /**

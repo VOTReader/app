@@ -64,6 +64,8 @@ function onVerse(words, x, y, beside = false) {
   all.selectNodeContents(words);
   const lines = boxesOf(all);
   if (!lines.length) return true;   // no layout to ask
+  // The small "NKJV" before a verse the chosen Bible lacks is drawn by the style sheet: in the block's first line, not in the range.
+  if (words.closest('.is-lent')) lines.push(words.getClientRects()[0]);
   const pitch = parseFloat(getComputedStyle(words).lineHeight) || 0;
   const box = words.closest(VERSE), num = box && box.querySelector('.verse-num');
   const whole = beside ? words.getBoundingClientRect() : null;

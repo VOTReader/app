@@ -303,6 +303,19 @@ describe('AnnotationStore — branch coverage (tests-6 item 6)', () => {
     expect(AnnotationStore.get('k:other')).toHaveLength(1);
   });
 
+  // review of 12-24: a mark over verses 7 and 8, verse 8 marked before, went out as "Isaiah 53:8-7"
+  it('getByGroup gives them in the order they are read, whichever was marked first', () => {
+    const mark = (/** @type {string} */ key, /** @type {string} */ groupId) => AnnotationStore.add(key, { id: key + groupId, groupId, kind: 'highlight', start: 0, end: 5, color: 'yellow', text: 'words', created: 1 });
+    const order = (/** @type {string[]} */ keys) => { keys.forEach((k) => mark(k, keys[0])); return AnnotationStore.getByGroup(keys[0]).map((x) => x.key); };
+    mark('bible:isaiah:53:8', 'before');
+    mark('bible:isaiah:53:10', 'before');
+    expect(order(['bible:isaiah:53:7', 'bible:isaiah:53:8', 'bible:isaiah:53:9', 'bible:isaiah:53:10'])).toEqual(['bible:isaiah:53:7', 'bible:isaiah:53:8', 'bible:isaiah:53:9', 'bible:isaiah:53:10']);
+    // A prophecy card: the Old Testament's words stand over the New's.
+    expect(order(['letter:more-than-a-man:2:ot:1', 'letter:more-than-a-man:2:nt:0', 'letter:more-than-a-man:2:vot:0'])).toEqual(['letter:more-than-a-man:2:ot:1', 'letter:more-than-a-man:2:nt:0', 'letter:more-than-a-man:2:vot:0']);
+    // An answer's block ids do not always follow its page: as they were marked.
+    expect(order(['wtlb:abortion:12', 'wtlb:abortion:3'])).toEqual(['wtlb:abortion:12', 'wtlb:abortion:3']);
+  });
+
   it('getByGroup gathers only the matching group across keys', () => {
     AnnotationStore.add('k:g1a', ann('g1a', 'g1'));
     AnnotationStore.add('k:g2', ann('g2a', 'g2'));

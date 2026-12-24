@@ -34,8 +34,8 @@ import { isWordChar } from '../renderer/word-char.js';
 
 /** The pages beside the one being read (ui/pager/ReaderPager.jsx). */
 export const OFF_PAGE = '[inert]';
-/** A verse number: the Bible reader's gutter number and a sheet's gold superscript. */
-export const VERSE_NUMBER = '.verse-num, .verse-sup';
+/** A verse number: the Bible reader's gutter number, a sheet's gold superscript, and the one in Compare. */
+export const VERSE_NUMBER = '.verse-num, .verse-sup, .sc-compare-vn';
 /** The gutter number beside a verse's block (BibleChapterView, ChapterView). */
 const GUTTER_NUMBER = '.verse-num';
 

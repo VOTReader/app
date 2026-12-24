@@ -196,6 +196,38 @@ describe('passageCopy — letters and poems', () => {
     expect(markedWords('g2', kept)).toBe(kept);
   });
 
+  it('a mark on a verse that opens with a quotation mark, which no mark takes in: its number stands with the others', () => {
+    const mark = (/** @type {string} */ s) => '<mark data-group-id="g1">' + s + '</mark>';
+    bibleChapter([[1, '“' + mark('Let not your heart be troubled;')], [2, mark('In My Father’s house are many mansions;')]], 'john:14');
+    expect(markedWords('g1', 'Let not your heart be troubled; … In My Father’s house are many mansions;')).toBe('1 Let not your heart be troubled;\n2 In My Father’s house are many mansions;');
+  });
+
+  it('the KJV’s psalm title, which stands over verse 1, goes out when it is chosen with it', () => {
+    bibleChapter([[1, 'The LORD <i>is</i> my shepherd; I shall not want.'], [2, 'He maketh me to lie down in green pastures.']], 'psalms:23')
+      .insertAdjacentHTML('afterbegin', '<p class="psalm-title">A Psalm of David.</p>');
+    const title = /** @type {Text} */ (document.querySelector('.psalm-title')?.firstChild), one = block('bible:psalms:23:1'), two = block('bible:psalms:23:2');
+    const body = (/** @type {Range} */ r) => /** @type {any} */ (passageCopy(r)).body;
+    expect(body(range(title, 0, two, 1))).toBe('A Psalm of David.\n1 The LORD is my shepherd; I shall not want.\n2 He maketh me to lie down in green pastures.');
+    expect(body(range(title, 8, one, one.childNodes.length))).toBe('of David.\nThe LORD is my shepherd; I shall not want.');
+    expect(body(range(one, 0, two, 1))).toBe('1 The LORD is my shepherd; I shall not want.\n2 He maketh me to lie down in green pastures.');
+    expect(body(range(two, 0, two, 1))).toBe('He maketh me to lie down in green pastures.');
+  });
+
+  it('a study note: the verses it is on, and its words on the next line', () => {
+    const p = document.createElement('div');
+    p.innerHTML = '<span class="scripture-ref-tag">5:22, 29, 30</span><span class="scripture-ref-text">Regarding Gei-Hinnom</span>';
+    expect(plainText(p)).toBe('5:22, 29, 30\nRegarding Gei-Hinnom');
+  });
+
+  it('words copied from Compare: a space after each verse’s number, and the place and the Bible under them', () => {
+    const p = document.createElement('p');
+    p.setAttribute('data-copy-ref', 'Mark 9:43-44 (NKJV)');
+    p.innerHTML = '<sup class="sc-compare-vn">43</sup>If your hand causes you to sin, cut it off. <sup class="sc-compare-vn">44</sup>where their worm does not die';
+    document.body.appendChild(p);
+    expect(/** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length))).text)
+      .toBe('"43 If your hand causes you to sin, cut it off. 44 where their worm does not die"\n\nMark 9:43-44 (NKJV)');
+  });
+
   it('a cite written right against the word before it gets the space the page shows as a margin', () => {
     const p = document.createElement('p');
     p.innerHTML = 'in Him do all things consist.<a class="wtlb-cite" href="#">(Colossians 1:16-17)</a> It is written <a class="wtlb-cite" href="#">(John 1:1)</a>, (<a class="wtlb-cite" href="#">John 1:2</a>).';

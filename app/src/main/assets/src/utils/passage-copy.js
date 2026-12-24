@@ -435,6 +435,8 @@ function quoteLines(clips) {
 /** A cite in the running text ("(Colossians 1:16-17)"). The texts write most of them right against the word before, and the
     page keeps them apart with a margin, which plain text has not got. */
 const CITE = '.wtlb-cite, .inline-scrip-ref';
+/** The verses a study note is on ("5:22, 29, 30"), on a line of their own over its words (StudyPanels, InlineNotes). */
+const NOTE_REF = '.scripture-ref-tag, .inline-note-tag';
 
 /** Plain text of a cloned block: whitespace collapsed as the page shows it,
     a line per <br>, per block element and per line of a poem (.vl-next, VerseLines.jsx), chrome left out, a verse number
@@ -463,7 +465,7 @@ export function plainText(frag, numbers = true) {
     const block = !!el && BLOCK_TAGS.has(el.tagName);
     if (block) newline();
     node.childNodes.forEach(walk);
-    if (block) newline();
+    if (block || (el && el.matches(NOTE_REF))) newline();
   };
   walk(frag);
   return out.split('\n').map((l) => l.replace(/ {2,}/g, ' ').trim()).join('\n')
@@ -506,11 +508,11 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
     if (!clip) return;
     const body = plainText(clip.cloneContents(), numbers);
     if (!body) return;
-    // Is the block copied from its first word? (nothing of it before the clip)
+    // Is the block copied from its first word? (nothing but an opening quote before the clip: a mark leaves that out)
     const before = document.createRange();
     before.setStart(el, 0);
     before.setEnd(clip.startContainer, clip.startOffset);
-    parts.push({ el, key: el.getAttribute('data-hl-key') || '', body, clip, fromTop: !plainText(before.cloneContents()) });
+    parts.push({ el, key: el.getAttribute('data-hl-key') || '', body, clip, fromTop: !/[\p{L}\p{N}]/u.test(plainText(before.cloneContents())) });
   });
   // share-link (Corbin 2026-11-11, "Append only the link itself"): a named passage with a link is the quoted words,
   // a blank line, then the link alone; with no link the reference stays under the quote.
@@ -548,6 +550,10 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
     if (i > 0) text += isVerseKey(parts[i - 1].key) && isVerseKey(p.key) ? '\n' : '\n\n';
     text += body;
   });
+  // The KJV's psalm title stands over verse 1, in no block of its own: chosen with it, it goes out over it.
+  const first = parts[0].el.closest('.verse'), over = first && first.previousElementSibling;
+  const title = over && over.matches('.psalm-title') ? clipTo(selected, over) : null;
+  if (title) text = plainText(title.cloneContents()) + '\n' + text;
   const keys = parts.map((p) => p.key);
   const isPublic = PUBLIC_KINDS.has(keys[0].split(':')[0]);
   // A block whose entry cannot be named still carries its page's name.
