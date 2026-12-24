@@ -42,17 +42,17 @@ import { deviceCopy } from '../../utils/device-word.js';
 import { openWrite } from '../../utils/write-door.js';
 
 const LIBRARY_POINTS = [
-  'Every volume and letter of The Volumes of Truth.',
-  'The whole Bible in fourteen translations, with two Restored Name editions and the Spanish Reina-Valera 1960, and in Hebrew and Greek, word by word.',
-  'Every PDF, Bible study and letter study.',
-  'The Letters and the Bible, read aloud.',
+  'Every letter of The Volumes of Truth',
+  'The whole Bible in fourteen translations, and in Hebrew and Greek, word by word',
+  'Every study and PDF',
+  'The Letters and the Bible, read aloud',
 ];
 const TOOL_POINTS = [
-  'Highlights, underlines, bookmarks and notes, anywhere you read.',
-  'A private journal, with photos and voice notes.',
-  'Search every word of the whole library.',
-  'Reading plans: the Bible in a year, the letters or any mix you choose.',
-  deviceCopy('Reading works offline, and so does listening to what you download. Your notes stay on this phone.'),
+  'Highlights, underlines, bookmarks and notes',
+  'A private journal, with photos and voice notes',
+  'Search in every word',
+  'Reading plans: the Bible in a year, the letters or your own mix',
+  'Reading works offline, and so does listening to what you download',
 ];
 
 /** Credits and privacy (ab-credits): privacy first. Shared by About and the first run's Credits and privacy page.
@@ -64,7 +64,7 @@ function CreditsBody({ makers }) {
       <SectionLabel>Privacy</SectionLabel>
       <div className="ui-card ws3-credit">
         <p className="ws3-credit-title">{deviceCopy('No account. What you write stays on this phone and in your own backups.')}</p>
-        <p className="ws3-credit-text">{deviceCopy('Recordings and the Garden’s pictures come from the internet as you open them, unless they are downloaded to this phone.')}</p>
+        <p className="ws3-credit-text">Recordings and the Garden’s pictures come from the internet, unless you download them.</p>
         <p className="ws3-credit-text"><a className="ws3-credit-link" href="https://votreader.github.io/app/privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
       </div>
       {/* CC-BY obligation for the Scripture Web's cross-reference dataset (AboutScreen.test.jsx pins the first-run copy). */}
@@ -134,11 +134,11 @@ function AboutHome({ onBack, onYourData }) {
         {page === 'about' ? (
           <>
             <p className="ws3-about-lead">The Volumes of Truth are the Word of The Lord, given through His servant Timothy.</p>
-            <p className="ws3-about-line">This reader was made by a disciple for personal study; it is not the canonical source.</p>
+            <p className="ws3-about-line">This reader was made by a disciple for personal study. It is not the official site.</p>
             <div className="ui-group">
-              <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The canonical text, audio, video and PDFs" />
+              <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The official site" />
               {typeof onYourData === 'function' ? (
-                <ListRow noLead title={deviceCopy('Your notes stay on this phone')} meta="Your journal and highlights too. Back them up in Your data." onClick={onYourData} />
+                <ListRow noLead title={deviceCopy('Your notes stay on this phone')} meta="Back them up in Your data" onClick={onYourData} />
               ) : null}
             </div>
             <SectionLabel>This app</SectionLabel>
@@ -168,7 +168,7 @@ function AboutHome({ onBack, onYourData }) {
             {points(LIBRARY_POINTS)}
             <SectionLabel>Your tools</SectionLabel>
             {points(TOOL_POINTS)}
-            <p className="ws3-about-line"><b>{WELCOME_KEEP[0]}</b> {WELCOME_KEEP[1]}</p>
+            <p className="ws3-about-line">{deviceCopy('Your notes, journal and highlights stay on this phone. Back them up in Settings, under Your data.')}</p>
           </>
         )}
       </div>
@@ -184,21 +184,19 @@ const breakBeforeCom = (t) => { const m = /\S+\.com\S*/.exec(t); if (!m) return 
   return <>{t.slice(0, m.index)}<span className="about-site">{m[0].slice(0, i)}<wbr />{m[0].slice(i)}</span>{t.slice(m.index + m[0].length)}</>; };
 
 /* The first run's points (fr-1). newcomer (2026-11-27, mock 3-first-run-B, cleared by the hub): the welcome is one
-   page, and the two points that keep the app from passing for the official source stay on it, word for word. The
-   third, "Yours stays yours", moved to About's What you can do with its words unchanged (WELCOME_KEEP below). */
+   page, and the two points that keep the app from passing for the official site stay on it. */
 
 const WELCOME_POINTS = [
-  ['pen', 'Made for personal study.', 'This reader was made by a disciple; it is not the canonical source.'],
-  ['out', 'The source.', 'For the canonical text, audio, video and PDFs, visit thevolumesoftruth.com.'],
+  ['pen', 'Made for personal study', 'by a disciple. It is not the official site.'],
+  ['out', 'The official site', 'is thevolumesoftruth.com.'],
 ];
-const WELCOME_KEEP = ['Yours stays yours.', deviceCopy('Your notes, journal and highlights stay on this phone. To back them up, open Settings, then Your data.')];
-/* What the app holds, in one line, from LIBRARY_POINTS (newcomer; the hub cleared the wording 2026-11-27). */
-const WELCOME_HOLDS = 'Every letter of The Volumes of Truth, the whole Bible in fourteen translations, the studies, and the Letters and the Bible read aloud.';
+/* What the app holds, in one line. */
+const WELCOME_HOLDS = 'Every letter, the whole Bible and the studies, with the Letters and the Bible read aloud.';
 
 /**
  * The first run: one page (newcomer, Corbin 2026-11-27: "Make sure new users aren't bombarded with info, only what is
  * essential to use the app"). What the app is, what it holds, the two source points, Begin reading, and the tour as a
- * quiet link: the one place the tour is offered unasked. The nine "What you can do" lines live in About.
+ * quiet link: the one place the tour is offered unasked. The "What you can do" lines live in About.
  * @param {{ onContinue: () => void, onBack: () => void, firstRun?: boolean, onYourData?: (() => void) | null, onTour?: (() => void) | null, onMove?: (() => void) | null }} props
  */
 export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = null, onTour = null, onMove = null }) {

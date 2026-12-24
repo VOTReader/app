@@ -44,7 +44,7 @@ describe('useFullscreenGesture', () => {
     expect(PlatformBridge.setImmersiveMode).toHaveBeenCalledWith(true);
     expect(showToast).toHaveBeenCalledWith(expect.objectContaining({
       id: 'vot-toast-fullscreen-hint', durationMs: 4000,
-      text: expect.stringContaining('Double-tap or double-click'),
+      text: 'Double-tap an empty part of the page to leave full screen.',
     }));
     expect(onHintShown).toHaveBeenCalledWith(1);
   });

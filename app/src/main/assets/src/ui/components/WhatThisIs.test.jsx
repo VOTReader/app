@@ -22,7 +22,7 @@ describe('WhatThisIs', () => {
   it('says what this is, who made it and where the source is; one tap to what else is here', () => {
     g.__goHome = vi.fn();
     render(<WhatThisIs />);
-    expect(screen.getByText(/made by a disciple for personal study; it is not the canonical source/)).toBeTruthy();
+    expect(screen.getByText(/made by a disciple for personal study\. It is not the official site/)).toBeTruthy();
     expect(screen.getByText('thevolumesoftruth.com').closest('a').getAttribute('href')).toBe('https://www.thevolumesoftruth.com');
     screen.getByText('What else is here').closest('button').click();
     expect(g.__goHome).toHaveBeenCalledTimes(1);

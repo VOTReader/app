@@ -55,7 +55,7 @@ const HAND = (
   </svg>
 );
 
-const VERSE_WORDS = 'Tap a verse to highlight it, write a note, copy it or see the verses and letters related to it.';
+const VERSE_WORDS = 'Tap a verse to highlight it, write a note, copy it or see related verses.';
 
 /**
  * The tip as a More-menu row. `onDone` closes the menu.

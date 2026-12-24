@@ -76,7 +76,7 @@ const STEPS = {
       ['install/ios-1.jpg', 'Tap the ••• button', 'At the bottom right. On an older iPhone the Share button is on the bottom bar: tap it and go to step 3.'],
       ['install/ios-2.jpg', 'Tap Share', null],
       ['install/ios-3.jpg', 'Tap Add to Home Screen', 'Scroll down the list if you do not see it.'],
-      ['install/ios-4.jpg', 'Tap Add', 'VOTReader is now on your home screen.'],
+      ['install/ios-4.jpg', 'Tap Add', null],
     ],
   },
   /* An iPad keeps Share in the bar at the top; it has no bar at the bottom. */
@@ -86,7 +86,7 @@ const STEPS = {
     steps: [
       [null, 'Tap Share', 'The square with an arrow pointing up, at the top right.'],
       ['install/ios-3.jpg', 'Tap Add to Home Screen', 'Scroll down the list if you do not see it.'],
-      ['install/ios-4.jpg', 'Tap Add', 'VOTReader is now on your home screen.'],
+      ['install/ios-4.jpg', 'Tap Add', null],
     ],
   },
   /* Walked on Android 16, Chrome 133, Pixel launcher (2026-11-20): the menu says "Add to Home screen", Chrome then
@@ -174,7 +174,7 @@ const STEPS = {
     steps: [
       [null, 'Open the File menu', 'In the menu bar at the top of the screen.'],
       [null, 'Choose Add to Dock', null],
-      [null, 'Click Add', 'VOTReader opens in its own window.'],
+      [null, 'Click Add', null],
     ],
   },
   desktop: {
@@ -182,7 +182,7 @@ const STEPS = {
     intro: 'In Chrome or Edge:',
     steps: [
       ['install/desktop-1.jpg', 'Click the install icon', 'At the right end of the address bar.'],
-      ['install/desktop-2.jpg', 'Click Install', 'VOTReader opens in its own window.'],
+      ['install/desktop-2.jpg', 'Click Install', null],
     ],
   },
 };

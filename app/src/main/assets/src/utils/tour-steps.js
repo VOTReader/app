@@ -96,7 +96,7 @@ const BANNED = ['tutorial', 'onboarding', 'coach mark', 'coachmark', 'modal', 'U
     bookmark" against "Highlight, or Note"). The second sentence names what the bar really holds
     (SelectionToolbar: the colours, then Note, Link, Copy, Share; n88, A06.8): it said "Highlight, or
     Note", and the bar has no Highlight button. */
-export const HIGHLIGHT_GESTURE_WORDS = byHand('Press and hold any line for a moment.', 'Drag across any line with the mouse.') + ' Then tap a color to highlight it, or tap Note, Link, Copy or Share.';
+export const HIGHLIGHT_GESTURE_WORDS = byHand('Press and hold any line,', 'Drag across any line with the mouse,') + ' then tap a color to highlight it, or tap Note, Link, Copy or Share.';
 
 /** THE FIRST LETTER (n114, A08.1): Volume One, Letter 1, "Chosen by God" (short, with a recording). The tour's
     letter stops open it, first run's Begin Reading opens it, and the tour is offered over it there. */
@@ -115,7 +115,7 @@ const STOPS = [
     eyebrow: 'Show me around',
     title: 'Welcome to VOTReader',
     // The sentence is finished below, once the array knows how long it is.
-    text: 'This is a short tour: {stops} stops, about {minutes} minutes. It points at the real buttons. You can leave at any time, and see it again from Settings.',
+    text: 'A short tour: {stops} stops, about {minutes} minutes. Leave at any time. It stays in Settings.',
     primary: 'Start',
   },
   {
@@ -123,7 +123,7 @@ const STOPS = [
     target: { selector: '.home-tile', text: 'The Volumes of Truth' }, act: 'openLetter',
     label: 'The Letters',
     title: 'The Letters live here',
-    text: 'Tap a Volume, then a letter. Tap this card now, or tap Next and I will open one for you.',
+    text: 'Tap a Volume, then a letter. Or tap Next and I will open one for you.',
     primary: 'Next',
   },
   {
@@ -132,9 +132,9 @@ const STOPS = [
     label: 'Listen',
     title: 'Hear it read aloud',
     afterTitle: 'Hear it?',
-    text: 'Tap Listen. The words light up as they are read, and the page follows along.',
-    tip: 'Tap it now, or tap Next and I will do it for you.',
-    after: 'The words light up as they are read, and the page follows along.',
+    text: 'Tap Listen to hear this letter.',
+    tip: 'Or tap Next and I will do it for you.',
+    after: 'The words light up as they are read, and the page follows.',
     primary: 'Next',
   },
   /* HIGHLIGHTING GETS A STOP (Corbin, 2026-09-10). It used to be a clause in the closing
@@ -151,16 +151,16 @@ const STOPS = [
     target: { selector: '.letter-para' }, act: 'highlightDemo',
     label: 'Highlight',
     title: 'Mark what speaks to you',
-    text: HIGHLIGHT_GESTURE_WORDS + ' You find your highlights and notes in the Yours tab.',
-    tip: 'Try it now, or tap Next and I will show you.',
-    after: 'See the color? ' + byHand('Press and hold', 'Drag across') + ' any line to do this yourself, any time. Tap Next when you are ready.',
+    text: HIGHLIGHT_GESTURE_WORDS + ' Your highlights and notes are in the Yours tab.',
+    tip: 'Or tap Next and I will show you.',
+    after: 'This is a highlight. ' + byHand('Press and hold', 'Drag across') + ' any line to make your own.',
     primary: 'Next',
   },
   /* THE WEB GETS A STOP (Corbin, 2026-09-11: "add a stop about it to the tutorial … both the
      trailer and the tutorial should mention both halves of the scripture web"). It rings the
      Home button the same ask put back, so `enter` is goHome (the highlight stop leaves the tour
-     on the letter; one navigation, as the journal and backup stops pay). The three sentences are
-     the trailer slide's own (Creative's cut 8), so the app and the trailer agree, and they name
+     on the letter; one navigation, as the journal and backup stops pay). The sentences are
+     the trailer slide's own (Creative's cut 8), shorter since 2026-12-23, and they name
      both halves by their on-screen names. It sat after the Bible stop until 2026-09-13, when the
      Bible moved to the end so the tour could finish with the verses still being read. */
   /* The three tabs (2026-11-10): the web's one way in is Read > Explore, so the stop rings that card on Home. */
@@ -169,7 +169,7 @@ const STOPS = [
     target: { selector: '.home-web', text: 'Scripture Web' }, act: null,
     label: 'The Scripture Web',
     title: 'See the Scriptures as a web',
-    text: 'Where one verse points to another, a thread is drawn. Scripture Web shows the threads of the whole Bible. My Web shows the links you make yourself.',
+    text: 'The Scripture Web draws a thread where one verse points to another. My Web draws the links you make yourself.',
     tip: 'Tap a thread to read both ends.',
     primary: 'Next',
   },
@@ -182,7 +182,7 @@ const STOPS = [
     target: { selector: '.ui-door', text: 'Songs of the Letters' }, act: null,
     label: 'Songs of the Letters',
     title: 'Songs from the letters',
-    text: 'Songs made by the flock from the letters. Tap to listen.',
+    text: 'Made by the flock. Tap to listen.',
     primary: 'Next',
   },
   {
@@ -190,7 +190,7 @@ const STOPS = [
     target: { selector: '.jrn-fab-newentry, .jrn-hub .ui-empty .ui-btn' }, act: null,
     label: 'Journal',
     title: 'Keep your own notes in the Journal',
-    text: 'Your Journal is in the Yours tab. Tap here to write an entry. It saves by itself as you write.',
+    text: 'It is in the Yours tab. Tap here to write. It saves by itself.',
     primary: 'Next',
   },
   /* READING PLANS GET A STOP (mw18 C8, the hub 2026-10-23): after the Journal, the other Yours stop, so the tour
@@ -200,7 +200,7 @@ const STOPS = [
     target: { selector: '.pl-pick, .pl-today, .plans-screen .ui-row' }, act: null,
     label: 'Reading plans',
     title: 'Read a little each day',
-    text: 'Reading plans are in the Yours tab. Choose what to read and how much a day. Each day’s reading then waits for you there.',
+    text: 'Choose what to read and how much a day. Each day’s reading waits for you in the Yours tab.',
     primary: 'Next',
   },
   {
@@ -208,7 +208,7 @@ const STOPS = [
     target: { selector: '[data-settings-group="data"] button', text: 'Back up now' }, act: null,
     label: 'Your data',
     title: 'Keep a backup',
-    text: 'Your notes stay on this phone. One tap on Back up now saves a backup file. Restore from a backup brings it back.',
+    text: 'Your notes stay on this phone. Back up now saves them in a file, in case this phone is lost.',
     primary: 'Next',
   },
   /* SETTINGS GETS A STOP (Corbin, 2026-09-10: "a stop showing users they can toggle certain
@@ -225,8 +225,8 @@ const STOPS = [
     /* Corbin, 2026-09-11: say too that whole features go quiet here — "control many UI
        features (like disabling search, history, other icons, etc)". Search and History are the
        rows' own names; "the icons in the top bar" are one now, the Bookmark button. */
-    /* n119 (A08.9): two short sentences, not one of fifty words; the names are the rows' own. */
-    text: 'Most of what you have seen can be switched on or off here in Settings: the Surprise me button, the Continue button, Auto-scroll, Search, Tabs, History and the bookmark button. Turn off what you don’t use.',
+    /* n119 (A08.9): short; the names are the rows' own. */
+    text: 'The Surprise me button, the bookmark button, Auto-scroll, Search, Tabs and History can all be switched on or off in Settings.',
     primary: 'Next',
   },
   /* THE TOUR ENDS ON THE BIBLE (Corbin, 2026-09-12, and the Tour Reviewer's reorder, accepted
@@ -238,8 +238,8 @@ const STOPS = [
     target: { selector: '.hero-play-pill' }, act: 'press',
     label: 'The Bible',
     title: 'The Bible too, verse by verse',
-    text: 'I opened John 3 for you: Read › The Bible › New Testament › John › 3. Tap Listen and the verses light up one by one as they are read.',
-    after: 'Hear it? Each verse lights up as it is read. Tap Next when you are ready.',
+    text: 'I opened John 3 for you. Tap Listen, or tap Next and I will do it for you.',
+    after: 'Each verse lights up as it is read.',
     primary: 'Next',
   },
   /* THE PLAYER (Corbin, 2026-09-12). The bar's own "Open listening controls" button is the
@@ -254,11 +254,11 @@ const STOPS = [
     doneIf: { selector: '.audio-manager-sheet', present: true },
     label: 'The Player',
     title: 'Whatever is playing lives here',
-    text: 'The bar at the bottom shows what is being read. Tap it to open the player.',
-    tip: 'Tap it now, or tap Next and I will open it for you.',
+    text: 'Tap the bar at the bottom to open the player.',
+    tip: 'Or tap Next and I will open it for you.',
     // Five lines of a docked card on a phone: 162 characters (tour-steps.test.js, measured 2026-09-13).
     // Leads with the teaching (the Tour Reviewer's D6): where a card is cut, the cut line must not be this one.
-    after: 'Voice changes who reads: the chapter starts again in it, and the rest follow. Pause, skip or slow it here too. Tap Next when you are ready.',
+    after: 'Voice changes who reads. Pause, skip or change the speed here too.',
     primary: 'Next',
   },
   /* BACK TO THE WORDS. The player's ⌄ (a real 48 px button, class sheet-handle-back) is the ring; the press
@@ -272,10 +272,10 @@ const STOPS = [
     doneIf: { selector: '.audio-manager-sheet', present: false },
     label: 'Back to the Words',
     title: 'Close the player, keep listening',
-    text: 'Tap the arrow at the top of the player to put it away. The reading continues.',
-    tip: 'Tap it now, or tap Next and I will do it for you.',
+    text: 'Tap the arrow at the top. The reading goes on.',
+    tip: 'Or tap Next and I will do it for you.',
     // The letters' half of Corbin's ask lives here: the same row switches a letter's reader.
-    after: 'You are back with the words, and they keep lighting up as they are read. Tap Next when you are ready.',
+    after: 'You are back with the words, and still listening.',
     primary: 'Next',
   },
   /* The closing card docks over John 3 with the verses still being read: Done leaves the
@@ -287,7 +287,7 @@ const STOPS = [
     // Highlighting used to be taught here, in passing. It has its own stop now, so teaching it
     // again on the way out would repeat it at the one moment nothing can be shown.
     // n120 (A08.11): Done keeps John 3 playing, so the card says so and where to pause it.
-    text: 'John 3 keeps playing; pause it from the bar at the bottom. You can see this tour again from Settings. Enjoy your reading.',
+    text: 'John 3 keeps playing. Pause it from the bar at the bottom. This tour stays in Settings. Enjoy your reading.',
     primary: 'Done',
   },
 ];

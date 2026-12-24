@@ -39,7 +39,7 @@ const renderAbout = (props = {}) => render(
 /* newcomer (Corbin 2026-11-27: "Make sure new users aren't bombarded with info, only what is essential to use the
    app"; mock 3-first-run-B, cleared by the hub): the welcome is one page. What the app is, what it holds, the two
    points that keep it from passing for the official source (word for word), Begin reading, the tour as a quiet link,
-   Credits and privacy. The nine "What you can do" lines and "Yours stays yours" live in About. */
+   Credits and privacy. The "What you can do" lines live in About. */
 describe('AboutScreen — the one-page welcome', () => {
   it('is one page: Begin Reading fires onContinue; there is no Continue and no second page', () => {
     setupGlobals();
@@ -55,17 +55,17 @@ describe('AboutScreen — the one-page welcome', () => {
     setupGlobals();
     const { container } = renderAbout();
     expect(container.querySelector('.ws4-fr-lead').textContent).toBe('The Volumes of Truth are the Word of The Lord, given through His servant Timothy.');
-    expect(container.querySelector('.ws4-fr-holds').textContent).toBe('Every letter of The Volumes of Truth, the whole Bible in fourteen translations, the studies, and the Letters and the Bible read aloud.');
+    expect(container.querySelector('.ws4-fr-holds').textContent).toBe('Every letter, the whole Bible and the studies, with the Letters and the Bible read aloud.');
   });
 
-  it('keeps the two points that say it is not the official source, word for word, and nothing else', () => {
+  it('keeps the two points that say it is not the official site, and nothing else', () => {
     setupGlobals();
     const { container } = renderAbout();
     expect([...container.querySelectorAll('.ws4-fr-point p')].map((p) => p.textContent)).toEqual([
-      'Made for personal study. This reader was made by a disciple; it is not the canonical source.',
-      'The source. For the canonical text, audio, video and PDFs, visit thevolumesoftruth.com.',
+      'Made for personal study by a disciple. It is not the official site.',
+      'The official site is thevolumesoftruth.com.',
     ]);
-    expect(container.textContent).not.toMatch(/What you can do|Highlights, underlines|Search every word/);
+    expect(container.textContent).not.toMatch(/What you can do|Highlights, underlines|Search in every word/);
   });
 
   /* 2026-12-22: a reader's new phone opens on this page too, and nothing on it said how his notes come over. */
@@ -106,7 +106,7 @@ describe('AboutScreen — the one-page welcome', () => {
 });
 
 /* B1 (2026-08-10): the app's own account of itself, kept true. Since the one-page welcome (newcomer, 2026-11-27) it is
-   About's "What you can do" page, its words unchanged, with "Yours stays yours" from the old welcome under it. */
+   About's "What you can do" page; short since Corbin's "only tight explanations" (2026-12-23). */
 describe('About — What you can do describes the app that actually shipped', () => {
   const features = () => {
     setupGlobals();
@@ -127,7 +127,7 @@ describe('About — What you can do describes the app that actually shipped', ()
   });
 
   it('still promises the reader that their own data stays on the device', () => {
-    expect(features()).toMatch(/Your notes stay on this (phone|computer|tablet)/i);
+    expect(features()).toMatch(/Your notes, journal and highlights stay on this (phone|computer|tablet)/i);
   });
 
   it('names listening among what the library holds', () => {
@@ -142,8 +142,8 @@ describe('About — What you can do describes the app that actually shipped', ()
   });
 
   // A08.6 / U02.3, moved with its words: the backup path Settings really has.
-  it('carries "Yours stays yours" word for word, with the backup path Settings really has', () => {
-    expect(features()).toMatch(/Yours stays yours\. Your notes, journal and highlights stay on this (phone|computer|tablet)\. To back them up, open Settings, then Your data\./);
+  it('says where a backup is made, by the path Settings really has', () => {
+    expect(features()).toMatch(/stay on this (phone|computer|tablet)\. Back them up in Settings, under Your data\./);
   });
 });
 

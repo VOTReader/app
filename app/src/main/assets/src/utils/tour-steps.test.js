@@ -146,10 +146,10 @@ describe('tour-steps — shape', () => {
     expect(songs.target).toEqual({ selector: '.ui-door', text: 'Songs of the Letters' });
   });
 
-  it("the scripture-web stop says the trailer slide's three sentences and names both halves", () => {
+  it("the scripture-web stop names both halves and what each draws", () => {
     const sw = TOUR_STEPS.find((s) => s.id === 'scripture-web');
     expect(sw.title).toBe('See the Scriptures as a web');
-    expect(sw.text).toBe('Where one verse points to another, a thread is drawn. Scripture Web shows the threads of the whole Bible. My Web shows the links you make yourself.');
+    expect(sw.text).toBe('The Scripture Web draws a thread where one verse points to another. My Web draws the links you make yourself.');
     expect(sw.tip).toBe('Tap a thread to read both ends.');
     expect(TOUR_WORDS).toContain('Scripture Web');
     expect(TOUR_WORDS).toContain('My Web');
@@ -174,12 +174,12 @@ describe('tour-steps — shape', () => {
     expect(st.primary).toBe('Next');
   });
 
-  it('the settings stop says the features can be switched on or off in Settings, and names three by their on-screen names', () => {
+  it('the settings stop says the features can be switched on or off in Settings, and names them by their on-screen names', () => {
     const st = TOUR_STEPS.find((s) => s.id === 'settings');
     expect(st.title).toBe('Make it yours');
     expect(st.text).toMatch(/switched on or off/);
     expect(st.text).toContain('Settings');
-    for (const name of ['Surprise me button', 'Continue button', 'Auto-scroll', 'Tabs']) expect(st.text, name).toContain(name);
+    for (const name of ['Surprise me button', 'Auto-scroll', 'Tabs']) expect(st.text, name).toContain(name);
   });
 
   /* Corbin, 2026-09-11: the stop should also say the reader can "control many UI features (like
@@ -193,10 +193,10 @@ describe('tour-steps — shape', () => {
     expect(st.text.split(/\s+/).length).toBeLessThan(60);
   });
 
-  it('the settings stop is two short sentences (n119, A08.9)', () => {
+  it('the settings stop is one short sentence (n119, A08.9; Corbin 2026-12-23)', () => {
     const st = TOUR_STEPS.find((s) => s.id === 'settings');
-    expect(st.text.split(/(?<=\.)\s+/).length).toBe(2);
-    expect(st.text.split(/\s+/).length).toBeLessThan(40);
+    expect(st.text.split(/(?<=\.)\s+/).length).toBe(1);
+    expect(st.text.split(/\s+/).length).toBeLessThan(25);
   });
 
   /* The closing card used to carry highlighting as a parting sentence. Now that it is a stop of
@@ -235,7 +235,7 @@ describe('tour-steps — words', () => {
   });
 
   it("uses the trailer's phrases verbatim", () => {
-    const all = TOUR_STEPS.map((s) => s.title + ' ' + s.text).join(' ');
+    const all = TOUR_STEPS.map((s) => s.title + ' ' + s.text + ' ' + (s.after || '')).join(' ');
     for (const w of ['Tap Listen', 'The words light up as they are read', 'verse by verse', 'Journal', 'a backup', 'Back up now']) expect(all, w).toContain(w);
     expect(TOUR_WORDS).toContain('Tap Listen');
   });
@@ -340,11 +340,11 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
   it('the player stop\'s words, verbatim', () => {
     const p = at('player');
     expect(p.title).toBe('Whatever is playing lives here');
-    expect(p.text).toBe('The bar at the bottom shows what is being read. Tap it to open the player.');
-    expect(p.tip).toBe('Tap it now, or tap Next and I will open it for you.');
+    expect(p.text).toBe('Tap the bar at the bottom to open the player.');
+    expect(p.tip).toBe('Or tap Next and I will open it for you.');
     // Leads with the teaching (the Tour Reviewer's D6, 2026-09-13): where a card is cut, the cut line
     // was Corbin's sentence — "Pause, skip or slow the reading here. Under" and nothing more at 1.8.
-    expect(p.after).toBe('Voice changes who reads: the chapter starts again in it, and the rest follow. Pause, skip or slow it here too. Tap Next when you are ready.');
+    expect(p.after).toBe('Voice changes who reads. Pause, skip or change the speed here too.');
     // It names the tile it rings by the tile's own word.
     expect(p.after).toMatch(/^Voice /);
   });
@@ -377,9 +377,9 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
   it('the back-to-words stop\'s words, verbatim — nothing the reader can try inside the tour and fail', () => {
     const b = at('back-to-words');
     expect(b.title).toBe('Close the player, keep listening');
-    expect(b.text).toBe('Tap the arrow at the top of the player to put it away. The reading continues.');
-    expect(b.tip).toBe('Tap it now, or tap Next and I will do it for you.');
-    expect(b.after).toBe('You are back with the words, and they keep lighting up as they are read. Tap Next when you are ready.');
+    expect(b.text).toBe('Tap the arrow at the top. The reading goes on.');
+    expect(b.tip).toBe('Or tap Next and I will do it for you.');
+    expect(b.after).toBe('You are back with the words, and still listening.');
     expect(b.text).not.toContain('anywhere above it');     // the dim panes cover that region during the stop
   });
 
@@ -392,7 +392,7 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
     expect(d.target).toBeNull();
     expect(d.act).toBeNull();
     // n120 (A08.11): Done keeps the audio playing, and the card says so.
-    expect(d.text).toBe('John 3 keeps playing; pause it from the bar at the bottom. You can see this tour again from Settings. Enjoy your reading.');
+    expect(d.text).toBe('John 3 keeps playing. Pause it from the bar at the bottom. This tour stays in Settings. Enjoy your reading.');
     expect(d.primary).toBe('Done');
   });
 

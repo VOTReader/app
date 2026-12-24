@@ -631,7 +631,7 @@ describe('TourOverlay — the highlight stop paints a demonstration and never sa
     expect(on.classList.contains('hl-yellow')).toBe(true);
     // The pager's off-screen copy is not the paragraph the reader is looking at.
     expect(off.classList.contains('hl-mark')).toBe(false);
-    expect(screen.getByText(/See the color/i)).toBeTruthy();
+    expect(screen.getByText(/This is a highlight/i)).toBeTruthy();
     expect(screen.queryByText(/tap Next and I will show you/i)).toBeNull();
     expect(annCount()).toBe(before);
   });
@@ -793,7 +793,7 @@ describe('TourOverlay — the demonstration leaves by every door', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(80); });
     expect(TourController.getState().step.id).toBe('highlight');
     expect(TourController.getState().pressed).toBe(false);
-    expect(screen.getByText(/Try it now/i)).toBeTruthy();
+    expect(screen.getByText(/tap Next and I will show you/i)).toBeTruthy();
     // And it still answers the real gesture: the bar goes down, then comes back up.
     await act(async () => {
       document.querySelector('.sel-toolbar').remove();
@@ -859,7 +859,7 @@ describe('TourOverlay — the player stops ring the bar, then the voice row; the
     expect(ringBox()).toEqual({ top: vh() - 70 - 8, left: 60 - 8, height: 40 + 16 });
     expect(described()).toEqual(['audio-bar-summary']);
     expect(document.querySelectorAll('.tour-dim').length).toBe(4);
-    expect(screen.getByText(/Tap it to open the player/)).toBeTruthy();
+    expect(screen.getByText(/to open the player/)).toBeTruthy();
   });
 
   it('after the press the ring moves to the voice row, the card says the after-words, and the column is NOT opened', async () => {
@@ -970,7 +970,7 @@ describe('TourOverlay — the player stops ring the bar, then the voice row; the
     expect(TourController.getState().pressed).toBe(false);
     expect(ringBox()).toEqual({ top: 64 - 8, left: 8 - 8, height: 44 + 16 });
     expect(described()).toEqual(['sheet-handle-back']);
-    expect(screen.getByText(/Tap the arrow at the top of the player/)).toBeTruthy();
+    expect(screen.getByText(/Tap the arrow at the top/)).toBeTruthy();
     // The reader taps the backdrop (no click on ‹): the sheet unmounts.
     document.querySelector('.audio-manager-sheet').remove();
     await settle();

@@ -312,14 +312,14 @@ export function ValueTool({ name, value, onClick }) {
 
 /**
  * The empty state (rule 15): a title, ONE sentence on how it fills, ONE button that goes there.
- * @param {{ icon?: string, title: any, text: any, action?: { label: string, onClick: () => void, icon?: string, kind?: 'primary' | 'secondary' } | null }} props
+ * @param {{ icon?: string, title: any, text?: any, action?: { label: string, onClick: () => void, icon?: string, kind?: 'primary' | 'secondary' } | null }} props
  */
 export function EmptyState({ icon = 'info', title, text, action = null }) {
   return (
     <div className="ui-empty" role="status">
       <span className="ui-empty-icon" aria-hidden="true"><UiIcon name={icon} /></span>
       <h3 className="ui-empty-title">{title}</h3>
-      <p className="ui-empty-text">{text}</p>
+      {text ? <p className="ui-empty-text">{text}</p> : null}
       {action ? <UiButton kind={action.kind || 'primary'} icon={action.icon} onClick={action.onClick}>{action.label}</UiButton> : null}
     </div>
   );

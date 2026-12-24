@@ -15,6 +15,7 @@
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import { showToast } from '../utils/toast.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../utils/fullscreen-gesture-event.js';
+import { byHand } from '../utils/device-word.js';
 import { useRefMirror } from './use-ref-mirror.js';
 import { sectionOf } from '../utils/app-sections.js';
 
@@ -200,7 +201,7 @@ export function useFullscreenGesture({ enabled, paused = false, screen, hintCoun
         showToast({
           id: 'vot-toast-fullscreen-hint',
           className: 'vot-toast',
-          text: 'Full screen is on. Double-tap or double-click an empty part of the page to leave it.',
+          text: byHand('Double-tap', 'Double-click') + ' an empty part of the page to leave full screen.',
           durationMs: 4000,
           ariaLive: 'polite',
         });

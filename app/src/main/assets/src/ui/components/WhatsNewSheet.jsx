@@ -45,12 +45,12 @@ export function WhatsNewSheet() {
           <div className="ws3-new-empty">
             {failed
               ? <EmptyState icon="spark" title="Couldn’t load the list" text="Check your connection, then open What’s new again." />
-              : <EmptyState icon="spark" title="Nothing new yet" text="What each update changes is listed here, newest first." />}
+              : <EmptyState icon="spark" title="Nothing new yet" />}
             <div className="ui-group is-inset">
               {typeof TourController !== 'undefined' ? (
                 <ListRow noLead title="Show me around" meta={tourLength()} onClick={() => { close(); TourController.start('settings'); }} />
               ) : null}
-              <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The canonical text, audio, video and PDFs" />
+              <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The official site" />
             </div>
           </div>
         )}
