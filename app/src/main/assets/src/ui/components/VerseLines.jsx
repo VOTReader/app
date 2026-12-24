@@ -10,14 +10,17 @@
    and pulls the new line out of the hanging room every wrapped row has (app.css .vl). A Psalm's title and words that run on as prose are a box of their own;
    the number stands at the first line after a title, in an empty span too: a tap on it is a tap on the verse (verse-tap.js).
 
+   The KJV marks no lines, and its text here lacks the titles its Psalms are printed with: its file holds those, and the
+   page sets one above verse 1 (titleOf), outside every verse, so no mark moves.
+
    A line that would begin inside a word (words changed since the file was made) leaves its verse a paragraph.
    ═══════════════════════════════════════════════════════════════════════ */
 
 const FILES = /** @type {Record<string, string>} */ ({
   nkjv: 'lines-nkjv.json', rnkjv: 'lines-nkjv.json', web: 'lines-web.json', hnv: 'lines-hnv.json',
-  asv: 'lines-asv.json', bsb: 'lines-bsb.json', net: 'lines-net.json',
+  asv: 'lines-asv.json', bsb: 'lines-bsb.json', net: 'lines-net.json', kjv: 'lines-kjv.json', rkjv: 'lines-kjv.json',
 });
-/** @typedef {{ books: Record<string, string[]>, restored?: Record<string, string[]> }} LinesFile */
+/** @typedef {{ books: Record<string, string[]>, restored?: Record<string, string[]>, titles?: Record<string, string[]> }} LinesFile */
 /** @type {Map<string, LinesFile>} */ const files = new Map();
 /** @type {Map<string, Promise<void>>} */ const asked = new Map();
 /** @type {Map<string, Map<number, any>>} */ let chapters = new Map();
@@ -46,6 +49,7 @@ function chapterLines(edition, bookId, chapter) {
   if (!verses) {
     verses = read((file.books[bookId] || [])[chapter - 1], new Map());
     if (edition === 'rnkjv' && file.restored) read((file.restored[bookId] || [])[chapter - 1], verses);
+    if (file.titles) verses.set(0, (file.titles[bookId] || [])[chapter - 1]);
     chapters.set(key, verses);
   }
   return verses;
@@ -76,6 +80,9 @@ export function linesOf(verses, n, text) {
   verses.set(n, { code, text, lines });
   return lines;
 }
+
+/** The title that stands above verse 1 and is no part of it (the KJV's Psalms), or ''. @param {Map<number, any> | null} verses */
+export const titleOf = (verses) => (verses && verses.get(0)) || '';
 
 /** @param {string} code "TA18A29" (tools/gen-verse-lines.mjs) @param {number} n @param {string} text */
 export function linesFrom(code, n, text) {

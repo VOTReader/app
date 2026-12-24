@@ -22,7 +22,7 @@ import { pageArrows } from '../pager/page-ends.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { HeroPlace } from '../components/HeroPlace.jsx';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
-import { linesOf, useChapterLines } from '../components/VerseLines.jsx';
+import { linesOf, titleOf, useChapterLines } from '../components/VerseLines.jsx';
 import { Headings, apostrophes } from '../components/Headings.jsx';
 import { chapterName } from '../../utils/chapter-name.js';
 import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
@@ -327,6 +327,7 @@ export function BibleChapterView(props) {
 
           {(() => {
             const headingsVisible = showSectionHeadings && !headingsFocusHidden;
+            const psalmTitle = titleOf(chapterLines);
             const renderVerse = (v, vi) => {
               const vHlKey = bibleHlKey(book.id, chapter.num, v.n);
               const vText = translateVerse(book.id, chapter.num, v, translation);
@@ -334,7 +335,7 @@ export function BibleChapterView(props) {
               // answers with the English NKJV).
               const verseLang = translationLang(shownTranslation, vText);
               const lines = linesOf(chapterLines, v.n, vText);
-              return (
+              const verse = (
                 <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} className={'verse' + (lines ? ' verse-lines' + (lines.gap ? ' is-stanza' : '') + (lines.title ? ' has-title' : '') : '')}>
                   {/* The space ends the number's word (rs1): "16For" was one word, so a long-press on a verse's
                       first word took its number too. app.css keeps it from collapsing at the end of the gutter
@@ -346,6 +347,7 @@ export function BibleChapterView(props) {
                   {' '}
                 </span>
               );
+              return v.n === 1 && psalmTitle ? [<p key="title" className="psalm-title">{psalmTitle}</p>, verse] : verse;
             };
 
             if (!headingsVisible) {

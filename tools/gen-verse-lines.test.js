@@ -2,7 +2,7 @@
 /* The lines files fit the texts the app ships: every line begins at a word of its own verse (tools/gen-verse-lines.mjs). */
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { EDITIONS, appText, decode, encode, fileOf, parseChapter, place, problems, readUsfm } from './gen-verse-lines.mjs';
+import { EDITIONS, appText, decode, encode, fileOf, parseChapter, place, problems, readUsfm, titleProblems } from './gen-verse-lines.mjs';
 
 const linesOf = (code, book, chapter, n) => {
   const file = JSON.parse(fs.readFileSync(fileOf(code), 'utf8')), text = appText(code)[book][chapter][n];
@@ -19,6 +19,14 @@ describe('the lines files', () => {
     const file = JSON.parse(fs.readFileSync(fileOf('nkjv'), 'utf8')), text = structuredClone(appText('nkjv'));
     text.psalms[23][1] = text.psalms[23][1].replace('The LORD', 'LORD');
     expect(problems('nkjv', file, text).length).toBeGreaterThan(0);
+  }, 60000);
+
+  it('hold the titles of the KJV\'s 116 Psalms, which its verses here lack', () => {
+    expect(titleProblems()).toEqual([]);
+    const { psalms } = JSON.parse(fs.readFileSync(fileOf('kjv'), 'utf8')).titles;
+    expect(psalms[22]).toBe('A Psalm of David.');
+    expect(psalms[89]).toBe('A Prayer of Moses the man of God.');
+    expect([psalms[0], psalms[118]]).toEqual(['', '']);
   }, 60000);
 
   it('are the published ones', () => {

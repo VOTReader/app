@@ -3942,7 +3942,8 @@
     .vl-gap { display:inline-block; height:2.1em; }
     .verse-title, .verse-prose { display:inline-block; width:calc(100% + var(--hang)); }
     /* A Psalm's title above verse 1; the number stands at the verse's first line, after it. */
-    .verse-title { padding-bottom:0.5rem; color:var(--text-2); font-size:0.92em; font-style:italic; line-height:1.55; }
+    .verse-title, .psalm-title { padding-bottom:0.5rem; color:var(--text-2); font-size:0.92em; font-style:italic; line-height:1.55; }
+    .psalm-title { margin:0; padding-inline-start:1.8rem; }   /* the KJV's: outside the verse */
     .has-title > .verse-num { opacity:0; pointer-events:none; }
     .verse-num-at { display:inline-block; width:var(--gut); margin-inline-start:calc(-1 * (var(--gut) + var(--in, 0px))); margin-inline-end:var(--in, 0px); color:var(--gold); font-family:var(--font-ui); font-size:var(--fs-11); line-height:1; letter-spacing:0.05em; vertical-align:0.95em; }
     .vl-b + .verse-num-at { --in:var(--step); }
@@ -8499,6 +8500,7 @@ body.light .install-ask-go { color: #fff; }
 /* U05.5: the verse number sits inline before its words; its 1.8rem gutter (86 px at 300%) left 8 to 10 letters a line. */
 .vot-large-text .verses-block .verse { padding-inline-start: 0; }
 .vot-large-text .verses-block .verse .verse-num { position: static; margin-inline-end: 0.35em; vertical-align: 0.15em; }
+.vot-large-text .psalm-title { padding-inline-start: 0; }
 .vot-large-text .verses-block .verse-lines { --gut: 0px; padding-inline-start: var(--hang); }
 .vot-large-text .verses-block .has-title > .verse-num { position: absolute; }
 .vot-large-text .vl:not(.vl-next) + .verse-prose { display: inline; }   /* beside its number, not under it */

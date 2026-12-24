@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-76944cc7f5';
+const CACHE_VERSION = 'v1.0.2-277eb70a7b';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'ad0105df896b';
+const WORKER_FINGERPRINT = '031af62d321f';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -90,6 +90,7 @@ const CORE_ASSETS = [
   './lines-nkjv.json',
   './lines-web.json',
   './lines-hnv.json',
+  './lines-kjv.json',
   './lines-asv.json',
   './lines-bsb.json',
   './lines-net.json',
@@ -365,11 +366,11 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '18114a54e4deb6474aebb5776e53e2b416ff3f75e44195942eb1bb300b4b29f8',
-  './dist/app.min.css': '6eceb37f802443e965cffab32c47911095fc567c3859c6446901c85f8b1e1d97',
+  './dist/app.min.css': '59c7194a3c9a4e890d29f1d68dc257033fd618e0134b38620e308655c118aec9',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '51586f7a3e2ac783f10ad40bdce9ceaa88151f04d7c9dedc004247e1e3456e23',
   './dist/bundle-c.js': '5b8c3063522d3ba24dc6d82ea5d039ec65f8bf209f17fd0e66805f9c14ac4aa2',
-  './dist/bundle-d.js': '8495ddcb518e48bcd0e863ef3f446a256e04487e2568e07c3fe86e330df5e4d1',
+  './dist/bundle-d.js': '754a0e2c93f4f668551c26b6ea7a2cac6aea9628121e758ea123d40ded402337',
   './dist/bundle-w.js': '11de11f0bf59ff1089857c5ca1d09a601fc45c00f8a04cf744515ff0b2932c72',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -378,6 +379,7 @@ const ASSET_INTEGRITY = {
   './lines-asv.json': 'd4d59f25069b074ac724177f925584e475bb901087d1aed71975f891a233bc12',
   './lines-bsb.json': '87ee0bbff0ce3e4a03f64ca0a0f6d13a12557e0c0370138a770945e30b18e8d8',
   './lines-hnv.json': '96f5a0014a189d0a42ebdcd8125f514a5ddde5c19f0771f2c7888e794ba424d4',
+  './lines-kjv.json': '54290c040c06e567084ef4838a1a2e372dacda2c64efa751ad964c7d0f28e588',
   './lines-net.json': '6aa5592214a19831c0ef9218a6244d667eb0283e960feb8b846e7340fe4eb040',
   './lines-nkjv.json': 'd62e25612ccc2f8767a97b607d57ebf34a1896ed2ff506af0ac91d1aba38a07d',
   './lines-web.json': 'f92f2a3a6a7dd4332843088898e2edc5e9877ce94af07273f75d837747841b9a',

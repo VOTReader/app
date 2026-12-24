@@ -68,9 +68,21 @@ describe('the lines of a chapter', () => {
     expect(page.result.current.has(1)).toBe(true);
   });
 
+  it('come with the title that stands above a Psalm of the KJV, no part of its verse 1', async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ books: {}, titles: { psalms: ['', '', 'A Psalm of David.'] } }) }));
+    const page = renderHook(({ n }) => mod.useChapterLines('kjv', 'psalms', n), { initialProps: { n: 1 } });
+    await settle();
+    page.rerender({ n: 3 });
+    expect(mod.titleOf(page.result.current)).toBe('A Psalm of David.');
+    expect(mod.linesOf(page.result.current, 1, 'LORD, how are they increased that trouble me!')).toBe(null);
+    page.rerender({ n: 1 });
+    expect(mod.titleOf(page.result.current)).toBe('');
+    expect(mod.titleOf(null)).toBe('');
+  });
+
   it('an edition whose publisher marks none asks for no file', () => {
     globalThis.fetch = vi.fn();
-    renderHook(() => mod.useChapterLines('kjv', 'psalms', 23));
+    renderHook(() => mod.useChapterLines('ylt', 'psalms', 23));
     expect(fetch).not.toHaveBeenCalled();
   });
 });
