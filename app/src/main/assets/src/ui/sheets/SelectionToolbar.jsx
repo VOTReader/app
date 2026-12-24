@@ -1508,10 +1508,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   // Show color row for multi-verse too, as long as there are hl-key containers affected
   var mvCanHighlight = mv && selInfo.multiContainers && selInfo.multiContainers.length > 0;
   var showColors = !mv || mvCanHighlight;
-  // For multi-verse: check if ANY of the containers has an overlapping highlight to show ✕
-  var mvHasExisting = mvCanHighlight && (selInfo.multiContainers || []).some(function(c) {
-    return HighlightStore.get(c.dataset.hlKey).length > 0;
-  });
+  // Over several verses Remove shows where it has something to remove: a mark the chosen words touch, not any in those verses.
+  var mvHasExisting = mvCanHighlight && selectionGroups().size > 0;
 
   // r-sel (the UI pass, mock v2 readers): one bottom sheet docked at the foot of the screen; the page scrolls the
   // words clear of it as it rises (selectionClearance, FIXC). Style switch, ten colours in a row,

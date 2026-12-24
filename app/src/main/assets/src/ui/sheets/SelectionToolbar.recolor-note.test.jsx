@@ -175,6 +175,20 @@ describe('SelectionToolbar — a recolour keeps the note (sr14)', () => {
     [K15, K16, K17].forEach((k) => expect(groupsOn(k)).toEqual(['g_note']));
   });
 
+  it('over two verses Remove shows for a mark the chosen words touch, not for one further on in the same verse', async () => {
+    const at = V17.indexOf('might be saved');
+    AnnotationStore.add(K17, { id: 'far', groupId: 'far', kind: 'highlight', color: 'green', start: at, end: at + 14, text: 'might be saved', created: 1000 });
+    render(<SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} />);
+    const r = selectBlocks(K16, K17), v17 = r.endContainer;
+    r.setEnd(v17, V17.indexOf(' into'));
+    await tapColour(null);
+    expect(document.querySelector('.sel-toolbar-colors')).not.toBeNull();
+    expect(document.querySelector('.sel-color-clear')).toBeNull();
+    r.setEnd(v17, V17.length);
+    await tapColour(null);
+    expect(document.querySelector('.sel-color-clear')).not.toBeNull();
+  });
+
   it('a note on John 3:16-17, select John 3:16 alone, tap pink: the note keeps both verses', async () => {
     noteOn('g_note', [[K16, 0, V16.length, V16], [K17, 0, V17.length, V17]], 'two verses', { color: 'yellow' });
     selectBlocks(K16, K16);

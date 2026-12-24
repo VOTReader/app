@@ -54,6 +54,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   g.HL_COLORS = ['yellow', 'green'];
   g.HighlightStore = { get: () => [] };
+  g.snapSelectionRange = snapSelectionRange;
   g.AnnotationStore = { get: () => [], getByGroup: () => [], subscribe: () => () => {} };
   g.NoteStore = { get: () => null };
   window.__showAnnChip = vi.fn();
@@ -62,7 +63,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   const s = window.getSelection(); if (s) s.removeAllRanges();
-  for (const k of ['StateStore', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'modalRegistry']) delete g[k];
+  for (const k of ['StateStore', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'modalRegistry', 'snapSelectionRange']) delete g[k];
   window.__showAnnChip = null;
   vi.restoreAllMocks();
   vi.useRealTimers();
@@ -431,7 +432,6 @@ describe('what a tap already does stays as it was', () => {
   });
 
   it('a verse all in one color: its sheet has Remove, and the color it has is lit', () => {
-    g.snapSelectionRange = snapSelectionRange;
     const ann = { start: 0, end: V[1].length - 1, groupId: 'g', kind: 'highlight', color: 'green' };   // as it is kept: without the full stop
     g.HighlightStore.get = (/** @type {string} */ k) => (k === KEY(2) ? [ann] : []);
     render(<Reader />);
@@ -440,6 +440,5 @@ describe('what a tap already does stays as it was', () => {
     expect(within(/** @type {HTMLElement} */ (sheet())).getByRole('radio', { name: 'green highlight' }).getAttribute('aria-checked')).toBe('true');
     tap(verse(3));
     expect(has('Remove highlight')).toBe(false);
-    delete g.snapSelectionRange;
   });
 });

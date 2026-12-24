@@ -8,6 +8,7 @@ import { render, cleanup, act, screen, fireEvent, within } from '@testing-librar
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { PassageDoor } from '../components/PassageDoor.jsx';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
+import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 
 const V = ['There was a man of the Pharisees named Nicodemus.', 'This man came to Jesus by night.', 'Jesus answered and said to him.'];
 const KEY = (/** @type {number} */ n) => 'bible:john:3:' + n;
@@ -40,13 +41,14 @@ const openDoor = () => act(() => { fireEvent.click(screen.getByRole('button', { 
 beforeEach(() => {
   g.HL_COLORS = ['yellow', 'green'];
   g.HighlightStore = { get: () => [] };
+  g.snapSelectionRange = snapSelectionRange;
   g.AnnotationStore = { get: () => [], getByGroup: () => [], subscribe: () => () => {} };
   g.NoteStore = { get: () => null };
 });
 afterEach(() => {
   cleanup();
   const s = window.getSelection(); if (s) s.removeAllRanges();
-  for (const k of ['HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore']) delete g[k];
+  for (const k of ['HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'snapSelectionRange']) delete g[k];
   vi.useRealTimers();
 });
 
