@@ -37,8 +37,15 @@ import {
 import { IDBAdapter } from './idb-adapter.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
-vi.mock('../utils/storage-health.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get StorageHealth() { return /** @type {any} */ (globalThis).StorageHealth; } }; });
-vi.mock('../utils/diagnostic-log.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get DiagnosticLog() { return /** @type {any} */ (globalThis).DiagnosticLog; } }; });
+vi.mock('../utils/storage-health.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get StorageHealth() { return 'StorageHealth' in globalThis ? /** @type {any} */ (globalThis).StorageHealth : real.StorageHealth; } }; });
+vi.mock('../utils/diagnostic-log.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get DiagnosticLog() { return 'DiagnosticLog' in globalThis ? /** @type {any} */ (globalThis).DiagnosticLog : real.DiagnosticLog; } }; });
+
+/** What a store asks of StorageHealth, as spies: no failure told, nothing full. */
+const healthStub = (over = {}) => ({
+  onWriteFailure: vi.fn(), onWriteSuccess: vi.fn(), setStoresDegraded: vi.fn(), setVersionTooNew: vi.fn(),
+  setStoresUnreadable: vi.fn(), noteStoreOpenRefused: vi.fn(), noteUnreadableWrite: vi.fn(),
+  getReport: () => ({ writeFailKind: null }), roomMayHelp: () => false, ...over,
+});
 
 /* ═══════════════════════════════════════════════════════════════════
    PART 1 — Original reactivity contract (LS-only mode, unchanged).
@@ -628,7 +635,7 @@ describe('CachedStore STORE-4 — bounded write-retry on a transient failure', (
     vi.restoreAllMocks();
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    window.StorageHealth = { onWriteFailure: vi.fn(), onWriteSuccess: vi.fn() };   // swallow the health hook
+    window.StorageHealth = healthStub();   // swallow the health hook
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -723,7 +730,7 @@ describe('CachedStore STORE-4 — bounded write-retry on a transient failure', (
     let full = true;
     const entries = fakeCaches(() => { full = false; });   // what the dropped index frees
     const putSpy = vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (full) throw new Error('quota'); });
-    window.StorageHealth = { onWriteFailure: vi.fn(), onWriteSuccess: vi.fn(), getReport: () => ({ writeFailKind: 'full' }) };
+    window.StorageHealth = healthStub({ getReport: () => ({ writeFailKind: 'full' }) });
     const notes = createTestStore('vot-test-e17-notes', { idb: true });
     notes._resetForTests({ forceLoaded: true });
     notes.add({ id: 'n1', label: 'a note on a full phone' });
@@ -741,7 +748,7 @@ describe('CachedStore STORE-4 — bounded write-retry on a transient failure', (
     let refusals = 0, dropped = false;
     fakeCaches(() => { dropped = true; });
     const putSpy = vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (!dropped || refusals++ < 1) throw new Error('quota'); });
-    window.StorageHealth = { onWriteFailure: vi.fn(), onWriteSuccess: vi.fn(), getReport: () => ({ writeFailKind: 'full' }) };
+    window.StorageHealth = healthStub({ getReport: () => ({ writeFailKind: 'full' }) });
     const notes = createTestStore('vot-test-e17-late', { idb: true });
     notes._resetForTests({ forceLoaded: true });
     notes.add({ id: 'n1', label: 'x' });
@@ -755,7 +762,7 @@ describe('CachedStore STORE-4 — bounded write-retry on a transient failure', (
   it('lw-engine-17: not for a closed database (room frees nothing there)', async () => {
     const entries = fakeCaches();
     vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { throw new Error('closed'); });
-    window.StorageHealth = { onWriteFailure: vi.fn(), onWriteSuccess: vi.fn(), getReport: () => ({ writeFailKind: 'closed' }) };
+    window.StorageHealth = healthStub({ getReport: () => ({ writeFailKind: 'closed' }) });
     const notes = createTestStore('vot-test-e17-closed', { idb: true });
     notes._resetForTests({ forceLoaded: true });
     notes.add({ id: 'n1', label: 'x' });
@@ -769,7 +776,7 @@ describe('CachedStore STORE-4 — bounded write-retry on a transient failure', (
   it('lw-engine-20: kind closed but room may help (an UnknownError in Chrome): the index gives way', async () => {
     const entries = fakeCaches();
     vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { throw Object.assign(new Error('Internal error.'), { name: 'UnknownError' }); });
-    window.StorageHealth = { onWriteFailure: vi.fn(), onWriteSuccess: vi.fn(), getReport: () => ({ writeFailKind: 'closed' }), roomMayHelp: () => true };
+    window.StorageHealth = healthStub({ getReport: () => ({ writeFailKind: 'closed' }), roomMayHelp: () => true });
     const notes = createTestStore('vot-test-e20-unknown', { idb: true });
     notes._resetForTests({ forceLoaded: true });
     notes.add({ id: 'n1', label: 'x' });
@@ -969,7 +976,7 @@ describe('CachedStore v04-02 — the Clear-All write fence', () => {
     vi.restoreAllMocks();
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    window.StorageHealth = { onWriteFailure: vi.fn(), onWriteSuccess: vi.fn() };
+    window.StorageHealth = healthStub();
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -1096,7 +1103,7 @@ describe('CachedStore v04-03 - a database saved by a newer VOTReader is terminal
     vi.restoreAllMocks();
     vi.useFakeTimers();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    window.StorageHealth = { onWriteFailure: vi.fn(), onWriteSuccess: vi.fn(), setStoresDegraded: vi.fn(), setVersionTooNew: vi.fn() };
+    window.StorageHealth = healthStub();
   });
   afterEach(() => {
     vi.useRealTimers();

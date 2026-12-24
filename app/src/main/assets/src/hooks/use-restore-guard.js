@@ -24,8 +24,7 @@
    tab closed before or after this one booted). A browser that cannot query
    locks keeps the old marker-only behaviour.
 
-   PARAMS: none. Reads the `showToast` bare global (typeof-guarded, same
-   pattern as useJournalMediaSweep) with SettingsScreen's toast shape.
+   PARAMS: none. Its toast has SettingsScreen's shape.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** Set before an import applies; removed on completion. Wiped by Clear All
@@ -47,7 +46,6 @@ export function useRestoreGuard() {
     const warn = () => {
       // lw-data-25: kept for this page, so the Undo sheet mounting after this still sees it (restore-marker.js).
       removeDeadRestoreMarker(/** @type {string} */ (pending));
-      if (typeof showToast !== 'function') return;
       showToast({
         id: 'vot-restore-guard', className: 'vot-toast',
         text: 'Your last restore may not have finished. If anything looks missing, restore your backup again in Settings, under Your data.',

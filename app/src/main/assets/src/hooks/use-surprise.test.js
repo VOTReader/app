@@ -164,18 +164,6 @@ describe('useSurprise — pool filtering', () => {
     expect(props.setScreen).toHaveBeenCalledWith('vot-letter');
   });
 
-  it('a collection with no preface function contributes letters only (colPreface not a function)', () => {
-    // colPreface is read through the scripture-resolution bridge; when it is
-    // not a function the preface is skipped (null) instead of crashing.
-    window.colPreface = undefined;
-    const props = baseProps();
-    const { result } = renderHook(() => useSurprise(props));
-    setRandomIndex(4, 5);  // 5th item: col two / wide (no preface in the pool)
-    act(() => { result.current.handleSurprise(); });
-    expect(props.setLetterId).toHaveBeenCalledWith('wide');
-    expect(props.setScreen).toHaveBeenCalledWith('vot-letter');
-  });
-
   it('Holy Days entries appear in the pool when COLLECTIONS includes them', () => {
     // Regression: Holy Days surpriseType was null pre-2026-05-26, filtered
     // from the dice. Now flipped to 'holydays' in scripture-resolution.js,

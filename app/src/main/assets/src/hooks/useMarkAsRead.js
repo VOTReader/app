@@ -215,10 +215,8 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
       // streak claiming the user didn't read. Same-day repeats are
       // store-side no-ops; the dwell path still covers long partial
       // reading that never completes anything.
-      if (typeof ReadingStreakStore !== 'undefined' && ReadingStreakStore) {
-        try { ReadingStreakStore.recordReadingDay(Date.now()); }
-        catch (e) { console.warn('reading-streak record failed', e); }
-      }
+      try { ReadingStreakStore.recordReadingDay(Date.now()); }
+      catch (e) { console.warn('reading-streak record failed', e); }
     } else if (!prev) {
       claimedRef.current.add(key);
       setReadItems((p) => ({ ...p, [key]: 1 }));
@@ -259,10 +257,8 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
       }
       // A full listen is as strong a "was here today" signal as a
       // completed read — keep the streak coherent with it.
-      if (typeof ReadingStreakStore !== 'undefined' && ReadingStreakStore) {
-        try { ReadingStreakStore.recordReadingDay(Date.now()); }
-        catch (e) { console.warn('reading-streak record failed', e); }
-      }
+      try { ReadingStreakStore.recordReadingDay(Date.now()); }
+      catch (e) { console.warn('reading-streak record failed', e); }
     };
     window.__votAudioListened = (volKey, itemId, chapterNum, planRun) => {
       try {
@@ -283,7 +279,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
           }
           return;
         }
-        const col = (typeof COL_BY_KEY !== 'undefined' && COL_BY_KEY) ? COL_BY_KEY.get(volKey) : null;
+        const col = COL_BY_KEY.get(volKey);
         // A study is no entry in COL_BY_KEY: its chapter names it, and studyReadKey (use-bible-studies.js) is its key.
         const study = volKey === 'study' ? /^(.+)-ch\d+$/.exec(itemId) : null;
         const rk = study ? 'bible-study-' + study[1] : col && col.readKey;

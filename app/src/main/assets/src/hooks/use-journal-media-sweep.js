@@ -41,8 +41,7 @@
    mean "just imported". A browser that cannot query locks keeps the
    marker-only checks.
 
-   PARAMS: none. WINDOW: none. Reads the JournalStore / JournalMediaStore
-   bare globals (bundle-b), both typeof-guarded.
+   PARAMS: none. WINDOW: none.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { RESTORE_INFLIGHT_KEY } from '../utils/restore-marker.js';
@@ -119,20 +118,17 @@ function _sweep(restoreAtBoot, restoreNow, queryable, isLive) {
   // reached its commit. Independent of the orphan sweep below (a
   // different object store) — runs even if JournalStore isn't ready yet.
   try {
-    if (typeof JournalMediaStore !== 'undefined') {
-      // Under the backup lock (W7 round 3): a restore that starts meanwhile cannot have its staging cleared.
-      const abortStaging = () => {
-        withBackupLockIfFree(() => JournalMediaStore.abortImportReplace())
-          .catch((e) => console.warn('Stale import-staging sweep failed', e));
-      };
-      if (!inflight && !restoreNow) abortStaging();
-      // W7: a restore is live (or its marker is): sweep once the lock has stayed free.
-      else if (queryable) stopWaiting = whenBackupLockFree(abortStaging);
-    }
+    // Under the backup lock (W7 round 3): a restore that starts meanwhile cannot have its staging cleared.
+    const abortStaging = () => {
+      withBackupLockIfFree(() => JournalMediaStore.abortImportReplace())
+        .catch((e) => console.warn('Stale import-staging sweep failed', e));
+    };
+    if (!inflight && !restoreNow) abortStaging();
+    // W7: a restore is live (or its marker is): sweep once the lock has stayed free.
+    else if (queryable) stopWaiting = whenBackupLockFree(abortStaging);
   } catch (e) { console.warn('Stale import-staging sweep threw', e); }
 
   try {
-    if (typeof JournalStore === 'undefined' || typeof JournalMediaStore === 'undefined') return stopWaiting;
     // W7: media a restore brought in is unreferenced in a journal loaded before it landed.
     if (restoreAtBoot || restoreNow || inflight) {
       console.info('Journal media orphan sweep skipped — a restore was in progress');

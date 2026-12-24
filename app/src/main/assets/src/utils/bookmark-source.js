@@ -31,7 +31,7 @@ export function _bookmarkSourceLabel(hlKey) {
     var bookId = parts[1];
     var chap = parts[2];
     var verse = parts[3];
-    let title = (typeof _bookTitle === 'function') ? _bookTitle(bookId) : bookId;
+    let title = _bookTitle(bookId);
     return chapterName(title, verse ? chap + ':' + verse : chap);
   }
 

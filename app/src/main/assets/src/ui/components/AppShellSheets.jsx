@@ -174,7 +174,7 @@ export function AppShellSheets({
           // resolver (bare-name bundle-d global, typeof-guarded like every
           // other use of it here).
           onNavigate={(endpoint, meta) => navigateToLink(endpoint, meta || {
-            sourceLetterTitle: (typeof _bookmarkSourceLabel === 'function') ? _bookmarkSourceLabel(linkSidebarKey) : null,
+            sourceLetterTitle: _bookmarkSourceLabel(linkSidebarKey),
           })}
         />
       )}
@@ -297,7 +297,7 @@ export function AppShellSheets({
             const bkm = BookmarkStore.get(editId);
             if (!bkm) { setBookmarkCreatePending(null); return; }
             // Navigate to the bookmark's source. Mirror BookmarkPopover's nav path.
-            const endpoint = (typeof _bookmarkSourceEndpoint === 'function') ? _bookmarkSourceEndpoint(bkm.hlKey) : null;
+            const endpoint = _bookmarkSourceEndpoint(bkm.hlKey);
             setBookmarkCreatePending(null);
             if (endpoint) navigateToLink(Object.assign({}, endpoint, { text: bkm.text || '' }), { sourceLetterTitle: 'Bookmark' });
           }}

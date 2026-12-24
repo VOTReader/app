@@ -111,7 +111,7 @@ export function useSurprise({
     // COLLECTIONS at all, so it's naturally excluded.
     for (const col of COLLECTIONS) {
       if (!col.surpriseType) continue;
-      const pref = (typeof colPreface === 'function') ? colPreface(col) : null;
+      const pref = colPreface(col);
       if (pref && pref.id) pool.push({ _k: 'col', volKey: col.volKey, id: pref.id });
       for (const l of colLetterArr(col)) pool.push({ _k: 'col', volKey: col.volKey, id: l.id });
     }

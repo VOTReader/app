@@ -284,7 +284,7 @@ export function useReadingPositionNav({
       const key = studyArmKey;
       setActiveReadKey(key, () => setLastReadChapters((prev) => ({ ...prev, [key]: studyChapterId })));
     } else {
-      const col = (typeof COL_BY_LETTER_SC !== 'undefined') ? COL_BY_LETTER_SC.get(screen) : null;
+      const col = COL_BY_LETTER_SC.get(screen);
       if (!col || !letterId) return;
       setActiveReadKey('vol:' + col.volKey, () => setLastReadForVol(col.volKey, letterId));
     }

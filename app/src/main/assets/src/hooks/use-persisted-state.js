@@ -420,7 +420,7 @@ export function usePersistedState({
 
   // ── Mount-only: install the guaranteed-flush listeners + unmount flush.
   React.useEffect(() => {
-    if (unloadedRef.current && typeof DiagnosticLog !== 'undefined') {
+    if (unloadedRef.current) {
       DiagnosticLog.warn('state-guard', readFailedRef.current
         ? 'vot-state could not be read: this session shows defaults and writes nothing over the stored record'
         : 'App mounted before vot-state loaded: its writes are held until the remount');

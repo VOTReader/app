@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-f62bf92545';
+const CACHE_VERSION = 'v1.0.2-81fc451657';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'c1929962e9a0';
+const WORKER_FINGERPRINT = '9a959dd6e98d';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -358,9 +358,9 @@ const ASSET_INTEGRITY = {
   './': 'aa31ba8dd5e41402604fcee8c786ab1be4189854ac40307a1d36b70a63651ef8',
   './dist/app.min.css': '273b9968d2d7b99a137af405b246cf8f402b94eb2fb037aea58c6f43403ab77c',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '16f3ddae466d2d7151088d5346f02fac549146f4697fe407e2d5d92f8a05c351',
+  './dist/bundle-b.js': '41590ba8d3f012eabe9b575c719ee25a5443d9bf73320cbe85a3dc8821fe8242',
   './dist/bundle-c.js': '8f4fd6a9127b6bf2303aeeae8e4b341321f51201a1982a5078b0d1da21297981',
-  './dist/bundle-d.js': '8438ec1ec58dbd609e3106517c9ab2298c3f941506298f8a48d85d83da3bc588',
+  './dist/bundle-d.js': 'e07e68085741087800f0852ba8b558cd6fe646dd851f2e7a4290174e64582420',
   './dist/bundle-w.js': '0bae8c03bdbf14b94cad185d6dd518449f590ca6f107838926d8d0feb6ff655f',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',

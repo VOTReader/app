@@ -85,11 +85,9 @@ function openKey(win, key, navigateToLink, final) {
   const kind = key.split(':')[0];
   // n6-03: a first visit's first screen is the About welcome, and the corpus
   // can take seconds: say at once what is coming, and say it if it cannot.
-  const toast = typeof win.showToast === 'function' ? win.showToast
-    : (typeof showToast === 'function' ? showToast : null);
+  const toast = typeof win.showToast === 'function' ? win.showToast : showToast;
   /** @param {string} text @param {number} ms */
   const say = (text, ms) => {
-    if (!toast) return;
     try { toast({ id: 'vot-toast-shared', className: 'vot-toast', text, durationMs: ms }); } catch (_e) { /* a toast never blocks the jump */ }
   };
   if (!openingUp(win)) say('Opening the shared words…', 4000);

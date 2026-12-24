@@ -1,10 +1,8 @@
 /* ══════════════════════════════════════════════════════════════════════
    CachedStore — shared cache factory (localStorage or IndexedDB)
    ══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
-   No dependencies — IDBAdapter is imported on demand from inside _save()
-   and _hydrate() so the cycle of "store imports adapter imports nothing"
-   stays clean for esbuild.
+   In bundle-b, through _entry-b.js. It imports the adapter, the health
+   report and the diagnostic log, and none of them imports a store.
 
    Q4 TYPE ROOT — this is the type seed for the entire store layer. All
    11 stores extend it via Object.assign. The CachedStoreBase<T> type below
@@ -94,9 +92,9 @@ const SAVE_AGAIN_EVERY_MS = 30000;
 let _gaveWayForRoom = false;
 function _giveWayForRoom() {
   if (_gaveWayForRoom) return;
-  const r = typeof StorageHealth !== 'undefined' && typeof StorageHealth.getReport === 'function' ? StorageHealth.getReport() : null;
+  const r = StorageHealth.getReport();
   // lw-engine-20: or room may help though the kind does not say full (Chrome's UnknownError, then its close).
-  const mayHelp = typeof StorageHealth !== 'undefined' && typeof StorageHealth.roomMayHelp === 'function' && StorageHealth.roomMayHelp();
+  const mayHelp = StorageHealth.roomMayHelp();
   if (!r || (r.writeFailKind !== 'full' && !mayHelp)) return;
   _gaveWayForRoom = true;
   dropForRoom().then(function (had) {
@@ -185,14 +183,14 @@ export function isStoreWriteFenced() { return _fenced(); }
  * v04-03: a store met a database that a NEWER VOTReader upgraded (IDB VersionError).
  * Tell StorageHealth - its banner says so plainly: nothing on the device is lost,
  * install the latest build, changes here cannot be saved - and trace it once per
- * store for the diagnostic export. Bare, typeof-guarded globals, as elsewhere here.
+ * store for the diagnostic export.
  * @param {string} storageKey
  */
 function _reportNewerDatabase(storageKey) {
-  if (typeof StorageHealth !== 'undefined' && typeof StorageHealth.setVersionTooNew === 'function') StorageHealth.setVersionTooNew(true);
+  StorageHealth.setVersionTooNew(true);
   if (_toldNewer.has(storageKey)) return;
   _toldNewer.add(storageKey);
-  if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('hydration', storageKey + ': the database was saved by a newer VOTReader (IDB VersionError); no retry');
+  DiagnosticLog.warn('hydration', storageKey + ': the database was saved by a newer VOTReader (IDB VersionError); no retry');
 }
 /** The stores already traced for a newer database (W8: a save meets it on every edit). */
 const _toldNewer = new Set();
@@ -385,7 +383,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
   // Say so once (store-names-parity.test.js holds every real store to the list).
   if (useIdb && Array.isArray(IDBAdapter.STORE_NAMES) && IDBAdapter.STORE_NAMES.indexOf(idbStoreName) < 0 && !_unlistedWarned[idbStoreName]) {
     _unlistedWarned[idbStoreName] = true;
-    try { if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('store', idbStoreName + ' is not in IDBAdapter.STORE_NAMES: it cannot load or save'); } catch (_e) { /* logging must never break a store */ }
+    try { DiagnosticLog.warn('store', idbStoreName + ' is not in IDBAdapter.STORE_NAMES: it cannot load or save'); } catch (_e) { /* logging must never break a store */ }
   }
   const lsShim = opts.lsShim || null;
   const hydrationTimeoutMs = (opts.hydrationTimeoutMs != null) ? opts.hydrationTimeoutMs : 3000;
@@ -676,7 +674,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
           // sub-floor host ever hits it, instead of degrading with no record.
           if (!this._warnedNoLocks) {
             this._warnedNoLocks = true;
-            try { if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('store', 'navigator.locks unavailable — cross-tab merge off (blind blob write)'); } catch (_e) { /* logging must never break a save */ }
+            try { DiagnosticLog.warn('store', 'navigator.locks unavailable — cross-tab merge off (blind blob write)'); } catch (_e) { /* logging must never break a save */ }
           }
         }
         const cacheToWrite = this._cache;
@@ -695,7 +693,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
             // A landed write lifts StorageHealth's READONLY override from an
             // earlier failure — nothing else ever reports a success to it.
             // W11: named, so it lifts only this store's failure, never another's.
-            if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteSuccess(storageKey);
+            StorageHealth.onWriteSuccess(storageKey);
             _saveFailedAgain(self);   // lw-engine-16: room proven - what failed elsewhere is saved again
           }, function (err) {
             // Waited in the adapter's write queue until Clear All's fence rose (refuter
@@ -705,10 +703,8 @@ export function CachedStore(storageKey, defaultVal, opts) {
             // W8: a newer build upgraded the database under this tab: its banner, no "storage is full", no retry.
             if (_isNewerDatabase(err)) { _reportNewerDatabase(storageKey); return; }
             console.error('IDB write failed for', idbStoreName, err);
-            // W7.4: bare-global (typeof) guard mirrors the StorageHealth line
-            // below — cached-store deliberately holds no imports (see header).
-            if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('store', 'IDB write failed: ' + idbStoreName + ' — ' + ((err && err.name) || err));
-            if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err, storageKey);
+            DiagnosticLog.warn('store', 'IDB write failed: ' + idbStoreName + ' — ' + ((err && err.name) || err));
+            StorageHealth.onWriteFailure(err, storageKey);
             self._lastWriteFailed = true;   // W70
             _listenForReturn();             // lw-engine-16
             // STORE-4: a fire-and-forget write that fails used to drop the edit
@@ -722,7 +718,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
       try { localStorage.setItem(storageKey, JSON.stringify(this._cache)); }
       catch (e) {
         console.warn('localStorage write failed for', storageKey, e);
-        if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('store', 'localStorage write failed: ' + storageKey + ' — ' + ((e && e.name) || e));
+        DiagnosticLog.warn('store', 'localStorage write failed: ' + storageKey + ' — ' + ((e && e.name) || e));
       }
     },
 
@@ -836,15 +832,15 @@ export function CachedStore(storageKey, defaultVal, opts) {
         if (r === _NOT_WRITTEN) { if (exact && self._lastWrite === p) self._exactNextSave = true; return; }   // the fence stopped it: saved again when the fence comes down
         self._clearWriteRetry();   // STORE-4: merged write durable — cancel any pending retry
         self._lastWriteFailed = false;
-        if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteSuccess(storageKey);   // W11: this store's only
+        StorageHealth.onWriteSuccess(storageKey);   // W11: this store's only
         _saveFailedAgain(self);   // lw-engine-16, see _save
       }, function (err) {
         begun();   // W70: e.g. an aborted lock request - the edits it absorbed are saved by the retry below
         if (err && err.name === 'WriteFenced') { if (exact && self._lastWrite === p) self._exactNextSave = true; _fencedDirty.add(self); return; }   // see _save
         if (_isNewerDatabase(err)) { _reportNewerDatabase(storageKey); return; }        // W8, see _save
         console.error('IDB merged write failed for', name, err);
-        if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('store', 'IDB merged write failed: ' + name + ' — ' + ((err && err.name) || err));
-        if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err, storageKey);
+        DiagnosticLog.warn('store', 'IDB merged write failed: ' + name + ' — ' + ((err && err.name) || err));
+        StorageHealth.onWriteFailure(err, storageKey);
         if (exact && self._lastWrite === p) self._exactNextSave = true;
         self._lastWriteFailed = true;   // W70
         _listenForReturn();             // lw-engine-16
@@ -1140,10 +1136,10 @@ export function CachedStore(storageKey, defaultVal, opts) {
             // E5: trace the degraded transition. Under the no-telemetry policy
             // the exported diagnostic log is the ONLY signal that a store's
             // hydration timed out (and is now serving copyDefault snapshots).
-            if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('hydration', storageKey + ' degraded (hydration timed out @' + hydrationTimeoutMs + 'ms)');
+            DiagnosticLog.warn('hydration', storageKey + ' degraded (hydration timed out @' + hydrationTimeoutMs + 'ms)');
             // E5: surface a low-key "storage is slow" banner via StorageHealth
             // (the banner subscribes to StorageHealth, not to the stores).
-            if (typeof StorageHealth !== 'undefined') StorageHealth.setStoresDegraded(true);
+            StorageHealth.setStoresDegraded(true);
             // Wake subscribers so any "Storage temporarily unavailable"
             // UI mounts. Increment _version manually + notify — _bump()
             // would semantically mean "data changed" but really only the
@@ -1200,13 +1196,13 @@ export function CachedStore(storageKey, defaultVal, opts) {
           if (_isBrokenRecord(err)) _markUnreadable(self);
           // review 12-03 data #5: refused, not slow (also after the timeout already marked it degraded): only this
           // lets the banner say a full phone's library cannot open.
-          if (typeof StorageHealth !== 'undefined' && typeof StorageHealth.noteStoreOpenRefused === 'function') StorageHealth.noteStoreOpenRefused();
+          StorageHealth.noteStoreOpenRefused();
           if (self._state !== 'degraded') {
             self._state = 'degraded';
             // E5: trace the degraded transition (see the timeout path above).
-            if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('hydration', storageKey + ' degraded (IDB hydration rejected: ' + ((err && err.name) || err) + ')');
+            DiagnosticLog.warn('hydration', storageKey + ' degraded (IDB hydration rejected: ' + ((err && err.name) || err) + ')');
             // E5: surface the "storage is slow" banner (see the timeout path).
-            if (typeof StorageHealth !== 'undefined') StorageHealth.setStoresDegraded(true);
+            StorageHealth.setStoresDegraded(true);
             self._version += 1;
             self._crossKeyVersion += 1; // F1+F2: keyed verses re-render on a degraded transition too
             self._notifySubscribers();
@@ -1238,7 +1234,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
       if (this._unreadable) { this._unreadable = false; _reportUnreadable(); }
       // E5: this store recovered — clear the degraded banner ONLY if no other
       // store is still degraded (the setter no-ops when unchanged).
-      if (typeof StorageHealth !== 'undefined') StorageHealth.setStoresDegraded(_anyStoreDegraded());
+      StorageHealth.setStoresDegraded(_anyStoreDegraded());
       this._pendingCache = null;
       this._defaultRef = null;
       // storage-backup-3: a full-replacement store (_discardQueueOnRebase)
@@ -1522,12 +1518,10 @@ function _markUnreadable(self) {
 /** data-3: tell StorageHealth (its banner names them) which stores cannot be read. */
 /** lw-data-7: a change was refused because its store cannot be read; StorageHealth tells the reader. @param {string} name */
 function _refuseUnreadableWrite(name) {
-  if (typeof StorageHealth === 'undefined' || typeof StorageHealth.noteUnreadableWrite !== 'function') return;
   try { StorageHealth.noteUnreadableWrite(name); } catch (_e) { /* the refusal stands without its toast */ }
 }
 
 function _reportUnreadable() {
-  if (typeof StorageHealth === 'undefined' || typeof StorageHealth.setStoresUnreadable !== 'function') return;
   StorageHealth.setStoresUnreadable(storesUnreadable().map(function (s) { return s._idbStoreName; }));
 }
 

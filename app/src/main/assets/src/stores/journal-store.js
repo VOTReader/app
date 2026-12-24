@@ -205,7 +205,7 @@ export var JournalStore = extendStore(
       var entry = {
         id: seed.id || jrnId(),
         title: seed.title || '',
-        blocks: Array.isArray(seed.blocks) ? withBlockIds(seed.blocks) : (typeof JournalHelpers !== 'undefined' ? JournalHelpers.defaultBlocks() : []),
+        blocks: Array.isArray(seed.blocks) ? withBlockIds(seed.blocks) : JournalHelpers.defaultBlocks(),
         mood: seed.mood || null,
         tags: Array.isArray(seed.tags) ? seed.tags.slice() : [],
         notebookIds: Array.isArray(seed.notebookIds) ? seed.notebookIds.slice() : [],
@@ -299,55 +299,49 @@ export var JournalStore = extendStore(
       /** @type {string[]} */ var bkmIds = [];
       /** @type {string[]} */ var linkIds = [];
       try {
-        if (typeof AnnotationStore !== 'undefined') {
-          var all = AnnotationStore.all() || {};
-          Object.keys(all).forEach(function(k) {
-            if (!mine(k)) return;
-            annKeys.push(k);
-            (all[k] || []).forEach(function(a) {
-              var gid = a.groupId || a.id;
-              // a legacy note segment: a whole-entry scan purges its group; one block's only its segments
-              if (a.kind === 'note') { if (blockKey === null) noteG[gid] = 1; else noteShown[gid] = 1; }
-              else if (a.kind === 'underline') ulG[gid] = 1;
-              // ds5 s35.1: a squiggle is its own mark kind (mark-kinds.js), not a highlight
-              else if (a.kind === 'squiggle') sqG[gid] = 1;
-              else hlG[gid] = 1;
-            });
+        var all = AnnotationStore.all() || {};
+        Object.keys(all).forEach(function(k) {
+          if (!mine(k)) return;
+          annKeys.push(k);
+          (all[k] || []).forEach(function(a) {
+            var gid = a.groupId || a.id;
+            // a legacy note segment: a whole-entry scan purges its group; one block's only its segments
+            if (a.kind === 'note') { if (blockKey === null) noteG[gid] = 1; else noteShown[gid] = 1; }
+            else if (a.kind === 'underline') ulG[gid] = 1;
+            // ds5 s35.1: a squiggle is its own mark kind (mark-kinds.js), not a highlight
+            else if (a.kind === 'squiggle') sqG[gid] = 1;
+            else hlG[gid] = 1;
           });
-        }
-        if (typeof NoteStore !== 'undefined' && NoteStore._load) {
-          var nraw = NoteStore._load() || {};
-          Object.keys(nraw).forEach(function(gid) {
-            var keys = (nraw[gid] && nraw[gid].keys) || [];
-            var on = keys.filter(mine);
-            if (!on.length) return;
-            if (on.length === keys.length) noteG[gid] = 1;
-            else noteTrims.push({ groupId: gid, keys: keys.filter(function(k) { return !mine(k); }) });
-          });
-        }
-        if (blockKey !== null && typeof BookmarkStore !== 'undefined' && BookmarkStore.all) {
+        });
+        var nraw = NoteStore._load() || {};
+        Object.keys(nraw).forEach(function(gid) {
+          var keys = (nraw[gid] && nraw[gid].keys) || [];
+          var on = keys.filter(mine);
+          if (!on.length) return;
+          if (on.length === keys.length) noteG[gid] = 1;
+          else noteTrims.push({ groupId: gid, keys: keys.filter(function(k) { return !mine(k); }) });
+        });
+        if (blockKey !== null) {
           (BookmarkStore.all() || []).forEach(function(b) { if (b && b.hlKey && mine(b.hlKey)) bkmIds.push(b.id); });
-        } else if (typeof BookmarkStore !== 'undefined' && BookmarkStore.getForKeyPrefix) {
+        } else {
           // getForKeyPrefix appends its own ':' (matches k.indexOf(prefix+':')),
           // so pass the entry prefix WITHOUT the trailing colon. The extra ':'
           // it adds also prevents substring-id false matches
           // (journal:j_1_ab vs journal:j_1_abc).
           (BookmarkStore.getForKeyPrefix('journal:' + id) || []).forEach(function(b) { bkmIds.push(b.id); });
         }
-        if (typeof LinkStore !== 'undefined') {
-          (LinkStore.all() || []).forEach(function(ln) {
-            /** @type {Partial<import('./link-store.js').LinkEndpoint>} */
-            var s = ln.source || {};
-            /** @type {Partial<import('./link-store.js').LinkEndpoint>} */
-            var t = ln.target || {};
-            var hit =
-              (s.key && mine(s.key)) ||
-              (t.key && mine(t.key)) ||
-              (blockKey === null && s.type === 'journal' && s.entryId === id) ||
-              (blockKey === null && t.type === 'journal' && t.entryId === id);
-            if (hit) linkIds.push(ln.id);
-          });
-        }
+        (LinkStore.all() || []).forEach(function(ln) {
+          /** @type {Partial<import('./link-store.js').LinkEndpoint>} */
+          var s = ln.source || {};
+          /** @type {Partial<import('./link-store.js').LinkEndpoint>} */
+          var t = ln.target || {};
+          var hit =
+            (s.key && mine(s.key)) ||
+            (t.key && mine(t.key)) ||
+            (blockKey === null && s.type === 'journal' && s.entryId === id) ||
+            (blockKey === null && t.type === 'journal' && t.entryId === id);
+          if (hit) linkIds.push(ln.id);
+        });
       } catch (_e) { /* counting must never block deletion */ }
       return {
         annKeys: annKeys, noteGroupIds: Object.keys(noteG), noteTrims: noteTrims,
@@ -391,10 +385,10 @@ export var JournalStore = extendStore(
         var self = this;
         /** @type {Array<{ isReady: () => boolean, subscribe: (cb: () => void) => () => void }>} */
         var loading = /** @type {any} */ ([this,
-          typeof AnnotationStore !== 'undefined' ? AnnotationStore : null,
-          typeof NoteStore !== 'undefined' ? NoteStore : null,
-          typeof BookmarkStore !== 'undefined' ? BookmarkStore : null,
-          typeof LinkStore !== 'undefined' ? LinkStore : null
+          AnnotationStore,
+          NoteStore,
+          BookmarkStore,
+          LinkStore
         ].filter(function(s) { return s && typeof s.isReady === 'function' && !s.isReady(); }));
         if (loading.length) {
           if (!rekeyWait && !again) {
@@ -416,10 +410,10 @@ export var JournalStore = extendStore(
           try { stamped = !!localStorage.getItem(JOURNAL_REKEY_STAMP); } catch (_e) { /* no storage: every pass is a first */ }
         }
         var next = rekeyJournalMarks(this._load().list || [], {
-          annotations: typeof AnnotationStore !== 'undefined' ? AnnotationStore.all() : null,
-          notes: typeof NoteStore !== 'undefined' ? NoteStore.all() : null,
-          bookmarks: typeof BookmarkStore !== 'undefined' ? BookmarkStore.all() : null,
-          links: typeof LinkStore !== 'undefined' ? LinkStore.all() : null,
+          annotations: AnnotationStore.all(),
+          notes: NoteStore.all(),
+          bookmarks: BookmarkStore.all(),
+          links: LinkStore.all(),
           noPosition: stamped
         });
         /** @type {any[]} */ var written = [];
@@ -433,7 +427,7 @@ export var JournalStore = extendStore(
         var stamp = function() {
           try { localStorage.setItem(JOURNAL_REKEY_STAMP, 'v1'); } catch (_e) { /* best-effort */ }
           // n4-04: the one trace this migration leaves; it rides the next backup's diagnostics
-          if (next.moved + next.left > 0 && typeof DiagnosticLog !== 'undefined') {
+          if (next.moved + next.left > 0) {
             try { DiagnosticLog.warn('journal-rekey', 'moved ' + next.moved + ', left ' + next.left); } catch (_e) { /* logging must never break the pass */ }
           }
         };
@@ -520,24 +514,18 @@ export var JournalStore = extendStore(
     _purgeAssociated(id, blockId) {
       var s = this._scanAssociated(id, blockId);
       try {
-        s.noteTrims.forEach(function(n) { if (typeof NoteStore !== 'undefined') NoteStore.update(n.groupId, { keys: n.keys }); });
+        s.noteTrims.forEach(function(n) { NoteStore.update(n.groupId, { keys: n.keys }); });
       } catch (e) { console.warn('_purgeAssociated: note trim failed for', id, e); }
       try {
         s.noteGroupIds.forEach(function(gid) {
-          if (typeof NoteStore !== 'undefined') NoteStore.remove(gid);
+          NoteStore.remove(gid);
           // one block's purge (n4-06 refuter F2): its own keys' segments go below; a note whose
           // stored keys are out of date may still have a segment on a block that stays
-          if (blockId == null && typeof AnnotationStore !== 'undefined') AnnotationStore.removeGroup(gid);
+          if (blockId == null) AnnotationStore.removeGroup(gid);
         });
-        if (typeof AnnotationStore !== 'undefined') {
-          s.annKeys.forEach(function(k) { AnnotationStore.removeAllForKey(k); });
-        }
-        if (typeof BookmarkStore !== 'undefined') {
-          s.bookmarkIds.forEach(function(bid) { BookmarkStore.remove(bid); });
-        }
-        if (typeof LinkStore !== 'undefined') {
-          s.linkIds.forEach(function(lid) { LinkStore.remove(lid); });
-        }
+        s.annKeys.forEach(function(k) { AnnotationStore.removeAllForKey(k); });
+        s.bookmarkIds.forEach(function(bid) { BookmarkStore.remove(bid); });
+        s.linkIds.forEach(function(lid) { LinkStore.remove(lid); });
       } catch (e) { console.warn('_purgeAssociated: cascade step failed for', id, e); }
     },
 
@@ -580,8 +568,8 @@ export var JournalStore = extendStore(
       this._save();
       this._bump();
       if (!this._applyingPending) {
-        if (typeof JournalIndexStore !== 'undefined') JournalIndexStore.removeEntry(id);
-        if (!(opts && opts.skipStats) && typeof JournalStatsStore !== 'undefined') JournalStatsStore.recordDeletion();
+        JournalIndexStore.removeEntry(id);
+        if (!(opts && opts.skipStats)) JournalStatsStore.recordDeletion();
       }
     },
 
@@ -765,14 +753,10 @@ export var JournalStore = extendStore(
     /**
      * Rebuild the JournalIndexStore reverse-index for an entry. Called
      * automatically on add() and on update() when blocks change.
-     * No-op if JournalIndexStore or JournalHelpers is unavailable
-     * (defensive — entries can still be created/edited if the index
-     * isn't loaded yet).
      * @param {JournalEntry} entry
      * @returns {void}
      */
     _reindex(entry) {
-      if (typeof JournalIndexStore === 'undefined' || typeof JournalHelpers === 'undefined') return;
       try {
         var refs = JournalHelpers.collectRefs(entry);
         JournalIndexStore.rebuildForEntry(entry.id, refs);
@@ -785,7 +769,6 @@ export var JournalStore = extendStore(
      * @returns {void}
      */
     rebuildIndex() {
-      if (typeof JournalIndexStore === 'undefined' || typeof JournalHelpers === 'undefined') return;
       /** @type {Record<string, string[]>} */
       var map = {};
       (this._load().list || []).forEach(function(entry) {
@@ -808,7 +791,7 @@ export var JournalStore = extendStore(
       this._cache = { list: [] };
       this._save();
       this._bump();
-      if (!this._applyingPending && typeof JournalIndexStore !== 'undefined') JournalIndexStore.clear();
+      if (!this._applyingPending) JournalIndexStore.clear();
     },
 
     /**

@@ -46,7 +46,6 @@ function translationLabel(code) {
 
 /** @param {string} code @param {() => void} [retry] */
 function showMissingNotice(code, retry) {
-  if (typeof showToast !== 'function') return;
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   const label = translationLabel(code);
   // s05.1: online, the download failed for a reason the reader cannot see; a button tries again now rather than
@@ -64,7 +63,7 @@ function showMissingNotice(code, retry) {
 }
 
 function hideMissingNotice() {
-  if (typeof hideToast === 'function') hideToast(TRANSLATION_MISSING_TOAST_ID);
+  hideToast(TRANSLATION_MISSING_TOAST_ID);
 }
 
 /**

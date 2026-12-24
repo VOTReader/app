@@ -106,7 +106,7 @@ export function HydrationGate({ children }) {
       // marks on their old keys for the next boot and never blocks render.
       .then(() => {
         try {
-          if (typeof JournalStore !== 'undefined' && JournalStore.rekeyMarks) JournalStore.rekeyMarks();
+          JournalStore.rekeyMarks();
         } catch (_e) { /* next boot */ }
       })
       .finally(() => {
@@ -118,7 +118,7 @@ export function HydrationGate({ children }) {
         lateRef.current = storesNotLoaded();
         _appReplacementPending = lateRef.current.length > 0;
         setHydrated(true);
-        if (typeof StorageHealth !== 'undefined') StorageHealth.start();
+        StorageHealth.start();
       });
     return () => { alive = false; };
   }, []);
@@ -160,7 +160,7 @@ export function HydrationGate({ children }) {
         // id-datasafe 80: nor while a note is in edit, a take is recording or the journal editor
         // is open, typing or not (a reader who pauses over a thought keeps the draft).
         if (remountHolds().length) { timer = setTimeout(fire, TYPING_RECHECK_MS); return; }
-        if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('hydration', 'remounted App: ' + loadedCount + ' store(s) loaded after the gate opened');
+        DiagnosticLog.warn('hydration', 'remounted App: ' + loadedCount + ' store(s) loaded after the gate opened');
         loadedCount = 0;
         _appReplacementPending = waiting.length > 0;
         setMountKey((k) => k + 1);

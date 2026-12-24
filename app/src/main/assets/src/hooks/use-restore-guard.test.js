@@ -40,14 +40,6 @@ describe('useRestoreGuard', () => {
 
     expect(toast).not.toHaveBeenCalled();
   });
-
-  it('still consumes the marker when the toast system is unavailable', () => {
-    localStorage.setItem(RESTORE_INFLIGHT_KEY, '1');
-
-    renderHook(() => useRestoreGuard()); // no showToast global — must not throw
-
-    expect(localStorage.getItem(RESTORE_INFLIGHT_KEY)).toBeNull();
-  });
 });
 
 /* W7 (sweep 2026-10-13): tab A restores; tab B opens. B used to consume A's live

@@ -78,17 +78,14 @@
  * Record today as a reading day on the ReadingStreakStore (the days-
  * reading streak on My Progress). Called from both dwell-commit sites —
  * a dwell commit is the one honest "the user actually read today"
- * signal (manual mark-as-read toggles don't count). Bare-name +
- * typeof-guarded (cluster-B idiom) so bare test hosts need no stub;
- * same-day repeat calls are store-side no-ops.
+ * signal (manual mark-as-read toggles don't count). Same-day repeat calls
+ * are store-side no-ops.
  */
 import { ReadingStreakStore } from '../stores/reading-streak-store.js';
 
 function _recordReadingDay() {
-  if (typeof ReadingStreakStore !== 'undefined' && ReadingStreakStore) {
-    try { ReadingStreakStore.recordReadingDay(Date.now()); }
-    catch (e) { console.warn('reading-streak record failed', e); }
-  }
+  try { ReadingStreakStore.recordReadingDay(Date.now()); }
+  catch (e) { console.warn('reading-streak record failed', e); }
 }
 
 export function useReadingDwell({ dwellMs, initialActiveReadKey }) {

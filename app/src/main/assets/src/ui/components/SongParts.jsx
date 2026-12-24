@@ -174,7 +174,7 @@ export function SongPlayButton({ playing, label, onClick, disabled = false }) {
 export function SongListRow({ song, title, mark = false, by = '', line = '', versions = 0, onVersions, len = '', current = false, playing = false, onPlay, children = null }) {
   // Each row hears the keep store and Saved itself: the letter card and the hub draw rows without subscribing to them.
   useStoreVersion(SongKeep);
-  const library = songLibrary();
+  const library = audioLibraryStore();
   useStoreVersion(library);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const id = song && song.id ? String(song.id) : '';
@@ -230,11 +230,6 @@ export function SongListRow({ song, title, mark = false, by = '', line = '', ver
 export function songwriterOf(track) {
   const song = songById(songIdOfKey(track && track.key) || '');
   return (song && song.cr) || '';
-}
-
-/** The listen store (Saved, Recently played), or null before it is published. @returns {any} */
-function songLibrary() {
-  return typeof audioLibraryStore === 'function' ? audioLibraryStore() : null;
 }
 
 /** Share, under Play on a playlist's page and a song's. @param {{ onClick: () => void }} props */

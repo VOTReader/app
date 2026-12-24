@@ -1270,35 +1270,6 @@ describe('JournalStore - cascade internals (tests-6 item 14b)', () => {
     expect(NoteStore.get('g_nt')).not.toBeNull();
   });
 
-  it('remove() with every associated store unavailable still deletes the entry; add() and clear() skip the missing index', () => {
-    const j = seedEntry();
-    const A = 'journal:' + j.id + ':b_a';
-    AnnotationStore.add(A, { id: 'h1', groupId: 'g1', start: 0, end: 3, kind: 'highlight', color: 'yellow' });
-    BookmarkStore.add({ id: 'bk_a', hlKey: A + ':0-3', label: 'x' });
-    LinkStore.add({ id: 'l_a', source: { type: /** @type {any} */ ('journal'), key: A + ':0-3' }, target: { type: 'letter', key: 'letter:x:0' }, created: 1 });
-    const real = { a: AnnotationStore, n: NoteStore, b: BookmarkStore, l: LinkStore, ix: JournalIndexStore };
-    try {
-      globalThis.AnnotationStore = /** @type {any} */ (undefined);
-      globalThis.NoteStore = /** @type {any} */ (undefined);
-      globalThis.BookmarkStore = /** @type {any} */ (undefined);
-      globalThis.LinkStore = /** @type {any} */ (undefined);
-      globalThis.JournalIndexStore = /** @type {any} */ (undefined);
-      JournalStore.remove(j.id);
-      expect(JournalStore.get(j.id)).toBeNull();
-      const added = JournalStore.add({ title: 'After' });
-      expect(added.id).toBeTruthy();
-      expect(JournalStore.get(added.id)).not.toBeNull();
-      JournalStore.clear();
-      expect(JournalStore.count()).toBe(0);
-    } finally {
-      globalThis.AnnotationStore = real.a;
-      globalThis.NoteStore = real.n;
-      globalThis.BookmarkStore = real.b;
-      globalThis.LinkStore = real.l;
-      globalThis.JournalIndexStore = real.ix;
-    }
-  });
-
   it('remove() queued while pending applies to the overlay with the purge deferred', () => {
     JournalStore._resetForTests();
     expect(JournalStore.getState()).toBe('pending');
