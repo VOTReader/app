@@ -181,6 +181,31 @@ export function canShareText() {
   }
 }
 
+/** Can this phone's share sheet take these files? (The Android app's web view has none.) @param {File[]} files */
+export function canShareFiles(files) {
+  try { return files.length > 0 && typeof navigator.share === 'function' && navigator.canShare({ files }); } catch (_e) { return false; }
+}
+
+/** Words and files in one share. Call it in the tap itself, the files at hand. @param {string} text @param {File[]} files @returns {Promise<ShareOutcome>} */
+export function shareWithFiles(text, files) {
+  let pending;
+  try { pending = Promise.resolve(navigator.share({ text, files })); } catch (e) { pending = Promise.reject(e); }
+  return pending.then(() => 'shared', (err) => (err && err.name === 'AbortError' ? 'cancelled' : 'failed'));
+}
+
+/** Can the page be printed from here? Not in the Android app: its web view has no print. */
+export function canPrint() {
+  return typeof window.print === 'function' && !(typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid === true);
+}
+
+/** Print the page on the screen; a PDF saved from there is named `name`. @param {string} name */
+export function printPage(name) {
+  const was = document.title;
+  window.addEventListener('afterprint', () => { document.title = was; }, { once: true });
+  document.title = name;
+  window.print();
+}
+
 /** What the reader calls each link (Settings > Sharing > Links open). */
 export const LINK_NAME = { site: 'website', app: 'app' };
 const OTHER_LINK_TOAST = 'vot-toast-share-link';

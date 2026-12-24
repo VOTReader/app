@@ -105,4 +105,40 @@ describe("a journal entry's menu: Copy as text and Share", () => {
     const l = labels(m);
     expect(l.indexOf('Copy as text')).toBe(l.indexOf('Edit') + 1);
   });
+
+  it('an entry with photos can go out with them, the files at hand when the row is tapped', async () => {
+    const blob = new Blob(['x'], { type: 'image/jpeg' });
+    g.JournalMediaStore = { get: vi.fn((id) => Promise.resolve(id === 'm1' ? { id, blob } : null)) };
+    const share = vi.fn(() => Promise.resolve());
+    setNav('share', share);
+    setNav('canShare', (d) => d.files.length === 1);
+    const entry = { ...ENTRY, blocks: [...ENTRY.blocks, { id: 'b2', type: 'image', mediaId: 'm1' }, { id: 'b3', type: 'image', mediaId: 'lost' }] };
+    render(<JournalCardMenu entry={entry} onClose={() => {}} onOpen={() => {}} onEdit={() => {}} onTogglePin={() => {}} onDelete={() => {}} />);
+    fireEvent.click(await screen.findByText('Share with the photo'));
+    const sent = /** @type {any} */ (share.mock.calls)[0][0];
+    expect(sent.text).toContain('Read John 3:16 today.');
+    expect(sent.files.map((f) => [f.name, f.type])).toEqual([['photo-1.jpg', 'image/jpeg']]);
+    delete g.JournalMediaStore; delete /** @type {any} */ (navigator).canShare;
+  });
+
+  it('the entry on the screen can be printed, under its own name; from the list, and in the Android app, there is no such row', () => {
+    vi.useFakeTimers();
+    const was = window.print, title = document.title;
+    let named = '';
+    window.print = () => { named = document.title; window.dispatchEvent(new Event('afterprint')); };
+    try {
+      expect(menu().queryByText('Print or save as PDF')).toBeNull();
+      cleanup();
+      const open = () => render(<JournalCardMenu entry={ENTRY} hideOpen onClose={() => {}} onOpen={() => {}} onEdit={() => {}} onTogglePin={() => {}} onDelete={() => {}} />);
+      open();
+      fireEvent.click(screen.getByText('Print or save as PDF'));
+      vi.advanceTimersByTime(200);
+      expect(named).toBe('Morning Reflection');
+      expect(document.title).toBe(title);
+      cleanup();
+      g.PlatformBridge = { isAndroid: true, shareText: () => true };
+      open();
+      expect(screen.queryByText('Print or save as PDF')).toBeNull();
+    } finally { window.print = was; vi.useRealTimers(); }
+  });
 });

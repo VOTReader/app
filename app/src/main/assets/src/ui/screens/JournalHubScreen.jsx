@@ -7,7 +7,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { Segmented, EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MadeList, SORT_OPTIONS, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
-import { copyNow, shareText, canShareText } from '../../utils/copy-share.js';
+import { canPrint, canShareFiles, canShareText, copyNow, printPage, shareText, shareWithFiles } from '../../utils/copy-share.js';
 import { cardText } from '../../utils/entry-cards.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 
@@ -27,6 +27,18 @@ function entryText(entry, action) {
   return JournalHelpers.entryAsText(entry, (b) => cardText(b, action));
 }
 
+/** The entry's photos as files for the share sheet. @param {any} entry @returns {Promise<File[]>} */
+function photoFiles(entry) {
+  var ids = (entry.blocks || []).filter(function(b) { return b.type === 'image' && b.mediaId; }).map(function(b) { return b.mediaId; });
+  if (!ids.length || typeof JournalMediaStore === 'undefined') return Promise.resolve([]);
+  return Promise.all(ids.map(function(id) { return JournalMediaStore.get(id).catch(function() { return null; }); })).then(function(found) {
+    return found.filter(function(m) { return m && m.blob; }).map(function(m, i) {
+      var type = m.blob.type || m.mime || 'image/jpeg';
+      return new File([m.blob], 'photo-' + (i + 1) + '.' + type.replace(/^image\//, '').replace('jpeg', 'jpg'), { type: type });
+    });
+  });
+}
+
 const DELETE_STEPS = [
   null,
   { ask: 'This deletes the whole entry.', go: 'Continue' },
@@ -38,6 +50,13 @@ export function JournalCardMenu(props) {
   var entry = props.entry;
   var _step = React.useState(props.startStep || 0);
   var step = _step[0]; var setStep = _step[1];
+  // The photos are read as the menu opens: a share sheet answers the tap itself, not what comes after a wait.
+  const [photos, setPhotos] = React.useState(/** @type {File[]} */ ([]));
+  React.useEffect(function() {
+    var live = true;
+    if (entry) photoFiles(entry).then(function(files) { if (live && canShareFiles(files)) setPhotos(files); });
+    return function() { live = false; };
+  }, [entry]);
   if (!entry) return null;
   function close() { setStep(0); props.onClose && props.onClose(); }
   var title = JournalHelpers.entryDisplayTitle(entry) || 'Untitled';
@@ -49,6 +68,11 @@ export function JournalCardMenu(props) {
     canShareText() ? { id: 'share', icon: 'share', label: 'Share', onSelect: function() {
       shareText(entryText(entry, 'share')).then(function(r) { if (r === 'failed') sayCopyShare('share-failed'); else sayCopyShare(r); });
     } } : null,
+    photos.length ? { id: 'share-photos', icon: 'img', label: photos.length === 1 ? 'Share with the photo' : 'Share with the photos', onSelect: function() {
+      shareWithFiles(entryText(entry, 'share'), photos).then(function(r) { if (r === 'failed') sayCopyShare('share-failed'); });
+    } } : null,
+    // From the entry itself, for what is printed is the page on the screen; the menu has to be off it first.
+    props.hideOpen && canPrint() ? { id: 'print', icon: 'pdf', label: 'Print or save as PDF', onSelect: function() { setTimeout(function() { printPage(title); }, 80); } } : null,
     { id: 'pin', icon: 'pin', label: entry.pinned ? 'Unpin' : 'Pin to the top', onSelect: function() { props.onTogglePin(); } },
     { id: 'del', icon: 'trash', label: 'Delete entry', danger: true, keepOpen: true, onSelect: function() { setStep(1); } },
   ].filter(Boolean);
