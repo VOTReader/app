@@ -1,0 +1,471 @@
+// @ts-nocheck
+/* ═══════════════════════════════════════════════════════════════════════
+   tools/gen-verse-lines.mjs — where the lines of a poetic verse begin, as its publisher prints them (2026-12-24)
+   ═══════════════════════════════════════════════════════════════════════
+   The Bible's files hold every verse as one run of words, so the Psalms, the prophets and every song in the history
+   books stood as paragraphs. The words stay as they are, byte for byte: this writes app/src/main/assets/lines-<edition>.json,
+   the places in each verse's own string where a printed line begins (read by src/ui/components/VerseLines.jsx).
+
+   NOTHING IS GUESSED. A line is taken only from a page or file of the edition's own publisher:
+     NKJV            the pages of BibleGateway, which print Thomas Nelson's lines and stanzas (that edition has no
+                     deeper level: every line starts at the same edge)
+     WEB HNV ASV BSB the publishers' own USFM files on ebible.org (\q1 \q2 \q3 \b \d \li). The app's WEB is of about 2015, so
+                     that year's files are read before today's, verse by verse the one with the app's words
+     NET             the module the app's own text was made from (tools/regen-net-ebr-gnv.py)
+   The restored-name NKJV follows the NKJV, place by place in its own strings. KJV, Geneva, Young, LSV and Rotherham
+   mark no lines in theirs, so they have no file. A verse whose words are not the source's is listed, not repaired.
+
+   Usage:  node tools/gen-verse-lines.mjs --fetch DIR   (the sources, at the sites' own pace: about an hour)
+           node tools/gen-verse-lines.mjs --from DIR    (write lines-*.json, and DIR/report.json)
+           node tools/gen-verse-lines.mjs --check       (no sources needed: exit 1 when a file no longer fits its text)
+
+   A chapter is one string, its verses parted by ';': the verse's number, then a letter for each line and where it
+   begins, counted from the line before it. 'T' a Psalm's title, 'P' words that run on as prose, 'A' 'B' 'C' the levels of
+   a poem, '+' a stanza's space before it. Psalm 23:1, "1TA18A29": a title, then lines at 18 and at 47.
+   ═══════════════════════════════════════════════════════════════════════ */
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadBundles } from './gen-bible-words.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ASSETS = path.join(ROOT, 'app/src/main/assets');
+const { BIBLE_BOOKS } = await import(pathToFileURL(path.join(ASSETS, 'src/data/canon-books.js')).href);
+
+/** The app's books in the canon's order, as ebible.org's files and BibleGateway's verse classes name them. */
+export const USFM = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
+
+/** The editions whose publishers mark lines, and their files: a folder of USFM, or a module. */
+const EBIBLE = 'https://ebible.org/Scriptures/', ARCHIVE = 'https://web.archive.org/web/';
+export const SOURCES = {
+  web: { 'web-2015': ARCHIVE + '20150501053708id_/http://ebible.org/Scriptures/eng-web_usfm.zip', 'web-2017': ARCHIVE + '20170211121806id_/http://ebible.org/Scriptures/eng-web_usfm.zip', 'eng-web': EBIBLE + 'eng-web_usfm.zip' },
+  hnv: { engwmb: EBIBLE + 'engwmb_usfm.zip' },
+  asv: { 'eng-asv': EBIBLE + 'eng-asv_usfm.zip' },
+  bsb: { engbsb: EBIBLE + 'engbsb_usfm.zip' },
+  net: { net2: 'https://mysword-bible.info/download/getfile.php?file=net2.bbl.mybible.zip' },
+};
+export const EDITIONS = ['nkjv', 'rnkjv', ...Object.keys(SOURCES)];
+/** The NKJV's file holds the restored-name NKJV's lines too: `restored`, the verses where they begin elsewhere. */
+export const fileOf = (code) => path.join(ASSETS, `lines-${code === 'rnkjv' ? 'nkjv' : code}.json`);
+
+/* ── The app's own text ─────────────────────────────────────────────── */
+
+/** An edition's verses as the app holds them: book -> chapter -> verse -> string. */
+export function appText(code) {
+  const out = {};
+  const put = (b, c, n, t) => { if (typeof t === 'string' && t.trim()) ((out[b] ||= {})[c] ||= {})[n] = t; };
+  if (code === 'nkjv') {
+    const { BOOKS, MATTHEW } = appText.bundles ||= loadBundles();
+    for (const [b] of BIBLE_BOOKS) {
+      const book = b === 'matthew-plain' ? MATTHEW : BOOKS[b];
+      for (const ch of book.chapters) for (const s of ch.sections) for (const v of s.verses) put(b, ch.num, v.n, v.text);
+    }
+    return out;
+  }
+  const src = fs.readFileSync(path.join(ASSETS, `src/data/bible-${code}.js`), 'utf8');
+  const data = new Function(src + ';return BIBLE_' + code.toUpperCase())();
+  for (const [b, chs] of Object.entries(data)) for (const [c, vs] of Object.entries(chs)) for (const v of vs) put(b, c, v.n, v.text);
+  return out;
+}
+
+/* ── The sources: each gives, for a verse, its pieces in order ({ kind, gap, text }) ── */
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ', '#39': "'", '#8217': '’' };
+const plain = (s) => s.replace(/&(#?\w+);/g, (m, e) => ENTITIES[e] ?? (e[0] === '#' ? String.fromCodePoint(Number(e[1] === 'x' ? '0' + e.slice(1) : e.slice(1))) : m));
+
+/** Collects a verse's words line by line. A new line of the page is a new piece of the verse on it. */
+function collector() {
+  const verses = {};
+  let kind = 'P', gap = false, fresh = true, list = false;
+  return {
+    verses,
+    kind: () => kind,
+    line(k, g = false, l = false) { gap = g || (fresh && gap); kind = k; list = l; fresh = true; },
+    space() { if (fresh) gap = true; else { gap = true; fresh = true; } },
+    words(c, n, text) {
+      const v = ((verses[c] ||= {})[n] ||= []);
+      const last = v[v.length - 1];
+      if (!text.trim()) { if (last && !fresh) last.text += text; return; }
+      if (fresh || !last) { v.push({ kind, gap: gap && fresh, text, list }); gap = false; fresh = false; }
+      else last.text += text;
+    },
+  };
+}
+
+/** A page of BibleGateway (its print view, `passage-text`): chapters of the NKJV. @param {string} html */
+export function readGateway(html) {
+  const out = collector();
+  const end = html.search(/<div class="footnotes/);
+  const body = (end > 0 ? html.slice(0, end) : html).replace(/<sup[^>]*class=['"](?:crossreference|footnote)['"][\s\S]*?<\/sup>/g, '');
+  let at = null;       // the verse the words belong to
+  let skip = 0;        // inside a heading of the page's, or a number
+  let poem = false;
+  const open = [];
+  for (const m of body.matchAll(/<(\/?)(\w+)([^>]*)>|([^<]+)/g)) {
+    if (m[4] !== undefined) { if (!skip && at) out.words(at[0], at[1], plain(m[4])); continue; }
+    const [, close, tag, attrs] = m;
+    const cls = (/class=["']([^"']*)/.exec(attrs) || ['', ''])[1];
+    if (tag === 'br') { if (poem) out.line('A'); continue; }
+    if (!/^(?:div|p|h\d|span|sup)$/.test(tag)) continue;
+    if (close) { const was = open.pop(); if (was) was(); continue; }
+    if (/^h\d$/.test(tag) && !/psalm-title/.test(cls)) { skip++; open.push(() => { skip--; }); out.line(poem ? 'A' : 'P', true); continue; }
+    if (/versenum|chapternum/.test(cls)) { skip++; open.push(() => { skip--; }); continue; }
+    if (/psalm-title/.test(cls)) { out.line('T'); open.push(() => out.line('P')); continue; }
+    if (tag === 'div' && /\bpoetry\b/.test(cls)) { poem = true; out.line('A', /\btop-1\b/.test(cls)); open.push(() => { poem = false; out.line('P'); }); continue; }
+    if (tag === 'p' && !poem) { out.line(/\bcenter\b/.test(cls) ? 'A' : 'P', /\btop-1\b/.test(cls)); open.push(() => out.line('P')); continue; }
+    if (cls === 'indent-1') { out.line('B'); open.push(null); continue; }   // a line parted by a verse's number goes on, set in
+    const v = /\btext [0-9A-Za-z]+-(\d+)-(\d+)\b/.exec(cls);
+    if (v) { const was = at; at = [v[1], v[2]]; open.push(() => { at = was; }); continue; }
+    open.push(null);
+  }
+  return out.verses;
+}
+
+/** Verses the words themselves cannot place, because the app's differ just at a line's edge. Read beside the source, one
+ *  by one; ' | ' is a line's end. The NKJV's two hold the words the page gives to the verse after them. */
+const BY_HAND = {
+  nkjv: {
+    'psalms 96:12': 'A Let the field be joyful, and all that is in it. | A Then all the trees of the woods will rejoice | B before the LORD.',
+    'psalms 96:13': 'A For He is coming, for He is coming to judge the earth. | A He shall judge the world with righteousness, | A And the peoples with His truth.',
+    'psalms 98:8': 'A Let the rivers clap their hands; | A Let the hills be joyful together | B before the LORD,',
+    'psalms 98:9': 'A For He is coming to judge the earth. | A With righteousness He shall judge the world, | A And the peoples with equity.',
+  },
+  web: {
+    'proverbs 22:19': 'A That your trust may be in Yahweh, | B I teach you today, even you.',
+    'isaiah 40:21': 'A Haven’t you known? | B Haven’t you heard, yet? | B Haven’t you been told from the beginning? | B Haven’t you understood from the foundations of the earth?',
+    'isaiah 60:17': 'A For brass I will bring gold; | B for iron I will bring silver; | B for wood, brass, | B and for stones, iron. | A I will also make peace your governor, | B and righteousness your ruler.',
+    'jeremiah 8:13': '+A “‘I will utterly consume them, says Yahweh: | B no grapes shall be on the vine, | B nor figs on the fig tree, | B and the leaf shall fade; | A and the things that I have given them | B shall pass away from them.’”',
+    'jeremiah 12:4': 'A How long shall the land mourn, | B and the herbs of the whole country wither? | A For the wickedness of those who dwell therein, | B the animals are consumed, and the birds; | A because they said, | B “He shall not see our latter end.”',
+    'jeremiah 15:17': 'A I didn’t sit in the assembly of those who make merry, nor rejoiced; | B I sat alone because of your hand; | B for you have filled me with indignation.',
+    'jeremiah 30:19': 'A Out of them shall proceed thanksgiving | B and the voice of those who make merry. | A I will multiply them, | B and they shall not be few; | A I will also glorify them, | B and they will not be small.',
+    'jeremiah 31:33': 'A “But this is the covenant that I will make with the house of Israel after those days,” | B says Yahweh: | A I will put my law in their inward parts, | B and in their heart will I write it; | A and I will be their God, | B and they shall be my people:',
+    'jeremiah 48:41': 'A Kerioth is taken, | B and the strongholds are seized. | A The heart of the mighty men of Moab at that day | B shall be as the heart of a woman in her pangs.',
+    'lamentations 2:2': '+A The Lord has swallowed up all the habitations of Jacob, | B and has not pitied: | A He has thrown down in his wrath the strongholds of the daughter of Judah; | B He has brought them down to the ground; | B he has profaned the kingdom and its princes.',
+    'lamentations 2:20': '+A “Look, Yahweh, and see to whom you have done thus! | B Shall the women eat their offspring, | B the children that are dandled in the hands? | B Shall the priest and the prophet be killed in the sanctuary of the Lord?',
+    'lamentations 5:13': 'A The young men bare the mill; | B The children stumbled under the wood.',
+    'ezekiel 27:6': 'A Of the oaks of Bashan have they made your oars; | B they have made your benches of ivory inlaid in boxwood, from the islands of Kittim.',
+  },
+};
+const handLines = (/** @type {string} */ s) => s.split(' | ').map((l) => { const m = /^(\+?)([TPABC]) (.*)$/.exec(l); return { gap: !!m[1], kind: m[2], text: m[3] }; });
+
+const LEVEL = { q: 'A', q1: 'A', q2: 'B', q3: 'C', q4: 'C', qr: 'B', qm: 'A', qm1: 'A', qm2: 'B', li: 'A', li1: 'A', li2: 'B', li3: 'C' };
+const LIST = /^li/;   // a list's lines (the families of Ezra 2): lines where a verse holds two or more
+
+/**
+ * A book in USFM. @param {string} usfm
+ * @param {boolean} [named] keep who speaks (\sp) and the letters of Psalm 119 (\qc): a few verses of the app's text hold them
+ */
+export function readUsfm(usfm, named = false) {
+  const out = collector();
+  let c = null, n = null, skip = false, name = null;
+  const body = usfm.replace(/\r/g, '').replace(/\\(f|x|fe)\s[\s\S]*?\\\1\*/g, '')
+    .replace(/\\\+?w\s+([^|\\]*)(?:\|[^\\]*)?\\\+?w\*/g, '$1').replace(/\\\+?(?:wj|nd|add|qs|qt|it|bd|sc|bk|k|tl|em)\*?(?=\W)\s?/g, (m) => (m.endsWith('* ') ? ' ' : ''));
+  for (const raw of body.split('\n')) {
+    let rest = raw;
+    const m = /^\\([a-z]+\d*)\s*/.exec(rest);
+    if (m && m[1] !== 'v') {
+      const mark = m[1];
+      rest = rest.slice(m[0].length);
+      if (mark === 'c') { c = String(parseInt(rest, 10)); n = null; out.line('P'); skip = true; continue; }
+      if (mark === 'b') { out.space(); continue; }
+      if (LEVEL[mark]) { out.line(LEVEL[mark], false, LIST.test(mark)); skip = false; }
+      else if (mark === 'd') { out.line('T'); skip = false; if (n === null) n = '1'; }
+      else if (/^(?:p|m|mi|nb|pi\d*|pmo|pm|pmc|pc|po|cls)$/.test(mark)) { out.line('P'); skip = false; }
+      else { skip = true; if (/^(?:s\d?|ms\d?|qa|qc|sp)$/.test(mark)) out.space(); if (named && /^(?:sp|qc)$/.test(mark)) name = [mark, rest.replace(/\p{Script=Hebrew}/gu, '')]; continue; }   // a heading or a letter of Psalm 119: a space, no words
+    }
+    if (skip && !/^\\v /.test(rest)) continue;
+    skip = false;
+    for (const part of rest.split(/(?=\\v )/)) {
+      const v = /^\\v (\d+)\S*\s*/.exec(part);
+      if (v) n = v[1];
+      const words = v ? part.slice(v[0].length) : part;
+      if (name && v && name[0] === 'sp') name = null;   // who speaks stands in the app's text only inside a verse
+      if (name && c && n && words.trim()) { const go = out.kind(); out.line('T'); out.words(c, n, name[1]); out.line(go); name = null; }
+      if (c && n) out.words(c, n, plain(words) + ' ');
+    }
+  }
+  return out.verses;
+}
+
+/** A module of MySword (the NET): <PF1> begins a line, <PF0> prose, <br> ends a Psalm's title. @returns book -> chapter -> verse */
+export async function readModule(file) {
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(file, { readOnly: true });
+  const books = {};
+  for (const { Book, Chapter, Verse, Scripture } of db.prepare('select Book, Chapter, Verse, Scripture from Bible order by Book, Chapter, Verse').iterate()) {
+    const book = books[Book] ||= { out: collector(), chapter: 0 };
+    if (book.chapter !== Chapter) { book.out.line('P'); book.chapter = Chapter; }
+    const s = (Scripture || '').replace(/\(\s*\d+:\d+\s*\)/g, ' ');
+    for (const part of s.split(/(<TS>[\s\S]*?<Ts>|<[^>]*>)/)) {
+      if (part.startsWith('<TS>')) book.out.space();
+      else if (part === '<PF1>') book.out.line('A');
+      else if (part === '<PF0>') book.out.line(s.includes('<br>') ? 'T' : 'P');
+      else if (part === '<br>') book.out.line('P');
+      else if (!part.startsWith('<')) book.out.words(Chapter, Verse, part);
+    }
+  }
+  db.close();
+  return Object.fromEntries(Object.entries(books).map(([i, b]) => [BIBLE_BOOKS[i - 1][0], b.out.verses]));
+}
+
+/* ── From a source's pieces to places in the app's string ───────────── */
+
+const LETTER = /[\p{L}\p{N}]/u;
+/** The words of a string: their letters only, and where each begins with the marks that open it (“ ‘ ( [). */
+function wordsOf(s) {
+  const out = [];
+  for (const m of s.matchAll(/[^\s—–]+/g)) {
+    const key = [...m[0].normalize('NFC').toLowerCase()].filter((x) => LETTER.test(x)).join('');
+    if (key) out.push({ key, at: m.index });
+  }
+  return out;
+}
+
+/** For each word of `a`, its place in `b` (-1 when b does not have it): the longest run they share. */
+function match(a, b) {
+  if (a.length === b.length && a.every((x, i) => x.key === b[i].key)) return a.map((_, i) => i);
+  const w = b.length + 1;
+  const len = new Uint16Array((a.length + 1) * w);
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) len[i * w + j] = a[i].key === b[j].key ? len[(i + 1) * w + j + 1] + 1 : Math.max(len[(i + 1) * w + j], len[i * w + j + 1]);
+  const to = new Array(a.length).fill(-1);
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    if (a[i].key === b[j].key) { to[i] = j; i++; j++; } else if (len[(i + 1) * w + j] >= len[i * w + j + 1]) i++; else j++;
+  }
+  return to;
+}
+
+/** May a line begin here: at the verse's first word, after a space or after a dash. */
+export const mayStart = (text, i) => i === 0 || (i > 0 && i < text.length && /[\s—–]/.test(text[i - 1]) && !/\s/.test(text[i]));
+
+/**
+ * A verse's lines as places in the app's text, or null when it has none (prose).
+ * Where the app's words are not the source's, a line is placed only between the two words that stand on both sides of it
+ * there; when the change touches one of them, only at the one stop or comma between the words around it. Else it is lost.
+ * @returns {{ lines: { kind: string, gap: boolean, at: number }[], lost: string[] } | null}
+ */
+export function place(pieces, text) {
+  if (!pieces.some((p) => p.kind !== 'P' && !(p.list && pieces.length === 1))) return null;
+  const app = wordsOf(text);
+  const own = [], starts = [];
+  for (const p of pieces) { starts.push(own.length); own.push(...wordsOf(p.text)); }
+  const to = match(own, app);
+  const lines = [], lost = [];
+  pieces.forEach((p, i) => {
+    if (i === 0) { lines.push({ kind: p.kind, gap: p.gap, at: 0 }); return; }
+    let k = starts[i] - 1, j = starts[i];
+    if (j >= own.length) { lost.push(p.text.trim()); return; }
+    while (k >= 0 && to[k] < 0) k--;
+    while (j < own.length && to[j] < 0) j++;
+    const from = k >= 0 ? to[k] + 1 : 0, till = j < own.length ? to[j] : app.length - 1;
+    let at = -1;
+    if (from === till) at = app[from].at;
+    else {
+      const stops = [];
+      for (let w = Math.max(from, 1); w <= till; w++) if (/[,;:.!?…)—–][”’"')\]]*\s*$/.test(text.slice(app[w - 1].at, app[w].at))) stops.push(app[w].at);
+      if (stops.length === 1) at = stops[0];
+    }
+    if (at <= lines[lines.length - 1].at || !mayStart(text, at)) { lost.push(p.text.trim()); return; }
+    lines.push({ kind: p.kind, gap: p.gap, at });
+  });
+  return { lines, lost };
+}
+
+/** Are the source's words the app's, all of them, in order? */
+export const sameWords = (pieces, text) => wordsOf(pieces.map((p) => p.text).join(' ')).map((w) => w.key).join('') === wordsOf(text).map((w) => w.key).join('');
+
+/* ── The file ───────────────────────────────────────────────────────── */
+
+/** @param {{ kind: string, gap: boolean, at: number }[]} lines */
+export function encode(lines) {
+  let was = 0;
+  return lines.map((l, i) => { const d = l.at - was; was = l.at; return (l.gap ? '+' : '') + l.kind + (i ? d : ''); }).join('');
+}
+/** @param {string} code a verse's lines without its number */
+export function decode(code) {
+  let at = 0;
+  return [...code.matchAll(/(\+?)([TPABC])(\d*)/g)].map((m) => ({ gap: !!m[1], kind: m[2], at: (at += Number(m[3] || 0)) }));
+}
+export function parseChapter(s) {
+  const out = {};
+  for (const v of s ? s.split(';') : []) { const n = parseInt(v, 10); out[n] = decode(v.slice(String(n).length)); }
+  return out;
+}
+
+/** What the places were counted in: a hash of the strings of every verse in the file. */
+export function textHash(books, text) {
+  const h = crypto.createHash('sha256');
+  for (const [b, chs] of Object.entries(books)) chs.forEach((s, i) => { for (const n of Object.keys(parseChapter(s))) h.update(`${b}:${i + 1}:${n}:${text[b]?.[i + 1]?.[n]}\n`); });
+  return h.digest('hex').slice(0, 16);
+}
+
+/** The verses as a file holds them: book -> its chapters. */
+function booksOf(verses) {
+  const books = {};
+  for (const [b, , chapters] of BIBLE_BOOKS) {
+    const chs = [];
+    for (let c = 1; c <= chapters; c++) chs.push(Object.entries(verses[b]?.[c] || {}).map(([n, lines]) => n + encode(lines)).join(';'));
+    while (chs.length && !chs[chs.length - 1]) chs.pop();
+    if (chs.length) books[b] = chs;
+  }
+  return books;
+}
+
+function write(code, verses, text, source, restored = null) {
+  const books = booksOf(verses);
+  const body = JSON.stringify({ about: 'GENERATED by tools/gen-verse-lines.mjs: do not edit. Where the lines of a poetic verse begin in its own string, as ' + source + '.', text: textHash(books, text), books, ...restored }, null, 0)
+    .replace(/"(\w[\w-]*)":\[/g, '\n"$1":[') + '\n';
+  fs.writeFileSync(fileOf(code), body);
+  return body.length;
+}
+
+/** The restored-name NKJV's own verses, as the page finds their lines: `restored`, else the NKJV's. */
+function restoredLines(file, text) {
+  const out = {};
+  for (const [b, chs] of Object.entries(text)) for (const [c, vs] of Object.entries(chs)) {
+    const lines = { ...parseChapter(file.books[b]?.[c - 1]), ...parseChapter(file.restored[b]?.[c - 1]) };
+    for (const n of Object.keys(vs)) if (lines[n]) ((out[b] ||= {})[c] ||= {})[n] = lines[n];
+  }
+  return out;
+}
+
+/** Every way a file can be wrong about the text it stands beside. @returns {string[]} */
+export function problems(code, file = JSON.parse(fs.readFileSync(fileOf(code), 'utf8')), text = appText(code)) {
+  const out = [], json = code === 'rnkjv' ? { books: booksOf(restoredLines(file, text)), text: file.restoredText } : file;
+  for (const [b, chs] of Object.entries(json.books)) chs.forEach((s, i) => {
+    for (const [n, lines] of Object.entries(parseChapter(s))) {
+      const ref = `${code} ${b} ${i + 1}:${n}`, t = text[b]?.[i + 1]?.[n];
+      if (!t) { out.push(ref + ' is not in the text'); continue; }
+      if (!lines.length || lines[0].at !== 0) out.push(ref + ' does not begin at its first word');
+      lines.forEach((l, k) => { if (!mayStart(t, l.at) || (k && l.at <= lines[k - 1].at)) out.push(`${ref} has a line inside a word at ${l.at}`); });
+    }
+  });
+  if (json.text !== textHash(json.books, text)) out.push(`${code}: a verse's words changed since its lines were taken; run node tools/gen-verse-lines.mjs --from DIR`);
+  return out;
+}
+
+/* ── Fetching ───────────────────────────────────────────────────────── */
+
+const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+async function fetchSources(dir) {
+  fs.mkdirSync(path.join(dir, 'nkjv'), { recursive: true });
+  for (const [name, url] of Object.values(SOURCES).flatMap((s) => Object.entries(s))) {
+    if (fs.existsSync(path.join(dir, name))) continue;
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (!r.ok) throw new Error(name + ' ' + r.status);
+    fs.writeFileSync(path.join(dir, name + '.zip'), Buffer.from(await r.arrayBuffer()));
+    fs.mkdirSync(path.join(dir, name));
+    execFileSync('tar', ['-xf', name + '.zip', '-C', name], { cwd: dir });
+  }
+  for (let i = 0; i < BIBLE_BOOKS.length; i++) {
+    const [, title, count] = BIBLE_BOOKS[i];
+    for (let c = 1; c <= count; c += 10) {
+      const file = path.join(dir, 'nkjv', `${String(i + 1).padStart(2, '0')}-${String(c).padStart(3, '0')}.html`);
+      if (fs.existsSync(file)) continue;
+      const q = encodeURIComponent(`${title} ${c}${count > 1 ? '-' + Math.min(count, c + 9) : ''}`);
+      const r = await fetch(`https://www.biblegateway.com/passage/?search=${q}&version=NKJV&interface=print`);
+      const html = r.ok ? await r.text() : '';
+      const from = html.indexOf('class="passage-text"');
+      if (from < 0) throw new Error(`${title} ${c}: ${r.status}`);
+      fs.writeFileSync(file, html.slice(from, html.indexOf('publisher-info-bottom')));
+      console.log(title, c);
+      await sleep(15000);   // the site's robots.txt: Crawl-delay 15
+    }
+  }
+}
+
+/* ── Building ───────────────────────────────────────────────────────── */
+
+/** The sources of an edition, best first: each book -> chapter -> verse -> pieces. */
+async function sourcesOf(code, dir) {
+  if (code === 'nkjv') {
+    const out = {};
+    for (const f of fs.readdirSync(path.join(dir, 'nkjv')).filter((x) => /^\d\d-\d{3}\.html$/.test(x)).sort()) {
+      Object.assign(out[BIBLE_BOOKS[Number(f.slice(0, 2)) - 1][0]] ||= {}, readGateway(fs.readFileSync(path.join(dir, 'nkjv', f), 'utf8')));
+    }
+    return [out];
+  }
+  const read = await Promise.all(Object.keys(SOURCES[code]).map(async (name) => {
+    const at = path.join(dir, name), files = fs.readdirSync(at), module = files.find((f) => f.endsWith('.mybible'));
+    if (module) return [await readModule(path.join(at, module))];
+    const out = {}, named = {};
+    for (const f of files.filter((x) => x.endsWith('.usfm'))) {
+      const i = USFM.indexOf((/^\d*-?([0-9A-Z]{3})/.exec(f) || [])[1]);
+      if (i < 0) continue;
+      const usfm = fs.readFileSync(path.join(at, f), 'utf8');
+      out[BIBLE_BOOKS[i][0]] = readUsfm(usfm);
+      if (/\\(?:sp|qc)\b/.test(usfm)) named[BIBLE_BOOKS[i][0]] = readUsfm(usfm, true);
+    }
+    return [out, named];
+  }));
+  return read.flat();
+}
+
+export async function build(code, dir) {
+  const text = appText(code), sources = await sourcesOf(code, dir);
+  const verses = {}, rep = { code, checked: 0, inLines: 0, lines: 0, differ: [], byHand: [], lost: [], absent: [] };
+  for (const [b, , chapters] of BIBLE_BOOKS) for (let c = 1; c <= chapters; c++) for (const [n, t] of Object.entries(text[b]?.[c] || {})) {
+    const ref = `${b} ${c}:${n}`, found = sources.map((s) => s[b]?.[c]?.[n]).filter(Boolean);
+    if (!found.length) { rep.absent.push(ref); continue; }
+    rep.checked++;
+    const hand = BY_HAND[code]?.[ref];
+    const tried = (hand ? [handLines(hand)] : found).map((pieces) => ({ ...place(pieces, t), same: sameWords(pieces, t) }));
+    if (hand) rep.byHand.push(ref);
+    const p = tried.find((x) => x.same) || tried.find((x) => x.lost && !x.lost.length) || tried.find((x) => x.lines) || tried[0];
+    if (!p.lines) continue;
+    if (!p.same) rep.differ.push(ref);
+    rep.inLines++;
+    rep.lines += p.lines.length;
+    if (p.lost.length) rep.lost.push(ref + ' ' + p.lost.join(' / '));
+    ((verses[b] ||= {})[c] ||= {})[n] = p.lines;
+  }
+  return { verses, text, rep };
+}
+
+/** The restored-name NKJV: the NKJV's lines, found again in its own strings. */
+export function follow(base, baseText, own) {
+  const verses = {}, rep = { code: 'rnkjv', checked: 0, inLines: 0, lines: 0, differ: [], lost: [], absent: [] };
+  for (const [b, chs] of Object.entries(own)) for (const [c, vs] of Object.entries(chs)) for (const [n, t] of Object.entries(vs)) {
+    const lines = base[b]?.[c]?.[n], was = baseText[b]?.[c]?.[n];
+    if (!lines) continue;
+    rep.checked++;
+    const p = place(lines.map((l, i) => ({ kind: l.kind, gap: l.gap, text: was.slice(l.at, lines[i + 1] ? lines[i + 1].at : undefined) })), t);
+    rep.inLines++;
+    rep.lines += p.lines.length;
+    if (p.lost.length) rep.lost.push(`${b} ${c}:${n} ${p.lost.join(' / ')}`);
+    ((verses[b] ||= {})[c] ||= {})[n] = p.lines;
+  }
+  return { verses, rep };
+}
+
+async function main(argv) {
+  const dir = argv[argv.indexOf('--from') + 1];
+  const reports = [];
+  const nkjv = await build('nkjv', dir);
+  const say = (rep, size) => { reports.push(rep); console.log(`${rep.code}: ${rep.inLines} verses in ${rep.lines} lines, ${rep.checked} compared, ${rep.differ.length} with other words, ${rep.lost.length} with a line not placed, ${rep.absent.length} not in the source, ${size} bytes`); };
+  const own = appText('rnkjv'), r = follow(nkjv.verses, nkjv.text, own), moved = {};
+  for (const [b, chs] of Object.entries(r.verses)) for (const [c, vs] of Object.entries(chs)) for (const [n, lines] of Object.entries(vs)) {
+    if (encode(lines) !== encode(nkjv.verses[b][c][n])) ((moved[b] ||= {})[c] ||= {})[n] = lines;
+  }
+  const size = write('nkjv', nkjv.verses, nkjv.text, 'BibleGateway prints the New King James Version', { restoredText: textHash(booksOf(r.verses), own), restored: booksOf(moved) });
+  say(nkjv.rep, size);
+  say(r.rep, size);
+  for (const code of Object.keys(SOURCES)) {
+    const e = await build(code, dir);
+    say(e.rep, write(code, e.verses, e.text, `${Object.keys(SOURCES[code]).join(', ')} (${new URL(Object.values(SOURCES[code]).at(-1)).host}) marks them`));
+  }
+  fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(reports, null, 1));
+}
+
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  const argv = process.argv.slice(2);
+  if (argv.includes('--fetch')) await fetchSources(argv[argv.indexOf('--fetch') + 1]);
+  else if (argv.includes('--from')) await main(argv);
+  else if (argv.includes('--check')) {
+    const bad = EDITIONS.flatMap((code) => problems(code));
+    if (bad.length) { console.error('[verse-lines] ' + bad.slice(0, 20).join('\n[verse-lines] ') + (bad.length > 20 ? `\n[verse-lines] and ${bad.length - 20} more` : '')); process.exit(1); }
+    console.log('[verse-lines] every line stands at a word of its verse');
+  } else { console.error('--fetch DIR | --from DIR | --check'); process.exit(2); }
+}
