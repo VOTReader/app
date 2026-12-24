@@ -18,7 +18,7 @@ import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
-import { startSelectionDrag, selectionDragging, columnShifted, liveColumnOf, caretAt, appleTouch } from './selection-drag.js';
+import { startSelectionDrag, selectionDragging, columnShifted, liveColumnOf, readingEdges, caretAt, appleTouch } from './selection-drag.js';
 import { chosenWords, hasWordChar, nearestWordRange } from './selection-word.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
@@ -147,17 +147,21 @@ function sameRange(a, b) {
     && a.endContainer === b.endContainer && a.endOffset === b.endOffset;
 }
 
+/** The sheet's rounded top corners (px): the page shows beside them. */
+const SHEET_ROUND = 20;
+
 /** FIXC: how far the reading column must scroll so the selected words, and the end handle Android hangs under
     their last line, show above the docked sheet (r-sel docks it at the foot, about 320 px tall at 412x915, so a
     long-press in the lower part of the screen raised it over the very words it acts on). `pad` is the part of
     that scroll the column cannot make (the chapter's last lines): extra room at its foot while the sheet is up.
     Nothing moves when the words already clear the sheet, or when their end is off the screen (a select-all):
-    the page moves only to show what the finger just chose.
-    @param {{ selTop: number, selBottom: number, sheetTop: number, viewportH: number, lineH: number, maxScrollDown: number }} a
+    the page moves only to show what the finger just chose. `most`: where the finger drew the words' start up the page, how
+    far that start can go before it is out of sight.
+    @param {{ selTop: number, selBottom: number, sheetTop: number, viewportH: number, lineH: number, maxScrollDown: number, most?: number }} a
     @returns {{ scroll: number, pad: number }} */
-export function selectionClearance({ selTop, selBottom, sheetTop, viewportH, lineH, maxScrollDown }) {
+export function selectionClearance({ selTop, selBottom, sheetTop, viewportH, lineH, maxScrollDown, most = Infinity }) {
   const gap = Math.min(Math.max(lineH, 32), 80);   // the end handle hangs about a line under the words
-  const need = Math.ceil(selBottom + gap - sheetTop);
+  const need = Math.min(Math.ceil(selBottom + gap - sheetTop), Math.floor(most));
   if (need <= 0 || selBottom > viewportH || selBottom < selTop) return { scroll: 0, pad: 0 };
   return { scroll: need, pad: Math.max(0, need - Math.max(0, Math.floor(maxScrollDown))) };
 }
@@ -545,6 +549,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       const { scroll, pad } = selectionClearance({
         selTop: rect.top, selBottom: rect.bottom, sheetTop: vh - h, viewportH: vh,
         lineH: lh > 0 && isFinite(lh) ? lh : 28, maxScrollDown: col.scrollHeight - col.clientHeight - col.scrollTop,
+        most: sel.focusNode === range.startContainer && sel.focusOffset === range.startOffset ? rect.top - readingEdges(col).top : undefined,
       });
       if (!scroll) return;
       if (pad) {
@@ -563,6 +568,18 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     } catch (_e) { /* the selection went mid-frame: nothing to clear */ }
   }, [visible, selInfo, findHlContainer, unpad]);
   React.useEffect(() => unpad, [unpad]);
+  // Android draws a handle over everything, the sheet too: the end of a long choice that lies under it had its handle on
+  // the sheet's buttons. Where the column is cut off, no handle is drawn; the sheet covers the cut.
+  React.useLayoutEffect(() => {
+    if (!visible || adjusting || handRef.current !== 'touch' || appleTouch(window) || hasRoom()) return undefined;
+    const el = /** @type {HTMLElement | null} */ (toolbarRef.current), sel = window.getSelection();
+    const col = /** @type {HTMLElement | null} */ (liveColumnOf(sel && sel.focusNode));
+    if (!col || !el) return undefined;
+    const cut = Math.floor(col.getBoundingClientRect().bottom - window.innerHeight + el.offsetHeight - SHEET_ROUND);
+    if (cut <= 0) return undefined;
+    col.style.clipPath = 'inset(0 0 ' + cut + 'px 0)';
+    return () => { col.style.clipPath = ''; };
+  }, [visible, adjusting, selInfo]);
   // The second tap of a double tap (full screen) must reach the page, not the sheet the first one raised under it.
   React.useLayoutEffect(() => {
     const el = /** @type {HTMLElement | null} */ (toolbarRef.current);

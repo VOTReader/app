@@ -282,9 +282,9 @@ describe('a handle drag on a phone', () => {
     longPress(10);
     browserMovesEnd(textOn(21), 4);
     const fingerY = yOf(21);
-    runFrames(40);
+    runFrames(88);
     const at = col.scrollTop;
-    expect(at).toBeGreaterThan(LINE);
+    expect(at).toBeGreaterThan(3 * LINE);
     lift();
     expect(dragging()).toBe(false);
     expect(selectionDragging()).toBe(false);
@@ -298,6 +298,33 @@ describe('a handle drag on a phone', () => {
     expect(col.scrollTop).toBe(at);
     // Its echo is ours: nothing arms again.
     expect(dragging()).toBe(false);
+  });
+
+  it('a line or two short of the finger the browser\'s end stands at the lift: one set from the page would cost both handles', () => {
+    longPress(10);
+    browserMovesEnd(textOn(21), 4);
+    runFrames(45);
+    expect(col.scrollTop).toBeGreaterThan(LINE);
+    lift();
+    expect(dragging()).toBe(false);
+    expect(sel.sets).toBe(0);
+    expect(sel.focusNode).toBe(textOn(21));
+  });
+
+  it('at the foot the page rolls on when the browser puts the end on the line over the finger, short of the band', () => {
+    col.scrollTop = 10;
+    longPress(10);
+    browserMovesEnd(textOn(22), 4);
+    runFrames(20);
+    let line = 22;
+    while (yOf(line) >= BAR_TOP - DRAG_BAND) line--;
+    browserMovesEnd(textOn(line), 4);
+    expect(frames.size).toBe(1);
+    const at = col.scrollTop;
+    runFrames(20);
+    expect(col.scrollTop).toBeGreaterThan(at);
+    browserMovesEnd(textOn(line - 2), 4);   // the finger went up: still
+    expect(frames.size).toBe(0);
   });
 
   it('past the chapter\'s last words a still finger has no line to take: the browser\'s end stands at the lift', () => {
@@ -349,7 +376,24 @@ describe('a handle drag on a phone', () => {
     lift();
     expect(sel.anchorNode).toBe(textOn(30));
     expect(sel.anchorOffset).toBe(11);
-    expect(lineOf(sel.focusNode)).toBeLessThan(11);
+    expect(sel.sets).toBe(0);
+    expect(sel.focusNode).toBe(textOn(11));
+  });
+
+  it('an end left under the band at the top stands at the lift, and the column shows it', () => {
+    const back = document.createElement('div');
+    back.className = 'back-hint-row';
+    back.getBoundingClientRect = () => /** @type {any} */ ({ top: COL_TOP, bottom: COL_TOP + 60, height: 60 });
+    col.prepend(back);
+    col.scrollTop = 1000;
+    longPress(46);
+    browserSelects(textOn(46), 11, textOn(36), 2);
+    expect(yOf(36)).toBeLessThan(COL_TOP + 60);
+    lift();
+    expect(sel.sets).toBe(0);
+    expect(sel.focusNode).toBe(textOn(36));
+    runFrames(1);
+    expect(yOf(36)).toBe(COL_TOP + 60 + LINE);
   });
 
   it('a new touch ends it, and so does the selection going away; neither sets an end', () => {
@@ -440,7 +484,7 @@ describe('a handle drag on a phone', () => {
     expect(frames.size).toBe(0);
   });
 
-  it('an end over the text under the player scrolls faster, and the lift brings it up to the last line that shows', () => {
+  it('an end over the text under the player scrolls faster, and the lift brings the column up till it shows', () => {
     longPress(10);
     const under = lineAt(BAR_TOP + 30);  // the chrome takes no touches: the browser found the text under the player
     browserMovesEnd(textOn(under), 3);
@@ -449,9 +493,10 @@ describe('a handle drag on a phone', () => {
     expect(speed).toBeGreaterThan(LOST_SPEED);
     expect(frames.size).toBe(1);
     lift();                              // let go at once, before a frame: nothing scrolled under it
-    const line = lineOf(sel.focusNode);
-    expect(yOf(line)).toBeLessThan(BAR_TOP);
-    expect(yOf(line)).toBeGreaterThan(BAR_TOP - LINE);
+    expect(sel.sets).toBe(0);
+    expect(sel.focusNode).toBe(textOn(under));
+    runFrames(1);
+    expect(yOf(under)).toBe(BAR_TOP - LINE);
   });
 
   it('an end the browser puts on the toast after the app scrolls on at the edge speed, and lands on the bottom line at the lift', () => {
@@ -506,6 +551,30 @@ describe('a handle drag on a phone', () => {
     expect(yOf(line)).toBeGreaterThanOrEqual(COL_TOP);
     expect(yOf(line)).toBeLessThan(COL_TOP + 2 * LINE);
     expect(sel.anchorNode).toBe(textOn(46));
+  });
+
+  it('a handle taken up again while the other end is out of sight (the browser takes the hero for it): that end is as it was at the lift', () => {
+    col.scrollTop = 1000;
+    browserSelects(textOn(10), 6, textOn(45), 4);
+    clock += 1000;
+    browserSelects(lineText[0], 0, textOn(46), 2);
+    expect(dragging()).toBe(true);
+    browserMovesEnd(textOn(47), 5);
+    expect(sel.sets).toBe(0);
+    lift();
+    expect([sel.anchorNode, sel.anchorOffset, sel.focusNode, sel.focusOffset]).toEqual([textOn(10), 6, textOn(47), 5]);
+  });
+  it('... and so it is when a new touch ends the drag; words chosen anew near the old end are left as they are', () => {
+    col.scrollTop = 1000;
+    browserSelects(textOn(10), 6, textOn(45), 4);
+    clock += 1000;
+    browserSelects(lineText[0], 0, textOn(46), 2);
+    pointer('pointerdown', textOn(50).parentElement, 'touch');
+    expect([sel.anchorNode, sel.focusNode]).toEqual([textOn(10), textOn(46)]);
+    flush();
+    clock += 1000;
+    browserSelects(textOn(46), 0, textOn(46), 9);
+    expect(dragging()).toBe(false);
   });
 
   it('a selectionchange that moves no end does nothing (a reader scrolled away from a selection)', () => {

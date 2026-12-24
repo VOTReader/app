@@ -647,6 +647,12 @@ describe('selectionClearance: how far the page moves the selected words clear of
     expect(selectionClearance({ ...base, selTop: -1900, selBottom: 1400 })).toEqual({ scroll: 0, pad: 0 });
   });
 
+  it('words drawn up the page by their start: that start stays in sight, however little of the rest does', () => {
+    expect(selectionClearance({ ...base, selTop: 120, selBottom: 763, most: 64 })).toEqual({ scroll: 64, pad: 0 });
+    expect(selectionClearance({ ...base, selTop: 50, selBottom: 763, most: -6 })).toEqual({ scroll: 0, pad: 0 });
+    expect(selectionClearance({ ...base, selTop: 700, selBottom: 763, most: 644 })).toEqual({ scroll: 200, pad: 0 });   // both fit
+  });
+
   it('the handle\'s gap tracks the line height, sane-bounded', () => {
     expect(selectionClearance({ ...base, lineH: 48, selTop: 600, selBottom: 620 }).scroll).toBe(73);    // 620 + 48 − 595
     expect(selectionClearance({ ...base, lineH: 500, selTop: 600, selBottom: 620 }).scroll).toBe(105);  // gap capped at 80
@@ -698,6 +704,32 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
     expect(selectAt(block, 710, 763)).not.toBeNull();
     expect(col.scrollTop).toBe(1200);        // 763 + 32 − 595: the words and their end handle sit above the sheet
     expect(col.style.paddingBottom).toBe('');
+  });
+
+  it('words drawn up the page by their start: the page stays with that start', () => {
+    const { col, block } = column(1000);
+    mount();
+    const r = rangeOver(block, 0, 54);
+    r.getBoundingClientRect = () => /** @type {any} */ ({ left: 40, top: 60, right: 300, bottom: 763, width: 260, height: 703 });
+    stubSelection(r);
+    const sel = window.getSelection();
+    window.getSelection = () => /** @type {any} */ ({ ...sel, getRangeAt: () => r, focusNode: r.startContainer, focusOffset: 0 });
+    act(() => { fire(block, 'contextmenu', { clientX: 60, clientY: 64 }); });
+    expect(document.querySelector('.sel-toolbar')).not.toBeNull();
+    expect(col.scrollTop).toBe(1060);        // 200 would clear the last line; the start is 60 px under the column's top
+  });
+
+  it('under a finger the column is cut off at the sheet, where Android would draw a handle on its buttons, and whole again after', () => {
+    const { col, block } = column(1000);
+    col.getBoundingClientRect = () => /** @type {any} */ ({ left: 0, top: 0, right: 412, bottom: 915, width: 412, height: 915 });
+    mount();
+    const down = new MouseEvent('pointerdown', { bubbles: true });
+    Object.defineProperty(down, 'pointerType', { value: 'touch' });
+    act(() => { block.dispatchEvent(down); fire(block, 'pointercancel'); });
+    selectAt(block, 300, 320);
+    expect(col.style.clipPath).toBe('inset(0 0 300px 0)');   // 320 of sheet, less its round corners
+    act(() => { window.__hideSelectionToolbar && window.__hideSelectionToolbar(); });
+    expect(col.style.clipPath).toBe('');
   });
 
   it('a long-press already above the sheet: the page does not move', () => {

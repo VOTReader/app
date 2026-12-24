@@ -43,7 +43,10 @@
    4. at the lift the end goes where the reader saw it: onto the reading text
       that shows, at the finger's line, when the browser had lost it, left it
       under the player or the bars, or the column had scrolled under a still
-      finger since the browser last moved it;
+      finger since the browser last moved it. An end set from here has no
+      handles on Android: there the browser's own end stands unless it was lost
+      or is more than KEEP_LINES from the finger, and a frame after the lift the
+      column scrolls just far enough to show one that is hidden;
    5. it all stops at the lift (contextmenu), on a new touch, or when the
       selection goes. With no lift heard, the scroll stops SCROLL_LEASE_MS
       after the browser last moved an end it can see, and at LEASE_MS the drag
@@ -74,6 +77,8 @@
    - Inside the edge band the end follows a finger that is never quite still; with no such move for QUIET_MS, or, where
      the column goes slowly, for the time a line and a bit takes to pass, it is up.
    ═══════════════════════════════════════════════════════════════════════ */
+
+import { scrollBehavior } from '../../utils/reduced-motion.js';
 
 /** px inside the reading text's top or bottom edge where an end held there starts the scroll. */
 export const DRAG_BAND = 56;
@@ -268,6 +273,9 @@ export function fingerFrom(by, box, glass) {
   return down ? glass - from : from;
 }
 
+/** At the lift on Android an end this many lines from the finger, or fewer, is left as the browser put it. */
+const KEEP_LINES = 3;
+
 /** How far past the top of the glass the column reaches while a handle is held on Android (px). */
 const REACH = 120;
 
@@ -304,6 +312,9 @@ export function startSelectionDrag(deps = {}) {
   let finger = { x: 0, y: 0, at: -Infinity };
   /** The browser's last move lost the end past an edge (see SCROLL_LEASE_MS). */
   let lost = false;
+  /** Android: the end that was out of sight when a handle was taken hold of, as the reader left it (strayed). */
+  let astray = /** @type {End | null} */ (null);
+  let pressAt = -Infinity;          // a press the page heard: whatever is chosen just after it, no handle was dragged
   /** An iPhone scrolls the column itself: the finger is past the edge (see onScroll). */
   let pushed = false;
   /** px the column scrolled under the finger since the browser last moved the end. */
@@ -349,8 +360,32 @@ export function startSelectionDrag(deps = {}) {
     if (doc.body) doc.body.classList.toggle('sel-dragging', on);
     reach(on && !mouseDown && !silent() ? col : null);
   };
+  /** A handle taken hold of while the other end is out of sight, up the column or under the sheet. Chrome looks for that end
+      where it stands on the glass, finds the column's first words there, or its last, and chooses from those (430 characters
+      became 1067). It may not be set right while the handle is held: the end to put back at the lift, or null.
+      @param {{ a: End, f: End } | null} was @param {{ a: End, f: End }} is @returns {End | null} */
+  const strayed = (was, is) => {
+    if (!was || dragging || mouseDown || apple || now() - pressAt < 500 || same(is.a, was.a) || same(is.a, was.f)) return null;
+    const c = liveColumnOf(was.a.node), sheet = doc.querySelector('.sel-toolbar'), at = sheet && sheet.getBoundingClientRect();
+    if (!c || !inside(c, was.f.node)) return null;
+    const e = readingEdges(c), foot = at && at.height ? Math.min(at.top, e.bottom) : e.bottom;
+    const y = (/** @type {End} */ end) => { const b = caretBox(doc, end.node, end.offset); return b ? b.y : NaN; };
+    const seen = (/** @type {End} */ end) => y(end) >= e.top && y(end) <= foot;
+    const [held, kept] = seen(was.a) ? [was.a, was.f] : [was.f, was.a];
+    return seen(held) && !seen(kept) && !seen(is.a) && Math.abs(y(is.f) - y(held)) <= Math.max(3 * lineHeightOf(c), 120) ? kept : null;
+  };
+  /** ... and there it goes. */
+  const putBack = () => {
+    const sel = win.getSelection(), to = astray, end = to && sel && !sel.isCollapsed ? movingEnd(sel) : null;
+    astray = null;
+    if (!sel || !to || !end || same(to, end) || !to.node.isConnected) return;
+    fixed = to;
+    mine = { a: to, f: end };
+    try { sel.setBaseAndExtent(to.node, to.offset, end.node, end.offset); } catch (_e) { mine = null; }
+  };
   const stopScroll = () => { if (raf) cancelFrame(raf); raf = 0; lastT = 0; carry = 0; pushed = false; };
   const endDrag = () => {
+    if (astray) putBack();
     stopScroll();
     if (leaseTimer) { clearTimeout(leaseTimer); leaseTimer = null; }
     setDragging(false);
@@ -358,7 +393,7 @@ export function startSelectionDrag(deps = {}) {
   };
   const armLease = () => {
     if (leaseTimer) clearTimeout(leaseTimer);
-    leaseTimer = setTimeout(() => { leaseTimer = null; if (!mouseDown) { pinEnd(); endDrag(); } }, touchMenus ? LEASE_MS : NO_MENU_LEASE_MS);
+    leaseTimer = setTimeout(() => { leaseTimer = null; if (!mouseDown) lifted(); }, touchMenus ? LEASE_MS : NO_MENU_LEASE_MS);
   };
   const speedAt = (/** @type {number} */ y, /** @type {{ top: number, bottom: number }} */ e) => edgeScrollSpeed({ y, top: e.top, bottom: e.bottom, glass: win.innerHeight });
   const elementOf = (/** @type {Node} */ n) => (n.nodeType === 1 ? /** @type {Element} */ (n) : n.parentElement);
@@ -395,24 +430,44 @@ export function startSelectionDrag(deps = {}) {
 
   /** At the lift: the end goes onto the reading text that shows, at the finger's line, when the browser lost it
       (the finger is then the edge it was lost past), left it under the dock or the top bands, or the column moved
-      under a still finger; else it stays put. */
+      under a still finger; else it stays put. On Android an end set from here costs the reader both handles, so the
+      browser's own stands wherever it can be shown (lifted), and a finger that moves a hair now and then has it within
+      KEEP_LINES. */
   const pinEnd = () => {
     const sel = win.getSelection();
     if (!col || !sel || sel.isCollapsed) return;
     const end = movingEnd(sel);
     if (!end) return;
-    const e = readingEdges(col);
+    const e = readingEdges(col), lh = lineHeightOf(col), hand = !mouseDown && !silent();
     const box = caretBox(doc, end.node, end.offset);
+    if (hand && !lost && box && inside(col, end.node) && (box.y > e.bottom || box.y < e.top)) return;
     let y = null, reach = 6;
-    if (!inside(col, end.node) || !box) y = finger.y;
+    if (!inside(col, end.node) || !box || (hand && lost)) y = finger.y;
     else if (box.y > e.bottom) y = e.bottom;
     else if (box.y < e.top) y = e.top;
     // The text under a finger that stayed still: that line only. Past the chapter's last words there is none, and
     // the browser's end (on those words) stands. An iPhone's lift is known only afterwards: the end stays where it was left.
-    else if (!silent() && Math.abs(scrolled) >= lineHeightOf(col) / 2) { y = finger.y; reach = 1; }
-    if (y === null) return;
-    const c = caretNear(col, y, finger.x, reach);
+    else if (!silent() && Math.abs(scrolled) >= lh * (hand ? KEEP_LINES : 0.5)) { y = finger.y; reach = 1; }
+    const c = y === null ? null : caretNear(col, y, finger.x, reach);
     if (c) setEnd(sel, c);
+  };
+  /** The lift: the end gets its place and the drag is over. A frame later, with the bars and the sheet where they stay, the
+      column brings an end that is still hidden in sight. */
+  const lifted = () => {
+    if (astray) putBack();
+    pinEnd();
+    const c = col, sel = win.getSelection(), end = !mouseDown && !silent() && sel ? movingEnd(sel) : null;
+    endDrag();
+    if (!c || !end) return;
+    /** How far the column has to go to show the end, 0 when it does. */
+    const hidden = () => {
+      const box = c.isConnected && inside(c, end.node) ? caretBox(doc, end.node, end.offset) : null, e = readingEdges(c), lh = lineHeightOf(c);
+      return !box ? 0 : box.y < e.top ? box.y - lh - e.top : box.y > e.bottom ? box.y + lh - e.bottom : 0;
+    };
+    if (hidden()) frame(() => {
+      const by = dragging || !last ? 0 : hidden();
+      if (by && c.scrollBy) c.scrollBy({ top: by, behavior: scrollBehavior() }); else c.scrollTop += by;
+    });
   };
 
   /** Is the finger still on the glass, as far as the page can know? */
@@ -478,15 +533,18 @@ export function startSelectionDrag(deps = {}) {
     // A change that moved nothing (a selectionchange the page did not cause by moving an end) is left alone: a
     // reader who scrolled away from a selection must not have it brought back to the screen. So is another selection
     // than the one before: the long-press's own is not a drag. A mouse drag is one from its press.
-    const drag = draggedEnd(prev, is) || (mouseDown ? { fixed: is.a, moving: is.f } : null);
+    const kept = strayed(prev, is);
+    const drag = kept ? { fixed: is.a, moving: is.f } : draggedEnd(prev, is) || (mouseDown ? { fixed: is.a, moving: is.f } : null);
     if (!drag) return;
-    const c = liveColumnOf(drag.fixed.node);
-    const el = elementOf(drag.fixed.node);
+    const stays = kept || astray || drag.fixed;
+    const c = liveColumnOf(stays.node);
+    const el = elementOf(stays.node);
     if (!c || !el || el.closest(NOT_TEXT)) { if (dragging && !mouseDown) endDrag(); return; }
     if (now() - keyAt < 500) return;
     // Chromium sends the long-press's contextmenu, then its selectionchange.
     const handleDrag = pointer !== 'mouse' && now() - menuAt > 150;
     if (!handleDrag && !mouseDown) return;
+    if (kept) astray = kept;
     fixed = drag.fixed;
     if (shift) { unshift(sel, drag.moving); drag.moving = movingEnd(sel) || drag.moving; }
     if (!dragging || col !== c) { col = c; knownTop = c.scrollTop; }
@@ -511,7 +569,7 @@ export function startSelectionDrag(deps = {}) {
     if (gone) {
       try {
         const r = doc.createRange();
-        r.setStart(drag.fixed.node, drag.fixed.offset);
+        r.setStart(stays.node, stays.offset);
         dir = r.comparePoint(moving.node, moving.offset) < 0 ? -1 : 1;
       } catch (_e) { /* keep down */ }
     }
@@ -528,7 +586,12 @@ export function startSelectionDrag(deps = {}) {
       // Past the edge an iPhone's own scroll has told how far out the finger is; that stands.
       finger = { x, y: pushed ? finger.y : edge, at: now() };
       if (silent()) { const back = caretNear(c, edge, x); if (back) setEnd(sel, back); }
-    } else if (box) finger = { x: box.x, y: pushed && speedAt(finger.y, e) * speedAt(box.y, e) > 0 ? finger.y : box.y, at: now() };
+    } else if (box) {
+      // Chrome on Android puts the end on the line over the finger. At the foot that line can lie just short of the band with
+      // the finger still in it: the page rolls on, where it stood still after a few lines.
+      const above = raf && !silent() && speedAt(finger.y, e) > 0 && !speedAt(box.y, e) && speedAt(box.y + lh, e) > 0;
+      finger = { x: box.x, y: above || (pushed && speedAt(finger.y, e) * speedAt(box.y, e) > 0) ? finger.y : box.y, at: now() };
+    }
     else finger.at = now();   // in the column, at no place that can be told: the finger is where it was, more or less
     armLease();
     if (speedAt(finger.y, e)) {
@@ -580,11 +643,11 @@ export function startSelectionDrag(deps = {}) {
     if (pointer !== 'mouse') touchMenus = true;
     if (pointer === 'mouse' || !dragging) return;
     // The lift after a handle drag: the drag is over, so the end may be set now.
-    pinEnd();
-    endDrag();
+    lifted();
   };
   const onPointerDown = (/** @type {PointerEvent} */ e) => {
     pointer = e.pointerType || 'mouse';
+    pressAt = now();
     shift = null;
     if (dragging) endDrag();          // a new touch: no lift was heard, and the drag is over
     if (pointer === 'mouse' && e.button === 0) {
@@ -602,14 +665,13 @@ export function startSelectionDrag(deps = {}) {
     if (mouseDown || !dragging) return;
     const t = /** @type {any} */ (e);
     if (e.type === 'pointerup' ? t.pointerType === 'mouse' : !!(t.touches && t.touches.length)) return;
-    pinEnd();
-    endDrag();
+    lifted();
   };
   const onPointerUp = (/** @type {Event} */ e) => {
+    pressAt = now();
     if (!mouseDown) { if (e && e.type === 'pointerup') onTouchLift(e); return; }
-    pinEnd();
+    lifted();
     mouseDown = false;
-    endDrag();
   };
   const onKey = () => { keyAt = now(); };
   _shifted = (c, by) => { shift = apple && pointer !== 'mouse' && finger.at > -Infinity ? { col: c, by, y: finger.y } : null; };
