@@ -166,9 +166,9 @@ export function SongPlayButton({ playing, label, onClick, disabled = false }) {
  * certain features when offline"; NetStatus via useSongsOnline). The row now playing can always pause. `mark`: a song
  * whose every word is a Letter's or Scripture's says "The Word only" first, in gold (a list that holds all kinds).
  * @param {{ key?: any, song: any, title: string, mark?: boolean, line?: string, versions?: number, onVersions?: () => void, len?: string,
- *   current?: boolean, playing?: boolean, onPlay: () => void, children?: any }} props
+ *   current?: boolean, playing?: boolean, onPlay: () => void, children?: any, by?: string }} props
  */
-export function SongListRow({ song, title, mark = false, line = '', versions = 0, onVersions, len = '', current = false, playing = false, onPlay, children = null }) {
+export function SongListRow({ song, title, mark = false, by = '', line = '', versions = 0, onVersions, len = '', current = false, playing = false, onPlay, children = null }) {
   // Each row hears the keep store and Saved itself: the letter card and the hub draw rows without subscribing to them.
   useStoreVersion(SongKeep);
   const library = songLibrary();
@@ -218,7 +218,7 @@ export function SongListRow({ song, title, mark = false, line = '', versions = 0
           <UiIcon name="more" />
         </button>
       ) : null}
-      {menuOpen ? <SongMenuSheet song={song} title={title} line={line} onOpenPage={openPage} onClose={() => setMenuOpen(false)} /> : null}
+      {menuOpen ? <SongMenuSheet song={song} title={title} by={by} line={line} onOpenPage={openPage} onClose={() => setMenuOpen(false)} /> : null}
     </div>
   );
 }
@@ -236,11 +236,12 @@ function songLibrary() {
 
 /**
  * The song menu (listen.html au-songmenu): the song and its line, I like it | Not for me, then Play next, Add to the
- * end of Up next, Song page and lyrics, Open the letter, Download. One menu, the same order on every song row. Save is the row's
+ * end of Up next, Song page and lyrics, Open the letter, More by its songwriter, Download. One menu, the same order on every song row. Save is the row's
  * star, not a menu line (listen item 3).
- * @param {{ song: any, title: string, line?: string, onOpenPage?: () => void, onClose: () => void }} props
+ * `by`: the songwriter whose page it opens over: that page is not offered again.
+ * @param {{ song: any, title: string, by?: string, line?: string, onOpenPage?: () => void, onClose: () => void }} props
  */
-export function SongMenuSheet({ song, title, line = '', onOpenPage, onClose }) {
+export function SongMenuSheet({ song, title, by = '', line = '', onOpenPage, onClose }) {
   const id = String(song.id);
   useStoreVersion(SongKeep);
   // With no signal a song that is not on the phone cannot play: it is not lined up either (its row's play is off).
@@ -248,6 +249,7 @@ export function SongMenuSheet({ song, title, line = '', onOpenPage, onClose }) {
   const vote = useSongVote(id);
   const letter = songLetterOf(song);
   const keep = songDownload(song, title);
+  const writer = song.cr !== by && SongCatalog.songMakers().some((m) => m.name === song.cr && m.n > 1) ? song.cr : '';
   // The song's collection, not the row's line (a style list's row names its maker): "Letters from Timothy · 2:53".
   // Its shelf by its sorted basis; a song not sorted yet names none (hub 11-28).
   const sub = [SongCatalog.songShelfLabel(song) || (song.bs === 'unsorted' ? '' : line), songClock(song.d)].filter(Boolean).join(' · ');
@@ -258,6 +260,8 @@ export function SongMenuSheet({ song, title, line = '', onOpenPage, onClose }) {
     ...(onOpenPage ? [{ id: 'page', icon: 'music', label: 'Song page and lyrics', onSelect: onOpenPage }] : []),
     ...(letter && typeof window.__openAudioText === 'function'
       ? [{ id: 'letter', icon: 'book', label: 'Open the letter', sub: letter.title, onSelect: () => window.__openAudioText({ key: letter.key, title: letter.title }) }] : []),
+    ...(writer && typeof window.__openSongs === 'function'
+      ? [{ id: 'writer', icon: 'pen', label: 'More by ' + writer, onSelect: () => window.__openSongs([{ k: 'list', v: 'set:maker:' + writer }], '') }] : []),
     ...(keep ? [keep] : []),
   ];
   const tap = (/** @type {1 | -1} */ v) => { SongVotes.tap(id, v); };

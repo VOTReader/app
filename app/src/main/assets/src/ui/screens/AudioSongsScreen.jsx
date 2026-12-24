@@ -119,7 +119,7 @@ function playlistOf(frame) {
   if (v.indexOf('set:') === 0) {
     const name = v.slice(4);
     if (name.indexOf(MAKER) === 0 && name.length > MAKER.length) {
-      return { key: name, title: name.slice(MAKER.length), about: 'Songs by ' + name.slice(MAKER.length) + '.', eyebrow: 'By songwriter' };
+      return { key: name, title: name.slice(MAKER.length), about: '', eyebrow: 'Songwriter' };
     }
     const set = SETS.find((x) => x.name === name);
     return set ? { key: set.name, title: set.title, about: set.about, eyebrow: set.eyebrow || sectionOf(set.name) || 'Playlists' } : null;
@@ -522,18 +522,19 @@ function sameRowFor(markOf) {
  * One song family: cover, title, an italic line, its length, and the round ▶. A tap on the row plays the family's
  * lead version (W-02); "N versions ›" opens its song page.
  * `inList`: the row sits in its own collection's list, so its italic line names the version, not the collection again.
- * @param {{ key?: any, fam: any, song?: any, playingId: string, active: boolean, onPlay: (song: any) => void, onOpen?: (fam: any) => void, inList?: boolean, mark?: boolean }} props
+ * `by`: the songwriter whose page this is: the line says how the song sounds, not their name again.
+ * @param {{ key?: any, fam: any, song?: any, playingId: string, active: boolean, onPlay: (song: any) => void, onOpen?: (fam: any) => void, inList?: boolean, mark?: boolean, by?: string }} props
  */
-function FamilyRowPlain({ fam, song, playingId, active, onPlay, onOpen, inList = false, mark = false }) {
+function FamilyRowPlain({ fam, song, playingId, active, onPlay, onOpen, inList = false, mark = false, by = '' }) {
   const cat = catalog();
   const lead = song || cat.featuredOf(fam);
   if (!lead) return null;
   const count = cat.versionsOf(fam).length;
   const isCurrent = familyIsPlaying(fam.id, playingId);
-  const line = count > 1 ? '' : inList ? lead.cr || lead.v || songLine(lead) : songLine(lead);
+  const line = by ? cat.songSound(lead) : count > 1 ? '' : inList ? lead.cr || lead.v || songLine(lead) : songLine(lead);
   const tap = () => { if (isCurrent) AudioPlayer.toggle(); else onPlay(lead); };
   return (
-    <SongListRow song={lead} title={fam.t} mark={mark} line={line} versions={count} onVersions={onOpen ? () => onOpen(fam) : undefined}
+    <SongListRow song={lead} title={fam.t} mark={mark} by={by} line={line} versions={count} onVersions={onOpen ? () => onOpen(fam) : undefined}
       len={songClock(lead.d)} current={isCurrent} playing={isCurrent && active} onPlay={tap} />
   );
 }
@@ -1220,7 +1221,7 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
   // A maker's songs come closest to the Word first (the catalog's order), and the Lord's Word only holds three sets:
   // each part wears its label, so the order reads at a glance (Corbin 2026-12-02).
   const groups = fams && isMaker ? groupsOf(fams, leadFor, sectionLabelOf) : fams && setName === ONLY ? groupsOf(fams, leadFor, setLabelOf) : null;
-  const famRow = (fam) => <FamilyRow key={fam.id} fam={fam} song={leadFor(fam)} playingId={playingId} active={active} onPlay={playRow} onOpen={openFamily} inList mark={(!!col && !split) || !!letterKey} />;
+  const famRow = (fam) => <FamilyRow key={fam.id} fam={fam} song={leadFor(fam)} playingId={playingId} active={active} onPlay={playRow} onOpen={openFamily} inList by={isMaker ? content.title : ''} mark={(!!col && !split) || !!letterKey} />;
 
   return (
     <>

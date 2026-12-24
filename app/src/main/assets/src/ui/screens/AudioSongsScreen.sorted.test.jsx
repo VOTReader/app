@@ -160,6 +160,37 @@ describe('the sounds', () => {
   });
 });
 
+describe('a songwriter', () => {
+  it('is one tap from their song: its page and its menu lead to the rest, a writer of one song to nothing', () => {
+    const { props } = renderScreen([{ k: 'hub' }, { k: 'song', v: 'fam-17' }]);
+    fireEvent.click(screen.getByRole('button', { name: /^More by Sky/ }));
+    expect(props.onPush).toHaveBeenLastCalledWith({ k: 'list', v: 'set:maker:Sky' });
+    cleanup();
+    renderScreen([{ k: 'hub' }, { k: 'song', v: 'fam-16' }]);
+    expect(screen.queryByRole('button', { name: /^More by/ })).toBeNull();
+    cleanup();
+
+    window.__openSongs = vi.fn();
+    try {
+      renderScreen([{ k: 'hub' }, { k: 'hub', st: 'rock' }]);
+      fireEvent.click(rowOf('Song 17').querySelector('.ui-row-menu'));
+      fireEvent.click(screen.getByRole('button', { name: 'More by Sky' }));
+      expect(window.__openSongs).toHaveBeenCalledWith([{ k: 'list', v: 'set:maker:Sky' }], '');
+    } finally { delete window.__openSongs; }
+  });
+
+  it('on their own page a row says how the song sounds, not their name again, nor offers the page it is on', () => {
+    window.__openSongs = vi.fn();
+    try {
+      renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:maker:Sky' }]);
+      expect(barTitle()).toBe('Sky');
+      expect(rowOf('Song 17').querySelector('.ui-row-meta').textContent.replace('\u00a0', ' ')).toBe('Rock · 3:00');
+      fireEvent.click(rowOf('Song 17').querySelector('.ui-row-menu'));
+      expect(screen.queryByRole('button', { name: 'More by Sky' })).toBeNull();
+    } finally { delete window.__openSongs; }
+  });
+});
+
 describe('the song page', () => {
   it('says what the words are over the name, and its sound opens the songs that sound like it', () => {
     const { props } = renderScreen([{ k: 'hub' }, { k: 'song', v: 'fam-17' }]);

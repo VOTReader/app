@@ -20,7 +20,7 @@ import { ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
 import { SongFileRow } from '../components/SongFilesParts.jsx';
 import { useListView } from '../components/LibraryList.jsx';
 import { SongFiles } from '../../utils/song-files.js';
-import { songLyricsFoot, useSongLyrics } from '../components/SongParts.jsx';
+import { songCountLabel, songLyricsFoot, useSongLyrics } from '../components/SongParts.jsx';
 import { songDownload, useSongKeep } from '../components/SongKeepParts.jsx';
 
 /** Version rows before "Show all N versions". */
@@ -129,6 +129,8 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
   const what = songWhat(lead, fam.col, letter);
   // Its sound, and the next one: the row opens every song that sounds like it.
   const sounds = [lead.g, lead.g2].filter(Boolean).map((g) => cat.styles()[g]).filter(Boolean);
+  // Who made it, each a way to the rest of their songs.
+  const makers = cat.songMakers().filter((m) => m.n > 1 && versions.some((s) => s.cr === m.name)).slice(0, 3);
   const line = [versions.length > 1 ? versions.length + ' versions' : songClock(lead.d), makersLine(versions)]
     .filter(Boolean).join(' · ');
 
@@ -146,7 +148,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
       </div>
       {versions.length === 1 ? <SongVoteAsk song={lead} title={fam.t} /> : null}
       {/* Download (into the app) and Download the MP3 (songs-sort 11-28) end the group; it shows for them alone too. */}
-      {letter || instrumental || lines.length || sounds.length || keep || canFile ? (
+      {letter || instrumental || lines.length || makers.length || sounds.length || keep || canFile ? (
         <ListGroup ariaLabel="About this song" className="song-page-about">
           {letter ? (
             <ListRow noLead over={cat.songLetterOver(lead)} title={letter.title || 'Open the letter'} meta={letter.colLabel || null} onClick={openLetter} />
@@ -162,6 +164,9 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
               {lines.map((l, i) => (String(l.t || '').trim() ? <p key={i} dir="auto">{l.t}</p> : <p key={i} className="is-break" aria-hidden="true" />))}
             </div>
           ) : null}
+          {makers.map((m) => (
+            <ListRow key={m.name} noLead title={'More by ' + m.name} value={songCountLabel(m.n)} onClick={() => onPush({ k: 'list', v: 'set:maker:' + m.name })} />
+          ))}
           {sounds.length ? <ListRow noLead over="Sound" title={sounds.join(' · ')} onClick={() => onPush({ k: 'hub', st: lead.g })} /> : null}
           {keep ? <ListRow noLead title={keep.label} meta={keep.sub} chevron={false} onClick={keep.onSelect} /> : null}
           {canFile ? <SongFileRow song={lead} /> : null}
