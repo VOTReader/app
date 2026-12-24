@@ -1516,7 +1516,7 @@
         .audio-manager-sheet.now-playing { left: 0; width: auto; border-left: 0; box-shadow: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); grid-template-rows: auto 1fr; column-gap: 24px; }
         .np-head { grid-column: 1; }
         .np-dock { grid-column: 2; grid-row: 1 / -1; align-self: center; }   /* the whole height: in a browser tab (274 px) the values under the tools fell off the screen */
-        .now-playing .np-cover { --np-cover: clamp(96px, calc(100dvh - 18.5rem), 200px); }
+        .now-playing .np-cover { --np-cover: clamp(64px, calc(100dvh - 18.5rem), 200px); }
         .np-body.np-body-spoken { gap: 6px; padding-top: 0; padding-bottom: 0; }
         .np-body-spoken .np-title { font-size: min(var(--fs-17), 26px); }
         .np-body-spoken > .song-lyrics-card { min-height: 7em; padding: 6px 12px; }

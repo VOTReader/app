@@ -25,6 +25,7 @@
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { displayPartLabel, queuePlace, queuePlaceOnPhone, songIdOfKey } from '../../utils/audio-track.js';
 import { songById } from '../../utils/song-catalog.js';
+import { songCredit } from '../../utils/song-credit.js';
 import { showUndoToast } from '../../utils/toast.js';
 import { SongCover, NextIcon } from './SongParts.jsx';
 import { useSongsOnline } from './SongKeepParts.jsx';
@@ -428,7 +429,7 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   } else if (restoring) {
     line2 = [left || (st.time >= 1 ? 'Continue · ' + fmt(st.time) : 'Continue'), left && !songId ? track.sub : null].filter(Boolean).join(' · ');
   } else if (songId) {
-    line2 = [track.partLabel || 'Songs of the Letters', sleepChip || speedChip ? null : left].filter(Boolean).join(' · ');
+    line2 = [songCredit(track), sleepChip || speedChip ? null : left].filter(Boolean).join(' · ');
   } else {
     // With a sleep or speed chip beside it, line 2 keeps the source and its place and gives up the time left
     // (picture 02, "Sleep and speed set"): the full player has the clock.

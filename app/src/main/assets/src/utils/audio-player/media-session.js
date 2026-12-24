@@ -6,6 +6,7 @@
 import { deviceCopy } from '../device-word.js';
 import { BIBLE_AUDIO_EDITIONS, songIdOfKey } from '../audio-track.js';
 import { songById, songThumbUrl } from '../song-catalog.js';
+import { songCredit } from '../song-credit.js';
 import { readerLabel } from './catalog.js';
 import { coverArt } from './cover-art.js';
 import {
@@ -270,9 +271,8 @@ export function _clearMediaSession() {
 export function _cardArtist(track) {
   // Silence on a lock screen or a car's display has to say why (wait.js).
   if (_state.waiting && _state.queue[_state.qi] === track) return 'Waiting for a connection';
-  // A song's line is its VERSION and songwriter (partLabel holds both), because eleven takes of one song share its
-  // title: a lock screen or a car cuts the line short, so the shelf's name does not go before them.
-  if (_isSong(track)) return track.partLabel || 'Songs of the Letters';
+  // A song's line is its songwriter and VERSION, because eleven takes of one song share its title.
+  if (_isSong(track)) return songCredit(track);
   const key = track && typeof track.key === 'string' ? track.key : '';
   const divider = key.indexOf(':');
   if (divider > 0 && _isBibleVol(key)) {

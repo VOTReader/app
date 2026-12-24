@@ -109,7 +109,7 @@ describe('the mini-player song skin (final-08, player brief picture 03)', () => 
     expect(bar.querySelector('.audio-bar-title').textContent).toBe('Come, Love Awaits You');
     expect(bar.querySelector('.audio-bar-line2').textContent).toBe('Loading…');   // buffering
     emit('playing');
-    expect(bar.querySelector('.audio-bar-line2').textContent).toBe('Country · hmarie777');
+    expect(bar.querySelector('.audio-bar-line2').textContent).toBe('hmarie777 · Country');
     expect(within(bar).getByRole('button', { name: 'Pause' }).className).toContain('audio-bar-play');
     expect(bar.querySelector('.audio-bar-seek')).toBeNull();
     expect(bar.querySelector('.audio-bar-line')).not.toBeNull();
@@ -153,13 +153,13 @@ describe('the mini-player song skin (final-08, player brief picture 03)', () => 
     emit('playing');
     act(() => { AudioPlayer.toggle(); });
     render(<AudioPlayerBar />);
-    expect(document.querySelector('.audio-bar-line2').textContent).toBe('Country · hmarie777');
+    expect(document.querySelector('.audio-bar-line2').textContent).toBe('hmarie777 · Country');
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
     act(() => { window.dispatchEvent(new Event('offline')); });
     expect(document.querySelector('.audio-bar-line2').textContent).toBe('Not on this phone');
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => true });
     act(() => { window.dispatchEvent(new Event('online')); });
-    expect(document.querySelector('.audio-bar-line2').textContent).toBe('Country · hmarie777');
+    expect(document.querySelector('.audio-bar-line2').textContent).toBe('hmarie777 · Country');
   });
 
   it('offline, a song KEPT on this phone never says it is not on it (K1)', async () => {
@@ -174,7 +174,7 @@ describe('the mini-player song skin (final-08, player brief picture 03)', () => 
       act(() => { AudioPlayer.toggle(); });
       Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
       render(<AudioPlayerBar />);
-      expect(document.querySelector('.audio-bar-line2').textContent).toBe('Country · hmarie777');
+      expect(document.querySelector('.audio-bar-line2').textContent).toBe('hmarie777 · Country');
       expect(document.querySelector('.audio-bar-play').className).not.toContain('is-unavailable');
     } finally { delete globalThis.OfflineSongsStore; SongKeep._reset(); }
   });

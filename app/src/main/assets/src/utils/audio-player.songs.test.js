@@ -697,7 +697,7 @@ describe('songs kept on this phone (K1)', () => {
 });
 
 describe('the media card for a song', () => {
-  it('artist names the version and the songwriter; the web card carries the cover', () => {
+  it('artist names the songwriter and the version; the web card carries the cover', () => {
     const session = { setActionHandler() {}, setPositionState() {}, metadata: null, playbackState: 'none' };
     Object.defineProperty(window.navigator, 'mediaSession', { configurable: true, value: session });
     globalThis.MediaMetadata = class { constructor(o) { Object.assign(this, o); } };
@@ -706,12 +706,12 @@ describe('the media card for a song', () => {
     AudioPlayer.playSongs({ filter: { family: 'fam-a' } });
     expect(session.metadata).toMatchObject({
       title: 'Come, Love Awaits You',
-      artist: 'Country · hmarie777',
+      artist: 'hmarie777 · Country',
       artwork: [{ src: 'https://votreader.github.io/songs/thumbs/512/aaaaaaaaaaa1.webp', sizes: '512x512', type: 'image/webp' }],
     });
     const last = bridge.setAudioNowPlaying.mock.calls.at(-1);
     expect(last[0]).toBe('Come, Love Awaits You');
-    expect(last[1]).toBe('Country · hmarie777');
+    expect(last[1]).toBe('hmarie777 · Country');
     // A reading's card carries no artwork.
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
     expect(session.metadata.artwork).toBeUndefined();
