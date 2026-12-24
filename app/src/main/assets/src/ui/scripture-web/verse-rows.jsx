@@ -17,7 +17,8 @@
 
 import { refOfVerse } from '../../utils/scripture-web/pick.js';
 import { verseText } from '../../utils/scripture-web/panel-model.js';
-import { connectedWords, goToVerseLabel, openInReaderLabel, verseEndpoint } from '../../utils/scripture-web/describe.js';
+import { connectedWords, goToVerseLabel, openInReaderLabel } from '../../utils/scripture-web/describe.js';
+import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 
 /** A list longer than this can be put in the Bible's order; a shorter one is seen whole. */

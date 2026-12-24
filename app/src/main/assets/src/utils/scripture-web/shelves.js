@@ -14,7 +14,7 @@
 import { chapterRange } from './pick.js';
 import { letterPassages, passageLabel } from './panel-model.js';
 import { letterKeyOf } from './vot-citations.js';
-import { chapterEndpoint } from './describe.js';
+import { chapterEndpoint } from './places.js';
 import { chapterName } from '../chapter-name.js';
 
 /** @typedef {{ rail: number, lo: number, hi: number }} Shelf */

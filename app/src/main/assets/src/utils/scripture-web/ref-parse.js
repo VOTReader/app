@@ -23,7 +23,7 @@
 import { parseReference } from '../../search/ref-parser.js';
 import { searchData } from '../../search/search-data.js';
 import { refOfVerse, chapterRange, arcsTouching } from './pick.js';
-import { verseTextFor } from './describe.js';
+import { verseTextFor } from './places.js';
 import { chapterName } from '../chapter-name.js';
 
 /**

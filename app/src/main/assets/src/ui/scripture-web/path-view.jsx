@@ -20,7 +20,8 @@
 
 import { refOfVerse } from '../../utils/scripture-web/pick.js';
 import { passageText } from '../../utils/scripture-web/panel-model.js';
-import { backToLabel, plural, stopName, verseEndpoint } from '../../utils/scripture-web/describe.js';
+import { backToLabel, plural, stopName } from '../../utils/scripture-web/describe.js';
+import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { namedPassage } from '../../utils/share-ending.js';
 import { canShareText, copyText, shareText } from '../../utils/copy-share.js';
