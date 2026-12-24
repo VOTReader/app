@@ -35,8 +35,9 @@ const JOINS = 0.6;
 
 /** @type {{ worth: Record<string, string[]>, topics: Record<string, string>, words?: string }|null} */ let TABLE = null;
 /** @type {Set<string>|null} */ let WORDS = null;
+/** @type {Map<string, Subject>|null} */ let SUBJECTS = null;
 /** @param {any} json */
-export function setWorth(json) { TABLE = json && json.worth && json.topics ? json : null; WORDS = null; }
+export function setWorth(json) { TABLE = json && json.worth && json.topics ? json : null; WORDS = null; SUBJECTS = null; }
 const FILE = dataFile(setWorth);
 export const setWorthSource = FILE.source;
 export const worthReady = FILE.ready;
@@ -56,6 +57,39 @@ export function topicVerses(topic) {
   if (!list || !TABLE) return [];
   const books = Object.keys(TABLE.worth);
   return list.split(' ').map((r) => { const [b, c, v] = r.split('.'); return books[parseInt(b, 36)] + ':' + c + ':' + v; });
+}
+
+/* THE LETTERS HAVE THEIR SUBJECTS TOO (2026-12-23). Readers' votes put the right verses first for a word; the letters had only
+   their words, so "lonely" was the letter on the shape of the earth ("the lone island"). search-worth.json `subjects`
+   (tools/letter-topics): each subject by the names it is typed by, and the few letters that speak to it, best first, with the
+   words each opens on. */
+/** @typedef {{ name: string, topic: number, texts: string[][] }} Subject  `topic`: 0 for one of the reader's own life; a text: its unit, the words it opens on */
+/* A name is matched whole: only words that say nothing are left off, for "my hope is you" and "they said to him" are lines, not
+   the subjects hope and comfort. */
+const LIGHT = /^(?:i|me|my|we|our|us|an?|the|ha(?:ve|s|d)|so|very|really|just|too|still|always|again|now|anymore|lately|today|tonight|please|also|ever|like|that)$/;
+const AM = /^(?:am|was|were|be(?:en|ing|come|coming)|feel(?:ing)?|felt|got|get(?:ting)?)$/;
+const NOT = /\b(?:(?:do|does|did|is|are|was|were|have|has|had|ca|wo|could|would|should)nt|(?:do|does|did|can|will|could|would|should|is|are|was|have|has) ?not)\b/g;
+/** @param {string} q  contractions spelled out */
+export function subjectKey(q) {
+  /** @type {string[]} */ const out = [];
+  for (const w of q.toLowerCase().replace(/['\u2018\u2019]/g, '').replace(/\bim\b/g, 'i am').replace(/\bwanna\b/g, 'want to').replace(NOT, 'not').split(/[^a-z0-9]+/)) {
+    const k = LIGHT.test(w) ? '' : AM.test(w) ? 'am' : lemma(w);
+    if (k && k !== out[out.length - 1]) out.push(k);
+  }
+  return out.join(' ');
+}
+/** Whether it is said of oneself. @param {string} q */
+export const ofSelf = (q) => /\b(?:i|im|ive|id|me|my|myself|mine|we|our|us)\b/i.test(q.replace(/['\u2018\u2019]/g, ''));
+/** The subject a word or a topic names, whole. @param {string} topic @returns {Subject|undefined} */
+export function subjectOf(topic) {
+  if (!SUBJECTS) {
+    SUBJECTS = new Map();
+    for (const [name, topic, names, ...texts] of (TABLE && /** @type {any} */ (TABLE).subjects) || []) {
+      const row = { name, topic, texts: texts.map((/** @type {string} */ t) => t.split('|')) };
+      for (const k of names.split(',')) SUBJECTS.set(k, row);
+    }
+  }
+  return ofSelf(topic) ? undefined : SUBJECTS.get(subjectKey(topic));
 }
 
 /** The topics' one-word names no text holds ("bragging", "adhd"). @returns {string[]} */

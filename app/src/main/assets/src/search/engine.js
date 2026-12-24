@@ -37,7 +37,7 @@
 
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
-import { byWorth, isTopicWord, keepTopic, setWorth, setWorthSource, topicVerses, topicWords, worthOf, worthReady } from './worth.js';
+import { byWorth, isTopicWord, keepTopic, setWorth, setWorthSource, subjectOf, topicVerses, topicWords, worthOf, worthReady } from './worth.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
 import { buildMiniSearchOptions, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
@@ -2976,17 +2976,21 @@ function titleAsks(q) {
   return false;
 }
 
+/** A text of the index as a result, opened where it says `words`. @param {string|undefined} id @param {string} words @param {any} more */
+function resultAt(id, words, more) {
+  const f = id && msIndex && msIndex.getStoredFields(id);
+  if (!f) return null;
+  const doc = reshapeDoc(f);
+  return { score: 0, doc, terms: [], placeStart: Math.max(0, String(doc.text).indexOf(words)), ...more };
+}
+
 /**
  * A search that is a date: the letters of it, each saying its date, or the nearest (letter-dates.js); null for a year with none.
  * @param {string} query @param {import('./letter-dates.js').LetterDate} when
  */
 function searchDate(query, when) {
   const { letters, exact } = lettersOf(when, searchData(), window);
-  /** @type {any[]} */ const results = [];
-  for (const l of letters) {
-    const f = msIndex && msIndex.getStoredFields(unitId(l.unit));
-    if (f) results.push({ score: 0, doc: reshapeDoc(f), terms: [], placeStart: 0, dated: l.date });
-  }
+  const results = letters.map((l) => resultAt(unitId(l.unit), '', { dated: l.date })).filter(Boolean);
   return results.length ? { parsed: { kind: 'text', text: query }, results, parsedTerms: [], textQuery: null, capped: [], corrections: [], dated: { label: when.label, exact, n: results.length } } : null;
 }
 
@@ -2996,7 +3000,7 @@ function searchDate(query, when) {
  * the side it named, which the page shows first (page-order.js); the screen says so. `options.asTyped` searches the typed words themselves.
  * @param {string} query
  * @param {Parameters<typeof searchWords>[1] & { asTyped?: boolean }} [options]
- * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string }, dated?: { label: string, exact: boolean, n: number } }>}
+ * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string }, dated?: { label: string, exact: boolean, n: number }, added?: boolean }>}
  */
 async function search(query, options) {
   const plain = expandContractions(query);
@@ -3064,13 +3068,50 @@ async function search(query, options) {
         const rest = r.results.filter((/** @type {any} */ e) => !mine.has(docKey(e.doc)));
         r.results = [...sayers.slice(0, 2), ...rest.slice(0, 1), ...sayers.slice(2), ...rest.slice(1)];
       }
-      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) return { ...r, ...(known && known === plainly[0] ? {} : { asked: { topic: applyCorrections(said || topic, r.corrections || []), side, ...(said ? { from: topic } : {}) } }) };
+      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) return { ...(kind === 'topic' && (!side || r.results.some(on)) ? lettersFirst(r, said || topic, options) : r), ...(known && known === plainly[0] ? {} : { asked: { topic: applyCorrections(said || topic, r.corrections || []), side, ...(said ? { from: topic } : {}) } }) };
     }
   }
-  const r = await searchNamed(query, known ? { ...options, _topic: true, _typed: known.topic } : options);
+  // a subject's longer name no text says is a topic too ("god seems silent")
+  const about = known ? known.topic : free && subjectOf(plain) && topicVerses(plain).length > 2 && msIndex && !(runHolders(joinApostropheS(kjvEncode(plain))) || { size: 1 }).size ? plain : '';
+  const r = await searchNamed(query, about ? { ...options, _topic: true, _typed: about } : options);
   // a slip of an everyday word is searched as that word is ("horiscope")
   const fixed = free && r.corrections && r.corrections.length ? applyCorrections(plain, r.corrections) : '';
-  return fixed && fixed !== plain && everyday(fixed) ? { ...(await search(fixed, options)), corrections: r.corrections } : r;
+  if (fixed && fixed !== plain && everyday(fixed)) return { ...(await search(fixed, options)), corrections: r.corrections };
+  return free && !r.aborted ? lettersFirst(r, known ? known.topic : subjectOf(plain) ? plain : fixed || plain, options) : r;
+}
+
+/**
+ * A subject's letters (worth.js subjectOf) lead the Volumes' texts, in the Volumes' places among the verses. A text whose title is the
+ * subject keeps the lead, and the few that say its words in a row. Where no letter says a word of it ("video games"), the subject's are all there is to show.
+ * @template {{ results: any[], parsed?: any, lacks?: any }} R
+ * @param {R} r @param {string} topic @param {any} options @returns {R}
+ */
+function lettersFirst(r, topic, options) {
+  const row = subjectOf(topic);
+  if (!row || !r.parsed || !/^(?:text|named-passage)$/.test(r.parsed.kind) || (options && (options.scope || options.corpus === 'scriptures'))) return r;
+  const read = (/** @type {string} */ s) => kjvEncode(s.replace(/^(?:god speaks )?(?:regarding|about) |:.*/gi, '')).filter((w) => !isStopTerm(w)).map(lemma);
+  const asked = read(topic);
+  // titled so: a topic's words in it ("war": "Spoils of War"); for a feeling the title is the word alone ("The Fear of The Lord" is another)
+  const titled = (/** @type {any} */ e) => { const t = read(e.doc.title); return asked.every((w) => t.includes(w)) && (row.topic || t.length === asked.length); };
+  const mine = r.results.filter((e) => sideOf(e.doc) === 'volumes');
+  const lacks = r.lacks && r.lacks.volumes && r.lacks.volumes.length;
+  /** @type {Map<string, any>} */ const order = new Map();
+  const put = (/** @type {any} */ e) => { if (e && !order.has(docKey(e.doc))) order.set(docKey(e.doc), e); };
+  mine.slice(0, 3).filter(titled).forEach(put);
+  const say = mine.filter((e) => e.says);   // a phrase a few texts say is theirs ("be still")
+  if (say.length < 4) say.forEach(put);
+  for (const [unit, words] of row.texts) {
+    if (row.topic && order.size === 2) put(mine[0]);   // the text its words found first keeps a place among the first
+    const e = resultAt(unitId(unit), words, { byTopic: true });
+    const own = e && mine.find((x) => docKey(x.doc) === docKey(e.doc));
+    put(own ? { ...own, placeStart: e.placeStart, byTopic: true } : e);
+  }
+  if (!lacks) mine.forEach(put);
+  const texts = [...order.values()];
+  // in the places the Volumes had; those left over after the first verses
+  const results = r.results.map((e) => (sideOf(e.doc) === 'volumes' ? texts.shift() : e)).filter(Boolean);
+  results.splice(mine.length ? results.length : 4, 0, ...texts);
+  return { ...r, results, ...(mine.length ? {} : { added: true }), ...(lacks ? { lacks: { ...r.lacks, volumes: [] } } : {}) };
 }
 
 /**

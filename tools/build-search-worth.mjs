@@ -9,6 +9,8 @@
            (the Scripture Web's cross references, OpenBible.info) and how many of the letters cite it.
    topics  a topic's verses, best first, by the votes of readers (OpenBible.info's Topical Bible), under the topic's
            words as the search reads them (topicKey). A long passage is its own best verse.
+   subjects  the letters' subjects (letter-topics/subjects.json, README there): each by the names it is typed by, and the texts of the
+           Volumes that speak to it, best first, with the words each opens on.
    words   the topics' one-word names no text holds ("bragging", "adhd"): words all the same, no slips of another.
 
    Usage:  node tools/build-search-worth.mjs          (write)
@@ -18,7 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { loadCorpus, engine, ASSETS } from './search-bench/corpus.mjs';
+import { loadCorpus, docs, engine, ASSETS } from './search-bench/corpus.mjs';
 import { buildVerseTable, parseTskRef, verseIdOf } from './scripture-web-lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -41,7 +43,7 @@ const g = /** @type {any} */ (globalThis);
 loadCorpus();
 vm.runInThisContext(fs.readFileSync(path.join(ASSETS, 'src/data/scripture-web-data.js'), 'utf8'));
 const { decodeGraph } = await import(pathToFileURL(path.join(ASSETS, 'src/utils/scripture-web/decode.js')).href);
-const { topicKey, WORTH_STEP } = await import(pathToFileURL(path.join(ASSETS, 'src/search/worth.js')).href);
+const { ofSelf, subjectKey, topicKey, WORTH_STEP } = await import(pathToFileURL(path.join(ASSETS, 'src/search/worth.js')).href);
 const table = buildVerseTable(g.BOOKS);
 const G = decodeGraph(g.SCRIPTURE_WEB_DATA);
 if (G.total !== table.total) throw new Error(`the web counts ${G.total} verses, the Bible ${table.total}`);
@@ -105,16 +107,49 @@ for (const key of [...topics.keys()].sort()) {
 }
 
 const { E } = await engine();
-const words = [...lists.keys()].filter((n) => /^[a-z]{3,}$/.test(n) && topics.has(topicKey(n)) && !E.knows(n)).sort();
+/* The letters' subjects. A name belongs to the first subject that has it, and a letter that lost the words its passage opens on stops the
+   build. Another name than its own for a `topic`, one the letters say themselves, is searched by its word ("halloween" is in the letters on
+   the holidays); the subjects of one's own life keep theirs ("alone" is in 176 texts, "for I alone am God"). */
+/** @type {Map<string, string>} */ const textOf = new Map();
+/** @type {string[]} */ const verseTexts = [];
+for (const d of await docs('nkjv')) if (d.kind === 'verse') verseTexts.push(d.text); else if (d.corpus === 'volumes') textOf.set(d.kind === 'bible-study' ? 'bible-studies/' + d.studyChapterId : d.volumeId + '/' + d.letterId, d.text);
+const { parseReference } = await import(pathToFileURL(path.join(ASSETS, 'src/search/ref-parser.js')).href);
+const { expandContractions } = await import(pathToFileURL(path.join(ASSETS, 'src/search/engine.js')).href);
+const verseOf = (/** @type {string} */ ref) => {
+  const r = parseReference(ref, {}), book = r && (r.bookId === 'matthew-plain' ? 'matthew' : r.bookId);
+  if (!r || !r.verseStart || !worth[book] || !(r.verseStart <= (worth[book][r.chapter - 1] || '').length)) throw new Error('letter-topics: no verse ' + ref);
+  return ids.indexOf(book).toString(36) + '.' + r.chapter + '.' + r.verseStart;
+};
+const flat = (/** @type {string} */ s) => ' ' + s.toLowerCase().replace(/['‘’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+const bodies = [...textOf.values()].map(flat);
+const letterSays = (/** @type {string} */ name) => bodies.some((b) => b.includes(flat(name)));
+const bible = verseTexts.map(flat);
+const verseSays = (/** @type {string} */ name) => bible.some((b) => b.includes(flat(name)));
+/** @type {Set<string>} */ const taken = new Set();
+/** @type {string[]} */ const own = [];
+/** @type {any[]} */ const rowsOf = JSON.parse(fs.readFileSync(path.join(HERE, 'letter-topics/subjects.json'), 'utf8'));
+const keyOf = (/** @type {string} */ f) => subjectKey(expandContractions(f));
+const named = new Map(rowsOf.map((s) => [keyOf(s.name), s.name]));
+const subjects = rowsOf.map((s) => {
+  const verses = (s.verses || []).map(verseOf).join(' ');
+  const typed = s.forms.filter((/** @type {string} */ f, /** @type {number} */ i) => !ofSelf(f) && (!s.topic || !i || !letterSays(f)));
+  // a name no reader voted on has the subject's own verses ("numbness"), and is a word all the same
+  for (const f of typed) { const k = topicKey(f); const coined = /^[a-z]{3,}$/.test(f) && !E.knows(f); if (verses && k && (coined || (k.includes(' ') && !verseSays(f))) && k.split(' ').length <= NAME_WORDS && !out[k]) { out[k] = verses; if (coined) own.push(f); } }
+  const names = typed.map(keyOf).filter((/** @type {string} */ k) => k && (named.get(k) || s.name) === s.name && !taken.has(k) && taken.add(k));
+  if (!names.length) throw new Error('letter-topics "' + s.name + '" has no name of its own');
+  for (const t of s.texts) if (!(textOf.get(t.unit) || '').includes(t.words)) throw new Error('letter-topics "' + s.name + '": ' + t.unit + ' does not hold "' + t.words + '"');
+  return [s.name, s.topic ? 1 : 0, names.join(','), ...s.texts.map((/** @type {any} */ t) => t.unit + '|' + t.words)];
+});
+const words = [...lists.keys()].filter((n) => /^[a-z]{3,}$/.test(n) && topics.has(topicKey(n)) && !E.knows(n)).concat(own).filter((n, i, all) => all.indexOf(n) === i).sort();
 
 const body = JSON.stringify({
   about: 'GENERATED by tools/build-search-worth.mjs: do not edit. Which verses matter most, and which are read for a topic (src/search/worth.js).',
-  attribution: 'Topical Bible votes and cross references © OpenBible.info (CC-BY)', worth, topics: out, words: ' ' + words.join(' ') + ' ',
+  attribution: 'Topical Bible votes and cross references © OpenBible.info (CC-BY)', worth, topics: out, subjects, words: ' ' + words.join(' ') + ' ',
 }) + '\n';
 if (process.argv.includes('--check')) {
   if ((fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '') !== body) { console.error('[search-worth] search-worth.json is stale: run node tools/build-search-worth.mjs'); process.exit(1); }
   console.log('[search-worth] current');
 } else {
   fs.writeFileSync(OUT, body);
-  console.log(`[search-worth] ${table.total} verses, ${Object.keys(out).length} topics of ${rows} votes, ${words.length} words no text holds, ${body.length} bytes`);
+  console.log(`[search-worth] ${table.total} verses, ${Object.keys(out).length} topics of ${rows} votes, ${subjects.length} subjects of the letters, ${words.length} words no text holds, ${body.length} bytes`);
 }

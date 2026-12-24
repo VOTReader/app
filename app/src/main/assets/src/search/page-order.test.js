@@ -7,6 +7,12 @@ const names = (list) => list.map((e) => (e.card ? 'card' : e.doc.n));
 const shown = (r) => pageSides(r).map((s) => [s.side, ...names(s.entries.slice(0, s.shown))]);
 
 describe('pageSides: All in two sides', () => {
+  it('letters only their subject brings take no verse\'s place', () => {
+    const e = (kind, n) => Array.from({ length: n }, () => ({ doc: { kind } }));
+    const results = [...e('verse', 4), ...e('letter', 3), ...e('verse', 9)];
+    expect(pageSides({ results, added: true }).map((s) => [s.side, s.shown])).toEqual([['scriptures', 4], ['volumes', 2]]);
+    expect(pageSides({ results }).map((s) => [s.side, s.shown])).toEqual([['scriptures', 3], ['volumes', 2]]);
+  });
   it('shows the five texts leading the whole search, grouped, the first one\'s side first', () => {
     const results = [l('L1'), v('V1'), l('L2'), v('V2'), l('L3'), v('V3')];
     expect(shown({ results })).toEqual([['volumes', 'L1', 'L2', 'L3'], ['scriptures', 'V1', 'V2']]);

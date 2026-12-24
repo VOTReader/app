@@ -377,7 +377,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       const read = r.textQuery || r.parsed, words = r.parsedTerms || [];
       // `q`: the text this list answers (search200 B9 review); the box can be ahead of it, a key typed since.
       const done = {
-        phase: 'done', memo, q, parsed: r.parsed, passage: r.passage || null, asked: r.asked || null, lacks: r.lacks || null, dated: r.dated || null,
+        phase: 'done', memo, q, parsed: r.parsed, passage: r.passage || null, asked: r.asked || null, added: r.added, lacks: r.lacks || null, dated: r.dated || null,
         results: liftSeen(r.results || [], r.dated ? null : seen, (e, k) => { /** @type {any} */ (e).known = k.n === 2 ? 'marked' : k.ts ? 'opened ' + readWhen(k.ts) : ''; }),
         terms: expandSnippetTerms(read, words, SD && SD.SYNONYM_MAP, settings.searchSynonyms !== false, stop),
         // `stopTyped`: the small words typed, whose engine forms ("whom" for "who") a card leaves unmarked.
