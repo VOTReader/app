@@ -16,7 +16,8 @@ import { CachedStore, _resetStoreRegistry } from '../stores/cached-store.js';
 import { mergeStateStore, allowProgressClear, _resetProgressClearForTests } from '../stores/store-merge.js';
 import { usePersistedState, RESUME_STATE_KEY } from '../hooks/use-persisted-state.js';
 import { useSavedState } from '../hooks/use-saved-state.js';
-import { HydrationGate, REMOUNT_COALESCE_MS, TYPING_RECHECK_MS, TYPING_IDLE_MS } from '../components/HydrationGate.jsx';
+import { HydrationGate, REMOUNT_COALESCE_MS } from '../components/HydrationGate.jsx';
+import { TYPING_RECHECK_MS, TYPING_IDLE_MS } from './update-hold.js';
 import { DiagnosticLog, PERSIST_KEY } from './diagnostic-log.js';
 import { holdUpdateReload, _resetForTests as _resetUpdateHolds } from './update-hold.js';
 

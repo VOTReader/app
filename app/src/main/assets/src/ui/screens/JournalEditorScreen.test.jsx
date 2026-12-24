@@ -1044,6 +1044,20 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     } finally { vi.useRealTimers(); }
   });
 
+  it('who writes without a pause is saved all the same, never more than some seconds behind', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      for (let i = 1; i <= 30; i++) {   // a key every 0.5 s, for 15 s
+        fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'word ' + i } });
+        await act(async () => { vi.advanceTimersByTime(500); await Promise.resolve(); });
+        if (i === 8) expect(JournalStore.get(entry.id).title).toBe('t');
+      }
+      expect(JournalStore.get(entry.id).title).toMatch(/^word (1[5-9]|2\d|30)$/);
+    } finally { vi.useRealTimers(); }
+  });
+
   // id-datasafe 76: before the store loads (or while writes are fenced) a save is only queued,
   // and whenSaved answers true for an older write: the chip must keep 'Saving…' until it settles.
   it("keeps 'Saving…' while the store has not loaded or is fenced, then says 'Saved'", async () => {

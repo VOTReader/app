@@ -1,6 +1,6 @@
 /* update-hold (ds2): the app-update reload waits while a note, a voice memo or a backup is open. */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { holdUpdateReload, updateHolds, remountHolds, whenUpdateUnheld, _resetForTests } from './update-hold.js';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { holdUpdateReload, updateHolds, remountHolds, whenUpdateUnheld, _resetForTests, TYPING_IDLE_MS, TYPING_RECHECK_MS } from './update-hold.js';
 
 beforeEach(() => _resetForTests());
 
@@ -49,5 +49,44 @@ describe('the update hold', () => {
     whenUpdateUnheld(after);
     release();
     expect(after).toHaveBeenCalledTimes(1);
+  });
+});
+
+// 2026-12-23: an update reloaded the page between two words of a journal entry, and dropped a name typed in a sheet.
+describe('the keys hold it too', () => {
+  beforeEach(() => { vi.useFakeTimers(); document.body.innerHTML = '<textarea id="page"></textarea><input type="checkbox" id="box"><div role="dialog"><input id="name"></div>'; });
+  afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
+  const type = (id, value) => {
+    const el = /** @type {any} */ (document.getElementById(id));
+    el.focus(); el.value = value; el.dispatchEvent(new Event('input', { bubbles: true }));
+    return el;
+  };
+
+  it('on a page: until the field is left, or nothing was typed for a while', () => {
+    const fn = vi.fn();
+    const el = type('page', 'a word');
+    expect(updateHolds()).toEqual(['typing']);
+    whenUpdateUnheld(fn);
+    vi.advanceTimersByTime(TYPING_IDLE_MS - 2000);
+    type('page', 'a word more');
+    vi.advanceTimersByTime(TYPING_IDLE_MS - 2000);
+    expect(fn).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2000 + TYPING_RECHECK_MS);
+    expect(fn).toHaveBeenCalledTimes(1);
+    type('page', 'again');
+    whenUpdateUnheld(fn);
+    el.blur();
+    vi.advanceTimersByTime(TYPING_RECHECK_MS);
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it('in a sheet: as long as there are words in its field; a box ticked holds nothing', () => {
+    const el = type('name', 'My noteb');
+    vi.advanceTimersByTime(TYPING_IDLE_MS * 10);
+    expect(updateHolds()).toEqual(['typing']);
+    el.closest('div').remove();
+    expect(updateHolds()).toEqual([]);
+    type('box', 'on');
+    expect(updateHolds()).toEqual([]);
   });
 });

@@ -16,6 +16,9 @@
    so an update reload restores it, but a remount before its store has loaded
    would flush its last words into a store that is not there yet.
 
+   And the keys themselves (2026-12-23): a word half typed in the journal, or a name being typed in a
+   sheet, holds both while its field has focus (readerIsTyping), so no page goes from under the fingers.
+
    Bundle-b: sw-register reads it directly; every other bundle reaches it through
    the window globals `holdUpdateReload` and `useUpdateHold` (_entry-b.js), so
    there is one list per page. */
@@ -52,9 +55,36 @@ export function holdUpdateReload(reason, opts) {
   };
 }
 
+/** A field on a page holds only while the reader typed in it this recently. */
+export const TYPING_IDLE_MS = 30000;
+/** How often a waiter held by the keys looks again. */
+export const TYPING_RECHECK_MS = 1000;
+
+let _lastTypedAt = 0;
+if (typeof document !== 'undefined') {
+  document.addEventListener('input', () => { _lastTypedAt = Date.now(); }, true);
+}
+
+const _TEXT_INPUT = /^(?:|text|search|email|url|tel|number|password)$/;
+/** True while the field the reader types into has focus. In a sheet the words live in the sheet alone,
+ *  so there no pause ends it: the sheet does. @returns {boolean} */
+export function readerIsTyping() {
+  const el = typeof document === 'undefined' ? null : /** @type {any} */ (document.activeElement);
+  if (!el || !_lastTypedAt) return false;
+  const sinceTyped = Date.now() - _lastTypedAt;   // negative: the clock was set back
+  if (sinceTyped < 0 || sinceTyped > TYPING_IDLE_MS) {   // an autofocus field nobody types in
+    if (!el.value || !el.closest('[role="dialog"]')) return false;
+  }
+  if (el.isContentEditable) return true;
+  const tag = el.tagName.toLowerCase();
+  return (tag === 'textarea' || (tag === 'input' && _TEXT_INPUT.test((el.getAttribute('type') || '').toLowerCase())))
+    && !el.readOnly && !el.disabled;
+}
+
 /** What holds the reload now; empty when nothing does. @returns {string[]} */
 export function updateHolds() {
-  return [..._holds.values()].filter((h) => h.reload).map((h) => h.reason);
+  const held = [..._holds.values()].filter((h) => h.reload).map((h) => h.reason);
+  return readerIsTyping() ? held.concat('typing') : held;
 }
 
 /** What holds HydrationGate's late-load remount now (every hold does). @returns {string[]} */
@@ -62,10 +92,11 @@ export function remountHolds() {
   return [..._holds.values()].map((h) => h.reason);
 }
 
-/** Run `fn` once nothing holds the reload: now when nothing does, else on the last release. @param {() => void} fn */
+/** Run `fn` once nothing holds the reload: now when nothing does, else on the last release, or once the keys rest. @param {() => void} fn */
 export function whenUpdateUnheld(fn) {
-  if (!_reloadHoldCount()) { fn(); return; }
-  _waiters.push(fn);
+  if (_reloadHoldCount()) _waiters.push(fn);
+  else if (readerIsTyping()) setTimeout(() => whenUpdateUnheld(fn), TYPING_RECHECK_MS);
+  else fn();
 }
 
 /* THE LAZY-ASK RELOAD (lw-data-13). After a takeover the corpus loader (index.html) reloads at once when the
@@ -105,5 +136,6 @@ export function _resetForTests() {
   _holds.clear();
   _waiters = [];
   _next = 1;
+  _lastTypedAt = 0;
   _flushers.clear();
 }

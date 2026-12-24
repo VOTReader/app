@@ -23,6 +23,8 @@ import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { JRN_MARKS, jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
 
 var JOURNAL_DRAFT_KEY = 'vot-journal-draft';
+/** Words typed without a pause are saved at least this often. */
+var SAVE_BEHIND_MS = 8000;
 /** After 'Not saved', how often and how long the chip looks for the store's own retry (its schedule ends by ~2 min). */
 var SAVED_RETRY_LOOK_MS = 2000;
 var SAVED_RETRY_LOOKS = 75;
@@ -382,6 +384,7 @@ export function JournalEditorScreen(props) {
   // IMMEDIATE (not the 1.2s debounce) — see the auto-save effect below and
   // onFileChosen / onRecordingSaved.
   var immediateSaveRef = useRef(false);
+  var unsavedSinceRef = useRef(0);     // when the oldest words not saved yet were typed
   // New photos and recordings keep their `unlinked` marker until the entry that holds them is on disk (review 11-26).
   var pendingLinkRef = useRef(/** @type {Set<string>} */ (new Set()));
   function linkPendingMedia() {
@@ -409,8 +412,9 @@ export function JournalEditorScreen(props) {
   // by a kill included), nor one whose New-Entry marker is still pending.
   var countedRef = useRef(!!initial && (!!(initial.title || '').trim() || _blocksHaveContent(initial.blocks)));
 
-  // Auto-save: debounce 1.2s after any title/blocks/mood change. Each
-  // render re-runs this effect, capturing the latest state in its closure.
+  // Auto-save: debounce 1.2s after any title/blocks/mood change, but never more than
+  // SAVE_BEHIND_MS behind the keys (2026-12-23: who wrote without a pause was saved only at the
+  // first one). Each render re-runs this effect, capturing the latest state in its closure.
   useEffect(function() {
     if (!entryId) return;
     if (firstRunRef.current) {
@@ -420,11 +424,14 @@ export function JournalEditorScreen(props) {
     }
     saveSeqRef.current++;   // ds5 b34-r1: a newer edit voids an older write's 'Saved'
     setSavedLabel('Saving…');
+    var now = performance.now();
+    if (!unsavedSinceRef.current) unsavedSinceRef.current = now;
     if (immediateSaveRef.current) {
       // A media block (image / voice memo) was just inserted — persist its
       // entry reference NOW, not after the 1.2s debounce, so a background-kill
       // in the window can't lose the block (and orphan its already-durable blob).
       immediateSaveRef.current = false;
+      unsavedSinceRef.current = 0;
       _saveIfChanged(entryId, title, blocks, mood);
       _maybeRecordNewEntryStats(entryId, title, blocks);
       showSavedWhenDurable();
@@ -432,11 +439,12 @@ export function JournalEditorScreen(props) {
       return;
     }
     var t = setTimeout(function() {
+      unsavedSinceRef.current = 0;
       _saveIfChanged(entryId, title, blocks, mood);
       _maybeRecordNewEntryStats(entryId, title, blocks);
       showSavedWhenDurable();
       linkPendingMedia();
-    }, 1200);
+    }, Math.max(0, Math.min(1200, unsavedSinceRef.current + SAVE_BEHIND_MS - now)));
     return function() { clearTimeout(t); };
   }, [entryId, title, blocks, mood]);
 

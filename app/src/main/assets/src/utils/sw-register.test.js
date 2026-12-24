@@ -958,6 +958,18 @@ describe('registerServiceWorker — holds taken while the closing writes land (d
     expect(reloadSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('a word half typed holds it; the pause after it lets it go (2026-12-23)', async () => {
+    const box = document.body.appendChild(document.createElement('textarea'));
+    registerServiceWorker();
+    box.focus(); box.dispatchEvent(new Event('input', { bubbles: true }));
+    controllerChangeHandler();
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(reloadSpy, 'typed 20 s ago, still in the field').not.toHaveBeenCalled();
+    box.remove();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(reloadSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('a store write that fails does not stop the reload', async () => {
     mockStores.list = [{ whenSaved: () => Promise.reject(new Error('disk')) }];
     registerServiceWorker();

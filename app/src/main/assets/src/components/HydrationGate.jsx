@@ -49,36 +49,12 @@ import { DiagnosticLog } from '../utils/diagnostic-log.js';
 import { showToast } from '../utils/toast.js';
 import { DataSafety } from '../utils/data-safety.js';
 import { watchOtherTabs } from '../utils/other-tabs.js';
-import { remountHolds } from '../utils/update-hold.js';
+import { remountHolds, readerIsTyping, TYPING_RECHECK_MS } from '../utils/update-hold.js';
 
 const { useState, useEffect } = React;
 
 /** Stores that load within this window of each other cause one remount. */
 export const REMOUNT_COALESCE_MS = 250;
-/** ds5 s01.5: how often a remount held for the reader's typing looks again. */
-export const TYPING_RECHECK_MS = 1000;
-/** A focused field holds the remount only while the reader typed in it this recently. */
-export const TYPING_IDLE_MS = 30000;
-
-let _lastTypedAt = 0;
-if (typeof document !== 'undefined') {
-  document.addEventListener('input', () => { _lastTypedAt = Date.now(); }, true);
-}
-
-const _TEXT_INPUT = /^(?:|text|search|email|url|tel|number|password)$/;
-/** True while a field the reader types into has focus. */
-function _readerIsTyping() {
-  if (typeof document === 'undefined') return false;
-  const sinceTyped = Date.now() - _lastTypedAt;   // negative: the clock was set back
-  if (sinceTyped < 0 || sinceTyped > TYPING_IDLE_MS) return false;   // an autofocus field nobody types in
-  const el = /** @type {any} */ (document.activeElement);
-  if (!el || el === document.body) return false;
-  if (el.isContentEditable) return true;
-  const tag = (el.tagName || '').toLowerCase();
-  if (tag === 'textarea') return !el.readOnly && !el.disabled;
-  if (tag === 'input') return _TEXT_INPUT.test((el.getAttribute('type') || '').toLowerCase()) && !el.readOnly && !el.disabled;
-  return false;
-}
 /** The data-health check and daily snapshot wait this long after every store loads
  *  (utils/data-safety.js): never on the boot path. Except on a boot whose open had to
  *  create the database - a first run, or one the browser threw away (2026-10-11) - which
@@ -180,7 +156,7 @@ export function HydrationGate({ children }) {
         // ds5 s01.5: never pull the screen out from under the reader's typing. While a text field
         // has focus the remount waits (a draft held in component state would go with it).
         // No overall cap (refuter b34-r2): a cap would drop a draft the reader is still typing.
-        if (_readerIsTyping()) { timer = setTimeout(fire, TYPING_RECHECK_MS); return; }
+        if (readerIsTyping()) { timer = setTimeout(fire, TYPING_RECHECK_MS); return; }
         // id-datasafe 80: nor while a note is in edit, a take is recording or the journal editor
         // is open, typing or not (a reader who pauses over a thought keeps the draft).
         if (remountHolds().length) { timer = setTimeout(fire, TYPING_RECHECK_MS); return; }
