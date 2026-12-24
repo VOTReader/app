@@ -138,9 +138,11 @@
   R('.jrn-embed-image { border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--line); position: relative; }');
   // the whole photo: a tall one (a phone held upright, a screenshot) was cut at 420 px, and on a tablet every one was
   R('.jrn-embed-image img { width: 100%; display: block; max-height: 80vh; max-height: 80dvh; object-fit: contain; }');
-  R('.jrn-embed-image .jrn-img-caption { padding: 8px 14px; background: var(--surface-1); font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); border: none; width: 100%; outline: none; }');
-  // id-datasafe 126: the voice memo's caption field, under its player.
-  R('.jrn-aud-caption-input { display: block; box-sizing: border-box; margin-top: 6px; padding: 8px 14px; background: var(--surface-1); font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); border: 1px solid var(--line); border-radius: var(--r-field); width: 100%; outline: none; }');
+  R('.jrn-img-caption { display: block; box-sizing: border-box; width: 100%; padding: 8px 14px; border: 0; background: var(--surface-1); font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); outline: none; }');
+  // id-datasafe 126: a voice note's caption, the last line of its card as the photo's is.
+  R('.jrn-aud-caption-input { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-card) var(--r-card); }');
+  R('.jrn-embed-audio:has(+ .jrn-aud-caption-input) { padding-bottom: 4px; border-bottom: 0; border-radius: var(--r-card) var(--r-card) 0 0; }');
+  R('.jrn-embed-image .jrn-embed-image { border: 0; border-radius: 0; }');   // the editor's photo, inside the card its caption is in
 
   // Audio embed — play left, scrub-waveform middle, optional delete right
   R('.jrn-embed-audio { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; display: flex; align-items: center; gap: 12px; position: relative; }');
@@ -278,7 +280,6 @@
   // The entry's head: the title in the reader's face, the date as a plain meta line.
   R('.jrn-viewer-title, .jrn-editor-title { font-family: var(--font-serif); font-size: var(--ts-display); line-height: 1.2; font-weight: 500; color: var(--text-1); margin: 0; }');
   R('.jrn-editor-title { background: none; outline: none; }');
-  R('.jrn-editor-title::placeholder { color: var(--text-3); font-style: italic; }');
   R('.jrn-viewer-date, .jrn-editor-date { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin-top: var(--sp-1); }');
   R('.jrn-viewer-date .jrn-card-time { white-space: nowrap; }');
   R('.jrn-steps { display: flex; }');
