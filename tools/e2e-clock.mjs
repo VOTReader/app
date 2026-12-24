@@ -123,7 +123,7 @@ try {
   const today = at(/(^|\| )today \|/i), yest = at(/\| yesterday \|/i), john = t.indexOf('| John 3 |'), romans = t.indexOf('| Romans 8 |');
   need(today >= 0 && john > today && (yest < 0 || john < yest), `K1 John 3 (a minute ago) is not under Today: ${t.slice(0, 300)}`);
   need(yest >= 0 && romans > yest, `K1 last evening's Romans 8 (${seeded.yest}) is not open under Yesterday: ${t.slice(0, 400)}`);
-  need(t.includes(`| ${seeded.oldYear} |`), `K1 no ${seeded.oldYear} group for the 400-day-old visit: ${t.slice(0, 600)}`);
+  need((t + ' |').includes(`| ${seeded.oldYear} |`), `K1 no ${seeded.oldYear} group for the 400-day-old visit: ${t.slice(0, 600)}`);
   need(out.errors.length === 0, `K2 page errors: ${JSON.stringify(out.errors)}`);
 } catch (e) {
   fails.push(`walk: ${e && e.message}`);
