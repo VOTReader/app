@@ -7315,7 +7315,6 @@
        and a "more" button; the same buttons drop down from it. .sw-menu is a real box (not
        display: contents) so the strip's own box still contains every control. */
     .sw-menu { display: flex; flex-wrap: wrap; gap: inherit; justify-content: flex-end; align-items: center; }
-    .sw-root.sw-narrow .sw-menu { justify-content: flex-start; }
     .sw-root.sw-collapse .sw-menu { display: none; }
     .sw-root.sw-collapse.sw-menu-open .sw-menu {
       display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px;
@@ -7323,7 +7322,6 @@
       padding: 8px; border-radius: 6px;
       background: var(--sw-panel); border: 1px solid var(--sw-control-border);
     }
-    .sw-root.sw-narrow.sw-collapse.sw-menu-open .sw-menu { top: auto; bottom: calc(100% + 4px); right: auto; left: 7px; }
     .sw-root.sw-collapse.sw-menu-open .sw-menu .sw-seg { align-self: stretch; }
     .sw-root.sw-collapse.sw-menu-open .sw-menu .sw-seg-btn { flex: 1 1 0; }
     .sw-more-btn svg { display: block; }
@@ -7458,7 +7456,8 @@
     .sw-root.sw-compact .sw-path-pill { left: 16px; top: calc(var(--sw-chrome-top, 10px) + 64px); }
     @keyframes sw-panel-fade { from { opacity: 0; } to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .sw-path-pill { animation: none; } .sw-vr-chev { transition: none; } }
-    .sw-root.sw-narrow :is(.sw-filter-pill, .sw-first-line) { top: auto; bottom: calc(84px + var(--sw-safe-bottom)); max-width: calc(100% - 28px); }
+    .sw-root.sw-narrow :is(.sw-filter-pill, .sw-first-line) { max-width: calc(100% - 28px); }
+    .sw-root.sw-narrow .sw-area:has(> .sw-path-pill) > :is(.sw-filter-pill, .sw-first-line) { top: calc(var(--sw-chrome-top, 10px) + 128px); }
     /* The canvas carried a CC-BY credit line of its own until 2026-09-11; it printed over the
        book labels in landscape. Since Q5 it is the legend's tail (.sw-legend .sw-credit). */
     .sw-live {
@@ -7466,13 +7465,6 @@
       clip-path: inset(50%); white-space: nowrap;
     }
 
-    /* Narrow layout keys off the ROOT's own width via .sw-narrow (set from
-       clientWidth in JS) — a media query would still see the physical
-       portrait width inside the CSS-rotated landscape and stack the controls
-       over the web. */
-    .sw-root.sw-narrow .sw-controls { max-width: 100%; left: 14px; right: auto; justify-content: flex-start;
-      top: auto; }
-    .sw-root.sw-narrow .sw-legend { display: none; }
     @media (prefers-reduced-motion: reduce) {
       .sw-btn, .sw-seg-btn { transition: none; }
     }
@@ -7494,11 +7486,6 @@
     .sw-guide-title { font-family: var(--font-ui); font-size: var(--fs-20); color: var(--sw-title); margin-bottom: 8px; }
     /* Got it is the web's own control (the panel is dark in both themes, so the light theme's
        grey-blob problem it once had cannot arise), right-aligned. */
-    /* a narrow root parks the controls bottom-left and keeps the right 76 px
-       column free: the ? stacks above hide-all there instead */
-
-    .sw-root.sw-narrow .sw-controls { bottom: calc(10px + var(--sw-safe-bottom)); }
-
     /* A rotated phone still has a landscape-sized root, but the physical
        viewport is tight enough that the last control otherwise falls onto a
        second row. Keep every action in one compact, thumb-friendly bar. */
@@ -7726,6 +7713,22 @@
     .sw-root.sw-compact.sw-panel-open .sw-wpills .sw-btn { width: 40px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
     .sw-root.sw-compact.sw-panel-open .sw-wpills .sw-wpill-count { position: absolute; top: -4px; right: -4px; }
     .sw-root.sw-panel-open .sw-wbot .sw-legend-count { display: none; }
+    /* a narrow upright window (an iPad beside another app, a small browser window): the pills keep their marks when their
+       words do not fit beside the zoom; narrower yet, the tabs button gives its place to the two names */
+    .sw-root.sw-narrow .sw-wbot:has(.sw-whole) .sw-wpills .sw-btn { width: 40px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+    @media (max-width: 440px) {
+      .sw-root:not(.sw-rotated) .sw-wname .sw-seg-btn { padding: 0 12px; }
+      .sw-root:not(.sw-rotated) .sw-wpills .sw-btn { width: 40px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+      .sw-root:not(.sw-rotated) .sw-wpill-count { position: absolute; top: -4px; right: -4px; }
+      .sw-root:not(.sw-rotated) .tabs-nav-btn { display: none; }
+    }
+    @media (max-width: 360px) {
+      .sw-root:not(.sw-rotated) .sw-wname .sw-seg-btn { padding: 0 8px; font-size: var(--fsc-15); }
+      .sw-root:not(.sw-rotated) .sw-wbot { left: 8px; right: 8px; }
+      .sw-root:not(.sw-rotated) :is(.sw-wbot, .sw-wpills, .sw-wbot-end) { gap: 4px; }
+      .sw-root:not(.sw-rotated) .sw-wbot .sw-whole { padding: 0 9px; }
+      .sw-root:not(.sw-rotated) .sw-wbot .sw-wzoom .sw-btn { width: 38px; min-width: 38px; }
+    }
     /* where the Volumes cite it: each passage a card with worded buttons */
     .sw-cites { display: grid; gap: 8px; }
     .sw-cite { padding: 12px 14px; border: 1px solid var(--sw-control-border); border-radius: 12px; }

@@ -14,7 +14,8 @@ import { rotatePointer } from '../../utils/scripture-web/geometry.js';
 import { useFullscreenExit } from '../../hooks/use-fullscreen-exit.js';
 
 /** The longest short side, CSS px, that is a phone's (Q11): past it a portrait viewport is a
- * tablet or a window, and keeps its own orientation. */
+ * tablet or a window, and keeps its own orientation. The screen's too: an iPad beside another
+ * app gives the web a narrow window, and turning the iPad never turned that window on its side. */
 export const PHONE_SHORT_SIDE = 600;
 
 /**
@@ -26,7 +27,7 @@ export const PHONE_SHORT_SIDE = 600;
 export function wantsRotation() {
   if (typeof window === 'undefined') return false;
   const w = window.innerWidth, h = window.innerHeight;
-  if (!(h > w) || w > PHONE_SHORT_SIDE) return false;
+  if (!(h > w) || Math.max(w, Math.min(window.screen.width, window.screen.height)) > PHONE_SHORT_SIDE) return false;
   try {
     return typeof window.matchMedia === 'function' && !!window.matchMedia('(pointer: coarse)').matches;
   } catch (_e) { return false; }

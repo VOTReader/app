@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import * as React from 'react';
-import { useForcedLandscape } from './use-forced-landscape.js';
+import { useForcedLandscape, wantsRotation } from './use-forced-landscape.js';
 import { EXIT_SETTLE_MS } from '../../hooks/use-fullscreen-exit.js';
 
 let full = null;
@@ -88,5 +88,27 @@ describe('useForcedLandscape: the browser leaving fullscreen leaves the web', ()
       tap('canvas');                          // refused, or on its way: not asked at every tap
       expect(ask).toHaveBeenCalledTimes(2);
     } finally { delete globalThis.PlatformBridge; document.body.innerHTML = ''; }
+  });
+});
+
+describe('wantsRotation: only a phone lays the web on its side', () => {
+  const put = (o, k, v) => Object.defineProperty(o, k, { configurable: true, writable: true, value: v });
+  const at = (w, h, sw, sh) => {
+    put(window, 'innerWidth', w); put(window, 'innerHeight', h);
+    put(window.screen, 'width', sw); put(window.screen, 'height', sh);
+    return wantsRotation();
+  };
+  const was = { w: window.innerWidth, h: window.innerHeight, mm: window.matchMedia };
+  beforeEach(() => { put(window, 'matchMedia', () => ({ matches: true })); });
+  afterEach(() => { at(was.w, was.h, 0, 0); put(window, 'matchMedia', was.mm); });
+
+  it('a phone held upright does, one on its side does not', () => {
+    expect(at(390, 664, 390, 844)).toBe(true);
+    expect(at(844, 390, 390, 844)).toBe(false);
+  });
+
+  it('an iPad does not, nor the narrow window it gives the app beside another', () => {
+    expect(at(820, 1106, 820, 1180)).toBe(false);
+    for (const w of [320, 375, 507]) expect(at(w, 1106, 820, 1180)).toBe(false);
   });
 });
