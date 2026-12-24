@@ -3113,7 +3113,8 @@ function lettersFirst(r, topic, options) {
   const read = (/** @type {string} */ s) => kjvEncode(s.replace(/^(?:god speaks )?(?:regarding|about) |:.*/gi, '')).filter((w) => !isStopTerm(w)).map(lemma);
   const asked = read(topic);
   // titled so: a topic's words in it ("war": "Spoils of War"); for a feeling the title is the word alone ("The Fear of The Lord" is another)
-  const titled = (/** @type {any} */ e) => { const t = read(e.doc.title); return asked.every((w) => t.includes(w)) && (row.topic || t.length === asked.length); };
+  const inTitle = (/** @type {any} */ e) => { const t = read(e.doc.title); return asked.every((w) => t.includes(w)); };
+  const titled = (/** @type {any} */ e) => inTitle(e) && (row.topic || read(e.doc.title).length === asked.length);
   const mine = r.results.filter((e) => sideOf(e.doc) === 'volumes');
   const lacks = r.lacks && r.lacks.volumes && r.lacks.volumes.length;
   /** @type {Map<string, any>} */ const order = new Map();
@@ -3122,7 +3123,8 @@ function lettersFirst(r, topic, options) {
   const say = mine.filter((e) => e.says);   // a phrase a few texts say is theirs ("be still")
   if (say.length < 4) say.forEach(put);
   for (const [unit, words] of row.texts) {
-    if (row.topic && order.size === 2) put(mine[0]);   // the text its words found first keeps a place among the first
+    // the text its words found first keeps a place among the first; for a feeling, only one with the word in its title ("alone": "Trust in God Alone")
+    if (order.size === 2) put(row.topic ? mine[0] : mine.slice(0, 3).find(inTitle));
     const e = resultAt(unitId(unit), words, { byTopic: true });
     const own = e && mine.find((x) => docKey(x.doc) === docKey(e.doc));
     put(own ? { ...own, placeStart: e.placeStart, byTopic: true } : e);

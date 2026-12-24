@@ -16,6 +16,8 @@ describe('subjectOf: a subject by any of its names', () => {
     expect(nameOf('sabbath')).toBe('the Sabbath');
     expect(nameOf('suicide')).toBe('suicide');
     expect(nameOf('zorbplex')).toBeNull();
+    expect(nameOf('alcohol')).toBe('drinking');
+    for (const q of ['wrath', 'widow', 'wine', 'wilderness', 'judas', 'forsaken', 'blasphemy']) expect(nameOf(q), q).toBeNull();   // the letters' own words
     for (const [name, , names, , , ...texts] of /** @type {string[][]} */ (/** @type {any} */ (SHIPPED.subjects))) {
       expect(texts.length, name).toBeGreaterThan(0);
       expect(names, name).not.toMatch(/^,|,,|,$/);
@@ -89,6 +91,11 @@ describe('a subject\'s letters lead the Volumes', () => {
     const r = await VotSearchMini.search('lanterns');
     const light = r.results.find((e) => e.doc.letterId === 'light');
     expect(light.doc.text.slice(light.placeStart)).toMatch(/^You shall see/);
+  });
+  it('a text with the word in its title is among the first three', async () => {
+    setWorth({ worth: {}, topics: {}, words: '', subjects: [['lanterns', 0, 'lantern', '', '', 'v1/light|You shall see by', 'v1/oil|Keep the oil', 'v1/plain-0|The people went up']] });
+    expect((await texts('lanterns')).slice(0, 4)).toEqual(['light', 'oil', 'word', 'plain-0']);
+    table(0);
   });
   it('for a topic, a text titled with it keeps the lead', async () => {
     table(1);
