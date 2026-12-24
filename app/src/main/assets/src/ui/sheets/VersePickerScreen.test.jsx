@@ -56,6 +56,7 @@ describe('VersePickerScreen breadcrumb + footer', () => {
     expect(btn).toBeTruthy();
     expect(btn.disabled).toBe(true);
     expect(btn.textContent).toBe('Tap a verse first');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Back' }));
   });
 
   // Sweep low (mw10): the verse number (the hint's 'tap a verse number to grab the whole verse') took
@@ -484,6 +485,8 @@ describe('VersePickerScreen: a second verse number makes a range (n172)', () => 
     const { container } = render(<VersePickerScreen {...baseProps} refineRequest={asked} returnTargetInsteadOfLink={true} onClose={onClose} />);
     expect(ringed(container)).toEqual([4]);
     expect(container.querySelector('.picker-footer-btn').textContent).toBe('Insert Genesis 1:4');
+    expect(document.activeElement).toBe(container.querySelector('.picker-footer-btn'));   // for a voice and a keyboard too
+    expect(nums(container).map((n) => n.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'true', 'false']);
     fireEvent.click(container.querySelector('.picker-footer-btn'));
     expect(onClose.mock.calls[0][0]).toMatchObject({ verse: 4, label: 'Genesis 1:4', key: 'bible:genesis:1:4', text: 'Verse 4 text.' });
     fireEvent.click(nums(container)[2]);   // another number widens it

@@ -375,10 +375,12 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
           {filterQ && shownVerses.length === 0 && (
             <div className="picker-find-none">No verse in this chapter contains “{verseFilter.trim()}”.</div>
           )}
-          {shownVerses.map(v => (
+          {shownVerses.map(v => {
+            const chosen = !!(selInfo && selInfo.whole && v.n >= selInfo.verseStart && v.n <= selInfo.verseEnd);
+            return (
             <p
               key={v.n}
-              className={"picker-verse-selectable" + (selInfo && selInfo.whole && v.n >= selInfo.verseStart && v.n <= selInfo.verseEnd ? " is-selected" : "")}
+              className={"picker-verse-selectable" + (chosen ? " is-selected" : "")}
               data-verse={v.n}
             >
               <span
@@ -386,6 +388,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
                 role="button"
                 tabIndex={0}
                 aria-label={"Select verse " + v.n}
+                aria-pressed={chosen}
                 onClick={function(e) { e.stopPropagation(); handleVerseTap(v.n); }}
                 onKeyDown={function(e) {
                   if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -394,12 +397,15 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
               >{v.n + " "}</span>
               <span className="picker-verse-text">{v.text}</span>
             </p>
-          ))}
+            );
+          })}
         </div>
       </div>
       <div className="picker-footer">
+        {/* Opened on the verse he asked for, it is ready to add: a voice and a keyboard begin here, not at Back with the chapter to cross. */}
         <button
           type="button"
+          data-autofocus={target.verse && hasSelection ? '' : undefined}
           className={"ui-btn is-primary is-wide picker-footer-btn" + (hasSelection ? "" : " is-disabled")}
           onClick={hasSelection ? confirmLink : undefined}
           disabled={!hasSelection}
