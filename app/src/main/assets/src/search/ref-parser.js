@@ -17,6 +17,7 @@
 
 import { searchData } from './search-data.js';
 import { parseTextQuery } from './query-parse.js';
+import { lemma } from './passage.js';
 
 /* NAMED PASSAGES AS READERS TYPE THEM (search audit 2026-09-27). A passage was found
    only by a key typed exactly as it is written, so "the lord's prayer", "the ten
@@ -44,7 +45,11 @@ export function passageKey(s) {
   return out.join(' ');
 }
 
-/** @type {WeakMap<object, Map<string, any>>} each passage list's keys, in passageKey's shape */
+/** A name of three words or more, in any order and any of their forms: "solomon cut baby half" ("our fathers" is no "our father").
+ *  @param {string} key  passageKey's */
+const anyOrder = (key) => { const w = key.split(' '); return w.length > 2 ? '~' + w.map(lemma).sort().join(' ') : key; };
+
+/** @type {WeakMap<object, Map<string, any>>} each passage list's keys, in passageKey's shape and in any order */
 const PASSAGE_BY_KEY = new WeakMap();
 
 /**
@@ -63,12 +68,12 @@ function namedPassageFor(q) {
     byKey = new Map();
     for (const np of list) for (const k of np.keys || []) {
       const pk = passageKey(k);
-      if (pk && !byKey.has(pk)) byKey.set(pk, np);
+      if (pk) for (const x of [pk, anyOrder(pk)]) if (!byKey.has(x)) byKey.set(x, np);
     }
     PASSAGE_BY_KEY.set(list, byKey);
   }
   const key = passageKey(q);
-  return (key && byKey.get(key)) || null;
+  return (key && (byKey.get(key) || byKey.get(anyOrder(key)))) || null;
 }
 
 /** The books of one chapter: a lone number after one of them names a verse (v07-01). */

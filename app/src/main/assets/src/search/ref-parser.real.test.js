@@ -44,6 +44,11 @@ describe('passage names as readers type them', () => {
     expect(/** @type {any} */ (parseReference('mark of the beast')).kind).toBe('named-passage');
   });
 
+  it('a name of three words or more is known in any order and any of their forms', () => {
+    expect(at('solomon cut baby in half')).toBe('1kings 3:16');
+    expect(at('the walls of jericho falling')).toBe('joshua 6');
+    expect(at('donkey talking')).toBe('text');
+  });
   it('words that only resemble a name stay words', () => {
     expect(at('the')).toBe('text');
     expect(at('our fathers')).toBe('text');

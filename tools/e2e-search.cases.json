@@ -64,6 +64,8 @@
     { "q": "a man", "corpus": "volumes", "top": 1, "title": "A Man of God", "why": "Corbin 12-24: the Volumes tab for two plain words" },
     { "q": "he will make your paths straight", "top": 1, "ref": "Proverbs 3:6", "why": "a verse in a modern Bible's words (kjv-twin.js): Mark 1:3 led" },
     { "q": "he was pierced for our transgressions", "top": 1, "ref": "Isaiah 53:5", "why": "the same" },
-    { "q": "without stain or blemish", "corpus": "volumes", "top": 1, "title": "Without Spot or Blemish", "why": "a modern wording of Ephesians 5:27 is no reason to pass a title typed" }
+    { "q": "without stain or blemish", "corpus": "volumes", "top": 1, "title": "Without Spot or Blemish", "why": "a modern wording of Ephesians 5:27 is no reason to pass a title typed" },
+    { "q": "solomon cut the baby in half", "parse": { "kind": "named-passage", "bookId": "1kings", "chapter": 3 }, "why": "a story by its name in any order and form: Song of Solomon 1:1 led" },
+    { "q": "our fathers", "parse": { "kind": "text" }, "why": "two words are a name as written alone" }
   ]
 }
