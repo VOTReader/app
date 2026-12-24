@@ -636,6 +636,18 @@ describe('TourOverlay — the highlight stop paints a demonstration and never sa
     expect(annCount()).toBe(before);
   });
 
+  it('where the letter opens with words of their own, the colour is on those alone, as a mark of a line is', () => {
+    const { on } = letterWithParas();
+    on.innerHTML = '<span class="bold-italic">Thus says The Lord:</span> and the words after it';
+    startAt('highlight');
+    render(<TourOverlay />, { container: document.body.appendChild(document.createElement('div')) });
+    fireEvent.click(screen.getByRole('button', { name: /^Next/ }));
+    expect(on.classList.contains('hl-mark')).toBe(false);
+    expect(/** @type {HTMLElement} */ (on.querySelector('.bold-italic')).classList.contains('hl-yellow')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /^Next/ }));
+    expect(document.querySelectorAll('.tour-hl-demo').length).toBe(0);
+  });
+
   it('the next Next moves on and takes the colour with it', () => {
     const { on } = letterWithParas();
     const before = annCount();

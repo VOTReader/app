@@ -173,9 +173,12 @@ function clearTourHighlight() {
     try { el.classList.remove(...TOUR_HL_CLASSES); } catch (_e) { /* a detached node's problem */ }
   }
 }
+/* On the letter's opening words, which stand in a span of their own: a mark hugs a line, as the reader's own will. On
+   the paragraph itself it was one block of color the height of the page. */
 function paintTourHighlight(el) {
   clearTourHighlight();
-  if (el && el.classList) { try { el.classList.add(...TOUR_HL_CLASSES); } catch (_e) { /* best-effort */ } }
+  const words = el && el.querySelector(':scope > .bold-italic') || el;
+  if (words && words.classList) { try { words.classList.add(...TOUR_HL_CLASSES); } catch (_e) { /* best-effort */ } }
 }
 
 /* A recording opens with a silent lead-in (the title, a breath): "Chosen by God" lights its first
