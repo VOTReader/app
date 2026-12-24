@@ -5395,6 +5395,13 @@
     .rd-note-sheet > * { flex: none; }
     .rd-note-sheet > .rd-note-middle { flex: 0 1 auto; min-height: 0; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); overflow-y: auto; overscroll-behavior: contain; }
     .rd-note-sheet > .rd-note-middle + * { margin: 0 calc(-1 * var(--gutter)); padding: 12px var(--gutter) 0; border-top: 1px solid var(--hairline); }
+    /* Words so large that the screen holds few lines (300 % on a phone, 180 % on its side): a note that is read scrolls as one
+       page with its buttons after it. Held at the foot they left no line of the note in sight. */
+    .note-sheet-overlay:has(> .rd-note-sheet) { container: note-sheet / size; }
+    @container note-sheet (max-height: 19.5rem) {
+      .rd-note-sheet:has(> .rd-note-head) { overflow-y: auto; overscroll-behavior: contain; }
+      .rd-note-sheet:has(> .rd-note-head) > .rd-note-middle { flex: none; overflow: visible; }
+    }
     .rd-note-head { display: flex; align-items: center; gap: 4px; margin: 0 0 12px; }
     .rd-note-head .ui-sheet-title { flex: 1; min-width: 0; margin: 0; }
     .note-sheet-color-hit { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -13px; padding: 0; border: 0; background: none; cursor: pointer; }
