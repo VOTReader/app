@@ -33,11 +33,8 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from '../components/UiIcon.jsx';
-import { navItemPreview } from '../../utils/nav-index.js';
+import { navItemPreview, readLately } from '../../utils/nav-index.js';
 import { psalmName } from '../../utils/chapter-name.js';
-
-/** A result row's tile (mock v2 r-link1): the book for a Bible or study chapter; a letter keeps its collection's badge. */
-const isBookKind = (/** @type {string} */ kind) => /^(bible|study)/.test(kind || '');
 
 /**
  * The three corpus scopes, in SearchScreen's order + vocabulary
@@ -104,7 +101,9 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   // per render.
   const [, setRecentTick] = React.useState(0);
   const bumpRecent = React.useCallback(() => setRecentTick(t => t + 1), []);
-  const recent = RecentNavStore.list();
+  // For a journal entry: first what was just read, which is mostly what goes into it, then what was put in before.
+  const read = mode && typeof HistoryStore !== 'undefined' && StateStore.get().settings?.historyEnabled !== false ? readLately(HistoryStore.list()) : [];
+  const recent = [...read, ...RecentNavStore.list().filter((x) => !read.some((r) => r.label === x.label && r.kind === x.kind))];
   React.useEffect(() => {
     // In the tap that opened it, not after a wait: an iPhone brings its keyboard up for no later focus.
     if (inputRef.current) inputRef.current.focus();
@@ -130,6 +129,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     // is cached under a different key than one built with them.
     try { if (typeof loadBibleStudies === 'function') loaders.push(Promise.resolve(loadBibleStudies()).catch(() => {})); } catch (_e) { /* best-effort */ }
     corporaRef.current = Promise.all(loaders);
+    void corporaRef.current.then(() => { if (!cancelled) bumpRecent(); });   // what was read lately has its rows now
     // The 400ms floor stays: it keeps a cold ~10s index build off the picker's
     // own first paint. The corpora simply have to be in as WELL.
     const t = setTimeout(() => {
@@ -140,7 +140,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
       });
     }, 400);
     return () => { cancelled = true; aliveRef.current = false; clearTimeout(t); };
-  }, []);
+  }, [bumpRecent]);
 
   // Android back button closes the picker (same save/restore pattern as every
 
@@ -286,43 +286,30 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     if (inputRef.current) inputRef.current.focus();
   }, [lastCreatedLink, onLinkCreated]);
 
-  // Render a row for a nav item (used in Results / Recent-picks / Browse
-  // lists; `extra` renders a snippet line under the label for text hits).
-  const renderItemRow = (item, key, extra) => (
-    <button
-      key={key}
-      className="navpick-row"
-      onClick={() => createLinkTo(item)}
-    >
-      <div className={"navpick-row-icon navpick-row-icon-" + item.kind}>
-        {isBookKind(item.kind) ? <UiIcon name="book" /> : (COL_NAV_ICON.get(item.collection) || '?')}
-      </div>
-      <div className="navpick-row-text">
-        <div className="navpick-row-label">{item.label}</div>
-        {extra ? <div className="navpick-row-snippet">{extra}</div>
-          : verseWords(item) ? <div className="navpick-row-snippet">{verseWords(item)}</div>
-            : <div className="navpick-row-cat">{item.category || ''}</div>}
-      </div>
-      <UiIcon name="chev" size="sm" className="navpick-row-chevron" />
+  // One row of every list here: its name, where it stands or how much it holds, and words of its text.
+  const renderRow = (key, label, line, onOpen, words) => (
+    <button key={key} className="ui-row ui-row-press no-lead navpick-row" onClick={onOpen}>
+      <span className="ui-row-text">
+        <span className="ui-row-title">{label}</span>
+        {line ? <span className="ui-row-meta">{line}</span> : null}
+        {words ? <span className="ui-row-meta">{words}</span> : null}
+      </span>
+      <UiIcon name="chev" className="ui-row-chev" />
     </button>
   );
+  // A nav item's row; `extra` is a text hit's snippet. The place is left out where the name says it: a verse, and a row
+  // of a collection open in Browse. Two studies share chapter names, so a study's chapter names its study.
+  const renderItemRow = (item, key, extra) => {
+    const words = extra || verseWords(item);
+    return renderRow(key, item.label, view === 'browse' || (item.verse && words) ? '' : item.studyId ? studyShortTitle(item.collection) : item.category,
+      () => createLinkTo(item), words);
+  };
 
   /* ── Browse tree rendering ───────────────────────────────────────────── */
   const tree = view === 'browse' ? buildNavTree() : null;
   const browseTop = browsePath.length ? browsePath[browsePath.length - 1] : null;
   const pushBrowse = (node) => setBrowsePath((p) => [...p, node]);
   const popBrowse = () => setBrowsePath((p) => p.slice(0, -1));
-
-  const renderBrowseGroupRow = (key, icon, iconKind, label, count, onOpen) => (
-    <button key={key} className="navpick-row" onClick={onOpen}>
-      <div className={"navpick-row-icon" + (iconKind ? " navpick-row-icon-" + iconKind : "")}>{icon}</div>
-      <div className="navpick-row-text">
-        <div className="navpick-row-label">{label}</div>
-        <div className="navpick-row-cat">{count}</div>
-      </div>
-      <UiIcon name="chev" size="sm" className="navpick-row-chevron" />
-    </button>
-  );
 
   /** "1 chapter", "6 chapters": a count whose noun agrees with it. */
   const countLabel = (n, one, many) => n + ' ' + (n === 1 ? one : many);
@@ -333,48 +320,38 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     if (!browseTop) {
       const rows = [];
       if (tree.bibleBooks.length) {
-        rows.push(renderBrowseGroupRow('bible', 'OT', 'bible-chapter', 'The Holy Bible', countLabel(tree.bibleBooks.length, 'book', 'books'),
+        rows.push(renderRow('bible', 'The Holy Bible', countLabel(tree.bibleBooks.length, 'book', 'books'),
           () => pushBrowse({ type: 'bible', label: 'The Holy Bible' })));
       }
       if (tree.matthewChapters.length) {
-        rows.push(renderBrowseGroupRow('msb', 'SB', 'study-chapter', 'Matthew Study Bible', countLabel(tree.matthewChapters.length, 'chapter', 'chapters'),
+        rows.push(renderRow('msb', 'Matthew Study Bible', countLabel(tree.matthewChapters.length, 'chapter', 'chapters'),
           () => pushBrowse({ type: 'chapters', label: 'Matthew Study Bible', chapters: tree.matthewChapters })));
       }
       tree.collections.forEach((c) => {
-        // The badge is looked up by the entries' registry label, which is what
-        // COL_NAV_ICON is keyed by and what each entry row below uses. The
-        // group's own label is its CATEGORY, and Holy Days' category ('Holy
-        // Days') is not its registry label ('Regarding The Holy Days'), so a
-        // lookup by the group label found nothing and the row wore a '?'.
-        const first = c.entries[0];
-        const icon = COL_NAV_ICON.get((first && first.collection) || c.label) || '?';
-        rows.push(renderBrowseGroupRow('col:' + c.label, icon, first && first.kind, c.label,
+        rows.push(renderRow('col:' + c.label, c.label,
           countLabel(c.entries.length, 'entry', 'entries'),
           () => pushBrowse({ type: 'entries', label: c.label, entries: c.entries })));
       });
       tree.studies.forEach((s) => {
-        rows.push(renderBrowseGroupRow('study:' + s.label, 'LS', 'study-letter-chapter', s.label, countLabel(s.chapters.length, 'chapter', 'chapters'),
+        rows.push(renderRow('study:' + s.label, s.label, countLabel(s.chapters.length, 'chapter', 'chapters'),
           () => pushBrowse({ type: 'entries', label: s.label, entries: s.chapters })));
       });
       if (!rows.length) {
         return (
           <div className="navpick-empty">
             <div className="navpick-empty-title">Loading…</div>
-            <div className="navpick-empty-hint">The books and letters are still loading. The list fills in by itself.</div>
           </div>
         );
       }
-      return <>{rows}</>;
+      return <div className="ui-group">{rows}</div>;
     }
     // Level 1 under The Holy Bible — book list.
     if (browseTop.type === 'bible') {
       return (
-        <>
-          {tree.bibleBooks.map((b) => renderBrowseGroupRow(b.bookId,
-            b.category === 'Old Testament' ? 'OT' : 'NT', 'bible-chapter',
-            b.title, countLabel(b.chapters.length, 'chapter', 'chapters'),
+        <div className="ui-group">
+          {tree.bibleBooks.map((b) => renderRow(b.bookId, b.title, countLabel(b.chapters.length, 'chapter', 'chapters'),
             () => pushBrowse({ type: 'chapters', label: b.title, chapters: b.chapters })))}
-        </>
+        </div>
       );
     }
     // Chapter grid (a Bible book or the Matthew Study Bible).
@@ -389,7 +366,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     }
     // Entry list (a letters collection or a study's chapters).
     if (browseTop.type === 'entries') {
-      return <>{browseTop.entries.map((e, i) => renderItemRow(e, 'b' + i))}</>;
+      return <div className="ui-group">{browseTop.entries.map((e, i) => renderItemRow(e, 'b' + i))}</div>;
     }
     return null;
   };
@@ -433,7 +410,8 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   const VIEW_TABS = [
     { id: 'search', label: 'Search' },
     { id: 'browse', label: 'Browse' },
-    { id: 'recent', label: 'Recent' },
+    // the links made; an entry's own Recent stands under the search
+    ...(mode ? [] : [{ id: 'recent', label: 'Recent' }]),
   ];
   const dialogTitle = mode === 'card' ? 'Add a letter or chapter' : mode === 'excerpt' ? 'Add an excerpt' : 'Link to…';
   // r-link3 (the UI pass, mock v2 readers): once a link is made the sheet says so in one card,
@@ -551,26 +529,25 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
             recent.length > 0 ? (
               <>
                 <div className="navpick-section-label">Recent</div>
-                {recent.map((item, i) => renderItemRow(item, 'r' + i))}
+                <div className="ui-group">{recent.map((item, i) => renderItemRow(item, 'r' + i))}</div>
               </>
             ) : (
               <div className="navpick-empty">
-                <div className="navpick-empty-title">Search to link</div>
-                <div className="navpick-empty-hint">Type a title or a reference like “Eph 6:5”. To find words in the verses and letters, choose Inside the text.</div>
+                <div className="navpick-empty-hint">A title, or a reference like “Eph 6:5”</div>
               </div>
             )
           ) : searchScope === 'titles' ? (
             results.length > 0 ? (
               <>
                 <div className="navpick-section-label">Titles and places</div>
-                {results.map((item, i) => renderItemRow(item, 's' + i))}
+                <div className="ui-group">{results.map((item, i) => renderItemRow(item, 's' + i))}</div>
                 {/* a verse is linked by its tap; a chapter or a letter asks for the words next */}
                 {!mode && results.some((r) => !r.verse) && <p className="rd-note">Pick a place, then choose the exact words to link to.</p>}
               </>
             ) : (
               <div className="navpick-empty">
                 <div className="navpick-empty-title">No titles match</div>
-                <div className="navpick-empty-hint">Try “Genesis 1”, “Eph 6:5” or “The Wide Path”, or search inside the text.</div>
+                <div className="navpick-empty-hint">Try “Genesis 1”, “Eph 6:5” or “The Wide Path”.</div>
                 <button type="button" className="navpick-scope-jump" onClick={() => setSearchScope('text')}>Search inside the text</button>
               </div>
             )
@@ -585,7 +562,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
               {Array.isArray(contentHits) && contentHits.length > 0 && (
                 <>
                   <div className="navpick-section-label">In the text</div>
-                  {contentHits.map((h, i) => renderItemRow(h.item, 'c' + i, h.snippet ? '“' + h.snippet + '”' : null))}
+                  <div className="ui-group">{contentHits.map((h, i) => renderItemRow(h.item, 'c' + i, h.snippet ? '“' + h.snippet + '”' : null))}</div>
                 </>
               )}
               {Array.isArray(contentHits) && contentHits.length === 0 && (

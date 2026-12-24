@@ -14,7 +14,7 @@ describe('#22 Link to… hints name the chips the reader sees', () => {
     const s = src('LinkPicker.jsx').split('\n').filter((l) => l.includes('navpick-empty-hint')).join('\n');
     expect(s).not.toMatch(/Full text/);
     expect(s).not.toMatch(/Titles &amp; refs|Titles & refs/);
-    expect(s).toMatch(/Inside the text/);
+    expect(src('LinkPicker.jsx')).toMatch(/>Inside the text</);
     expect(s).toMatch(/Titles and references/);
   });
 });

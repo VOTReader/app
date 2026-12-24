@@ -135,7 +135,7 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     const play = vi.fn(), inPlan = vi.fn(() => ({ facts: 'New Testament · Day 2', play }));
     player.playTrack.mockClear();
     renderScreen({ inPlan });
-    expect(document.querySelector('.ui-lead').textContent).toMatch(/New Testament · Day\s2/);
+    expect(document.querySelector('.ui-lead').textContent).toMatch(/New\sTestament\s·\sDay\s2/);
     fireEvent.click(screen.getByRole('button', { name: 'Play: The Narrow Path' }));
     expect([inPlan.mock.calls[0][0], play.mock.calls.length, player.playTrack.mock.calls.length]).toEqual([recentTrack, 1, 0]);
   });

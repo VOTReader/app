@@ -18,7 +18,6 @@ function stubGlobals() {
   window.LinkStore = { remove: vi.fn(), all: () => [] };
   window.buildSourceEndpoint = () => ({ key: 's', label: 'src' });
   window.persistLink = vi.fn(() => ({ id: 'lnk1', target: { label: 'Genesis 1:1' } }));
-  window.COL_NAV_ICON = new Map();
   window.buildNavTree = () => ({ bibleBooks: [], matthewChapters: [], collections: [], studies: [] });
   window.contentDocToNavItem = () => null;
 }
@@ -26,7 +25,7 @@ function stubGlobals() {
 afterEach(() => {
   cleanup();
   ['RecentNavStore', 'searchNavIndex', 'navItemToEndpoint', 'LinkStore', 'buildSourceEndpoint',
-    'persistLink', 'COL_NAV_ICON', 'buildNavTree', 'contentDocToNavItem', 'VotSearchMini',
+    'persistLink', 'buildNavTree', 'contentDocToNavItem', 'VotSearchMini',
     '__loadBibleCorpus', '__loadVotCorpus', '__loadMatthewCorpus'].forEach(k => delete window[k]);
 });
 
@@ -149,11 +148,8 @@ describe('LinkPicker Browse mode', () => {
     expect(screen.getByText('Genesis')).toBeTruthy();
   });
 
-  it("badges a collection by its entries' registry label and counts in the right number", () => {
+  it('counts in the right number, and under an open collection a row is the name alone', () => {
     stubGlobals();
-    // The real shapes: buildNavTree groups Holy Days under its CATEGORY ('Holy
-    // Days'), while COL_NAV_ICON and every entry carry the registry label.
-    window.COL_NAV_ICON = new Map([['Volume One', 'V1'], ['Regarding The Holy Days', 'HD']]);
     const hd = { kind: 'holy-days-entry', entryId: 'passover', label: 'Passover', category: 'Holy Days', collection: 'Regarding The Holy Days' };
     const studyCh = (id, label, study) => ({ kind: 'study-letter-chapter', studyChapterId: id, label, category: 'Bible Studies', collection: study });
     window.buildNavTree = () => ({
@@ -171,19 +167,17 @@ describe('LinkPicker Browse mode', () => {
     const { container } = render(<LinkPicker {...baseProps} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
     const rows = [...container.querySelectorAll('.navpick-row')].map((r) => ({
-      icon: r.querySelector('.navpick-row-icon').textContent,
-      label: r.querySelector('.navpick-row-label').textContent,
-      count: r.querySelector('.navpick-row-cat').textContent,
+      label: r.querySelector('.ui-row-title').textContent,
+      count: r.querySelector('.ui-row-meta').textContent,
     }));
     expect(rows).toEqual([
-      { icon: 'V1', label: 'Volume One', count: '1 entry' },
-      { icon: 'HD', label: 'Holy Days', count: '2 entries' },
-      { icon: 'LS', label: 'Odds Chart', count: '1 chapter' },
-      { icon: 'LS', label: 'Purity', count: '2 chapters' },
+      { label: 'Volume One', count: '1 entry' },
+      { label: 'Holy Days', count: '2 entries' },
+      { label: 'Odds Chart', count: '1 chapter' },
+      { label: 'Purity', count: '2 chapters' },
     ]);
-    // The group badge is the one its entry rows wear.
     fireEvent.click(screen.getByText('Holy Days'));
-    expect([...container.querySelectorAll('.navpick-row-icon')].map((el) => el.textContent)).toEqual(['HD', 'HD']);
+    expect([...container.querySelectorAll('.navpick-row')].map((el) => el.textContent)).toEqual(['Passover', 'Tabernacles']);
   });
 });
 
@@ -290,9 +284,9 @@ describe('LinkPicker search scope toggle (Titles & refs / Full text)', () => {
       await act(async () => { await Promise.resolve(); });
       expect(screen.getByText('In the text')).toBeTruthy();
       const hitRow = [...container.querySelectorAll('.navpick-row')]
-        .find(r => r.querySelector('.navpick-row-label')?.textContent === 'John 3:16');
+        .find(r => r.querySelector('.ui-row-title')?.textContent === 'John 3:16');
       expect(hitRow).toBeTruthy();
-      expect(hitRow.querySelector('.navpick-row-snippet').textContent).toContain('For God so loved');
+      expect(hitRow.querySelector('.ui-row-meta').textContent).toContain('For God so loved');
       fireEvent.click(hitRow);
       // Verse-precise hit → direct create, no refinement step.
       expect(window.persistLink).toHaveBeenCalled();
@@ -430,7 +424,7 @@ describe('LinkPicker corpus scope (All / Scriptures / Volumes)', () => {
     stubGlobals();
     stubCorpusEngine();
     const { container } = render(<LinkPicker {...baseProps} />);
-    const labels = () => [...container.querySelectorAll('.navpick-row-label')].map((e) => e.textContent);
+    const labels = () => [...container.querySelectorAll('.ui-row-title')].map((e) => e.textContent);
     try {
       fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
       fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
@@ -466,7 +460,7 @@ describe('LinkPicker corpus scope (All / Scriptures / Volumes)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Search everywhere' }));
       await settle();
       expect([...container.querySelectorAll('.navpick-corpus-btn')][0].getAttribute('aria-checked')).toBe('true');
-      expect([...container.querySelectorAll('.navpick-row-label')].map((e) => e.textContent)).toEqual(['The Wide Path']);
+      expect([...container.querySelectorAll('.ui-row-title')].map((e) => e.textContent)).toEqual(['The Wide Path']);
     } finally {
       vi.useRealTimers();
     }
@@ -518,12 +512,12 @@ describe('LinkPicker verse rows show the verse', () => {
       fireEvent.change(document.querySelector('input'), { target: { value: 'john 3' } });
       const rows = [...document.querySelectorAll('.navpick-row')];
       const v = rows.find((r) => r.textContent.includes('John 3:29'));
-      const words = v.querySelector('.navpick-row-snippet').textContent;
+      const words = v.querySelector('.ui-row-meta').textContent;
       expect(words.startsWith('He who has the bride')).toBe(true);
       expect(words.endsWith('…')).toBe(true);
       expect(words.length).toBeLessThanOrEqual(71);
       const c = rows.find((r) => r.textContent.includes('John 4'));
-      expect(c.querySelector('.navpick-row-cat').textContent).toBe('New Testament');
+      expect(c.querySelector('.ui-row-meta').textContent).toBe('New Testament');
     } finally { delete /** @type {any} */ (globalThis)._allBooks; }
   });
 });
@@ -547,6 +541,48 @@ describe('LinkPicker says there is a next step only where there is one', () => {
     rows = [chapter];
     fireEvent.change(box, { target: { value: 'isa 53' } });
     expect(await screen.findByText(/choose the exact words/)).toBeTruthy();
+  });
+});
+
+describe('LinkPicker for a journal entry opens on what was just read', () => {
+  const reads = { HistoryStore: { list: () => [{ type: 'chapter', bookId: 'john', chapterNum: 3 }] },
+    StateStore: { get: () => ({ settings: {} }) }, COLLECTIONS: [], bookCategory: () => 'New Testament',
+    _allBooks: () => ({ john: { id: 'john', title: 'John', chapters: [{ num: 3 }] } }), _matthew: () => null };
+  afterEach(() => { [...Object.keys(reads), '__NAV_INDEX', '__NAV_INDEX_SIG'].forEach((k) => delete window[k]); });
+
+  it('the chapter read is a row to tap, and there is one Recent, not two; a link has its own', () => {
+    stubGlobals();
+    delete window.__NAV_INDEX;
+    Object.assign(window, reads);
+    const onPickTarget = vi.fn();
+    render(<LinkPicker {...baseProps} sourceKey={null} mode="card" onPickTarget={onPickTarget} />);
+    expect(screen.getAllByText('Recent')).toHaveLength(1);
+    fireEvent.click(screen.getByText('John 3').closest('button'));
+    expect(onPickTarget).toHaveBeenCalledTimes(1);
+    cleanup();
+    render(<LinkPicker {...baseProps} />);
+    expect(screen.queryByText('John 3'), 'a link opens on the places linked before').toBeNull();
+    expect(screen.getByRole('tab', { name: 'Recent' })).toBeTruthy();
+  });
+
+  it('two hits of one name say where each stands', async () => {
+    stubGlobals();
+    window.contentDocToNavItem = (d) => ({ kind: d.v === 'Holy Days' ? 'holy-days-entry' : 'letter', letterId: 'keep-the-passover', label: 'Keep The Passover', category: d.v });
+    window.VotSearchMini = { getState: () => ({ ready: true }), init: vi.fn(async () => {}), snippet: (t) => t,
+      search: vi.fn(async () => ({ parsedTerms: ['keep'], results: ['Volume Three', 'Holy Days'].map((v) => ({ score: 1, doc: { v, text: 'keep the Passover' } })) })) };
+    const { container } = render(<LinkPicker {...baseProps} sourceKey={null} mode="card" onPickTarget={vi.fn()} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
+    fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'keep' } });
+    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    expect([...container.querySelectorAll('.navpick-row')].map((r) => r.textContent)).toEqual(
+      ['Keep The PassoverVolume Three“keep the Passover”', 'Keep The PassoverHoly Days“keep the Passover”']);
+  });
+
+  it('history turned off: nothing that was read is shown', () => {
+    stubGlobals();
+    Object.assign(window, reads, { StateStore: { get: () => ({ settings: { historyEnabled: false } }) } });
+    render(<LinkPicker {...baseProps} sourceKey={null} mode="card" onPickTarget={vi.fn()} />);
+    expect(screen.queryByText('John 3')).toBeNull();
   });
 });
 

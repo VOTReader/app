@@ -113,7 +113,6 @@ describe('leaks — LinkPicker', () => {
       LinkStore: { ...subs(), remove: vi.fn(), all: () => [] },
       buildSourceEndpoint: () => ({ key: 's', label: 'src' }),
       persistLink: vi.fn(() => ({ id: 'lnk1', target: { label: 'Genesis 1:1' } })),
-      COL_NAV_ICON: new Map([['Volume Two', 'V2']]),
       buildNavTree: () => ({ bibleBooks: [{ bookId: 'genesis', title: 'Genesis', category: 'Old Testament', chapters: [{ chapter: 1 }] }], matthewChapters: [], collections: [], studies: [] }),
       contentDocToNavItem: () => null,
     });

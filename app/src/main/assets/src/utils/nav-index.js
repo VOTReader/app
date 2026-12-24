@@ -223,6 +223,21 @@ export function buildNavIndex() {
 }
 
 /**
+ * What was read lately, newest first, as the picker's rows: a page this index does not hold is left out.
+ * @param {any[]} history @returns {any[]}
+ */
+export function readLately(history) {
+  const items = buildNavIndex(), out = new Set();
+  for (const h of history.slice(0, 40)) {
+    const col = COLLECTIONS.find((c) => c.indexScreen === h.volumeScreen);
+    const it = items.find((x) => (h.type === 'chapter' ? x.bookId === h.bookId && x.chapter === h.chapterNum
+      : h.type === 'letter' ? col && x.volKey === col.volKey && (x.letterId || x.entryId) === h.letterId : h.studyChapterId && x.studyChapterId === h.studyChapterId));
+    if (it) out.add(it);
+  }
+  return [...out].slice(0, 8);
+}
+
+/**
  * Map a MiniSearch content doc (VotSearchMini.search result `.doc`) to a
  * NavItem the LinkPicker can render + convert via navItemToEndpoint — the
  * bridge that lets the picker search TEXT, not just titles/references.

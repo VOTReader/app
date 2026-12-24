@@ -20,7 +20,7 @@
    Exposed globals (all reachable by bare name across script blocks):
      COLLECTIONS  + COL_BY_KEY / _CARD / _LETTER_SC / _INDEX_SC /
                     _SEARCH_ID / _READ_KEY
-     _NAV_ICONS, COL_NAV_ICON, _BOUNDARY_SHORT, _BOUNDARY_SHORT_OUTSIDE
+     _NAV_ICONS, _BOUNDARY_SHORT, _BOUNDARY_SHORT_OUTSIDE
      READING_CHAIN, _isWtlbFamily, _boundaryShort
      colLetters, colPreface, colLetterArr, LETTER_SCREEN_SET
      _allBooks, _matthew, _studies
@@ -63,7 +63,6 @@ export const COL_BY_INDEX_SC  = new Map(COLLECTIONS.filter(c => c.indexScreen).m
 export const COL_BY_SEARCH_ID = new Map(COLLECTIONS.filter(c => c.searchVolId).map(c => [c.searchVolId, c]));
 export const COL_BY_READ_KEY  = new Map(COLLECTIONS.filter(c => c.readKey).map(c => [c.readKey, c]));
 export const _NAV_ICONS = {one:'V1',two:'V2',three:'V3',four:'V4',five:'V5',six:'V6',seven:'V7',timothy:'LT',flock:'LF',rebuke:'LR',wtlb1:'W1',wtlb2:'W2',blessed:'TB',holydays:'HD',answers:'AN',hm:'HM'};
-export const COL_NAV_ICON = new Map(COLLECTIONS.map(c => [c.label, _NAV_ICONS[c.volKey] || '?']));
 
 /* Boundary-card short labels (default to .label when same). Used by the
    reading order (utils/reading-order.js endName) to say where a card leads

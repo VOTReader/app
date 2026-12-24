@@ -4927,7 +4927,7 @@
     }
     .navpick-body {
       flex: 1; overflow-y: auto;
-      padding: 0 18px 20px;
+      padding: 0 0 20px;
       -webkit-overflow-scrolling: touch;
     }
     /* POL7: the mock's plain group line (r-link1 "Titles and places"), not the old blue Cinzel. */
@@ -4935,32 +4935,6 @@
       font-family: var(--font-ui); font-size: var(--ts-meta);
       color: var(--text-2);
       padding: 12px 4px 6px;
-    }
-    .navpick-row {
-      display: flex; align-items: center; gap: 14px;
-      width: 100%; padding: 10px 6px;
-      background: transparent; border: none;
-      border-bottom: 1px solid rgba(110,98,76,0.12);
-      cursor: pointer; text-align: left;
-      font-family: var(--font-ui);
-      -webkit-tap-highlight-color: transparent;
-      transition: background 0.12s;
-    }
-    .navpick-row:active { background: var(--gold-faint); }
-    /* POL6 (mock r-link1 .card.in .ic): a 38 px tile, the icon in gold */
-    .navpick-row-icon { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; background: var(--surface-3); color: var(--accent); }
-    .navpick-row-icon svg { width: 20px; height: 20px; }
-    .navpick-row-icon { font-family: var(--font-ui); font-size: var(--fs-12); font-weight: 500; letter-spacing: 0.02em; }
-    .navpick-row-text {
-      flex: 1; min-width: 0;
-    }
-    .navpick-row-label {
-      font-size: var(--fs-16); color: var(--cream);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .navpick-row-cat {
-      font-size: var(--fs-14); color: var(--cream-muted);
-      margin-top: 2px;
     }
     .navpick-empty {
       padding: 40px 12px; text-align: center;
@@ -4990,7 +4964,7 @@
     /* ── Browse breadcrumb (back one level + current group) ── */
     .navpick-crumb {
       display: flex; align-items: center; gap: 10px;
-      margin: 0 18px 6px;
+      margin: 12px 0 8px;
     }
     .navpick-crumb-back {
       width: 38px; height: 38px; flex-shrink: 0;
@@ -5000,13 +4974,13 @@
       -webkit-tap-highlight-color: transparent;
     }
     .navpick-crumb-label {
-      font-family: var(--font-ui); font-size: var(--fs-13); letter-spacing: 0.08em;
-      color: var(--cream); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name);
+      color: var(--cream);
     }
     /* ── Chapter grid (a Bible book / Matthew Study Bible) ── */
     .navpick-ch-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
-      gap: 8px; padding: 10px 2px 4px;
+      gap: 8px; padding: 4px 0;
     }
     .navpick-ch-btn {
       min-height: 44px; border-radius: 8px;
@@ -5016,13 +4990,6 @@
       transition: background 0.12s ease;
     }
     .navpick-ch-btn:active { background: var(--accent-soft); }
-    /* ── Full-text search result snippet ── */
-    .navpick-row-snippet {
-      font-size: var(--fs-14); color: var(--cream-muted); font-style: italic;
-      margin-top: 2px; line-height: 1.35;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
     .navpick-hintline {
       font-family: var(--font-ui); font-size: var(--fs-14); font-style: italic;
       color: var(--cream-muted); padding: 12px 4px 8px; line-height: 1.4;
@@ -5672,10 +5639,10 @@
     .navpick-context-source { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .navpick-context .rd-quote { margin: 6px 0 0; font-size: var(--ts-value); -webkit-line-clamp: 1; }
     .navpick-tabs { margin-top: 12px; }
+    .navpick-tabs + .navpick-body { margin-top: 12px; }
     .rd-link-sheet .navpick-search-wrap { margin-top: 12px; }
     .navpick-scope, .navpick-corpus { margin-top: 10px; }
     .rd-link-sheet .ui-chip:not(.is-on) { background: var(--surface-2); }
-    .navpick-row-chevron { flex: none; margin-left: auto; color: var(--text-3); }
     .rd-link-sheet .rd-note { margin: 12px 2px 0; }
     .rd-link-done-head { display: flex; align-items: center; gap: 10px; }
     .rd-link-done-head .ui-sheet-title { margin: 0; }

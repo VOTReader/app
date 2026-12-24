@@ -14,7 +14,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildNavIndex, contentDocToNavItem, buildNavTree } from './nav-index.js';
+import { buildNavIndex, contentDocToNavItem, buildNavTree, readLately } from './nav-index.js';
 
 const g = /** @type {any} */ (window);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -76,6 +76,23 @@ describe('buildNavIndex — signature-guarded memo', () => {
     g.colLetterArr = () => [{ id: 'new-letter', num: 1, title: 'New Letter' }];
     const second = buildNavIndex();
     expect(second.some((i) => i.kind === 'letter' && i.letterId === 'new-letter')).toBe(true);
+  });
+});
+
+describe('readLately — the pages read, as the picker\'s rows', () => {
+  it('newest first, each page once, and nothing for a page the index does not hold', () => {
+    stubCorpora();
+    g.COLLECTIONS[0].indexScreen = 'vot-one';
+    g.BIBLE_STUDIES = [{ slug: 'lamb', title: 'Lamb of God', chapters: [{ id: 'c1', num: 1, title: 'The Lamb' }] }];
+    const rows = readLately([
+      { type: 'letter', letterId: 'first-letter', volumeScreen: 'vot-one' },
+      { type: 'chapter', bookId: 'genesis', chapterNum: 2 },
+      { type: 'letter', letterId: 'first-letter', volumeScreen: 'vot-one' },
+      { type: 'letter', letterId: 'hidden-manna-letter', volumeScreen: 'hidden-manna' },
+      { type: 'study-chapter' },
+      { type: 'study-chapter', studyId: 'lamb', studyChapterId: 'c1' },
+    ]);
+    expect(rows.map((r) => r.label)).toEqual(['First Letter', 'Genesis 2', 'The Lamb']);
   });
 });
 

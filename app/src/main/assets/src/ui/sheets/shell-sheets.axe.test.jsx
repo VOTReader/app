@@ -199,7 +199,6 @@ function linkPickerGlobals({ recent = [], links = [] } = {}) {
     LinkStore: { remove: vi.fn(), all: () => links },
     buildSourceEndpoint: () => ({ key: 's', label: 'src' }),
     persistLink: vi.fn(() => ({ id: 'lnk1', target: { label: 'Genesis 1:1' } })),
-    COL_NAV_ICON: new Map([['Volume Two', 'V2']]),
     buildNavTree: () => ({
       bibleBooks: [{ bookId: 'genesis', title: 'Genesis', category: 'Old Testament', chapters: [{ chapter: 1 }, { chapter: 2 }] }],
       matthewChapters: [{ chapter: 1 }],

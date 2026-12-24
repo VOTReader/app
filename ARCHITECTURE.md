@@ -782,8 +782,6 @@ These solve different UX problems: content search vs. destination lookup. Using 
 
 **buildNavIndex derives from COLLECTIONS**: loops `COLLECTIONS` with per-kind alias generation via `NAV_ALIAS_BASES` lookup. Bible chapters, Bible Studies, and Matthew Study remain as separate loops (not in COLLECTIONS).
 
-**COL_NAV_ICON map** (module scope, derived from COLLECTIONS): maps `col.label` → 2-char abbreviation for LinkPicker row icons (`V1`..`V7`, `LT`, `LF`, `LR`, `W1`, `W2`, `TB`, `HD`, `HM`).
-
 **Key functions:**
 - `buildNavIndex()`: builds flat navigable-item list, cached on `window.__NAV_INDEX`
 - `searchNavIndex(query, limit)`: scored alias matching + Bible ref parsing

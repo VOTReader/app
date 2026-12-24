@@ -15,7 +15,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   COLLECTIONS, COL_BY_KEY, COL_BY_CARD, COL_BY_READ_KEY, COL_BY_SEARCH_ID,
-  READING_CHAIN, _NAV_ICONS, COL_NAV_ICON, LETTER_SCREEN_SET,
+  READING_CHAIN, _NAV_ICONS, LETTER_SCREEN_SET,
   _isWtlbFamily, _boundaryShort,
   colLetters, colPreface, colLetterArr,
   parseRefStr, splitCompoundRef, findBook, parseScriptureRef, resolveVerseText,
@@ -120,10 +120,9 @@ describe('COLLECTIONS registry', () => {
     expect(READING_CHAIN).toEqual(COLLECTIONS.map((c) => c.volKey).filter((k) => k !== 'answers' && k !== 'hm'));
     expect(READING_CHAIN).not.toContain('hm');
   });
-  it('COL_NAV_ICON + _NAV_ICONS map every collection to a 2-char badge', () => {
+  it('_NAV_ICONS maps every collection to a 2-char badge', () => {
     expect(_NAV_ICONS.one).toBe('V1');
-    expect(COL_NAV_ICON.get('Volume One')).toBe('V1');
-    expect(COL_NAV_ICON.get('Hidden Manna')).toBe('HM');
+    expect(_NAV_ICONS.hm).toBe('HM');
   });
   it('LETTER_SCREEN_SET includes every letterScreen + bible-study-chapter', () => {
     expect(LETTER_SCREEN_SET.has('vot-one-letter')).toBe(true);

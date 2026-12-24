@@ -6,7 +6,7 @@
 // _entry.js (renderer), index.html top-level decls + window.X = …,
 // src/data/*.js top-level UPPER_CASE_DECL, plus a hand-maintained
 // VENDOR list inside the generator script.
-// Total: 516 distinct identifiers.
+// Total: 515 distinct identifiers.
 
 export const projectGlobals = {
   ANSWERS: "readonly",
@@ -84,7 +84,6 @@ export const projectGlobals = {
   COL_BY_KEY: "readonly",
   COL_BY_LETTER_SC: "readonly",
   COL_BY_READ_KEY: "readonly",
-  COL_NAV_ICON: "readonly",
   CachedStore: "readonly",
   ChapterBookmarkBtn: "readonly",
   ChapterIndex: "readonly",
