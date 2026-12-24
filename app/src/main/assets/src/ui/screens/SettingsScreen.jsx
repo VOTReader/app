@@ -1800,7 +1800,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <div className="settings-card">
             {nothingHere && mode !== 'search' ? null : <SettingsNavRow icon="reset" label="Restore from a backup" desc={deviceCopy("Pick the backup file (.votbak). Add what is missing here, or replace what is here.")}
               find="import restore votbak txt load lost lose missing gone deleted notes undo recover get back bring back phone stolen broken broke" disabled={backupBusy} onClick={doRestore} />}
-            <SettingsNavRow icon="phone" label={moveTitle()} desc={canSend && !nothingHere ? 'Send yourself a backup, then open it there' : 'Three steps: back up, send the file, restore'}
+            <SettingsNavRow icon="phone" label={moveTitle()} desc={nothingHere ? 'Bring your things from the old one' : canSend ? 'Send yourself a backup, then open it there' : 'Three steps: back up, send the file, restore'}
               find="new phone another other old change changed switch switching move moving transfer copy over sync device tablet computer laptop cloud icloud google drive" onClick={() => setMoving(true)} />
             <SettingsNavRow icon="check" label="Check a backup file" desc={deviceCopy("What is in it, and whether it is good. Nothing on this phone changes.")}
               find="verify check test votbak" disabled={backupBusy} onClick={() => { setVerifyReport(null); _runLockedBackupOperation(verifyBackupFile); }} />

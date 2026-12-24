@@ -88,6 +88,8 @@ describe('Move to a new phone', () => {
     renderSettings({}, {}, { expandGroups: false });
     act(() => { openYourData('move'); });
     expect(gold(sheet())).toEqual(['Restore from a backup']);
+    expect([...sheet().querySelectorAll('.move-step b')].map((b) => b.textContent)).toEqual(['On the old phone', 'On this phone']);
+    expect(sheet().querySelector('.move-step p').textContent).toBe('In Settings, under Your data, tap “Move to a new phone”.');   // that row, by its name
   });
 
   it('closed without a file it leads back, to where the welcome page would have gone; from its own row it only closes (12-23)', () => {

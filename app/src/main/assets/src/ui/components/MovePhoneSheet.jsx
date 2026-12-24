@@ -2,7 +2,7 @@
    MovePhoneSheet — Settings, Your data: "Move to a new phone"
    ═══════════════════════════════════════════════════════════════════════
    2026-12-22: the backup and the restore were both there, on two phones, and nothing said that together they are how
-   a reader moves: "new phone", "move" and "transfer" found nothing in Settings. Three steps, each naming the phone it
+   a reader moves: "new phone", "move" and "transfer" found nothing in Settings. Two or three steps, each naming the phone it
    is done on. The one button is this phone's own step: the backup here, or the restore where nothing is yet. */
 
 import { ActionSheet } from './SelectField.jsx';
@@ -26,21 +26,23 @@ export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = 
   const it = deviceWord() === 'phone' ? 'phone' : 'device';
   const later = ' Past that page, restore in Settings, under Your data.';
   const done = backedUp ? <p className="move-step-done"><UiIcon name="check" size="sm" />Backed up today</p> : null;
-  const steps = !empty && onSend ? [
+  const steps = empty ? [
+    // The old one's own row: it opens this sheet there, with the button that phone has.
+    ['On the old ' + it, <>In Settings, under Your data, tap “{moveTitle()}”.</>, null],
+    ['On this ' + it, 'Save the file you sent, then pick it.',
+      <UiButton key="restore" kind="primary" icon="reset" disabled={busy} onClick={onRestore}>Restore from a backup</UiButton>],
+  ] : onSend ? [
     ['On this ' + it, 'Send yourself one file of everything you made and set. Choose your email, or Google Drive.',
       <UiButton key="send" kind="primary" icon="share" disabled={busy} onClick={onSend}>Send a copy</UiButton>],
     ['On the new ' + it, <>Save the file you sent. Open VOTReader {ADDRESS}, tap “I have used VOTReader before” and pick the file.{later}</>, null],
   ] : [
-    ['On the old ' + it, empty ? 'In Settings, under Your data, tap Back up now. It makes one file of everything you made and set.' : 'Make one file of everything you made and set.',
-      empty ? null : (
-        <>
-          {done}
-          <UiButton kind={backedUp ? 'secondary' : 'primary'} icon="dl" disabled={busy} onClick={onBackUp}>Back up now</UiButton>
-        </>
-      )],
-    ['Send the file across', (empty ? '' : 'It is where you saved it, or in Downloads. ') + 'Email it to yourself, or put it in Google Drive or iCloud.', null],
-    ['On the new ' + it, empty ? 'Save the file here, then pick it.' : <>Open VOTReader {ADDRESS} and tap “I have used VOTReader before”.{later}</>,
-      empty ? <UiButton kind="primary" icon="reset" disabled={busy} onClick={onRestore}>Restore from a backup</UiButton> : null],
+    ['On the old ' + it, 'Make one file of everything you made and set.',
+      <React.Fragment key="back-up">
+        {done}
+        <UiButton kind={backedUp ? 'secondary' : 'primary'} icon="dl" disabled={busy} onClick={onBackUp}>Back up now</UiButton>
+      </React.Fragment>],
+    ['Send the file across', 'It is where you saved it, or in Downloads. Email it to yourself, or put it in Google Drive or iCloud.', null],
+    ['On the new ' + it, <>Open VOTReader {ADDRESS} and tap “I have used VOTReader before”.{later}</>, null],
   ];
   return (
     <ActionSheet id="settings-move-phone" open={open} onClose={onClose} className="move-phone" title={moveTitle()}>
