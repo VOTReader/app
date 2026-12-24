@@ -98,6 +98,20 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
   before adding it, and leave it out if a text says it or nearly. A new letter is in no subject until somebody adds it.
 - Any corpus edit also needs a `CORPUS_VERSION` bump (CLAUDE.md).
 
+## A line typed out, and a tab's own side (12-24)
+
+- **A text that says the line so far stays before every text that does not** (`src/search/typed-line.js`, engine.js `lineFirst`),
+  the last word counted as far as it is typed. A word half typed is not searched: the words before it are, and what goes on
+  with those letters leads. A verse's line may go on into the next verse. From five words the rule stands whatever they are;
+  a shorter line said whole is ranked as a name ("mark of the beast"). An original that says nearly the same keeps its
+  lead over its reprint, and a title typed keeps its own.
+- `node tools/search-bench/typed.mjs` types real passages letter by letter and counts the letters at which another text is
+  first: 296 of 2,372 before, 22 of 2,361 after. Run it after any change to ranking.
+- **Bible and Volumes hold their own side alone** (Corbin: "No cross contamination, except for searching in 'all'"):
+  suggestions, cards, nearest texts and lists. A verse typed under the Volumes lists the letters that cite it.
+- **One study has two places in every ten of the Volumes' texts** (stage-finish.js `spreadStudies`), unless half its name is typed: a
+  study's name is in the title of each of its chapters, and "a man" listed thirteen of "YAHUSHUA More Than a Man".
+
 ## The reader's words (`app/src/main/assets/search-words.json`), kept by hand
 
 - `synonyms`: words searched for one another, both ways.
