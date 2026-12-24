@@ -7,6 +7,12 @@
    (index.html, bundle-a). The names are deliberately ones no source file uses, so no local
    variable can shadow the factory (a JSX tag inside `const h = ...` would call it).
    Only the build reads this file: vitest compiles JSX with its own React.createElement,
-   and a file with its own pragma (jsx-h.js) keeps that pragma. */
+   and a file with its own pragma (jsx-h.js) keeps that pragma.
+   The hooks the same way (2026-12-24): "React.useState" and its like stood in the bundle some 1,700 times, and the build
+   (tools/esbuild-lent.mjs SHORT) reads each as the name it has here: 20 KB. Taken out of React in one go, because the
+   build would read a "React.useState" in this file as that name too. */
 export const __jsx = React.createElement;
-export const __jsxFrag = React.Fragment;
+export const {
+  Fragment: __jsxFrag, useState: __useState, useRef: __useRef, useEffect: __useEffect, useCallback: __useCallback, useMemo: __useMemo,
+  useLayoutEffect: __useLayoutEffect, useSyncExternalStore: __useSyncExternalStore, useContext: __useContext, useId: __useId,
+} = React;

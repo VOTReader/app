@@ -6,7 +6,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as espree from 'espree';
 import { execFileSync } from './test-spawn.js'; // esbuild does not run in a page's environment
-import { LENT, THERE, optionsOf, settle } from './esbuild-lent.mjs';
+import { LENT, SHORT, THERE, optionsOf, settle } from './esbuild-lent.mjs';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets');
 const read = (/** @type {string} */ p) => readFileSync(resolve(ASSETS, p), 'utf8');
@@ -59,6 +59,16 @@ describe('modules bundle-d takes from bundle-b', () => {
     for (const asked of ["typeof window.__openSongs === 'function'", "typeof navigator.share === 'function'", "typeof CSS.supports !== 'function'",
       "typeof requestIdleCallback === 'function'", "typeof JournalStore !== 'undefined'", "typeof mywindow !== 'undefined'"]) expect(settle(asked)).toBe(asked);
     for (const f of ['dist/bundle-b.js', 'dist/bundle-d.js']) expect([f, /typeof (?:window|document|navigator)[<>]"u"/.test(read(f))]).toEqual([f, false]);
+  });
+
+  it('what the app takes from React most often has one short name in bundle-d, handed out by the file that goes into it', () => {
+    const file = 'src/ui/jsx-inject.js', names = ['Fragment', ...SHORT], inject = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(optionsOf(['in.js', '--inject:app/' + file]).define).toEqual(Object.fromEntries(names.map((n) => ['React.' + n, n === 'Fragment' ? '__jsxFrag' : '__' + n])));
+    expect(optionsOf(['in.js']).define).toBeUndefined();
+    for (const [, theirs, ours] of [...inject.matchAll(/(\w+): (__\w+)/g)]) expect(ours).toBe(theirs === 'Fragment' ? '__jsxFrag' : '__' + theirs);
+    expect([...inject.matchAll(/(\w+): __\w+/g)].map((m) => m[1]).sort()).toEqual([...names].sort());
+    expect(inject, 'the build would read it as the name itself').not.toMatch(new RegExp('React\\.(?:' + names.join('|') + ')\\b'));
+    expect(read('dist/bundle-d.js')).not.toMatch(new RegExp('\\bReact\\.(?:' + names.join('|') + ')\\b'));
   });
 
   it('no file it answers for gives one of those names to something of its own', () => {

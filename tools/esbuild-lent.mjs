@@ -164,6 +164,9 @@ export const programs = () => ({
   },
 });
 
+/** What the app takes from React most often. Where ui/jsx-inject.js goes into the bundle, `React.useState` is read as the short name it has there. */
+export const SHORT = ['useState', 'useRef', 'useEffect', 'useCallback', 'useMemo', 'useLayoutEffect', 'useSyncExternalStore', 'useContext', 'useId'];
+
 /** The flags this passes on, as esbuild's API calls them. */
 const FLAGS = {
   bundle: () => ({ bundle: true }), minify: () => ({ minify: true }), format: (/** @type {string} */ v) => ({ format: v }), charset: (/** @type {string} */ v) => ({ charset: v }),
@@ -181,6 +184,7 @@ export function optionsOf(argv) {
     else if (m[1] in FLAGS) Object.assign(o, FLAGS[/** @type {keyof typeof FLAGS} */ (m[1])](m[2]));
     else throw new Error('tools/esbuild-lent.mjs does not pass on ' + arg + ': add it to FLAGS');
   }
+  if (o.inject.some((/** @type {string} */ f) => f.endsWith('/jsx-inject.js'))) o.define = { 'React.Fragment': '__jsxFrag', ...Object.fromEntries(SHORT.map((n) => ['React.' + n, '__' + n])) };
   return o;
 }
 
