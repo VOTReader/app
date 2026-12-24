@@ -128,8 +128,8 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
   const madeKey = storeVersions.join('|') + '|' + votVer;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the stores' versions
   const latest = React.useMemo(() => latestMade(), [madeKey]);
-  /** @param {{ name: string, ts: number } | null} it */
-  const newestWords = (it) => (it ? dotLine(['Newest: ' + it.name], readWhen(it.ts, now)) : null);
+  /** The newest and its day; "Newest:" is only said aloud: before each name it took a long title to a third line. @param {{ name: string, ts: number } | null} it */
+  const newestWords = (it, said = '') => (it ? dotLine([said + it.name], readWhen(it.ts, now)) : null);
 
   const openList = useOpenList();
   // "Notes and marks" (mock v2 l-root): five rows, the live count at the right. An empty one is only its name, but Links says what
@@ -156,7 +156,7 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
           {ROWS.map((r) => (
             r.n > 0
               ? <ListRow key={r.id} icon={r.icon} title={r.title} className="lib-row" meta={newestWords(/** @type {any} */ (latest)[r.id])} value={r.n.toLocaleString('en-US')} onClick={r.onClick}
-                  ariaLabel={[r.title, r.n.toLocaleString('en-US'), newestWords(/** @type {any} */ (latest)[r.id])].filter(Boolean).join(', ').split(' · ').join(', ')} />
+                  ariaLabel={[r.title, r.n.toLocaleString('en-US'), newestWords(/** @type {any} */ (latest)[r.id], 'Newest: ')].filter(Boolean).join(', ').split(' · ').join(', ')} />
               : <ListRow key={r.id} icon={r.icon} title={r.title} className="lib-row is-empty" meta={r.hint} onClick={r.onClick} />
           ))}
         </ListGroup>

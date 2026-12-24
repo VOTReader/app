@@ -106,7 +106,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   // to Devotional") actually lands back in the Devotional drilled view.
   const _notesRet = (typeof window !== 'undefined' && window.navHandoff) ? window.navHandoff.peek('notesReturnCtx') : null;
   // Which tab opens (U03.8/U08.4): the one the reader last chose; before any choice All notes, newest first, which is what
-  // the Library's row promised ("Newest: John 3:16 · today"). His first notebook used to hide the notes behind the folders.
+  // the Library's row promised ("John 3:16 · today"). His first notebook used to hide the notes behind the folders.
   const [tab, setTabState] = React.useState(() => (_notesRet && _notesRet.tab) || _lastTab() || 'all-notes'); // 'notebooks' | 'all-notes'
   /** @param {'notebooks' | 'all-notes'} t */
   const setTab = (t) => { setTabState(t); try { localStorage.setItem(NOTES_TAB_KEY, t); } catch (_e) { /* the default next time */ } };

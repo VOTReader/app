@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    latest-made — the newest thing in each of the reader's own lists. Cluster D
    ═══════════════════════════════════════════════════════════════════════
-   The Library's rows say it ("Newest: John 3:16 · today"), so what a reader
+   The Library's rows say it ("John 3:16 · today"), so what a reader
    just made is seen to be there and is one tap away: each list opens newest
    first. The words are the place's own name, as the lists themselves say it.
    A letter's title comes from the lazy letter files; until they land the
