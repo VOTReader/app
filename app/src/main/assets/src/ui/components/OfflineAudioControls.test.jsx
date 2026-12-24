@@ -383,6 +383,9 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     expect(container.textContent).not.toMatch(/Nothing is on this phone yet/);
     fireEvent.click(getByRole('button', { name: /^Songs\s*2 songs\u00a0· 9\u00a0MB/ }));
     expect(window.__openSongs).toHaveBeenCalledWith([{ k: 'list', v: 'kept' }], 'Downloads');
+    fireEvent.click(getByRole('tab', { name: 'Choose' }));   // and Choose leads to the songs to pick from
+    fireEvent.click(getByRole('button', { name: /^Songs/ }));
+    expect(window.__openSongs).toHaveBeenLastCalledWith([{ k: 'hub' }], 'Downloads');
     delete window.__openSongs;
     cleanup();
     // beside recordings: both count, and the button that takes the recordings does not claim to take the songs

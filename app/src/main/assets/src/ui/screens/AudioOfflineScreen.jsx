@@ -337,7 +337,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   };
   // The songs come off on their own page, so with some here this button is not "everything".
   const removeAllWord = songIds.length ? 'Remove all recordings' : 'Remove everything';
-  const openKeptSongs = () => { const open = /** @type {any} */ (window).__openSongs; if (typeof open === 'function') open([{ k: 'list', v: 'kept' }], 'Downloads'); };
+  const openSongs = (/** @type {any} */ frame) => { const open = /** @type {any} */ (window).__openSongs; if (typeof open === 'function') open([frame], 'Downloads'); };
   const tabs = (
     <div className="ui-seg dl-tabs" role="tablist" aria-label="Downloads">
       {/** @type {Array<['choose' | 'phone', string]>} */ ([['choose', 'Choose'], ['phone', deviceCopy('On this phone')]]).map(([id, name]) => (
@@ -381,7 +381,15 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
           <div role="tabpanel" id="dl-tabpanel" aria-labelledby="dl-tab-choose">
             <DownloadQueue off={off} only="failed" />
             <DownloadChooser key={focus || ''} off={off} bibleAudio={bibleAudio} focus={focus} pick={(at && at.pick) || null}
-              letterReader={letterReader} after={byThemselves} />
+              letterReader={letterReader} after={(
+                <>
+                  {/* Songs download on their own pages (a playlist, a song's menu): the way there, beside the rest. */}
+                  <ListGroup label="Songs of the Letters" className="dl-phone">
+                    <ListRow noLead title="Songs" meta="By playlist or one by one" onClick={() => openSongs({ k: 'hub' })} />
+                  </ListGroup>
+                  {byThemselves}
+                </>
+              )} />
           </div>
         </div>
       </ScreenLayout>
@@ -474,7 +482,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
 
           {songIds.length ? (
             <ListGroup label="Songs of the Letters" className="dl-phone">
-              <ListRow noLead title="Songs" meta={songCountLabel(songIds.length) + ' · ' + formatBytes(songs)} onClick={openKeptSongs} />
+              <ListRow noLead title="Songs" meta={songCountLabel(songIds.length) + ' · ' + formatBytes(songs)} onClick={() => openSongs({ k: 'list', v: 'kept' })} />
             </ListGroup>
           ) : null}
           {branchesAll.length ? (
