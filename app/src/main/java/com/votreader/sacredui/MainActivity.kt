@@ -237,32 +237,6 @@ class MainActivity : AppCompatActivity(), BridgeHost {
         }
     }
 
-    // rp-s1: the reader said yes to a reading-plan reminder, so ask even if the media card's
-    // once-per-process ask already ran (Android itself stops showing the prompt after two refusals).
-    override fun askNotificationsPermission() {
-        if (Build.VERSION.SDK_INT < 33) { bridge.callOptional(JsEvent.NotificationsResult, PlanReminder.allowed(this)); return }
-        runOnUiThread {
-            notifPermAsked = true
-            val granted = ContextCompat.checkSelfPermission(
-                this, Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (granted) { bridge.callOptional(JsEvent.NotificationsResult, true); return@runOnUiThread }
-            try { notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
-            catch (e: Exception) { Timber.w(e, "notification permission ask failed") }
-        }
-    }
-
-    override fun openNotificationSettings() {
-        runOnUiThread {
-            try {
-                startActivity(
-                    Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
-                )
-            } catch (e: Exception) { Timber.w(e, "notification settings did not open") }
-        }
-    }
-
     /**
      * The WebView is no longer capable of playing once it is torn down. Keep
      * the ViewModel flag and foreground-service notification in lockstep so a
@@ -565,8 +539,6 @@ class MainActivity : AppCompatActivity(), BridgeHost {
         // from ensureNotificationsPermission's API-33 gate.
         notifPermLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             Timber.i("POST_NOTIFICATIONS %s", if (granted) "granted — media card visible" else "denied — media card hidden")
-            // rp-s1: the reading-plan reminder's offer waits on this answer.
-            bridge.callOptional(JsEvent.NotificationsResult, granted)
         }
 
         // System transport (QS media card / lock screen / headset) → the JS

@@ -123,8 +123,6 @@ class BridgeContractTest {
         // src/utils/plan-reminder.js, guarded. JSON in, JSON out.
         "planReminderSet" to 1,
         "planReminderStatus" to 0,
-        "planReminderAsk" to 0,
-        "planReminderSettings" to 0,
         "planReminderOpened" to 0,
         // sy4-3 song votes: called directly (guarded) by utils/song-votes.js, no platform-bridge mirror.
         "queueSongVote" to 1,

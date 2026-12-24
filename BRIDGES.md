@@ -379,10 +379,6 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 - **Setter:** `src/utils/plan-reminder.js` — a reading-plan reminder tapped while the page runs (rp-s1); a cold start reads AppInterface.planReminderOpened instead
 - **Called by:** MainActivity via JsBridge.callOptional (JsEvent.PlanReminderOpen)
 
-### `__votNotificationsResult`
-- **Setter:** `src/utils/plan-reminder.js` — the answer to the notification-permission ask, chained to the previous receiver (prev) and restored after
-- **Called by:** MainActivity via JsBridge.callOptional (JsEvent.NotificationsResult)
-
 ### `__votOpenSharedPassage`
 - **Setter:** `src/hooks/use-shared-passage-link.js` — `installSharedPassageHook`: opens a shared passage link in the running page; returns false when it cannot, so Kotlin reloads instead
 - **Called by:** SharedLink.openInPageJs, evaluated by MainActivity.callWithResult (callWithResult)

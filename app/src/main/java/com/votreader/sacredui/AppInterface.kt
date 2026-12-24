@@ -673,14 +673,6 @@ class AppInterface(
     @JavascriptInterface
     fun planReminderStatus(): String = PlanReminder.status(host.activityContext.applicationContext)
 
-    /** Ask for the notification permission (API 33+); JsEvent.NotificationsResult carries the answer. */
-    @JavascriptInterface
-    fun planReminderAsk() { host.askNotificationsPermission() }
-
-    /** Open the app's notification settings (after a refusal Android stops asking). */
-    @JavascriptInterface
-    fun planReminderSettings() { host.openNotificationSettings() }
-
     /** The plan a reminder tap opened, once; "" when none. */
     @JavascriptInterface
     fun planReminderOpened(): String = PlanReminder.takeOpened(host.activityContext.applicationContext)

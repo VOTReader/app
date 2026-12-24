@@ -2,9 +2,11 @@
    plan-reminder — the page's side of the daily Android reading-plan reminder
    ═══════════════════════════════════════════════════════════════════════
    rp-s1 (reading plans S1, Corbin's call 4A, 2026-10-22): one local
-   notification a day at most across all plans, at a time the reader picks per
-   plan, silent once today is done, quiet after 7 untouched days, off unless
-   the reader says yes. The alarm and the notification are native
+   notification a day at most across all plans, at the time the reader picked
+   per plan, silent once today is done, quiet after 7 untouched days. No screen
+   turns one on any more (Corbin 12-22: "We do not need to send out
+   notifications"); one still on goes on until Change plan turns it off.
+   The alarm and the notification are native
    (PlanReminder.kt) because the reminder must arrive with the app closed; this
    file turns the plan runs into the list the native side keeps, and wraps the
    rest of the bridge.
@@ -13,8 +15,7 @@
    syncPlanReminders(runs) whenever runs change (a tick, pause, resume, a new
    time, a stop, Clear All) and once at boot: the native side decides every
    later day from that list alone. On the web (no AndroidBridge) every call is
-   a quiet no-op and `supported()` is false, so the plan screens offer no reminder
-   (plans2: Remind me shows only where this is true).
+   a quiet no-op and `supported()` is false.
 
    window.AndroidBridge is read at call time (the same direct, guarded pattern
    as snapshot-sink.js); tests pass `bridge`.
@@ -139,31 +140,6 @@ export function reminderStatus(bridge) {
   const b = bridgeOf(bridge);
   if (!b || typeof b.planReminderStatus !== 'function') return null;
   try { return parseStatus(b.planReminderStatus()); } catch (_e) { return null; }
-}
-
-/**
- * Ask for the notification permission (the reader just said yes to a reminder). `onAnswer(allowed)` runs once with
- * the answer. @param {(allowed: boolean) => void} [onAnswer] @param {any} [bridge]
- */
-export function askForReminders(onAnswer, bridge) {
-  const b = bridgeOf(bridge);
-  if (!b || typeof b.planReminderAsk !== 'function') { if (onAnswer) onAnswer(false); return; }
-  if (onAnswer) {
-    const w = /** @type {any} */ (typeof window !== 'undefined' ? window : {});
-    const prev = w.__votNotificationsResult;
-    w.__votNotificationsResult = (/** @type {any} */ granted) => {
-      w.__votNotificationsResult = prev;
-      if (typeof prev === 'function') { try { prev(granted); } catch (_e) { /* the other asker's own */ } }
-      onAnswer(!!granted);
-    };
-  }
-  try { b.planReminderAsk(); } catch (_e) { if (onAnswer) onAnswer(false); }
-}
-
-/** Open the app's notification settings (Android stops asking after two refusals). @param {any} [bridge] */
-export function openReminderSettings(bridge) {
-  const b = bridgeOf(bridge);
-  if (b && typeof b.planReminderSettings === 'function') { try { b.planReminderSettings(); } catch (_e) { /* nothing to open */ } }
 }
 
 /**

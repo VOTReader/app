@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { newRun, tickItem, pauseRun, resumeRun, runStatus } from '../data/plan-engine.js';
 import {
   supported, isReminderTime, lastActive, doneToday, reminderPayload, restUntil, syncPlanReminders, reminderStatus,
-  askForReminders, openReminderSettings, onReminderOpen, _resetForTests,
+  onReminderOpen, _resetForTests,
 } from './plan-reminder.js';
 
 const at = (s, h = 9) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, h, 0); };
@@ -15,21 +15,19 @@ const run3 = (extra = {}) => ({
 });
 
 function fakeBridge(answer = '{"ok":true,"allowed":true,"next":5,"quiet":[]}') {
-  const calls = { set: /** @type {string[]} */ ([]), status: 0, ask: 0, settings: 0, opened: /** @type {string[]} */ ([]) };
+  const calls = { set: /** @type {string[]} */ ([]), status: 0, opened: /** @type {string[]} */ ([]) };
   let pending = '';
   return {
     calls,
     tap(id) { pending = id; },
     planReminderSet(json) { calls.set.push(json); return answer; },
     planReminderStatus() { calls.status++; return '{"ok":true,"allowed":false,"next":0,"quiet":["old"]}'; },
-    planReminderAsk() { calls.ask++; },
-    planReminderSettings() { calls.settings++; },
     planReminderOpened() { const p = pending; pending = ''; calls.opened.push(p); return p; },
   };
 }
 
 beforeEach(() => { _resetForTests(); });
-afterEach(() => { delete window.AndroidBridge; delete window.__votPlanReminderOpen; delete window.__votNotificationsResult; });
+afterEach(() => { delete window.AndroidBridge; delete window.__votPlanReminderOpen; });
 
 describe('isReminderTime', () => {
   it('takes 24 h HH:MM only', () => {
@@ -107,10 +105,6 @@ describe('the bridge', () => {
     expect(supported()).toBe(false);
     expect(syncPlanReminders([run3()])).toBe(null);
     expect(reminderStatus()).toBe(null);
-    let answer = /** @type {boolean | null} */ (null);
-    askForReminders((a) => { answer = a; });
-    expect(answer).toBe(false);
-    openReminderSettings();
     const off = onReminderOpen(() => { throw new Error('no'); });
     off();
   });
@@ -141,22 +135,6 @@ describe('the bridge', () => {
     expect(syncPlanReminders([run3()], { bridge: { planReminderSet: () => { throw new Error('x'); } } })).toBe(null);
     expect(syncPlanReminders([run3()], { bridge: { planReminderSet: () => 'nope' } })).toBe(null);
     expect(reminderStatus({ planReminderSet() {}, planReminderStatus: () => { throw new Error('x'); } })).toBe(null);
-  });
-
-  it('asks for notifications and hands the answer back once, keeping the other listener', () => {
-    const b = fakeBridge();
-    const seen = [];
-    window.__votNotificationsResult = (g) => seen.push('other:' + g);
-    const answers = [];
-    askForReminders((a) => answers.push(a), b);
-    expect(b.calls.ask).toBe(1);
-    window.__votNotificationsResult(true);
-    expect(answers).toEqual([true]);
-    expect(seen).toEqual(['other:true']);
-    window.__votNotificationsResult(false);   // the restored listener only
-    expect(answers).toEqual([true]);
-    openReminderSettings(b);
-    expect(b.calls.settings).toBe(1);
   });
 
   it('opens the tapped plan on a cold start, and on a tap while the page runs, once each', () => {
@@ -243,27 +221,6 @@ describe('tests-9 item 5', () => {
     expect(reminderStatus(statusBridge('"x"'))).toBe(null);
     expect(reminderStatus(statusBridge('{"ok":true,"allowed":true,"next":5}'))).toEqual({ ok: true, allowed: true, next: 5, quiet: [] });
     expect(reminderStatus(statusBridge('{"ok":true,"allowed":true,"next":"abc","quiet":"no"}'))).toEqual({ ok: true, allowed: true, next: 0, quiet: [] });
-  });
-
-  it('askForReminders works without an answer callback, and a throwing ask answers false', () => {
-    const b = fakeBridge();
-    askForReminders(undefined, b);
-    expect(b.calls.ask).toBe(1);
-    let answer = /** @type {boolean | null} */ (null);
-    const throwing = { planReminderSet() {}, planReminderAsk() { throw new Error('x'); } };
-    askForReminders((a) => { answer = a; }, throwing);
-    expect(answer).toBe(false);
-    askForReminders(undefined, throwing); // no callback, no throw out
-  });
-
-  it('askForReminders keeps a non-function previous listener untouched', () => {
-    const b = fakeBridge();
-    window.__votNotificationsResult = 'not-a-function';
-    const answers = [];
-    askForReminders((a) => answers.push(a), b);
-    window.__votNotificationsResult(true);
-    expect(answers).toEqual([true]);
-    expect(window.__votNotificationsResult).toBe('not-a-function');
   });
 
   it('onReminderOpen with nothing pending opens nothing, and a tap with no id opens the kept plan', () => {
