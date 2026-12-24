@@ -301,7 +301,7 @@ function _mayAutoRestore(name, ms) {
   try {
     const prev = localStorage.getItem(AUTO_RESTORE_KEY);
     const last = JSON.parse(prev || 'null');
-    if (last && last.name === name && ms - (+last.at || 0) < AUTO_RESTORE_WINDOW_MS) return null;
+    if (last && last.name === name && Math.abs(ms - (+last.at || 0)) < AUTO_RESTORE_WINDOW_MS) return null;   // a clock set back does not stretch the hour
     localStorage.setItem(AUTO_RESTORE_KEY, JSON.stringify({ name, at: ms }));
     return { prev };
   } catch (_e) { return null; }                  // no storage, no guard: never restore on our own

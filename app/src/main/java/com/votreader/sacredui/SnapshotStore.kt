@@ -36,6 +36,14 @@ import java.util.Locale
  * or no stores) is never listed and never keeps its day in [prune]: as the newest of its
  * day it used to push out the good copy before it. The page walks past one, too.
  *
+ * keep (2026-12-23): a phone's clock can be wrong. The app opened once with the clock at 2030, and
+ * that copy was "the newest" by its name from then on: a storage loss brought the old library in it
+ * back, and the cloud copy stayed at it. So a save writes one more than the highest number there is
+ * at the head of its file, `{"seq":12,...`, and that number says which is newest; copies from before
+ * the numbers come after them, by date, one dated ahead of now last ([snapshots]). A copy whose date
+ * cannot be right takes no day's or week's place from the others ([prune]). The rules are
+ * snapshot-sink.js's (newestFirst, pruneSnapshotNames): change both.
+ *
  * Thread-safe (every entry point is synchronized): bridge calls land on binder
  * threads. Every failure is quiet (false / "" / "[]"), never a throw across the
  * bridge.
@@ -51,6 +59,10 @@ class SnapshotStore(private val dir: File, private val cloud: File = File(dir.pa
         const val KEEP_DAYS = 7
         const val KEEP_WEEKS = 4
         const val MAX_BYTES = 24L * 1024 * 1024
+        internal const val DAY_MS = 86_400_000L
+        /** The first copies were made in October 2026: a clock before this (July 2026) is wrong. */
+        private const val FIRST_MS = 1_782_864_000_000L
+        private val SEQ = Regex("""^\{"seq":(\d{1,15})""")
         private val NAME = Regex("""^snap-(\d{8})-(\d{6})\.json$""")
         private fun stampFormat() = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US)
     }
@@ -75,10 +87,14 @@ class SnapshotStore(private val dir: File, private val cloud: File = File(dir.pa
                 name = "snap-" + stampFormat().format(Date(t)) + ".json"
             }
             val tmp = File(dir, "$name.tmp")
-            writeSynced(tmp) { out -> out.write(bytes) }
+            val seq = (snapshots(nowMs).maxOfOrNull { look(it)?.seq ?: 0L } ?: 0L) + 1
+            writeSynced(tmp) { out ->
+                if (bytes[0] == '{'.code.toByte()) { out.write("{\"seq\":$seq,".toByteArray()); out.write(bytes, 1, bytes.size - 1) }
+                else out.write(bytes)
+            }
             if (!tmp.renameTo(File(dir, name))) { tmp.delete(); return false }
-            prune()
-            cloudCopy()
+            prune(nowMs)
+            cloudCopy(nowMs)
             true
         } catch (e: Exception) {
             Timber.w(e, "snapshot save failed")
@@ -86,14 +102,15 @@ class SnapshotStore(private val dir: File, private val cloud: File = File(dir.pa
         }
     }
 
-    /** `[{name, size, at}]`, newest first; `at` is the time in the name (epoch ms). */
+    /** `[{name, size, at, seq}]`, newest first; `at` is the time in the name (epoch ms), `seq` the number at its head. */
     @Synchronized
-    fun listJson(): String = try {
-        if (!cloudChecked) { cloudChecked = true; cloudTakeBack(); cloudCopy() }
+    fun listJson(nowMs: Long = System.currentTimeMillis()): String = try {
+        if (!cloudChecked) { cloudChecked = true; cloudTakeBack(); cloudCopy(nowMs) }
         val arr = JSONArray()
-        for (f in snapshots()) {
-            if (whole(f) == false) continue          // broken; one unreadable this time is listed (the page walks past it)
-            arr.put(JSONObject().put("name", f.name).put("size", f.length()).put("at", stampOf(f.name)))
+        for (f in snapshots(nowMs)) {
+            val look = look(f)
+            if (look?.whole == false) continue       // broken; one unreadable this time is listed (the page walks past it)
+            arr.put(JSONObject().put("name", f.name).put("size", f.length()).put("at", stampOf(f.name)).put("seq", look?.seq ?: 0L))
         }
         arr.toString()
     } catch (e: Exception) { "[]" }
@@ -132,9 +149,9 @@ class SnapshotStore(private val dir: File, private val cloud: File = File(dir.pa
     }
 
     /** [cloud] = exactly the newest whole snapshot. Quiet on failure: the next save tries again. */
-    private fun cloudCopy() {
+    private fun cloudCopy(nowMs: Long = System.currentTimeMillis()) {
         try {
-            val newest = snapshots().firstOrNull { whole(it) == true } ?: return
+            val newest = snapshots(nowMs).firstOrNull { look(it)?.whole == true } ?: return
             if (!File(cloud, newest.name).isFile) {
                 if (!cloud.isDirectory && !cloud.mkdirs()) return
                 if (!place(newest, cloud, via = dir)) return
@@ -170,12 +187,21 @@ class SnapshotStore(private val dir: File, private val cloud: File = File(dir.pa
         }
     }
 
-    /** Snapshot files, newest first. */
-    private fun snapshots(): List<File> =
-        (dir.listFiles() ?: emptyArray()).filter { NAME.matches(it.name) }.sortedByDescending { it.name }
+    /**
+     * Snapshot files, the one saved last first: by number, then by date, one dated more than a day
+     * ahead last (a day: a flight west turns the local clock back).
+     */
+    private fun snapshots(nowMs: Long): List<File> {
+        val ahead = "snap-" + stampFormat().format(Date(nowMs + DAY_MS)) + ".json"
+        return (dir.listFiles() ?: emptyArray()).filter { NAME.matches(it.name) }
+            .sortedWith(compareByDescending<File> { look(it)?.seq ?: 0L }.thenBy { it.name > ahead }.thenByDescending { it.name })
+    }
 
-    /** [whole]'s verdicts by name, size and time: a named snapshot never changes, so each is read once. */
-    private val verdicts = HashMap<String, Boolean>()
+    /** What one read of a snapshot says: whether the page can restore from it, and its number (0: from before the numbers). */
+    private class Look(val whole: Boolean, val seq: Long)
+
+    /** [look]'s answers by name, size and time: a named snapshot never changes, so each is read once. */
+    private val looks = HashMap<String, Look>()
 
     /**
      * Whether the page can restore from this snapshot: the whole file is one JSON object, read
@@ -184,14 +210,14 @@ class SnapshotStore(private val dir: File, private val cloud: File = File(dir.pa
      * JSON the page cannot). Null when the file could not be read this time: never cached,
      * never a reason to delete. Each file is read once per process.
      */
-    private fun whole(f: File): Boolean? {
+    private fun look(f: File): Look? {
         val key = f.name + ":" + f.length() + ":" + f.lastModified()
-        verdicts[key]?.let { return it }
+        looks[key]?.let { return it }
         val text = try { f.readText(Charsets.UTF_8) } catch (e: Exception) { return null }
-        val ok = StrictSnapshotJson(text).readable()
-        if (verdicts.size > 64) verdicts.clear()
-        verdicts[key] = ok
-        return ok
+        val look = Look(StrictSnapshotJson(text).readable(), SEQ.find(text)?.groupValues?.get(1)?.toLong() ?: 0L)
+        if (looks.size > 64) looks.clear()
+        looks[key] = look
+        return look
     }
 
     private fun stampOf(name: String): Long {
@@ -199,31 +225,55 @@ class SnapshotStore(private val dir: File, private val cloud: File = File(dir.pa
         return try { stampFormat().parse(m.groupValues[1] + "-" + m.groupValues[2])?.time ?: 0L } catch (e: Exception) { 0L }
     }
 
-    /** Keep the newest per day for KEEP_DAYS days, then the newest per week for KEEP_WEEKS weeks. */
-    internal fun prune() {
-        val days = LinkedHashSet<String>()
-        val weeks = LinkedHashSet<String>()
+    /** A day's newest copy: its size, and the larger one kept beside it. */
+    private class Day(var size: Long, var large: File? = null)
+
+    /**
+     * Keep the newest per day for KEEP_DAYS days, then the newest per week for KEEP_WEEKS weeks. In
+     * those days the day's largest stays beside its newest when it holds over a tenth more: what a
+     * loss nobody saw yet, or a restore from the wrong copy, left out. A copy with a date that cannot
+     * be right takes no place: up to KEEP_DAYS of them stay beside the others until all the places
+     * are filled by newer ones.
+     */
+    internal fun prune(nowMs: Long = System.currentTimeMillis()) {
+        val last = if (nowMs < FIRST_MS) Long.MAX_VALUE else nowMs + DAY_MS     // a clock that is behind judges no other copy
+        val days = HashMap<String, Day>()
+        val weeks = HashSet<String>()
+        var daily = 0
+        var wrong = 0
         val cal = Calendar.getInstance(Locale.US)
-        for (f in snapshots()) {
+        for (f in snapshots(nowMs)) {
             // Broken (W9): never this day's keeper; like a leftover .tmp, never a snapshot again.
             // Unreadable this time: never this day's keeper either, and left alone.
-            when (whole(f)) {
+            when (look(f)?.whole) {
                 false -> { Timber.w("snapshot %s is broken; removed", f.name); f.delete(); continue }
                 null -> continue
                 true -> {}
             }
             val day = NAME.find(f.name)!!.groupValues[1]
-            if (day in days) { f.delete(); continue }
-            if (days.size < KEEP_DAYS) { days.add(day); continue }
+            val kept = days[day]
+            if (kept != null) {
+                if (f.length() <= kept.size * 1.1) { f.delete(); continue }
+                kept.large?.delete()
+                kept.large = f
+                kept.size = f.length()
+                continue
+            }
+            val at = stampOf(f.name)
+            if (at < FIRST_MS || at > last) {
+                if (wrong < KEEP_DAYS && weeks.size < KEEP_WEEKS) { wrong++; days[day] = Day(f.length()) } else f.delete()
+                continue
+            }
+            if (daily < KEEP_DAYS) { daily++; days[day] = Day(f.length()); continue }
             // The week is named by the Sunday it starts on (snapshot-sink.js's rule):
             // YEAR + WEEK_OF_YEAR splits the week of Dec 27-31 into two keys.
-            cal.timeInMillis = stampOf(f.name)
+            cal.timeInMillis = at
             cal.set(Calendar.HOUR_OF_DAY, 0)
             cal.add(Calendar.DAY_OF_MONTH, Calendar.SUNDAY - cal.get(Calendar.DAY_OF_WEEK))
             val week = "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.DAY_OF_YEAR)}"
             if (week in weeks || weeks.size >= KEEP_WEEKS) { f.delete(); continue }
             weeks.add(week)
-            days.add(day)
+            days[day] = Day(Long.MAX_VALUE)
         }
         // A save the process died inside leaves a .tmp: never a snapshot, always garbage.
         (dir.listFiles() ?: emptyArray()).filter { it.name.endsWith(".json.tmp") }.forEach { it.delete() }

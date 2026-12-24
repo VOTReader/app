@@ -50,9 +50,16 @@ class DownloadsCopy(private val folder: Folder?) {
 
         fun isCopyName(name: String?): Boolean = name != null && NAME.matches(name)
 
-        /** The copies to delete so the newest [keep] remain. */
-        fun toDelete(entries: List<Entry>, keep: Int = KEEP): List<Entry> =
-            entries.filter { isCopyName(it.name) }.sortedByDescending { it.at }.drop(keep)
+        /** Written while the phone's clock was wrong: dated more than a day ahead of now. */
+        private fun ahead(e: Entry, nowMs: Long) = e.at > nowMs + SnapshotStore.DAY_MS
+
+        /**
+         * The copies to delete so the newest [keep] remain. One dated ahead of now goes first (keep,
+         * 2026-12-23): it held one of the four places until that date came.
+         */
+        fun toDelete(entries: List<Entry>, keep: Int = KEEP, nowMs: Long = System.currentTimeMillis()): List<Entry> =
+            entries.filter { isCopyName(it.name) }
+                .sortedWith(compareBy<Entry> { ahead(it, nowMs) }.thenByDescending { it.at }).drop(keep)
 
         /** The MediaStore Downloads folder on Android 10+, else null (no weekly copy). */
         fun forDevice(resolver: ContentResolver): DownloadsCopy =
@@ -68,7 +75,7 @@ class DownloadsCopy(private val folder: Folder?) {
         if (bytes.size > MAX_BYTES) return false
         return try {
             if (!f.write(fileName(nowMs), bytes)) return false
-            for (e in toDelete(f.list())) f.delete(e.id)
+            for (e in toDelete(f.list(), nowMs = nowMs)) f.delete(e.id)
             true
         } catch (e: Exception) {
             Timber.w(e, "weekly copy failed")
@@ -92,13 +99,16 @@ class DownloadsCopy(private val folder: Folder?) {
         }
     }
 
-    /** `{"supported":bool,"count":n,"newestAt":ms}` for the page (newestAt 0 when there is none). */
+    /**
+     * `{"supported":bool,"count":n,"newestAt":ms}` for the page (newestAt 0 when there is none). One
+     * dated ahead of now is not the newest: the page would take no copy until that date.
+     */
     @Synchronized
-    fun statusJson(): String {
+    fun statusJson(nowMs: Long = System.currentTimeMillis()): String {
         val f = folder ?: return """{"supported":false,"count":0,"newestAt":0}"""
         return try {
             val copies = f.list().filter { isCopyName(it.name) }
-            val newest = copies.maxOfOrNull { it.at } ?: 0L
+            val newest = copies.filterNot { ahead(it, nowMs) }.maxOfOrNull { it.at } ?: 0L
             """{"supported":true,"count":${copies.size},"newestAt":$newest}"""
         } catch (e: Exception) {
             """{"supported":true,"count":0,"newestAt":0}"""

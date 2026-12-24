@@ -224,14 +224,14 @@ export const AUDIO_READERS = Object.freeze({
 });
 
 /**
- * Human label for a reader code, or null when unknown. `hasOwnProperty`, not a
+ * Human label for a reader code, or null when unknown. `Object.hasOwn`, not a
  * bare index: 'toString' is not a reader.
  *
  * @param {unknown} code
  * @returns {string | null}
  */
 export function audioReaderLabel(code) {
-  return (typeof code === 'string' && Object.prototype.hasOwnProperty.call(AUDIO_READERS, code))
+  return (typeof code === 'string' && Object.hasOwn(AUDIO_READERS, code))
     ? AUDIO_READERS[/** @type {keyof typeof AUDIO_READERS} */ (code)]
     : null;
 }
@@ -269,7 +269,7 @@ export function bibleAudioOffered(ed) {
 
 /** Registry entry for a settings.bibleAudio value, or null for 'off'/unknown. */
 export function bibleAudioEdition(setting) {
-  return (typeof setting === 'string' && Object.prototype.hasOwnProperty.call(BIBLE_AUDIO_EDITIONS, setting))
+  return (typeof setting === 'string' && Object.hasOwn(BIBLE_AUDIO_EDITIONS, setting))
     ? BIBLE_AUDIO_EDITIONS[/** @type {keyof typeof BIBLE_AUDIO_EDITIONS} */ (setting)]
     : null;
 }
@@ -358,7 +358,7 @@ const BIBLE_ASSET_STAMPS = Object.freeze({
 /** The stamp entry an asset name carries, or null. Stamps are 5 characters. */
 function _stampOf(asset) {
   const stamp = asset.slice(0, 5);
-  return Object.prototype.hasOwnProperty.call(BIBLE_ASSET_STAMPS, stamp)
+  return Object.hasOwn(BIBLE_ASSET_STAMPS, stamp)
     ? BIBLE_ASSET_STAMPS[stamp] : null;
 }
 

@@ -97,4 +97,18 @@ class DownloadsCopyTest {
         folder.clock = 2000; copy.save("{}", at(2026, 10, 5))
         assertEquals("""{"supported":true,"count":2,"newestAt":2000}""", copy.statusJson())
     }
+
+    // keep (2026-12-23): written while the phone's clock said 2030, it was "the newest" until then: no copy came
+    // after it, and it held one of the four places.
+    @Test fun `a copy dated ahead of now is not the newest, and goes first`() {
+        val folder = FakeFolder()
+        val copy = DownloadsCopy(folder)
+        folder.clock = at(2030, 3, 1); copy.save("{}", folder.clock)
+        assertEquals("""{"supported":true,"count":1,"newestAt":0}""", copy.statusJson(at(2026, 12, 23)))
+        for (week in 0 until 3) { folder.clock = at(2026, 12, 23 + 7 * week); copy.save("{}", folder.clock) }
+        assertEquals(4, folder.files.size)
+        assertEquals("""{"supported":true,"count":4,"newestAt":${at(2027, 1, 6)}}""", copy.statusJson(at(2027, 1, 6)))
+        folder.clock = at(2027, 1, 13); copy.save("{}", folder.clock)
+        assertEquals(listOf(at(2026, 12, 23), at(2026, 12, 30), at(2027, 1, 6), at(2027, 1, 13)), folder.files.map { it.at })
+    }
 }

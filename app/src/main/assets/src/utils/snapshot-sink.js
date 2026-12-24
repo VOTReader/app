@@ -24,11 +24,20 @@
    the newest per day for KEEP_DAYS days plus the newest per week for
    KEEP_WEEKS weeks before those (pruneSnapshotNames - the web side's copy of
    SnapshotStore.prune).
+
+   The date in a name is what the phone's clock said, and a clock can be wrong
+   (keep, 2026-12-23: the app opened once with the clock at 2030, and that copy
+   was "the newest" from then on: after a storage loss the old library in it came
+   back, and the next save of that day replaced the good copy). So which copy is
+   newest is a number: a save writes one more than the highest there is at the
+   head of the file, {"seq":12,... Copies from before the numbers come after
+   them, by date, one dated ahead of now last (newestFirst). A copy whose date
+   cannot be right takes no day's or week's place from the others.
    ═══════════════════════════════════════════════════════════════════════ */
 
 export const KEEP_DAYS = 7;
 export const KEEP_WEEKS = 4;
-const NAME = /^snap-(\d{8})-(\d{6})\.json$/;
+const NAME = /^snap-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)\.json$/;
 /** data-2: the copy saved just before an import writes (`pre-yyyyMMdd-HHmmss.json`). Never listed
  *  with the snapshots (the health check never judges against it) and kept PRE_KEEP_MS. */
 const PRE_NAME = /^pre-(\d{8})-(\d{6})\.json$/;
@@ -39,54 +48,81 @@ export function prunePreImportNames(names, nowMs) {
   return names.filter((n) => PRE_NAME.test(n) && nowMs - snapshotTime(n.replace(/^pre-/, 'snap-')) > PRE_KEEP_MS);
 }
 const OPFS_DIR = 'vot-snapshots';
-
-/** @param {number} n */
-const pad = (n) => String(n).padStart(2, '0');
+const DAY_MS = 86400000;
+/** The number at the head of a copy. */
+const SEQ = /^\{"seq":(\d+)/;
+/** The first copies were made in October 2026: a clock before this is wrong. */
+const FIRST_MS = Date.UTC(2026, 6, 1);
+/** @typedef {{ name: string, at?: number, size?: number, seq?: number }} Copy */
 
 /** `snap-yyyyMMdd-HHmmss.json` for a local time. @param {number} ms */
 export function snapshotName(ms) {
-  const d = new Date(ms);
-  return 'snap-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '.json';
+  const local = new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString();
+  return 'snap-' + local.slice(0, 19).replace(/[-:]/g, '').replace('T', '-') + '.json';
 }
 
 /** The local time a snapshot name carries (epoch ms), or 0. @param {string} name */
 export function snapshotTime(name) {
   const m = NAME.exec(name);
-  if (!m) return 0;
-  const [d, t] = [m[1], m[2]];
-  return new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), +t.slice(0, 2), +t.slice(2, 4), +t.slice(4, 6)).getTime();
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : 0;
 }
 
-/** A week key for a local time (the Sunday it starts on). @param {number} ms */
+/** The week of a local time: its Sunday's midnight. @param {number} ms */
 function weekKey(ms) {
   const d = new Date(ms);
   d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - d.getDay());
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  return d.setDate(d.getDate() - d.getDay());
 }
 
 /**
- * The snapshot names to delete: keep the newest of each of the KEEP_DAYS most
- * recent days that have one, then the newest of each of the KEEP_WEEKS weeks
- * before those. W9: a `broken` one (an empty file a killed save left) never
- * keeps its day - it would push out the good copy before it - and goes.
- * @param {string[]} names @param {Set<string>} [broken]
+ * The copies, the one saved last first: by number, then by date, one dated more than a
+ * day ahead last (a day: a flight west turns the local clock back).
+ * @param {Copy[]} list @param {number} [nowMs]
+ */
+export function newestFirst(list, nowMs = Date.now()) {
+  const ahead = snapshotName(nowMs + DAY_MS);
+  return list.sort((a, b) => (b.seq || 0) - (a.seq || 0) || Number(a.name > ahead) - Number(b.name > ahead) || (a.name < b.name ? 1 : -1));
+}
+
+/**
+ * The names to delete from `list` (newestFirst's order): keep the newest of each of the
+ * KEEP_DAYS most recent days that have one, then the newest of each of the KEEP_WEEKS weeks
+ * before those. In those days the day's largest stays beside its newest when it holds over a
+ * tenth more: what a loss nobody saw yet, or a restore from the wrong copy, left out. A copy
+ * with a date that cannot be right takes no place: up to KEEP_DAYS of them stay beside the
+ * others until all the places are filled by newer ones.
+ * W9: a `broken` one (an empty file a killed save left) never keeps its day - it would push
+ * out the good copy before it - and goes.
+ * @param {Copy[]} list @param {Set<string>} [broken] @param {number} [nowMs]
  * @returns {string[]}
  */
-export function pruneSnapshotNames(names, broken) {
-  const sorted = names.filter((n) => NAME.test(n)).sort().reverse();
-  const days = new Set();
+export function pruneSnapshotNames(list, broken, nowMs = Date.now()) {
+  const last = nowMs < FIRST_MS ? Infinity : nowMs + DAY_MS;      // a clock that is behind judges no other copy
+  /** @type {Map<string, { size: number, large?: string }>} */ const days = new Map();
   const weeks = new Set();
   /** @type {string[]} */ const drop = [];
-  for (const n of sorted) {
-    if (broken && broken.has(n)) { drop.push(n); continue; }
-    const day = /** @type {RegExpExecArray} */ (NAME.exec(n))[1];
-    if (days.has(day)) { drop.push(n); continue; }
-    if (days.size < KEEP_DAYS) { days.add(day); continue; }
-    const wk = weekKey(snapshotTime(n));
-    if (weeks.has(wk) || weeks.size >= KEEP_WEEKS) { drop.push(n); continue; }
-    weeks.add(wk);
-    days.add(day);
+  let daily = 0;
+  let wrong = 0;
+  for (const { name, size = 0 } of list) {
+    const at = snapshotTime(name);
+    const day = name.slice(5, 13);
+    const kept = days.get(day);
+    const wk = weekKey(at);
+    const odd = at < FIRST_MS || at > last;
+    const full = weeks.size >= KEEP_WEEKS;
+    /** @type {string | undefined} */ let goes = name;
+    if (broken && broken.has(name)) { /* goes */ }
+    else if (kept) {
+      if (size > kept.size * 1.1) { goes = kept.large; kept.large = name; kept.size = size; }
+    } else if (odd ? !full && wrong++ < KEEP_DAYS : daily++ < KEEP_DAYS) {
+      days.set(day, { size });
+      goes = '';
+    } else if (!odd && !full && !weeks.has(wk)) {
+      weeks.add(wk);
+      days.set(day, { size: Infinity });
+      goes = '';
+    }
+    if (goes) drop.push(goes);
   }
   return drop;
 }
@@ -101,7 +137,7 @@ function androidSink() {
     list: async () => {
       try {
         const arr = JSON.parse(b.snapshotList() || '[]');
-        return Array.isArray(arr) ? arr.filter((x) => x && NAME.test(x.name)) : [];
+        return Array.isArray(arr) ? newestFirst(arr.filter((x) => x && NAME.test(x.name))) : [];
       } catch (_e) { return []; }
     },
     read: async (/** @type {string} */ name) => { try { return String(b.snapshotRead(name) || ''); } catch (_e) { return ''; } },
@@ -124,40 +160,39 @@ function opfsSink() {
     for await (const key of d.keys()) if (re.test(key)) out.push(key);
     return out;
   };
+  /** Every copy with its size and number, newestFirst; one that cannot be read now is left out. @param {any} d @returns {Promise<Copy[]>} */
+  const copies = async (d) => newestFirst((await Promise.all((await names()).map(async (name) => {
+    try {
+      const f = await (await d.getFileHandle(name)).getFile();
+      const seq = SEQ.exec(await f.slice(0, 40).text());
+      return { name, at: snapshotTime(name), size: f.size, seq: seq ? +seq[1] : 0 };
+    } catch (_e) { return null; }
+  }))).filter((c) => !!c));
   return {
     kind: 'opfs',
     save: async (/** @type {string} */ json) => {
       try {
         const d = await dir();
-        const existing = new Set(await names());
+        const before = await copies(d);
         let ms = Date.now();
         let name = snapshotName(ms);
-        while (existing.has(name)) { ms += 1000; name = snapshotName(ms); }
+        while (before.some((c) => c.name === name)) { ms += 1000; name = snapshotName(ms); }
         const h = await d.getFileHandle(name, { create: true });
         const w = await h.createWritable();
-        await w.write(json);
+        await w.write('{"seq":' + ((before[0] && before[0].seq || 0) + 1) + ',' + json.slice(1));
         await w.close();
         // W9: getFileHandle creates the file empty and close() swaps the bytes in, so a save
         // killed between them (a tab closed mid-leave) leaves an empty one. Older than a
         // minute it is no save still writing in another tab: broken.
-        const all = await names();
-        const broken = new Set();
-        for (const n of all) {
-          try { if (Date.now() - snapshotTime(n) > 60000 && (await (await d.getFileHandle(n)).getFile()).size === 0) broken.add(n); } catch (_e) { /* judged next time */ }
-        }
+        const all = await copies(d);
+        const broken = new Set(all.filter((c) => !c.size && Math.abs(Date.now() - (c.at || 0)) > 60000).map((c) => c.name));
         for (const n of pruneSnapshotNames(all, broken)) { try { await d.removeEntry(n); } catch (_e) { /* next prune */ } }
         return true;
       } catch (_e) { return false; }
     },
     list: async () => {
       try {
-        const d = await dir();
-        const out = [];
-        for (const n of (await names()).sort().reverse()) {
-          const f = await (await d.getFileHandle(n)).getFile();
-          out.push({ name: n, at: snapshotTime(n), size: f.size });
-        }
-        return out;
+        return await copies(await dir());
       } catch (_e) { return []; }
     },
     read: async (/** @type {string} */ name) => {

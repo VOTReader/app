@@ -217,7 +217,7 @@ export const AudioPositionsStore = extendStore(
       if (!url) return;
       if (this._shouldDefer('clearPosition', track)) return;
       const data = _writeableData(this);
-      if (!Object.prototype.hasOwnProperty.call(data.positions, url)) return;
+      if (!Object.hasOwn(data.positions, url)) return;
       delete data.positions[url];
       this._cache = data;
       this._save();

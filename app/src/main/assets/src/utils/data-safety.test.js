@@ -13,7 +13,7 @@ import { StorageHealth } from './storage-health.js';
 import { DataSafety, summarize, score, looksDamaged, mergeForRestore, HEALTH_SKIP_KEY, SKIP_CLEAR_ALL, PROGRESS_RESET_KEY, WEEKLY_OFF_KEY, WEEKLY_FAIL_KEY, WEEKLY_MAX_BYTES, weeklyCopy, weeklyCopyJson } from './data-safety.js';
 import { validateImportEnvelope } from './import-validators.js';
 import { applyImportPayload } from './backup.js';
-import { pruneSnapshotNames, snapshotName, snapshotTime, KEEP_DAYS, KEEP_WEEKS } from './snapshot-sink.js';
+import { pruneSnapshotNames, newestFirst, snapshotName, snapshotTime, KEEP_DAYS, KEEP_WEEKS } from './snapshot-sink.js';
 import { announceLibraryChange, heldByOtherTab } from './other-tabs.js';
 import { createBackupFlow } from './backup-flow.js';
 import { DiagnosticLog } from './diagnostic-log.js';
@@ -204,6 +204,7 @@ describe('restoreMissing(): a merge, never a replace', () => {
 });
 
 describe('pruneSnapshotNames (the web copy of SnapshotStore.prune)', () => {
+  const prune = (names, broken) => pruneSnapshotNames(newestFirst(names.map((name) => ({ name }))), broken);
   it('keeps one per day for 7 days, then one per week for 4 weeks', () => {
     const names = [];
     const d = new Date(2026, 7, 1, 9);
@@ -211,7 +212,8 @@ describe('pruneSnapshotNames (the web copy of SnapshotStore.prune)', () => {
       names.push(snapshotName(d.getTime()), snapshotName(d.getTime() + 8 * 3600000));
       d.setDate(d.getDate() + 1);
     }
-    const keep = names.filter((n) => !pruneSnapshotNames(names).includes(n)).sort().reverse();
+    const drop = prune(names);
+    const keep = names.filter((n) => !drop.includes(n)).sort().reverse();
     expect(keep).toHaveLength(KEEP_DAYS + KEEP_WEEKS);
     expect(new Set(keep.slice(0, 7).map((n) => n.slice(5, 13))).size).toBe(7);
     expect(keep.slice(0, 7).every((n) => n.endsWith('170000.json'))).toBe(true);   // the later save of each day
@@ -224,7 +226,7 @@ describe('pruneSnapshotNames (the web copy of SnapshotStore.prune)', () => {
 
   it('W9: a broken file (a save killed before it wrote) never keeps its day, so the good copy before it stays', () => {
     const names = ['snap-20261001-090000.json', 'snap-20261001-180000.json', 'snap-20261002-090000.json'];
-    expect(pruneSnapshotNames(names, new Set(['snap-20261001-180000.json']))).toEqual(['snap-20261001-180000.json']);
+    expect(prune(names, new Set(['snap-20261001-180000.json']))).toEqual(['snap-20261001-180000.json']);
   });
 });
 

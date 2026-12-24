@@ -41,6 +41,10 @@ class SnapshotStoreTest {
     /** A snapshot's shape: the page always hands over a JSON object with its stores. */
     private fun j(v: String) = """{"app":"VOTReader","stores":{"v":"$v"}}"""
 
+    /** A snapshot as the page handed it over: without the number a save puts at its head. */
+    private fun plain(text: String) = text.replace(Regex("^\\{\"seq\":\\d+,"), "{")
+    private fun read(name: String?) = plain(store.read(name))
+
     private fun names(): List<String> {
         val arr = JSONArray(store.listJson())
         return (0 until arr.length()).map { arr.getJSONObject(it).getString("name") }
@@ -51,7 +55,7 @@ class SnapshotStoreTest {
         assertTrue(store.save(j("2"), at(2026, 10, 2)))
         val n = names()
         assertEquals(listOf("snap-20261002-120000.json", "snap-20261001-120000.json"), n)
-        assertEquals(j("2"), store.read(n[0]))
+        assertEquals(j("2"), read(n[0]))
         assertEquals(at(2026, 10, 2), JSONArray(store.listJson()).getJSONObject(0).getLong("at"))
     }
 
@@ -64,9 +68,9 @@ class SnapshotStoreTest {
 
     @Test fun `read never leaves the directory`() {
         File(dir, "secret.json").writeText("nope")
-        assertEquals("", store.read("../secret.json"))
-        assertEquals("", store.read("snap-20261001-120000.json"))   // absent
-        assertEquals("", store.read(null))
+        assertEquals("", read("../secret.json"))
+        assertEquals("", read("snap-20261001-120000.json"))   // absent
+        assertEquals("", read(null))
     }
 
     @Test fun `two saves in one second both survive the save and the newest wins the day`() {
@@ -75,7 +79,7 @@ class SnapshotStoreTest {
         assertTrue(store.save(j("two"), t))
         // Same day: prune keeps the newest only.
         assertEquals(listOf("snap-20261003-120001.json"), names())
-        assertEquals(j("two"), store.read(names()[0]))
+        assertEquals(j("two"), read(names()[0]))
     }
 
     @Test fun `prune keeps one per day for 7 days, then one per week for 4 weeks`() {
@@ -91,7 +95,7 @@ class SnapshotStoreTest {
         // The newest 7 are 7 distinct consecutive days, each its later (pm) save.
         val days = n.take(7).map { it.substring(5, 13) }
         assertEquals(7, days.toSet().size)
-        assertTrue(n.take(7).all { store.read(it) == j("pm") })
+        assertTrue(n.take(7).all { read(it) == j("pm") })
         // The 4 weekly ones are all older than the daily ones and in distinct weeks.
         assertTrue(n.drop(7).all { it < n[6] })
     }
@@ -140,7 +144,7 @@ class SnapshotStoreTest {
         assertEquals(listOf("snap-20261001-090000.json"), names())
         assertTrue(store.save(j("next"), at(2026, 10, 2)))
         assertEquals(listOf("snap-20261002-120000.json", "snap-20261001-090000.json"), names())
-        assertEquals(j("good"), store.read("snap-20261001-090000.json"))
+        assertEquals(j("good"), read("snap-20261001-090000.json"))
         assertFalse(File(snaps, "snap-20261001-180000.json").exists())   // swept like a leftover .tmp
         assertFalse(File(snaps, "snap-20261001-190000.json").exists())
     }
@@ -151,7 +155,7 @@ class SnapshotStoreTest {
         File(snaps, "snap-20261001-180000.json").writeText("""{"stores":}""")
         assertEquals(listOf("snap-20261001-090000.json"), names())
         assertTrue(store.save(j("next"), at(2026, 10, 2)))
-        assertEquals(j("good"), store.read("snap-20261001-090000.json"))
+        assertEquals(j("good"), read("snap-20261001-090000.json"))
         assertEquals(listOf("snap-20261002-120000.json", "snap-20261001-090000.json"), names())
     }
 
@@ -165,7 +169,7 @@ class SnapshotStoreTest {
         File(snaps, "snap-20261001-220000.json").writeText("""{"stores":{},"stores":null}""")   // JSON.parse keeps the last
         assertEquals(listOf("snap-20261001-090000.json"), names())
         assertTrue(store.save(j("next"), at(2026, 10, 2)))
-        assertEquals(j("good"), store.read("snap-20261001-090000.json"))
+        assertEquals(j("good"), read("snap-20261001-090000.json"))
         assertEquals(listOf("snap-20261002-120000.json", "snap-20261001-090000.json"), names())
     }
 
@@ -177,7 +181,8 @@ class SnapshotStoreTest {
         // A key the page reads as "stores" through an escape, and a later duplicate that fixes an earlier bad one.
         File(File(dir, "snapshots"), "snap-20261001-130000.json").writeText("""{"\u0073tores":{}}""")
         File(File(dir, "snapshots"), "snap-20261002-130000.json").writeText("""{"stores":null,"stores":{"v":1}}""")
-        assertEquals(listOf("snap-20261002-130000.json", "snap-20261001-130000.json", "snap-20261001-120000.json"), names())
+        // (The saved one first: it has a number, the two written here have none.)
+        assertEquals(listOf("snap-20261001-120000.json", "snap-20261002-130000.json", "snap-20261001-130000.json"), names())
     }
 
     @Test fun `a snapshot's bytes are forced to the disk before it takes its name (W9)`() {
@@ -188,7 +193,7 @@ class SnapshotStoreTest {
         assertTrue(store.save(j("a"), at(2026, 10, 1)))
         // The snapshot, then its cloud copy (ds-backup): each synced before it has its name.
         assertEquals(listOf(false to false, true to false), seen)
-        assertEquals(j("a"), store.read(named.name))
+        assertEquals(j("a"), read(named.name))
     }
 
     // A full disk: the write (or its fsync) fails partway. The half-written temp file used to
@@ -204,7 +209,7 @@ class SnapshotStoreTest {
         assertFalse(store.save(j("next"), at(2026, 10, 2)))
         assertEquals(emptyList(), leftoverTmps())
         assertEquals(listOf("snap-20261001-120000.json"), names())
-        assertEquals(j("good"), store.read("snap-20261001-120000.json"))
+        assertEquals(j("good"), read("snap-20261001-120000.json"))
     }
 
     @Test fun `a cloud copy the disk cannot hold leaves no half-written temp file`() {
@@ -225,14 +230,14 @@ class SnapshotStoreTest {
         assertTrue(store.save(j("1"), at(2026, 10, 1)))
         assertTrue(store.save(j("2"), at(2026, 10, 2)))
         assertEquals(listOf("snap-20261002-120000.json"), cloud())
-        assertEquals(j("2"), File(dir, "snapshot-cloud/snap-20261002-120000.json").readText())
+        assertEquals(j("2"), plain(File(dir, "snapshot-cloud/snap-20261002-120000.json").readText()))
     }
 
     @Test fun `a restored phone with only the cloud copy lists and reads it`() {
         File(dir, "snapshot-cloud").mkdirs()
         File(dir, "snapshot-cloud/snap-20261001-120000.json").writeText(j("c"))
         assertEquals(listOf("snap-20261001-120000.json"), names())
-        assertEquals(j("c"), store.read("snap-20261001-120000.json"))
+        assertEquals(j("c"), read("snap-20261001-120000.json"))
     }
 
     @Test fun `snapshots from before the cloud copy seed it with the newest`() {
@@ -264,5 +269,62 @@ class SnapshotStoreTest {
         assertTrue(store.clear())
         assertEquals(emptyList(), cloud())
         assertEquals(emptyList(), names())
+    }
+
+    // keep (2026-12-23): the date in a name is what the phone's clock said, and a clock can be wrong.
+    private fun name(y: Int, m: Int, d: Int) = "snap-%04d%02d%02d-120000.json".format(y, m, d)
+    private fun namesAt(now: Long): List<String> {
+        val arr = JSONArray(store.listJson(now))
+        return (0 until arr.length()).map { arr.getJSONObject(it).getString("name") }
+    }
+
+    @Test fun `a copy saved while the clock said 2030 is not the newest once it is right, nor the cloud copy`() {
+        assertTrue(store.save(j("old"), at(2030, 3, 1)))
+        assertTrue(store.save(j("now"), at(2026, 12, 27)))
+        assertEquals(listOf(name(2026, 12, 27), name(2030, 3, 1)), namesAt(at(2026, 12, 27)))
+        assertEquals(listOf(name(2026, 12, 27)), cloud())
+        assertEquals("""{"seq":2,"app":"VOTReader","stores":{"v":"now"}}""", store.read(name(2026, 12, 27)))
+    }
+
+    @Test fun `a copy saved while the clock said 2015 holds the newest work and is the newest until the next save`() {
+        assertTrue(store.save(j("before"), at(2026, 12, 20)))
+        assertTrue(store.save(j("newest"), at(2015, 1, 1)))
+        assertEquals(listOf(name(2015, 1, 1)), cloud())
+        assertEquals(listOf(name(2015, 1, 1), name(2026, 12, 20)), namesAt(at(2026, 12, 21)))
+        assertTrue(store.save(j("after"), at(2026, 12, 21)))
+        assertEquals(listOf(name(2026, 12, 21), name(2015, 1, 1), name(2026, 12, 20)), namesAt(at(2026, 12, 21)))
+    }
+
+    @Test fun `a phone hit before the numbers - its copy from 2030 ranks last at the first look, in the cloud too`() {
+        val snaps = File(dir, "snapshots").apply { mkdirs() }
+        for (n in listOf(name(2030, 3, 1), name(2026, 12, 26), name(2026, 12, 25))) File(snaps, n).writeText(j(n))
+        File(dir, "snapshot-cloud").mkdirs()
+        File(dir, "snapshot-cloud/" + name(2030, 3, 1)).writeText(j(name(2030, 3, 1)))
+        assertEquals(listOf(name(2026, 12, 26), name(2026, 12, 25), name(2030, 3, 1)), namesAt(at(2026, 12, 27)))
+        assertEquals(listOf(name(2026, 12, 26)), cloud())
+    }
+
+    @Test fun `a copy with a wrong date takes no place from a good one, and goes when newer ones fill all the places`() {
+        val cal = Calendar.getInstance().apply { clear(); set(2026, 9, 1, 12, 0, 0) }
+        repeat(60) { store.save(j("d"), cal.timeInMillis); cal.add(Calendar.DAY_OF_MONTH, 1) }
+        val good = namesAt(cal.timeInMillis)
+        assertEquals(SnapshotStore.KEEP_DAYS + SnapshotStore.KEEP_WEEKS, good.size)
+        for (y in 2000..2019) store.save(j("behind"), at(y, 1, 1))
+        assertEquals(good, namesAt(cal.timeInMillis).filter { it > "snap-2026" })
+        assertEquals(good.size + SnapshotStore.KEEP_DAYS, namesAt(cal.timeInMillis).size)
+        store.save(j("ahead"), at(2030, 3, 1))
+        repeat(80) { store.save(j("d"), cal.timeInMillis); cal.add(Calendar.DAY_OF_MONTH, 1) }
+        val after = namesAt(cal.timeInMillis)
+        assertEquals(emptyList(), after.filter { it > "snap-2028" || it < "snap-2026" })
+        assertEquals(SnapshotStore.KEEP_DAYS + SnapshotStore.KEEP_WEEKS, after.size)
+    }
+
+    @Test fun `the day's largest copy stays beside its newest, for a week`() {
+        assertTrue(store.save(j("x".repeat(200)), at(2026, 11, 2, 9)))
+        assertTrue(store.save(j("small"), at(2026, 11, 2, 10)))
+        assertTrue(store.save(j("small"), at(2026, 11, 2, 11)))
+        assertEquals(listOf("snap-20261102-110000.json", "snap-20261102-090000.json"), names())
+        for (d in 3..9) store.save(j("d"), at(2026, 11, d))
+        assertFalse("snap-20261102-090000.json" in names())
     }
 }

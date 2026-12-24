@@ -753,7 +753,7 @@ function _mergeTracks(b, o, t, stampKey, cap) {
 
 /** The recordings-started count, with the store's lower bound for a pre-counter record. @param {Record<string, any>} x */
 function _plays(x) {
-  return Object.prototype.hasOwnProperty.call(x, 'plays') ? _tally(x.plays) : _arr(x.recent).length;
+  return Object.hasOwn(x, 'plays') ? _tally(x.plays) : _arr(x.recent).length;
 }
 
 /**
@@ -908,11 +908,11 @@ function _sameData(a, b) {
   if (Array.isArray(b)) return false;
   let n = 0;
   for (const k in a) {
-    if (!Object.prototype.hasOwnProperty.call(a, k)) continue;
+    if (!Object.hasOwn(a, k)) continue;
     n++;
-    if (!Object.prototype.hasOwnProperty.call(b, k) || !_sameData(a[k], b[k])) return false;
+    if (!Object.hasOwn(b, k) || !_sameData(a[k], b[k])) return false;
   }
-  for (const k in b) if (Object.prototype.hasOwnProperty.call(b, k)) n--;
+  for (const k in b) if (Object.hasOwn(b, k)) n--;
   return n === 0;
 }
 

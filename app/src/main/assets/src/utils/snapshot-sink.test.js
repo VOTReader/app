@@ -4,7 +4,10 @@
    read refuses names that are no snapshot, a save killed mid-write (an empty file older than a
    minute) is dropped, clear empties the folder, and without writable streams there is no sink. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { snapshotSink, snapshotName, snapshotTime, pruneSnapshotNames, prunePreImportNames, PRE_KEEP_MS, KEEP_DAYS, KEEP_WEEKS } from './snapshot-sink.js';
+import { snapshotSink, snapshotName, snapshotTime, pruneSnapshotNames, newestFirst, prunePreImportNames, PRE_KEEP_MS, KEEP_DAYS, KEEP_WEEKS } from './snapshot-sink.js';
+
+/** What a save at `now` would delete of these names (copies from before the numbers). @param {string[]} names @param {Set<string>} [broken] @param {number} [now] */
+const prune = (names, broken, now) => pruneSnapshotNames(newestFirst(names.map((name) => ({ name })), now), broken, now);
 
 /** One OPFS directory in memory: name -> text. */
 function fakeOpfs() {
@@ -19,7 +22,7 @@ function fakeOpfs() {
     async getFile() {
       const text = this.files.get(this.name);
       if (text == null) throw new Error('NotFoundError');
-      return { size: new TextEncoder().encode(text).length, text: async () => text };
+      return { size: new TextEncoder().encode(text).length, text: async () => text, slice: (/** @type {number} */ a, /** @type {number} */ b) => ({ text: async () => text.slice(a, b) }) };
     }
   }
   const dirHandle = (/** @type {Map<string, string>} */ files) => ({
@@ -74,8 +77,8 @@ describe('the OPFS snapshot sink (web)', () => {
     expect(await sink.save('{"day":2}')).toBe(true);
     const list = await sink.list();
     expect(list.map((x) => x.name)).toEqual([snapshotName(Date.UTC(2026, 9, 21, 12)), snapshotName(Date.UTC(2026, 9, 20, 12))]);
-    expect(list[0].size).toBe('{"day":2}'.length);
-    expect(await sink.read(list[1].name)).toBe('{"day":1}');
+    expect(list[0].size).toBe('{"seq":2,"day":2}'.length);
+    expect(await sink.read(list[1].name)).toBe('{"seq":1,"day":1}');
   });
 
   it('refuses to read a name that is no snapshot, and answers empty for one that is gone', async () => {
@@ -106,6 +109,15 @@ describe('the OPFS snapshot sink (web)', () => {
     await sink.save('{"d":"new"}');
     expect(files().has(killed)).toBe(false);
     expect([...files().values()].every((t) => t.length > 0)).toBe(true);
+  });
+
+  it('a file in the folder that is no snapshot is never pruned', async () => {
+    const sink = snapshotSink();
+    await sink.list();
+    for (let i = 0; i < 20; i++) files().set('snap-bad' + i + '.json', 'x');
+    await sink.save('{"x":1}');
+    expect(files().size).toBe(21);
+    expect(await sink.list()).toHaveLength(1);
   });
 
   it('clear empties the folder and leaves files that are no snapshot', async () => {
@@ -152,7 +164,7 @@ describe('snapshotTime and pruneSnapshotNames (pure helpers)', () => {
     const sunMs = sun.getTime();
     const sundays = [0, 1, 2, 3, 4].map((w) => snapshotName(sunMs + w * 7 * DAY));
     const newestMon = snapshotName(sunMs + 4 * 7 * DAY + DAY);
-    const drop = pruneSnapshotNames([...dayNames, ...sundays, newestMon, 'notes.txt', 'snap-bad.json']);
+    const drop = prune([...dayNames, ...sundays, newestMon]);
     expect(drop.sort()).toEqual([sundays[0], sundays[4]].sort());
     expect(dayNames.length).toBe(KEEP_DAYS);
     expect(KEEP_WEEKS).toBe(4);
@@ -162,10 +174,108 @@ describe('snapshotTime and pruneSnapshotNames (pure helpers)', () => {
     const newest = snapshotName(noon(2026, 9, 26));
     const earlierSameDay = snapshotName(noon(2026, 9, 26) - 3600000);
     const dayBefore = snapshotName(noon(2026, 9, 25));
-    expect(pruneSnapshotNames([newest, earlierSameDay, dayBefore])).toEqual([earlierSameDay]);
-    expect(pruneSnapshotNames([newest, earlierSameDay, dayBefore], new Set([newest]))).toEqual([newest]);
-    expect(pruneSnapshotNames([])).toEqual([]);
-    expect(pruneSnapshotNames(['junk', 'also-junk'])).toEqual([]);
+    expect(prune([newest, earlierSameDay, dayBefore])).toEqual([earlierSameDay]);
+    expect(prune([newest, earlierSameDay, dayBefore], new Set([newest]))).toEqual([newest]);
+    expect(prune([])).toEqual([]);
+  });
+});
+
+describe('copies saved while the clock was wrong', () => {
+  const at = (/** @type {number} */ y, /** @type {number} */ m, /** @type {number} */ d, h = 9) => new Date(y, m, d, h, 0, 0).getTime();
+  const name = (/** @type {number} */ y, /** @type {number} */ m, /** @type {number} */ d, h = 9) => snapshotName(at(y, m, d, h));
+  const ahead = name(2030, 2, 1);
+  /** Save each [time, text] in turn, the clock at that time. @param {any} sink @param {[number, string][]} list */
+  const saves = async (sink, list) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    for (const [ms, text] of list) { vi.setSystemTime(ms); await sink.save(text); }
+  };
+  const names = async (/** @type {any} */ sink) => (await sink.list()).map((/** @type {any} */ x) => x.name);
+
+  it('REPRO: one from 2030 is not the newest once the clock is right: a restore reads the library as it is now', async () => {
+    const sink = snapshotSink();
+    await saves(sink, [[at(2030, 2, 1), '{"old":1}'], [at(2026, 11, 27), '{"now":1}']]);
+    expect(await names(sink)).toEqual([name(2026, 11, 27), ahead]);
+  });
+
+  it('one from 2015 (an empty battery) that holds the newest work is the newest, until the next save', async () => {
+    const sink = snapshotSink();
+    await saves(sink, [[at(2026, 11, 20), '{"before":1}'], [at(2015, 0, 1), '{"newest":1}']]);
+    vi.setSystemTime(at(2026, 11, 21));
+    expect(await names(sink)).toEqual([name(2015, 0, 1), name(2026, 11, 20)]);
+    await sink.save('{"after":1}');
+    expect(await names(sink)).toEqual([name(2026, 11, 21), name(2015, 0, 1), name(2026, 11, 20)]);
+  });
+
+  it('a phone hit before this version: its copy from 2030 ranks last at the first look, and the next save is the newest', async () => {
+    const sink = snapshotSink();
+    await sink.list();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(at(2026, 11, 27));
+    for (const n of [ahead, name(2026, 11, 26), name(2026, 11, 25)]) files().set(n, '{"app":"VOTReader"}');
+    expect(await names(sink)).toEqual([name(2026, 11, 26), name(2026, 11, 25), ahead]);
+    vi.setSystemTime(at(2026, 11, 25, 12));                       // and a clock a little behind now
+    await sink.save('{"work":1}');
+    expect((await names(sink))[0]).toBe(name(2026, 11, 25, 12));
+  });
+
+  it('it takes no place from a good copy, and goes when newer ones have filled all the places', async () => {
+    const sink = snapshotSink();
+    /** @type {[number, string][]} */ const good = [];
+    for (let d = 0; d < 60; d++) good.push([at(2026, 9, 1 + d), '{"d":' + d + '}']);
+    await saves(sink, good);
+    const kept = await names(sink);
+    expect(kept).toHaveLength(KEEP_DAYS + KEEP_WEEKS);
+    for (let y = 2000; y < 2020; y++) await saves(sink, [[at(y, 0, 1), '{"behind":' + y + '}']]);
+    expect((await names(sink)).filter((/** @type {string} */ n) => n > 'snap-2026')).toEqual(kept);
+    expect(await names(sink)).toHaveLength(kept.length + KEEP_DAYS);      // and they never pile up
+    vi.setSystemTime(at(2030, 2, 1)); await sink.save('{"ahead":1}');
+    const dayAfter = Array.from({ length: 80 }, (_, d) => /** @type {[number, string]} */ ([at(2026, 10, 30 + d), '{"n":' + d + '}']));
+    await saves(sink, dayAfter.slice(0, 5));
+    expect(await names(sink)).toContain(ahead);
+    await saves(sink, dayAfter.slice(5));
+    expect((await names(sink)).filter((/** @type {string} */ n) => n > 'snap-2028' || n < 'snap-2026')).toEqual([]);
+    expect(await names(sink)).toHaveLength(KEEP_DAYS + KEEP_WEEKS);
+  });
+
+  it('a flight west (the local day goes back one) changes nothing', async () => {
+    const sink = snapshotSink();
+    await sink.list();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    files().set(name(2026, 11, 24), '{"home":1}');
+    files().set(name(2026, 11, 23), '{"before":1}');
+    vi.setSystemTime(at(2026, 11, 23, 10));
+    expect((await names(sink))[0]).toBe(name(2026, 11, 24));
+  });
+
+  it('the phone app: the same order, whatever its shell lists', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(at(2026, 11, 27));
+    const good = name(2026, 11, 26);
+    /** @type {any} */ (window).AndroidBridge = { snapshotSave: () => true, snapshotList: () => JSON.stringify([{ name: ahead, at: 2, size: 1 }, { name: good, at: 1, size: 1 }]) };
+    expect(await names(snapshotSink())).toEqual([good, ahead]);
+    delete /** @type {any} */ (window).AndroidBridge;
+  });
+});
+
+describe('the day\'s largest copy stays beside its newest', () => {
+  const at = (/** @type {number} */ d, /** @type {number} */ h) => new Date(2026, 10, d, h, 0, 0).getTime();
+  const big = '{"all":"' + 'x'.repeat(200) + '"}';
+
+  it('REPRO: a smaller save later that day does not take the only copy that has everything', async () => {
+    const sink = snapshotSink();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    for (const [h, text] of /** @type {[number, string][]} */ ([[8, '{"early":1}'], [9, big], [10, '{"small":1}'], [11, '{"small":2}']])) { vi.setSystemTime(at(2, h)); await sink.save(text); }
+    expect((await sink.list()).map((x) => x.name)).toEqual([snapshotName(at(2, 11)), snapshotName(at(2, 9))]);
+    for (let d = 3; d < 3 + KEEP_DAYS; d++) { vi.setSystemTime(at(d, 9)); await sink.save('{"d":' + d + '}'); }
+    expect((await sink.list()).map((x) => x.name)).not.toContain(snapshotName(at(2, 9)));      // for a week
+  });
+
+  it('not for a word less', async () => {
+    const sink = snapshotSink();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(at(2, 9)); await sink.save(big);
+    vi.setSystemTime(at(2, 10)); await sink.save(big.replace('xxxxx', ''));
+    expect(await sink.list()).toHaveLength(1);
   });
 });
 
@@ -359,6 +469,6 @@ describe('data-2: the pre-import copy (web)', () => {
     const list = await sink.list();
     expect(list).toHaveLength(1);
     expect(list[0].name).toBe(snapshotName(t0 + 1000));
-    expect(await sink.read(list[0].name)).toBe('{"second":2}');
+    expect(await sink.read(list[0].name)).toBe('{"seq":2,"second":2}');
   });
 });

@@ -225,7 +225,7 @@ export function normalizeAudioLibrary(value) {
   const saved = /** @type {SavedAudioTrack[]} */ (_sortedUniqueTracks(raw.saved, 'savedAt', MAX_SAVED_AUDIO_TRACKS));
   const recent = /** @type {RecentAudioTrack[]} */ (_sortedUniqueTracks(raw.recent, 'playedAt', MAX_RECENT_AUDIO_TRACKS));
 
-  const hasLifetimePlayCount = Object.prototype.hasOwnProperty.call(raw, 'plays');
+  const hasLifetimePlayCount = Object.hasOwn(raw, 'plays');
   const normalizedPlays = _lifetimeCount(raw.plays);
   return {
     v: 1,
@@ -488,7 +488,7 @@ export const AudioLibraryStore = extendStore(
     place(volKey) {
       if (!volKey) return null;
       const data = _readView(this);
-      if (Object.prototype.hasOwnProperty.call(data.places, volKey)) return { ...data.places[volKey] };
+      if (Object.hasOwn(data.places, volKey)) return { ...data.places[volKey] };
       const row = data.recent.find((item) => _volKeyOf(item.key) === volKey);
       if (!row) return null;
       const { key, title, sub, url, readerCode, partLabel, playedAt } = row;
