@@ -4,7 +4,7 @@
    takes on every reading surface: a verse per line, its number and a space,
    footnote digits and icons left out, and the reference on the last line. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, editionOf, sheetReference, quotedPassage, citedLabel, plainText } from './passage-copy.js';
+import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, editionOf, sheetReference, quotedPassage, citedLabel, plainText, markedWords } from './passage-copy.js';
 import { readingBlocksIn } from './reading-range.js';
 
 const V37 = 'On the last day, that great day of the feast, YahuShua stood and cried out, saying, “If anyone thirsts, let him come to Me and drink.';
@@ -183,6 +183,17 @@ describe('passageCopy — letters and poems', () => {
       .toBe('1 A Psalm of David.\nThe LORD is my shepherd;\nI shall not want.\n2 He makes me to lie down in green pastures;\nHe leads me beside the still waters.');
     expect(/** @type {any} */ (passageCopy(range(two, 2, two, two.childNodes.length))).body).toBe('He leads me beside the still waters.');
     expect(plainText(one)).toBe('A Psalm of David.\nThe LORD is my shepherd;\nI shall not want.');
+  });
+
+  it('a mark goes out as the same words selected do: a psalm in its lines, a verse to a line', () => {
+    const mark = (/** @type {string} */ s, id = 'g1') => '<mark data-group-id="' + id + '">' + s + '</mark>';
+    bibleChapter([[1, mark('The LORD is my shepherd;') + '<span class="vl vl-a vl-next"> </span>' + mark('I shall not want.')],
+      [2, mark('He makes me to lie down in green pastures;') + '<span class="vl vl-a vl-next"> </span>He leads me beside the still waters.']], 'psalms:23');
+    const kept = 'The LORD is my shepherd; I shall not want. … He makes me to lie down in green pastures;';
+    expect(markedWords('g1', kept)).toBe('1 The LORD is my shepherd;\nI shall not want.\n2 He makes me to lie down in green pastures;');
+    // Other words than it was made with (a newer mark over its end, another Bible), or not on the page: as it was kept.
+    expect(markedWords('g1', kept + ' He leads me')).toBe(kept + ' He leads me');
+    expect(markedWords('g2', kept)).toBe(kept);
   });
 
   it('a cite written right against the word before it gets the space the page shows as a margin', () => {

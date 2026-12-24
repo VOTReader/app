@@ -568,3 +568,22 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
     isPublic,
   };
 }
+
+/**
+ * A mark's words as its Copy and Share send them, the way a selection of them goes out: a psalm and a poem in their
+ * lines, each verse on its own. That is read off the page, so only while the mark is on it and still stands on the
+ * words it was made with (none of it under a newer mark); else the words as they were kept.
+ * @param {string} groupId @param {string} words
+ * @returns {string}
+ */
+export function markedWords(groupId, words) {
+  const marks = [...document.querySelectorAll('mark[data-group-id]')].filter((m) => m.getAttribute('data-group-id') === groupId);
+  if (!marks.length) return words;
+  const range = document.createRange();
+  range.setStartBefore(marks[0]);
+  range.setEndAfter(marks[marks.length - 1]);
+  const bare = (/** @type {string} */ s) => s.replace(/[^\p{L}\p{N}]+/gu, '');
+  const plain = passageCopy(range, { numbers: false, quote: false });
+  if (!plain || bare(plain.body) !== bare(words)) return words;
+  return /** @type {{ body: string }} */ (passageCopy(range, { quote: false })).body;
+}

@@ -9,7 +9,7 @@ import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { snapshotGroups, offerUndoRemoved, changeMarks } from '../../utils/annotation-undo.js';
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
-import { passageSourceFor } from '../../utils/passage-copy.js';
+import { markedWords, passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -87,7 +87,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const toast = (m) => { if (typeof showToast === 'function') showToast(m); };
   // SHARE1 (Corbin 2026-11-12): a mark's Copy and Share add what Settings > Sharing says, as the selection's do.
   /** @param {'copy' | 'share'} action */
-  const textFor = (action) => sharedText(words, passageSourceFor(markKeys.length > 1 ? [markKeys[0], markKeys[markKeys.length - 1]] : markKeys,
+  const textFor = (action) => sharedText(markedWords(groupId, words), passageSourceFor(markKeys.length > 1 ? [markKeys[0], markKeys[markKeys.length - 1]] : markKeys,
     words.split(' … ').map((l) => l.split(/\s+/))), { action });
   const copy = () => { onClose(); copyToClipboard(textFor('copy')).then((r) => toast(r === 'copied' ? 'Copied' : 'Couldn’t copy')); };
   const share = () => { onClose(); shareText(textFor('share')).then((r) => { if (r === 'copied-instead') toast('Copied'); else if (r === 'failed') toast('Couldn’t share'); }); };

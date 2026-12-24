@@ -6,7 +6,7 @@
 
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 import { shareText, shareLinkSetting, LINK_NAME, offerOtherLink } from './copy-share.js';
-import { passageSourceFor } from './passage-copy.js';
+import { markedWords, passageSourceFor } from './passage-copy.js';
 import { sharedText, canSwapLink } from './share-ending.js';
 
 /** The words a note stands on, as they read on the page.
@@ -21,14 +21,14 @@ export function noteAnchor(note, segs) {
  * reader's own journal sends the words alone (n6-08).
  * A15: the outcome is reported, never swallowed; a refusal points the reader at the note's text, and a share he
  * closed again offers the other link where there is one (ODDS1), as the selection's Share does.
- * @param {{ body?: string, fullText?: string, keys?: string[] }} note
+ * @param {{ groupId?: string, body?: string, fullText?: string, keys?: string[] }} note
  * @param {{ key: string, ann: { text?: string } }[]} segs the note's marks (AnnotationStore.getByGroup)
  */
 export function shareNote(note, segs) {
   const anchor = noteAnchor(note, segs);
   const keys = [...new Set(segs.length ? segs.map((s) => s.key) : note.keys || [])];
   const source = passageSourceFor(keys.length > 1 ? [keys[0], keys[keys.length - 1]] : keys, anchor.split(' … ').map((l) => l.split(/\s+/)));
-  const textFor = (/** @type {'app' | 'site'} */ w) => sharedText(anchor, source, { action: 'share', target: w, note: note.body || '' });
+  const textFor = (/** @type {'app' | 'site'} */ w) => sharedText(markedWords(note.groupId || '', anchor), source, { action: 'share', target: w, note: note.body || '' });
   const which = shareLinkSetting();
   const other = canSwapLink(source, 'share') ? /** @type {'app' | 'site'} */ (which === 'site' ? 'app' : 'site') : null;
   const say = (/** @type {string} */ text, more = {}) => { if (typeof showToast === 'function') showToast({ id: 'vot-toast-copy', className: 'vot-toast', text, ...more }); };
