@@ -341,6 +341,24 @@ describe('what a tap already does stays as it was', () => {
     expect(document.querySelector('.sel-toolbar')).toBeNull();
   });
 
+  it.each([
+    ['a footnote’s number', 'fn-ref', true], ['a note’s icon', 'hl-note-icon', true], ['a cite', 'inline-scrip-ref', true],
+    ['a link’s icon', 'verse-link-icon', false], ['a bookmark’s icon', 'inline-bookmark-icon', false],
+  ])('a hold that began on %s keeps the word it chose when the finger lifts, other words chosen before it or none', (_what, cls, inBlock) => {
+    const icon = <span className={cls} role="button" tabIndex={0} aria-label="It" />;
+    render(<><Reader /><div className="screen-scroll"><span className="verse"><span data-hl-key="letter:a:1">Hold fast{inBlock ? icon : null}</span>{inBlock ? null : icon}</span></div></>);
+    const text = /** @type {Text} */ (/** @type {Element} */ (document.querySelector('[data-hl-key="letter:a:1"]')).firstChild), it = screen.getByRole('button', { name: 'It' });
+    for (const [from, to] of [[0, 4], [5, 9]]) {
+      act(() => { pointer(it, 'pointerdown', 'touch'); vi.advanceTimersByTime(520); });
+      const r = document.createRange(), s = /** @type {Selection} */ (window.getSelection());
+      r.setStart(text, from); r.setEnd(text, to);
+      act(() => { s.removeAllRanges(); s.addRange(r); it.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); vi.advanceTimersByTime(250); });
+      act(() => { pointer(it, 'pointerup', 'touch'); vi.advanceTimersByTime(2000); });
+      expect(words()).toBe('Hold fast'.slice(from, to));
+      expect(sheet()).not.toBeNull();
+    }
+  });
+
   it('closed, the page does not go back from the verse the voice has gone on to', () => {
     const oh = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'));
     Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('sel-toolbar') ? window.innerHeight - 300 : 0; } });

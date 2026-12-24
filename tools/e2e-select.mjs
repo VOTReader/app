@@ -160,7 +160,8 @@ if (presses.bad.length || presses.tried < 20) failed++;
 console.log(`${presses.bad.length || presses.tried < 20 ? 'FAIL' : 'ok  '} ${presses.tried} presses round the footnote numbers, ${presses.bad.length} land elsewhere ${presses.bad.slice(0, 5).join(' | ')}`);
 // A finger that rests where Chrome on Android finds no word (right of the middle of a word's last letter, between two lines, on
 // a number's wide tap area): the word comes under it, and not one pixel changes (hold-aim.js). A Chrome without a phone
-// chooses nothing at a hold, so what is asked is what Chrome would find: the letter under the finger, while it rests.
+// chooses nothing at a hold, so what is asked is what Chrome would find: the letter under the finger, while it rests. On and beside
+// a number the word is then chosen as Chrome does it, and still stands with its sheet once the finger has lifted.
 if (!process.env.SELECT_WEBKIT) {
   const phone = await browser.newPage();
   phone.on('pageerror', (/** @type {any} */ e) => errors.push(String((e && e.message) || e).slice(0, 200)));
@@ -181,11 +182,24 @@ if (!process.env.SELECT_WEBKIT) {
     const b = r.getClientRects()[0];
     return !!b && y >= b.top && y <= b.bottom;
   };
+  /** What Chrome on Android then does: it chooses the word there, and sends its menu event. */
+  const chooses = (/** @type {number} */ x, /** @type {number} */ y) => {
+    const c = /** @type {any} */ (document).caretPositionFromPoint(x, y), t = c.offsetNode.data, r = document.createRange(), s = /** @type {Selection} */ (getSelection());
+    r.setStart(c.offsetNode, t.slice(0, c.offset).search(/\p{L}*$/u)); r.setEnd(c.offsetNode, c.offset + /^\p{L}*/u.exec(t.slice(c.offset))[0].length);
+    s.removeAllRanges(); s.addRange(r);
+    /** @type {Element} */ (document.elementFromPoint(x, y)).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+    return String(r);
+  };
   for (const [name, where] of [['a letter', 'letter:death-and-awakening:3'], ['the Bible', 'bible:john:3:16']]) {
     await phone.goto(url + '?p=' + encodeURIComponent(where), { waitUntil: 'load' });
     await phone.waitForSelector('.pager-page.is-active [data-hl-key]', { timeout: 60000 });
     await sleep(3500);
-    await phone.evaluate(() => { /** @type {any} */ (document.querySelector('.pager-page.is-active .screen-scroll')).scrollTop = 1500; });
+    // Where the most footnote numbers show; the Bible has none.
+    await phone.evaluate(() => {
+      const col = /** @type {HTMLElement} */ (document.querySelector('.pager-page.is-active .screen-scroll')), at = [...col.querySelectorAll('.fn-ref')].map((n) => n.getBoundingClientRect().top + col.scrollTop - 200);
+      const shown = (/** @type {number} */ y) => at.filter((n) => n >= y && n < y + innerHeight - 300).length;
+      col.scrollTop = at.length ? at.reduce((a, b) => (shown(b) > shown(a) ? b : a)) : 1500;
+    });
     await sleep(1200);
     const places = await phone.evaluate(() => {
       const col = /** @type {Element} */ (document.querySelector('.pager-page.is-active .screen-scroll')), w = document.createTreeWalker(col, NodeFilter.SHOW_TEXT), r = document.createRange();
@@ -200,24 +214,26 @@ if (!process.env.SELECT_WEBKIT) {
           if (shows(q)) { ends.push({ x: q.left + q.width * 0.85, y: (q.top + q.bottom) / 2 }); gaps.push({ x: q.left - 2, y: q.bottom + 1.5 }); }
         }
       }
-      for (const n of col.querySelectorAll('.fn-ref')) { const q = n.getBoundingClientRect(); if (shows(q)) nums.push({ x: q.left - 9, y: q.top + q.height / 2 + 4 }); }
+      for (const n of col.querySelectorAll('.fn-ref')) { const q = n.getBoundingClientRect(); if (shows(q)) nums.push({ x: q.left - 9, y: q.top + q.height / 2 + 4, num: 1 }, { x: q.left + q.width / 2, y: q.top + q.height / 2, num: 1 }); }
       const some = (/** @type {any[]} */ a, /** @type {number} */ k) => a.filter((_, i) => i % Math.max(1, Math.floor(a.length / k)) === 0).slice(0, k);
-      return [...some(ends, 8), ...some(gaps, 4), ...some(nums, 3)];
+      return [...some(ends, 8), ...some(gaps, 4), ...nums.slice(0, 8)];
     });
     const bad = /** @type {string[]} */ ([]); let without = 0;
-    for (const { x, y } of places) {
+    for (const { x, y, num } of places) {
       if (!await phone.evaluate(finds, x, y)) without++;
       const before = await picture();
       const held = hand.send('Input.synthesizeTapGesture', { x, y, duration: 1500, tapCount: 1, gestureSourceType: 'touch' });
       await sleep(450);
       const word = await phone.evaluate(finds, x, y), same = before.equals(await shot());
-      await held; await sleep(150);
+      const chosen = word && num ? await phone.evaluate(chooses, x, y) : '';
+      await held; await sleep(chosen ? 900 : 150);
+      const kept = !chosen || await phone.evaluate((/** @type {string} */ w) => String(getSelection()) === w && !!document.querySelector('.sel-toolbar'), chosen);
       const left = await phone.evaluate(() => !!document.getElementById('hold-aim'));
-      if (!word || left || !same) bad.push(`${Math.round(x)},${Math.round(y)}:${word ? '' : ' no word'}${left ? ' something is left behind' : ''}${same ? '' : ' the picture changed'}`);
+      if (!word || left || !same || !kept) bad.push(`${Math.round(x)},${Math.round(y)}:${word ? '' : ' no word'}${left ? ' something is left behind' : ''}${same ? '' : ' the picture changed'}${kept ? '' : ' its lift lets the word go'}`);
       await phone.evaluate(() => { const s = getSelection(); if (s) s.removeAllRanges(); });
-      await sleep(500);
+      await sleep(chosen ? 1500 : 500);   // the page goes back from where the sheet had moved it
     }
-    const good = !bad.length && places.length >= 10 && without > 4;
+    const good = !bad.length && places.length >= 10 && without > 4 && (name !== 'a letter' || places.filter((p) => p.num).length > 5);
     if (!good) failed++;
     console.log(`${good ? 'ok  ' : 'FAIL'} a finger resting in ${name}: ${places.length} places, ${without} without a word for Chrome, ${bad.length} of them left so or changed ${bad.slice(0, 6).join(' | ')}`);
   }

@@ -967,6 +967,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     let mayChoose = true;
     // A touch that is no tap: it stopped a rolling page, was a second finger, or rested. Its click comes just after the lift.
     let noTap = false, refusedAt = -Infinity;
+    let offWords = false;   // the press is on a button of the page, and words stood chosen before it
     let mouseHeld = false;   // a mouse dragging over words while the sheet stays up: it comes back once let go
     let lastClick = -Infinity;
     let nativeTimer = /** @type {any} */ (null);
@@ -1037,8 +1038,10 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       mouseHeld = handRef.current === 'mouse';
       mayChoose = choosing();
       if (mayChoose) return;
-      const held = window.getSelection();
-      mayChoose = !visibleRef.current && !(held && !held.isCollapsed) && !otherSheetOpen();
+      const sel = window.getSelection(), held = !!sel && !sel.isCollapsed;
+      mayChoose = !visibleRef.current && !held && !otherSheetOpen();
+      // A button of the page, with words chosen before it. (One in the text itself, a footnote's number or an icon, is where a hold may begin.)
+      offWords = held && e.target instanceof Element && !!e.target.closest('button, a, [role="button"]') && !e.target.closest('[data-hl-key], .verse, .verse-line');
       tapTargetRef.current = e.target;
       tapPosRef.current = { x: e.clientX || 0, y: e.clientY || 0 };
       pointerDownTime = performance.now();
@@ -1067,7 +1070,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       }
       if (stillTimer) clearTimeout(stillTimer);
       // A button does not take the words away as a tap on the page does: raised again, the sheet lay over what it had opened.
-      if (!isCollapsed && tapTarget instanceof Element && tapTarget.closest('button, a, [role="button"]')) { putAway(); return; }
+      if (!isCollapsed && offWords && Math.hypot(pos.x - tapPosRef.current.x, pos.y - tapPosRef.current.y) <= MAX_TAP_DISTANCE_PX) { putAway(); return; }
       stillTimer = setTimeout(() => showWhenStill(STILL_WAITS), 150);
     };
 
