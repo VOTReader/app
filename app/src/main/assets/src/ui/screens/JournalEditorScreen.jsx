@@ -20,6 +20,7 @@ import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
+import { JRN_MARKS, jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
 
 var JOURNAL_DRAFT_KEY = 'vot-journal-draft';
 /** After 'Not saved', how often and how long the chip looks for the store's own retry (its schedule ends by ~2 min). */
@@ -167,6 +168,24 @@ function _jrnDragTrace(msg) {
   } catch (_e) { /* ignore */ }
 }
 
+/** A part that carries marks, while nobody writes in it: its words as they are read, not "**grace** {{ref:John 1:16}}". A tap
+ *  puts the caret at that word, and the part shows its text with the signs. A screen reader has the field itself. */
+function DrawnWords({ text }) {
+  return (
+    <div className="jrn-drawn" aria-hidden="true" onClick={function(e) {
+      var box = e.currentTarget, field = box.parentNode.querySelector('textarea'), at = text.length;
+      var hit = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+      if (hit && box.contains(hit.startContainer)) {
+        var before = document.createRange();
+        before.setStart(box, 0); before.setEnd(hit.startContainer, hit.startOffset);
+        at = jrnRawCaret(text, before.toString().length);
+      }
+      field.focus({ preventScroll: true });
+      field.setSelectionRange(at, at);
+    }}>{jrnRenderInline(text, { still: true })}</div>
+  );
+}
+
 export function JournalEditorScreen(props) {
   var useState = React.useState;
   var useEffect = React.useEffect;
@@ -260,6 +279,7 @@ export function JournalEditorScreen(props) {
   // id-datasafe2 161: { idx, start, end } while a text block holds a selection;
   // it brings the slim B / I / Scripture row under that block.
   const [fmtSel, setFmtSel] = useState(null);
+  const [writing, setWriting] = useState('');   // the part the caret is in: it alone shows the signs of its marks
   // The page is for writing: a part's handle and × show only while the reader arranges the parts (the bar's ⋯).
   const [arranging, setArranging] = useState(false);
   useModalRegistry({ id: 'journal-arrange', dismiss: function() { setArranging(false); }, active: arranging });
@@ -1001,12 +1021,13 @@ export function JournalEditorScreen(props) {
   // the order they were added. An empty paragraph is where the writing goes on: that one stays below it.
   function insertBlockBelow(block) {
     var writesHere = block.type === 'p';   // a new paragraph is where the caret goes next
-    var info = activeTextareaRef.current;
-    var put = putBelowRef.current;
-    var idx = info && info.idx != null ? info.idx : -1;
-    var caret = info ? (info.caret != null ? info.caret : (info.el ? info.el.selectionStart : 0)) : 0;
     var tailId = JournalHelpers.blockId();
     setBlocks(function(arr) {
+      // Read here, not before: of two photos put in at once the second must see where the first one went.
+      var info = activeTextareaRef.current;
+      var put = putBelowRef.current;
+      var idx = info && info.idx != null ? info.idx : -1;
+      var caret = info ? (info.caret != null ? info.caret : (info.el ? info.el.selectionStart : 0)) : 0;
       var next = arr.slice();
       var focusTarget; // { id, caret } for the post-render focus effect
       if (idx >= 0 && idx < next.length) {
@@ -1236,7 +1257,7 @@ export function JournalEditorScreen(props) {
     trackCaret(idx, e.target);
     // Focus moving onto the B / I / Scripture row keeps it; anywhere else ends it.
     var to = e.relatedTarget;
-    if (!fmtPressRef.current && !(to && to.closest && to.closest('.jrn-fmt-row'))) setFmtSel(null);
+    if (!fmtPressRef.current && !(to && to.closest && to.closest('.jrn-fmt-row'))) { setFmtSel(null); setWriting(''); }
     commitSave();
   }
 
@@ -1278,6 +1299,7 @@ export function JournalEditorScreen(props) {
   }
   function focusTextarea(idx, el) {
     activeTextareaRef.current = { idx: idx, el: el, caret: el ? el.selectionStart : 0 };
+    setWriting(blocks[idx].id);
   }
 
   // ─── Writing across parts ───────────────────────────────────
@@ -1432,6 +1454,7 @@ export function JournalEditorScreen(props) {
     // paragraph goes by its own Backspace. A photo, a voice note or a card keeps its ×. Arranging shows every × and handle.
     var isText = b.type === 'p' || b.type === 'h2' || b.type === 'quote';
     var textDeleteUI = arranging && (blocks.length > 1 || b.text || b.cite) ? blockDeleteUI(idx) : null;
+    var drawn = isText && b.id !== writing && (b.text || '').search(JRN_MARKS) >= 0;
     var common = {
       key: b.id,
       className: 'jrn-block jrn-block-edit' + (isText ? ' is-text' : '') + (idx === dragIdx ? ' dragging' : ''),
@@ -1452,7 +1475,8 @@ export function JournalEditorScreen(props) {
       var invites = idx === 0 ? 'Start writing…' : b.type === 'h2' ? 'Heading' : 'Keep writing…';
       return (
         <div {...common}>
-          <div className={'jrn-grow ' + (b.type === 'h2' ? 'jrn-grow-h2' : 'jrn-grow-p')} data-rep={b.text || invites}>
+          <div className={'jrn-grow ' + (b.type === 'h2' ? 'jrn-grow-h2' : 'jrn-grow-p') + (drawn ? ' is-drawn' : '')} data-rep={b.text || invites}>
+            {drawn ? <DrawnWords text={b.text} /> : null}
             <textarea
               className={'jrn-block-textarea' + (b.type === 'h2' ? ' h2' : '')}
               rows={1}
@@ -1478,7 +1502,8 @@ export function JournalEditorScreen(props) {
       return (
         <div {...common}>
           <div className="jrn-block-quote">
-            <div className="jrn-grow jrn-grow-quote" data-rep={b.text || ''}>
+            <div className={'jrn-grow jrn-grow-quote' + (drawn ? ' is-drawn' : '')} data-rep={b.text || ''}>
+              {drawn ? <DrawnWords text={b.text} /> : null}
               <textarea
                 rows={1}
                 value={b.text || ''}

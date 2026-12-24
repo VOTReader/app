@@ -75,6 +75,10 @@
   R('.jrn-grow::after { content: attr(data-rep) " "; visibility: hidden; pointer-events: none; }');
   R('.jrn-grow::after, .jrn-grow > textarea { grid-area: 1 / 1 / 2 / 2; font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: pre-wrap; overflow-wrap: break-word; box-sizing: border-box; width: 100%; min-width: 0; border: none; margin: 0; padding: 0; overflow: hidden; }');
   R('.jrn-grow > textarea { resize: none; }');
+  R('.jrn-grow.is-drawn::after { display: none; }');
+  R('.jrn-grow.is-drawn > textarea { opacity: 0; }');
+  R('.jrn-drawn { grid-area: 1 / 1 / 2 / 2; position: relative; z-index: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: break-word; color: var(--text-1); cursor: text; }');
+  R('.jrn-grow-h2 > .jrn-drawn { color: var(--label); }');
   R('.jrn-grow-p { font-family: var(--font-body); font-size: calc(var(--fs-16) * 1.1875); line-height: 1.53; margin: 4px 0; }');
   R('.jrn-grow-h2 { font-family: var(--font-ui); font-size: var(--fs-18); font-weight: 500; text-transform: uppercase; letter-spacing: var(--track-label); margin: 18px 0 4px; }');
   R('.jrn-grow-quote { font-family: var(--font-body); font-style: italic; font-size: var(--fs-16); line-height: 1.6; }');

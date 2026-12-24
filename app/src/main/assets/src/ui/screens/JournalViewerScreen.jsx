@@ -23,14 +23,34 @@ function jrnInteractiveProps(activate, role) {
   };
 }
 
+/** The marks an entry's text can carry: **bold**, _italic_, {{ref:John 3:16}} and [[letter:...]]. */
+export const JRN_MARKS = /\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
+
+/** Where a place in the drawn words stands in the text itself, the signs of the marks before it counted in.
+ *  @param {string} text @param {number} drawn */
+export function jrnRawCaret(text, drawn) {
+  var last = 0;
+  for (var m of text.matchAll(JRN_MARKS)) {
+    if (drawn <= m.index - last) break;
+    drawn -= m.index - last;
+    var said = m[1] || m[2] || (m[3] || m[5]).trim();
+    last = m.index + m[0].length;
+    if (drawn <= said.length) return m.index + m[0].indexOf(said) + drawn;
+    drawn -= said.length;
+  }
+  return Math.min(text.length, last + drawn);
+}
+
+/** @param {string} text @param {any} [callbacks]  `still`: only drawn, nothing in it can be tapped (the editor) */
 export function jrnRenderInline(text, callbacks) {
   if (!text) return null;
   callbacks = callbacks || {};
+  var tapped = callbacks.still ? function() { return null; } : jrnInteractiveProps;
   var nodes = [];
   var keyCounter = 0;
   /** @param {string} t the plain words: a place written in them opens too */
   var words = function(t) { return callbacks.onWrittenRef ? <WrittenRefs key={'i' + (keyCounter++)} text={t} onRef={callbacks.onWrittenRef} /> : t; };
-  var re = /\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
+  var re = new RegExp(JRN_MARKS);
   var last = 0;
   var m;
   while ((m = re.exec(text)) !== null) {
@@ -66,7 +86,7 @@ export function jrnRenderInline(text, callbacks) {
             <span
               key={'i' + (keyCounter++)}
               className="jrn-inline-ref"
-              {...jrnInteractiveProps((function(rr) { return function() { callbacks.onScriptureRef && callbacks.onScriptureRef(rr); }; })(part.ref), 'link')}
+              {...tapped((function(rr) { return function() { callbacks.onScriptureRef && callbacks.onScriptureRef(rr); }; })(part.ref), 'link')}
             >
               {body}
             </span>
@@ -84,7 +104,7 @@ export function jrnRenderInline(text, callbacks) {
           <span
             key={'i' + (keyCounter++)}
             className="jrn-inline-ref"
-            {...jrnInteractiveProps((function(rr) { return function() { callbacks.onScriptureRef && callbacks.onScriptureRef(rr); }; })(soleRef), 'link')}
+            {...tapped((function(rr) { return function() { callbacks.onScriptureRef && callbacks.onScriptureRef(rr); }; })(soleRef), 'link')}
           >
             {ref}
           </span>
@@ -108,7 +128,7 @@ export function jrnRenderInline(text, callbacks) {
         <span
           key={'i' + (keyCounter++)}
           className={'jrn-inline-' + kind}
-          {...jrnInteractiveProps((function(k, d) { return function() { callbacks.onInlineLink && callbacks.onInlineLink(k, d); }; })(kind, data), 'link')}
+          {...tapped((function(k, d) { return function() { callbacks.onInlineLink && callbacks.onInlineLink(k, d); }; })(kind, data), 'link')}
         >
           {label}
         </span>

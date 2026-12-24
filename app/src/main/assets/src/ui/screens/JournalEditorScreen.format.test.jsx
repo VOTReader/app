@@ -9,6 +9,7 @@ import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'Indexed
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, act, cleanup } from '@testing-library/react';
 import { JournalEditorScreen } from './JournalEditorScreen.jsx';
+import { jrnRawCaret } from './JournalViewerScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
@@ -111,5 +112,40 @@ describe('JournalEditorScreen — B / I / Scripture row (id-datasafe2 161)', () 
     expect(row()).not.toBeNull();
     act(() => { fireEvent.blur(ta, { relatedTarget: document.body }); });
     expect(row()).toBeNull();
+  });
+});
+
+describe('JournalEditorScreen: marks are drawn until the part is written in', () => {
+  const TEXT = 'Read: **grace upon** and {{ref:John 1:16}}, _nothing_ of mine';
+  const drawn = () => document.querySelector('.jrn-drawn');
+
+  it('at rest the words stand as they are read, for the eyes alone; with the caret in it the part shows its text', () => {
+    const ta = openEntry(TEXT);
+    expect(drawn().textContent).toBe('Read: grace upon and John 1:16, nothing of mine');
+    expect(drawn().getAttribute('aria-hidden')).toBe('true');
+    expect(drawn().querySelector('[tabindex], [role]')).toBeNull();
+    act(() => ta.focus());
+    expect(drawn()).toBeNull();
+    expect(ta.value).toBe(TEXT);
+    act(() => ta.blur());
+    expect(drawn()).not.toBeNull();
+  });
+
+  it('a tap on the drawn words brings the caret, and words without marks are only the field', () => {
+    const ta = openEntry(TEXT);
+    act(() => { fireEvent.click(drawn()); });
+    expect(document.activeElement).toBe(ta);
+    cleanup();
+    openEntry('two * three _ four');
+    expect(drawn()).toBeNull();
+  });
+
+  it('a place in the drawn words is the same letter in the text', () => {
+    const words = 'Read: grace upon and John 1:16, nothing of mine';
+    for (const w of ['Read', 'upon', 'and', 'John', '1:16', 'nothing', 'mine']) {
+      const at = jrnRawCaret(TEXT, words.indexOf(w) + 1);
+      expect(TEXT.slice(at - 1).startsWith(w), w).toBe(true);
+    }
+    expect(jrnRawCaret(TEXT, 999)).toBe(TEXT.length);
   });
 });
