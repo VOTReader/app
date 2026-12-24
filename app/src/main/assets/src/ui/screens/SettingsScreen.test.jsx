@@ -2050,6 +2050,18 @@ describe('Your Data: the last backup and the automatic snapshots (datasafe 10-05
     expect(restoreMissing).toHaveBeenCalledWith({ pick: copies[1] });
   });
 
+  it('the copy from before a restore says so in the list', async () => {
+    const copies = [{ name: 'b', at: new Date(2026, 11, 24, 8, 5).getTime(), size: 5 }, { name: 'pre', at: new Date(2026, 11, 24, 4, 24).getTime(), size: 7, before: true }];
+    /** @type {any} */ (globalThis).DataSafety = { status: async () => ({ where: 'browser', count: 2, newestAt: copies[0].at, copies }), restoreMissing: vi.fn(async () => true) };
+    renderSettings();
+    await waitFor(() => expect(document.body.textContent).toContain('2 copies'));
+    fireEvent.click([...document.querySelectorAll('button')].find((b) => b.textContent === 'Restore'));
+    const rows = [...document.querySelector('[role="dialog"]').querySelectorAll('[role="radio"]')].map((b) => b.textContent);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).not.toContain('Before');
+    expect(rows[1]).toContain('Before you restored a backup');
+  });
+
   it('shows the weekly copy in Downloads with a calm off switch (dl-weekly)', async () => {
     let on = true;
     /** @type {any} */ (globalThis).DataSafety = {

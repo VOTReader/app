@@ -39,7 +39,8 @@ export const KEEP_DAYS = 7;
 export const KEEP_WEEKS = 4;
 const NAME = /^snap-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)\.json$/;
 /** data-2: the copy saved just before an import writes (`pre-yyyyMMdd-HHmmss.json`). Never listed
- *  with the snapshots (the health check never judges against it) and kept PRE_KEEP_MS. */
+ *  with the snapshots (the health check never judges against it) and kept PRE_KEEP_MS. The reader can pick it
+ *  in Your data (data-safety.js status). */
 const PRE_NAME = /^pre-(\d{8})-(\d{6})\.json$/;
 export const PRE_KEEP_MS = 7 * 86400000;
 
@@ -196,7 +197,7 @@ function opfsSink() {
       } catch (_e) { return []; }
     },
     read: async (/** @type {string} */ name) => {
-      if (!NAME.test(String(name))) return '';
+      if (!NAME.test(String(name)) && !PRE_NAME.test(String(name))) return '';
       try { return await (await (await dir()).getFileHandle(name)).getFile().then((f) => f.text()); } catch (_e) { return ''; }
     },
     clear: async () => {
@@ -219,8 +220,14 @@ function opfsSink() {
         return true;
       } catch (_e) { return false; }
     },
-    /** data-2: the pre-import copies, newest first. */
-    listPreImport: async () => { try { return (await names(PRE_NAME)).sort().reverse(); } catch (_e) { return []; } },
+    /** data-2: the pre-import copies, newest first. @returns {Promise<Copy[]>} */
+    listPreImport: async () => {
+      try {
+        const d = await dir();
+        return await Promise.all((await names(PRE_NAME)).sort().reverse().map(async (name) => (
+          { name, at: snapshotTime(name.replace(/^pre-/, 'snap-')), size: (await (await d.getFileHandle(name)).getFile()).size })));
+      } catch (_e) { return []; }
+    },
   };
 }
 

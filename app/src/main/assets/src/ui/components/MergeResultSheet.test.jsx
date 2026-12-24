@@ -108,6 +108,12 @@ describe('a Replace\'s result', () => {
     expect(toast.mock.calls[0][0].text).toBe('Undone. This phone is back as it was.');
     delete g.showToast; delete g.IDBAdapter; delete g.JournalMediaStore;
   });
+  it('says where what he had still is, when a copy of it was kept', async () => {
+    await saveMergeUndo({ token: 'r1', at: Date.now(), names: [], pre: {}, mediaBefore: [], votes: null, kind: 'replace' });
+    localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ ...R, kept: true }));
+    render(<MergeResultSheet />);
+    expect(await screen.findByText('Undo puts everything back as it was. Once this is closed, that is no longer possible. What you had stays in Your data for a week, under Automatic copies.')).toBeTruthy();
+  });
   // lw-data-26 (main CI red 5334dc773): the sheet showed at mount and its Undo only after the boot's lock and copy
   // reads, so for a moment it read 'Done' alone (a cut-off try: "The copy to undo it with is gone"). It shows once checked.
   it('lw-data-26: the sheet first shows with its Undo already in it, never without it while the copy is read', async () => {
@@ -156,7 +162,7 @@ describe('MergeResultSheet', () => {
     expect(screen.getByText('Added 2 notes.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' }).className).toMatch(/\bis-primary\b/);
     await screen.findByRole('button', { name: 'Undo' });
-    expect(screen.getByText('Undo puts everything back as it was. After Done, that is no longer possible.')).toBeTruthy();   // Done drops the copy: said before it is tapped
+    expect(screen.getByText('Undo puts everything back as it was. Once this is closed, that is no longer possible.')).toBeTruthy();   // any way of closing it drops the copy, not only Done
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done' })); });
     expect(localStorage.getItem(MERGE_RESULT_KEY)).toBeNull();
     await vi.waitFor(async () => expect(await readMergeUndo()).toBeNull());
@@ -168,7 +174,7 @@ describe('MergeResultSheet', () => {
     render(<MergeResultSheet />);
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
-    expect(screen.queryByText(/After Done/)).toBeNull();
+    expect(screen.queryByText(/Once this is closed/)).toBeNull();
   });
   it('merge-2: Undo tapped while this page holds the backup lock for 300 ms still lands, the button saying it is working', async () => {
     await saveMergeUndo(copy);

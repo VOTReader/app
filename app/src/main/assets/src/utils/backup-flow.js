@@ -893,10 +893,11 @@ export function createBackupFlow(ctx) {
         } catch (_e) { /* no sheet: the restore stands */ }
       };
 
+      let kept = false;
       // data-2: keep the library as it is now before the first write: the snapshot the import's
       // reload takes would otherwise be today's only copy, and this one would be pruned for it.
       if (typeof DataSafety !== 'undefined' && typeof DataSafety.savePreImport === 'function') {
-        try { await DataSafety.savePreImport(); } catch (_e) { /* best effort: the import goes on */ }
+        try { kept = await DataSafety.savePreImport(); } catch (_e) { /* best effort: the import goes on */ }
       }
 
       // Restore-inflight marker: set BEFORE the first mutation, removed only on
@@ -1033,7 +1034,7 @@ export function createBackupFlow(ctx) {
         try { localStorage.setItem(LAST_EXPORT_KEY, String(made)); } catch (_e) { /* no storage: the line says never */ }
       }
       // The next boot shows what was replaced, with Undo (MergeResultSheet).
-      _leaveResult(false, { date: parsed.exportDate || null, now: _kindsOfFile(parsed), problems });
+      _leaveResult(false, { date: parsed.exportDate || null, now: _kindsOfFile(parsed), problems, kept });
       // A clean import reloads fast; problems get reading time first — a 600ms
       // reload used to wipe the warning toast before anyone could read it.
       _scheduleBackupReload(problems.length ? 5000 : 600);

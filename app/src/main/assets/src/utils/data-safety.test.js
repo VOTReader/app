@@ -177,6 +177,28 @@ describe('restoreMissing(): a merge, never a replace', () => {
     expect(Object.keys(await IDBAdapter.get('vot-notes', 'v')).sort()).toEqual(['a1', 'a2', 'mine']);
   });
 
+  /* break2 12-24: the library from before a restore was kept a week and offered to nobody: after Replace and a tap beside
+     its sheet, what the reader had could not be reached. */
+  it('the library from before a restore can be picked too, and is told apart; the health check never sees it', async () => {
+    await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
+    const sink = Object.assign(memorySink('opfs'), {
+      savePreImport: async (json) => { sink.pre = json; return true; },
+      listPreImport: async () => [{ name: 'pre-20261224-042430.json', at: 5, size: 5449 }],
+    });
+    const read = sink.read;
+    sink.read = async (name) => (/^pre-/.test(name) ? sink.pre : read(name));
+    expect(await DataSafety.savePreImport({ sink })).toBe(true);
+    await IDBAdapter.put('vot-notes', 'v', { november: { id: 'november', text: 'the backup', updated: 9 } });   // the Replace
+    await DataSafety.run({ sink, force: true });
+    const st = await DataSafety.status({ sink });
+    expect(st.copies.map((c) => [c.name.slice(0, 4), !!c.before])).toEqual([['snap', false], ['pre-', true]]);
+    expect(st.count).toBe(2);
+    expect(st.newestAt).toBe(st.copies[0].at);
+    expect((await sink.list()).every((c) => c.name.startsWith('snap-'))).toBe(true);
+    expect(await DataSafety.restoreMissing({ sink, reload: vi.fn(), pick: st.copies[1] })).toBe(true);
+    expect(Object.keys(await IDBAdapter.get('vot-notes', 'v')).sort()).toEqual(['a1', 'a2', 'november']);
+  });
+
   it('merge-2: Restore tapped while this page holds the backup lock for 300 ms (the media sweep) waits and lands', async () => {
     await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
     const sink = memorySink();

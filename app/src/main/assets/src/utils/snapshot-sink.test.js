@@ -435,8 +435,8 @@ describe('data-2: the pre-import copy (web)', () => {
     expect((await sink.list()).map((x) => x.name)).toEqual([snapshotName(Date.UTC(2026, 10, 23, 10, 5))]);   // never judged against
     const pre = await sink.listPreImport();
     expect(pre).toHaveLength(1);
-    expect(files().get(pre[0])).toBe('{"before":1}');
-    expect(await sink.read(pre[0])).toBe('');                // not a snapshot name: the health check never reads it
+    expect(pre[0]).toMatchObject({ at: Date.UTC(2026, 10, 23, 10), size: 12 });
+    expect(await sink.read(pre[0].name)).toBe('{"before":1}');   // the reader can pick it (break2)
   });
 
   it('keeps each for a week, then drops it; Delete all my data takes them too', async () => {
@@ -447,7 +447,7 @@ describe('data-2: the pre-import copy (web)', () => {
     vi.setSystemTime(t0 + 3 * DAY); await sink.savePreImport('{"b":1}');
     expect(await sink.listPreImport()).toHaveLength(2);
     vi.setSystemTime(t0 + PRE_KEEP_MS + DAY); await sink.savePreImport('{"c":1}');
-    expect((await sink.listPreImport()).map((n) => files().get(n))).toEqual(['{"c":1}', '{"b":1}']);
+    expect((await sink.listPreImport()).map((c) => files().get(c.name))).toEqual(['{"c":1}', '{"b":1}']);
     expect(await sink.clear()).toBe(true);
     expect(await sink.listPreImport()).toEqual([]);
     expect(files().size).toBe(0);

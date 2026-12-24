@@ -996,7 +996,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const storageInfo = useStorageInfo();
 
   // datasafe 10-05: the automatic snapshots' line in Your Data (DataSafety lives in bundle-b).
-  const [safety, setSafety] = React.useState(/** @type {{ where: string | null, count: number, newestAt: number, tooBig?: number, copies?: { name: string, at: number, size?: number }[] } | null} */ (null));
+  const [safety, setSafety] = React.useState(/** @type {{ where: string | null, count: number, newestAt: number, tooBig?: number, copies?: { name: string, at: number, size?: number, before?: boolean }[] } | null} */ (null));
   const [copyPick, setCopyPick] = React.useState(false);
   // dl-weekly: the weekly copy in Downloads (phone app, Android 10+).
   const [weekly, setWeekly] = React.useState(/** @type {{ supported: boolean, on: boolean, count: number, newestAt: number } | null} */ (null));
@@ -1764,7 +1764,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             {safety && safety.copies ? (
               <SelectSheet open={copyPick} onClose={() => setCopyPick(false)} title="Restore an automatic copy" value=""
                 sub="What is in it and missing here comes back. Nothing you have now is lost."
-                options={safety.copies.map((c) => ({ id: c.name, label: new Date(c.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), meta: c.size ? formatBytes(c.size) : null }))}
+                options={safety.copies.map((c) => ({ id: c.name, label: new Date(c.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), desc: c.before ? 'Before you restored a backup' : null, meta: c.size ? formatBytes(c.size) : null }))}
                 onChange={(name) => { DataSafety.restoreMissing({ pick: safety.copies.find((c) => c.name === name) }); }} />
             ) : null}
             {weekly && weekly.supported ? (

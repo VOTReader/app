@@ -241,7 +241,7 @@ export function MergeResultSheet() {
     <ActionSheet id="merge-result-sheet" open onClose={done} title={words.title} portal className="merge-result">
       {words.lines.map((l, i) => <p key={i} className="ws3-sheet-text merge-result-line">{l}</p>)}
       {!undoable && !result.failed ? null : !undoable ? <p className="ws3-sheet-text merge-result-line">This can no longer be undone.</p>
-        : result.failed ? null : <p className="ws3-sheet-text merge-result-line">Undo puts everything back as it was. After Done, that is no longer possible.</p>}
+        : result.failed ? null : <p className="ws3-sheet-text merge-result-line">Undo puts everything back as it was. Once this is closed, that is no longer possible.{result.kept ? ' What you had stays in Your data for a week, under Automatic copies.' : ''}</p>}
       <div className="merge-result-actions">
         {result.failed
           ? <>{undoable ? <UiButton kind="primary" wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : 'Undo'}</UiButton> : null}<UiButton wide onClick={done}>Keep it as it is</UiButton></>
