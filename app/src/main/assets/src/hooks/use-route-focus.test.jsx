@@ -702,6 +702,6 @@ describe('html.by-tap: a tap was the last thing he did', () => {
   });
   it('app.css takes the ring from everything but a field while it stands', () => {
     const css = src('../app.css');
-    expect(css).toContain('html.by-tap :focus-visible:not(input, textarea, select, [contenteditable]) { outline-color: transparent !important; }');
+    expect(css).toContain('html.by-tap :focus-visible:not(input, textarea, select, [contenteditable]) { outline-color: transparent !important; outline-style: solid !important; }');
   });
 });
