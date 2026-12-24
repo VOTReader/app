@@ -40,7 +40,8 @@ export function Safari7DayModal() {
 
   if (!visible) return null;
   var flow = installFlowNow();
-  if (steps && flow) return <InstallSteps flow={/** @type {any} */ (flow)} onDone={() => setSteps(false)} onClose={() => setSteps(false)} />;
+  // Done with the steps is an answer too: he was shown, and what he was saving is saved. Closed halfway, the card is there again.
+  if (steps && flow) return <InstallSteps flow={/** @type {any} */ (flow)} onDone={() => { setSteps(false); _answer('understood'); }} onClose={() => setSteps(false)} />;
 
   return (
     <div className="sh-modal-backdrop">

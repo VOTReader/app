@@ -130,7 +130,7 @@ describe('Safari7DayModal', () => {
     expect(container.querySelector('.sh-modal-text').textContent).toBe("Safari may delete everything you save here if you don’t open VOTReader for 7 days. To keep it, add VOTReader to your Home Screen and open it from there.");
   });
 
-  it('"Show me how" is the steps with their pictures; Done is back at the answer', () => {
+  it('"Show me how" is the steps with their pictures; Done with them is his answer, for good', () => {
     _report = _makeReport({ safariGateBlocked: true });
     var { container } = render(<Safari7DayModal />);
     act(() => { screen.getByRole('button', { name: 'Show me how' }).click(); });
@@ -138,7 +138,16 @@ describe('Safari7DayModal', () => {
     // Safari keeps Share under the ••• button now: the picture steps say so, the one line here did not.
     expect(screen.getByRole('dialog', { name: 'Add to Home Screen' }).textContent).toContain('Tap the ••• button');
     act(() => { screen.getByRole('button', { name: 'Done' }).click(); });
+    expect(/** @type {any} */ (globalThis).StorageHealth.dismissScenario).toHaveBeenCalledWith('safari-7day', 'understood');
+  });
+
+  it('the steps closed halfway: the card is there again, unanswered', () => {
+    _report = _makeReport({ safariGateBlocked: true });
+    render(<Safari7DayModal />);
+    act(() => { screen.getByRole('button', { name: 'Show me how' }).click(); });
+    act(() => { /** @type {HTMLElement} */ (document.querySelector('.install-steps-backdrop')).click(); });
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
+    expect(/** @type {any} */ (globalThis).StorageHealth.dismissScenario).not.toHaveBeenCalled();
   });
 
   // Sweep v065: iPadOS Safari reports navigator.platform 'MacIntel', so a platform-only test
