@@ -77,7 +77,7 @@ function TextSizeSliderRow({ value, onChange }) {
   // number for as long as it is that size.
   const own = React.useMemo(() => seedTextScale(phoneTextScale()), []);
   const ownWords = own === null || Math.abs(parseFloat(own) - v) > 0.005 ? ''
-    : ' · ' + (typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid ? deviceCopy('Your phone’s own size') : 'Your browser’s own size');
+    : ' · ' + (PlatformBridge.isAndroid ? deviceCopy('Your phone’s own size') : 'Your browser’s own size');
   return (
     <div className="settings-row ws1-txtsize">
       {/* WS1 settings (st-look): the one preview on top, the slider between a small and a large A, the value under it. */}
@@ -844,8 +844,7 @@ function ArrowPicture({ id }) {
   );
 }
 function arrowOptions() {
-  const list = typeof ARROW_LAYOUT_OPTIONS !== 'undefined' && Array.isArray(ARROW_LAYOUT_OPTIONS) ? ARROW_LAYOUT_OPTIONS : [];
-  return list.map((/** @type {any} */ o) => {
+  return ARROW_LAYOUT_OPTIONS.map((/** @type {any} */ o) => {
     // At a computer they are never gone, only off the words (app.css, body.arrows-off).
     const w = o.id === 'off' && deviceWord() === 'computer' ? ['In the margins'] : ARROW_WORDS[/** @type {'off'} */ (o.id)];
     return { id: o.id, label: w ? w[0] : o.label, desc: w ? w[1] : o.desc, lead: <ArrowPicture id={o.id} /> };
@@ -912,7 +911,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   useInnerPlace('settings', mode === 'screen' ? [...openGroups][0] : '');
   const goUp = () => {
     if (mode === 'screen') { setOpenGroups(openGroups.has('autoscroll') && openGroups.size === 1 ? new Set(['reading']) : new Set()); return; }
-    if (typeof onBack === 'function') onBack();
+    if (onBack) onBack();
   };
   const changeSettingsQuery = (value) => setSettingsQuery(value);
   // The count of found rows, read off the page once they have drawn (each found row carries data-found).
@@ -1256,19 +1255,15 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const bibleAudioEd = settings.bibleAudio === 'off' ? null
     : (/** @type {any} */ (globalThis).BIBLE_AUDIO_EDITIONS || {})[settings.bibleAudio || 'brm-kjv'];
   const bibleAudioShown = settings.bibleAudio === 'off' ? 'Off' : (bibleAudioEd && bibleAudioEd.label) || null;
-  const selectedFont = typeof readingFontById === 'function'
-    ? readingFontById(settings.fontStyle || 'source-serif-4')
-    : null;
+  const selectedFont = readingFontById(settings.fontStyle || 'source-serif-4');
   const selectedFontLabel = selectedFont && selectedFont.label ? selectedFont.label : 'Source Serif 4';
   // Each group's current values, shown under its name (the redesign, 2026-09-25; utils/settings-glance.js).
   const readerCode = settings.letterReader || 'auto';
   const readersById = /** @type {any} */ (globalThis).AUDIO_READERS || {};
   const readerLabel = readerCode !== 'auto' && Object.prototype.hasOwnProperty.call(readersById, readerCode)
     ? String(readersById[readerCode]).replace(/^Read by /, '') : null;
-  const gardenTier = typeof GARDEN_TIERS !== 'undefined'
-    ? GARDEN_TIERS.find((t) => t.id === (settings.gardenTier || GARDEN_DEFAULT_TIER)) : null;
-  const translationOpt = typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS)
-    ? TRANSLATION_OPTIONS.find((/** @type {any} */ o) => o && o.id === (settings.translation || 'nkjv')) : null;
+  const gardenTier = GARDEN_TIERS.find((t) => t.id === (settings.gardenTier || GARDEN_DEFAULT_TIER));
+  const translationOpt = TRANSLATION_OPTIONS.find((/** @type {any} */ o) => o.id === (settings.translation || 'nkjv'));
   const glance = settingsGlance({
     settings, theme, translationLabel: translationOpt ? translationOpt.label : null, textPercent: textScalePercent, fontLabel: selectedFontLabel,
     readerLabel, gardenLabel: gardenTier ? gardenTier.label + ' images' : null,
@@ -1278,7 +1273,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // WS2 settings (st-quality): the Garden picker, from the Garden row on the root and on its own screen.
   const gardenOptions = gardenSizes();
   const gardenSub = gardenSizesNote(PlatformBridge.isAndroid);
-  const gardenDoor = typeof onOpenGarden === 'function'
+  const gardenDoor = onOpenGarden
     ? <UiButton wide icon="flower" className="ws2-garden-door" onClick={() => { setGardenPick(false); onOpenGarden(); }}>Open The Garden</UiButton> : null;
 
   return (
@@ -1480,7 +1475,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               <SectionLabel>See also</SectionLabel>
               <div className="ui-group ws1-door">
                 <ListRow noLead title="Mark as read" meta="Settings · Reading progress" onClick={() => openScreen('progress')} />
-                {typeof onOpenPlans === 'function'
+                {onOpenPlans
                   ? <ListRow noLead title="Reading plans" meta="In the Yours tab" onClick={onOpenPlans} /> : null}
               </div>
             </>
@@ -1801,7 +1796,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <div className="settings-card">
             <DataRow label="Your data" desc={userDataLine} value={userData ? formatBytes(userData.total) : 'Calculating…'} find="size bytes backup holds photo photos voice notes" />
             {/* U09.5: the web's offline library, standing (the APK carries every book in itself). */}
-            {!(typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid)
+            {!PlatformBridge.isAndroid
               ? <DataRow label="Reading offline" desc={<OfflineLibraryStatus />} find="offline everything saved online library books cache every book without a connection ready internet wifi signal airplane plane"><OfflineLibraryReady /></DataRow> : null}
             {dataSamples.length > 1 ? (
               <DataRow label="Growth" desc={growthLine(dataSamples)} value={formatBytes(dataSamples[dataSamples.length - 1].b)} find="trend size grows" />
@@ -1826,7 +1821,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         </SettingsGroup>
 
         <MovePhoneSheet open={moving} empty={nothingHere} busy={backupBusy}
-          onClose={() => { setMoving(false); if (fromWelcome.current && nothingHere && typeof onBack === 'function') onBack(); fromWelcome.current = false; }}
+          onClose={() => { setMoving(false); if (fromWelcome.current && nothingHere && onBack) onBack(); fromWelcome.current = false; }}
           backedUp={!!_lastBackupAt() && _daysAgo(_lastBackupAt()) === 'today'} onBackUp={doBackUp} onSend={canSend ? doSend : undefined}
           onRestore={() => { fromWelcome.current = false; setMoving(false); doRestore(); }} />
         {/* The wipe dialog and the two backup sheets live OUTSIDE the groups (redesign 2026-07-31): their mount
@@ -1968,7 +1963,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               checked={settings.markAsRead}
               onToggle={() => onToggle("markAsRead")}
             />
-            {typeof onOpenProgress === 'function' ? (
+            {onOpenProgress ? (
               <SettingsNavRow icon="chart" label="See your progress" find="tab progress totals streaks statistics stats days in a row library yours" onClick={onOpenProgress} />
             ) : null}
           </div>
@@ -2029,7 +2024,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <HelpRow icon="help" title="Show me around" meta={tourLine} onClick={startTour} />
             <InstallRow Row={HelpRow} />
             <WriteRow Row={HelpRow} />
-            {typeof onAbout === 'function' ? <AboutRootRow Row={HelpRow} onAbout={onAbout} /> : null}
+            {onAbout ? <AboutRootRow Row={HelpRow} onAbout={onAbout} /> : null}
           </div>
         </SettingsGroup>}
         </RootCard>
@@ -2044,7 +2039,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                   opens, so since st-root (2026-11-11) no reader could reach it (found 2026-11-20). */}
               <InstallRow />
               <WriteRow />
-              {typeof onAbout === 'function' ? (
+              {onAbout ? (
                 <AboutRootRow onAbout={onAbout} />
               ) : null}
             </div>
@@ -2057,7 +2052,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <div className="ui-group ws2-also">
               {backupHit ? <ListRow className="ws4-backup-hit" noLead title="Back up now" meta="In Your data" onClick={() => { changeSettingsQuery(''); openScreen('data'); }} /> : null}
               {elsewhere.map((e) => <ListRow key={e.title} noLead title={e.title} meta={e.where} onClick={(e.opens && doors[e.opens]) || undefined} />)}
-              {typeof onSearchLibrary === 'function'
+              {onSearchLibrary
                 ? <ListRow noLead title={'Search for “' + settingsQuery.trim() + '”'} meta="In the books and letters" onClick={() => onSearchLibrary(settingsQuery.trim())} /> : null}
             </div>
           </>
