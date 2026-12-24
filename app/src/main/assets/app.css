@@ -7269,7 +7269,7 @@
     .sw-stops > .is-here > .sw-vr-box > .sw-vr-head .sw-vr-ref { color: var(--sw-gold); }
     .is-here > .sw-vr-box > .sw-vr-head .sw-vr-note { color: var(--sw-text-meta); }
     .sw-stops > .is-ahead > .sw-vr-box > .sw-vr-head .sw-vr-ref, .sw-side-stops .sw-vr-ref { color: var(--sw-text-meta); }
-    .sw-sides { list-style: none; margin: 0 0 10px; padding: 0; }
+    .sw-sides { list-style: none; margin: 0; padding: 0 0 10px; }
     .sw-side { border-left: 1px dashed var(--sw-control-border-hover); padding-left: 14px; }
     .sw-side + .sw-side { margin-top: 8px; }
     .sw-side-head {
@@ -7281,7 +7281,8 @@
     .sw-side-stops > .sw-vr { position: relative; padding-left: 18px; }
     .sw-stop-dot { position: absolute; left: 0; top: 18px; width: 7px; height: 7px; border-radius: 50%; background: var(--sw-text-muted); }
     .sw-earlier { margin-top: 18px; }
-    .sw-path-foot { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--sw-hairline); }
+    .sw-path-acts { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 10px; }
+    .sw-path-foot { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--sw-hairline); }
     .sw-path-foot .is-arming { color: var(--sw-gold); }
     /* compact (root height <= 500: every phone value of the spec) */
     .sw-root.sw-compact .sw-panel-body { padding: 12px calc(20px + var(--sw-safe-right)) calc(16px + var(--sw-safe-bottom)) 20px; scroll-padding-top: 54px; }
@@ -7807,9 +7808,9 @@
     /* My Web's list: "Links" and its line, Yours | Timothy's notes, then one card of rows */
     .sw-root .sw-list-tabs { margin-top: 12px; }
     .sw-list-tabs + .sw-choice-list { margin-top: 10px; }
-    /* FA (w-guide, w-goto): the web behind the guide card and the Go to sheet is dimmed, as the mock (a spread shadow:
-       no new element, and the drawing is untouched) */
-    .sw-guide { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6), 0 8px 32px rgba(0, 0, 0, 0.45); }
+    /* FA (w-guide, w-goto): the web behind the guide card and the Go to sheet is dimmed, as the mock (Go to's is a
+       spread shadow; the guide's takes the tap that closes it) */
+    .sw-guide-shade { position: absolute; z-index: 9; inset: 0; background: rgba(0, 0, 0, 0.6); }
     .sw-goto { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6), 0 12px 36px rgba(0, 0, 0, 0.55); }
     /* a row's names wrap inside the card, beside its chevron (.sw-choice-row::after): "9 m..." lost the count and
        "The Lord Comes Ni..." the letter (12-23) */

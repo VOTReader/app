@@ -1659,8 +1659,10 @@ function chosenOf(ctx, g, cam, L, fs) {
   const strip = L.deepT < 0.5 ? L.ov.cited : L.dp.cited;
   const y0 = base + camY + (strip.top + strip.h - base) + 2 * s;
   const feet = [];
+  // a foot with one of the path's numbers on it has its name beside that number in the list
+  const numbered = (/** @type {number} */ verse) => !!view.stops && view.stops.some((/** @type {any} */ p) => p.n > 0 && p.verse === verse);
   for (const [on, x, verse] of /** @type {Array<[boolean, number, number]>} */ ([[on0, x0, a], [on1, x1, b]])) {
-    if (!on) continue;
+    if (!on || numbered(verse)) continue;
     const text = shortRef(g, verse);
     const w = measure.width(ctx, font, text);
     const lx = Math.min(Math.max(x - w / 2, 2 * s), W - 2 * s - w);

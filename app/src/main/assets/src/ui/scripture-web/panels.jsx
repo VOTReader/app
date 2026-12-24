@@ -124,6 +124,10 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
   });
   const words = myWebLegendWords();
   return (
+    <React.Fragment>
+    {/* the web behind it: dimmed, and a tap there closes the card and nothing else (12-23: the buttons under a dim
+        that was only a shadow still worked) */}
+    <div className="sw-guide-shade" onClick={onClose} />
     <div className="sw-guide" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="sw-guide-title">
       {/* the words in a document (w4): the root's role="application" stops a screen reader's
           virtual cursor, a document turns it back on; Got it stays a control after it */}
@@ -156,6 +160,7 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
         <button type="button" className="sw-btn sw-guide-close" onClick={onClose}>{about ? 'Done' : 'Got it'}</button>
       </div>
     </div>
+    </React.Fragment>
   );
 }
 

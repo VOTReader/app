@@ -922,6 +922,19 @@ describe('a chapter open: it is lit and named as a verse is, and nothing but its
   });
 });
 
+describe('the path, listed: a number where each stop stands', () => {
+  it('an open stop has its thread drawn and its number, with no name of its own half under the number', () => {
+    let i = 0;
+    while (g.from[i] !== ISA53_6) i++;
+    const at = (n) => paint('pc', 1, ISA53_6, { focus: { scene: 'path', arc: i }, path: { ids: null, side: null, key: '', stops: [
+      { id: 4, n, kind: n ? 'way' : 'side', verse: ISA53_6 }, { id: 5, n: 2, kind: 'here', verse: g.to[i] },
+    ] } }).rec.texts().map((c) => c.t);
+    expect(at(1)).not.toContain('Isa 53:6');
+    expect(at(1).filter((t) => /^[12]$/.test(t))).toEqual(['1', '2']);
+    expect(at(0), 'a stop off the path has no number, so its name stays').toContain('Isa 53:6');
+  });
+});
+
 describe('a letter open: a bead where each verse it cites stands', () => {
   const path = { ids: null, side: null, key: '', stops: [
     { id: 0, n: 0, kind: 'cite', verse: ISA53_6, verseEnd: ISA53_6 }, { id: 1, n: 0, kind: 'cite', verse: ISA53_6 + 400, verseEnd: ISA53_6 + 402 },

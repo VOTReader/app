@@ -17,7 +17,7 @@ import { decodeGraph } from '../../utils/scripture-web/decode.js';
 import * as ds from '../../utils/scripture-web/describe.js';
 import * as pm from '../../utils/scripture-web/panel-model.js';
 import { WebPanel, modeOfDetail, subjectKey, CITED_SHOWN } from './web-panel.jsx';
-import { PathPill, pathBarOver } from './path-view.jsx';
+import { PathPill, pathBarOver, pathText } from './path-view.jsx';
 import { ORDER_FROM, ROWS_SHOWN } from './verse-rows.jsx';
 import { arrive, moveTo, stopOf, chainTo, pathTree, EMPTY_TRAIL } from './use-journey.js';
 
@@ -571,6 +571,21 @@ describe('the path: its bar, its list, the way back to it', () => {
     cleanup();
     const plain = mount({ detail: { kind: 'path' }, journey: journeyOf(walked([ISA_7_14, 'Isaiah 7:14'], [MATT, 'Matthew 1:23', ARC])) });
     expect(plain.byText(/^Clear this path$/)).toHaveLength(1);
+  });
+
+  it('Share this path sends each verse on it with its words, and says when it could only copy', async () => {
+    const t = forked(), text = 'Isaiah 7:14\nTEXT isaiah 7:14\n\nLuke 1:31\nTEXT luke 1:31';
+    expect(pathText(g, pathTree(t), 'nkjv', 'share'), 'the side path stays out').toBe(text);
+    const share = vi.fn(() => Promise.resolve()), was = navigator.share;
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    try {
+      const { byText } = mount({ detail: { kind: 'path' }, journey: journeyOf(t) });
+      await act(async () => { fireEvent.click(byText(/^Share this path$/)[0]); });
+      expect(share).toHaveBeenCalledWith({ text });
+    } finally { Object.defineProperty(navigator, 'share', { value: was, configurable: true }); }
+    cleanup();
+    const plain = mount({ detail: { kind: 'path' }, journey: journeyOf(t) });
+    expect(plain.byText(/^Copy this path$/), 'no share sheet here').toHaveLength(1);
   });
 
   it('a path kept by an earlier version, a book and the whole web among its stops, is listed as it was', () => {

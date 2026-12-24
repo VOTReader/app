@@ -1328,6 +1328,12 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     fireEvent.keyDown(container.querySelector('.sw-root'), { key: 'Escape' });
     await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-guide')).toBeNull();
+    // a tap beside it closes it too, and is no tap on the web under it
+    fireEvent.click(screen.getByRole('button', { name: /how to read this web/i }));
+    await act(async () => { await pause(20); });
+    fireEvent.click(container.querySelector('.sw-guide-shade'));
+    await act(async () => { await pause(20); });
+    expect(container.querySelector('.sw-guide')).toBeNull();
     expect(onBack).not.toHaveBeenCalled();
   });
 

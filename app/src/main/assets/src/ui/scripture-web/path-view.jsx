@@ -21,6 +21,9 @@
 import { refOfVerse } from '../../utils/scripture-web/pick.js';
 import { verseText } from '../../utils/scripture-web/panel-model.js';
 import { backToLabel, plural, stopName, verseEndpoint } from '../../utils/scripture-web/describe.js';
+import { passageSourceFor } from '../../utils/passage-copy.js';
+import { namedPassage } from '../../utils/share-ending.js';
+import { canShareText, copyText, shareText } from '../../utils/copy-share.js';
 import { isVerseStop, stopOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { VerseRow, VerseActs, RowChevron } from './verse-rows.jsx';
@@ -116,6 +119,35 @@ export function PathPill({ journey, put, onPut, onPath }) {
 }
 
 /**
+ * The path as a friend reads it: every verse on it in order, its name (as Settings > Sharing says) over its words.
+ * The side paths stay out, and so does what an earlier version kept that is no place in the Bible.
+ * @param {any} g @param {any} tree  use-journey.js pathTree @param {string | undefined} translation
+ * @param {'copy' | 'share'} action
+ */
+export function pathText(g, tree, translation, action) {
+  return tree.rows.map((/** @type {any} */ r) => r.stop).filter((/** @type {any} */ s) => s.open || s.via).map((/** @type {any} */ s) => {
+    if (!isVerseStop(s) || !(s.verse >= 0 && s.verse < g.total)) return stopName(s);
+    const ref = refOfVerse(g, s.verse), words = verseText(ref, translation);
+    const src = passageSourceFor([verseEndpoint(ref).key]);
+    return src ? namedPassage(src, action, [words]) : ref.label + '\n' + words;
+  }).join('\n\n');
+}
+
+/** Send the path to a friend; where there is no share sheet, copy it. The button says what became of it. */
+function SharePath({ g, tree, translation }) {
+  const [said, setSaid] = React.useState('');
+  React.useEffect(() => {
+    if (!said) return undefined;
+    const t = setTimeout(() => setSaid(''), 3000);
+    return () => clearTimeout(t);
+  }, [said]);
+  const share = canShareText();
+  const send = () => (share ? shareText(pathText(g, tree, translation, 'share')) : copyText(pathText(g, tree, translation, 'copy')))
+    .then((r) => setSaid(r === 'copied' || r === 'copied-instead' ? 'Copied' : r === 'failed' ? (share ? 'Couldn’t share it' : 'Couldn’t copy it') : ''));
+  return <button type="button" className="sw-link" aria-live="polite" onClick={send}>{said || (share ? 'Share this path' : 'Copy this path')}</button>;
+}
+
+/**
  * The list of the reader's stops.
  * @param {{ g: any, journey: any, translation?: string, openId: number, onStop: (id: number) => void,
  *   onOpen: (endpoint: any) => void, onPath: (id: number) => void, onClose: () => void }} p
@@ -186,6 +218,10 @@ export function PathView({ g, journey, translation, openId, onStop, onOpen, onPa
             ' is-' + r.kind + (r.jump ? ' is-jump' : ''), r.kind === 'here' ? 'You are here' : ''))}
         </ol>
       ) : null}
+      <div className="sw-path-acts">
+        {tree.rows.length > 1 ? <SharePath g={g} tree={tree} translation={translation} /> : null}
+        <button type="button" className="sw-link sw-link-quiet" onClick={() => { onClose(); journey.leave(); }}>Start a new path</button>
+      </div>
       {earlier.length ? (
         <section className="sw-sec sw-earlier">
           <h3 className="sw-vlist-title">Earlier paths</h3>
@@ -207,7 +243,6 @@ export function PathView({ g, journey, translation, openId, onStop, onOpen, onPa
         </section>
       ) : null}
       <div className="sw-path-foot">
-        <button type="button" className="sw-link sw-link-quiet" onClick={() => { onClose(); journey.leave(); }}>Start a new path</button>
         <button type="button" className={'sw-link sw-link-quiet' + (arming ? ' is-arming' : '')}
           onClick={() => { if (arming) { onClose(); journey.clear(); } else setArming(true); }}>
           {arming ? 'Tap again to clear' : trail.stops.length > tree.rows.length ? 'Clear every path' : 'Clear this path'}
