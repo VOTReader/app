@@ -437,7 +437,7 @@ function quoteLines(clips) {
 const CITE = '.wtlb-cite, .inline-scrip-ref';
 
 /** Plain text of a cloned block: whitespace collapsed as the page shows it,
-    a line per <br> and per block element, chrome left out, a verse number
+    a line per <br>, per block element and per line of a poem (.vl-next, VerseLines.jsx), chrome left out, a verse number
     followed by a space (or left out, `numbers` false), a cite after a space.
     @param {Node} frag @param {boolean} [numbers] @returns {string} */
 export function plainText(frag, numbers = true) {
@@ -451,6 +451,7 @@ export function plainText(frag, numbers = true) {
     if (el) {
       if (el.matches(ANNOTATION_CHROME)) return;
       if (el.tagName === 'BR') { out += '\n'; return; }
+      if (el.classList.contains('vl-next')) { newline(); return; }
       if (el.tagName === 'BUTTON') return;   // a control's label ("Go to John 3:16") is not the passage
       if (el.matches(VERSE_NUMBER)) {
         const n = (el.textContent || '').trim();

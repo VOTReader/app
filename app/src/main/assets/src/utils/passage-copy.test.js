@@ -175,6 +175,16 @@ describe('passageCopy — letters and poems', () => {
         + 'https://www.thevolumesoftruth.com/Words_To_Live_By:_Part_One#Faith');
   });
 
+  it('a psalm keeps its lines, and a selection that starts at one has no empty line before it', () => {
+    bibleChapter([[1, '<span class="vl vl-t"></span><span class="verse-title">A Psalm of David.</span><span class="vl vl-a vl-next"> </span><span class="verse-num-at" data-n="1"></span>The LORD <i>is</i> my shepherd;<span class="vl vl-a vl-next"> </span>I shall not want.'],
+      [2, '<span class="vl vl-a"></span>He makes me to lie down in green pastures;<span class="vl vl-a vl-next"> </span>He leads me beside the still waters.']], 'psalms:23');
+    const one = block('bible:psalms:23:1'), two = block('bible:psalms:23:2');
+    expect(/** @type {any} */ (passageCopy(range(one, 0, two, two.childNodes.length))).body)
+      .toBe('1 A Psalm of David.\nThe LORD is my shepherd;\nI shall not want.\n2 He makes me to lie down in green pastures;\nHe leads me beside the still waters.');
+    expect(/** @type {any} */ (passageCopy(range(two, 2, two, two.childNodes.length))).body).toBe('He leads me beside the still waters.');
+    expect(plainText(one)).toBe('A Psalm of David.\nThe LORD is my shepherd;\nI shall not want.');
+  });
+
   it('a cite written right against the word before it gets the space the page shows as a margin', () => {
     const p = document.createElement('p');
     p.innerHTML = 'in Him do all things consist.<a class="wtlb-cite" href="#">(Colossians 1:16-17)</a> It is written <a class="wtlb-cite" href="#">(John 1:1)</a>, (<a class="wtlb-cite" href="#">John 1:2</a>).';
