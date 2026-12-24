@@ -855,8 +855,9 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
       {filtering ? (
         <section className="songs-section" aria-label={style && !words.length ? styleName : 'Songs'}>
           {words.length && named.length ? <SectionLabel aside={songCountLabel(named.length)} asideLive>Songs</SectionLabel> : null}
+          {/* One label can head two groups: its key is its first song. Keyed alike, both stayed under a Find's results. */}
           {groups.length ? groups.map((g) => (
-            <React.Fragment key={g.label}>
+            <React.Fragment key={g.fams[0].id}>
               <SectionLabel aside={songCountLabel(g.fams.length)}>{g.label}</SectionLabel>
               <div className="ui-group songs-list">{g.fams.map(resultRow)}</div>
             </React.Fragment>
@@ -1236,7 +1237,7 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
         {readings.length && fams && fams.length ? <SectionLabel>Spoken songs</SectionLabel> : null}
         {keptList && content.songs && content.songs.length && keptSets(library).length ? <SectionLabel>{deviceCopy('Songs on this phone')}</SectionLabel> : null}
         {groups && groups.length ? groups.map((g) => (
-          <React.Fragment key={g.label}>
+          <React.Fragment key={g.fams[0].id}>
             <SectionLabel>{g.label}</SectionLabel>
             <div className="ui-group songs-list">{g.fams.map(famRow)}</div>
           </React.Fragment>

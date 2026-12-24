@@ -141,6 +141,23 @@ describe('the sounds', () => {
     expect(player.playSongs.mock.calls.at(-1)[0].ids).toHaveLength(13);
   });
 
+  /* review of batch 50 (sheets-2): in Pop a song stands with the Word by its main version, and its pop version is the
+     flock's own, so "The Lord's Word only" heads two groups. Keyed by that label, the rows stayed on top of every Find. */
+  it('a heading that comes twice: Find leaves only what it found, and clearing it brings the list back as it was', () => {
+    const twice = [row(20, { f: 'fam-2', w: 'own', k: undefined, g: 'pop', bs: 'inspired' }), ...[1, 3].map((n) => row(20 + n, { f: 'fam-' + n, w: 'only', k: 'letter', g: 'pop', src: LETTER, bs: 'letter-words', vs: true }))];
+    adoptSongCatalog({ ...CATALOG, version: 'sorted-pages.twice', songs: SONGS.concat(twice) });
+    renderScreen([{ k: 'hub' }, { k: 'hub', st: 'pop' }]);
+    const all = titles(), heads = labels();
+    expect(heads).toEqual(['The Lord’s Word only', 'In the flock’s own words', 'The Lord’s Word only']);
+    const find = document.querySelector('input[type="search"]');
+    fireEvent.change(find, { target: { value: 'song 3' } });
+    expect(titles()).toHaveLength(1);
+    fireEvent.change(find, { target: { value: 'zzz' } });
+    expect(titles()).toEqual([]);
+    fireEvent.change(find, { target: { value: '' } });
+    expect([titles(), labels()]).toEqual([all, heads]);
+  });
+
   it('picked inside a set, the list, Play all and the count are that sound; All goes back', () => {
     const { props } = renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:words' }]);
     expect(chip('Rock').querySelector('.songs-chip-n').textContent).toBe('11');
