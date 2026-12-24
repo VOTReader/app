@@ -35,9 +35,19 @@ const SCRUB_STEP_SECONDS = 5;
 // No Try again goes with this: there is no take to fetch again, only a new one to record (W15).
 import { createMemoDraft } from '../../utils/memo-draft.js';
 // recoverNativeMemos is read as the bare global bundle-b sets: the boot runs it there, and one copy is enough.
-import { claimServedMemo } from '../../utils/native-memo-recovery.js';
+import { claimServedMemo, MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 
 const NOTHING_RECORDED = 'Nothing was recorded. Record again, and speak once the timer starts.';
+
+/* A finished take whose sheet went away while there was no room for it (the "Open Your data" of the word that said so, a
+   link): saved as soon as there is, and its entry offers it back. */
+const ROOM_MS = 5000;
+/** @param {any} record */
+function saveWhenRoom(record) {
+  JournalMediaStore.put(record).then(function() {
+    window.dispatchEvent(new CustomEvent(MEMOS_RECOVERED_EVENT, { detail: { count: 1 } }));
+  }, function() { setTimeout(saveWhenRoom, ROOM_MS, record); });
+}
 
 /**
  * Max-pool a raw amplitude array down to `buckets` bars (JRNL-3). Peaks survive
@@ -192,6 +202,8 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
   // served url. Set only on the Android fetch path -- the file is still on disk
   // for the TTL window, so this is a real second chance, not a re-record.
   var retryFetchRef = useRef(null);
+  // The record of a finished take that could not be saved (no room): only this sheet holds it.
+  var unsavedRef = useRef(/** @type {any} */ (null));
   // id-datasafe 123: a mic denial offers Try again, which asks for the mic again (a new attempt
   // of the session effect below); the message names where Android keeps the switch.
   var micDeniedRef = useRef(false);
@@ -379,6 +391,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       }
       /** Put the finished take, then preview it (or save it, when Save came first). */
       function commit(record, audioBlob, d) {
+        unsavedRef.current = null;
         JournalMediaStore.put(record).then(function(id) {
           // Discarded while this commit was in flight: delete what it just wrote (sweep v028/v029).
           if (discardedRef.current) { dropDiscarded(id); return; }
@@ -418,11 +431,14 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
             setStage('preview');
           }
         }).catch(function(err) {
-          if (cancelled) return;
+          if (cancelled) { if (!discardedRef.current) saveWhenRoom(record); return; }
           // Storage-full now surfaces HERE rather than at save time, which is
           // better: the user learns before composing an entry around it.
           if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
-          setError('Couldn’t save the voice note. Try again.');
+          unsavedRef.current = record;
+          retryFetchRef.current = function() { commit(record, audioBlob, d); };
+          var full = typeof StorageHealth !== 'undefined' && StorageHealth.getReport().writeFailKind === 'full';
+          setError(full ? 'Storage is full. Your voice note is still here: free some space, then try again.' : 'Couldn’t save the voice note. Try again.');
           setStage('error');
         });
       }
@@ -682,6 +698,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       var draft = draftRef.current;
       draftRef.current = null;
       if (draft) { draft.flush(); draft.stop(); }
+      if (unsavedRef.current && !discardedRef.current) saveWhenRoom(unsavedRef.current);
       cleanup(!discardedRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one recording session per attempt (a new one only after a mic denial's Try again). setError/setSeconds/setStage/setWaveFinal/setWaveLive are useState setters (identity-stable); persistRecording/stopRecording are local functions whose closure reads the same setters + refs that this effect's closure does — same lifecycle, no stale-value risk.
@@ -801,14 +818,16 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
   // (requesting, error, retrieving) call discard() alone and keep anything that lands later.
   function confirmDiscard() {
     discardedRef.current = true;
+    var unsaved = unsavedRef.current;
+    if (unsaved && unsaved.id && JournalMediaStore.delete) JournalMediaStore.delete(unsaved.id);
     discard();
   }
 
   // Confirm-gate the discard whenever real audio would be lost: a take in
   // progress (any recorded seconds) or a finished recording under review.
-  // The requesting/error stages hold nothing, so they still close instantly.
+  // The requesting/error stages hold nothing, so they still close instantly, but for a take there was no room to save.
   function requestDiscard() {
-    var atRisk = stage === 'preview' || ((stage === 'recording' || stage === 'paused') && seconds > 0);
+    var atRisk = stage === 'preview' || !!unsavedRef.current || ((stage === 'recording' || stage === 'paused') && seconds > 0);
     if (atRisk) { setConfirmingDiscard(true); return; }
     discard();
   }
@@ -966,6 +985,15 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
   }
 
   function renderContent() {
+    var discardStrip = (
+      <ConfirmStrip
+        className="jrn-rec-discard-confirm"
+        question="Discard this voice note?"
+        yesLabel="Yes, discard"
+        onCancel={function() { setConfirmingDiscard(false); }}
+        onConfirm={confirmDiscard}
+      />
+    );
     if (stage === 'error') {
       // journal-3: "Try again" re-fetches the SAME served file, which native
       // still holds on disk for the TTL window -- a real second chance at the
@@ -976,8 +1004,9 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       return (
         <div>
           <div className="jrn-rec-error">{error || 'The recording didn’t work. Try again.'}</div>
+          {confirmingDiscard ? discardStrip : (
           <div className="jrn-rec-actions">
-            <button type="button" className="ui-btn jrn-rec-cancel" onClick={discard}>Close</button>
+            <button type="button" className="ui-btn jrn-rec-cancel" onClick={requestDiscard}>Close</button>
             {micDeniedRef.current && (
               <button
                 className="ui-btn is-primary jrn-rec-confirm-btn"
@@ -991,6 +1020,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
               >Try again</button>
             )}
           </div>
+          )}
         </div>
       );
     }
@@ -1023,15 +1053,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
           <div className="jrn-rec-time">{fmtTime(seconds)}</div>
           {renderRecordingWave(waveLive)}
           <div className="jrn-rec-cap">{'Up to ' + Math.round(MAX_RECORDING_SECONDS / 60) + ' minutes'}</div>
-          {confirmingDiscard ? (
-            <ConfirmStrip
-              className="jrn-rec-discard-confirm"
-              question="Discard this voice note?"
-              yesLabel="Yes, discard"
-              onCancel={function() { setConfirmingDiscard(false); }}
-              onConfirm={confirmDiscard}
-            />
-          ) : (
+          {confirmingDiscard ? discardStrip : (
           <div className="jrn-rec-actions">
             {/* mock v2 l-jrec: three worded buttons, Finish the one gold fill */}
             <button type="button" className="ui-btn jrn-rec-cancel" onClick={requestDiscard}>Cancel</button>
@@ -1065,15 +1087,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
             </svg>
           </button>
         </div>
-        {confirmingDiscard ? (
-          <ConfirmStrip
-            className="jrn-rec-discard-confirm"
-            question="Discard this voice note?"
-            yesLabel="Yes, discard"
-            onCancel={function() { setConfirmingDiscard(false); }}
-            onConfirm={confirmDiscard}
-          />
-        ) : (
+        {confirmingDiscard ? discardStrip : (
         <div className="jrn-rec-actions jrn-rec-review-actions">
           <button type="button" className="ui-btn jrn-rec-discard-btn" onClick={requestDiscard}>Discard</button>
           <button type="button" className="ui-btn is-primary jrn-rec-confirm-btn" onClick={save}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Save</button>

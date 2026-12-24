@@ -295,6 +295,51 @@ describe('JournalRecordingSheet — durable before preview (journal-3)', () => {
   });
 });
 
+/* break2 12-24: the phone fills up while a voice note is recorded. "Couldn’t save the voice note. Try again." stood there
+   with Close alone, and Close threw away up to five minutes that only this sheet still held. */
+describe('JournalRecordingSheet: a finished take there is no room for', () => {
+  const full = () => Promise.reject(Object.assign(new Error('full'), { name: 'QuotaExceededError' }));
+  beforeEach(() => { vi.useFakeTimers(); stubMediaStore(); window.JournalMediaStore.put.mockImplementationOnce(full); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); delete window.JournalMediaStore; });
+
+  it('Try again saves the take he made, once there is room', async () => {
+    await renderThroughStop();
+    const first = window.JournalMediaStore.put.mock.calls[0][0].blob;
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Try again' })); });
+    expect(window.JournalMediaStore.put).toHaveBeenCalledTimes(2);
+    expect(window.JournalMediaStore.put.mock.calls[1][0].blob).toBe(first);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+  });
+
+  it('the page left with it unsaved ("Open Your data", a link): saved as soon as there is room, and said so', async () => {
+    const said = vi.fn();
+    window.addEventListener(MEMOS_RECOVERED_EVENT, said);
+    const page = await renderThroughStop({ draftFor: 'entry-7' });
+    window.JournalMediaStore.put.mockImplementationOnce(full);
+    page.unmount();
+    await act(async () => { await vi.advanceTimersByTimeAsync(20000); });
+    const puts = window.JournalMediaStore.put.mock.calls;
+    expect(puts, 'the first, one more without room, then the one that landed').toHaveLength(3);
+    expect(puts[2][0]).toMatchObject({ draftFor: 'entry-7', unlinked: true });
+    expect(puts[2][0].blob).toBe(puts[0][0].blob);
+    expect(said).toHaveBeenCalledTimes(1);
+    window.removeEventListener(MEMOS_RECOVERED_EVENT, said);
+  });
+
+  it('Close and Back ask before they throw it away; no keeps it', async () => {
+    const onClose = vi.fn();
+    await renderThroughStop({ onClose });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText('Discard this voice note?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^(No|Cancel|Keep)/ }));
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    act(() => { modalRegistry.peek().dismiss(); });
+    fireEvent.click(screen.getByText('Yes, discard'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
 /* Pause freezes the on-screen timer (owner-reported).
    ─────────────────────────────────────────────────────────────────
    The recorder pauses correctly, but the seconds counter kept climbing while

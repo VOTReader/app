@@ -20,6 +20,7 @@ import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { newHistory, recordEdit, stepEdit, placeOfStep, noteCutParts } from '../../utils/edit-history.js';
+import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { JRN_MARKS, jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
@@ -1368,11 +1369,15 @@ export function JournalEditorScreen(props) {
     var gone = false;
     if (!entryId || typeof JournalMediaStore === 'undefined' || !JournalMediaStore.unclaimed) return undefined;
     var refs = typeof JournalStore.collectAllMediaIds === 'function' ? JournalStore.collectAllMediaIds() : [];
-    JournalMediaStore.unclaimed(refs).then(function(rows) {
-      if (gone) return;
-      setKeptMemos((rows || []).filter(function(r) { return r.type === 'audio' && r.draftFor === entryId; }));
-    }).catch(function() { /* a failed read offers nothing; the Hub still lists it */ });
-    return function() { gone = true; };
+    var look = function() {
+      JournalMediaStore.unclaimed(refs).then(function(rows) {
+        if (gone) return;
+        setKeptMemos((rows || []).filter(function(r) { return r.type === 'audio' && r.draftFor === entryId; }));
+      }).catch(function() { /* a failed read offers nothing; the Hub still lists it */ });
+    };
+    look();
+    window.addEventListener(MEMOS_RECOVERED_EVENT, look);   // a take there was no room for, saved now
+    return function() { gone = true; window.removeEventListener(MEMOS_RECOVERED_EVENT, look); };
   }, [entryId, setKeptMemos]);
   // Never a take the entry on screen already holds: the crash-recovery copy (JRNL-1) can carry a
   // finished take's block before the entry save that would link it landed (refuter r2), and
