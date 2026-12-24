@@ -24,7 +24,7 @@ import { readingHost } from '../../utils/reading-list.js';
 import { placeTarget } from '../../utils/scroll-place.js';
 import { recall, remember, docKey } from '../components/srch-memory.js';
 import { SelectSheet } from '../components/SelectField.jsx';
-import { translationLabel } from '../../data/translations.js';
+import { translationLabel, loadTranslation, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
 import { formsToMark } from '../../utils/marked-forms.js';
 import { stepResult } from '../../utils/result-keys.js';
 import { deviceWord } from '../../utils/device-word.js';
@@ -35,7 +35,7 @@ import { passageKey } from '../../search/ref-parser.js';
 import { readWhen } from './LibraryScreen.jsx';
 import {
   refQuote, placeLine, expandSnippetTerms, isStopTerm, typedStopWords, markStopWords, letterRefCards, searchMemo, matchCountLabel,
-  groupInSiteOrder, correctedQuery, hereTab, tabsOf, kindsOf, shortPlace,
+  groupInSiteOrder, correctedQuery, hereTab, tabsOf, kindsOf, shortPlace, editionAsked,
 } from './search-model.js';
 
 export { expandSnippetTerms, typedStopWords, letterRefCards, searchMemo, matchCountLabel, groupInSiteOrder, correctedQuery };
@@ -523,6 +523,19 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
   // Build "direct" fake entries from parsed ref/passage/book (shown at top before results).
   const named = state.parsed && NAV_KINDS.indexOf(state.parsed.kind) >= 0 ? state.parsed : null;
+  /* A REFERENCE TYPED WITH ITS TRANSLATION (2026-12-23): "rev 22:12 kjv" quotes the KJV and opens in it for the visit, as a verse its KJV
+     wording found does (utils/kjv-visit.js). */
+  const typedIn = React.useMemo(() => (named && named.kind === 'ref-bible' && typeof TRANSLATION_OPTIONS !== 'undefined' ? editionAsked(answered, TRANSLATION_OPTIONS) : null), [named, answered]);
+  const visit = (typedIn && typedIn.id !== translation && typedIn.id) || '';
+  const [, loaded] = React.useState(0);
+  React.useEffect(() => {
+    if (!visit) return undefined;
+    let live = true;
+    const letGo = holdTranslation(visit);
+    if (!isTranslationLoaded(visit)) loadTranslation(visit).then(() => { if (live) loaded((n) => n + 1); });
+    return () => { live = false; letGo(); };
+  }, [visit]);
+  const shown = visit && isTranslationLoaded(visit) ? visit : translation || 'nkjv';
   const directEntries = React.useMemo(() => {
     const p = named;
     if (!p) return [];
@@ -533,8 +546,10 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       const lbl = chapterName(p.bookTitle, p.chapterEnd && p.verseStart
         ? p.chapter + ':' + p.verseStart + '-' + p.chapterEnd + (p.verseEnd ? ':' + p.verseEnd : '')
         : p.chapter + (p.chapterEnd ? '-' + p.chapterEnd : '') + (p.verseStart ? ':' + p.verseStart + (p.verseEnd ? '-' + p.verseEnd : '') : ''));
-      const quote = refQuote(p, settings.translation || 'nkjv');
-      out.push({ __direct: true, __corpus: curCorpus, __label: lbl, __sub: quote || placeLine(p), __quote: !!quote, __trans: quote ? translationLabel(translation) : '', ref: p });
+      const quote = refQuote(p, shown);
+      out.push({ __direct: true, __corpus: curCorpus, __label: lbl, __sub: quote || placeLine(p), __quote: !!quote,
+        __trans: [quote || shown === visit ? translationLabel(shown) : '', typedIn && !typedIn.id ? 'the ' + typedIn.name + ' is not in the app' : ''].filter(Boolean).join(' · '),
+        ref: visit ? { ...p, edition: visit } : p });
     } else if (p.kind === 'ref-letter') {
       const lr = letterRefCards(p, /** @type {any} */ (window).VotSearchData, window);
       for (const c of lr.cards) out.push({ __direct: true, __corpus: curCorpus, ...c });
@@ -543,7 +558,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the collections' letters load with the index, and the cards read them off window.
-  }, [named, settings.searchCorpus, settings.translation, buildInfo.ready]);
+  }, [named, settings.searchCorpus, settings.translation, buildInfo.ready, typedIn, shown]);
 
   // A letter reference to a letter that is not there says so, instead of a card that does nothing.
   const letterRefMissing = React.useMemo(() => {

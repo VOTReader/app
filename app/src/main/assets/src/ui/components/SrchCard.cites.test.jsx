@@ -106,6 +106,13 @@ describe('Letters that cite: late letters and an edited reference (PL-SEARCH 3, 
 });
 
 describe('a numbered book typed without its number ("corinthians 13")', () => {
+  it('typed with a translation, the other book opens in it too ("corinthians 13 kjv")', () => {
+    const onSelect = vi.fn();
+    const r = { bookId: '1corinthians', bookTitle: '1 Corinthians', chapter: 13, edition: 'kjv', twin: { bookId: '2corinthians', bookTitle: '2 Corinthians' } };
+    const { getByText } = render(<SrchCard entry={ref(r, '1 Corinthians 13')} terms={[]} onSelect={onSelect} isDirect />);
+    fireEvent.click(/** @type {HTMLElement} */ (getByText('2 Corinthians 13').closest('button')));
+    expect(onSelect.mock.calls[0][0].ref).toMatchObject({ bookId: '2corinthians', chapter: 13, edition: 'kjv' });
+  });
   it('the card names the other book, and a tap opens it at the same place', () => {
     const onSelect = vi.fn();
     const r = { bookId: '1corinthians', bookTitle: '1 Corinthians', chapter: 13, verseStart: 4, twin: { bookId: '2corinthians', bookTitle: '2 Corinthians' } };

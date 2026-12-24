@@ -102,6 +102,16 @@ describe('the tabs of one search', () => {
     expect(M.kindsOf([letter('v1', 'letter')])).toEqual([]);
   });
 
+  it('editionAsked: the translation typed with a reference', () => {
+    const ED = [['nkjv', 'NKJV', 'New King James Version — default'], ['kjv', 'KJV', 'King James Version 1769 — traditional'], ['ylt', 'YLT', "Young's Literal Translation 1898"], ['rvr', 'RVR1960', 'Reina-Valera 1960'], ['orig', 'HEB/GK', '']].map(([id, label, desc]) => ({ id, label, desc }));
+    for (const q of ['rev 22:12 kjv', 'Rev 22:12 (KJV)', 'psalm 23 king james', 'psalm 23 in the king james version', '1 john 3 16 kjv']) expect(M.editionAsked(q, ED), q).toEqual({ id: 'kjv', name: 'KJV' });
+    expect(M.editionAsked('john 3:16 new king james', ED)).toEqual({ id: 'nkjv', name: 'NKJV' });
+    expect(M.editionAsked("john 3:16 young's literal", ED)).toEqual({ id: 'ylt', name: 'YLT' });
+    for (const q of ['juan 3:16 rvr1960', 'juan 3:16 reina valera']) expect(M.editionAsked(q, ED), q).toEqual({ id: 'rvr', name: 'RVR1960' });
+    expect(M.editionAsked('john 3 16 niv', ED)).toEqual({ name: 'NIV' });
+    for (const q of ['john 3:16', '1 john 3', 'john 3:16 for god so loved', 'kjv', 'psalm 23 orig', '']) expect(M.editionAsked(q, ED), q).toBeNull();
+  });
+
   it('shortPlace: a collection by its short name beside a suggestion', () => {
     expect([M.shortPlace('wtlb2', {}), M.shortPlace('v3', { v3: { label: 'Volume Three' } }), M.shortPlace('zz', {})]).toEqual(['Words To Live By', 'Volume Three', '']);
   });

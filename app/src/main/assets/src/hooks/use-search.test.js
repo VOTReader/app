@@ -647,6 +647,19 @@ describe('useSearch — handleSearchSelect (Orama doc results)', () => {
     expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [13] });
   });
 
+  it('a reference typed with a translation opens in it: the verse, the chapter from its top, and the plain Matthew', () => {
+    const { result, props } = setup();
+    const open = (/** @type {any} */ ref) => act(() => { result.current.handleSearchSelect({ __direct: true, __corpus: 'all', ref: { kind: 'ref-bible', edition: 'kjv', ...ref } }); });
+    open({ bookId: 'exodus', chapter: 20, verseStart: 13 });
+    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [13], edition: 'kjv' });
+    open({ bookId: 'psalms', chapter: 23 });
+    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [1], edition: 'kjv', landed: true });
+    open({ bookId: 'matthew', chapter: 5, verseStart: 3 });
+    expect(props.setBookId).toHaveBeenLastCalledWith('matthew-plain');
+    open({ bookId: 'matthew', chapter: 5, verseStart: 3, edition: undefined });
+    expect(props.setBookId).toHaveBeenLastCalledWith('matthew');
+  });
+
   it('a Bible story found whole opens at its first verse and lights them all, to the chapter\'s end when it runs on', () => {
     const { result, props } = setup();
     act(() => { result.current.handleSearchSelect({ doc: { kind: 'passage', bookId: 'luke', chapterNum: 15, verseNum: 11, verseEnd: 14, chapterEnd: 15 } }); });

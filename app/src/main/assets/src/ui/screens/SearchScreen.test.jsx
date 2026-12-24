@@ -732,6 +732,30 @@ describe('a place typed', () => {
     }
   });
 
+  it('typed with its translation, it quotes that one and opens in it; one the app has not says so', async () => {
+    const g = /** @type {any} */ (globalThis);
+    window.resolveVerseText = () => 'And behold, I am coming quickly';
+    window.translateVerse = (b, c, v, t) => (t === 'kjv' ? 'And, behold, I come quickly' : v.text);
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version' }, { id: 'kjv', label: 'KJV', desc: 'King James Version 1769' }];
+    g.BIBLE_KJV = {};
+    const shown = g.SrchCard, said = [];
+    g.SrchCard = (/** @type {any} */ p) => { if (p.isDirect) said.push(p.entry.__trans); return shown(p); };
+    try {
+      for (const [q, card, trans, edition] of [
+        ['rev 22:12 kjv', 'And, behold, I come quickly', 'KJV', 'kjv'],
+        ['rev 22:12', 'And behold, I am coming quickly', 'NKJV', undefined],
+        ['rev 22:12 niv', 'And behold, I am coming quickly', 'NKJV · the NIV is not in the app', undefined],
+      ]) {
+        finds({ parsed: { kind: 'ref-bible', bookId: 'revelation', bookTitle: 'Revelation', chapter: 22, verseStart: 12 } });
+        const p = props({ onSelect: vi.fn() }), r = await typeIn(p, q);
+        expect([direct()[0], said[said.length - 1]], q).toEqual(['Revelation 22:12 | ' + card, trans]);
+        click('.stub-direct');
+        expect(p.onSelect.mock.calls[0][0].ref.edition, q).toBe(edition);
+        r.unmount();
+      }
+    } finally { delete window.resolveVerseText; delete window.translateVerse; delete g.TRANSLATION_OPTIONS; delete g.BIBLE_KJV; }
+  });
+
   it('its card leads on every tab, over the texts that say the words', async () => {
     finds({ parsed: { kind: 'named-passage', bookId: 'matthew', bookTitle: 'Matthew', chapter: 28, label: 'resurrection' }, results: letters('v1', 2) });
     await typeIn(props({ settings: { searchCorpus: 'volumes' } }), 'the resurrection');

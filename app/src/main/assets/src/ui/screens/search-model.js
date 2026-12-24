@@ -221,6 +221,21 @@ export function kindsOf(entries) {
   return out.length > 1 ? out : [];
 }
 
+/**
+ * The translation a reference was typed with ("rev 22:12 kjv", "psalm 23 king james"): its code, or the name alone of one the app has
+ * not; null for a reference by itself. Pure.
+ * @param {string} q @param {Array<{ id: string, label: string, desc?: string }>} editions  TRANSLATION_OPTIONS
+ * @returns {{ id?: string, name: string }|null}
+ */
+export function editionAsked(q, editions) {
+  const flat = (/** @type {any} */ s) => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const m = /\d (?:in )?(?:the )?([a-z][a-z ]*(?:1960)?)$/.exec(flat(q));
+  if (!m) return null;
+  const said = m[1].replace(/ (?:version|bible|translation)$/, '');
+  const has = editions.find((o) => o.id !== 'orig' && (o.id === said || flat(o.label) === said || (said.length > 5 && flat(o.desc).startsWith(said))));
+  return has ? { id: has.id, name: has.label } : /^(?:niv|esv|nasb|nlt|csb|amp|msg|n?rsv)$/.test(said) ? { name: said.toUpperCase() } : null;
+}
+
 /** A collection's name beside a suggestion, where its own is long. @type {Record<string, string>} */
 const SHORT = { wtlb1: 'Words To Live By', wtlb2: 'Words To Live By', flock: 'Little Flock', timothy: 'Timothy', holydays: 'Holy Days', answers: 'Answers', 'bible-studies': 'Study', matthew: 'Matthew' };
 /** @param {string} key  srchGroupKey's @param {Record<string, {label?: string}>} meta */

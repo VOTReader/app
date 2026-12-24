@@ -523,7 +523,8 @@ export function useSearch({
     if (entry && entry.__direct && entry.ref) {
       const r = entry.ref;
       // Scriptures corpus → plain Matthew (bible-ch). Volumes/All → study.
-      const useStudyMatthew = entry.__corpus !== 'scriptures';
+      // (a translation typed with the reference opens the plain Matthew: the Study Bible reads one)
+      const useStudyMatthew = entry.__corpus !== 'scriptures' && !r.edition;
       if (r.kind === 'ref-bible' || r.kind === 'named-passage') {
         const matthewHit = r.bookId === 'matthew' || r.bookId === 'matthew-plain';
         const effectiveBookId = matthewHit ?
@@ -532,9 +533,9 @@ export function useSearch({
         setBookId(effectiveBookId);
         setChapterNum(r.chapter);
         if (r.verseStart) {
-          setSurpriseAnchor({ type: 'verse', verses: versesFrom(r.verseStart, r.verseEnd, r.chapterEnd > r.chapter) });
+          setSurpriseAnchor({ type: 'verse', verses: versesFrom(r.verseStart, r.verseEnd, r.chapterEnd > r.chapter), ...(r.edition ? { edition: r.edition } : {}) });
         } else {
-          setSurpriseAnchor(null);
+          setSurpriseAnchor(r.edition ? { type: 'verse', verses: [1], edition: r.edition, landed: true } : null);   // (the chapter from its top)
         }
         land({ screen: effectiveBookId === 'matthew' ? 'matthew-ch' : 'bible-ch', bookId: effectiveBookId, chapterNum: r.chapter });
         setScreen(effectiveBookId === 'matthew' ? 'matthew-ch' : 'bible-ch');
