@@ -116,7 +116,7 @@ describe('the hub shelves', () => {
     expect(section('New from the flock')).toBeTruthy();
   });
 
-  it('See all opens the one page on its tab', async () => {
+  it('See all opens the list of the shelf', async () => {
     await tally({ v: 1, min: 3, songs: {}, popular: [], loved: [ids[2], ids[3], ids[4]] });
     const props = renderScreen([{ k: 'hub' }]);
     fireEvent.click(screen.getByRole('button', { name: 'See all all-time loved songs' }));
@@ -125,7 +125,7 @@ describe('the hub shelves', () => {
 });
 
 describe('no Popular (Corbin 10-30: "get rid of the popular among users surface")', () => {
-  it('a tally with popular songs puts no Popular heading on the hub and no Popular tab on See all', async () => {
+  it('a tally with popular songs puts no Popular heading on the hub and none on See all', async () => {
     await tally({ v: 1, min: 3, songs: {}, popular: [ids[1], ids[2], ids[3]], loved: [ids[4], ids[5], ids[6]] });
     renderScreen([{ k: 'hub' }]);
     expect(screen.queryByRole('heading', { name: 'Popular' })).toBe(null);
@@ -133,43 +133,31 @@ describe('no Popular (Corbin 10-30: "get rid of the popular among users surface"
     expect(screen.queryByText(/Popular/)).toBe(null);
     cleanup();
     renderScreen([{ k: 'hub' }, { k: 'list', v: 'top:popular' }]);
-    expect(screen.queryByRole('tab', { name: 'Popular' })).toBe(null);
     expect(screen.queryByText(/Popular/)).toBe(null);
     expect(SongVotes.popularIds).toBeUndefined();
   });
 });
 
-describe('See all: one page, two tabs', () => {
-  it('All-time loved is the first tab and the default; a family shows once with its versions link', async () => {
+describe('See all', () => {
+  it('All-time loved lists the most loved first; a family shows once with its versions link, led by the version loved', async () => {
     await tally({ v: 1, min: 3, songs: {}, popular: [], loved: [extra[1].id, ids[0], ids[3]] });
-    renderScreen([{ k: 'hub' }, { k: 'list', v: 'top:popular' }]);   // an old frame lands on the default tab
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual(['All-time loved', 'New']);
-    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByText('Songs listeners have loved most')).toBeTruthy();
-    const rows = document.querySelectorAll('.songs-top-list .songs-row');
+    renderScreen([{ k: 'hub' }, { k: 'list', v: 'top:popular' }]);   // an old frame lands here
+    expect(document.querySelector('.bar-title, nav').textContent).toContain('All-time loved');
+    const rows = document.querySelectorAll('.songs-list .songs-row');
     expect(rows.length).toBe(2);   // ids[0] is the same family as extra[1]
     expect(rows[0].textContent).toContain('3\u00a0versions');
+    fireEvent.click(screen.getByRole('button', { name: 'Play all' }));
+    expect(player.playSongs.mock.calls.at(-1)[0]).toMatchObject({ ids: [extra[1].id, ids[3]], label: 'All-time loved' });
   });
 
-  it('a tab replaces the page in place', async () => {
-    await tally({ v: 1, min: 3, songs: {}, popular: [], loved: [ids[1]] });
-    const props = renderScreen([{ k: 'hub' }, { k: 'list', v: 'top:loved' }]);
-    fireEvent.click(screen.getByRole('tab', { name: 'New' }));
-    expect(props.onReplaceTop).toHaveBeenCalledWith({ k: 'list', v: 'top:new' });
-  });
-
-  it('New lists the newest songs first; empty All-time loved says so and points to New', async () => {
+  it('New lists the newest songs first, with no tab to an empty list; an old link to All-time loved with none says so', async () => {
     await tally(null);
     renderScreen([{ k: 'hub' }, { k: 'list', v: 'top:new' }]);
-    expect(screen.getByText('Newest songs first')).toBeTruthy();
-    expect(document.querySelectorAll('.songs-top-list .songs-row').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(document.querySelectorAll('.songs-list .songs-row').length).toBeGreaterThan(0);
     cleanup();
-    const props = renderScreen([{ k: 'hub' }, { k: 'list', v: 'top:loved' }]);
-    expect(screen.getByText('Songs listeners have loved most')).toBeTruthy();
-    expect(screen.getByText('Songs come here as listeners like them.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Start with New/ }));
-    expect(props.onReplaceTop).toHaveBeenCalledWith({ k: 'list', v: 'top:new' });
+    renderScreen([{ k: 'hub' }, { k: 'list', v: 'top:loved' }]);
+    expect(screen.getByText('No songs here yet.')).toBeTruthy();
   });
 });
 

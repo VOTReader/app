@@ -45,21 +45,17 @@ const ALSO = ['spanish', 'instrumental'];
 const CHIPS_FROM = 12;
 const NEW_TOTAL = 10;
 /* sy4-3 (Corbin 2026-10-22, pictures calls/song-voting-mockups 01-04): All-time loved and New as shelves of
-   tiles on the hub, each with See all: one page, two tabs. All-time loved = liked most, ranked by the daily
+   tiles on the hub, each with See all, a list like any other. All-time loved = liked most, ranked by the daily
    votes.json (best version per family); New = newest by first-seen date. A family shows once. No numbers.
    Popular (liked lately) is gone (Corbin 10-30: "get rid of the popular among users surface"). */
 /** Covers on a hub shelf's rail (songs-modern: the rail scrolls sideways); See all opens the rest. */
 const SHELF_TILES = 10;
 /** A shelf offers See all once it holds more than a phone shows without scrolling the rail. */
 const RAIL_PEEK = 3;
-/** Rows on the See all page's New tab. */
+/** Rows on New's See all. */
 const NEW_PAGE = 50;
 /** All-time loved stays hidden while it has fewer songs than this (sv-mock README: "too thin"). */
 const LOVED_MIN = 3;
-const TOP_TABS = [
-  { v: 'loved', label: 'All-time loved', line: 'Songs listeners have loved most', play: 'All-time loved' },
-  { v: 'new', label: 'New', line: 'Newest songs first', play: 'New from the flock' },
-];
 /* Word first (Corbin 2026-12-02: "the most important (based strictly on the word, then the word with music, hybrids,
    etc) surfaced immediately and just regular flock songs later down"; Timothy's playlists, #music-and-videos 11-27/28:
    the songs that use the Letters' and the Bible's actual words, the spoken ones, and the hybrids he approved). The
@@ -215,6 +211,13 @@ function volumeFamilies(col, sp) {
  *  own: every song here is the flock's). @param {any} song */
 function sectionLabelOf(song) {
   return (song && sectionOf(catalog().songTier(song))) || SECTIONS[SECTIONS.length - 1].label;
+}
+
+/** The volume a song's Letter is in. @param {any} song */
+function volumeLabelOf(song) {
+  const col = song ? catalog().familyById(song.f).col : '';
+  const label = colLabel(col);
+  return label === col ? 'More of the Letters' : label;
 }
 
 /** The name of the set a song sits in. @param {any} song */
@@ -387,12 +390,16 @@ function rankedSongs(ids) {
   return out;
 }
 
-/** A shelf's songs: All-time loved or New. `n` 0 = all. @param {string} v @param {number} n @returns {any[]} */
-function topSongs(v, n) {
-  if (v === 'new') return newestSongs(n || NEW_PAGE);
+/** The songs of a shelf's See all, one of each family; null for any other list. @param {string} v @returns {any[] | null} */
+function topOf(v) {
+  if (v === 'new' || v === 'top:new') return newestSongs(NEW_PAGE);
+  return v.indexOf('top:') === 0 ? lovedSongs() : null;
+}
+
+/** All-time loved, most loved first. @returns {any[]} */
+function lovedSongs() {
   const store = votes();
-  const list = store ? rankedSongs(store.lovedIds()) : [];
-  return n ? list.slice(0, n) : list;
+  return store ? rankedSongs(store.lovedIds()) : [];
 }
 
 /** so-liked (Corbin 10-24 "scroll through Liked Songs"): this listener's 👍 songs, newest like first. */
@@ -444,11 +451,8 @@ function listContent(v, library, sp) {
       empty: 'Tap Download on a playlist or in a song’s menu. It then plays here offline too.',
     };
   }
-  if (v === 'new') return { eyebrow: 'New from the flock', title: 'New from the flock', families: null, songs: newestSongs(NEW_TOTAL), empty: 'No songs yet.' };
-  if (v.indexOf('top:') === 0) {
-    const tab = TOP_TABS.find((x) => 'top:' + x.v === v) || TOP_TABS[0];
-    return { eyebrow: 'Songs of the Letters', title: tab.label, families: null, songs: topSongs(tab.v, 0), empty: '' };
-  }
+  const top = topOf(v);
+  if (top) return { eyebrow: 'Songs of the Letters', title: /new$/.test(v) ? 'New from the flock' : 'All-time loved', families: familiesOfSongs(top), songs: null, empty: 'No songs here yet.' };
   // 'sung:' is the letter card's "All N songs of this letter ›": only the families that sing the letter's own
   // words (the verbatim gate, Corbin 2026-09-25). 'letter:' (the song page's link) lists every song made from it.
   const sung = v.indexOf('sung:') === 0;
@@ -594,14 +598,6 @@ function SongTiles({ songs, onPlay, playingId = '', active = false }) {
   );
 }
 
-/** Empty All-time loved: what the tab says instead of a list, and the way to New. @param {{ onNew: () => void }} props */
-function LovedEmpty({ onNew }) {
-  return (
-    <EmptyState icon="like" title="No loved songs yet" text="Songs come here as listeners like them."
-      action={{ label: 'Start with New', onClick: onNew, kind: 'secondary' }} />
-  );
-}
-
 /* ── the screen ───────────────────────────────────────────────────────── */
 
 /**
@@ -674,8 +670,6 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
   } else if (top.k === 'song') {
     // Keyed by the song (s23.1): a song opened from another song's page is a new page, not the last one's open lists.
     body = <SongPage key={top.v} familyId={top.v} library={library} playingId={playingId} active={active} onPush={onPush} FamilyRow={FamilyRow} />;
-  } else if (top.k === 'list' && String(top.v || '').indexOf('top:') === 0) {
-    body = <SongsTopPage frame={top} playingId={playingId} active={active} onPush={onPush} onReplaceTop={onReplaceTop} />;
   } else if (top.k === 'list') {
     body = top.v === 'makers'
       ? <MakersPage onPush={onPush} />
@@ -802,7 +796,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
   const playNewRow = useLatestFn((s) => AudioPlayer.playSongs({ ids: newest.map((x) => x.id), startId: s.id, label: 'New from the flock' }));
   const vstore = votes();
   const tallyReady = !!(vstore && vstore.tallyLoaded);
-  const loved = tallyReady ? topSongs('loved', 0) : [];
+  const loved = tallyReady ? lovedSongs() : [];
   const playShelf = useLatestFn((s, list, label) => AudioPlayer.playSongs({ ids: list.map((x) => x.id), startId: s.id, label }));
   const playLoved = useLatestFn((s) => playShelf(s, loved, 'All-time loved'));
   const liked = likedSongs();
@@ -945,59 +939,6 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
           <p className="songs-intro songs-made">{songCountLabel(total) + ', made with Suno by members of the flock.'}</p>
         </>
       )}
-    </>
-  );
-}
-
-/**
- * See all (03, 04): one page, two tabs (All-time loved / New); a shelf's See all opens it on its tab. A
- * family shows once ("Come Home · 3 versions ›"). A tap on a row plays the tab's list from there.
- * @param {{ frame: any, playingId: string, active: boolean, onPush: (f: any) => void, onReplaceTop: (f: any) => void }} props
- */
-function SongsTopPage({ frame, playingId, active, onPush, onReplaceTop }) {
-  const cat = catalog();
-  const tab = TOP_TABS.find((x) => 'top:' + x.v === frame.v) || TOP_TABS[0];
-  const store = votes();
-  const waiting = tab.v !== 'new' && !(store && store.tallyLoaded);
-  const songs = waiting ? [] : topSongs(tab.v, 0);
-  const playRow = useLatestFn((s) => AudioPlayer.playSongs({ ids: songs.map((x) => x.id), startId: s.id, label: tab.play }));
-  const openFamily = useLatestFn((f) => onPush({ k: 'song', v: f.id }));
-  const openSongFamily = useLatestFn((s) => onPush({ k: 'song', v: s.f }));
-  return (
-    <>
-      <header className="songs-hero songs-list-hero songs-top-hero">
-        <div className="songs-top-tabs" role="tablist" aria-label="Song lists">
-          {TOP_TABS.map((x) => (
-            <button key={x.v} type="button" role="tab" id={'songs-top-' + x.v} aria-selected={x.v === tab.v}
-              className={'songs-top-tab' + (x.v === tab.v ? ' is-on' : '')} onClick={() => { if (x.v !== tab.v) onReplaceTop({ k: 'list', v: 'top:' + x.v }); }}>
-              {x.label}
-            </button>
-          ))}
-        </div>
-        <p className="songs-top-line">{tab.line}</p>
-        {songs.length ? (
-          <div className="ui-btn-row songs-list-actions">
-            <UiButton kind="primary" icon="play" onClick={() => AudioPlayer.playSongs({ ids: songs.map((x) => x.id), label: tab.play })}>Play all</UiButton>
-            {songs.length > 1 ? <UiButton icon="shuffle" onClick={() => AudioPlayer.playSongs({ ids: songs.map((x) => x.id), shuffle: true, label: tab.play })}>Shuffle</UiButton> : null}
-          </div>
-        ) : null}
-      </header>
-      <section className="songs-section songs-top-list" role="tabpanel" aria-labelledby={'songs-top-' + tab.v}>
-        {songs.length ? (
-          <div className="ui-group songs-list">
-            {songs.map((s) => {
-              const fam = cat.familyById(s.f);
-              return fam && cat.versionsOf(fam).length > 1
-                ? <FamilyRow key={s.id} fam={fam} song={s} playingId={playingId} active={active} onPlay={playRow} onOpen={openFamily} />
-                : <SongRow key={s.id} song={s} playingId={playingId} active={active} onPlay={playRow} onOpen={openSongFamily} />;
-            })}
-          </div>
-        ) : waiting ? null : tab.v === 'new' ? (
-          <p className="songs-empty">No songs yet.</p>
-        ) : (
-          <LovedEmpty onNew={() => onReplaceTop({ k: 'list', v: 'top:new' })} />
-        )}
-      </section>
     </>
   );
 }
@@ -1186,7 +1127,7 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
   const setName = pl && !col ? pl.key : '';
   const isMaker = setName.indexOf(MAKER) === 0;
   const allSongs = sungKey ? cat.songsForLetter(sungKey, { verbatim: true })
-    : pl && !col ? cat.songsForKey(pl.key, false) : split ? cat.songsInVolume(col, split) : null;
+    : pl && !col ? cat.songsForKey(pl.key, false) : split ? cat.songsInVolume(col, split) : topOf(frame.v);
   // A sound picked on a set's or a maker's page: the list, Play all and Shuffle are those songs.
   const styles = cat.styles();
   const sounds = React.useMemo(() => {
@@ -1233,7 +1174,9 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
   const emptyOf = EMPTY_LISTS[frame.v] || (/^set:/.test(frame.v) ? { icon: 'songs', title: 'No songs under this name' } : null);
   // A maker's songs come closest to the Word first (the catalog's order), and the Lord's Word only holds three sets:
   // each part wears its label, so the order reads at a glance (Corbin 2026-12-02).
-  const groups = fams && isMaker ? groupsOf(fams, leadFor, sectionLabelOf) : fams && setName === ONLY ? groupsOf(fams, leadFor, setLabelOf) : null;
+  // The Letters, sung goes through the volumes in order.
+  const labelOf = isMaker ? sectionLabelOf : setName === ONLY ? setLabelOf : setName === 'words' ? volumeLabelOf : null;
+  const groups = fams && labelOf ? groupsOf(fams, leadFor, labelOf) : null;
   const famRow = (fam) => <FamilyRow key={fam.id} fam={fam} song={leadFor(fam)} playingId={playingId} active={active} onPlay={playRow} onOpen={openFamily} inList by={isMaker ? content.title : ''} mark={(!!col && !split) || !!letterKey} />;
 
   return (

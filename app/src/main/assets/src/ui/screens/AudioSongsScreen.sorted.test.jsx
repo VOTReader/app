@@ -114,6 +114,13 @@ describe('the Lord’s Word only', () => {
     expect(document.querySelector('.songs-row-only')).toBeNull();        // the whole page says it; no row repeats it
   });
 
+  it('The Letters, sung goes through the volumes, each under its name', () => {
+    const move = (x) => (['fam-3', 'fam-4'].includes(x.f || x.id) ? { ...x, src: { k: 'letter', id: 'wtlb1:come-love-awaits-you', c: 'h' }, ...(x.f ? {} : { col: 'wtlb1' }) } : x);
+    adoptSongCatalog({ ...CATALOG, version: 'sorted-pages.3', songs: SONGS.map(move), families: CATALOG.families.map(move) });
+    renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:words' }]);
+    expect(labels()).toEqual(['Volume One', 'Words to Live By, Part One']);
+  });
+
   it('a song is marked where songs of every kind stand together', () => {
     renderScreen([{ k: 'hub', q: 'song' }]);
     expect(rowOf('Song 1').querySelector('.songs-row-only').textContent).toBe('The Word only');

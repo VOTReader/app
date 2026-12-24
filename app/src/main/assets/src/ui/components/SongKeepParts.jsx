@@ -134,7 +134,7 @@ export function SongKeepAction({ ids, noteKey, label, onAsk, compact = false }) 
     tile = compact;
     body = compact ? (
       <button type="button" className="songs-tool song-keep-btn" disabled={!online} aria-haspopup={onAsk ? 'dialog' : undefined} aria-label={full} onClick={go}>
-        <KeepIcon /><span className="songs-tool-name">{!onAsk ? full : p.kept ? 'Download the rest' : 'Download'}</span>
+        <KeepIcon /><span className="songs-tool-name">{!onAsk ? full : p.kept ? 'The rest' : 'Download'}</span>
       </button>
     ) : (
       <button type="button" className="songs-outline-action song-keep-btn" disabled={!online} aria-haspopup={onAsk ? 'dialog' : undefined} onClick={go}>
