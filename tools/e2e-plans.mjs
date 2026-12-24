@@ -167,7 +167,7 @@ const CASES = {
   },
 
   async eight() {
-    await reader({ runs: [planOf([{ t: 'l', id: 'wtlb1', some: null }], { mode: 'minutes', n: 4 })] });
+    await reader({ runs: [planOf([{ t: 'l', id: 'wtlb1', some: wholeItems({ t: 'l', id: 'wtlb1' }).map(itemId).slice(0, 30) }], { mode: 'minutes', n: 4 })] });
     await d.plans(); await shot('plan'); await go(); await on('a day of eight', { bar: /1 of 8/, h1: 'Introduction' });
     const row = async (/** @type {string} */ name) => { await d.tap('', '.pm-day'); await d.tap(name, '.pl-read-open'); await sleep(600); };
     await readOn(); await on('on to the second', { bar: /2 of 8/, parts: /^done here -/, lit: 'Come, Love Awaits You' });

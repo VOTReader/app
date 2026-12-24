@@ -13,6 +13,9 @@ const at = (s, h = 9) => { const [y, m, d] = s.split('-').map(Number); return ne
 const chapters = (bid, n) => Array.from({ length: n }, (_, i) => ({ k: bid + ':' + (i + 1), w: 400 + ((i * 37) % 300) }));
 const readDay = (run, d, date) => dayItems(run, d).reduce((r, it) => tickItem(r, it.k, date, 1), run);
 
+/** A run as a plan begun before 12-24 is stored: no `level`, so its days stay as they were cut. */
+const begun = (run) => ({ ...run, segs: run.segs.map(({ level, ...sg }) => sg) });
+
 /** A small seeded random (mulberry32). @param {number} seed */
 function rng(seed) {
   let a = seed >>> 0;
@@ -111,7 +114,7 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
       // Two tracks side by side; or an old short cut (before even cuts) whose last days are empty.
       if (shape < 0.2) tracks = [tracks[0], { kind: 'bible', by: 'count', items: chapters('proverbs', days + Math.floor(r() * 10)) }];
       if (shape >= 0.2 && shape < 0.4) tracks = [{ kind: 'bible', by: 'words', items: chapters('psalms', 2 + Math.floor(r() * (days - 1))).map((it, i) => (i ? it : { ...it, w: 9000 })) }];
-      let run = newRun({ plan: 'custom', tracks, pace: { mode: 'days', n: days }, weekdays }, at(startKey));
+      let run = begun(newRun({ plan: 'custom', tracks, pace: { mode: 'days', n: days }, weekdays }, at(startKey)));
       if (shape >= 0.2 && shape < 0.4) run = { ...run, segs: run.segs.map((sg) => ({ ...sg, even: false })) };
       if (hasEmptyDays(run)) continue;   // a words cut may still leave a day empty: that is a spread-out plan
       if (tracks.length > 1) twoTrack++;
@@ -138,7 +141,7 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
       for (let n = startN; n <= Math.min(endN, startN + span - 1) && next < totalDays(run); n++) {
         if (n === recutAt) {
           // Catch me up or Spread it out, on the day the reader chose it (a cut that leaves a day empty is spread out).
-          const cut = recut(mine, run, at(dateOf(n)));
+          const cut = begun(recut(mine, run, at(dateOf(n))));
           if (!hasEmptyDays(cut)) {
             expect(cut).toEqual(recut(base, run, at(dateOf(n))));
             run = cut; recuts++; ops[op] = (ops[op] || 0) + 1; next = runStatus(run, at(dateOf(n))).day;
@@ -158,7 +161,7 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
       const q = r(), heldOn = nowN - Math.floor(r() * 3);
       if (q < 0.12) {
         // Paused before its start: a plan made to start later, paused at once.
-        let fresh = newRun({ plan: 'custom', tracks, pace: { mode: 'days', n: days }, weekdays }, at(dateOf(nowN + 3 + Math.floor(r() * 5))));
+        let fresh = begun(newRun({ plan: 'custom', tracks, pace: { mode: 'days', n: days }, weekdays }, at(dateOf(nowN + 3 + Math.floor(r() * 5)))));
         if (shape >= 0.2 && shape < 0.4) fresh = { ...fresh, segs: fresh.segs.map((sg) => ({ ...sg, even: false })) };
         if (!hasEmptyDays(fresh)) {
           fresh = pauseRun({ ...fresh }, now);

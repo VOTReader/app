@@ -371,6 +371,8 @@ export function buildScreenRoutes({
   // hit, so the old find pill and hit marks came back on it. List opens clear the
   // anchor first; an endpoint that carries a landing (a verse, a section) sets its own.
   const _listOpen = (endpoint, meta) => { setSurpriseAnchor(null); navigateToLink(endpoint, meta); };
+  /** What a list named `name` does with a row's link: it opens, and the way back says the list's name. */
+  const _openFor = (/** @type {string} */ name) => (/** @type {any} */ endpoint, /** @type {any} */ meta) => { if (endpoint) _listOpen(endpoint, meta || { sourceLetterTitle: name }); };
   /** A chapter chosen from the one he is in (its title, ChapterPicker): "Back to John 3" stands over it. */
   const _pickChapter = (/** @type {string} */ bookId, /** @type {number} */ chapter, /** @type {string} */ from) => _listOpen({ type: 'bible', bookId, chapter }, { sourceLetterTitle: from });
   const _planCol = (bid) => COLLECTIONS.find((c) => c.readKey === bid) || null;
@@ -384,7 +386,7 @@ export function buildScreenRoutes({
   // The Listen tab's "Start here": the letter Home begins with, read aloud, then the rest of its volume.
   const _playFirstLetter = async () => {
     const first = TourController.firstLetter();
-    if (typeof window.__loadVotCorpus === 'function') await window.__loadVotCorpus();
+    await window.__loadVotCorpus?.();
     const col = COL_BY_KEY.get(first.volKey);
     AudioPlayer.playCollection({ volKey: first.volKey, items: colLetterArr(col), collectionLabel: col.label, startId: first.id });
   };
@@ -489,18 +491,18 @@ export function buildScreenRoutes({
   // instead of the index. (Search lands on none of these screens, so no search chain is cut.)
   // It is not a search hit either, so it drops the tab's find anchor too: an older search's
   // anchor naming the same letter raised its stale find pill there (search200 audit, U08.2).
-  const _startNewTrail = () => { setFromSearch(false); if (typeof setFromSurprise === 'function') setFromSurprise(false); setSurpriseAnchor(null); };
+  const _startNewTrail = () => { setFromSearch(false); setFromSurprise?.(false); setSurpriseAnchor(null); };
   // A chapter picked from a Bible or Matthew index has left any Surprise (a Surprise never
   // lands on an index), but keeps fromSearch: a book-level search result lands on those
   // indexes, and Back from its chapter still returns to the search.
-  const _leaveSurprise = () => { if (typeof setFromSurprise === 'function') setFromSurprise(false); };
+  const _leaveSurprise = () => { setFromSurprise?.(false); };
   // Track D: ...and marks the chapter as picked from that index (fromSearchIndex), so its
   // back goes to the index the reader just used rather than past it to the results; the
   // index's own back still goes to the results. A pick outside a search marks nothing.
-  const _pickFromIndex = () => { _leaveSurprise(); if (typeof setFromSearchIndex === 'function') setFromSearchIndex(!!fromSearch); };
+  const _pickFromIndex = () => { _leaveSurprise(); setFromSearchIndex?.(!!fromSearch); };
   const _fromSearchIndex = !!fromSearch && !!fromSearchIndex;
   /** The way back to the index a chapter was picked from: that index, the mark spent. @param {() => void} go */
-  const _backToIndex = (go) => () => { if (typeof setFromSearchIndex === 'function') setFromSearchIndex(false); go(); };
+  const _backToIndex = (go) => () => { setFromSearchIndex?.(false); go(); };
   const colIdxProps = (volKey) => {
     const col = COL_BY_KEY.get(volKey);
     const nav = (id) => { _startNewTrail(); setLetterId(id); setActiveReadKey('vol:' + volKey, () => setLastReadForVol(volKey, id)); setScreen(col.letterScreen); };
@@ -651,11 +653,11 @@ export function buildScreenRoutes({
     if (sourceScreen === SONGS_SCREEN) {
       const frames = decodeSongsRoute(audioColKey);
       const fn = /** @type {any} */ (globalThis).songsFrameTitle;
-      return typeof fn === 'function' ? fn(frames[frames.length - 1], /** @type {any} */ (globalThis).AudioLibraryStore) : 'Songs of the Letters';
+      return fn ? fn(frames[frames.length - 1], /** @type {any} */ (globalThis).AudioLibraryStore) : 'Songs of the Letters';
     }
-    if (typeof sourceScreen === 'string' && sourceScreen.indexOf('audio-library') === 0) return 'Listen';
+    if (String(sourceScreen).startsWith('audio-library')) return 'Listen';
     if (sourceScreen === 'home') return 'Read';
-    const title = typeof document !== 'undefined' ? String(document.title || '').replace(/\s+[—-]\s+VOTReader$/, '').trim() : '';
+    const title = document.title.replace(/\s+[—-]\s+VOTReader$/, '').trim();
     return title && title !== 'VOTReader' ? title : 'Back';
   };
   // Corbin 2026-10-05: "Get rid of back to listening library pill, listening library is not a true screen". Text
@@ -667,13 +669,13 @@ export function buildScreenRoutes({
     const fromTitle = _audioTextFrom(sourceScreen);
     // Home too (listen.html / readers.html r-listen): the bar's own back and Home already go there, so no pill.
     const silent = sourceScreen === 'home'
-      || (sourceScreen !== SONGS_SCREEN && typeof sourceScreen === 'string' && sourceScreen.indexOf('audio-library') === 0);
+      || (sourceScreen !== SONGS_SCREEN && String(sourceScreen).startsWith('audio-library'));
     const linkMeta = { sourceLetterTitle: fromTitle, ...(silent ? { silent: true } : null), ...(look ? { midway: true } : null) };
     // textKeyOf (AudioShelf): the track's own key, or for a WTLB compilation the
     // letter under the clock — the same rule hasTextDestination gates the tap on.
     const key = textKeyOf(track) || '';
     const divider = key.indexOf(':');
-    if (divider < 1 || divider >= key.length - 1 || typeof COL_BY_KEY === 'undefined') return;
+    if (divider < 1 || divider >= key.length - 1) return;
     setSurpriseAnchor(null);   // a Library open is not a search hit: no old find pill (U08.2)
     const volKey = key.slice(0, divider);
     const id = key.slice(divider + 1);
@@ -736,12 +738,11 @@ export function buildScreenRoutes({
   // registry so an unknown id can never be persisted, and on bibleAudioOffered
   // so a hidden one cannot be either (no chip offers it; a tool could).
   if (!bgDraw) window.__setBibleAudioEdition = (id) => { if (bibleAudioOffered(bibleAudioEdition(id))) updateSetting('bibleAudio', id); };
+  /** Another page of the app, whose Back comes back to `origin`, and from there to where that came from. */
+  const _goFrom = (/** @type {any} */ origin, /** @type {any} */ to) => { setNavOrigin({ ...origin, returnOrigin: navOrigin || null }); setScreen(to); };
   // Entering a Listening Library sub-screen chains the origin so backing out
   // lands on the hub, and the hub's own back still returns to Library/Volumes.
-  const _enterAudioSub = (destination) => {
-    setNavOrigin({ screen: 'audio-library', returnOrigin: navOrigin || null });
-    setScreen(destination);
-  };
+  const _enterAudioSub = (destination) => _goFrom({ screen: 'audio-library' }, destination);
   // Songs of the Letters (L2): ONE routed screen whose stack of frames (hub, a list, a song) rides the tab's
   // audioColKey (utils/songs-route.js), so no tab field and no app.jsx line. Opening it sets the stack and the
   // origin Back leaves by; Back pops a frame first. Android Back reaches the same pop through __songsBack.
@@ -866,7 +867,7 @@ export function buildScreenRoutes({
   // Hidden Manna) gets routed through this wrapper which triggers the
   // loader and renders a centered placeholder. App() subscribes to
   // __votCorpus so the wrapper re-evaluates when the corpus lands.
-  const _votReady = (typeof window.__votCorpus !== 'undefined') ? window.__votCorpus.loaded : false;
+  const _votReady = !!window.__votCorpus?.loaded;
   // AUDIT-PLAN E1: a lazy corpus can FAIL to load (offline, 404, an old-WebView
   // parse error). Render a retry affordance instead of a perpetual "Loading…".
   // The loader (index.html) sets corpus.error + bumps its version on failure and
@@ -909,14 +910,14 @@ export function buildScreenRoutes({
     actions: [searchDoor ? <BarAction key="s" icon="search" label="Search" onClick={searchDoor} /> : null],
   });
   /** Why a page is not here, as far as the app can know (12-23: it said "Couldn’t load this section." on a plane). */
-  const _notHere = () => (typeof navigator !== 'undefined' && navigator.onLine === false
+  const _notHere = () => (navigator.onLine === false
     ? deviceCopy('You’re offline, and this isn’t on this phone yet. Go online to read it.')
     : 'Couldn’t load this. Check your connection, then try again.');
   const _corpusView = (corpus, loadFn, loadingLabel, nav = _navTo(goHome, 'Read'), bar = null) => {
     if (corpus && corpus.error) {
       return _fallbackView({
         say: _notHere(), label: 'Try again', role: 'alert', nav, bar,
-        onGo: () => { if (typeof loadFn === 'function') loadFn(true); },   // an explicit retry (h1104-19: a render's ask waits out a fresh failure)
+        onGo: () => { loadFn?.(true); },   // an explicit retry (h1104-19: a render's ask waits out a fresh failure)
       });
     }
     // SHELL-3: this kicks the lazy-corpus load from inside a route's RENDER
@@ -928,7 +929,7 @@ export function buildScreenRoutes({
     // never setState/bumps synchronously during this render, so a discarded
     // concurrent render can't loop or warn. Both invariants are load-bearing: a
     // future loader that notifies synchronously would turn this into a render loop.
-    if (typeof loadFn === 'function') loadFn();
+    loadFn?.();
     return _fallbackView({ say: loadingLabel, role: 'status', nav, bar });
   };
   /**
@@ -973,7 +974,7 @@ export function buildScreenRoutes({
   };
 
   const _deadLetter = (volKey) => {
-    const col = (typeof COL_BY_KEY !== 'undefined' && COL_BY_KEY.get) ? COL_BY_KEY.get(volKey) : null;
+    const col = COL_BY_KEY.get(volKey);
     const idxScreen = (col && col.indexScreen) || 'volumes-home';
     // Chrome when it is there, body alone when it is not. A FALLBACK MUST NOT
     // BE ABLE TO FAIL: this path only runs because something already went
@@ -1033,7 +1034,7 @@ export function buildScreenRoutes({
     let col = entry.volumeScreen ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
     if (!col && entry.letterId) {
       const vc = window.__votCorpus;
-      if (!afterLoad && vc && !vc.loaded && typeof window.__loadVotCorpus === 'function') {
+      if (!afterLoad && vc && !vc.loaded && window.__loadVotCorpus) {
         const again = () => _openHistoryLetter(entry, true);
         Promise.resolve(window.__loadVotCorpus()).then(again, again);
         return;
@@ -1105,13 +1106,13 @@ export function buildScreenRoutes({
   // BACKGROUND — same render-phase contract as 'matthew-ch' below (idempotent
   // + async-notify-only); useLazyBundles re-renders App when it lands and the
   // labels upgrade in place.
-  const _kickVot = (jsx) => { if (typeof window.__loadVotCorpus === 'function') window.__loadVotCorpus(); return jsx; };
+  const _kickVot = (jsx) => { window.__loadVotCorpus?.(); return jsx; };
 
   // Answers Only God Can Give — its own lazy corpus (utils/sync-loaders.js),
   // gated like the VOT routes. Every Answers route ALSO kicks the VOT corpus in
   // the background: a topic's attributions open letters, and the registry that
   // resolves them (__finishVotInit) only knows letters whose corpus has landed.
-  const _answersCorpus = typeof window.__answersCorpus !== 'undefined' ? window.__answersCorpus : null;
+  const _answersCorpus = window.__answersCorpus;
   const _answersReady = !!(_answersCorpus && _answersCorpus.loaded) && typeof ANSWERS !== 'undefined';
   // The browse screens get the whole ANSWERS array, the Main Page (appended
   // last, c72) included: they list it first, as the site's sidebar does, and
@@ -1191,7 +1192,7 @@ export function buildScreenRoutes({
     // pill shows and Back returns here instead of to Studies. The entry's destination is where selectStudy lands:
     // the one page of a single-page study, or the study's index (which draws the pill and honours Back too).
     openStudy: (slug, url) => {
-      const study = typeof getStudyById === 'function' ? getStudyById(slug) : null;
+      const study = getStudyById?.(slug);
       if (study && !study.locked && study.chapters && study.chapters.length) {
         const only = (study.chapters.length === 1 || study.singlePage) ? study.chapters[0] : null;
         pushFromLetter({
@@ -1252,9 +1253,9 @@ export function buildScreenRoutes({
         theme={theme} onThemeChange={setTheme}
         onAbout={goAbout}
         onSearchLibrary={settings.searchEnabled !== false ? (q) => { setSearchQuery(q); goSearch(); } : null}
-        onOpenPlans={() => { setNavOrigin({ screen: 'settings', returnOrigin: navOrigin || null }); setScreen('reading-plans'); }}
+        onOpenPlans={() => { _goFrom({ screen: 'settings' }, 'reading-plans'); }}
         onOpenGarden={() => handleVolumeSelect('garden')}
-        onOpenProgress={() => { setNavOrigin({ screen: 'settings', returnOrigin: navOrigin || null }); setScreen('my-progress'); }}
+        onOpenProgress={() => { _goFrom({ screen: 'settings' }, 'my-progress'); }}
         history={readHistory}
         onMarkItem={(bid, cid) => markRead(bid, cid)}
         onUnmarkItem={(bid, cid) => unmarkRead(bid, cid)}
@@ -1301,8 +1302,7 @@ export function buildScreenRoutes({
         onStartHere={() => _openFirstLetter('Read')}
         onScriptureWeb={() => {
           // Read > Explore is the Scripture Web's one way in (the layout pass, 2026-11-10): Home is its origin.
-          setNavOrigin({ screen: 'home', returnOrigin: navOrigin || null });
-          setScreen('scripture-web');
+          _goFrom({ screen: 'home' }, 'scripture-web');
         }}
         onGarden={openGardenFromHome}
         historyEnabled={settings.historyEnabled !== false}
@@ -1357,7 +1357,7 @@ export function buildScreenRoutes({
           onOpenJournal={goJournalHub}
           onOpenHighlights={goHighlightsIndex}
           onOpenProgress={goProgress}
-          onOpenPlans={() => { setNavOrigin({ screen: 'library', returnOrigin: navOrigin || null }); setScreen('reading-plans'); }}
+          onOpenPlans={() => { _goFrom({ screen: 'library' }, 'reading-plans'); }}
           totalReadCount={Object.keys(countedReads(readItems)).length} readKind={readKind(countedReads(readItems))}
           onSearch={searchDoor}
           onSettings={goSettings}
@@ -1402,11 +1402,7 @@ export function buildScreenRoutes({
       <HighlightsScreen
         onBack={goNavOrigin}
         backLabel={navOriginLabel(navOrigin)}
-        onNavigateToSource={(endpoint, meta) => {
-          if (endpoint) {
-            _listOpen(endpoint, meta || { sourceLetterTitle: 'Highlights' });
-          }
-        }}
+        onNavigateToSource={_openFor('Highlights')}
         onStartReading={() => _openFirstLetter('Highlights')}
       />
     ),
@@ -1429,11 +1425,7 @@ export function buildScreenRoutes({
         onTurnTo={(eid) => goJournalViewer(eid)}
         backHint={backHint}
         tapThroughBack={tapThroughBack}
-        onNavigateToLink={(endpoint, meta) => {
-          if (endpoint) {
-            _listOpen(endpoint, meta || { sourceLetterTitle: 'Journal' });
-          }
-        }}
+        onNavigateToLink={_openFor('Journal')}
         onOpenNotebook={(nbId, sourceTitle) => {
           // Drop the user straight into that notebook's screen in the Notes
           // hub. The navHandoff 'notesReturnCtx' slot is consumed by
@@ -1443,8 +1435,7 @@ export function buildScreenRoutes({
           // returns in one tap, matching every other journal card.
           window.navHandoff.set('notesReturnCtx', { tab: 'notebooks', drilledNbId: nbId, anew: true, backPill: sourceTitle ? { title: sourceTitle } : null });
           // returnOrigin chains the Journal hub's own origin (sweep mw12), as every sibling hop does.
-          setNavOrigin({ screen: 'journal-viewer', journalEntryId, returnOrigin: navOrigin || null });
-          setScreen('notes-index');
+          _goFrom({ screen: 'journal-viewer', journalEntryId }, 'notes-index');
         }}
       />
     ),
@@ -1464,33 +1455,20 @@ export function buildScreenRoutes({
         onEditNote={(gid) => setNoteSheetTarget({ groupId: gid, startInEditMode: true })}
         onMoveNote={setNotebookPickerTarget}
         onStartReading={() => _openFirstLetter('Notes')}
-        onNavigateToSource={(endpoint, meta) => {
-          if (endpoint) {
-            _listOpen(endpoint, meta || { sourceLetterTitle: 'Notes' });
-          }
-        }}
+        onNavigateToSource={_openFor('Notes')}
       />
     ),
     'links-index': () => _kickVot(
       <LinksScreen
         onBack={goNavOrigin}
         onHome={goHome}
-        onNavigateToSource={(endpoint, meta) => {
-          if (endpoint) {
-            _listOpen(endpoint, meta || { sourceLetterTitle: 'Links' });
-          }
-        }}
-        onNavigateToTarget={(endpoint, meta) => {
-          if (endpoint) {
-            _listOpen(endpoint, meta || { sourceLetterTitle: 'Links' });
-          }
-        }}
+        onNavigateToSource={_openFor('Links')}
+        onNavigateToTarget={_openFor('Links')}
         onStartReading={() => _openFirstLetter('Links')}
         onOpenMyWeb={() => {
           // "See in My Web" / "Open My Web" (W2): the Scripture Web takes navHandoff 'webMine' and starts in My Web.
           window.navHandoff.set('webMine', true);
-          setNavOrigin({ screen: 'links-index', returnOrigin: navOrigin || null });
-          setScreen('scripture-web');
+          _goFrom({ screen: 'links-index' }, 'scripture-web');
         }}
       />
     ),
@@ -1500,11 +1478,7 @@ export function buildScreenRoutes({
         backLabel={navOriginLabel(navOrigin)}
         onHome={goHome}
         onStartReading={() => _openFirstLetter('Bookmarks')}
-        onNavigateToSource={(endpoint, meta) => {
-          if (endpoint) {
-            _listOpen(endpoint, meta || { sourceLetterTitle: 'Bookmarks' });
-          }
-        }}
+        onNavigateToSource={_openFor('Bookmarks')}
       />
     ),
     'scriptures-home': _bibleHome,
@@ -1542,8 +1516,7 @@ export function buildScreenRoutes({
         onSetLetterReader={(/** @type {string} */ v) => updateSetting('letterReader', v)}
         onOpenCollection={(vk) => {
           setAudioColKey(vk);
-          setNavOrigin({ screen: 'audio-library-volumes', returnOrigin: navOrigin || null });
-          setScreen('audio-library-collection');
+          _goFrom({ screen: 'audio-library-volumes' }, 'audio-library-collection');
         }}
       />
     ),
@@ -1567,8 +1540,7 @@ export function buildScreenRoutes({
         backLabel="Back to Listen"
         onOpenEdition={(vk) => {
           setAudioColKey(vk);
-          setNavOrigin({ screen: 'audio-library-bible', returnOrigin: navOrigin || null });
-          setScreen('audio-library-collection');
+          _goFrom({ screen: 'audio-library-bible' }, 'audio-library-collection');
         }}
       />
     ),
@@ -1579,8 +1551,7 @@ export function buildScreenRoutes({
         onOpenStudy={(studyId) => {
           // A study opens the same recordings screen a collection does, as 'study:<id>'.
           setAudioColKey('study:' + studyId);
-          setNavOrigin({ screen: 'audio-library-studies', returnOrigin: navOrigin || null });
-          setScreen('audio-library-collection');
+          _goFrom({ screen: 'audio-library-studies' }, 'audio-library-collection');
         }}
         onReadStudy={(studyId) => {
           // A study with no recording yet opens to READ (Codex critique 1,
@@ -1717,7 +1688,7 @@ export function buildScreenRoutes({
         />
       );
       // Q8: BOOKS not loaded yet — show loading (or a retry on failure, E1).
-      if (bookId && typeof window.__bibleCorpus !== 'undefined' && !window.__bibleCorpus.loaded) {
+      if (bookId && window.__bibleCorpus && !window.__bibleCorpus.loaded) {
         return _corpusView(window.__bibleCorpus, window.__loadBibleCorpus, 'Loading the Bible…', _navTo(goScripturesHome, 'The Bible'), _barTo(goScripturesHome, 'The Bible'));
       }
       // The corpus is in and the bookId did not resolve (v109): a way out, not nothing.
@@ -1754,7 +1725,7 @@ export function buildScreenRoutes({
       />
       );
       // Q8: BOOKS not loaded yet — show loading (or a retry on failure, E1).
-      if (bookId && typeof window.__bibleCorpus !== 'undefined' && !window.__bibleCorpus.loaded) {
+      if (bookId && window.__bibleCorpus && !window.__bibleCorpus.loaded) {
         return _corpusView(window.__bibleCorpus, window.__loadBibleCorpus, 'Loading the Bible…', _navTo(goScripturesHome, 'The Bible'));
       }
       // The corpus is in and the book resolved, but not this chapter: a way out, not nothing.
@@ -1777,7 +1748,7 @@ export function buildScreenRoutes({
       // async-notify-only (same render-phase contract as _corpusView's loadFn), so
       // it never blocks the verses; useLazyBundles re-renders App when the corpus
       // arrives, upgrading the cards to tappable.
-      if (typeof window.__loadVotCorpus === 'function') window.__loadVotCorpus();
+      window.__loadVotCorpus?.();
       // A stale tab or deep link past the last chapter (s17.1): chrome and a way into Matthew.
       if (!chapter) return _missingChapter(MATTHEW, chapterNum, goMatthewIdx);
       return (
@@ -1813,8 +1784,7 @@ export function buildScreenRoutes({
         <BibleStudyIndex
           onListen={_recorded ? () => {
             setAudioColKey('study:' + studyId);
-            setNavOrigin({ screen: 'bible-study-index', studyId, label: 'Back to ' + studyShortTitle(study.title), returnOrigin: navOrigin || null });
-            setScreen('audio-library-collection');
+            _goFrom({ screen: 'bible-study-index', studyId, label: 'Back to ' + studyShortTitle(study.title) }, 'audio-library-collection');
           } : null}
           study={study}
           onSelect={(chId) => { _startNewTrail(); selectStudyChapter(studyId, chId); }}
@@ -1886,7 +1856,7 @@ export function buildScreenRoutes({
     'answers-home': () => {
       if (_answersCorpus && _answersCorpus.error) return _corpusView(_answersCorpus, window.__loadAnswersCorpus, 'Loading…');
       if (!_answersReady) {
-        if (typeof window.__loadAnswersCorpus === 'function') window.__loadAnswersCorpus();   // idempotent, async-notify (see _corpusView)
+        window.__loadAnswersCorpus?.();   // idempotent, async-notify (see _corpusView)
         return _answersLanding(null);
       }
       return _kickVot(_answersLanding(ANSWERS));
@@ -1908,7 +1878,7 @@ export function buildScreenRoutes({
       if (!_votReady) return _wrapVot(null);
       // Its footnotes quote the Bible (lookupVersesFromBooks): start that corpus
       // in the background, as the WTLB index does (idempotent, async-notify).
-      if (typeof window.__loadBibleCorpus === 'function') window.__loadBibleCorpus();
+      window.__loadBibleCorpus?.();
       const ansEntry = actL('answers');
       if (!ansEntry) return _deadLetter('answers');   // navigation-tabs-4
       const ansRead = colReadNavProps('answers');
@@ -1968,8 +1938,8 @@ export function buildScreenRoutes({
     // the Bible corpus backs the verse previews in the detail sheet, the VOT
     // corpus backs the personal web's top rail. Neither blocks the drawing.
     'scripture-web': () => {
-      if (typeof window.__loadBibleCorpus === 'function') window.__loadBibleCorpus();
-      if (typeof window.__loadVotCorpus === 'function') window.__loadVotCorpus();
+      window.__loadBibleCorpus?.();
+      window.__loadVotCorpus?.();
       return (
         <ScriptureWebScreen
           navigateToLink={(endpoint, meta) => {

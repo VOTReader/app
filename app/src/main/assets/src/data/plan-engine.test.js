@@ -61,7 +61,7 @@ describe('cutting into days', () => {
     const spread = [0, 1, 2, 3, 4, 5].map((d) => dayItems(run, d).length);
     expect(spread.filter((n) => n === 1).length).toBe(3);
     expect(spread.slice(3).some((n) => n === 1)).toBe(true);   // not all on the first three days
-    const stored = { ...run, segs: run.segs.map(({ even, ...seg }) => seg) };
+    const stored = { ...run, segs: run.segs.map(({ even, level, ...seg }) => seg) };
     expect([0, 1, 2, 3, 4, 5].map((d) => dayItems(stored, d).length)).toEqual([1, 1, 1, 0, 0, 0]);
   });
 });

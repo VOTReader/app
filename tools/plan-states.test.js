@@ -100,7 +100,7 @@ describe('planStates', () => {
     const { custom } = await planStates(NOW);
     expect(custom.plan).toBe('custom');
     expect(custom.name).toBe('Three short books');
-    expect(Object.keys(custom.ticks)).toHaveLength(8);
+    expect(Object.keys(custom.ticks)).toHaveLength(7);
     expect(runStatus(custom, NOW).behind).toBe(0);
   });
 

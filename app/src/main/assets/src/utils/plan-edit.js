@@ -24,7 +24,8 @@ import { indexOfPlace, placeOfKey } from './reading-order.js';
 
 /**
  * The run with its days before `day` as they were and `tail` (one list of items per track) to read from there on, over
- * `days` days. A day kept is stored as a stretch of its own, so what comes after can never move it.
+ * `days` days, cut as they were: a new letter lays no plan begun before 12-24 out another way. A day kept is stored as a
+ * stretch of its own, so what comes after can never move it.
  * @param {PlanRun} run @param {number} day @param {PlanTrack[]} tail @param {number} days @param {Date} now @returns {PlanRun}
  */
 export function withTail(run, day, tail, days, now) {
@@ -32,7 +33,7 @@ export function withTail(run, day, tail, days, now) {
   // A kept day's readings go to the track of their kind; with only one track left, everything goes there.
   const home = run.tracks.map((t) => Math.max(0, tail.length === 1 ? 0 : tail.findIndex((x) => x.kind === t.kind)));
   /** @type {import('../data/plan-engine.js').PlanSeg[]} */ const segs = [];
-  const cut = planDays(run);
+  const cut = planDays(run), last = run.segs[run.segs.length - 1];
   for (let d = 0; d < day; d++) {
     const from = tracks.map((t) => t.items.length);
     for (const [t, a, b] of cut[d].parts) tracks[home[t]].items.push(...run.tracks[t].items.slice(a, b));
@@ -40,7 +41,7 @@ export function withTail(run, day, tail, days, now) {
   }
   const from = tracks.map((t) => t.items.length);
   tail.forEach((t, i) => tracks[i].items.push(...t.items));
-  if (tail.some((t) => t.items.length)) segs.push({ day0: day, from, to: tracks.map((t) => t.items.length), days: Math.max(1, days), even: true });
+  if (tail.some((t) => t.items.length)) segs.push({ day0: day, from, to: tracks.map((t) => t.items.length), days: Math.max(1, days), even: true, ...(last && last.level ? { level: true } : null) });
   return { ...run, tracks, segs, updated: now.getTime() };
 }
 

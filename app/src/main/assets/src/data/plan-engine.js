@@ -49,7 +49,8 @@ export const WORDS_PER_MIN = 200;
  *   k '<bid>:<cid>' (the read-key tail), w its words, t/s a letter's title and collection short name, p 1 on a
  *   collection's preface (plans2: counted apart, "29 letters and a preface"; older runs have no p)
  * @typedef {{ kind: string, by: 'count' | 'words', items: PlanItem[] }} PlanTrack
- * @typedef {{ day0: number, from: number[], to: number[], days: number, even?: boolean }} PlanSeg
+ * @typedef {{ day0: number, from: number[], to: number[], days: number, even?: boolean, level?: boolean }} PlanSeg
+ *   level: cut by levelCuts (every stretch made since 2026-12-24); even: how an app before that cuts it
  * @typedef {{ mode: 'days' | 'minutes' | 'items' | 'by', n?: number, date?: string, words?: number }} PlanPace
  *   words: for a finish date, the words a day the plan had before keeping the date asked for more (utils/plan-now.js settle)
  * @typedef {{ id: string, plan: string, name?: string, created?: number, updated?: number, start: string,
@@ -257,6 +258,9 @@ export function readingDaysBetween(run, a, b) {
 
 // ── cutting items into days ──────────────────────────────────────────────
 
+/** @param {PlanItem} it */
+const wordsOf = (it) => Math.max(1, Number(it && it.w) || 1);
+
 /**
  * Cut items [from, to) into `days` runs: by count, run d is [from + round(d*N/days), ...); by words, each item
  * goes to the day its words' midpoint falls in, so every day carries about the same words. Returns the start
@@ -284,10 +288,10 @@ export function cutPoints(items, from, to, days, by, opts = {}) {
     return out;
   }
   let total = 0;
-  for (let i = from; i < to; i++) total += Math.max(1, Number(items[i] && items[i].w) || 1);
+  for (let i = from; i < to; i++) total += wordsOf(items[i]);
   let acc = 0, d = 1;
   for (let i = from; i < to && d < D; i++) {
-    const w = Math.max(1, Number(items[i] && items[i].w) || 1);
+    const w = wordsOf(items[i]);
     // Item i starts day d when its midpoint passes d/D of the words (and every day keeps at least one item while
     // there are enough to go round).
     while (d < D && i > out[out.length - 1] && (acc + w / 2 >= d * total / D || (opts.fit && to - i <= D - d))) { out.push(i); d++; }
@@ -296,6 +300,73 @@ export function cutPoints(items, from, to, days, by, opts = {}) {
   while (out.length < D) out.push(to);
   out.push(to);
   return out;
+}
+
+/**
+ * The days of a stretch marked `level`: each day as near to the same words as whole readings allow. The Bible and the
+ * letters side by side are two lines: the one with fewer readings is cut first, then the other to what that leaves each
+ * day, so no day is empty while there are readings enough, and both stand on every day when both have enough. A line too
+ * short for the days still free is spread over them, the first reading on the first and the last on the last.
+ * What a reader has begun is cut here again at every start: a better cut needs a mark of its own, or his days move.
+ * @param {PlanTrack[]} tracks @param {PlanSeg} seg @returns {number[][]} each track's cutPoints
+ */
+export function levelCuts(tracks, seg) {
+  const days = Array.from({ length: Math.max(1, Math.floor(seg.days) || 1) }, (_, d) => d), got = days.map(() => 0);
+  const size = (/** @type {number} */ t) => seg.to[t] - seg.from[t];
+  /** @type {number[][]} */ const out = [];
+  let all = 0;
+  for (const t of tracks.map((_, i) => i).sort((a, b) => size(a) - size(b))) {
+    const { items, by } = tracks[t], from = seg.from[t], n = size(t), free = days.filter((d) => !got[d]), sums = [0];
+    for (let i = 0; i < n; i++) sums.push(sums[i] + wordsOf(items[from + i]));
+    all += sums[n];
+    /** @type {number[]} */ let cut;
+    if (by !== 'words') cut = cutPoints(items, 0, n, days.length, by);
+    else if (n < free.length) {
+      const on = sums.slice(1).map((_, i) => free[Math.round(i * (free.length - 1) / (n - 1)) || 0]);
+      cut = [...days, days.length].map((d) => on.filter((x) => x < d).length);
+    } else cut = levelCut(sums, got.map((w) => all / days.length - w), got.map((w) => (n >= days.length || !w ? 1 : 0)));
+    for (const d of days) got[d] += sums[cut[d + 1]] - sums[cut[d]];
+    out[t] = cut.map((i) => from + i);
+  }
+  return out;
+}
+
+/**
+ * One line cut so that the days miss their words by the least squares: day d aims at `aim[d]` words and holds at least
+ * `least[d]` readings; sums[i] is the words before reading i. It begins with a cut that keeps the least, then takes the
+ * best one within 8 readings of it, for as long as that is better.
+ * @param {number[]} sums @param {number[]} aim @param {number[]} least @returns {number[]}
+ */
+function levelCut(sums, aim, least) {
+  const cut = [0];
+  let need = least.reduce((a, b) => a + b), sum = 0, was = Infinity;
+  aim.forEach((w, d) => {
+    let j = cut[d] + least[d];
+    need -= least[d]; sum += w;
+    while (j < sums.length - 1 - need && sums[j] + sums[j + 1] <= 2 * sum) j++;
+    cut.push(j);
+  });
+  for (;;) {
+    // miss[a]: the least there is when the days so far end 8 - a readings before the cut's own place; from[d][b]: whence.
+    /** @type {number[][]} */ const from = [];
+    let miss = Array(17).fill(Infinity);
+    miss[8] = 0;
+    aim.forEach((w, d) => {
+      /** @type {number[]} */ const next = [], at = [];
+      for (let b = 0; b < 17; b++) {
+        const begin = cut[d] - 8, end = cut[d + 1] - 8 + b, aimed = sums[end] - w;   // NaN past either end: never less
+        next[b] = Infinity; at[b] = 8;
+        for (let a = Math.min(16, end - begin - least[d]); a >= 0; a--) {
+          const m = miss[a] + (aimed - sums[begin + a]) ** 2;
+          if (m < next[b]) { next[b] = m; at[b] = a; }
+        }
+      }
+      from.push(at); miss = next;
+    });
+    if (!(miss[8] < was)) return cut;
+    was = miss[8];
+    for (let d = aim.length, a = 8; d--;) { a = from[d][a]; cut[d] += a - 8; }
+  }
 }
 
 const _cutMemo = new WeakMap();
@@ -312,7 +383,7 @@ export function planDays(run) {
     // A segment cut since 2026-11-26 (`even`) keeps an item on every day while there are enough, and a one-track plan
     // shorter than its days spreads them out; older segments keep the cut their readers already have.
     const opts = seg.even ? { fit: true, spread: run.tracks.length === 1 } : {};
-    const cuts = run.tracks.map((tr, t) => cutPoints(tr.items, seg.from[t], seg.to[t], seg.days, tr.by, opts));
+    const cuts = seg.level ? levelCuts(run.tracks, seg) : run.tracks.map((tr, t) => cutPoints(tr.items, seg.from[t], seg.to[t], seg.days, tr.by, opts));
     for (let d = seg.day0; d < end && d - seg.day0 < seg.days; d++) {
       const j = d - seg.day0;
       const parts = [];
@@ -746,9 +817,8 @@ export function newRun(spec, now) {
   });
   if (spec.name) run.name = spec.name;
   const all = tracks.flatMap((t) => t.items);
-  // Side by side: every track spread over the same days; a track with fewer items than days just ends sooner.
   const days = daysForPace(run, spec.pace, startN, all);
-  run.segs = [{ day0: 0, from: tracks.map(() => 0), to: tracks.map((t) => t.items.length), days, even: true }];
+  run.segs = [{ day0: 0, from: tracks.map(() => 0), to: tracks.map((t) => t.items.length), days, even: true, level: true }];
   const firstDay = isReadingDay(run, startN) ? startN : nthReadingDay(run, startN, 0);
   run.target = dateOf(nthReadingDay(run, firstDay, days - 1));
   return run;
@@ -760,7 +830,7 @@ function recut(run, days, now) {
   if (st.finished) return run;
   const from = remainingFrom(run, st.day);
   const segs = run.segs.filter((s) => s.day0 < st.day);
-  segs.push({ day0: st.day, from, to: run.tracks.map((t) => t.items.length), days: Math.max(1, days), even: true });
+  segs.push({ day0: st.day, from, to: run.tracks.map((t) => t.items.length), days: Math.max(1, days), even: true, level: true });
   return { ...run, segs, updated: now.getTime() };
 }
 
@@ -971,7 +1041,8 @@ export function markOn(run, dateKey, now) {
 /** A run whose every day is read is finished on `dateKey`; `seen: false` until its finish page is opened (FIXB). */
 function finishIfDone(run, dateKey) {
   if (run.status === 'finished' || run.status === 'stopped') return run;
-  for (let d = 0; d < totalDays(run); d++) if (!dayDone(run, d)) return run;
+  // Every reading stands on a day, so this needs no cut (and bundle-b, where the store ticks, holds none).
+  if (!run.tracks.every((t) => t.items.every((it) => it.k in run.ticks))) return run;
   return { ...run, status: 'finished', finished: dateKey, seen: false };
 }
 
