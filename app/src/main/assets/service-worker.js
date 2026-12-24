@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-87e153c7e3';
-const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
+const CACHE_VERSION = 'v1.0.2-f02130252f';
+const CORPUS_VERSION = 'c85'; // c84->c85 (2026-12-24): Letters 63 to 66 of The Lord's Little Flock read aloud by Benjamin, with read-along timings. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '99fc12b9c7e2';
+const WORKER_FINGERPRINT = '740f0e5479d3';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -370,7 +370,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '31f688436c2b50ab5143c14121f0c2f912a80668cce5d27a9fdf60165ecbe2b9',
   './dist/bundle-c.js': 'd095d1060cdec6f2fc9631633c5923b6c9995d36412a9762818ce5c7c7e86fb1',
-  './dist/bundle-d.js': '03c5199c05901b4765a902e06ac9ab236e8d3dc3cca977787a41e2c0130fe87f',
+  './dist/bundle-d.js': 'f1318756b429ab1e6bd7f2c98755d780be34534af272701764978ef14abd1026',
   './dist/bundle-w.js': '11de11f0bf59ff1089857c5ca1d09a601fc45c00f8a04cf744515ff0b2932c72',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -404,7 +404,7 @@ const ASSET_REVISIONS = {
   './answers-holidays-vs-holy-days.jpg': '808b401358f38faf6d1667cb5097e70661b06076ecd53324100c7959bd06fe6e',
   './dist/bundle-a-bible.js': 'e811e8814a927e0447a3aebca8a7c751ad5e3b8923715840e285259586c73e52',
   './dist/bundle-a-matthew.js': 'e88268c42ae19fca4c02ac78177a47602936a0313ca59f3e6cc25a9c7976e58c',
-  './dist/bundle-a-vot.js': '48e2e11ac52a547d0ccea6be6126fde48028f81815f495198ce5f9d63e650b25',
+  './dist/bundle-a-vot.js': '8661130a840809497f7ba360f280fe09b70b3b5770927144937eac58f349e309',
   './fonts/eb-garamond-latin-wght-italic.woff2': 'db33b9782c179176a605f32f73f570d2d2d248336b158751563d269da44dcc68',
   './fonts/eb-garamond-latin-wght-normal.woff2': '06a500fa681930a277281821b8b30e3af9ecd882e933ffe7c851cae410f6579d',
   './fonts/reading/alegreya-latin-wght-italic.woff2': 'd59e0fe386637fa9111ab7d7d4879b6592d3b53ad127b2f9ac1c38ceeae99bb8',
@@ -485,9 +485,9 @@ const ASSET_REVISIONS = {
   './icons/icon-512.png': 'c1a735e2d7a9d211d711288cd60a90f5a8fe7de5db63dc4a86c371673130ed15',
   './src/data/answers-meta.js': 'db8fd22e41504b46ab12460879f42b6bdd6123455a1b7ef7556313039848ecc8',
   './src/data/answers.js': '9a2795a0e8bb72b53c36383bbf79aed94373b652d88e2fea01b797c10929a2b1',
-  './src/data/audio-lengths.js': 'c0476aeafb8e2e5a892d63b072943ad1b6dd4648b8f9b1d5cefb29ccb510055a',
+  './src/data/audio-lengths.js': '9c8163b8b209b40273acc5d379b81b83fb2e338c57d33a1c10bb3a69441d51a8',
   './src/data/audio-sync-sections.js': 'b492396d8bc92821c2fc0af0698da783051d10e4207833df6c2a81bd25e5b3d0',
-  './src/data/audio-sync.js': 'a0ece003c28a655ef14ce0344415a976cb73d67d3ffff0fed5f8f112a4645818',
+  './src/data/audio-sync.js': 'fd47060e724fb937235d7aacfa56c63859648c9f1766f7e55709e715fe86c5e6',
   './src/data/bible-asv.js': '552b7ae92a206f103f53f51f33cc8b90365156244aab6b7c47f8da5d16d6a34b',
   './src/data/bible-bsb.js': 'c6298eeaaba6bf491a0cbfe6f22ba3d19357ad29c6c88acd6f5bf4791347a6bd',
   './src/data/bible-ebr.js': '38ed1dc466640239a298bf31889241861514d611f06444a5c8d0435ede247d88',
