@@ -199,6 +199,31 @@ describe('SelectionToolbar — a mark over two lines keeps them apart', () => {
   });
 });
 
+/* 2026-12-23 (lane break): the Home Screen steps came up over the sheet; a press in them lowered it, the lift raised it
+   on top of them, and Back closed it first: a press that did nothing he could see. */
+describe('SelectionToolbar — a press in a sheet that lies over it is that sheet\'s', () => {
+  it('stays as it is under it, and goes down for a press on the page', async () => {
+    const c = readingContainer('bible:test:1:1', 'The Revelation of the Lord');
+    mount();
+    stubSelection(rangeOver(c, 0, 14));
+    act(() => { fire(c, 'pointerdown', { clientX: 5, clientY: 5 }); });
+    await act(async () => { fire(c, 'pointerup', { clientX: 80, clientY: 5 }); await vi.advanceTimersByTimeAsync(250); });
+    const up = () => !!document.querySelector('.sel-color-btn');
+    expect(up()).toBe(true);
+    const ids = ['selection-toolbar', 'install-steps'];
+    /** @type {any} */ (globalThis).modalRegistry = { openIds: () => ids };
+    const steps = document.body.appendChild(document.createElement('div'));
+    steps.setAttribute('role', 'dialog');
+    act(() => { fire(steps, 'pointerdown', { clientX: 5, clientY: 5 }); });
+    expect(up()).toBe(true);
+    ids.reverse();   // the sheet under it, whose words are chosen: a press there is the selection's
+    act(() => { fire(steps, 'pointerdown', { clientX: 5, clientY: 5 }); });
+    expect(up()).toBe(false);
+    steps.remove();
+    delete /** @type {any} */ (globalThis).modalRegistry;
+  });
+});
+
 describe('SelectionToolbar — zero-width annotation guard (annotation-selection-4)', () => {
   it('does not persist a highlight for a punctuation-only selection (single container)', async () => {
     const c = readingContainer('bible:test:1:1', 'He said — and the crowd, "Amen," — went away.');

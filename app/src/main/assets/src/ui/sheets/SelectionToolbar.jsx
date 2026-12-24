@@ -880,6 +880,12 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       try { const s = window.getSelection(); if (s) s.removeAllRanges(); } catch (_e) { /* nothing chosen */ }
     };
     const otherSheetOpen = () => typeof modalRegistry !== 'undefined' && !!modalRegistry && modalRegistry.openIds().some((/** @type {string} */ id) => id !== 'selection-toolbar' && id !== BESIDE_ID);
+    /** A sheet that came up over this one (the Home Screen steps, asked for by a first mark): a press in it is its own.
+        This one, lowered by it and raised again by the lift, would lie over it, and Back would close it first, unseen. */
+    const sheetOverThis = () => {
+      const ids = typeof modalRegistry !== 'undefined' && modalRegistry ? modalRegistry.openIds() : [], mine = ids.indexOf('selection-toolbar');
+      return mine >= 0 && ids.slice(mine + 1).some((/** @type {string} */ id) => id !== BESIDE_ID && !id.startsWith('share-link-choice'));
+    };
     const onVerseTap = (/** @type {EventTarget | null} */ target, /** @type {number} */ x, /** @type {number} */ y) => {
       const up = choosing();
       if (window.__scrollLiftPending || performance.now() - refusedAt < 700 || !(up || (mayChoose && tapOpensVerse()))) return;
@@ -923,6 +929,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     let pressedAt = 0;
     const onPointerDown = (e) => {
       if (toolbarRef.current && toolbarRef.current.contains(e.target)) return;
+      if (e.target instanceof Element && e.target.closest('[role="dialog"]') && sheetOverThis()) return;
       handRef.current = e.pointerType || '';
       pressedAt = performance.now();
       noTap = e.isPrimary === false || Date.now() - lastScroll.at < ROLLING_MS;
