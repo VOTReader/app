@@ -34,7 +34,7 @@ export function wantsRotation() {
 
 /**
  * @param {() => void} schedule  the frame loop's (use-frame-scheduler.js)
- * @param {() => void} [onLeave]  the web's Back (the screen's onBack)
+ * @param {() => void} [onLeave]  the web's Back: one step, and out of the web only when nothing is open on it
  * @returns {{ rotated: boolean, loc: (e: { clientX: number, clientY: number }) => { x: number, y: number } }}
  */
 export function useForcedLandscape(schedule, onLeave) {
@@ -100,8 +100,21 @@ export function useForcedLandscape(schedule, onLeave) {
     };
   }, []);
 
-  // The browser's way out of fullscreen is the way out of the web, as Esc is on a desktop.
-  useFullscreenExit(onLeave);
+  // The browser's way out of fullscreen is Back here, as Esc is on a desktop. It is one step like any other Back: it took
+  // the open card and the whole path with it (found on Chrome 133, 12-23). A web that is still up then asks for fullscreen
+  // again at the next tap on the picture, and only there: a tap on a button may leave the web, and the fullscreen it
+  // asked for would come up over the page after it.
+  const againRef = React.useRef(false);
+  useFullscreenExit(() => { againRef.current = true; if (onLeave) onLeave(); });
+  React.useEffect(() => {
+    const onTap = (/** @type {any} */ e) => {
+      if (!againRef.current || document.fullscreenElement || !(e.target && e.target.matches && e.target.matches('.sw-root, .sw-canvas'))) return;
+      againRef.current = false;
+      if (typeof PlatformBridge !== 'undefined') PlatformBridge.setImmersiveMode(true);
+    };
+    document.addEventListener('click', onTap, true);
+    return () => document.removeEventListener('click', onTap, true);
+  }, []);
 
   // loc() reads the rotation from a ref so it can stay identity-stable; keep
   // that ref in step with the state it mirrors, and repaint

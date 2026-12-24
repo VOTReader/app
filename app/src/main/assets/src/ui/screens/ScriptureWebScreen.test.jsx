@@ -1262,6 +1262,28 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     expect(updateSetting).toHaveBeenCalledWith('swGuideSeen', true);
   });
 
+  /* Chrome on a phone spends the first Back on leaving fullscreen: it took the open card, the whole path and the web with it
+     (found on Chrome 133, 12-23). It is one step, as the arrow at the top left is; the next one leaves the web. */
+  it('the Back that only leaves fullscreen closes what is open first, and the web when nothing is', async () => {
+    let full = null;
+    Object.defineProperty(document, 'fullscreenElement', { get: () => full, configurable: true });
+    const go = async (el) => { full = el; await act(async () => { document.dispatchEvent(new Event('fullscreenchange')); await new Promise((r) => setTimeout(r, 300)); }); };
+    const onBack = vi.fn();
+    try {
+      await mountGuide({ settings: { swGuideSeen: true }, onBack });
+      await go(document.documentElement);
+      fireEvent.click(screen.getByRole('button', { name: 'List' }));
+      await act(async () => { await pause(40); });
+      expect(document.querySelector('.sw-list')).toBeTruthy();
+      await go(null);
+      expect(document.querySelector('.sw-list')).toBeNull();
+      expect(onBack).not.toHaveBeenCalled();
+      await go(document.documentElement);
+      await go(null);
+      expect(onBack).toHaveBeenCalledTimes(1);
+    } finally { delete document.fullscreenElement; }
+  });
+
   it('the first thing opened takes the line away; a reader who has had it, or the card, gets neither', async () => {
     const updateSetting = vi.fn();
     const { container } = await mountGuide({ settings: {}, updateSetting });

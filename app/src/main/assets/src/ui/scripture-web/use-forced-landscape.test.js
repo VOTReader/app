@@ -67,4 +67,26 @@ describe('useForcedLandscape: the browser leaving fullscreen leaves the web', ()
     vi.advanceTimersByTime(EXIT_SETTLE_MS);
     expect(onLeave).not.toHaveBeenCalled();
   });
+
+  it('a web that is still up after it asks for fullscreen again at the next tap on the picture, once', () => {
+    const ask = vi.fn();
+    globalThis.PlatformBridge = { setImmersiveMode: ask };
+    document.body.innerHTML = '<div class="sw-root"><canvas class="sw-canvas"></canvas><button>Back</button></div>';
+    const tap = (sel) => document.querySelector(sel).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    try {
+      mount();
+      expect(ask.mock.calls).toEqual([[true]]);
+      set(document.documentElement);
+      tap('canvas');
+      expect(ask).toHaveBeenCalledTimes(1);   // in fullscreen a tap asks for nothing
+      set(null);
+      vi.advanceTimersByTime(EXIT_SETTLE_MS);
+      tap('button');                          // it may leave the web: fullscreen would come up over the page after it
+      expect(ask).toHaveBeenCalledTimes(1);
+      tap('canvas');
+      expect(ask.mock.calls).toEqual([[true], [true]]);
+      tap('canvas');                          // refused, or on its way: not asked at every tap
+      expect(ask).toHaveBeenCalledTimes(2);
+    } finally { delete globalThis.PlatformBridge; document.body.innerHTML = ''; }
+  });
 });

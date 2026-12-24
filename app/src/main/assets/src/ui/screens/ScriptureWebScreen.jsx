@@ -172,7 +172,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // the one frame loop (use-frame-scheduler.js) and landscape, always
   // (use-forced-landscape.js): rotation, orientation lock, immersive, loc()
   const { drawRef, schedule, live, capFractionNow, animate, onFrame } = useFrameScheduler();
-  const { rotated, loc } = useForcedLandscape(schedule, onBack);
+  const backRef = React.useRef(onBack);   // the page's own Back (goBack, below): the phone's first one only leaves full screen
+  const { rotated, loc } = useForcedLandscape(schedule, () => backRef.current && backRef.current());
   /* walk #16: on an upright phone the web is drawn sideways, and nothing said to turn the phone. One upright line
      says so, once per profile (settings.swTurnSeen, beside swGuideSeen). It sits outside the rotated root so it reads
      the way the phone is held, takes no taps, and goes when its time is up or the rotation ends (the phone turned). */
@@ -598,6 +599,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     camRef, camVRef, lastRailRef, viewRef, modeRef, personalRef, zoomCapFor, yFrameFor,
     resetView, onBack, dropHover, setAnnounce, schedule, cancelFly, goTo,
   });
+  backRef.current = goBack;
 
   const openEndpoint = React.useCallback((endpoint) => {
     if (!endpoint || typeof navigateToLink !== 'function') return;
