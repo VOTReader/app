@@ -19,6 +19,9 @@ import { letterHlKey } from '../../utils/hl-keys.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 import { ReadAlongHighlight } from './ReadAlongHighlight.jsx';
 
+const plan = vi.hoisted(() => ({ listen: /** @type {any} */ (null) }));
+vi.mock('../../utils/plan-mode.js', async (real) => ({ ...(await real()), listenInPlan: () => (plan.listen ? plan.listen() : false) }));
+
 class FakeAudio extends EventTarget {
   constructor() {
     super();
@@ -109,6 +112,18 @@ describe('window.__votListenFrom: play the unit on screen from a chosen clause',
     expect(spy).toHaveBeenCalledTimes(1);
     // the track loaded inside start(); its timings were in memory, so the landing applied at once
     expect(AudioPlayer.getState().time, 'the second clause of paragraph 2').toBe(36.5);
+  });
+
+  it('inside a plan it starts the plan\'s day, not the page\'s own Listen, and lands on the same clause', () => {
+    const spy = vi.fn();
+    render(<Host onListenSpy={spy} />);
+    plan.listen = vi.fn(() => { AudioPlayer.playLetter({ volKey: 'one', letter: { id: ID, title: 'A Long Letter' }, collectionLabel: 'Day 6' }); return true; });
+    try {
+      act(() => { LF().start(letterHlKey(ID, 1), 40); });
+      expect(plan.listen).toHaveBeenCalledTimes(1);
+      expect(spy).not.toHaveBeenCalled();
+      expect(AudioPlayer.getState().time).toBe(36.5);
+    } finally { plan.listen = null; }
   });
 
   it('the unit already playing: seeks straight there, the host\'s Listen is not called again', () => {

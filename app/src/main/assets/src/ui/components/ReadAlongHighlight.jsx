@@ -102,6 +102,7 @@ import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '..
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { verseAt } from '../sheets/verse-tap.js';
+import { listenInPlan } from '../../utils/plan-mode.js';
 
 const HL_NAME = 'vot-reading';
 /** How long a deliberate user scroll suspends follow-scroll. */
@@ -1405,7 +1406,8 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
           // The part is not in this queue: the host's Listen queues the whole letter, then the landing moves once.
           pendingListen.current = { hlKey, offset: off, at: Date.now(), hops: 1 };
         } else pendingListen.current = { hlKey, offset: off, at: Date.now() };
-        if (/** @type {() => any} */ (play || onListenRef.current)() === false) pendingListen.current = null;   // refused: nothing to land
+        // Inside a plan the page's own Listen is the plan's: the day from here to its end, not the book.
+        if (/** @type {() => any} */ (play || (() => listenInPlan() || /** @type {any} */ (onListenRef.current)()))() === false) pendingListen.current = null;   // refused: nothing to land
         return true;
       },
     };
