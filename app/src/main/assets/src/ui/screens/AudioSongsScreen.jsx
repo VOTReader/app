@@ -291,7 +291,7 @@ function Mosaic({ covers, className = '' }) {
 function WordCard({ sets, n, onOpen, onPlay, extra = null }) {
   return (
     <div className="songs-word">
-      <LeadCard label={'Nothing added · ' + songCountLabel(n)} name="The Lord’s Word only" facts="Every word is from a Letter or from Scripture"
+      <LeadCard label={'Nothing added\u00a0· ' + songCountLabel(n).replace(' ', '\u00a0')} name="The Lord’s Word only" facts="Every word is from a Letter or from Scripture"
         open={{ onClick: () => onOpen(ONLY), label: 'The Lord’s Word only, all ' + songCountLabel(n) }}
         action={{ icon: 'play', onClick: () => onPlay(false), label: 'Play the songs of the Lord’s Word only' }}
         second={n > 1 ? { icon: 'shuffle', onClick: () => onPlay(true), label: 'Shuffle the songs of the Lord’s Word only' } : null} />
