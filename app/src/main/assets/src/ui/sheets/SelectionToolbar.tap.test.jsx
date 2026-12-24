@@ -289,6 +289,27 @@ describe('what a tap already does stays as it was', () => {
     expect(name()).toBe('John 3:2');
   });
 
+  it('the page makes room for the sheet once no second tap can come, and goes back when the sheet is closed', () => {
+    const oh = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'));
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('sel-toolbar') ? window.innerHeight - 300 : 0; } });
+    const had = Range.prototype.getBoundingClientRect;
+    Range.prototype.getBoundingClientRect = () => /** @type {any} */ ({ left: 40, top: 500, right: 300, bottom: 560, width: 260, height: 60 });
+    try {
+      render(<Reader />);
+      const col = /** @type {HTMLElement} */ (document.querySelector('.screen-scroll'));
+      col.scrollTop = 1000;
+      tap(verse(2), { wait: 400 });
+      expect(name()).toBe('John 3:2');
+      expect(col.scrollTop).toBe(1000);
+      act(() => { document.dispatchEvent(new CustomEvent(FULLSCREEN_GESTURE_EVENT, { detail: { x: 50, y: 50 } })); vi.advanceTimersByTime(1000); });
+      expect(col.scrollTop).toBe(1000);
+      tap(verse(2), { wait: 440 });
+      expect(col.scrollTop).toBe(1292);   // 560 + 32 - 300
+      fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Close' }));
+      expect(col.scrollTop).toBe(1000);
+    } finally { Object.defineProperty(HTMLElement.prototype, 'offsetHeight', oh); Range.prototype.getBoundingClientRect = had; }
+  });
+
   it('two taps are full screen: the choice is undone, and the second tap chooses nothing', () => {
     render(<Reader />);
     tap(verse(2), { wait: 0 });

@@ -4574,7 +4574,7 @@
     .sel-verse-tiles { margin-top: 8px; }
     .sel-verse-tiles > .rd-tile:disabled { color: var(--text-2); cursor: default; }
     .sel-verse-tiles > .rd-tile:disabled svg { opacity: 0.45; }
-    .vot-large-text .sel-toolbar.rd-sheet { max-height: 60vh; }   /* the words it is for stay in sight above it; the rest scrolls */
+    .sel-toolbar, .vot-large-text .sel-toolbar.rd-sheet { max-height: 60vh; }   /* the words it is for stay in sight above it; the rest scrolls */
     .rd-tile, .rd-pair-btn, .sel-link-choice-btn {
       display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-field);
       background: var(--surface-2); color: var(--text-1); font-family: var(--font-ui); font-weight: 500;

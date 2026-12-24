@@ -643,14 +643,31 @@ describe('selectionClearance: how far the page moves the selected words clear of
     expect(selectionClearance({ ...base, selTop: 638, selBottom: 658, maxScrollDown: 40 })).toEqual({ scroll: 95, pad: 55 });
   });
 
-  it('an end off the screen (a select-all) moves nothing: the page moves only to show what the finger chose', () => {
+  it('an end off the screen: a select-all moves nothing; a word cut off at the foot comes up, and a longer choice as far as its start', () => {
     expect(selectionClearance({ ...base, selTop: -1900, selBottom: 1400 })).toEqual({ scroll: 0, pad: 0 });
+    expect(selectionClearance({ ...base, selTop: 900, selBottom: 930, top: 56 })).toEqual({ scroll: 367, pad: 0 });
+    expect(selectionClearance({ ...base, selTop: 500, selBottom: 1300, top: 56 })).toEqual({ scroll: 444, pad: 0 });
   });
 
   it('words drawn up the page by their start: that start stays in sight, however little of the rest does', () => {
-    expect(selectionClearance({ ...base, selTop: 120, selBottom: 763, most: 64 })).toEqual({ scroll: 64, pad: 0 });
-    expect(selectionClearance({ ...base, selTop: 50, selBottom: 763, most: -6 })).toEqual({ scroll: 0, pad: 0 });
-    expect(selectionClearance({ ...base, selTop: 700, selBottom: 763, most: 644 })).toEqual({ scroll: 200, pad: 0 });   // both fit
+    const drawn = { ...base, keep: /** @type {const} */ ('start'), top: 56, selBottom: 763 };
+    expect(selectionClearance({ ...drawn, selTop: 120 })).toEqual({ scroll: 64, pad: 0 });
+    expect(selectionClearance({ ...drawn, selTop: 50 })).toEqual({ scroll: 0, pad: 0 });
+    expect(selectionClearance({ ...drawn, selTop: 700 })).toEqual({ scroll: 200, pad: 0 });   // both fit
+  });
+
+  // 12-24: a verse tapped at the foot of the screen lay under its own sheet, whole
+  it('a verse tapped is seen whole wherever it stood, and its beginning where it is longer than the room', () => {
+    const tapped = { ...base, keep: /** @type {const} */ ('whole'), top: 66, cover: 74, maxScrollUp: 900 };
+    expect(selectionClearance({ ...tapped, selTop: 300, selBottom: 420 })).toEqual({ scroll: 0, pad: 0 });       // seen already
+    expect(selectionClearance({ ...tapped, selTop: 800, selBottom: 1010 })).toEqual({ scroll: 447, pad: 0 });    // its end below the screen
+    expect(selectionClearance({ ...tapped, selTop: 400, selBottom: 910 })).toEqual({ scroll: 326, pad: 0 });     // 521 of room for 510: up to the bands
+    expect(selectionClearance({ ...tapped, selTop: 20, selBottom: 200 })).toEqual({ scroll: -54, pad: 0 });      // its first line under the bands
+    expect(selectionClearance({ ...tapped, selTop: 20, selBottom: 200, maxScrollUp: 10 }).scroll).toBe(-10);
+    expect(selectionClearance({ ...tapped, selTop: 400, selBottom: 1300 }).scroll).toBe(326);                    // too long: its beginning
+    expect(selectionClearance({ ...tapped, selTop: -700, selBottom: 200 }).scroll).toBe(-774);
+    expect(selectionClearance({ ...tapped, selTop: 90, selBottom: 990 }).scroll).toBe(0);                        // not for less than a line
+    expect(selectionClearance({ ...tapped, selTop: 800, selBottom: 1010, maxScrollDown: 100 })).toEqual({ scroll: 447, pad: 347 });
   });
 
   it('the handle\'s gap tracks the line height, sane-bounded', () => {
@@ -745,9 +762,31 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
     selectAt(block, 638, 658);
     expect(col.style.paddingBottom).toBe('95px');
     expect(col.scrollTop).toBe(5295);
-    act(() => { window.__hideSelectionToolbar && window.__hideSelectionToolbar(); });
+    act(() => { stubSelection(null); window.__hideSelectionToolbar && window.__hideSelectionToolbar(); });
     expect(document.querySelector('.sel-toolbar')).toBeNull();
     expect(col.style.paddingBottom).toBe('');
+    expect(col.scrollTop).toBe(5200);
+  });
+
+  it('closed again, the reader stands where he was; not once he has read on, nor on another page', () => {
+    const { col, block } = column(1000);
+    mount();
+    const close = () => act(() => { stubSelection(null); window.__hideSelectionToolbar && window.__hideSelectionToolbar(); });
+    vi.spyOn(performance, 'now').mockReturnValue(5000);
+    selectAt(block, 710, 763);
+    expect(col.scrollTop).toBe(1200);
+    close();
+    expect(col.scrollTop).toBe(1000);
+    selectAt(block, 710, 763);
+    col.scrollTop = 1450;
+    vi.mocked(performance.now).mockReturnValue(9000);
+    close();
+    expect(col.scrollTop).toBe(1450);
+    selectAt(block, 710, 763);
+    expect(col.scrollTop).toBe(1650);
+    block.setAttribute('data-hl-key', 'bible:matthew:6:5');
+    close();
+    expect(col.scrollTop).toBe(1650);
   });
 
   it('keeps the words off the player too: the sheet covers the bar, and the words clear the sheet', () => {
