@@ -15,9 +15,8 @@
      verse       the verse the reader stands on: its text, its citations, and
                  every verse connected to it, read in place (verse-rows.jsx)
      path        the reader's path, stop by stop (path-view.jsx)
-     group       a chapter or a bundle: where its threads go, then the zoom row
+     group       a chapter: every verse connected to it, read as a verse's are
      letter      a letter of the Volumes: the verses it cites
-     exits       a "+n" pill's lines, or a chip of its fan (exits.js)
      myweb       a link of the reader's own or one of Timothy's threads (the
                  endpoint cards, unchanged)
 
@@ -45,11 +44,11 @@
 
 import { ConnectionRow } from './connection-row.jsx';
 import {
-  connectionTitle, connectionMeta, sheetEyebrow, sheetMeta, listEyebrow, listMeta, plural, openInReaderLabel,
-  verseTextFor, exitsWords, endsOf, goToVerseLabel,
+  connectionTitle, connectionMeta, sheetEyebrow, sheetMeta, plural, openInReaderLabel,
+  verseTextFor, endsOf, goToVerseLabel,
 } from '../../utils/scripture-web/describe.js';
 import {
-  verseText, connectionModel, verseModel, rangeModel, letterRows, zoomChapterOf, chapterName, exitsModel,
+  verseText, connectionModel, verseModel, threadsFrom, letterRows,
 } from '../../utils/scripture-web/panel-model.js';
 import { windowCorpus, letterKeyOf } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
@@ -118,9 +117,8 @@ export function modeOfDetail(d) {
   if (!d) return null;
   if (d.kind === 'arc') return 'connection';
   if (d.kind === 'verse') return 'verse';
-  if (d.kind === 'chapter' || d.kind === 'bundle') return 'group';
+  if (d.kind === 'chapter') return 'group';
   if (d.kind === 'letter') return 'letter';
-  if (d.kind === 'exits') return 'exits';
   if (d.kind === 'path') return 'path';
   return 'myweb';
 }
@@ -135,18 +133,8 @@ export function subjectKey(mode, d, choices) {
   if (d.kind === 'arc') return 'arc:' + (d.index >= 0 ? d.index : 'p' + d.prophecyIndex);
   if (d.kind === 'verse') return 'verse:' + d.verse + (d.verseEnd > d.verse ? '-' + d.verseEnd : '');
   if (d.kind === 'chapter') return 'ch:' + d.chapterIndex;
-  if (d.kind === 'bundle') return 'b:' + d.lo + '-' + d.hi;
   if (d.kind === 'letter') return 'l:' + d.letterKey;
-  if (d.kind === 'exits') return 'x:' + d.key;
   return d.kind + ':' + d.index;
-}
-
-/** The chooser's rows strongest first (A5: "sort rows by strength and say which"); a My Web row keeps
- * its place. @param {any[]} rows */
-export function strongestFirst(rows) {
-  return rows.map((r, i) => ({ r, i }))
-    .sort((x, y) => (x.r.kind === 'arc' && y.r.kind === 'arc' ? (y.r.votes - x.r.votes) || (x.r.span - y.r.span) : 0) || x.i - y.i)
-    .map((x) => x.r);
 }
 
 function Chevron({ open }) {
@@ -206,20 +194,12 @@ function titleEnds(title) {
 }
 
 /** The panel's head: overline, title, meta (spec 4.6 items 1-3). */
-function PanelHead({ over, title, meta, action = null }) {
-  // WA5 (w-focus): a chapter's one gold button sits beside its head; (w-conn) a connection has no overline
-  const words = (
-    <React.Fragment>
+function PanelHead({ over, title, meta }) {
+  return (
+    <div className="sw-panel-head">
       {over ? <div className="sw-sheet-eyebrow sw-panel-over">{over}</div> : null}
       {title ? <h2 className="sw-panel-title">{titleEnds(title)}</h2> : null}
       {meta ? <div className="sw-sheet-meta sw-panel-meta">{metaItems(meta)}</div> : null}
-    </React.Fragment>
-  );
-  if (!action) return <div className="sw-panel-head">{words}</div>;
-  return (
-    <div className="sw-panel-head has-action">
-      <div className="sw-panel-head-words">{words}</div>
-      {action}
     </div>
   );
 }
@@ -376,27 +356,12 @@ function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRet
   );
 }
 
-/** "Zoom to <chapter>": the panel closes and the chapter fills the web (Q7). */
-function ZoomRow({ g, chapterIndex, zoomTo }) {
-  if (!(chapterIndex >= 0) || !g.chapters[chapterIndex]) return null;
-  const name = chapterName(g, chapterIndex);
-  return (
-    <button type="button" className="sw-zoom-row" onClick={() => zoomTo(chapterIndex)}>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-        <circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5M11 8.5v5M8.5 11h5" />
-      </svg>
-      <span>Zoom to {name}</span>
-    </button>
-  );
-}
-
 /**
  * The docked panel. The screen mounts it while anything is open; it decides the mode (list over
  * chooser over card, the precedence the state already has).
  * @param {{
  *   graph: any, mode: string, density: any, translation?: string, compact?: boolean,
- *   listOpen: boolean, listItems: any[], lensOn: boolean, choices: any[] | null, choiceChapter?: number,
- *   choiceCut?: boolean, detail: any,
+ *   listOpen: boolean, listItems: any[], lensOn: boolean, choices: any[] | null, detail: any,
  *   journey?: any, onClose: () => void, onChoose: (found: any, opts?: any) => void,
  *   openPanel: (spec: any, opts?: any) => boolean, followThread: (info: any) => void,
  *   followRow: (row: any) => void, zoomTo: (chapterIndex: number) => void,
@@ -409,8 +374,7 @@ function ZoomRow({ g, chapterIndex, zoomTo }) {
  */
 export function WebPanel(props) {
   const {
-    graph: g, mode: webMode, density, translation, compact = false, listOpen, listItems, lensOn, choices, choiceChapter = -1,
-    choiceCut = false, detail,
+    graph: g, mode: webMode, density, translation, compact = false, listOpen, listItems, lensOn, choices, detail,
     journey, onClose, onChoose, openPanel, followThread, followRow, zoomTo, onOpen, lightThreads,
     row = -1, onRow = () => {}, onHint, onSeen, pathStop = -1, onStop = () => {}, onPath = () => {},
   } = props;
@@ -471,9 +435,8 @@ export function WebPanel(props) {
     const opts = { density, translation, corpus: corpusNow() };
     if (mode === 'connection') return connectionModel(g, detail, opts);
     if (mode === 'verse') return verseModel(g, detail.verse, Object.assign(opts, { verseEnd: detail.verseEnd }));
-    if (mode === 'group') return rangeModel(g, detail.lo, detail.hi, density);
+    if (mode === 'group') return { threads: threadsFrom(g, detail.lo, detail.hi, density) };
     if (mode === 'letter') return { rows: letterRows(g, detail.letterKey, translation) };
-    if (mode === 'exits') return exitsModel(g, detail);
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the versions are the trigger: the model reads globals they fill
   }, [g, detail, mode, density, translation, bibleV, votV, studiesV]));
@@ -492,27 +455,22 @@ export function WebPanel(props) {
   const retryStudies = studiesFailed && wantStudies
     ? () => { setStudiesFailed(false); setStudiesTry((n) => n + 1); } : null;
 
-  // the lit set this mode keeps (verse mode: the threads it lists; exits mode: the lines it counts,
-  // lit when it opened)
-  // the List and the chooser light every thread they list: what is written beside the web is what
-  // is gold on it (a tap at the whole web answered with eight names and a picture that did nothing)
+  // the lit set this mode keeps: every thread it lists, so what is written beside the web is what is
+  // gold on it
   const listed = React.useMemo(() => {
-    const rows = mode === 'list' ? listItems : mode === 'chooser' ? choices : null;
-    return rows && webMode !== 'personal' ? rows.filter((r) => r.kind === 'arc' && r.index >= 0).map((r) => r.index) : null;
-  }, [mode, listItems, choices, webMode]);
-  const base = mode === 'verse' && model && model.threads ? model.threads.ids
-    : mode === 'exits' && detail && detail.ids ? detail.ids : listed;
+    return mode === 'list' && webMode !== 'personal' ? listItems.filter((r) => r.kind === 'arc' && r.index >= 0).map((r) => r.index) : null;
+  }, [mode, listItems, webMode]);
+  const base = model && model.threads ? model.threads.ids : listed;
   const light = React.useCallback((/** @type {ArrayLike<number> | null} */ ids) => {
     if (webMode === 'personal' || typeof lightThreads !== 'function') return;
     lightThreads(ids && ids.length ? ids : base);
   }, [lightThreads, base, webMode]);
-  // verse mode keeps its own lit set current: a density change re-lists its threads and the lit set
-  // follows (w3 review: it stayed the set the verse was opened at), and so the List, which reads
-  // the view where the camera rests, and the chooser. Keyed on the ids, not the array,
+  // it is kept current: a density change re-lists a verse's threads and the lit set follows (w3
+  // review), and so the List, which reads the view where the camera rests. Keyed on the ids, not the array,
   // so a corpus landing (the same threads) does not take a row's light back
   const baseKey = litKeyOf(base);
   React.useEffect(() => {
-    if ((mode !== 'verse' && mode !== 'exits' && mode !== 'list' && mode !== 'chooser') || webMode === 'personal' || typeof lightThreads !== 'function') return;
+    if ((mode !== 'verse' && mode !== 'group' && mode !== 'list') || webMode === 'personal' || typeof lightThreads !== 'function') return;
     lightThreads(base);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- baseKey is base's content: the trigger
   }, [mode, baseKey, webMode, lightThreads]);
@@ -533,7 +491,7 @@ export function WebPanel(props) {
     : visited && visited.has(r.otherVerse) ? 'on your path' : '');
   const connected = (/** @type {boolean} */ from) => (
     <VerseList key={key} g={g} rows={model.threads.rows} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
-      onOpen={onOpen} onLight={onHint} onSeen={mode === 'verse' ? onSeen : undefined} noteOf={noteOf} from={from} empty="No connections here with these filters." />
+      onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from} empty="No connections here with these filters." />
   );
 
   // a thread's far end in its own words, so threads tell apart by more than a reference (ideas audit
@@ -565,7 +523,7 @@ export function WebPanel(props) {
             <div className="sw-sheet-meta sw-panel-meta">{chapter ? 'Center of the screen: ' + name : name}</div>
           </div>
           {chapter ? <button type="button" className="sw-inview-chapter" onClick={() => onChoose(chapter)}
-            aria-label={name + ', where its threads go'}>
+            aria-label={name + ', all it is connected to'}>
             <span className="sw-inview-mark"><BookIcon /></span>
             <span className="sw-inview-words">
               <span className="sw-row-ref">{name}</span>
@@ -618,38 +576,17 @@ export function WebPanel(props) {
           ) : <div className="sw-list-empty">You have no links on the web yet.</div>}
         </React.Fragment>
       );
-    } else body = (
-      <React.Fragment>
-        <PanelHead over={listEyebrow(webMode, chapter, lensOn)} title={null} meta={listMeta(chapter, listItems.length)} />
-        {listItems.length ? (
-          <ul className="sw-rows sw-choice-list">
-            {listItems.map((item, i) => (
-              <ConnectionRow key={i} title={connectionTitle(item)} text={connectionMeta(item)}
-                mainClass={'sw-choice-row' + (item.kind === 'chapter' ? ' sw-choice-chapter' : '')}
-                onMain={() => onChoose(item)}
-                onLight={item.kind === 'arc' ? (on) => light(on ? [item.index] : null) : undefined} />
-            ))}
-          </ul>
-        ) : <div className="sw-list-empty">No connections near here.</div>}
-      </React.Fragment>
-    );
+    } else body = <div className="sw-list-empty">No connections in view.</div>;
   } else if (mode === 'chooser') {
-    const rows = strongestFirst(choices || []);
-    const arcs = rows.filter((r) => r.kind === 'arc').map((r) => r.index);
     body = (
       <React.Fragment>
-        <PanelHead over="Threads here"
-          title={rows.length === 1 ? '1 thread meets here' : rows.length + ' threads meet here'}
-          meta={webMode === 'personal' ? 'Pick the one you meant.'
-            : choiceCut ? 'The nearest ' + rows.length + ', in gold on the web.' : 'In gold on the web.'} />
+        <PanelHead over={null} title={plural(choices.length, 'thread meets here', 'threads meet here')} meta={null} />
         <ul className="sw-rows sw-choice-list">
-          {rows.map((c) => (
-            <ConnectionRow key={c.kind + c.index} title={connectionTitle(c)} text={connectionMeta(c)} quote={quoteOf(c, choiceChapter)} mainClass="sw-choice-row"
-              onMain={() => onChoose(c)}
-              onLight={c.kind === 'arc' ? (on) => light(on ? [c.index] : null) : undefined} />
+          {choices.map((c) => (
+            <ConnectionRow key={c.kind + c.index} title={connectionTitle(c)} text={connectionMeta(c)} mainClass="sw-choice-row"
+              onMain={() => onChoose(c)} />
           ))}
         </ul>
-        {webMode !== 'personal' && arcs.length ? <ZoomRow g={g} chapterIndex={choiceChapter >= 0 ? choiceChapter : zoomChapterOf(g, arcs)} zoomTo={zoomTo} /> : null}
       </React.Fragment>
     );
   } else if (mode === 'connection' && model) {
@@ -697,34 +634,22 @@ export function WebPanel(props) {
       </React.Fragment>
     );
   } else if (mode === 'group' && model) {
-    const chapter = detail.kind === 'chapter';
-    const title = chapter ? psalmName(detail.book.title + ' ' + detail.chapter) : detail.label;
-    const endpoint = chapter
-      ? { type: 'bible', key: 'bible:' + detail.book.id + ':' + detail.chapter + ':1', bookId: detail.book.id,
-        chapter: detail.chapter, verse: 1, verseEnd: detail.verses, label: title }
-      : (detail.cards && detail.cards[0] && detail.cards[0].endpoint) || null;
+    // a chapter reads as a verse does: its name, the ways on, and every verse connected to it
+    const title = psalmName(detail.book.title + ' ' + detail.chapter);
     body = (
       <React.Fragment>
-        {/* WA5 (w-focus): one gold button beside the head opens the chapter */}
-        <PanelHead over={chapter ? 'Chapter' : 'Where threads meet'} title={title}
-          meta={chapter ? plural(detail.verses, 'verse', 'verses') : null}
-          action={endpoint ? (
-            <button type="button" className="sw-open-gold" onClick={() => onOpen(endpoint)}
-              aria-label={openInReaderLabel(endpoint.label || title)}><BookIcon />{chapter ? 'Open ' + title : 'Open in reader'}</button>
-          ) : null} />
+        <PanelHead over={null} title={title} meta={null} />
+        <div className="sw-sec sw-verses">
+          <div className="sw-vr-acts">
+            <button type="button" className="sw-link sw-link-quiet" onClick={() => onOpen(detail.cards[0].endpoint)}
+              aria-label={openInReaderLabel(title)}>Open in reader</button>
+            {lensOn ? null : (
+              <button type="button" className="sw-link sw-link-quiet" onClick={() => zoomTo(detail.chapterIndex)}
+                aria-label={'Zoom in on ' + title}>Zoom in</button>
+            )}
+          </div>
+        </div>
         {connected(true)}
-        {webMode !== 'personal' ? <ZoomRow g={g} chapterIndex={model.zoom} zoomTo={zoomTo} /> : null}
-      </React.Fragment>
-    );
-  } else if (mode === 'exits' && model) {
-    // a pill's lines, or a fan chip's (exits.js): the verses they go to; the column's chapter on its
-    // zoom row, as group mode has
-    const words = exitsWords(detail);
-    body = (
-      <React.Fragment>
-        <PanelHead over={words.over} title={words.title} meta={detail.books ? words.meta : null} />
-        {connected(true)}
-        {webMode !== 'personal' && model.zoom >= 0 ? <ZoomRow g={g} chapterIndex={model.zoom} zoomTo={zoomTo} /> : null}
       </React.Fragment>
     );
   } else if (mode === 'letter' && model) {

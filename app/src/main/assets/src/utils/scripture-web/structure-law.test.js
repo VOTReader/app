@@ -101,15 +101,6 @@ describe('the law exists in one form for both sides', () => {
       '../../ui/scripture-web/use-web-keys.js']
       .map((p) => readFileSync(resolve(here, p), 'utf8')).join('\n');
     expect(screen).not.toMatch(/likeIt|LikeIt|flyBundles|standInsFor|groupMembers|LOD_OFF|level:/);
-    // and every thread anchored in the frame is counted as drawn: the pills
-    // hide nothing, at the ceiling and at 12x
-    for (const zoom of [12, zMax]) {
-      const cam = camAt(zoom, CENTRE + 0.37);
-      let hidden = 0, drawn = 0;
-      for (const c of pick.footBundles(graph, cam, viewAt(cam), DPR)) { hidden += c.hidden; drawn += c.drawn; }
-      expect(hidden, `zoom ${zoom}: hidden`).toBe(0);
-      expect(drawn, `zoom ${zoom}: drawn`).toBeGreaterThan(0);
-    }
   });
 });
 
@@ -324,14 +315,6 @@ describe('the picker agrees with the drawn curve, on the asset, at rest and in t
       if (zoom === 12) expect(crossing - want.size, `zoom ${zoom} y ${up}: culled`).toBeGreaterThan(1000);
       // anchored regardless of the camera's height (C14): the crowding law's count
       expect(pick.countAnchored(graph, cam, W, 'famous'), `zoom ${zoom} y ${up}: countAnchored`).toBe(anchoredWant);
-      // the pills stand on the ruler: in the sky the culled feet are not drawn there
-      if (up > 0) continue;
-      const cells = pick.footBundles(graph, cam, Object.assign({}, view, { level: undefined }), DPR);
-      let cellSum = 0;
-      for (const c of cells) cellSum += c.drawn + c.hidden;
-      // a thread counts once per cell holding a foot: the cells cover the frame
-      // plus the margin, so their sum is at least the anchored count
-      expect(cellSum, `zoom ${zoom}: the pills`).toBeGreaterThanOrEqual(anchoredWant);
     }
   });
 

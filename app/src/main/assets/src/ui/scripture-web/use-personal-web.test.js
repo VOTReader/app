@@ -82,7 +82,7 @@ function mountWithSelection(extra) {
     chromeRef: { current: {} },
     focusRef: { current: { arc: -1, hover: -1 } },
     resumeRef: { current: null },
-    elevatorRef: { current: null }, badgeBoxesRef: { current: [] }, overlayFrameRef: { current: null },
+    elevatorRef: { current: null }, overlayFrameRef: { current: null },
   };
   Object.assign(refs, extra || {});
   const schedule = vi.fn();
@@ -93,7 +93,7 @@ function mountWithSelection(extra) {
     const sel = useWebSelection({
       graph: p.graph, mode: p.mode, density: 'famous', showUnderlay: true, resumeRef: p.resumeRef,
       camRef: p.camRef, viewRef: p.viewRef, focusRef: p.focusRef, viewFor: () => ({}), yFrameFor: () => null,
-      personalRef: web.personalRef, railOpts: web.railOpts, elevatorRef: p.elevatorRef, badgeBoxesRef: p.badgeBoxesRef,
+      personalRef: web.personalRef, railOpts: web.railOpts, elevatorRef: p.elevatorRef,
       overlayFrameRef: p.overlayFrameRef, flyTo: () => Promise.resolve(false), journey, schedule: p.schedule,
       setAnnounce: () => {}, relink: web.relink,
     });

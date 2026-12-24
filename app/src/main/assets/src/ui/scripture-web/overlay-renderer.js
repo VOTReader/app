@@ -9,9 +9,9 @@
      gold ticks on the verses the Volumes cite, the chapter-length bars
      shaded book by book, and the book names on two rows, the six major
      books first. Past about 6x (r3-03) the overview hands over to the deep
-     band: the cited strip, the "+n" pills, chapter numerals (the primary
+     band: the cited strip, chapter numerals (the primary
      mark; the centre chapter's in gold over a 10 % gold wash), chapter and
-     verse ticks, dots under cited verses, verse numerals once there is
+     verse ticks, verse numerals once there is
      room, and the book names, the one the frame is inside stuck to the
      left edge ("‹ ISAIAH") and the next one at the right when it is near;
    - over the baseline, the labels: chips at the feet of the threads
@@ -26,7 +26,7 @@
 
    Every text is the interface's face (Source Serif 4, sw-ink FONT) at full
    DPR and never under 12 CSS px. What
-   it draws that a tap can land on (a book name, a chapter numeral, a pill)
+   it draws that a tap can land on (a book name, a chapter numeral)
    it records as boxes (paintCanonOverlay's hits; hitOverlay reads them).
 
    Two entry points, each one clear and then the painters, as (ctx,
@@ -36,11 +36,11 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import {
-  verseToX, xToVerse, arcShape, arcHeightAt, arcAnchored, footX, fitPPV, maxCamY, ALTITUDE_MARKS, spanAtHeight, spanT, plateShare,
+  verseToX, xToVerse, arcShape, arcHeightAt, footX, fitPPV, maxCamY, ALTITUDE_MARKS, spanAtHeight, spanT, plateShare,
 } from '../../utils/scripture-web/geometry.js';
-import { refOfVerse, labelFeed, eachLabelThread } from '../../utils/scripture-web/pick.js';
+import { refOfVerse, chapterRange, labelFeed, eachLabelThread } from '../../utils/scripture-web/pick.js';
 import { filterSerial } from '../../utils/scripture-web/filters.js';
-import { fansOf, bucketDrawCount } from '../../utils/scripture-web/decode.js';
+import { fansOf } from '../../utils/scripture-web/decode.js';
 import { distanceRampRGB } from '../../utils/scripture-web/palette.js';
 import { placeRailLabelsRanked } from '../../utils/scripture-web/rail-labels.js';
 import { css, ink, inkWidth, TAP_CONTEXT, LIT_BACK } from '../../utils/scripture-web/sw-ink.js';
@@ -49,8 +49,6 @@ import {
   canvasFont, fontPx, setFont, measure, boxesMeet, createGrid, placeRanked, ensureWebFont,
 } from '../../utils/scripture-web/label-engine.js';
 import { drawPersonalWeb, railFrame, segmentSpan } from './rail-renderer.js';
-import { frameSet } from '../../utils/scripture-web/frame-set.js';
-import { exitCensus, exitIds, fanGroups, areaLabel } from '../../utils/scripture-web/exits.js';
 import { chapterName } from '../../utils/chapter-name.js';
 
 /**
@@ -66,32 +64,20 @@ import { chapterName } from '../../utils/chapter-name.js';
  * @property {import('../../utils/scripture-web/decode.js').Density} density
  * @property {number} focusArc   the chosen OpenBible thread, or -1 (view.focusArc: a chosen prophecy
  *                               pair is view.focusProphecy; the rest of the focus is on view too)
- * @property {any} bundles       the convergence pills' counts (bundlesFor)
- * @property {[number, number]|null} lens  the lit chapter's verse range, or null
- * @property {number} lensDim
  * @property {import('../../utils/scripture-web/web-frame.js').CentreChapter|null} [centre]
  *                               the centre chapter (web-frame.centreOf, GL-computed): the overlay
  *                               paints its wash and gold numeral at centre.t and dims nothing
  * @property {OverlayBox[]} [hits]  what the last paint made tappable; the draw copies
  *                               paintCanonOverlay's result here so hitOverlay can read it
- * @property {any} [ask]         what a column's fan is asked about (focus.ask, use-web-selection.js):
- *                               a "+n" pill's cell, or a fan chip's (its cell, side and books), or null
- * @property {Box|null} [fanZone]  the ground of the fan the last paint drew (fanAt reads it)
  */
 
 /**
  * @typedef {{ kind: 'book', book: number }
  *   | { kind: 'chapter', book: number, chapter: number }
- *   | { kind: 'pill', ids: ArrayLike<number>, label: string, cell?: {lo:number, hi:number} }
- *   | { kind: 'exit', ids: ArrayLike<number>, label: string, key: string, side: 'left'|'right',
- *       lo: number, hi: number, count: number, cell: {lo:number, hi:number},
- *       area: {label:string, lo:number, hi:number} }
  *   | { kind: 'stop', id: number }
  *   | { kind: 'thread', index: number }} OverlayHit
- *   book: an index into g.books; chapter: its number (1-based); ids: the OpenBible
- *   arc ids a "+n" pill counts, label: what the panel's group mode is titled, cell: its verses;
- *   exit: a chip of a column's fan (exits.js): the legs it counts, from the cell to the books lo..hi
- *   on `side`; area: the cell in words; stop: a numbered stop of the reader's path (use-journey.js)
+ *   book: an index into g.books; chapter: its number (1-based); stop: a numbered stop of the
+ *   reader's path (use-journey.js)
  */
 /** @typedef {{ x0:number, y0:number, x1:number, y1:number, hit: OverlayHit, core?: Box }} OverlayBox
  *   device px: the tap target, at least TAP_MIN CSS px each way; `core` is what is drawn there */
@@ -99,8 +85,8 @@ import { chapterName } from '../../utils/chapter-name.js';
 
 /**
  * What the overlay drew under a CSS-px point, for the tap path: the tap tries it
- * after the elevator's track and before the badges and the threads, so a book
- * name, a chapter numeral or a pill is never read as the line beneath it.
+ * after the elevator's track and before the threads, so a book name or a chapter
+ * numeral is never read as the line beneath it.
  * The canvas stream records the boxes (paintCanonOverlay's `hits`) as it
  * paints and owns this lookup; the navigation stream routes the result
  * (goto.jsx routeOverlayHit). A tap on what is drawn (a box's core) takes
@@ -173,8 +159,6 @@ export const DEEP_FROM = 4;
 export const DEEP_FULL = 5.5;
 /** CSS px per verse: verse ticks fade in from here (to twice it). */
 const VERSE_TICK_PPV = 2;
-/** ... the dots under cited verses from here (to 1.5x). */
-const CITED_DOT_PPV = 4;
 /** ... verse numerals at every 5th verse from here, in full ink by VERSE_NUM_FIFTH_FULL, at every
     verse from VERSE_NUM_ALL (spec §4.3; from 6 to 8 they were barely begun at r3-03's phone
     frame, 6 px a verse, which has them in full, w4 review). */
@@ -218,8 +202,8 @@ const ZONE_SELECTORS = ['.sw-hide-all', '.sw-wbot-end', '.sw-controls', '.sw-wpi
 
 /** Type sizes, PC / compact (spec §3, §4.3; the compact sizes under 12 are lifted to the 12 floor). */
 const SIZES = {
-  pc: { label: 13, num: 28, name: 16, vnum: 13, chip: 14, pill: 12, chosen: 16, leg: 13, every: 160 },
-  compact: { label: 12, num: 20, name: 13, vnum: 12, chip: 12.5, pill: 12, chosen: 14, leg: 12, every: 120 },
+  pc: { label: 13, num: 28, name: 16, vnum: 13, chip: 14, chosen: 16, leg: 13, every: 160 },
+  compact: { label: 12, num: 20, name: 13, vnum: 12, chip: 12.5, chosen: 14, leg: 12, every: 120 },
 };
 
 /* The two ruler stacks, CSS px down from the baseline, as the spec draws them
@@ -241,17 +225,17 @@ const OV_PC = { rows: [{ k: 'cited', top: 5, h: 5 }, { k: 'bars', top: 16, h: 44
 const OV_COMPACT = { rows: [{ k: 'cited', top: 3, h: 4 }, { k: 'bars', top: 10, h: 18, min: 8 }, { k: 'row0', top: 35, h: 12 * CAP }], end: 44 };
 const DEEP_PC = {
   rows: [
-    { k: 'cited', top: 4, h: 5 }, { k: 'pills', top: 16, h: 20 }, { k: 'nums', top: 72.5, h: 28 * CAP },
-    { k: 'ticks', top: 108, h: 12 }, { k: 'dot', top: 124, h: 4, opt: true }, { k: 'vnums', top: 145.6, h: 13 * CAP, opt: true },
+    { k: 'cited', top: 4, h: 5 }, { k: 'nums', top: 36, h: 28 * CAP },
+    { k: 'ticks', top: 71.5, h: 12 }, { k: 'vnums', top: 94, h: 13 * CAP, opt: true },
   ],
-  end: 175,
+  end: 123,
 };
 const DEEP_COMPACT = {
   rows: [
-    { k: 'cited', top: 3, h: 4 }, { k: 'pills', top: 9, h: 16 }, { k: 'nums', top: 29, h: 20 * CAP },
-    { k: 'ticks', top: 47, h: 12 }, { k: 'dot', top: 61, h: 3, opt: true }, { k: 'vnums', top: 65.5, h: 12 * CAP, opt: true },
+    { k: 'cited', top: 3, h: 4 }, { k: 'nums', top: 25, h: 20 * CAP },
+    { k: 'ticks', top: 44, h: 12 }, { k: 'vnums', top: 60, h: 12 * CAP, opt: true },
   ],
-  end: 74,
+  end: 69,
 };
 
 const smooth = (e0, e1, x) => {
@@ -263,7 +247,7 @@ const smooth = (e0, e1, x) => {
  * Lay a stack of rows into `avail` CSS px: the natural layout when it fits;
  * else the gaps close (to a quarter at most), then the flexible rows give up
  * height to their `min`; and where even that is too tall, an optional row at
- * the foot (the verse numerals, the cited dots) is left out rather than
+ * the foot (the verse numerals) is left out rather than
  * printed through the legend: it comes back `off`, with no height. Pure,
  * exported for the tests.
  * @param {Array<{k:string, top:number, h:number, min?:number, opt?:boolean}>} rows  natural tops, in order
@@ -428,7 +412,6 @@ function shortRef(g, verse) {
   const r = refOfVerse(g, verse);
   return spaced(r.abbr) + ' ' + r.chapter + ':' + r.verse;
 }
-const fmtCount = (n) => (n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n));
 
 /** Two inks mixed, a over b by t, opaque. */
 function mixInk(a, b, t) {
@@ -502,6 +485,17 @@ const NO_CHROME = { zones: /** @type {Box[]} */ ([]), legendTop: Infinity };
 /** @type {WeakMap<object, {key: string, at: number, val: any}>} */
 const CHROME = new WeakMap();
 const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+/** @type {WeakMap<object, Set<number>>} */
+const LIT_SETS = new WeakMap();
+/** The lit threads as a set, made once for each lit list: at a verse or a chapter only its own are
+ * named. @param {Int32Array | null} lit */
+function litSet(lit) {
+  if (!lit) return null;
+  let set = LIT_SETS.get(lit);
+  if (!set) { set = new Set(lit); LIT_SETS.set(lit, set); }
+  return set;
+}
+
 /**
  * The round buttons' boxes (+ ZONE_PAD) and the legend's top, device px in the
  * canvas's frame, from the screen's own root (the canvas's ancestor, never a
@@ -573,7 +567,7 @@ function layoutOf(ctx, fs) {
   const ppvCss = cam.ppv / s;
   const plateT = plateShare(ppvCss), combT = smooth(COMB_FROM, COMB_FULL, ppvCss);
   return {
-    ppvCss, plateT, combT, zoneTop,
+    ppvCss, plateT, combT, zoneTop, only: view.scene === 'verse' ? litSet(view.lit) : null,
     s, W, H, base, camY: cam.y > 0 ? cam.y : 0, compact, zoom, deepT, zones, bandBottom, ov, dp,
     sz: compact ? SIZES.compact : SIZES.pc, inset, skyTop: inset + 8 * s, gutter: GUTTER * s,
     bg: (fs.chrome && fs.chrome.bg) || '#000000',
@@ -584,24 +578,20 @@ function layoutOf(ctx, fs) {
  * The canon web's overlay for one frame. One clear; the top scrim; the
  * ruler (the overview's, or the deep band's, eased across 5x-6.5x); the
  * sky's altitude ruler and elevator; then the labels: the chosen line, the
- * pills, the chips at the feet and the far ends beside the legs, each kept
+ * chips at the feet and the far ends beside the legs, each kept
  * off everything placed before it. The ruler is drawn whether or not the
  * chrome is hidden: the books along the bottom are how the reader knows where
  * in scripture the web is (Corbin, 2026-09-11: "keep the web legend (the
  * books at the bottom, etc)").
  * @param {CanvasRenderingContext2D|null} ctx
  * @param {CanonFrame} fs
- * @returns {{marks:number[], altitudeSpan:number, elevator:any, labels:number, badges:any[], hits:OverlayBox[],
- *   fan:any[], fanZone:Box|null}}  fan: the column fan's chips as drawn (CSS px, for the walk); fanZone:
- *   the fan's ground (fanAt)
+ * @returns {{marks:number[], altitudeSpan:number, elevator:any, labels:number, hits:OverlayBox[]}}
  */
 export function paintCanonOverlay(ctx, fs) {
   const { g, cam, view, v, chrome, inset } = fs;
   if (ctx) ctx.clearRect(0, 0, v.fullW || v.W, fs.canvasH);
   /** @type {OverlayBox[]} */
   const hits = [];
-  /** @type {any[]} */
-  const badges = [];
   const usable = !!(ctx && g && g.total > 0 && g.chapters && g.chapters.length && g.chapterOfVerse);
   const L = usable ? layoutOf(ctx, fs) : null;
   const grid = createGrid();
@@ -632,7 +622,7 @@ export function paintCanonOverlay(ctx, fs) {
   const altitude = { span: 0 };
   const marks = drawAltitude(ctx, g, cam, Object.assign({}, view, { inset, reserved }), v, chrome, altitude);
   const elevator = drawElevator(ctx, cam, Object.assign({}, view, { inset, reserved, total: g ? g.total : 0 }), v, chrome, fs.yFrame);
-  if (!L) return { marks, altitudeSpan: altitude.span, elevator, labels: 0, badges, hits, fan: [], fanZone: null };
+  if (!L) return { marks, altitudeSpan: altitude.span, elevator, labels: 0, hits };
   for (const b of reserved) grid.add(b);
   /** threads labelled this frame: OpenBible ids, and 'p<n>' for a prophecy pair */
   const labelled = new Set();
@@ -644,11 +634,8 @@ export function paintCanonOverlay(ctx, fs) {
   drawStops(ctx, g, cam, L, view, grid, hits);
   // and nothing of the other threads' writing: the picture is the path's
   if (view.scene === 'path') {
-    return { marks, altitudeSpan: altitude.span, elevator, labels: labelled.size, badges, hits, fan: [], fanZone: null };
+    return { marks, altitudeSpan: altitude.span, elevator, labels: labelled.size, hits };
   }
-  // a column's fan, asked for: placed before the feet's chips and the far ends, which keep off it
-  const fan = drawFan(ctx, g, cam, L, fs, grid, hits);
-  drawPills(ctx, g, cam, L, fs, grid, hits, badges);
   if (g.count > 0 && L.deepT >= 0.5) {
     const memo = memoOf(g);
     const quiet = chosen ? LABEL_RECEDE : 1;
@@ -665,10 +652,7 @@ export function paintCanonOverlay(ctx, fs) {
     }
     if (!lead && L.combT > 0.01) memo.comb = comb();
   }
-  return {
-    marks, altitudeSpan: altitude.span, elevator, labels: labelled.size, badges, hits,
-    fan: fan ? fan.chips : [], fanZone: fan ? fan.zone : null,
-  };
+  return { marks, altitudeSpan: altitude.span, elevator, labels: labelled.size, hits };
 }
 
 /**
@@ -1035,23 +1019,6 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
     }
     ctx.fill();
   }
-  // the cited verses' dots under their ticks
-  const dotA = dp.dot.off ? 0 : smooth(CITED_DOT_PPV, CITED_DOT_PPV * 1.5, ppvCss);
-  if (dotA > 0) {
-    const pre = citedVerses(g).pre;
-    const r = Math.min(dp.dot.h, inkWidth('citedDot') * s) / 2, cy = dp.dot.top + dp.dot.h / 2;
-    ctx.globalAlpha = t * dotA;
-    ctx.fillStyle = css('citedDot');
-    ctx.beginPath();
-    for (let x = v0; x <= v1; x++) {
-      if (!(pre[x + 1] > pre[x])) continue;
-      const cx = X(x + 0.5);
-      if (meetsAny(cx - r, cy - r, 2 * r, 2 * r, zones)) continue;
-      ctx.moveTo(cx + r, cy);
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    }
-    ctx.fill();
-  }
   ctx.globalAlpha = t;
 
   // the chapters: a stride so the numerals never collide, ticks at their starts
@@ -1279,8 +1246,7 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
   }
   // the fades the stuck names stand on (paintDeepFades): their rows, and the solid part of each
   // reserved, so no numeral is placed under it
-  // (below the pills' row: on a phone it ends 4 px over the numerals, and the fade took the "+n" there)
-  const top = Math.max(dp.nums.top - 10 * s, dp.pills.top + dp.pills.h + 4 * s);
+  const top = Math.max(dp.nums.top - 10 * s, dp.cited.top + dp.cited.h + 4 * s);
   const bottom = Math.max(top + 1, Math.min(L.bandBottom, dp.end));
   const solid = FADE_SOLID * FADE_SPAN * s;
   // a name stepped off a corner button carries its solid part with it
@@ -1426,7 +1392,7 @@ const PLATES = new WeakMap();
 
 /**
  * The plates (the verse zoom): each verse on the frame wide enough gets its text in its own cell
- * under the pills, a thin divider at each cell's edge, all above the corner buttons (the baseline
+ * under the baseline, a thin divider at each cell's edge, all above the corner buttons (the baseline
  * rises for it, web-frame.js PLATE_RISE). Laid out on the whole cell, so a plate never reflows as the
  * reader pans.
  */
@@ -1434,7 +1400,7 @@ function drawPlates(ctx, g, cam, L, fs, grid) {
   const { s, W, dp, compact } = L;
   const t = L.plateT;
   const type = compact ? PLATE_TYPE.compact : PLATE_TYPE.pc;
-  const top = dp.pills.top + dp.pills.h + 6 * s;
+  const top = dp.cited.top + dp.cited.h + 6 * s;
   const bottom = Math.min(L.zoneTop, L.bandBottom) - 3 * s;
   if (!(bottom - top > 10 * s)) return;
   const v0 = Math.max(0, Math.floor(xToVerse(cam, W, 0)));
@@ -1726,6 +1692,9 @@ const footHoles = (ch, s) => (ch ? ch.feet.map((f) => ({ x0: f.box.x0 - 4 * s, x
 function standOf(ctx, g, cam, L, view) {
   const r = view && view.scene === 'verse' ? view.focusRange : null;
   if (!r || !(r[0] >= 0) || !(r[1] < g.total)) return null;
+  // a whole chapter has its gold number: a dot at its middle named a verse nobody chose
+  const [lo, hi] = chapterRange(g, g.chapterOfVerse[r[0]]);
+  if (r[0] === lo && r[1] === hi && hi > lo) return null;
   const { s, W, base, camY, sz } = L;
   const x = verseToX(cam, W, (r[0] + r[1] + 1) / 2);
   if (!(x >= 0 && x <= W)) return null;
@@ -1932,274 +1901,6 @@ function drawChosen(ctx, g, cam, L, fs, grid, labelled, ch) {
   return true;
 }
 
-/* ── the convergence pills ─────────────────────────────────────────────
-   Every thread is drawn (the structure law); what converges is counted
-   where it lands. At each in-view foot cell (pick.footBundles: a verse at
-   depth, a chapter or a run of narrow chapters otherwise) a "+n" pill under
-   the baseline says how many anchored threads have a foot there. Past the
-   overview only (localize > 0), only where two or more meet, and only where
-   the pill fits its cell (a pill wider than its cell lies). Tapping one
-   opens the bundle; the box is recorded both as a pill hit (hitOverlay, the
-   navigation stream's route) and, until that route lands, as the old badge
-   box the tap path reads. Nothing is dimmed by the lens any more (Q2). */
-
-/** The arc ids a pill counts: the drawn threads with a foot in [lo, hi], anchored at that camera. */
-function pillIds(g, cam, width, density, lo, hi) {
-  const { fanA, fanB } = fansOf(g);
-  const out = [];
-  for (const bucket of g.buckets) {
-    const end = bucket.off + bucketDrawCount(bucket, density);
-    for (let i = bucket.off; i < end; i++) {
-      const a = g.from[i], b = g.to[i];
-      if (!((a >= lo && a <= hi) || (b >= lo && b <= hi))) continue;
-      if (!arcAnchored(footX(cam, width, a, fanA[i]), footX(cam, width, b, fanB[i]), width)) continue;
-      out.push(i);
-    }
-  }
-  return Int32Array.from(out);
-}
-
-/** What the panel's group mode is titled for a cell: "Isaiah 53:5", "Isaiah 53", "Isaiah 52-54". */
-function cellLabel(g, cell) {
-  if (cell.verse) return refOfVerse(g, cell.lo).label;
-  const a = g.chapters[cell.chapterLo], b = g.chapters[cell.chapterHi];
-  const ta = g.books[a[0]].title, tb = g.books[b[0]].title;
-  if (cell.chapterLo === cell.chapterHi) return ta + ' ' + a[1];
-  return a[0] === b[0] ? ta + ' ' + a[1] + '-' + b[1] : ta + ' ' + a[1] + ' - ' + tb + ' ' + b[1];
-}
-
-function drawPills(ctx, g, cam, L, fs, grid, hits, badges) {
-  const bundles = fs.bundles;
-  if (!g.count || !bundles || !bundles.cells || !(fs.view.localize > 0) || !(L.deepT > 0.01)) return;
-  const { s, W, dp, camY } = L;
-  if (camY > 2 * s) return;
-  const font = canvasFont(L.sz.pill, s, 600);
-  const h = dp.pills.h, y0 = dp.pills.top + camY, y1 = y0 + h;
-  const snap = { x: cam.x, ppv: cam.ppv, total: cam.total, y: cam.y };
-  const density = fs.density;
-  setFont(ctx, font, 0);
-  ctx.save();
-  ctx.globalAlpha = L.deepT;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (const cell of bundles.cells) {
-    const n = cell.drawn + (cell.hidden || 0);
-    if (!(n > 1)) continue;
-    const cx = ((cell.lo + cell.hi + 1) / 2 - cam.x) * cam.ppv + W / 2;
-    const wCell = (cell.hi - cell.lo + 1) * cam.ppv;
-    // the count of what meets there, not "n more" (Corbin, 2026-10-23: the "+" goes)
-    const text = fmtCount(n);
-    const w = Math.max(h, measure.width(ctx, font, text) + 16 * s);
-    if (w > wCell + 2 * s) continue;
-    const box = { x0: cx - w / 2, x1: cx + w / 2, y0, y1 };
-    if (box.x0 < 2 * s || box.x1 > W - 2 * s || grid.hits(box, 3 * s)) continue;
-    grid.add(box);
-    roundRectPath(ctx, box, h / 2);
-    ctx.fillStyle = css('pillFill');
-    ctx.fill();
-    ctx.lineWidth = inkWidth('pillBorder') * s;
-    ctx.strokeStyle = css('pillBorder');
-    ctx.stroke();
-    ctx.fillStyle = css('pillText');
-    ctx.fillText(text, cx, (y0 + y1) / 2 + 0.05 * h);
-    badges.push(Object.assign({ x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1 }, { cell }));
-    const lo = cell.lo, hi = cell.hi;
-    // the cell whose fan is up (exits): the pill wears the lit ink's ring
-    const ask = fs.ask;
-    if (ask && ask.cell && ask.cell.lo === lo && ask.cell.hi === hi) {
-      roundRectPath(ctx, box, h / 2);
-      ctx.lineWidth = 1.5 * s;
-      ctx.strokeStyle = css('lit');
-      ctx.stroke();
-    }
-    // counted on the first read only (a tap), and then kept: the walk visits every thread
-    /** @type {Int32Array|null} */
-    let ids = null;
-    /** @type {any} */
-    const hit = {
-      kind: 'pill', label: cellLabel(g, cell), cell: { lo, hi },
-      get ids() { return ids || (ids = pillIds(g, snap, W, density, lo, hi)); },
-    };
-    hits.push(tapTarget(box, box, hit, L));
-  }
-  ctx.restore();
-}
-
-/* ── a column's fan (exits.js) ─────────────────────────────────────────
-   The curtain, read. Deep in, the frame is mostly legs, threads with one
-   foot here and the other in another book; the structure law keeps every
-   one whole, so the overlay says where they go. A "+n" pill's cell asked
-   for (the pill hovered, or its group card open) raises its column's fan:
-   the legs standing there by the book (or run of books) of their far foot,
-   with how many, in two stacks beside the column, left-going on the left
-   and right-going on the right, the nearest destination lowest (altitude IS
-   span), each chip's swatch the distance ramp's colour of its legs' spans
-   (C7: colour is distance). Hovering a chip lights its legs, a tap lists
-   them in the panel's exits mode; neither dims anything (the lit ink over
-   the web, the top pass). */
-
-/** A fan's chips, CSS px: their height, and the gap between them. */
-const EXIT_H = 22, EXIT_H_COMPACT = 20, EXIT_GAP = 6;
-/** A column's fan holds at most this many chips a side (runs of books fold the rest in). */
-export const FAN_MOST = 5, FAN_MOST_COMPACT = 4;
-
-/**
- * A chip's tap target: the chip grown to TAP_MIN each way about its centre, kept on the canvas area
- * and above the baseline (the fan stands in the sky: tapTarget's slide into the ruler band is not
- * its). Device px.
- * @param {Box} core @param {OverlayHit} hit @param {any} L @returns {OverlayBox}
- */
-function chipTarget(core, hit, L) {
-  const m = TAP_MIN * L.s;
-  /** @returns {[number, number]} */
-  const grow = (a, b, lo, hi) => {
-    if (b - a < m) { const c = (a + b) / 2; a = c - m / 2; b = c + m / 2; }
-    return [Math.max(lo, a), Math.min(hi, b)];
-  };
-  const [x0, x1] = grow(core.x0, core.x1, 0, L.W);
-  const [y0, y1] = grow(core.y0, core.y1, 0, L.base);
-  return { x0, y0, x1, y1, core: { x0: core.x0, x1: core.x1, y0: core.y0, y1: core.y1 }, hit };
-}
-
-/** A chip's pieces: its width and its words' widths, device px. */
-function exitChip(ctx, grp, L, f) {
-  const s = L.s;
-  const arrow = grp.side === 'left' ? '‹' : '›';
-  const count = fmtCount(grp.count);
-  const wa = measure.width(ctx, f.name, arrow), wn = measure.width(ctx, f.name, grp.name), wc = measure.width(ctx, f.count, count);
-  const pad = 8 * s, g1 = 4 * s, sw = 2 * s, g2 = 5 * s;
-  return { w: pad + wa + g1 + sw + g2 + wn + g1 + wc + pad, arrow, count, wa, wn, wc, pad, g1, sw, g2 };
-}
-
-/**
- * One chip: the pill's ground and border (the lit ink's when it is the one asked for), the arrow
- * on its side, the swatch, the name and the count. Returns its box, device px.
- */
-function paintExitChip(ctx, grp, chip, x0, y0, h, L, f, asked) {
-  const s = L.s;
-  const box = { x0, x1: x0 + chip.w, y0, y1: y0 + h };
-  roundRectPath(ctx, box, h / 2);
-  ctx.fillStyle = css('pillFill');
-  ctx.fill();
-  ctx.lineWidth = (asked ? 1.5 : inkWidth('pillBorder')) * s;
-  ctx.strokeStyle = asked ? css('lit') : css('pillBorder');
-  ctx.stroke();
-  const cy = y0 + h / 2 + 0.05 * h;
-  const rgb = distanceRampRGB(grp.t).join(',');
-  const swatch = (x) => {
-    ctx.fillStyle = 'rgba(' + rgb + ',0.95)';
-    ctx.fillRect(x, y0 + h * 0.24, chip.sw, h * 0.52);
-  };
-  const nameInk = css(asked ? 'chipText' : 'pillText');
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  let x = x0 + chip.pad;
-  setFont(ctx, f.name, 0);
-  if (grp.side === 'left') {
-    ctx.fillStyle = css('pillText'); ctx.fillText(chip.arrow, x, cy); x += chip.wa + chip.g1;
-    swatch(x); x += chip.sw + chip.g2;
-    ctx.fillStyle = nameInk; ctx.fillText(grp.name, x, cy); x += chip.wn + chip.g1;
-    setFont(ctx, f.count, 0);
-    ctx.fillStyle = css('textMuted'); ctx.fillText(chip.count, x, cy);
-  } else {
-    ctx.fillStyle = nameInk; ctx.fillText(grp.name, x, cy); x += chip.wn + chip.g1;
-    setFont(ctx, f.count, 0);
-    ctx.fillStyle = css('textMuted'); ctx.fillText(chip.count, x, cy); x += chip.wc + chip.g2;
-    swatch(x); x += chip.sw + chip.g1;
-    setFont(ctx, f.name, 0);
-    ctx.fillStyle = css('pillText'); ctx.fillText(chip.arrow, x, cy);
-  }
-  return box;
-}
-
-/** The view numbers a chip's lazy ids re-ask the frame's visible set with (frame-set.frameSet). */
-const viewSnap = (view) => ({ density: view.density, width: view.width, base: view.base, squash: view.squash, dpr: view.dpr });
-
-/** A chip as the walk reads it (data-exit-fan), CSS px. */
-const chipRecord = (grp, box, s, extra) => Object.assign({
-  side: grp.side, label: grp.name, count: grp.count, lo: grp.lo, hi: grp.hi, books: grp.books, kind: grp.kind, t: Math.round(grp.t * 1000) / 1000,
-  x0: Math.round(box.x0 / s), y0: Math.round(box.y0 / s), x1: Math.round(box.x1 / s), y1: Math.round(box.y1 / s),
-}, extra || null);
-
-/**
- * A column's fan (see above): for the cell asked for (fs.ask.cell, a "+n" pill's), its legs by
- * destination in two stacks beside the column, left-going on the left and right-going on the right,
- * nearest lowest; each chip a tap target of its own (the legs from the cell to those books), and the
- * ground under the stacks (`zone`) where a resting pointer keeps the fan up. Null when no cell is
- * asked, the deep band has not begun (deepT < 0.5), the cell is off the canvas area or none of its
- * threads leaves the frame. The census runs only here, so with no fan up nothing counts.
- * @returns {null | { chips: any[], zone: Box }}
- */
-function drawFan(ctx, g, cam, L, fs, grid, hits) {
-  const ask = fs.ask;
-  if (!ask || !ask.cell || !g.count || !(L.deepT >= 0.5) || !fs.view || !(fs.view.width > 0)) return null;
-  const s = L.s, cell = ask.cell;
-  const cx = ((cell.lo + cell.hi + 1) / 2 - cam.x) * cam.ppv + L.W / 2;
-  if (!(cx >= 0 && cx <= L.W)) return null;
-  const set = frameSet(g, cam, fs.view);
-  const census = exitCensus(g, set, L.W, cell);
-  if (!census.legs) return null;
-  const fan = fanGroups(g, census, L.compact ? FAN_MOST_COMPACT : FAN_MOST);
-  const size = L.compact ? 12 : 13;
-  const f = { name: canvasFont(size, s, 600), count: canvasFont(size, s, 400) };
-  const h = (L.compact ? EXIT_H_COMPACT : EXIT_H) * s, step = h + EXIT_GAP * s;
-  // the lowest chip stands over the feet's chips (drawChips: just over the baseline)
-  const yb = L.base + L.camY - (L.compact ? 30 : 36) * s;
-  const snap = { x: cam.x, y: cam.y, ppv: cam.ppv, total: cam.total };
-  const vs = viewSnap(fs.view), W = L.W;
-  // a fan's lines stand on its column: they come from the cell, not from the whole frame
-  const area = { label: areaLabel(g, cell.lo, cell.hi), lo: cell.lo, hi: cell.hi };
-  const out = [];
-  let zx0 = cx - 12 * s, zx1 = cx + 12 * s, zy0 = yb;
-  // the stacks' chips that stand in the sky, and the two stacks moved as one block to keep the
-  // gutters at the frame's edges: a column near an edge keeps its fan beside it, and one stack
-  // never slides over the other
-  const stacks = [fan.left, fan.right].map((list) => list.map((grp, k) => ({ grp, k, chip: exitChip(ctx, grp, L, f) }))
-    .filter((c) => yb - c.k * step - h >= L.skyTop));
-  const wl = Math.max(0, ...stacks[0].map((c) => c.chip.w)), wr = Math.max(0, ...stacks[1].map((c) => c.chip.w));
-  const reachL = cx - 8 * s - wl, reachR = cx + 8 * s + wr;
-  const dx = reachL < L.gutter ? L.gutter - reachL : reachR > L.W - L.gutter ? L.W - L.gutter - reachR : 0;
-  ctx.save();
-  for (const list of stacks) {
-    list.forEach(({ grp, k, chip }) => {
-      const y1 = yb - k * step, y0 = y1 - h;
-      const x0 = grp.side === 'left' ? cx + dx - 8 * s - chip.w : cx + dx + 8 * s;
-      const asked = !!ask.books && ask.side === grp.side && ask.books[0] <= grp.hi && ask.books[1] >= grp.lo;
-      const box = paintExitChip(ctx, grp, chip, x0, y0, h, L, f, asked);
-      grid.add({ x0: box.x0 - 3 * s, x1: box.x1 + 3 * s, y0: box.y0 - 3 * s, y1: box.y1 + 3 * s });
-      zx0 = Math.min(zx0, box.x0); zx1 = Math.max(zx1, box.x1); zy0 = Math.min(zy0, box.y0);
-      /** @type {Int32Array|null} */
-      let ids = null;
-      /** @type {any} */
-      const hit = {
-        kind: 'exit', key: 'c' + cell.lo + '-' + cell.hi + ':' + grp.side[0] + ':' + grp.lo + '-' + grp.hi, side: grp.side,
-        lo: grp.lo, hi: grp.hi, label: grp.title, count: grp.count, cell: { lo: cell.lo, hi: cell.hi }, area,
-        get ids() { return ids || (ids = exitIds(g, frameSet(g, snap, vs), W, grp.side, grp.lo, grp.hi, cell)); },
-      };
-      hits.push(chipTarget(box, hit, L));
-      out.push(chipRecord(grp, box, s, asked ? { asked: true } : null));
-    });
-  }
-  ctx.restore();
-  // the fan's ground, from its top chip down past the pills, device px: no tap of its own, a
-  // resting pointer there keeps the fan up on its way from the pill to the chips (fanAt)
-  const zone = { x0: zx0 - 8 * s, x1: zx1 + 8 * s, y0: zy0 - 8 * s, y1: L.dp.pills.top + L.dp.pills.h + 6 * s };
-  return { chips: out, zone };
-}
-
-/**
- * Whether a CSS-px point is on the ground of the fan the last frame drew (the hover keeps a
- * hovered pill's fan up there, between the pill and its chips).
- * @param {CanonFrame|null} fs @param {number} xCss @param {number} yCss
- */
-export function fanAt(fs, xCss, yCss) {
-  const z = fs && fs.fanZone;
-  if (!z) return false;
-  const dpr = (fs.v && fs.v.DPR) || 1;
-  const px = xCss * dpr, py = yCss * dpr;
-  return px >= z.x0 && px <= z.x1 && py >= z.y0 && py <= z.y1;
-}
-
 /* ── the labels over the baseline ──────────────────────────────────────── */
 
 /**
@@ -2223,7 +1924,7 @@ const MARKS = new WeakMap();
  * @param {any} g @param {any} cam
  * @param {{width:number, base:number, squash:number, density:any, inset?:number}} view  labelFeed's
  * @param {{ left:number, right:number, bucketW:number, keep:number,
- *   centre?: {x0:number, x1:number}|null, memory?: Map<any, number>|null }} o
+ *   centre?: {x0:number, x1:number}|null, memory?: Map<any, number>|null, only?: Set<number>|null }} o
  * @returns {ChipFoot[]}
  */
 export function chipKeepers(g, cam, view, o) {
@@ -2255,7 +1956,7 @@ export function chipKeepers(g, cam, view, o) {
     const q = b0 + j;
     bKey[q] = key; bTier[q] = tier; bWas[q] = was; bScore[q] = score; bFx[q] = fx;
   };
-  eachLabelThread(g, cam, view, null, (i, x0, x1, _A, fromOn, toOn) => {
+  eachLabelThread(g, cam, view, o, (i, x0, x1, _A, fromOn, toOn) => {
     if (fromOn && x0 >= left && x0 <= right) take(i * 2, i, x0, from[i]);
     if (toOn && x1 >= left && x1 <= right) take(i * 2 + 1, i, x1, to[i]);
   });
@@ -2288,12 +1989,12 @@ function drawChips(ctx, g, cam, L, fs, grid, m, labelled, quiet) {
   // the same camera and layout as last frame keep last frame's keepers: the memory the pass
   // would read is last frame's placement, which was chosen from them, so none of it is lost
   const key = [cam.x, cam.ppv, camY, fs.density, W, gutter, every, view.base, view.squash, inset,
-    centre ? centre.x0 : -1, centre ? centre.x1 : -1, filterSerial(g)].join('|');
+    centre ? centre.x0 : -1, centre ? centre.x1 : -1, filterSerial(g), L.only ? view.litKey : ''].join('|');
   if (!m.chipCache || m.chipCache.key !== key) {
     m.chipCache = {
       key,
       recs: chipKeepers(g, cam, { width: W, base: view.base, squash: view.squash, density: fs.density, inset },
-        { left: gutter, right: W - gutter, bucketW: every / 4, keep: 3, centre, memory: memo }),
+        { left: gutter, right: W - gutter, bucketW: every / 4, keep: 3, centre, memory: memo, only: L.only }),
     };
   }
   /** @type {any[]} */
@@ -2338,11 +2039,11 @@ function drawChips(ctx, g, cam, L, fs, grid, m, labelled, quiet) {
 /** The leg labels' feed (labelFeed with the fly-overs), kept while the camera and the frame stand still. */
 function legFeed(g, cam, L, fs, m) {
   const view = fs.view;
-  const key = [cam.x, cam.ppv, L.camY, fs.density, L.W, view.base, view.squash, L.inset, filterSerial(g)].join('|');
+  const key = [cam.x, cam.ppv, L.camY, fs.density, L.W, view.base, view.squash, L.inset, filterSerial(g), L.only ? view.litKey : ''].join('|');
   if (!m.feedCache || m.feedCache.key !== key) {
     m.feedCache = {
       key,
-      feed: labelFeed(g, cam, { width: L.W, base: view.base, squash: view.squash, density: fs.density, inset: L.inset }, { flyovers: true }),
+      feed: labelFeed(g, cam, { width: L.W, base: view.base, squash: view.squash, density: fs.density, inset: L.inset }, { flyovers: true, only: L.only }),
     };
   }
   return m.feedCache.feed;
@@ -2495,7 +2196,7 @@ function drawAltitude(ctx, g, cam, view, v, chrome, out) {
 /** The elevator's own strip, CSS px in from the right edge: the names keep clear of it. */
 const ELEVATOR_ZONE_CSS = 24;
 /** How far in a finger finds it: a 44 px target (ideas audit s25.1). The strip past the drawn one
- * yields to a pill or a chip there (use-web-selection.js liftAt). */
+ * yields to a name or a number there (use-web-selection.js liftAt). */
 const ELEVATOR_REACH_CSS = 44;
 
 /**

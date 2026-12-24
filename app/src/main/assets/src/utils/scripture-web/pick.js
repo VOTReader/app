@@ -19,7 +19,7 @@
    thins, its alpha unchanged, so no thread the shader draws is refused a
    tap for it. Nothing is hidden (the structure law, 2026-09-21): every thread crossing
    the frame is drawn and pickable, so there is no third law. Visible equals
-   pickable, in both directions: the picker, the label pass and the pills
+   pickable, in both directions: the picker and the label pass
    read the frame's visible set (frame-set.frameSet, E1), the set the
    renderer draws, so a thread whose body never reaches the frame is
    neither drawn nor tapped, labelled or counted.
@@ -32,12 +32,11 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import {
-  arcAnchored, arcDistance, arcShape, arcHeightAt, verseToX, xToVerse, footX, fitPPV,
-  FLYOVER_MARGIN, LOCALIZE_START,
+  arcAnchored, arcDistance, arcShape, arcHeightAt, verseToX, xToVerse, footX, fitPPV, LOCALIZE_START,
 } from './geometry.js';
 import { bucketDrawCount, fansOf } from './decode.js';
 import { walkDrawnRuns } from './chunk-walk.js';
-import { prophecySet, frameSet, inFrame, drawOrder } from './frame-set.js';
+import { prophecySet, frameSet, inFrame } from './frame-set.js';
 import { kept, pairKept } from './filters.js';
 import { chapterName } from '../chapter-name.js';
 
@@ -296,7 +295,7 @@ export function visibleArcs(g, cam, view, limit) {
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
  * @param {{width:number, base:number, squash:number, density:import('./decode.js').Density, inset?:number}} view
- * @param {{ flyovers?: boolean, limit?: number }} [opts]  flyovers: include threads with
+ * @param {{ flyovers?: boolean, limit?: number, only?: Set<number>|null }} [opts]  flyovers: include threads with
  *   neither foot on the frame; limit: a safety cap (default 50,000)
  * @returns {FeedThread[]}
  */
@@ -319,7 +318,7 @@ export function labelFeed(g, cam, view, opts) {
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
  * @param {{width:number, base:number, squash:number, density:import('./decode.js').Density, inset?:number}} view
- * @param {{ flyovers?: boolean, limit?: number }|null|undefined} opts  as labelFeed's
+ * @param {{ flyovers?: boolean, limit?: number, only?: Set<number>|null }|null|undefined} opts  as labelFeed's
  * @param {(i:number, x0:number, x1:number, A:number, fromOn:boolean, toOn:boolean) => void} visit
  * @returns {number}
  */
@@ -333,6 +332,7 @@ export function eachLabelThread(g, cam, view, opts, visit) {
   if (!(hHigh > hLow)) return 0;
   const flyovers = !!(opts && opts.flyovers);
   const limit = opts && opts.limit > 0 ? opts.limit : 50000;
+  const only = (opts && opts.only) || null;
   const { fanA, fanB } = fansOf(g);
   const lo = xToVerse(cam, width, 0) - 1, hi = xToVerse(cam, width, width) + 1;
   const chunkSize = g.chunkSize;
@@ -340,7 +340,7 @@ export function eachLabelThread(g, cam, view, opts, visit) {
   for (const bucket of g.buckets) {
     const full = walkDrawnRuns(bucket, bucketDrawCount(bucket, density), chunkSize, lo, hi, (start, end) => {
       for (let i = start; i < end; i++) {
-        if (!kept(g, i)) continue;   // a ghost is not labelled (filters.js)
+        if (!kept(g, i) || (only && !only.has(i))) continue;   // a ghost is not labelled (filters.js)
         const x0 = footX(cam, width, g.from[i], fanA[i]);
         const x1 = footX(cam, width, g.to[i], fanB[i]);
         if (x1 < 0 || x0 > width) continue;
@@ -582,154 +582,4 @@ export function chapterRange(g, chapterIndex) {
 }
 
 /** Screen x of a verse — re-exported so callers need only this module. */
-/* ── Convergence (structure-law.md; density-law.md section 2 before it) ──
- *
- * Every thread is drawn; what converges is counted: at each in-view FOOT
- * CELL the anchored threads with a foot there are a bundle with a count
- * pill. These passes produce those numbers for the badge layer, over the
- * frame's visible set and the same feet (geometry.footX) the shader uses,
- * so a pill counts exactly what is drawn there.
- */
-
-/** Narrowest badge cell, CSS px: chapters narrower than this merge into runs. */
-export const BUNDLE_MIN_CSS = 34;
-
-/** CSS px per verse from which a badge cell is one VERSE, not a chapter (the tap law's threshold). */
-export const BUNDLE_VERSE_PPV_CSS = 26;
-
-/**
- * @typedef {{ lo:number, hi:number, x:number, hidden:number, drawn:number,
- *   chapterLo:number, chapterHi:number, verse:boolean }} FootBundle
- *   lo..hi: the cell's verse range (inclusive); x: its centre, device px;
- *   drawn: anchored threads with a foot here (every one is drawn: hidden is
- *   0, kept so the sheet's wording has one field to read); chapterLo..
- *   chapterHi: the chapters the cell spans; verse: the cell is a single verse.
- */
-
-/**
- * The badge cells across the frame and how many threads converge on each.
- * Cells are verses once a verse is BUNDLE_VERSE_PPV_CSS wide, else chapters,
- * adjacent chapters merged left to right until a cell is BUNDLE_MIN_CSS wide
- * (a badge must be readable and tappable). A thread counts once per cell
- * that holds a foot of it: every thread of the density anchored to the frame
- * (arcAnchored on its drawn feet), whatever its body - the count its sheet
- * (bundleGroups) and the crowding law (countAnchored) read, so in the sky
- * too (C14). Until GL review 2026-10-18 (finding 7) it counted only the
- * frame's visible set, which in the sky drops a thread whose body passes
- * under the frame: the pill read 274 where its sheet listed 1,044.
- *
- * @param {import('./decode.js').ScriptureGraph} g
- * @param {{x:number, ppv:number, total:number}} cam
- * @param {{width:number, base:number, squash:number, density:import('./decode.js').Density, dpr?:number}} view
- * @param {number} dpr
- * @returns {FootBundle[]}
- */
-export function footBundles(g, cam, view, dpr) {
-  const { width } = view;
-  const ppvCss = cam.ppv / (dpr || 1);
-  const minVerses = (BUNDLE_MIN_CSS * (dpr || 1)) / cam.ppv;
-  const lo = Math.max(0, Math.floor(xToVerse(cam, width, -FLYOVER_MARGIN)));
-  const hi = Math.min(g.total - 1, Math.ceil(xToVerse(cam, width, width + FLYOVER_MARGIN)));
-  if (hi < lo) return [];
-  /** @type {FootBundle[]} */
-  const cells = [];
-  if (ppvCss >= BUNDLE_VERSE_PPV_CSS) {
-    for (let v = lo; v <= hi; v++) {
-      const ci = g.chapterOfVerse[v];
-      cells.push({ lo: v, hi: v, x: 0, hidden: 0, drawn: 0, chapterLo: ci, chapterHi: ci, verse: true });
-    }
-  } else {
-    let ci = g.chapterOfVerse[lo];
-    while (ci < g.chapters.length && g.chapters[ci][2] <= hi) {
-      const start = g.chapters[ci][2];
-      let end = ci;
-      // merge chapters until the run is wide enough
-      while (g.chapters[end][2] + g.chapters[end][3] - start < minVerses && end + 1 < g.chapters.length) end++;
-      const last = g.chapters[end][2] + g.chapters[end][3] - 1;
-      cells.push({ lo: start, hi: last, x: 0, hidden: 0, drawn: 0, chapterLo: ci, chapterHi: end, verse: false });
-      ci = end + 1;
-    }
-  }
-  if (!cells.length) return cells;
-  // verse -> cell index over the covered range, for the counting pass
-  const first = cells[0].lo, span = cells[cells.length - 1].hi - first + 1;
-  const cellOf = new Int32Array(span).fill(-1);
-  for (let c = 0; c < cells.length; c++) {
-    for (let v = cells[c].lo; v <= cells[c].hi; v++) if (v - first >= 0 && v - first < span) cellOf[v - first] = c;
-  }
-  const half = width / 2, camX = cam.x, ppv = cam.ppv;
-  // the density's threads (the visible set's own order, E1), walked by the feet that stand in the cells
-  const { ids, fx0, fx1, footStart, foot } = drawOrder(g, view.density);
-  const cellAt = (v) => (v - first >= 0 && v - first < span ? cellOf[v - first] : -1);
-  const end = footStart[first + span];
-  for (let j = footStart[first]; j < end; j++) {
-    const rank = foot[j] >> 1;
-    const i = ids[rank];
-    if (!kept(g, i)) continue;   // a ghost is not counted (filters.js)
-    const ca = cellAt(g.from[i]), cb = cellAt(g.to[i]);
-    // a thread with both feet in one cell counts once, at its from-foot
-    const isTo = (foot[j] & 1) === 1;
-    if (isTo && cb === ca) continue;
-    // the feet as drawn (geometry.footX): anchored is the shader's word
-    if (!arcAnchored((fx0[rank] - camX) * ppv + half, (fx1[rank] - camX) * ppv + half, width)) continue;
-    const c = isTo ? cb : ca;
-    if (c >= 0) cells[c].drawn++;
-  }
-  for (const cell of cells) cell.x = ((cell.lo + cell.hi + 1) / 2 - camX) * ppv + half;
-  return cells;
-}
-
-/**
- * @typedef {{ chapterIndex:number, lo:number, hi:number, count:number, hidden:number, votes:number }} BundleGroup
- *   one target chapter of a foot cell's threads: how many, hidden (always 0:
- *   every thread is drawn; the sheet still reads the field), and the
- *   strongest's votes.
- */
-
-/**
- * A foot cell's threads grouped by the chapter at the OTHER end - the list
- * behind a "+n" badge. Threads with both feet in the cell group under their
- * own chapter. Sorted by count, then votes. Counts exactly what footBundles
- * counted: a thread ANCHORED to the frame with a foot in the cell (a cell at
- * the frame's edge runs off screen, and the badge does not count the
- * threads out there - the refuter, 2026-09-21: badge +50, sheet 157).
- *
- * @param {import('./decode.js').ScriptureGraph} g
- * @param {{x:number, ppv:number, total:number}} cam
- * @param {{width:number, density:import('./decode.js').Density, level?:number}} view
- * @param {number} lo @param {number} hi - the cell's verse range
- * @param {number} [limit]
- * @returns {BundleGroup[]}
- */
-export function bundleGroups(g, cam, view, lo, hi, limit) {
-  const { width, density } = view;
-  const { fanA, fanB } = fansOf(g);
-  /** @type {Map<number, BundleGroup>} */
-  const groups = new Map();
-  for (const bucket of g.buckets) {
-    const end = bucket.off + bucketDrawCount(bucket, density);
-    for (let i = bucket.off; i < end; i++) {
-      const a = g.from[i], b = g.to[i];
-      const aIn = a >= lo && a <= hi, bIn = b >= lo && b <= hi;
-      if (!aIn && !bIn) continue;
-      if (!kept(g, i)) continue;
-      const x0 = footX(cam, width, a, fanA[i]), x1 = footX(cam, width, b, fanB[i]);
-      const anchored = arcAnchored(x0, x1, width);
-      if (!anchored) continue;
-      const other = aIn ? b : a;
-      const ci = g.chapterOfVerse[other];
-      let grp = groups.get(ci);
-      if (!grp) {
-        const ch = g.chapters[ci];
-        grp = { chapterIndex: ci, lo: ch[2], hi: ch[2] + ch[3] - 1, count: 0, hidden: 0, votes: 0 };
-        groups.set(ci, grp);
-      }
-      grp.count++;
-      if (g.votes[i] > grp.votes) grp.votes = g.votes[i];
-    }
-  }
-  const out = [...groups.values()].sort((p, q) => q.count - p.count || q.votes - p.votes || p.chapterIndex - q.chapterIndex);
-  return limit ? out.slice(0, limit) : out;
-}
-
 export { verseToX, xToVerse };

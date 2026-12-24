@@ -2,7 +2,7 @@
    scripture-web/describe — Cluster F (bundle-d)
 
    Every word the Scripture Web computes about what is under the finger, and
-   the cards behind it: what a tapped thread, chapter, verse, bundle, link,
+   the cards behind it: what a tapped thread, chapter, verse, link,
    corpus thread, prophecy pair or letter is (describeFound), the chooser's
    and Nearby's rows (connectionTitle / connectionMeta), the panel's eyebrow
    and meta lines, what the live region announces, the density's line, and the
@@ -18,7 +18,7 @@
    the free-global pattern the rest of bundle-d uses.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { refOfVerse, chapterRange, countTouching, bundleGroups } from './pick.js';
+import { refOfVerse, chapterRange, countTouching } from './pick.js';
 import { MY_WEB_SOURCES, LINK_KIND_NAMES } from './palette.js';
 import { prophecyIndexOf } from './focus-state.js';
 import { railUnit } from './personal-graph.js';
@@ -148,15 +148,13 @@ export function graphStats(graph, density) {
 
 /**
  * What a hit is, in the terms every panel, the hover chip, the live region
- * and the Nearby list read: one object per kind (link, underlay, arc, bundle,
- * verse, chapter) with its cards. `ctx` is the frame the hit was taken in;
- * `viewFor` is called where the screen called it (a bundle's and a chapter's
- * groups), so the view is the frame's own.
+ * and the Nearby list read: one object per kind (link, underlay, arc,
+ * verse, chapter) with its cards.
  * @param {any} found  a hit candidate or a list item
- * @param {{ g:any, personal:any, cam:any, v:any, viewFor:() => any, density:any }} ctx
+ * @param {{ g:any, personal?:any, density:any }} ctx
  * @returns {any}
  */
-export function describeFound(found, { g, personal, cam, v, viewFor, density }) {
+export function describeFound(found, { g, personal, density }) {
   if (!found) return null;
   if (found.kind === 'link') {
     const p = personal;
@@ -242,19 +240,6 @@ export function describeFound(found, { g, personal, cam, v, viewFor, density }) 
     if (!letter) return null;
     return Object.assign({ kind: 'letter', cards: [] }, letter);
   }
-  if (found.kind === 'bundle') {
-    const cell = found.cell;
-    const first = refOfVerse(g, cell.lo), last = refOfVerse(g, cell.hi);
-    // a run of chapters joins with an ASCII hyphen, as rangeLabel does (Permanent Rule 1; s37.3)
-    const label = cell.verse ? first.label
-      : cell.chapterLo === cell.chapterHi ? chapterName(first.bookTitle, first.chapter)
-      : chapterName(first.bookTitle, first.chapter + '-' + (last.bookTitle === first.bookTitle ? '' : last.bookTitle + ' ') + last.chapter);
-    const chapter = g.chapters[cell.chapterLo];
-    return { kind: 'bundle', cell, label, lo: cell.lo, hi: cell.hi,
-      connections: countTouching(g, cell.lo, cell.hi, density),
-      cards: cell.verse ? [verseCard('Verse', first)]
-        : [chapterCard(g.books[chapter[0]], chapter[1], chapter[3], first)] };
-  }
   if (found.kind === 'verse') {
     const r = refOfVerse(g, found.verse);
     // a range (the go-to's "John 3:16-18"): its threads are the range's, and it is named whole
@@ -271,12 +256,6 @@ export function describeFound(found, { g, personal, cam, v, viewFor, density }) 
   return { kind: 'chapter', chapterIndex: found.chapterIndex,
     book: g.books[ch[0]], chapter: ch[1], verses: ch[3], lo, hi,
     connections: countTouching(g, lo, hi, density),
-    // where this chapter's threads go, by the other end's chapter: the
-    // convergence entry point now that nothing is hidden at rest
-    groups: cam && v.W ? bundleGroups(g, cam, viewFor(), lo, hi, 40).map((grp) => {
-      const r = refOfVerse(g, grp.lo);
-      return Object.assign({ label: chapterName(r.bookTitle, r.chapter) }, grp);
-    }) : [],
     // Opening a chapter highlights the WHOLE chapter on arrival.
     cards: [chapterCard(g.books[ch[0]], ch[1], ch[3], first)] };
 }
@@ -289,7 +268,7 @@ export function endsOf(info) {
 /** A described hit's row title in the chooser and the Nearby list (and the panel's title). */
 export function connectionTitle(info) {
   if (info.kind === 'arc') { const [x, y] = endsOf(info); return x.label + ' ↔ ' + y.label; }
-  if (info.kind === 'chapter') return chapterName(info.book.title, info.chapter) + ' — where its threads go';
+  if (info.kind === 'chapter') return chapterName(info.book.title, info.chapter);
   if (info.kind === 'underlay') return info.source.label + ' ↔ ' + endpointLabel(info.target);
   return endpointLabel(info.source) + ' ↔ ' + endpointLabel(info.target);
 }
@@ -298,68 +277,32 @@ export function connectionTitle(info) {
 export function connectionMeta(info) {
   if (info.kind === 'arc') return arcLine(info);
   if (info.kind === 'chapter') {
-    return plural(info.verses, 'verse', 'verses') + ' · ' + plural(info.connections, 'connection', 'connections')
-      + (info.groups && info.groups.length ? ' · to ' + plural(info.groups.length, 'chapter', 'chapters') : '');
+    return plural(info.verses, 'verse', 'verses') + ' · ' + plural(info.connections, 'connection', 'connections');
   }
   if (info.kind === 'underlay') return info.joins;
   return LINK_KIND_NAMES[info.joins] || 'Your link';
 }
 
-/**
- * The words of an exits card (a chip of a "+n" pill's fan, exits.js; the panel's exits mode): the
- * lines leaving the view from the pill's column for the books the chip names, "Leaving the view",
- * "Hosea - Acts ›", "46 connections from Isaiah 54:1-17" (ASCII hyphens: Permanent Rule 1).
- * @param {any} info  an exits card: { ids, label, side, area }
- * @returns {{ over: string, title: string, meta: string, summary: string }}
- */
-export function exitsWords(info) {
-  const n = info.ids ? info.ids.length : 0;
-  const lines = plural(n, 'connection', 'connections');
-  const label = info.label || '';
-  // a "+n" pill's column: every line standing there, by where it goes
-  if (!info.books) {
-    return { over: 'Where its threads go', title: label, meta: lines, summary: label + ', ' + lines + ', by where they go.' };
-  }
-  const title = info.side === 'left' ? '‹ ' + label : info.side === 'right' ? label + ' ›' : label;
-  const from = info.area && info.area.label ? ' from ' + info.area.label : '';
-  return { over: 'Leaving the view', title, meta: lines + from,
-    summary: lines + from + (n === 1 ? ' goes to ' : ' go to ') + label + '.' };
-}
-
 /** The panel's eyebrow (its overline, and its aria-label's head). */
 export function sheetEyebrow(info) {
-  if (info.kind === 'exits') return exitsWords(info).over;
   if (info.kind === 'path') return 'Your path';
   return info.kind === 'link' ? 'Your link'
     : info.kind === 'underlay' ? 'Timothy’s note'
     : info.kind === 'arc' ? 'Connection'
-    : info.kind === 'bundle' ? 'Where threads meet · ' + info.label
     : info.kind === 'letter' ? 'In the Volumes'
     : info.kind === 'chapter' ? 'Chapter' : 'Verse';
 }
 
 /** The panel's meta line. */
 export function sheetMeta(info) {
-  if (info.kind === 'exits') return exitsWords(info).meta;
   return info.kind === 'arc'
     ? arcLine(info)
     : info.kind === 'letter' ? info.collectionName
     : info.kind === 'link' ? LINK_KIND_NAMES[info.joins]
     : info.kind === 'underlay' ? (info.sourceName ? info.sourceName + ' · ' + info.joins : info.joins)
-    : info.kind === 'bundle'
-      ? plural(info.connections, 'connection meets', 'connections meet') + ' here.'
     : info.kind === 'chapter'
       ? plural(info.verses, 'verse', 'verses') + ' · ' + plural(info.connections, 'connection', 'connections')
       : plural(info.connections, 'connection', 'connections');
-}
-
-/** The Nearby list's eyebrow: the reader's links on My Web, else the chapter it reads, zoomed in
- * or not ("Nearby" names this list and nothing else, digest item 22; `_lensOn` is kept for the
- * panel's call). */
-export function listEyebrow(mode, chapter, _lensOn) {
-  return mode === 'personal' ? 'Your links'
-    : chapter ? 'Nearby · ' + chapterName(chapter.book.title, chapter.chapter)
-    : 'Nearby connections';
 }
 
 /** What the List reads at the overview (pick.js viewSpan): the whole web, or the books at its two edges.
@@ -370,21 +313,8 @@ export function spanLabel(g, span) {
   return a === b ? a : a + ' to ' + b;
 }
 
-/** The Nearby list's meta line; `count` is the whole list, the chapter row included. None at the
- * density says so, a list that holds them all says how many, and a cut list says how many of how
- * many (w4 copy hunt: "0 connections · the strongest 0 below", "1 connection · the strongest 1"). */
-export function listMeta(chapter, count) {
-  if (!chapter) return 'Tap a connection to read both ends.';
-  const n = chapter.connections;
-  if (!(n > 0)) return 'No connections here with these filters.';
-  const shown = Math.max(0, count - 1);
-  if (shown >= n) return plural(n, 'connection', 'connections') + ' below.';
-  return plural(n, 'connection', 'connections') + '; the strongest ' + shown.toLocaleString() + ' below. Open the chapter for all of them.';
-}
-
 /** What the live region says when a hit is chosen. */
 export function summaryOf(found) {
-  if (found.kind === 'exits') return exitsWords(found).summary;
   if (found.kind === 'path') return 'Your path';
   if (found.kind === 'link') {
     return endpointLabel(found.source) + ' and ' + endpointLabel(found.target) + ', your link.';
@@ -401,9 +331,6 @@ export function summaryOf(found) {
     return found.title + ', ' + plural(n, 'verse', 'verses') + ' it cites.';
   }
   if (found.kind === 'verse') return (found.label || found.ref.label) + ', ' + plural(found.connections, 'connection', 'connections') + '.';
-  if (found.kind === 'bundle') {
-    return found.label + ', ' + plural(found.connections, 'connection meets', 'connections meet') + ' here.';
-  }
   return chapterName(found.book.title, found.chapter) + ', ' + plural(found.connections, 'connection', 'connections') + '.';
 }
 

@@ -90,15 +90,6 @@ describe('the words (digest item 22)', () => {
     expect(ds.summaryOf(info)).toMatch(/a prophecy fulfilled\.$/);
   });
 
-  // s37.3: a bundle over a run of chapters was named with an en dash ("Genesis 1 – 3")
-  it('a bundle over a run of chapters is named with an ASCII hyphen, across a book end too', () => {
-    const cellOf = (c0, c1) => ({ lo: g.chapters[c0][2], hi: g.chapters[c1][2] + g.chapters[c1][3] - 1, chapterLo: c0, chapterHi: c1 });
-    const label = (cell) => ds.describeFound({ kind: 'bundle', cell }, { g, density: 'famous' }).label;
-    expect(label(cellOf(0, 2))).toBe('Genesis 1-3');
-    expect(label(cellOf(49, 50))).toBe('Genesis 50-Exodus 1');
-    expect(label(cellOf(0, 0))).toBe('Genesis 1');
-  });
-
   it('a letter opens as its own mode: its title, its collection, the verses it cites', () => {
     const info = ds.describeFound({ kind: 'letter', letterKey: 'two/the-lord-comes-nigh' }, { g, density: 'famous' });
     expect(info.kind).toBe('letter');
@@ -199,22 +190,15 @@ describe('the words of a verse and of the path', () => {
 });
 
 describe('group mode', () => {
-  it('a chapter lists its threads and zooms to itself', () => {
+  it('a chapter lists its threads, and fills about 70 % of the frame', () => {
     const ci = g.chapterOfVerse[ISA_7_14];
     const [lo, hi] = [g.chapters[ci][2], g.chapters[ci][2] + g.chapters[ci][3] - 1];
-    const m = pm.rangeModel(g, lo, hi, 'famous');
-    expect(m.threads.rows).toHaveLength(65);
-    expect(m.zoom).toBe(ci);
+    expect(pm.threadsFrom(g, lo, hi, 'famous').rows).toHaveLength(65);
     expect(pm.chapterName(g, ci)).toBe('Isaiah 7');
     const f = pm.chapterFrame(g, ci);
     expect((hi + 1 - lo) / (f.x1 - f.x0)).toBeCloseTo(0.7, 6);
   });
 
-  it('a group zooms to where most feet stand', () => {
-    const ids = [ARC, ...pm.threadsFrom(g, ISA_7_14, ISA_7_14, 'famous').ids.slice(0, 5)];
-    expect(pm.zoomChapterOf(g, ids)).toBe(g.chapterOfVerse[ISA_7_14]);
-    expect(pm.zoomChapterOf(g, [])).toBe(-1);
-  });
 });
 
 describe('letter mode', () => {
@@ -262,18 +246,6 @@ describe('shared pieces', () => {
     expect(pm.verseText(ref, 'nkjv')).toBe('TEXT john 3:16');
     globalThis.translateVerse = () => 'οὕτως γὰρ ἠγάπησεν';
     expect(pm.verseText(ref, 'orig'), 'beside the Hebrew and Greek the web stays in English').toBe('TEXT john 3:16');
-  });
-});
-
-/* w3 review, round 2: "Zoom to" goes where the listed threads stand, never to a chapter none of them touches. */
-describe('zoomChapterOf: a tie between chapters', () => {
-  // Gen 49:18 - Isa 25:9, 1 Sam 15:3 and 15:9 - Jer 48:10, 1 Chr 5:2 - Mic 5:2:
-  // 1 Samuel 15 and Jeremiah 48 hold two feet each
-  const IDS = [47313, 51165, 51166, 52185];
-  const chapterIndex = (bookId, ch) => g.chapterOfVerse[vid(bookId, ch, 1)];
-  it('goes to the lower chapter, or to the one nearer the chapter it is told', () => {
-    expect(pm.zoomChapterOf(g, IDS)).toBe(chapterIndex('1samuel', 15));
-    expect(pm.zoomChapterOf(g, IDS, chapterIndex('psalms', 103))).toBe(chapterIndex('jeremiah', 48));
   });
 });
 

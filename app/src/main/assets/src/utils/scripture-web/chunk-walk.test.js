@@ -3,7 +3,7 @@
  * The one chunk walk (chunk-walk.js) against the four loops it replaced.
  *
  * Before F0 the renderer's draw, pick.pickArcs, pick.visibleArcs and
- * pick.footBundles each carried their own copy of the walk over a bucket's
+ * the pills' count each carried their own copy of the walk over a bucket's
  * drawn chunks. The two shapes are kept here verbatim as oracles: the
  * picker's (every visible chunk's instances, chunk by chunk) and the
  * renderer's (coalesced runs, one draw each, a bucket without chunks drawn

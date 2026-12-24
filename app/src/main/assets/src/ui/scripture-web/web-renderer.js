@@ -13,9 +13,9 @@
      · The frame's VISIBLE SET (utils/scripture-web/frame-set.js): one pass
        per camera finds every thread whose body touches the frame, x window
        and heights both, and the segments its own piece on screen needs
-       (chord error under geometry.TESS_TOL_CSS at every zoom). The picker,
-       the labels and the pills read the same set, so what is drawn is what
-       is counted, labelled and pickable.
+       (chord error under geometry.TESS_TOL_CSS at every zoom). The picker and
+       the labels read the same set, so what is drawn is what is labelled and
+       pickable.
      · The threads live in two textures, once (their feet and fans, their
        votes); a frame sends only the set's ids, uploaded when the set
        changes, and draws them in rank order (the blend is premultiplied

@@ -71,13 +71,6 @@ export function TipChip({ info, viewport }) {
           <div className="sw-tip-meta">{plural(s.connections, 'connection', 'connections')}</div>
         </React.Fragment>
       )}
-      {s.kind === 'bundle' && (
-        <React.Fragment>
-          <div className="sw-tip-eyebrow">Where threads meet</div>
-          <div className="sw-tip-ref">{s.label}</div>
-          <div className="sw-tip-meta">{plural(s.connections, 'connection meets', 'connections meet')} here · tap to open</div>
-        </React.Fragment>
-      )}
     </div>
   );
 }
@@ -148,7 +141,7 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Each thread joins two verses.</b> The farther apart, the taller the arch.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="link" /></span><span><b>Tap a thread</b> to read its two verses. Go to one, and the web lights what is connected to it.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="book" /></span><span><b>Tap a connected verse</b> to read it in place. <b>Your path</b> keeps every verse you go to, and the way back.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="plus" /></span><span><b>Zoom with + and &minus;</b>, or pinch; then drag down to look higher. Tap a number to fan out its threads.</span></li>
+            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="plus" /></span><span><b>Zoom with + and &minus;</b>, or pinch; then drag down to look higher. Tap a chapter for all it is connected to.</span></li>
           </ul>
         )}
       </div>

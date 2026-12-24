@@ -130,7 +130,7 @@ function useSeen(ref, onSeen, rows, upTo) {
 }
 
 /**
- * The verses joined to where the reader is, strongest first: a verse's own, a chapter's, a bundle's.
+ * The verses joined to where the reader is, strongest first: a verse's own, a chapter's.
  * @param {{ g: any, rows: import('../../utils/scripture-web/panel-model.js').ThreadRow[], translation?: string,
  *   openRow: number, onRow: (index: number) => void, onGo: (row: any) => void, onOpen: (endpoint: any) => void,
  *   onLight?: (index: number) => void, onSeen?: (threads: number[]) => void, noteOf?: (row: any) => string, from?: boolean, empty: string }} p

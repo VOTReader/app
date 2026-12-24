@@ -16,7 +16,7 @@
 
    Per frame (GL step 2, E1-E3): the frame's visible set (frame-set.frameSet)
    is asked for once and gives the crowding law its anchored count; the
-   renderer, the picker and the overlay's labels and pills find the same set.
+   renderer, the picker and the overlay's labels find the same set.
    While the camera moves on a screen denser than GESTURE_DPR the GL backing
    shrinks to it, and the frame after the motion stops (GESTURE_HOLD_MS)
    redraws it whole; the overlay keeps full resolution. Nothing is copied per
@@ -27,9 +27,7 @@
 
 import { decodeGraph } from '../../utils/scripture-web/decode.js';
 import { createCamera, clampCamera, fitPPV, ribbonStyle } from '../../utils/scripture-web/geometry.js';
-import { footBundles } from '../../utils/scripture-web/pick.js';
 import { frameSet } from '../../utils/scripture-web/frame-set.js';
-import { filterMasksOf } from '../../utils/scripture-web/filters.js';
 import { maxZoomOf, centreOf, centreRange, tapFadeStep, TAP_FADE_MS } from '../../utils/scripture-web/web-frame.js';
 import { focusState } from '../../utils/scripture-web/focus-state.js';
 import { readChromeTokens } from '../../utils/scripture-web/palette.js';
@@ -47,29 +45,12 @@ export const BOX_SNAP_PX = 2;
 
 /**
  * Whether a browser walk is reading the frame (the walks set __swWalk; a driven
- * browser reports navigator.webdriver): the rails' JSON and the badge boxes are
- * published only then (E3).
+ * browser reports navigator.webdriver): the rails' JSON is published
+ * only then (E3).
  */
 export function walkOn() {
   return typeof globalThis.__swWalk !== 'undefined'
     || (typeof navigator !== 'undefined' && navigator.webdriver === true);
-}
-
-/**
- * The convergence pills' counts: how many anchored threads have a foot in
- * each in-view foot cell (pick.footBundles), cached while the camera moves
- * less than 2 %; overlay-renderer.js draws them.
- */
-function bundlesFor(cache, g, cam, view, v, density) {
-  const masks = filterMasksOf(g);
-  const moved = cache.W !== v.W || cache.density !== density || cache.masks !== masks
-    || Math.abs(cam.ppv - cache.ppv) > cache.ppv * 0.02
-    || Math.abs(cam.x - cache.x) * cam.ppv > v.W * 0.02;
-  if (moved) {
-    cache.W = v.W; cache.density = density; cache.masks = masks; cache.ppv = cam.ppv; cache.x = cam.x;
-    cache.cells = footBundles(g, cam, view, v.DPR);
-  }
-  return cache;
 }
 
 /**
@@ -198,8 +179,8 @@ export function useChromeTokens(theme, schedule) {
  * as refs and identity-stable callbacks (the cameras' hook, the frame loop,
  * the screen's own refs); what it returns is the no-WebGL state and its Try
  * again, the rail-zoom pills' state, and the boxes the tap test reads (the
- * elevator's track, the pills drawn last frame, the overlay's last frame and
- * its tappable boxes for hitOverlay).
+ * elevator's track, the overlay's last frame and its tappable boxes for
+ * hitOverlay).
  *
  * Per frame it hands the renderer viewFor() (web-frame.webViewArgs: the
  * focus, hover and lit set included) and the canon overlay a CanonFrame with
@@ -225,10 +206,6 @@ export function useWebRenderer({
   const [railZoom, setRailZoom] = React.useState(/** @type {{ top: boolean, bottom: boolean, whole?: boolean }} */ ({ top: false, bottom: false }));
   const railZoomRef = React.useRef(railZoom);
   const rendererRef = React.useRef(null);
-  // the convergence pills: the counted cells, cached across frames while
-  // the camera barely moves, and the boxes drawn last frame,
-  // which the tap test reads before it reaches the lines
-  const bundleRef = React.useRef({ W: 0, density: '', ppv: 0, x: 0, cells: [] });
   // E3: the renderer's arguments and the overlay's frame, filled in place every
   // frame; the data-* attributes' last values
   const argsRef = React.useRef(/** @type {any} */ ({}));
@@ -236,7 +213,6 @@ export function useWebRenderer({
   const attrRef = React.useRef({ el: /** @type {HTMLElement | null} */ (null), vals: Object.create(null) });
   // E2: the camera as last drawn, when it last moved, and the settle frame's timer
   const motionRef = React.useRef({ seen: false, x: 0, y: 0, ppv: 0, movedAt: -1e9, timer: 0 });
-  const badgeBoxesRef = React.useRef([]);
   // the elevator's track (device px box + the height its top stands for),
   // null when there is no sky to climb; the tap test reads it first
   const elevatorRef = React.useRef(null);
@@ -365,7 +341,7 @@ export function useWebRenderer({
     // by the crowd - every line is drawn, and the law was tuned for that
     // (Corbin, 2026-09-21 21:21)
     // THE frame's visible set (frame-set.js; E1), asked once: the renderer
-    // draws it and the picker, the labels and the pills find the same one.
+    // draws it and the picker and the labels find the same one.
     // Its anchored count (the shader's arcAnchored over the drawn feet) is the
     // crowding law's: every anchored thread is drawn, so it counts them all.
     const set = frameSet(g, cam, base);
@@ -375,8 +351,6 @@ export function useWebRenderer({
     const perCssPx = base.localize > 0 ? set.anchored / ((v.W || 1) / (v.DPR || 1)) : 0;
     // the ceiling's own ease takes the crowd to 1 (D1 at every ceiling): it reads the CSS px a verse
     const style = ribbonStyle(zoom, base.localize, perCssPx, cam.ppv / (v.DPR || 1));
-    // the convergence pills: how many threads meet at each foot cell
-    const bundles = bundlesFor(bundleRef.current, g, cam, base, v, density);
     const centre = centreOf(g, lens, zoom);
     // a tap makes the rest recede to TAP_CONTEXT, eased (GL item 5); never a hover
     const tapTarget = base.focusArc >= 0 || base.focusProphecy >= 0 || !!base.focusRange || base.scene === 'path' ? 1 : 0;
@@ -417,38 +391,27 @@ export function useWebRenderer({
     const tb = topbarRef.current;
     const inset = tb && tb.offsetHeight ? (tb.offsetTop + tb.offsetHeight) * v.DPR : 0;
     // the overlay (overlay-renderer.js): one clear, the ruler, the sky's
-    // altitude ruler and elevator, the references beside the lines, the pills
+    // altitude ruler and elevator, the references beside the lines
     const uic = uiRef.current;
     // the overlay's frame, filled in place (E3); hitOverlay reads the last one
     const fs = overlayFsRef.current;
     fs.g = g; fs.cam = cam; fs.view = base; fs.v = v; fs.chrome = chrome;
     fs.canvasH = uic ? uic.height : 0; fs.inset = inset; fs.yFrame = yFrameFor(cam);
-    // lens and lensDim stay on the frame until the overlay stops reading
-    // them (CONTRACTS.md section 5): the centre's range, and 1, so its pills
-    // dim nothing
-    fs.density = density; fs.focusArc = base.focusArc; fs.bundles = bundles; fs.lens = lens; fs.lensDim = 1;
+    fs.density = density; fs.focusArc = base.focusArc;
     // the centre chapter (GL computes it; the overlay paints its band)
     fs.centre = centre;
-    // what a "+n" pill's fan is asked about (its cell, a fan chip's books: use-web-selection.js);
-    // the overlay counts the column's legs only while one is up (exits.js)
-    fs.ask = focusRef.current.ask || null;
     // a verse's text for the verse zoom's plates (the screen's: the reader's own Bible), or none
     fs.textOf = (textOfRef && textOfRef.current) || null;
     const painted = paintCanonOverlay(uic ? uic.getContext('2d') : null, fs);
     fs.hits = painted.hits;
-    fs.fanZone = painted.fanZone;
     overlayFrameRef.current = fs;
     elevatorRef.current = painted.elevator;
-    badgeBoxesRef.current = painted.badges;
     if (wrap) {
       put(wrap, attrs, 'data-altitude', painted.marks.join(','));
       put(wrap, attrs, 'data-altitude-span', painted.altitudeSpan > 0 ? String(painted.altitudeSpan) : '');
       put(wrap, attrs, 'data-elevator', painted.elevator ? painted.elevator.at.toFixed(4) : '');
       put(wrap, attrs, 'data-thread-labels', String(painted.labels));
-      put(wrap, attrs, 'data-bundle-badges', String(painted.badges.length));
     }
-    // the walk's window on the column fan (CSS px chips, as drawn): written only for a walk
-    if (wrap && walkOn()) put(wrap, attrs, 'data-exit-fan', painted.fan.length ? JSON.stringify(painted.fan) : '');
   }, [graph, camRef, viewRef, mode, zoomCapFor, camVRef, viewFor, density, focusRef, yFrameFor, railOpts, capFractionNow,
     chromeRef, personalRef, topbarRef, uiRef, wrapRef, glRef, textOfRef, schedule, settleLater, stepCover, flownRef]);
 
@@ -608,5 +571,5 @@ export function useWebRenderer({
 
   // the no-WebGL list's Try again: a fresh renderer on a fresh root
   const retryGL = React.useCallback(() => { setNoWebGL(false); setGlLost(false); setGlRetry((n) => n + 1); }, []);
-  return { noWebGL, glLost, glRetry, retryGL, railZoom, elevatorRef, badgeBoxesRef, overlayFrameRef };
+  return { noWebGL, glLost, glRetry, retryGL, railZoom, elevatorRef, overlayFrameRef };
 }

@@ -77,14 +77,13 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
     const resumeRef = React.useRef(null);
     const personalRef = React.useRef(null);
     const elevatorRef = React.useRef(null);
-    const badgeBoxesRef = React.useRef([]);
     const overlayFrameRef = React.useRef(null);
     const rootRef = React.useRef(null);
     const railOpts = React.useCallback(() => ({}), []);
     const sel = useWebSelection({
       graph: g, mode: 'canonical', density, showUnderlay: false, resumeRef,
       camRef: camera.camRef, viewRef: camera.viewRef, focusRef: camera.focusRef, viewFor: camera.viewFor, yFrameFor: camera.yFrameFor,
-      personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo: camera.flyTo, seekTo: camera.seekTo, isFramed: camera.isFramed, journey, schedule: frames.schedule, setAnnounce,
+      personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo: camera.flyTo, seekTo: camera.seekTo, isFramed: camera.isFramed, journey, schedule: frames.schedule, setAnnounce,
     });
     const goTo = useGoTo({ graph: g, flyTo: camera.flyTo, seekTo: camera.seekTo, openPanel: sel.openPanel, openRow: sel.openRow, journey, lightThreads: sel.lightThreads, setAnnounce, start,
       closePanel: sel.closeCards, density, mode: 'canonical', camRef: camera.camRef, viewRef: camera.viewRef,
@@ -764,7 +763,7 @@ describe("through the web's own keys (use-web-keys.js)", () => {
 });
 
 describe('routeOverlayHit (CONTRACTS.md section 4): what a tap on a drawn name does', () => {
-  it('a book name frames its book; a chapter numeral its chapter, its group open; a pill its group', async () => {
+  it('a book name frames its book; a chapter numeral its chapter, open', async () => {
     const { get } = mountWeb({ cam: { x: 9000, ppv: 8 } });
     const nav = () => ({ graph: graph(), flyTo: get().cam.flyTo, openPanel: get().sel.openPanel });
     let handled;
@@ -778,35 +777,6 @@ describe('routeOverlayHit (CONTRACTS.md section 4): what a tap on a drawn name d
     act(() => { handled = routeOverlayHit({ kind: 'chapter', book: 0, chapter: 1 }, nav()); });
     expect(handled).toBe(true);
     expect(get().sel.detail).toMatchObject({ kind: 'chapter', chapterIndex: 0 });
-    act(() => { handled = routeOverlayHit({ kind: 'pill', ids: [1, 2], label: 'Genesis 1' }, nav()); });
-    expect(handled).toBe(true);
-    expect(get().sel.choices.map((c) => c.index)).toEqual([1, 2]);
-  });
-  it("a pill with a cell opens its column, \"Where its lines go\"; a fan's chip opens its lines in exits mode, the camera still", async () => {
-    const { get } = mountWeb({ cam: { x: 9000, ppv: 8 } });
-    const spy = vi.fn(() => true);
-    expect(routeOverlayHit({ kind: 'pill', ids: [1, 2], label: 'Genesis 1', cell: { lo: 200, hi: 210 } }, { graph: graph(), flyTo: vi.fn(), openPanel: spy })).toBe(true);
-    expect(spy).toHaveBeenCalledWith({ mode: 'exits', ids: [1, 2], label: 'Genesis 1', key: 'cell:200-210',
-      cell: { lo: 200, hi: 210 }, side: null, books: null, area: { label: 'Genesis 1', lo: 200, hi: 210 } });
-    spy.mockClear();
-    expect(routeOverlayHit({ kind: 'pill', ids: [1, 2], label: 'Genesis 1' }, { graph: graph(), flyTo: vi.fn(), openPanel: spy })).toBe(true);
-    expect(spy, 'no cell: its group, as before').toHaveBeenCalledWith({ mode: 'group', ids: [1, 2], label: 'Genesis 1' });
-    const nav = () => ({ graph: graph(), flyTo: get().cam.flyTo, openPanel: get().sel.openPanel });
-    let handled;
-    act(() => { handled = routeOverlayHit({ kind: 'pill', ids: [1, 2], label: 'Genesis 1', cell: { lo: 200, hi: 210 } }, nav()); });
-    expect(handled).toBe(true);
-    expect(get().sel.detail).toMatchObject({ kind: 'exits', cell: { lo: 200, hi: 210 }, books: null });
-    settle(); await flush();
-    const cam = { ...get().cam.camRef.current };
-    const chip = { kind: 'exit', ids: [1, 2], label: 'Genesis', key: 'c200-210:r:0-0', side: 'right', lo: 0, hi: 0, count: 2,
-      cell: { lo: 200, hi: 210 }, area: { label: 'Genesis 1:201-211', lo: 200, hi: 210 } };
-    act(() => { handled = routeOverlayHit(/** @type {any} */ (chip), nav()); });
-    expect(handled).toBe(true);
-    settle(); await flush();
-    expect(get().sel.detail).toMatchObject({ kind: 'exits', key: chip.key, side: 'right', books: [0, 0], cell: chip.cell });
-    expect(Array.from(get().sel.detail.ids)).toEqual([1, 2]);
-    expect(get().cam.camRef.current, 'no camera move').toEqual(cam);
-    expect(get().journey.stack.length, 'no journey step').toBe(0);
   });
 
   // s24.4: the go-to's book closed what was open (w4), a tap on the drawn name left it docked

@@ -68,15 +68,6 @@ describe('the lens is retired: nothing dims as the reader zooms (Q2)', () => {
     expect(SHADER_SOURCE.vertex).toContain('mix(1., ' + geo.glslFloat(CENTRE_BRIGHT) + ', cT)');
   });
 
-  it('the pills count every thread at a cell and hide none: at 12x the cells carry thousands of feet, hidden 0', () => {
-    const cam = camAt(12);
-    const view = { width: W, base: BASE, squash: SQUASH, density: 'famous' };
-    const cells = pick.footBundles(graph, cam, view, DPR);
-    expect(cells.length).toBeGreaterThan(3);
-    for (const c of cells) expect(c.hidden).toBe(0);
-    const total = cells.reduce((s, c) => s + c.drawn, 0);
-    expect(total).toBeGreaterThan(1000);
-  });
 });
 
 describe('the centre chapter is emphasised, gradually (spec 4.4, C20)', () => {

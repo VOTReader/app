@@ -16,14 +16,10 @@ import { resolve, dirname } from 'node:path';
 import { decodeGraph } from '../../utils/scripture-web/decode.js';
 import * as ds from '../../utils/scripture-web/describe.js';
 import * as pm from '../../utils/scripture-web/panel-model.js';
-import { WebPanel, modeOfDetail, subjectKey, strongestFirst, CITED_SHOWN } from './web-panel.jsx';
+import { WebPanel, modeOfDetail, subjectKey, CITED_SHOWN } from './web-panel.jsx';
 import { PathPill, pathBarOver } from './path-view.jsx';
 import { ORDER_FROM, ROWS_SHOWN } from './verse-rows.jsx';
 import { arrive, moveTo, stopOf, chainTo, pathTree, EMPTY_TRAIL } from './use-journey.js';
-import * as geo from '../../utils/scripture-web/geometry.js';
-import { frameSetAt } from '../../utils/scripture-web/frame-set.js';
-import { webFrame } from '../../utils/scripture-web/web-frame.js';
-import { exitCensus, exitIds, fanGroups, areaLabel } from '../../utils/scripture-web/exits.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(here, '../../data');
@@ -49,7 +45,7 @@ function vid(bookId, ch, v) {
 const ISA_7_14 = vid('isaiah', 7, 14);
 const JOHN_3_16 = vid('john', 3, 16);
 const ARC = 43830; // Isaiah 7:14 <-> Matthew 1:23
-const ctx = { g, density: 'famous', v: {}, viewFor: () => null };
+const ctx = { g, density: 'famous' };
 const found = (f) => ds.describeFound(f, ctx);
 const arcOf = (i) => found({ kind: 'arc', hit: { index: i, from: g.from[i], to: g.to[i], votes: g.votes[i] } });
 
@@ -103,7 +99,6 @@ describe('the pieces', () => {
     expect(modeOfDetail({ kind: 'arc' })).toBe('connection');
     expect(modeOfDetail({ kind: 'verse' })).toBe('verse');
     expect(modeOfDetail({ kind: 'chapter' })).toBe('group');
-    expect(modeOfDetail({ kind: 'bundle' })).toBe('group');
     expect(modeOfDetail({ kind: 'letter' })).toBe('letter');
     expect(modeOfDetail({ kind: 'path' })).toBe('path');
     expect(modeOfDetail({ kind: 'link' })).toBe('myweb');
@@ -119,15 +114,6 @@ describe('the pieces', () => {
     expect(subjectKey('chooser', null, [{ kind: 'arc', index: 1 }, { kind: 'arc', index: 2 }])).toBe('choose:arc1,arc2');
   });
 
-  it('strongestFirst: votes, then the shorter thread, then the order given; My Web rows keep their place', () => {
-    const rows = [
-      { kind: 'arc', index: 1, votes: 4, span: 10 }, { kind: 'arc', index: 2, votes: 9, span: 50 },
-      { kind: 'arc', index: 3, votes: 9, span: 20 }, { kind: 'arc', index: 4, votes: 4, span: 10 },
-    ];
-    expect(strongestFirst(rows).map((r) => r.index)).toEqual([3, 2, 1, 4]);
-    const mine = [{ kind: 'link', index: 7 }, { kind: 'link', index: 3 }];
-    expect(strongestFirst(mine).map((r) => r.index)).toEqual([7, 3]);
-  });
 });
 
 describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
@@ -656,13 +642,14 @@ describe('a study citation whose Bible Studies fail to load', () => {
 });
 
 describe('group mode: a chapter', () => {
-  it('the verses its threads go to, strongest first, each saying where it leaves from; an open one reads both; then "Zoom to <chapter>"', () => {
+  it('the verses its threads go to, strongest first, each saying where it leaves from; an open one reads both, and all of them lit', () => {
     const ci = g.chapterOfVerse[ISA_7_14];
     const { panel, byText, props, rerender } = mount({ detail: found({ kind: 'chapter', chapterIndex: ci }) });
     expect(panel.getAttribute('data-mode')).toBe('group');
-    expect(panel.querySelector('.sw-panel-over').textContent).toBe('Chapter');
     expect(panel.querySelector('.sw-panel-title').textContent).toBe('Isaiah 7');
-    const all = pm.rangeModel(g, found({ kind: 'chapter', chapterIndex: ci }).lo, found({ kind: 'chapter', chapterIndex: ci }).hi, 'famous').threads.rows;
+    const d = found({ kind: 'chapter', chapterIndex: ci });
+    const all = pm.threadsFrom(g, d.lo, d.hi, 'famous').rows;
+    expect(props.lightThreads.mock.calls.at(-1)[0]).toHaveLength(all.length);
     expect(panel.querySelector('.sw-vlist-title').textContent).toBe('Connected verses, ' + all.length);
     const li = [...panel.querySelectorAll('.sw-vlist .sw-vr')];
     expect(li).toHaveLength(Math.min(all.length, ROWS_SHOWN));
@@ -670,17 +657,18 @@ describe('group mode: a chapter', () => {
     for (const x of li) expect(x.querySelector('.sw-vr-note').textContent).toMatch(/^from 7:\d+$/);
     rerender(<WebPanel {...props} row={all[0].index} />);
     expect(panel.querySelector('.sw-vr.is-open .sw-vr-from').textContent).toBe('Isaiah 7:14 TEXT isaiah 7:14');
-    expect(panel.querySelector('.sw-open-gold').textContent).toBe('Open Isaiah 7');
-    const zoom = byText(/^Zoom to Isaiah 7$/);
-    expect(zoom).toHaveLength(1);
-    fireEvent.click(zoom[0]);
+    fireEvent.click(byText(/^Open in reader$/)[0]);
+    expect(props.onOpen).toHaveBeenCalledWith(d.cards[0].endpoint);
+    fireEvent.click(byText(/^Zoom in$/)[0]);
     expect(props.zoomTo).toHaveBeenCalledWith(ci);
+    rerender(<WebPanel {...props} lensOn />);
+    expect(byText(/^Zoom in$/), 'close in already').toHaveLength(0);
   });
 
   it('a long list is drawn sixty at a time, and always as far as the row that is open', () => {
     const ci = g.chapterOfVerse[vid('isaiah', 53, 1)];
     const d = found({ kind: 'chapter', chapterIndex: ci });
-    const rows = pm.rangeModel(g, d.lo, d.hi, 'famous').threads.rows;
+    const rows = pm.threadsFrom(g, d.lo, d.hi, 'famous').rows;
     expect(rows.length).toBeGreaterThan(2 * ROWS_SHOWN);
     const { panel, props, rerender, byText } = mount({ detail: d });
     const drawn = () => panel.querySelectorAll('.sw-vlist .sw-vr').length;
@@ -692,75 +680,18 @@ describe('group mode: a chapter', () => {
   });
 });
 
-describe('the chooser at overview', () => {
-  it('rows strongest first, each lighting its thread, then the zoom row', () => {
-    const ids = [ARC, ...pm.threadsFrom(g, ISA_7_14, ISA_7_14, 'famous').ids.slice(0, 4)];
-    const choices = ids.map(arcOf).reverse();
-    const { panel, byText, props } = mount({ choices });
-    expect(panel.classList.contains('sw-choice')).toBe(true);
-    expect(panel.querySelector('.sw-panel-title').textContent).toBe('5 threads meet here') // WA5 (w-pick);
-    expect(panel.querySelector('.sw-panel-meta').textContent).toBe('In gold on the web.');
-    const rows = [...panel.querySelectorAll('.sw-choice-row')];
-    expect(rows).toHaveLength(5);
-    expect(rows.map((r) => r.querySelector('.sw-row-ref').textContent)).toEqual(strongestFirst(choices).map((c) => ds.connectionTitle(c)));
-    fireEvent.focus(rows[0]);
-    const strongest = strongestFirst(choices)[0];
-    expect(props.lightThreads).toHaveBeenLastCalledWith([strongest.index]);
-    fireEvent.click(rows[0]);
-    expect(props.onChoose).toHaveBeenCalledWith(strongest);
-    expect(byText(/^Zoom to Isaiah 7$/)).toHaveLength(1);
-  });
-
-  // ideas audit A10.6: close threads tell apart by their far end's words, not a reference alone
-  it('each row quotes its far end: the end away from the tapped chapter, else the later end', () => {
-    const ids = [ARC, ...pm.threadsFrom(g, ISA_7_14, ISA_7_14, 'famous').ids.slice(0, 4)];
-    const choices = ids.map(arcOf);
-    const quotes = (p) => [...p.querySelectorAll('.sw-choice-row .sw-row-quote')].map((q) => q.textContent);
-    const isaiah7 = g.chapterOfVerse[ISA_7_14];
-    const tapped = mount({ choices, choiceChapter: isaiah7 });
-    expect(quotes(tapped.panel)).toHaveLength(5);
-    // WA5 (w-pick): the words alone (the row's title names both ends)
-    for (const q of quotes(tapped.panel)) expect(q, 'the end away from Isaiah 7').not.toMatch(/^TEXT isaiah 7:/);
-    for (const q of quotes(tapped.panel)) expect(q).toMatch(/^TEXT \S+ \d+:\d+$/);
-    cleanup();
-    const untapped = mount({ choices });
-    const later = strongestFirst(choices).map((c) => (c.from <= c.to ? c.b : c.a).label);
-    expect(quotes(untapped.panel).map((q) => q.replace(/^TEXT \S+ /, ''))).toEqual(later.map((l) => l.replace(/^.* /, '')));
-  });
-
-  it('"Zoom to" names the chapter the reader tapped when the tap is known (w3 review)', () => {
-    const ids = [ARC, ...pm.threadsFrom(g, ISA_7_14, ISA_7_14, 'famous').ids.slice(0, 4)];
-    const { byText, props } = mount({ choices: ids.map(arcOf), choiceChapter: g.chapterOfVerse[JOHN_3_16] });
-    expect(byText(/^Zoom to Isaiah 7$/)).toHaveLength(0);
-    const zoom = byText(/^Zoom to John 3$/);
-    expect(zoom).toHaveLength(1);
-    fireEvent.click(zoom[0]);
-    expect(props.zoomTo).toHaveBeenCalledWith(g.chapterOfVerse[JOHN_3_16]);
-  });
-
-  // w3 review, round 2: a dense crossing listed 4 and read "4 threads close together"
-  it('a tap that found more threads than it lists says these are the nearest', () => {
-    const ids = [ARC, ...pm.threadsFrom(g, ISA_7_14, ISA_7_14, 'famous').ids.slice(0, 7)];
-    const { panel } = mount({ choices: ids.map(arcOf), choiceCut: true });
-    expect(panel.querySelectorAll('.sw-choice-row')).toHaveLength(8);
-    // WA5 (w-pick): the picture's head; the meta still says these are the nearest
-    expect(panel.querySelector('.sw-panel-title').textContent).toBe('8 threads meet here');
-    expect(panel.querySelector('.sw-panel-meta').textContent).toBe('The nearest 8, in gold on the web.');
-  });
-
-  it('lights nothing on My Web (the reader\'s own links have no lit set)', () => {
+describe('the chooser (My Web: two threads as near the tap)', () => {
+  it('lists them as they come, lights nothing (the reader\'s own links have no lit set), and hands back the one chosen', () => {
     const choices = [arcOf(ARC), arcOf(ARC + 1)];
     const { panel, props } = mount({ choices, mode: 'personal' });
-    fireEvent.mouseEnter(panel.querySelector('.sw-row'));
+    expect(panel.classList.contains('sw-choice')).toBe(true);
+    expect(panel.querySelector('.sw-panel-title').textContent).toBe('2 threads meet here');
+    const rows = [...panel.querySelectorAll('.sw-choice-row')];
+    expect(rows.map((r) => r.querySelector('.sw-row-ref').textContent)).toEqual(choices.map((c) => ds.connectionTitle(c)));
+    fireEvent.mouseEnter(rows[0]);
     expect(props.lightThreads).not.toHaveBeenCalled();
-    expect(panel.querySelector('.sw-zoom-row')).toBeNull();
-  });
-
-  /* My Web's legend ends on the credit as the canon's does (w4); its panel, like the canon's,
-     carries none since 2026-10-29 (one small spot, the legend's). */
-  it('My Web\'s panel carries no credit line either', () => {
-    const choices = [arcOf(ARC), arcOf(ARC + 1)];
-    const { panel } = mount({ choices, mode: 'personal' });
+    fireEvent.click(rows[1]);
+    expect(props.onChoose).toHaveBeenCalledWith(choices[1]);
     expect(panel.querySelector('.sw-panel-credit')).toBeNull();
   });
 });
@@ -798,7 +729,7 @@ describe('Nearby (list mode) and the focus law', () => {
     const before = document.createElement('button');
     document.body.appendChild(before);
     before.focus();
-    const items = [arcOf(ARC), arcOf(ARC + 1)];
+    const items = [Object.assign(found({ kind: 'chapter', chapterIndex: g.chapterOfVerse[ISA_7_14] }), { listed: 2 }), arcOf(ARC), arcOf(ARC + 1)];
     const r = mount({ listOpen: true, listItems: items, lensOn: true });
     const { panel } = r;
     expect(panel.classList.contains('sw-list')).toBe(true);
@@ -816,73 +747,5 @@ describe('Nearby (list mode) and the focus law', () => {
   it('an empty My Web list says so', () => {
     const { panel } = mount({ listOpen: true, listItems: [], mode: 'personal' });
     expect(panel.querySelector('.sw-list-empty').textContent).toBe('You have no links on the web yet.');
-  });
-});
-
-/* Exits mode: a chip of a "+n" pill's fan (exits.js), on the Isaiah 53 deep frame (s06b, PC), its cell
-   the first twelve verses of Isaiah 54. */
-describe("exits mode: a fan chip's lines, by the book they go to", () => {
-  const V = { W: 1600, H: 900, DPR: 1 };
-  const F = webFrame(V, false);
-  const camX = vid('isaiah', 53, 1) + 13.3, ppv = (V.W / g.total) * 208.8;
-  const set = frameSetAt(g, 'famous', V.W, F.base, geo.squashFactor(F.ceil, V.W), camX, 0, ppv, 1);
-  const cell = { lo: vid('isaiah', 54, 1), hi: vid('isaiah', 54, 12) };
-  const fan = fanGroups(g, exitCensus(g, set, V.W, cell), 5);
-  const grp = fan.right.concat(fan.left).sort((a, b) => b.count - a.count)[0];
-  const ids = exitIds(g, set, V.W, grp.side, grp.lo, grp.hi, cell);
-  const detail = { kind: 'exits', key: 'c' + cell.lo + '-' + cell.hi + ':' + grp.side[0] + ':' + grp.lo + '-' + grp.hi,
-    label: grp.title, side: grp.side, books: [grp.lo, grp.hi], cell, area: { label: areaLabel(g, cell.lo, cell.hi), ...cell }, ids };
-
-  it("the words: 'Leaving the view', the books with the side's arrow, the count from the cell", () => {
-    expect(grp.count).toBeGreaterThan(1);
-    const w = ds.exitsWords(detail);
-    expect(w.over).toBe('Leaving the view');
-    expect(w.title).toBe(grp.side === 'left' ? '\u2039 ' + grp.title : grp.title + ' \u203a');
-    expect(w.meta).toBe(ids.length + ' connections from Isaiah 54:1-12');
-    expect(w.summary).toBe(ids.length + ' connections from Isaiah 54:1-12 go to ' + grp.title + '.');
-    expect(w.title + w.meta, 'ASCII hyphens').not.toMatch(/[\u2013\u2014]/);
-    expect(ds.sheetEyebrow(detail)).toBe('Leaving the view');
-    expect(ds.summaryOf(detail)).toBe(w.summary);
-    expect(ds.exitsWords({ ...detail, ids: [ids[0]] }).summary).toMatch(/^1 connection from .* goes to /);
-  });
-
-  it('exitsModel: strongest first, the near end the one in the cell, the far end in the chip\'s books', () => {
-    const m = pm.exitsModel(g, detail);
-    expect(m.threads.rows.length, "the chip's count is the panel's").toBe(grp.count);
-    expect(m.zoom).toBe(g.chapterOfVerse[cell.lo]);
-    const votes = m.threads.rows.map((r) => r.votes);
-    expect(votes).toEqual([...votes].sort((a, b) => b - a));
-    for (const r of m.threads.rows) {
-      const book = g.chapters[g.chapterOfVerse[r.otherVerse]][0];
-      expect(book >= grp.lo && book <= grp.hi, r.other.label + ' in the chip').toBe(true);
-      expect(r.hereVerse >= cell.lo && r.hereVerse <= cell.hi).toBe(true);
-    }
-  });
-
-  it('the panel: its head, the chip\'s count over its verses, each read in place and gone to by its button', () => {
-    const first = pm.exitsModel(g, detail).threads.rows[0];
-    const { panel, props } = mount({ detail, row: first.index });
-    expect(modeOfDetail(detail)).toBe('exits');
-    expect(subjectKey('exits', detail, null)).toBe('x:' + detail.key);
-    expect(panel.getAttribute('data-mode')).toBe('exits');
-    expect(panel.querySelector('.sw-panel-over').textContent).toBe('Leaving the view');
-    expect(panel.querySelector('.sw-panel-title').textContent).toBe(ds.exitsWords(detail).title);
-    expect(panel.querySelector('.sw-vlist-title').textContent).toBe('Connected verses, ' + grp.count);
-    expect(panel.querySelectorAll('.sw-vlist .sw-vr')).toHaveLength(Math.min(grp.count, ROWS_SHOWN));
-    fireEvent.click(panel.querySelector('.sw-vr.is-open .sw-vr-go'));
-    expect(props.followRow).toHaveBeenCalledWith(expect.objectContaining({ index: first.index, hereVerse: first.hereVerse }));
-  });
-
-  // the curtain round's held pill tap (built 2026-10-29): a column's pill is "Where its lines go"
-  it("a pill's column: 'Where its threads go', its label, its count, every line in the cell", () => {
-    const all = Int32Array.from(fan.right.concat(fan.left).flatMap((x) => Array.from(exitIds(g, set, V.W, x.side, x.lo, x.hi, cell))));
-    const col = { kind: 'exits', key: 'cell:' + cell.lo + '-' + cell.hi, label: 'Isaiah 54:1-12', side: null, books: null,
-      cell, area: { label: 'Isaiah 54:1-12', ...cell }, ids: all };
-    const w = ds.exitsWords(col);
-    expect(w).toEqual({ over: 'Where its threads go', title: 'Isaiah 54:1-12', meta: all.length + ' connections',
-      summary: 'Isaiah 54:1-12, ' + all.length + ' connections, by where they go.' });
-    const { panel } = mount({ detail: col });
-    expect(panel.querySelector('.sw-panel-over').textContent).toBe('Where its threads go');
-    expect(panel.querySelector('.sw-vlist-title').textContent).toBe('Connected verses, ' + all.length.toLocaleString());
   });
 });

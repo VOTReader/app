@@ -2,8 +2,8 @@
    scripture-web/chunk-walk — Cluster F (bundle-d)
 
    The one walk over a bucket's drawn threads. The renderer (web-renderer
-   draw), the picker (pick.pickArcs), the label pass (pick.visibleArcs) and
-   the convergence counts (pick.footBundles) all read the same instances in
+   draw), the picker (pick.pickArcs) and the label pass (pick.visibleArcs)
+   all read the same instances in
    the same order: a bucket's density prefix (decode.bucketDrawCount), cut
    into chunks of `chunkSize` threads whose verse extents ([lo, hi] of every
    foot in the chunk) the generator wrote, with every chunk whose extent

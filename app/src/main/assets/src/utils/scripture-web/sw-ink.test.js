@@ -145,7 +145,7 @@ describe('the ink table', () => {
   });
 
   it('the panel and every chrome fill are black or a neutral grey, never cream (#18, Q4), never brown (Corbin 12-22)', () => {
-    for (const name of ['panel', 'controlFill', 'activeFill', 'gotoFill', 'gotoRow', 'chipFill', 'pillFill', 'centreWash']) {
+    for (const name of ['panel', 'controlFill', 'activeFill', 'gotoFill', 'gotoRow', 'chipFill', 'centreWash']) {
       expect(INK[name].hex.slice(1), name).toMatch(/^([0-9a-f]{2})\1\1$/i);
       if (name !== 'centreWash') expect(luminance(INK[name].hex), name).toBeLessThan(0.05);
     }

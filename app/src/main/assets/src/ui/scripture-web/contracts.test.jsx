@@ -57,13 +57,12 @@ function mount({ withCamera = true, mode = 'canonical', personal = null, rails =
     const resumeRef = React.useRef(null);
     const personalRef = React.useRef(personal);
     const elevatorRef = React.useRef(null);
-    const badgeBoxesRef = React.useRef([]);
     const overlayFrameRef = React.useRef(null);
     const railOpts = React.useCallback(() => rails || {}, []);
     const sel = useWebSelection({
       graph: g, mode, density: 'famous', showUnderlay: !!(p && p.showUnderlay), resumeRef,
       camRef: cam.camRef, viewRef: cam.viewRef, focusRef: cam.focusRef, viewFor: cam.viewFor, yFrameFor: cam.yFrameFor,
-      personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo: cam.flyTo, seekTo: cam.seekTo, isFramed: cam.isFramed, journey, schedule, setAnnounce,
+      personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo: cam.flyTo, seekTo: cam.seekTo, isFramed: cam.isFramed, journey, schedule, setAnnounce,
       roomFor,
     });
     return { cam, sel, journey, overlayFrameRef, elevatorRef };
@@ -149,31 +148,16 @@ describe('the panel API (CONTRACTS.md section 6): each mode opens today\'s card'
     expect(get().cam.focusRef.current.range).toEqual([100, 100]);
   });
 
-  it('group with ids opens the chooser (its rows), with nothing chosen while it asks', () => {
-    const { get, setAnnounce } = mount();
-    act(() => { get().sel.openPanel({ mode: 'group', ids: [1, 0, 7], label: 'Genesis 1' }); });
-    expect(get().sel.detail).toBeNull();
-    expect(get().sel.choices.map((c) => c.index)).toEqual([1, 0]);
-    expect(get().sel.panel.spec).toMatchObject({ mode: 'group', ids: [1, 0] });
-    expect(get().cam.focusRef.current.arc).toBe(-1);
-    expect(setAnnounce).toHaveBeenLastCalledWith(expect.stringMatching(/2/));
-  });
-
-  it("group with ids carries the chapter it was opened at, for the chooser's zoom row (w3 review)", () => {
+  it("a chapter opens as a verse does: its own threads lit, the rest stepped back, and no stop of the path", () => {
     const { get } = mount();
-    act(() => { get().sel.openPanel({ mode: 'group', ids: [1, 0], label: '', chapter: 0 }); });
-    expect(get().sel.panel.spec).toMatchObject({ mode: 'group', ids: [1, 0], chapter: 0 });
-    expect(get().sel.choiceChapter).toBe(0);
-    act(() => { get().sel.openPanel({ mode: 'group', ids: [1, 0], label: '' }); });
-    expect(get().sel.panel.spec).not.toHaveProperty('chapter');
-    expect(get().sel.choiceChapter).toBe(-1);
-  });
-
-  it('group with only a chapter opens the chapter sheet', () => {
-    const { get } = mount();
-    act(() => { get().sel.openPanel({ mode: 'group', ids: [], label: 'Genesis 1', chapter: 0 }); });
+    act(() => { get().sel.openPanel({ mode: 'group', chapter: 0 }); });
     expect(get().sel.detail).toMatchObject({ kind: 'chapter', chapterIndex: 0 });
     expect(get().sel.panel.spec).toMatchObject({ mode: 'group', chapter: 0, label: 'Genesis 1' });
+    const f = get().cam.focusRef.current;
+    expect(f).toMatchObject({ scene: 'verse', range: [get().sel.detail.lo, get().sel.detail.hi] });
+    expect(f.lit.length).toBeGreaterThan(0);
+    expect(get().journey.stack).toEqual([]);
+    act(() => { expect(get().sel.openPanel({ mode: 'group', chapter: 99 })).toBe(false); });
   });
 
   it('a prophecy pair opens as a connection, chosen as the pair (no OpenBible arc joins it here)', () => {
@@ -216,9 +200,7 @@ describe('the panel API (CONTRACTS.md section 6): each mode opens today\'s card'
     // letter's citations (a key no curated edge carries opens nothing, in any mode's terms)
     const valid = {
       connection: { mode: 'connection', arc: 1 }, verse: { mode: 'verse', verse: 100 },
-      group: { mode: 'group', ids: [1], label: '' }, letter: { mode: 'letter', letterKey: 'two/the-wide-path' },
-      // exits (exits.js): a "+n" pill's fan chip, its lines by where they go
-      exits: { mode: 'exits', ids: [1], label: 'Genesis', key: 'c0-30:r:0-0', side: 'right', books: [0, 0], cell: { lo: 0, hi: 30 } },
+      group: { mode: 'group', chapter: 0 }, letter: { mode: 'letter', letterKey: 'two/the-wide-path' },
       path: { mode: 'path' },
     };
     expect(Object.keys(PANEL_MODES).sort()).toEqual(Object.keys(valid).sort());
@@ -262,7 +244,7 @@ describe('the panel API (CONTRACTS.md section 6): each mode opens today\'s card'
    away from it, Back goes back to it first. */
 describe('showsStop: is the open card the stop\'s own?', () => {
   const verse = (v, end) => ({ kind: 'verse', verse: v, verseEnd: end });
-  it('a verse stop: its verse card, its range whole; a chapter, a line, a letter, a fan chip by their keys', () => {
+  it('a verse stop: its verse card, its range whole; a chapter, a line, a letter by their keys', () => {
     expect(showsStop({ open: { mode: 'verse', verse: 12 } }, verse(12))).toBe(true);
     expect(showsStop({ open: { mode: 'verse', verse: 12 } }, verse(13))).toBe(false);
     expect(showsStop({ open: { mode: 'verse', verse: 12, verseEnd: 14 } }, verse(12, 14))).toBe(true);
@@ -271,7 +253,6 @@ describe('showsStop: is the open card the stop\'s own?', () => {
     expect(showsStop({ open: { mode: 'connection', arc: 3 } }, { kind: 'arc', index: 3 })).toBe(true);
     expect(showsStop({ open: { mode: 'connection', arc: 2, prophecy: true } }, { kind: 'arc', index: -1, prophecyIndex: 2 })).toBe(true);
     expect(showsStop({ open: { mode: 'letter', letterKey: 'v1/a' } }, { kind: 'letter', letterKey: 'v1/a' })).toBe(true);
-    expect(showsStop({ open: { mode: 'exits', key: 'x' } }, { kind: 'exits', key: 'x' })).toBe(true);
   });
   it('a stop that opens nothing is shown while nothing is; one with no panel recorded is wherever the reader is', () => {
     expect(showsStop({ open: null }, null)).toBe(true);
@@ -292,7 +273,6 @@ describe('panelOf: today\'s open card in the panel\'s terms', () => {
     expect(panelOf({ kind: 'verse', verse: 12 }, null).spec).toEqual({ mode: 'verse', verse: 12 });
     expect(panelOf({ kind: 'chapter', chapterIndex: 5, book: { title: 'Isaiah' }, chapter: 53 }, null).spec)
       .toEqual({ mode: 'group', ids: [], label: 'Isaiah 53', chapter: 5 });
-    expect(panelOf({ kind: 'bundle', label: 'Isaiah 53' }, null).spec).toEqual({ mode: 'group', ids: [], label: 'Isaiah 53' });
     expect(panelOf(null, [{ index: 4 }, { index: 9 }]).spec).toEqual({ mode: 'group', ids: [4, 9], label: '' });
     expect(panelOf(null, null)).toBeNull();
     expect(panelOf(null, [])).toBeNull();
@@ -794,14 +774,11 @@ describe('a connected verse gone to, and the zoom row', () => {
     expect(schedule).toHaveBeenCalled();
   });
 
-  it('zoomTo closes the panel and fits the chapter across the web', () => {
+  it('zoomTo fits the chapter across the web, its panel still open', () => {
     const { get } = mount({ panel: 300 });
-    act(() => { get().sel.openPanel({ mode: 'group', ids: [1, 0], label: '' }); });
-    expect(get().sel.choices).toHaveLength(2);
+    act(() => { get().sel.openPanel({ mode: 'group', chapter: 0 }); });
     act(() => { get().sel.zoomTo(0); });
-    expect(get().sel.choices).toBeNull();
-    expect(get().sel.detail).toBeNull();
-    expect(get().cam.focusRef.current).toMatchObject({ arc: -1, range: null, lit: null });
+    expect(get().sel.detail).toMatchObject({ kind: 'chapter' });
     act(() => { get().sel.zoomTo(99); }); // no such chapter: nothing moves, nothing throws
   });
 });
@@ -871,16 +848,16 @@ describe('a tap chooses the nearest line; the others as near are listed under it
 
 describe('the overlay\'s tap targets (CONTRACTS.md section 4)', () => {
   const book = { kind: 'book', book: 0 };
-  const pill = { kind: 'pill', ids: [1], label: 'Genesis 1' };
+  const numeral = { kind: 'chapter', book: 0, chapter: 1 };
 
   it('hitOverlay is null with nothing recorded (today), and finds the top box in device px when there is', () => {
     expect(hitOverlay(null, 10, 10)).toBeNull();
     expect(hitOverlay(/** @type {any} */ ({ v: { DPR: 2 }, hits: [] }), 10, 10)).toBeNull();
     const fs = /** @type {any} */ ({ v: { DPR: 2 }, hits: [
       { x0: 0, y0: 0, x1: 100, y1: 40, hit: book },
-      { x0: 20, y0: 0, x1: 60, y1: 40, hit: pill },
+      { x0: 20, y0: 0, x1: 60, y1: 40, hit: numeral },
     ] });
-    expect(hitOverlay(fs, 15, 10)).toBe(pill); // css 15 is device 30, inside both: the later box wins
+    expect(hitOverlay(fs, 15, 10)).toBe(numeral); // css 15 is device 30, inside both: the later box wins
     expect(hitOverlay(fs, 5, 10)).toBe(book);
     expect(hitOverlay(fs, 5, 30)).toBeNull();
   });
@@ -922,17 +899,17 @@ describe('the go-to (CONTRACTS.md sections 8 and 9)', () => {
 });
 
 /* ideas audit s25.1: the elevator's strip is 24 px to see, 44 px for a finger; in the reach past
-   the drawn strip a pill or a chip there wins, so the wider target steals no tap. */
-describe('the elevator is a 44 px target that yields to a pill in its reach', () => {
-  it('finds the track 44 px in, and lets a pill there have its tap', () => {
+   the drawn strip a name or a number there wins, so the wider target steals no tap. */
+describe('the elevator is a 44 px target that yields to a number in its reach', () => {
+  it('finds the track 44 px in, and lets a number there have its tap', () => {
     const { get } = mount();
     const { sel, elevatorRef, overlayFrameRef } = get();
     elevatorRef.current = { x0: 776, x1: 800, y0: 20, y1: 300, maxY: 500, at: 0, reach: 756 };
     expect(typeof sel.liftAt(790, 150), 'on the drawn strip').toBe('function');
     expect(typeof sel.liftAt(760, 150), 'in the reach').toBe('function');
     expect(sel.liftAt(740, 150), 'past the reach: the web pans').toBeNull();
-    overlayFrameRef.current = { v: { DPR: 1 }, hits: [{ x0: 740, x1: 770, y0: 140, y1: 160, hit: { kind: 'pill', ids: [], label: '3' } }] };
-    expect(sel.liftAt(760, 150), 'a pill in the reach wins').toBeNull();
+    overlayFrameRef.current = { v: { DPR: 1 }, hits: [{ x0: 740, x1: 770, y0: 140, y1: 160, hit: { kind: 'chapter', book: 0, chapter: 3 } }] };
+    expect(sel.liftAt(760, 150), 'a number in the reach wins').toBeNull();
     expect(typeof sel.liftAt(790, 150), 'the drawn strip is still the track').toBe('function');
   });
 });

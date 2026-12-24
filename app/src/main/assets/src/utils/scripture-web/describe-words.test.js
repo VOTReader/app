@@ -46,39 +46,6 @@ describe('"Nearby" is the Nearby list and nothing else', () => {
     expect(ds.chooserAnnouncement(3)).toBe('3 connections here. Choose one.');
     expect(ds.chooserAnnouncement(1)).toBe('1 connection here. Choose one.');
   });
-  it('the list names the chapter it reads, zoomed in or not', () => {
-    const chapter = { book: { title: 'Genesis' }, chapter: 1 };
-    expect(ds.listEyebrow('canonical', chapter, true)).toBe('Nearby · Genesis 1');
-    expect(ds.listEyebrow('canonical', chapter, false)).toBe('Nearby · Genesis 1');
-  });
-});
-
-/* w4 copy hunt: the Nearby list's meta said "0 connections · the strongest 0 below; the chapter row
-   lists where they all go." on a chapter with none, and "the strongest 1" of one. */
-describe("the Nearby list's meta counts what it lists", () => {
-  const ch = (n) => ({ connections: n, book: { title: 'Obadiah' }, chapter: 1 });
-  it('none at the density says so', () => {
-    expect(ds.listMeta(ch(0), 1)).toBe('No connections here with these filters.');
-  });
-  it('a list that holds them all says how many, singular at one', () => {
-    expect(ds.listMeta(ch(1), 2)).toBe('1 connection below.');
-    expect(ds.listMeta(ch(12), 13)).toBe('12 connections below.');
-  });
-  it('a cut list says how many of how many, and where the rest are', () => {
-    expect(ds.listMeta(ch(121), 37)).toBe('121 connections; the strongest 36 below. Open the chapter for all of them.');
-  });
-  it('no chapter: the hint to choose', () => {
-    expect(ds.listMeta(null, 0)).toBe('Tap a connection to read both ends.');
-  });
-});
-
-describe('plurals are right at one', () => {
-  // was pinned on groupAnnouncement, which went with the bundle sheet's group buttons (w3 review);
-  // the same law on the bundle's own words
-  it('a bundle of one thread, and thousands grouped', () => {
-    expect(ds.summaryOf({ kind: 'bundle', label: 'Genesis 1', connections: 1 })).toBe('Genesis 1, 1 connection meets here.');
-    expect(ds.summaryOf({ kind: 'bundle', label: 'Genesis 1', connections: 2104 })).toBe('Genesis 1, 2,104 connections meet here.');
-  });
 });
 
 describe('Timothy’s links have one name', () => {
@@ -86,15 +53,6 @@ describe('Timothy’s links have one name', () => {
   it('the eyebrow and the live region say Timothy’s note', () => {
     expect(ds.sheetEyebrow(info)).toBe('Timothy’s note');
     expect(ds.summaryOf(info)).toMatch(/, Timothy’s note\.$/);
-  });
-});
-
-describe('the density law’s leftovers are gone', () => {
-  it('a bundle with threads the old law hid says only how many converge', () => {
-    const bundle = { kind: 'bundle', label: 'Genesis 1', hidden: 12, drawn: 8, connections: 20 };
-    // and names no control the sheet no longer has (its group buttons went: w3 review)
-    expect(ds.sheetMeta(bundle)).toBe('20 connections meet here.');
-    expect(ds.summaryOf(bundle)).toBe('Genesis 1, 20 connections meet here.');
   });
 });
 

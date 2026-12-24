@@ -15,7 +15,7 @@
    What is NOT here:
    - the ordinary threads: palette.js DISTANCE_RAMP, by span only, unchanged
      (C7; spec §4.2 "Ordinary threads");
-   - geometry (tick heights, pill radii, gutters): the stream that draws a
+   - geometry (tick heights, gutters): the stream that draws a
      thing owns its geometry; the comment on each row repeats the spec's
      size so it is not hunted for.
 
@@ -108,14 +108,10 @@ const TABLE = {
   chapterTick: { hex: '#6A6255', alpha: 1, width: 1 },           // 40 / 24 px tall
   verseTick: { hex: '#7A7264', alpha: 1, width: 1 },             // 6 px tall, every 5th 12 px
   verseNumeral: { hex: '#A29A8A', alpha: 1 },                    // 13 / 11 px
-  citedDot: { hex: '#D6B35F', alpha: 1, width: 4 },              // the dot's diameter, under a cited verse's tick
   stickyBook: { hex: '#B9B1A1', alpha: 1 },                      // "‹ ISAIAH", 16 / 13 px caps, tracked .12em
   chipText: { hex: '#E4DDD0', alpha: 1 },                        // label chips at thread feet, 14 / 12.5 px
   chipFill: { hex: '#000000', alpha: 0.92 },
   chipBorder: { hex: '#3A301A', alpha: 1, width: 1 },
-  pillText: { hex: '#B9B1A1', alpha: 1 },                        // "+n" pills, 12 / 11 px
-  pillFill: { hex: '#000000', alpha: 1 },
-  pillBorder: { hex: '#3A301A', alpha: 1, width: 1 },
 
   // ── the centre chapter (§4.4, Q2: emphasis, nothing dims) ───────────────
   centreWash: { hex: '#FFFFFF', alpha: 0.08 },                   // baseline to ruler bottom, no hard sides

@@ -69,7 +69,7 @@ describe('How to read this web: four short points about controls that exist', ()
     expect(text).toMatch(/the web lights what is connected to it/);
     expect(text).toMatch(/Tap a connected verse to read it in place/);
     expect(text).toMatch(/Your path keeps every verse you go to, and the way back/);
-    expect(text).toMatch(/Tap a number to fan out its threads/);
+    expect(text).toMatch(/Tap a chapter for all it is connected to/);
     expect(text).toMatch(/drag down to look higher/i);
   });
 

@@ -325,7 +325,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   textOfRef.current = React.useMemo(() => (graph
     ? (/** @type {number} */ v) => verseText(refOfVerse(graph, v), translation)
     : null), [graph, translation]);
-  const { noWebGL, glLost, glRetry, retryGL, railZoom, elevatorRef, badgeBoxesRef, overlayFrameRef } = useWebRenderer({
+  const { noWebGL, glLost, glRetry, retryGL, railZoom, elevatorRef, overlayFrameRef } = useWebRenderer({
     graph, mode, density, setLoadError, resumeRef, glRef, uiRef, wrapRef, topbarRef,
     camRef, camVRef, viewRef, focusRef, viewFor, zoomCapFor, yFrameFor, setCanvas, stepCover, flownRef,
     chromeRef, personalRef, railOpts, drawRef, schedule, capFractionNow, textOfRef,
@@ -359,12 +359,12 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const web = useWebFilters({ graph, mode, density, schedule, setAnnounce,
     initial: (resumeRef.current || (start ? null : keptRef.current) || {}).filters });
   const {
-    tip, choices, choiceChapter, choiceCut, detail, listOpen, setTip, setChoices, setDetail, setListOpen,
+    tip, choices, detail, listOpen, setTip, setChoices, setDetail, setListOpen,
     handlersRef, dropHover, liftAt, listItems, commitFound, closeCards, followThread, followRow, zoomTo,
     openPanel, lightThreads, row, openRow, hintRow, seeRows, pathStop, openStop,
   } = useWebSelection({
     graph, mode, density, showUnderlay, resumeRef, camRef, viewRef, focusRef, viewFor, yFrameFor,
-    personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo, seekTo, isFramed, journey, schedule, setAnnounce, relink, settledAt,
+    personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo, seekTo, isFramed, journey, schedule, setAnnounce, relink, settledAt,
     roomFor, holdBook: web.holdBook, masks: web.on ? web.masks : null,
   });
 
@@ -827,10 +827,10 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       {panelOpen && graph ? (
         <WebPanel graph={graph} mode={mode} density={density} translation={translation}
           compact={!!(layout && layout.compact)}
-          listOpen={listOpen} listItems={listItems} choices={choices} choiceChapter={choiceChapter} choiceCut={choiceCut}
+          listOpen={listOpen} listItems={listItems} choices={choices}
           detail={detail} journey={journey}
           row={row} onRow={openRow} onHint={hintRow} onSeen={seeRows} pathStop={pathStop} onStop={openStop} onPath={takePath}
-          lensOn={listOpen && mode !== 'personal' && !!(camRef.current && viewRef.current.W && lensRange(graph, camRef.current, viewRef.current.W))}
+          lensOn={mode !== 'personal' && !!(camRef.current && viewRef.current.W && lensRange(graph, camRef.current, viewRef.current.W))}
           onClose={closeCards} onChoose={commitFound} openPanel={openPanel} followThread={followThread}
           followRow={followRow} zoomTo={zoomTo} onOpen={openEndpoint} lightThreads={lightThreads} />
       ) : null}

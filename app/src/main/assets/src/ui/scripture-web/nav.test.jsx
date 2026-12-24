@@ -54,13 +54,12 @@ function mount({ loop = false } = {}) {
     const resumeRef = React.useRef(null);
     const personalRef = React.useRef(null);
     const elevatorRef = React.useRef(null);
-    const badgeBoxesRef = React.useRef([]);
     const overlayFrameRef = React.useRef(null);
     const railOpts = React.useCallback(() => ({}), []);
     const sel = useWebSelection({
       graph: g, mode: 'canonical', density: 'famous', showUnderlay: false, resumeRef,
       camRef: cam.camRef, viewRef: cam.viewRef, focusRef: cam.focusRef, viewFor: cam.viewFor, yFrameFor: cam.yFrameFor,
-      personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo: cam.flyTo, seekTo: cam.seekTo, isFramed: cam.isFramed, journey, schedule, setAnnounce,
+      personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo: cam.flyTo, seekTo: cam.seekTo, isFramed: cam.isFramed, journey, schedule, setAnnounce,
     });
     return { cam, sel, journey, frames };
   });
@@ -85,13 +84,13 @@ describe('the double-tap takes back its first tap (A1): the selection keeps a wa
 
   /* w4 a11y hunt: a double-tap that only zoomed left the first tap's "8 connections here. Choose
      one." in the live region, so a screen reader heard a chooser that never stayed */
-  it("the way back takes the first tap's words with it: the live region does not keep the chooser's", () => {
+  it("the way back takes the first tap's words with it: the live region does not keep the card's", () => {
     const { get, setAnnounce } = mount();
     const undo = get().sel.handlersRef.current.snapshot();
-    act(() => { get().sel.openPanel({ mode: 'group', ids: [0, 1] }); });
-    expect(setAnnounce, 'PRECONDITION: the chooser spoke').toHaveBeenLastCalledWith('2 connections here. Choose one.');
+    act(() => { get().sel.openPanel({ mode: 'connection', arc: 0 }); });
+    expect(setAnnounce, 'PRECONDITION: the card spoke').toHaveBeenLastCalledWith(expect.stringMatching(/connected/));
     act(() => { undo(); });
-    expect(get().sel.choices).toBeNull();
+    expect(get().sel.detail).toBeNull();
     expect(setAnnounce).toHaveBeenLastCalledWith('');
   });
 

@@ -7074,11 +7074,10 @@
        left at a line's end or start. Each item after the first carries its dot in a 1.1em head the
        row is pulled left by, and the line clips that strip, so a dot that would start a line is
        clipped and every dot on screen has words on both sides. An item longer than a whole line (a sentence,
-       large text) wraps inside itself; beside a head's button each stays whole and the button gives way. */
-    .sw-panel-meta, .sw-cite-source, .sw-sec-title, .sw-follow-label { overflow: hidden; }
+       large text) wraps inside itself. */
+    .sw-panel-meta, .sw-cite-source, .sw-sec-title { overflow: hidden; }
     .sw-dots { display: flex; flex-wrap: wrap; margin-left: -1.1em; }
     .sw-dot-item { position: relative; flex: 0 1 auto; min-width: 0; padding-left: 1.1em; }
-    .sw-panel-head.has-action .sw-dot-item { flex: none; white-space: nowrap; }
     .sw-dot-sep { position: absolute; left: 0; top: 0; width: 1.1em; text-align: center; }
     /* sections: a 1 px hairline that reads 20 px either side (16 compact): the 44 px head carries
        14 px over its words and a link 6 px under its own, so the box adds only the rest (w4: the
@@ -7165,7 +7164,6 @@
     .sw-row-btn:hover { background: var(--sw-panel); }
     .sw-row-btn:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
     /* Nearby's chapter row and the chooser's rows keep their hooks (.sw-choice-row) */
-    .sw-choice-chapter .sw-row-ref { color: var(--sw-gold); }
     /* a chooser row and a Nearby row open a card: a chevron says so (10-22 sweep, Discovery views 5);
        drawn here so the row's words and name stay as they are */
     .sw-choice-row { position: relative; padding-right: 30px; }
@@ -7174,15 +7172,6 @@
       font-size: calc(var(--fsc-20) * var(--sw-ts)); line-height: 1; color: var(--sw-text-muted);
     }
     .sw-row:hover .sw-choice-row::after, .sw-choice-row:focus-visible::after { color: var(--sw-gold); }
-    /* "Zoom to <chapter>" (Q7): the panel closes and the chapter fills the web */
-    .sw-zoom-row {
-      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 16px;
-      padding: 0 14px; box-sizing: border-box; border-radius: 6px;
-      background: var(--sw-control-fill); border: 1px solid var(--sw-control-border);
-      font-family: var(--sw-font); font-size: calc(var(--fsc-16) * var(--sw-ts)); color: var(--sw-text); cursor: pointer;
-    }
-    .sw-zoom-row:hover { border-color: var(--sw-control-border-hover); }
-    .sw-zoom-row:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
     /* the way back to the card this one came from */
     .sw-back-link {
       display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -12px 0 4px; padding: 0;
@@ -7299,7 +7288,7 @@
     /* compact (root height <= 500: every phone value of the spec) */
     .sw-root.sw-compact .sw-panel-body { padding: 12px calc(20px + var(--sw-safe-right)) calc(16px + var(--sw-safe-bottom)) 20px; scroll-padding-top: 54px; }
     .sw-root.sw-compact .sw-panel-title { font-size: calc(var(--fsc-24) * var(--sw-ts)); }
-    .sw-root.sw-compact :is(.sw-sheet-meta, .sw-panel-meta, .sw-link, .sw-cite-quote, .sw-zoom-row) { font-size: calc(var(--fsc-15) * var(--sw-ts)); }
+    .sw-root.sw-compact :is(.sw-sheet-meta, .sw-panel-meta, .sw-link, .sw-cite-quote) { font-size: calc(var(--fsc-15) * var(--sw-ts)); }
     .sw-root.sw-compact .sw-verse-ref { font-size: calc(var(--fsc-18) * var(--sw-ts)); }
     /* 16, not the spec's 17 (the scale has no 17; r2-06 reads near 15.5): README 4.6 amended */
     .sw-root.sw-compact .sw-verse-text { font-size: calc(var(--fsc-16) * var(--sw-ts)); line-height: 1.4; }
@@ -7740,16 +7729,6 @@
     .sw-goto-hint { margin: 6px 24px 0; padding: 12px 0 14px; font-family: var(--font-ui); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); color: var(--sw-text-muted); }
     /* every card's overline: the 12 px gold section label */
     .sw-panel .sw-panel-over { font-family: var(--font-ui); font-size: calc(var(--fsc-12) * var(--font-scale, 1)); font-weight: 600; letter-spacing: 0.12em; color: var(--sw-gold); }
-    /* a chapter in focus: its one gold button beside the head */
-    /* the button beside the head, or on its own line where the head's longest words need the room (large text) */
-    .sw-panel-head.has-action { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
-    .sw-panel-head-words { flex: 1 1 0; min-width: min-content; }
-    .sw-open-gold {
-      flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 4px; padding: 0 18px;
-      border: 1px solid rgba(214, 179, 95, 0.9); border-radius: 22px; background: var(--sw-panel); color: var(--sw-gold); cursor: pointer;
-      font-family: var(--font-ui); font-size: var(--fsc-15); font-weight: 600; white-space: nowrap;
-    }
-    .sw-open-gold:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 3px; }
     .sw-act-icon { flex: none; }
     /* a gold section label with a quiet note at its right; each book a card of rows */
     .sw-sec.sw-sec-books { border-top: 0; }

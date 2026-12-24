@@ -5,7 +5,7 @@
 
    The overlay (ui/scripture-web/overlay-renderer.js) writes book names,
    chapter and verse numerals, label chips at thread feet, the far ends of
-   threads beside their legs and "+n" pills, every frame, over a web that
+   threads beside their legs, every frame, over a web that
    can hold thousands of lines on one screen. What it needs from here:
 
    - the face: the interface's own, Source Serif 4 (app.css --font-ui, shipped

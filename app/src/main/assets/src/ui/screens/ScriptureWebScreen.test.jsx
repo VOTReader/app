@@ -1430,13 +1430,13 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     const list = container.querySelector('.sw-list');
     expect(list.getAttribute('data-lens-on')).toBe('1');
     expect(list.querySelector('.sw-panel-meta').textContent).toMatch(/^Center of the screen: Genesis 1$/); // WA5 (w-near)
-    expect(list.querySelector('.sw-inview-chapter').getAttribute('aria-label')).toBe('Genesis 1, where its threads go');
+    expect(list.querySelector('.sw-inview-chapter').getAttribute('aria-label')).toBe('Genesis 1, all it is connected to');
     fireEvent.click(list.querySelector('.sw-inview-chapter'));
     await act(async () => { await pause(40); });
     expect(container.querySelector('.sw-list')).toBeNull();
     const sheet = container.querySelector('.sw-sheet');
     expect(sheet, 'the chapter sheet opened').toBeTruthy();
-    expect(sheet.textContent).toMatch(/Chapter/);
+    expect(sheet.textContent).toMatch(/^Genesis 1Open in reader/);
   });
 
   /* v08-03: the panels were plain local state, so the app's Escape dispatcher

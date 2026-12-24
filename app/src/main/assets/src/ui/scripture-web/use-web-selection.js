@@ -5,20 +5,19 @@
 
    Split out of ScriptureWebScreen unchanged (F0, 2026-10-18): the hover chip
    (tip), the chooser for close threads (choices), the Nearby list and the
-   detail sheet; the tap test (the elevator's track, the pills, then the
-   lines, a chapter or a verse), what a hit is in the panels' terms
+   detail sheet; the tap test (the elevator's track, the names and numbers,
+   then the lines, a chapter or a verse), what a hit is in the panels' terms
    (describe.js), and the handlers the gestures call through handlersRef
-   (hover, tap, doubleTap); the cards' one close, Follow, and a bundle's
-   group. The focus (focus-state.js: the chosen thread, the hover, the lit
+   (hover, tap, doubleTap); the cards' one close and Follow. The focus (focus-state.js: the chosen thread, the hover, the lit
    set) is the per-frame ref the draw reads; the boxes it drew last frame
-   come back in elevatorRef, badgeBoxesRef and overlayFrameRef
-   (use-web-renderer.js).
+   come back in elevatorRef and overlayFrameRef (use-web-renderer.js).
 
    A VERSE THE READER STANDS ON (12-23): however its panel opens, it is a stop
    of the trail (use-journey.js), the whole web steps back behind its own
    threads (focus.scene 'verse'), and one of its connected verses can be open
    under it (row, openRow): that thread is the chosen one, from the panel's row
-   or a tap on the line. THE PATH (kind 'path', openPath) is a card like the
+   or a tap on the line. A CHAPTER is shown the same way, every verse of it at
+   once, and is no stop. THE PATH (kind 'path', openPath) is a card like the
    rest: the web shows the stops, the panel lists them, one open at a time
    (pathStop, openStop).
 
@@ -35,8 +34,8 @@
    both feet inside the canvas area the panel leaves with 10 % margins
    (panel-model connectionFrame), when that brings the reader nearer; a line
    tapped at a closer zoom leaves the zoom alone (Corbin, 10-22: zooming all
-   the way out "takes me away from the verse I was zoomed into"). A verse, a
-   chapter or a bundle moves the camera only when it would sit under the panel. */
+   the way out "takes me away from the verse I was zoomed into"). A verse or
+   a chapter moves the camera only when it would sit under the panel. */
 
 import { zoomAbout, fitPPV, verseToX } from '../../utils/scripture-web/geometry.js';
 import {
@@ -51,7 +50,7 @@ import {
   describeFound, summaryOf, spanLabel, chooserAnnouncement, followAnnouncement,
 } from '../../utils/scripture-web/describe.js';
 import { pickPersonalLinks, pickUnderlayLinks, nearestLinks, nearestUnderlay } from './rail-renderer.js';
-import { hitOverlay, fanAt } from './overlay-renderer.js';
+import { hitOverlay } from './overlay-renderer.js';
 import { routeOverlayHit } from './goto.jsx';
 import { stopOf } from './use-journey.js';
 import { chapterName } from '../../utils/chapter-name.js';
@@ -66,11 +65,7 @@ import { chapterName } from '../../utils/chapter-name.js';
  *   | { mode: 'verse', verse: number, verseEnd?: number }
  *   | { mode: 'group', ids: ArrayLike<number>, label: string, chapter?: number }
  *   | { mode: 'letter', letterKey: string }
- *   | { mode: 'path' }
- *   | { mode: 'exits', ids: ArrayLike<number>, label: string, key: string, side?: 'left'|'right'|null,
- *       books?: [number, number]|null, cell?: {lo:number, hi:number}|null, area?: {label:string, lo:number, hi:number}|null }} PanelSpec
- *   exits: a chip of a "+n" pill's fan (exits.js): the lines it counts, from its cell to the books
- *   it names on its side, lit and listed by the book they go to
+ *   | { mode: 'path' }} PanelSpec
  */
 /**
  * What is open: the spec in the panel's terms and the described payload today's cards render
@@ -89,36 +84,26 @@ import { chapterName } from '../../utils/chapter-name.js';
  * flag to what openPanel does.
  * @type {Readonly<Record<PanelSpec['mode'], boolean>>}
  */
-export const PANEL_MODES = Object.freeze({ connection: true, verse: true, group: true, letter: true, exits: true, path: true });
+export const PANEL_MODES = Object.freeze({ connection: true, verse: true, group: true, letter: true, path: true });
 
 /** The cards that list connected verses, each read in place under its row (openRow). */
-const LISTS_VERSES = Object.freeze({ verse: true, chapter: true, bundle: true, exits: true });
+const LISTS_VERSES = Object.freeze({ verse: true, chapter: true });
 
 /** A verse card's last verse: its range's end, or the verse. @param {any} found */
 const endOf = (found) => (found.verseEnd > found.verse ? found.verseEnd : found.verse);
 
-/**
- * What a fan's hit asks (focus-state.js ExitAsk): a "+n" pill its column's fan; a fan's chip its
- * column and the books its lines go to, on its side.
- * @param {any} hit  an overlay hit: 'pill' (with a cell) or 'exit'
- * @returns {import('../../utils/scripture-web/focus-state.js').ExitAsk}
- */
-export function askOfHit(hit) {
-  if (hit.kind === 'pill') {
-    return { key: 'cell:' + hit.cell.lo + '-' + hit.cell.hi, cell: { lo: hit.cell.lo, hi: hit.cell.hi }, side: null, books: null };
-  }
-  return { key: hit.key, cell: hit.cell ? { lo: hit.cell.lo, hi: hit.cell.hi } : null, side: hit.side || null, books: [hit.lo, hit.hi] };
-}
+/** The verses a card stands on: a verse, a run of them, a whole chapter; null for any other card.
+ * @param {any} found @returns {[number, number] | null} */
+const rangeOf = (found) => (found.kind === 'verse' ? [found.verse, endOf(found)]
+  : found.kind === 'chapter' ? [found.lo, found.hi] : null);
 
 /**
  * The open card in the panel's terms. Pure, so the mapping is pinned without a mount.
  * @param {any} detail  the open sheet's described payload, or null
  * @param {any[] | null} choices  the chooser's described rows, or null
- * @param {number} [choiceChapter]  the chapter the chooser was opened at (the tap's, a pill's), -1 or
- *   absent when none is known
  * @returns {PanelState | null}
  */
-export function panelOf(detail, choices, choiceChapter = -1) {
+export function panelOf(detail, choices) {
   if (detail) {
     const k = detail.kind;
     if (k === 'arc') {
@@ -136,11 +121,6 @@ export function panelOf(detail, choices, choiceChapter = -1) {
     if (k === 'chapter') {
       return { spec: { mode: 'group', ids: [], label: detail.book ? chapterName(detail.book.title, detail.chapter) : '', chapter: detail.chapterIndex }, info: detail };
     }
-    if (k === 'bundle') return { spec: { mode: 'group', ids: [], label: detail.label || '' }, info: detail };
-    if (k === 'exits') {
-      return { spec: { mode: 'exits', ids: detail.ids, label: detail.label, key: detail.key, side: detail.side,
-        books: detail.books, cell: detail.cell, area: detail.area }, info: detail };
-    }
     if (k === 'link' || k === 'underlay') return { spec: { mode: 'connection', arc: detail.index, myWeb: k }, info: detail };
     return null;
   }
@@ -148,16 +128,14 @@ export function panelOf(detail, choices, choiceChapter = -1) {
     // the group's ids are OpenBible arc ids: a row for a prophecy pair that is no arc (index -1)
     // stays in the rows (info), never in the ids
     const ids = choices.map((c) => c.index).filter((i) => i >= 0);
-    return choiceChapter >= 0
-      ? { spec: { mode: 'group', ids, label: '', chapter: choiceChapter }, info: choices }
-      : { spec: { mode: 'group', ids, label: '' }, info: choices };
+    return { spec: { mode: 'group', ids, label: '' }, info: choices };
   }
   return null;
 }
 
 /**
  * Whether what is open is a trail stop's own panel (use-journey.js: isAt), so the trail knows where
- * the reader stands: a verse stop's verse card, a chapter's card, a line's, a letter's, a fan chip's;
+ * the reader stands: a verse stop's verse card, a chapter's card, a line's, a letter's;
  * a stop that opens nothing (a book) while nothing is open. A stop recorded with no panel at all
  * (open undefined) is wherever the reader is. Pure, for its tests.
  * @param {any} stop  a trail stop ({ open })
@@ -181,7 +159,6 @@ export function showsStop(stop, detail, choices, listOpen) {
     return detail.kind === 'arc' && (o.prophecy ? detail.index < 0 && detail.prophecyIndex === o.arc : detail.index === o.arc);
   }
   if (o.mode === 'letter') return detail.kind === 'letter' && detail.letterKey === o.letterKey;
-  if (o.mode === 'exits') return detail.kind === 'exits' && detail.key === o.key;
   return true;
 }
 
@@ -219,7 +196,7 @@ export function isTie(d0, d1, dpr) {
  * @param {any} p  the graph, mode, density and showUnderlay; the resume point
  *   (the sheet that was open); the cameras' refs and callbacks, flyTo and seekTo
  *   (use-web-camera.js); My Web's personalRef and railOpts; the boxes the
- *   draw wrote (elevatorRef, badgeBoxesRef, overlayFrameRef); the journey
+ *   draw wrote (elevatorRef, overlayFrameRef); the journey
  *   (use-journey.js); the frame loop; the live region; My Web's relink
  *   (use-personal-web.js, optional): the chosen link found again after a rebuild; settledAt (the navigation stream, A6:
  *   use-web-camera.js's chapter at rest), which Nearby's list re-derives on; roomFor (optional,
@@ -229,7 +206,7 @@ export function isTie(d0, d1, dpr) {
  */
 export function useWebSelection({
   graph, mode, density, showUnderlay, resumeRef, camRef, viewRef, focusRef, viewFor, yFrameFor, holdBook,
-  personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo, seekTo, isFramed, journey, schedule, setAnnounce, relink = null,
+  personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo, seekTo, isFramed, journey, schedule, setAnnounce, relink = null,
   settledAt, roomFor, masks = null,
 }) {
   const [detail, setDetail] = React.useState(() => (resumeRef.current && resumeRef.current.detail) || null);      // the open sheet
@@ -256,10 +233,6 @@ export function useWebSelection({
   });
   const [pathStop, setPathStop] = React.useState(-1);
   const [choices, setChoices] = React.useState(null);    // overlapped line chooser
-  // the chapter the chooser was opened at (under the tap, or a pill's): its "Zoom to" row's, -1 none
-  const [choiceChapter, setChoiceChapter] = React.useState(-1);
-  // whether a tap's chooser listed the nearest CHOOSER_MOST of more threads than that
-  const [choiceCut, setChoiceCut] = React.useState(false);
   const [listOpen, setListOpen] = React.useState(false); // accessible nearby list
   const [tip, setTip] = React.useState(null);            // hover chip
   // what is open, for the trail's question (use-journey.js isAt): does the panel show this stop? Away
@@ -291,54 +264,22 @@ export function useWebSelection({
   const tipOnRef = React.useRef(false);
   React.useEffect(() => { tipOnRef.current = !!tip; }, [tip]);
 
-  /* The fan's hover (exits.js): a resting pointer on a "+n" pill raises its column's fan and lights
-     nothing (a 239-leg gold column is a flood; the fan already says where the lines go); on a fan's
-     chip it lights the lines that chip counts. Both are a preview: what was lit and asked before
-     comes back when the pointer leaves. Neither dims anything (the lit ink only, no range: C3, a
-     hover never isolates). */
-  /** Preview a fan's hit; false when it is what is asked already. @param {any} hit */
-  const previewAsk = React.useCallback((hit) => {
-    const f = focusRef.current;
-    const ask = askOfHit(hit);
-    if (f.ask && f.ask.key === ask.key) return false;
-    const prev = f.ask && f.ask.hover ? f.ask.prev : { lit: f.lit, bright: f.bright, ask: f.ask || null };
-    focusRef.current = focusState(Object.assign({}, f, {
-      hover: -1, hoverProphecy: -1, hoverUnderlay: false,
-      // a pill lights nothing: the lit set stays the one the preview stands over
-      lit: hit.kind === 'pill' ? prev.lit : hit.ids,
-      bright: hit.kind === 'pill' ? prev.bright : null,
-      ask: Object.assign(ask, { hover: true, prev }),
-    }));
-    return true;
-  }, [focusRef]);
-  /** End the preview: the lit set and the ask it stood in for come back. False when none was up. */
-  const endPreview = React.useCallback(() => {
-    const f = focusRef.current;
-    if (!f.ask || !f.ask.hover) return false;
-    const prev = f.ask.prev || { lit: null, ask: null };
-    focusRef.current = focusState(Object.assign({}, f, { lit: prev.lit, bright: prev.bright || null, ask: prev.ask }));
-    return true;
-  }, [focusRef]);
-
-  /** Let go of what is hovered (a thread, a pair, the fan's preview); true when the fan's preview
-   * was up, so the caller redraws for it as it does for a hovered thread. */
+  /** Let go of what is hovered (a thread, a pair). */
   const dropHover = React.useCallback(() => {
     if (hoverRafRef.current) { cancelAnimationFrame(hoverRafRef.current); hoverRafRef.current = 0; }
     hoverPointRef.current = null;
-    const previewed = endPreview();
     focusRef.current.hover = -1;
     focusRef.current.hoverProphecy = -1;
     focusRef.current.hoverUnderlay = false;
     if (tipOnRef.current) { tipOnRef.current = false; setTip(null); }
-    return previewed;
-  }, [focusRef, endPreview]);
+  }, [focusRef]);
 
   /**
    * The elevator's lift (landing 14): for a pointer going down on the track
    * (device-px box in elevatorRef, kept by drawElevator), the function of a
    * CSS y that sets the camera's height - the track's top is the tallest
    * apex, its foot the baseline. Null off the track, so the web pans. A finger finds it 44 px in
-   * (lift.reach); in the reach past the drawn strip a pill or a chip there wins.
+   * (lift.reach); in the reach past the drawn strip a name or a number there wins.
    */
   const liftAt = React.useCallback((cx, cy) => {
     const lift = elevatorRef.current, v = viewRef.current;
@@ -361,13 +302,6 @@ export function useWebSelection({
     if (!g || !cam || !v.W) return [];
     const px = cx * v.DPR, py = cy * v.DPR;
     const view = viewFor();
-    if (mode !== 'personal') {
-      // a badge is a real target: the bundle it counts
-      for (const box of badgeBoxesRef.current) {
-        if (px < box.x0 || px > box.x1 || py < box.y0 || py > box.y1) continue;
-        if (box.cell) return [{ kind: 'bundle', cell: box.cell, distance: 0 }];
-      }
-    }
     if (mode === 'personal') {
       const p = personalRef.current;
       const opts = railOpts();
@@ -396,15 +330,15 @@ export function useWebSelection({
     // one past the chooser's most, so the tap can tell eight threads from the nearest eight of more (s27.3)
     return pickThreads(g, cam, view, px, py, 14 * v.DPR, CHOOSER_MOST + 1)
       .map((hit) => ({ kind: 'arc', hit, distance: hit.distance }));
-  }, [graph, camRef, viewRef, viewFor, mode, railOpts, showUnderlay, badgeBoxesRef, personalRef]);
+  }, [graph, camRef, viewRef, viewFor, mode, railOpts, showUnderlay, personalRef]);
 
   const hitAt = React.useCallback((cx, cy) => hitCandidatesAt(cx, cy)[0] || null,
     [hitCandidatesAt]);
 
   // what a hit is, in the panels' terms (describe.js), read in this frame
   const describe = React.useCallback((found) => describeFound(found, {
-    g: graph, personal: personalRef.current, cam: camRef.current, v: viewRef.current, viewFor, density,
-  }), [graph, camRef, viewRef, density, viewFor, personalRef]);
+    g: graph, personal: personalRef.current, density,
+  }), [graph, density, personalRef]);
 
   const listItems = React.useMemo(() => {
     if (!graph || !listOpen) return [];
@@ -427,7 +361,7 @@ export function useWebSelection({
       }
     } else {
       // the list reads what is in view: past the overview the chapter in the lens (landing 15), its
-      // own sheet a row's tap away (where its threads go, by chapter); at the overview the whole
+      // own sheet a row's tap away (every verse connected to it); at the overview the whole
       // view, the whole web at rest (it read the chapter at the exact middle there, Psalms 103).
       // Then its threads, strongest first, the ones the filters keep
       const cam = camRef.current, v = viewRef.current;
@@ -470,7 +404,7 @@ export function useWebSelection({
    * reader is, or when the web itself chose the zoom, for the line before: both feet inside, 10 % margins
    * (connectionFrame), eased over FRAME_MS. From nearer than
    * that the zoom stays (the panel has both verses, and the web writes the far one's name at the frame's
-   * edge): only a near foot off the view is brought in. A verse, a chapter or a bundle moves only when
+   * edge): only a near foot off the view is brought in. A verse or a chapter moves only when
    * its middle stands in the view's outer tenth (bringIn). My Web's cards stay where the reader put them.
    */
   const frameFound = React.useCallback((found) => {
@@ -490,11 +424,7 @@ export function useWebSelection({
       bringIn((found.far === 'to' ? found.from : found.to) + 0.5);
       return;
     }
-    // a column's card (a "+n" pill's) brings its column in from the edge; a fan chip's
-    // lines are the frame's own, and the camera stays where the reader is
-    const range = found.kind === 'verse' ? [found.verse, endOf(found)]
-      : found.kind === 'chapter' || found.kind === 'bundle' ? [found.lo, found.hi]
-      : found.kind === 'exits' && found.cell && !found.books ? [found.cell.lo, found.cell.hi] : null;
+    const range = rangeOf(found);
     if (!range || mode === 'personal') return;
     bringIn((range[0] + range[1] + 1) / 2);
   }, [camRef, viewRef, flyTo, isFramed, bringIn, roomFor, graph, mode]);
@@ -525,23 +455,19 @@ export function useWebSelection({
     }
     if (o.parent !== undefined) found = Object.assign({}, found, { parent: o.parent });
     // a new choice: nothing hovered, nothing lit but what the choice lights. A prophecy pair the
-    // OpenBible data does not hold is chosen as the pair; verse mode lights the verse's threads
-    // (CONTRACTS.md section 6) and keeps the verse lit as a range. On My Web a Timothy thread is
+    // OpenBible data does not hold is chosen as the pair; a verse or a chapter lights its
+    // own threads (CONTRACTS.md section 6) and stays lit as a range. On My Web a Timothy thread is
     // chosen in its own list (focus.underlay, fix-review #4)
     const g = graph;
     seenRef.current = null;
-    const own = found.kind === 'verse' && g ? arcsTouching(g, found.verse, endOf(found), density, 0) : null;
+    const stands = mode !== 'personal' ? rangeOf(found) : null;
+    const own = stands && g ? arcsTouching(g, stands[0], stands[1], density, 0) : null;
     focusRef.current = focusState(found.kind === 'arc'
       ? (found.index >= 0 ? { arc: found.index } : { arc: found.prophecyIndex, prophecy: true })
       : found.kind === 'link' || found.kind === 'underlay' ? { arc: found.index, underlay: found.kind === 'underlay' }
-      : found.kind === 'verse' ? { scene: 'verse', range: /** @type {[number, number]} */ ([found.verse, endOf(found)]),
-        lit: own, bright: brightOf(g, own, null) }
+      : stands ? { scene: 'verse', range: stands, lit: own, bright: brightOf(g, own, null) }
       : found.kind === 'path' ? { scene: 'path' }
-      // a fan chip's card lights its lines and keeps its column's fan up; no range, so nothing
-      // recedes (C3: the lit ink only, every other line as it was)
-      : found.kind === 'exits' ? { lit: found.ids,
-        ask: { key: found.key, cell: found.cell || null, side: found.side || null, books: found.books || null } }
-      : { range: found.kind === 'chapter' || found.kind === 'bundle' ? [found.lo, found.hi] : null });
+      : { range: rangeOf(found) });
     setTip(null);
     setChoices(null);
     setListOpen(false);
@@ -613,7 +539,8 @@ export function useWebSelection({
     const vh = viewRef.current;
     if (vh && vh.W && (cx * vh.DPR >= vh.W || cy * vh.DPR >= vh.H)) {
       const had = focusRef.current.hover !== -1;
-      if (dropHover() || had) schedule();
+      dropHover();
+      if (had) schedule();
       return;
     }
     hoverPointRef.current = { cx, cy };
@@ -622,21 +549,6 @@ export function useWebSelection({
       hoverRafRef.current = 0;
       const point = hoverPointRef.current;
       if (!point) return;
-      // the fan first (a "+n" pill, a fan's chip): they preview what they ask; on the fan's ground
-      // the fan stays up, and nothing under it is hovered
-      if (mode !== 'personal') {
-        const ofs = overlayFrameRef ? overlayFrameRef.current : null;
-        const oh = hitOverlay(ofs, point.cx, point.cy);
-        if (oh && (oh.kind === 'exit' || (oh.kind === 'pill' && oh.cell))) {
-          const was = focusRef.current.hover !== -1 || focusRef.current.hoverProphecy !== -1;
-          if (previewAsk(oh) || was) schedule();
-          if (tipOnRef.current) setTip(null);
-          return;
-        }
-        const f0 = focusRef.current;
-        if (f0.ask && f0.ask.hover && f0.ask.cell && fanAt(ofs, point.cx, point.cy)) return;
-        if (endPreview()) schedule();
-      }
       const found = describe(hitAt(point.cx, point.cy));
       // a thread under the pointer lights: an OpenBible arc, or on My Web a
       // reader's link or a Timothy thread (fix-review #11), in its own list
@@ -658,7 +570,7 @@ export function useWebSelection({
         return { info: found, x: point.cx, y: point.cy };
       });
     });
-  }, [describe, hitAt, schedule, focusRef, viewRef, dropHover, mode, overlayFrameRef, previewAsk, endPreview]);
+  }, [describe, hitAt, schedule, focusRef, viewRef, dropHover]);
 
   React.useEffect(() => () => {
     if (hoverRafRef.current) cancelAnimationFrame(hoverRafRef.current);
@@ -666,8 +578,8 @@ export function useWebSelection({
 
   /**
    * Open the panel (CONTRACTS.md section 6) in one of its modes (web-panel.jsx draws them): a
-   * connection (an OpenBible arc, or a prophecy pair by its index), a verse, a group (the chooser's
-   * rows for ids, or a chapter), a letter (the verses it cites). Each is chosen through commitFound,
+   * connection (an OpenBible arc, or a prophecy pair by its index), a verse, a group (a
+   * chapter), a letter (the verses it cites). Each is chosen through commitFound,
    * so the focus, the lit set and the framing are the tap's own. `opts.back` keeps the open card as
    * the new one's parent (a letter opened from a citation, a verse from that letter); `opts.frame:
    * false` opens it where the camera is (an edge chip's Follow, which has flown there at the
@@ -683,73 +595,27 @@ export function useWebSelection({
     const via = {};
     if (opts && opts.back) via.parent = detailRef.current;
     if (opts && opts.frame === false) via.frame = false;
-    const arcHit = (i) => ({ kind: 'arc', hit: { index: i, from: g.from[i], to: g.to[i], votes: g.votes[i] } });
+    const open = (/** @type {any} */ found) => {
+      const info = describe(found);
+      if (info) commitFound(info, via);
+      return !!info;
+    };
     if (spec.mode === 'connection') {
-      if (spec.prophecy) {
-        if (!(g.prophecy && spec.arc >= 0 && spec.arc < g.prophecy.length)) return false;
-        const info = describe({ kind: 'prophecy', prophecy: spec.arc });
-        if (!info) return false;
-        commitFound(info, via);
-        return true;
-      }
-      if (!(spec.arc >= 0 && spec.arc < g.count)) return false;
-      const info = describe(arcHit(spec.arc));
-      if (!info) return false;
-      commitFound(info, via);
-      return true;
+      const i = spec.arc;
+      if (spec.prophecy) return !!(g.prophecy && i >= 0 && i < g.prophecy.length) && open({ kind: 'prophecy', prophecy: i });
+      return i >= 0 && i < g.count && open({ kind: 'arc', hit: { index: i, from: g.from[i], to: g.to[i], votes: g.votes[i] } });
     }
     if (spec.mode === 'path') {
       commitFound({ kind: 'path' }, { frame: false });
       return true;
     }
-    if (spec.mode === 'letter') {
-      const info = describe({ kind: 'letter', letterKey: spec.letterKey });
-      if (!info) return false;
-      commitFound(info, via);
-      return true;
-    }
+    if (spec.mode === 'letter') return open({ kind: 'letter', letterKey: spec.letterKey });
     if (spec.mode === 'verse') {
-      if (!(spec.verse >= 0 && spec.verse < g.total)) return false;
-      const end = spec.verseEnd > spec.verse && spec.verseEnd < g.total ? spec.verseEnd : undefined;
-      const info = describe(end === undefined ? { kind: 'verse', verse: spec.verse } : { kind: 'verse', verse: spec.verse, verseEnd: end });
-      if (!info) return false;
-      commitFound(info, via);
-      return true;
+      return spec.verse >= 0 && spec.verse < g.total && open({ kind: 'verse', verse: spec.verse,
+        verseEnd: spec.verseEnd > spec.verse && spec.verseEnd < g.total ? spec.verseEnd : undefined });
     }
-    if (spec.mode === 'group') {
-      const ids = Array.from(spec.ids || []).filter((i) => i >= 0 && i < g.count);
-      if (ids.length) {
-        const rows = ids.map((i) => describe(arcHit(i))).filter(Boolean);
-        if (!rows.length) return false;
-        // the chooser's own open: nothing chosen while it asks, its rows replace the hover chip
-        focusRef.current = focusState();
-        dropHover();
-        setDetail(null); setListOpen(false); setChoices(rows);
-        setChoiceChapter(spec.chapter >= 0 && spec.chapter < g.chapters.length ? spec.chapter : -1);
-        setChoiceCut(false);
-        setAnnounce(chooserAnnouncement(rows.length));
-        schedule();
-        return true;
-      }
-      if (spec.chapter >= 0 && spec.chapter < g.chapters.length) {
-        const info = describe({ kind: 'chapter', chapterIndex: spec.chapter });
-        if (!info) return false;
-        commitFound(info, via);
-        return true;
-      }
-      return false;
-    }
-    if (spec.mode === 'exits') {
-      // a fan chip's lines: lit, listed by the book they go to (web-panel.jsx), each with Open and
-      // Follow. The list is the one it opened with; the camera stays where the reader is
-      const ids = Array.from(spec.ids || []).filter((i) => i >= 0 && i < g.count);
-      if (!ids.length || !spec.key) return false;
-      commitFound({ kind: 'exits', key: spec.key, label: spec.label || '', side: spec.side || null,
-        books: spec.books || null, cell: spec.cell || null, area: spec.area || null, ids: Int32Array.from(ids) }, via);
-      return true;
-    }
-    return false;
-  }, [graph, describe, commitFound, focusRef, dropHover, schedule, setAnnounce]);
+    return spec.mode === 'group' && spec.chapter >= 0 && spec.chapter < g.chapters.length && open({ kind: 'chapter', chapterIndex: spec.chapter });
+  }, [graph, describe, commitFound]);
 
   /** Light a set of threads (focus.lit: the lit ink, the top pass), or none (null). The one writer
    * of the lit set: go-to's verse, verse mode, a chooser row under hover or focus. Nothing draws it
@@ -775,9 +641,8 @@ export function useWebSelection({
     // the top of the track is the tallest apex, the bottom the baseline
     const lift = liftAt(cx, cy);
     if (lift) { lift(cy); schedule(); return; }
-    // then what the overlay drew there (a book name, a chapter numeral, a "+n"
-    // pill: overlay-renderer.js hitOverlay), before any line under it; the
-    // navigation stream routes it (goto.jsx). Nothing records boxes yet: null.
+    // then what the overlay drew there (a book name, a chapter numeral:
+    // overlay-renderer.js hitOverlay), before any line under it; goto.jsx routes it
     const overlayHit = hitOverlay(overlayFrameRef ? overlayFrameRef.current : null, cx, cy);
     // the verse zoom's comb: a far end written along its leg is its thread, chosen as a tap on the leg is
     if (overlayHit && overlayHit.kind === 'thread' && graph && overlayHit.index >= 0 && overlayHit.index < graph.count) {
@@ -788,16 +653,7 @@ export function useWebSelection({
     }
     // a numbered stop of the path: its row in the path's list
     if (overlayHit && overlayHit.kind === 'stop') { openStop(overlayHit.id); return; }
-    if (overlayHit && routeOverlayHit(overlayHit, { graph, flyTo, openPanel, closePanel: closeCards })) {
-      // a pill's tap opens its group as it always has; with a cell it keeps its column's fan up
-      // while that card is open (the phone's way to the fan): closing it, the empty-space clear and
-      // any other card let it go (focusState), a fan chip's card asks the same cell
-      if (overlayHit.kind === 'pill' && overlayHit.cell) {
-        focusRef.current = focusState(Object.assign({}, focusRef.current, { ask: askOfHit(overlayHit) }));
-        schedule();
-      }
-      return;
-    }
+    if (overlayHit && routeOverlayHit(overlayHit, { graph, flyTo, openPanel, closePanel: closeCards })) return;
     const reached = hitCandidatesAt(cx, cy);
     const candidates = reached.slice(0, CHOOSER_MOST);
     const described = candidates.map(describe).filter(Boolean);
@@ -818,9 +674,6 @@ export function useWebSelection({
     if (closeEnough && described.length > 1 && described.every((item) => item.kind === 'arc' ||
         item.kind === 'link' || item.kind === 'underlay')) {
       setChoices(described);
-      // the nearest of more only when the pick found more than it lists (s27.3: eight read as cut)
-      setChoiceCut(reached.length > candidates.length);
-      setChoiceChapter(-1);
       setDetail(null);
       setListOpen(false);
       // nothing is chosen while the chooser asks, and its rows replace the hover chip
@@ -865,7 +718,8 @@ export function useWebSelection({
   /** The mouse left the web, or is over the chrome: what it hovered goes (gestures.js). */
   const leave = React.useCallback(() => {
     const had = focusRef.current.hover !== -1 || focusRef.current.hoverProphecy !== -1 || !!focusRef.current.hoverUnderlay;
-    if (dropHover() || had) schedule();
+    dropHover();
+    if (had) schedule();
   }, [focusRef, dropHover, schedule]);
   /** A long press (gestures.js): on a drawn book name it filters the web to that book (holdBook,
    * web-filters.jsx). Returns whether it took the press. */
@@ -931,7 +785,7 @@ export function useWebSelection({
   }, [camRef, arriveAt]);
 
   /**
-   * Follow a listed thread (a way on, a row by book, a group's or a fan's row) to the end the row
+   * Follow a listed thread (a verse's row, a chapter's) to the end the row
    * names: an arrival there (arriveAt), set out from the row's near end.
    * @param {{ index: number, hereVerse: number, otherVerse: number }} row
    */
@@ -941,22 +795,18 @@ export function useWebSelection({
     arriveAt(row.otherVerse, row.hereVerse, { arc: row.index });
   }, [graph, arriveAt]);
 
-  /** "Zoom to <chapter>" (the chooser's last row, Q7): the panel closes and the chapter fills about
-   * 70 % of the canvas (panel-model chapterFrame). @param {number} chapterIndex */
+  /** A chapter fills about 70 % of the canvas (panel-model chapterFrame), its panel still open.
+   * @param {number} chapterIndex */
   const zoomTo = React.useCallback((chapterIndex) => {
     const frame = graph ? chapterFrame(graph, chapterIndex) : null;
-    if (!frame) return;
-    setListOpen(false); setChoices(null); setDetail(null); setTip(null); setRow(-1);
-    focusRef.current = focusState();
-    flyTo(frame, { ms: FRAME_MS });
-    schedule();
-  }, [graph, focusRef, flyTo, schedule]);
+    if (frame) flyTo(frame, { ms: FRAME_MS });
+  }, [graph, flyTo]);
 
   // what is open, in the panel's terms (panelOf); closePanel is the one close
-  const panel = React.useMemo(() => panelOf(detail, choices, choiceChapter), [detail, choices, choiceChapter]);
+  const panel = React.useMemo(() => panelOf(detail, choices), [detail, choices]);
 
   return {
-    tip, choices, choiceChapter, choiceCut, detail, listOpen, setTip, setChoices, setDetail, setListOpen,
+    tip, choices, detail, listOpen, setTip, setChoices, setDetail, setListOpen,
     handlersRef, dropHover, liftAt, listItems, commitFound, closeCards, followThread,
     followRow, zoomTo, describe, row, openRow, hintRow, seeRows, pathStop, openStop,
     panel, openPanel, closePanel: closeCards, lightThreads, journey,

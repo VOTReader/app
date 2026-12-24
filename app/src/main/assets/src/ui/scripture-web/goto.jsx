@@ -19,8 +19,7 @@
      routeOverlayHit(hit, nav)
                     what a tap on something the overlay drew does: a book
                     name frames the book, a chapter numeral frames the chapter
-                    and opens its group, a "+n" pill opens its group; true
-                    when it handled the tap, so the tap stops before the line
+                    and opens it; true when it handled the tap, so the tap stops before the line
                     picking.
 
    The box reads what is typed through the app's own reference parser
@@ -541,11 +540,8 @@ export function useGoTo(web) {
 
 /**
  * Route a tap on an overlay target (CONTRACTS.md section 4): a book name frames the book, a
- * chapter numeral frames the chapter (about 70 % of the view) and opens its group, a pill
- * with a column opens "Where its lines go" (the panel's exits mode: every line it counts, by the
- * book it goes to; the web makes room beside the panel), a pill with none its
- * group, and a chip of a pill's fan opens the lines it counts in exits mode, moving no camera
- * (exits.js). None of them is a stop of the path: that holds the verses the reader stood on.
+ * chapter numeral frames the chapter (about 70 % of the view) and opens it. Neither is a stop of the
+ * path: that holds the verses the reader stood on.
  * @param {import('./overlay-renderer.js').OverlayHit | null} hit
  * @param {{ graph: any, flyTo: Function, openPanel: Function, closePanel?: Function }} nav
  *   closePanel: a book opens nothing, so what was open closes, as the go-to's book does (s24.4)
@@ -566,24 +562,6 @@ export function routeOverlayHit(hit, nav) {
     else if (typeof nav.openPanel === 'function') nav.openPanel({ mode: 'group', chapter: ci });
     if (typeof nav.flyTo === 'function') nav.flyTo(frame);
     return true;
-  }
-  if (hit.kind === 'pill') {
-    if (typeof nav.openPanel !== 'function') return false;
-    // a pill that names no cell has no column: its group, as before
-    if (!hit.cell) return !!nav.openPanel({ mode: 'group', ids: hit.ids, label: hit.label });
-    // its column (the curtain round's held pill tap, built 2026-10-29): every line it counts, by
-    // where it goes; its fan stays up while the card is open (the ask's key is the cell's)
-    return !!nav.openPanel({
-      mode: 'exits', ids: hit.ids, label: hit.label, key: 'cell:' + hit.cell.lo + '-' + hit.cell.hi,
-      cell: { lo: hit.cell.lo, hi: hit.cell.hi }, side: null, books: null,
-      area: { label: hit.label, lo: hit.cell.lo, hi: hit.cell.hi },
-    });
-  }
-  if (hit.kind === 'exit') {
-    return typeof nav.openPanel === 'function' && !!nav.openPanel({
-      mode: 'exits', ids: hit.ids, label: hit.label, key: hit.key, side: hit.side, books: [hit.lo, hit.hi],
-      cell: hit.cell || null, area: hit.area || null,
-    });
   }
   return false;
 }

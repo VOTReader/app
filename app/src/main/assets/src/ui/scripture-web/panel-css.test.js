@@ -282,12 +282,8 @@ describe('what the w3 screenshots caught (PC 1600x900, phone 891x411)', () => {
     expect(sep).toMatch(/position:\s*absolute/);
     expect(sep).toMatch(/left:\s*0/);
     expect((/(?:^|[;\s])width:\s*([\d.]+em)/.exec(sep) || [])[1], 'the dot sits in that head').toBe(pull[1]);
-    // beside a button they stay whole, and the button takes its own line where they need the room
-    expect(rule('.sw-panel-head.has-action .sw-dot-item')).toMatch(/white-space:\s*nowrap/);
-    expect(rule('.sw-panel-head.has-action')).toMatch(/flex-wrap:\s*wrap/);
-    expect(rule('.sw-panel-head-words')).toMatch(/min-width:\s*min-content/);
     // every line that holds one clips the strip the dots are pulled into
-    expect(rule('.sw-panel-meta, .sw-cite-source, .sw-sec-title, .sw-follow-label')).toMatch(/overflow:\s*hidden/);
+    expect(rule('.sw-panel-meta, .sw-cite-source, .sw-sec-title')).toMatch(/overflow:\s*hidden/);
   });
 
   it('"‹ Back to …" keeps a space between the chevron and its words', () => {
@@ -437,7 +433,7 @@ describe('the web count with a verse open on a phone', () => {
 
 describe('a zoomed phone gives its deep band the room (WA4)', () => {
   // WA4: zoomed in on a phone the key drops its cue line, keeping the count and credit line, so the
-  // deep band keeps its "+n" pills and verse numerals (overlay-canvas.test.js r3-03)
+  // deep band keeps its verse numerals (overlay-canvas.test.js r3-03)
   it('.sw-compact.sw-zoomed hides the key\'s cue line only, never the credit line', () => {
     expect(rule('.sw-root.sw-compact.sw-zoomed .sw-wbot .sw-legend-line')).toMatch(/display:\s*none/);
     expect(rule('.sw-root.sw-compact.sw-zoomed .sw-wbot .sw-legend-sub')).toBeNull();

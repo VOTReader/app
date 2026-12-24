@@ -20,10 +20,7 @@
                links. Always false on the canon web (fix-review #4: a
                tapped Timothy thread had no spotlight).
      range     a verse range kept lit, [lo, hi] inclusive verse ids, or null
-               (a chapter, a bundle, a verse: today's focusRange).
-               (A second range, range2, and the shader's uFocusRange2 went in
-               w5: nothing wrote them once the bundle sheet's group choosing
-               went, panel stream 2e4164c40.)
+               (a verse, a run of them, a chapter)
      hover     the thread under a resting pointer, -1 for none. Hover dims
                nothing (C3). Written IN PLACE (the hover rAF, dropHover): it
                changes per pointer move.
@@ -36,7 +33,7 @@
      lit       Int32Array of OpenBible arc ids drawn in the lit ink in the
                top pass (go-to, verse mode, a chooser row under hover or
                focus), or null. Never mutate it: replace it with withLit().
-     scene     what the picture is about: 'verse' while the reader stands on one (`range`, its
+     scene     what the picture is about: 'verse' while the reader stands on one, or a chapter is open (`range`, its
                threads in `lit`), 'path' while they look at their path, '' otherwise. The rest
                of the web recedes further for each (restOf, sw-ink VERSE_REST, PATH_REST).
      bright    where a verse has many lines, the ones of `lit` in full gold (brightOf); the rest of
@@ -53,18 +50,8 @@ import { TAP_CONTEXT, VERSE_REST, PATH_REST } from './sw-ink.js';
  * @typedef {{ arc: number, prophecy: boolean, underlay: boolean, range: [number, number] | null,
  *   hover: number, hoverProphecy: number, hoverUnderlay: boolean,
  *   lit: Int32Array | null, bright: Int32Array | null, scene: '' | 'verse' | 'path',
- *   litKey: string, ask?: ExitAsk | null }} Focus
+ *   litKey: string }} Focus
  */
-/**
- * What a column's fan is asked about (exits.js; the overlay's drawFan reads it), never set by
- * focusState's defaults, so every new choice lets it go: a "+n" pill's `cell` (its column's fan, the
- * pill hovered or its group card open), or a fan's chip (its cell, its `side` and the `books` its
- * legs' far feet stand in). `hover` marks a resting pointer's preview, `prev` the lit set and ask it
- * stands in for.
- * @typedef {{ key: string, cell: {lo:number, hi:number} | null, side: 'left'|'right' | null,
- *   books: [number, number] | null, hover?: boolean, prev?: { lit: Int32Array | null, bright?: Int32Array | null, ask: any } }} ExitAsk
- */
-
 /**
  * A whole focus: the defaults (nothing chosen, hovered or lit) with `patch` over them.
  * @param {Partial<Omit<Focus, 'lit'>> & { lit?: ArrayLike<number> | null }} [patch]  `lit` may be any

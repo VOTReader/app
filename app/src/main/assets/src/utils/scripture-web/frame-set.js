@@ -9,8 +9,7 @@
    by its own size on screen), and how many threads are anchored (a foot near
    the frame, the crowding law's count). The renderer draws exactly this set,
    in rank order, a few runs of it per frame; the picker (pick.pickArcs) hits only threads
-   in it, the label pass walks it (pick.visibleArcs) and the convergence
-   pills count it (pick.footBundles). So what is drawn, counted, labelled and
+   in it, and the label pass walks it (pick.visibleArcs). So what is drawn, labelled and
    pickable are one set by construction, and a frame that redraws for a
    hover or a fade finds the set it already has (frameSet keeps the last two
    cameras).

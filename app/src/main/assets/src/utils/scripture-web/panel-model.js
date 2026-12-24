@@ -112,54 +112,15 @@ export function citedRows(g, verses, corpus) {
  * @returns {{ rows: ThreadRow[], ids: number[] }}
  */
 export function threadsFrom(g, lo, hi, density) {
-  return threadRows(g, Array.from(arcsTouching(g, lo, hi, density, 0)), (a, b) => {
-    const aIn = a >= lo && a <= hi;
-    return aIn && (!(b >= lo && b <= hi) || a <= b) ? a : b;
-  });
-}
-
-/**
- * Arcs as rows, strongest first: the shape threadsFrom and exitsModel share.
- * @param {any} g @param {number[]} arcs  valid arc ids
- * @param {(a: number, b: number) => number} hereOf  which foot (from a, to b) is the near end
- * @returns {{ rows: ThreadRow[], ids: number[] }}
- */
-function threadRows(g, arcs, hereOf) {
+  const arcs = Array.from(arcsTouching(g, lo, hi, density, 0));
   const rows = arcs.map((i) => {
-    const a = g.from[i], b = g.to[i];
-    const here = hereOf(a, b), other = here === a ? b : a;
+    const a = g.from[i], b = g.to[i], aIn = a >= lo && a <= hi;
+    const here = aIn && (!(b >= lo && b <= hi) || a <= b) ? a : b, other = here === a ? b : a;
     return { index: i, here: refOfVerse(g, here), hereVerse: here, other: refOfVerse(g, other), otherVerse: other, votes: g.votes[i] };
   });
   const span = (/** @type {ThreadRow} */ r) => Math.abs(r.otherVerse - r.hereVerse);
   rows.sort((x, y) => y.votes - x.votes || span(x) - span(y) || x.otherVerse - y.otherVerse);
   return { rows, ids: arcs };
-}
-
-/**
- * The chapter a group's "Zoom to <chapter>" row flies to: the chapter most of its threads' feet
- * stand in, or -1 with no threads. A tie goes to the chapter nearer `near` (a chapter index: the
- * tap's; middles compared in verses), then to the lower chapter.
- * @param {any} g @param {ArrayLike<number>} ids
- * @param {number} [near]  a chapter to break ties toward, -1 or absent for none
- */
-export function zoomChapterOf(g, ids, near = -1) {
-  /** @type {Map<number, number>} */
-  const count = new Map();
-  for (const i of Array.from(ids || [])) {
-    if (!(i >= 0 && i < g.count)) continue;
-    for (const v of [g.from[i], g.to[i]]) {
-      const ci = g.chapterOfVerse[v];
-      count.set(ci, (count.get(ci) || 0) + 1);
-    }
-  }
-  const mid = (/** @type {number} */ ci) => { const [lo, hi] = chapterRange(g, ci); return (lo + hi + 1) / 2; };
-  const at = near >= 0 && g.chapters[near] ? mid(near) : null;
-  let best = -1, bestN = 0, bestD = Infinity;
-  for (const [ci, n] of count) {
-    const d = at === null ? 0 : Math.abs(mid(ci) - at);
-    if (n > bestN || (n === bestN && (d < bestD || (d === bestD && ci < best)))) { best = ci; bestN = n; bestD = d; }
-  }
-  return best;
 }
 
 /** A chapter's name for the zoom row: "Isaiah 7". @param {any} g @param {number} ci */
@@ -208,33 +169,6 @@ export function verseModel(g, verse, { density, translation, corpus, verseEnd })
   for (let v = verse; v <= end; v++) verses.push(v);
   const threads = threadsFrom(g, verse, end, density);
   return Object.assign(block, { cited: citedRows(g, verses, corpus), threads });
-}
-
-/**
- * Group mode over a verse range (a chapter, a bundle): where its threads go, and the chapter its
- * zoom row flies to.
- * @param {any} g @param {number} lo @param {number} hi @param {any} density
- */
-export function rangeModel(g, lo, hi, density) {
-  const threads = threadsFrom(g, lo, hi, density);
-  return { threads, zoom: g.chapterOfVerse[lo] };
-}
-
-/**
- * Exits mode (a chip of a "+n" pill's fan, exits.js): the lines it counts, by the verse at their FAR
- * end, strongest first. Its lines stand on the pill's cell: the near end is the one in the cell (both in:
- * the lower); without a cell, the side says it (on the 'left' the far end is the lower, g.from). The
- * zoom row flies to the cell's chapter (-1: none).
- * @param {any} g
- * @param {{ ids: ArrayLike<number>, side?: 'left'|'right'|null, cell?: {lo:number, hi:number}|null }} detail
- * @returns {{ threads: { rows: ThreadRow[], ids: number[] }, zoom: number }}
- */
-export function exitsModel(g, detail) {
-  const cell = detail.cell || null;
-  const arcs = Array.from(detail.ids || []).filter((i) => i >= 0 && i < g.count);
-  const threads = threadRows(g, arcs,
-    (a, b) => (cell ? (a >= cell.lo && a <= cell.hi ? a : b) : detail.side === 'left' ? b : a));
-  return { threads, zoom: cell ? g.chapterOfVerse[cell.lo] : -1 };
 }
 
 /**

@@ -43,12 +43,11 @@ function mount() {
     const cam = useWebCamera({ graph: g, density: 'famous', modeRef, schedule: frames.schedule, animate: frames.animate, onFrame: frames.onFrame });
     const journey = useJourney({ flyTo: cam.flyTo });
     const none = React.useRef(null);
-    const boxes = React.useRef([]);
     const railOpts = React.useCallback(() => ({}), []);
     const sel = useWebSelection({
       graph: g, mode: 'canonical', density: 'famous', showUnderlay: false, resumeRef: none,
       camRef: cam.camRef, viewRef: cam.viewRef, focusRef: cam.focusRef, viewFor: cam.viewFor, yFrameFor: cam.yFrameFor,
-      personalRef: none, railOpts, elevatorRef: none, badgeBoxesRef: boxes, overlayFrameRef: none, flyTo: cam.flyTo, journey,
+      personalRef: none, railOpts, elevatorRef: none, overlayFrameRef: none, flyTo: cam.flyTo, journey,
       schedule: frames.schedule, setAnnounce: () => {}, settledAt: cam.settledAt,
     });
     return { cam, sel, frames };
