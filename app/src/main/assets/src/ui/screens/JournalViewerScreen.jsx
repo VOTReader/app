@@ -6,6 +6,7 @@ import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-ve
 import { versePieces } from '../../utils/passage-verses.js';
 import { entryHlBase, letterHlPrefix } from '../../utils/hl-keys.js';
 import { VerseWithNumbers } from '../components/VerseWithNumbers.jsx';
+import { pressAt, isSliding } from '../../hooks/use-slider.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
@@ -483,16 +484,16 @@ export function JournalAudioBlock(props) {
 
   // id-datasafe 125: a drag along the waveform scrubs (it only seeked on a tap). The pointer is
   // captured so the drag keeps scrubbing past the bars' edges; pan-y leaves a vertical swipe
-  // to the page.
-  var scrubRef = React.useRef(false);
+  // to the page: a finger scrubs from the moment it goes sideways (a tap seeks by its click).
+  var scrubRef = React.useRef(/** @type {any} */ (null));
   function scrubStart(e) {
     if (e.button != null && e.button !== 0) return;
-    scrubRef.current = true;
+    scrubRef.current = pressAt(e);
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_e) { /* jsdom, old WebView */ }
-    seekFromEvent(e);
+    if (scrubRef.current.on) seekFromEvent(e);
   }
-  function scrubMove(e) { if (scrubRef.current) seekFromEvent(e); }
-  function scrubEnd() { scrubRef.current = false; }
+  function scrubMove(e) { if (isSliding(scrubRef.current, e)) seekFromEvent(e); }
+  function scrubEnd() { scrubRef.current = null; }
 
   function seekFromKeyboard(e) {
     if (!audioRef.current) return;

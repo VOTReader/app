@@ -5765,6 +5765,9 @@
     .ws1-note { margin:0 var(--sp-1) var(--sp-4); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     .ws1-theme { margin-bottom:var(--sp-4); }
     .ws1-txtsize .txtsize-preview { margin:0; padding:var(--card-pad) var(--card-pad) var(--sp-2); border:0; background:none; font-style:normal; font-family:var(--font-serif); color:var(--text-1); }
+    .ws1-txtsize .txtsize-preview.is-held { position:relative; overflow:hidden; }   /* the size on its way (use-slider.js) */
+    .is-held > :first-child { visibility:hidden; }
+    .is-held > :last-child { position:absolute; inset:var(--card-pad) var(--card-pad) 0; columns:1; column-fill:auto; }   /* whole lines only: what has no room goes to a next column, out of sight */
     .ws1-txtsize .txtsize-controls { margin:0; padding:0 var(--card-pad); }
     .ws1-a { color:var(--text-2); font-family:var(--font-serif); line-height:1; }
     .ws1-a.is-small { font-size:var(--fsc-12); }   /* the two marks keep their sizes, or the small one passes the large at 200% */

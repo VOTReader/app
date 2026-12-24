@@ -148,7 +148,7 @@
   R('.jrn-aud-play { width: 38px; height: 38px; border-radius: 50%; background: none; border: 1.3px solid var(--btn-line); color: var(--accent); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; }');
   R('.jrn-aud-play svg { width: 14px; height: 14px; fill: currentColor; }');
   R('.jrn-aud-body { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }');
-  R('.jrn-aud-waveform { height: 28px; display: flex; align-items: center; gap: 2px; overflow: hidden; }');
+  R('.jrn-aud-waveform { height: 28px; max-width: 360px; display: flex; align-items: center; justify-content: space-between; gap: 2px; overflow: hidden; }');   // the bars fill what a tap seeks over
   R('.jrn-aud-waveform .bar { width: 2px; background: var(--gold-dim); border-radius: 1px; flex-shrink: 0; transition: background 0.1s; }');
   R('.jrn-aud-waveform .bar.is-played { background: var(--gold); }');
   R('.jrn-aud-meta { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); display: flex; justify-content: space-between; gap: 8px; }');

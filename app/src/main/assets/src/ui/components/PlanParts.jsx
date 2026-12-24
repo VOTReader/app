@@ -11,6 +11,7 @@ import { whole } from './UiParts.jsx';
 import { paceStops, nearestStop, paceFacts, finishOf } from '../../utils/plan-pace.js';
 import { longDate, perDay, count, dayWord } from '../../utils/plan-now.js';
 import { dayNum } from '../../data/plan-engine.js';
+import { useSlider } from '../../hooks/use-slider.js';
 
 /** @typedef {import('../../utils/plan-now.js').Reading} Reading */
 /** @typedef {import('../../data/plan-engine.js').PlanPace} PlanPace */
@@ -121,6 +122,7 @@ export function PaceCard({ items, run, start, pace, own = null, now, onChange })
   const at = nearestStop(stops, days), byDate = pace.mode === 'by';
   const each = perDay(items, days);
   const amount = count(minutes, 'minute');
+  const slider = useSlider(at, (n) => onChange(stops[n].pace));
   return (
     <div className="ui-card pl-pace">
       <p className="pl-pace-head"><span className="pl-pace-amount"><b>{amount}</b> a day</span>{each ? <span className="pl-pace-each">{each}</span> : null}</p>
@@ -128,7 +130,7 @@ export function PaceCard({ items, run, start, pace, own = null, now, onChange })
         <input type="range" className="pl-range" min={0} max={stops.length - 1} step={1} value={at} aria-label="How much a day"
           aria-valuetext={amount + ' a day' + (each ? ', ' + each : '') + ', finishes ' + longDate(finish, now)}
           style={/** @type {any} */ ({ '--at': stops.length > 1 ? at / (stops.length - 1) : 0 })}
-          onChange={(e) => onChange(stops[Number(e.target.value)].pace)} />
+          {...slider.bind} />
       ) : null}
       <label className="pl-finish">
         <UiIcon name="cal" size="sm" />

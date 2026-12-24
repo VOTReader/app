@@ -40,6 +40,7 @@ import { describeMissingMedia, SESSION_ONLY_LINE } from '../../utils/backup-veri
 import { canHighlight } from '../../utils/css-highlight.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
+import { useSlider } from '../../hooks/use-slider.js';
 import { keepView, viewOf } from '../../utils/tab-view.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
@@ -53,9 +54,8 @@ const GROUP_TITLES = {
 /* Session-4 — Text Size slider (replaces the WL1 4-step selector; the same
    settings.fontScale key persists the raw --font-scale multiplier as a
    numeric string, so old values "1"/"1.15"/"1.3"/"1.5" remain valid). The
-   whole app IS the live preview (the root font-size updates as you drag),
-   but the row carries its own preview line so the chosen body size is
-   visible right in Settings. Icons + navigation chrome are px-pinned in
+   whole app takes the size as the hand lifts; while it slides, the row's
+   own preview line shows it. Icons + navigation chrome are px-pinned in
    app.css and never scale. */
 /* Cap raised 1.6 → 3.0 (2026-08-02, owner: 160% was far too little on PC —
    he resorted to browser ctrl-zoom). Keep in sync with the SEC-3 clamp in
@@ -65,8 +65,13 @@ function clampFontScale(v) {
   return Number.isFinite(f) ? Math.min(3, Math.max(0.8, f)) : 1;
 }
 
+const SIZE_WORDS = '“Your word is a lamp to my feet and a light to my path.”';
+
 function TextSizeSliderRow({ value, onChange }) {
-  const v = clampFontScale(value);
+  const set = clampFontScale(value);
+  // The size is set as the hand lifts: the page growing under the finger carried the slider away from it. Until then the
+  // words of the preview show it, in the room they had.
+  const { at: v, held, bind } = useSlider(set, (n) => onChange(String(n)), true);
   const pct = Math.round(v * 100);
   // #24 (held4): a reader who never chose starts at the phone's (or the browser's) own size, which is said beside the
   // number for as long as it is that size.
@@ -76,8 +81,9 @@ function TextSizeSliderRow({ value, onChange }) {
   return (
     <div className="settings-row ws1-txtsize">
       {/* WS1 settings (st-look): the one preview on top, the slider between a small and a large A, the value under it. */}
-      <div className="txtsize-preview">
-        “Your word is a lamp to my feet and a light to my path.”
+      <div className={'txtsize-preview' + (held ? ' is-held' : '')}>
+        <span>{SIZE_WORDS}</span>
+        {held ? <span aria-hidden="true" style={{ fontSize: v / set + 'em' }}>{SIZE_WORDS}</span> : null}
       </div>
       <div className="txtsize-controls">
         <span className="ws1-a is-small" aria-hidden="true">A</span>
@@ -88,7 +94,7 @@ function TextSizeSliderRow({ value, onChange }) {
           max="3"
           step="0.05"
           value={v}
-          onChange={(e) => onChange(String(parseFloat(e.target.value)))}
+          {...bind}
           style={/** @type {any} */ ({ '--at': (v - 0.8) / 2.2 })}
           aria-label="Text size"
           aria-valuetext={pct === 100 ? 'Standard' : pct + ' percent'}
@@ -137,6 +143,7 @@ function AutoScrollSpeedRow({ value, onChange }) {
   // WS2 settings (st-auto): the speed card, "16 lines a minute" with Reset, then − slider +.
   const v = clampLpm(value);
   const set = (/** @type {number} */ n) => onChange(String(clampLpm(n)));
+  const { bind } = useSlider(v, set);
   return (
     <Findable text="speed scroll lines minute pace fast slow">
       <div className="settings-row ws2-speed">
@@ -149,7 +156,7 @@ function AutoScrollSpeedRow({ value, onChange }) {
           <button type="button" className="settings-step-btn" aria-label="Slower" disabled={v <= 4} onClick={() => set(v - 1)}><UiIcon name="minus" size="sm" /></button>
           <input type="range" className="txtsize-slider" min="4" max="40" step="1" value={v}
             style={/** @type {any} */ ({ '--at': (v - 4) / 36 })}
-            onChange={(e) => set(Number(e.target.value))}
+            {...bind}
             aria-label="Auto-scroll speed in lines per minute"
             aria-valuetext={v + (v === 1 ? ' line' : ' lines') + ' per minute'} />
           <button type="button" className="settings-step-btn" aria-label="Faster" disabled={v >= 40} onClick={() => set(v + 1)}><UiIcon name="plus" size="sm" /></button>
