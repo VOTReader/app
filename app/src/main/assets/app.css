@@ -6381,6 +6381,10 @@
     .rd-hero-sub { display: block; margin: var(--sp-1) auto 0; padding: 0; border: 0; background: none; color: var(--text-2); font-family: var(--font-serif); font-style: italic; font-size: var(--ts-body); line-height: 1.4; text-align: center; overflow-wrap: break-word; }
     button.rd-hero-sub { cursor: pointer; }
     .one-heading { display: inline-block; max-width: 100%; }   /* a chapter's headings: a line ends between two, not inside one (Headings.jsx) */
+    .heading-dot { word-spacing: 0.45em; background: radial-gradient(circle, currentColor 0 0.075em, transparent 0.1em) no-repeat; }   /* the dot between two; gone where the line ends */
+    :root:not(.vot-large-text) .ui-row .one-heading { padding-left: 0.9em; text-indent: -0.9em; }   /* the second line of a long one hangs: it is not the next heading */
+    .vot-large-text .heading-dot { word-spacing: normal; background: none; }   /* large text wraps most of them: there every heading but the last ends in its dot */
+    .vot-large-text .one-heading:not(:last-child)::after { content: "\00a0·"; }
     .rd-hero-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
     .rd-hero-row > * { margin-top: 0 !important; margin-bottom: 0 !important; }
     .rd-study-switch { margin: var(--sp-4) 0 0; text-align: left; }
