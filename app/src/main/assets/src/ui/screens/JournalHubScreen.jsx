@@ -231,8 +231,8 @@ export function JournalHubScreen(props) {
                 />
               ) : (
                 <span className="jrn-unclaimed-actions">
-                  <button className="jrn-unclaimed-recover" onClick={function() { recoverUnclaimed(rec); }}>Put it in an entry</button>
-                  <button className="jrn-unclaimed-discard" onClick={function() { setDiscarding(rec.id); }}>Delete</button>
+                  <button type="button" className="ui-btn is-primary is-small" onClick={function() { recoverUnclaimed(rec); }}>Put it in an entry</button>
+                  <button type="button" className="ui-btn is-small" onClick={function() { setDiscarding(rec.id); }}>Delete</button>
                 </span>
               )}
             </div>

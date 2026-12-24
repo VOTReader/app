@@ -5420,6 +5420,14 @@
     .vot-large-text .note-edit-nb-row > .ui-row-title { grid-area: text; }
     .vot-large-text .note-edit-nb-row .ui-row-value { margin-left: 0; }   /* under the title it starts where the title starts (the grid's justify-self: start), not pushed right */
     .note-sheet-menu .ui-confirm { padding: 4px 0; }
+    /* A voice note that is in no entry, offered over the journal's list; one that was being recorded, over its entry. */
+    .jrn-unclaimed { margin: 0 0 var(--sp-4); padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--sheet); color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-body); line-height: 1.4; }
+    .jrn-unclaimed > * + * { margin-top: 14px; }
+    .jrn-unclaimed-row, .jrn-unclaimed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+    .jrn-unclaimed-when { flex: 1 1 auto; }
+    .jrn-unclaimed-head ~ * > .jrn-unclaimed-when { color: var(--text-2); font-size: var(--ts-meta); }
+    .jrn-unclaimed-confirm { flex: 1 1 100%; padding: 0; }
+    .jrn-kept-memo { margin: var(--sp-3) var(--gutter); }
     .nb-picker-row { display: flex; align-items: center; padding-right: 12px; }
     .nb-picker-row-toggle { flex: 1; min-width: 0; cursor: pointer; }
     .nb-picker-list .ui-row-title { flex: 1; min-width: 0; text-align: left; }
