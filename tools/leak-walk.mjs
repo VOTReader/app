@@ -66,12 +66,10 @@ try {
     }
   });
   await sleep(1500);
-  // First run: About → Begin Reading → the tour's "don't show again" → Home.
+  // First run: the welcome's "Begin reading" → Home.
   await page.evaluate(async () => {
     const w = window.__walk;
-    w.click(/^Continue/); await w.sleep(300);
-    w.click(/Begin Reading/); await w.sleep(800);
-    w.click(/Don.t show this again/); await w.sleep(300);
+    w.click(/Begin reading/); await w.sleep(800);
     await w.home();
   });
   if (INSTRUMENT) {
@@ -127,7 +125,10 @@ try {
     const grew = {};
     for (const k of Object.keys(sa)) if ((sa[k] || 0) > (sb[k] || 0)) grew[k] = sa[k] - (sb[k] || 0);
     report.legs[leg] = { ok, before: byKind(b), after: byKind(a), dom: [d0, d1], heapKB: [h0, h1], grew };
-    if (ok < N) failed = true;
+    if (ok < N) {
+      failed = true;
+      console.error(`${leg}: found nothing called ${await page.evaluate(() => window.__walkMiss || window.__walkErr || 'Home')}; the page has ${JSON.stringify((await page.evaluate(() => window.__walk.texts())).slice(0, 20))}`);
+    }
     console.error(`${leg.padEnd(14)} ${ok}/${N}  heap ${h0} -> ${h1} KB (${h1 - h0 >= 0 ? '+' : ''}${h1 - h0})  nodes ${d0.nodes} -> ${d1.nodes}  listeners(all) ${d0.jsEventListeners} -> ${d1.jsEventListeners}` +
       (INSTRUMENT ? `  counted ${JSON.stringify(byKind(b))} -> ${JSON.stringify(byKind(a))}` : ''));
     for (const [k, n] of Object.entries(grew)) console.error(`    +${n} ${k.slice(0, 400)}`);
