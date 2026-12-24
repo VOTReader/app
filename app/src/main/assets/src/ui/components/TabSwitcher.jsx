@@ -29,7 +29,8 @@
    focus, the arrows walk from card to card.
 
    MANY TABS: only the cards near the screen are drawn (see `near`), a few
-   milliseconds of them a frame, nearest first.
+   milliseconds of them a frame, nearest first. The last dozen that left it
+   keep their pictures: going back up the list finds them there.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { ActionSheet } from './SelectField.jsx';
@@ -94,6 +95,9 @@ function whenPageStands(fn) {
   afterPaint(look);
 }
 
+/** So many cards off the screen keep their picture; past that the one drawn first gives it up. */
+const KEPT = 12;
+
 /** Work done a few milliseconds a frame, in order. */
 function frameQueue() {
   /** @type {Array<() => void>} */ let q = []; let on = 0;
@@ -145,8 +149,9 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       drawPicture(host, p, { bars: bars(), count: now.current.tabs.length });
     };
     const paint = () => {
+      const kept = [...drawn.keys()].filter((id) => drawn.get(id) && !near.has(id)).slice(-KEPT);
       for (const t of now.current.tabs) {
-        const want = all || near.has(t.id) ? shown(t) : null;
+        const want = all || near.has(t.id) || kept.includes(t.id) ? shown(t) : null;
         if ((drawn.get(t.id) || null) === want) continue;
         const box = pic(t.id); const host = /** @type {HTMLElement | null} */ (box && box.querySelector('.page-picture'));
         if (!box || !host) continue;

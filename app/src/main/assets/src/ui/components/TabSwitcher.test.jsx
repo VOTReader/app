@@ -5,6 +5,7 @@ import ReactDOM from 'react-dom';
 import { HOLD_MS, TabSwitcher } from './TabSwitcher.jsx';
 import { useTabActions } from '../../hooks/use-tab-actions.js';
 import { setTabsOpen } from '../../utils/tab-switcher-state.js';
+import { keepPicture } from '../../utils/tab-pictures.js';
 import { _resetToasts } from '../../utils/toast.js';
 
 // The switcher reads its tabs' names from utils/tabs.js, whose real one needs the app's collections.
@@ -50,6 +51,22 @@ afterEach(() => {
   act(() => setTabsOpen(false)); cleanup(); _resetToasts();
   delete (/** @type {any} */ (Element.prototype).animate);
   moving = []; frames = []; app = null; vi.unstubAllGlobals();
+});
+
+it('a card that leaves the screen keeps its picture; past a dozen of them the one drawn first gives it up', async () => {
+  const ids = 'abcdefghijklmnop';
+  /** @type {any} */ let seen = null;
+  vi.stubGlobal('IntersectionObserver', class { constructor(/** @type {any} */ f) { seen = f; } observe() {} disconnect() {} });
+  [...ids].forEach((id) => keepPicture({ id, screen: 'letter', letterId: id }, { w: 412, h: 915, html: '' }, ''));
+  render(<Tabs ids={ids} />); act(() => setTabsOpen(true)); await settled();
+  const cards = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.tab-tile')]);
+  const drawn = () => cards.filter((c) => c.querySelector('.has-picture')).map((c) => c.dataset.tab).join('');
+  const on = (/** @type {string} */ now) => act(() => seen(cards.map((target) => ({ target, isIntersecting: now.includes(String(target.dataset.tab)) }))));
+  on('abcd'); expect(drawn()).toBe('abcd');
+  on('efgh'); expect(drawn()).toBe('abcdefgh');
+  on('ijkl'); on('mnop'); expect(drawn()).toBe(ids);
+  on('p'); expect(drawn()).toBe('defghijklmnop');
+  on('abcd'); expect(drawn()).toBe(ids);
 });
 
 it('two tabs on the same page: their buttons say which', async () => {
