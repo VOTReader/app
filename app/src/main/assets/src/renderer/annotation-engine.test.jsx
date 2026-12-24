@@ -964,13 +964,23 @@ describe('RC.13 one highlight, one box; the note icon stays with its word', () =
     expect(container.textContent).toBe(TEXT);
   });
 
+  it('React path: the phrase\u2019s closing punctuation stands before the icon; the text is unchanged', () => {
+    store.k = [ann({ id: 'g', color: 'green', start: 5, end: 10, created: 2 }), ann({ id: 'h', color: 'blue', start: 12, end: 19, created: 3 })];   // "short", "Timothy"
+    window.NoteStore._notes.g = { groupId: 'g', body: 'memo' };
+    window.NoteStore._notes.h = { groupId: 'h', body: 'memo' };
+    const { container } = render(<HighlightableText text={TEXT} hlKey="k" />);
+    expect([...container.querySelectorAll('.hl-keep')].map((k) => k.textContent)).toEqual(['short,', 'Timothy,']);
+    expect(marks(container, 'g').map((m) => m.textContent)).toEqual(['short']);
+    expect(container.textContent).toBe(TEXT);
+  });
+
   it('React path: a one-word highlight goes into the wrapper whole', () => {
     store.k = [ann({ id: 'g', color: 'green', start: 12, end: 19, created: 2 })];   // "Timothy"
     window.NoteStore._notes.g = { groupId: 'g', body: 'memo' };
     const { container } = render(<HighlightableText text={TEXT} hlKey="k" />);
     const keep = container.querySelector('.hl-keep');
-    expect(keep.textContent).toBe('Timothy');
-    expect(marks(container, 'g').length).toBe(1);
+    expect(keep.textContent).toBe('Timothy,');   // with the comma that closes it, before the icon
+    expect(marks(container, 'g').map((m) => m.textContent)).toEqual(['Timothy']);
   });
 
   it('letters path: applyNoteIcons wraps the last word and the icon, again and again without nesting', () => {
@@ -1216,17 +1226,26 @@ describe('annotation-engine branch edges (tests-7 item 11)', () => {
     expect(annDomSig(bare)).not.toBe(annDomSig([{ id: 'x', start: 0, end: 1, groupId: 'g', kind: 'squiggle' }]));
   });
 
-  it('findNoteIconInsertionPoint: no hl container -> afterMark; boundary at end -> afterMark; mid-word -> beforeNode', () => {
-    document.body.innerHTML = '<p><mark id="m0">noted</mark> tail</p>';
-    expect(findNoteIconInsertionPoint(document.getElementById('m0')).kind).toBe('afterMark');
-
-    document.body.innerHTML = '<div data-hl-key="k"><mark id="m1">noted</mark>word.</div>';
-    expect(findNoteIconInsertionPoint(document.getElementById('m1')).kind).toBe('afterMark');
-
-    document.body.innerHTML = '<div data-hl-key="k"><mark id="m2">noted</mark>word more</div>';
-    const ip = findNoteIconInsertionPoint(document.getElementById('m2'));
-    expect(ip.kind).toBe('beforeNode');
-    expect(ip.node.nodeValue).toBe('more'); // split lands just past the space
+  it('findNoteIconInsertionPoint: after the mark, its word and the word\u2019s closing punctuation, never past a line or into a footnote', () => {
+    /** @type {(html: string) => string} what stands before the icon's place, after the mark */
+    const past = (html) => {
+      document.body.innerHTML = html;
+      const mark = document.getElementById('m');
+      const at = findNoteIconInsertionPoint(mark);
+      if (at === mark) return '';
+      const r = document.createRange(); r.setStartAfter(mark); r.setEndAfter(at);
+      return r.toString();
+    };
+    const line = (/** @type {string} */ rest) => '<div data-hl-key="k">So <mark id="m">among men</mark>' + rest + '</div>';
+    expect(past('<p><mark id="m">noted</mark>, tail</p>')).toBe('');   // no container
+    expect(past(line(' and more'))).toBe('');
+    expect(past(line('. Then'))).toBe('.');
+    expect(past(line('.\u201d Then'))).toBe('.\u201d');
+    expect(past(line('kind, more'))).toBe('kind,');                      // an old mark that ends inside a word
+    expect(past(line('<em>.</em> Then'))).toBe('.');
+    expect(past(line('.<sup class="fn-ref">3</sup> Then'))).toBe('.');
+    expect(past(line('<br>Then'))).toBe('');
+    expect(past('<div data-hl-key="k"><div><mark id="m">captive</mark></div><div>That day</div></div>')).toBe('');
   });
 
   it('applyNoteIcons: two groups ending together badge into one icon that opens the multi sheet', () => {

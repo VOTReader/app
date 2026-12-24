@@ -6,7 +6,7 @@
    Exposed:
      snapRangeToWords(text,start,end) → {start,end}
      HighlightableText(props)         → React component (Bible/study verses)
-     findNoteIconInsertionPoint(mark) → insertion descriptor
+     findNoteIconInsertionPoint(mark) → the node the icon goes after
      applyNoteIcons()                 → void (DOM mutation)
      applyActiveNoteState()           → void (DOM mutation)
      applyDOMHighlights()             → void (DOM mutation)
@@ -33,7 +33,7 @@
    internal to the renderer, so it stays a real import. */
 import { resolveAnchor } from './anchor-resolve.js';
 import { isWordChar } from './word-char.js';
-import { chromeAwareView, refindRange } from './anchor-view.js';
+import { ANNOTATION_CHROME, chromeAwareView, refindRange } from './anchor-view.js';
 import { makeIconButton, iconButtonProps, iconPoint } from './icon-button.js';
 import { annVisible, annAbove } from './mark-overlap.js';
 
@@ -108,11 +108,7 @@ export function snapRangeToWords(text, start, end, boundaries) {
 export function blockBoundaryOffsets(container) {
   const set = new Set();
   if (!container || container.nodeType !== 1) return set;
-  const isBlock = (el) => {
-    const t = el.tagName;
-    return t === 'DIV' || t === 'P' || t === 'LI' || t === 'BLOCKQUOTE' ||
-      t === 'H1' || t === 'H2' || t === 'H3' || t === 'H4' || t === 'H5' || t === 'H6';
-  };
+  const isBlock = (el) => /^(DIV|P|LI|BLOCKQUOTE|H\d)$/.test(el.tagName);
   let off = 0;
   const walk = (node) => {
     for (let child = node.firstChild; child; child = child.nextSibling) {
@@ -421,10 +417,15 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
       if (isWordChar(lastCh) && isWordChar(nextCh)) seg.noBreakAfter = true;
     }
   });
+  // The close of a noted phrase ("man" + ".") goes before its icon, as findNoteIconInsertionPoint has it in the letters.
+  const closeAfter = (/** @type {number} */ idx) => {
+    const next = noteIconsBySeg.has(idx) && segments[idx + 1];
+    return next && !next.active.length ? /^[.,;:!?…)\]"”’]*/.exec(text.slice(next.start, next.end))[0] : '';
+  };
   return (
     <span data-hl-key={hlKey}>
       {segments.map((seg, segIdx) => {
-        const segText = text.slice(seg.start, seg.end);
+        const segText = text.slice(seg.start + closeAfter(segIdx - 1).length, seg.end);
         if (seg.active.length === 0) {
           // Plain text — wrap in a span only if we need the no-break-after marker.
           if (seg.noBreakAfter) {
@@ -472,6 +473,7 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
         const keep = (
           <span key={'k' + segIdx} className="hl-keep">
             {cut > 0 ? marksFor(segText.slice(cut), 't', false, true) : marksFor(segText, '', false, false)}
+            {closeAfter(segIdx)}
             {renderNoteIcon(segIdx, ni, hlKey)}
           </span>
         );
@@ -484,28 +486,23 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
 /* ═══════════════════════════════════════════════════════════════
    DOM-BASED HIGHLIGHT OVERLAY (unchanged — imperative DOM mutation)
 ═══════════════════════════════════════════════════════════════ */
+/* The node a note's icon goes right after: the mark, or the last text of the word it ends in with the word's closing
+   punctuation, so the icon stands after "men." and not between the word and its period (as icon-placement.js does for
+   links). Never into the next line, a footnote's bubble or another icon. */
 export function findNoteIconInsertionPoint(mark) {
   const container = mark.closest('[data-hl-key]');
-  if (!container) return { kind: 'afterMark' };
-  const boundaryRx = /[\s.,;:!?)\]}”’—-]/;
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
-  let pastMark = false;
-  while (walker.nextNode()) {
-    const tn = /** @type {Text} */ (walker.currentNode);
-    if (mark.contains(tn)) { pastMark = true; continue; }
-    if (!pastMark) continue;
-    const text = tn.nodeValue;
-    if (text.length === 0) continue;
-    if (boundaryRx.test(text[0])) return { kind: 'afterMark' };
-    const m = text.match(boundaryRx);
-    if (m) {
-      const splitAt = m.index + 1;
-      if (splitAt >= text.length) return { kind: 'afterMark' };
-      const tail = tn.splitText(splitAt);
-      return { kind: 'beforeNode', node: tail };
-    }
+  let after = mark;
+  if (!container || /\s$/.test(mark.textContent) || blockBoundaryOffsets(container).has(_markCharEnd(mark))) return after;
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  walker.currentNode = mark;
+  let tn;
+  while ((tn = /** @type {Text} */ (walker.nextNode()))) {
+    if (mark.contains(tn)) continue;
+    const n = tn.parentElement.closest(ANNOTATION_CHROME) ? 0 : /^[^\s.,;:!?…)\]"”’—-]*[.,;:!?…)\]"”’]*/.exec(tn.data)[0].length;
+    if (n) after = tn;
+    if (n < tn.length) { if (n) tn.splitText(n); break; }
   }
-  return { kind: 'afterMark' };
+  return after;
 }
 
 /* Char offset from container start to position immediately AFTER a mark. */
@@ -589,21 +586,7 @@ export function applyNoteIcons() {
       var p = iconPoint(icon);
       _openIcon(p.x, p.y);
     });
-    const ip = primary.ip;
-    const ipUsable = ip.kind === 'beforeNode' && ip.node && ip.node.parentNode
-      && container && container.contains(ip.node);
-    if (ipUsable) {
-      const prev = ip.node.previousSibling;
-      if (prev && prev.nodeType === 3 && / $/.test(prev.nodeValue)) {
-        prev.nodeValue = prev.nodeValue.replace(/ $/, '');
-        ip.node.nodeValue = ' ' + ip.node.nodeValue;
-      }
-      ip.node.parentNode.insertBefore(icon, ip.node);
-    } else if (primary.mark.parentNode && primary.mark.nextSibling) {
-      primary.mark.parentNode.insertBefore(icon, primary.mark.nextSibling);
-    } else if (primary.mark.parentNode) {
-      primary.mark.parentNode.appendChild(icon);
-    }
+    if (primary.ip.parentNode) primary.ip.parentNode.insertBefore(icon, primary.ip.nextSibling);
     keepWithWord(icon, container);
   });
 }
