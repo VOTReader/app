@@ -385,6 +385,7 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     cleanup();
     renderHome({ history: [john], onContinue });   // the page it was opened from is gone from the History
     expect(document.querySelector('.home-now').textContent).toContain('John 3');
+    expect(continueEntry([john, { ...john, chapterNum: 2 }]), 'looks and nothing else: the newest').toBe(john);
   });
 
   it('says what is left, from the read tracker\'s own record', () => {

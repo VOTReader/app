@@ -72,18 +72,16 @@ afterEach(() => {
 });
 
 describe('Library "open the text" on a study recording', () => {
-  it('opens the study chapter at once, without the corpus: navigateToLink study-letter + the reading dot', () => {
+  it('opens the study chapter at once, without the corpus: navigateToLink study-letter, as a look', () => {
     const p = makeRoutes();
     window.__openAudioText({ key: 'study:purity-ch1', title: 'Chapter 1', sub: 'Purity - Bible/Letter Study' });
     expect(p.navigateToLink).toHaveBeenCalledTimes(1);
     expect(p.navigateToLink).toHaveBeenCalledWith(
       { type: 'study-letter', studyId: 'purity', studyChapterId: 'purity-ch1' },
-      { sourceLetterTitle: 'Listen', silent: true },
+      { sourceLetterTitle: 'Listen', silent: true, midway: true },
     );
-    // Same tracking as selectStudyChapter (an index open) and the History arm:
-    // a Library open must not be distinguishable to the reading dot.
-    expect(p.setActiveReadKey).toHaveBeenCalledTimes(1);
-    expect(p.setActiveReadKey.mock.calls[0][0]).toBe('bible-study-purity');
+    // The page he was reading keeps the reading dot; use-reading-position-nav.js moves it once the look is reading.
+    expect(p.setActiveReadKey).not.toHaveBeenCalled();
     // The letter path's setters are not touched: the route owns the study state.
     expect(p.setLetterId).not.toHaveBeenCalled();
     expect(p.setScreen).not.toHaveBeenCalled();
@@ -101,7 +99,7 @@ describe('Library "open the text" on a study recording', () => {
     window.__openAudioText({ key: 'bible-brm-kjv:john', partLabel: 'Chapter 3' });
     expect(p.navigateToLink).toHaveBeenCalledWith(
       { type: 'bible', bookId: 'john', chapter: 3 },
-      { sourceLetterTitle: 'Listen', silent: true },
+      { sourceLetterTitle: 'Listen', silent: true, midway: true },
     );
   });
 });

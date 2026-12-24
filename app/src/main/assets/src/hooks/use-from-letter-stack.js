@@ -182,9 +182,9 @@ export function useFromLetterStack({
   // async, so a stale closure would pop the wrong entry.
   const fromLetterRef = useRefMirror(fromLetterStack);
 
-  // midway: he left the page in the middle of reading it (aside, below).
+  // midway: he left the page in the middle of reading it, or it was only looked at itself (aside, below).
   const pushFromLetter = (pushed) => {
-    const entry = midPage({ screen, bookId, chapterNum, letterId, studyId, studyChapterId }) ? { ...pushed, midway: true } : pushed;
+    const entry = aside || midPage({ screen, bookId, chapterNum, letterId, studyId, studyChapterId }) ? { ...pushed, midway: true } : pushed;
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
   };
 

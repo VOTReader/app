@@ -123,6 +123,18 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
     col.innerHTML = '';
   });
 
+  it('a link followed on a page only looked at opens one more look, though that page ends on the screen', () => {
+    /** @type {any} */ (globalThis).__scrollEl = col;
+    const letter = { screen: 'vot-letter', letterId: 'the-wide-path' }, proverbs = { screen: 'bible-ch', bookId: 'proverbs', chapterNum: 3 };
+    const h = setup(john);
+    act(() => { h.result.current.pushFromLetter(entry({ destSnapshot: letter })); h.rerender(letter); });
+    col.innerHTML = '<div class="reading-end"></div>';
+    act(() => { h.result.current.pushFromLetter(entry({ destSnapshot: proverbs })); h.rerender(proverbs); });
+    expect(h.result.current.fromLetterStack.map((e) => !!e.midway)).toEqual([true, true]);
+    expect(h.result.current.aside).toBe(true);
+    col.innerHTML = '';
+  });
+
   it('a look that lasts three minutes on the screen is reading, and time in the background is not', () => {
     vi.useFakeTimers();
     const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');

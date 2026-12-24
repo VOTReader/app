@@ -402,9 +402,10 @@ describe('screen-routes — the Listening Library returns to its actual origin',
       sourceScreen: 'audio-library',
       sourceLetterTitle: 'Listen',
       destSnapshot: { screen: 'vot-one-letter', letterId: 'wide-path' },
-      silent: true,
+      silent: true, midway: true,
     });
     expect(props.setScreen).toHaveBeenCalledWith('vot-one-letter');
+    expect(props.setActiveReadKey).not.toHaveBeenCalled();   // a look: the reading dot stays
   });
 
   it('a Bible-edition track jumps to the PLAYING chapter through navigateToLink (2026-08-09 desk-title jump)', () => {
@@ -412,7 +413,7 @@ describe('screen-routes — the Listening Library returns to its actual origin',
     window.__openAudioText({ key: 'bible-brm-kjv:jeremiah', partLabel: 'Chapter 46' });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { type: 'bible', bookId: 'jeremiah', chapter: 46 },
-      { sourceLetterTitle: 'Listen', silent: true }
+      { sourceLetterTitle: 'Listen', silent: true, midway: true }
     );
     // The letter machinery must not fire for a Bible destination.
     expect(props.pushFromLetter).not.toHaveBeenCalled();
@@ -424,7 +425,7 @@ describe('screen-routes — the Listening Library returns to its actual origin',
     window.__openAudioText({ key: 'bible-wop-nkjv:matthew', partLabel: null });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { type: 'bible', bookId: 'matthew-plain', chapter: 1 },
-      { sourceLetterTitle: 'Listen', silent: true }
+      { sourceLetterTitle: 'Listen', silent: true, midway: true }
     );
   });
 

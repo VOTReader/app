@@ -661,12 +661,14 @@ export function buildScreenRoutes({
   // Corbin 2026-10-05: "Get rid of back to listening library pill, listening library is not a true screen". Text
   // opened from a Listening Library screen (or the desk over one) pushes a `silent` entry: no pill, but hardware
   // Back still returns to the shelf it came from (backActive, the History arm's rule). Songs and other pages keep theirs.
-  const _openAudioText = (track, sourceScreen) => {
+  // look: the words of what he hears, opened from the player or a song. The page he was reading stays the one Continue
+  // names (use-from-letter-stack, aside). A recording's words picked in a list on Listen are a page picked to read.
+  const _openAudioText = (track, sourceScreen, look = false) => {
     const fromTitle = _audioTextFrom(sourceScreen);
     // Home too (listen.html / readers.html r-listen): the bar's own back and Home already go there, so no pill.
     const silent = sourceScreen === 'home'
       || (sourceScreen !== SONGS_SCREEN && typeof sourceScreen === 'string' && sourceScreen.indexOf('audio-library') === 0);
-    const linkMeta = silent ? { sourceLetterTitle: fromTitle, silent: true } : { sourceLetterTitle: fromTitle };
+    const linkMeta = { sourceLetterTitle: fromTitle, ...(silent ? { silent: true } : null), ...(look ? { midway: true } : null) };
     // textKeyOf (AudioShelf): the track's own key, or for a WTLB compilation the
     // letter under the clock — the same rule hasTextDestination gates the tap on.
     const key = textKeyOf(track) || '';
@@ -691,32 +693,21 @@ export function buildScreenRoutes({
     if (volKey === 'study') {
       const stem = id.match(/^(.+)-ch\d+$/);
       if (!stem) return;   // a key no shipped manifest produces (a saved row from another build): nothing, not a crash
-      const studyId = stem[1];
-      const study = getStudyById(studyId);
-      // Same tracking as selectStudyChapter (an index open) and the History
-      // arm — the reading dot must not tell a Library open apart. slug === id
-      // for every shipped study (pinned); the corpus-resident slug is preferred
-      // exactly as the History arm prefers it.
-      const slug = (study && study.slug) || studyId;
-      setActiveReadKey(studyReadKey(slug), () => setLastReadChapters((prev) => ({ ...prev, [studyReadKey(slug)]: id })));
-      navigateToLink({ type: 'study-letter', studyId, studyChapterId: id }, linkMeta);
+      navigateToLink({ type: 'study-letter', studyId: stem[1], studyChapterId: id }, linkMeta);
       return;
     }
     const collection = COL_BY_KEY.get(volKey);
     if (!collection || !collection.letterScreen) return;
-    // Same wiring as colIdxProps' nav — the reading dot / last-read tracking
-    // must not distinguish a Library open from an index open.
+    // The reading dot moves as the page is there, unless it is a look (use-reading-position-nav.js, the catch-all arm).
     pushFromLetter({
       sourceScreen,
       // Where the pill returns: the screen AND the place on it (a letter or chapter the desk was opened over).
       sourceLetterId: letterId, sourceBookId: bookId, sourceChapterNum: chapterNum,
       sourceStudyId: studyId, sourceStudyChapterId: studyChapterId,
-      sourceLetterTitle: fromTitle,
       destSnapshot: { screen: collection.letterScreen, letterId: id },
-      ...(silent ? { silent: true } : {}),
+      ...linkMeta,
     });
     setLetterId(id);
-    setActiveReadKey('vol:' + volKey, () => setLastReadForVol(volKey, id));
     setScreen(collection.letterScreen);
   };
   /** Read, or heard to its end, on a volume's Listen page: the same marks its contents page and the player's credit
@@ -738,7 +729,7 @@ export function buildScreenRoutes({
   // the closure always carries the CURRENT screen for the back pill.
   // Send feedback, from Settings, About and the ⋯ menu. goAbout keeps the way back; the last setScreen is the one that counts.
   if (!bgDraw) setWriteDoor(() => { goAbout(); setScreen('write'); });
-  if (!bgDraw) window.__openAudioText = (track) => _openAudioText(track, screen);
+  if (!bgDraw) window.__openAudioText = (track) => _openAudioText(track, screen, true);
   // Same bridge shape for the desk's Voice chips: switching Bible edition
   // there has to move settings.bibleAudio too, or every Listen pill elsewhere
   // would keep offering the edition the listener just left. Guarded on the

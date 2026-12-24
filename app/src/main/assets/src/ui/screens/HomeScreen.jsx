@@ -62,9 +62,7 @@ export function continueLabel(entry) {
  *  to its end has nothing left to go on with: the page after it, while that one is `here` too.
  *  @param {any[]} visits @param {(entry: any) => boolean} [here] */
 export function continueEntry(visits, here = () => true) {
-  let i = 0;
-  while (visits[i] && visits[i].aside && visits[i + 1]) i++;
-  const at = visits[i] || null;
+  const at = visits.find((v) => v && !v.aside) || visits[0] || null;
   const next = at && (at.done || (progressOf(at) || {}).done) ? nextVisit(at) : null;
   return next && here(next) ? next : at;
 }

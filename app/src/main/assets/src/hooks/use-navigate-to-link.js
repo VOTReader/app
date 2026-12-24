@@ -265,6 +265,7 @@ export function useNavigateToLink({
       // `silent` suppresses the pill but not the back target — History links
       // are the one pill-less path (agent design; see useFromLetterStack).
       silent: !!(meta && meta.silent),
+      ...(meta && meta.midway ? { midway: true } : null),   // a look, wherever it was opened (use-from-letter-stack, aside)
       sourceSheet: (meta && meta.sourceSheet) || null,   // the verse's sheet it was opened from: Back opens it again
       destSnapshot: destSnapshot
     };
