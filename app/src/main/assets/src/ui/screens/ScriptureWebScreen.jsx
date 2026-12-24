@@ -393,14 +393,17 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   }, [shows, picture, graph, flyTo]);
 
   // the saved spot: the filters and the paths as the reader leaves (the screen goes, or the app
-  // is put away, which on a phone may be the last the page hears)
-  const spotRef = React.useRef(/** @type {any} */ (null));
+  // is put away, which on a phone may be the last the page hears). Filters nobody touched on this visit are not written
+  // over those he had: a door at a verse opens without any.
+  const spotRef = React.useRef(/** @type {any} */ (web.filters));
+  const setHereRef = React.useRef(false);
+  if (spotRef.current !== web.filters) setHereRef.current = true;
   spotRef.current = web.filters;
   const snapRef = React.useRef(journey.snapshot);
   snapRef.current = journey.snapshot;
   React.useEffect(() => {
     const keep = () => {
-      if (modeRef.current !== 'personal' && graph) saveSpot(spotRef.current, snapRef.current());
+      if (modeRef.current !== 'personal' && graph) saveSpot(setHereRef.current ? spotRef.current : (readSavedSpot() || {}).filters, snapRef.current());
     };
     const hidden = () => { if (document.visibilityState === 'hidden') keep(); };
     document.addEventListener('visibilitychange', hidden);
