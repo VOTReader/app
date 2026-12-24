@@ -38,7 +38,7 @@ export const sortLabel = (id, options = SORT_OPTIONS) => (options.find((o) => o.
  */
 export function fittingPlaceholder(full, need, have) {
   if (!full || !(have > 0) || !(need > have + 0.5)) return full;
-  return full.trim().split(/\s+/)[0] || full;
+  return full.trim().split(/[\s,]+/)[0] || full;
 }
 
 /** @type {any} */ let measureCtx = null;

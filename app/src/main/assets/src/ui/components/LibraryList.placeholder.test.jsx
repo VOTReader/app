@@ -16,6 +16,7 @@ describe('fittingPlaceholder', () => {
   it('shows the first word where the whole one would be cut', () => {
     expect(fittingPlaceholder('Search history', 297, 254)).toBe('Search');
     expect(fittingPlaceholder('Search this notebook', 400, 254)).toBe('Search');
+    expect(fittingPlaceholder('Song, letter or songwriter', 400, 254)).toBe('Song');
   });
   it('changes nothing where nothing is laid out or measured', () => {
     expect(fittingPlaceholder('Search history', 0, 0)).toBe('Search history');
