@@ -16,6 +16,7 @@
 import { translationLabel, translationName, translationLang } from '../../data/translations.js';
 import { OfflineEditions, editionBytes, formatEditionBytes } from '../../utils/offline-editions.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { focusPlace } from '../../utils/focus-return.js';
 import { bibleReady, compareEditions, compareParts, compareText, readCompare } from '../../utils/edition-compare.js';
 
 /** @typedef {import('../../utils/edition-compare.js').CompareText} CompareText */
@@ -110,10 +111,24 @@ export function EditionCompare({ cite, nkjv = false }) {
   }, [cite, held, nkjv]);
   const state = seen.cite === cite ? seen : NOTHING;
 
+  // The name he pressed goes as its words come, and a voice and a keyboard were left on nothing: "Reading…", and never the
+  // verse (TalkBack on the S22, 12-23). They stand on the row then; on the name again, when it could not be opened.
+  const boxRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  const pressed = React.useRef('');
+  React.useEffect(() => {
+    const code = pressed.current, on = document.activeElement;
+    if (!code || state.rows[code] === undefined) return;
+    pressed.current = '';
+    const row = boxRef.current && /** @type {HTMLElement | null} */ (boxRef.current.querySelector('[data-ed="' + code + '"]'));
+    if (!row || (on && on !== document.body && on.isConnected)) return;
+    if (row.tagName === 'BUTTON') row.focus({ preventScroll: true }); else focusPlace(row);
+  }, [state.rows]);
+
   /** One edition he tapped: its file is fetched, which leaves it on the device, and its words take its row. @param {string} code */
   const bring = async (code) => {
     const at = /** @type {string} */ (cite);
     const isLive = () => now.current === at;
+    pressed.current = code;
     setSeen((s) => ({ ...s, asked: [...s.asked, code], rows: { ...s.rows, [code]: undefined } }));
     await readCompare(at, compareParts(at), [code], (c, text) => {
       if (text) put(c, text);
@@ -126,7 +141,7 @@ export function EditionCompare({ cite, nkjv = false }) {
   /** Still to be asked for: a row that is its name. @param {string} code */
   const away = (code) => !state.rows[code] && state.missing.includes(code) && !state.asked.includes(code);
   return (
-    <div className="sc-compare" role="group" aria-label="Other translations" aria-busy={state.phase !== 'ready' || state.order.some((c) => state.rows[c] === undefined && !away(c))}>
+    <div ref={boxRef} className="sc-compare" role="group" aria-label="Other translations" aria-busy={state.phase !== 'ready' || state.order.some((c) => state.rows[c] === undefined && !away(c))}>
       {state.phase === 'loading' ? <p className="sc-compare-note">Loading…</p> : null}
       {state.none ? <p className="sc-compare-note">This verse can’t be compared.</p> : null}
       {state.order.map((code, i) => {
@@ -136,7 +151,7 @@ export function EditionCompare({ cite, nkjv = false }) {
           return (
             <React.Fragment key={code}>
               {hint}
-              <button type="button" className="sc-compare-row sc-compare-get" onClick={() => { void bring(code); }}>
+              <button type="button" className="sc-compare-row sc-compare-get" data-ed={code} onClick={() => { void bring(code); }}>
                 <span className="sc-compare-ed">{translationLabel(code)}</span>
                 <span className="sc-compare-name">{translationName(code)}{text === null ? <span className="sc-compare-none">Couldn’t open it. Check your connection, then tap to try again.</span> : null}</span>
               </button>
@@ -146,7 +161,7 @@ export function EditionCompare({ cite, nkjv = false }) {
         return (
           <React.Fragment key={code}>
             {hint}
-            <div className="sc-compare-row">
+            <div className="sc-compare-row" data-ed={code}>
               <span className="sc-compare-ed">{translationLabel(code)}<span className="sr-only">{', ' + translationName(code)}</span></span>
               {text === undefined ? <p className="sc-compare-text sc-compare-wait" role="status">Reading…</p>
                 : text === null ? <p className="sc-compare-text sc-compare-none">Couldn’t open this one</p>

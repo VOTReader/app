@@ -130,6 +130,31 @@ describe('EditionCompare', () => {
     expect([...document.querySelectorAll('.sc-compare-ed')].map((n) => n.firstChild.textContent)).toEqual(['NKJV-R', 'WEB', 'KJV', 'KJV-R', 'HNV']);
   });
 
+  it('a voice and a keyboard stand on the words that came, or on the name again when they did not', async () => {
+    const get = fetch;
+    let down = true;
+    vi.stubGlobal('fetch', vi.fn(async (url) => { if (down && url === editionUrl('hnv')) throw new TypeError('offline'); return get(url); }));
+    render(<EditionCompare cite="Daniel 7:13" />);
+    const row = () => screen.getByRole('button', { name: /Hebrew Names Version/ });
+    await waitFor(() => expect(row()).toBeTruthy());
+    row().focus();
+    fireEvent.click(row());
+    await waitFor(() => expect(document.activeElement).toBe(row()));
+    down = false;
+    fireEvent.click(row());
+    await waitFor(() => expect(screen.getByText('HNV 7:13')).toBeTruthy());
+    expect(document.activeElement).toBe(screen.getByText('HNV 7:13').closest('.sc-compare-row'));
+  });
+
+  it('a reader who went on elsewhere meanwhile is left there', async () => {
+    render(<><button type="button">elsewhere</button><EditionCompare cite="Daniel 7:13" /></>);
+    await waitFor(() => expect(screen.getByRole('button', { name: /Hebrew Names Version/ })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /Hebrew Names Version/ }));
+    screen.getByRole('button', { name: 'elsewhere' }).focus();
+    await waitFor(() => expect(screen.getByText('HNV 7:13')).toBeTruthy());
+    expect(document.activeElement.textContent).toBe('elsewhere');
+  });
+
   it('one that cannot be fetched keeps its name, says so, and is brought by the next tap', async () => {
     const get = fetch;
     let down = true;
