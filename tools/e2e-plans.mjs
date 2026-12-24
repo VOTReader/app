@@ -293,6 +293,8 @@ const CASES = {
     await d.tap('Open tabs'); await sleep(900); await d.tap('History', '.tab-tile-open'); await sleep(700); await d.back(); await sleep(400); await same('back in the first tab: the plan as it was left');
     await d.tap('Footnote 3'); at.top = (await d.where()).top; await d.tap('Read chapter'); await sleep(700); const side = await d.where();
     await d.open('2026-12-22T21:40'); await on('closed on a side trip, it opens on it', { side: true, h1: side.h1 }); await d.back(); await sleep(500); await same('and Back is still the plan');
+    const note = () => d.page.evaluate(() => !!document.querySelector('.note-card.open')); check(await note(), 'with the note it was opened from');
+    await d.back(); await sleep(400); check(!(await note()) && (await d.where()).plan, 'the next Back closes the note');
     await d.back(); await sleep(400); check(!(await d.where()).plan, 'Back again leaves the plan'); await d.root('Read'); check(/Psalm 23|Genesis 5/.test(await page()), 'and Home still has his own reading', (await page()).slice(0, 200));
   },
 
