@@ -4,7 +4,7 @@
    takes on every reading surface: a verse per line, its number and a space,
    footnote digits and icons left out, and the reference on the last line. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, sheetReference, quotedPassage, citedLabel, plainText } from './passage-copy.js';
+import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, editionOf, sheetReference, quotedPassage, citedLabel, plainText } from './passage-copy.js';
 import { readingBlocksIn } from './reading-range.js';
 
 const V37 = 'On the last day, that great day of the feast, YahuShua stood and cried out, saying, “If anyone thirsts, let him come to Me and drink.';
@@ -273,6 +273,20 @@ describe('labels', () => {
     expect(['NKJV-R', 'KJV-R', 'KJV R', 'RVR', 'HNV', 'NKJV'].map(citedLabel)).toEqual(['NKJV', 'KJV', 'KJV', 'RVR', 'HNV', 'NKJV']);
     // the registry the picker, headers and compare read is untouched: they still say NKJV-R
     expect(g.TRANSLATION_OPTIONS.find((/** @type {any} */ o) => o.id === 'rnkjv').label).toBe('NKJV-R');
+  });
+
+  it('a verse the edition does not carry is the NKJV\'s, and is named so; a run names both', () => {
+    g.TRANSLATION_OPTIONS = [...g.TRANSLATION_OPTIONS, { id: 'bsb', label: 'BSB' }];
+    g.StateStore = { get: () => ({ settings: { copyScripture: 'translation', translation: 'bsb' } }) };
+    const tags = () => [['43'], ['44'], ['43', '45'], ['43', '47'], ['44', '45']].map(([a, z]) => translationTag('bible:mark:9:' + a, 'bible:mark:9:' + (z || a)));
+    expect(tags()).toEqual(Array(5).fill(' (BSB)'));   // the edition is not in memory: nothing is known of it
+    g.BIBLE_BSB = { mark: { 9: [43, 45, 47].map((n) => ({ n, text: 'verse ' + n })) } };
+    try {
+      expect(tags()).toEqual([' (BSB)', ' (NKJV)', ' (BSB; 44 NKJV)', ' (BSB; 44, 46 NKJV)', ' (BSB; 44 NKJV)']);
+      expect([editionOf('bible:mark:9:43'), editionOf('bible:mark:9:44')]).toEqual(['bsb', 'nkjv']);
+      expect(passageReference(['bible:mark:9:43', 'bible:mark:9:44'])).toBe('Mark 9:43-44 (BSB; 44 NKJV)');
+      expect(passageReference(['bible:mark:9'])).toBe('Mark 9 (BSB)');
+    } finally { delete g.BIBLE_BSB; }
   });
 
   /* rs1 (S22, 2026-10-22): with the KJV recording loaded the chapter shows its

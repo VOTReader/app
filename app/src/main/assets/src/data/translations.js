@@ -350,6 +350,13 @@ export function editionVerse(bookId, chNum, n, code, dataOf, nkjvText) {
   return _NKJV_OVERLAYS.has(code) && !_blank(nkjvText) ? /** @type {string} */ (nkjvText) : null;
 }
 
+/**
+ * Is this verse the NKJV's, lent to an edition that does not carry it (Mark 9:44 in the BSB)? translateVerse answers so;
+ * the page, Copy and Share say so. False until the edition is in memory.
+ * @param {string} bookId @param {number|string} chNum @param {number} n @param {string} code
+ */
+export const isLentVerse = (bookId, chNum, n, code) => code !== 'nkjv' && isTranslationLoaded(code) && editionVerse(bookId, chNum, n, code, undefined, '-') === null;
+
 // ── Translation display labels ──────────────────────────────────────────
 // The chrome that names the active Bible version (the home "Scriptures of
 // Truth" card, the Scriptures hero eyebrow) must reflect settings.translation,

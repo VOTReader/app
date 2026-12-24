@@ -86,6 +86,17 @@ describe('BibleChapterView — lang on a Spanish edition\'s verses (es1)', () =>
     rerender(view('orig'));
     expect([v().getAttribute('lang'), v().getAttribute('dir')]).toEqual(['he', 'rtl']);
   });
+  it('a verse the edition does not carry stands in the NKJV\'s words and says so, in the page\'s language', () => {
+    globalThis.BIBLE_RVR = { john: { 3: [{ n: 15, text: 'para que todo aquel que en él cree' }] } };
+    const { container, rerender } = render(view('rvr'));
+    const v = () => container.querySelector('#v-16');
+    expect([v().className, v().hasAttribute('lang')]).toEqual(['verse is-lent', false]);
+    globalThis.BIBLE_RVR = { john: { 3: [{ n: 16, text: 'Porque de tal manera' }] } };
+    rerender(view('rvr'));
+    expect([v().className, v().getAttribute('lang')]).toEqual(['verse', 'es']);
+    rerender(view('nkjv'));
+    expect(v().className).toBe('verse');
+  });
   it('leaves English editions to the page\'s own language', () => {
     const { container } = render(view('nkjv'));
     expect(container.querySelector('#v-16').hasAttribute('lang')).toBe(false);

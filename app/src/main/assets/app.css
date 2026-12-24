@@ -2267,6 +2267,8 @@
         vertical-align: super; margin-right: 0.15em; letter-spacing: 0.05em;
         line-height: 1;
       }
+      /* A verse the edition does not carry says whose words stand there. Drawn, so no mark, copy or search counts it. */
+      .is-lent > [data-hl-key]::before { content: 'NKJV'; margin-inline-end: 0.6em; color: var(--label); font-family: var(--font-ui); font-size: max(0.62em, 11px); letter-spacing: var(--track-label); }
       /* rs1: the number ends in a space ("16 ") that must not collapse at the
          end of its gutter box, or Chrome reads "16For" as one word and a
          long-press on a verse's first word takes its number too (S22). */

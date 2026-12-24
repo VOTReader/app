@@ -89,6 +89,7 @@ import { quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
 import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange } from './reading-range.js';
 import { tongueOf } from './book-category.js';
+import { isLentVerse } from '../data/translations.js';
 
 /** The Matthew Study Bible's text is its own (corrected) edition, not a translation Settings picks. */
 const STUDY_TAG = ' (Study Bible)';
@@ -129,20 +130,31 @@ export function passageLabel(firstKey, lastKey) {
     but NOT a window property, so it is read by bare name (translations.js
     translationLabel does the same). Reading it off window found nothing, and
     every quote said NKJV whatever the reader was reading.
-    @param {string} key */
-export function translationTag(key) {
+    A verse the edition does not carry stands on the page in the NKJV's words, and is named so: "Mark 9:44 (NKJV)", and in
+    a run "Mark 9:43-45 (BSB; 44 NKJV)".
+    @param {string} key @param {string} [lastKey] the run's last verse */
+export function translationTag(key, lastKey = key) {
   const p = String(key || '').split(':');
   if (p[0] !== 'bible' || !p[1] || !isTranslatedBook(p[1])) return '';
   if (typeof StateStore === 'undefined' || !StateStore) return '';
-  const code = editionOf(key);
-  if (code === 'orig') return ' (' + tongueOf(p[1]) + ')';   // "John 3:16 (Greek)"
+  const last = lastKey.split(':'), code = pageEdition(key), lent = [];
+  const to = last[2] === p[2] ? Number(last[3]) : 0;
+  for (let n = Number(p[3]); n <= to; n++) if (isLentVerse(p[1], p[2], n, code)) lent.push(n);
+  if (lent.length && lent.length > to - Number(p[3])) return ' (NKJV)';
   const opts = typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) ? TRANSLATION_OPTIONS : [];
   const found = opts.find((o) => o.id === code);
-  return ' (' + (found ? citedLabel(found.label) : 'NKJV') + ')';
+  const name = code === 'orig' ? tongueOf(p[1]) : found ? citedLabel(found.label) : 'NKJV';   // "John 3:16 (Greek)"
+  return ' (' + name + (lent.length ? '; ' + lent.join(', ') + ' NKJV' : '') + ')';
 }
 
-/** The edition a verse on the page is shown in ('kjv'), else the reader's own from Settings. @param {string} key */
+/** The edition a verse's words are from: the page's, or the NKJV where that one has no such verse. @param {string} key */
 export function editionOf(key) {
+  const code = pageEdition(key), p = String(key).split(':');
+  return isLentVerse(p[1], p[2], Number(p[3]), code) ? 'nkjv' : code;
+}
+
+/** The edition the page a verse stands on is shown in ('kjv'), else the reader's own from Settings. @param {string} key */
+function pageEdition(key) {
   let code = null;
   try { const s = typeof StateStore !== 'undefined' && StateStore ? StateStore.get() : null; code = s && s.settings ? s.settings.translation : null; } catch (_e) { code = null; }
   // rs1: the words copied are the ones on the page. While a recording plays, the chapter shows the recording's
@@ -222,7 +234,7 @@ function passageOrigin(keys) {
   });
   if (verses.length) {
     const label = passageLabel(verses[0], verses[verses.length - 1]);
-    return kind === 'study' ? scripture(label, STUDY_TAG, pageTarget(MATTHEW_STUDY_PAGE)) : scripture(label, translationTag(verses[0]), null);
+    return kind === 'study' ? scripture(label, STUDY_TAG, pageTarget(MATTHEW_STUDY_PAGE)) : scripture(label, translationTag(verses[0], verses[verses.length - 1]), null);
   }
   // A whole chapter (a page's own key): "John 7 (NKJV)", "Matthew 5 (Study Bible)".
   if (kind === 'bible') return p.length === 3 ? scripture(_bookmarkSourceLabel(keys[0]), translationTag(keys[0]), null) : none;

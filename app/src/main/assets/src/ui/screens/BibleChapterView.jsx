@@ -12,7 +12,7 @@ import { scrollLandingIntoView, markPlace } from '../../utils/landing-mark.js';
 import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { tapToggle } from '../../utils/tap-guard.js';
 import { bibleHlKey } from '../../utils/hl-keys.js';
-import { translateVerse, loadTranslation, translationLabel, translationLang, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
+import { translateVerse, loadTranslation, translationLabel, translationLang, holdTranslation, isTranslationLoaded, isLentVerse } from '../../data/translations.js';
 import { recordingTranslationFor, textForRecording } from '../../utils/audio-text-edition.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
@@ -341,10 +341,11 @@ export function BibleChapterView(props) {
               const vText = translateVerse(book.id, chapter.num, v, translation);
               // A Spanish, Hebrew or Greek verse says so once its text is on the page (until then translateVerse
               // answers with the English NKJV).
-              const verseLang = translationLang(shownTranslation, vText);
+              const lent = vText === v.text && isLentVerse(book.id, chapter.num, v.n, translation);
+              const verseLang = translationLang(lent ? 'nkjv' : shownTranslation, vText);
               const lines = linesOf(chapterLines, v.n, vText);
               const verse = (
-                <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} className={'verse' + (lines ? ' verse-lines' + (lines.gap ? ' is-stanza' : '') + (lines.title ? ' has-title' : '') : '')}>
+                <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} className={'verse' + (lent ? ' is-lent' : '') + (lines ? ' verse-lines' + (lines.gap ? ' is-stanza' : '') + (lines.title ? ' has-title' : '') : '')}>
                   {/* The space ends the number's word (rs1): "16For" was one word, so a long-press on a verse's
                       first word took its number too. app.css keeps it from collapsing at the end of the gutter
                       box (white-space: pre), where it shows nothing. */}
