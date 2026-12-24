@@ -1224,6 +1224,31 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     } finally { vi.useRealTimers(); }
   });
 
+  it('left within a beat of a key: nothing is written down after that, and an entry deleted later stays deleted', async () => {
+    const leaveAndDelete = async (/** @type {any} */ entry, /** @type {() => void} */ key) => {
+      const { unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+      try {
+        JournalStore.whenSaved = () => Promise.resolve(true);
+        key();
+        unmount();
+        const kept = JournalStore.get(entry.id);
+        await act(async () => { vi.advanceTimersByTime(2000); await Promise.resolve(); await Promise.resolve(); });
+        if (kept) JournalStore.remove(entry.id);
+        restoreJournalDrafts();
+        expect(JournalStore.get(entry.id)).toBeFalsy();
+        return kept;
+      } finally { vi.useRealTimers(); }
+    };
+    const type = (/** @type {string} */ value) => () => { fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value } }); };
+    const written = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
+    expect((await leaveAndDelete(written, type('the last words'))).blocks[0].text).toBe('the last words');
+    // One with only the title it was given goes on leaving, and stays gone.
+    const given = JournalStore.add({ title: 'Morning of day 3', blocks: [JournalHelpers.newBlock('p')] });
+    localStorage.setItem('vot-journal-new-entry-stats', given.id);
+    expect(await leaveAndDelete(given, () => { type('x')(); type('')(); })).toBeFalsy();
+  });
+
   // id-datasafe 76: before the store loads (or while writes are fenced) a save is only queued,
   // and whenSaved answers true for an older write: the chip must keep 'Saving…' until it settles.
   it("keeps 'Saving…' while the store has not loaded or is fenced, then says 'Saved'", async () => {
