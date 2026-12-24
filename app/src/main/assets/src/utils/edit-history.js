@@ -35,12 +35,14 @@ function oneText(a, b) {
   return f.length === 1 ? { at: b.blocks[i].id + ':' + f[0], was: a.blocks[i][f[0]] || '', is: b.blocks[i][f[0]] || '' } : null;
 }
 
-/** A state with the part `next` holds at `i`, below the part it stands below there; last of all, with the line under it.
+/** A state with the part `next` holds at `i`, below the part it stands below there; last of all, with an empty line under it to
+ *  write on. Words that stand under it in `next` stay there: in this state they were deleted, or joined to the text above.
  *  @param {EntryState} state @param {EntryState} next @param {number} i @returns {EntryState} */
 function withPart(state, next, i) {
   const has = (/** @type {any} */ b) => state.blocks.some((x) => x.id === b.id);
   const above = next.blocks.slice(0, i).reverse().find(has), at = above ? state.blocks.findIndex((x) => x.id === above.id) + 1 : 0;
-  const put = next.blocks.slice(i, at === state.blocks.length ? i + 2 : i + 1).filter((b) => !has(b));
+  const put = [next.blocks[i]], line = next.blocks[i + 1];
+  if (at === state.blocks.length) put.push(line && line.type === 'p' && !(line.text || '').trim() && !has(line) ? line : { id: put[0].id + '_l', type: 'p', text: '' });
   return { title: state.title, blocks: [...state.blocks.slice(0, at), ...put, ...state.blocks.slice(at)] };
 }
 

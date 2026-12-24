@@ -39,6 +39,24 @@ describe('edit-history', () => {
     expect(h.now.blocks.map((b) => b.text || b.id), 'and Undo takes the photo out as a step of its own').toEqual(['one']);
   });
 
+  /* review of batch 50: the photo came back in the joined entry with the old paragraph under it, so its words stood there twice. */
+  it('words joined to the text above, deleted or moved in the steps ahead do not come along with such a photo', () => {
+    const A = p('a', 'Alpha.'), B = p('b', 'Beta.'), photo = { id: 'ph', type: 'image' };
+    const redo = (first, ahead, now = [first[0], photo, ...first.slice(1)]) => {
+      const h = newHistory(at('', ...first));
+      recordEdit(h, at('', ...ahead), 5000);
+      stepEdit(h, -1);
+      recordEdit(h, at('', ...now), 10000, 'ph');
+      const is = stepEdit(h, 1).blocks;
+      expect(new Set(is.map((b) => b.id)).size, 'every part has its own id').toBe(is.length);
+      return is.map((b) => b.text ?? b.id);
+    };
+    expect(redo([A, B], [p('a', 'Alpha.Beta.')]), 'joined').toEqual(['Alpha.Beta.', 'ph', '']);
+    expect(redo([A, B], [A]), 'deleted').toEqual(['Alpha.', 'ph', '']);
+    expect(redo([A, B], [B, A]), 'moved').toEqual(['Beta.', 'Alpha.', 'ph', '']);
+    expect(redo([A, p('e', '')], [A], [A, photo, p('e', '')]), 'an empty line under it is where the writing goes on').toEqual(['Alpha.', 'ph', '']);
+  });
+
   it('who writes without a pause gets steps of about a line, never cut inside a word', () => {
     const words = 'He was there before I was awake and He will be there when I sleep again '.repeat(4);
     const h = newHistory(at('', p('a', ''))), clock = { t: 0 };
