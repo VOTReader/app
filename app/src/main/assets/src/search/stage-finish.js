@@ -21,7 +21,7 @@ const CLOSE_SHARE = 0.75;
 /** Cut, land and mark the results. @param {any} ctx */
 export async function finishResults(ctx) {
   const { out, idOf, limit, p, phraseToks, filtered, run, typedTokens, typedContent, keyword, frame, STOP, S, runAt, nearOf, alignHeld, sem, named,
-    admittedDocs, landedByTitle, titleTop, byWords, allowed, fresh, readInKjv, ownShare, termMask, maskOwn, spent, pause } = ctx;
+    admittedDocs, landedByTitle, titleTop, byWords, allowed, fresh, readInKjv, ownShare, termMask, maskOwn, says, spent, pause } = ctx;
   const { runIds, storeSpan, storeRunAt, tokenPlace, meaningLanding, docTokens, reprintSecond, isStopTerm, passageQuery, docFreq, eachWording,
     REPRINT_REACH, BEST_SHOWN, RUN_MIN, TWIN_SEP } = ctx.eng;
   // And in all: an original originalsFirst brought in from outside the results (or the model's best text) was one
@@ -116,6 +116,9 @@ export async function finishResults(ctx) {
       if (c !== undefined) /** @type {any} */ (out[r]).meaning = c;
     }
   }
+
+  // which results say the typed words in a row, for the lists to keep to them (2026-12-23)
+  if (says) for (const e of out) if (says(idOf.get(e) || '')) /** @type {any} */ (e).says = true;
 
   /* CLOSE MATCHES (sr13, 2026-10-15). Book order lists the results in reading order, and most of a passage
      search's results hold a word or two of it: "I am The Lord and I do not change" found 1,344 texts, and Book

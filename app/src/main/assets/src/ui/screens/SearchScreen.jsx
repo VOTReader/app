@@ -82,6 +82,8 @@ const SUGGEST_UP_TO = 40;
    settings starts from it; what was opened in it is srch-memory's (bundle-d). */
 /** How long the keys rest before an app update may reload the page. */
 const KEYS_REST_MS = 1500;
+/** The kind that is the texts saying the typed words in a row. */
+const SAYS = 'says';
 /** How long the typing rests before a page says it found nothing. */
 const NOTHING_RESTS_MS = 600;
 /** Of a late model's texts, the first ones looked at for any the shown list lacks. */
@@ -613,21 +615,18 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const list = got.list.length ? got.list : mine;
 
   /* WHAT ALL SHOWS (search/page-order.js), one card a text: a Holy Days entry reprints its letter word for word, and both
-     took a place among the first. A reprint of another standing whose shown passage is the card's folds under it, "Also in
-     …" (srch-reprints.js, search200 UX B10 2); a copy the fold cannot read (the same name and opening) is left out. Under a
-     tab that lacks a typed word the other side's first texts follow. */
+     took a place among the first. A reprint of another standing whose shown passage is the card's, or a copy of its text,
+     folds under it, "Also in …" (srch-reprints.js, search200 UX B10 2). Under a tab that lacks a typed word the other
+     side's first texts follow. */
+  const fold = (/** @type {any[]} */ entries, /** @type {number} */ take) => foldReprints(entries, (e) => cardPassage(e, state.terms, state.stopTyped), state.terms,
+    { take, reach: 30, keeps: (e) => !!e.doc.title && passageKey(e.doc.title) === passageKey(answered) });
   const lacked = /** @type {string[]} */ ((tab !== 'here' && !(tab === 'scriptures' && searchKind === 'named-passage') && state.lacks && state.lacks[tab]) || []);
   const sides = React.useMemo(() => {
     if (!state.results.length || (tab !== 'all' && mine.length && !lacked.length)) return [];
     return pageSides(state, 'all').filter((s) => s.side !== tab).map((s) => {
       const shown = tab === 'all' ? s.shown : Math.min(OTHER_SHOWN, s.shown);
       if (s.side !== 'volumes') return { ...s, cards: s.entries.slice(0, shown).map((entry) => ({ entry, also: /** @type {any[]} */ ([]) })) };
-      const had = new Set();
-      const name = passageKey(answered);
-      return { ...s, cards: foldReprints(s.entries, (e) => cardPassage(e, state.terms, state.stopTyped), state.terms, {
-        take: shown, reach: 30, keeps: (e) => !!e.doc.title && passageKey(e.doc.title) === name,
-        skip: (r) => { const k = (r.doc.title || r.doc.ref || '') + '|' + String(r.doc.text || '').slice(0, 80); return had.has(k) || !had.add(k); },
-      }) };
+      return { ...s, cards: fold(s.entries, shown) };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `mine` and `lacked` are the state's, by the tab.
   }, [state, tab]);
@@ -639,10 +638,17 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   }, [state.late, state.results, sides, tab]);
 
   /* A TAB'S OWN LIST: every text of it, best first or in book order, ten at a time. The Volumes narrow further by the kind
-     of text. Book order on a passage search (sr13: "I am The Lord and I do not change" opened on Genesis 4:9) lists the
-     close matches first, the engine's `close` marks, and the rest behind one line. */
+     of text; both sides keep to the texts that say the typed words in a row ("living water" is in 15 of the 341 texts
+     with one of its words). Best first, the Volumes fold their reprints as All does. Book order on a passage search (sr13:
+     "I am The Lord and I do not change" opened on Genesis 4:9) lists the close matches first, the engine's `close`
+     marks, and the rest behind one line. */
   const kinds = tab === 'volumes' && list.length > PAGE ? kindsOf(list) : [];
-  const picked = kinds.some((k) => k.id === kind) ? list.filter((e) => e.doc.kind === kind) : list;
+  const says = tab !== 'all' && words && !state.asked && list.length > PAGE ? list.filter((/** @type {any} */ e) => e.says) : [];
+  if (says.length && says.length < list.length) kinds.unshift({ id: SAYS, label: 'Exact words', n: says.length });
+  const picked = !kinds.some((k) => k.id === kind) ? list : kind === SAYS ? says : list.filter((e) => e.doc.kind === kind);
+  const cards = React.useMemo(() => (tab === 'volumes' && !bookOrder && (!kind || kind === SAYS) ? fold(picked, picked.length) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `picked` is the list and its kind.
+    [list, kind, tab, bookOrder]);
   const books = React.useMemo(() => {
     if (!bookOrder) return null;
     const own = picked.filter((e) => e.doc.kind !== 'passage');   // (its verses are in the list)
@@ -1002,7 +1008,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
                 ))}
               </div>
             ) : null}
-            {!books ? <PagedList key={listKey(listMemo) + kind} entries={picked} memo={listMemo} slot={'page|' + tab + kind} card={card(tab, listCard)} /> : (
+            {!books ? <PagedList key={listKey(listMemo) + kind} entries={cards || picked} memo={listMemo} slot={'page|' + tab + kind}
+              card={cards ? (c, i) => card(tab, c.also.length ? { ...listCard, also: c.also } : listCard)(c.entry, i) : card(tab, listCard)} /> : (
               <>
                 {inBooks(books.close, 'book')}
                 {!books.looseCount ? null : showLoose ? (

@@ -112,6 +112,9 @@ export async function rankWords(ctx) {
     scoreMap[id] *= PHRASE_BOOST;
     if (!keyword ? !REPRINT_KINDS.has(d.kind) : typedTokens.length >= RUN_MIN && d.kind !== 'answers') scoreMap[id] *= ORIGINAL_BOOST;
   };
+  /** Whether a text says the typed words in a row, once every text that may has been read: of two words so common that the
+      pass below reads only its best, the store is asked (none said when they are commoner than it reads). @type {((id: string) => boolean)|null} */
+  let says = holders ? (id) => holders.has(id) : null;
   /** The holders the passes below did not read: boosted where they rank (a text the words did not find is no result). */
   const restOfRun = () => {
     if (!holders) return;
@@ -147,6 +150,10 @@ export async function rankWords(ctx) {
       if (near >= 0.9 && !keyword && !REPRINT_KINDS.has(d.kind)) scoreMap[id] *= ORIGINAL_BOOST;
     }
     restOfRun();
+    if (!holders) {
+      const all = cands.length < PHRASE_CANDIDATES ? null : runHolders(typedTokens, 2);
+      if (all || cands.length < PHRASE_CANDIDATES) says = (id) => (all ? all.has(id) : id in runAt);
+    }
     // a verse past the candidates holding the run with His name printed holds the typed run too
     if (typedPrinted && typedTokens.length >= RUN_MIN) {
       const inCands = new Set(cands);
@@ -342,6 +349,6 @@ export async function rankWords(ctx) {
       if (!literalHit[rankedIds[i]]) scoreMap[rankedIds[i]] *= SYNONYM_DEMOTION;
     }
   }
-  Object.assign(ctx, { rankedIds, typedTokens, typedNum, STOP, fixedTo, nearOf, runAt, heldWhole, run, ownShare, readInKjv, pool, maskOwn, titleScore });
+  Object.assign(ctx, { rankedIds, typedTokens, typedNum, STOP, fixedTo, nearOf, runAt, says, heldWhole, run, ownShare, readInKjv, pool, maskOwn, titleScore });
   return null;
 }

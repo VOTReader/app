@@ -14,7 +14,7 @@
    the original. Standing is REPRINT_TIER, the engine's own ORIGINAL_TIER order:
    a letter or a verse is an original, then an entry (WTLB, Blessed), then a
    Holy Day, a Bible study, an Answers topic. Two originals of one standing never
-   fold (two letters, a letter and the verse it quotes), and nor does a title
+   fold (two letters, a letter and the verse it quotes) unless one is the other's copy, by name and first words, and nor does a title
    hit or a kind the table does not name; two compilations (two Answers topics)
    do, both reprinting one original. A text whose own name was typed whole keeps its place, the original in
    its "Also in" row ("peace" is the entry called Peace, 2026-12-23). Pure.
@@ -62,6 +62,9 @@ export function samePassage(a, b, terms) {
   return best >= need && x.slice(end - best, end).some(isTyped);
 }
 
+/** A text's name and first words: alike, the two are copies of one text (a Holy Days entry is its letter). @param {any} entry */
+const opening = ({ doc }) => (doc.title || doc.ref || '') + '|' + String(doc.text || '').slice(0, 80);
+
 /** @param {any} entry */
 const tierOf = (entry) => {
   const k = entry && entry.doc && entry.doc.kind;
@@ -73,10 +76,9 @@ const tierOf = (entry) => {
  * @param {any[]} results the engine's results, best first
  * @param {(entry: any) => string} passageOf the passage a hit's card shows ('' when it cannot say)
  * @param {string[]} terms the typed words
- * @param {{ take?: number, reach?: number, keeps?: (entry: any) => boolean, skip?: (entry: any, cards: {entry: any, also: any[]}[]) => boolean }} [opts]
+ * @param {{ take?: number, reach?: number, keeps?: (entry: any) => boolean }} [opts]
  *   take: how many cards; reach: how far down the list a card's reprints are looked for (the
- *   cards themselves fill from the whole list, past a skipped copy); keeps: a card no original takes the place of;
- *   skip: a hit to leave out (the screen's one-card-per-text rule for a same-standing copy).
+ *   cards themselves fill from the whole list); keeps: a card no original takes the place of.
  * @returns {{ entry: any, also: any[] }[]}
  */
 export function foldReprints(results, passageOf, terms, opts = {}) {
@@ -92,7 +94,7 @@ export function foldReprints(results, passageOf, terms, opts = {}) {
     const t = i >= reach ? undefined : tierOf(r);
     const home = t === undefined ? null : cards.find((c) => {
       const ct = tierOf(c.entry);
-      return ct !== undefined && (ct !== t || t >= COMPILED) && samePassage(passage(c.entry), passage(r), terms);
+      return ct !== undefined && ((ct !== t || t >= COMPILED) && samePassage(passage(c.entry), passage(r), terms) || opening(c.entry) === opening(r));
     });
     if (home) {
       if (t < COMPILED && t < /** @type {number} */ (tierOf(home.entry)) && !(opts.keeps && opts.keeps(home.entry))) { home.also.unshift(home.entry); home.entry = r; }
@@ -100,7 +102,6 @@ export function foldReprints(results, passageOf, terms, opts = {}) {
       continue;
     }
     if (cards.length >= take) continue;
-    if (opts.skip && opts.skip(r, cards)) continue;
     cards.push({ entry: r, also: [] });
   }
   return cards;

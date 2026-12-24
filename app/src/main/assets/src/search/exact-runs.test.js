@@ -63,7 +63,9 @@ const GLOBALS = {
         // a short verse thick with the words of an Answers topic's run, never the run itself
         { n: 3, text: 'Sell the wheat, sell the wheat, sell the wheat; the poor, the poor.' },
         // a verse a study below quotes in another edition's words
-        { n: 4, text: 'The sluggard had determined to sleep past the noon; the sluggard sleeps at noon, the sluggard determined to sleep at noon.' }] }] },
+        { n: 4, text: 'The sluggard had determined to sleep past the noon; the sluggard sleeps at noon, the sluggard determined to sleep at noon.' },
+        // two words the 600 hold apart, in a row
+        { n: 5, text: 'They came at last into a great land beside the sea.' }] }] },
     ] },
   },
   LETTERS_V4: [
@@ -155,6 +157,15 @@ describe('the typed run is read in every text holding it, and landed on (B3)', (
     const r = await E.search('the sluggard had determined to sleep by the noon');
     expect(ids(r)[0]).toBe('Proverbs 31:4');
     expect(r.results.map((x) => x.doc.kind)).toContain('bible-study');
+  });
+
+  it('the texts that say the typed words in a row are marked, those past the phrase ranking\'s reach too', async () => {
+    const said = async (/** @type {string} */ q) => (await E.search(q)).results.filter((/** @type {any} */ e) => e.says).map((x) => x.doc.letterId || x.doc.ref).sort();
+    expect(await said('golden sheaves')).toEqual(['binding', 'gathering', 'reaping', 'sheaves-letter', 'threshing']);
+    expect(await said('great land')).toEqual(['Proverbs 31:5']);
+    expect(await said('it is not for the harvest')).toEqual(['deep-run']);
+    expect(await said('wheat harvest')).toEqual([]);
+    expect(await said('sheaves')).toEqual([]);
   });
 
   it('a quoted phrase still matches up to a possessive', async () => {

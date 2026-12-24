@@ -888,12 +888,12 @@ const RUN_MIN = 3;
  * The texts holding the typed run in a row, wherever they rank: id -> the token index where it starts. Read in
  * every text the index finds the run's rarest word in, when no more than RUN_HOLDERS hold it; null when more do
  * (the phrase ranking's 500 best are read then), or with no store yet.
- * @param {string[]} run  joined tokens
+ * @param {string[]} run  joined tokens @param {number} [least]
  * @returns {Map<string, number>|null}
  */
-function runHolders(run) {
+function runHolders(run, least = RUN_MIN) {
   const S = storeNow();
-  if (!S || run.length < RUN_MIN) return null;
+  if (!S || run.length < least) return null;
   const acc = runIds(S, run);
   /** @type {Map<string, number>} */ const out = new Map();
   if (!acc) return out;

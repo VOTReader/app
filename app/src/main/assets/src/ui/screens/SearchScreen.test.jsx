@@ -396,7 +396,7 @@ describe('All', () => {
     const copy = (volumeId, kind) => ({ score: 3, doc: { kind, volumeId, letterId: volumeId, title: 'Keep The Passover', text: 'Keep the Passover, says The Lord.' } });
     finds({ results: [copy('v3', 'letter'), copy('holydays', 'holy-day')].concat(verses(2)) });
     await typeIn(props(), 'passover');
-    expect(cards()).toEqual(['Keep The Passover', 'john 1:1', 'john 1:2']);
+    expect(cards()).toEqual(['Keep The Passover + Keep The Passover', 'john 1:1', 'john 1:2']);
   });
 
   it('a Bible story found whole stands in its place among the verses', async () => {
@@ -506,6 +506,36 @@ describe('a tab of its own', () => {
     expect(texts('.srch-count')).toEqual(['4 matches']);
     click('.srch-kinds .ui-chip', 'Words To Live By');
     expect(texts('.srch-count')).toEqual(['13 matches']);
+  });
+
+  it('the texts that say the typed words in a row are a kind of their own, on both sides, and none where all of them do or none', async () => {
+    const some = (/** @type {any[]} */ es, n) => es.map((e, i) => (i < n ? { ...e, says: true } : e));
+    finds({ results: some(letters('v7', 12), 3).concat(some(verses(12), 2)) });
+    const r = await typeIn(props({ settings: { searchCorpus: 'volumes' } }), 'living water');
+    expect(texts('.srch-kinds .ui-chip')).toEqual(['Exact words3']);
+    click('.srch-kinds .ui-chip', 'Exact words');
+    expect(cards()).toEqual(['v7-0', 'v7-1', 'v7-2']);
+    r.unmount();
+    const b = await typeIn(props({ settings: { searchCorpus: 'scriptures' } }), 'living water');
+    expect(texts('.srch-kinds .ui-chip')).toEqual(['Exact words2']);
+    b.unmount();
+    for (const n of [0, 12]) {
+      finds({ results: some(letters('v7', 12), n) });
+      const none = await typeIn(props({ settings: { searchCorpus: 'volumes' } }), 'living water');
+      expect(texts('.srch-kinds .ui-chip'), String(n)).toEqual([]);
+      none.unmount();
+    }
+  });
+
+  it('the Volumes fold a reprint and a copy under their original, as All does; one kind of text folds nothing', async () => {
+    Object.assign(engine(), { snippet: (t) => t });
+    const REST = 'From everlasting to everlasting I AM, and in this shall you find rest and know peace, says The Lord your God.';
+    const hit = (volumeId, kind, title) => ({ score: 1, doc: { kind, volumeId, letterId: volumeId + title, title, text: REST } });
+    finds({ parsedTerms: ['rest'], results: [hit('answers', 'answers', 'Regarding Rest'), hit('v5', 'letter', 'I AM HE'), hit('holydays', 'holy-day', 'I AM HE')].concat(letters('v7', 9)) });
+    await typeIn(props({ settings: { searchCorpus: 'volumes' } }), 'know rest');
+    expect(cards().slice(0, 2)).toEqual(['I AM HE + Regarding Rest + I AM HE', 'v7-0']);
+    click('.srch-kinds .ui-chip', 'Letters');
+    expect(cards().slice(0, 2)).toEqual(['I AM HE', 'v7-0']);
   });
 
   it('Book order: verses from Genesis on; the Volumes by collection, each letter by its number', async () => {
