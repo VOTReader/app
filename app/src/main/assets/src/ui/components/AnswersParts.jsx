@@ -32,11 +32,9 @@ export const ANS_ICONS = Object.freeze({
   audio: 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z',
   doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',
   download: 'M12 4v11M8 11l4 4 4-4M5 19h14',
-  tick: 'M5 12.5l4.5 4.5L19 7',
   list: 'M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01',
   zoom: 'M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5L20 20M8 10.5h5M10.5 8v5',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
-  bookmark: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z',
   share: 'M12 4v11M8 8l4-4 4 4M5 13v6h14v-6',
 });
 
@@ -45,7 +43,7 @@ export const ANS_ICONS = Object.freeze({
  * @param {{ name: keyof typeof ANS_ICONS, className?: string }} props
  */
 export function AnsIcon({ name, className = 'ans-ico' }) {
-  const sw = className.startsWith('ans-chev') ? '1.6' : className === 'ans-tick' ? '2' : className === 'ans-ext' ? '1.6' : className ? '1.5' : '1.8';
+  const sw = className.startsWith('ans-chev') ? '1.6' : className === 'ans-ext' ? '1.6' : className ? '1.5' : '1.8';
   return (
     <svg className={className || undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw}
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

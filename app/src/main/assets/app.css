@@ -6424,7 +6424,7 @@
     .ascroll-dwell-row { gap: 2px; padding-left: 6px; }
     .ascroll-dwell-label, .ascroll-dwell-value {
       font-family: var(--font-ui);
-      color: var(--text-2); letter-spacing: 0.04em;
+      color: var(--text-2);
       white-space: nowrap;
     }
     /* Both sizes are restated as their --fsc- twins in the chrome-pin block
@@ -8132,7 +8132,7 @@ u.ans-u{text-decoration-line:underline;text-decoration-thickness:1px;text-underl
 .ans-note-ref{font-size:.72em;color:var(--gold)}
 
 /* Running head (absolute in .screen-layout, at the dock line) */
-.ans-runhead{position:absolute;z-index:99;display:flex;align-items:center;border-bottom:1px solid var(--border);text-align:left;} /* r2: 48 tall */
+.ans-runhead{position:absolute;z-index:99;display:flex;align-items:center;border-bottom:1px solid var(--border);} /* r2: 48 tall */
 .ans-runhead.is-hidden{visibility:hidden}
 /* r2: one clipped line, DOM [section][title + " · "], laid out row-reverse with wrap: both show while they fit together;
    otherwise the title wraps onto the clipped second line and the section shows alone (when it alone is too long, R13 ends it
@@ -8530,7 +8530,6 @@ div.ans-runhead{border-color:transparent}
    its chevron follows the words; the bar titles keep the bar's capped 18 px at every text size, as bar titles do. */
 .ans-runhead:not(.is-hidden){z-index:101}
 .ans-runhead{font-size:var(--fsc-16)}
-.ans-runhead .ans-runhead-s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ans4: the head's visible name wraps instead of being cut by letters (it read 'Answer…' at 360): one line at 18 px when it
    fits, else two at 16 px (is-two), then at 14 px (is-small), past that a whole word + '…' (AnswersTopic fits it). Under two sections the page's own
    name is the visible one. */
