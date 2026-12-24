@@ -572,6 +572,9 @@ export function startSelectionDrag(deps = {}) {
         r.setStart(stays.node, stays.offset);
         dir = r.comparePoint(moving.node, moving.offset) < 0 ? -1 : 1;
       } catch (_e) { /* keep down */ }
+      // Off the glass altogether, on the strip under the page as over it, Chrome takes the column's first words. Which way the
+      // finger went is told by where it last was.
+      if (!silent() && finger.at > -Infinity && finger.y > (e.top + e.bottom) / 2) dir = 1;
     }
     const edge = dir > 0 ? e.bottom : e.top;
     if (mouseDown) {

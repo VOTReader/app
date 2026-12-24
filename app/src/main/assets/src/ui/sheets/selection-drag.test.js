@@ -553,6 +553,21 @@ describe('a handle drag on a phone', () => {
     expect(sel.anchorNode).toBe(textOn(46));
   });
 
+  it('an end dragged off the foot of the page, onto the strip under it (the browser takes the hero there too), scrolls down and lands on the bottom line', () => {
+    col.scrollTop = 1000;
+    longPress(46);
+    browserMovesEnd(textOn(54), 2);      // the last place that showed: low on the page
+    browserMovesEnd(lineText[0], 0);
+    expect(sel.sets).toBe(0);
+    runFrames(60);
+    expect(col.scrollTop).toBeGreaterThan(1000 + LOST_SPEED * 0.85);
+    lift();
+    const line = lineOf(sel.focusNode);
+    expect(yOf(line)).toBeLessThan(BAR_TOP);
+    expect(yOf(line)).toBeGreaterThan(BAR_TOP - 2 * LINE);
+    expect(sel.anchorNode).toBe(textOn(46));
+  });
+
   it('a handle taken up again while the other end is out of sight (the browser takes the hero for it): that end is as it was at the lift', () => {
     col.scrollTop = 1000;
     browserSelects(textOn(10), 6, textOn(45), 4);
