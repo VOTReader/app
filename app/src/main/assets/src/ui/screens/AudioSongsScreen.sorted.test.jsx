@@ -148,7 +148,7 @@ describe('the sounds', () => {
     expect(player.playSongs.mock.calls.at(-1)[0]).toMatchObject({ shuffle: false, label: 'The Letters, sung · Folk' });
     expect([...player.playSongs.mock.calls.at(-1)[0].ids].sort()).toEqual([12, 13, 14].map(idOf));
     // Keep, Download and Share are the whole set's, so they wait for All.
-    expect(document.querySelector('.songs-set-tools')).toBeNull();
+    expect(document.querySelector('.songs-share-btn')).toBeNull();
     fireEvent.click(chip('All'));
     expect(folk.onReplaceTop).toHaveBeenLastCalledWith({ k: 'list', v: 'set:words' });
   });

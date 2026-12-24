@@ -2098,7 +2098,6 @@
       .songs-tool { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-width: 0; min-height: var(--tap); padding: 4px; border: 0; border-radius: var(--r-card); background: none; color: var(--btn-text); font-family: var(--font-ui); text-align: center; cursor: pointer; }
       .songs-tool svg { flex: none; width: 19px; height: 19px; color: var(--accent); }
       .songs-tool-name { font-size: var(--ts-value); font-weight: 500; line-height: 1.25; }
-      .songs-tool-sub { display: none; }
       .songs-tool.is-on .songs-tool-name { color: var(--accent); }
       .songs-tool:disabled { opacity: 0.5; cursor: default; }
       .songs-set-tools .song-keep-line { padding: 0 2px; }

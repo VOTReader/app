@@ -20,7 +20,7 @@ import { PlayIcon, PauseIcon, audioLibraryStore } from './AudioShelf.jsx';
 import { SheetHandle } from './SheetHandle.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
 import { NetStatus, isNetworkError } from '../../utils/net-status.js';
-import { KeepIcon, useSongsOnline } from './SongKeepParts.jsx';
+import { KeepIcon, songDownload, useSongsOnline } from './SongKeepParts.jsx';
 import { useSongVote } from './SongVoteParts.jsx';
 import { SongVotes } from '../../utils/song-votes.js';
 import { queueMenuItems } from './queue-menu.js';
@@ -175,15 +175,16 @@ export function SongListRow({ song, title, mark = false, line = '', versions = 0
   useStoreVersion(library);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const id = song && song.id ? String(song.id) : '';
-  const kept = !!id && SongKeep.isKept(id);
+  const keep = SongKeep.statusOf(id);
+  const kept = keep === 'kept';
   const off = !useSongsOnline() && !kept && !current;
   // W3d (listen.html au-style): cover, title, one meta line ("maker · 4:30", "4:10 · 2 versions"), the star, one menu.
   // A hybrid says so first (hub 11-28): "Partly the Letter's words · 4:30", wherever its row shows (Partly the Word
   // holds Letter and Bible hybrids alike, so the mark tells them apart there too).
-  const only = mark && SongCatalog.isWordOnly(song);
+  const only = mark && keep !== 'keeping' && SongCatalog.isWordOnly(song);
   const many = versions > 1 ? versions + '\u00a0versions' : '';
   // With "The Word only" before it the line has room for one more thing: how many versions, else the maker, else how long.
-  const meta = only ? many || line || len : [SongCatalog.songMixLabel(song), line, len, many].filter(Boolean).join(' · ');
+  const meta = keep === 'keeping' ? 'Downloading…' : keep === 'failed' ? 'It didn’t download' : only ? many || line || len : [SongCatalog.songMixLabel(song), line, len, many].filter(Boolean).join(' · ');
   const saved = !!id && !!library && typeof library.isSongSaved === 'function' && library.isSongSaved(id);
   const openPage = onVersions || (song && song.f && typeof window !== 'undefined' && typeof window.__openSongs === 'function'
     ? () => window.__openSongs([{ k: 'song', v: song.f }], '') : undefined);
@@ -235,7 +236,7 @@ function songLibrary() {
 
 /**
  * The song menu (listen.html au-songmenu): the song and its line, I like it | Not for me, then Play next, Add to the
- * end of Up next, Song page and lyrics, Open the letter. One menu, the same order on every song row. Save is the row's
+ * end of Up next, Song page and lyrics, Open the letter, Download. One menu, the same order on every song row. Save is the row's
  * star, not a menu line (listen item 3).
  * @param {{ song: any, title: string, line?: string, onOpenPage?: () => void, onClose: () => void }} props
  */
@@ -246,6 +247,7 @@ export function SongMenuSheet({ song, title, line = '', onOpenPage, onClose }) {
   const canPlay = useSongsOnline() || SongKeep.isKept(id);
   const vote = useSongVote(id);
   const letter = songLetterOf(song);
+  const keep = songDownload(song, title);
   // The song's collection, not the row's line (a style list's row names its maker): "Letters from Timothy · 2:53".
   // Its shelf by its sorted basis; a song not sorted yet names none (hub 11-28).
   const sub = [SongCatalog.songShelfLabel(song) || (song.bs === 'unsorted' ? '' : line), songClock(song.d)].filter(Boolean).join(' · ');
@@ -256,6 +258,7 @@ export function SongMenuSheet({ song, title, line = '', onOpenPage, onClose }) {
     ...(onOpenPage ? [{ id: 'page', icon: 'music', label: 'Song page and lyrics', onSelect: onOpenPage }] : []),
     ...(letter && typeof window.__openAudioText === 'function'
       ? [{ id: 'letter', icon: 'book', label: 'Open the letter', sub: letter.title, onSelect: () => window.__openAudioText({ key: letter.key, title: letter.title }) }] : []),
+    ...(keep ? [keep] : []),
   ];
   const tap = (/** @type {1 | -1} */ v) => { SongVotes.tap(id, v); };
   return (

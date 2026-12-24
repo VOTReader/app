@@ -12,8 +12,9 @@ const { player } = vi.hoisted(() => ({
     toggle: vi.fn(), playSongs: vi.fn(() => true), playLetter: vi.fn(),
   },
 }));
-vi.mock('../../utils/audio-player.js', () => ({ AudioPlayer: player }));
+vi.mock('../../utils/audio-player.js', () => ({ AudioPlayer: player, AUDIO_TOAST_ID: 'vot-toast-audio' }));
 
+import * as ReactDOM from 'react-dom';
 import { AudioSongsScreen } from './AudioSongsScreen.jsx';
 import * as Shelf from '../components/AudioShelf.jsx';
 import * as Parts from '../components/SongParts.jsx';
@@ -42,6 +43,7 @@ function fakeStore(ids = []) {
 async function install({ kept = [], listed = kept } = {}) {
   globalThis.ScreenLayout = ({ children, utility }) => <main>{utility ? <nav>{utilityNav(utility)}</nav> : null}{children}</main>;
   globalThis.LibraryNav = ({ backLabel }) => <nav>{backLabel}</nav>;
+  globalThis.ReactDOM = ReactDOM;   // the song menu is a portal sheet
   globalThis.useModalRegistry = () => {};
   globalThis.useFocusTrap = () => null;
   Object.assign(globalThis, Shelf, Parts, KeepParts, { SongKeep, formatSongBytes });
@@ -89,19 +91,39 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-/* W3d (design brief U 8.6): Downloads is the one place to keep songs. The song page's Keep card, a list's Keep all
-   and the hub's Kept row are gone; the Kept list stays (Settings and the player open it) with its Remove and Remove all. */
-describe('Keep on this phone -- one place to download (U 8.6)', () => {
-  it('the song page carries no Keep card, kept or not', async () => {
+describe('taking songs along', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('a song\'s page downloads the song Play plays, and takes it off again', async () => {
     await install();
+    const keep = vi.spyOn(SongKeep, 'keep').mockResolvedValue({ ok: true, text: '' });
     renderScreen([{ k: 'song', v: 'fam-a' }]);
-    expect(screen.queryByRole('heading', { name: 'Keep for offline listening' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^(Keep|Download this|Download all)/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Download\d/ }));
+    expect(keep).toHaveBeenCalledWith(['aaaaaaaaaaa1']);
     cleanup();
-    await install({ kept: ['aaaaaaaaaaa1', 'aaaaaaaaaaa2'] });
+    await install({ kept: ['aaaaaaaaaaa1'] });
+    const remove = vi.spyOn(SongKeep, 'remove').mockResolvedValue(undefined);
     renderScreen([{ k: 'song', v: 'fam-a' }]);
-    expect(screen.queryByRole('heading', { name: 'Available offline' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /from this phone/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Remove from this phone/ }));
+    expect(remove).toHaveBeenCalledWith(['aaaaaaaaaaa1']);
+  });
+
+  it('a song\'s menu does too, and says a refusal in words', async () => {
+    await install();
+    vi.spyOn(SongKeep, 'keep').mockResolvedValue({ ok: false, text: 'Not enough room: needs 5 MB, 1 MB free.' });
+    renderScreen([{ k: 'list', v: 'col:wtlb1' }]);
+    fireEvent.click(document.querySelector('.songs-row .ui-row-menu'));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Download\d/ })); });
+    expect(document.body.textContent).toContain('Not enough room: needs 5 MB, 1 MB free.');
+  });
+
+  it('Saved songs download together, in one tap', async () => {
+    await install();
+    library.songSaved = () => ['aaaaaaaaaaa1', 'bbbbbbbbbbb1'];
+    const keep = vi.spyOn(SongKeep, 'keep').mockResolvedValue({ ok: true, text: '' });
+    renderScreen([{ k: 'list', v: 'saved' }]);
+    fireEvent.click(screen.getByRole('button', { name: /^Download all 2/ }));
+    expect(keep.mock.calls[0][0]).toEqual(['aaaaaaaaaaa1', 'bbbbbbbbbbb1']);
   });
 });
 
@@ -132,7 +154,7 @@ describe('Keep on this phone -- lists, the hub row and the Kept list', () => {
     expect(within(strip).getByRole('button', { name: 'Keep it' })).toBeTruthy();
     await act(async () => { fireEvent.click(within(strip).getByRole('button', { name: 'Yes, remove it' })); });
     expect(store.map.size).toBe(0);
-    expect(screen.getByText(/They then play here offline too/)).toBeTruthy();
+    expect(screen.getByText(/It then plays here offline too/)).toBeTruthy();
   });
 
   it('after a restore, the list offers Download your N songs again (X MB)', async () => {

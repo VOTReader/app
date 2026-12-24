@@ -8,6 +8,9 @@
 import { AudioPlayer, AUDIO_TOAST_ID } from '../../utils/audio-player.js';
 import { showToast } from '../../utils/toast.js';
 
+/** What a row's menu did, said in a toast. @param {string} text */
+export const sayDone = (text) => showToast({ id: AUDIO_TOAST_ID, className: 'vot-toast', text, ariaLive: 'polite' });
+
 /**
  * "Play next" and "Add to queue" for a row's ⋯ menu (brief 3c): the row's recordings go right after the one playing
  * or at the end of Up next, and a toast says so. None over a restored bar whose queue is not rebuilt yet.
@@ -17,9 +20,8 @@ import { showToast } from '../../utils/toast.js';
 export function queueMenuItems({ tracks, name }) {
   const list = Array.isArray(tracks) ? tracks.filter(Boolean) : [];
   if (!list.length || AudioPlayer.getState().restoring) return [];
-  const say = (/** @type {string} */ text) => showToast({ id: AUDIO_TOAST_ID, className: 'vot-toast', text, ariaLive: 'polite' });
   return [
-    { id: 'next', text: 'Play next', icon: 'next', onSelect: () => { if (AudioPlayer.playNext(list)) say('Playing next: ' + name); } },
-    { id: 'queue', text: 'Add to Up next', icon: 'queue', onSelect: () => { if (AudioPlayer.addToQueue(list)) say('Added to Up next: ' + name); } },
+    { id: 'next', text: 'Play next', icon: 'next', onSelect: () => { if (AudioPlayer.playNext(list)) sayDone('Playing next: ' + name); } },
+    { id: 'queue', text: 'Add to Up next', icon: 'queue', onSelect: () => { if (AudioPlayer.addToQueue(list)) sayDone('Added to Up next: ' + name); } },
   ];
 }

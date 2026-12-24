@@ -440,7 +440,7 @@ function listContent(v, library, sp) {
     const keep = typeof SongKeep !== 'undefined' ? SongKeep : null;
     return {
       eyebrow: 'Your songs', title: deviceCopy('On this phone'), families: null, songs: keep ? keptSongs(keep.keptIds()) : [],
-      empty: 'Tap Download on a playlist, or on the songs of a letter. They then play here offline too.',
+      empty: 'Tap Download on a playlist or in a song’s menu. It then plays here offline too.',
     };
   }
   if (v === 'new') return { eyebrow: 'New from the flock', title: 'New from the flock', families: null, songs: newestSongs(NEW_TOTAL), empty: 'No songs yet.' };
@@ -854,6 +854,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
             <UiButton kind="primary" icon="play" onClick={() => playResults(null)}>Play all</UiButton>
             {results.length > 1 ? <UiButton icon="shuffle" onClick={() => playResults(null, true)}>Shuffle</UiButton> : null}
           </div>
+          <TakeAlong ids={results.map(leadOf).filter(Boolean).map((s) => s.id)} name={style} />
         </>
       ) : null}
       <SongFilesAllSheet open={allFiles && fileShelves.length > 0} onClose={() => setAllFiles(false)} shelves={fileShelves} />
@@ -1096,15 +1097,24 @@ function PlaylistTools({ pkey, title, one, every, library }) {
   return (
     <div className="songs-set-tools">
       <SongKeepAction compact ids={ids} noteKey={'keep-set-' + pkey} label={'Download all ' + songCountLabel(ids.length)} onAsk={() => setSheet('keep')} />
-      {canFiles ? <SongFilesAction compact pkey={pkey} title={title} songs={songs} onAsk={() => setSheet('files')} /> : null}
+      {canFiles ? <SongFilesAction pkey={pkey} title={title} songs={songs} onAsk={() => setSheet('files')} /> : null}
       <button type="button" className="songs-tool songs-share-btn" onClick={share} aria-label="Share">
-        <UiIcon name="share" /><span className="songs-tool-name">Share</span><span className="songs-tool-sub">Send a link</span>
+        <UiIcon name="share" /><span className="songs-tool-name">Share</span>
       </button>
       {said ? <p className="song-keep-note" role="status">{said}</p> : null}
       <KeepSheet open={sheet === 'keep'} onClose={() => setSheet('')} pkey={pkey} title={title} one={one} every={every} library={library}
         onFiles={canFiles ? () => setSheet('files') : null} />
       <SongFilesSheet open={canFiles && sheet === 'files'} onClose={() => setSheet('')} pkey={pkey} title={title} songs={songs}
         onKeep={() => setSheet('keep')} />
+    </div>
+  );
+}
+
+/** A list's songs downloaded to play here offline, in one tap: how many and how big. @param {{ ids: string[], name: string }} props */
+function TakeAlong({ ids, name }) {
+  return (
+    <div className="songs-set-tools">
+      <SongKeepAction compact ids={ids} noteKey={'keep-list-' + name} label={ids.length > 1 ? 'Download all ' + ids.length : 'Download'} />
     </div>
   );
 }
@@ -1237,6 +1247,8 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
         {/* songs-sort: a playlist keeps what Play all plays by default (the keep sheet offers every version and the
             grow switch); "Keep the other N" once some are here, "All N on this phone" once all are. Share sends its link. */}
         {pl && ids.length && !sound ? <PlaylistTools pkey={pl.key} title={keyTitle(pl.key)} one={ids} every={every} library={library} /> : null}
+        {/* The listener's own songs, and a sound picked in a set: what Play all plays, taken along in one tap. */}
+        {ids.length && (sound || frame.v === 'saved' || frame.v === 'liked') ? <TakeAlong ids={ids} name={frame.v + sound} /> : null}
         {chips.length ? (
           <div className="ui-chips songs-chips songs-set-chips" role="radiogroup" aria-label="Which songs">
             {chips.map((x) => (

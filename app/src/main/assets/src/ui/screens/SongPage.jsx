@@ -6,7 +6,7 @@
    only", "Partly the Letter's words", "Inspired by the letters"); the title;
    its sound, length and maker; "From the letter: … ›" only for a medium or
    high link whose lead version sings the letter's own words (the verbatim
-   gate), "Inspired by the letter: … ›" for an interpretation; PLAY (filled) and SAVE (outlined); the KEEP card (K1); the
+   gate), "Inspired by the letter: … ›" for an interpretation; PLAY (filled) and SAVE (outlined); Download; the
    version rows (first four, then "Show all N versions ›"); a lyrics preview;
    more songs from the same letter.
 
@@ -21,6 +21,7 @@ import { SongFileRow } from '../components/SongFilesParts.jsx';
 import { useListView } from '../components/LibraryList.jsx';
 import { SongFiles } from '../../utils/song-files.js';
 import { songLyricsFoot, useSongLyrics } from '../components/SongParts.jsx';
+import { songDownload, useSongKeep } from '../components/SongKeepParts.jsx';
 
 /** Version rows before "Show all N versions". */
 const VERSIONS_SHOWN = 4;
@@ -81,6 +82,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
   // The lyrics preview reads the first version that has words.
   const worded = versions.find((s) => s.lyr > 0) || null;
   const lyrics = useSongLyrics(worded);
+  useSongKeep();
   if (!fam || !lead) return <p className="songs-empty">This song is no longer shared.</p>;
 
   const letter = songLetterOf(fam) || songLetterOf(lead);
@@ -122,6 +124,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
   const instrumental = lead.dl === 'instrumental';
   const filesHere = SongFiles.availability();
   const canFile = filesHere === 'folder' || filesHere === 'files';
+  const keep = songDownload(lead, fam.t);
   // listen.html au-song: the cover, the title, one line, Play | Save, the vote, From the letter and Lyrics, more songs.
   const what = songWhat(lead, fam.col, letter);
   // Its sound, and the next one: the row opens every song that sounds like it.
@@ -142,8 +145,8 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
         <UiButton icon="star" className={'song-page-save' + (saved ? ' is-saved' : '')} onClick={toggleSave}>{saved ? 'Saved' : 'Save'}</UiButton>
       </div>
       {versions.length === 1 ? <SongVoteAsk song={lead} title={fam.t} /> : null}
-      {/* Download the MP3 (songs-sort 11-28) is the group's last row; the group shows for it alone too. */}
-      {letter || instrumental || lines.length || sounds.length || canFile ? (
+      {/* Download (into the app) and Download the MP3 (songs-sort 11-28) end the group; it shows for them alone too. */}
+      {letter || instrumental || lines.length || sounds.length || keep || canFile ? (
         <ListGroup ariaLabel="About this song" className="song-page-about">
           {letter ? (
             <ListRow noLead over={cat.songLetterOver(lead)} title={letter.title || 'Open the letter'} meta={letter.colLabel || null} onClick={openLetter} />
@@ -153,6 +156,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
               ariaLabel={(lyricsOpen ? 'Hide the lyrics of ' : 'Show the lyrics of ') + fam.t} onClick={() => show({ lyrics: !lyricsOpen })} />
           ) : null}
           {sounds.length ? <ListRow noLead over="Sound" title={sounds.join(' · ')} onClick={() => onPush({ k: 'hub', st: lead.g })} /> : null}
+          {keep ? <ListRow noLead title={keep.label} meta={keep.sub} chevron={false} onClick={keep.onSelect} /> : null}
           {canFile ? <SongFileRow song={lead} /> : null}
         </ListGroup>
       ) : null}
