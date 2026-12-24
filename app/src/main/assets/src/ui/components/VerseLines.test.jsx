@@ -1,6 +1,10 @@
 // @ts-nocheck
 /* A poem's lines are layout only: the verse keeps its characters, its key and its marks, wherever its lines begin. */
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import ReactDOM from 'react-dom';
 import { render, renderHook, cleanup, act } from '@testing-library/react';
 import { HighlightableText } from '../../renderer/annotation-engine.jsx';
 import { AnnotationStore } from '../../stores/annotation-store.js';
@@ -9,7 +13,7 @@ import { NoteStore } from '../../stores/note-store.js';
 const TEXT = 'A Psalm of David. The LORD is my shepherd; I shall not want.', KEY = 'bible:psalms:23:1', CODE = 'TA18A25';
 const mark = (words, over = {}) => { const start = TEXT.indexOf(words); AnnotationStore.add(KEY, { id: words, groupId: words, kind: 'highlight', color: 'gold', start, end: start + words.length, text: words, created: 1, ...over }); };
 let mod;
-beforeEach(async () => { vi.resetModules(); globalThis.AnnotationStore = AnnotationStore; globalThis.NoteStore = NoteStore; AnnotationStore.replaceAll({}); mod = await import('./VerseLines.jsx'); });
+beforeEach(async () => { vi.resetModules(); globalThis.ReactDOM = ReactDOM; globalThis.AnnotationStore = AnnotationStore; globalThis.NoteStore = NoteStore; AnnotationStore.replaceAll({}); mod = await import('./VerseLines.jsx'); });
 afterEach(() => { cleanup(); delete globalThis.fetch; });
 
 describe('the lines of a verse', () => {
@@ -58,16 +62,50 @@ describe('the lines of a chapter', () => {
   const chapter = () => renderHook(({ n }) => mod.useChapterLines('nkjv', 'psalms', n), { initialProps: { n: 3 } });
   const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
-  it('are those it was drawn with: lines that come later wait for the next chapter', async () => {
-    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => file }));
-    const page = chapter();
-    await settle();
-    page.rerender({ n: 3 });
+  /** A line so slow that the chapter is drawn first; the lines come when `come` is called. */
+  const slow = () => { let come; globalThis.fetch = vi.fn(() => new Promise((r) => { come = () => r({ ok: true, json: async () => file }); })); return () => act(async () => { come(); await new Promise((r) => setTimeout(r, 0)); }); };
+  const outOfSight = (is) => act(async () => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => is }); document.dispatchEvent(new Event('visibilitychange')); await new Promise((r) => setTimeout(r, 0)); });
+  afterEach(() => { delete document.hidden; vi.restoreAllMocks(); });
+
+  it('that come late are laid at once where nobody is reading yet', async () => {
+    const come = slow(), page = chapter();
     expect(page.result.current).toBe(null);
-    page.rerender({ n: 2 });
-    page.rerender({ n: 3 });
+    await come();
     expect(mod.linesOf(page.result.current, 1, TEXT).cuts).toEqual(expect.arrayContaining([0, 17, 18, 42, 43]));
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['he has touched the page', () => window.dispatchEvent(new Event('pointerdown'))],
+    ['he has had the chapter before him a while', () => { const now = performance.now(); vi.spyOn(performance, 'now').mockReturnValue(now + 60000); }],
+  ])('that come late are not laid under his eyes (%s), but when he leaves the app', async (_why, reads) => {
+    const come = slow(), page = chapter();
+    reads();
+    await come();
+    page.rerender({ n: 3 });
+    expect(page.result.current).toBe(null);
+    await outOfSight(true);
+    expect(page.result.current.has(1)).toBe(true);
+  });
+
+  it('that come late are laid when the page is turned: turned back, it stands in lines', async () => {
+    const come = slow();
+    const page = renderHook(({ active }) => mod.useChapterLines('nkjv', 'psalms', 3, active), { initialProps: { active: true } });
+    window.dispatchEvent(new Event('pointerdown'));
+    await come();
+    expect(page.result.current).toBe(null);
+    page.rerender({ active: false });
+    await settle();
+    page.rerender({ active: true });
+    expect(page.result.current.has(1)).toBe(true);
+  });
+
+  it('that come late are laid by whoever keeps the reader\'s place, who is told whether he has moved', async () => {
+    const come = slow(), lay = vi.fn((change) => change());
+    renderHook(() => mod.useChapterLines('nkjv', 'psalms', 3, true, lay));
+    await come();
+    expect(lay).toHaveBeenCalledTimes(1);
+    expect(lay.mock.calls[0][1]).toBe(false);
   });
 
   it('are asked for again after a failure, at the next chapter', async () => {
@@ -91,6 +129,58 @@ describe('the lines of a chapter', () => {
     page.rerender({ n: 1 });
     expect(mod.titleOf(page.result.current)).toBe('');
     expect(mod.titleOf(null)).toBe('');
+  });
+
+  describe('come before the text is drawn, on both its ways', () => {
+    const INDEX = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../index.html'), 'utf8');
+    const LOADER = INDEX.match(/<script>\s*(window\.__makeLazyLoader = function[\s\S]*?)<\/script>/)[1];
+    const GLOBALS = ['BOOKS', 'BOOKS_RESTORED', 'MATTHEW_PLAIN'];
+    /** The page's own loader; `runs`: the Bible's script has come and run. */
+    const loader = () => {
+      new Function(LOADER)();
+      mod.textWaitsForLines(window);
+      const seen = [];
+      window.__bibleCorpus.subscribe(() => seen.push('told'));
+      window.__loadBibleCorpus().then(() => seen.push('promised'));
+      return { seen, runs: () => { for (const g of GLOBALS) window[g] = {}; document.head.querySelector('script[src="dist/bundle-a-bible.js"]').onload(); } };
+    };
+    afterEach(() => { vi.useRealTimers(); for (const g of [...GLOBALS, '__makeLazyLoader', '__bibleCorpus', '__loadBibleCorpus', '__matthewCorpus', '__loadMatthewCorpus', '__votCorpus', '__loadVotCorpus']) delete window[g]; document.head.innerHTML = ''; });
+
+    it('the corpus says it is here, and the promise is kept, once the lines are here too', async () => {
+      const come = slow(), { seen, runs } = loader();
+      runs();
+      await settle();
+      expect(seen).toEqual([]);
+      expect(window.__bibleCorpus.loaded).toBe(false);
+      await come();
+      expect(seen.sort()).toEqual(['promised', 'told']);
+      expect(window.__bibleCorpus.loaded).toBe(true);
+    });
+
+    it('the app asks the loader for that, and for another edition\'s text too', () => {
+      const entry = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../_entry-d.js'), 'utf8');
+      expect(entry).toMatch(/^textWaitsForLines\(window\);$/m);
+      expect(entry).toMatch(/const loadTranslation = .*loadText\(code\)\.then\(\(\) => linesBeside\(code\)\)/);
+    });
+
+    it('but the text waits for no lines that cannot be had', async () => {
+      globalThis.fetch = vi.fn(async () => { throw new Error('no signal'); });
+      const { seen, runs } = loader();
+      runs();
+      await settle();
+      expect(seen.sort()).toEqual(['promised', 'told']);
+    });
+
+    it('nor longer than their time', async () => {
+      vi.useFakeTimers();
+      slow();
+      const { seen, runs } = loader();
+      runs();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(seen).toEqual([]);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(seen.sort()).toEqual(['promised', 'told']);
+    });
   });
 
   it('an edition whose publisher marks none asks for no file', () => {

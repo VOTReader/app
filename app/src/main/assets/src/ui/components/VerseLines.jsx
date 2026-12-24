@@ -17,6 +17,8 @@
    A line that would begin inside a word (words changed since the file was made) leaves its verse a paragraph.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { keepReadersLine } from '../../utils/keep-line.js';
+
 const FILES = /** @type {Record<string, string>} */ ({
   nkjv: 'lines-nkjv.json', rnkjv: 'lines-nkjv.json', web: 'lines-web.json', hnv: 'lines-hnv.json',
   asv: 'lines-asv.json', bsb: 'lines-bsb.json', net: 'lines-net.json', kjv: 'lines-kjv.json', rkjv: 'lines-kjv.json',
@@ -26,13 +28,42 @@ const FILES = /** @type {Record<string, string>} */ ({
 /** @type {Map<string, Promise<void>>} */ const asked = new Map();
 /** @type {Map<string, Map<number, any>>} */ let chapters = new Map();
 
-/** Asks for an edition's lines, ahead of its text (_entry-d.js). One that failed is asked for again. @param {string} edition */
+/**
+ * Asks for an edition's lines, ahead of its text (_entry-d.js). One that failed is asked for again.
+ * @param {string} edition @returns {Promise<void>} settles when they are here, or could not be had
+ */
 export function wantLines(edition) {
   const file = FILES[edition];
-  if (!file || asked.has(file)) return;
-  asked.set(file, fetch(file).then((r) => { if (!r.ok || r.redirected) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then((json) => { files.set(file, json); chapters = new Map(); })
-    .catch(() => { asked.delete(file); }));
+  if (!file) return Promise.resolve();
+  let coming = asked.get(file);
+  if (!coming) {
+    coming = fetch(file).then((r) => { if (!r.ok || r.redirected) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then((json) => { files.set(file, json); chapters = new Map(); })
+      .catch(() => { asked.delete(file); });
+    asked.set(file, coming);
+  }
+  return coming;
+}
+
+/** How long a text that is here waits for its lines before it is drawn (ms): on a phone they come 50 to 200 after it. */
+const WAIT = 400;
+/** @param {string} edition @returns {Promise<void>} its lines are here, or could not be had, or have had their time */
+export const linesBeside = (edition) => (files.has(FILES[edition]) ? Promise.resolve()
+  : Promise.race([wantLines(edition), new Promise((r) => { setTimeout(r, WAIT); })]));
+
+/**
+ * The Bible's text is drawn once its lines are here too: a phone runs the text first, however early they came. Both ways a
+ * chapter comes to be drawn wait: a link's, on the loader's promise, and that of the app opened at its last page, on the
+ * corpus's own word that it is loaded (index.html __makeLazyLoader).
+ * @param {any} win
+ */
+export function textWaitsForLines(win) {
+  const load = win.__loadBibleCorpus, bible = win.__bibleCorpus;
+  if (!load || !bible) return;
+  const loaded = bible._notify;
+  bible._notify = () => { linesBeside('nkjv').then(() => loaded.call(bible)); };
+  win.__loadBibleCorpus = (/** @type {any[]} */ ...a) => { wantLines('nkjv'); return load(...a).then(() => linesBeside('nkjv')); };
+  if (bible._promise || bible.loaded) wantLines('nkjv');   // asked for before this ran
 }
 
 /** A chapter's verses that have lines: verse -> its code. @param {string | undefined} chapter @param {Map<number, any>} into */
@@ -56,14 +87,49 @@ function chapterLines(edition, bookId, chapter) {
   return verses;
 }
 
+/** So long after a chapter was drawn, a reader who has touched nothing has not begun to read (ms). */
+const UNREAD = 1500;
+const TOUCHES = ['pointerdown', 'wheel', 'keydown'];
+const keepLine = (/** @type {() => void} */ change) => keepReadersLine(change);
+
 /**
- * The lines of the chapter on the page, as they were when it was drawn: lines that come later wait for the next chapter,
- * or the verse being read would slide off the screen (1,400 px in the middle of Psalm 119).
+ * The lines of the chapter on the page. They are here before it is drawn (linesBeside), but for a bad line or a slow phone.
+ * Those that come later are laid at once where nobody is reading yet, and else when the page is out of his sight (the app
+ * left, the page turned): never under his eyes, 1,400 px in the middle of Psalm 119. His line keeps its place.
  * @param {string} edition @param {string} bookId @param {number} chapter
+ * @param {boolean} [active] it is the page being read
+ * @param {(change: () => void, read: boolean) => void} [lay] makes the change, the place kept; read: he has touched the page
  */
-export function useChapterLines(edition, bookId, chapter) {
-  React.useEffect(() => wantLines(edition), [edition, bookId, chapter]);
-  return React.useMemo(() => chapterLines(edition, bookId, chapter), [edition, bookId, chapter]);
+export function useChapterLines(edition, bookId, chapter, active = true, lay = keepLine) {
+  const key = edition + '|' + bookId + '|' + chapter;
+  const drawn = React.useRef({ key: '', lines: /** @type {Map<number, any> | null} */ (null) });
+  if (drawn.current.key !== key) drawn.current = { key, lines: chapterLines(edition, bookId, chapter) };
+  const [, redraw] = React.useState(0);
+  const layRef = React.useRef(lay);
+  layRef.current = lay;
+  React.useEffect(() => {
+    if (drawn.current.lines || !FILES[edition]) return undefined;
+    const from = performance.now();
+    let read = false, live = true;
+    const touched = () => { read = true; };
+    const late = () => {
+      const lines = live && !drawn.current.lines && chapterLines(edition, bookId, chapter);
+      if (!lines || (active && !document.hidden && (read || performance.now() - from > UNREAD))) return;
+      layRef.current(() => ReactDOM.flushSync(() => { drawn.current = { key, lines }; redraw((n) => n + 1); }), read);
+    };
+    const ask = () => { wantLines(edition).then(late); };
+    ask();
+    for (const t of TOUCHES) window.addEventListener(t, touched, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', ask);
+    window.addEventListener('online', ask);
+    return () => {
+      live = false;
+      for (const t of TOUCHES) window.removeEventListener(t, touched, { capture: true });
+      document.removeEventListener('visibilitychange', ask);
+      window.removeEventListener('online', ask);
+    };
+  }, [key, edition, bookId, chapter, active]);
+  return drawn.current.lines;
 }
 
 /**

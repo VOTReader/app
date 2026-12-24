@@ -22,7 +22,8 @@ import { pageArrows } from '../pager/page-ends.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { HeroPlace } from '../components/HeroPlace.jsx';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
-import { linesOf, titleOf, useChapterLines } from '../components/VerseLines.jsx';
+import { linesBeside, linesOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
+import { keepReadersLine } from '../../utils/keep-line.js';
 import { Headings, apostrophes } from '../components/Headings.jsx';
 import { chapterName } from '../../utils/chapter-name.js';
 import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
@@ -80,7 +81,8 @@ export function BibleChapterView(props) {
     let live = true;
     // W25: held while shown, or a translation switch's sweep frees it under the page.
     const letGo = holdTranslation(translation);
-    loadTranslation(translation).then(() => { if (live) setTextTick((v) => v + 1); });
+    wantLines(translation);
+    loadTranslation(translation).then(() => linesBeside(translation)).then(() => { if (live) setTextTick((v) => v + 1); });
     return () => { live = false; letGo(); };
   }, [translation, altShown]);
   // W25: name the recording's edition only once its text is on the page; a
@@ -88,7 +90,14 @@ export function BibleChapterView(props) {
   const recordingTextShown = matchingRecording && isTranslationLoaded(translation);
   // rs1: the edition whose words are on the page, which a copied reference names (utils/passage-copy.js).
   const shownTranslation = isTranslationLoaded(translation) ? translation : 'nkjv';
-  const chapterLines = useChapterLines(shownTranslation, book.id, chapter.num);
+  const [highlightedVerses, setHighlightedVerses] = React.useState([]);   // the landed verses, 4 s: where a read-along starts
+  /** Lines that came late are laid: the verse a link led to stays in the middle till he moves, else the line at the top stays. */
+  const layLines = (/** @type {() => void} */ change, /** @type {boolean} */ read) => {
+    keepReadersLine(change);
+    const el = !read && highlightedVerses.length && !inert && bodyRef.current ? bodyRef.current.querySelector('#v-' + highlightedVerses[0]) : null;
+    if (el) scrollLandingIntoView(el, null, 'instant');
+  };
+  const chapterLines = useChapterLines(shownTranslation, book.id, chapter.num, !inert, layLines);
   // The Hebrew and Greek on the page: its words' meanings come with it, so a tap finds them there, offline too.
   React.useEffect(() => {
     if (inert || shownTranslation !== 'orig') return;
@@ -156,7 +165,6 @@ export function BibleChapterView(props) {
   );
   // The book as its recordings name it: they have one Matthew (utils/audio-track.js recordedBookId).
   const heard = bibleAudio && bibleAudio.bookId && bibleAudio.bookId !== book.id ? { ...book, id: bibleAudio.bookId } : book;
-  const [highlightedVerses, setHighlightedVerses] = React.useState([]);   // the landed verses, 4 s: where a read-along starts
   const unmark = React.useRef(() => {});   // takes the landing's line down (markPlace)
   // Restored-Name chrome lookup. When settings.restoredNames is on and
   // books-restored.js has an entry for this chapter, swap the chrome.
