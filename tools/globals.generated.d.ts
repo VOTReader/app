@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 515 distinct identifiers.
+// Total: 516 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -424,6 +424,7 @@ declare const renderTextWithScripRefs: any;
 declare const renditionRemainingLabel: any;
 declare const resolveVerseText: any;
 declare const resolveVotLetter: any;
+declare const restoreJournalDrafts: any;
 declare const root: any;
 declare const runV3AndroidExport: any;
 declare const scrollBehavior: any;
@@ -985,6 +986,7 @@ interface Window {
   renditionRemainingLabel: any;
   resolveVerseText: any;
   resolveVotLetter: any;
+  restoreJournalDrafts: any;
   root: any;
   runV3AndroidExport: any;
   scrollBehavior: any;
