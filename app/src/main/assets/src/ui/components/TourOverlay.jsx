@@ -32,6 +32,7 @@
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { stickyCover } from './MiniTitleBand.jsx';
 
 const TOUR_RING_PAD = 8;
 const TARGET_WAIT_MS = 3000;
@@ -340,10 +341,12 @@ export function TourOverlay({ waitMs = TARGET_WAIT_MS } = {}) {
         scrollerTopRef.current = top0;
         /* WS6: the top of the screen a ring can use is under the fixed top bar, not the scroller's own
            top (a scroller that runs under the bar put the Settings row at y 0, its ring at -8 on 320x640).
-           The row's scroll margin keeps the bar's height and the ring's pad above it when it scrolls to the start. */
+           The row's scroll margin keeps the bar's height and the ring's pad above it when it scrolls to the start.
+           In a letter the line with its title comes up under the bar as the page scrolls (stickyCover): the Highlight
+           stop's sample stood behind it, one word of it in sight (2026-12-23). */
         const nav = document.querySelector('.top-nav');
         const navB = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
-        const startTop = Math.max(top0, navB);
+        const startTop = Math.max(top0 + stickyCover(el), navB);
         const margin = Math.ceil(startTop - top0 + TOUR_RING_PAD + 2) + 'px';
         try { const hs = /** @type {HTMLElement} */ (el).style; if (hs.scrollMarginTop !== margin) hs.scrollMarginTop = margin; } catch (_e) { /* not an element with style */ }
         const fitsAtStart = startTop + ringH + CARD_GAP + ch + CARD_EDGE <= vh;

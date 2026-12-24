@@ -191,10 +191,15 @@ async function run(browser, { width, height, label, light }) {
       // that also carries the real highlight's wash AND is on screen, so "it painted" cannot be
       // satisfied by a class on the pager's parked copy of the page.
       demo: document.querySelectorAll('.tour-hl-demo').length,
-      demoOn: [...document.querySelectorAll('.letter-para.tour-hl-demo.hl-mark')].filter((p) => {
-        const r = p.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth;
+      // The line's own middle is what lies there: neither the top bar nor the card stands over it.
+      demoOn: [...document.querySelectorAll('.letter-para .tour-hl-demo.hl-mark, .letter-para.tour-hl-demo.hl-mark')].filter((p) => {
+        const r = p.getClientRects()[0];
+        if (!r || !(r.width > 0 && r.height > 0)) return false;
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return document.elementsFromPoint(x, y).filter((e) => !e.closest('.tour-overlay, [class*="tour-dim"], [class*="tour-catch"]'))[0] === p;
       }).length,
+      demoAt: [...document.querySelectorAll('.tour-hl-demo')].map((p) => { const r = p.getClientRects()[0]; if (!r) return 'no box';
+        return [r.left, r.top, r.right, r.bottom].map(Math.round).join() + ' under ' + document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).slice(0, 4).map((e) => e.tagName + '.' + String(e.className).slice(0, 30)).join(' > '); }).join(' | '),
       // Segments in the annotation store. The tour must not add one, at any exit.
       annCount: (() => {
         try {
@@ -432,7 +437,7 @@ async function run(browser, { width, height, label, light }) {
       await sleep(600);
       f = await facts();
       if (f.step !== id || !f.pressed) fail(`highlight: the tour did not stay after the demonstration (at ${f.step}, pressed ${f.pressed})`);
-      if (f.demoOn !== 1) fail(`highlight: ${f.demoOn} paragraphs carry the wash on screen, expected exactly 1 (marker total ${f.demo})`);
+      if (f.demoOn !== 1) fail(`highlight: ${f.demoOn} lines carry the wash on screen, expected exactly 1 (marker total ${f.demo}: ${f.demoAt})`);
       else if (!/This is a highlight/.test(f.text || '')) fail(`highlight: after the demonstration the card does not say what to look for ("${f.text}")`);
       else ok('highlight: one paragraph on screen wears the real highlight, and the card names it');
       if (f.annCount !== annBefore) fail(`highlight: the demonstration wrote to the annotation store (${annBefore} \u2192 ${f.annCount})`);
