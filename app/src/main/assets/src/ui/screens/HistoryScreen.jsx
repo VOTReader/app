@@ -12,7 +12,7 @@ import { EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, useListView } from '../components/LibraryList.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
 import { countOf } from '../../utils/download-tree.js';
-import { entryReadRef, historyEntryWords } from '../components/HistoryEntryCard.jsx';
+import { entryReadRef, headingOf, historyEntryWords } from '../components/HistoryEntryCard.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 import { usePlans } from '../../utils/plan-runs.js';
@@ -48,7 +48,7 @@ function _entrySearchText(entry) {
   } else {
     // Book title FIRST, then the number: "psalms 23" is one substring of it ("psalm 23" too: utils/list-find.js).
     parts.push(entry.bookTitle, entry.bookTitle + ' ' + entry.chapterNum,
-      entry.chapterTitle, 'Chapter ' + entry.chapterNum, entry.bookId);
+      entry.chapterTitle, headingOf(entry), 'Chapter ' + entry.chapterNum, entry.bookId);
   }
   return foldLower(parts.filter((p) => typeof p === 'string' && p).join(' '));
 }

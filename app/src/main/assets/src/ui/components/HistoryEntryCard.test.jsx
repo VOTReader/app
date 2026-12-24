@@ -20,7 +20,7 @@ import { render, cleanup, fireEvent } from '@testing-library/react';
 import { HistoryEntryCard } from './HistoryEntryCard.jsx';
 import { timeAgo } from '../../utils/dates.js';
 
-const GLOBALS = ['COL_BY_INDEX_SC', 'studyAbbrev', 'timeAgo'];
+const GLOBALS = ['COL_BY_INDEX_SC', 'studyAbbrev', 'timeAgo', 'BOOKS_RESTORED', 'StateStore'];
 
 beforeEach(() => {
   globalThis.COL_BY_INDEX_SC = new Map([
@@ -103,6 +103,19 @@ describe('HistoryEntryCard — chapter and study rows', () => {
   it('Matthew in the Study Bible says so: the Bible has a Matthew 5 of its own', () => {
     show({ type: 'chapter', key: 'st', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: 5, chapterTitle: 'The Beatitudes', ts: Date.now() });
     expect([title(), label()]).toEqual(['Matthew 5', 'Matthew Study Bible\u00a0· The Beatitudes']);
+  });
+
+  it('a chapter\'s heading is the one the chapter shows: the Names restored, or not where Settings has that off', () => {
+    const visit = { type: 'chapter', key: 'ps', bookId: 'psalms', bookTitle: 'Psalms', chapterNum: 119, chapterTitle: "The Excellence of the Lord's Law", ts: Date.now() };
+    globalThis.BOOKS_RESTORED = { psalms: { chapters: [{ num: 119, title: "The Excellence of YAHUWAH's Law" }] } };
+    let settings = {};
+    globalThis.StateStore = { get: () => ({ settings }) };
+    show(visit);
+    expect(label()).toBe("The Excellence of YAHUWAH's Law");
+    cleanup();
+    settings = { restoredNames: false };
+    show(visit);
+    expect(label()).toBe("The Excellence of the Lord's Law");
   });
 
   it('a chapter with no title of its own is "John 3", once, on one line', () => {

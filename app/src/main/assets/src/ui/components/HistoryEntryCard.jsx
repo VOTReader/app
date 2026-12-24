@@ -14,6 +14,15 @@ import { itemNumber } from '../../utils/item-noun.js';
 import { placeName } from '../../utils/reading-order.js';
 import { chapterName } from '../../utils/chapter-name.js';
 
+/** A Bible chapter's heading as the chapter itself shows it: with the Names restored, unless that is off in Settings. The
+ *  visit keeps the plain one, so "The Excellence of YAHUWAH's Law" was "the Lord's Law" in History alone. @param {any} entry */
+export function headingOf(entry) {
+  const book = typeof BOOKS_RESTORED !== 'undefined' && BOOKS_RESTORED[entry.bookId];
+  const s = book && typeof StateStore !== 'undefined' ? StateStore.get() : null;
+  const now = book && !(s && s.settings && s.settings.restoredNames === false) ? book.chapters.find((/** @type {any} */ c) => c.num === entry.chapterNum) : null;
+  return (now && now.title) || entry.chapterTitle;
+}
+
 /**
  * How a History row names a place, shared with the Read tab's Continue and the Library's Recently read
  * (continueLabel), so the three say the same words (visual2-8). A letter's number takes its collection's own noun:
@@ -31,7 +40,7 @@ export function historyEntryWords(entry) {
   const isStudy = entry.type === 'study-chapter';
   const n = isLetter ? entry.letterNum : entry.chapterNum;
   // A Bible chapter is named as readers name it, "John 3", its heading in the line under it.
-  if (!isLetter && !isStudy && entry.bookTitle && n) return { title: chapterName(entry.bookTitle, n), label: [studyBibleOf(entry), entry.chapterTitle].filter(Boolean).join('\u00a0· '), num: null, fallback: '' };
+  if (!isLetter && !isStudy && entry.bookTitle && n) return { title: chapterName(entry.bookTitle, n), label: [studyBibleOf(entry), headingOf(entry)].filter(Boolean).join('\u00a0· '), num: null, fallback: '' };
   const col = isLetter && entry.volumeScreen && typeof COL_BY_INDEX_SC !== 'undefined' ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
   // A letter goes by the name and number it has now: a new letter before it moves its number, and the author may rename it.
   // A study's page is what the page says of itself: "Section Five", "Chapter 13", not "Part 5" of a study in three parts.
