@@ -5913,6 +5913,7 @@
     .ws3-dialog-foot { flex:none; }
     /* Large text on a short phone: the long sentence scrolls under Back up first, which stays in sight. */
     .ws3-dialog-body > .ws3-dialog-backup { position:sticky; bottom:0; background:var(--sheet); }
+    html.kb-up .ws3-dialog-body > .ws3-dialog-backup { position:static; }   /* half the height left: the words have it */
     .ws3-dialog-title { margin:0 0 var(--sp-3); color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-sheet); font-weight:500; }
     .ws3-dialog-text, .ws3-sheet-text { margin:0 0 var(--sp-4); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     /* ORDER-merge: the restore sheet's two answers, each a full-width button over its one line (gold Merge first). */

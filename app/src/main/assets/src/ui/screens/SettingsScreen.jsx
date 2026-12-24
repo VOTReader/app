@@ -1922,7 +1922,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 className="ws3-dialog-field"
                 type="text"
                 value={wipeText}
-                autoFocus
+                autoFocus={deviceWord() === 'computer'}   /* on a phone the keyboard would stand over what is about to go */
                 autoCapitalize="characters"
                 autoCorrect="off"
                 spellCheck={false}
