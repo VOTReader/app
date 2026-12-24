@@ -41,8 +41,8 @@ function selectionPlace(info) {
     : (info.multiContainers && info.multiContainers[0]) || null;
   return c ? /** @type {HTMLElement} */ (c.closest('.verse') || c) : null;
 }
-// The chrome list is shared with applyDOMHighlights' re-anchor (v05-02): what the recorder leaves out, the re-finder must too.
-import { ANNOTATION_CHROME } from '../../renderer/anchor-view.js';
+// A mark records its words in the form applyDOMHighlights looks for them in (v05-02): one reading of the block for both.
+import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
 import { snapshotGroups, offerUndoRemoved, offerUndoAdded } from '../../utils/annotation-undo.js';
 import { byHand } from '../../utils/device-word.js';
 
@@ -52,22 +52,6 @@ const isOriginal = (key) => !!document.querySelector(['he', 'el'].map((l) => '[l
 
 /** The Undo toast's word for a new mark (U06.2). @param {string} kind */
 const markedLabel = (kind) => (kind === 'underline' ? 'Underlined' : kind === 'squiggle' ? 'Wavy underline added' : 'Highlighted');
-
-/** True when `n`'s nearest ancestor inside `container` is footnote/note/link/
-    bookmark decoration chrome (marker digit or icon glyph), not reading text.
-    hlDisplayText skips these so a stored annotation's `text` matches
-    computeAndShow's own .fn-ref/.hl-note-icon strip of selInfo.text — the
-    caller still advances its running offset over the skipped node, so
-    container-textContent coordinates (what computeOffset/applyDOMHighlights
-    index, footnote digits included) never shift. */
-function isAnnotationChrome(n, container) {
-  var el = n.parentElement;
-  while (el && el !== container) {
-    if (el.matches && el.matches(ANNOTATION_CHROME)) return true;
-    el = el.parentElement;
-  }
-  return false;
-}
 
 /** Focus to `el`, and the chosen words stay chosen. Safari lets go of a selection as soon as something that does not hold it
     takes the focus (WebKit, clearSelectionIfNeeded): the toolbar rose, took the focus, had no words any more and left again
@@ -151,25 +135,9 @@ function webDoorOf(selInfo) {
    (translationTag, n6-10) live in utils/passage-copy.js with Copy's: one
    definition of how a passage is named. */
 
-function hlDisplayText(container, tcText, start, end) {
-  if (!container) return tcText.slice(start, end);
-  var walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
-  var off = 0, parts = [], prevBlock = null;
-  while (walker.nextNode()) {
-    var n = walker.currentNode;
-    var nLen = n.textContent.length;
-    var nEnd = off + nLen;
-    if (nEnd > start && off < end && !isAnnotationChrome(n, container)) {
-      var block = n.parentElement;
-      while (block && block !== container && block.tagName !== 'DIV' && block.tagName !== 'P') block = block.parentElement;
-      if (prevBlock && block !== prevBlock) parts.push('\n');
-      prevBlock = block;
-      parts.push(n.textContent.slice(Math.max(0, start - off), Math.min(nLen, end - off)));
-    }
-    off = nEnd;
-  }
-  return parts.join('') || tcText.slice(start, end);
-}
+/** The words of a stretch as a mark records them (anchor-view.js). @param {Element | null} container @param {string} all its
+    textContent @param {number} start @param {number} end */
+const hlDisplayText = (container, all, start, end) => (container && viewText(chromeAwareView(container), start, end)) || all.slice(start, end);
 
 /** Two ranges over the same boundary points.
     @param {Range | null | undefined} a @param {Range | null | undefined} b */

@@ -33,7 +33,11 @@ describe('normalizeExcerptDisplay', () => {
     expect(normalizeExcerptDisplay(normalizeExcerptDisplay(ok))).toBe(ok);
   });
 
-  it('never splits dotted abbreviations (period deliberately excluded)', () => {
+  it('parts two lines at a period after a small letter', () => {
+    expect(normalizeExcerptDisplay('says The Lord.Come out')).toBe('says The Lord. Come out');
+  });
+
+  it('never splits dotted abbreviations', () => {
     expect(normalizeExcerptDisplay('the U.S.A. endures')).toBe('the U.S.A. endures');
   });
 

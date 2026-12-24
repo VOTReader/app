@@ -11,9 +11,9 @@
    helper: it re-inserts the missing space after sentence punctuation
    that is immediately followed by an uppercase letter (the collapsed-
    line signature). New captures store real whitespace, so this is a
-   no-op for them. Same transform NoteRow shipped inline (now folded
-   here); the punctuation set deliberately EXCLUDES `.` so dotted
-   abbreviations ("U.S.") are never split.
+   no-op for them (Words To Live By since 2026-12-23, anchor-view.js). Same
+   transform NoteRow shipped inline (now folded here); a `.` counts only
+   after a small letter, so dotted abbreviations ("U.S.") are never split.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /**
@@ -21,5 +21,5 @@
  * @returns {string}
  */
 export function normalizeExcerptDisplay(text) {
-  return (text || '').replace(/([,;:!?])([A-Z])/g, '$1 $2');
+  return (text || '').replace(/([,;:!?]|[a-z]\.)([A-Z])/g, '$1 $2');
 }

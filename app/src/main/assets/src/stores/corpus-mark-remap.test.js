@@ -51,6 +51,16 @@ describe('remapCorpusMarkData - a mark goes back to its words along a proven mov
     expect(out.annotations).toBeUndefined();
   });
 
+  // 2026-12-23: a <br> counts as a line break; a mark kept before has its two lines run together.
+  it('a mark kept with two lines glued together moves with its block, and stays on its own', () => {
+    const lines = 'Every word that proceeds\nFrom the mouth of The Lord', glued = lines.replace('\n', '');
+    const view = (t) => ({ text: t, at: Array.from(t, (_c, i) => (i > t.indexOf('\n') && t.includes('\n') ? i - 1 : i)) });
+    const on = (n) => [{ prefix: P, count: 4, view: (k) => (k === n ? view(lines) : k < 4 ? view('Other words, as many as it takes to be a line') : null) }];
+    const a = { id: 'h', groupId: 'g', start: 11, end: 38, text: glued.slice(11, 38), color: 'yellow', created: 100 };
+    expect(remapCorpusMarkData(on(2), { annotations: { [P + '1']: [a] } }, SHIFTS).annotations[P + '2']).toEqual([a]);
+    expect(remapCorpusMarkData(on(1), { annotations: { [P + '1']: [a] } }, SHIFTS).annotations).toBeUndefined();
+  });
+
   it('a key no listed move covers is never touched, even with its words elsewhere', () => {
     const a = seg(3, 'show a more excellent way');
     const out = run(NEW, { annotations: { [P + '0']: [{ ...a, start: 0, end: 25 }] } });

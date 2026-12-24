@@ -38,7 +38,10 @@
                  ("the LORD") stays where the reader put it.
      3. LOOSE    search again ignoring case, punctuation and whitespace
                  runs — this is what absorbs a translation's comma and
-                 quote differences — then map back to raw offsets.
+                 quote differences — then map back to raw offsets. Then once
+                 more with no spaces at all: "for ever" and "forever", and a
+                 mark kept before 2026-12-23 over a <br>, whose two lines were
+                 recorded as one ("proceedsFrom").
      Tiers 2 and 3 accept only an occurrence on word boundaries
      (i18n-text-n1): "the" never lands inside "there".
 
@@ -57,18 +60,18 @@ import { isLetterOrDigit, wordsIn } from './word-char.js';
 
 /**
  * Fold text for the LOOSE tier: lowercase, drop punctuation that varies
- * between translations, collapse whitespace runs to one space. Returns the
- * folded string plus a map from folded index → raw index, so a match can be
- * mapped back onto the real text.
+ * between translations, collapse whitespace runs to one space (`bare`: to
+ * none). Returns the folded string plus a map from folded index → raw index,
+ * so a match can be mapped back onto the real text.
  *
- * @param {string} src
+ * @param {string} src @param {boolean} bare
  * @returns {{ folded: string, map: number[] }}
  */
-function fold(src) {
+function fold(src, bare) {
   var out = '';
   /** @type {number[]} */
   var map = [];
-  var lastWasSpace = true;   // leading whitespace never emits
+  var lastWasSpace = true;   // leading whitespace never emits; `bare`, none does
   for (var i = 0; i < src.length; i++) {
     var ch = src.charAt(i);
     if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === ' ') {
@@ -81,7 +84,7 @@ function fold(src) {
     if ('.,;:!?"“”‘’\'()[]—–-…'.indexOf(ch) >= 0) continue;
     out += ch.toLowerCase();
     map.push(i);
-    lastWasSpace = false;
+    lastWasSpace = bare;
   }
   return { folded: out, map: map };
 }
@@ -153,8 +156,18 @@ export function resolveAnchor(text, ann) {
   if (at >= 0) return { start: at, end: at + stored.length, exact: true };
 
   // Tier 3 — punctuation/case/whitespace-insensitive search.
-  var ft = fold(text);
-  var fs = fold(stored);
+  return loose(text, stored, s, bounded, false) || loose(text, stored, s, bounded, true);
+}
+
+/**
+ * Tier 3's search, with one space for each run of them or with none.
+ * @param {string} text @param {string} stored @param {number} s @param {(rawStart: number, rawEnd: number) => boolean} bounded
+ * @param {boolean} bare
+ * @returns {{ start: number, end: number, exact: false } | null}
+ */
+function loose(text, stored, s, bounded, bare) {
+  var ft = fold(text, bare);
+  var fs = fold(stored, bare);
   if (!fs.folded) return null;
   // Map the stored offset into folded space so "nearest" stays meaningful. A
   // start past the last letter maps to the END of folded space, not to 0 (sweep

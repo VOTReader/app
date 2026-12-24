@@ -181,6 +181,24 @@ describe('SelectionToolbar — W4.5 mouse-drag selection', () => {
   });
 });
 
+/* 2026-12-23 (lane break): two lines of Words To Live By, parted by a <br>, were kept as one word, "proceedsFrom". */
+describe('SelectionToolbar — a mark over two lines keeps them apart', () => {
+  it('records a line break where the <br> stands', async () => {
+    const c = readingContainer('wtlb:test:1', 'x');
+    c.innerHTML = 'Every word that proceeds<br>From the mouth of The Lord';
+    mount();
+    const r = document.createRange();
+    r.setStart(c.firstChild, 11); r.setEnd(c.lastChild, 14);
+    r.getBoundingClientRect = () => /** @type {any} */ ({ left: 0, top: 100, right: 80, bottom: 116, width: 80, height: 16 });
+    stubSelection(r);
+    act(() => { fire(c, 'pointerdown', { clientX: 5, clientY: 5 }); });
+    await act(async () => { fire(c, 'pointerup', { clientX: 80, clientY: 5 }); await vi.advanceTimersByTimeAsync(250); });
+    act(() => { fire(document.querySelector('.sel-color-btn[data-color="yellow"]'), 'click'); });
+    expect(/** @type {any} */ (globalThis).AnnotationStore.add).toHaveBeenCalledWith('wtlb:test:1',
+      expect.objectContaining({ start: 11, end: 38, text: 'that proceeds\nFrom the mouth' }));
+  });
+});
+
 describe('SelectionToolbar — zero-width annotation guard (annotation-selection-4)', () => {
   it('does not persist a highlight for a punctuation-only selection (single container)', async () => {
     const c = readingContainer('bible:test:1:1', 'He said — and the crowd, "Amen," — went away.');

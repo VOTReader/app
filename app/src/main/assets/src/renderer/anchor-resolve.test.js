@@ -206,4 +206,11 @@ describe('resolveEdited — the marked words themselves were edited', () => {
     expect(resolveEdited('', { start: 0, text: 'some words' })).toBeNull();
     expect(resolveEdited(LETTER, { start: 0 })).toBeNull();
   });
+
+  // The last look has no spaces in it at all.
+  it('finds words that differ only in their spaces, on whole words', () => {
+    expect(resolveAnchor('His mercy endures forever.', { start: 10, end: 28, text: 'endures for ever' })).toEqual({ start: 10, end: 25, exact: false });
+    expect(resolveAnchor('that proceeds\nFrom the mouth', { start: 5, end: 22, text: 'proceedsFrom the' })).toEqual({ start: 5, end: 22, exact: false });
+    expect(resolveAnchor('The forevermore', { start: 4, end: 12, text: 'for ever' }), 'never a part of a word').toBeNull();
+  });
 });

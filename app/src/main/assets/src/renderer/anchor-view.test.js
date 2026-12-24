@@ -5,7 +5,7 @@
    its offset map, and the re-find of a stored range through the real
    resolveAnchor. */
 import { describe, it, expect, afterEach } from 'vitest';
-import { ANNOTATION_CHROME, chromeAwareView, viewIndexOf, refindRange } from './anchor-view.js';
+import { ANNOTATION_CHROME, chromeAwareView, viewIndexOf, viewText, refindRange } from './anchor-view.js';
 
 const block = (html) => {
   document.body.innerHTML = '<div id="c">' + html + '</div>';
@@ -38,6 +38,14 @@ describe('chromeAwareView', () => {
     const v = chromeAwareView(block('<div>Be</div><div>strong</div>'));
     expect(v.text).toBe('Be\nstrong');
     expect(v.at).toEqual([0, 1, 2, 2, 3, 4, 5, 6, 7]);
+  });
+
+  // 2026-12-23: a line of Words To Live By ends in a <br>, and a mark over two of them was kept as "proceedsFrom".
+  it('breaks where a <br> does, once for two of them, and not after the last line', () => {
+    const v = chromeAwareView(block('<p>that proceeds<br>From the <b>mouth</b><br><br>of God<br></p>'));
+    expect(v.text).toBe('that proceeds\nFrom the mouth\nof God');
+    expect(v.at[13]).toBe(13);   // the break has the offset of the F after it
+    expect(v.at[14]).toBe(13);
   });
 
   it('does not break inside one block, even across inline emphasis', () => {
@@ -94,7 +102,30 @@ describe('viewIndexOf', () => {
   });
 });
 
+describe('viewText', () => {
+  const words = (html, start, end) => viewText(chromeAwareView(block(html)), start, end);
+
+  it('is the words between two offsets, lines apart, digits out', () => {
+    expect(words('<p>that proceeds<br>From the mouth</p>', 5, 27)).toBe('proceeds\nFrom the mouth');
+    expect(words('<p>Be<span class="fn-ref">1</span> strong</p><p>and</p>', 0, 13)).toBe('Be strong\nand');
+  });
+
+  it('leaves out the line break before its first word and after its last', () => {
+    expect(words('<p>that proceeds<br>From the mouth</p>', 13, 17)).toBe('From');
+    expect(words('<p>that proceeds<br>From the mouth</p>', 5, 13)).toBe('proceeds');
+    expect(words('<p>Be</p><p></p><p>strong</p>', 2, 8)).toBe('strong');
+  });
+});
+
 describe('refindRange', () => {
+  // A mark kept before the <br> counted has its two lines run together: it stays where it is, and follows its words.
+  it('finds a mark kept with two lines glued together, where it was and where it moved to', () => {
+    const c = block('<p>that proceeds<br>From the mouth of God</p>');
+    expect(refindRange(chromeAwareView(c), 5, 27, 'proceedsFrom the mouth')).toEqual({ start: 5, end: 27 });
+    const d = block('<p>Every word that proceeds<br>From the mouth of God</p>');
+    expect(refindRange(chromeAwareView(d), 5, 27, 'proceedsFrom the mouth')).toEqual({ start: 16, end: 38 });
+  });
+
   it('returns the stored offsets when the words still sit there (verify tier)', () => {
     const c = block('<p>should not perish</p>');
     expect(refindRange(chromeAwareView(c), 0, 17, 'should not perish')).toEqual({ start: 0, end: 17 });
