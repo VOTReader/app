@@ -5372,8 +5372,9 @@
     .rd-field { cursor: text; }
     .rd-field-clear { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-right: -12px; border: 0; background: none; color: var(--text-2); cursor: pointer; }
     .rd-note { margin: 12px 2px 16px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: 1.45; }
-    .bkm-create-body { margin-bottom: 14px; overflow-y: auto; }
-    .bkm-create-sheet .rd-foot > .is-danger { grid-column: 1 / -1; }
+    .bkm-create-body { min-height: 0; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 14px; overflow-y: auto; overscroll-behavior: contain; }
+    .bkm-create-body :is(.rd-field, .bkm-create-label-input) { scroll-margin-block: 8px; }
+    .bkm-create-body > .is-danger { width: 100%; margin: 18px 0 -8px; }
     .rd-foot { margin-top: 4px; }
     .rd-foot .ui-btn:disabled { opacity: 0.45; cursor: default; }
     /* ── end W2e readers (r-bm) ── */

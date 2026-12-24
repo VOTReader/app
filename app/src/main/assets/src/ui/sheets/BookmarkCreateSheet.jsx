@@ -59,6 +59,19 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent is re-sync ONLY when pending switches identity (editId/hlKey are the mode + instance keys). pending itself reads other fields at fire-time but tracking it would re-fire on every parent re-render. setLabel/setConfirmingDelete are tuple-unpacked useState setters (identity-stable).
   }, [pendingEditId, pendingHlKey]);
 
+  // The keyboard comes up after the field has the focus, and the sheet gets shorter: the field stays in sight.
+  var bodyRef = useRef(null);
+  useEffect(function() {
+    var body = bodyRef.current;
+    if (!body || typeof ResizeObserver !== 'function') return undefined;
+    var ro = new ResizeObserver(function() {
+      var field = labelRef.current;
+      if (field && document.activeElement === field) field.parentNode.scrollIntoView({ block: 'nearest' });
+    });
+    ro.observe(body);
+    return function() { ro.disconnect(); };
+  }, [pendingEditId, pendingHlKey]);
+
   // Left without an answer, the name typed stays; Cancel leaves the one it had.
   var answered = useKeptName(pendingEditId, label, function(id, name) { BookmarkStore.update(id, { label: name }); });
   function cancel() { answered(true); onCancel(); }
@@ -95,12 +108,13 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
       >
         {/* r-bm (the UI pass, mock v2 readers): a title, where it is, a name field, a line on where it is
             kept, then Cancel | Save in words at the foot. */}
-        <div className="ui-sheet-head">
-          <h2 className="ui-sheet-title" id="bookmark-create-title">Edit bookmark</h2>
-          {whereLine(pending) && <div className="ui-sheet-sub bkm-create-source">{whereLine(pending)}</div>}
-          {pending.opensAt && <div className="ui-sheet-sub bkm-create-opens">{pending.opensAt}</div>}
-        </div>
-        <div className="bkm-create-body">
+        {/* All but Cancel | Save scrolls: over the keyboard with large text the name's field stays, and Save with it. */}
+        <div className="bkm-create-body" ref={bodyRef}>
+          <div className="ui-sheet-head">
+            <h2 className="ui-sheet-title" id="bookmark-create-title">Edit bookmark</h2>
+            {whereLine(pending) && <div className="ui-sheet-sub bkm-create-source">{whereLine(pending)}</div>}
+            {pending.opensAt && <div className="ui-sheet-sub bkm-create-opens">{pending.opensAt}</div>}
+          </div>
           <div className="ui-field is-square rd-field">
           <input
             ref={labelRef}
@@ -121,13 +135,14 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
                 onClick={function() { setLabel(''); if (labelRef.current) labelRef.current.focus(); }}><UiIcon name="x" size="sm" /></button>
             )}
           </div>
+          {confirmingDelete ? null
+            : <button type="button" className="ui-btn is-danger" onClick={handleDelete}><UiIcon name="trash" size="sm" /> Delete bookmark</button>}
         </div>
         {/* 12-24: Delete, then Cancel | Save; asked, the question and its own pair stand in their place, so there is one Cancel. */}
         {confirmingDelete ? (
           <ConfirmStrip question="Delete this bookmark?" yesLabel="Delete" onCancel={function() { setConfirmingDelete(false); }} onConfirm={handleDelete} />
         ) : (
           <div className="ui-btn-row rd-foot">
-            <button type="button" className="ui-btn is-danger" onClick={handleDelete}><UiIcon name="trash" size="sm" /> Delete bookmark</button>
             <button type="button" className="ui-btn" onClick={cancel} aria-label="Cancel">Cancel</button>
             <button
               type="button"

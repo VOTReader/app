@@ -242,3 +242,32 @@ describe('BookmarkCreateSheet: where a bookmark opens', () => {
     expect(container.querySelector('.bkm-create-opens')).toBeNull();
   });
 });
+
+/* review of batch 50 (sheets-1): with larger text on a small phone, Delete stood outside the part that scrolls, and over the
+   keyboard nothing was left of the name's field. */
+describe('BookmarkCreateSheet: over the keyboard with large text', () => {
+  it('all but Cancel and Save scrolls, and the field being written in stays in sight as the sheet gets shorter', () => {
+    /** @type {Array<() => void>} */ const shorter = [];
+    const g = /** @type {any} */ (globalThis), was = g.ResizeObserver, seen = vi.fn();
+    g.ResizeObserver = class { constructor(cb) { shorter.push(cb); } observe() {} disconnect() {} };
+    try {
+      const { container } = render(
+        <BookmarkCreateSheet pending={{ editId: 'b1', hlKey: 'letter:x:4', currentLabel: 'The Wide Path', opensAt: 'Opens at \u201cIn\u2026\u201d' }} onConfirm={() => {}} onCancel={() => {}} onDelete={() => {}} />
+      );
+      const body = container.querySelector('.bkm-create-body'), input = /** @type {any} */ (container.querySelector('.bkm-create-label-input'));
+      const scrolls = (name) => body.contains(screen.getByRole('button', { name }));
+      expect([scrolls('Delete bookmark'), scrolls('Cancel'), scrolls('Save changes')]).toEqual([true, false, false]);
+      expect(body.contains(container.querySelector('.bkm-create-opens'))).toBe(true);
+      input.parentNode.scrollIntoView = seen;
+      input.blur();
+      shorter.forEach((cb) => cb());
+      expect(seen, 'not written in').not.toHaveBeenCalled();
+      input.focus();
+      shorter.forEach((cb) => cb());
+      expect(seen).toHaveBeenCalledWith({ block: 'nearest' });
+      fireEvent.click(screen.getByRole('button', { name: 'Delete bookmark' }));
+      expect(screen.queryByRole('button', { name: 'Delete bookmark' }), 'the question stands in its place').toBeNull();
+      expect(body.contains(screen.getByText('Delete this bookmark?'))).toBe(false);
+    } finally { g.ResizeObserver = was; }
+  });
+});
