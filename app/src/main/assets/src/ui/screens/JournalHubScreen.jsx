@@ -8,6 +8,7 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { Segmented, EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MadeList, SORT_OPTIONS, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { copyNow, shareText, canShareText } from '../../utils/copy-share.js';
+import { cardText } from '../../utils/entry-cards.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 
 /* The entry menu (mock v2 l-jmenu) and the three-step delete kept as one sheet with a step bar (l-jdel). Owner call
@@ -21,9 +22,9 @@ function sayCopyShare(r) {
   if (text && typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: text });
 }
 
-/** The entry as text (title, date, body, the passages it cites): JournalHelpers.entryAsText. @param {any} entry */
-function entryText(entry) {
-  return typeof JournalHelpers !== 'undefined' && JournalHelpers.entryAsText ? JournalHelpers.entryAsText(entry) : '';
+/** The entry as text (title, date, body, each card with its link): JournalHelpers.entryAsText. @param {any} entry @param {'copy' | 'share'} action */
+function entryText(entry, action) {
+  return typeof JournalHelpers !== 'undefined' && JournalHelpers.entryAsText ? JournalHelpers.entryAsText(entry, (b) => cardText(b, action)) : '';
 }
 
 const DELETE_STEPS = [
@@ -45,9 +46,9 @@ export function JournalCardMenu(props) {
   var actions = [
     !props.hideOpen ? { id: 'open', icon: 'book', label: 'Open', onSelect: function() { props.onOpen(); } } : null,
     { id: 'edit', icon: 'pen', label: 'Edit', onSelect: function() { props.onEdit(); } },
-    { id: 'copy', icon: 'copy', label: 'Copy as text', onSelect: function() { copyNow(entryText(entry)).then(sayCopyShare); } },
+    { id: 'copy', icon: 'copy', label: 'Copy as text', onSelect: function() { copyNow(entryText(entry, 'copy')).then(sayCopyShare); } },
     canShareText() ? { id: 'share', icon: 'share', label: 'Share', onSelect: function() {
-      shareText(entryText(entry)).then(function(r) { if (r === 'failed') sayCopyShare('share-failed'); else sayCopyShare(r); });
+      shareText(entryText(entry, 'share')).then(function(r) { if (r === 'failed') sayCopyShare('share-failed'); else sayCopyShare(r); });
     } } : null,
     { id: 'pin', icon: 'pin', label: entry.pinned ? 'Unpin' : 'Pin to the top', onSelect: function() { props.onTogglePin(); } },
     { id: 'del', icon: 'trash', label: 'Delete entry', danger: true, keepOpen: true, onSelect: function() { setStep(1); } },

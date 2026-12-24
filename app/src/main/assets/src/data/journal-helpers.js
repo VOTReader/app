@@ -435,18 +435,16 @@ export var JournalHelpers = (function() {
   }
 
   /* lw-data-3 (feature list #6): an entry as plain text, for its menu's Copy as text and Share. The title, the date
-     it was written, every block in order in the words a reader sees (marks stripped as in previewText), then the
-     passages and letters it cites. Text only: a photo or voice note is a label with its caption. */
-  function entryAsText(entry) {
+     it was written, every block in order in the words a reader sees (marks stripped as in previewText). Text only: a
+     photo or voice note is a label with its caption. `cardText(block)` says a card's letter, chapter, note or
+     bookmark with its link (utils/entry-cards.js); '' leaves the card its label. */
+  function entryAsText(entry, cardText) {
     if (!entry) return '';
     var parts = [];
     var title = plainInline(entry.title);
     var when = longDate(entry.created || entry.updated);
     if (title) parts.push(title + (when ? '\n' + when : ''));
     else if (when) parts.push(when);
-    var refs = [];
-    var seen = {};
-    function cite(r) { r = String(r || '').trim(); if (r && !seen[r]) { seen[r] = true; refs.push(r); } }
     var blocks = entry.blocks || [];
     for (var i = 0; i < blocks.length; i++) {
       var b = blocks[i];
@@ -468,20 +466,6 @@ export var JournalHelpers = (function() {
           var v = resolveVerseBlock(b.ref, b.text);
           var words = String((v && v.text) || '').replace(/\s+/g, ' ').trim();
           t = (b.ref || 'Scripture') + (words ? '\n\u201c' + words + '\u201d' : '');
-          cite(b.ref);
-          break;
-        }
-        case 'letter-card': {
-          var rl = resolveLetterCard(b.volKey, b.letterId, b.excerpt);
-          var body = rl && rl.body ? String(rl.body).replace(/\s+/g, ' ').trim() : '';
-          t = rl ? rl.title + (body ? '\n\u201c' + body + '\u201d' : '') : '[Letter]';
-          if (rl) cite(rl.title);
-          break;
-        }
-        case 'chapter-card': {
-          var rc = resolveChapterCard(b.bookId, b.chapter);
-          t = rc ? rc.title : '[Chapter]';
-          if (rc) cite(rc.title);
           break;
         }
         case 'journal-excerpt': {
@@ -490,15 +474,10 @@ export var JournalHelpers = (function() {
           break;
         }
         default:
-          t = describeBlock(b);
-      }
-      if (b.type === 'p' || b.type === 'h2' || b.type === 'quote') {
-        var m; var refRe = /\{\{ref:([^}]+)\}\}/g;
-        while ((m = refRe.exec(String(b.text || ''))) !== null) cite(m[1]);
+          t = (cardText && cardText(b)) || describeBlock(b);
       }
       if (t) parts.push(t);
     }
-    if (refs.length) parts.push((refs.length === 1 ? 'Reference: ' : 'References: ') + refs.join('; '));
     return parts.join('\n\n');
   }
 

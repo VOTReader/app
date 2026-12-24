@@ -1,11 +1,15 @@
 /* lw-data-3 (feature list #6, the small half): an entry's menu gets Copy as text and Share. Text only: the title,
-   the date, the body, the passages it cites (JournalHelpers.entryAsText, pinned in journal-helpers.test.js). Share
+   the date, the body, its cards (JournalHelpers.entryAsText, pinned in journal-helpers.test.js). Share
    shows only where a share sheet exists (canShareText). Seeded entry only. */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { JournalCardMenu } from './JournalHubScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
+import { COL_BY_KEY, findEntryContext } from '../../data/scripture-resolution.js';
+import { NoteStore } from '../../stores/note-store.js';
+import { _bookTitle } from '../../utils/note-source.js';
+import { cardText } from '../../utils/entry-cards.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 /** @type {any} */ (globalThis).ReactDOM = ReactDOM;
 
@@ -15,7 +19,7 @@ const ENTRY = {
   created: new Date(2026, 6, 12, 9).getTime(), updated: new Date(2026, 6, 12, 9).getTime(),
   blocks: [{ id: 'b1', type: 'p', text: 'Read {{ref:John 3:16}} today.' }],
 };
-const TEXT = 'Morning Reflection\nJuly 12, 2026\n\nRead John 3:16 today.\n\nReference: John 3:16';
+const TEXT = 'Morning Reflection\nJuly 12, 2026\n\nRead John 3:16 today.';
 
 /** @type {PropertyDescriptor | undefined} */ let origClipboard;
 /** @type {PropertyDescriptor | undefined} */ let origShare;
@@ -42,6 +46,30 @@ const menu = () => {
 const labels = (m) => m.getAllByRole('button').map((b) => b.textContent.trim()).filter(Boolean);
 
 describe("a journal entry's menu: Copy as text and Share", () => {
+  it('a card goes out as what it stands for, with the link that opens it (Settings > Sharing decides)', async () => {
+    const names = { COL_BY_KEY, findEntryContext, _bookTitle, NoteStore, BookmarkStore: { get: () => null }, LETTERS: [{ id: 'the-holy-spirit', num: 5, title: 'The Holy Spirit', blocks: [{ t: 'x' }] }] };
+    Object.assign(g, names);
+    const note = vi.spyOn(NoteStore, 'get').mockReturnValue(/** @type {any} */ ({ keys: ['bible:john:3:16'], fullText: 'For God so loved the world', body: 'Read it aloud.' }));
+    g.StateStore = { get: () => ({ settings: {} }) };
+    const cards = [
+      { type: 'letter-card', volKey: 'two', letterId: 'the-holy-spirit' },
+      { type: 'chapter-card', bookId: 'exodus', chapter: 12 },
+      { type: 'note-card', noteGroupId: 'n1' },
+      { type: 'bookmark-card', bookmarkId: 'gone' },
+    ];
+    expect(cards.map((b) => cardText(b, 'share'))).toEqual([
+      'The Holy Spirit\nhttps://www.thevolumesoftruth.com/The_Holy_Spirit',
+      'Exodus 12\nhttps://votreader.github.io/app/?p=bible:exodus:12:1',
+      'John 3:16\n\u201cFor God so loved the world\u201d\nMy note: Read it aloud.',
+      '',
+    ]);
+    g.StateStore = { get: () => ({ settings: { shareLetters: 'none', shareScripture: 'link', shareLink: 'app' } }) };
+    expect(cards.slice(0, 3).map((b) => cardText(b, 'share').split('\n').pop())).toEqual([
+      'The Holy Spirit', 'https://votreader.github.io/app/?p=bible:exodus:12:1', 'https://votreader.github.io/app/?p=bible:john:3:16']);
+    note.mockRestore();
+    [...Object.keys(names), 'StateStore'].forEach((n) => { delete g[n]; });
+  });
+
   it('Copy as text puts the entry on the clipboard as text and says Copied', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     setNav('clipboard', { writeText });

@@ -142,6 +142,19 @@ export function sharedPage(src, settings = liveSettings()) {
   return endingFor(src, choice === 'none' ? 'link' : choice, settings && settings.shareLink === 'app' ? 'app' : 'site');
 }
 
+/** A passage named inside a longer text (a card in a journal entry): its name, the `words` that go with it, then its
+    link, a line each. The reader's setting says how the name reads and whether a link follows; a whole chapter (no
+    `words` at all) carries its link as sharedPage does.
+    @param {PassageSource} src @param {ShareAction} action @param {string[] | null} words */
+export function namedPassage(src, action, words) {
+  const settings = liveSettings();
+  const choice = endingChoice(settings, action, src.kind);
+  const scripture = src.kind === 'scripture';
+  const name = scripture ? endingFor(src, choice === 'translation' ? choice : 'reference', 'app') : choice === 'citation' ? src.citation || src.title : src.title;
+  const link = choice !== 'none' && (!scripture || choice === 'link' || !words);
+  return [name, ...(words || []), link ? sourceLink(src, scripture || (settings && settings.shareLink === 'app') ? 'app' : 'site') : ''].filter(Boolean).join('\n');
+}
+
 /** Can this source be shared with its citation as well (the letter's title and date over the link, "With title and
     date" when Share is held)? A letter or other writing, unless the reader's own setting already adds it.
     @param {PassageSource | null | undefined} src @param {ShareAction} action */

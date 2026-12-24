@@ -151,7 +151,7 @@ describe('resolveNotebookCard — the unfiled bucket', () => {
 /* lw-data-3 (feature list #6): Copy as text and Share on an entry's menu send this text. Seeded entry only. */
 describe('entryAsText', () => {
   afterEach(() => { delete g.resolveVerseText; });
-  it('title, date, every block in order in plain words, then the passages it cites', () => {
+  it('title, date, every block in order in plain words', () => {
     const entry = {
       id: 'e1', title: 'A **quiet** morning', created: new Date(2026, 6, 12, 9, 30).getTime(), updated: new Date(2026, 6, 14).getTime(),
       tags: [], notebookIds: [], pinned: false, mood: null,
@@ -176,14 +176,15 @@ describe('entryAsText', () => {
       '* * *',
       '[Photo] \u2014 the lake',
       '[Voice note \u00b7 1:05]',
-      'References: John 3:16; Psalm 23:1',
     ].join('\n\n'));
   });
-  it('no title: the date leads; no reference: no References line; nothing for no entry', () => {
+  it('no title: the date leads; nothing for no entry', () => {
     const entry = { id: 'e2', title: '', created: new Date(2026, 0, 3).getTime(), blocks: [{ id: 'b', type: 'p', text: 'Just a line.' }] };
     expect(JournalHelpers.entryAsText(entry)).toBe('January 3, 2026\n\nJust a line.');
     expect(JournalHelpers.entryAsText(null)).toBe('');
     const list = { title: '', created: entry.created, blocks: [{ type: 'p', text: 'Praying for\n**Mom**\n the new  house' }] };
+    const cards = { title: '', created: entry.created, blocks: [{ type: 'letter-card', volKey: 'two', letterId: 'x' }, { type: 'bookmark-card', bookmarkId: 'gone' }] };
+    expect(JournalHelpers.entryAsText(cards, (b) => (b.type === 'letter-card' ? 'The Letter\nhttps://a.b/c' : ''))).toBe('January 3, 2026\n\nThe Letter\nhttps://a.b/c\n\n[Bookmark]');   // a card in its caller's words, else its label
     expect(JournalHelpers.entryAsText(list)).toBe('January 3, 2026\n\nPraying for\nMom\nthe new house');   // written as lines, copied as lines
   });
 });
