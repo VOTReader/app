@@ -90,6 +90,7 @@ const IMPORT_TOO_LARGE_TEXT = 'That file is too large (over 50 MB). A VOTReader 
 // throws NotReadableError. On Windows that is what Chrome's own Mark-of-the-Web write does to a
 // fresh download (it lands after the rename, later under load). The bytes are fine; reading
 // again works. Never call that file corrupt.
+const BACKUP_DAMAGED_TEXT = 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.';
 const FILE_CHANGED_TEXT = 'Couldn’t read this file. It may have changed or moved. Pick it again.';
 /** @param {any} e  @param {string} fallback */
 const unreadableOr = (e, fallback) => (e && e.name === 'NotReadableError' ? FILE_CHANGED_TEXT : fallback);
@@ -1174,7 +1175,7 @@ export function createBackupFlow(ctx) {
       try { read = await readContainer(file); }
       catch (e) {
         backupWarn('v3 container read failed', e);
-        _showToast(unreadableOr(e, 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.'));
+        _showToast(unreadableOr(e, BACKUP_DAMAGED_TEXT));
         return;
       }
       const { manifest, entries } = read;
@@ -1227,7 +1228,7 @@ export function createBackupFlow(ctx) {
         // show the same generic message the other corrupt-file paths use.
         backupWarn('import failed', err);
         hideToast(_TOAST_ID);
-        _showToast('Couldn’t read this backup: the file is damaged or not complete. Try another copy.');
+        _showToast(BACKUP_DAMAGED_TEXT);
       }
     };
     // Android v3 streaming import via the native chunked bridge. Native sniffs
@@ -1261,7 +1262,7 @@ export function createBackupFlow(ctx) {
         if (sniff.reason === 'too_large') {
           _showToast(IMPORT_TOO_LARGE_TEXT);
         } else {
-          _showToast('Couldn’t read this backup: the file is damaged or not complete. Try another copy.');
+          _showToast(BACKUP_DAMAGED_TEXT);
         }
         return;
       }
@@ -1282,7 +1283,7 @@ export function createBackupFlow(ctx) {
       catch (e) {
         backupWarn('v3 import manifest parse failed', e);
         try { PlatformBridge.v3ImportClose(); } catch (_e) { /* best-effort */ }
-        _showToast('Couldn’t read this backup: the file is damaged or not complete. Try another copy.');
+        _showToast(BACKUP_DAMAGED_TEXT);
         return;
       }
       const envelopeErrors = validateImportEnvelope(manifest);
@@ -1360,7 +1361,7 @@ export function createBackupFlow(ctx) {
         // exception text (may embed a fragment of the malformed file).
         backupWarn('import failed', e);
         hideToast(_TOAST_ID);
-        _showToast(unreadableOr(e, 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.'));
+        _showToast(unreadableOr(e, BACKUP_DAMAGED_TEXT));
       }
     })();
   };
@@ -1416,13 +1417,13 @@ export function createBackupFlow(ctx) {
           if (sniff.kind === 'error') {
             _verifyFail(sniff.reason === 'too_large'
               ? VERIFY_TOO_LARGE_TEXT
-              : 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.');
+              : BACKUP_DAMAGED_TEXT);
             return;
           }
           if (sniff.kind === 'legacy') {
             let parsed;
             try { parsed = JSON.parse(sniff.json); }
-            catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail('Couldn’t read this backup: the file is damaged or not complete. Try another copy.'); return; }
+            catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(BACKUP_DAMAGED_TEXT); return; }
             if (!_checkEnvelope(parsed, true)) return;
             _report(parsed, 'absent', 'legacy');
             return;
@@ -1430,7 +1431,7 @@ export function createBackupFlow(ctx) {
           if (sniff.kind !== 'v3') { _verifyFail('This file isn’t a VOTReader backup. Pick another one.'); return; }
           let manifest;
           try { manifest = JSON.parse(sniff.manifestJson); }
-          catch (e) { backupWarn('verify manifest parse failed', e); _verifyFail('Couldn’t read this backup: the file is damaged or not complete. Try another copy.'); return; }
+          catch (e) { backupWarn('verify manifest parse failed', e); _verifyFail(BACKUP_DAMAGED_TEXT); return; }
           if (!_checkEnvelope(manifest)) return;
           // Drain every media frame (discarding the bytes) so the stream reaches
           // the trailing CRC — the generator runs the native verify via onDone.
@@ -1475,7 +1476,7 @@ export function createBackupFlow(ctx) {
           // as integrity 'truncated' with the frames that DID read, which is
           // the honest input to the report below.
           try { read = await readContainer(file); }
-          catch (e) { backupWarn('verify container read failed', e); _verifyFail(unreadableOr(e, 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.')); return; }
+          catch (e) { backupWarn('verify container read failed', e); _verifyFail(unreadableOr(e, BACKUP_DAMAGED_TEXT)); return; }
           if (!_checkEnvelope(read.manifest)) return;
           _report(read.manifest, read.integrity, 'v3', {
             count: read.entries.length,
@@ -1485,13 +1486,13 @@ export function createBackupFlow(ctx) {
           if (file.size > IMPORT_MAX_BYTES) { _verifyFail(VERIFY_TOO_LARGE_TEXT); return; }
           let parsed;
           try { parsed = JSON.parse(await file.text()); }
-          catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(unreadableOr(e, 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.')); return; }
+          catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(unreadableOr(e, BACKUP_DAMAGED_TEXT)); return; }
           if (!_checkEnvelope(parsed, true)) return;
           _report(parsed, 'absent', 'legacy');
         }
       } catch (e) {
         backupWarn('verify failed', e);
-        _verifyFail(unreadableOr(e, 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.'));
+        _verifyFail(unreadableOr(e, BACKUP_DAMAGED_TEXT));
       }
     })();
   };

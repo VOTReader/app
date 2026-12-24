@@ -225,6 +225,24 @@ export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
  * @property {boolean} [bgDraw] true when the routes are built to draw another tab off screen (TabStage)
  */
 
+/** The contents pages of the Volumes and the collections: [route, volKey, title, the line over it, what its rows are called]. A volume's
+    line over the title is its years (VOLUME_YEARS); a page of entries has no preface of its own. */
+export const INDEX_ROUTES = Object.freeze([
+  ['vot-index', 'two', 'Volume Two'],
+  ['vot-one-index', 'one', 'Volume One'],
+  ['vot-three-index', 'three', 'Volume Three'],
+  ['vot-four-index', 'four', 'Volume Four'],
+  ['vot-five-index', 'five', 'Volume Five'],
+  ['vot-six-index', 'six', 'Volume Six'],
+  ['vot-seven-index', 'seven', 'Volume Seven'],
+  ['vot-timothy-index', 'timothy', 'Letters from Timothy', 'The Volumes of Truth'],
+  ['vot-flock-index', 'flock', "Letters to The Lord's Little Flock", 'The Volumes of Truth'],
+  ['vot-rebuke-index', 'rebuke', "The Lord's Rebuke", 'A Testament Against The World'],
+  ['wtlb-one-index', 'wtlb1', 'Words To Live By', 'Part One \xB7 Words of Wisdom', 'entry'],
+  ['wtlb-two-index', 'wtlb2', 'Words To Live By', 'Part Two \xB7 More Words of Wisdom', 'entry'],
+  ['blessed-index', 'blessed', 'The Blessed', 'Blessings & Promises', 'entry'],
+].map((r) => Object.freeze(r)));
+
 /** heart-6 (audit 2026-11-23): the reading routes that draw LetterView and WtlbEntryView, each named once as
     [route, volKey, label] and built by buildScreenRoutes. An explicit list, never COLLECTIONS filtered by kind:
     hm-letter (Hidden Manna) and answers-entry are letter-like by kind and draw views of their own.
@@ -251,7 +269,7 @@ export const ENTRY_VIEW_ROUTES = Object.freeze([
 ].map((r) => Object.freeze(r)));
 
 /** @param {ScreenRouteDeps} deps
-    @returns {Record<string, () => any>} screen id → its route (thirteen of them from the lists above) */
+    @returns {Record<string, () => any>} screen id → its route (twenty-six of them from the lists above) */
 export function buildScreenRoutes({
   // ── State + setters (tab-field-backed) ──
   screen, setScreen,
@@ -1177,72 +1195,16 @@ export function buildScreenRoutes({
   });
 
   return {
-    // ── Volume index screens (13) ──
-    'vot-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Volume Two" sub={VOLUME_YEARS.two} letters={colLetterArr(COL_BY_KEY.get('two'))} {...colIdxProps('two')} />
-      </ScreenLayout>
-    )),
-    'vot-one-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Volume One" sub={VOLUME_YEARS.one} letters={colLetterArr(COL_BY_KEY.get('one'))} preface={colPreface(COL_BY_KEY.get('one'))} {...colIdxProps('one')} />
-      </ScreenLayout>
-    )),
-    'vot-three-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Volume Three" sub={VOLUME_YEARS.three} letters={colLetterArr(COL_BY_KEY.get('three'))} preface={colPreface(COL_BY_KEY.get('three'))} {...colIdxProps('three')} />
-      </ScreenLayout>
-    )),
-    'vot-four-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Volume Four" sub={VOLUME_YEARS.four} letters={colLetterArr(COL_BY_KEY.get('four'))} preface={colPreface(COL_BY_KEY.get('four'))} {...colIdxProps('four')} />
-      </ScreenLayout>
-    )),
-    'vot-five-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Volume Five" sub={VOLUME_YEARS.five} letters={colLetterArr(COL_BY_KEY.get('five'))} preface={colPreface(COL_BY_KEY.get('five'))} {...colIdxProps('five')} />
-      </ScreenLayout>
-    )),
-    'vot-six-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Volume Six" sub={VOLUME_YEARS.six} letters={colLetterArr(COL_BY_KEY.get('six'))} preface={colPreface(COL_BY_KEY.get('six'))} {...colIdxProps('six')} />
-      </ScreenLayout>
-    )),
-    'vot-seven-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Volume Seven" sub={VOLUME_YEARS.seven} letters={colLetterArr(COL_BY_KEY.get('seven'))} preface={colPreface(COL_BY_KEY.get('seven'))} {...colIdxProps('seven')} />
-      </ScreenLayout>
-    )),
-    'vot-timothy-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Letters from Timothy" eyebrow="The Volumes of Truth" letters={colLetterArr(COL_BY_KEY.get('timothy'))} preface={colPreface(COL_BY_KEY.get('timothy'))} {...colIdxProps('timothy')} />
-      </ScreenLayout>
-    )),
-    'vot-flock-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Letters to The Lord's Little Flock" eyebrow="The Volumes of Truth" letters={colLetterArr(COL_BY_KEY.get('flock'))} preface={colPreface(COL_BY_KEY.get('flock'))} {...colIdxProps('flock')} />
-      </ScreenLayout>
-    )),
-    'vot-rebuke-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="The Lord's Rebuke" eyebrow="A Testament Against The World" letters={colLetterArr(COL_BY_KEY.get('rebuke'))} preface={colPreface(COL_BY_KEY.get('rebuke'))} {...colIdxProps('rebuke')} />
-      </ScreenLayout>
-    )),
-    'wtlb-one-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Words To Live By" eyebrow={"Part One \xB7 Words of Wisdom"} letters={colLetterArr(COL_BY_KEY.get('wtlb1'))} noun="entry" {...colIdxProps('wtlb1')} />
-      </ScreenLayout>
-    )),
-    'wtlb-two-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Words To Live By" eyebrow={"Part Two \xB7 More Words of Wisdom"} letters={colLetterArr(COL_BY_KEY.get('wtlb2'))} noun="entry" {...colIdxProps('wtlb2')} />
-      </ScreenLayout>
-    )),
-    'blessed-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="The Blessed" eyebrow="Blessings & Promises" letters={colLetterArr(COL_BY_KEY.get('blessed')).map((e) => ({ ...e, date: e.sourceLabel || '' }))} noun="entry" {...colIdxProps('blessed')} />
-      </ScreenLayout>
-    )),
+    // ── Volume index screens (13), one route each from INDEX_ROUTES above ──
+    ...Object.fromEntries(INDEX_ROUTES.map(([route, k, title, eyebrow, noun]) => [route, () => {
+      const col = COL_BY_KEY.get(k), letters = colLetterArr(col);
+      return _wrapVot(
+        <ScreenLayout utility={_idxBar()}>
+          <VolumeLetterIndex volumeTitle={title} eyebrow={eyebrow} sub={VOLUME_YEARS[k]} noun={noun} preface={noun ? null : colPreface(col)}
+            letters={k === 'blessed' ? letters.map((/** @type {any} */ e) => ({ ...e, date: e.sourceLabel || '' })) : letters} {...colIdxProps(k)} />
+        </ScreenLayout>
+      );
+    }])),
 
     // ── Letter screens (10) and WTLB / Blessed entry screens (3), data-guarded: one route each
     //    from LETTER_VIEW_ROUTES / ENTRY_VIEW_ROUTES above (heart-6). ──
