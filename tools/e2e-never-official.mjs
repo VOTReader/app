@@ -48,6 +48,11 @@ const stops = [];
     const v = m[1] || m[2] || '';
     if (RE.test(v)) hits.push({ stop: 'index.html head', where: m[0].slice(0, 80), text: v });
   }
+  // The pages that stand beside the app: privacy.html said it until 2026-12-24.
+  for (const page of readdirSync(ASSETS).filter((n) => n.endsWith('.html') && n !== 'index.html')) {
+    const said = readFileSync(resolve(ASSETS, page), 'utf8').replace(/<!--[\s\S]*?-->|<(style|script)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ');
+    for (const m of said.matchAll(/[^.·]*official[^.·]*/gi)) hits.push({ stop: page, where: 'text', text: m[0].trim() });
+  }
   const man = JSON.parse(readFileSync(resolve(ASSETS, 'manifest.json'), 'utf8'));
   const walkJson = (o, path) => {
     if (typeof o === 'string') { if (RE.test(o)) hits.push({ stop: 'manifest.json', where: path, text: o }); return; }
