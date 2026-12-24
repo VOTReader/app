@@ -79,6 +79,7 @@ import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
 import { passageTable, bestPassage } from './passages.js';
 import { plainTopics, readAsk } from './ask.js';
 import { roundNumbers } from './numbers.js';
+import { lettersOf, readDate } from './letter-dates.js';
 import { sideOf } from './page-order.js';
 
 // the meaning model runs on the search worker, where the page can have one
@@ -2976,12 +2977,26 @@ function titleAsks(q) {
 }
 
 /**
+ * A search that is a date: the letters of it, each saying its date, or the nearest (letter-dates.js); null for a year with none.
+ * @param {string} query @param {import('./letter-dates.js').LetterDate} when
+ */
+function searchDate(query, when) {
+  const { letters, exact } = lettersOf(when, searchData(), window);
+  /** @type {any[]} */ const results = [];
+  for (const l of letters) {
+    const f = msIndex && msIndex.getStoredFields(unitId(l.unit));
+    if (f) results.push({ score: 0, doc: reshapeDoc(f), terms: [], placeStart: 0, dated: l.date });
+  }
+  return results.length ? { parsed: { kind: 'text', text: query }, results, parsedTerms: [], textQuery: null, capped: [], corrections: [], dated: { label: when.label, exact, n: results.length } } : null;
+}
+
+/**
  * Execute a search: a question about a topic as the topic (ask.js), an everyday word as the letters' own for it, any
  * other as typed. `asked`: the topic searched in place of what was typed (`from`: the everyday word it stands for), and
  * the side it named, which the page shows first (page-order.js); the screen says so. `options.asTyped` searches the typed words themselves.
  * @param {string} query
  * @param {Parameters<typeof searchWords>[1] & { asTyped?: boolean }} [options]
- * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string } }>}
+ * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string }, dated?: { label: string, exact: boolean, n: number } }>}
  */
 async function search(query, options) {
   const plain = expandContractions(query);
@@ -2990,6 +3005,12 @@ async function search(query, options) {
   if (at.twin) await worthReady();
   if (/^(?:ref-(?:bible|letter)|command)$/.test(at.kind || '')) return searchNamed(query, options);
   const free = !(options && (options.asTyped || options.scope));
+  const when = free ? readDate(plain) : null;
+  if (when) {
+    await ensureReady(options);
+    const r = /** @type {any} */ (searchDate(query, when));
+    if (r) return r;
+  }
   const inWords = free ? roundNumbers(plain) : plain;
   if (inWords !== plain) {
     // as its words, after the texts that print the digits as typed ("1000 year reign")

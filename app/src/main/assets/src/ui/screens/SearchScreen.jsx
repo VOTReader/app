@@ -98,6 +98,9 @@ const lineText = (/** @type {Line} */ line) => line.map((/** @type {any} */ p) =
 const lineOf = (/** @type {Line} */ line) => line.map((/** @type {any} */ p, i) => (typeof p === 'string' ? p : p.go
   ? <button key={i} type="button" className="srch-more-link" onClick={p.go}>{p.say}</button> : <b key={i}>{p.b}</b>));
 
+/** The line over the letters of a date (search/letter-dates.js). @param {{ label: string, exact: boolean, n: number }} d @returns {Line} */
+const datedLine = (d) => (d.exact ? [d.n === 1 ? 'The letter of ' : 'The ' + d.n + ' letters of ', { b: d.label }, '.'] : ['No letter is from ', { b: d.label }, '. These are the nearest.']);
+
 /** What this device knows the reader has opened or marked (search/seen.js). @param {any} settings */
 function knownTexts(settings) {
   const g = /** @type {any} */ (globalThis);
@@ -372,8 +375,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       const read = r.textQuery || r.parsed, words = r.parsedTerms || [];
       // `q`: the text this list answers (search200 B9 review); the box can be ahead of it, a key typed since.
       const done = {
-        phase: 'done', memo, q, parsed: r.parsed, passage: r.passage || null, asked: r.asked || null, lacks: r.lacks || null,
-        results: liftSeen(r.results || [], seen, (e, k) => { /** @type {any} */ (e).known = k.n === 2 ? 'marked' : k.ts ? 'opened ' + readWhen(k.ts) : ''; }),
+        phase: 'done', memo, q, parsed: r.parsed, passage: r.passage || null, asked: r.asked || null, lacks: r.lacks || null, dated: r.dated || null,
+        results: liftSeen(r.results || [], r.dated ? null : seen, (e, k) => { /** @type {any} */ (e).known = k.n === 2 ? 'marked' : k.ts ? 'opened ' + readWhen(k.ts) : ''; }),
         terms: expandSnippetTerms(read, words, SD && SD.SYNONYM_MAP, settings.searchSynonyms !== false, stop),
         // `stopTyped`: the small words typed, whose engine forms ("whom" for "who") a card leaves unmarked.
         stopTyped: typedStopWords(read, words, stop), said: words.filter((/** @type {string} */ t) => !isStopTerm(t, stop)).length,
@@ -463,7 +466,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
      command has no words to find there. Keyed by the list's memo. */
   const [notes, setNotes] = React.useState(/** @type {{ memo: string, items: any[] }} */ ({ memo: '', items: [] }));
   React.useEffect(() => {
-    if (state.phase !== 'done' || !state.memo || state.error || !state.parsed || state.parsed.kind !== 'text') return undefined;
+    if (state.phase !== 'done' || !state.memo || state.error || !state.parsed || state.parsed.kind !== 'text' || state.dated) return undefined;
     const E = pickEngine();
     if (!E || typeof E.searchNotes !== 'function') return undefined;
     let stale = false;
@@ -794,6 +797,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const line = /** @type {Line} */ (!isDone || pending || state.error ? [] : letterRefMissing ? [letterRefMissing]
     : state.stopWordsOnly ? ['“' + answered + '” is in nearly every verse and letter. Add another word to search.']
     : !state.results.length ? []
+    : state.dated ? datedLine(state.dated)
     : state.asked ? ['Showing ', { b: state.asked.topic }, state.asked.from ? ' for “' + state.asked.from + '”. ' : '. ',
       { say: state.asked.from ? 'Search “' + state.asked.from + '” itself' : 'Search all the words', go: () => { closeSuggest(); setTypedFor(qTrim); } }]
     : gone.length ? [gone.length > 3 ? 'No text has most of these words. ' : 'No text has ' + quoted(gone) + '. ', ...(instead ? ['Search ', toTap(instead), ' instead.'] : [unsaid ? 'These are the nearest by meaning.' : 'Showing results for the other words.'])]

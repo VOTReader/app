@@ -645,6 +645,14 @@ describe('the line that says what was searched', () => {
     expect(searches()[1][1].asTyped, 'the next question is read as one again').toBe(false);
   });
 
+  it('the letters of a date, or the nearest where none is from it', async () => {
+    for (const [dated, line] of [
+      [{ label: 'August 2004', exact: true, n: 2 }, 'The 2 letters of August 2004.'],
+      [{ label: '2004', exact: true, n: 1 }, 'The letter of 2004.'],
+      [{ label: 'September 3, 2011', exact: false, n: 3 }, 'No letter is from September 3, 2011. These are the nearest.'],
+    ]) expect((await said({ dated }, 'august 2004').then((x) => { x.close(); return x.out; }))).toEqual([line]);
+  });
+
   it('an everyday word, a slip put right, a word no text holds, a quote no text holds, a near spelling', async () => {
     const all = [
       [{ asked: { topic: 'homosexuality', side: null, from: 'gay' } }, 'gay', 'Showing homosexuality for “gay”. Search “gay” itself'],

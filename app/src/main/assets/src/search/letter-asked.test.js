@@ -19,7 +19,7 @@ const GLOBALS = {
   ].map((text, i) => ({ n: i + 1, text })) }] }] } },
   LETTERS_V1: [
     { id: 'lanterns', num: 1, title: 'The House of Lanterns and Oil', blocks: [{ segments: [{ v: 'Keep them lit, beloved. ' + filler(4) }] }] },
-    { id: 'tower', num: 2, title: 'The Tower', blocks: [{ segments: [{ v: 'There will be a 400-night watch upon the tower. ' + filler(2) }] }] },
+    { id: 'tower', num: 2, title: 'The Tower', date: '8/31/04', blocks: [{ segments: [{ v: 'There will be a 400-night watch upon the tower. ' + filler(2) }] }] },
     ...Array.from({ length: 6 }, (_, k) => ({ id: 'plain-' + k, num: 10 + k, title: 'Words ' + k, blocks: [{ segments: [{ v: filler(2) }] }] })),
   ],
   ANSWERS: [{ id: 'regarding-lanterns', num: 1, title: 'Regarding Lanterns', paragraphs: [{ text: 'Lanterns, and the lanterns of the house, and lanterns again. Lanterns are lit. ~ From “The House of Lanterns and Oil” ~ ' + filler(1) }] }],
@@ -50,6 +50,16 @@ describe('a letter asked for by its subject', () => {
     const r = await VotSearchMini.search('where is the letter about lanterns');
     expect(r.asked).toMatchObject({ topic: 'lanterns', side: 'volumes' });
     expect((await VotSearchMini.search('lanterns')).asked).toBeUndefined();
+  });
+});
+
+describe('a date', () => {
+  it('is its letters, each with its own; a day none is from has the nearest; a year with none is searched', async () => {
+    const r = await VotSearchMini.search('letter from august 31 2004');
+    expect(r.results.map((/** @type {any} */ e) => [e.doc.letterId, e.dated])).toEqual([['tower', '8/31/04']]);
+    expect(r.dated).toEqual({ label: 'August 31, 2004', exact: true, n: 1 });
+    expect((await VotSearchMini.search('9/2/04')).dated).toMatchObject({ exact: false, n: 1 });
+    expect((await VotSearchMini.search('2031')).dated).toBeUndefined();
   });
 });
 
