@@ -1399,34 +1399,22 @@ export function buildScreenRoutes({
     // handleAndroidBack), so there is nothing here for navOrigin to carry.
     'highlights-index': () => _kickVot(
       <HighlightsScreen
-        onSettings={goSettings}
         onBack={goNavOrigin}
         backLabel={navOriginLabel(navOrigin)}
-        onHome={goHome}
         onNavigateToSource={(endpoint, meta) => {
           if (endpoint) {
             _listOpen(endpoint, meta || { sourceLetterTitle: 'Highlights' });
           }
         }}
         onStartReading={() => _openFirstLetter('Highlights')}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        historyEnabled={settings.historyEnabled !== false}
-        theme={theme} onThemeChange={setTheme}
       />
     ),
     'journal-home': () => _kickVot(
       <JournalHubScreen
-        onSettings={goSettings}
         onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)}
-        onHome={goHome}
         onOpenEntry={(eid) => goJournalViewer(eid)}
         onEditEntry={(eid) => goJournalEditor(eid)}
         onCreateEntry={createAndEditJournal}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        historyEnabled={settings.historyEnabled !== false}
-        theme={theme} onThemeChange={setTheme}
       />
     ),
     // backHint/tapThroughBack: the cross-screen pill. A note in a notebook, a
@@ -1434,10 +1422,8 @@ export function buildScreenRoutes({
     // journal card from another entry all land HERE.
     'journal-viewer': () => _kickVot(
       <JournalViewerScreen
-        onSettings={goSettings}
         entryId={journalEntryId}
         onBack={() => setScreen('journal-home')}
-        onHome={goHome}
         onEdit={() => setScreen('journal-editor')}
         onTurnTo={(eid) => goJournalViewer(eid)}
         backHint={backHint}
@@ -1459,23 +1445,13 @@ export function buildScreenRoutes({
           setNavOrigin({ screen: 'journal-viewer', journalEntryId, returnOrigin: navOrigin || null });
           setScreen('notes-index');
         }}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        historyEnabled={settings.historyEnabled !== false}
-        theme={theme} onThemeChange={setTheme}
       />
     ),
     'journal-editor': () => _kickVot(
       <JournalEditorScreen
-        onSettings={goSettings}
         entryId={journalEntryId}
         // U03.6: an entry just made with New entry goes Back to the Journal list (its read-only view was a second Back away).
         onBack={_journalEditorBack}
-        onHome={goHome}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        historyEnabled={settings.historyEnabled !== false}
-        theme={theme} onThemeChange={setTheme}
       />
     ),
     'notes-index': () => _kickVot(
@@ -1496,7 +1472,6 @@ export function buildScreenRoutes({
     ),
     'links-index': () => _kickVot(
       <LinksScreen
-        onSettings={goSettings}
         onBack={goNavOrigin}
         onHome={goHome}
         onNavigateToSource={(endpoint, meta) => {
@@ -1516,15 +1491,10 @@ export function buildScreenRoutes({
           setNavOrigin({ screen: 'links-index', returnOrigin: navOrigin || null });
           setScreen('scripture-web');
         }}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        historyEnabled={settings.historyEnabled !== false}
-        theme={theme} onThemeChange={setTheme}
       />
     ),
     'bookmarks-index': () => _kickVot(
       <BookmarksScreen
-        onSettings={goSettings}
         onBack={goNavOrigin}
         backLabel={navOriginLabel(navOrigin)}
         onHome={goHome}
@@ -1534,10 +1504,6 @@ export function buildScreenRoutes({
             _listOpen(endpoint, meta || { sourceLetterTitle: 'Bookmarks' });
           }
         }}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        historyEnabled={settings.historyEnabled !== false}
-        theme={theme} onThemeChange={setTheme}
       />
     ),
     'scriptures-home': _bibleHome,
@@ -1759,7 +1725,6 @@ export function buildScreenRoutes({
     'bible-ch': () => {
       if (book && chapter) return (
       <BibleChapterView
-        onTranslation={(/** @type {string} */ v) => updateSetting('translation', v)}
         book={book} chapter={chapter}
         bibleAudio={bibleAudioFor(book.id)}
         onIndex={_fromSearchIndex ? _backToIndex(goBibleIdx) : book?.chapters.length === 1 ? genreId ? () => setScreen('scripture-genre') : goScripturesHome : goBibleIdx}

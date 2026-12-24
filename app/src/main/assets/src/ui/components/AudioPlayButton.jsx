@@ -135,8 +135,6 @@ export function listenFace({ playing, loading, late, waiting = false, resume, mi
  * @param {object} props
  * @param {string} [props.label] an aria-label override
  * @param {() => void} [props.onClick]
- * @param {string} [props.className]
- * @param {boolean} [props.disabled] offline and nothing to play (HeroListen)
  * @param {{ at: number, left: number } | null} [props.resume] the pill reads Resume · N min left
  * @param {{ text: string, label: string, pause: boolean, busy: boolean } | null} [props.face] the pill's
  *   words and state while its recording is the one in the player (listenFace); it outranks `resume`
@@ -145,15 +143,14 @@ export function listenFace({ playing, loading, late, waiting = false, resume, mi
  *   `React` is a global `any`, so JSX adds no React.Attributes of its own and
  *   an undeclared `key=` fails `npm run typecheck`.
  */
-export function AudioPlayButton({ label, onClick, className, disabled = false, resume = null, face = null, minutes = null }) {
+export function AudioPlayButton({ label, onClick, resume = null, face = null, minutes = null }) {
   const listen = face || listenFace({ playing: false, loading: false, late: false, resume, minutes });
 
   return (
     <button
       type="button"
-      className={'hero-play-pill' + (listen.pause ? ' is-playing' : '') + (listen.busy ? ' is-loading' : '') + (className ? ' ' + className : '')}
+      className={'hero-play-pill' + (listen.pause ? ' is-playing' : '') + (listen.busy ? ' is-loading' : '')}
       onClick={onClick}
-      disabled={disabled}
       aria-busy={listen.busy ? true : undefined}
       aria-label={label || listen.label}
     >

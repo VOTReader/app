@@ -73,16 +73,16 @@ export function SettingsNavRow({ label, desc = null, value = null, onClick, find
 }
 
 /* WS2 settings (st-listen Skip length, st-auto Wait before going on): name, line, then − value + . */
-export function SettingsStepRow({ label, desc = null, value, onLess, onMore, lessDisabled = false, moreDisabled = false, lessLabel, moreLabel, find = '', children = null }) {
-  const f = useSettingsFind(label + ' ' + (desc || '') + ' ' + find);
+export function SettingsStepRow({ label, value, onLess, onMore, lessDisabled = false, moreDisabled = false, lessLabel, moreLabel, find = '' }) {
+  const f = useSettingsFind(label + ' ' + find);
   if (!f.show) return null;
   return (
     <div className="settings-row" data-found={f.place ? '' : undefined}>
       <div className="settings-row-head">
-        <SetRowText place={f.place} label={label} desc={desc} />
+        <SetRowText place={f.place} label={label} />
         <span className="ui-stepper">
           <button type="button" aria-label={lessLabel} disabled={lessDisabled} onClick={onLess}><UiIcon name="minus" size="sm" /></button>
-          {children || <span className="ui-stepper-value" aria-live="polite">{value}</span>}
+          <span className="ui-stepper-value" aria-live="polite">{value}</span>
           <button type="button" aria-label={moreLabel} disabled={moreDisabled} onClick={onMore}><UiIcon name="plus" size="sm" /></button>
         </span>
       </div>

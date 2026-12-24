@@ -216,14 +216,13 @@ export function ListRow({ icon, lead, over, title, meta, value, mark = null, men
 /**
  * A row that goes somewhere, its name wrapping rather than cut: in the app (`onClick`, a chevron) or out to a web page
  * (`href`, the out arrow, opened in the browser). Which one follows the real target, never the label.
- * @param {{ icon?: string, title: any, href?: string, onClick?: () => void, className?: string }} props
+ * @param {{ title: any, href?: string, onClick?: () => void, className?: string }} props
  */
-export function ListLink({ icon, title, href, onClick, className = '' }) {
+export function ListLink({ title, href, onClick, className = '' }) {
   const out = !onClick;
-  const cls = cx('ui-row', 'ui-row-press', 'is-link', !icon && 'no-lead', className);
+  const cls = cx('ui-row', 'ui-row-press', 'is-link no-lead', className);
   const body = (
     <>
-      {icon ? <span className="ui-row-lead" aria-hidden="true"><UiIcon name={icon} /></span> : null}
       <span className="ui-row-text">
         <span className="ui-row-title">{title}</span>
       </span>

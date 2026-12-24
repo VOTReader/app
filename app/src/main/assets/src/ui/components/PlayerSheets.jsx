@@ -183,8 +183,7 @@ export function SleepSheet({ state, noun, onClose }) {
  * made in place rebuilds the queue and drops their changes to it, so that one asks first (Cancel goes back to the
  * voices). A switch goes on from the same words, and the note under the rows says so before the tap.
  * @param {{ voices: { kind: 'reader'|'edition', ready?: () => void, chips: Array<{ id: string, label: string, active: boolean, select: () => boolean | void, swap: () => boolean | 'refused' }> },
- *   title: string, needsConfirm: boolean, single: boolean, onClose: () => void }} props title is the recording's name;
- *   single: nothing comes after it
+ *   needsConfirm: boolean, single: boolean, onClose: () => void }} props single: nothing comes after it
  */
 export function VoiceSheet({ voices, needsConfirm, single, onClose }) {
   const edition = voices.kind === 'edition';

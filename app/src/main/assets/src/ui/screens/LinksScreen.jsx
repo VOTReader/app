@@ -182,7 +182,6 @@ export function LinksScreen(props) {
 
   // Subscribe to LinkStore — index re-renders on any link mutation.
   var linkVer = useStoreVersion(LinkStore);
-  // (props.onHome drives the empty state's one button; historyEnabled is accepted but unused.)
 
   var useState = React.useState;
   var useMemo = React.useMemo;

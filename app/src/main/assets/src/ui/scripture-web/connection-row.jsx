@@ -24,11 +24,11 @@
  *   title: string, text?: string, quote?: string, skin?: 'panel' | 'fallback',
  *   onMain?: () => void, mainLabel?: string,
  *   onOpen?: () => void, openLabel?: string,
- *   onLight?: (on: boolean) => void, active?: boolean, mainClass?: string,
+ *   onLight?: (on: boolean) => void, mainClass?: string,
  * }} props
  */
 export function ConnectionRow({ title, text, quote, skin = 'panel', onMain, mainLabel, onOpen, openLabel,
-  onLight, active, mainClass }) {
+  onLight, mainClass }) {
   const fallback = skin === 'fallback';
   // a named row keeps its verse: the name replaces the button's words, so the preview is its
   // description (ideas audit s24.1)
@@ -36,7 +36,7 @@ export function ConnectionRow({ title, text, quote, skin = 'panel', onMain, main
   const described = mainLabel && text ? textId : undefined;
   const c = fallback
     ? { li: undefined, main: 'swf-row', top: 'swf-row-top', ref: 'swf-ref', text: 'swf-snip' }
-    : { li: 'sw-row' + (active ? ' is-on' : ''), main: 'sw-row-main', top: 'sw-row-top', ref: 'sw-row-ref', text: 'sw-row-text' };
+    : { li: 'sw-row', main: 'sw-row-main', top: 'sw-row-top', ref: 'sw-row-ref', text: 'sw-row-text' };
   // a list keeps its rows' old hooks (.sw-choice-row, .sw-choice-chapter)
   if (mainClass) c.main += ' ' + mainClass;
   const light = onLight ? {

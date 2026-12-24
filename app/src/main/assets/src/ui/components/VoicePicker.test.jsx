@@ -43,7 +43,7 @@ describe('the player door: Voice', () => {
   it('is the one sheet: the registry order whatever order the recording lists, and a tap switches (no Use button)', () => {
     const voices = { kind: 'reader', chips: [chip('V', 'Text-to-speech', false), chip('T', 'Read by Timothy', false), chip('B', 'Read by Benjamin', true)] };
     const onClose = vi.fn();
-    render(<VoiceSheet voices={voices} title="The Wide Path" needsConfirm={false} single={false} onClose={onClose} />);
+    render(<VoiceSheet voices={voices} needsConfirm={false} single={false} onClose={onClose} />);
     const sheet = openSheet();
     expect(sheet).toBeTruthy();
     expect(sheet.textContent).toMatch(/Up next uses this voice too/);
@@ -58,7 +58,7 @@ describe('the player door: Voice', () => {
   it('the voice already playing switches nothing (sweep v003)', () => {
     const voices = { kind: 'reader', chips: [chip('B', 'Read by Benjamin', true), chip('T', 'Read by Timothy', false)] };
     const onClose = vi.fn();
-    render(<VoiceSheet voices={voices} title="x" needsConfirm={false} single={false} onClose={onClose} />);
+    render(<VoiceSheet voices={voices} needsConfirm={false} single={false} onClose={onClose} />);
     fireEvent.click(within(openSheet()).getByRole('radio', { name: /Read by Benjamin/ }));
     expect(voices.chips[0].select).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -67,7 +67,7 @@ describe('the player door: Voice', () => {
   it('a queue the listener made that cannot switch in place asks once, saying why; Cancel goes back to the voices', () => {
     const voices = { kind: 'reader', chips: [chip('B', 'Read by Benjamin', true), chip('T', 'Read by Timothy', false, { swap: vi.fn(() => false) })] };
     const onClose = vi.fn();
-    render(<VoiceSheet voices={voices} title="x" needsConfirm single={false} onClose={onClose} />);
+    render(<VoiceSheet voices={voices} needsConfirm single={false} onClose={onClose} />);
     fireEvent.click(within(openSheet()).getByRole('radio', { name: /Read by Timothy/ }));
     expect(onClose).not.toHaveBeenCalled();
     const ask = screen.getByRole('dialog');

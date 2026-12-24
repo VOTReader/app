@@ -518,7 +518,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
 
         {sheet === 'speed' ? <SpeedSheet rate={songId ? AudioPlayer.readingRate() : state.rate} onClose={closeSheet} /> : null}
         {sheet === 'sleep' ? <SleepSheet state={state} noun={sleepNoun(current, !!songId)} onClose={closeSheet} /> : null}
-        {sheet === 'voice' && voices ? <VoiceSheet voices={voices} title={heading || ''} needsConfirm={needsVoiceConfirm} single={single} onClose={closeSheet} /> : null}
+        {sheet === 'voice' && voices ? <VoiceSheet voices={voices} needsConfirm={needsVoiceConfirm} single={single} onClose={closeSheet} /> : null}
         {sheet === 'upnext' ? <UpNextSheet state={state} onClose={closeSheet} /> : null}
         {sheet === 'versions' && fam ? (
           <ChoiceSheet
