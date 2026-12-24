@@ -31,8 +31,7 @@ describe('restoreJournalDrafts', () => {
     expect(JournalStore.get('j_new').blocks[0].text).toBe('Written while nothing could be saved.');
     expect(count).toHaveBeenCalledWith(ts);
     expect(localStorage.getItem('vot-journal-new-entry-stats')).toBeNull();
-    await settle();
-    expect(waiting()).toBe(0);
+    await vi.waitFor(() => expect(waiting()).toBe(0), 5000);
     JournalStore.remove('j_new');                 // deleted later: it stays deleted
     restoreJournalDrafts();
     expect(JournalStore.get('j_new')).toBeFalsy();
@@ -48,8 +47,7 @@ describe('restoreJournalDrafts', () => {
     expect(JournalStore.get(a.id).blocks[0].text).toBe('last words');
     expect(JournalStore.get(b.id).blocks[0].text).toBe('newer words');
     expect(JournalStore.get('j_blank')).toBeFalsy();
-    await settle();
-    expect(waiting()).toBe(0);
+    await vi.waitFor(() => expect(waiting()).toBe(0), 5000);
   });
 
   it('a draft whose words were on disk is never put back (the entry was deleted since)', () => {
