@@ -4,11 +4,12 @@
 
 import { UiIcon } from '../components/UiIcon.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { foldLower } from '../../utils/fold-accents.js';
 import { excerptBlocks, formatBFootnotesMode, piecesQuote } from '../../utils/excerpt-pieces.js';
 import { chosenWords } from './selection-word.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 
-/** The nth place `q` (lower case) stands in a block, footnote numbers left out. @param {Element} el @param {string} q @param {number} nth @returns {Range | null} */
+/** The nth place `q` (in foldLower's letters) stands in a block, footnote numbers left out. @param {Element} el @param {string} q @param {number} nth @returns {Range | null} */
 function placeOf(el, q, nth) {
   const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   /** @type {Array<[Text, number]>} */
@@ -17,7 +18,7 @@ function placeOf(el, q, nth) {
   for (let n = /** @type {Text | null} */ (walk.nextNode()); n; n = /** @type {Text | null} */ (walk.nextNode())) {
     if (n.parentElement && n.parentElement.closest('.picker-fn')) continue;
     for (let i = 0; i < n.data.length; i++) at.push([n, i]);
-    flat += n.data.toLowerCase();
+    flat += foldLower(n.data);
   }
   let i = flat.indexOf(q);
   while (nth-- > 0 && i >= 0) i = flat.indexOf(q, i + q.length);
@@ -178,10 +179,10 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
   // is still made by selecting text.
   const [findQ, setFindQ] = React.useState('');
   const [findIdx, setFindIdx] = React.useState(0);
-  const findTrim = findQ.trim().toLowerCase();
+  const findTrim = foldLower(findQ.trim());
   const findMatches = React.useMemo(() => {
     if (findTrim.length < 2) return [];
-    return blocks.flatMap(b => b.readText.toLowerCase().split(findTrim).slice(1).map((_x, n) => ({ key: b.key, n })));
+    return blocks.flatMap(b => foldLower(b.readText).split(findTrim).slice(1).map((_x, n) => ({ key: b.key, n })));
   }, [blocks, findTrim]);
   React.useEffect(() => { setFindIdx(0); }, [findTrim]);
   const findHit = findMatches[Math.min(findIdx, findMatches.length - 1)] || null;

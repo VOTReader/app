@@ -5,6 +5,7 @@
 import { UiIcon } from '../components/UiIcon.jsx';
 import { bibleHlKey } from '../../utils/hl-keys.js';
 import { chapterName } from '../../utils/chapter-name.js';
+import { foldLower } from '../../utils/fold-accents.js';
 
 export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink }) {
   const target = refineRequest.target;
@@ -68,10 +69,10 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   // restores the full chapter (drag-selection across verses wants context,
   // so the filter is opt-in, never sticky).
   const [verseFilter, setVerseFilter] = React.useState('');
-  const filterQ = verseFilter.trim().toLowerCase();
+  const filterQ = foldLower(verseFilter.trim());
   const shownVerses = React.useMemo(() => {
     if (!filterQ) return verses;
-    return verses.filter(v => (v.text || '').toLowerCase().includes(filterQ) || String(v.n) === filterQ);
+    return verses.filter(v => foldLower(v.text).includes(filterQ) || String(v.n) === filterQ);
   }, [verses, filterQ]);
   // s29.3: a selection the filter hides is dropped, so the Link button never
   // links verses the reader can no longer see. That is any verse of it, not

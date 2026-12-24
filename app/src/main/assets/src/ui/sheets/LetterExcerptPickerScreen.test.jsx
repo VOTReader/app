@@ -103,6 +103,15 @@ describe('LetterExcerptPickerScreen breadcrumb + footer', () => {
     expect(/** @type {HTMLInputElement} */ (container.querySelector('.picker-find-input')).value).toBe('');
   });
 
+  it('find-in-letter finds the plain apostrophe a phone types', () => {
+    stubGlobals({ title: 'The Wide Path', blocks: [{ type: 'para', segments: [{ t: 'text', v: 'Hear the Lord\u2019s word, \u201cand live\u201d.' }] }] });
+    const { container } = render(<LetterExcerptPickerScreen {...baseProps} />);
+    for (const typed of ["the lord's word", '"and live"']) {
+      fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: typed } });
+      expect(container.querySelector('.picker-find-count').textContent, typed).toBe('1 of 1');
+    }
+  });
+
   it('find-in-letter counts the places and washes the paragraph where words cannot be marked', () => {
     stubGlobals();
     const { container } = render(<LetterExcerptPickerScreen {...baseProps} />);

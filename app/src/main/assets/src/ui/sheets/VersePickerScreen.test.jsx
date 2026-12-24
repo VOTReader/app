@@ -113,6 +113,14 @@ describe('VersePickerScreen find + selectionchange', () => {
     expect(container.querySelectorAll('.picker-verse-selectable').length).toBe(2);
   });
 
+  it('finds a verse by the plain apostrophe a phone types', () => {
+    stubGlobals();
+    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: [{ n: 1, text: 'And he took his father\u2019s flock.' }, { n: 2, text: 'And he went out.' }] }] } });
+    const { container } = render(<VersePickerScreen {...baseProps} />);
+    fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: "Father's" } });
+    expect(container.querySelector('.picker-find-count').textContent).toBe('1 of 2');
+  });
+
   it('a drag-selection with NO touchend (native handles) still enables the footer', () => {
     // Same WebView reality as the excerpt picker: the long-press selection's
     // touchend arrives non-bubbling and handle drags fire no page touch
