@@ -194,6 +194,7 @@ export function remapCorpusMarks(root) {
   var scope = root || document;
   /** @type {MarkEntry[]} */ var entries = [];
   /** @type {Record<string, boolean>} */ var seen = Object.create(null);
+  var painted = '';
   scope.querySelectorAll('[data-mark-entry]').forEach(function(el) {
     var prefix = el.getAttribute('data-mark-entry') || '';
     var count = Number(el.getAttribute('data-mark-blocks'));
@@ -208,6 +209,9 @@ export function remapCorpusMarks(root) {
       var tail = k.slice(prefix.length);
       if (/^\d+$/.test(tail) && !blocks.has(Number(tail))) blocks.set(Number(tail), b);
     });
+    // An Answers topic mounts its body before its paragraphs: until one is painted there is nothing to read.
+    if (!order.size) return;
+    painted += '|' + order.size;
     /** @type {Map<number, BlockView>} */ var views = new Map();
     entries.push({
       prefix: prefix,
@@ -226,7 +230,7 @@ export function remapCorpusMarks(root) {
   });
   if (!entries.length) return null;
   var sig = stores.map(function(s) { return typeof s.getVersion === 'function' ? s.getVersion() : ''; }).join('|') + '|' +
-    entries.map(function(e) { return e.prefix + e.count; }).join('|');
+    entries.map(function(e) { return e.prefix + e.count; }).join('|') + painted;
   if (sig === lastSeen) return null;
   lastSeen = sig;
   var next = remapCorpusMarkData(entries, {

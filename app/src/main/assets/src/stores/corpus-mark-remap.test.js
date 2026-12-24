@@ -249,6 +249,17 @@ describe('remapCorpusMarks - on screen, into the stores', () => {
     expect(remapCorpusMarks()).toBe(null);                         // nothing changed since
   });
 
+  it('looks again when an entry paints its paragraphs after the first pass (an Answers topic does)', () => {
+    const body = document.querySelector('[data-mark-entry]');
+    const painted = body.innerHTML;
+    body.innerHTML = '';
+    stubs({ [RSG + '208']: [mark] });
+    expect(remapCorpusMarks()).toBe(null);   // nothing to read yet
+    body.innerHTML = painted;
+    expect(remapCorpusMarks()).toEqual({ moved: 1, left: 0 });
+    expect(written.ann[RSG + '209']).toEqual([mark]);
+  });
+
   it('reads a block\'s words without the note icons painted into it', () => {
     document.querySelector('[data-hl-key="' + RSG + '209"]').insertAdjacentHTML('afterbegin', '<span class="hl-note-icon">N</span>');
     stubs({ [RSG + '208']: [{ ...mark, start: 1, end: WORDS.length + 1 }] });   // textContent offsets, icon included
