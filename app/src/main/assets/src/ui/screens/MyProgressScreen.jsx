@@ -122,14 +122,6 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
   const jrnVer = useStoreVersionByName('JournalStore');
   useStoreVersionByName('JournalStatsStore');
   useStoreVersionByName('ReadingStreakStore');
-  // Re-check the reading streak on every Progress open — an app left
-  // running across midnight would otherwise show a stale unbroken streak
-  // (the module-load recompute only runs once per boot).
-  React.useEffect(() => {
-    if (typeof ReadingStreakStore !== 'undefined') ReadingStreakStore.recomputeFromLoad();
-    // ds5 s11.1: the journal streak follows the same rule (its module-load recompute ran once).
-    if (typeof JournalStatsStore !== 'undefined' && typeof JournalStatsStore.recomputeFromLoad === 'function') JournalStatsStore.recomputeFromLoad();
-  }, []);
   const annVer = useStoreVersionByName('AnnotationStore');
   useStoreVersionByName('ReadingStatsStore');
   // The Listening Library was the one store this dashboard never watched —

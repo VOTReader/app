@@ -345,7 +345,7 @@ describe('axe — Progress', () => {
     put('BookmarkStore', mkStore({ count: () => o.bookmarks || 0 }));
     put('JournalStore', mkStore({ count: () => o.journal || 0 }));
     put('JournalStatsStore', mkStore({ get: () => ({ currentStreak: o.streak || 0 }) }));
-    put('ReadingStreakStore', mkStore({ get: () => ({ currentStreak: o.readStreak || 0 }), recomputeFromLoad: noop }));
+    put('ReadingStreakStore', mkStore({ get: () => ({ currentStreak: o.readStreak || 0 }) }));
     put('AnnotationStore', mkStore({ all: () => o.ann || {} }));
     put('buildProgressGroups', () => o.groups || []);
     put('tallyGroup', tallyGroup);

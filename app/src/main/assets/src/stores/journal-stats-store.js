@@ -18,9 +18,13 @@
      - Streak +1 if the new entry's date is exactly one calendar day after
        lastEntryDate. Same-day entries don't advance the streak.
      - Streak resets to 1 if a day was skipped.
-     - On app load (recomputeFromLoad), if today is later than
-       lastEntryDate + 1 day, streak is broken (set to 0) — so the hub
-       shows "Streak broken, journal today to restart" honestly.
+     - get() answers the streak as it stands today: 0 once a whole day was
+       missed. That is worked out on every read and never stored (keep,
+       2026-12-23): the app used to store the 0 at load, so one open with
+       the phone's clock days ahead ended a streak for good.
+     - A last day that lies ahead of now was written by such a clock, and a
+       stored 0 beside a last day of today or yesterday was put there by it:
+       then the days themselves are counted again (_runBefore).
 ═══════════════════════════════════════════════════════════════ */
 
 import { CachedStore, extendStore } from './cached-store.js';
@@ -85,6 +89,60 @@ export function _count(x) {
   return isFinite(n) && n > 0 ? n : 0;
 }
 
+/**
+ * The days in a row up to the day before `day`, by the days stored one by one.
+ * @param {Record<string, any>} days @param {string} day @returns {number}
+ */
+export function _runBefore(days, day) {
+  var at = new Date(day + 'T12:00:00');
+  for (var n = 0; ; n++) {
+    at.setDate(at.getDate() - 1);
+    if (!days[_jrnDateStr(at.getTime())]) return n;
+  }
+}
+
+/**
+ * Was `last` written while the phone's clock was ahead? More than a day after now (a day: a
+ * flight west). Not while the clock says a day before July 2026: then it is now that is wrong.
+ * @param {string | null} last @returns {boolean}
+ */
+export function _dayAhead(last) {
+  var now = _jrnDateStr();
+  return !!last && now > '2026-07' && _jrnDaysBetween(now, last) > 1;
+}
+
+/**
+ * A stored streak as it stands today (header).
+ * @param {number} streak @param {string | null} last its last day @param {() => Record<string, any>} days
+ * @returns {number}
+ */
+export function _streakNow(streak, last, days) {
+  if (!last) return streak || 0;
+  var now = _jrnDateStr();
+  if (_jrnDaysBetween(last, now) > 1) return 0;
+  if (streak && !_dayAhead(last)) return streak;
+  var stored = days();
+  return _runBefore(stored, now) + (stored[now] ? 1 : 0);
+}
+
+/**
+ * The streak once `day`, a later day than `last` (or any, when `last` lies ahead), is counted too.
+ * @param {number} streak @param {string | null} last @param {string} day @param {() => Record<string, any>} days
+ * @returns {number}
+ */
+export function _streakWith(streak, last, day, days) {
+  var next = !!last && _jrnDaysBetween(last, day) === 1;
+  if (_dayAhead(last) || (next && !streak)) return _runBefore(days(), day) + 1;
+  return next ? streak + 1 : 1;
+}
+
+/** The days an entry was written on. @returns {Record<string, any>} */
+function _entryDays() {
+  /** @type {Record<string, any>} */ var days = {};
+  if (typeof JournalStore !== 'undefined') JournalStore.all().forEach(function(/** @type {any} */ e) { days[_jrnDateStr(e.created)] = 1; });
+  return days;
+}
+
 export var JournalStatsStore = extendStore(
   CachedStore('vot-journal-stats', /** @type {JournalStatsData} */ ({
     totalEntries: 0,
@@ -97,10 +155,13 @@ export var JournalStatsStore = extendStore(
   }), { idb: true, crossTabMerge: mergeJournalStatsStore }),
   {
     /**
-     * Read the full stats object.
+     * The full stats object, the streak as it stands today.
      * @returns {JournalStatsData}
      */
-    get() { return this._load(); },
+    get() {
+      var data = this._load();
+      return Object.assign({}, data, { currentStreak: _streakNow(data.currentStreak, data.lastEntryDate, _entryDays) });
+    },
 
     /**
      * Record a NEW entry (not edits). Increments total and advances the
@@ -114,47 +175,23 @@ export var JournalStatsStore = extendStore(
       var data = this._load();
       var today = _jrnDateStr(ts);
       data.totalEntries = (data.totalEntries || 0) + 1;
-      var delta = data.lastEntryDate ? _jrnDaysBetween(data.lastEntryDate, today) : NaN;
-      if (!data.lastEntryDate) {
-        data.currentStreak = 1;
-      } else if (delta <= 0) {
-        // Same-day entry, or the local date went back (clock or time-zone
-        // change): the streak stands, and it counts today even after a
-        // delete-to-zero (J5) set it to 0 earlier the same day.
-        data.currentStreak = Math.max(1, data.currentStreak || 0);
-      } else if (delta === 1) {
-        data.currentStreak = (data.currentStreak || 0) + 1;
+      var last = data.lastEntryDate;
+      if (last && _jrnDaysBetween(last, today) <= 0 && !_dayAhead(last)) {
+        // Same-day entry, or the local date went back (a time-zone change,
+        // a clock that is behind): the streak stands, and it counts today
+        // even after a delete-to-zero (J5) set it to 0 earlier the same day.
+        // The last entry date never moves backwards: tomorrow's entry must
+        // still extend the streak from the latest day written.
+        data.currentStreak = Math.max(1, _streakNow(data.currentStreak, last, _entryDays));
       } else {
-        data.currentStreak = 1;
+        data.currentStreak = _streakWith(data.currentStreak, last, today, _entryDays);
+        data.lastEntryDate = today;
       }
-      // Never move the last entry date backwards: tomorrow's entry must
-      // still extend the streak from the latest day written.
-      if (!(delta < 0)) data.lastEntryDate = today;
       if (data.currentStreak > (data.longestStreak || 0)) {
         data.longestStreak = data.currentStreak;
       }
       this._save();
       this._bump();
-    },
-
-    /**
-     * Called on app load. Breaks the streak if the user missed a day
-     * (today - lastEntryDate >= 2). Pure read otherwise; only writes
-     * when the streak state actually changes.
-     *
-     * @returns {JournalStatsData}
-     */
-    recomputeFromLoad() {
-      var data = this._load();
-      if (!data.lastEntryDate) return data;
-      var today = _jrnDateStr();
-      var delta = _jrnDaysBetween(data.lastEntryDate, today);
-      if (delta >= 2 && data.currentStreak > 0) {
-        data.currentStreak = 0;
-        this._save();
-        this._bump();   // id-datasafe 39: My Progress reads the streak in render; tell it
-      }
-      return data;
     },
 
     /**
@@ -199,21 +236,4 @@ export var JournalStatsStore = extendStore(
     }
   }
 );
-
-/* Run once on page load: break the streak if the user skipped a day.
-   IDB-mode caveat: at module-load this fires while state is 'pending',
-   so _load() returns empty defaults and the function exits early (no
-   lastEntryDate, no streak to break). Re-run is wired via a one-shot
-   subscriber that fires on the first 'pending' → 'loaded' transition
-   so the streak gets recomputed against the real IDB-loaded state. */
-JournalStatsStore.recomputeFromLoad();
-(function () {
-  if (!JournalStatsStore._idb) return;
-  var unsub = JournalStatsStore.subscribe(function () {
-    if (JournalStatsStore.getState() === 'loaded') {
-      JournalStatsStore.recomputeFromLoad();
-      try { unsub(); } catch (_e) { /* idempotent */ }
-    }
-  });
-})();
 

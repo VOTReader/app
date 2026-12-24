@@ -10,8 +10,8 @@
      - Two-day gap not breaking the streak (would lie to the user).
      - longestStreak shrinking when currentStreak resets (would lose history).
      - The retired milestone ledger being rewritten or dropped.
-     - recomputeFromLoad breaking a streak that's still alive (today vs
-       yesterday — delta is 0 or 1, not >=2).
+     - get() ending a streak that's still alive (today vs yesterday —
+       delta is 0 or 1, not >=2), or storing the 0 it answers.
      - recordDeletion underflowing totalEntries below 0.
 
    All cases use `_resetForTests({ forceLoaded: true })` so the IDB
@@ -21,7 +21,7 @@
 */
 
 import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'IndexedDB is not available' write failures (console-clean)
-import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach } from 'vitest';
 import {
   JournalStatsStore,
   _jrnDateStr,
@@ -29,9 +29,8 @@ import {
 } from './journal-stats-store.js';
 
 // tests-4 item 6: pin the clock for the whole file. The streak tests anchor
-// to "today" via _tsRelative (new Date() + day offsets) and the module-level
-// recomputeFromLoad subscriber compares lastEntryDate against the real
-// today's date, so the suite runs against one fixed day, not the real
+// to "today" via _tsRelative (new Date() + day offsets) and get() compares
+// lastEntryDate against today's date, so the suite runs against one fixed day, not the real
 // clock. Sunday 2026-11-22, noon local, the same pin item 2 uses. Only
 // Date is faked; IDB and timers keep the real clock.
 beforeAll(() => {
@@ -55,10 +54,8 @@ function _ts(year, calMonth, day, hour = 12) {
 }
 
 /** Build a timestamp `dayOffset` days from today, at local noon. Used
- *  to anchor streak tests to "today" so the module-level
- *  recomputeFromLoad subscriber (which fires on every _bump and uses
- *  the REAL today date) doesn't clobber the streak by interpreting
- *  the seeded lastEntryDate as ancient history. dayOffset=0 → today,
+ *  to anchor streak tests to "today": get() answers 0 for a streak whose
+ *  last day is ancient history. dayOffset=0 → today,
  *  dayOffset=-1 → yesterday, dayOffset=-3 → three days ago, etc. */
 function _tsRelative(dayOffset = 0) {
   const d = new Date();
@@ -92,38 +89,7 @@ describe('JournalStatsStore — date helpers', () => {
   });
 });
 
-// id-datasafe 39: a streak broken past midnight stayed on My Progress (no _bump after _save).
-describe('JournalStatsStore — recomputeFromLoad tells its readers', () => {
-  it('a streak it breaks notifies subscribers; one it keeps does not', () => {
-    JournalStatsStore.recordNewEntry(_tsRelative(-1));
-    let calls = 0;
-    const unsub = JournalStatsStore.subscribe(() => { calls += 1; });
-    JournalStatsStore.recomputeFromLoad();             // yesterday: still alive
-    expect(calls).toBe(0);
-    const data = JournalStatsStore.get();
-    data.lastEntryDate = _jrnDateStr(_tsRelative(-3));
-    JournalStatsStore.recomputeFromLoad();
-    expect(JournalStatsStore.get().currentStreak).toBe(0);
-    expect(calls).toBeGreaterThan(0);
-    unsub();
-  });
-});
-
 describe('JournalStatsStore — recordNewEntry (streak math)', () => {
-  // ── Module-level recomputeFromLoad subscriber caveat ──
-  // journal-stats-store.js registers a module-level subscriber that
-  // fires on every _bump() and calls recomputeFromLoad() — which
-  // compares lastEntryDate against the REAL today's date. If we seed
-  // a stale historical date (e.g. _ts(2026, 3, 7) when today is May
-  // 27, 2026), the subscriber immediately clobbers the streak to 0.
-  //
-  // The fix: use timestamps RELATIVE to today via `_tsRelative(offset)`.
-  // dayOffset=0 → today; dayOffset=-1 → yesterday. recomputeFromLoad
-  // sees delta ∈ {0,1} → no-op, streak survives. This matches
-  // production behavior: the recompute subscriber's job is to break
-  // the streak when the user skipped a day in real time, NOT to
-  // contradict in-progress writes from the current session.
-
   it('first entry sets total=1, currentStreak=1, longestStreak=1', () => {
     JournalStatsStore.recordNewEntry(_tsRelative(0));
 
@@ -169,11 +135,7 @@ describe('JournalStatsStore — recordNewEntry (streak math)', () => {
   it('gap of 2+ days resets streak to 1, total still increments', () => {
     // -3 then 0 = 3-day gap (skipped -2 and -1) → reset to 1.
     JournalStatsStore.recordNewEntry(_tsRelative(-3));
-    // The first recordNewEntry's _bump triggers the module-level
-    // recomputeFromLoad, which sees delta=3 (lastEntryDate=-3 vs
-    // today=0) and breaks the streak to 0. Then we record the second
-    // entry. recordNewEntry sees lastEntryDate=-3, delta=3 → reset
-    // currentStreak=1. Total=2.
+    // The second sees lastEntryDate=-3, delta=3 → currentStreak=1. Total=2.
     JournalStatsStore.recordNewEntry(_tsRelative(0));
 
     const stats = JournalStatsStore.get();
@@ -267,10 +229,9 @@ describe('JournalStatsStore — recordNewEntry after the milestone removal', () 
   });
 });
 
-describe('JournalStatsStore — recomputeFromLoad', () => {
+describe('JournalStatsStore — the streak as it stands today', () => {
   it('is a no-op when lastEntryDate is null (fresh state)', () => {
     const before = JournalStatsStore.get();
-    JournalStatsStore.recomputeFromLoad();
     const after = JournalStatsStore.get();
     expect(after.currentStreak).toBe(before.currentStreak);
     expect(after.lastEntryDate).toBe(null);
@@ -284,8 +245,6 @@ describe('JournalStatsStore — recomputeFromLoad', () => {
     data.longestStreak = 5;
     data.lastEntryDate = _jrnDateStr();  // today
     JournalStatsStore._save();
-
-    JournalStatsStore.recomputeFromLoad();
 
     const after = JournalStatsStore.get();
     expect(after.currentStreak).toBe(5);  // untouched
@@ -303,8 +262,6 @@ describe('JournalStatsStore — recomputeFromLoad', () => {
     data.longestStreak = 5;
     data.lastEntryDate = yStr;
     JournalStatsStore._save();
-
-    JournalStatsStore.recomputeFromLoad();
 
     const after = JournalStatsStore.get();
     expect(after.currentStreak).toBe(5);
@@ -324,35 +281,12 @@ describe('JournalStatsStore — recomputeFromLoad', () => {
     data.lastEntryDate = stale;
     JournalStatsStore._save();
 
-    JournalStatsStore.recomputeFromLoad();
-
     const after = JournalStatsStore.get();
     expect(after.currentStreak).toBe(0);    // broken
+    expect(JournalStatsStore._load().currentStreak).toBe(5);  // answered, never stored
     expect(after.longestStreak).toBe(5);    // preserved
     expect(after.totalEntries).toBe(5);     // preserved
     expect(after.lastEntryDate).toBe(stale); // unchanged
-  });
-
-  it('is a no-op when currentStreak is already 0 (no double-write)', () => {
-    // Seed an already-broken streak >2 days ago. recomputeFromLoad's
-    // gate is `delta >= 2 && currentStreak > 0`, so this should NOT
-    // touch the store.
-    const fiveDaysAgo = new Date();
-    fiveDaysAgo.setDate(fiveDaysAgo.getDate() - 5);
-    const stale = _jrnDateStr(fiveDaysAgo.getTime());
-
-    const data = JournalStatsStore._load();
-    data.totalEntries = 5;
-    data.currentStreak = 0;  // already broken
-    data.longestStreak = 5;
-    data.lastEntryDate = stale;
-    JournalStatsStore._save();
-
-    JournalStatsStore.recomputeFromLoad();
-
-    const after = JournalStatsStore.get();
-    expect(after.currentStreak).toBe(0);
-    expect(after.longestStreak).toBe(5);
   });
 });
 
@@ -427,10 +361,7 @@ describe('JournalStatsStore — streak edge days (sweep mw13)', () => {
 
 describe('JournalStatsStore — replaceAll (import path)', () => {
   it('replaces the whole stats object', () => {
-    // Use today's date for lastEntryDate so the module-level
-    // recomputeFromLoad subscriber doesn't immediately clobber the
-    // streak (it fires on the _bump from replaceAll's _save). A stale
-    // date would trigger delta >= 2 → currentStreak = 0.
+    // Today's date for lastEntryDate: a stale one would answer 0.
     const today = _jrnDateStr(_tsRelative(0));
     JournalStatsStore.replaceAll({
       totalEntries: 42,
@@ -533,5 +464,55 @@ describe('JournalStatsStore — writes while hydration is pending', () => {
     expect(JournalStatsStore.get().totalEntries).toBe(7);
     expect(JournalStatsStore.get().currentStreak).toBe(2);
     expect(localStorage.getItem('vot-journal-stats')).toBe(null);
+  });
+});
+
+// keep (2026-12-23): one open of the app while the phone's clock was days ahead ended a streak for good,
+// and an entry written then held every later day off until that date.
+describe('JournalStatsStore — a clock that was wrong', () => {
+  const at = (/** @type {number} */ d, y = 2026, m = 11) => new Date(y, m - 1, d, 12).getTime();
+  /** @type {{ created: number }[]} */ let entries;
+  const write = (/** @type {number} */ ms) => { vi.setSystemTime(ms); JournalStatsStore.recordNewEntry(ms); entries.push({ created: ms }); };
+  beforeEach(() => { entries = []; /** @type {any} */ (globalThis).JournalStore = { all: () => entries }; });
+  afterEach(() => { delete /** @type {any} */ (globalThis).JournalStore; vi.setSystemTime(at(22)); });
+
+  it('REPRO: opened at 2030 and right again, the streak stands', () => {
+    for (const d of [18, 19, 20]) write(at(d));
+    vi.setSystemTime(at(1, 2030, 3));
+    expect(JournalStatsStore.get().currentStreak).toBe(0);
+    vi.setSystemTime(at(21));
+    expect(JournalStatsStore.get().currentStreak).toBe(3);
+    write(at(21));
+    expect(JournalStatsStore.get().currentStreak).toBe(4);
+  });
+
+  it('REPRO: an entry written at 2030 does not hold the days after it off: they are counted from the entries', () => {
+    for (const d of [18, 19, 20]) write(at(d));
+    write(at(1, 2030, 3));
+    vi.setSystemTime(at(20) + 3600000);
+    expect(JournalStatsStore.get().currentStreak).toBe(3);
+    write(at(21));
+    expect(JournalStatsStore.get()).toMatchObject({ currentStreak: 4, longestStreak: 4, lastEntryDate: '2026-11-21', totalEntries: 5 });
+  });
+
+  it('a streak the app of before stored as 0 is counted again', () => {
+    for (const d of [18, 19, 20]) write(at(d));
+    JournalStatsStore._load().currentStreak = 0;
+    expect(JournalStatsStore.get().currentStreak).toBe(3);
+    write(at(21));
+    expect(JournalStatsStore.get().currentStreak).toBe(4);
+  });
+
+  it('a clock that is behind (2015) moves nothing back', () => {
+    for (const d of [18, 19, 20]) write(at(d));
+    write(at(1, 2015, 1));
+    write(at(21));
+    expect(JournalStatsStore.get()).toMatchObject({ currentStreak: 4, lastEntryDate: '2026-11-21' });
+  });
+
+  it('an entry given an earlier date by its writer changes nothing', () => {
+    for (const d of [18, 19, 20]) write(at(d));
+    JournalStatsStore.recordNewEntry(at(2));
+    expect(JournalStatsStore.get()).toMatchObject({ currentStreak: 3, lastEntryDate: '2026-11-20' });
   });
 });

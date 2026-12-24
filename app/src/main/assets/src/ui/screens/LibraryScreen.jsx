@@ -59,20 +59,6 @@ export function plansLine(runs, now = new Date()) {
 }
 
 /**
- * The reading streak as it stands on `now`: the stored count while its last reading day is today or yesterday, 0 once
- * a whole day was missed. The store only applies that break at load and when Progress opens; the Library reads
- * through this so an app left running over a missed day never shows the old count. Nothing is written.
- * @param {any} data  ReadingStreakStore.get() @param {Date} [now] @returns {number}
- */
-export function streakOn(data, now = new Date()) {
-  const n = data && data.currentStreak > 0 ? Math.floor(data.currentStreak) : 0;
-  const m = n && typeof data.lastReadDate === 'string' ? /^(\d{4})-(\d{2})-(\d{2})/.exec(data.lastReadDate) : null;
-  if (!m) return n;
-  const gap = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 86400000);
-  return gap >= 2 ? 0 : n;
-}
-
-/**
  * The Progress row's line: what has been read and the reading streak, in plain units ("12 read · 3 days in a row"),
  * and no line before there is any.
  * POL5: the mock's words ("1 letter read") when every mark is a letter (or every one a chapter); a mix stays "12 read".
@@ -129,7 +115,7 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
   const journalCount = typeof g.JournalStore !== 'undefined' ? g.JournalStore.count() : 0;
   // The day, re-read when the app comes back and at midnight: the streak, the plan's day and "today" follow it.
   const now = useNow();
-  const streak = g.ReadingStreakStore && typeof g.ReadingStreakStore.get === 'function' ? streakOn(g.ReadingStreakStore.get(), now) : 0;
+  const streak = g.ReadingStreakStore && typeof g.ReadingStreakStore.get === 'function' ? g.ReadingStreakStore.get().currentStreak || 0 : 0;
   // The mark walk runs once per AnnotationStore version, not on every render.
   const highlightCount = React.useMemo(
     () => (typeof g.AnnotationStore === 'undefined' ? 0 : countMarks(g.AnnotationStore.all())),

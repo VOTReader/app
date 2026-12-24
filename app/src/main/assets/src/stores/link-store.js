@@ -282,8 +282,7 @@ export const LinkStore = extendStore(
 /* Post-hydration normalize: when IDB-mode LinkStore transitions to
    'loaded' (from a fresh IDB read or the legacy-LS-seed fallback path
    in CachedStore._hydrate), run _normalize against the rebased cache
-   once to drop any malformed records. Mirrors the
-   JournalStatsStore.recomputeFromLoad post-hydration pattern.
+   once to drop any malformed records.
 
    Semantics nuance: subscribe() fires on every _bump(), not just on
    state transitions. The implementation reads as "run _normalize on

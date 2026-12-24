@@ -445,14 +445,7 @@ describe('JournalIndexStore.replaceAll', () => {
    9. JournalStatsStore — stats object
    ═══════════════════════════════════════════════════════════════ */
 describe('JournalStatsStore.replaceAll', () => {
-  /* Use today's local date so the post-bump recomputeFromLoad subscriber
-     (registered at module load) doesn't reset currentStreak to 0 when
-     it sees a stale lastEntryDate. The subscriber fires once on the
-     first 'loaded'-state bump after module-load, which is whatever
-     replaceAll call happens first in the test suite. Future imports
-     of real backup data would carry the user's actual last-entry date,
-     so this matches production semantics — the streak should survive
-     import as long as it's still current. */
+  /* Today's local date: get() answers 0 for a streak whose last day is stale. */
   const _today = (() => {
     const d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');

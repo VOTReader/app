@@ -181,7 +181,7 @@ describe('leaks — Progress and History', () => {
     put('BookmarkStore', mkStore({ count: () => 2 }));
     put('JournalStore', mkStore({ count: () => 4 }));
     put('JournalStatsStore', mkStore({ get: () => ({ currentStreak: 2 }) }));
-    put('ReadingStreakStore', mkStore({ get: () => ({ currentStreak: 3 }), recomputeFromLoad: noop }));
+    put('ReadingStreakStore', mkStore({ get: () => ({ currentStreak: 3 }) }));
     put('AnnotationStore', mkStore({ all: () => ({}) }));
     put('buildProgressGroups', () => [{ id: 'nt', label: 'New Testament', genres: [{ label: 'Gospels', books: [{ id: 'mark', label: 'Mark', total: 16 }] }] }]);
     put('tallyGroup', tallyGroup);
