@@ -186,7 +186,9 @@ the Robolectric suite reads. It tests the working tree, so it refuses a push who
   no repository code.
   The build also writes `first/` into the site (`tools/first-words.mjs`): each letter, entry and chapter a shared
   link can name, as one small page, shown while the app loads on a first visit. It is made there, never committed,
-  and a deploy without it still works: the link opens under the splash.
+  and a deploy without it still works: the link opens under the splash. Beside it `tools/link-pages.mjs` writes one
+  small file for each of those pages (`bible/john/3.html`, `letter/the-wide-path.html`) and `404.html`: the card a
+  messenger draws, and the way on into the app.
   After a publish, its `verify` job (`tools/verify-live-deploy.mjs`) waits for the live `build-sha.txt` to name the
   deployed commit and hashes every core file against the live service worker's `ASSET_INTEGRITY`.
 - **Site links** (`.github/workflows/site-links.yml`, Mondays): tests every link the app writes against a fresh list

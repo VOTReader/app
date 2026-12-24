@@ -878,6 +878,16 @@ describe('service-worker fetch + activate runtime (TEST-2)', () => {
     expect(res).toBe(shell);                      // ignoreSearch hit, not the offline page
   });
 
+  it('a shared link opens the app on its passage with no signal; the same address asked for by a page is left alone', async () => {
+    const sw = bootSW({ fetchImpl: async () => { throw new Error('offline'); } });
+    for (const [at, to] of [['letter/the-wide-path?3', '?p=letter:the-wide-path:3'], ['bible/john/3?16=&fbclid=x', '?p=bible:john:3:16'], ['bible/john/3', '?p=bible:john:3:1']]) {
+      const res = await fetchEvent(sw, { url: 'https://app.test/' + at, method: 'GET', mode: 'navigate' });
+      expect([res.status, res.headers.get('location')], at).toEqual([302, 'https://app.test/' + to]);
+    }
+    const res = await fetchEvent(sw, { url: 'https://app.test/letter/the-wide-path?3', method: 'GET', mode: 'cors' });
+    expect(res.status).toBe(503);
+  });
+
   it('serves offline.html when navigating offline with no cached shell', async () => {
     const sw = bootSW({ fetchImpl: async () => { throw new Error('offline'); } });
     const core = await sw.caches.open('vot-core-seed');

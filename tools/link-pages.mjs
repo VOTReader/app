@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+// @ts-check
+/**
+ * tools/link-pages.mjs — what a messenger shows for a shared link: one small file for every page a link may name.
+ *
+ *   node tools/link-pages.mjs --site _site            (the deploy, after staging)
+ *
+ * Why (share, 12-23): WhatsApp, Discord, iMessage and Facebook draw a link's card from the file at its address and run
+ * no script. Every link was /app/?p=<key>, one file, so John 3 and The Wide Path arrived as the same card: "VOTReader".
+ * So every page has an address of its own (src/utils/passage-link.js pageLinkFor), and the file there says the page's
+ * name, where it is from and its opening words, as published, and sends a reader on to /app/?p=<key> before anything is
+ * drawn. Copy and Share give these addresses once every reader's worker knows them; passage-link.js says when.
+ * 404.html does the same for an address with no file here (a link sent by a newer build than the site has).
+ *
+ * The names are the app's own (utils/reading-order.js), the words the corpus's: nothing is written here, and no
+ * sentence is cut. Hidden Manna is in no reading order, so it has no file. Search engines are asked to leave these
+ * files out: the Letters' own website is where they should lead.
+ * Pure Node, a second or two. It must work for a link to work, so a failure stops the deploy.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadGlobals } from './gen-reading-index.mjs';
+import { COL_BY_KEY } from '../app/src/main/assets/src/data/scripture-resolution.js';
+import { readingOrder, placeName, MATTHEW_STUDY } from '../app/src/main/assets/src/utils/reading-order.js';
+import { entryHlBase } from '../app/src/main/assets/src/utils/hl-keys.js';
+import { formatAText, formatBText, cleanExcerpt } from '../app/src/main/assets/src/utils/scripture-web/vot-citations.js';
+import { linkAsk, pageLinkFor, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
+
+const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets');
+/** The opening words: whole sentences until there are this many letters. A messenger shows 80 to 350 of them. */
+const ENOUGH = 140;
+
+/** @typedef {{ path: string, ask: string, title: string, text: string, image?: string }} LinkPage
+ *   path: its address after /app/, without the block · ask: what it sends a reader on to · image: a file of the app */
+
+/** The date and the lines under it that stand over a letter, where the corpus keeps them in the text (Answers). */
+const HEAD_LINES = /^\d+\/\d+\/\d+\s[^.!?]*$/;
+
+/** The opening words of a page, whole sentences; its date, its headings and the lines under them are not words of it.
+ *  @param {any} entry @returns {string} */
+export function openingWords(entry) {
+  const blocks = (entry && (entry.paragraphs || entry.blocks)) || [];
+  let out = '';
+  for (const b of blocks) {
+    const text = cleanExcerpt((entry.paragraphs ? formatBText(b.text) : formatAText(b)).text).replace(/^·\s*/, '');
+    if (HEAD_LINES.test(text) || !/[.!?…,;:]["'”’)\]]*(\s|$)/.test(text)) continue;
+    for (const s of text.match(/[\s\S]+?(?:[.!?…]+["'”’)\]]*(?=\s|$)|$)/g) || []) {
+      if (out.length >= ENOUGH) return out;
+      out = (out + ' ' + s.trim()).trim();
+    }
+  }
+  return out;
+}
+
+/** Every page of the reading order a link may name, first block's key each. @returns {LinkPage[]} */
+export function readingPages() {
+  const cols = [...COL_BY_KEY.values()].filter((c) => c.volKey !== 'hm');
+  const data = loadGlobals([...cols.flatMap((c) => [c.globalName, c.prefaceGlobal]).filter(Boolean), 'BOOKS', 'MATTHEW', 'MATTHEW_PLAIN', 'BIBLE_STUDIES']);
+  /** @type {Map<string, any>} */ const entries = new Map();
+  for (const c of cols) for (const e of [].concat(data[c.prefaceGlobal] || [], data[c.globalName])) entries.set(c.volKey + ':' + /** @type {any} */ (e).id, e);
+  for (const s of data.BIBLE_STUDIES) for (const e of s.chapters || []) entries.set('study:' + e.id, { ...e, cover: s.coverImage });
+  /** @type {Map<string, LinkPage>} */ const out = new Map();
+  for (const p of /** @type {any[]} */ (readingOrder())) {
+    const name = placeName(p);
+    let key = '', title = name.title, from = [name.collection], words = '', image = '';
+    if (p.kind === 'bible') {
+      key = 'bible:' + p.bookId + ':' + p.chapter + ':1';
+      const book = p.bookId === 'matthew-plain' ? data.MATTHEW_PLAIN : data.BOOKS[p.bookId];
+      words = (book.chapters.find((/** @type {any} */ c) => c.num === p.chapter) || {}).title || '';
+    } else if (p.kind === 'study' && p.studyId === MATTHEW_STUDY) {
+      key = 'study:matthew-' + p.chapterId + ':1';
+      words = data.MATTHEW.chapters.find((/** @type {any} */ c) => c.num === p.chapterId).title;
+    } else if (p.kind === 'study' || p.kind === 'letter') {
+      const e = entries.get((p.kind === 'study' ? 'study' : p.col) + ':' + (p.id || p.chapterId));
+      key = p.kind === 'study' ? 'letter:' + p.chapterId + ':0' : keyOfEntry(p.col, e);
+      from = [name.collection, name.sub];
+      words = openingWords(e);
+      image = e.cover || '';
+    }
+    if (/^(Introduction|Preface)$/.test(title)) { from = [title]; title = name.collection; }
+    const link = key && pageLinkFor(key);
+    if (!link) continue;
+    const path = link.slice(PUBLIC_APP_URL.length).split('?')[0];
+    if (!out.has(path)) out.set(path, { path, ask: linkAsk(path, ''), title, text: [...from, words].filter((s) => s && s !== title).join(' · '), image });
+  }
+  return [...out.values()];
+}
+
+/** @param {string} col @param {any} e the key its reader paints the first block with (utils/hl-keys.js) */
+function keyOfEntry(col, e) {
+  if (col === 'holydays') return entryHlBase('holy-days', e.id) + ':0';
+  return (e.paragraphs ? 'wtlb:' : 'letter:') + e.id + ':0';
+}
+
+/** @param {string} s */
+const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** A picture's own size, for the messengers that lay a card out before the picture is in: PNG or JPEG. @param {Buffer} b */
+export function pictureSize(b) {
+  if (b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  for (let i = 2; i < b.length;) {
+    const m = b[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    i += 2 + b.readUInt16BE(i + 2);
+  }
+  return [0, 0];
+}
+
+const sizes = new Map();
+/** @param {string} file */
+const sizeOf = (file) => { if (!sizes.has(file)) sizes.set(file, pictureSize(readFileSync(join(ASSETS, file)))); return sizes.get(file); };
+
+/** A crawler that does run scripts must stay on the card (iMessage's says it is Facebook's and Twitter's). */
+const GO = (/** @type {string} */ to) => `<script>/bot|externalhit/i.test(navigator.userAgent)||location.replace(${to})</script>`;
+
+/** One page's file. @param {LinkPage} p @returns {string} */
+export function pageHtml(p) {
+  const up = '../'.repeat(p.path.split('/').length - 1), image = p.image || 'icons/icon-512.png', [w, h] = sizeOf(image);
+  const [ask, first] = [p.ask.slice(0, p.ask.lastIndexOf(':') + 1), p.ask.slice(p.ask.lastIndexOf(':') + 1)];
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${attr(p.title)} · VOTReader</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="${attr(p.text)}">
+<meta property="og:site_name" content="VOTReader">
+<meta property="og:type" content="article">
+<meta property="og:title" content="${attr(p.title)}">
+<meta property="og:description" content="${attr(p.text)}">
+<meta property="og:image" content="${PUBLIC_APP_URL + image}">
+<meta property="og:image:width" content="${w}"><meta property="og:image:height" content="${h}">
+<meta name="twitter:card" content="summary">
+<style>html{background:#000}a{color:#f5ecdb}</style>
+${GO(`'${up + ask}'+(/^\\?([a-z0-9-]{1,16})=?(&|$)/.exec(location.search)||[0,'${first}'])[1]`)}
+</head><body><noscript><a href="${up + attr(p.ask)}">${attr(p.title)}</a></noscript></body></html>
+`;
+}
+
+/** The page GitHub answers with where there is no file: a link's address goes on to the app, any other says so. */
+export function notFoundHtml() {
+  const base = new URL(PUBLIC_APP_URL).pathname;
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VOTReader</title><meta name="robots" content="noindex">
+<style>html{background:#000;color:#f5ecdb;font:18px/1.5 Georgia,serif;text-align:center}body{margin:30vh 24px 0}a{color:#d9b65c}</style>
+<script>${linkAsk.toString()}
+var ask=linkAsk(location.pathname.slice(${base.length}),location.search);if(ask)location.replace('${base}'+ask);</script>
+</head><body><p>This page is not here.</p><p><a href="${base}">Open VOTReader</a></p></body></html>
+`;
+}
+
+function main() {
+  const i = process.argv.indexOf('--site'), site = resolve(i < 0 ? '_site' : process.argv[i + 1]);
+  const pages = readingPages();
+  let bytes = 0;
+  for (const p of pages) {
+    const file = join(site, p.path + '.html'), html = pageHtml(p);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, html);
+    bytes += html.length;
+  }
+  writeFileSync(join(site, '404.html'), notFoundHtml());
+  console.log('[link-pages] ' + pages.length + ' pages, ' + (bytes / 1048576).toFixed(1) + ' MB');
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

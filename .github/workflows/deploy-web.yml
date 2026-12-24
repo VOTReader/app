@@ -406,6 +406,12 @@ jobs:
           curl -fsS --max-time 20 https://votreader.github.io/app/whats-new.json -o "$RUNNER_TEMP/prev-whats-new.json" || echo '{}' > "$RUNNER_TEMP/prev-whats-new.json"
           BASE="$base" HEAD="$(git rev-parse HEAD)" node tools/whats-new.mjs --compare --prev "$RUNNER_TEMP/prev-whats-new.json" --out _site/whats-new.json
 
+      - name: Link pages (what a messenger shows for a shared link, one small file for every page a link may name)
+        # share (2026-12-23): every page has an address of its own (/app/letter/the-wide-path?3); the file there holds its
+        # card and sends a reader on into the app. 2,133 files, 2.6 MB, two seconds, no browser. Without them such a link
+        # opens through 404.html or not at all, so a failure stops the deploy.
+        run: node tools/link-pages.mjs --site _site
+
       - name: First words (the page a shared link names, one small file each, for a phone still loading the app)
         # newcomer (2026-12-22): somebody taps a link to one letter; on a slow line the app took 14 s to bring it and the
         # letter alone is 4 KB. tools/first-words.mjs drives the staged site in headless Chrome and writes _site/first/;

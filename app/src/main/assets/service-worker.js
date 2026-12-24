@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-0da0644438';
+const CACHE_VERSION = 'v1.0.2-6201a2859d';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'e9c2e7d3ec01';
+const WORKER_FINGERPRINT = '2aef03339a03';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -358,7 +358,7 @@ const ASSET_INTEGRITY = {
   './': '2caf8ed33e1ad3dd2e975d3c0993fa6960a6199770deecdcd9ad1344d68ee1b4',
   './dist/app.min.css': '577cf6c29571a0244361adce5652b1ab2b627ec6d35e0d7d6686afb8469b9c22',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '35d4eb0744a03bf5f77fb7bdbcd58da0fc056c9af67bf5a7107a8f811d0d2de9',
+  './dist/bundle-b.js': 'd07bdb6c967a9f4663079bca40eb6e5f84c543598e80a8a7a6170e5f4620a3c1',
   './dist/bundle-c.js': 'c83eb9f1cd9de28130626187fc0c9af9201a674ed953e2e4d6795c942baf6880',
   './dist/bundle-d.js': '282def8d146d28d2d21bd15afef6734686f08b0ad428465c583b3610c1ca5fae',
   './dist/bundle-w.js': '0bae8c03bdbf14b94cad185d6dd518449f590ca6f107838926d8d0feb6ff655f',
@@ -1542,6 +1542,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // A shared link is the page's own address (…/app/letter/the-wide-path?3): the small file there is for the messenger's
+  // card. Here the app opens on it at once, with no signal too.
+  const ask = event.request.mode === 'navigate' && url.pathname.startsWith(SW_DIR) && linkAsk(url.pathname.slice(SW_DIR.length), url.search);
+  if (ask) {
+    event.respondWith(Response.redirect(new URL(SW_DIR + ask, url).href));
+    return;
+  }
+
   // Songs of the Letters (2026-09-24, catalog-schema.md "App side"). On the
   // PWA's own origin, beside /app/: the mp3 shards (/songs-<n>/) PASS THROUGH —
   // 3 MB range-requested media the SW must not proxy or pin — and the catalog,
@@ -1961,6 +1969,13 @@ async function semanticResponse(event, networkFirst) {
    loop. Only this worker's own dist/ (another folder of the origin keeps its files). Keep it while older builds can still
    be open; a future file must not reuse these names. */
 const SW_DIR = (self.location.pathname || '/').replace(/[^/]*$/, '');
+/* What a shared link's address asks the app for: a copy of src/utils/passage-link.js linkAsk (its test holds the two together). */
+function linkAsk(path, search) {
+  const at = path.replace(/(\.html)?\/?$/, '');
+  if (!/^(bible\/[a-z0-9-]+\/\d+|study\/[a-z0-9-]+|(letter|wtlb|blessed|holy-days)\/[\w.-]+)$/.test(at)) return '';
+  const b = /^\?([a-z0-9-]{1,16})=?(&|$)/.exec(search);
+  return '?p=' + at.replace(/\//g, ':') + ':' + (b ? b[1] : /^(bible|study)/.test(at) ? 1 : 0);
+}
 const RETIRED_SCREEN_FILE = /^dist\/(?:bundle-[e-h]\.js|screens-[e-h]\.min\.css)$/;
 const RETIRED_BUNDLE_RELOAD = [
   '(function () {',

@@ -7,7 +7,8 @@ import java.net.URLEncoder
 /**
  * n6-15 (sweep 2): a shared passage link opens the installed app.
  *
- * Share puts `https://votreader.github.io/app/?p=<key>` under a quote (utils/passage-link.js). The manifest's
+ * Share puts `https://votreader.github.io/app/letter/the-wide-path?3` under a quote (utils/passage-link.js; before
+ * 12-23 `https://votreader.github.io/app/?p=<key>`, and those open for good). The manifest's
  * autoVerify VIEW filter, verified by the site root's `/.well-known/assetlinks.json` (repo VOTReader/VOTReader.github.io,
  * this APK's signing-key SHA-256), sends that link here instead of the browser. MainActivity boots the page with the key
  * ([bootUrl]) or, when the app is already open, hands it to the running page ([openInPageJs]).
@@ -26,6 +27,10 @@ object SharedLink {
             "|(?:letter|wtlb|blessed|holy-days):[A-Za-z0-9._-]{1,200}:\\d{1,4})$",
     )
     private val RANGE = Regex(":\\d+-\\d+$")
+
+    // A page's own address (passage-link.js linkAsk): /app/<the key, "/" for ":">?<block>, the first block without one.
+    private val PAGE_PATH = Regex("^/app/((bible/[a-z0-9-]+/\\d+|study/[a-z0-9-]+)|(?:letter|wtlb|blessed|holy-days)/[A-Za-z0-9._-]+?)(?:\\.html)?/?$")
+    private val BLOCK = Regex("^([a-z0-9-]{1,16})=?(?:&|$)")
 
     /**
      * W57 (sweep 2026-10-13): an address on this app's own path (https, [HOST], /app or /app/...). The manifest's
@@ -48,9 +53,15 @@ object SharedLink {
     /** The public passage key a shared link carries, or null for any other address. */
     fun keyOf(url: String?): String? {
         val uri = appLinkUri(url) ?: return null
-        val raw = uri.rawQuery ?: return null
-        val p = raw.split('&').firstOrNull { it.startsWith("p=") }?.substring(2) ?: return null
-        val key = try { URLDecoder.decode(p, "UTF-8") } catch (_: Exception) { return null }.replace(RANGE, "")
+        val raw = uri.rawQuery ?: ""
+        val page = PAGE_PATH.find(uri.rawPath ?: "")
+        val key = if (page != null) {
+            val block = BLOCK.find(raw)?.groupValues?.get(1) ?: if (page.groupValues[2].isEmpty()) "0" else "1"
+            page.groupValues[1].replace('/', ':') + ":" + block
+        } else {
+            val p = raw.split('&').firstOrNull { it.startsWith("p=") }?.substring(2) ?: return null
+            try { URLDecoder.decode(p, "UTF-8") } catch (_: Exception) { return null }.replace(RANGE, "")
+        }
         return if (PUBLIC_KEY.matches(key)) key else null
     }
 

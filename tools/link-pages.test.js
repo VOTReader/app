@@ -1,0 +1,107 @@
+// @ts-nocheck
+/* What a messenger shows for a shared link (share, 12-23): tools/link-pages.mjs writes one small file for every page a
+   link may name. A crawler runs no script, so what stands in the file is all it knows; a reader is sent on at once. */
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readingPages, openingWords, pageHtml, pictureSize, notFoundHtml } from './link-pages.mjs';
+import { everyPage } from './first-words.mjs';
+import { loadGlobals } from './gen-reading-index.mjs';
+import { pageLinkFor, linkAsk, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
+
+const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets');
+const pages = readingPages();
+const page = (p) => pages.find((x) => x.path === p);
+const meta = (html, name) => (html.match(new RegExp('<meta (?:name|property)="' + name + '" content="([^"]*)"')) || [])[1];
+/** Where the file sends a phone that opens it at `address`. */
+function sent(html, address, agent = 'Mozilla/5.0 (Linux; Android 15)') {
+  const at = new URL(address, PUBLIC_APP_URL);
+  let to = null;
+  const location = { search: at.search, pathname: at.pathname, replace: (u) => { to = new URL(u, at).href; } };
+  new Function('location', 'navigator', html.split('<script>')[1].split('</script>')[0])(location, { userAgent: agent });
+  return to;
+}
+
+describe('the pages', () => {
+  it('every page a link may name has one, and only those: Hidden Manna is in no file', () => {
+    const paths = pages.map((p) => p.path);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths.filter((p) => p.startsWith('bible/'))).toHaveLength(1189);
+    const need = everyPage().map((k) => pageLinkFor(k).slice(PUBLIC_APP_URL.length).split('?')[0]);
+    expect(paths.filter((p) => !p.startsWith('bible/')).sort()).toEqual([...new Set(need)].sort());
+    const hidden = [].concat(loadGlobals(['HIDDEN_MANNA']).HIDDEN_MANNA).map((e) => e.id);
+    expect(hidden.length).toBeGreaterThan(0);
+    expect(paths.filter((p) => hidden.includes(p.split('/')[1]))).toEqual([]);
+  });
+
+  it('says the page’s name, where it is from and how it opens, and nothing of its own', () => {
+    expect(page('letter/the-wide-path')).toMatchObject({ title: 'The Wide Path',
+      text: expect.stringMatching(/^Volume Two · Letter 1 · Thus says The Lord: Peoples of the earth, why do you corrupt and pollute My garden\?!/) });
+    expect(page('bible/john/3')).toMatchObject({ title: 'John 3', text: 'The Bible · Nicodemus and the New Birth · John the Baptist\'s Final Witness' });
+    expect(page('study/matthew-5').text).toMatch(/^Matthew Study Bible · The Beatitudes/);
+    expect(page('wtlb/introduction').title).toBe('Words To Live By: Part One');   // not "Introduction"
+    for (const p of pages) { expect(p.title, p.path).toBeTruthy(); expect(p.text, p.path).toBeTruthy(); }
+  });
+
+  it('the opening words end where a sentence ends, without the date, the headings or a mark of the file’s', () => {
+    expect(openingWords({ paragraphs: [{ text: '_7/5/10_ **From The Lord**\n_For All Those Who Have Ears to Hear_' }, { text: '**A Heading**' }, { text: '_One._{{ref:John 1:1}} Two!' }] })).toBe('One. Two!');
+    const long = 'a'.repeat(400) + '.';
+    expect(openingWords({ blocks: [{ type: 'para', segments: [{ t: 'text', v: long + ' More.' }] }] })).toBe(long);   // never cut
+    expect(pages.filter((p) => /\{\{|\*\*|(^|\s)_/.test(p.text)).map((p) => p.path)).toEqual([]);
+  });
+});
+
+describe('a page’s file', () => {
+  it('carries the card a messenger draws, its picture whole and by an absolute address', () => {
+    for (const p of ['letter/the-wide-path', 'letter/lamb-of-god-ch7', 'bible/john/3']) {
+      const html = pageHtml(page(p));
+      expect(meta(html, 'og:title')).toBe(page(p).title);
+      expect(meta(html, 'og:site_name')).toBe('VOTReader');
+      expect(meta(html, 'og:url'), 'Facebook would send every verse to the page’s top').toBeUndefined();
+      const file = path.join(ASSETS, meta(html, 'og:image').slice(PUBLIC_APP_URL.length));
+      expect(meta(html, 'og:image').startsWith(PUBLIC_APP_URL)).toBe(true);
+      expect(fs.statSync(file).size, 'WhatsApp draws no picture over 600 KB').toBeLessThan(600000);
+      expect(Number(meta(html, 'og:image:width'))).toBeGreaterThanOrEqual(300);
+      expect(html.length).toBeLessThan(2500);
+    }
+    expect(pictureSize(fs.readFileSync(path.join(ASSETS, 'study-cover-lamb.jpg')))).toEqual([837, 484]);
+  });
+
+  it('a quote or a bracket in a title stays inside its place', () => {
+    const html = pageHtml({ path: 'letter/x', ask: '?p=letter:x:0', title: 'The "Trinity" <Exposed>', text: 'A & B' });
+    expect(meta(html, 'og:title')).toBe('The &quot;Trinity&quot; &lt;Exposed&gt;');
+    expect(meta(html, 'og:description')).toBe('A &amp; B');
+  });
+
+  it('sends a reader on to the very passage, whatever a messenger adds to the link; a crawler stays', () => {
+    for (const key of ['bible:john:3:16', 'letter:the-wide-path:3', 'study:matthew-5:12-s0', 'wtlb:charity:0']) {
+      const link = pageLinkFor(key), html = pageHtml(page(link.slice(PUBLIC_APP_URL.length).split('?')[0]));
+      for (const more of ['', '=', '&fbclid=IwAR0_x', '=&fbclid=IwAR0_x']) expect(sent(html, link + more), link + more).toBe(PUBLIC_APP_URL + '?p=' + key);
+    }
+    const html = pageHtml(page('bible/john/3'));
+    expect(sent(html, 'bible/john/3')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:1');
+    expect(sent(html, 'bible/john/3?fbclid=IwAR0_x')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:1');
+    expect(sent(html, 'bible/john/3?16', 'Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0')).toBeNull();
+    expect(html).toContain('<noscript><a href="../../?p=bible:john:3:1">');
+  });
+});
+
+describe('404.html', () => {
+  const html = notFoundHtml();
+  it('takes a link with no file here to the app all the same, and says so for any other address', () => {
+    expect(sent(html, 'letter/a-letter-of-tomorrow?7&fbclid=x')).toBe(PUBLIC_APP_URL + '?p=letter:a-letter-of-tomorrow:7');
+    expect(sent(html, 'bible/john/3/')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:1');
+    for (const a of ['nothing', 'journal/abc?0', 'letter/a/b?1', 'letter/%3Cscript%3E']) expect(sent(html, a), a).toBeNull();
+    expect(html).toContain('<a href="/app/">Open VOTReader</a>');
+  });
+
+  it('none of these files is the worker’s to fetch ahead or to vouch for: they are made at the deploy', () => {
+    const sw = fs.readFileSync(path.join(ASSETS, 'service-worker.js'), 'utf8');
+    expect(sw).not.toMatch(/['"](\.\/)?((bible|letter|wtlb|study)\/[^'"]*|404\.html)['"]/);
+  });
+
+  it('and so does every file’s own forward agree with it', () => {
+    expect(pages.filter((p) => p.ask !== linkAsk(p.path, '')).map((p) => p.path)).toEqual([]);
+  });
+});

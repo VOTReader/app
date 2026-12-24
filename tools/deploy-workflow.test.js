@@ -157,6 +157,14 @@ describe('deploy-web.yml - the deploy waits for green CI (v12-01)', () => {
     expect(code(WF)).not.toMatch(/cancel-in-progress:\s*true/);
   });
 
+  it('the pages shared links name are written into the staged site, and a deploy without them stops (share, 12-23)', () => {
+    const build = jobs().build;
+    const at = build.indexOf('- name: Link pages'), step = build.slice(at, build.indexOf('- name: First words'));
+    expect(at).toBeGreaterThan(build.indexOf('node tools/list-runtime-src-assets.js --check --site _site'));
+    expect(step).toMatch(/run: node tools\/link-pages\.mjs --site _site/);
+    expect(step).not.toMatch(/continue-on-error/);
+  });
+
   it('the first words of shared links are written into the staged site, and can never stop a deploy (newcomer, 12-22)', () => {
     const build = jobs().build;
     const step = build.slice(build.indexOf('- name: First words'), build.indexOf('- name: Upload Pages artifact'));

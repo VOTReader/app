@@ -16,7 +16,7 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 import { letterHlKey, wtlbHlKey, entryHlBase } from './hl-keys.js';
-import { publicPassageKey, passageLinkFor, sharedPassageKey } from './passage-link.js';
+import { PUBLIC_APP_URL, publicPassageKey, passageLinkFor, pageLinkFor, sharedPassageKey, linkAsk } from './passage-link.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(HERE, '..', 'data');
@@ -86,6 +86,21 @@ describe('passage-link: every corpus passage may travel', () => {
       return !link || sharedPassageKey(new URL(link).search) !== k;
     });
     expect(lost).toEqual([]);
+  });
+
+  it('and every page’s own address, turned into the ?p= the app reads', () => {
+    const lost = keys.filter((k) => {
+      const [path, block] = String(pageLinkFor(k)).slice(PUBLIC_APP_URL.length).split('?');
+      return sharedPassageKey(linkAsk(path, block ? '?' + block : '')) !== k;
+    });
+    expect(lost).toEqual([]);
+  });
+
+  it('the service worker turns an address into the very same ask', () => {
+    const sw = readFileSync(resolve(HERE, '..', '..', 'service-worker.js'), 'utf8');
+    const at = sw.indexOf('function linkAsk('), copy = sw.slice(at, sw.indexOf('\n}', at) + 2);
+    const bare = (s) => s.replace(/\s+/g, ' ');
+    expect(bare(copy)).toBe(bare(linkAsk.toString()));
   });
 
   it('opens every such link in the installed app too (SharedLink.kt keeps the same rule)', () => {
