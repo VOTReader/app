@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-3e24f94d00';
+const CACHE_VERSION = 'v1.0.2-76944cc7f5';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'a1658ddd8a2e';
+const WORKER_FINGERPRINT = 'ad0105df896b';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -84,6 +84,15 @@ const CORE_ASSETS = [
   './search-words.json',
   // Which verses matter most (engine.js setWorthSource), alike: without it a topic's verses come in the words' order.
   './search-worth.json',
+  // Where a poem's lines begin, edition by edition (VerseLines.jsx, tools/gen-verse-lines.mjs; 13-32 KB gzipped each):
+  // all of them, so an edition kept on the device has its lines there too. Not CRITICAL: without one its verses are
+  // paragraphs, word for word the same.
+  './lines-nkjv.json',
+  './lines-web.json',
+  './lines-hnv.json',
+  './lines-asv.json',
+  './lines-bsb.json',
+  './lines-net.json',
   // The screens bundles e-h and their four screens-*.min.css sheets were
   // lazy and precached best-effort here until lz1 (2026-10-13); their code is
   // in bundle-d and their rules in app.min.css again, both CRITICAL below, so
@@ -356,16 +365,22 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '18114a54e4deb6474aebb5776e53e2b416ff3f75e44195942eb1bb300b4b29f8',
-  './dist/app.min.css': '6e7445529e3f411395daca1baa95603aac3bdce1a2a8126d922bd66e47879e29',
+  './dist/app.min.css': '6eceb37f802443e965cffab32c47911095fc567c3859c6446901c85f8b1e1d97',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '51586f7a3e2ac783f10ad40bdce9ceaa88151f04d7c9dedc004247e1e3456e23',
-  './dist/bundle-c.js': '762fe2cea0b36c3b1a14fedac2e28e507672d74c06ecca023ce91ec6f21763b0',
-  './dist/bundle-d.js': 'a05ed54609ac1c822945940631758f644c6f3eb7aee12e0361eec340200be1cf',
+  './dist/bundle-c.js': '5b8c3063522d3ba24dc6d82ea5d039ec65f8bf209f17fd0e66805f9c14ac4aa2',
+  './dist/bundle-d.js': '8495ddcb518e48bcd0e863ef3f446a256e04487e2568e07c3fe86e330df5e4d1',
   './dist/bundle-w.js': '11de11f0bf59ff1089857c5ca1d09a601fc45c00f8a04cf744515ff0b2932c72',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',
   './index.html': '18114a54e4deb6474aebb5776e53e2b416ff3f75e44195942eb1bb300b4b29f8',
+  './lines-asv.json': 'd4d59f25069b074ac724177f925584e475bb901087d1aed71975f891a233bc12',
+  './lines-bsb.json': '87ee0bbff0ce3e4a03f64ca0a0f6d13a12557e0c0370138a770945e30b18e8d8',
+  './lines-hnv.json': '96f5a0014a189d0a42ebdcd8125f514a5ddde5c19f0771f2c7888e794ba424d4',
+  './lines-net.json': '6aa5592214a19831c0ef9218a6244d667eb0283e960feb8b846e7340fe4eb040',
+  './lines-nkjv.json': 'd62e25612ccc2f8767a97b607d57ebf34a1896ed2ff506af0ac91d1aba38a07d',
+  './lines-web.json': 'f92f2a3a6a7dd4332843088898e2edc5e9877ce94af07273f75d837747841b9a',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': 'ea050e3855942d9c99a6a7e20925d19646f5964b61d527c71fe5e4a6b9dfe0e5',

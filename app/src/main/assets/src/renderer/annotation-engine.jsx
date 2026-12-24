@@ -299,7 +299,8 @@ function renderNoteIcon(segIdx, entries, hlKey) {
   );
 }
 
-export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: string }} props */ function HighlightableText({ text, hlKey }) {
+/* `lines` (VerseLines.jsx): a poem's verse is cut where its lines begin too, and `arrange` sets the pieces out. */
+export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: string, lines?: { cuts: number[], arrange: (parts: [number, any][]) => any } | null }} props */ function HighlightableText({ text, hlKey, lines = null }) {
   // Subscribe to AnnotationStore mutations. F1+F2: snapshot the per-KEY
   // version, not the global one — so adding/removing/recoloring an annotation
   // on one verse re-renders only THAT verse, not all 176 in the chapter. A
@@ -319,11 +320,8 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
     React.useCallback((cb) => NoteStore.subscribe(cb), []),
     () => NoteStore.getVersionForKey(hlKey)
   );
-  const annotations = AnnotationStore.get(hlKey);
+  const annotations = AnnotationStore.get(hlKey) || [];
   if (!text) return null;
-  if (!annotations || annotations.length === 0) {
-    return <span data-hl-key={hlKey}>{text}</span>;
-  }
   // Re-anchor onto the text that is actually on screen, THEN clamp.
   //
   // A verse's hlKey says nothing about which rendering was marked: the text
@@ -358,11 +356,11 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
       return { ann: { ...a, kind: 'highlight', color: 'blank', _approx: 1 }, s: 0, e: text.length };
     })
     .filter(v => v && v.s < v.e);
-  if (valid.length === 0) {
+  if (valid.length === 0 && !lines) {
     return <span data-hl-key={hlKey}>{text}</span>;
   }
   // Build sweep boundaries
-  const set = new Set([0, text.length]);
+  const set = new Set([0, text.length, ...(lines ? lines.cuts : [])]);
   valid.forEach(v => { set.add(v.s); set.add(v.e); });
   const positions = [...set].sort((x, y) => x - y);
   // Compute segments (each with the active annotations)
@@ -423,9 +421,10 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
     const next = noteIconsBySeg.has(idx) && segments[idx + 1];
     return next && !next.active.length ? /^[.,;:!?…)\]"”’]*/.exec(text.slice(next.start, next.end))[0] : '';
   };
+  const laid = (/** @type {any[]} */ pieces) => (lines ? lines.arrange(pieces.map((p, i) => [segments[i].start, p])) : pieces);
   return (
     <span data-hl-key={hlKey}>
-      {segments.map((seg, segIdx) => {
+      {laid(segments.map((seg, segIdx) => {
         const segText = text.slice(seg.start + closeAfter(segIdx - 1).length, seg.end);
         if (seg.active.length === 0) {
           // Plain text — wrap in a span only if we need the no-break-after marker.
@@ -479,7 +478,7 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
           </span>
         );
         return cut > 0 ? [marksFor(segText.slice(0, cut), '', true, false), keep] : keep;
-      })}
+      }))}
     </span>
   );
 });

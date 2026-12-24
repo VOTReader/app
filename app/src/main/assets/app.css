@@ -3925,9 +3925,29 @@
        the very first scroll past it (minimal jank). chrome108 floor supports it. */
     .section-block { margin-bottom:1.8rem; content-visibility:auto; contain-intrinsic-size:auto 500px; }
     .section-heading { font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; color: var(--label); margin-bottom:0.8rem; } /* text-plain D06: no underline (Corbin 2026-11-26) */
-    /* Poetic books (Psalms, Proverbs, etc.) render each verse on its own line */
-    .verses-block.is-poetry .verse { display:block; margin-bottom:0.5rem; text-indent:0; padding-inline-start:1.8rem; position:relative; }
-    .verses-block.is-poetry .verse .verse-num { position:absolute; inset-inline-start:0; top:0.15rem; }
+    /* A poem's verse in the lines its publisher prints (VerseLines.jsx). Inline all the way, so the words stay one run:
+       every row hangs at --hang, and .vl, before a line, breaks and pulls it back out (its ::after: a joiner of no width
+       brings its end, and the margin on it, to the new row). .vl holds the space between two lines, kept by pre-wrap: without it a copy would join their words.
+       The largest text takes a smaller --hang: at size 3 on 360 px, 12vw split twice as many words ("shepherd / ;"). */
+    .verses-block .verse-lines { --gut:1.8rem; --hang:max(6vw, min(2.25 * var(--fs-18), 12vw, 19.5vw - 0.83 * var(--fs-18))); --step:min(var(--fs-18), 4.5vw); padding-inline-start:calc(var(--gut) + var(--hang)); text-indent:calc(-1 * var(--hang)); }
+    .verse-lines > .verse-num, .verse-lines > [data-hl-key] * { text-indent:0; }   /* the indent is the verse's, not its icons' and boxes' */
+    .vl { white-space:pre-wrap; }
+    .vl mark { all:unset !important; }   /* no color past a line's last word */
+    .verses-block .is-stanza:not(:first-child) { margin-top:1.3rem; }
+    .vl { --in:0px; }
+    .vl-b { --in:var(--step); }
+    .vl-c { --in:calc(2 * var(--step)); }
+    .vl::after { content:''; margin-inline-end:var(--in); }
+    .vl-next::after { content:'\A\2060'; content:'\A\2060' / ''; margin-inline-end:calc(var(--in) - var(--hang)); }   /* nothing for a screen reader */
+    .vl-gap { display:inline-block; height:2.1em; }
+    .verse-title, .verse-prose { display:inline-block; width:calc(100% + var(--hang)); }
+    /* A Psalm's title above verse 1; the number stands at the verse's first line, after it. */
+    .verse-title { padding-bottom:0.5rem; color:var(--text-2); font-size:0.92em; font-style:italic; line-height:1.55; }
+    .has-title > .verse-num { opacity:0; pointer-events:none; }
+    .verse-num-at { display:inline-block; width:var(--gut); margin-inline-start:calc(-1 * (var(--gut) + var(--in, 0px))); margin-inline-end:var(--in, 0px); color:var(--gold); font-family:var(--font-ui); font-size:var(--fs-11); line-height:1; letter-spacing:0.05em; vertical-align:0.95em; }
+    .vl-b + .verse-num-at { --in:var(--step); }
+    .vl-c + .verse-num-at { --in:calc(2 * var(--step)); }
+    .verse-num-at::before { content:attr(data-n); }
     .section-heading-psalm119 { display:flex; align-items:center; gap:0.75rem; margin-bottom:0.7rem; padding-bottom:0.4rem; border-bottom:1px solid var(--gold-border); }
     .hebrew-letter { font-size:var(--fs-48); line-height:1; color:transparent; -webkit-text-stroke:1.5px var(--gold); font-family:var(--font-body); flex-shrink:0; }
     .hebrew-letter-name { font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; color: var(--label); }
@@ -8479,6 +8499,10 @@ body.light .install-ask-go { color: #fff; }
 /* U05.5: the verse number sits inline before its words; its 1.8rem gutter (86 px at 300%) left 8 to 10 letters a line. */
 .vot-large-text .verses-block .verse { padding-inline-start: 0; }
 .vot-large-text .verses-block .verse .verse-num { position: static; margin-inline-end: 0.35em; vertical-align: 0.15em; }
+.vot-large-text .verses-block .verse-lines { --gut: 0px; padding-inline-start: var(--hang); }
+.vot-large-text .verses-block .has-title > .verse-num { position: absolute; }
+.vot-large-text .vl:not(.vl-next) + .verse-prose { display: inline; }   /* beside its number, not under it */
+.vot-large-text .verse-num-at { width: auto; margin-inline-end: calc(0.35em + var(--in, 0px)); vertical-align: 0.15em; }
 /* J-w3g1.1: spaced capitals (Cinzel eyebrows, headers) spread a fifth of an em per letter, which at 300% pushed
    short labels onto three lines. In the reading area every letter gap is held to 1 px at large sizes. */
 .vot-large-text .screen-scroll * { letter-spacing: min(0.04em, 1px) !important; }

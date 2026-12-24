@@ -22,12 +22,10 @@ import { pageArrows } from '../pager/page-ends.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { HeroPlace } from '../components/HeroPlace.jsx';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
+import { linesOf, useChapterLines } from '../components/VerseLines.jsx';
 import { Headings, apostrophes } from '../components/Headings.jsx';
 import { chapterName } from '../../utils/chapter-name.js';
 import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
-
-/** Books set in lines, not in paragraphs. */
-const POETIC_BOOKS = new Set(['psalms', 'proverbs', 'songofsolomon', 'lamentations', 'ecclesiastes']);
 
 /** FIXC: the loaded recording (book:edition) over which the reader picked his own translation here; '' for none. */
 let pickedOver = '';
@@ -90,6 +88,7 @@ export function BibleChapterView(props) {
   const recordingTextShown = matchingRecording && isTranslationLoaded(translation);
   // rs1: the edition whose words are on the page, which a copied reference names (utils/passage-copy.js).
   const shownTranslation = isTranslationLoaded(translation) ? translation : 'nkjv';
+  const chapterLines = useChapterLines(shownTranslation, book.id, chapter.num);
   // The Hebrew and Greek on the page: its words' meanings come with it, so a tap finds them there, offline too.
   React.useEffect(() => {
     if (inert || shownTranslation !== 'orig') return;
@@ -193,7 +192,6 @@ export function BibleChapterView(props) {
   // v01-02: a landing belongs to the chapter it landed in, even on a way of moving
   // that leaves the anchor set.
   React.useEffect(() => () => { setHighlightedVerses([]); setVisit(null); unmark.current(); }, [book.id, chapter.num]);
-  const isPoetry = POETIC_BOOKS.has(book.id);
   /* A tap on one heading hides every heading of the chapter, and the button that brings them back stands at its top,
      out of sight from the middle: the tap says what it did and offers it back where the reader is. */
   const hideHeadings = () => {
@@ -335,13 +333,14 @@ export function BibleChapterView(props) {
               // A Spanish, Hebrew or Greek verse says so once its text is on the page (until then translateVerse
               // answers with the English NKJV).
               const verseLang = translationLang(shownTranslation, vText);
+              const lines = linesOf(chapterLines, v.n, vText);
               return (
-                <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} className="verse">
+                <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} className={'verse' + (lines ? ' verse-lines' + (lines.gap ? ' is-stanza' : '') + (lines.title ? ' has-title' : '') : '')}>
                   {/* The space ends the number's word (rs1): "16For" was one word, so a long-press on a verse's
                       first word took its number too. app.css keeps it from collapsing at the end of the gutter
                       box (white-space: pre), where it shows nothing. */}
                   <span className="verse-num">{v.n}{' '}</span>
-                  <HighlightableText text={vText} hlKey={vHlKey} />
+                  <HighlightableText text={vText} hlKey={vHlKey} lines={lines} />
                   <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
                   <BookmarkIcon hlKey={vHlKey} />
                   {' '}
@@ -354,7 +353,7 @@ export function BibleChapterView(props) {
               // continuous verses-block — no section-block wrapping, no gaps.
               const allVerses = chapter.sections.flatMap((s) => s.verses);
               return (
-                <div className={`verses-block${isPoetry ? ' is-poetry' : ''}`}>
+                <div className="verses-block">
                   {allVerses.map(renderVerse)}
                 </div>
               );
@@ -384,7 +383,7 @@ export function BibleChapterView(props) {
                     {getSectionHeading(si, sec)}
                   </div>
                 ) : null}
-                <div className={`verses-block${isPoetry ? ' is-poetry' : ''}`}>
+                <div className="verses-block">
                   {sec.verses.map(renderVerse)}
                 </div>
               </div>

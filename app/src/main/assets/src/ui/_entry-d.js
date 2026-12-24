@@ -74,7 +74,7 @@ import {
 import { loadAudioSync as __loadAudioSync, loadBibleSync as __loadBibleSync } from '../utils/sync-loaders.js';
 
 // ── Late stores + data ──────────────────────────────────────────────────
-import { loadTranslation, loadBibleStudies, translateVerse, releaseTranslationsExcept } from '../data/translations.js';
+import { loadTranslation as loadText, loadBibleStudies, translateVerse, releaseTranslationsExcept } from '../data/translations.js';
 
 // ── Components ──────────────────────────────────────────────────────────
 import { Segments } from './components/Segments.jsx';
@@ -120,6 +120,7 @@ import { AnnotationDomSync } from './components/AnnotationDomSync.jsx';
 import { LetterView } from './screens/LetterView.jsx';
 import { WtlbEntryView } from './screens/WtlbEntryView.jsx';
 import { BibleChapterView } from './screens/BibleChapterView.jsx';
+import { wantLines } from './components/VerseLines.jsx';
 import { ChapterView } from './screens/ChapterView.jsx';
 import { LibraryScreen } from './screens/LibraryScreen.jsx';
 import { VolumesHome } from './screens/VolumesHome.jsx';
@@ -212,6 +213,12 @@ VotSearchMini.setKjvTwinSource('search-kjv-twin.json');
 VotSearchMini.setReaderWordsSource('search-words.json');
 // Which verses matter most, and which are read for a topic (search/worth.js).
 VotSearchMini.setWorthSource('search-worth.json');
+
+// A poem's lines are asked for ahead of its text (30 KB before 5 MB), so they are there when its first verse is drawn (VerseLines.jsx).
+const loadBible = window.__loadBibleCorpus;
+if (loadBible) window.__loadBibleCorpus = (...a) => { wantLines('nkjv'); return loadBible(...a); };
+if (window.__bibleCorpus && (window.__bibleCorpus._promise || window.__bibleCorpus.loaded)) wantLines('nkjv');   // asked for before this file ran
+const loadTranslation = (/** @type {string} */ code) => { wantLines(code); return loadText(code); };
 
 // ── Expose what is read by bare name on window ────────────────────────────────
 Object.assign(window, {
