@@ -100,7 +100,7 @@ describe('cache signature', () => {
 /* 2026-10-11: the warm index is ~21 MB. In IndexedDB that was one value the size of a small
    library - a blob file in the very store the owner's WebView kept destroying, and the
    biggest write the app made. It lives in the Cache API now (CacheStorage, its own
-   backend): a lost or broken cache costs one ~10 s rebuild, never the library. */
+   backend): a lost or broken cache costs one rebuild, never the library. */
 describe('the warm index in the Cache API', () => {
   const GC = /** @type {any} */ (globalThis);
   let caches0;

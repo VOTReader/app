@@ -1,8 +1,8 @@
 /* THE SEARCH INDEX IS BUILT AT LAUNCH, IN IDLE TIME (search200 wave 3, U10.3).
    ─────────────────────────────────────────────────────────────────────────────
    The index was built the first time Search opened, so after a cold start a reader's
-   first search sat behind "Building search index…" (a warm restore is ~0.3 s, a cold
-   build ~10 s). The app now asks for it once at launch, out of the reader's way:
+   first search sat behind "Building search index…" (a cold build is 2 s on
+   the S22, 12-23, and was 10). The app now asks for it once at launch, out of the reader's way:
    after the first frame is painted, after a pause that leaves the first chapter the
    page to itself (its corpus, its layout, the scroll restore), and then at an idle
    turn (bounded by a timeout, so a page never idle still gets it). The build itself

@@ -7,7 +7,7 @@
    - meaning: load the on-device model and the passage vectors (semantic.js),
      embed a query and score it against every passage; the page gets the best
      documents by unitKey, each with its passages' scores.
-   - build (search200 h8, 2026-11-04): a cold build, the page's ~10 s of
+   - build (search200 h8, 2026-11-04): a cold build, the page's seconds of
      MiniSearch inserts, off it. The page sends the docs it collected a part at
      a time (build-add), then build-end posts the index in parts (indexParts)
      and writes them to the warm cache here, where they hold no page.

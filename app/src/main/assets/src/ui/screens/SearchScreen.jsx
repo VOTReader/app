@@ -204,8 +204,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // corpus it reads before it builds (engine.js init, sweep W2): a query already
   // here ("search this", a restored tab) or typed meanwhile waits in the engine
   // for the same whole index, rather than building one from what had loaded. A
-  // warm boot restores the serialized index from the Cache API (~0.3s) instead
-  // of rebuilding (~10s) behind the progress bar. A change of edition here
+  // warm boot restores the serialized index from the Cache API instead of
+  // rebuilding it behind the progress bar. A change of edition here
   // builds again behind it.
   const translation = settings.translation === 'orig' ? 'nkjv' : settings.translation || 'nkjv';   // the engine's own rule (editionAsked)
   React.useEffect(() => {
@@ -216,7 +216,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       return undefined;
     }
     if (engineReady(E, translation)) {setBuildInfo((b) => (b.ready && !b.building && !b.progress && !b.error ? b : { ready: true, building: false, progress: null }));return undefined;}
-    // A cold build runs ~10s; backing out of Search mid-build must not keep
+    // A cold build runs for seconds; backing out of Search mid-build must not keep
     // reporting progress into an unmounted screen. The build itself continues
     // (the engine caches it for the next open) — only the setState stops.
     let cancelled = false;

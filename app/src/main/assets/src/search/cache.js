@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    search/cache.js — what search keeps between opens (the Cache API)
    ═══════════════════════════════════════════════════════════════════════
-   A fresh index of the library's 33,104 texts is ~10 s of MiniSearch inserts,
+   A fresh index of the library's 33,104 texts is seconds of MiniSearch inserts (2 on the S22, 12-23),
    so it is built ONCE (behind the progress bar) and kept, and every open after
    takes it in within a second. Beside it lies what the search worker reads of
    those texts for a first search (warm-read.js): 0.6 s of a desktop's time and
@@ -136,7 +136,7 @@ function baseSignature(translation) {
    blob file in the same store as the reader's library, which the owner's
    WebView destroyed three times ("Unknown corruption", stores/idb-chunks.js
    header), and the biggest write the app made. CacheStorage is a separate
-   backend: whatever happens to it costs one ~10 s rebuild, never the library.
+   backend: whatever happens to it costs one rebuild, never the library.
    An entry's signature is in a header. No Cache API (a non-secure origin, an
    old engine) means no warm cache: search builds the index each session.
    app.jsx deletes the retired database once, where it still exists. */
@@ -200,7 +200,7 @@ export async function saveKept(what, sig, messages, live) {
 }
 
 /* lw-engine-17: on a full phone what is kept (~32 MB) gives way to the reader's words. It comes back from the
-   app's own corpus with no network (one ~10 s build behind search's progress bar), so it goes without a word, and
+   app's own corpus with no network (one build behind search's progress bar), so it goes without a word, and
    a marker keeps the rebuilt one from taking the room back for a day. */
 const HELD_URL = '/__vot/search-index-held';
 const HELD_HEADER = 'x-vot-held-at';

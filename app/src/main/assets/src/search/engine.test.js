@@ -243,7 +243,7 @@ describe('VotSearchMini engine', () => {
    `search()` awaited `ensureReady(options)` BEFORE parsing, and every non-text
    kind returns `results: []` two lines later without touching MiniSearch:
 
-     engine.js:141   await ensureReady(options);          <- the ~10 s cold build
+     engine.js:141   await ensureReady(options);          <- the cold build
             :143   const parsed = parseReference(query, { corpus });
             :147   if (parsed.kind !== 'text') return { parsed, results: [], … };
 

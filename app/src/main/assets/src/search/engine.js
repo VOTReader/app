@@ -2339,7 +2339,7 @@ async function build(options) {
   const code = editionAsked(options) || 'nkjv';
   const sig = dataSignature(code);
 
-  // Warm cache: restore the kept index (~0.3s) instead of rebuilding (~10s), unless rebuild() asked.
+  // Warm cache: restore the kept index instead of building it anew, unless rebuild() asked.
   const cold = coldNext;
   coldNext = false;
   if (!cold) {
@@ -2356,7 +2356,7 @@ async function build(options) {
     } catch { /* corrupt / blocked cache — fall through to a fresh build */ }
   }
 
-  // Cold build: collect docs (fast, ~55ms) then index (the slow part, ~10s —
+  // Cold build: collect docs (fast, ~55ms) then index (the slow part, 2 s on the S22 —
   // chunked so the progress bar animates and the UI stays responsive). The
   // signature is read again with the docs, in the same task: a corpus that
   // arrived while the cache was read is in both or in neither.
@@ -2625,9 +2625,9 @@ async function searchWords(query, options) {
      one character with no index at all.
 
      `await ensureReady` used to sit above this line, so a command and every
-     structured reference waited for a ~10 s cold build and then returned
+     structured reference waited for a cold build and then returned
      `results: []` without ever touching MiniSearch. The reader typed "gen 1" and
-     got nothing for ten seconds, for a lookup the index has no part in.
+     got nothing till it was done, for a lookup the index has no part in.
 
      ONLY THE TEXT BRANCH WAITS NOW, and it waits in the same place it always did
      — the wait was moved, not removed. A case asserts a text query still builds,
