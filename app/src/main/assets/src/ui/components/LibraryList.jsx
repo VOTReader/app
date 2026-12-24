@@ -182,9 +182,35 @@ export function useMadeList({ rows, keysOf, timeOf, textOf, typed, sort, shelf =
 /** A made list drawn: LongList, with the headings useMadeList put between the rows.
  * @param {{ name: string, items: any[], keyOf: (r: any) => string, row: (r: any) => any, list: (rows: any[]) => any }} props */
 export function MadeList({ keyOf, row, ...rest }) {
+  const [at, setAt] = React.useState(/** @type {{ head: string, column: Element | null } | null} */ (null));   // the heading that was tapped
+  const reach = React.useRef(/** @type {((key: string) => void) | null} */ (null)), to = React.useRef(/** @type {{ head: string, column: Element | null } | null} */ (null));
+  const heads = at ? rest.items.filter((x) => x.head) : [];
+  // Once the sheet is gone, and has given the focus back: a year up the list, the heading picked stands at the top.
+  React.useEffect(() => {
+    const go = to.current;
+    if (at || !go || !go.column) return;
+    to.current = null;
+    const find = () => [.../** @type {Element} */ (go.column).querySelectorAll('.lib-head')].find((h) => h.getAttribute('data-place') === 'in ' + go.head);
+    queueMicrotask(() => {   // rows are drawn on the spot, which React does not do inside an effect
+      if (!find() && reach.current) reach.current('in ' + go.head);
+      const head = find(), button = head && head.querySelector('button');
+      if (head && head.scrollIntoView) head.scrollIntoView({ block: 'start' });
+      if (button) button.focus({ preventScroll: true });
+    });
+  }, [at]);
   return (
-    <LongList {...rest} keyOf={(x) => (x.head ? 'in ' + x.head : keyOf(x))}
-      row={(x) => (x.head ? <h2 key={'in ' + x.head} className="ui-label-row lib-head"><span className="ui-label">{x.head}</span> <span className="ui-label-aside">{x.count}</span></h2> : row(x))} />
+    <>
+      <LongList {...rest} reach={reach} keyOf={(x) => (x.head ? 'in ' + x.head : keyOf(x))}
+        row={(x) => (x.head ? (
+          <h2 key={'in ' + x.head} data-place={'in ' + x.head} className="ui-label-row lib-head">
+            <button type="button" className="lib-head-go" aria-haspopup="dialog" onClick={(e) => setAt({ head: x.head, column: e.currentTarget.closest('.screen-scroll') })}>
+              <span className="ui-label">{x.head}</span><UiIcon name="down" size="sm" />
+            </button> <span className="ui-label-aside">{x.count}</span>
+          </h2>
+        ) : row(x))} />
+      <SelectSheet open={!!at} onClose={() => setAt(null)} title="Go to" value={at ? at.head : ''} portal
+        options={heads.map((x) => ({ id: x.head, label: x.head, meta: String(x.count) }))} onChange={(id) => { to.current = at && { ...at, head: id }; }} />
+    </>
   );
 }
 

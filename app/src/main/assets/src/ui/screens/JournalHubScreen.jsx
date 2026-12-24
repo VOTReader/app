@@ -5,7 +5,7 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { Segmented, EmptyState } from '../components/UiParts.jsx';
+import { EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MadeList, SORT_OPTIONS, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { canPrint, canShareFiles, canShareText, copyNow, printPage, shareText, shareWithFiles } from '../../utils/copy-share.js';
 import { cardText } from '../../utils/entry-cards.js';
@@ -107,6 +107,9 @@ const writtenAt = (e) => e.created || e.updated || 0;
 /** @param {any} e */
 const editedAt = (e) => e.updated || e.created || 0;
 
+/** This many pinned entries stand on top; the others are a tap away, so a long row of them never hides the last days. */
+const PINS_SHOWN = 3;
+
 export function JournalHubScreen(props) {
   var useState = React.useState;
 
@@ -118,9 +121,8 @@ export function JournalHubScreen(props) {
   // Subscribe to JournalStore — hub re-renders on any entry mutation.
   useStoreVersion(JournalStore);
 
-  var _v = useListView('journal-home', { tab: 'all', query: '', sort: keptOrder('journal', JOURNAL_SORTS) });
-  var tab = _v[0].tab, query = _v[0].query, sort = _v[0].sort, setView = _v[1];
-  function setTab(t) { setView({ tab: t }); }
+  var _v = useListView('journal-home', { query: '', sort: keptOrder('journal', JOURNAL_SORTS), pins: false });
+  var query = _v[0].query, sort = _v[0].sort, allPins = _v[0].pins, setView = _v[1];   // pins: every pinned entry is shown
   function setQuery(q) { setView({ query: q }); }
 
   var _menuEntry = useState(null);
@@ -338,7 +340,7 @@ export function JournalHubScreen(props) {
     );
   }
 
-  // ─── All-entries / Pinned tabs ──────────────────────────────
+  // ─── The list ───────────────────────────────────────────────
   // W36: search reads the whole entry (JournalHelpers.searchText), built once
   // per entry per store version: each keystroke re-renders on the same version
   // and reuses it; any entry mutation bumps the version and rebuilds lazily.
@@ -351,43 +353,43 @@ export function JournalHubScreen(props) {
     return t;
   }
 
-  var isPinnedTab = tab === 'pinned' && allEntries.length > 0;
+  // What he pinned stands over the rest, in the list's own order, and a search looks through them all alike.
+  var searchQ = typedWords(query), timeOf = sort === 'edited' ? editedAt : writtenAt;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store version: all() is the live array
-  var tabEntries = React.useMemo(function() { return isPinnedTab ? allEntries.filter(function(e) { return e.pinned; }) : allEntries.slice(); }, [storeVersion, isPinnedTab]);
+  var rest = React.useMemo(function() { return searchQ ? allEntries : allEntries.filter(function(e) { return !e.pinned; }); }, [storeVersion, !searchQ]);
+  var pins = searchQ ? [] : allEntries.filter(function(e) { return e.pinned; }).sort(function(a, b) { return sort === 'oldest' ? timeOf(a) - timeOf(b) : timeOf(b) - timeOf(a); });
   var made = useMadeList({
-    rows: tabEntries, typed: query, sort: sort === 'edited' ? 'newest' : sort, timeOf: sort === 'edited' ? editedAt : writtenAt, textOf: entrySearchText,
+    rows: rest, typed: query, sort: sort === 'edited' ? 'newest' : sort, timeOf: timeOf, textOf: entrySearchText,
     keysOf: function(entry) { return ['journal:' + entry.id]; }, deps: [sort],
   });
-  var searchQ = typedWords(query);
 
-  function renderEntries(list) {
-    var filtered = made.shown;
+  function renderEntries() {
+    // One empty-state pattern (n118, rule 15): an empty list shows its how-to and one button, no search or sort.
+    if (!allEntries.length) {
+      return (
+        <EmptyState icon="journal" title="No entries yet"
+          text="Write what you are learning, with photos and voice notes."
+          action={onCreateEntry ? { label: 'Write your first entry', icon: 'pen', onClick: function() { onCreateEntry(); } } : null} />
+      );
+    }
+    var headed = made.items !== made.shown;   // the list under them has headings: so do they
+    var cut = !allPins && pins.length > PINS_SHOWN + 1;
     return (
       <>
-        {/* One empty-state pattern (n118, rule 15): an empty tab shows its how-to and one button, no search or sort. */}
-        {list.length > 0 && (
-          <>
-            <ListSearch className="jrn-search" placeholder="Search entries"
-              label={isPinnedTab ? 'Search pinned entries' : 'Search journal entries'} value={query} onChange={setQuery} />
-            <ListLine count={filtered.length} of={list.length} noun="entry" sort={sort} options={JOURNAL_SORTS}
-              onSort={function(id) { keepOrder('journal', id); setView({ sort: id }); }} />
-          </>
-        )}
-        {filtered.length === 0 ? (
-          list.length > 0 ? (
-            <ListNone noun={isPinnedTab ? 'pinned entries' : 'entries'} typed={query} made={made} onEverywhere={function() {}} />
-          ) : isPinnedTab ? (
-            <EmptyState icon="pin" title="No pinned entries" text="Open an entry’s menu and tap Pin to the top."
-              action={{ label: 'All entries', onClick: function() { setTab('all'); } }} />
-          ) : (
-            <EmptyState icon="journal" title="No entries yet"
-              text="Write what you are learning, with photos and voice notes."
-              action={onCreateEntry ? { label: 'Write your first entry', icon: 'pen', onClick: function() { onCreateEntry(); } } : null} />
-          )
-        ) : (
+        <ListSearch className="jrn-search" placeholder="Search entries" label="Search journal entries" value={query} onChange={setQuery} />
+        <ListLine count={pins.length + made.shown.length} of={allEntries.length} noun="entry" sort={sort} options={JOURNAL_SORTS}
+          onSort={function(id) { keepOrder('journal', id); setView({ sort: id }); }} />
+        {pins.length > 0 ? (
+          <div className="jrn-list jrn-pins">
+            {headed ? <h2 className="ui-label-row lib-head"><span className="ui-label">Pinned</span> <span className="ui-label-aside">{pins.length}</span></h2> : null}
+            {(cut ? pins.slice(0, PINS_SHOWN) : pins).map(renderCard)}
+            {cut ? <button type="button" className="ui-link jrn-pins-all" onClick={function() { setView({ pins: true }); }}>{'Show all ' + pins.length + ' pinned'}</button> : null}
+          </div>
+        ) : null}
+        {made.shown.length > 0 ? (
           <MadeList name="journal-hub" items={made.items} keyOf={function(entry) { return entry.id; }} row={renderCard}
             list={function(rows) { return <div className="jrn-list">{rows}</div>; }} />
-        )}
+        ) : searchQ ? <ListNone noun="entries" typed={query} made={made} onEverywhere={function() {}} /> : null}
       </>
     );
   }
@@ -398,13 +400,11 @@ export function JournalHubScreen(props) {
   return (
     <ScreenLayout utility={{ title: 'Journal', onBack: onBack, backLabel: 'Back to ' + (props.backLabel || 'Yours') }}>
       <div className="jrn-hub lib-screen">
-        {/* POL5: no switch while there is nothing to switch between (mock v2 l-jrn0 draws none) */}
-        {allEntries.length > 0 ? <Segmented label="Show" options={[{ id: 'all', label: 'All entries' }, { id: 'pinned', label: 'Pinned' }]} value={tab} onChange={setTab} /> : null}
         {renderUnclaimed()}
-        {renderEntries(tabEntries)}
+        {renderEntries()}
         {showPill ? (
           <button className="jrn-fab jrn-fab-newentry" onClick={function() {
-            setView({ tab: 'all', query: '', sort: 'newest' });   // Back shows the list with the new entry in it, on top
+            setView({ query: '', sort: 'newest' });   // Back shows the list with the new entry in it, on top
             onCreateEntry();
           }} aria-label="New entry">
             <UiIcon name="pen" />

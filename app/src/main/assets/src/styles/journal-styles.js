@@ -19,11 +19,14 @@
   function R(s) { rules.push(s); }
 
   // Hub screen
-  // W2b (mock v2 l-jrn): the hub is a .lib-screen; Segmented, ListSearch, ListLine and EmptyState draw from app.css.
+  // W2b (mock v2 l-jrn): the hub is a .lib-screen; ListSearch, ListLine and EmptyState draw from app.css.
   R('.jrn-hub { padding-bottom: 96px; }');
   R('.jrn-hub .ui-seg { margin-top: var(--sp-1); }');
   R('.jrn-hub .jrn-search { margin-top: 12px; }');
   R('.jrn-list { display: flex; flex-direction: column; gap: var(--sp-2); }');
+  R('.jrn-pins { margin-bottom: var(--sp-2); }');
+  R('.jrn-pins:has(> .lib-head) { margin-bottom: calc(var(--sp-2) + var(--sp-3)); }');   // the months go on under it
+  R('.jrn-pins-all { align-self: flex-start; }');
   R('.jrn-card { position: relative; border: 1px solid var(--line); background: var(--surface-1); border-radius: var(--r-card); padding: 14px 48px 14px var(--card-pad); cursor: pointer; }');
   R('.jrn-card:active { background: var(--surface-2); }');
   R('.jrn-card-open { outline-offset: 2px; }');

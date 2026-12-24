@@ -5226,6 +5226,11 @@
     /* a long list's headings: the months, or the books and volumes, and how many he made in each */
     .ui-group:not(.is-whole) > .lib-head, :is(.notes-index-list, .jrn-list) > .lib-head { min-width: 0; margin: var(--sp-3) 2px 0; border: 0; border-radius: 0; background: none; }
     .ui-group:not(.is-whole) > .lib-head:first-child, :is(.notes-index-list, .jrn-list) > .lib-head:first-child { margin-top: 0; }
+    .lib-head { scroll-margin-top: var(--sp-2); }
+    /* pressed, it says which others there are, and goes there */
+    .lib-head-go { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--label); text-align: left; cursor: pointer; }
+    .lib-head-go::after { content: ''; position: absolute; inset: -13px -10px; }
+    .lib-head-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 2px; }
     /* the words a search found, in the row that holds them */
     .lib-found { padding: 0 1px; border-radius: 2px; background: var(--accent-soft); color: inherit; }
     .lib-none > p { margin: 0 0 var(--sp-2); }

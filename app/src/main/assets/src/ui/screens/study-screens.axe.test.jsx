@@ -461,7 +461,7 @@ function journalGlobals(entries = ENTRIES) {
 describe('axe — Journal hub', () => {
   it('populated, then a card menu and its delete confirm', async () => {
     journalGlobals();
-    put('JournalMediaStore', { unclaimed: () => Promise.resolve([{ id: 'r1', created: 1720000000000, duration: 12 }]), delete: noop });
+    put('JournalMediaStore', { unclaimed: () => Promise.resolve([{ id: 'r1', created: 1720000000000, duration: 12 }]), get: () => Promise.resolve(null), delete: noop });
     const { container } = render(<JournalHubScreen {...navProps} onOpenEntry={noop} onCreateEntry={noop} />);
     await act(async () => {});
     expect(container.querySelector('.jrn-unclaimed')).not.toBeNull();
@@ -472,25 +472,21 @@ describe('axe — Journal hub', () => {
     expect(await seriousViolations(document.body)).toEqual([]);
   });
 
-  it('empty: no All entries | Pinned switch (POL5, mock l-jrn0)', async () => {
+  it('empty', async () => {
     journalGlobals([]);
     const { container } = render(<JournalHubScreen {...navProps} onOpenEntry={noop} onCreateEntry={noop} />);
     expect(await seriousViolations(container)).toEqual([]);
-    expect(screen.queryByRole('radio', { name: 'All entries' })).toBeNull();
   });
 
-  it('with entries, both tabs; the tabs say which is pressed', async () => {
-    journalGlobals();
+  it('a long journal: the pinned ones on top, the months, and the way from one to another', async () => {
+    const day = 86400000, start = new Date(2024, 0, 3, 12).getTime();
+    journalGlobals(Array.from({ length: 40 }, (_, i) => ({ id: 'n' + i, title: 'Day ' + i, pinned: i === 5, created: start + i * 5 * day, updated: start + i * 5 * day, tags: [], blocks: [] })));
     const { container } = render(<JournalHubScreen {...navProps} onOpenEntry={noop} onCreateEntry={noop} />);
     await act(async () => {});
-    const all = screen.getByRole('radio', { name: 'All entries' });
-    const pinned = screen.getByRole('radio', { name: 'Pinned' });
-    expect(all.getAttribute('aria-checked')).toBe('true');
-    expect(pinned.getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(pinned);
-    expect(all.getAttribute('aria-checked')).toBe('false');
-    expect(pinned.getAttribute('aria-checked')).toBe('true');
+    expect(container.querySelector('.jrn-pins').textContent).toContain('Day 5');
     expect(await seriousViolations(container)).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'July 2024' }));
+    expect(await seriousViolations(document.body)).toEqual([]);
   });
 });
 

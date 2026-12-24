@@ -244,7 +244,7 @@ function journalGlobals(entries = ENTRIES) {
 describe('leaks — Journal', () => {
   it('the hub, a card menu open', async () => {
     journalGlobals();
-    put('JournalMediaStore', { unclaimed: () => Promise.resolve([]), delete: noop });
+    put('JournalMediaStore', { unclaimed: () => Promise.resolve([]), get: () => Promise.resolve(null), delete: noop });
     await leakFree('JournalHubScreen', () => render(<JournalHubScreen {...navProps} onOpenEntry={noop} onCreateEntry={noop} />),
       () => { fireEvent.click(screen.getAllByRole('button', { name: /^Entry options/ })[0]); });
   });

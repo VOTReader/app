@@ -50,10 +50,12 @@ function rowAt(at, y) {
 }
 
 /**
- * @param {{ name: string, items: any[], keyOf: (item: any) => string, row: (item: any) => any, list: (rows: any[]) => any }} props
- *   name: the list's own name (its heights are kept under it); list: the element around the rows; row: one row, with its React key
+ * @param {{ name: string, items: any[], keyOf: (item: any) => string, row: (item: any) => any, list: (rows: any[]) => any,
+ *   reach?: { current: ((key: string) => void) | null } | null }} props
+ *   name: the list's own name (its heights are kept under it); list: the element around the rows; row: one row, with its React key;
+ *   reach: a ref, given the way to a row that may not be on the page (MadeList's months): the column goes to where it is by what is known, and it is drawn
  */
-export function LongList({ name, items, keyOf, row, list }) {
+export function LongList({ name, items, keyOf, row, list, reach = null }) {
   const long = items.length > PLENTY;
   const [win, setWin] = React.useState({ from: 0, to: FIRST });
   const headRef = React.useRef(/** @type {HTMLDivElement | null} */ (null)), tailRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -128,6 +130,10 @@ export function LongList({ name, items, keyOf, row, list }) {
     };
     const scrolled = () => { if (!anchored) rest(); follow(false); };
     const placed = () => ReactDOM.flushSync(() => follow(false));
+    if (reach) reach.current = (/** @type {string} */ key) => {
+      const { keys: ks, k: kn } = now.current, i = ks.indexOf(key);
+      if (i >= 0) { sc.scrollTop = inColumn(head) + offsets(ks, kn)[i]; placed(); }
+    };
     if (!anchored) {
       hold(); rest();
       for (const t of ['touchstart', 'touchend', 'touchcancel']) sc.addEventListener(t, /** @type {any} */ (touched), { passive: true });
@@ -138,17 +144,19 @@ export function LongList({ name, items, keyOf, row, list }) {
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => follow(measure())) : null;
     if (ro) { ro.observe(sc); if (head.nextElementSibling) ro.observe(head.nextElementSibling); }
     return () => {
+      if (reach) reach.current = null;
       clearTimeout(timer); for (const t of ['touchstart', 'touchend', 'touchcancel']) sc.removeEventListener(t, /** @type {any} */ (touched));
       sc.removeEventListener('scroll', scrolled); sc.removeEventListener('vot:placed', placed); if (ro) ro.disconnect();
     };
-  }, [long, keys, from, to, name]);
+  }, [long, keys, from, to, name, reach]);
 
   if (!at) return list(items.map(row));
+  // The two rooms are no anchor for the browser: a jump far down stands in the lower one alone, and it was held on to, away to the end of the list.
   return (
     <>
-      <div ref={headRef} aria-hidden="true" style={{ height: at[from] + 'px' }} />
+      <div ref={headRef} aria-hidden="true" style={{ height: at[from] + 'px', overflowAnchor: 'none' }} />
       {list(items.slice(from, to).map((x, i) => { const key = keys[from + i]; if (!drawn.has(key)) drawn.set(key, row(x)); return drawn.get(key); }))}
-      <div ref={tailRef} aria-hidden="true" style={{ height: at[items.length] - at[to] + 'px' }} />
+      <div ref={tailRef} aria-hidden="true" style={{ height: at[items.length] - at[to] + 'px', overflowAnchor: 'none' }} />
     </>
   );
 }
