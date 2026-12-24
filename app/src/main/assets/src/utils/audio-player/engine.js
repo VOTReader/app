@@ -96,9 +96,10 @@ export function _setErrorTime(v) { _errorTime = v; }
 let _stallTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 const STALL_MS = 20000;
 /** Most letters' recordings carry 4 MB of picture ahead of their sound (tools/slim-audio-release.py takes it off), and
- *  from GitHub's address the browser says nothing until that is through: 30 s at 1.5 Mbit/s. Such a load is left alone
+ *  from GitHub's address the browser says nothing until that is through: 30 s at 1.5 Mbit/s. Its second try is left alone
  *  this long: begun again, it goes on from what has come only while GitHub sends it to the same signed address, a new
- *  one every minute or so, and starts from nothing otherwise. */
+ *  one every minute or so, and starts from nothing otherwise. The first try has STALL_MS like any other: slow and hung
+ *  look alike, and navigator.connection cannot tell them apart (0.4 to 1.8 Mbit/s said on lines of 0.7 to 8). */
 const PICTURE_MS = 60000;
 /** @param {import('../audio-player.js').Track} track @returns {boolean} */
 const _pictured = (track) => track.url.startsWith(AUDIO_RELEASE_PREFIX) && _streamed(track);
@@ -719,8 +720,8 @@ export function _start(placeOf) {
   // Cold-start stall watchdog (observed on-device 2026-08-06): the very first
   // request of a session can hang inside the WebView network stack — no
   // 'error', no progress, 'loading' forever — while an immediate retry
-  // streams instantly. If NOTHING has arrived after 20s (a letter's: PICTURE_MS), re-arm the src ONCE;
-  // nothing again is a connection that is not there, and is waited for.
+  // streams instantly. If NOTHING has arrived after 20s, re-arm the src ONCE;
+  // nothing again (a letter's has PICTURE_MS for it) is a connection that is not there, and is waited for.
   const hung = () => _state.status === 'loading' && !_state.waiting && !!_el && !((_el.currentTime || 0) > 0 || _el.readyState > 0);
   _stallTimer = setTimeout(() => {
     _stallTimer = null;
@@ -731,8 +732,8 @@ export function _start(placeOf) {
     _stallTimer = setTimeout(() => {
       _stallTimer = null;
       if (hung() && !_native && _streamed(track)) _waitOn();
-    }, STALL_MS);
-  }, _pictured(track) ? PICTURE_MS : STALL_MS);
+    }, _pictured(track) ? PICTURE_MS : STALL_MS);
+  }, STALL_MS);
 }
 
 /**

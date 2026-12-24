@@ -156,17 +156,18 @@ describe('audio-player — waiting for the connection', () => {
 
   /* A letter's recording has 4 MB of picture ahead of its sound, and the browser says nothing until it is through: 30 s
      at 1.5 Mbit/s. Begun again every 20 s and at each try of the wait, "Under God" took 85 s to speak. */
-  it('a letter on a weak line: its load is left alone for a minute, and so is the one after it', () => {
+  it('a letter on a weak line: begun again once after 20 s, as a hung start needs, and then left alone', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
     const before = main().loads.length;
-    vi.advanceTimersByTime(59999);
+    vi.advanceTimersByTime(19999);
     expect(main().loads.length).toBe(before);
-    expect(st()).toMatchObject({ status: 'loading', waiting: false });
     vi.advanceTimersByTime(1);
     expect(main().loads.length).toBe(before + 1);
-    vi.advanceTimersByTime(20000);
+    vi.advanceTimersByTime(59999);
+    expect(st()).toMatchObject({ status: 'loading', waiting: false });
+    vi.advanceTimersByTime(1);
     expect(st().waiting).toBe(true);              // the bar says so, and the load goes on under it
-    vi.advanceTimersByTime(39000);
+    vi.advanceTimersByTime(59000);
     expect(main().loads.length).toBe(before + 1);
     sounds();
     expect(st()).toMatchObject({ status: 'playing', waiting: false });
