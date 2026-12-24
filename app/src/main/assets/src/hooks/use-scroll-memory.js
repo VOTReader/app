@@ -444,6 +444,7 @@ export function useScrollMemory({
     const onScroll = (/** @type {Event} */ e) => {
       const currentEl = /** @type {any} */ (__scrollEl);
       if (!currentEl || e.target !== currentEl) return;   // a sheet's or a list's own scroll is not the screen's
+      if (document.documentElement.clientWidth !== width) return;   // the phone turned, and the browser moved the page: onResize has the place
       // Exact-position stash, every event (ref write — no re-render). Skipped
       // while the tabs overview is open, mirroring the flush guard, so the
       // overview's own scrolling can't masquerade as screen position.
@@ -503,7 +504,7 @@ export function useScrollMemory({
     // heart-3: the settle re-measures into the stash only (s04.4's fresh anchor). No tab-state write, so a reading
     // pause renders nothing; the commit points above carry the stash into the tab.
     const settle = () => {
-      if (tabsOverviewOpenRef.current) return;
+      if (tabsOverviewOpenRef.current || document.documentElement.clientWidth !== width) return;
       const key = scrollKeyRef.current;
       const live = liveScrollRef.current;
       if (!key || !live || live.key !== key) return;

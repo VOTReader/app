@@ -682,6 +682,39 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     expect(saved.anchorOff).toBe(-30);      // v2 starts 30px below the viewport top
   });
 
+  /* The phone turned on its side. Safari 27 keeps the place itself as the lines fall anew, and its scroll comes BEFORE the
+     resize: taken for the reader's own, it moved him from the sixth paragraph of a letter to the first (12-23). */
+  describe('the phone turned on its side', () => {
+    /** @type {any} */ let verse;
+    const wide = (/** @type {number} */ w) => Object.defineProperty(document.documentElement, 'clientWidth', { value: w, configurable: true });
+    beforeEach(() => {
+      wide(390); stubContainerRect(0);
+      verse = addAnchor('v6', 0); verse.at = 1970;
+      const above = /** @type {any} */ (addAnchor('v5', 0)); el.insertBefore(above, verse);
+      above.getBoundingClientRect = () => ({ top: 100 - el.scrollTop, left: 0, width: 390, height: 400, bottom: 500 - el.scrollTop, right: 390 });
+      verse.getBoundingClientRect = () => ({ top: verse.at - el.scrollTop, left: 0, width: 390, height: 900, bottom: verse.at + 900 - el.scrollTop, right: 390 });
+      renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+      settleRestoreRaf();
+      act(() => { scrollTo(2000); vi.advanceTimersByTime(150); });
+    });
+    afterEach(() => { delete (/** @type {any} */ (document.documentElement)).clientWidth; });
+
+    it('the page stays at its words, whether the browser scrolled first or not', () => {
+      act(() => { wide(844); verse.at = 1300; scrollTo(1330); window.dispatchEvent(new Event('resize')); });
+      expect(el.scrollTop).toBe(1330);
+    });
+    it('nor is the place read anew between the turn and its resize', () => {
+      act(() => { scrollTo(2010); wide(844); verse.at = 1300; vi.advanceTimersByTime(150); window.dispatchEvent(new Event('resize')); });
+      expect(el.scrollTop).toBe(1340);
+    });
+    it('and turned back it is where it was', () => {
+      act(() => { wide(844); verse.at = 1300; scrollTo(1330); window.dispatchEvent(new Event('resize')); });
+      act(() => { wide(390); verse.at = 1970; scrollTo(1980); window.dispatchEvent(new Event('resize')); vi.advanceTimersByTime(150); hidePage(); });
+      expect(el.scrollTop).toBe(2000);
+      expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 2000, anchorKey: 'v6', anchorOff: 30 });
+    });
+  });
+
   it('keeps a list by its row (data-place), as a page of text by its verse', () => {
     stubContainerRect(0);
     for (const [name, y] of /** @type {[string, number][]} */ ([['best|0', 0], ['v7|3', 900]])) {
