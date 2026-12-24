@@ -22,7 +22,7 @@
 import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'IndexedDB is not available' write failures (console-clean)
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent } from '@testing-library/react';
-import { JournalEditorScreen } from './JournalEditorScreen.jsx';
+import { JournalEditorScreen, restoreJournalDrafts } from './JournalEditorScreen.jsx';
 import { JournalAudioBlock } from './JournalViewerScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
@@ -1197,6 +1197,30 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
         if (i === 8) expect(JournalStore.get(entry.id).title).toBe('t');
       }
       expect(JournalStore.get(entry.id).title).toMatch(/^word (1[5-9]|2\d|30)$/);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('the words are in the draft a beat after a key, before any save; once saved it is durable, so an entry deleted later stays deleted', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
+    const { unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    const draft = () => (JSON.parse(localStorage.getItem('vot-journal-draft') || '{"drafts":{}}').drafts)[entry.id];
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      JournalStore.whenSaved = () => Promise.resolve(true);
+      for (let i = 1; i <= 10; i++) {   // a key every 0.1 s
+        fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'x'.repeat(i) } });
+        await act(async () => { vi.advanceTimersByTime(100); });
+        if (i > 3) expect(draft().blocks[0].text.length).toBeGreaterThanOrEqual(i - 3);
+      }
+      expect(JournalStore.get(entry.id).blocks[0].text).toBe('body');
+      expect(draft().durable).toBeUndefined();
+      await act(async () => { vi.advanceTimersByTime(1300); await Promise.resolve(); await Promise.resolve(); });
+      expect(JournalStore.get(entry.id).blocks[0].text).toBe('x'.repeat(10));
+      expect(draft()).toMatchObject({ durable: true });
+      unmount();
+      JournalStore.remove(entry.id);
+      restoreJournalDrafts();
+      expect(JournalStore.get(entry.id)).toBeFalsy();
     } finally { vi.useRealTimers(); }
   });
 

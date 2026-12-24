@@ -6,7 +6,8 @@
    is synchronous and survives a process kill, so it is the only thing that reliably
    persists the last edits when Android OOM-kills a BACKGROUNDED WebView before the async
    IDB write lands (JournalStore.update -> _save is fire-and-forget). Written on
-   background-hide, recovered + consumed on re-open. One draft PER ENTRY under the one key,
+   background-hide and, while the save waits for a pause, a beat after a key (2026-12-24: a crash
+   took what was typed since the last save); recovered + consumed on re-open. One draft PER ENTRY under the one key,
    { v: 2, drafts: { <entryId>: { title, blocks, mood, ts } } } (sweep mw13: a single slot
    let entry B's background draft overwrite entry A's before A was reopened after a kill,
    and A's last words were gone). The pre-v2 single-slot shape { entryId, ... } still reads.
@@ -19,6 +20,7 @@ import { pickupBuzz } from '../../utils/press-drag.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
+import { NOTE_DRAFT_DELAY_MS } from '../../utils/note-draft.js';
 import { newHistory, recordEdit, stepEdit, placeOfStep, noteCutParts } from '../../utils/edit-history.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 import { takeInHand } from '../../utils/memo-draft.js';
@@ -454,6 +456,7 @@ export function JournalEditorScreen(props) {
   // onFileChosen / onRecordingSaved.
   var immediateSaveRef = useRef(false);
   var unsavedSinceRef = useRef(0);     // when the oldest words not saved yet were typed
+  var beatRef = useRef(0);             // the next draft of them (writeDown)
   // New photos and recordings keep their `unlinked` marker until the entry that holds them is on disk (review 11-26).
   var pendingLinkRef = useRef(/** @type {Set<string>} */ (new Set()));
   function linkPendingMedia() {
@@ -512,6 +515,7 @@ export function JournalEditorScreen(props) {
       commitSave();
       return;
     }
+    if (!beatRef.current) beatRef.current = window.setTimeout(writeDown, NOTE_DRAFT_DELAY_MS);
     var t = setTimeout(function() {
       unsavedSinceRef.current = 0;
       commitSave();
@@ -591,7 +595,7 @@ export function JournalEditorScreen(props) {
       var eid = entryIdRef.current;
       if (!eid) return;
       noteCutParts(eid, _partsNotIn(blocksRef.current || [], cutPartsRef.current));
-      var n = _writeJournalDraft(eid, titleRef.current, blocksRef.current, moodRef.current);
+      var n = writeDown();
       if (n) _markJournalDraftDurableWhenSaved(eid, n);
     }
     function onVisibility() { if (document.visibilityState === 'hidden') onHide(); }
@@ -657,13 +661,21 @@ export function JournalEditorScreen(props) {
     seenRef.current = JournalStore.get(eid);
   }
 
+  /** The words on the page into this entry's draft, now. @returns {string} its token */
+  function writeDown() {
+    clearTimeout(beatRef.current); beatRef.current = 0;
+    return _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current);
+  }
+
   function commitSave() {
     // Synchronous immediate save — Done nav, textarea blur, or page background.
     // Reads from refs so it's correct even when invoked from a long-lived
     // (mount-time) listener whose closure would otherwise be stale.
     var eid = entryIdRef.current;
     if (!eid) return;
+    if (beatRef.current) writeDown();
     saveWords(eid);
+    _markJournalDraftDurableWhenSaved(eid);   // or an entry deleted later would come back at the next start (restoreJournalDrafts)
     _maybeRecordNewEntryStats(eid, titleRef.current, blocksRef.current);
     showSavedWhenDurable();
     linkPendingMedia();

@@ -72,7 +72,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   useUpdateHold(mode === 'edit', 'note');
 
   // dl4: the words being typed are written down (synchronously, in localStorage) a beat
-  // after typing stops, when the page is hidden or left, and when the sheet goes away
+  // after a key, when the page is hidden or left, and when the sheet goes away
   // without Save or Cancel. Refs, so the mount-only listeners read the latest words.
   const bodyRef = React.useRef(body); bodyRef.current = body;
   const modeRef = React.useRef(mode); modeRef.current = mode;
@@ -104,11 +104,12 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: keepDraft reads refs; `recovered` and `note` are the opening values
   }, []);
   React.useEffect(() => { if (mode === 'edit') discardedRef.current = false; }, [mode]);
+  // The first key starts the beat and the next ones do not put it off: who types without a pause is written down too.
+  const beatRef = React.useRef(0);
   React.useEffect(() => {
-    if (mode !== 'edit') return undefined;
-    const t = setTimeout(keepDraft, NOTE_DRAFT_DELAY_MS);
-    return () => clearTimeout(t);
+    if (mode === 'edit' && !beatRef.current) beatRef.current = window.setTimeout(() => { beatRef.current = 0; keepDraft(); }, NOTE_DRAFT_DELAY_MS);
   }, [body, mode, keepDraft]);
+  React.useEffect(() => () => { clearTimeout(beatRef.current); beatRef.current = 0; }, []);
   // [13] focus trap — Tab stays inside the sheet (mounted = open).
   const trapRef = useFocusTrap(true);
 

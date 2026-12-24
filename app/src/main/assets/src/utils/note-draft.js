@@ -10,7 +10,8 @@
 
    One key, one draft per note: { v: 1, drafts: { <groupId>: { body, ts } } }.
    NoteSheet writes it (localStorage is synchronous, so it survives a kill) when
-   the page is hidden or left, a beat after typing stops, and when the sheet goes
+   the page is hidden or left, a beat after a key (once in each beat while typing goes on, 2026-12-24: it waited for a pause of
+   0.7 s, and who types without one had half a line at risk), and when the sheet goes
    away without Save or Cancel (a crash). Opening the note again offers the words
    back in the editor when they differ from the saved note and are not older than
    its last save. The draft goes once Save's write is on disk, or when the reader
@@ -30,8 +31,8 @@
 
 export const NOTE_DRAFT_KEY = 'vot-note-draft';
 
-/** How long after the last keystroke the words are written down. */
-export const NOTE_DRAFT_DELAY_MS = 700;
+/** How long a key waits, at most, until the words are written down; the journal's too (JournalEditorScreen.jsx). */
+export const NOTE_DRAFT_DELAY_MS = 250;
 
 /**
  * A draft; `lost` (lw-data-24.12): its save failed, and this is what the note needs to be put back.

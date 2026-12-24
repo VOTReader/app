@@ -96,6 +96,17 @@ describe('dl4 — a note being typed outlives a kill', () => {
     expect(readNoteDraft('g1').body).toBe('still typing');
   });
 
+  it('typed without a pause they are written down all the same, never more than a beat behind (2026-12-24)', () => {
+    vi.useFakeTimers();
+    setupStores({ body: '' });
+    render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
+    for (let i = 1; i <= 20; i++) {
+      fireEvent.change(textarea(), { target: { value: 'x'.repeat(i) } });
+      act(() => { vi.advanceTimersByTime(100); });   // a key every 0.1 s
+      if (i > 3) expect(((readNoteDraft('g1') || {}).body || '').length).toBeGreaterThanOrEqual(i - 3);
+    }
+  });
+
   it('after the kill, opening the note brings the words back in the editor, unsaved', () => {
     setupStores({ body: '', updated: 1000 });
     localStorage.setItem(NOTE_DRAFT_KEY, JSON.stringify({ v: 1, drafts: { g1: { body: 'the words before the kill', ts: 2000 } } }));
