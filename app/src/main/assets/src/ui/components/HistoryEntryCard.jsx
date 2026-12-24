@@ -13,6 +13,7 @@ import { ListRow, whole } from './UiParts.jsx';
 import { itemNumber } from '../../utils/item-noun.js';
 import { placeName } from '../../utils/reading-order.js';
 import { chapterName } from '../../utils/chapter-name.js';
+import { apostrophes } from './Headings.jsx';
 
 /** A Bible chapter's heading as the chapter itself shows it: with the Names restored, unless that is off in Settings. The
  *  visit keeps the plain one, so "The Excellence of YAHUWAH's Law" was "the Lord's Law" in History alone. @param {any} entry */
@@ -40,7 +41,7 @@ export function historyEntryWords(entry) {
   const isStudy = entry.type === 'study-chapter';
   const n = isLetter ? entry.letterNum : entry.chapterNum;
   // A Bible chapter is named as readers name it, "John 3", its heading in the line under it.
-  if (!isLetter && !isStudy && entry.bookTitle && n) return { title: chapterName(entry.bookTitle, n), label: [studyBibleOf(entry), headingOf(entry)].filter(Boolean).join('\u00a0· '), num: null, fallback: '' };
+  if (!isLetter && !isStudy && entry.bookTitle && n) return { title: chapterName(entry.bookTitle, n), label: [studyBibleOf(entry), apostrophes(headingOf(entry) || '')].filter(Boolean).join('\u00a0· '), num: null, fallback: '' };
   const col = isLetter && entry.volumeScreen && typeof COL_BY_INDEX_SC !== 'undefined' ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
   // A letter goes by the name and number it has now: a new letter before it moves its number, and the author may rename it.
   // A study's page is what the page says of itself: "Section Five", "Chapter 13", not "Part 5" of a study in three parts.

@@ -111,11 +111,11 @@ describe('HistoryEntryCard — chapter and study rows', () => {
     let settings = {};
     globalThis.StateStore = { get: () => ({ settings }) };
     show(visit);
-    expect(label()).toBe("The Excellence of YAHUWAH's Law");
+    expect(label(), 'with the apostrophe its verses have').toBe('The Excellence of YAHUWAH’s Law');
     cleanup();
     settings = { restoredNames: false };
     show(visit);
-    expect(label()).toBe("The Excellence of the Lord's Law");
+    expect(label()).toBe('The Excellence of the Lord’s Law');
   });
 
   it('a chapter with no title of its own is "John 3", once, on one line', () => {

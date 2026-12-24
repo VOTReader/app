@@ -9,6 +9,9 @@
    word of the title is dropped; the data is not touched.
    ═══════════════════════════════════════════════════════════════════════ */
 
+/** Some titles are kept with typewriter quotes; the site sets them as the text's are. @param {string} t */
+const setQuotes = (t) => t.replace(/"([^"]*)"/g, '“$1”').replace(/'/g, '’');
+
 const TAG_RE = /\s*(?:\((Extensive )?Bible\/Letter Study\)|-\s*Bible\/Letter Study)\s*$/i;
 
 /**
@@ -21,7 +24,7 @@ const TAG_RE = /\s*(?:\((Extensive )?Bible\/Letter Study\)|-\s*Bible\/Letter Stu
  * @returns {{ head: string, tail: string, extensive: boolean }}
  */
 export function studyTitleParts(title, subtitle) {
-  let t = String(title || '').trim();
+  let t = setQuotes(String(title || '').trim());
   let extensive = false;
   const tag = TAG_RE.exec(t);
   if (tag) { extensive = !!tag[1]; t = t.slice(0, tag.index).trim(); }
@@ -30,7 +33,7 @@ export function studyTitleParts(title, subtitle) {
   const cut = colon > 0 && (dash < 1 || colon < dash) ? colon : dash;
   const head = cut > 0 ? t.slice(0, cut).trim() : t;
   const rest = cut > 0 ? t.slice(cut + (cut === colon ? 2 : 3)).trim() : '';
-  const sub = String(subtitle || '').trim();
+  const sub = setQuotes(String(subtitle || '').trim());
   return { head, tail: rest && sub ? rest + ' · ' + sub : rest || sub, extensive };
 }
 

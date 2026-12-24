@@ -16,7 +16,7 @@ describe('studyTitleParts', () => {
     ['The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed', '',
       { head: 'The State of the Dead and The Fate of the Wicked', tail: 'The False Doctrine of Hell and Eternal Torment Exposed', extensive: false }],
     ['The False Doctrine of "The Trinity" Exposed - The Holy Spirit is Not a Person', '',
-      { head: 'The False Doctrine of "The Trinity" Exposed', tail: 'The Holy Spirit is Not a Person', extensive: false }],
+      { head: 'The False Doctrine of “The Trinity” Exposed', tail: 'The Holy Spirit is Not a Person', extensive: false }],
     ['YahuShua The Messiah, The Lamb of God', 'The True Chronology of The Messiah’s Crucifixion and Resurrection',
       { head: 'YahuShua The Messiah, The Lamb of God', tail: 'The True Chronology of The Messiah’s Crucifixion and Resurrection', extensive: false }],
     ['The Volumes of Truth New Testament Study Bible - The Book of Matthew', '',
@@ -27,9 +27,10 @@ describe('studyTitleParts', () => {
   });
   it('drops no word: the name, the rest and the tag make the title again', () => {
     for (const [title] of cases) {
-      const { head, tail } = studyTitleParts(title, '');
-      for (const word of (head + ' ' + tail).split(/\s+/).filter(Boolean)) expect(title).toContain(word);
-      expect(title.startsWith(head)).toBe(true);
+      const plain = (/** @type {string} */ s) => s.replace(/[“”]/g, '"').replace(/’/g, "'");   // the quotes are set, the words are the title's own
+      const { head, tail } = studyTitleParts(plain(title), '');
+      for (const word of plain(head + ' ' + tail).split(/\s+/).filter(Boolean)) expect(plain(title)).toContain(word);
+      expect(plain(title).startsWith(plain(head))).toBe(true);
     }
   });
   it('a title with a second half and a subtitle keeps both; nothing in, nothing out', () => {
