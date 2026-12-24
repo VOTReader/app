@@ -16,9 +16,10 @@
    so an update reload restores it, but a remount before its store has loaded
    would flush its last words into a store that is not there yet.
 
-   And the keys themselves (2026-12-23): a word half typed in the journal holds both while its field has
-   focus, a name typed in a sheet for as long as the sheet is there (readerIsTyping), so no page goes from
-   under the fingers.
+   And the keys themselves (2026-12-23), so no page goes from under the fingers: a name typed in a sheet
+   holds both for as long as the sheet is there, a word half typed on a page until the keys rest
+   (readerIsTyping). The update takes the first short pause (UPDATE_PAUSE_MS): a reader in the middle of
+   something does not make it wait (Corbin 11-20), only never between two letters.
 
    Bundle-b: sw-register reads it directly; every other bundle reaches it through
    the window globals `holdUpdateReload` and `useUpdateHold` (_entry-b.js), so
@@ -56,8 +57,10 @@ export function holdUpdateReload(reason, opts) {
   };
 }
 
-/** A field on a page holds only while the reader typed in it this recently. */
+/** A field on a page holds the late-load remount only while the reader typed in it this recently, */
 export const TYPING_IDLE_MS = 30000;
+/** and the update's reload for a pause this short. */
+export const UPDATE_PAUSE_MS = 5000;
 /** How often a waiter held by the keys looks again. */
 export const TYPING_RECHECK_MS = 1000;
 
@@ -75,20 +78,20 @@ if (typeof document !== 'undefined') {
 
 /** True while the field the reader types into has focus. In a sheet the words live in the sheet alone, so there
  *  neither a pause ends it nor the phone's Done, which takes the focus and leaves the name unsaved: the sheet
- *  does. @returns {boolean} */
-export function readerIsTyping() {
+ *  does. @param {number} [pause] the keys rest after this long @returns {boolean} */
+export function readerIsTyping(pause = TYPING_IDLE_MS) {
   if (!_lastTypedAt) return false;
   if (_typedIn && _typedIn.isConnected && _typedIn.value && _typedIn.closest('[role="dialog"]')) return true;
   const el = /** @type {any} */ (document.activeElement);
   const sinceTyped = Date.now() - _lastTypedAt;   // negative: the clock was set back
-  if (!el || sinceTyped < 0 || sinceTyped > TYPING_IDLE_MS) return false;   // an autofocus field nobody types in
+  if (!el || sinceTyped < 0 || sinceTyped > pause) return false;   // an autofocus field nobody types in
   return el.isContentEditable || _isTextField(el);
 }
 
 /** What holds the reload now; empty when nothing does. @returns {string[]} */
 export function updateHolds() {
   const held = [..._holds.values()].filter((h) => h.reload).map((h) => h.reason);
-  return readerIsTyping() ? held.concat('typing') : held;
+  return readerIsTyping(UPDATE_PAUSE_MS) ? held.concat('typing') : held;
 }
 
 /** What holds HydrationGate's late-load remount now (every hold does). @returns {string[]} */
@@ -99,7 +102,7 @@ export function remountHolds() {
 /** Run `fn` once nothing holds the reload: now when nothing does, else on the last release, or once the keys rest. @param {() => void} fn */
 export function whenUpdateUnheld(fn) {
   if (_reloadHoldCount()) _waiters.push(fn);
-  else if (readerIsTyping()) setTimeout(() => whenUpdateUnheld(fn), TYPING_RECHECK_MS);
+  else if (readerIsTyping(UPDATE_PAUSE_MS)) setTimeout(() => whenUpdateUnheld(fn), TYPING_RECHECK_MS);
   else fn();
 }
 

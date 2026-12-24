@@ -40,9 +40,10 @@
  *  10  A FINISHED TAKE NOT YET SAVED, THEN THE ASK (lw-data-13). Record, Finish, the preview up: the same ask
  *      reloads it, and the editor offers the take back. Then a take recorded and saved the ordinary way leaves no
  *      draft behind: one record, linked, naming no entry.
- *   8  A JOURNAL ENTRY BEING TYPED (lw-data-12b). The editor holds only the late-load remount, so the takeover
- *      reloads mid-word. The bench types one key at a time and reads each back; after the reload the reader
- *      opens the entry (Library > Journal > the entry, Edit) and sees every character the page had.
+ *   8  A JOURNAL ENTRY BEING TYPED (lw-data-12b). The editor holds only the late-load remount; the reload waits
+ *      for the first short pause (update-hold.js UPDATE_PAUSE_MS), never coming between two keys. The bench types
+ *      one key at a time, reads each back and pauses as a writer does; after the reload the reader opens the
+ *      entry (Library > Journal > the entry, Edit) and sees every character the page had.
  *
  * Visibility is driven in-page (document.visibilityState is overridden and visibilitychange dispatched) and the
  * page's clock by shifting Date.now. /semantic/ answers 404: the meaning search's 55 MB first download would keep
@@ -420,9 +421,10 @@ try {
 
   // ── 8 A JOURNAL ENTRY BEING TYPED WHEN THE UPDATE TAKES OVER ──
   // The journal editor holds only the late-load remount (remountOnly): it saves as it goes, so the takeover reloads
-  // the page at once, mid-word. The bench types one character at a time and reads each back, so it knows every
-  // character the page had before it went; after the reload the entry must hold all of them (and at most the one
-  // key in flight), in the store or in the draft the editor recovers from.
+  // the page at the first pause of 5 s (a reader in the middle of something does not make it wait, Corbin 11-20), and
+  // not between two keys. The bench types one character at a time and reads each back, so it knows every character the
+  // page had before it went, and rests 6.5 s after every 60; after the reload the entry must hold all of them, in the
+  // store or in the draft the editor recovers from.
   if (want(8)) {
   const jr = await browser.newPage();
   await jr.setViewport({ width: 412, height: 915 });
@@ -449,20 +451,23 @@ try {
     let asked8 = await ask8();
     let lastAsk = Date.now();
     let confirmed = J.slice(0, 20); let next = '';
-    let gone = false;
+    let gone = false; let cut = false;
+    const same8 = () => jr.evaluate(() => /** @type {any} */ (window).__e2eMark === 'same document').catch(() => false);
     const tj = Date.now();
     for (let i = 20; !gone && Date.now() - tj < TAKEOVER_MS; i++) {
+      if (i % 60 === 0) { await sleep(6500); next = ''; if (!(await same8())) { gone = true; break; } }
       next = J[i % J.length];
       try {
         await jr.keyboard.type(next);
         const v = await jr.evaluate(() => { const t = document.querySelector('textarea.jrn-block-textarea'); return t ? t.value : null; });
-        if (v === null) gone = true; else confirmed = v;
-      } catch (_e) { gone = true; }
+        if (v === null) gone = cut = true; else confirmed = v;
+      } catch (_e) { gone = cut = true; }
       await sleep(15);
       if (!gone && !served.new && Date.now() - lastAsk > 5000) { asked8 = await ask8(); lastAsk = Date.now(); }
     }
     if (!(await nav8)) fail(`8 the build published (${served.new}) did not take over a page with a journal entry being typed within ${TAKEOVER_MS / 1000} s (last update ask: ${asked8}; typed ${confirmed.length} chars, page gone=${gone})`);
     else {
+      if (cut) fail(`8 the page went between two keys, after ${confirmed.length} chars`);
       // the reload may come back on the journal editor itself, a screen with little text: wait for the store, not words
       await jr.waitForFunction(() => { const W = /** @type {any} */ (window); return !!W.JournalStore && typeof W.holdUpdateReload === 'function'; }, { timeout: 30000 });
       await sleep(2500);

@@ -963,11 +963,11 @@ describe('registerServiceWorker — holds taken while the closing writes land (d
     registerServiceWorker();
     box.focus(); box.dispatchEvent(new Event('input', { bubbles: true }));
     controllerChangeHandler();
-    await vi.advanceTimersByTimeAsync(20000);
-    expect(reloadSpy, 'typed 20 s ago, still in the field').not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(reloadSpy, 'typed 4 s ago').not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(reloadSpy, 'the first pause, though he is still in the field').toHaveBeenCalledTimes(1);
     box.remove();
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(reloadSpy).toHaveBeenCalledTimes(1);
   });
 
   it('a store write that fails does not stop the reload', async () => {

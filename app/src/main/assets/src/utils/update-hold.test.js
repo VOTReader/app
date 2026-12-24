@@ -1,6 +1,6 @@
 /* update-hold (ds2): the app-update reload waits while a note, a voice memo or a backup is open. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { holdUpdateReload, updateHolds, remountHolds, whenUpdateUnheld, _resetForTests, TYPING_IDLE_MS, TYPING_RECHECK_MS } from './update-hold.js';
+import { holdUpdateReload, updateHolds, remountHolds, whenUpdateUnheld, _resetForTests, readerIsTyping, TYPING_IDLE_MS, TYPING_RECHECK_MS, UPDATE_PAUSE_MS } from './update-hold.js';
 
 beforeEach(() => _resetForTests());
 
@@ -62,17 +62,23 @@ describe('the keys hold it too', () => {
     return el;
   };
 
-  it('on a page: until the field is left, or nothing was typed for a while', () => {
+  // Corbin 11-20: a reader in the middle of something does not make an update wait. So never between two letters, and
+  // no longer than the first short pause, though the field keeps the focus.
+  it('on a page: until the field is left, or the first short pause', () => {
     const fn = vi.fn();
     const el = type('page', 'a word');
     expect(updateHolds()).toEqual(['typing']);
     whenUpdateUnheld(fn);
-    vi.advanceTimersByTime(TYPING_IDLE_MS - 2000);
+    vi.advanceTimersByTime(UPDATE_PAUSE_MS - 2000);
     type('page', 'a word more');
-    vi.advanceTimersByTime(TYPING_IDLE_MS - 2000);
+    vi.advanceTimersByTime(UPDATE_PAUSE_MS - 2000);
     expect(fn).not.toHaveBeenCalled();
     vi.advanceTimersByTime(2000 + TYPING_RECHECK_MS);
     expect(fn).toHaveBeenCalledTimes(1);
+    expect(updateHolds()).toEqual([]);
+    expect(readerIsTyping(), 'the late-load remount waits longer').toBe(true);
+    vi.advanceTimersByTime(TYPING_IDLE_MS);
+    expect(readerIsTyping()).toBe(false);
     type('page', 'again');
     whenUpdateUnheld(fn);
     el.blur();
