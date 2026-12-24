@@ -37,7 +37,7 @@
 
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
-import { byWorth, isTopicWord, keepTopic, setWorth, setWorthSource, ofSelf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
+import { byWorth, isTopicWord, keepTopic, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
 import { buildMiniSearchOptions, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
@@ -3026,7 +3026,7 @@ async function search(query, options) {
   }
   let ask = free ? readAsk(plain) : null;
   if (free) await Promise.all([readerWords(), worthReady()]);
-  const self = free && ofSelf(plain) ? subjectOf(plain) : undefined;
+  const self = free ? saidOf(plain) : undefined;
   const own = self && (await ownWords(query, plain, self, options));
   if (own) return own;
   // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on

@@ -140,9 +140,13 @@ const subjects = rowsOf.map((s) => {
   const names = typed.map(keyOf).filter((/** @type {string} */ k) => k && (named.get(k) || s.name) === s.name && !taken.has(k) && taken.add(k));
   // what one says of himself who looks for it, by any word for father, mother and child
   const says = (s.says || []).flatMap((/** @type {string} */ x) => [x, ...SAME.flatMap(([a, b]) => [[a, b], [b, a]]).filter(([a]) => x.split(' ').includes(a)).map(([a, b]) => x.split(' ').map((w) => (w === a ? b : w)).join(' '))])
-    .map(keyOf).filter((/** @type {string} */ k) => k && !said.has(k) && said.add(k));
+    .map((/** @type {string} */ x) => (ofSelf(x) ? '' : '-') + keyOf(x)).filter((/** @type {string} */ k) => k && !said.has(k) && said.add(k));   // ('-': it names nobody, and is looked up whole)
   if (!names.length) throw new Error('letter-topics "' + s.name + '" has no name of its own');
-  for (const t of s.texts) if (!(textOf.get(t.unit) || '').includes(t.words)) throw new Error('letter-topics "' + s.name + '": ' + t.unit + ' does not hold "' + t.words + '"');
+  for (const t of s.texts) {
+    const text = textOf.get(t.unit) || '', i = text.indexOf(t.words);
+    if (i < 0) throw new Error('letter-topics "' + s.name + '": ' + t.unit + ' does not hold "' + t.words + '"');
+    if (/[\p{L}\p{N}]$/u.test(text.slice(0, i)) && /^[\p{L}\p{N}]/u.test(t.words)) throw new Error('letter-topics "' + s.name + '": ' + t.unit + ' opens inside a word: "' + t.words + '"');
+  }
   return [s.name, s.topic ? 1 : 0, names.join(','), says.join(','), verses, ...s.texts.map((/** @type {any} */ t) => t.unit + '|' + t.words)];
 });
 const words = [...lists.keys()].filter((n) => /^[a-z]{3,}$/.test(n) && topics.has(topicKey(n)) && !E.knows(n)).concat(own).filter((n, i, all) => all.indexOf(n) === i).sort();

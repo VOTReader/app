@@ -18,7 +18,7 @@ How it was made (2026-12-23, offline; nothing of it runs in the app):
 2. a model read every text of the Volumes (Hidden Manna is not among them), twice, and named the subjects each speaks to, copying the
    words that do. A quote not found letter for letter was thrown away (67 of 5,770);
 3. for each subject a second model chose the best of what was found and named its verses. "wanting to die" has only texts of hope; the
-   letters on one dead by his own hand are under "suicide".
+   letters on one dead by his own hand are under "suicide", and "losing someone to suicide" opens them for those he left ("Are they lost? No.").
 
 4. the sentences were written by three models from the subjects' names, and filed under a subject again by one that did not see which it was
    written for. A sentence a text says, or nearly, was judged a line or a trouble, and the lines struck out: a remembered line is never to be
@@ -29,4 +29,4 @@ How it was made (2026-12-23, offline; nothing of it runs in the app):
 No person has read it through yet. One who knows the letters should.
 
 To change one, edit its row and run the build: a text is `<volume>/<letter id>`, its `words` the first words of the passage. The build stops
-when a letter no longer holds them, a verse does not exist, or a subject has no name of its own.
+when a letter no longer holds them or they start inside a word, a verse does not exist, or a subject has no name of its own.

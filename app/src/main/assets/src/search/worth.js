@@ -91,7 +91,7 @@ export function subjectOf(topic) {
     for (const [name, topic, names, says, verses, ...texts] of (TABLE && /** @type {any} */ (TABLE).subjects) || []) {
       const row = { name, topic, verses, texts: texts.map((/** @type {string} */ t) => t.split('|')) };
       for (const k of names.split(',')) SUBJECTS.set(k, row);
-      if (says) for (const k of says.split(',')) SUBJECTS.set('I ' + k, row);
+      if (says) for (const k of says.split(',')) SUBJECTS.set(k[0] === '-' ? k : 'I ' + k, row);
     }
   }
   const of = ofSelf(topic) ? 'I ' : '', said = subjectKey(topic).split(' '), all = said.length;
@@ -99,6 +99,12 @@ export function subjectOf(topic) {
   // a sentence on the list with a few words more at one end ("my husband left me and i am so tired")
   for (let n = all - 1; of && !row && n > 2 && n > all - 4; n--) row = SUBJECTS.get(of + said.slice(0, n).join(' ')) || SUBJECTS.get(of + said.slice(-n).join(' '));
   return row;
+}
+
+/** The subject of a sentence on the list: one about oneself, or, whole, one that names nobody ("life is not worth living"). @param {string} q @returns {Subject|undefined} */
+export function saidOf(q) {
+  const row = subjectOf(q);
+  return ofSelf(q) ? row : SUBJECTS ? SUBJECTS.get('-' + subjectKey(q)) : undefined;
 }
 
 /** The topics' one-word names no text holds ("bragging", "adhd"). @returns {string[]} */

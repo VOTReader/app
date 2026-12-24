@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import SHIPPED from '../../search-worth.json';
 import './search-tables.fixture.js';
 import { VotSearchMini } from './engine.js';
-import { setWorth, subjectOf, subjectKey, topicKey, topicVerses, versesOf } from './worth.js';
+import { setWorth, saidOf, subjectOf, subjectKey, topicKey, topicVerses, versesOf } from './worth.js';
 
 const nameOf = (/** @type {string} */ q) => { const s = subjectOf(q); return s ? s.name : null; };
 
@@ -30,17 +30,21 @@ describe('subjectOf: a subject by any of its names', () => {
   it('what one says of himself is its subject, however it is opened, or with a few words more', () => {
     for (const [name, ...said] of [['fear', 'im scared', 'I am so scared', 'i feel scared'], ['weariness', 'im so tired'], ['your worth to God', 'i hate myself'], ['the illness of a loved one', 'my father has cancer', 'my dad has cancer'],
       ['wanting to be married', 'i want a husband'], ['marriage trouble', 'my marriage is falling apart', 'should i leave my husband'], ['falling away', 'i lost my faith'], ['seeing loved ones again', 'will i see my loved ones again'], ['feeling unloved', 'god hates me'],
-      ['God’s silence', 'god doesnt hear me'], ['grief', 'my friend died'], ['guidance', "I don't know what to do", 'i dont know what to do about my son'], ['fear of death', 'i am afraid of dying'], ['being saved', 'how do i get saved'], ['hope', 'i want to die'], ['suicide', 'my brother killed himself']])
+      ['God’s silence', 'god doesnt hear me'], ['grief', 'my friend died'], ['guidance', "I don't know what to do", 'i dont know what to do about my son'], ['fear of death', 'i am afraid of dying'], ['being saved', 'how do i get saved'], ['hope', 'i want to die'], ['losing someone to suicide', 'my brother killed himself', 'I lost my son to suicide'],
+      ['divorce', 'my wife left me'], ['leaving a church', 'should i leave my church'], ['why God allows suffering', 'im mad at god'], ['being overwhelmed', 'i need help']])
       for (const q of said) expect(nameOf(q), q).toBe(name);
   });
   it('a remembered line is none', () => {
     for (const q of ['my enemies surround me', 'i do not do what i want to do', 'i was enough', 'our was near', 'i the tree', 'i was the lord', 'i died for you', 'i am the i am', 'god is with us', 'i will never leave you', 'i surrender all', 'we have all sinned',
-      'my heart is broken', 'i hate my life', 'what must i do to be saved', 'how long will i suffer you', 'i am clean', 'i save']) expect(nameOf(q), q).toBeNull();
+      'my heart is broken', 'what must i do to be saved', 'how long will i suffer you', 'i am clean', 'i save']) expect(nameOf(q), q).toBeNull();
   });
   it('"i want to die" has only texts of hope; the letters on one dead by his own hand are under "suicide"', () => {
     const units = (/** @type {string} */ q) => /** @type {any} */ (subjectOf(q)).texts.map((/** @type {string[]} */ t) => t[0]);
     expect(units('suicide')).toContain('v2/twice-murdered');
-    expect(units('i want to die')).not.toContain('v2/twice-murdered');
+    for (const q of ['i want to die', 'my son is suicidal', 'my daughter tried to kill herself']) expect(units(q), q).not.toContain('v2/twice-murdered');
+    for (const q of ['i want to commit suicide', 'i hate my life', 'life is not worth living', 'suicidal thoughts']) expect(/** @type {any} */ (saidOf(q)).name, q).toBe('hope');
+    for (const q of ['jonah wanted to die', 'my hope is you', 'hope', 'life', 'do not trust a friend', 'god forgives']) expect(saidOf(q), q).toBeUndefined();
+    expect(/** @type {any} */ (subjectOf('my son killed himself')).texts[1]).toEqual(['v2/twice-murdered', 'Are they lost? No. For']);
     expect(versesOf(/** @type {any} */ (subjectOf('i want to die')).verses)[0]).toBe('psalms:34:18');
   });
   it('a name nobody voted on has the subject\'s verses', () => {

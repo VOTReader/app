@@ -550,7 +550,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         : p.chapter + (p.chapterEnd ? '-' + p.chapterEnd : '') + (p.verseStart ? ':' + p.verseStart + (p.verseEnd ? '-' + p.verseEnd : '') : ''));
       const quote = refQuote(p, shown);
       out.push({ __direct: true, __corpus: curCorpus, __label: lbl, __sub: quote || placeLine(p), __quote: !!quote,
-        __trans: [quote || shown === visit ? translationLabel(shown) : '', typedIn && !typedIn.id ? 'the ' + typedIn.name + ' is not in the app' : ''].filter(Boolean).join(' · '),
+        __trans: [quote || shown === visit ? translationLabel(shown) : '', typedIn && !typedIn.id ? typedIn.name + ' is not in the app' : ''].filter(Boolean).join(' · '),
         ref: visit ? { ...p, edition: visit } : p });
     } else if (p.kind === 'ref-letter') {
       const lr = letterRefCards(p, /** @type {any} */ (window).VotSearchData, window);

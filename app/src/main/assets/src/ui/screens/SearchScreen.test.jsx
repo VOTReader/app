@@ -774,7 +774,7 @@ describe('a place typed', () => {
       for (const [q, card, trans, edition] of [
         ['rev 22:12 kjv', 'And, behold, I come quickly', 'KJV', 'kjv'],
         ['rev 22:12', 'And behold, I am coming quickly', 'NKJV', undefined],
-        ['rev 22:12 niv', 'And behold, I am coming quickly', 'NKJV · the NIV is not in the app', undefined],
+        ['rev 22:12 niv', 'And behold, I am coming quickly', 'NKJV · NIV is not in the app', undefined],
       ]) {
         finds({ parsed: { kind: 'ref-bible', bookId: 'revelation', bookTitle: 'Revelation', chapter: 22, verseStart: 12 } });
         const p = props({ onSelect: vi.fn() }), r = await typeIn(p, q);
