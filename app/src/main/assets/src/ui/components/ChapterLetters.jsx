@@ -2,6 +2,7 @@
    alone. They are counted while the end is still below the screen, so the row stands there when the reader comes to it,
    and where no letter quotes the chapter there is no row. */
 import { ensureVerseCites, lettersOf } from '../../utils/scripture-web/verse-cites.js';
+import { countOf } from '../../utils/download-tree.js';
 import { usePageActive } from '../pager/page-context.js';
 import { ListGroup, ListRow } from './UiParts.jsx';
 
@@ -24,11 +25,12 @@ export function ChapterLetters({ bookId, chapter, label }) {
     io.observe(el);
     return () => { live = false; io.disconnect(); };
   }, [n, active]);   // eslint-disable-line react-hooks/exhaustive-deps -- one chapter for its life (keyed)
+  const title = (bookId.startsWith('matthew') ? 'Letters for ' : 'Letters that quote ') + label;   // many are the Matthew Study Bible's own choice for a verse, and do not quote it
   return (
     <div className="chapter-letters" ref={ref}>
       {n ? (
         <ListGroup ariaLabel="Letters">
-          <ListRow noLead title={'Letters that quote ' + label} value={n}
+          <ListRow noLead title={title} value={n} ariaLabel={title + ', ' + countOf(n, 'letter')}
             onClick={() => window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail: { tab: 'letters', label, parts, but: '' } }))} />
         </ListGroup>
       ) : null}

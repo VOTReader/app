@@ -61,9 +61,10 @@ function Related({ parts, label, edition, onOpen, onWeb }) {
   );
 }
 
-/** @param {{ parts: VersePart[], label: string, but?: string, onOpen: (endpoint: any) => void }} props */
-function Letters({ parts, label, but, onOpen }) {
+/** @param {{ parts: VersePart[], label: string, but?: string, onOpen: (endpoint: any) => void, onDrawn: () => void }} props */
+function Letters({ parts, label, but, onOpen, onDrawn }) {
   const { letters } = useLettersCiting(parts, but);
+  React.useLayoutEffect(() => { if (letters) onDrawn(); }, [!letters]);   // eslint-disable-line react-hooks/exhaustive-deps -- once, as the list comes
   if (!letters) return <p className="sc-compare-note">Loading…</p>;
   if (!letters.length) return <p className="sc-compare-note">{'No letter quotes ' + label + '.'}</p>;
   return letters.map((l) => (
@@ -82,7 +83,8 @@ export function VerseSheet({ tab, label, parts, edition, offset, web, top = 0, b
   useModalRegistry({ id: 'verse-sheet', dismiss: onClose });
   const listRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const downTo = React.useRef(top);
-  React.useEffect(() => { if (listRef.current) listRef.current.scrollTop = downTo.current; downTo.current = 0; }, [tab]);
+  const goDown = () => { if (listRef.current) listRef.current.scrollTop = downTo.current; };   // again when the letters come: "Loading…" has no place to go back to
+  React.useEffect(() => { goDown(); return () => { downTo.current = 0; }; }, [tab]);
   const open = (/** @type {any} */ endpoint) => {
     const sourceSheet = { tab, label, parts, edition, offset, web, but, top: listRef.current ? listRef.current.scrollTop : 0 };
     onClose();
@@ -97,13 +99,13 @@ export function VerseSheet({ tab, label, parts, edition, offset, web, top = 0, b
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
       <div className="select-sheet verse-sheet" ref={trapRef} data-focus-self="" role="dialog" aria-modal="true" aria-labelledby="verse-sheet-title">
         <SheetHandle onClose={onClose} />
-        <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{but !== undefined ? (but ? 'Other letters' : 'Letters') + ' that quote ' + label : tab === 'compare' || tab === 'words' ? compared : label}</h2></div>
+        <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{but !== undefined ? (but ? 'Other letters' : 'Letters') + (parts.some((p) => p.bookId.startsWith('matthew')) ? ' for ' : ' that quote ') + label : tab === 'compare' || tab === 'words' ? compared : label}</h2></div>
         {but !== undefined ? null : <Segmented label="Show" value={tab} onChange={onTab}
           options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueOf(parts[0].bookId) }]} />}
         {tab === 'words' ? <OriginalWords parts={first} offset={offset} Empty={EmptyState} /> : (
           <div className="verse-sheet-list" ref={listRef}>
             {tab === 'related' ? <Related parts={parts} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
-            {tab === 'letters' ? <Letters parts={parts} label={label} but={but} onOpen={open} /> : null}
+            {tab === 'letters' ? <Letters parts={parts} label={label} but={but} onOpen={open} onDrawn={goDown} /> : null}
             {tab === 'compare' ? <EditionCompare cite={compared} nkjv /> : null}
           </div>
         )}

@@ -121,6 +121,20 @@ describe('the lists around a verse', () => {
     expect(/** @type {HTMLButtonElement} */ (tile(/^No letters$/)).disabled).toBe(true);
   });
 
+  it('Back to them after the app was opened again, the file still on its way: as far down as it was once they come', async () => {
+    delete g.VERSE_CITES;
+    render(<SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} />);
+    act(() => { window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail: { tab: 'letters', label: 'Matthew 24', parts: [{ bookId: 'matthew-plain', chapter: 24 }], but: '', top: 4000 } })); });
+    const list = /** @type {HTMLElement} */ (document.querySelector('.verse-sheet-list'));
+    expect(list.textContent).toBe('Loading…');
+    list.scrollTop = 0;   // where a browser keeps a list with one line in it
+    g.VERSE_CITES = CITES;
+    await act(async () => { /** @type {HTMLElement} */ (document.querySelector('script[src*="verse-cites"]')).dispatchEvent(new Event('load')); });
+    expect(list.querySelectorAll('.verse-sheet-row').length).toBeGreaterThan(20);
+    expect(list.scrollTop).toBe(4000);
+    expect(screen.getByRole('dialog', { name: 'Letters for Matthew 24' }), 'the Study Bible’s choice for a verse is no quote of it').toBeTruthy();
+  });
+
   it('from a chapter’s end or a footnote: the letters alone, without the one he is in, and Back opens them again', () => {
     render(<SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} />);
     const ask = (/** @type {any} */ detail) => act(() => { window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail })); });

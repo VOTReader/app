@@ -2712,8 +2712,8 @@
     .footnote-list-item:has(> .footnote-list-head > .footnote-list-fold:focus-visible) { outline:2px solid var(--accent); outline-offset:-2px; border-radius:var(--r-card); }
     /* at large text there is little page left to keep in sight, three lines are nine words, and the number's column is a word */
     .vot-large-text .note-card { max-height:calc(68vh - var(--dock-player)); }
-    .vot-large-text .note-acts:has(> :nth-child(4)) { display:grid; grid-template-columns:auto auto; }
-    .vot-large-text .note-acts:has(> :nth-child(4)) .note-act { flex-direction:row; justify-content:flex-start; gap:8px; min-height:48px; padding:6px 10px; text-align:left; }
+    .vot-large-text :is(.note-card:not(.rail), .footnote-list-more) .note-acts:has(> :nth-child(4)) { display:grid; grid-template-columns:auto auto; }
+    .vot-large-text :is(.note-card:not(.rail), .footnote-list-more) .note-acts:has(> :nth-child(4)) .note-act { flex-direction:row; justify-content:flex-start; gap:8px; min-height:48px; padding:6px 10px; text-align:left; }
     .vot-large-text .footnote-list { --fold:5; }
     .vot-large-text .footnote-list-top { flex-wrap:wrap; padding-bottom:8px; }
     .vot-large-text .footnote-list-item { grid-template-columns:1.6em minmax(0, 1fr) 24px; }
@@ -5385,6 +5385,7 @@
        a keyboard's height of blank surface pushed Save and Cancel below the visible part. */
     .rd-form-sheet { position: relative; min-height: auto; padding: var(--sp-5) var(--gutter) var(--sp-6); }
     .rd-form-sheet .ui-sheet-head { margin: 0 2px 10px; }
+    .vot-large-text .verse-sheet .ui-sheet-title { font-size: min(var(--ts-sheet), 13vw); }   /* so is 'Thessalonians' */
     .vot-large-text :is(.rd-form-sheet, .rd-nb-sheet) .ui-sheet-title { font-size: min(var(--ts-sheet), 18.5vw); }   /* 'bookmark' is one word: at 300 % on 320 px it ran off */
     .rd-field { cursor: text; }
     .rd-field-clear { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-right: -12px; border: 0; background: none; color: var(--text-2); cursor: pointer; }

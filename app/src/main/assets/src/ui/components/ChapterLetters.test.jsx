@@ -38,11 +38,17 @@ describe('ChapterLetters', () => {
     expect([ensureVerseCites.mock.calls.length, row()]).toEqual([0, null]);
     await near();
     expect(row().textContent).toBe('Letters that quote John 314');
+    expect(row().getAttribute('aria-label'), 'said "John 3 14", like the verse').toBe('Letters that quote John 3, 14 letters');
     expect(ios[0].gone).toBe(true);
     const asked = vi.fn();
     window.addEventListener('vot:verse-sheet', asked, { once: true });
     fireEvent.click(row());
     expect(asked.mock.calls[0][0].detail).toEqual({ tab: 'letters', label: 'John 3', but: '', parts: [{ bookId: 'john', chapter: 3 }] });
+  });
+  it('in Matthew many are the Study Bible’s own choice for a verse and do not quote it: they are letters for the chapter', () => {
+    window.VERSE_CITES = CITES;
+    render(page({ bookId: 'matthew-plain', chapter: 24, label: 'Matthew 24' }));
+    expect(row().getAttribute('aria-label')).toMatch(/^Letters for Matthew 24, \d+ letters$/);
   });
   it('is there at once when the file is already on the page: a page come back to is as long as it was', () => {
     window.VERSE_CITES = CITES;

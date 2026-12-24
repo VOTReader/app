@@ -4,6 +4,8 @@ import { render, screen, act, cleanup } from '@testing-library/react';
 import { AboutSeenFlagStore } from '../../stores/app-flag-stores.js';
 import { isFirstRunSession } from '../../utils/unasked.js';
 import { WhatThisIs } from './WhatThisIs.jsx';
+import { EndNav } from './EndNav.jsx';
+import { PageContext } from '../pager/page-context.js';
 
 const g = /** @type {any} */ (globalThis);
 /** @type {(on: boolean) => void} */
@@ -49,6 +51,13 @@ describe('WhatThisIs', () => {
     look(true); pass(1000);
     off();
     expect(log.slice(0, 2)).toEqual(['drawn', 'told']);
+  });
+
+  it('nothing stands under the page’s own row, which comes in late: its rows moved from under the finger', () => {
+    const { container } = render(<PageContext.Provider value={/** @type {any} */ ({ ends: { prev: null, next: null } })}><EndNav><p className="own-row">Letters</p></EndNav></PageContext.Provider>);
+    const row = /** @type {HTMLElement} */ (container.querySelector('.own-row')), told = /** @type {HTMLElement} */ (container.querySelector('.what-this-is'));
+    expect(told.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(row.nextElementSibling).toBeNull();
   });
 
   it('whoever met the Welcome page never sees it, and his session is his own', () => {

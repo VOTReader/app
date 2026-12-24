@@ -22,6 +22,14 @@ describe('app.css — the leading of the words read', () => {
     expect([1.8, 3].map(row)).toEqual([1.56, 1.56]);
     expect(css).toContain('padding:calc((1.9 - var(--lh-row)) * 0.5em) 0;');
   });
+  it('beside the page a note\'s card is narrow: its actions stay one to a line, and only a card on the page makes two columns', () => {
+    const rules = css.split('\n').filter((l) => l.includes('.note-acts:has(> :nth-child(4))'));
+    expect(rules).toHaveLength(2);
+    rules.forEach((l) => expect(l).toContain('.vot-large-text :is(.note-card:not(.rail), .footnote-list-more) .note-acts'));
+  });
+  it('a long name in the verse sheet\'s title ("1 Thessalonians 5") is held to the width of the screen', () => {
+    expect(css).toContain('.vot-large-text .verse-sheet .ui-sheet-title { font-size: min(var(--ts-sheet), 13vw); }');
+  });
   it('no page spaces every letter at large text: only the spaced capitals are held to 1 px', () => {
     expect(css).not.toMatch(/\.screen-scroll \*\s*\{[^}]*letter-spacing/);
     expect(css).toContain('.vot-large-text { --track-label: min(0.04em, 1px); }');
