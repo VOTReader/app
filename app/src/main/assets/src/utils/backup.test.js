@@ -1990,7 +1990,8 @@ describe('export → wipe → import → reload round-trip (real stores + fake I
     expect(applySpy).not.toHaveBeenCalled();
 
     vi.restoreAllMocks();
-    /** @type {any} */ (globalThis).StorageHealth = undefined;
+    StorageHealth._resetForTests();
+    delete /** @type {any} */ (globalThis).StorageHealth;   // the tests below have the real one again, as the app does
   }, 20000);
 
   it('control: a fully-healthy boot leaves hasDegraded false', async () => {

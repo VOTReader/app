@@ -15,7 +15,7 @@
    Here all of it is laid down as found and THIS build boots on it the way HydrationGate does (hydrate every store,
    the legacy sweep, the journal re-key). Nothing of the reader's is lost or rewritten: every database and every key
    reads back as main left it, the new build's own readers see it, and the downloads come back saved and queued.
-   The deliberate differences are named: four top-bar settings the three tabs retired, and two screen states
+   The deliberate differences are named: the settings that were retired, and two screen states
    (vot-audio-recent-open, vot-plan-ribbon-hidden) whose screens the overhaul replaced; both stay in storage. */
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -68,10 +68,11 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MAIN = JSON.parse(readFileSync(resolve(HERE, 'main-store-53ae2f891.fixture.json'), 'utf8'));
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
-/** The settings keys the overhaul retired on purpose (use-settings.js RETIRED_SETTINGS, the three tabs, 2026-11-10). */
-const RETIRED_BY_OVERHAUL = ['compactTopBar', 'showThemeBtn', 'historyInNav', 'showSettingsGear'];
+/** The settings keys retired on purpose (use-settings.js RETIRED_SETTINGS): the three tabs' four (2026-11-10), and the Bible
+ *  page's two layouts, of which one is left (12-23). */
+const RETIRED_BY_OVERHAUL = ['compactTopBar', 'showThemeBtn', 'historyInNav', 'showSettingsGear', 'scriptureLayout'];
 /** Screen states main kept whose screens the overhaul replaced: nothing reads them now; they stay in storage. */
-const LS_NO_LONGER_READ = ['vot-audio-recent-open', 'vot-plan-quiet-asked', 'vot-plan-ribbon-hidden', 'vot-plans-offer-hidden', 'vot-tabs-hint-seen'];
+const LS_NO_LONGER_READ = ['vot-audio-recent-open', 'vot-plan-quiet-asked', 'vot-plan-ribbon-hidden', 'vot-plans-offer-hidden', 'vot-tabs-hint-seen', 'vot-tour-later-at'];
 
 const fromJson = (v) => {
   if (v && typeof v === 'object' && v.__blob === true) return new Blob([Buffer.from(v.b64, 'base64')], { type: v.type });
@@ -233,7 +234,7 @@ describe("everything main 53ae2f891 kept for a reader, opened by this build", ()
     // The sweep runs again after a Clear All: each vot- key this build still uses is on its skip list.
     const swept = Object.keys(MAIN.localStorage).filter((k) => k.startsWith('vot-') && !LS_SKIP_LIST.includes(k));
     expect(swept.sort()).toEqual([...LS_NO_LONGER_READ].sort());
-    // ...and nothing in this build's source reads those two any more.
+    // ...and nothing in this build's source reads those any more.
     const src = [];
     (function walk(dir) {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -245,7 +246,7 @@ describe("everything main 53ae2f891 kept for a reader, opened by this build", ()
     for (const k of LS_NO_LONGER_READ) expect(src.some((s) => s.includes("'" + k + "'")), k).toBe(false);
   });
 
-  it('settings: every value the reader had is kept; only the retired top-bar switches leave, only new keys arrive, and a reading font never picked follows the app', () => {
+  it('settings: every value the reader had is kept; only the retired ones leave, only new keys arrive, and a reading font never picked follows the app', () => {
     const saved = Object.fromEntries(MAIN.databases['votreader'].stores['vot-state'].records).v.settings;
     const { result } = renderHook(() => useSettings({ savedSettings: clone(saved), theme: 'light' }));
     const now = result.current.settings;
