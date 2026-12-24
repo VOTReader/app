@@ -5562,10 +5562,11 @@
        24 px at the foot, the 20 px gutter. */
     .fn-sheet:not(.rail) { padding: 8px var(--gutter) 24px; }
     .rd-menu-scrim { position: fixed; inset: 0; z-index: 399; background: var(--scrim); }
-    .more-menu.rd-menu-sheet { top: auto; right: 0; bottom: 0; left: 0; box-sizing: border-box; width: auto; max-width: 600px; max-height: calc(100% - var(--inset-top, 0px)); margin: 0 auto; overflow-y: auto; padding: 22px 12px calc(var(--dock-sys) + 12px); border-radius: var(--r-sheet) var(--r-sheet) 0 0; animation: rdSheetIn 0.24s cubic-bezier(0.32,0.72,0,1); }
+    .more-menu.rd-menu-sheet { top: auto; right: 0; bottom: 0; left: 0; box-sizing: border-box; width: auto; max-width: 600px; max-height: calc(100% - var(--inset-top, 0px)); margin: 0 auto; overflow-y: auto; padding: 22px var(--menu-side, var(--gutter)) calc(var(--dock-sys) + 12px); border-radius: var(--r-sheet) var(--r-sheet) 0 0; animation: rdSheetIn 0.24s cubic-bezier(0.32,0.72,0,1); }
     .rd-menu-sheet::before { content: ''; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--surface-3); }
     .rd-menu-group + .rd-menu-group, .more-menu-hint + .rd-menu-group { margin-top: 18px; }
     .rd-menu-group:empty { display: none; }
+    .vot-large-text .rd-menu-sheet { --menu-side: 12px; }   /* as the other sheets' */
     .rd-menu-sheet .more-menu-item, .rd-menu-sheet .more-menu-row { min-height: 50px; font-size: var(--ts-control); }
     .rd-menu-sheet .more-menu-row-label { font-size: var(--ts-control); }
     .rd-menu-sheet .more-menu-item:active { background: var(--pressed); }
@@ -5578,7 +5579,13 @@
     .rd-menu-sheet .more-menu-item-sub { max-width: 100%; overflow-wrap: anywhere; }
     .rd-menu-sheet .more-menu-hint .more-menu-item-sub { flex: none; white-space: nowrap; }
     .rd-menu-sheet .more-menu-hint { padding-top: 10px; padding-bottom: 10px; line-height: var(--lh-meta); }
-    .rd-menu-sheet .more-menu-item > svg:first-child { box-sizing: content-box; flex: none; width: 24px; height: 24px; padding: 5px; }
+    .rd-menu-sheet :is(.more-menu-item, .more-menu-row) > svg:first-child { box-sizing: content-box; flex: none; width: 24px; height: 24px; padding: 5px; }
+    .rd-menu-sheet .more-menu-row { gap: 4px; }
+    .rd-menu-sheet .more-menu-row > svg { margin-right: 10px; color: var(--accent); }
+    .rd-menu-sheet .more-menu-row-label { flex: 1; }
+    .rd-menu-sheet .more-menu-step-value { min-width: 4em; }
+    .rd-menu-group { container-type: inline-size; }
+    @container (max-width: 17.5rem) { .rd-menu-sheet .more-menu-row > svg { display: none; } }   /* large words need its room: the buttons never move under the thumb */
     /* At large text a "Got it" kept beside the tip squeezed the tip to a sliver (896 px tall at 300%): the tip takes the
        row and "Got it" drops under it, at the row's end, still whole. */
     .vot-large-text .rd-menu-sheet .more-menu-hint .more-menu-item-text { flex-wrap: wrap; row-gap: var(--sp-1); }
@@ -5595,8 +5602,8 @@
     @media (max-width: 767.98px), (max-height: 499.98px) {
       .rd-menu-scrim:has(+ .rd-menu-sheet .is-sizing) { background: none; }
       .rd-menu-sheet:has(.is-sizing) { visibility: hidden; background: none; border-color: transparent; box-shadow: none; pointer-events: none; }
-      .rd-menu-sheet .is-sizing { position: fixed; bottom: var(--pin, 0px); left: max(13px, 50% - 287px); right: max(13px, 50% - 287px); }
-      .rd-menu-sheet .is-sizing .more-menu-row { visibility: visible; background: var(--sheet); box-shadow: 0 0 0 8px var(--sheet); pointer-events: auto; }
+      .rd-menu-sheet .is-sizing { --edge: calc(max(0px, 50% - 300px) + var(--menu-side, var(--gutter))); visibility: visible; position: fixed; bottom: calc(var(--pin, 0px) - 9px); left: calc(var(--edge) - 8px); right: calc(var(--edge) - 8px); padding: 8px; border: 1px solid var(--btn-line); border-radius: calc(var(--r-card) + 8px); background: var(--sheet); box-shadow: var(--shadow-float); pointer-events: auto; }
+      .rd-menu-sheet .is-sizing > .more-menu-item { display: none; }
     }
     /* ── end W2g readers (r-foot, r-menu) ── */
     /* ── WS1 settings (st-root, st-find, st-look, st-read): each group its own screen ── */

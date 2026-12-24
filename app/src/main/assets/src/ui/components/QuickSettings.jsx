@@ -18,8 +18,9 @@
    and the letter stood in sight as A+ was tapped; the sheet covered it. The
    first tap on a size button marks the group (`is-sizing`), and app.css takes
    away all of the sheet but Text size and Theme, pinned where they stood
-   (`--pin`, their distance from the bottom edge): in a sheet that fills the
-   screen each step moved A+ out from under the thumb. A press anywhere else
+   (`--pin`, their distance from the bottom edge), as one small panel with an
+   edge of its own: in a sheet that fills the screen each step moved A+ out
+   from under the thumb. A press anywhere else
    closes it, as ever. A keyboard's press (detail 0) keeps the whole menu, as
    its arrow keys walk all of it.
 
@@ -87,7 +88,7 @@ export function QuickSettingsRows({ ctx, go, lookLead = null, onSettings = null,
       <div className={'rd-menu-group' + (pin == null ? '' : ' is-sizing')} style={pin == null ? undefined : /** @type {any} */ ({ '--pin': pin + 'px' })} role="group" aria-label="Look">
         {lookLead}
         <div className="more-menu-row" role="group" aria-label="Text size">
-          <span className="more-menu-row-label">Text size</span>
+          <UiIcon name="text" /><span className="more-menu-row-label">Text size</span>
           <span className="more-menu-step">
             <button type="button" role="menuitem" aria-label="Smaller text" aria-disabled={atMin} onClick={step(-1, atMin)}>A−</button>
             <span className="more-menu-step-value">{textSizeWord(ctx.fontScale)}</span>
@@ -95,7 +96,7 @@ export function QuickSettingsRows({ ctx, go, lookLead = null, onSettings = null,
           </span>
         </div>
         <div className="more-menu-row" role="group" aria-label="Theme">
-          <span className="more-menu-row-label">Theme</span>
+          <UiIcon name="sun" /><span className="more-menu-row-label">Theme</span>
           <span className="more-menu-seg">
             <button type="button" role="menuitemradio" aria-checked={theme === 'dark'} className={theme === 'dark' ? 'on' : ''}
               onClick={() => { if (theme !== 'dark') ctx.onThemeChange('dark'); if (onThemePicked) onThemePicked(); }}>Dark</button>
