@@ -542,6 +542,16 @@ describe('song-catalog -- the verbatim gate', () => {
     expect(songById('620080f78d26')).toMatchObject({ vs: false, vb: null });
   });
 
+  it('verbatim songs are sung ones; a read-aloud comes only when it is asked for (Corbin 2026-12-23, Letter 63)', () => {
+    const read = { ...VERBATIM_FIXTURE.songs[3], id: '00000000cab3', dl: 'spoken', dv: 'spoken-music' };
+    adoptSongCatalog({ ...VERBATIM_FIXTURE, songs: VERBATIM_FIXTURE.songs.concat(read),
+      families: VERBATIM_FIXTURE.families.map((f) => (f.id === 'the-kingdom' ? { ...f, vfeat: read.id } : f)) });
+    const ids = (/** @type {any} */ opts) => songsForLetter('wtlb1:the-kingdom', opts).map((s) => s.id);
+    expect(ids({ verbatim: true })).toEqual(['00000000cab2']);
+    expect(ids({ verbatim: true, spoken: true })).toEqual(['00000000cab3']);
+    expect(ids(undefined).sort()).toEqual(['00000000cab1', '00000000cab2', '00000000cab3']);
+  });
+
   it('songsForLetter takes an explicit verbatim filter; without it every linked song still comes back', () => {
     expect(songsForLetter('three:born-again', { verbatim: true })).toEqual([]);
     expect(songsForLetter('three:born-again').map((s) => s.id)).toEqual(['620080f78d26']);

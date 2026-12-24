@@ -393,7 +393,7 @@ const SUNG_KEY = 'vot-sung-letters';
 let _sung = null;
 
 function _keepSung() {
-  const keys = new Set(songs().filter((s) => _visible(s) && isVerbatimSong(s) && s.src.k === 'letter' && _shown(s.src)).map((s) => s.src.id));
+  const keys = new Set(songs().filter((s) => _visible(s) && _singsWords(s) && s.src.k === 'letter' && _shown(s.src)).map((s) => s.src.id));
   if (_sung && _sung.size === keys.size && [...keys].every((k) => /** @type {Set<string>} */ (_sung).has(k))) return;
   _sung = keys;
   try { localStorage.setItem(SUNG_KEY, JSON.stringify([...keys])); } catch (_e) { /* no storage: the pill comes with the catalog */ }
@@ -635,16 +635,24 @@ export function isVerbatimSong(song) {
   return !!song && song.vs === true;
 }
 
+/** The letter's own words, sung. @param {Song} song */
+const _singsWords = (song) => isVerbatimSong(song) && !isSpokenSong(song);
+/** The letter's own words, read aloud (over music). @param {Song} song */
+const _readsWords = (song) => isVerbatimSong(song) && isSpokenSong(song);
+
 /**
  * The songs made from one letter (`volKey:letterId`), medium or high
  * confidence only — low is never shown (README §1.4). Grouped by family,
  * featured first.
  *
- * `{ verbatim: true }` keeps only the songs that sing the letter's own words
+ * `{ verbatim: true }` keeps only the songs that SING the letter's own words
  * (the "Hear it sung" pill and the letter's songs card): a family with none
  * drops out, and each family leads with its `vfeat` (the version "Hear it
- * sung" plays), then its other verbatim versions.
- * @param {unknown} letterKey @param {{ verbatim?: boolean }} [opts] @returns {Song[]}
+ * sung" plays), then its other verbatim versions. A voice that reads the
+ * letter over music is not singing it (Corbin 2026-12-23, Letter 63: "Hear it
+ * sung is actually just the audio recording for this letter"): those come with
+ * `{ verbatim: true, spoken: true }` instead, and only those.
+ * @param {unknown} letterKey @param {{ verbatim?: boolean, spoken?: boolean }} [opts] @returns {Song[]}
  */
 export function songsForLetter(letterKey, opts) {
   if (typeof letterKey !== 'string' || !letterKey) return [];
@@ -655,7 +663,7 @@ export function songsForLetter(letterKey, opts) {
   for (const fam of familiesFor(f)) {
     let list = _matchingVersions(fam, f);
     if (verbatim) {
-      list = list.filter(isVerbatimSong);
+      list = list.filter(opts && opts.spoken === true ? _readsWords : _singsWords);
       const at = list.findIndex((s) => s.id === fam.vfeat);
       if (at > 0) list = [list[at]].concat(list.slice(0, at), list.slice(at + 1));
     }

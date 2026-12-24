@@ -295,6 +295,52 @@ describe('the verbatim gate', () => {
     expect(card.container.innerHTML).toBe('');
   });
 
+  /* Corbin 2026-12-23, on Letter 63: "Hear it sung is actually just the audio recording for this letter". The row is
+     the live catalog's of that day (b680c925aeed), trimmed: a voice reading the letter word for word. */
+  const LETTER63 = { id: 'intrinsically-and-intimately-intertwined', title: 'Intrinsically and Intimately Intertwined' };
+  const SRC63 = { k: 'letter', id: 'flock:' + LETTER63.id, c: 'm' };
+  const spokenRow = (o) => ({ id: 'b680c925aeed', t: LETTER63.title, f: 'letter-63', v: '', st: ['spoken'], dl: 'spoken', dv: 'spoken-music', lang: 'en',
+    src: SRC63, d: 199.7, b: 1992042, sh: 15, cr: null, lyr: 2, rd: null, fs: '2026-11-21', hid: false, dup: null, vb: 0.88, vs: true, bs: 'letter-words', ...o });
+  const family63 = (/** @type {string} */ id, /** @type {any} */ s) => ({ id, t: s.t, feat: s.id, n: 1, col: 'flock', src: SRC63, lb: 'letter words', vs: true, vfeat: s.id, nvs: 1 });
+  const with63 = (/** @type {any[]} */ rows, /** @type {any[]} */ fams) => adoptSongCatalog({ ...VERBATIM_FIXTURE, songs: VERBATIM_FIXTURE.songs.concat(rows), families: VERBATIM_FIXTURE.families.concat(fams) });
+  const labels = () => Array.from(document.querySelectorAll('.letter-songs-card .ui-label')).map((n) => n.textContent);
+
+  it('(golden) a letter that is only read aloud has no Hear it sung: the recording is under Read with music', () => {
+    with63([spokenRow({})], [family63('letter-63', spokenRow({}))]);
+    render(<LetterListenRow volKey="flock" letter={LETTER63} collectionLabel="Letters to The Lord's Little Flock" />);
+    expect(screen.queryByRole('button', { name: 'Hear it sung' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Listen' })).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('vot-sung-letters') || '[]')).not.toContain(SRC63.id);
+    cleanup();
+    render(<LetterSongsCard volKey="flock" letterId={LETTER63.id} letterTitle={LETTER63.title} />);
+    expect(labels()).toEqual(['Read with music']);
+    fireEvent.click(document.querySelector('.letter-songs-card .songs-row .ui-row-main'));
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: ['b680c925aeed'], startId: 'b680c925aeed', label: LETTER63.title });
+  });
+
+  it('a letter both sung and read aloud: Hear it sung and the songs play the sung ones only, even where the family leads with the spoken take', () => {
+    const sung = spokenRow({ id: '630000000001', dl: 'sung', dv: 'sung', v: 'Folk', st: ['folk'] });
+    const other = spokenRow({ id: '630000000002', f: 'letter-63-b', v: 'Spoken' });
+    with63([spokenRow({}), sung, other], [{ ...family63('letter-63', spokenRow({})), n: 2, nvs: 2 }, family63('letter-63-b', other)]);
+    render(<LetterListenRow volKey="flock" letter={LETTER63} collectionLabel="Letters to The Lord's Little Flock" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Hear it sung' }));
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: ['630000000001'], startId: '630000000001', label: LETTER63.title });
+    cleanup();
+    render(<LetterSongsCard volKey="flock" letterId={LETTER63.id} letterTitle={LETTER63.title} />);
+    expect(labels()).toEqual(['Songs from this letter', 'Read with music']);
+    const rows = document.querySelectorAll('.letter-songs-card .songs-row .ui-row-main');
+    fireEvent.click(rows[0]);
+    expect(player.playSongs).toHaveBeenLastCalledWith(expect.objectContaining({ ids: ['630000000001'], startId: '630000000001' }));
+    fireEvent.click(rows[rows.length - 1]);
+    const last = /** @type {any} */ (player.playSongs.mock.calls.at(-1))[0];
+    expect([...last.ids].sort()).toEqual(['630000000002', 'b680c925aeed']);
+    // The take that plays lights its own row and not the other group's.
+    cleanup();
+    setPlayerState({ queue: [{ key: 'song:b680c925aeed' }], qi: 0, status: 'playing' });
+    render(<LetterSongsCard volKey="flock" letterId={LETTER63.id} letterTitle={LETTER63.title} />);
+    expect(Array.from(document.querySelectorAll('.letter-songs-card .songs-row')).filter((n) => n.classList.contains('is-current')).length).toBe(1);
+  });
+
   it('"All N songs of this letter" counts the verbatim families only', () => {
     const extra = ['v1', 'v2', 'v3', 'i1', 'i2'].map((f, i) => ({
       id: '00000000ee0' + (i + 1), t: 'Extra ' + f, f, v: 'Pop', st: ['pop'], dl: 'sung', lang: 'en',
