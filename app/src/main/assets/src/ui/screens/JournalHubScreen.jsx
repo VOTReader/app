@@ -20,7 +20,7 @@ function sayCopyShare(r) {
   var show = /** @type {any} */ (globalThis).showToast;
   var text = r === 'copied' ? 'Copied' : r === 'copied-instead' ? 'Copied. Paste it where you want to share it.'
     : r === 'failed' ? 'Couldn’t copy' : r === 'share-failed' ? 'Couldn’t share'
-    : r === 'no-print' ? 'Couldn’t print from the Home Screen app. Share it, and print it from there.' : '';
+    : r === 'no-print' ? 'Couldn’t print here. Share it, and print it from there.' : '';
   if (text && typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: text });
 }
 

@@ -1764,7 +1764,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             {safety && safety.copies ? (
               <SelectSheet open={copyPick} onClose={() => setCopyPick(false)} title="Restore an automatic copy" value=""
                 sub="What is in it and missing here comes back. Nothing you have now is lost."
-                options={safety.copies.map((c) => ({ id: c.name, label: new Date(c.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), desc: c.before ? 'Before you restored a backup' : null, meta: c.size ? formatBytes(c.size) : null }))}
+                options={safety.copies.map((c) => ({ id: c.name, label: new Date(c.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), desc: c.before ? 'Before a restore' : null, meta: c.size ? formatBytes(c.size) : null }))}
                 onChange={(name) => { DataSafety.restoreMissing({ pick: safety.copies.find((c) => c.name === name) }); }} />
             ) : null}
             {weekly && weekly.supported ? (

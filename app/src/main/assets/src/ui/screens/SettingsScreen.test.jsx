@@ -2078,7 +2078,7 @@ describe('Your Data: the last backup and the automatic snapshots (datasafe 10-05
     const rows = [...document.querySelector('[role="dialog"]').querySelectorAll('[role="radio"]')].map((b) => b.textContent);
     expect(rows).toHaveLength(2);
     expect(rows[0]).not.toContain('Before');
-    expect(rows[1]).toContain('Before you restored a backup');
+    expect(rows[1]).toContain('Before a restore');
   });
 
   it('shows the weekly copy in Downloads with a calm off switch (dl-weekly)', async () => {

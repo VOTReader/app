@@ -438,7 +438,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
           unsavedRef.current = record;
           retryFetchRef.current = function() { commit(record, audioBlob, d); };
           var full = typeof StorageHealth !== 'undefined' && StorageHealth.getReport().writeFailKind === 'full';
-          setError(full ? 'Storage is full. Your voice note is still here: free some space, then try again.' : 'Couldn’t save the voice note. Try again.');
+          setError(full ? 'Your voice note is still here. Free some space, then try again.' : 'Couldn’t save the voice note. Try again.');
           setStage('error');
         });
       }

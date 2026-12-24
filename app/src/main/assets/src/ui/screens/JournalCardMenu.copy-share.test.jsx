@@ -137,7 +137,7 @@ describe("a journal entry's menu: Copy as text and Share", () => {
       expect(g.showToast).not.toHaveBeenCalled();
       window.print = () => {};
       press();
-      expect(g.showToast.mock.calls.map((c) => c[0].text)).toEqual(['Couldn’t print from the Home Screen app. Share it, and print it from there.']);
+      expect(g.showToast.mock.calls.map((c) => c[0].text)).toEqual(['Couldn’t print here. Share it, and print it from there.']);
       expect(document.title).toBe(title);
     } finally { window.print = was; delete /** @type {any} */ (navigator).standalone; vi.useRealTimers(); }
   });
