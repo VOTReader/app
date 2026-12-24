@@ -12,6 +12,7 @@ import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.j
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { Tiles } from '../components/Tiles.jsx';
 import { useNearWords } from '../components/near.js';
 
 /** The box around a mark on the page (all its lines), or the spot that was tapped. @param {any} chip */
@@ -141,12 +142,12 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
               ))}
             </div>
             {/* Destructive action LAST, in red, so a tap aimed at the common actions can't land on it. */}
-            <div className="rd-tiles is-4">
+            <Tiles>
               {!isNote && <button type="button" className="rd-tile ann-chip-btn" onClick={convertToNote} title="Add a note" aria-haspopup="dialog"><UiIcon name="note" /><span>Add note</span></button>}
               <button type="button" className="rd-tile ann-chip-btn" onClick={copy} title="Copy"><UiIcon name="copy" /><span>Copy</span></button>
               <button type="button" className="rd-tile ann-chip-btn" onClick={share} title="Share"><UiIcon name="share" /><span>Share</span></button>
               <button type="button" className="rd-tile ann-chip-btn is-danger" onClick={() => setConfirming(true)} title="Remove"><UiIcon name="trash" /><span>Remove</span></button>
-            </div>
+            </Tiles>
           </>
         )}
       </div>

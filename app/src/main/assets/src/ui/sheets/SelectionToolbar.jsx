@@ -21,6 +21,7 @@ import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 import { startSelectionDrag, selectionDragging, columnShifted, liveColumnOf, readingEdges, caretAt, appleTouch } from './selection-drag.js';
 import { chosenWords, hasWordChar, nearestWordRange } from './selection-word.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { Tiles } from '../components/Tiles.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
@@ -1547,7 +1548,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       )}
       {choosingLink && canHoldShare && shareChoices()}
       {/* Note works for multi-verse / multi-paragraph selections too (handleNote's multiVerse branch). */}
-      <div className="rd-tiles sel-toolbar-actions">
+      <Tiles className="sel-toolbar-actions">
         <button className="rd-tile sel-action-btn" onClick={handleNote} title="Note" aria-haspopup="dialog"><UiIcon name="note" /><span>Note</span></button>
         {showColors && (
           <button className="rd-tile sel-action-btn" onClick={handleLink} title="Link" aria-haspopup="dialog"><UiIcon name="link" /><span>Link</span></button>
@@ -1566,17 +1567,17 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         {/* product-3: Search switched off (window.__searchOff, use-search.js) drops the Search tile. A whole verse is not
             searched for: its own words would find it; nor a Hebrew or Greek word, since Search reads English. */}
         {window.__searchOff !== true && !(verses && (verses.whole || isOriginal(verses.first))) ? <button className="rd-tile sel-action-btn" onClick={handleSearch} title="Search"><UiIcon name="search" /><span>Search</span></button> : null}
-      </div>
+      </Tiles>
       {/* What stands around a verse: each opens its list in one sheet (VerseSheet). */}
       {verses && onNavigate && (
-        <div className="rd-tiles sel-verse-tiles">
+        <Tiles className="sel-verse-tiles">
           <button type="button" className="rd-tile" onClick={() => openAbout('related')} aria-haspopup="dialog"><UiIcon name="arcs" /><span>Related verses</span></button>
           <button type="button" className="rd-tile" onClick={() => openAbout('letters')} aria-haspopup="dialog" disabled={!!quoting && !quoting.length}>
             <UiIcon name="letters" /><span>{!quoting ? 'Letters' : quoting.length ? countOf(quoting.length, 'letter') : 'No letters'}</span></button>
           <button type="button" className="rd-tile" onClick={() => openAbout('compare')} aria-haspopup="dialog" aria-label="Compare translations"><UiIcon name="list" /><span>Compare</span></button>
           <button type="button" className="rd-tile" onClick={() => openAbout('words')} aria-haspopup="dialog">
             <b className="ow-tile" aria-hidden="true">{tongueOf(verses.parts[0].bookId) === 'Hebrew' ? 'א' : 'α'}</b><span>{tongueOf(verses.parts[0].bookId)}</span></button>
-        </div>
+        </Tiles>
       )}
       {/* The pair row: Listen from here (only on text with a recording), a letter's
           door to its scriptures, an Answers card, and Remove when the words already carry a mark. */}

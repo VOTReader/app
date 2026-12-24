@@ -9,6 +9,7 @@ import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
 import { noteAnchor, shareNote } from '../../utils/share-note.js';
 import { relativeDate } from '../../utils/dates.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { Tiles } from '../components/Tiles.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 import {
   readNoteDraft, writeNoteDraft, clearNoteDraft, noteDraftRecoverable, clearNoteDraftWhenSaved, NOTE_DRAFT_DELAY_MS,
@@ -313,12 +314,12 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
                   onKeep={() => remove(true)} onBoth={() => remove(false)} onCancel={() => setConfirmDelete(false)} />
               </div>
             ) : (
-              <div className="rd-tiles is-4">
+              <Tiles>
                 <button type="button" className="rd-tile" onClick={() => setMode('edit')}><UiIcon name="pen" /><span>Edit</span></button>
                 <button type="button" className="rd-tile" onClick={openPicker} aria-haspopup="dialog"><UiIcon name="journal" /><span>Notebook</span></button>
                 <button type="button" className="rd-tile" onClick={share}><UiIcon name="share" /><span>Share</span></button>
                 <button type="button" className="rd-tile is-danger" onClick={() => setConfirmDelete(true)}><UiIcon name="trash" /><span>Delete</span></button>
-              </div>
+              </Tiles>
             )}
           </>
         )}

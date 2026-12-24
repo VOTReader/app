@@ -3137,7 +3137,6 @@
     .vot-large-text .ui-row > .ui-row-text.has-num + .ui-row-value { margin-left: calc(var(--num-w) + 12px); }   /* under its title, not its number */
     .vot-large-text .ui-seg { display: flex; flex-wrap: wrap; }
     .vot-large-text .ui-seg-item { flex: 1 1 auto; padding: 0 10px; }
-    .vot-large-text .rd-tiles, .vot-large-text .rd-tiles.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     /* Fix list 43: the Speed sheet's 'Fine-tune by 1 %' row stacks its label above the stepper as Your own does. */
     .vot-large-text :is(.np-custom, .audio-speed-row) { flex-wrap: wrap; padding-block: 8px; }
     .vot-large-text :is(.np-custom-label, .audio-speed-fine) { flex-basis: 100%; }
@@ -4568,31 +4567,14 @@
     .rd-colors .sel-color-btn:not(.sel-color-underline):not(.sel-color-squiggle) { border: 0; }
     .rd-colors .sel-color-btn::before { content: ''; position: absolute; inset: -8px -4px; }
     .rd-colors .sel-color-btn.active { box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--text-1); }
-    .rd-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .rd-tiles.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    /* feat-audit 1 (hub ruling 11-28): the hold menu's tiles leave no hole. Six tracks, two per tile; a last row of
-       one tile takes the row, a last row of two takes half each. At large text, two columns: a lone last tile takes
-       the row. The resets carry the same weight as the rules they undo and come after them. */
-    .rd-tiles.sel-toolbar-actions { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    .sel-toolbar-actions > .rd-tile { grid-column: span 2; }
-    .sel-toolbar-actions > .rd-tile:last-child:nth-child(3n+1) { grid-column: span 6; }
-    .sel-toolbar-actions > .rd-tile:last-child:nth-child(3n+2),
-    .sel-toolbar-actions > .rd-tile:nth-last-child(2):nth-child(3n+1) { grid-column: span 3; }
+    /* How many to a row (--per) is measured from their names (Tiles.jsx); a last row with fewer fills its width. */
+    .rd-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+    .rd-tiles > .rd-tile { flex: 1 1 calc(100% / var(--per, 4) - 8px); min-width: 0; }
     /* What stands around a verse (12-22): related verses, letters, compare. */
-    .sel-verse-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 8px; }
+    .sel-verse-tiles { margin-top: 8px; }
     .sel-verse-tiles > .rd-tile:disabled { color: var(--text-2); cursor: default; }
     .sel-verse-tiles > .rd-tile:disabled svg { opacity: 0.45; }
-    .vot-large-text .sel-verse-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .vot-large-text .sel-toolbar.rd-sheet { max-height: 60vh; }   /* the words it is for stay in sight above it; the rest scrolls */
-    /* All of them in one row where their names fit it (12-22): up to about 112 % text at 360 px, 130 % at 412. */
-    .sel-toolbar.rd-sheet { container: sel-sheet / inline-size; }
-    @container sel-sheet (min-width: 18.2rem) {
-      .rd-tiles.sel-toolbar-actions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-      .rd-tiles.sel-toolbar-actions > .rd-tile.sel-action-btn:nth-child(n) { grid-column: auto; }
-    }
-    .vot-large-text .rd-tiles.sel-toolbar-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
-    .vot-large-text .sel-toolbar-actions > .rd-tile:nth-child(n) { grid-column: auto; }
-    .vot-large-text .sel-toolbar-actions > .rd-tile:last-child:nth-child(odd) { grid-column: span 2; }
     .rd-tile, .rd-pair-btn, .sel-link-choice-btn {
       display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-field);
       background: var(--surface-2); color: var(--text-1); font-family: var(--font-ui); font-weight: 500;
@@ -4602,6 +4584,7 @@
     .rd-pair { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
     .rd-pair-btn, .sel-link-choice-btn { flex: 1 1 40%; gap: 7px; min-height: var(--tap); padding: 0 12px; font-size: var(--ts-value); white-space: nowrap; }
     .rd-pair-btn.sel-listen-btn { flex: 1 1 auto; }   /* a full row where it stands alone */
+    .vot-large-text .rd-pair-btn { flex-basis: 100%; padding-block: 6px; white-space: normal; }   /* "Listen from here" at 300 % is wider than a phone */
     .rd-tile svg, .rd-pair-btn svg { flex-shrink: 0; color: var(--accent); }
     .rd-pair-btn svg { width: 18px; height: 18px; }
     .rd-tile:active, .rd-pair-btn:active, .sel-link-choice-btn:active { background: var(--surface-3); }
