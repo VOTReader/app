@@ -939,6 +939,16 @@ describe('app.css — a search field is painted by the app alone', () => {
   });
 });
 
+/* iphone2 (2026-12-24): the web's two book pickers were a white box with pale words in WebKit, the same way. */
+describe('app.css — a book picker is painted by the app alone', () => {
+  it('drops the system look, and a later fill leaves the arrow it draws', () => {
+    const b = ruleBlock(CSS, '\n    .sw-select, .swf-picker-book {');
+    expect(b).toMatch(/-webkit-appearance:\s*none/);
+    expect(b).toMatch(/[^-]appearance:\s*none/);
+    expect(ruleBlock(CSS, '\n.swf-picker-book {')).not.toMatch(/background:/);
+  });
+});
+
 /* safari (2026-12-22): only the APK writes --inset-bottom; an iPhone's home indicator is env(safe-area-inset-bottom), and
    --dock-sys is whichever of the two is larger. What pads its own foot by --inset-bottom alone puts its last button in
    the indicator's strip when VOTReader is opened from an iPhone's Home Screen (New tab, a sheet's last row). */

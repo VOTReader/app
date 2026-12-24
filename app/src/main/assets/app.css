@@ -6789,6 +6789,12 @@
       font-family: var(--sw-font); font-size: var(--fsc-16); cursor: pointer;
     }
     .sw-select option { background: var(--sw-panel); color: var(--sw-text); }
+    /* the system's own look paints white over their fill in WebKit: the app draws them, and their arrow */
+    .sw-select, .swf-picker-book {
+      -webkit-appearance: none; appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+      background-position: right 17px center, right 12px center; background-size: 5px 5px; background-repeat: no-repeat;
+    }
 
     /* The loader and the load error paint on the canvas's black in both themes (Q4); the
        topbar (z 6) stays above the loader, so Back is there while the web is woven (item 24). */
@@ -6920,7 +6926,7 @@
 .swf-picker { margin-top: 10px; padding: 12px 14px 14px; border: 1px solid var(--gold-border); border-radius: 14px; background: var(--bg3); }
 .swf-picker-cap { display: block; margin: 2px 0 6px; font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--label); }
 .swf-picker-book + .swf-picker-cap { margin-top: 14px; }
-.swf-picker-book { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--gold-border); border-radius: 12px; background: var(--bg); color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-18); }
+.swf-picker-book { width: 100%; min-height: 48px; padding: 0 30px 0 14px; border: 1px solid var(--gold-border); border-radius: 12px; background-color: var(--bg); color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-18); }
 .swf-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 7px; max-height: 262px; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--gold-border) transparent; }
 .swf-picker-ch { min-height: 44px; border: 1px solid var(--gold-border); border-radius: 10px; background: none; color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-16); cursor: pointer; }
 .swf-picker-ch[aria-current="true"] { background: var(--gold); border-color: var(--gold); color: var(--bg); font-weight: 500; }
@@ -7799,7 +7805,7 @@
     .sw-root .sw-filter-toggles .sw-toggle.is-on { background: var(--sw-active-fill); color: var(--sw-gold); border-color: var(--sw-active-border); }
     .sw-filter-and { flex: none; color: var(--sw-text-muted); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); }
     .sw-filter-book { flex: 1 1 0; min-width: 0; }
-    .sw-filter-book .sw-select { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--sw-control-border); border-radius: 10px; background-color: var(--sw-panel); color: var(--sw-title); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); }
+    .sw-filter-book .sw-select { width: 100%; min-height: 38px; padding: 0 26px 0 10px; text-overflow: ellipsis; border: 1px solid var(--sw-control-border); border-radius: 10px; background-color: var(--sw-panel); color: var(--sw-title); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); }
     /* My Web's list: "Links" and its line, Yours | Timothy's notes, then one card of rows */
     .sw-root .sw-list-tabs { margin-top: 12px; }
     .sw-list-tabs + .sw-choice-list { margin-top: 10px; }
