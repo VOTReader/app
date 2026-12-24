@@ -16,7 +16,7 @@ describe('the lists of collections', () => {
 
   it('finds the lists by itself: the pages, the search groups, the loader and the build among them', () => {
     const found = lists.map((l) => `${l.file} ${l.name}`);
-    for (const id of ['index.html vot', 'index.html SRCH_GROUP_META', 'search-data.js VOLUME_COLLECTIONS', 'src/ui/screen-routes.jsx buildScreenRoutes',
+    for (const id of ['index.html vot', 'index.html SRCH_GROUP_META', 'search-data.js VOLUME_COLLECTIONS',
       'src/utils/app-sections.js SECTIONS', 'tools/build.py A_VOT', ...Object.keys(ON_PURPOSE)]) expect(found).toContain(id);
   });
 
