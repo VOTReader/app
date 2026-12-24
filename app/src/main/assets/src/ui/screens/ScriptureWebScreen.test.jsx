@@ -78,7 +78,7 @@ import { decodeGraph } from '../../utils/scripture-web/decode.js';
 import { ScriptureWebScreen, _resetWebPlace, _setWebPlace } from './ScriptureWebScreen.jsx';
 
 /** The density, as the Filters sheet's Strength row chooses it (Corbin, 2026-10-23: the Famous /
- * Essential menu folded into it). @param {string} label  'All' | 'Essential' | '50+ votes' | '100+ votes' */
+ * density menu folded into it). @param {string} label  'All' | 'Strong' | 'Stronger' | 'Strongest' */
 function chooseStrength(label) {
   if (!document.querySelector('.sw-filter-sheet')) fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
   const b = [...document.querySelectorAll('.sw-filter-sheet .sw-seg-btn')].find((x) => x.textContent === label);
@@ -449,7 +449,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
     it('CONTROL: choosing Essential on the pill persists it as the setting (updateSetting webDensity) — green today, stated as such', async () => {
       const updateSetting = vi.fn();
       await mount({ updateSetting });
-      chooseStrength('Essential');
+      chooseStrength('Strong');
       expect(updateSetting).toHaveBeenCalledWith('webDensity', 'essential');
       await act(async () => { await pause(40); });
       expect(lastDensity()).toBe('essential');
@@ -1111,7 +1111,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
     it('w4: the density hint does not outlive the switch to My Web', async () => {
       stubMyWeb();
       const { container } = await mount({ settings: seen }, threaded);
-      chooseStrength('Essential');
+      chooseStrength('Strong');
       fireEvent.click(screen.getByRole('button', { name: 'Close the filters' }));
       await settle(20);
       expect(container.querySelector('.sw-hint'), 'PRECONDITION: the density switch printed its hint').toBeTruthy();
@@ -1129,7 +1129,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       window.setTimeout = (fn, ms, ...a) => { const t = realST(fn, ms, ...a); if (ms === 3600) hints.push(t); return t; };
       window.clearTimeout = (t) => { cleared.add(t); return realCT(t); };
       try {
-        chooseStrength('Essential');
+        chooseStrength('Strong');
         expect(hints.length, 'PRECONDITION: the switch armed the hint timer').toBe(1);
         unmount();
         expect(cleared.has(hints[0]), 'the unmount cleared it').toBe(true);
@@ -1202,7 +1202,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
 
       // a control of the Filters sheet (the density's home since 2026-10-23) keeps its own keys
       fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-      const select = [...container.querySelectorAll('.sw-filter-sheet .sw-seg-btn')].find((x) => x.textContent === 'Essential');
+      const select = [...container.querySelectorAll('.sw-filter-sheet .sw-seg-btn')].find((x) => x.textContent === 'Strong');
       select.focus();
       before = lastDraw();
       for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', '+', '-', '0']) {

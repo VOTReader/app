@@ -50,7 +50,7 @@ export function ConnectionRow({ title, text, quote, skin = 'panel', onMain, main
         <span className={c.top}>
           <span className={c.ref}>{title}</span>
         </span>
-        {text != null ? <span className={c.text} id={described}>{text}</span> : null}
+        {text ? <span className={c.text} id={described}>{text}</span> : null}
         {quote ? <span className={c.text + ' sw-row-quote'}>{quote}</span> : null}
       </button>
       {onOpen && (

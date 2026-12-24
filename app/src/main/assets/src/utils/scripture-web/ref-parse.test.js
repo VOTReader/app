@@ -62,12 +62,12 @@ describe('the rows with nothing typed', () => {
     const rows = restRows(g, { been: ['John 3:16', 'the whole web', 'Isaiah 53', 'John 3:16'], density: 'famous', limit: 3 });
     expect(rows.map((r) => [r.head || '', r.label])).toEqual([
       ['Where you have been', 'John 3:16'], ['', 'Isaiah 53'],
-      ['Most threads', 'Isaiah 9:6'], ['', 'Hebrews 12:2'], ['', '1 Peter 2:9'],
+      ['Most connected', 'Isaiah 9:6'], ['', 'Hebrews 12:2'], ['', '1 Peter 2:9'],
     ]);
   });
   it('a verse already among the places is not offered twice; a first visit has the verses alone', () => {
     const first = restRows(g, { density: 'famous', limit: 3 });
-    expect(first.map((r) => r.head || '')).toEqual(['Most threads', '', '']);
+    expect(first.map((r) => r.head || '')).toEqual(['Most connected', '', '']);
     const been = restRows(g, { been: [first[0].label], density: 'famous', limit: 3 });
     expect(been.filter((r) => r.label === first[0].label)).toHaveLength(1);
     expect(been).toHaveLength(4);

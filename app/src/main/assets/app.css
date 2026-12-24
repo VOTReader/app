@@ -7667,7 +7667,7 @@
        The chrome only, dark in both themes as the web's always is; the drawing is untouched. ── */
     /* Go to: a gold-ringed field with its clear; the chapter row first with its book mark, verses with their
        words in italics under them, a chevron on each */
-    .sw-root .sw-goto { background: rgba(0, 0, 0, 0.96); border-color: var(--sw-control-border); border-radius: 18px; }
+    .sw-root .sw-goto { background: var(--sw-panel); border-color: var(--sw-control-border); border-radius: 18px; }
     .sw-root .sw-goto-field { height: 48px; margin: 10px 10px 4px; padding: 0 0 0 16px; border: 1.5px solid var(--sw-control-border); border-radius: 24px; }
     .sw-root .sw-goto-field:has(.sw-goto-input:focus-visible) { border-color: var(--sw-gold); }
     .sw-root .sw-goto.is-compact .sw-goto-field { height: 48px; margin: 6px 6px 2px; padding: 0 0 0 14px; }
@@ -7687,8 +7687,7 @@
       text-transform: uppercase; color: var(--sw-gold);
     }
     .sw-goto-head + .sw-goto-row { border-top: 0; }
-    .sw-goto-mark { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: var(--sw-gold); }
-    .sw-goto-row.is-whole .sw-goto-mark { background: rgba(255, 255, 255, 0.07); }
+    .sw-goto-mark { flex: none; width: 30px; height: 30px; display: grid; place-items: center; color: var(--sw-gold); }
     .sw-goto-lines { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
     .sw-goto-ref { font-size: calc(var(--fsc-18) * var(--font-scale, 1)); line-height: 1.25; color: var(--sw-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sw-goto-sub { font-family: var(--font-ui); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); line-height: 1.3; color: var(--sw-text-meta); }
@@ -7767,7 +7766,7 @@
       font-family: var(--font-ui);
     }
     .sw-filter-head { display: flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: calc(4px + var(--sw-safe-top)) calc(6px + var(--sw-safe-right)) 4px 18px; border-bottom: 1px solid var(--sw-hairline); }
-    .sw-filter-head h2 { margin: 0; font-family: var(--sw-font); font-size: var(--fsc-20); font-weight: 700; line-height: 1; color: var(--sw-title); }
+    .sw-filter-head h2 { margin: 0; font-family: var(--sw-font); font-size: var(--fsc-20); font-weight: 500; line-height: 1; color: var(--sw-title); }
     /* large text: "Filters  x", then the count and Clear all; capped, so the choices keep most of a phone's 360 px */
     .vot-large-text .sw-filter-head { flex: none; flex-wrap: wrap; }
     .vot-large-text .sw-filter-head h2 { flex: 1 1 calc(100% - 64px); font-size: var(--fsc-30); }
@@ -7775,21 +7774,22 @@
     .sw-filter-count { flex: 1 1 auto; min-width: 0; padding-left: 4px; color: var(--sw-text-meta); font-size: var(--fsc-13); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .sw-filter-clear { position: relative; min-height: 34px; padding: 0 12px; background: none; border: 1px solid var(--sw-panel-edge); border-radius: var(--r-pill); color: var(--sw-gold); font: 600 var(--fsc-14) var(--font-ui); cursor: pointer; }
     .sw-filter-clear::after { content: ''; position: absolute; inset: -5px -2px; }
-    .sw-filter-clear:disabled { color: var(--sw-text-muted); font-weight: 500; cursor: default; }
+    .sw-filter-clear:disabled { visibility: hidden; }
     .sw-filter-clear:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; border-radius: 8px; }
     .sw-root .sw-filter-close { width: 44px; min-width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--sw-text-meta); }
     .sw-filter-body { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 0 calc(16px + var(--sw-safe-right)) calc(14px + var(--sw-safe-bottom)) 16px; }
     .sw-filter-name { display: block; margin: 10px 0 5px; font-size: calc(var(--fsc-12) * var(--font-scale, 1)); font-weight: 600; line-height: 1.17; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sw-gold); }
     /* the filters' rows and My Web's Yours | Timothy's notes: a tray with the chosen part lifted and ringed */
     /* Fix list #35: the unpicked choices were bare words on the tray ('Old to Old  Old to New  New to New' read as one
-       line of text); each now has a faint fill and edge, with a gap, so the row reads as separate buttons. */
-    .sw-root :is(.sw-filter-seg, .sw-list-tabs) { display: flex; flex-wrap: wrap; gap: 2px; width: 100%; box-sizing: border-box; padding: 2px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.06); }
+       line of text); each has its own thin edge and a gap, so the row reads as separate buttons. */
+    .sw-root :is(.sw-filter-seg, .sw-list-tabs) { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; box-sizing: border-box; padding: 0; border: 0; background: none; }
     .sw-root :is(.sw-filter-seg, .sw-list-tabs) .sw-seg-btn {
       flex: 1 1 0; min-width: max-content; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 0 6px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+      padding: 0 6px; border: 0; border-radius: 10px; background: none; box-shadow: inset 0 0 0 1px var(--sw-control-border);
       color: var(--sw-text-meta); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); white-space: nowrap;
     }
-    .sw-root :is(.sw-filter-seg, .sw-list-tabs) .sw-seg-btn.is-on { background: rgba(255, 255, 255, 0.1); color: var(--sw-title); box-shadow: inset 0 0 0 1px rgba(214, 179, 95, 0.45); }
+    .sw-root :is(.sw-filter-seg, .sw-list-tabs) .sw-seg-btn.is-on { background: var(--sw-active-fill); color: var(--sw-title); box-shadow: inset 0 0 0 1px var(--sw-active-border); }
+    .vot-large-text .sw-root .sw-filter-seg .sw-seg-btn { flex-basis: calc(50% - 3px); }   /* two and two: "Far" was a row of its own */
     .sw-filter-dot { flex: none; width: 8px; height: 8px; border-radius: 4px; }
     /* intuit-fix #15: each band's dot is the key's own colour inside that band (palette.js distanceRampRGB: near at .14,
        middle at .37, far at the far end), so Nearby is purple and Far green, as the key and the arcs are */
@@ -7799,12 +7799,12 @@
     .sw-filter-toggles, .sw-filter-books { display: flex; align-items: center; gap: 8px; }
     .vot-large-text .sw-filter-toggles, .vot-large-text .sw-filter-books { flex-wrap: wrap; }
     .vot-large-text .sw-filter-book { flex-basis: 100%; }
-    .sw-root .sw-filter-toggles .sw-toggle { flex: 1 1 0; min-width: 0; min-height: 38px; justify-content: center; gap: 8px; padding: 0 8px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: var(--sw-title); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); }
+    .sw-root .sw-filter-toggles .sw-toggle { flex: 1 1 0; min-width: 0; min-height: 38px; justify-content: center; gap: 8px; padding: 0 8px; border: 1px solid var(--sw-control-border); border-radius: 10px; background: none; color: var(--sw-title); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); }
     .vot-large-text .sw-filter-toggles .sw-toggle { flex-basis: 100%; }
-    .sw-root .sw-filter-toggles .sw-toggle.is-on { background: var(--sw-active-fill); color: var(--sw-gold); box-shadow: inset 0 0 0 1px var(--sw-active-border); }
+    .sw-root .sw-filter-toggles .sw-toggle.is-on { background: var(--sw-active-fill); color: var(--sw-gold); border-color: var(--sw-active-border); }
     .sw-filter-and { flex: none; color: var(--sw-text-muted); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); }
     .sw-filter-book { flex: 1 1 0; min-width: 0; }
-    .sw-filter-book .sw-select { width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background-color: rgba(255, 255, 255, 0.06); color: var(--sw-title); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); }
+    .sw-filter-book .sw-select { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--sw-control-border); border-radius: 10px; background-color: var(--sw-panel); color: var(--sw-title); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); }
     /* My Web's list: "Links" and its line, Yours | Timothy's notes, then one card of rows */
     .sw-root .sw-list-tabs { margin-top: 12px; }
     .sw-list-tabs + .sw-choice-list { margin-top: 10px; }

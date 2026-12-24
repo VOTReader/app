@@ -129,13 +129,13 @@ describe('pickThreads: the arcs, flagged when they are a pair, and the pairs tha
 
 describe('the words: a prophecy pair reads "Prophecy fulfilled" (the mockup\'s chosen panel)', () => {
   const ctx = (g) => ({ g, personal: null, cam, v: { W }, viewFor: () => view, density: 'famous' });
-  it('an arc that is a pair: "Prophecy fulfilled · 10 verses apart" in the rows and the sheet', () => {
+  it('an arc that is a pair: "Prophecy fulfilled" in the rows and the sheet', () => {
     const g = graph();
     const [px, py] = onPair(g, 0, 0.5);
     const hit = pickThreads(g, cam, view, px, py, 14, 4).find((h) => h.index === 1);
     const info = describeFound({ kind: 'arc', hit }, ctx(g));
     expect(info).toMatchObject({ prophecy: true, prophecyIndex: 0 });
-    expect(connectionMeta(info)).toBe('Prophecy fulfilled · 10 verses apart');
+    expect(connectionMeta(info)).toBe('Prophecy fulfilled');
   });
 
   it('a pair that is no arc reads the same', () => {
@@ -143,7 +143,7 @@ describe('the words: a prophecy pair reads "Prophecy fulfilled" (the mockup\'s c
     const [px, py] = onPair(g, 1, 0.5);
     const info = describeFound({ kind: 'arc', hit: pickThreads(g, cam, view, px, py, 14, 4)[0] }, ctx(g));
     expect(info).toMatchObject({ kind: 'arc', index: -1, prophecy: true, prophecyIndex: 1 });
-    expect(connectionMeta(info)).toBe('Prophecy fulfilled · 160 verses apart');
+    expect(connectionMeta(info)).toBe('Prophecy fulfilled');
   });
 
   it('CONTROL: an ordinary arc keeps its words', () => {
@@ -151,7 +151,7 @@ describe('the words: a prophecy pair reads "Prophecy fulfilled" (the mockup\'s c
     const info = describeFound({ kind: 'arc', hit: { index: 0, from: 10, to: 150, votes: 30 } }, ctx(g));
     expect(info).toMatchObject({ prophecy: false, prophecyIndex: -1 });
     // the votes are not said: a reader has no scale to read them on (12-23)
-    expect(connectionMeta(info)).toBe('140 verses apart');
+    expect(connectionMeta(info)).toBe('');
   });
 });
 

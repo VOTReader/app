@@ -5,8 +5,7 @@
  *
  *   - the title "The Scripture Web" over its count, "N connections" (never "x of y")
  *   - the density control: closed it reads the density's name; open, each density says its
- *     count and one line (Q6: "Famous · 63,418, the full classic chart" / "Essential · N, the
- *     strongest")
+ *     count and one line ("All 63,418 connections" / "The strongest N connections")
  *   - ONE polite live region: the density hint under the title is no second one (it was a
  *     role="status" of its own), and the same words said twice are said again
  *   - the hint never wraps the header or moves Back (item 21): it is out of the row's flow
@@ -124,7 +123,7 @@ describe('the header and the controls (spec 4.1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     const row = [...container.querySelectorAll('.sw-filter-row')].find((r) => /Strength/.test(r.textContent));
     const btns = [...row.querySelectorAll('.sw-seg-btn')];
-    expect(btns.map((b) => b.textContent)).toEqual(['All', 'Essential', '50+ votes', '100+ votes']);
+    expect(btns.map((b) => b.textContent)).toEqual(['All', 'Strong', 'Stronger', 'Strongest']);
     expect(btns[0].getAttribute('aria-checked')).toBe('true');
     fireEvent.click(btns[1]);
     await settle(40);
@@ -143,15 +142,15 @@ describe('the header and the controls (spec 4.1)', () => {
   it('one live region: a density switch shows its line under the title and is said in .sw-live only', async () => {
     const { container } = await mount();
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    fireEvent.click([...container.querySelectorAll('.sw-filter-sheet .sw-seg-btn')].find((x) => x.textContent === 'Essential'));
+    fireEvent.click([...container.querySelectorAll('.sw-filter-sheet .sw-seg-btn')].find((x) => x.textContent === 'Strong'));
     await settle(40);
     const hint = container.querySelector('.sw-hint');
-    expect(hint && hint.textContent).toBe('Essential · 0, the strongest');
+    expect(hint && hint.textContent).toBe('The strongest 0 connections');
     expect(hint.hasAttribute('role'), 'the hint is not a second status region').toBe(false);
     const regions = container.querySelectorAll('[role="status"], [role="alert"], [aria-live]');
     expect(regions).toHaveLength(1);
     expect(regions[0].className).toBe('sw-live');
-    expect(regions[0].textContent.trim()).toBe('Essential · 0, the strongest');
+    expect(regions[0].textContent.trim()).toBe('The strongest 0 connections');
   });
 
   it('the same words said twice are said again (the region\'s text changes, the words do not)', async () => {

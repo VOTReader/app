@@ -193,9 +193,9 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
       for (const b of panel.querySelectorAll('.sw-quote-more')) expect(b.className).toMatch(/\bsw-link\b.*\bsw-link-quiet\b/);
       // each more names its passage, and flips with it (s27.1)
       const more = panel.querySelector('.sw-quote-more');
-      expect(more.getAttribute('aria-label')).toMatch(/^more of \S/);
+      expect(more.getAttribute('aria-label')).toMatch(/^More of \S/);
       fireEvent.click(more);
-      expect(more.getAttribute('aria-label')).toMatch(/^less of \S/);
+      expect(more.getAttribute('aria-label')).toMatch(/^Less of \S/);
       cleanup();
       dims.scroll = 44;
       ({ panel } = mount({ detail: detail() }));

@@ -14,7 +14,7 @@
    The filters are the canon's: My Web has none, and its masks are cleared
    while it is up (the filters come back with the canon). */
 
-import { filterMasks, filterLabels, filtersOn, setFilterMasks, NO_FILTERS, DISTANCE_LABEL, TESTAMENT_LABEL }
+import { filterMasks, filterLabels, filtersOn, setFilterMasks, NO_FILTERS, DISTANCE_LABEL, TESTAMENT_LABEL, STRENGTH_LABEL }
   from '../../utils/scripture-web/filters.js';
 import { prophecySet } from '../../utils/scripture-web/frame-set.js';
 import { bucketDrawCount } from '../../utils/scripture-web/decode.js';
@@ -244,7 +244,7 @@ export function FilterSheet({ web, graph, density, chooseDensity, total }) {
         <SegRow name="Testament" value={f.testament} onChange={(v) => web.change({ testament: /** @type {any} */ (v) })}
           options={['all', 'oo', 'on', 'nn'].map((k) => [k, TESTAMENT_LABEL[k]])} />
         <SegRow name="Strength" value={strength} onChange={setStrength}
-          options={[['all', 'All'], ['essential', 'Essential'], ['strong', '50+ votes'], ['strongest', '100+ votes']]} />
+          options={['all', 'essential', 'strong', 'strongest'].map((k) => [k, STRENGTH_LABEL[k]])} />
         <div className="sw-filter-row">
           <span className="sw-filter-name">Show only</span>
           <div className="sw-filter-toggles">

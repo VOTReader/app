@@ -5,8 +5,7 @@
  * say. Pure: no graph, no mount. The panel-model test pins the words on the shipped asset; this
  * file pins the drift the digest named.
  *
- *   - the density speaks with its count and one line (Q6): "Famous · 63,418, the full classic
- *     chart" / "Essential · 15,402, the strongest"
+ *   - the density speaks with its count: "All 63,418 connections" / "The strongest 15,402 connections"
  *   - Timothy's links have one name, "Timothy’s notes" ("Timothy’s note" for one), never
  *     "corpus connection" or "Timothy’s thread"
  *   - the density law's leftovers ("n of m ... not drawn here") are gone: nothing is hidden at
@@ -34,8 +33,8 @@ function spoken(file) {
 
 describe('the density speaks with its count and one line', () => {
   it('Famous is the full classic chart, Essential the strongest', () => {
-    expect(ds.densityLine('famous', 63418)).toBe('Famous · 63,418, the full classic chart');
-    expect(ds.densityLine('essential', 15402)).toBe('Essential · 15,402, the strongest');
+    expect(ds.densityLine('famous', 63418)).toBe('All 63,418 connections');
+    expect(ds.densityLine('essential', 15402)).toBe('The strongest 15,402 connections');
   });
 });
 

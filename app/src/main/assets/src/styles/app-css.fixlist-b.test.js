@@ -44,11 +44,9 @@ describe('#20 follow-up: a cut/keep meta line flows as text at large text', () =
 });
 
 describe('#35 Scripture Web filter choices read as buttons', () => {
-  it('unpicked choices have a resting fill and edge, with a gap between them', () => {
-    const b = rule('.sw-root :is(.sw-filter-seg, .sw-list-tabs) .sw-seg-btn');
-    expect(b).not.toMatch(/background:\s*none/);
-    expect(b).toMatch(/box-shadow:\s*inset 0 0 0 1px/);
-    expect(rule('.sw-root :is(.sw-filter-seg, .sw-list-tabs)')).toMatch(/gap:\s*2px/);
+  it('unpicked choices have an edge each at rest, with a gap between them', () => {
+    expect(rule('.sw-root :is(.sw-filter-seg, .sw-list-tabs) .sw-seg-btn')).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--sw-control-border\)/);
+    expect(rule('.sw-root :is(.sw-filter-seg, .sw-list-tabs)')).toMatch(/gap:\s*6px/);
   });
   it('a choice is never narrower than its words: on a short screen (an iPhone in Safari) the last goes to a second row', () => {
     expect(rule('.sw-root :is(.sw-filter-seg, .sw-list-tabs) .sw-seg-btn')).toMatch(/min-width:\s*max-content/);

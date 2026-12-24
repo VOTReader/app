@@ -29,11 +29,6 @@ import { chapterName } from '../chapter-name.js';
 /** What the live region says when + does nothing because it can do nothing. */
 export const ZOOM_MAX_MESSAGE = 'Zoomed all the way in';
 
-const DENSITY_LABEL = { essential: 'Essential', famous: 'Famous' };
-
-/* What each density is, in one line (Q6): the name, the count it draws, and what that is. */
-const DENSITY_MEANS = { essential: 'the strongest', famous: 'the full classic chart' };
-
 /** The CC-BY credit the OpenBible.info cross-references are owed (Q5): the legend's tail, the
  * panel's footer and the guide's footer say it in these words. The data file carries the same
  * line as `attribution`; this is what shows when a graph arrives without one. */
@@ -62,13 +57,11 @@ export function loadErrorWords(message) {
 }
 
 /**
- * A density in words, with its count: "Famous · 63,418, the full classic chart",
- * "Essential · 15,402, the strongest". The density control's options read it, and the hint
- * under the title and the live region say it when the reader switches.
- * @param {'essential'|'famous'} density @param {number} count
+ * How much of the web is drawn, said as the reader changes it: "All 63,418 connections",
+ * "The strongest 15,402 connections". @param {'essential'|'famous'} density @param {number} count
  */
 export function densityLine(density, count) {
-  return DENSITY_LABEL[density] + ' · ' + Number(count).toLocaleString() + ', ' + DENSITY_MEANS[density];
+  return (density === 'essential' ? 'The strongest ' : 'All ') + Number(count).toLocaleString() + ' connections';
 }
 
 /**
@@ -265,9 +258,9 @@ export function connectionTitle(info) {
   return endpointLabel(info.source) + ' ↔ ' + endpointLabel(info.target);
 }
 
-/** A described hit's row meta line in a list. */
+/** A described hit's row meta line in a list. A thread's length is seen on the web, so its row has none (12-23). */
 export function connectionMeta(info) {
-  if (info.kind === 'arc') return arcLine(info);
+  if (info.kind === 'arc') return info.prophecy ? 'Prophecy fulfilled' : '';
   if (info.kind === 'chapter') {
     return plural(info.verses, 'verse', 'verses') + ' · ' + plural(info.connections, 'connection', 'connections');
   }

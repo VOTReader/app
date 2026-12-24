@@ -127,7 +127,7 @@ describe('the go-to box (spec 4.5)', () => {
     expect(box(container)).toBeTruthy();
     expect(document.activeElement).toBe(input(container));
     // 12-22: it opened on an empty box with a hint, nothing for a reader with no place in mind
-    expect(container.querySelector('.sw-goto-head').textContent).toBe('Most threads');
+    expect(container.querySelector('.sw-goto-head').textContent).toBe('Most connected');
     expect(rowTexts(container)).toHaveLength(4);
     expect(rowTexts(container).slice(0, 2).sort(), 'the two verses with two threads').toEqual(['Genesis 1:101', 'Genesis 1:301']);
     expect(container.querySelector('.sw-goto-hint'), 'rows to choose: no hint').toBeNull();
@@ -149,7 +149,7 @@ describe('the go-to box (spec 4.5)', () => {
       settle(); await flush();
     }
     act(() => { get().goTo.open(); });
-    expect(Array.from(container.querySelectorAll('.sw-goto-head')).map((h) => h.textContent)).toEqual(['Where you have been', 'Most threads']);
+    expect(Array.from(container.querySelectorAll('.sw-goto-head')).map((h) => h.textContent)).toEqual(['Where you have been', 'Most connected']);
     expect(rowTexts(container).slice(0, 2)).toEqual(['Genesis 1:7', 'Genesis 1:1']);
   });
 

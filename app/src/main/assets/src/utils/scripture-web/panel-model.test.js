@@ -68,11 +68,11 @@ describe('the words (digest item 22)', () => {
     expect([1, 2, 3].map(ds.timesWord)).toEqual(['once', 'twice', '3 times']);
   });
 
-  it('a connection reads "A ↔ B" with its distance, and never its votes', () => {
+  it('a connection reads "A ↔ B", and never its votes or its length in verses', () => {
     const info = arcInfo();
     expect(ARC >= 0 && [g.from[ARC], g.to[ARC]].sort((a, b) => a - b)).toEqual([ISA_7_14, MATT_1_23]);
     expect(ds.connectionTitle(info)).toBe('Isaiah 7:14 ↔ Matthew 1:23');
-    expect(ds.connectionMeta(info)).toBe('5,371 verses apart');
+    expect(ds.connectionMeta(info)).toBe('');
     expect(ds.connectionMeta(info)).not.toMatch(/weight|votes?|↕/);
   });
 
@@ -86,7 +86,7 @@ describe('the words (digest item 22)', () => {
     expect(ds.connectionTitle(info)).toBe('Isaiah 7:14 ↔ Matthew 1:22');
     // Isaiah 7:14 → Matthew 1:22 is not an OpenBible pair: no votes to quote, no arc index
     expect(info.index).toBe(-1);
-    expect(ds.connectionMeta(info)).toBe('Prophecy fulfilled · 5,370 verses apart');
+    expect(ds.connectionMeta(info)).toBe('Prophecy fulfilled');
     expect(ds.summaryOf(info)).toMatch(/a prophecy fulfilled\.$/);
   });
 

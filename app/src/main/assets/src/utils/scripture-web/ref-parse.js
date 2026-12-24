@@ -303,7 +303,7 @@ export function restRows(g, opts) {
   // a label no place has (the whole web, a letter) is not one to go back to
   const been = ((opts && opts.been) || []).map((label) => placeOfRef(g, parseReference(label, { corpus: 'scriptures' })));
   const most = mostThreads(g, (opts && opts.density) || 'famous', limit * 2).map((v) => versePlace(g, v));
-  return group('Where you have been', been).concat(group('Most threads', most));
+  return group('Where you have been', been).concat(group('Most connected', most));
 }
 
 /**

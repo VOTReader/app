@@ -74,7 +74,7 @@ export function filterLabels(g, f) {
   const book = (/** @type {number} */ b) => (g && g.books && g.books[b] ? g.books[b].title : '');
   if (f.fromBook >= 0 && f.toBook >= 0) out.push({ key: 'book', label: book(f.fromBook) + ' and ' + book(f.toBook) });
   else if (f.fromBook >= 0 || f.toBook >= 0) out.push({ key: 'book', label: book(f.fromBook >= 0 ? f.fromBook : f.toBook) });
-  if (f.strength !== 'all') out.push({ key: 'strength', label: f.strength === 'strong' ? '50+ votes' : '100+ votes' });
+  if (f.strength !== 'all') out.push({ key: 'strength', label: STRENGTH_LABEL[f.strength] });
   return out;
 }
 
@@ -83,6 +83,9 @@ export const DISTANCE_LABEL = { all: 'All', near: 'Nearby', middle: 'Middle dist
 
 /** @type {Record<string, string>} */
 export const TESTAMENT_LABEL = { all: 'All', oo: 'Old to Old', on: 'Old to New', nn: 'New to New' };
+
+/** Three steps up in strength; the votes they are cut at are no scale a reader has. @type {Record<string, string>} */
+export const STRENGTH_LABEL = { all: 'All', essential: 'Strong', strong: 'Stronger', strongest: 'Strongest' };
 
 /**
  * The first verse of the New Testament (Matthew's first), or the canon's end.

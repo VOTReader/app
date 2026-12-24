@@ -283,8 +283,8 @@ function Quote({ text, title, children }) {
         {/* each passage's own "more", so a list of them is not "more, more, more" (ideas audit s27.1) */}
         {long ? (
           <button type="button" className="sw-link sw-link-quiet sw-quote-more" aria-expanded={open} onClick={() => setOpen(!open)}
-            aria-label={title ? (open ? 'less of ' : 'more of ') + title : undefined}>
-            {open ? 'less' : 'more'}
+            aria-label={title ? (open ? 'Less of ' : 'More of ') + title : undefined}>
+            {open ? 'Less' : 'More'}
           </button>
         ) : null}
       </div>

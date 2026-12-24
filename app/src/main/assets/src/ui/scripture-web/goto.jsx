@@ -504,7 +504,7 @@ export function useGoTo(web) {
               aria-label={row.label + (row.sub ? ', ' + row.sub : '') + (row.text ? ', ' + row.text : '')}
               className={'sw-goto-row' + (k === selAt ? ' is-sel' : '') + (row.sub ? ' is-whole' : '')}
               onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => { setSel(k); setMoved(true); }} onClick={() => choose(row)}>
-              <span className="sw-goto-mark" aria-hidden="true">{row.sub ? BOOK_ICON : null}</span>
+              {row.sub ? <span className="sw-goto-mark" aria-hidden="true">{BOOK_ICON}</span> : null}
               <span className="sw-goto-lines">
                 <span className="sw-goto-ref">{row.label}</span>
                 {row.sub ? <span className="sw-goto-sub">{row.sub.charAt(0).toUpperCase() + row.sub.slice(1)}</span> : null}
