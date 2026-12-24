@@ -99,7 +99,7 @@ beforeEach(() => {
   /** @type {any} */ (globalThis).HL_COLORS = ['yellow', 'green', 'blue', 'pink', 'orange'];
   /** @type {any} */ (globalThis).HighlightStore = { get: () => [] };
   /** @type {any} */ (globalThis).AnnotationStore = {
-    get: () => [], getByGroup: () => [], add: vi.fn(), removeGroup: vi.fn(), convertGroup: vi.fn(),
+    get: () => [], all: () => ({}), getByGroup: () => [], add: vi.fn(), removeGroup: vi.fn(), convertGroup: vi.fn(),
   };
   /** @type {any} */ (globalThis).NoteStore = { get: () => null, set: vi.fn(), remove: vi.fn() };
   /** @type {any} */ (globalThis).BookmarkStore = { add: vi.fn() };

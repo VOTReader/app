@@ -74,7 +74,7 @@ beforeEach(() => {
   });
   g.HL_COLORS = ['yellow', 'green', 'blue', 'pink', 'orange'];
   g.HighlightStore = { get: () => [] };
-  g.AnnotationStore = { get: () => [], getByGroup: () => [], add: vi.fn(), removeGroup: vi.fn(), convertGroup: vi.fn() };
+  g.AnnotationStore = { get: () => [], all: () => ({}), getByGroup: () => [], add: vi.fn(), removeGroup: vi.fn(), convertGroup: vi.fn() };
   g.NoteStore = { get: () => null, set: vi.fn(), remove: vi.fn() };
   g.BookmarkStore = { add: vi.fn() };
   g.ConfirmStrip = vi.fn(() => null);

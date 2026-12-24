@@ -1,6 +1,6 @@
 // A06.6 / U06.2 (ideas audit n85, n343): a removed mark or link comes back with Undo; a new mark comes off with it.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { snapshotGroups, restoreGroups, offerUndoRemoved, offerUndoAdded, hideMarkToasts, removeBookmarkWithUndo, removeLinkWithUndo } from './annotation-undo.js';
+import { snapshotGroups, restoreGroups, offerUndoRemoved, changeMarks, hideMarkToasts, removeBookmarkWithUndo, removeLinkWithUndo } from './annotation-undo.js';
 import { _resetToasts } from './toast.js';
 
 const G = /** @type {any} */ (globalThis);
@@ -36,29 +36,62 @@ describe('annotation undo', () => {
     expect(document.getElementById('vot-toast-mark-removed')).toBeNull();
   });
 
-  it('Undo after a new mark takes it off', () => {
-    offerUndoAdded('g', 'Underlined');
-    expect(document.getElementById('vot-toast-mark-added').textContent).toBe('UnderlinedUndo');
-    undo('vot-toast-mark-added').click();
-    expect(G.AnnotationStore.removeGroup).toHaveBeenCalledWith('g');
+  describe('a mark made, or a new color or style', () => {
+    const said = () => document.getElementById('vot-toast-mark-added');
+    const more = (id, groupId, color, kind = 'highlight') => ({ id, groupId, kind, color, start: 0, end: 4 });
+    beforeEach(() => {
+      Object.assign(G.AnnotationStore, {
+        all: () => data, get: (k) => data[k] || [],
+        remove: (k, id) => { data[k] = (data[k] || []).filter((h) => h.id !== id); },
+        update: vi.fn((k, id, patch) => { data[k] = data[k].map((h) => (h.id === id ? { ...h, ...patch } : h)); }),
+        recolorGroup: (gid, color) => Object.values(data).flat().forEach((h) => { if (h.groupId === gid) h.color = color; }),
+      });
+      G.NoteStore.update = vi.fn();
+    });
+    it('Undo after a new mark takes it off, and leaves the others alone', () => {
+      changeMarks(['k3'], 'Underlined', () => { G.AnnotationStore.add('k3', more('n', 'new', 'blue')); return 'new'; });
+      expect(said().textContent).toBe('UnderlinedUndo');
+      undo('vot-toast-mark-added').click();
+      expect(data).toEqual({ k1: [more('a', 'g', 'yellow')], k2: [{ ...more('b', 'g', 'yellow'), end: 2 }] });
+    });
+    it('Undo gives back the piece a new color took the place of, and only that one', () => {
+      data.k1.push(more('u', 'under', 'green', 'underline'));
+      changeMarks(['k1'], 'Highlighted', () => { G.AnnotationStore.remove('k1', 'a'); G.AnnotationStore.add('k1', more('n', 'new', 'red')); return 'new'; });
+      undo('vot-toast-mark-added').click();
+      expect(data.k1.map((h) => [h.id, h.color])).toEqual([['u', 'green'], ['a', 'yellow']]);
+      expect(data.k2.map((h) => h.id)).toEqual(['b']);
+      expect(G.AnnotationStore.update).not.toHaveBeenCalled();
+    });
+    it('a mark colored in place, and the note on it, have their own color again', () => {
+      G.NoteStore.get = (gid) => (gid === 'g' ? { groupId: 'g', body: 'my words', color: 'yellow' } : null);
+      changeMarks(['k1', 'k2'], 'Color changed', () => G.AnnotationStore.recolorGroup('g', 'blue'));
+      expect([data.k1[0].color, data.k2[0].color]).toEqual(['blue', 'blue']);
+      undo('vot-toast-mark-added').click();
+      expect([data.k1[0].color, data.k2[0].color]).toEqual(['yellow', 'yellow']);
+      expect(G.NoteStore.update).toHaveBeenCalledWith('g', { color: 'yellow' });
+    });
+    it('the color it has already: nothing to undo, nothing said', () => {
+      changeMarks(['k1', 'k2'], 'Color changed', () => G.AnnotationStore.recolorGroup('g', 'yellow'));
+      expect(said()).toBeNull();
+    });
+    it('the first mark ever says where they are found; the next ones, and another color on it, do not say it again', () => {
+      data = {};
+      const mark = (id) => changeMarks(['k1'], 'Highlighted', () => { G.AnnotationStore.add('k1', more(id, id, 'yellow')); return id; });
+      mark('n1');
+      expect(said().textContent).toBe('Highlighted. In Yours, under Highlights.Undo');
+      changeMarks(['k1'], 'Highlighted', () => { data.k1 = [more('n2', 'n2', 'red')]; return 'n2'; });
+      expect(said().textContent).toBe('HighlightedUndo');
+      mark('n3');
+      expect(said().textContent).toBe('HighlightedUndo');
+    });
   });
 
   it('goes when other words are chosen: it stood on them and on their handles', () => {
-    offerUndoAdded('g', 'Highlighted');
-    const said = document.getElementById('vot-toast-mark-added');
+    offerUndoRemoved(snapshotGroups(['g']));
+    const said = document.getElementById('vot-toast-mark-removed');
     expect(said.classList.contains('show')).toBe(true);
     hideMarkToasts();
     expect(said.classList.contains('show')).toBe(false);
-  });
-
-  it('the first mark ever says where they are found; the next ones do not say it again', () => {
-    const hl = (id) => ({ id, groupId: id, kind: 'highlight', color: 'yellow' });
-    G.AnnotationStore.all = () => ({ 'bible:john:3:16': [hl('g')] });
-    offerUndoAdded('g');
-    expect(document.getElementById('vot-toast-mark-added').textContent).toBe('Highlighted. In Yours, under Highlights.Undo');
-    G.AnnotationStore.all = () => ({ 'bible:john:3:16': [hl('g'), hl('g2')] });
-    offerUndoAdded('g2');
-    expect(document.getElementById('vot-toast-mark-added').textContent).toBe('HighlightedUndo');
   });
 
 });
@@ -137,11 +170,6 @@ describe('annotation undo — branch coverage (tests-6 item 6)', () => {
     G.AnnotationStore.removeGroup('g');
     offerUndoRemoved(gone);
     expect(document.getElementById('vot-toast-mark-removed').textContent).toBe('Highlight removedUndo');
-  });
-
-  it('offerUndoAdded without text uses the default label', () => {
-    offerUndoAdded('g');
-    expect(document.getElementById('vot-toast-mark-added').textContent).toBe('HighlightedUndo');
   });
 
   it('removeBookmarkWithUndo with no BookmarkStore returns quietly', () => {

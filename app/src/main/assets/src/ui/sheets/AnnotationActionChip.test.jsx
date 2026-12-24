@@ -149,6 +149,27 @@ describe('AnnotationActionChip style switcher', () => {
 
 // FIXC (REVIEW-readers 2): the chip called the app's showToast with a bare string, which it drops with a warning,
 // so a tapped mark's Copy never said "Copied" and a failed copy or share said nothing.
+describe('AnnotationActionChip: Undo after another color or style', () => {
+  it.each([['blue', 'Color changed'], ['Underline', 'Style changed']])('%s: "%s · Undo", and the mark is as it was, with its note', (name, said) => {
+    const ann = { id: 'a1', groupId: 'g1', kind: 'highlight', color: 'green', text: 'hi' }, note = { groupId: 'g1', color: 'green' };
+    setupStores(ann, { isNote: true });
+    Object.assign(window.AnnotationStore, {
+      all: () => ({ k: [ann] }),
+      recolorGroup: (_g, color) => { ann.color = color; },
+      convertGroup: (_g, kind) => { ann.kind = kind; },
+      update: (_k, _id, patch) => Object.assign(ann, patch),
+    });
+    Object.assign(window.NoteStore, { get: () => note, update: (_g, patch) => Object.assign(note, patch) });
+    render(<AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={() => {}} />);
+    fireEvent.click(screen.getByRole('radio', { name }));
+    expect([ann.kind, ann.color]).not.toEqual(['highlight', 'green']);
+    const toast = /** @type {HTMLElement} */ (document.getElementById('vot-toast-mark-added'));
+    expect(toast.textContent).toContain(said);
+    fireEvent.click(/** @type {HTMLElement} */ (toast.querySelector('.vot-undo-btn')));
+    expect([ann.kind, ann.color, note.color]).toEqual(['highlight', 'green', 'green']);
+  });
+});
+
 describe('AnnotationActionChip: Copy and Share say how it went', () => {
   afterEach(() => { delete /** @type {any} */ (globalThis).showToast; delete /** @type {any} */ (navigator).clipboard; delete /** @type {any} */ (navigator).share; });
 

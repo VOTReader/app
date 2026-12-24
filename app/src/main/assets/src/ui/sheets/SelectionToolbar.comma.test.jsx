@@ -9,7 +9,7 @@ import { nearestWordRange, hasWordChar } from './selection-word.js';
 beforeEach(() => {
   globalThis.HL_COLORS = ['yellow', 'green', 'blue', 'pink', 'orange'];
   globalThis.HighlightStore = { get: () => [] };
-  globalThis.AnnotationStore = { get: () => [], add: vi.fn(), removeGroup: vi.fn() };
+  globalThis.AnnotationStore = { get: () => [], all: () => ({}), add: vi.fn(), removeGroup: vi.fn() };
   globalThis.NoteStore = { get: () => null };
   globalThis.BookmarkStore = { add: vi.fn() };
   globalThis.snapSelectionRange = (_container, _text, start, end) => ({ start, end });

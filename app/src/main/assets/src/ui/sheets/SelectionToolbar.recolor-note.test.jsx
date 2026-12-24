@@ -207,6 +207,37 @@ describe('SelectionToolbar — a recolour keeps the note (sr14)', () => {
   });
 });
 
+describe('SelectionToolbar: Undo after a new color gives the old one back', () => {
+  const undo = () => act(() => { /** @type {HTMLElement} */ (document.querySelector('#vot-toast-mark-added .vot-undo-btn')).click(); });
+  it('a green mark, pink over the same words, Undo: the green one, as it was', async () => {
+    const green = /** @type {any} */ ({ id: 'g_plain', groupId: 'g_plain', kind: 'highlight', color: 'green', start: 0, end: V16.length, text: V16, created: 1000 });
+    AnnotationStore.add(K16, green);
+    selectBlocks(K16, K16);
+    await tapColour('pink');
+    expect(AnnotationStore.get(K16).map((h) => h.color)).toEqual(['pink']);
+    undo();
+    expect(AnnotationStore.get(K16)).toEqual([{ ...green, updated: expect.any(Number) }]);
+  });
+  it('a green mark over three verses, pink on the middle one, Undo: one green mark over three', async () => {
+    [[K15, V15], [K16, V16], [K17, V17]].forEach(([k, v], i) => AnnotationStore.add(k, { id: 'g' + i, groupId: 'g_three', kind: 'highlight', color: 'green', start: 0, end: v.length, text: v, created: 1000 }));
+    selectBlocks(K16, K16);
+    await tapColour('pink');
+    expect(AnnotationStore.getByGroup('g_three').map((s) => s.key)).toEqual([K15, K17]);
+    undo();
+    expect(AnnotationStore.getByGroup('g_three').map((s) => s.key).sort()).toEqual([K15, K16, K17]);
+    expect(AnnotationStore.get(K16).map((h) => h.color)).toEqual(['green']);
+  });
+  it('a note colored in place, and a plain mark under it: both as they were', async () => {
+    AnnotationStore.add(K16, { id: 'g_plain', groupId: 'g_plain', kind: 'highlight', color: 'orange', start: 0, end: V16.length, text: V16, created: 900 });
+    noteOn('g_note', [[K16, 0, V16.length, V16]], 'kept');
+    selectBlocks(K16, K16);
+    await tapColour('yellow', 'underline');
+    undo();
+    expect([NoteStore.get('g_note').body, NoteStore.get('g_note').color]).toEqual(['kept', 'blank']);
+    expect(AnnotationStore.get(K16).map((h) => [h.id, h.kind, h.color]).sort()).toEqual([['g_note_0', 'highlight', 'blank'], ['g_plain', 'highlight', 'orange']]);
+  });
+});
+
 describe('SelectionToolbar: "Highlighted · Undo" and the next words', () => {
   const said = () => { const t = document.getElementById('vot-toast-mark-added'); return !!t && t.classList.contains('show'); };
   it('stands after each mark, and goes each time other words are chosen, not only the first time', async () => {

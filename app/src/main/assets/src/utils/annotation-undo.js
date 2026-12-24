@@ -86,12 +86,26 @@ export function deleteNoteWithUndo(groupId, keep) {
   offerUndoRemoved(snaps, visible ? 'Note and highlight deleted' : 'Note deleted');
 }
 
-/** "Highlighted · Undo" after a new mark: Undo takes it off again. The reader's first one says where they are all found.
- * @param {string} groupId @param {string} [text] */
-export function offerUndoAdded(groupId, text) {
-  const ann = _ann();
-  const first = !!ann && typeof ann.all === 'function' && countMarks(ann.all()) === 1;
-  showUndoToast(MARK_TOASTS[0], (text || 'Highlighted') + (first ? '. In Yours, under Highlights.' : ''), () => _ann().removeGroup(groupId));
+/**
+ * "Highlighted · Undo" after a new mark, a new color or another style: Undo takes the new mark off, and each piece the change took
+ * off or changed is as it was, its note's color too (12-24: the mark a new color replaced was gone for good). A piece it did not
+ * touch is left alone. The reader's first mark says where they are all found.
+ * @param {string[]} keys where it happens @param {string} text @param {() => string | void} change does it; a new mark's groupId, or nothing
+ */
+export function changeMarks(keys, text, change) {
+  const ann = _ann(), notes = _notes(), on = () => keys.flatMap((key) => ann.get(key).map((/** @type {any} */ h) => ({ key, h })));
+  const was = on().map(({ key, h }) => ({ key, h: { ...h }, tint: ((notes && notes.get(h.groupId)) || {}).color }));   // recolorGroup writes into the record itself
+  const added = change(), now = new Map(on().map(({ h }) => [h.id, h]));
+  const lost = was.filter(({ h }) => { const is = now.get(h.id); return !is || is.color !== h.color || is.kind !== h.kind; });
+  if (!added && !lost.length) return;
+  const first = !lost.length && countMarks(ann.all()) === 1;
+  showUndoToast(MARK_TOASTS[0], text + (first ? '. In Yours, under Highlights.' : ''), () => {
+    if (added) ann.removeGroup(added);
+    for (const { key, h, tint } of lost) {
+      if (now.has(h.id)) ann.update(key, h.id, { color: h.color, kind: h.kind }); else ann.add(key, h);
+      if (tint) notes.update(h.groupId, { color: tint });
+    }
+  });
 }
 
 /** A new note is saved, and where it is found again: its sheet closes, and in the text only a small sign is left. */

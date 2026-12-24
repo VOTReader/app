@@ -21,7 +21,7 @@ beforeEach(() => {
   window.getSelection = () => ({ isCollapsed: true, rangeCount: 0, getRangeAt: () => null, removeAllRanges: () => {}, toString: () => '' });
   globalThis.HL_COLORS = ['yellow'];
   globalThis.HighlightStore = { get: () => [] };
-  globalThis.AnnotationStore = { get: () => [], getByGroup: () => [], add: vi.fn(), removeGroup: vi.fn(), convertGroup: vi.fn() };
+  globalThis.AnnotationStore = { get: () => [], all: () => ({}), getByGroup: () => [], add: vi.fn(), removeGroup: vi.fn(), convertGroup: vi.fn() };
   globalThis.NoteStore = { get: () => ({ body: 'a note' }), set: vi.fn(), remove: vi.fn() };
   globalThis.snapRangeToWords = (_t, s, e) => ({ start: s, end: e });
   globalThis.snapSelectionRange = (_c, _t, s, e) => ({ start: s, end: e });

@@ -48,7 +48,7 @@ function selectionPlace(info) {
 }
 // A mark records its words in the form applyDOMHighlights looks for them in (v05-02): one reading of the block for both.
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
-import { snapshotGroups, offerUndoRemoved, offerUndoAdded, hideMarkToasts } from '../../utils/annotation-undo.js';
+import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 import { byHand } from '../../utils/device-word.js';
 
 /** Does the page show this verse in Hebrew or Greek? Its own lang says so: the Study Bible's Matthew, and a verse whose
@@ -1214,9 +1214,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       : activeStyle === 'squiggle' ? 'squiggle' : 'highlight';
     // Only a mark on exactly these words is recoloured; one that overlaps them stays, so highlights, underlines and notes layer.
     const planned = marksFor(selInfo);
-    if (planned.length && !recolourExactGroups(planned, kind, color)) {
-      offerUndoAdded(addMarks(planned, kind, color), markedLabel(kind));   // U06.2: a near miss on the wrong colour comes off in one tap
-    }
+    // U06.2: a near miss on the wrong colour comes off in one tap, and the mark it replaced is back.
+    changeMarks(planned.map((p) => p.key), markedLabel(kind), () => (planned.length && !recolourExactGroups(planned, kind, color) ? addMarks(planned, kind, color) : ''));
     window.getSelection().removeAllRanges();
     setVisible(false);
     setTimeout(() => { suppressRef.current = false; }, 300);

@@ -7,7 +7,7 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
-import { snapshotGroups, offerUndoRemoved } from '../../utils/annotation-undo.js';
+import { snapshotGroups, offerUndoRemoved, changeMarks } from '../../utils/annotation-undo.js';
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
@@ -60,15 +60,18 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
     offerUndoRemoved(gone, isNote ? 'Note removed' : kindLabel.charAt(0).toUpperCase() + kindLabel.slice(1) + ' removed');
   };
 
+  const markKeys = [...new Set(segs.length ? segs.map((s) => s.key) : [hlKey])];
   const recolor = (color) => {
-    AnnotationStore.recolorGroup(groupId, color);
-    if (isNote) NoteStore.update(groupId, { color });
+    changeMarks(markKeys, 'Color changed', () => {
+      AnnotationStore.recolorGroup(groupId, color);
+      if (isNote) NoteStore.update(groupId, { color });
+    });
     onClose();
   };
 
   const restyle = (newKind) => {
     // Change the VISUAL style of an existing annotation. Note-ness is unchanged.
-    AnnotationStore.convertGroup(groupId, newKind);
+    changeMarks(markKeys, 'Style changed', () => AnnotationStore.convertGroup(groupId, newKind));
     // Mirror the NoteSheet: restyling a note updates the last-used note default.
     if (isNote && typeof NoteDefaultStore !== 'undefined') NoteDefaultStore.set(newKind, ann.color);
     onClose();
@@ -82,7 +85,6 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   };
   const toast = (m) => { if (typeof showToast === 'function') showToast(m); };
   // SHARE1 (Corbin 2026-11-12): a mark's Copy and Share add what Settings > Sharing says, as the selection's do.
-  const markKeys = [...new Set(segs.length ? segs.map((s) => s.key) : [hlKey])];
   /** @param {'copy' | 'share'} action */
   const textFor = (action) => sharedText(words, passageSourceFor(markKeys.length > 1 ? [markKeys[0], markKeys[markKeys.length - 1]] : markKeys,
     words.split(' … ').map((l) => l.split(/\s+/))), { action });
