@@ -21,6 +21,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { newHistory, recordEdit, stepEdit, placeOfStep, noteCutParts } from '../../utils/edit-history.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
+import { takeInHand } from '../../utils/memo-draft.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { JRN_MARKS, jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
@@ -1375,7 +1376,7 @@ export function JournalEditorScreen(props) {
     var look = function() {
       JournalMediaStore.unclaimed(refs).then(function(rows) {
         if (gone) return;
-        setKeptMemos((rows || []).filter(function(r) { return r.type === 'audio' && r.draftFor === entryId; }));
+        setKeptMemos((rows || []).filter(function(r) { return r.type === 'audio' && r.draftFor === entryId && !takeInHand(r.id); }));
       }).catch(function() { /* a failed read offers nothing; the Hub still lists it */ });
     };
     look();

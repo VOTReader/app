@@ -12,6 +12,7 @@ import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
+import { saveWhenRoom } from '../../utils/memo-draft.js';
 
 vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
 vi.mock('../../stores/journal-stats-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStatsStore() { return /** @type {any} */ (globalThis).JournalStatsStore; } }; });
@@ -75,6 +76,24 @@ describe('lw-data-13 — the editor offers back a take kept while it recorded', 
     fireEvent.click(screen.getByText('Yes, delete'));
     expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m7');
     expect(screen.queryByText(/was kept/)).toBeNull();
+  });
+
+  /* review of batch 50: the finished note waits for room, and only its first second stands in the store. */
+  it('a take waiting for room is offered once it is saved, whole', async () => {
+    JournalStore.replaceAll({ list: [entry('j1')] });
+    rows = [{ id: 'm7', type: 'audio', duration: 1, created: 5, unlinked: true, draftFor: 'j1' }];
+    let room = false;
+    globalThis.JournalMediaStore.put = vi.fn((rec) => { if (!room) return Promise.reject(new Error('full')); rows = [rec]; return Promise.resolve(rec.id); });
+    vi.useFakeTimers();
+    try {
+      saveWhenRoom({ ...rows[0], duration: 8 });
+      render(<JournalEditorScreen entryId="j1" onBack={() => {}} />);
+      await flush();
+      expect(screen.queryByText(/still here/)).toBeNull();
+      room = true;
+      await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+      expect(screen.getByText('The voice note you were recording is still here (0:08).')).toBeTruthy();
+    } finally { vi.useRealTimers(); }
   });
 
   it('another entry\'s take, a take with no entry, and one an entry already holds are not offered here', async () => {

@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { downsampleWave, JournalRecordingSheet } from './JournalRecordingSheet.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
+import { takeInHand } from '../../utils/memo-draft.js';
 import { _resetNativeMemoRecoveryForTest, MEMOS_RECOVERED_EVENT, recoverNativeMemos } from '../../utils/native-memo-recovery.js';
 /* The sheet reads PlatformBridge as a free global (it rides the lazy
    bundle-g and must not bundle a second copy of the bridge), so the double is
@@ -324,6 +325,31 @@ describe('JournalRecordingSheet: a finished take there is no room for', () => {
     expect(puts[2][0].blob).toBe(puts[0][0].blob);
     expect(said).toHaveBeenCalledTimes(1);
     window.removeEventListener(MEMOS_RECOVERED_EVENT, said);
+  });
+
+  /* review of batch 50: the entry offered the second that had been written down, "(0:01)"; added it stayed one, deleted it came back. */
+  it('while it waits, nobody offers the piece of it that is stored, the app is not updated, and the phone\'s file goes at the end', async () => {
+    const letGo = vi.fn(), hold = vi.fn(() => letGo), was = /** @type {any} */ (globalThis).holdUpdateReload;
+    /** @type {any} */ (globalThis).holdUpdateReload = hold;
+    MockBridge.nativeDeleteRecording.mockClear();
+    try {
+      window.JournalMediaStore.put.mockReset().mockImplementation(full);
+      const page = await renderThroughStop({ draftFor: 'entry-7' });
+      const record = window.JournalMediaStore.put.mock.calls[0][0];
+      record.id = 'piece'; record.sourceName = 'memo.m4a';     // a piece was written down under this id, from this file
+      hold.mockClear();
+      page.unmount();
+      await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+      expect(takeInHand('piece')).toBe(true);
+      expect(hold).toHaveBeenCalledTimes(1);
+      expect(letGo).not.toHaveBeenCalled();
+      expect(MockBridge.nativeDeleteRecording).not.toHaveBeenCalled();
+      window.JournalMediaStore.put.mockImplementation(() => Promise.resolve('piece'));
+      await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+      expect(takeInHand('piece')).toBe(false);
+      expect(letGo).toHaveBeenCalledTimes(1);
+      expect(MockBridge.nativeDeleteRecording).toHaveBeenCalledWith('memo.m4a');
+    } finally { /** @type {any} */ (globalThis).holdUpdateReload = was; }
   });
 
   it('Close and Back ask before they throw it away; no keeps it', async () => {

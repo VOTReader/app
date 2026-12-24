@@ -22,6 +22,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { JournalAudioBlock, JournalImageBlock } from './JournalViewerScreen.jsx';
 import { JournalHubScreen } from './JournalHubScreen.jsx';
+import { saveWhenRoom } from '../../utils/memo-draft.js';
 
 /**
  * objectUrl resolves `url` (null = no url could be minted).
@@ -253,6 +254,18 @@ describe('JournalHubScreen — unclaimed recordings are offered back', () => {
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: /put it in an entry/i })); });
       expect(window.JournalStatsStore.recordNewEntry).toHaveBeenCalledTimes(1);
     } finally { delete window.JournalStatsStore; }
+  });
+
+  it('a take still waiting for room is not listed; once it is saved it is, whole', async () => {
+    const piece = { id: 'm_wait', type: 'audio', duration: 1, created: 1757000000000, unlinked: true };
+    setupHub({ unclaimed: [piece] });
+    let room = () => {};
+    window.JournalMediaStore.put = vi.fn(() => new Promise((ok) => { room = () => ok('m_wait'); }));
+    saveWhenRoom({ ...piece, duration: 8 });
+    await act(async () => { render(<JournalHubScreen />); });
+    expect(screen.queryByText(/not in any entry/i)).toBeNull();
+    await act(async () => { piece.duration = 8; room(); });
+    expect(screen.getByText(/0:08/)).toBeTruthy();
   });
 
   it('renders nothing when there is nothing unclaimed', async () => {

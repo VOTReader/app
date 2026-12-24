@@ -11,6 +11,7 @@ import { Found, ListLine, ListNone, ListSearch, MadeList, SORT_OPTIONS, keepOrde
 import { canPrint, canShareFiles, canShareText, copyNow, printPage, shareText, shareWithFiles } from '../../utils/copy-share.js';
 import { cardText } from '../../utils/entry-cards.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
+import { takeInHand } from '../../utils/memo-draft.js';
 
 /* The entry menu (mock v2 l-jmenu) and the three-step delete kept as one sheet with a step bar (l-jdel). Owner call
    2026-07-28: the triple confirm alone gates an entry delete; the type-DELETE ritual is reserved for the Settings
@@ -165,7 +166,7 @@ export function JournalHubScreen(props) {
     var onDisk = typeof JournalStore.mediaIdsOnDisk === 'function' ? JournalStore.mediaIdsOnDisk() : Promise.resolve([]);
     onDisk
       .then(function(disk) { return JournalMediaStore.unclaimed(JournalStore.collectAllMediaIds().concat(disk || [])); })
-      .then(function(rows) { if (!cancelled) setUnclaimed(rows || []); })
+      .then(function(rows) { if (!cancelled) setUnclaimed((rows || []).filter(function(r) { return !takeInHand(r.id); })); })
       .catch(function() { if (!cancelled) setUnclaimed([]); /* a failed read must not take the hub down, nor offer a guess */ });
     return function() { cancelled = true; };
   }, [storeVersion, recoveredRuns, setUnclaimed]);

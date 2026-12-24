@@ -20,6 +20,35 @@
    tries again. Nothing here leaves the device.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { MEMOS_RECOVERED_EVENT } from './native-memo-recovery.js';
+
+/* Takes still in the app's hands. What the store holds under such an id is only the beginning of one, so its entry and
+   the Journal do not offer it back: added, it would stay a second long, and deleted, it would come back. */
+/** @type {Set<string>} */
+const inHand = new Set();
+/** @param {string} id */
+export function takeInHand(id) { return inHand.has(id); }
+
+const ROOM_MS = 5000;
+/**
+ * A finished take whose sheet went away while there was no room for it (the "Open Your data" of the word that said so, a
+ * link): saved as soon as there is, and then its entry offers it back. Only this page holds it, so an app update waits.
+ * @param {any} record
+ */
+export function saveWhenRoom(record) {
+  const g = /** @type {any} */ (globalThis);
+  if (record.id) inHand.add(record.id);
+  const letUpdate = typeof g.holdUpdateReload === 'function' ? g.holdUpdateReload('recording') : null;
+  const go = () => g.JournalMediaStore.put(record).then(() => {
+    inHand.delete(record.id);
+    if (letUpdate) letUpdate();
+    // The phone's own file of it goes, as after any save (journal-3): the next start would take it in once more.
+    if (record.sourceName) { try { g.PlatformBridge.nativeDeleteRecording(record.sourceName); } catch (_e) { /* housekeeping only */ } }
+    window.dispatchEvent(new CustomEvent(MEMOS_RECOVERED_EVENT, { detail: { count: 1 } }));
+  }, () => { setTimeout(go, ROOM_MS); });
+  go();
+}
+
 /** How often the take so far is written down while it is small. */
 export const MEMO_DRAFT_EVERY_MS = 4000;
 /** The first write comes sooner (some 16 KB by then): a take cut off after two or three seconds was gone whole. */
