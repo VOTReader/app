@@ -103,10 +103,11 @@ try {
 
     await throughFirstRun(page);
 
+    // Settings, by the gear's Quick settings: Show me around is a row of its own there.
+    await clickLabel('Quick settings'); await clickLabel('Settings'); await sleep(600);
     if (SCALE !== 1) {
       // Text Size the way the reader sets it: the real slider, through React's own setter, then the
       // value is READ BACK at the site. A harness that writes the store directly measures nothing.
-      await clickLabel('App Configuration'); await sleep(600);
       await page.evaluate(() => { const head = [...document.querySelectorAll('.settings-group-head')].find((x) => /Appearance/.test(x.textContent)); if (head && head.getAttribute('aria-expanded') !== 'true') head.click(); });
       await sleep(450);
       const slid = await page.evaluate((sc) => {
@@ -121,14 +122,7 @@ try {
       const got = await page.evaluate(() => ({ store: String((window.StateStore.get().settings || {}).fontScale), css: getComputedStyle(document.documentElement).getPropertyValue('--font-scale').trim() }));
       if (slid !== 'ok' || got.store !== String(SCALE) || got.css !== String(SCALE)) { fail(`text size ${SCALE} did not take (${slid}; store ${got.store}, --font-scale ${got.css || 'unset'})`); await ctx.close(); continue; }
       ok(`text size ${SCALE}x through the slider (--font-scale ${got.css} read at the site)`);
-      await clickLabel('Home'); await sleep(500);
     }
-
-    // Start the tour from Settings > Help, the same door e2e-tour.mjs uses.
-    await clickLabel('Maybe later');
-    await clickLabel('App Configuration'); await sleep(600);
-    await page.evaluate(() => { const x = [...document.querySelectorAll('.settings-group-head')].find((y) => /Help/.test(y.textContent)); if (x) { x.scrollIntoView({ block: 'center' }); x.click(); } });
-    await sleep(450);
     await clickLabel('Show me around');
     await page.waitForFunction(() => document.querySelector('.tour-card'), { timeout: 20000 });
     await sleep(600);
