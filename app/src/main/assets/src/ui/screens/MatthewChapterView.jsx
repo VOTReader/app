@@ -38,7 +38,7 @@ export function MatthewChapterView({
   // Visual + linking
   theme, setTheme, surpriseAnchor,
   backHint, tapThroughBack,
-  openLinkSidebar, onNavigateToLink,
+  openLinkSidebar, onNavigateToLink, onWriteInJournal,
   // search200 UX B1: the results back and the tracker switch for a search hit's look
   navBack = null, markAsReadEnabled,
 }) {
@@ -64,7 +64,7 @@ export function MatthewChapterView({
         onVotLetterClick={goToLetterFromMatthew}
         backHint={backHint} onTapThroughBack={tapThroughBack} navBack={navBack}
         onLinkOpen={openLinkSidebar}
-        onNavigateToLink={onNavigateToLink}
+        onNavigateToLink={onNavigateToLink} onWriteInJournal={onWriteInJournal}
         heroExtra={<ModeToggle mode={mode} onChange={setMode} showStudy={showStudy} onShowStudyChange={setShowStudy} />}
       />
       {/* after the chapter, so Find stays first in the menu */}

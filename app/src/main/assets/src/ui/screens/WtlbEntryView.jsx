@@ -35,6 +35,7 @@ import { HeroPlace } from '../components/HeroPlace.jsx';
 import { itemNumber } from '../../utils/item-noun.js';
 import { ReadingEndRow } from '../components/ReadingEndRow.jsx';
 import { ReadingTip } from '../components/ReadingTip.jsx';
+import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 
 /** The key of the paragraph at position `index` (address stage: a key names the paragraph's id, not its place).
  * @param {{ id: string, paragraphs?: any[] }} entry @param {number} index */
@@ -50,7 +51,7 @@ function _prettyBookId(id) {
 }
 
 export function WtlbEntryView(props) {
-  const { entry, volKey, partLabel, onHome, onSearch, onSettings, onHistory, onNavToChapter, theme, onThemeChange, onMarkRead, onUnmark, isRead, readTrackKey, markAsReadEnabled, scripturesDict, footnotesMode, backHint, onBack, navBack = null, onInAppLink, onNavigateToLink, readAlongOn = true, readAlongFollow = true, showSongs = true, surpriseAnchor = null, fontScale = '1', answers = null } = props;
+  const { entry, volKey, partLabel, onHome, onSearch, onSettings, onHistory, onNavToChapter, theme, onThemeChange, onMarkRead, onUnmark, isRead, readTrackKey, markAsReadEnabled, scripturesDict, footnotesMode, backHint, onBack, navBack = null, onInAppLink, onNavigateToLink, onWriteInJournal, readAlongOn = true, readAlongFollow = true, showSongs = true, surpriseAnchor = null, fontScale = '1', answers = null } = props;
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
   const ends = usePageEnds();
@@ -81,6 +82,7 @@ export function WtlbEntryView(props) {
   /* The one note open on this page: a cited passage, with the edition the site's own link opens (Answers' refMeta, O2),
      or a footnote by its number (NoteCard.jsx). */
   const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
+  const journal = { card: { type: 'letter-card', volKey, letterId: entry.id }, from: { sourceLetterTitle: entry.title, sourceVolumeLabel: partLabel || null }, onNavigateToLink, onWriteInJournal };
   // A passage opened from its card: navigateToLink owns the verse's flash, the "Back to …" pill and Android Back.
   const goToScriptureRef = onNavigateToLink ? (/** @type {any} */ endpoint) => {
     setNote(null);
@@ -412,7 +414,7 @@ export function WtlbEntryView(props) {
       ready={ansReady} inert={inert} ts2={answersLayoutClass(fontScale, false).includes('ans-ts2')} landedPara={landedPara}
       mainRef={wtlbMainRef}
       findOn={!!(surpriseAnchor && surpriseAnchor.find && surpriseAnchor.letterId === entry.id)}
-      nav={answers || {}}
+      nav={answers || {}} journal={<JournalHere {...journal} alone />}
       act={{
         cite: openCite,
         jump: jumpToPara,
@@ -507,6 +509,7 @@ export function WtlbEntryView(props) {
             {/* End matter (W3-14: an entry had none). Songs of the Letters (L4): the songs made from this entry.
                 vot-ui letter-end: above Prev/Next, so an entry ends on Next entry as a letter does (U01.3). */}
             <div className="related-section">
+              <JournalHere {...journal} />
               <LetterSongsCard volKey={volKey} letterId={entry.id} letterTitle={entry.title} showSongs={showSongs} unit="entry" />
             </div>
 
@@ -526,6 +529,7 @@ export function WtlbEntryView(props) {
       {/* Opened from search: every place the words appear, marked, and the pill
           that steps between them. Live pane only, like the read-along. */}
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={entry.id} mainRef={wtlbMainRef} noun={partLabel === 'Answers' ? 'topic' : 'entry'} keyPrefix={wtlbHlPrefix(entry.id)} />}
+      <JournalHereMenu {...journal} />
       {!inert && <ReadAlongHighlight volKey={volKey} letterId={entry.id} mainRef={wtlbMainRef} onListen={AudioPlayer.hasAudio(volKey, entry.id) ? () => AudioPlayer.playLetter({ volKey, letter: entry, collectionLabel: partLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} offsetMapFn={paraOffsetMap} seekTo={landedPara >= 0 ? paraKey(entry, landedPara) : null} seekOffset={landedOff} />}
 
       {/* The card floats on <body>, so a page beside the one being read would put a second one there. */}

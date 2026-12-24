@@ -26,6 +26,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useJournalMutations } from './use-journal-mutations.js';
 import { StorageHealth } from '../utils/storage-health.js';
+import { JournalHelpers } from '../data/journal-helpers.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../stores/journal-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStore() { return /** @type {any} */ (globalThis).JournalStore; } }; });
@@ -60,6 +61,38 @@ const setup = () => {
   const { result } = renderHook(() => useJournalMutations(setters));
   return { result, setters };
 };
+
+// ov3-write: "Write in your journal" on a letter or a chapter.
+describe('useJournalMutations — beginJournalWith', () => {
+  const card = { type: 'chapter-card', bookId: 'john', chapter: 15 };
+  let _prevHelpers;
+  beforeEach(() => { _prevHelpers = window.JournalHelpers; window.JournalHelpers = JournalHelpers; });
+  afterEach(() => { window.JournalHelpers = _prevHelpers; });
+
+  it('the entry opens with the page\'s card and an empty paragraph under it, and the caller takes him there', () => {
+    const { result, setters } = setup(), open = vi.fn();
+    act(() => { result.current.beginJournalWith(card, open); });
+    const { blocks } = window.JournalStore.add.mock.calls[0][0];
+    expect(blocks.map((b) => b.type)).toEqual(['chapter-card', 'p']);
+    expect(blocks[0]).toMatchObject({ bookId: 'john', chapter: 15 });
+    expect(blocks[0].id).toBeTruthy();
+    expect(blocks[1].text).toBe('');
+    expect(localStorage.getItem('vot-journal-new-entry-stats')).toBe('jrn-1');
+    expect(open).toHaveBeenCalledWith('jrn-1');
+    expect(setters.setScreen).not.toHaveBeenCalled();
+  });
+
+  it('behind the Safari gate nothing is made, and going on makes it with the card', () => {
+    const gate = vi.spyOn(StorageHealth, 'checkFirstDataCreation').mockReturnValueOnce({ shouldBlock: true });
+    const { result } = setup(), open = vi.fn();
+    act(() => { result.current.beginJournalWith(card, open); });
+    expect(window.JournalStore.add).not.toHaveBeenCalled();
+    act(() => { gate.mock.calls[0][0](); });
+    expect(window.JournalStore.add.mock.calls[0][0].blocks[0]).toMatchObject({ type: 'chapter-card', bookId: 'john' });
+    expect(open).toHaveBeenCalledWith('jrn-1');
+    gate.mockRestore();
+  });
+});
 
 describe('useJournalMutations — createAndEditJournal', () => {
   it('happy path: adds an entry, sets entryId, nav to editor', () => {

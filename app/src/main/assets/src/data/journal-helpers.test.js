@@ -46,6 +46,20 @@ describe('resolveLetterCard — Card embeds a title, Excerpt embeds text', () =>
   });
 });
 
+describe("a Bible study's chapter on a card (volKey 'study')", () => {
+  beforeEach(() => {
+    g.COL_BY_KEY = new Map();
+    g.findEntryContext = (/** @type {string} */ id) => (id === 'purity-ch1' ? { kind: 'study-letter', title: 'Part One', collection: 'Purity', studyId: 'purity', studyChapterId: 'purity-ch1', entry: { id, title: 'Part One' } } : null);
+  });
+  afterEach(() => { delete g.COL_BY_KEY; delete g.findEntryContext; });
+  it('is named with its study, opens as a study does, and names an entry that is only that card', () => {
+    expect(JournalHelpers.resolveLetterCard('study', 'purity-ch1')).toMatchObject({ title: 'Part One', eyebrow: 'Purity' });
+    expect(JournalHelpers.refKeyToEndpoint('letter:study/purity-ch1')).toMatchObject({ type: 'study-letter', studyId: 'purity', studyChapterId: 'purity-ch1' });
+    expect(JournalHelpers.entryDisplayTitle({ title: '', blocks: [{ type: 'letter-card', volKey: 'study', letterId: 'purity-ch1' }] })).toBe('Part One');
+    expect(JournalHelpers.refKeyToEndpoint('letter:study/gone')).toBeNull();
+  });
+});
+
 describe('resolveNoteCard — titles by annotation source', () => {
   beforeEach(() => {
     g.NoteStore = { get: () => ({ groupId: 'n1', body: 'my reflection', fullText: 'anchor', keys: ['bible:genesis:1:1'] }) };

@@ -3,6 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
@@ -129,6 +130,7 @@ export function JournalHubScreen(props) {
   var menuEntry = _menuEntry[0]; var setMenuEntry = _menuEntry[1];
 
   var allEntries = JournalStore.all();
+  useJournalStudies(allEntries);
 
   // ─── Unclaimed recordings (journal-3 clause (b)) ───────────
   // Skipping the prune is only half of "never deleted, and always visible".

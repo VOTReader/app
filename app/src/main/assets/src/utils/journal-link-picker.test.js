@@ -139,13 +139,14 @@ describe('targetToJournalBlock', () => {
     expect(newBlockArgs()[0]).toBe('letter-card');
   });
 
-  it('study-letter adds studyId and studyChapterId', () => {
+  // ov3-write: a study is no collection, so its chapters came with no volKey, and picking one put nothing in the entry.
+  it('a Bible study\'s chapter goes by "study", with studyId and studyChapterId', () => {
     targetToJournalBlock(
-      { type: 'study-letter', volKey: 'v1', letterId: 'L1', studyId: 'st1', studyChapterId: 'SC9' },
+      { type: 'study-letter', collection: 'YAHUSHUA More Than a Man', letterId: 'L1', studyId: 'st1', studyChapterId: 'SC9' },
       null, false,
     );
     expect(newBlockArgs()[1]).toEqual({
-      volKey: 'v1', letterId: 'L1', studyId: 'st1', studyChapterId: 'SC9',
+      volKey: 'study', letterId: 'L1', studyId: 'st1', studyChapterId: 'SC9',
     });
   });
 

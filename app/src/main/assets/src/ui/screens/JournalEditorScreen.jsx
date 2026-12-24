@@ -21,6 +21,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { newHistory, recordEdit, stepEdit, placeOfStep, forgetParts } from '../../utils/edit-history.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
+import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { JRN_MARKS, jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
 
 var JOURNAL_DRAFT_KEY = 'vot-journal-draft';
@@ -177,6 +178,22 @@ function _blocksHaveContent(blocks) {
   }
   return false;
 }
+
+/** The card a new entry opened with (the page it was begun on): not yet something he wrote. An entry nobody has changed since
+ *  it was made is as old as its last edit. @param {string} eid @returns {Set<string>} */
+function _begunWith(eid) {
+  var ids = new Set();
+  try {
+    var e = JournalStore.get(eid);
+    if (e && e.created && e.created === e.updated && localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY) === eid) {
+      e.blocks.forEach(function(b) { if (/-card$/.test(b.type)) ids.add(b.id); });
+    }
+  } catch (_e) { /* it counts as written, and is kept */ }
+  return ids;
+}
+
+/** Does it hold anything of his own? @param {any[]} blocks @param {Set<string>} begunWith */
+function _holdsHisOwn(blocks, begunWith) { return _blocksHaveContent((blocks || []).filter(function(b) { return !begunWith.has(b.id); })); }
 
 /** Which of Undo ('u') and Redo ('r') has a step to take. @param {import('../../utils/edit-history.js').EditHistory} h */
 function _stepsLeft(h) { return (h.past.length ? 'u' : '') + (h.future.length ? 'r' : ''); }
@@ -437,7 +454,9 @@ export function JournalEditorScreen(props) {
   // content when opened (counted at creation or at its first non-empty save) or
   // when this editor recorded it; a blank one never was (an entry orphaned blank
   // by a kill included), nor one whose New-Entry marker is still pending.
-  var countedRef = useRef(!!initial && (!!(initial.title || '').trim() || _blocksHaveContent(initial.blocks)));
+  var begunWithRef = useRef(/** @type {Set<string>} */ (null));
+  if (!begunWithRef.current) begunWithRef.current = _begunWith(entryId);
+  var countedRef = useRef(!!initial && (!!(initial.title || '').trim() || _holdsHisOwn(initial.blocks, begunWithRef.current)));
 
   // Auto-save: debounce 1.2s after any title/blocks/mood change, but never more than
   // SAVE_BEHIND_MS behind the keys (2026-12-23: who wrote without a pause was saved only at the
@@ -498,7 +517,7 @@ export function JournalEditorScreen(props) {
       var untouchedNew = false;
       // eslint-disable-next-line react-hooks/exhaustive-deps -- a string set once at mount, not a node: the cleanup wants that first title
       try { untouchedNew = !!(t || '').trim() && t === openedTitleRef.current && localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY) === eid; } catch (_e) { /* best-effort */ }
-      if ((!(t || '').trim() || untouchedNew) && !_blocksHaveContent(bs) && !photoComing) {
+      if ((!(t || '').trim() || untouchedNew) && !_holdsHisOwn(bs, begunWithRef.current) && !photoComing) {
         // W16: blank because a block delete's Undo is still on screen? Keep what
         // that Undo needs to re-add the entry (deleteBlock's restore), and leave
         // its marks until the window closes.
@@ -584,7 +603,7 @@ export function JournalEditorScreen(props) {
       if (!marker || marker !== eid) return;
       // Still blank — keep waiting. A plan day's note that opened titled counts once its title changes or it holds
       // something (POL4: Done used to count it here, so the exit prune never saw the marker and kept it).
-      if ((!(titleNow || '').trim() || titleNow === openedTitleRef.current) && !_blocksHaveContent(blocksNow)) return;
+      if ((!(titleNow || '').trim() || titleNow === openedTitleRef.current) && !_holdsHisOwn(blocksNow, begunWithRef.current)) return;
       try { localStorage.removeItem(JRN_NEW_ENTRY_STATS_KEY); } catch (_e) { /* ignore */ }
       JournalStatsStore.recordNewEntry(createdRef.current || Date.now());
       countedRef.current = true;
@@ -1135,10 +1154,10 @@ export function JournalEditorScreen(props) {
     scheduleSave();
   }
 
-  // An entry just begun with "New entry" opens ready to write: the caret stands in its first, empty paragraph.
+  // An entry just begun opens ready to write: the caret stands in its first, empty paragraph (under the card of the page it was begun on).
   useEffect(function() {
-    var first = blocksRef.current[0];
-    if (window.navHandoff && window.navHandoff.peek('journalNewEntry') === entryId && first && first.type === 'p' && !_blocksHaveContent(blocksRef.current)) {
+    var first = blocksRef.current.find(function(b) { return b.type === 'p'; });
+    if (window.navHandoff && window.navHandoff.peek('journalNewEntry') === entryId && first && !_holdsHisOwn(blocksRef.current, begunWithRef.current)) {
       pendingFocusRef.current = { id: first.id, caret: 0 };
     }
   }, [entryId]);
@@ -1218,7 +1237,7 @@ export function JournalEditorScreen(props) {
   function dropIfLeftBlank() {
     var eid = entryIdRef.current;
     var cur = eid ? JournalStore.get(eid) : null;
-    if (!cur || (cur.title || '').trim() || _blocksHaveContent(cur.blocks)) return;
+    if (!cur || (cur.title || '').trim() || _holdsHisOwn(cur.blocks, begunWithRef.current)) return;
     var newEntry = false;
     try { newEntry = localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY) === eid; } catch (_e) { /* best-effort */ }
     JournalStore.remove(eid, { skipStats: !(countedRef.current && !newEntry) });
@@ -1552,7 +1571,7 @@ export function JournalEditorScreen(props) {
       // reader can tell them apart ("Paragraph 3", "Heading 1").
       var sameKind = 0;
       for (var k = 0; k <= idx; k++) if (blocks[k] && blocks[k].type === b.type) sameKind++;
-      var invites = idx === 0 ? 'Start writing…' : b.type === 'h2' ? 'Heading' : 'Keep writing…';
+      var invites = idx === 0 || (idx === 1 && begunWithRef.current.has(blocks[0].id)) ? 'Start writing…' : b.type === 'h2' ? 'Heading' : 'Keep writing…';
       return (
         <div {...common}>
           <div className={'jrn-grow ' + (b.type === 'h2' ? 'jrn-grow-h2' : 'jrn-grow-p') + (drawn ? ' is-drawn' : '')} data-rep={b.text || invites}>
@@ -1723,7 +1742,9 @@ export function JournalEditorScreen(props) {
   // entry's own menu when the entry is stored (Pin to the top / Unpin). No gear, no app-wide
   // menu (rule 11): Search, History and Settings left the bar with LibraryNav.
   var storedEntry = entryId ? JournalStore.get(entryId) : null;
-  var written = !!title || blocks.length > 1 || !!(blocks[0] && (blocks[0].text || blocks[0].type !== 'p'));   // a blank page has nothing to call saved
+  useJournalStudies([{ blocks: blocks }]);
+  var written = !!title || (begunWithRef.current.size ? _holdsHisOwn(blocks, begunWithRef.current)
+    : blocks.length > 1 || !!(blocks[0] && (blocks[0].text || blocks[0].type !== 'p')));   // a blank page has nothing to call saved
   var utility = {
     title: '',
     lead: <>

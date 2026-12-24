@@ -3,6 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { versePieces } from '../../utils/passage-verses.js';
 import { entryHlBase, letterHlPrefix } from '../../utils/hl-keys.js';
 import { VerseWithNumbers } from '../components/VerseWithNumbers.jsx';
@@ -691,6 +692,7 @@ export function JournalViewerScreen(props) {
   // Subscribe to JournalStore — viewer re-renders when entry mutates.
   useStoreVersion(JournalStore);
   var entry = entryId ? JournalStore.get(entryId) : null;
+  useJournalStudies([entry]);
 
   // Entry-options ⋯ sheet (pin/delete live there — the top nav only carries
   // ONE extra icon; pin + delete as separate nav icons overflowed the bar on

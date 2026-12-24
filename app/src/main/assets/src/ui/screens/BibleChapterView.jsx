@@ -24,6 +24,7 @@ import { HeroPlace } from '../components/HeroPlace.jsx';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
 import { Headings, apostrophes } from '../components/Headings.jsx';
 import { chapterName } from '../../utils/chapter-name.js';
+import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 
 /** Books set in lines, not in paragraphs. */
 const POETIC_BOOKS = new Set(['psalms', 'proverbs', 'songofsolomon', 'lamentations', 'ecclesiastes']);
@@ -32,7 +33,8 @@ const POETIC_BOOKS = new Set(['psalms', 'proverbs', 'songofsolomon', 'lamentatio
 let pickedOver = '';
 
 export function BibleChapterView(props) {
-  const { book, chapter, onIndex, onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null } = props;
+  const { book, chapter, onIndex, onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
+  const journal = { card: { type: 'chapter-card', bookId: book.id, chapter: chapter.num }, from: { sourceLetterTitle: chapterName(book.title, chapter.num) }, onNavigateToLink, onWriteInJournal };
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
   const ends = usePageEnds();
@@ -391,12 +393,14 @@ export function BibleChapterView(props) {
           {/* Reading-end sentinel: end of verses, before the gap and nav. text-plain D05: no ✦ divider (Corbin 2026-11-26). */}
           <div className="reading-end" />
           <div className="reading-end-gap" aria-hidden="true" />
+          <JournalHere {...journal} alone />
           <EndNav />
         </div>
       </div>
       {/* Find in this chapter (idea 160): the ⋯ menu's field and the find pill, over the chapter's verses only.
           Live pane only, like the read-along below. */}
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={book.id + ':' + chapter.num} mainRef={bodyRef} noun="chapter" keyPrefix={'bible:' + book.id + ':' + chapter.num + ':'} />}
+      <JournalHereMenu {...journal} />
       {/* Read-along, on the same !inert contract as LetterView: the swipe peek
           renders a REAL BibleChapterView clone, and two live mounts would fight
           over the single global ::highlight(vot-reading) registration. */}

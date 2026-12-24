@@ -344,11 +344,12 @@ function writeFold(id, on) {
 /**
  * @param {{ entry: any, entries: any[] | null, meta: any, metaAll: any, metaFailed?: boolean, site: any, ready: boolean, inert?: boolean,
  *   ts2: boolean, landedPara: number, mainRef: any, findOn: boolean,
- *   act: AnswersTopicActions, nav: any }} props
+ *   act: AnswersTopicActions, nav: any, journal?: any }} props
+ *   journal: his entries about the topic (JournalHere), under its text
  *   nav, the route's hand-offs: { openTopic(id, anchor), openGroup(key), openLanding(), openStudy(id, url),
  *   searchLibrary(q), goToRef(ref) }
  */
-export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, ready, inert, ts2, landedPara, mainRef, findOn, act, nav }) {
+export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, ready, inert, ts2, landedPara, mainRef, findOn, act, nav, journal = null }) {
   const heroRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const [sheet, setSheet] = React.useState(/** @type {any} */ (null));
   const [cur, setCur] = React.useState(0);
@@ -770,7 +771,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
           <div className="reading-end" />
           {ready && entries ? (
             <Foot entry={entry} entries={entries} meta={meta} metaAll={metaAll} byId={byId} nav={nav} onShelf={openShelf}
-              onLetter={act.letter} tc={tcBody} />
+              onLetter={act.letter} tc={tcBody} journal={journal} />
           ) : null}
           {ready && site ? (
             <p className="ans-credit">
@@ -852,7 +853,7 @@ function KRow({ kicker, title, sub, onClick, href }) {
 
 const RELATED_SHOWN = 6;
 
-function Foot({ entry, entries, meta, metaAll, byId, nav, onShelf, onLetter, tc }) {
+function Foot({ entry, entries, meta, metaAll, byId, nav, onShelf, onLetter, tc, journal }) {
   const ends = usePageEnds();
   const [all, setAll] = React.useState(false);
   React.useEffect(() => { setAll(false); }, [entry.id]);
@@ -964,7 +965,7 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onShelf, onLetter, tc 
       parts.push(<React.Fragment key="tc">{tc}</React.Fragment>);
     }
   }
-  return <section className="ans-foot">{parts}</section>;
+  return <section className="ans-foot">{journal}{parts}</section>;
 }
 
 /** Test seam: the paragraph renderer. */

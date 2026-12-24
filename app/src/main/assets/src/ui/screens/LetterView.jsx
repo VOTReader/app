@@ -12,6 +12,7 @@ import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { landingRange, scrollLandingIntoView, markLanding, clearLanding } from '../../utils/landing-mark.js';
 import { FindInUnit } from '../components/FindInUnit.jsx';
 import { letterHlKey, letterHlPrefix, blockId } from '../../utils/hl-keys.js';
+import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { highlightExcerptInDom } from '../../utils/highlight.jsx';
@@ -71,10 +72,12 @@ export function prophecyCardKeysOf(letter) {
 }
 
 export function LetterView(props) {
-  const { letter, volKey, onHome, onNavigate, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, onUnmark, isRead, markAsReadEnabled, volumeLabel, studyMode, onLetterClick, onInAppLink, onNavigateToLink, backHint, onBack, navBack = null, prophecyCardStatesRef, saveProphecyCardStates, readAlongOn = true, readAlongFollow = true, showSongs = true } = props;
+  const { letter, volKey, onHome, onNavigate, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, onUnmark, isRead, markAsReadEnabled, volumeLabel, studyMode, onLetterClick, onInAppLink, onNavigateToLink, onWriteInJournal, backHint, onBack, navBack = null, prophecyCardStatesRef, saveProphecyCardStates, readAlongOn = true, readAlongFollow = true, showSongs = true } = props;
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
   const ends = usePageEnds();
+  // Hidden Manna is on no list (it is reached through the Matthew study alone), so it makes no card.
+  const journal = { card: volKey === 'hm' ? null : { type: 'letter-card', volKey, letterId: letter.id }, from: { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel || null }, onNavigateToLink, onWriteInJournal };
   const wrappedInAppLink = onInAppLink ? (link) => onInAppLink(link, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel }) : null;
   /* The one note open on this page: a footnote by its number, or a Bible reference (NoteCard.jsx). */
   const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
@@ -505,6 +508,7 @@ export function LetterView(props) {
             {/* vot-ui 11-15: the related groups are kit list groups. A row that stays in the app ends on a chevron; one that
                 opens the website ends on the out arrow; which one follows the row's real target (the branches below). */}
             <div className="related-section">
+              <JournalHere {...journal} />
               {letter.addendum ? (
                 <ListGroup label="Also Read">
                   {letter.addendumLink && wrappedInAppLink ? <ListLink title={letter.addendum} className="related-link" onClick={() => wrappedInAppLink(letter.addendumLink)} />
@@ -573,6 +577,7 @@ export function LetterView(props) {
       {/* Opened from search: every place the words appear, marked, and the pill
           that steps between them. Live pane only, like the read-along. */}
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={letter.id} mainRef={mainRef} noun={unit.toLowerCase()} keyPrefix={letterHlPrefix(letter.id)} />}
+      <JournalHereMenu {...journal} />
       {!inert && <ReadAlongHighlight volKey={volKey} letterId={letter.id} mainRef={mainRef} onListen={AudioPlayer.hasAudio(volKey, letter.id) ? () => AudioPlayer.playLetter({ volKey, letter, collectionLabel: volumeLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} seekTo={surpriseBlockKey} seekOffset={surpriseBlockOff} nearIds={[ends.prev, ends.next].map((e) => (e ? e.place.id || e.place.chapterId : null))} />}
 
       {!inert && listed && listFrom != null ? (

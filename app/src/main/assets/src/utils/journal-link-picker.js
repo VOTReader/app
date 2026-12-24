@@ -48,7 +48,7 @@ export function targetToJournalBlock(target, item, asExcerpt) {
   }
   if (t === 'letter' || t === 'wtlb' || t === 'blessed' || t === 'holy-days' || t === 'study-letter') {
     var letterId = target.letterId || target.entryId || target.studyChapterId;
-    var volKey = target.volKey;
+    var volKey = t === 'study-letter' ? 'study' : target.volKey;   // a Bible study is no collection: its chapter goes by its own id
     if (!volKey && target.collection && typeof COLLECTIONS !== 'undefined') {
       for (var i = 0; i < COLLECTIONS.length; i++) {
         if (COLLECTIONS[i].label === target.collection) { volKey = COLLECTIONS[i].volKey; break; }

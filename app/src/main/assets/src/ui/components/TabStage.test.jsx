@@ -71,7 +71,7 @@ describe('heart-5: a drawing keeps only the readers, named one by one', () => {
   const NOT_READERS = new Set([
     'activeLetter', 'activeVolKey', 'audioColKey', 'backActive', 'backAt',
     'backHint', 'book', 'bookId', 'chapter', 'chapterNum', 'clearAllProgress', 'clearHistory',
-    'clearReadForBook', 'createAndEditJournal', 'fromLetterRef', 'fromMatthewChRef', 'fromSearch', 'fromSearchIndex',
+    'beginJournalWith', 'clearReadForBook', 'createAndEditJournal', 'fromLetterRef', 'fromMatthewChRef', 'fromSearch', 'fromSearchIndex',
     'fromStudies', 'fromSurprise', 'fromWtlb', 'gardenPage', 'genreId', 'goAbout', 'goBibleIdx', 'goBookmarksIndex',
     'goColIdx', 'goGardenBack', 'goHighlightsIndex', 'goHistory', 'goHome', 'goJournalEditor', 'goJournalHub', 'goJournalViewer',
     'goLinksIndex', 'goMatthewIdx', 'goNavOrigin', 'goNotesIndex', 'goProgress', 'goReadingPlans',

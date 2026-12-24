@@ -19,6 +19,10 @@
                                  first-save stats marker for the editor,
                                  sets journalEntryId, navigates to
                                  journal-editor screen.
+     - beginJournalWith(card, open)   the same from a page he is reading: the
+                                 entry opens with that page's card, and
+                                 `open(id)` takes him to it (the page is the
+                                 way back: screen-routes _writeInJournal).
 
    DOES NOT OWN:
      - JournalStore itself — stays in bundle-b's stores layer (this hook
@@ -32,7 +36,7 @@
                          entry to render.
      setScreen           Nav setter. Routes to 'journal-editor'.
 
-   RETURNS: { createAndEditJournal }
+   RETURNS: { createAndEditJournal, beginJournalWith }
 
    STORAGE: writes the 'vot-journal-new-entry-stats' localStorage marker
             (consumed/cleared by JournalEditorScreen). Entry writes flow
@@ -53,24 +57,27 @@
  *   setJournalEntryId: (v: any) => void,
  *   setScreen: (v: any) => void
  * }} args
- * @returns {{ createAndEditJournal: () => void }}
+ * @returns {{ createAndEditJournal: () => void, beginJournalWith: (card: any, open: (id: string) => void) => void }}
  */
 import { JournalStore } from '../stores/journal-store.js';
 import { StorageHealth } from '../utils/storage-health.js';
 
 export function useJournalMutations({ setJournalEntryId, setScreen }) {
-  const createAndEditJournal = () => {
+  /** @param {any[] | null} blocks what it opens with @param {(id: string) => void} open */
+  const begin = (blocks, open) => {
     if (typeof JournalStore === 'undefined') return;
-    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(createAndEditJournal).shouldBlock) return;
-    const e = JournalStore.add();
+    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => begin(blocks, open)).shouldBlock) return;
+    const e = JournalStore.add(blocks ? { blocks } : null);
     // Hand the new entry's id to the editor for first-save stats recording
     // (see header). The same key literal lives in JournalEditorScreen.jsx.
     try { localStorage.setItem('vot-journal-new-entry-stats', e.id); } catch (_e) { /* best-effort */ }
-    // Back from a new entry returns to this list (U03.6), not to the entry's read-only view.
+    // Back from a new entry returns to where it was begun (U03.6), not to the entry's read-only view.
     if (typeof window !== 'undefined' && window.navHandoff) window.navHandoff.set('journalNewEntry', e.id);
-    setJournalEntryId(e.id);
-    setScreen('journal-editor');
+    open(e.id);
   };
+  const createAndEditJournal = () => begin(null, (id) => { setJournalEntryId(id); setScreen('journal-editor'); });
+  /** @param {any} card @param {(id: string) => void} open */
+  const beginJournalWith = (card, open) => begin([JournalHelpers.newBlock(card.type, card), ...JournalHelpers.defaultBlocks()], open);
 
-  return { createAndEditJournal };
+  return { createAndEditJournal, beginJournalWith };
 }

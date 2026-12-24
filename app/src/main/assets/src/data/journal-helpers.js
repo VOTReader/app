@@ -175,8 +175,8 @@ export var JournalHelpers = (function() {
       if (b2.type === 'image') return 'Photo';   // intuit-fix #70: photo and voice note, everywhere
       if (b2.type === 'audio') return 'Voice note';
       if (b2.type === 'letter-card') {
-        var ctx = (typeof findEntryContext === 'function') ? findEntryContext(b2.letterId, 'letter') : null;
-        return (ctx && ctx.title) || 'Letter';
+        var card = resolveLetterCard(b2.volKey, b2.letterId);
+        return (card && card.title) || 'Letter';
       }
       if (b2.type === 'chapter-card') {
         var title = (typeof _bookTitle === 'function') ? _bookTitle(b2.bookId) : b2.bookId;
@@ -305,17 +305,18 @@ export var JournalHelpers = (function() {
      Returns { title, eyebrow, body, date, isExcerpt } or null. */
   function resolveLetterCard(volKey, letterId, excerpt) {
     if (typeof COL_BY_KEY === 'undefined' || typeof findEntryContext !== 'function') return null;
-    var col = COL_BY_KEY.get(volKey);
-    if (!col) return null;
-    var ctx = findEntryContext(letterId, col.kind === 'letter' ? 'letter' : col.kind);
+    // 'study': a Bible study's chapter, whose study is its collection
+    var col = volKey === 'study' ? null : COL_BY_KEY.get(volKey);
+    if (!col && volKey !== 'study') return null;
+    var ctx = findEntryContext(letterId, col ? col.kind : 'letter');
     if (!ctx || !ctx.entry) return null;
-    var e = ctx.entry;
+    var e = ctx.entry, place = col ? col.label : typeof studyShortTitle === 'function' ? studyShortTitle(ctx.collection) : ctx.collection;
     if (excerpt && typeof excerpt === 'string' && excerpt.trim().length) {
       // Don't truncate here — the viewer renderer handles collapse/expand
       // for long bodies via JrnExpandable.
       return {
         title: e.title || ctx.title || letterId,
-        eyebrow: col.label,
+        eyebrow: place,
         // Display-only normalize — the STORED b.excerpt stays raw (it is
         // also the tap-through DOM-match needle; see use-tap-through).
         body: normalizeExcerptDisplay(excerpt),
@@ -329,7 +330,7 @@ export var JournalHelpers = (function() {
     // clipped text). Embedding body text is the "Excerpt" flow's job.
     return {
       title: e.title || ctx.title || letterId,
-      eyebrow: col.label,
+      eyebrow: place,
       body: '',
       date: e.date || ''
     };
@@ -553,6 +554,10 @@ export var JournalHelpers = (function() {
       if (slash < 0) return null;
       var volKey = rest.substring(0, slash);
       var letterId = rest.substring(slash + 1);
+      if (volKey === 'study') {
+        var part = findEntryContext(letterId, 'letter');
+        return part && part.studyId ? { type: 'study-letter', key: refKey, studyId: part.studyId, studyChapterId: part.studyChapterId } : null;
+      }
       var col = (typeof COL_BY_KEY !== 'undefined') ? COL_BY_KEY.get(volKey) : null;
       return col ? { type: col.kind === 'letter' ? 'letter' : col.kind, key: refKey, letterId: letterId, entryId: letterId, screen: col.letterScreen } : null;
     }

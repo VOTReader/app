@@ -441,7 +441,7 @@ function App() {
   // songs-sort: a shared playlist link (…/app/?songs=<key>) opens Songs on it, once, at boot.
   useSharedSongsLink();
 
-  const { createAndEditJournal } = useJournalMutations({
+  const { createAndEditJournal, beginJournalWith } = useJournalMutations({
     setJournalEntryId, setScreen,
   });
 
@@ -633,7 +633,7 @@ function App() {
     getStudyById, getStudyChapter, studyReadKey,
     studiesLoading, studiesError, retryStudies: loadStudies,
     searchQuery, setSearchQuery, searchScope, setSearchScope, searchContext,
-    journalEntryId, createAndEditJournal,
+    journalEntryId, createAndEditJournal, beginJournalWith,
     openInAppLetter, openLinkSidebar, navigateToLink, pushFromLetter,
     backHint, backAt, tapThroughBack, goToLetterFromMatthew,
     setNavOrigin, setNoteSheetTarget, setNotebookPickerTarget,

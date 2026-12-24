@@ -197,6 +197,7 @@ export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
  * @property {*} searchContext
  * @property {*} journalEntryId
  * @property {() => void} createAndEditJournal
+ * @property {(card: any, open: (id: string) => void) => void} beginJournalWith
  * @property {(target: any, meta: any) => void} openInAppLetter
  * @property {*} openLinkSidebar
  * @property {(endpoint: any, meta?: any) => void} navigateToLink
@@ -314,7 +315,7 @@ export function buildScreenRoutes({
   // ── Search ──
   searchQuery, setSearchQuery, searchScope, setSearchScope, searchContext,
   // ── Journal ──
-  journalEntryId, createAndEditJournal,
+  journalEntryId, createAndEditJournal, beginJournalWith,
   // ── Tap through / linking / overlays ──
   openInAppLetter, openLinkSidebar, navigateToLink, pushFromLetter,
   backHint, tapThroughBack, goToLetterFromMatthew,
@@ -588,11 +589,16 @@ export function buildScreenRoutes({
   const _markAsReadAt = (/** @type {any} */ at, /** @type {boolean} */ look) => (look ? false : settings.markAsRead === false && _planHoldsOpen(at) ? true : settings.markAsRead);
   const _readerMarkAsRead = _markAsReadAt(screen === 'bible-ch' || screen === 'matthew-ch'
     ? { bookId: screen === 'matthew-ch' ? 'matthew' : bookId, chapterNum } : { volKey: activeVolKey, letterId }, _searchLook);
+  // "Write in your journal" on a page: the entry stands on the way back as if he had opened it there, and he is in its editor.
+  const _writeInJournal = (/** @type {any} */ card, /** @type {any} */ from) => beginJournalWith(card, (id) => {
+    navigateToLink({ type: 'journal', entryId: id }, from);
+    setScreen('journal-editor');
+  });
   const sharedViewProps = {
     onSearch: searchDoor, onSettings: goSettings, onHistory: goHistory,
     theme, onThemeChange: setTheme, surpriseAnchor,
     onInAppLink: openInAppLetter, backHint: _readerBackHint, navBack: _navBack,
-    onNavigateToLink: navigateToLink,
+    onNavigateToLink: navigateToLink, onWriteInJournal: _writeInJournal,
     onLinkOpen: openLinkSidebar,
     onBack: _resultsBack ? _resultsBack.onBack : () => window.handleAndroidBack && window.handleAndroidBack(),
     markAsReadEnabled: _readerMarkAsRead,
@@ -772,10 +778,13 @@ export function buildScreenRoutes({
     return false;
   };
   if (!bgDraw) window.__songsBack = screen === SONGS_SCREEN ? _songsBack : null;
-  // The journal editor's Back (its Done and the phone's Back alike): a new entry goes to the Journal list, any other to
-  // its read-only view.
+  // The journal editor's Back (its Done and the phone's Back alike): a new entry goes to where it was begun, the page it
+  // is about (_writeInJournal) or the Journal list; any other to its read-only view.
   const _journalEditorBack = () => {
-    if (window.navHandoff.take('journalNewEntry') === journalEntryId) setScreen('journal-home'); else goJournalViewer(journalEntryId);
+    const way = (fromLetterRef.current || []).slice(-1)[0], to = way && way.destSnapshot;
+    if (window.navHandoff.take('journalNewEntry') !== journalEntryId) goJournalViewer(journalEntryId);
+    else if (to && to.screen === 'journal-viewer' && to.journalEntryId === journalEntryId) tapThroughBack();
+    else setScreen('journal-home');
   };
   if (!bgDraw) window.__journalEditorBack = screen === 'journal-editor' ? _journalEditorBack : null;
   // A letter page's songs card opens a song or the letter's songs; Back returns to this letter.
@@ -1758,7 +1767,7 @@ export function buildScreenRoutes({
         theme={theme} onThemeChange={setTheme}
         surpriseAnchor={surpriseAnchor}
         backHint={_readerBackHint} onTapThroughBack={_resultsBack ? _resultsBack.onBack : tapThroughBack} navBack={_navBack}
-        onLinkOpen={openLinkSidebar}
+        onLinkOpen={openLinkSidebar} onNavigateToLink={navigateToLink} onWriteInJournal={_writeInJournal}
         readAlongOn={sharedViewProps.readAlongOn}
         readAlongFollow={sharedViewProps.readAlongFollow}
         onStudyNotes={book.id === 'matthew-plain' ? () => navigateToLink({ type: 'bible', bookId: 'matthew', chapter: chapter.num }, { sourceLetterTitle: chapterName(book.title, chapter.num) }) : null}
@@ -1809,7 +1818,7 @@ export function buildScreenRoutes({
           backHint={_readerBackHint} tapThroughBack={_resultsBack ? _resultsBack.onBack : tapThroughBack} navBack={_navBack}
           markAsReadEnabled={_readerMarkAsRead}
           openLinkSidebar={openLinkSidebar}
-          onNavigateToLink={navigateToLink}
+          onNavigateToLink={navigateToLink} onWriteInJournal={_writeInJournal}
         />
       );
     },

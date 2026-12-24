@@ -20,7 +20,7 @@ export function cardText(b, action) {
   if (b.type === 'letter-card') {
     const card = JournalHelpers.resolveLetterCard(b.volKey, b.letterId);
     if (!card) return '';
-    const kind = COL_BY_KEY.get(b.volKey).kind;
+    const kind = b.volKey === 'study' ? 'letter' : COL_BY_KEY.get(b.volKey).kind;
     const entry = findEntryContext(b.letterId, kind).entry;
     key = kind + ':' + b.letterId + ':' + blockId((entry.blocks || entry.paragraphs || [])[0], 0);
     title = card.title;

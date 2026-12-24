@@ -738,6 +738,42 @@ describe('JournalEditorScreen — P1-7: blank entries prune on exit', () => {
     expect(localStorage.getItem('vot-journal-new-entry-stats')).toBeNull();
   });
 
+  // ov3-write: "Write in your journal" opens an entry with the page's card in it.
+  describe('an entry begun about a page, with its card', () => {
+    const begin = () => {
+      const entry = JournalStore.add({ blocks: [JournalHelpers.newBlock('chapter-card', { bookId: 'john', chapter: 15 }), ...JournalHelpers.defaultBlocks()] });
+      localStorage.setItem('vot-journal-new-entry-stats', entry.id);
+      window.navHandoff = navHandoff;
+      navHandoff.set('journalNewEntry', entry.id);
+      return entry;
+    };
+    afterEach(() => { navHandoff.take('journalNewEntry'); delete window.navHandoff; });
+    it('the caret is under the card; left without a word it is gone, Done or not', () => {
+      const entry = begin();
+      const { container, unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      expect(document.activeElement).toBe(container.querySelector('.jrn-block-textarea'));
+      expect(document.activeElement.placeholder).toBe('Start writing…');
+      expect(container.querySelector('.jrn-saved')).toBeNull();
+      fireEvent.click([...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Done'));
+      unmount();
+      expect(JournalStore.get(entry.id)).toBeNull();
+      expect(localStorage.getItem('vot-journal-new-entry-stats')).toBeNull();
+    });
+    it('with a word of his own it is kept, card and all', () => {
+      const entry = begin();
+      const { container, unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      fireEvent.change(container.querySelector('.jrn-block-textarea'), { target: { value: 'Abide.' } });
+      unmount();
+      expect(JournalStore.get(entry.id).blocks.map((b) => b.type)).toEqual(['chapter-card', 'p']);
+      expect(JournalStore.get(entry.id).blocks[1].text).toBe('Abide.');
+    });
+    it('a card he put in an entry himself is his: opened and left, it stays', () => {
+      const entry = JournalStore.add({ blocks: [JournalHelpers.newBlock('chapter-card', { bookId: 'john', chapter: 15 })] });
+      render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />).unmount();
+      expect(JournalStore.get(entry.id)).not.toBeNull();
+    });
+  });
+
   it('an entry that is ONLY a voice memo (no text) is content — kept', () => {
     const entry = JournalStore.add({ title: '', blocks: [JournalHelpers.newBlock('audio', { mediaId: 'm_1', duration: 3 })] });
     const { unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);

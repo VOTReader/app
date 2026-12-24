@@ -24,9 +24,10 @@ import { pageArrows } from '../pager/page-ends.js';
 import { HeroPlace } from '../components/HeroPlace.jsx';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
 import { Headings } from '../components/Headings.jsx';
+import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 
 export function ChapterView(props) {
-  const { book, chapter, mode, showStudy, showEchoes, showChapterTitle, titleFocusHidden, setTitleFocusHidden, onIndex, onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, onVotLetterClick, onLinkOpen, backHint, onTapThroughBack, heroExtra = null, navBack = null, onNavigateToLink, bibleAudio = null, readAlongOn = true, readAlongFollow = true } = props;
+  const { book, chapter, mode, showStudy, showEchoes, showChapterTitle, titleFocusHidden, setTitleFocusHidden, onIndex, onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, onVotLetterClick, onLinkOpen, backHint, onTapThroughBack, heroExtra = null, navBack = null, onNavigateToLink, onWriteInJournal, bibleAudio = null, readAlongOn = true, readAlongFollow = true } = props;
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
   const ends = usePageEnds();
@@ -52,6 +53,7 @@ export function ChapterView(props) {
      dropped rather than invented. */
   const bookLabel = (book && book.title) || '';
   const chapterRef = (n) => bookLabel ? `${bookLabel} ${n}` : `Chapter ${n}`;
+  const journal = { card: { type: 'chapter-card', bookId: book.id, chapter: chapter.num, isStudy: true }, from: { sourceLetterTitle: chapterRef(chapter.num), sourceVolumeLabel: 'Study Bible' }, onNavigateToLink, onWriteInJournal };
   // A passage opened from its card: navigateToLink owns the verse's flash, the "Back to …" pill and Android Back.
   const goToScriptureRef = onNavigateToLink ? (endpoint) => {
     setNote(null);
@@ -248,12 +250,14 @@ export function ChapterView(props) {
             </div>
           )}
 
+          <JournalHere {...journal} alone />
           <EndNav />
         </div>
       </div>
 
       {/* Find in this chapter (idea 160): the ⋯ menu's field and the find pill, over the chapter's own blocks. */}
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={book.id + '-' + chapter.num} mainRef={bodyRef} noun="chapter" keyPrefix={'study:' + book.id + '-' + chapter.num + ':'} />}
+      <JournalHereMenu {...journal} />
       {/* Read-along, on the same !inert contract as BibleChapterView and
           LetterView: the swipe peek renders a REAL ChapterView clone, and two
           live mounts would fight over the single global
