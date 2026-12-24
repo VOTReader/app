@@ -65,6 +65,27 @@ const pick = (name) => {
 };
 const box = () => document.querySelector('input[type="search"]');
 
+/* break2 12-24: the list's own Rename, like the page's (BookmarkCreateSheet.test.jsx). */
+it('a name typed in Rename is kept when the sheet goes beside it or with the page; Cancel leaves the old one', () => {
+  const written = [];
+  globalThis.BookmarkStore.update = (id, patch) => written.push([id, patch.label]);
+  const page = show();
+  const rename = (name) => {
+    fireEvent.click(rowsOf()[0].querySelector('.ui-row-menu, [aria-haspopup]'));
+    fireEvent.click([...document.querySelectorAll('[role="dialog"] button')].find((b) => /^Rename/.test(b.textContent)));
+    fireEvent.change(document.querySelector('input[aria-label="Bookmark name"]'), { target: { value: name } });
+  };
+  rename('Beside');
+  fireEvent.click(document.querySelector('.select-sheet-backdrop.open'));
+  expect(written).toEqual([['b3', 'Beside']]);
+  rename('Cancelled');
+  fireEvent.click([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === 'Cancel'));
+  expect(written).toHaveLength(1);
+  rename('With the page');
+  page.unmount();
+  expect(written[1]).toEqual(['b3', 'With the page']);
+});
+
 /* A reload lands here before the letters have (12-22): the rows kept the raw id for a name, the letters loaded or not. */
 it('a place is named as soon as its letters are loaded', () => {
   const on = new Set(); let version = 0;

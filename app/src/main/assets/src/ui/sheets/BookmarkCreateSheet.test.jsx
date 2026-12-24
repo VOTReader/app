@@ -8,7 +8,7 @@
    The row action sheet (BookmarksScreen) similarly must no longer offer
    Add/Edit Thought. */
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { BookmarkCreateSheet } from './BookmarkCreateSheet.jsx';
@@ -18,6 +18,7 @@ import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 
 /** @type {any} */ (globalThis).ConfirmStrip = ConfirmStrip;
 
+beforeEach(() => { window.BookmarkStore = { update() {} }; });
 afterEach(() => {
   cleanup();
   modalRegistry._reset();
@@ -148,6 +149,59 @@ describe('BookmarkPopover accessibility', () => {
 
 /* feat-audit 2 (hub ruling 11-28): the sheet is the rename sheet now (Edit in the popover and the list). A bookmark
    below a page's top says where it opens under its place. */
+/* break2 12-24: a friend's link opened over the sheet, a tap beside it, Back or the app put away took the name he had typed. */
+describe('BookmarkCreateSheet: a name typed is kept', () => {
+  const open = () => {
+    const update = vi.fn();
+    window.BookmarkStore = { update };
+    const page = render(<BookmarkCreateSheet pending={{ editId: 'b1', hlKey: 'bible:john:3:14', currentLabel: 'John 3' }} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+    return { update, page, type: (v) => fireEvent.change(screen.getByLabelText('Bookmark name'), { target: { value: v } }) };
+  };
+  const hide = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); };
+  afterEach(() => { delete /** @type {any} */ (document).visibilityState; });
+
+  it('when the sheet goes without Save or Cancel (beside it, Back, a link)', () => {
+    const { update, page, type } = open();
+    type('Of the wind ');
+    page.unmount();
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith('b1', { label: 'Of the wind' });
+  });
+
+  it('a beat after the last letter: a link tears the page down before a save could finish', () => {
+    vi.useFakeTimers();
+    try {
+      const { update, type } = open();
+      type('Of the wi'); vi.advanceTimersByTime(300);
+      type('Of the wind'); vi.advanceTimersByTime(1000);
+      expect(update.mock.calls).toEqual([['b1', { label: 'Of the wind' }]]);
+      type('John 3'); vi.advanceTimersByTime(1000);
+      expect(update, 'typed back to the old one').toHaveBeenLastCalledWith('b1', { label: 'John 3' });
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('when the app is put away; Cancel afterwards still leaves the old name', () => {
+    const { update, page, type } = open();
+    type('Of the wind');
+    hide('hidden'); hide('visible');
+    expect(update).toHaveBeenLastCalledWith('b1', { label: 'Of the wind' });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    page.unmount();
+    expect(update).toHaveBeenLastCalledWith('b1', { label: 'John 3' });
+  });
+
+  it('nothing is written for Cancel, Delete, Save, no change or an empty name', () => {
+    for (const how of ['Cancel', 'Delete', 'Save changes', '', 'empty']) {
+      const { update, page, type } = open();
+      if (how) type(how === 'empty' ? '  ' : 'Of the wind');
+      if (how && how !== 'empty') fireEvent.click(screen.getByRole('button', { name: how }));
+      if (how === 'Delete') fireEvent.click(screen.getByText('Yes, delete'));
+      page.unmount();
+      expect(update, how).not.toHaveBeenCalled();
+    }
+  });
+});
+
 describe('BookmarkCreateSheet: where a bookmark opens', () => {
   it('EDIT shows the Opens at line under the place', () => {
     const { container } = render(

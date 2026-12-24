@@ -5,6 +5,7 @@
 
 import { UiIcon } from '../components/UiIcon.jsx';
 import { _bookmarkSourcePlace, _bookmarkSourceNumber } from '../../utils/bookmark-source.js';
+import { useKeptName } from '../../hooks/use-kept-name.js';
 
 /* r-bm (mock v2 readers): a letter's sheet says where it is, "Volume One · Letter 1"; anything without a letter
    number (a chapter, a study, a Holy Days entry) keeps its own name there. */
@@ -58,6 +59,10 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
     // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent is re-sync ONLY when pending switches identity (editId/hlKey are the mode + instance keys). pending itself reads other fields at fire-time but tracking it would re-fire on every parent re-render. setLabel/setConfirmingDelete are tuple-unpacked useState setters (identity-stable).
   }, [pendingEditId, pendingHlKey]);
 
+  // Left without an answer, the name typed stays; Cancel leaves the one it had.
+  var answered = useKeptName(pendingEditId, label, function(id, name) { BookmarkStore.update(id, { label: name }); });
+  function cancel() { answered(true); onCancel(); }
+
   // canSave drives both the visual disabled state and the keyboard-shortcut guard: the label differs from what we
   // opened with (whitespace-tolerant) and is not empty.
   var canSave = label.trim().length > 0 && label.trim() !== initialRef.current.trim();
@@ -68,11 +73,13 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
     // The "thought" free-text feature was removed (owner call, 2026-07-12);
     // an existing thought on a legacy record passes through untouched so an
     // edit never destroys old data. The record's own words (`text`) are left alone too.
+    answered();
     onConfirm({ editId: pending.editId, label: label.trim(), thought: pending.currentThought || '' });
   }
 
   function handleDelete() {
     if (!confirmingDelete) { setConfirmingDelete(true); return; }
+    answered();
     if (typeof onDelete === 'function') onDelete(pending.editId);
   }
 
@@ -107,7 +114,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
             onChange={function(e) { setLabel(e.target.value); }}
             onKeyDown={function(e) {
               if (e.key === 'Enter') { e.preventDefault(); if (canSave) commit(); }
-              else if (e.key === 'Escape') { e.preventDefault(); onCancel(); }
+              else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
             }}
             placeholder="A short name for this place"
             aria-label="Bookmark name"
@@ -162,7 +169,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
           </div>
         </div>
         <div className="ui-btn-row rd-foot">
-          <button type="button" className="ui-btn" onClick={onCancel} aria-label="Cancel">Cancel</button>
+          <button type="button" className="ui-btn" onClick={cancel} aria-label="Cancel">Cancel</button>
           <button
             type="button"
             className="ui-btn is-primary navpick-confirm-green"

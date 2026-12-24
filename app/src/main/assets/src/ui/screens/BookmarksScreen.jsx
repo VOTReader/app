@@ -9,6 +9,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useKeptName } from '../../hooks/use-kept-name.js';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { _bookmarkSourcePlace, _bookmarkSourceNumber } from '../../utils/bookmark-source.js';
 import { ListRow, EmptyState } from '../components/UiParts.jsx';
@@ -154,9 +155,11 @@ export function BookmarksScreen(props) {
     }
   };
 
+  var renamed = useKeptName(renaming && renaming.id, renameValue, function(id, name) { BookmarkStore.update(id, { label: name }); });
   var saveRename = function() {
     var v = renameValue.trim();
     if (!v || !renaming) return false;
+    renamed();
     BookmarkStore.update(renaming.id, { label: v });
     return true;
   };
@@ -191,7 +194,7 @@ export function BookmarksScreen(props) {
           onRename={function(bkm) { setRenameValue(bkm.label || srcLabel(bkm.hlKey)); setRenaming(bkm); }}
           onDelete={setDeleting}
         />
-        <ActionSheet open={!!renaming} onClose={closeRename} title="Rename bookmark" portal
+        <ActionSheet open={!!renaming} onClose={closeRename} onCancel={function() { renamed(true); }} title="Rename bookmark" portal
           confirm={{ label: 'Save', onConfirm: saveRename, disabled: !renameValue.trim() }}>
           <label className="ui-field is-square lib-name">
             <input type="text" autoFocus onFocus={function(e) { e.target.select(); }} value={renameValue} placeholder="Bookmark name" aria-label="Bookmark name" maxLength={200}
