@@ -265,7 +265,7 @@ const plain = (/** @type {string} */ s) => s.replace(/\{\{[^}]+\}\}/g, ' ').repl
  */
 
 /**
- * Precompute every title for scoring: tokens, lemmas, content words and weights, trigrams, number keys.
+ * Precompute every title for scoring: tokens, lemmas, content words and weights, number keys.
  * @param {Array<Object>} docs  index-builder buildDocs() output
  * @param {{answers?: Array<Object>}} [opts]  the ANSWERS entries index-builder read (their section headings)
  */
@@ -293,7 +293,7 @@ export function* titleSteps(docs, opts) {
     entries.push({
       key, uk, docId: doc.id, title, kind, collection: doc.volumeId || '', tier: kind === 'heading' ? HEADING_TIER : (TIER[doc.kind] ?? 4), start,
       norm, norm3: s3.join(' '), toks: new Set(w), content, lems: content.map(lem), nums: new Set(w.filter(isNum)),
-      series: content.filter((x) => !isNum(x)).join(' '), grams: trigrams(s3.join(' ')), w3: s3, l3: s3.map(lem),
+      series: content.filter((x) => !isNum(x)).join(' '), w3: s3, l3: s3.map(lem),
     });
   };
   const PART_CUT = /\s*(?:\.\.\.|…|:|\s—\s)\s*/;
@@ -379,18 +379,15 @@ export function* titleSteps(docs, opts) {
   const byNorm = new Map();
   /** @type {Map<string, number[]>} */
   const byNorm3 = new Map();
-  /** @type {Map<string, number[]>} */
-  const byGram = new Map();
   /** @type {Map<number, number[]>} the titles of each length, their lead word off (swapTitles) */
   const byWords = new Map();
   for (const [idx, e] of entries.entries()) {
     yield;
     for (const [m, k] of [[byNorm, e.norm], [byNorm3, e.norm3]]) { const a = m.get(k); if (a) a.push(idx); else m.set(k, [idx]); }
-    for (const g of e.grams) { const a = byGram.get(g); if (a) a.push(idx); else byGram.set(g, [idx]); }
     const a = byWords.get(e.w3.length);
     if (a) a.push(idx); else byWords.set(e.w3.length, [idx]);
   }
-  const index = { entries, vocab, groups, members, weight, maxWeight: Math.log(1 + N), skip, byNorm, byNorm3, byGram, byWords };
+  const index = { entries, vocab, groups, members, weight, maxWeight: Math.log(1 + N), skip, byNorm, byNorm3, byWords };
   current = index;
   return index;
 }
@@ -579,12 +576,12 @@ function scoreReading(/** @type {any} */ ix, /** @type {string[]} */ w, /** @typ
   // title's length give or take a word (a title inside a longer query, or the reverse, shares trigrams too)
   const q3 = w3.join(' ');
   const qg = trigrams(q3);
-  /** @type {Map<number, number>} */
-  const shared = new Map();
-  for (const g of qg) for (const idx of ix.byGram.get(g) || []) shared.set(idx, (shared.get(idx) || 0) + 1);
-  for (const [idx, c] of shared) {
+  for (const n of [-1, 0, 1]) for (const idx of ix.byWords.get(w3.length + n) || []) {
     const e = ix.entries[idx];
-    if (Math.abs(e.words - w3.length) > 1 || Math.min(q3.length, e.norm3.length) < 0.8 * Math.max(q3.length, e.norm3.length)) continue;
+    if (Math.min(q3.length, e.norm3.length) < 0.8 * Math.max(q3.length, e.norm3.length)) continue;
+    e.grams = e.grams || trigrams(e.norm3);   // read when something of its length is typed
+    let c = 0;
+    for (const g of qg) if (e.grams.has(g)) c++;
     const J = c / (qg.size + e.grams.size - c);
     if (J >= TITLE_TRIGRAM_MIN) keep(idx, SCORE.cover * (0.5 + 0.5 * J) * (e.kind === 'part' ? PART_RATE : 1), 1, 'typo');
   }

@@ -136,12 +136,23 @@ export function storeBuilder(/** @type {any} */ ms, /** @type {import('./kjv-twi
       return {
         ms, words, ids, sId,
         base: Int32Array.from(base),
-        toks: n < toks.length * 0.9 ? toks.slice(0, n) : toks,
+        toks: (words.length < 65536 ? Uint16Array : Uint32Array).from(toks.subarray(0, n)),
         from: Uint32Array.from(from, (x) => x || 0),
         to: Uint32Array.from(to, (x) => x || 0),
       };
     },
   };
+}
+
+/** A store without its index and with its words in one text, as it travels: a word's number is its place there, and its
+    other form ("gods" of "god's") is the word without the mark. */
+export function packStore(/** @type {import('./engine.js').TokenStore} */ { ms: _ms, words: _words, ids, ...rest }) {
+  return { keys: [...ids.keys()].join(' '), ...rest };
+}
+/** The store packStore packed, but for its index. */
+export function unpackStore(/** @type {ReturnType<typeof packStore>} */ { keys, ...rest }) {
+  const all = keys.split(' ');
+  return { ...rest, words: all.map((k) => k.replace(/'/g, '')), ids: new Map(all.map((k, i) => [k, i])) };
 }
 
 /**

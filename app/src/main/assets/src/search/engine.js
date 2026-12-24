@@ -38,7 +38,7 @@
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
 import { byWorth, isTopicWord, keepTopic, setWorth, setWorthSource, topicVerses, topicWords, worthOf, worthReady } from './worth.js';
-import { suggest as offered, suggestNames } from './suggest.js';
+import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
 import { buildMiniSearchOptions, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
 import { parseReference, fuzzyBookSuggest, levenshtein } from './ref-parser.js';
@@ -62,15 +62,16 @@ import {
   coverageMultiplier, popcount,
   BM25_PARAMS, KEYWORD_BM25, KEYWORD_CONTENT_WORDS, KEYWORD_WORDS, joinApostropheS, NEAR_PHRASE_MIN,
 } from './ranking.js';
-import { loadCached, saveCached, clearCached, dataSignature } from './cache.js';
+import { loadKept, saveKept, KEPT_INDEX, clearCached, dataSignature } from './cache.js';
+import { messagesIn } from './bytes.js';
 import { onIdle } from '../utils/on-idle.js';
 import { bulkDownloadsOk } from '../utils/download-gate.js';
 import { lemma, bestWindow } from './passage.js';
 import { configureSemantic, startSemantic, semanticStored, semanticDocs, semanticStatus, semanticReady, docUnitKey } from './semantic.js';
-import { TWIN_SEP, sentenceSpans, nameAsPrinted, sentenceKey, keyNumber, eachShingle, HEADING, addOriginal, withKjvView, storeBuilder as storeBuilderFor, packedKeys, originalDocs, citeIndex, citedIn, excerptToks } from './warm-read.js';
+import { TWIN_SEP, sentenceSpans, nameAsPrinted, sentenceKey, keyNumber, eachShingle, HEADING, addOriginal, withKjvView, storeBuilder as storeBuilderFor, unpackStore, packedKeys, originalDocs, citeIndex, citedIn, excerptToks } from './warm-read.js';
 import { kjvTwin, kjvTwinUrl, twinView, kjvReading, twinOnly, twinHolders, loadKjvTwin, kjvTwinReady, kjvTwinStatus, onKjvTwin, setKjvTwin, setKjvTwinSource } from './kjv-twin.js';
 import { searchWorker } from './worker-client.js';
-import { indexAssembler, indexJSONParts } from './index-transfer.js';
+import { indexAssembler, indexParts } from './index-transfer.js';
 import { inShares } from './shares.js';
 import { buildTitles, titleSteps, titleWords, nearWords } from './titles.js';
 import { lexiconSteps } from './lexicon.js';
@@ -421,18 +422,28 @@ function wordingsOf(/** @type {Uint32Array} */ t, /** @type {number|undefined} *
   return out.length ? out : [t];
 }
 
-/** @type {Map<string, string>|null} 'bookId:c:v' -> the verse's doc id in this index */ let VERSE_IDS = null;
-/** Every verse of this index by 'bookId:c:v', read once per index. @returns {Map<string, string>} */
+/** @typedef {{ get: (place: string) => string|undefined, has: (place: string) => boolean }} VerseIds  'bookId:c:v' -> the verse's doc id */
+/** @type {VerseIds|null} this index's */ let VERSE_IDS = null;
+/** Every verse of this index by its place, read once per index and held by chapters. @returns {VerseIds} */
 function verseIds() {
   if (!VERSE_IDS) {
-    VERSE_IDS = new Map();
+    /** @type {Map<string, string[]>} */ const chapters = new Map();
     const ids = msIndex._documentIds;
+    /** @type {any} */ let last = {};
+    /** @type {string[]} the last verse's chapter: they come a chapter at a time */ let ch = [];
     for (const [shortId, f] of msIndex._storedFields) {
       if (!f || f.kind !== 'verse') continue;
+      if (f.bookId !== last.bookId || f.chapterNum !== last.chapterNum) {
+        const key = (f.bookId === 'matthew-plain' ? 'matthew' : f.bookId) + ':' + f.chapterNum;
+        ch = chapters.get(key) || [];
+        chapters.set(key, ch);
+      }
+      last = f;
       // Matthew's plain chapter, not the Study Bible's restored text (both index it)
-      const key = (f.bookId === 'matthew-plain' ? 'matthew' : f.bookId) + ':' + f.chapterNum + ':' + f.verseNum;
-      if (f.bookId !== 'matthew' || !VERSE_IDS.has(key)) VERSE_IDS.set(key, ids.get(shortId));
+      if (f.bookId !== 'matthew' || !ch[f.verseNum]) ch[f.verseNum] = ids.get(shortId);
     }
+    const get = (/** @type {string} */ place) => { const at = place.lastIndexOf(':'); return (chapters.get(place.slice(0, at)) || [])[Number(place.slice(at + 1))]; };
+    VERSE_IDS = { get, has: (place) => !!get(place) };
   }
   return VERSE_IDS;
 }
@@ -446,7 +457,6 @@ function verseIds() {
 function refFacts() {
   if (!REF_FACTS || REF_FACTS.ms !== msIndex) REF_FACTS = { ms: msIndex, bible: new Map(), words: new Map() };
   const { bible, words } = REF_FACTS;
-  const verses = verseIds();
   const inVerses = (/** @type {string} */ w) => {
     const data = msIndex._index && msIndex._index.get(w);
     if (!data) return false;
@@ -468,7 +478,7 @@ function refFacts() {
     return t;
   };
   return {
-    hasVerse: (book, c, v) => verses.has(book + ':' + c + ':' + v),
+    hasVerse: (book, c, v) => verseIds().has(book + ':' + c + ':' + v),
     textsHold: termExists,
     bibleHolds: (w) => {
       let held = bible.get(w);
@@ -476,7 +486,7 @@ function refFacts() {
       return held;
     },
     verseWords: (book, c, v) => {
-      const id = verses.get(book + ':' + c + ':' + v);
+      const id = verseIds().get(book + ':' + c + ':' + v);
       return id ? wordsOf(id) : null;
     },
     // only the verses holding the run's rarest word can hold the run
@@ -734,13 +744,13 @@ function formMisspelt(/** @type {string[]} */ typed, /** @type {string|null} */ 
 /* EVERY TEXT'S TOKENS, AS NUMBERS (search200 B3, 2026-10-18). The phrase ranking read the typed words in a row
    in a text's tokens (kjvEncode with a possessive's "s" joined, text and title), kept in a cache of the texts it
    read: the 500 best-scored, so a run of common words in a long letter that 600 short texts outscored on its one
-   content word was never read. The store holds every text's tokens, each as its word's number, in one Uint32Array
+   content word was never read. The store holds every text's tokens, each as its word's number, in one array of numbers
    with each text's span (by its MiniSearch short id), read with the originals at idle a slice at a time; a run is
    then looked for in every text holding its rarest word (runHolders). A word with a possessive's "s" joined
    ("god's") is a number of its own, its word "gods" and its stem kept (STORE.base), so a quoted phrase reads it as
    the two words it was ("the name of the lord" holds in "the name of the Lord's house"). */
 /**
- * @typedef {{ms: any, words: string[], ids: Map<string, number>, base: Int32Array, toks: Uint32Array, from: Uint32Array, to: Uint32Array, sId: number}} TokenStore
+ * @typedef {{ms: any, words: string[], ids: Map<string, number>, base: Int32Array, toks: Uint16Array|Uint32Array, from: Uint32Array, to: Uint32Array, sId: number}} TokenStore
  */
 /** @type {TokenStore|null} */ let STORE = null;
 /** A store being filled for `ms`, its verses with the KJV wording read in use (warm-read.js storeBuilder). */
@@ -1487,13 +1497,13 @@ function warmOriginals() {
    docs map of its own stored fields. Anything else (no worker, a wording set directly, a worker that fails or has let
    the index go) reads them on the page as before. */
 /** @type {{ms: any, key: string}|null} the index in use, kept by the worker that built or restored it */ let WORKER_INDEX = null;
-/** The wording a warm read on the worker would be asked with now (readWarmOnWorker), named to a build-end or a
-    restore so the worker reads them at once (worker-ops.js warmAhead, W7c); undefined: none asked ahead. */
+/** The wording a warm read on the worker would be asked with now (readWarmOnWorker), or with the file still loading (a
+    restore comes that early), named to a build-end or a restore so the worker reads them at once (worker-ops.js
+    warmAhead, W7c); undefined: none asked ahead. */
 function warmHint() {
-  if (typeof document === 'undefined' || kjvTwinStatus() === 'loading') return undefined;   // the wording is not known yet
-  const twin = kjvTwin();
-  const url = twin ? kjvTwinUrl() : null;
-  if (twin && !url) return undefined;   // a wording set directly: the page reads them
+  if (typeof document === 'undefined') return undefined;
+  const url = kjvTwinUrl();
+  if (kjvTwin() && !url) return undefined;   // a wording set directly: the page reads them
   return { twin: url ? String(new URL(url, document.baseURI)) : null };
 }
 /** Read the originals and the store of `ms` on the worker; false: the page reads them. */
@@ -1512,14 +1522,11 @@ async function readWarmOnWorker(/** @type {any} */ ms) {
   /** @type {Keys|null} */ let O = null;
   /** @type {Keys|null} */ let S = null;
   /** @type {any} */ let store = null;
-  /** @type {string[]} */ const words = [];
-  /** @type {Map<string, number>} */ const ids = new Map();
   try {
     await w.request('warm', { key: k.key, twin: url ? String(new URL(url, document.baseURI)) : null }, (/** @type {any} */ m) => {
       if (m.part === 'originals') O = packedKeys(m.keys);
       else if (m.part === 'shingles') S = packedKeys(m.keys);
-      else if (m.part === 'words') { for (const key of m.keys) ids.set(key, ids.size); words.push(...m.words); }
-      else if (m.part === 'store') store = { words, ids, ...m.store };
+      else if (m.part === 'store') store = unpackStore(m.store);
       else if (m.part === 'excerpts' && msIndex === ms) {
         // the Answers excerpts, read there too (W7d): the cache of this index only, never over one read here
         for (const [id, pieces] of m.entries) if (!EXCERPT_CACHE.has(id)) EXCERPT_CACHE.set(id, pieces.map((/** @type {any} */ p) => excerptPiece(p.toks, p.src)));
@@ -1560,7 +1567,7 @@ function warmRead() {
 /** How much less of the query the cited letter may hold than its excerpt (an edge word cut). */
 const CITE_SLACK = 0.05;
 /** @type {Map<string, string[]>|null} an original's title (citeKey) -> its doc ids */ let CITED = null;
-/** @typedef {{toks: Set<string>, readonly lem: string[], src: string|null}} ExcerptPiece */
+/** @typedef {{readonly toks: Set<string>, readonly lem: string[], src: string|null}} ExcerptPiece */
 /** @type {Map<string, ExcerptPiece[]>} Answers doc id -> its excerpts */
 const EXCERPT_CACHE = new Map();
 /** An Answers topic's excerpts (each with its words and the original it cites), read once a session. */
@@ -1569,16 +1576,18 @@ function excerpts(/** @type {string} */ id, /** @type {string} */ text) {
   if (!pieces) {
     try { originals(); } catch { /* no citations: coverage still reads the excerpts */ }
     const cite = ORIGINAL_DOCS ? citedId : null;
-    pieces = text.split('✦').map((p) => { const x = excerptToks(p, cite); return excerptPiece(x.toks, x.src); });
+    pieces = text.split('✦').map((p) => { const x = excerptToks(p, cite); return excerptPiece(x.toks.join(' '), x.src); });
     EXCERPT_CACHE.set(id, pieces);
   }
   return pieces;
 }
-/** An excerpt read: its words once each, and its lemmas in order, made when first asked for (only the cited ones'
-    are, by bestWindow: W7d); `toks` its tokens in order, `src` the original it cites. */
-function excerptPiece(/** @type {string[]} */ toks, /** @type {string|null} */ src) {
+/** An excerpt read: its words once each, and its lemmas in order, both made when first asked for (the lemmas of the
+    cited ones only, by bestWindow: W7d); `text` its tokens in order, a space between, `src` the original it cites. */
+function excerptPiece(/** @type {string} */ text, /** @type {string|null} */ src) {
+  /** @type {Set<string>|null} */ let set = null;
   /** @type {string[]|null} */ let lem = null;
-  return { toks: new Set(toks), get lem() { return lem || (lem = toks.map(lemma)); }, src };
+  const toks = () => (text ? text.split(' ') : []);
+  return { get toks() { return set || (set = new Set(toks())); }, get lem() { return lem || (lem = toks().map(lemma)); }, src };
 }
 /** The original an excerpt's citation names, or null. */
 function citedId(/** @type {string} */ piece) {
@@ -1597,12 +1606,14 @@ function citedId(/** @type {string} */ piece) {
  * @returns {number}
  */
 function excerptCover(id, text, hits) {
+  const most = popcount(hits.reduce((all, [bits]) => all | bits, 0));
+  if (most < 2) return most;   // one word needs no excerpt to hold it with another
   let best = 0;
   for (const p of excerpts(id, text)) {
     let mask = 0;
     for (const [bits, terms] of hits) if (terms.some((t) => p.toks.has(t))) mask |= bits;
-    const c = popcount(mask);
-    if (c > best) best = c;
+    best = Math.max(best, popcount(mask));
+    if (best === most) break;
   }
   return best;
 }
@@ -2280,8 +2291,11 @@ async function restoreIndex(/** @type {string} */ sig) {
       if (!r.miss && asm.ms) return { ms: asm.ms, where: 'worker', key };
     } catch { /* the page reads it */ }
   }
-  const json = await loadCached(sig);
-  return json ? { ms: MiniSearch.loadJSON(json, buildMiniSearchOptions()), where: 'page' } : null;
+  const bytes = await loadKept(KEPT_INDEX, sig);
+  if (!bytes) return null;
+  const asm = indexAssembler(MiniSearch, buildMiniSearchOptions());
+  for (const m of messagesIn(bytes)) asm.take(m);
+  return { ms: asm.ms, where: 'page' };
 }
 
 /* A COLD BUILD RUNS ON THE SEARCH WORKER (search200 h8, 2026-11-04). On the page a cold build was the reader's
@@ -2289,7 +2303,7 @@ async function restoreIndex(/** @type {string} */ sig) {
    page's idle turns so a page turn is never behind them. The worker does them at its own full speed, beside the page:
    the page collects the docs (buildDocs, it holds the corpora), sends them a part at a time, and assembles the index
    from the parts the worker posts back as a restore's (index-transfer.js), each a short task. The worker writes the
-   warm cache itself, so the page never serializes the 21 MB either. Where there is no worker, or it fails part way,
+   warm cache itself, so the page never writes it either. Where there is no worker, or it fails part way,
    the page builds as before. */
 const BUILD_PART_DOCS = 1000;
 /** Names an index built or restored on the worker (buildOnWorker, restoreIndex). */
@@ -2325,7 +2339,7 @@ async function build(options) {
   const code = editionAsked(options) || 'nkjv';
   const sig = dataSignature(code);
 
-  // Warm cache: restore the serialized index (~0.3s) instead of rebuilding (~10s), unless rebuild() asked.
+  // Warm cache: restore the kept index (~0.3s) instead of rebuilding (~10s), unless rebuild() asked.
   const cold = coldNext;
   coldNext = false;
   if (!cold) {
@@ -2393,9 +2407,8 @@ async function build(options) {
   // Persist for next session (fire-and-forget) once the reader is not waiting on it:
   // serializing the index is one long task (1.7 s on a slow phone), and it ran the
   // moment the build finished, so the first search froze behind it (UI audit
-  // 2026-09-27). It is written a slice at a time now (indexJSONParts, measure:s22 2026-10-29).
-  const live = () => msIndex === ms;
-  onIdle(() => { indexJSONParts(ms, { live, sliceMs: SLICE_MS, turn: yieldToPage }).then((parts) => (parts ? saveCached(builtSig, parts) : false)).catch(() => {}); }, { timeout: 15000, fallbackDelay: 3000 });
+  // 2026-09-27). It is written in shares of the page's frames now (cache.js saveKept).
+  onIdle(() => { void saveKept(KEPT_INDEX, builtSig, indexParts(ms), () => msIndex === ms); }, { timeout: 15000, fallbackDelay: 3000 });
 }
 
 /* EVERY TEXT, FOR THE READER'S EDITION, BEFORE THE INDEX IS BUILT (sweep W2, 2026-10-13). buildDocs
@@ -3185,8 +3198,25 @@ function notesStats() {
   return NOTES ? { docs: NOTES.size, buildMs: NOTES.buildMs } : null;
 }
 
-/** The names suggest.js offers, and what they were read from. @type {{ ms: any, worth: number, names: ReturnType<typeof suggestNames> } | null} */
+/** The names suggest.js offers, and what they were read from. @type {{ ms: any, worth: number, names: import('./suggest.js').Names } | null} */
 let NAMES = null;
+/** @type {{ ms: any, done: Promise<object|null> } | null} their reading under way */ let NAMING = null;
+const knownBy = () => worthOf('john', 3, 16);   // 0 until its file is read: no verse is offered by its words before that
+/** Resolves to the names of the index in use, once `suggest` offers them (null: none yet). They are read when the box
+ *  asks, in shares of the page's frames and after what a first search waits for: in one piece, as the box first drew with
+ *  the index in, they kept the first results 0.6 s on a slow phone (12-23). @returns {Promise<object|null>} */
+function whenNamed() {
+  const ms = ready ? msIndex : null;
+  if (!ms || (NAMES && NAMES.ms === ms && NAMES.worth === knownBy())) return Promise.resolve(NAMES && NAMES.names);
+  if (!NAMING || NAMING.ms !== ms) {
+    const done = warmOriginals().then(worthReady).then(() => inShares(nameSteps(ms), () => msIndex === ms))
+      .then((names) => { if (names) NAMES = { ms, worth: knownBy(), names }; })
+      .catch(() => {})
+      .then(() => { if (NAMING && NAMING.ms === ms) NAMING = null; return NAMES && NAMES.names; });
+    NAMING = { ms, done };
+  }
+  return NAMING.done;
+}
 /**
  * What the box offers for the letters typed so far: a command after a "/", else the thing itself (search/suggest.js).
  * @param {string} query
@@ -3199,9 +3229,8 @@ function suggest(query, options) {
     return searchData().COMMANDS.flatMap((c) => { const key = c.keys.find((/** @type {string} */ k) => k.startsWith(q)); return key ? [{ kind: 'command', label: c.label, query: key, hint: 'Command' }] : []; });
   }
   const ms = ready ? msIndex : null;
-  const worth = worthOf('john', 3, 16);   // 0 until its file is read: no verse is offered by its words before that
-  if (ms && (!NAMES || NAMES.ms !== ms || NAMES.worth !== worth)) NAMES = { ms, worth, names: suggestNames(ms) };
-  return offered(q, { ms, names: ms && NAMES ? NAMES.names : null, ...options });
+  if (ms && typeof document === 'undefined' && !(NAMES && NAMES.ms === ms && NAMES.worth === knownBy())) NAMES = { ms, worth: knownBy(), names: suggestNames(ms) };
+  return offered(q, { ms, names: ms && NAMES && NAMES.ms === ms ? NAMES.names : null, ...options });
 }
 
 /** Drop the in-memory index and the warm cache, and build again for the active (or given) translation. */
@@ -3269,6 +3298,7 @@ export const VotSearchMini = {
   nearest,
   knows,
   suggest,
+  whenNamed,
   snippet,
   snippetAt,
   // one place for a card's quote and its landing (2026-12-23)

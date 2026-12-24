@@ -1,13 +1,12 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   search/cache.js — MiniSearch warm-index cache (IndexedDB)
+   search/cache.js — what search keeps between opens (the Cache API)
    ═══════════════════════════════════════════════════════════════════════
-   MEASURED (real corpus, 31,832 docs): a fresh build is ~10s (MiniSearch's
-   addAll over ~1M tokens from the long VOT letter bodies — buildDocs itself is
-   ~55ms), but JSON.stringify is ~0.5s and MiniSearch.loadJSON restores the whole
-   index in ~0.3s. So the index is built ONCE (behind the progress bar), cached as
-   one ~21 MB JSON blob, and warm-opened in ~0.3s every time after — a 30× win.
-   Far simpler than the Classic engine's FlexSearch export/import callback dance:
-   one key, one blob, restore via the static MiniSearch.loadJSON.
+   A fresh index of the library's 33,104 texts is ~10 s of MiniSearch inserts,
+   so it is built ONCE (behind the progress bar) and kept, and every open after
+   takes it in within a second. Beside it lies what the search worker reads of
+   those texts for a first search (warm-read.js): 0.6 s of a desktop's time and
+   seconds of a phone's, spent at every open until 12-23. Both are kept as the
+   messages the worker hands the page (bytes.js), so an open computes neither.
 
    Invalidation: a structural signature (corpus array lengths + book/chapter
    counts) busts the cache on any add/remove. MS_INDEX_VERSION busts it on a
@@ -20,9 +19,12 @@
    Classic engine's assets/search.js; it moved here 2026-07-02 with the
    Classic retirement.)
 
-   NOTE (verify gotcha): to test a fresh build in preview you must wipe this DB
-   too — indexedDB.deleteDatabase('vot-minisearch-cache') — or it warm-restores.
+   NOTE (verify gotcha): to test a fresh build in preview you must wipe this
+   too — caches.delete('vot-search-index') — or it warm-restores.
    ═══════════════════════════════════════════════════════════════════════ */
+
+import { bytesOf } from './bytes.js';
+import { inShares } from './shares.js';
 
 const DB_NAME = 'vot-minisearch-cache';     // retired 2026-10-11 (below): only reclaimed now
 
@@ -81,7 +83,7 @@ function baseFlag(translation) {
    previous library's files, and right after a deploy the network can hand this page the next build's.
    The service worker marks every corpus file it serves from another build: the file runs one more
    line, pushing its path onto window.__votOtherCorpus (service-worker.js otherBuildCopy). An index
-   built from one carries the count in its signature and is never kept (saveCached), so no later
+   built from one carries the count in its signature and is never kept (saveKept), so no later
    session searches that wording under this build's name, and the whole index already kept survives.
    Nothing marked: the signature is unchanged, so no client rebuilds for this. */
 const OTHER_BUILD = '|ob:';
@@ -135,17 +137,20 @@ function baseSignature(translation) {
    WebView destroyed three times ("Unknown corruption", stores/idb-chunks.js
    header), and the biggest write the app made. CacheStorage is a separate
    backend: whatever happens to it costs one ~10 s rebuild, never the library.
-   One entry, the signature in a header. No Cache API (a non-secure origin, an
+   An entry's signature is in a header. No Cache API (a non-secure origin, an
    old engine) means no warm cache: search builds the index each session.
    app.jsx deletes the retired database once, where it still exists. */
 
-/** The CacheStorage cache holding the warm index. */
+/** The CacheStorage cache holding them. */
 export const SEARCH_CACHE_NAME = 'vot-search-index';
 /** The retired IndexedDB database the index used to live in (app.jsx reclaims it). */
 export const LEGACY_SEARCH_DB = DB_NAME;
-/** The entry's key: a same-origin URL nothing ever fetches. */
-const ENTRY_URL = '/__vot/search-index';
+/** What is kept, one entry each, by its key: a same-origin URL nothing ever fetches. */
+export const KEPT_INDEX = '/__vot/search-index';
+export const KEPT_READ = '/__vot/search-read';
 const SIG_HEADER = 'x-vot-index-sig';
+/** The form it is kept in: an index an older build kept as JSON is none here, and the next build of it takes its place. */
+const KEPT_TYPE = 'application/octet-stream';
 
 /** @returns {Promise<Cache | null>} */
 async function openCache() {
@@ -155,69 +160,46 @@ async function openCache() {
 }
 
 /**
- * Return the cached serialized index IFF its signature matches, else null.
+ * What is kept under `what` IFF its signature matches, else null: its messages' records (bytes.js messagesIn).
+ * @param {string} what  KEPT_INDEX or KEPT_READ
  * @param {string} sig
- * @returns {Promise<string|null>}
+ * @returns {Promise<ArrayBuffer|null>}
  */
-export async function loadCached(sig) {
+export async function loadKept(what, sig) {
   try {
     const cache = await openCache();
-    if (!cache) return null;
-    const res = await cache.match(ENTRY_URL);
-    if (!res || res.headers.get(SIG_HEADER) !== sig) return null;
-    const json = await res.text();
-    return json || null;
+    const res = cache && await cache.match(what);
+    if (!res || res.headers.get(SIG_HEADER) !== sig || res.headers.get('content-type') !== KEPT_TYPE) return null;
+    return await res.arrayBuffer();
   } catch {
-    return null; // unavailable / blocked — fall back to a fresh build
+    return null; // unavailable / blocked — it is made again
   }
-}
-
-/** Parts as a body the cache reads a part a turn (one 21 MB Response held the S22 152 ms, measure:s22 2026-10-29). */
-function streamOf(/** @type {string[]} */ parts) {
-  if (typeof ReadableStream !== 'function' || typeof TextEncoder !== 'function') return null;
-  const enc = new TextEncoder();
-  let k = 0;
-  return new ReadableStream({
-    async pull(c) {
-      if (k >= parts.length) { c.close(); return; }
-      if (k) await new Promise((r) => setTimeout(r, 0));
-      c.enqueue(enc.encode(parts[k++]));
-    },
-  });
 }
 
 /**
- * Persist the serialized index under the current signature (single entry).
+ * Keep messages under `what` and their signature, in place of what was there. On the page they are written in shares of
+ * its frames (shares.js).
+ * @param {string} what  KEPT_INDEX or KEPT_READ
  * @param {string} sig
- * @param {string|string[]} json  the JSON, or its parts in order (engine.js indexJSONParts), streamed in
+ * @param {Iterable<any>} messages
+ * @param {() => boolean} [live]  false: nobody wants them any more, and nothing is kept
  * @returns {Promise<boolean>}
  */
-export async function saveCached(sig, json) {
-  if (sig.indexOf(OTHER_BUILD) >= 0) return false;   // built from another build's corpus: this session's alone
+export async function saveKept(what, sig, messages, live) {
+  if (sig.indexOf(OTHER_BUILD) >= 0) return false;   // made from another build's corpus: this session's alone
   if (await heldForRoom(Date.now())) return false;   // lw-engine-17: it gave its room to a reader's save
   try {
     const cache = await openCache();
-    if (!cache) return false;
-    const headers = { 'content-type': 'application/json', [SIG_HEADER]: sig };
-    if (typeof json === 'string') {
-      await cache.put(ENTRY_URL, new Response(json, { headers }));
-      return true;
-    }
-    const stream = streamOf(json);
-    try {
-      if (!stream) throw new Error('no streams');
-      await cache.put(ENTRY_URL, new Response(stream, { headers }));
-    } catch {
-      // an engine that will not store a streamed body stores the same JSON at once, as before
-      await cache.put(ENTRY_URL, new Response(json.join(''), { headers }));
-    }
+    const bytes = cache && await inShares(bytesOf(messages), live);
+    if (!cache || !bytes) return false;
+    await cache.put(what, new Response(/** @type {any} */ (bytes), { headers: { 'content-type': KEPT_TYPE, [SIG_HEADER]: sig } }));
     return true;
   } catch {
-    return false; // quota / unavailable — search still works, just rebuilds next time
+    return false; // quota / unavailable — search still works, just makes them again next time
   }
 }
 
-/* lw-engine-17: on a full phone the warm index (~21 MB) gives way to the reader's words. It comes back from the
+/* lw-engine-17: on a full phone what is kept (~32 MB) gives way to the reader's words. It comes back from the
    app's own corpus with no network (one ~10 s build behind search's progress bar), so it goes without a word, and
    a marker keeps the rebuilt one from taking the room back for a day. */
 const HELD_URL = '/__vot/search-index-held';
@@ -225,14 +207,14 @@ const HELD_HEADER = 'x-vot-held-at';
 export const HOLD_INDEX_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Drop the warm index to free its room for a reader's save; the next search rebuilds it (offline) and does not store
- * it again for HOLD_INDEX_MS. @returns {Promise<boolean>} true when there was an index to drop
+ * Drop what is kept to free its room for a reader's save; the next search makes it again (offline) and does not keep
+ * it for HOLD_INDEX_MS. @returns {Promise<boolean>} true when there was something to drop
  */
 export async function dropForRoom(now = Date.now()) {
   try {
     const cache = await openCache();
     if (!cache) return false;
-    const had = await cache.delete(ENTRY_URL);
+    const had = (await Promise.all([cache.delete(KEPT_INDEX), cache.delete(KEPT_READ)])).some(Boolean);
     try { await cache.put(HELD_URL, new Response('', { headers: { [HELD_HEADER]: String(now) } })); } catch { /* the room was the point */ }
     return had;
   } catch {

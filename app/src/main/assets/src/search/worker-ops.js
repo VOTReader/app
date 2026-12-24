@@ -2,16 +2,15 @@
    search/worker-ops.js — what the search worker does (sr9, 2026-10-14)
    ═══════════════════════════════════════════════════════════════════════
    Two jobs that held the page's thread for a long task each, off it:
-   - restore: read the warm index from the Cache API, parse it, and post it in
-     parts (index-transfer.js); the page assembles it part by part.
+   - restore: read the warm index from the Cache API, where it is kept as the
+     parts it is posted in (index-transfer.js); the page assembles it part by part.
    - meaning: load the on-device model and the passage vectors (semantic.js),
      embed a query and score it against every passage; the page gets the best
      documents by unitKey, each with its passages' scores.
    - build (search200 h8, 2026-11-04): a cold build, the page's ~10 s of
      MiniSearch inserts, off it. The page sends the docs it collected a part at
-     a time (build-add), then build-end posts the index in parts of its own maps
-     (postIndex) and writes it to the warm cache here, where the 21 MB of
-     JSON holds no page.
+     a time (build-add), then build-end posts the index in parts (indexParts)
+     and writes them to the warm cache here, where they hold no page.
    - warm (search200 h8 round 2): the originals' keys and the token store the
      first search waits for (warm-read.js), read here from the index this
      worker just built or restored, which it keeps until then (`key`, the
@@ -19,7 +18,8 @@
      A build-end or restore that names the wording (`warm`, W7c) starts that
      read at once, while the page takes the index in, and a build's warm-cache
      write waits for it to be asked for (or SAVE_LATE_MS). The Answers
-     excerpts come with it, after the store (`excerpts` parts, W7d).
+     excerpts come with it, after the store (`excerpts` parts, W7d). It is kept
+     beside the index (12-23), so later opens of the same build read nothing.
    - let-go: the page will not ask for the kept index's warm read; it is let go (and a waiting warm-cache write runs).
    Every request is answered by one message with `done: true` (and `error` when
    it failed); a restore posts its parts before that, a meaning-start `alive`
@@ -28,48 +28,79 @@
 
 import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';
-import { loadCached, saveCached } from './cache.js';
-import { postIndex, liveIndex } from './index-transfer.js';
+import { loadKept, saveKept, KEPT_INDEX, KEPT_READ } from './cache.js';
+import { messagesIn } from './bytes.js';
+import { indexParts } from './index-transfer.js';
 import { configureSemantic, startSemantic, semanticStatus, semanticKeys } from './semantic.js';
-import { readWarm, readExcerpts, packKeys } from './warm-read.js';
+import { readWarm, readExcerpts, packKeys, packStore } from './warm-read.js';
 import { parseKjvTwin, twinView } from './kjv-twin.js';
 
-/** The index last built or restored here, kept for its warm read: what of it warm-read.js reads, under the page's key. */
-/** @type {{key: string, ms: any, warm?: Promise<any>, save?: () => Promise<void>}|null} */ let kept = null;
+/** The warm read of an index with the wording from `url` (null: none), as the messages that answer 'warm'; `kept`: an
+    earlier open's. @typedef {{ url: string|null, parts: any[], readMs: number, excerptsMs: number, kept?: boolean }} Read */
+/** The index last built or restored here, held for its warm read: what of it warm-read.js reads (`ms`), under the page's
+    key; `sig` names it in the warm cache (null: it is not kept there). */
+/** @type {{key: string, sig: string|null, ms: () => any, warm?: Promise<Read>, save?: () => Promise<void>}|null} */ let kept = null;
 /** The KJV wording, by the file it was read from: a page reads one file a session. */
 /** @type {{url: string, twin: any}|null} */ let twinRead = null;
-/** Words per part of the token store. */
-const WARM_PART = 8000;
 /** Answers topics per part of their excerpts (a topic is up to 127,000 characters). */
-const EXCERPT_PART = 5;
+const EXCERPT_PART = 20;
 /* THE WARM READ STARTS WITH THE INDEX (search200 W7c, 2026-12-03). The page asked for it once it had taken the index
    in and swapped it: 1.3 s at 4x CPU after a cold build, with this worker idle, and then waited ~1.4 s (desktop) for
    the read itself; a first search waits for both. A build-end or restore naming the wording the page will ask with
    (`warm.twin`, its file or null) reads it here at once; 'warm' takes that read when the wording is the same, else
-   reads as before. A build's warm-cache write (21 MB of JSON, one block) waits until the read is asked for, so it is
-   never ahead of it, or SAVE_LATE_MS when the page reads them itself. */
+   reads as before. A build's warm-cache write waits until the read is asked for, so it is never ahead of it, or
+   SAVE_LATE_MS when the page reads them itself. */
 const SAVE_LATE_MS = 3000;
-/** The warm read of `ms` with the wording from `url` (absolute, or null: none). */
-async function warmOf(/** @type {any} */ ms, /** @type {string|null} */ url) {
+/* ...AND IS KEPT BESIDE IT (12-23). The same texts, wording and code give the same read, and every open made it again:
+   0.6 s here on a desktop and seconds on a phone, with a first search waiting. The first open of a build keeps it under
+   its name, the index's signature and what else made it: this worker's code and the wording's file, whose hash
+   tools/stamp-worker.mjs writes into the bundle, so a build that reads otherwise never finds an older one's. */
+const MADE_BY = '@@made-by@@';
+const readName = (/** @type {string} */ sig, /** @type {string|null} */ url) => sig + '|read:' + MADE_BY + (url ? '+kjv' : '');
+const readBytes = (/** @type {string} */ sig, /** @type {string|null} */ url) => loadKept(KEPT_READ, readName(sig, url));
+/** The read an earlier open kept, of its bytes (readBytes), or null. @returns {Promise<Read|null>} */
+async function keptRead(/** @type {string|null} */ url, /** @type {Promise<ArrayBuffer|null>|null} */ bytes) {
+  const b = await bytes;
+  try { return b && { url, parts: [...messagesIn(b)], readMs: 0, excerptsMs: 0, kept: true }; } catch { return null; }
+}
+/** The warm read of `k`'s index with the wording from `url` (absolute, or null: none). @returns {Promise<Read>} */
+async function warmOf(/** @type {{ms: () => any}} */ k, /** @type {string|null} */ url) {
   const twin = url ? await twinFrom(url) : null;
+  const ms = k.ms();
   const t = clock();
   const r = readWarm(ms, twin ? twinView(twin, ms) : null);
   const readMs = clock() - t;
   // the Answers excerpts after them (W7d): ~1 s of a first search's ranking at 4x CPU when the page reads them
   const X = readExcerpts(ms, r.D);
-  return { url, O: r.O, S: r.S, store: r.store, X, readMs, excerptsMs: clock() - t - readMs };
+  const excerptsMs = clock() - t - readMs;
+  return { url, parts: [...readParts(r, X)], readMs, excerptsMs };
 }
-/** Start the warm read of the kept index when the page named its wording; errors wait for 'warm' to see them. */
-function warmAhead(/** @type {any} */ k, /** @type {any} */ hint) {
+/** What the page is sent of a warm read (engine.js readWarmOnWorker takes it in). */
+function* readParts(/** @type {ReturnType<typeof readWarm>} */ { O, S, store }, /** @type {ReturnType<typeof readExcerpts>} */ X) {
+  yield { part: 'originals', keys: packKeys(O) };
+  yield { part: 'shingles', keys: packKeys(S) };
+  yield { part: 'store', store: packStore(store) };
+  // an excerpt's words as one text, which the page takes apart when a search asks for that excerpt
+  const topics = [...X].map(([id, pieces]) => [id, pieces.map((p) => ({ toks: p.toks.join(' '), src: p.src }))]);
+  for (let i = 0; i < topics.length; i += EXCERPT_PART) yield { part: 'excerpts', entries: topics.slice(i, i + EXCERPT_PART) };
+}
+/** Start the warm read of the held index when the page named its wording: the one an earlier open kept (`bytes`), or a
+    new one; errors wait for 'warm' to see them. */
+function warmAhead(/** @type {NonNullable<typeof kept>} */ k, /** @type {any} */ hint, /** @type {Promise<ArrayBuffer|null>|null} */ bytes = null) {
   if (!hint || typeof hint !== 'object') return;
-  k.warm = warmOf(k.ms, hint.twin || null);
+  const url = hint.twin || null;
+  k.warm = keptRead(url, bytes).then((r) => r || warmOf(k, url));
   k.warm.catch(() => {});
 }
-/** An object keyed by numbers as a Map, in its keys' order (MiniSearch's objectToNumericMap, as the page's index has it). */
-function numericMap(/** @type {Record<string, any>} */ obj) {
-  const m = new Map();
-  for (const k of Object.keys(obj)) m.set(parseInt(k, 10), obj[k]);
-  return m;
+/** A kept index as far as its warm read asks of it: its texts and their names. */
+function textsOf(/** @type {ArrayBuffer} */ bytes) {
+  /** @type {any} */ const ms = { _documentIds: new Map(), _storedFields: new Map() };
+  for (const { head, part, entries } of messagesIn(bytes)) {
+    if (head) { ms._nextId = head.nextId; ms._fieldIds = head.fieldIds; }
+    const to = ms['_' + part];
+    if (to) for (const [k, v] of entries) to.set(k, v);
+  }
+  return ms;
 }
 /** The KJV wording read from `url` (absolute), parsed as kjv-twin.js parses it on the page. */
 async function twinFrom(/** @type {string} */ url) {
@@ -98,13 +129,14 @@ export async function handleWorkerMessage(data, post) {
   try {
     if (op === 'hello') return reply({ done: true });
     if (op === 'restore') {
-      const json = await loadCached(data.sig);
-      if (!json) return reply({ done: true, miss: true });
-      const js = JSON.parse(json);
-      postIndex(js, reply);
+      // its warm read asked for beside it, and unpacked once the index is on its way
+      const read = data.warm ? readBytes(data.sig, data.warm.twin || null) : null;
+      const bytes = await loadKept(KEPT_INDEX, data.sig);
+      if (!bytes) return reply({ done: true, miss: true });
+      for (const m of messagesIn(bytes)) reply(m);
       if (data.key) {
-        kept = { key: data.key, ms: { _storedFields: numericMap(js.storedFields), _documentIds: numericMap(js.documentIds), _nextId: js.nextId, _fieldIds: js.fieldIds } };
-        warmAhead(kept, data.warm);
+        kept = { key: data.key, sig: data.sig, ms: () => textsOf(bytes) };
+        warmAhead(kept, data.warm, read);
       }
       return reply({ done: true });
     }
@@ -121,16 +153,16 @@ export async function handleWorkerMessage(data, post) {
       const b = builds.get(data.key);
       builds.delete(data.key);
       if (!b) return reply({ done: true, error: 'search worker: no build ' + data.key });
-      postIndex(liveIndex(b.ms), reply);
-      /** @type {any} */ const k = { key: data.key, ms: b.ms };
+      for (const m of indexParts(b.ms)) reply(m);
+      // the warm cache for the next session, from here: the page never writes the index (`save` is its signature)
+      const sig = data.save || null;
+      /** @type {NonNullable<typeof kept>} */ const k = { key: data.key, sig, ms: () => b.ms };
       kept = k;
       reply({ done: true, insertMs: Math.round(b.addMs), docCount: b.ms.documentCount });
-      // the warm cache for the next session, from here: the page never holds the JSON (`save` is its signature)
-      const sig = data.save;
-      if (!sig) { warmAhead(k, data.warm); return undefined; }
-      let saved = false;
-      const save = async () => { if (saved) return; saved = true; await saveCached(sig, JSON.stringify(b.ms)); };
       warmAhead(k, data.warm);
+      if (!sig) return undefined;
+      let saved = false;
+      const save = async () => { if (saved) return; saved = true; await saveKept(KEPT_INDEX, sig, indexParts(b.ms)); };
       if (!k.warm) return save();
       k.save = save;
       await k.warm.catch(() => {});
@@ -154,19 +186,12 @@ export async function handleWorkerMessage(data, post) {
       const url = data.twin || null;
       let r = k.warm ? await k.warm.catch(() => null) : null;
       const ahead = !!r && r.url === url;
-      if (!ahead) r = await warmOf(k.ms, url);
-      const { O, S, store } = r;
-      reply({ part: 'originals', keys: packKeys(O) });
-      reply({ part: 'shingles', keys: packKeys(S) });
-      const { ms: _ms, words, ids, ...rest } = store;
-      const keys = [...ids.keys()];   // a word's number is its place here
-      for (let i = 0; i < words.length; i += WARM_PART) reply({ part: 'words', keys: keys.slice(i, i + WARM_PART), words: words.slice(i, i + WARM_PART) });
-      reply({ part: 'store', store: rest });
-      let topics = [];
-      for (const e of r.X) { topics.push(e); if (topics.length >= EXCERPT_PART) { reply({ part: 'excerpts', entries: topics }); topics = []; } }
-      if (topics.length) reply({ part: 'excerpts', entries: topics });
-      reply({ done: true, readMs: Math.round(r.readMs), excerptsMs: Math.round(r.excerptsMs), ahead });
+      if (!r || !ahead) r = (k.sig && await keptRead(url, readBytes(k.sig, url))) || await warmOf(k, url);
+      const { parts, readMs, excerptsMs } = r;
+      for (const m of parts) reply(m);
+      reply({ done: true, readMs: Math.round(readMs), excerptsMs: Math.round(excerptsMs), ahead, kept: !!r.kept });
       if (k.save) await k.save();
+      if (k.sig && !r.kept) await saveKept(KEPT_READ, readName(k.sig, url), parts);
       return undefined;
     }
     if (op === 'meaning-start') {

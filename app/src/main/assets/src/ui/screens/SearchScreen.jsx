@@ -295,6 +295,17 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const [activeSug, setActiveSug] = React.useState(-1);
   React.useEffect(() => { setActiveSug(-1); }, [query]);
   const places = React.useMemo(() => SEARCH_PLACES.filter((p) => p.go !== 'history' || settings.historyEnabled !== false), [settings.historyEnabled]);
+  /* The names come a moment after the index (engine.js whenNamed), asked for once nothing is being searched, and the
+     list is made again with them. */
+  const [names, setNames] = React.useState(/** @type {object|null} */ (null));
+  const asking = !buildInfo.ready || state.phase === 'searching';
+  React.useEffect(() => {
+    const E = pickEngine();
+    if (asking || !E || typeof E.whenNamed !== 'function') return undefined;
+    let on = true;
+    E.whenNamed().then((/** @type {object|null} */ n) => { if (on) setNames(n); });
+    return () => { on = false; };
+  }, [asking]);
   const suggestions = React.useMemo(() => {
     const E = pickEngine();
     if (!qTrim || qTrim.length > SUGGEST_UP_TO || !E) return [];
@@ -303,13 +314,24 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     const same = (/** @type {any} */ s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
     const list = E.suggest(qTrim, { places, seen: (/** @type {any} */ d) => (seenOf(seen, d) || { n: 0 }).n, where: collectionName }).filter((/** @type {any} */ s) => same(s.query) !== same(qTrim));
     return qTrim[0] === '/' ? slashListing(list, qTrim) : list;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the names are the index's.
-  }, [qTrim, places, seen, buildInfo.ready]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready, names: what E.suggest offers is the index's.
+  }, [qTrim, places, seen, buildInfo.ready, names]);
   const suggestOpen = suggestions.length > 0 && closedFor !== query;
   const closeSuggest = () => { setActiveSug(-1); setClosedFor(query); };
   useImeHideBlur(inputRef, closeSuggest);
 
   const searchedWith = { translation: settings.translation || 'nkjv', useStopWords: settings.searchUseStopWords !== false, synonyms: settings.searchSynonyms !== false, corpus: 'all', allWords: true, asTyped: typed };
+
+  /* A SEARCH THAT WAITS FOR THE INDEX GOES ON WHEN IT COMES (12-23). The engine holds it (search-6, below); the screen
+     dropped it as the index came in and began again after the typing's pause, so every first search was 140 ms later
+     than it had to be. One that had ended before (an error, an index dropped and built again) is run again. */
+  const [again, setAgain] = React.useState(0);
+  const wasReady = React.useRef(buildInfo.ready);
+  React.useEffect(() => {
+    if (buildInfo.ready && !wasReady.current && state.phase === 'done') setAgain((n) => n + 1);
+    wasReady.current = buildInfo.ready;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- state.phase: read as the index comes.
+  }, [buildInfo.ready]);
 
   // Run search with debounce — one box, one index, everything included.
   React.useEffect(() => {
@@ -399,7 +421,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       if (restRef.current) clearTimeout(restRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- memo names the query and every setting a search is run with.
-  }, [memo, buildInfo.ready]);
+  }, [memo, again]);
 
   /* AN UPDATE'S RELOAD WAITS FOR THE KEYS TO REST (2026-12-22): a word half typed went with the page. Only while keys
      come (utils/update-hold.js); the search itself comes back after the reload (use-search.js). */

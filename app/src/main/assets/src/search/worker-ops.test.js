@@ -5,6 +5,7 @@ import { handleWorkerMessage } from './worker-ops.js';
 import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';
 import { indexAssembler } from './index-transfer.js';
+import { messagesIn } from './bytes.js';
 import { configureSemantic, resetSemantic } from './semantic.js';
 
 afterEach(() => {
@@ -60,7 +61,9 @@ describe('build', () => {
       expect(put).toHaveBeenCalledTimes(1);
       const [, res] = /** @type {any} */ (put.mock.calls[0]);
       expect(res.headers.get('x-vot-index-sig')).toBe('sig-1');
-      expect(await res.text()).toBe(JSON.stringify(page));
+      const kept = indexAssembler(MiniSearch, OPTIONS);
+      for (const m of messagesIn(await res.arrayBuffer())) kept.take(m);
+      expect(JSON.stringify(kept.ms)).toBe(JSON.stringify(ms));
       // the build is gone once ended
       const again = /** @type {any[]} */ ([]);
       await handleWorkerMessage({ id: 10, op: 'build-end', key: 'k' }, (m) => again.push(m));

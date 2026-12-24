@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
-import { dataSignature, loadCached, saveCached, clearCached, dropForRoom, HOLD_INDEX_MS, SEARCH_CACHE_NAME, LEGACY_SEARCH_DB, MS_INDEX_VERSION, CORPUS_CONTENT_VERSION } from './cache.js';
+import { dataSignature, loadKept, saveKept, KEPT_INDEX, KEPT_READ, clearCached, dropForRoom, HOLD_INDEX_MS, SEARCH_CACHE_NAME, LEGACY_SEARCH_DB, MS_INDEX_VERSION, CORPUS_CONTENT_VERSION } from './cache.js';
+import { messagesIn } from './bytes.js';
+import { memoryCaches } from './caches.fixture.js';
+
+/** What is kept under a signature, read back; null when nothing is. */
+const kept = async (sig, what = KEPT_INDEX) => { const b = await loadKept(what, sig); return b && [...messagesIn(b)]; };
 
 describe('cache signature', () => {
   beforeEach(() => { for (const k of ['BOOKS', 'MATTHEW', 'LETTERS_V1', 'WTLB_ONE']) delete globalThis[k]; });
@@ -92,22 +97,6 @@ describe('cache signature', () => {
   });
 });
 
-/** CacheStorage in memory: the browser's Cache API shape the module uses. */
-function memoryCaches() {
-  const stores = new Map();
-  const key = (req) => new URL(typeof req === 'string' ? req : req.url, 'https://app.test/').href;
-  const open = async (name) => {
-    if (!stores.has(name)) stores.set(name, new Map());
-    const m = stores.get(name);
-    return {
-      match: async (req) => { const r = m.get(key(req)); return r ? r.clone() : undefined; },
-      put: async (req, res) => { m.set(key(req), res.clone()); },
-      delete: async (req) => m.delete(key(req)),
-    };
-  };
-  return { stores, open, delete: async (name) => stores.delete(name), keys: async () => [...stores.keys()] };
-}
-
 /* 2026-10-11: the warm index is ~21 MB. In IndexedDB that was one value the size of a small
    library - a blob file in the very store the owner's WebView kept destroying, and the
    biggest write the app made. It lives in the Cache API now (CacheStorage, its own
@@ -118,67 +107,70 @@ describe('the warm index in the Cache API', () => {
   beforeEach(() => { caches0 = GC.caches; GC.caches = memoryCaches(); });
   afterEach(() => { GC.caches = caches0; vi.restoreAllMocks(); });
 
-  it('returns null on a cold cache, then loads a matching signature', async () => {
-    expect(await loadCached('sig-1')).toBeNull();
-    expect(await saveCached('sig-1', '{"index":true}')).toBe(true);
-    expect(await loadCached('sig-1')).toBe('{"index":true}');
+  it('nothing on a cold cache, then what was kept under a matching signature', async () => {
+    expect(await kept('sig-1')).toBeNull();
+    expect(await saveKept(KEPT_INDEX, 'sig-1', [{ head: 1 }, { part: 'a', postings: Uint32Array.of(1, 2) }])).toBe(true);
+    expect(await kept('sig-1')).toEqual([{ head: 1 }, { part: 'a', postings: Uint32Array.of(1, 2) }]);
     expect([...GC.caches.stores.keys()]).toEqual([SEARCH_CACHE_NAME]);
   });
 
-  // measure:s22 (2026-10-29): the engine hands over the JSON in parts (indexJSONParts), streamed in
-  it('stores parts as the one JSON they make, streamed, or at once where a stream is refused', async () => {
-    expect(await saveCached('sig-p', ['{"index":', '[1,2]', ',"é":"✦"}'])).toBe(true);
-    expect(await loadCached('sig-p')).toBe('{"index":[1,2],"é":"✦"}');
-    // an engine that will not store a streamed body
-    const open = GC.caches.open;
-    let puts = 0;
-    GC.caches.open = async (/** @type {string} */ name) => {
-      const c = await open(name);
-      return { ...c, put: async (/** @type {any} */ req, /** @type {any} */ res) => { if (++puts === 1) throw new TypeError('streamed body'); return c.put(req, res); } };
-    };
-    expect(await saveCached('sig-q', ['{"a":', '1}'])).toBe(true);
-    expect(puts).toBe(2);
-    expect(await loadCached('sig-q')).toBe('{"a":1}');
+  it('nothing for a stale (non-matching) signature', async () => {
+    await saveKept(KEPT_INDEX, 'old', [{ x: 1 }]);
+    expect(await kept('new')).toBeNull();
   });
 
-  it('returns null for a stale (non-matching) signature', async () => {
-    await saveCached('old', '{"x":1}');
-    expect(await loadCached('new')).toBeNull();
+  it('one entry each, a new save in the place of the old: the index, and what is read of it', async () => {
+    await saveKept(KEPT_INDEX, 'a', [{ a: 1 }]);
+    await saveKept(KEPT_INDEX, 'b', [{ b: 2 }]);
+    await saveKept(KEPT_READ, 'b', [{ c: 3 }]);
+    expect(await kept('a')).toBeNull();
+    expect([await kept('b'), await kept('b', KEPT_READ)]).toEqual([[{ b: 2 }], [{ c: 3 }]]);
+    expect(GC.caches.stores.get(SEARCH_CACHE_NAME).size).toBe(2);
   });
 
-  it('keeps a single entry (a new save replaces the old)', async () => {
-    await saveCached('a', '{"a":1}');
-    await saveCached('b', '{"b":2}');
-    expect(await loadCached('a')).toBeNull();
-    expect(await loadCached('b')).toBe('{"b":2}');
+  // 12-23: until then the index was kept as its JSON, under the same key and signature
+  it('an index an older build kept as JSON is none, and the next save takes its place', async () => {
+    const c = await GC.caches.open(SEARCH_CACHE_NAME);
+    await c.put(KEPT_INDEX, new Response('{"documentCount":1}', { headers: { 'content-type': 'application/json', 'x-vot-index-sig': 's' } }));
+    expect(await kept('s')).toBeNull();
+    await saveKept(KEPT_INDEX, 's', [{ y: 2 }]);
+    expect(await kept('s')).toEqual([{ y: 2 }]);
     expect(GC.caches.stores.get(SEARCH_CACHE_NAME).size).toBe(1);
   });
 
+  it('nothing is kept of messages nobody wants any more (another index came in while they were written)', async () => {
+    let wanted = true;
+    function* slow() { for (let i = 0; i < 5; i++) { const end = performance.now() + 25; while (performance.now() < end); if (i === 1) wanted = false; yield { i }; } }
+    expect(await saveKept(KEPT_INDEX, 's', slow(), () => wanted)).toBe(false);
+    expect(await kept('s')).toBeNull();
+  });
+
   it('clears', async () => {
-    await saveCached('s', '{"y":2}');
+    await saveKept(KEPT_INDEX, 's', [{ y: 2 }]);
+    await saveKept(KEPT_READ, 's', [{ y: 2 }]);
     expect(await clearCached()).toBe(true);
-    expect(await loadCached('s')).toBeNull();
+    expect([await kept('s'), await kept('s', KEPT_READ)]).toEqual([null, null]);
   });
 
   it('never opens IndexedDB', async () => {
     const open = vi.spyOn(GC.indexedDB || { open() {} }, 'open');
-    await saveCached('s', '{"y":2}');
-    await loadCached('s');
+    await saveKept(KEPT_INDEX, 's', [{ y: 2 }]);
+    await kept('s');
     await clearCached();
     expect(open).not.toHaveBeenCalled();
   });
 
   it('without the Cache API there is simply no warm cache (search rebuilds)', async () => {
     delete GC.caches;
-    expect(await saveCached('s', '{"y":2}')).toBe(false);
-    expect(await loadCached('s')).toBeNull();
+    expect(await saveKept(KEPT_INDEX, 's', [{ y: 2 }])).toBe(false);
+    expect(await kept('s')).toBeNull();
     expect(await clearCached()).toBe(false);
   });
 
   it('a failing Cache API is a cold cache, never an error', async () => {
     GC.caches = { open: async () => { throw new Error('SecurityError'); }, delete: async () => { throw new Error('x'); } };
-    expect(await saveCached('s', '{"y":2}')).toBe(false);
-    expect(await loadCached('s')).toBeNull();
+    expect(await saveKept(KEPT_INDEX, 's', [{ y: 2 }])).toBe(false);
+    expect(await kept('s')).toBeNull();
     expect(await clearCached()).toBe(false);
   });
 
@@ -199,16 +191,18 @@ describe('the index gives way on a full phone (lw-engine-17)', () => {
   let caches0;
   beforeEach(() => { caches0 = GC.caches; GC.caches = memoryCaches(); });
   afterEach(() => { GC.caches = caches0; vi.useRealTimers(); });
-  it('drops it, keeps the rebuilt one out for a day, then stores again', async () => {
-    expect(await saveCached('sig-a', '{"a":1}')).toBe(true);
+  it('drops it and what is read of it, keeps the rebuilt ones out for a day, then stores again', async () => {
+    const save = async () => [await saveKept(KEPT_INDEX, 'sig-a', [{ a: 1 }]), await saveKept(KEPT_READ, 'sig-a', [{ r: 1 }])];
+    const held = async () => [await kept('sig-a'), await kept('sig-a', KEPT_READ)];
+    expect(await save()).toEqual([true, true]);
     expect(await dropForRoom()).toBe(true);
-    expect(await loadCached('sig-a')).toBeNull();
-    expect(await saveCached('sig-a', '{"a":1}')).toBe(false);
-    expect(await loadCached('sig-a')).toBeNull();
+    expect(await held()).toEqual([null, null]);
+    expect(await save()).toEqual([false, false]);
+    expect(await held()).toEqual([null, null]);
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(Date.now() + HOLD_INDEX_MS + 1000);
-    expect(await saveCached('sig-a', '{"a":1}')).toBe(true);
-    expect(await loadCached('sig-a')).toBe('{"a":1}');
+    expect(await save()).toEqual([true, true]);
+    expect(await held()).toEqual([[{ a: 1 }], [{ r: 1 }]]);
   });
   it('nothing to drop: says so', async () => {
     expect(await dropForRoom()).toBe(false);
@@ -235,9 +229,9 @@ describe('an index built from another build\'s corpus', () => {
 
   it('is never kept: the whole index already saved stays', async () => {
     const clean = dataSignature('nkjv');
-    await saveCached(clean, '{"whole":true}');
+    await saveKept(KEPT_INDEX, clean, [{ whole: true }]);
     GC.__votOtherCorpus = ['./dist/bundle-a-bible.js'];
-    expect(await saveCached(dataSignature('nkjv'), '{"other":true}')).toBe(false);
-    expect(await loadCached(clean)).toBe('{"whole":true}');
+    expect(await saveKept(KEPT_INDEX, dataSignature('nkjv'), [{ other: true }])).toBe(false);
+    expect(await kept(clean)).toEqual([{ whole: true }]);
   });
 });

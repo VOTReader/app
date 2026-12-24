@@ -70,7 +70,7 @@ describe('the KJV wording file (kjv-twin.js)', () => {
     const D = parseKjvTwin(JSON.parse(JSON.stringify(encodeKjvTwin({ gamma: { 1: verses } }, 'big'))));
     expect(D.words.length).toBeGreaterThan(2700);
     for (const v of [0, 150, 299]) {
-      const x = /** @type {number} */ (D.keyOf.get('gamma:1:' + (v + 1)));
+      const x = v;   // the one chapter there is
       const toks = Array.from(D.tok.subarray(D.vFrom[x], D.vFrom[x + 1]), (t) => D.words[t]);
       expect(toks).toEqual(kjvEncode(verses[v].text));
     }
@@ -184,7 +184,7 @@ describe('the file’s load', () => {
     await kjvTwinReady();
     await kjvTwinReady();
     expect(kjvTwinStatus()).toBe('ready');
-    expect(/** @type {any} */ (kjvTwin()).keyOf.get('alpha:1:2')).toBe(1);
+    expect(/** @type {any} */ (kjvTwin()).chapters.get('alpha:1')).toEqual([0, 2]);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0]).toEqual(['twin.json']);
   });

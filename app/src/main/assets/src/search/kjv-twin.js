@@ -106,11 +106,11 @@ export function encodeKjvTwin(bible, about) {
 
 /**
  * @typedef {{
- *   words: string[], wordId: Map<string, number>, keyOf: Map<string, number>,
+ *   words: string[], wordId: Map<string, number>, chapters: Map<string, [number, number]>,
  *   tok: Uint16Array, vFrom: Uint32Array, sEnd: Uint32Array, vSent: Uint32Array, len: Uint16Array,
  *   pFrom: Uint32Array, pDoc: Uint32Array, pTf: Uint8Array
  * }} KjvTwin
- *   keyOf 'book:chapter:verse' -> the verse's number; a verse's tokens are tok[vFrom[v]..vFrom[v+1]), its sentences
+ *   chapters 'book:chapter' -> its first verse's number and how many it has; a verse's tokens are tok[vFrom[v]..vFrom[v+1]), its sentences
  *   end at sEnd[vSent[v]..vSent[v+1]); len its distinct words (the text's field length, as MiniSearch counts it);
  *   each word's verses pDoc[pFrom[w]..pFrom[w+1]), each with the word's count there (pTf).
  */
@@ -125,14 +125,12 @@ function* kjvTwinSteps(j) {
   if (!j || j.format !== KJV_TWIN_FORMAT || !Array.isArray(j.books) || !Array.isArray(j.chapters) ||
     typeof j.words !== 'string' || typeof j.verses !== 'string') throw new Error('kjv twin: not a twin file');
   const words = j.words.split(' ');
-  /** @type {Map<string, number>} */ const keyOf = new Map();
-  for (const [bi, b] of j.books.entries()) {
-    (j.chapters[bi] || []).forEach((/** @type {number} */ nv, /** @type {number} */ ci) => {
-      for (let v = 1; v <= nv; v++) keyOf.set(b + ':' + (ci + 1) + ':' + v, keyOf.size);
-    });
-    yield;
-  }
-  const nV = keyOf.size;
+  /** @type {Map<string, [number, number]>} */ const chapters = new Map();
+  let nV = 0;
+  j.books.forEach((/** @type {string} */ b, /** @type {number} */ bi) => (j.chapters[bi] || []).forEach((/** @type {number} */ nv, /** @type {number} */ ci) => {
+    chapters.set(b + ':' + (ci + 1), [nV, nv]);
+    nV += nv;
+  }));
   const s = j.verses;
   const tok = new Uint16Array(s.length);
   const vFrom = new Uint32Array(nV + 1);
@@ -190,7 +188,7 @@ function* kjvTwinSteps(j) {
   const wordId = new Map(words.map((/** @type {string} */ w, /** @type {number} */ i) => [w, i]));
   yield;
   return {
-    words, wordId, keyOf,
+    words, wordId, chapters,
     tok: tok.slice(0, n), vFrom, sEnd: Uint32Array.from(sEnd), vSent, len, pFrom, pDoc, pTf,
   };
 }
@@ -213,12 +211,16 @@ export function twinView(data, ms) {
   const verseOf = new Int32Array(ms._nextId).fill(-1);
   const sidA = new Int32Array(nV).fill(-1);
   const sidB = new Int32Array(nV).fill(-1);
+  /** @type {any} */ let last = {};
+  /** @type {[number, number]|undefined} the last verse's chapter: they come a chapter at a time */ let ch;
   for (const [sid, f] of ms._storedFields) {
     if (!f || f.kind !== 'verse') continue;
     if (f.translation === 'kjv') return null;
     // the KJV names Matthew 'matthew-plain'; the Study Bible's Matthew is 'matthew'
-    const v = data.keyOf.get((f.bookId === 'matthew' ? 'matthew-plain' : f.bookId) + ':' + f.chapterNum + ':' + f.verseNum);
-    if (v === undefined || sid >= verseOf.length) continue;
+    if (f.bookId !== last.bookId || f.chapterNum !== last.chapterNum) ch = data.chapters.get((f.bookId === 'matthew' ? 'matthew-plain' : f.bookId) + ':' + f.chapterNum);
+    last = f;
+    if (!ch || !(f.verseNum >= 1 && f.verseNum <= ch[1]) || sid >= verseOf.length) continue;
+    const v = ch[0] + Number(f.verseNum) - 1;
     verseOf[sid] = v;
     if (sidA[v] < 0) sidA[v] = sid; else sidB[v] = sid;
   }
@@ -435,9 +437,9 @@ export const KJV_TWIN_WAIT_MS = 2000;
 
 /** The KJV wording in use; null, none. */
 export function kjvTwin() { return TWIN; }
-/** The file the wording in use was read from (as named), for a reader that reads the same file (the search worker's
-    warm read, search200 h8); null when there is none or it was set directly. */
-export function kjvTwinUrl() { return TWIN ? FROM : null; }
+/** The file the wording in use was read from (as named), or the one it is being read from, for a reader that reads the
+    same file (the search worker's warm read, search200 h8); null when there is none or it was set directly. */
+export function kjvTwinUrl() { return TWIN ? FROM : LOAD && !LOAD.settled ? LOAD.url : null; }
 /** Tell `fn` whenever the wording in use changes (engine.js reads its texts again). */
 export function onKjvTwin(/** @type {() => void} */ fn) { LISTENERS.push(fn); }
 function putInUse(/** @type {KjvTwin|null} */ t) {

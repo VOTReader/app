@@ -14,7 +14,8 @@ const FILE = resolve(dirname(fileURLToPath(import.meta.url)), '../../search-kjv-
 const J = JSON.parse(readFileSync(FILE, 'utf8'));
 const T = parseKjvTwin(J);
 const verse = (key) => {
-  const v = T.keyOf.get(key);
+  const [book, chapter, n] = key.split(':');
+  const v = T.chapters.get(book + ':' + chapter)[0] + Number(n) - 1;
   return Array.from(T.tok.subarray(T.vFrom[v], T.vFrom[v + 1]), (t) => T.words[t]);
 };
 
@@ -30,7 +31,7 @@ describe('the shipped KJV wording (search-kjv-twin.json)', () => {
     expect(verse('genesis:1:1')).toEqual(kjvEncode('In the beginning God created the heaven and the earth.'));
     expect(verse('john:11:35')).toEqual(kjvEncode('Jesus wept.'));
     expect(verse('matthew-plain:1:2')).toContain('begat');
-    expect(T.keyOf.has('matthew:1:1')).toBe(false);
+    expect(T.chapters.has('matthew:1')).toBe(false);
   });
 
   /* The keys the originals are looked up by travel as numbers (warm-read.js packKeys): two sentences under one number

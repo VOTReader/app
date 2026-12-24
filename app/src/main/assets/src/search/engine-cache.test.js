@@ -8,26 +8,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 
-/** CacheStorage in memory, the shape search/cache.js uses. */
-function memoryCaches() {
-  const stores = new Map();
-  const key = (req) => new URL(typeof req === 'string' ? req : req.url, 'https://app.test/').href;
-  return {
-    open: async (name) => {
-      if (!stores.has(name)) stores.set(name, new Map());
-      const m = stores.get(name);
-      return {
-        match: async (req) => { const r = m.get(key(req)); return r ? r.clone() : undefined; },
-        put: async (req, res) => { m.set(key(req), res.clone()); },
-      };
-    },
-    delete: async (name) => stores.delete(name),
-  };
-}
 import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';
 import { buildDocs } from './index-builder.js';
-import { saveCached, dataSignature } from './cache.js';
+import { loadKept, saveKept, KEPT_INDEX, dataSignature } from './cache.js';
+import { indexParts } from './index-transfer.js';
+import { memoryCaches } from './caches.fixture.js';
 
 const VOT_DATA = {
   STOP_WORDS_TRIMMED: new Set(['the', 'is', 'my', 'of', 'and']),
@@ -58,10 +44,10 @@ describe('engine warm-cache restore', () => {
     window.VotSearchData = VOT_DATA;
     for (const k of Object.keys(GLOBALS)) globalThis[k] = GLOBALS[k];
     // Pre-populate the cache with a real serialized index under the exact sig
-    // that build() will compute, so init() takes the loadJSON warm path.
+    // that build() will compute, so init() takes the warm path.
     const ms = new MiniSearch(buildMiniSearchOptions());
     ms.addAll(buildDocs({ translation: 'nkjv' }));
-    await saveCached(dataSignature('nkjv'), JSON.stringify(ms));
+    await saveKept(KEPT_INDEX, dataSignature('nkjv'), indexParts(ms));
     vi.resetModules();
     VotSearchMini = (await import('./engine.js')).VotSearchMini;
   });
@@ -112,9 +98,22 @@ describe('engine warm-cache restore', () => {
     // the next build (another edition, its index in the warm cache) restores it: no cold build was left pending
     const kjv = new MiniSearch(buildMiniSearchOptions());
     kjv.addAll(buildDocs({ translation: 'kjv' }));
-    await saveCached(dataSignature('kjv'), JSON.stringify(kjv));
+    await saveKept(KEPT_INDEX, dataSignature('kjv'), indexParts(kjv));
     await VotSearchMini.init({ translation: 'kjv' });
     expect(VotSearchMini.getStats().translation).toBe('kjv');
     expect(VotSearchMini.getStats().cached).toBe(true);
   });
+
+  /* Where the page builds the index itself (no search worker), it keeps it for the next session once it is idle. */
+  it('an index built on the page is kept, and the next session restores it', async () => {
+    await /** @type {any} */ (globalThis).caches.delete('vot-search-index');
+    await VotSearchMini.init();
+    expect(VotSearchMini.getStats().cached).toBe(false);
+    await vi.waitFor(async () => { expect(await loadKept(KEPT_INDEX, dataSignature('nkjv'))).not.toBeNull(); }, { timeout: 8000, interval: 100 });
+    vi.resetModules();
+    const next = (await import('./engine.js')).VotSearchMini;
+    await next.init();
+    expect(next.getStats()).toMatchObject({ cached: true, restoredIn: 'page' });
+    expect((await next.search('shepherd')).results[0].doc.ref).toBe('Psalms 23:1');
+  }, 15000);
 });

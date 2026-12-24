@@ -196,6 +196,15 @@ describe('VotSearchMini engine', () => {
     delete window.VotSearchData.TITLE_WORDS;
   });
 
+  /* 12-23: the names were read in one piece by the first draw with the index in, before the first results. */
+  it('offers the index\'s own names once whenNamed has read them, and holds no draw up for them', async () => {
+    const titles = () => VotSearchMini.suggest('tender comp').filter((s) => s.kind === 'title').map((s) => s.label);
+    expect(titles()).toEqual([]);
+    const names = await VotSearchMini.whenNamed();
+    expect(titles()).toEqual(['Of Tender Compassion']);
+    expect(await VotSearchMini.whenNamed(), 'read once').toBe(names);
+  });
+
   it('exposes facade helpers (suggest / parse / snippet / fuzzyBookSuggest)', () => {
     expect(VotSearchMini.suggest('shep').some((s) => s.query === 'shepherd psalm')).toBe(true);
     expect(VotSearchMini.suggest('/ho').some((s) => s.kind === 'command')).toBe(true);

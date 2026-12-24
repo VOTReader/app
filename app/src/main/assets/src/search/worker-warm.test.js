@@ -5,8 +5,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';
-import { indexAssembler } from './index-transfer.js';
-import { readWarm, readExcerpts, packKeys, packedKeys, originalDocs, keyNumber, sentenceKey } from './warm-read.js';
+import { indexAssembler, indexParts } from './index-transfer.js';
+import { saveKept, KEPT_INDEX, KEPT_READ, SEARCH_CACHE_NAME } from './cache.js';
+import { memoryCaches } from './caches.fixture.js';
+import { readWarm, readExcerpts, packKeys, packedKeys, unpackStore, originalDocs, keyNumber, sentenceKey } from './warm-read.js';
 import { encodeKjvTwin, parseKjvTwin, twinView } from './kjv-twin.js';
 
 const BIBLE = {
@@ -61,14 +63,11 @@ async function warmThere(/** @type {any} */ msg) {
   /** @type {any} */ let S = null;
   /** @type {any} */ let store = null;
   const X = new Map();
-  const words = /** @type {string[]} */ ([]);
-  const ids = new Map();
   for (const m of posts) {
-    if (m.part === 'excerpts') for (const [k, v] of m.entries) X.set(k, v);
+    if (m.part === 'excerpts') for (const [k, v] of m.entries) X.set(k, v.map((/** @type {any} */ p) => ({ toks: p.toks ? p.toks.split(' ') : [], src: p.src })));
     else if (m.part === 'originals') O = m.keys;
     else if (m.part === 'shingles') S = m.keys;
-    else if (m.part === 'words') { for (const k of m.keys) ids.set(k, ids.size); words.push(...m.words); }
-    else if (m.part === 'store') store = { words, ids, ...m.store };
+    else if (m.part === 'store') store = unpackStore(m.store);
   }
   return { O, S, store, X, parts: posts.filter((m) => m.part === 'excerpts').length, done: posts[posts.length - 1] };
 }
@@ -102,9 +101,8 @@ describe('warm on the worker', () => {
   });
 
   it('reads an index restored from the warm cache as it reads a built one (every launch after the first)', async () => {
-    const built = await buildThere('b5');
-    const stored = new Response(JSON.stringify(built), { headers: { 'x-vot-index-sig': 'sig-1' } });
-    vi.stubGlobal('caches', { open: async () => ({ match: async () => stored.clone() }) });
+    vi.stubGlobal('caches', memoryCaches());
+    await saveKept(KEPT_INDEX, 'sig-1', indexParts(await buildThere('b5')));
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(TWIN_JSON, { status: 200 }))));
     const posts = /** @type {any[]} */ ([]);
     await handleWorkerMessage({ id: 4, op: 'restore', sig: 'sig-1', key: 'r1' }, (m) => posts.push(structuredClone(m)));
@@ -125,9 +123,9 @@ describe('warm on the worker', () => {
     expect(got.done.error).toBeUndefined();
     const want = readExcerpts(page);
     expect([...got.X]).toEqual([...want]);
-    // 14 answers topics of the fixture's 40 letters and the cited one, in parts of up to 5
+    // 14 answers topics of the fixture's 40 letters and the cited one, in one part of up to 20
     expect(got.X.size).toBe(15);
-    expect(got.parts).toBe(3);
+    expect(got.parts).toBe(1);
     const cited = got.X.get('a-cite');
     expect(cited.map((/** @type {any} */ p) => p.src)).toEqual(['l1', null, null]);
     expect(cited[0].toks).toEqual(['the', 'porter', 'keeps', 'the', 'door', 'from', 'letter', '1', 'volume', '3']);
@@ -186,9 +184,8 @@ describe('warm on the worker', () => {
   });
 
   it('a restore naming the wording reads ahead too', async () => {
-    const built = await buildThere('a4');
-    const stored = new Response(JSON.stringify(built), { headers: { 'x-vot-index-sig': 'sig-2' } });
-    vi.stubGlobal('caches', { open: async () => ({ match: async () => stored.clone() }) });
+    vi.stubGlobal('caches', memoryCaches());
+    await saveKept(KEPT_INDEX, 'sig-2', indexParts(await buildThere('a4')));
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(TWIN_JSON, { status: 200 }))));
     const posts = /** @type {any[]} */ ([]);
     await handleWorkerMessage({ id: 4, op: 'restore', sig: 'sig-2', key: 'r2', warm: { twin: URL_TWIN } }, (m) => posts.push(structuredClone(m)));
@@ -214,16 +211,15 @@ describe('warm on the worker', () => {
     await buildThere('a6', { save: 'sig-a6', warm: { twin: URL_TWIN } });
     expect(put).not.toHaveBeenCalled();
     await warmThere({ key: 'a6', twin: URL_TWIN });
-    expect(put).toHaveBeenCalledTimes(1);
-    expect(/** @type {any} */ (put.mock.calls[0])[1].headers.get('x-vot-index-sig')).toBe('sig-a6');
+    const saves = () => put.mock.calls.map((/** @type {any} */ c) => [c[0], c[1].headers.get('x-vot-index-sig').split('|')[0]]);
+    expect(saves(), 'the index, then what was read of it').toEqual([[KEPT_INDEX, 'sig-a6'], [KEPT_READ, 'sig-a6']]);
     // never asked: written a little later all the same
     vi.useFakeTimers();
     try {
       await buildThere('a7', { save: 'sig-a7', warm: { twin: URL_TWIN } });
-      expect(put).toHaveBeenCalledTimes(1);
-      await vi.advanceTimersByTimeAsync(3000);
       expect(put).toHaveBeenCalledTimes(2);
-      expect(/** @type {any} */ (put.mock.calls[1])[1].headers.get('x-vot-index-sig')).toBe('sig-a7');
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(saves().slice(2)).toEqual([[KEPT_INDEX, 'sig-a7']]);
     } finally {
       vi.useRealTimers();
     }
@@ -241,6 +237,82 @@ describe('warm on the worker', () => {
     expect(put).toHaveBeenCalledTimes(1);
     expect(posts.map((m) => m.done)).toEqual([true, true]);
     expect((await warmThere({ key: 'a8', twin: URL_TWIN })).done.error).toMatch(/no index/);
+  });
+});
+
+/* THE READ IS KEPT BESIDE THE INDEX (12-23): the first open of a build makes it, and every later one hands it on without
+   reading a text or the wording's file. */
+describe('the warm read, kept', () => {
+  const TWIN = 'http://localhost/search-kjv-twin.json';
+  /** @type {any} */ let fetched;
+  beforeEach(async () => {
+    vi.stubGlobal('caches', memoryCaches());
+    fetched = vi.fn(() => Promise.resolve(new Response(TWIN_JSON, { status: 200 })));
+    vi.stubGlobal('fetch', fetched);
+  });
+  /** An open of the app: a fresh worker restores the index and is asked for its warm read. */
+  async function open(/** @type {string} */ sig, /** @type {string|null} */ twin, /** @type {any} */ hint = { twin }) {
+    vi.resetModules();
+    ({ handleWorkerMessage } = await import('./worker-ops.js'));
+    const posts = /** @type {any[]} */ ([]);
+    await handleWorkerMessage({ id: 4, op: 'restore', sig, key: 'r', warm: hint }, (m) => posts.push(structuredClone(m)));
+    const page = posts.some((p) => p.miss) ? null : pageIndex(posts.filter((p) => !p.done));
+    return { page, got: await warmThere({ key: 'r', twin }) };
+  }
+  const keep = async (/** @type {string} */ sig) => saveKept(KEPT_INDEX, sig, indexParts(await buildThere('k')));
+  const names = async () => [.../** @type {any} */ (globalThis).caches.stores.get(SEARCH_CACHE_NAME).values()].map((r) => r.headers.get('x-vot-index-sig'));
+
+  it('the second open is handed what the first one read, and reads nothing', async () => {
+    await keep('sig-k');
+    const first = await open('sig-k', TWIN);
+    expect(first.got.done).toMatchObject({ done: true, kept: false });
+    expect(fetched).toHaveBeenCalledTimes(1);
+    const second = await open('sig-k', TWIN);
+    expect(second.got.done).toMatchObject({ done: true, kept: true, ahead: true, readMs: 0 });
+    expect(fetched, 'the wording is not read again').toHaveBeenCalledTimes(1);
+    for (const k of /** @type {const} */ (['O', 'S', 'store', 'X'])) expect(second.got[k], k).toEqual(first.got[k]);
+    const want = readWarm(/** @type {any} */ (second.page), twinView(parseKjvTwin(JSON.parse(TWIN_JSON)), second.page));
+    sameKeys(second.got.O, want.O);
+    expect(plain(second.got.store)).toEqual(plain(want.store));
+  });
+
+  it('is found when the page names its wording only as it asks', async () => {
+    await keep('sig-k');
+    await open('sig-k', TWIN);
+    const late = await open('sig-k', TWIN, null);
+    expect(late.got.done).toMatchObject({ kept: true, ahead: false });
+  });
+
+  it('one read with the wording never stands for one read without it, nor one index\'s for another\'s', async () => {
+    await keep('sig-k');
+    await open('sig-k', TWIN);
+    const without = await open('sig-k', null);
+    expect(without.got.done).toMatchObject({ kept: false });
+    expect(without.got.O.keys.length).toBeLessThan(readWarm(/** @type {any} */ (without.page), twinView(parseKjvTwin(JSON.parse(TWIN_JSON)), without.page)).O.size);
+    await keep('sig-other');
+    expect((await open('sig-other', null)).got.done).toMatchObject({ kept: false });
+  });
+
+  it('one that cannot be read back is made anew, and takes its place', async () => {
+    await keep('sig-k');
+    await open('sig-k', TWIN);
+    const c = await /** @type {any} */ (globalThis).caches.open(SEARCH_CACHE_NAME);
+    const was = await c.match(KEPT_READ);
+    const bytes = await was.clone().arrayBuffer();
+    await c.put(KEPT_READ, new Response(bytes.slice(0, bytes.byteLength - 5), { headers: was.headers }));
+    expect((await open('sig-k', TWIN)).got.done).toMatchObject({ kept: false });
+    expect((await open('sig-k', TWIN)).got.done).toMatchObject({ kept: true });
+  });
+
+  it('a cold build keeps its read too; one the page keeps out of the cache keeps neither', async () => {
+    await buildThere('c1', { save: 'sig-c', warm: { twin: TWIN } });
+    await warmThere({ key: 'c1', twin: TWIN });
+    expect((await names()).map((n) => n.split('|')[0])).toEqual(['sig-c', 'sig-c']);
+    expect((await open('sig-c', TWIN)).got.done).toMatchObject({ kept: true });
+    vi.stubGlobal('caches', memoryCaches());
+    await buildThere('c2', { save: null, warm: { twin: TWIN } });
+    await warmThere({ key: 'c2', twin: TWIN });
+    expect(/** @type {any} */ (globalThis).caches.stores.size).toBe(0);
   });
 });
 

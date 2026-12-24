@@ -211,6 +211,75 @@ describe('the search', () => {
     expect(onCommand).toHaveBeenCalledTimes(1);
   });
 
+  /* 12-23: the engine holds a text search until its index is there (search-6); the screen dropped it as the index came in
+     and asked again 140 ms later. */
+  it('a search that waits for the index goes on as it comes: asked once, never dropped', async () => {
+    let built, found;
+    engine().getState = () => ({ ready: false });
+    engine().init = vi.fn(() => new Promise((res) => { built = res; }));
+    engine().search = vi.fn(() => new Promise((res) => { found = res; }));
+    await typeIn(props(), 'mercy');
+    await act(async () => { built(); });
+    await settle();
+    expect(engine().search).toHaveBeenCalledTimes(1);
+    expect(engine().search.mock.calls[0][1].signal.aborted).toBe(false);
+    await act(async () => { found({ parsed: { kind: 'text' }, parsedTerms: [], results: verses(2) }); });
+    expect(cards()).toEqual(['john 1:1', 'john 1:2']);
+  });
+
+  it('one that ended before the index came is asked again when it does', async () => {
+    let built;
+    engine().getState = () => ({ ready: false });
+    engine().init = vi.fn(() => new Promise((res) => { built = res; }));
+    engine().search = vi.fn(() => Promise.reject(new Error('no index')));
+    await typeIn(props(), 'mercy');
+    expect(document.querySelector('.srch-error')).not.toBeNull();
+    finds({ results: verses(1) });
+    await act(async () => { built(); });
+    await settle();
+    expect(engine().search).toHaveBeenCalledTimes(1);
+    expect(cards()).toEqual(['john 1:1']);
+  });
+
+  /* The names the box offers are read once the index is in and nothing is being searched (engine.js whenNamed), and the
+     list is made again with them. */
+  it('the names come after the first results, and the list with them', async () => {
+    let built, found, named;
+    let there = false;
+    engine().getState = () => ({ ready: false });
+    engine().init = vi.fn(() => new Promise((res) => { built = res; }));
+    engine().search = vi.fn(() => new Promise((res) => { found = res; }));
+    engine().whenNamed = vi.fn(() => new Promise((res) => { named = () => { there = true; res({}); }; }));
+    engine().suggest = vi.fn(() => (there ? [{ kind: 'title', label: 'Mercy Seat', hint: 'Volume One', query: 'mercy seat' }] : []));
+    await typeIn(props(), 'mercy');
+    await act(async () => { built(); });
+    await settle();
+    expect(engine().whenNamed, 'the first search still runs').not.toHaveBeenCalled();
+    await act(async () => { found({ parsed: { kind: 'text' }, parsedTerms: [], results: verses(1) }); });
+    expect(engine().whenNamed).toHaveBeenCalledTimes(1);
+    expect(listOpen()).toBe(false);
+    await act(async () => { named(); });
+    expect(texts('.srch-suggest-label')).toEqual(['Mercy Seat']);
+  });
+
+  it('another edition brings names of its own, and the list is made again with them', async () => {
+    let names = { of: 'nkjv' };
+    engine().getState = () => ({ ready: true });
+    engine().isCurrent = (o) => o.translation === names.of;
+    engine().init = vi.fn(async (o) => { names = { of: o.translation }; });
+    engine().whenNamed = vi.fn(async () => names);
+    engine().suggest = vi.fn(() => [{ kind: 'title', label: 'Names of ' + names.of, hint: '', query: 'mercy seat' }]);
+    finds({ results: verses(1) });
+    const p = props({ settings: { translation: 'nkjv' } });
+    const r = await typeIn(p, 'mercy');
+    await settle();
+    expect(texts('.srch-suggest-label')).toEqual(['Names of nkjv']);
+    r.rerender(<SearchScreen {...p} settings={{ translation: 'kjv' }} query="mercy" />);
+    await settle();
+    await settle();
+    expect(texts('.srch-suggest-label')).toEqual(['Names of kjv']);
+  });
+
   it('left mid-build and mid-search, nothing late reaches the page', async () => {
     let progress, built, found;
     engine().getState = () => ({ ready: false });

@@ -5,12 +5,13 @@
    letter, an entry, a topic or a study by its title, a verse by its words, a story by its heading, a passage or a book
    by its name, a place in the app, or the word being typed. A tap opens it; a word is searched.
 
-   The names are read once from the index's own stored fields, the first time they are asked for; until the index is
-   ready the passages, the books and the places answer. What the reader has opened or marked (seen.js) comes first
+   The names are read once from the index's own stored fields, when the box first asks for them (engine.js whenNamed);
+   until then the passages, the books and the places answer. What the reader has opened or marked (seen.js) comes first
    among its like. tools/search-bench/suggest.mjs counts the letters it takes.
    ═══════════════════════════════════════════════════════════════════════ */
 import { searchData } from './search-data.js';
 import { worthOf, topicVerses } from './worth.js';
+import { atOnce } from './shares.js';
 
 /** Rows offered, and the most of a kind among them. */
 const ROWS = 5;
@@ -36,12 +37,16 @@ const plains = (/** @type {object} */ of, /** @type {string[]} */ names) => { le
 
 /** The names in an index: each titled text once (a reprint gives way to its original), each heading, each known verse
  *  (`all`: what they say, one after another, each line's verse by its place in `verses`: one look finds those that say it).
- *  @param {any} ms @returns {{ titles: Name[], headings: Name[], verses: Name[], all: string }} */
-export function suggestNames(ms) {
+ *  @typedef {{ titles: Name[], headings: Name[], verses: Name[], all: string }} Names */
+/** @param {any} ms @returns {Names} */
+export const suggestNames = (ms) => atOnce(nameSteps(ms));
+/** The same in steps (shares.js). @param {any} ms @returns {Generator<void, Names>} */
+export function* nameSteps(ms) {
   /** @type {Map<string, Name>} */ const titles = new Map();
   /** @type {Map<string, Name>} */ const headings = new Map();
   /** @type {Name[]} */ const verses = [];
   for (const d of ms._storedFields.values()) {
+    yield;
     if (d.kind === 'verse') {
       if (d.corpus !== 'scriptures') continue;
       const h = d.heading ? d.bookId + d.chapterNum + d.heading : '';
@@ -116,7 +121,7 @@ function wordOf(ms, w) {
 /**
  * What the box offers for the letters typed so far, best first.
  * @param {string} query
- * @param {{ ms?: any, names?: ReturnType<typeof suggestNames>|null, places?: Array<{ label: string, names: string, go: string }>, seen?: (doc: any) => number, where?: (doc: any) => string }} o
+ * @param {{ ms?: any, names?: Names|null, places?: Array<{ label: string, names: string, go: string }>, seen?: (doc: any) => number, where?: (doc: any) => string }} o
  *   places: the app's own screens, each with the other names it goes by; seen: how well the reader knows a text (seen.js)
  * @returns {Suggestion[]}
  */
