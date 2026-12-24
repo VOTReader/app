@@ -76,7 +76,7 @@
 
 import { disarm as _disarmRootExit } from '../utils/root-exit-toast.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
-import { openingUp, plainAddress } from '../utils/opening.js';
+import { openingUp, plainAddress, whenOpened } from '../utils/opening.js';
 
 // Module-level suppress flag — set by suppressNextHistoryPush(), consumed
 // by the next effect run. Persists across renders intentionally; the
@@ -183,6 +183,13 @@ export function keepBackEntry(screen) {
   pushHistoryEntry();
 }
 
+/** Is the page before this one the app too? A link opened in the installed app comes up in the window it already has, where
+ *  Back would load the app again only to show the same words. (Not told: Safari before 26.2.) @returns {boolean} */
+function appIsBehind() {
+  const nav = /** @type {any} */ (window).navigation;
+  return !!(nav && nav.currentEntry && nav.currentEntry.index > 0);
+}
+
 /** Test seam: forget the page's entry count, boot seed and flag. @returns {void} */
 export function _resetHistoryEntries() {
   _suppressNextPush = false;
@@ -250,6 +257,9 @@ export function useHistorySync({
       if (!_bootSeeded && screen && screen !== 'home' && !openingUp()) {
         _bootSeeded = true;
         pushHistoryEntry();
+      } else if (!_bootSeeded && openingUp() && appIsBehind()) {
+        _bootSeeded = true;
+        whenOpened(pushHistoryEntry);
       }
       return;
     }

@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* Reading plans is one screen holding pages of its own (utils/plan-nav.js). 2026-12-22, by keyboard and by ear: Start
    dropped the focus to <body>, and nothing said that a plan had begun. */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as ReactDOM from 'react-dom';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx';
@@ -36,6 +36,17 @@ beforeEach(() => {
   _resetPlanNavForTests();
 });
 afterEach(() => { cleanup(); for (const k of ['ScreenLayout', '__scrollEl', 'ReadingPlanStore']) delete globalThis[k]; });
+
+describe('a plan a friend\'s link opened over the pages he was on (break2)', () => {
+  it('the phone\'s Back is those pages: the screen stays, so the press is said to be used here', async () => {
+    const onBack = vi.fn();
+    const { rerender } = render(<PlansScreen isRead={() => false} onBack={onBack} over />);
+    expect(window.__screenBack()).toBe(true);
+    expect(onBack).toHaveBeenCalledTimes(1);
+    rerender(<PlansScreen isRead={() => false} onBack={onBack} />);   // opened from anywhere else, its Back leaves the screen
+    expect(window.__screenBack).toBeFalsy();
+  });
+});
 
 describe('focus follows the reader through Reading plans', () => {
   it('Start lands on the plan it began; a page opened from it, on its heading; Back, on the button that opened it', async () => {

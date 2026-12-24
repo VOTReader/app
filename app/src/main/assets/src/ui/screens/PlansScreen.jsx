@@ -40,9 +40,9 @@ function PlansList({ running, earlier, now }) {
 }
 
 /**
- * @param {{ onBack: () => void, backLabel?: string, isRead: (bid: string, cid: any) => boolean }} props
+ * @param {{ onBack: () => void, backLabel?: string, isRead: (bid: string, cid: any) => boolean, over?: boolean }} props
  */
-export function PlansScreen({ onBack, backLabel = 'Yours', isRead }) {
+export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false }) {
   React.useState(() => { planNavMounted(); return 0; });   // before the first paint: at the pages this tab kept, or the bottom one
   React.useLayoutEffect(() => planNavGone, []);   // a layout effect: before use-page-turns.js looks whether the pages are still wanted
   const stack = usePlanNav(), now = useNow(), { running, earlier } = usePlans();
@@ -60,12 +60,13 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead }) {
   const inner = stack.length > 1 && !(under && under.v === view.v && under.id === view.id);
   const back = () => { setPicks(null); if (!inner || !popPlanView()) onBack(); };
   // The phone's Back goes back one page here, as the bar's does (hooks/use-android-back.js).
+  // A link's plan over the pages he was on (`over`): Back is those pages, and the screen stays.
   React.useEffect(() => {
-    if (!inner) return undefined;
-    const fn = () => { setPicks(null); return popPlanView(); };
+    if (!inner && !over) return undefined;
+    const fn = () => { setPicks(null); if (inner) return popPlanView(); onBack(); return true; };
     window.__screenBack = fn;
     return () => { if (window.__screenBack === fn) window.__screenBack = null; };
-  }, [inner]);
+  }, [inner, over, onBack]);
   const at = view.v + ':' + (view.id || ''), kept = keptHere(at);
   useRouteSubpage(at);   // each page is a page to the reader's focus: its heading as it opens (a plan just started), its row again on Back
   // Each page's own place (utils/plan-nav.js), set before the first paint: the app's one place for the screen is not for these.

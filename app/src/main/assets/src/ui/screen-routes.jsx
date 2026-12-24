@@ -46,7 +46,7 @@ import { BarAction } from './components/RootNav.jsx';
 import { VOLUME_YEARS } from '../utils/volume-facts.js';
 import { bookTitle } from '../data/plan-catalog.js';
 import { setPlanHost, notePlanPage, planGoesOnWith, planStore } from '../utils/plan-mode.js';
-import { openPlanNav, planNavOpens } from '../utils/plan-nav.js';
+import { openPlanNav, planNavNow, planNavOpens } from '../utils/plan-nav.js';
 import { planOfLink } from '../utils/plan-link.js';
 import { readingHost, readingOf } from '../utils/reading-list.js';
 import { removeHistoryRow } from '../utils/history-undo.js';
@@ -798,9 +798,13 @@ export function buildScreenRoutes({
     setNavOrigin({ screen, letterId, label: label || '', returnOrigin: navOrigin || null });
     setScreen('audio-library-offline');
   };
-  // A link to one of the Garden's pictures, or to a plan (hooks/use-shared-songs-link.js).
+  /** The page on screen as a way back to it (goNavOrigin). @param {any} [more] */
+  const _hereOrigin = (more) => ({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, returnOrigin: navOrigin || null, ...more });
+  // A link to one of the Garden's pictures, or to a plan (hooks/use-shared-songs-link.js). Back is the page he was on, and
+  // what the link takes the place of comes back with it: his own page of the Garden, the plan he was putting together.
   if (!bgDraw) window.__openGarden = (/** @type {string} */ page) => {
     if (!(+page >= 1 && +page <= GARDEN_TOTAL)) return false;
+    setNavOrigin(_hereOrigin({ garden: true, gardenPage: (screen !== 'garden-view' && GardenPosStore.get()) || gardenPage }));
     if (+page === 1) GardenPosStore.set(1);   // or it goes on to the page he left
     setGardenPage(+page);
     handleVolumeSelect('garden');
@@ -808,8 +812,11 @@ export function buildScreenRoutes({
   };
   if (!bgDraw) window.__openPlan = (/** @type {string} */ value) => {
     const draft = planOfLink(value);
-    if (draft) _openPlansAt([{ v: 'home' }, { v: 'start' }], draft);
-    return !!draft;
+    if (!draft) return false;
+    const plansAt = planNavNow();
+    _openPlansAt([{ v: 'home' }, { v: 'start' }], draft);
+    setNavOrigin(_hereOrigin({ plansAt }));
+    return true;
   };
   if (!bgDraw) window.__openSongs = (frames, label) => {
     if (screen === SONGS_SCREEN) {
@@ -836,7 +843,7 @@ export function buildScreenRoutes({
     if (opts && opts.mine) {
       if (opts.check) return true;
       window.navHandoff.set('webMine', true);
-      setNavOrigin({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, returnOrigin: navOrigin || null });
+      setNavOrigin(_hereOrigin());
       setScreen('scripture-web');
       return true;
     }
@@ -852,7 +859,7 @@ export function buildScreenRoutes({
     if (to.letterKey && !PANEL_MODES.letter) return false;
     if (opts && opts.check) return true;
     window.navHandoff.set('webStart', to);
-    setNavOrigin({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, returnOrigin: navOrigin || null });
+    setNavOrigin(_hereOrigin());
     setScreen('scripture-web');
     return true;
   };
@@ -1368,7 +1375,7 @@ export function buildScreenRoutes({
     ),
     // The reading plans: one screen, a stack of pages (utils/plan-nav.js); back returns to where it was opened.
     'reading-plans': () => (
-      <PlansScreen key={(readingHost() ? readingHost().tab().id : '') + '-plans' + planNavOpens()} onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} isRead={isRead} />
+      <PlansScreen key={(readingHost() ? readingHost().tab().id : '') + '-plans' + planNavOpens()} onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} isRead={isRead} over={!!navOrigin && navOrigin.screen === 'reading-plans'} />
     ),
     // The Personal Study screens.
     'my-progress': () => _kickVot(

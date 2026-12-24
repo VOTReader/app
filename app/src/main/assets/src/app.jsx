@@ -28,6 +28,7 @@ import { lookOf } from './utils/tab-pictures.js';
 import { resolveActiveContent } from './utils/active-content.js';
 import { ReaderPager } from './ui/pager/ReaderPager.jsx';
 import { usePageTurns } from './hooks/use-page-turns.js';
+import { putPlanNav } from './utils/plan-nav.js';
 import { useTour } from './hooks/use-tour.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
@@ -450,6 +451,9 @@ function App() {
     setNavOrigin(o && o.returnOrigin ? o.returnOrigin : null);
     if (o) {setScreen(o.screen);if (o.bookId !== undefined) setBookId(o.bookId);if (o.chapterNum !== undefined) setChapterNum(o.chapterNum);if (o.letterId !== undefined) setLetterId(o.letterId);if (o.studyId !== undefined) setStudyId(o.studyId);if (o.studyChapterId !== undefined) setStudyChapterId(o.studyChapterId);} else
     goHome();
+    // What a friend's link took the place of (screen-routes' __openGarden, __openPlan).
+    if (o && o.gardenPage) { setGardenPage(o.gardenPage); GardenPosStore.set(o.gardenPage); }
+    if (o && 'plansAt' in o) putPlanNav(o.plansAt);
   };
 
   /* ── Category → sub-section routing (handleScriptureSelect: useReadingPositionNav) ── */

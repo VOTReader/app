@@ -1,7 +1,7 @@
 /* plan-nav — the pages of Reading plans belong to the tab: an entry from outside starts at the bottom; a reading, Settings,
    another tab, a reload or a page Chrome dropped comes back to the page it left; a caller can open a plan's page. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { planNavStack, openPlanNav, keepPlanNav, planNavMounted, planNavKept, pushPlanView, resetPlanViews, popPlanView, plansLeft, keptHere, keepTop, keptDraft, keepDraft, _resetPlanNavForTests } from './plan-nav.js';
+import { planNavStack, openPlanNav, keepPlanNav, planNavMounted, planNavKept, pushPlanView, resetPlanViews, popPlanView, plansLeft, keptHere, keepTop, keptDraft, keepDraft, planNavNow, putPlanNav, planNavOpens, _resetPlanNavForTests } from './plan-nav.js';
 import { setReadingHost } from './reading-list.js';
 
 /** The app: tabs that live on (they are saved whole), and the one on screen. */
@@ -37,6 +37,18 @@ describe('plan-nav', () => {
     reload();
     expect(keptDraft()).toEqual({ draft: { kind: 'own' }, picks: [{ t: 'b', id: 'ruth', some: null }] });
     openPlanNav([HOME, PLAN]); expect(keptDraft()).toBe(null);
+  });
+  it('a plan a link brought is over his own, which come back as they were: the page, its place and the draft', () => {
+    pushPlanView({ v: 'start' }); keepTop(keptHere('start'), 220); keepDraft({ draft: { kind: 'own' }, picks: null });
+    const own = JSON.parse(JSON.stringify(planNavNow()));   // at once: what was still to be noted is in it
+    openPlanNav([HOME, { v: 'start' }], { kind: 'psalms' }); keepDraft({ draft: { kind: 'john' }, picks: null });
+    const opens = planNavOpens();
+    putPlanNav(own); vi.advanceTimersByTime(400);           // nothing of the link's is written over them
+    expect(planNavOpens()).toBe(opens + 1);                 // the screen, if it is the one up, is made anew
+    planNavMounted();
+    expect(planNavStack()).toEqual([HOME, { v: 'start' }]);
+    expect(keptHere('start').top).toBe(220);
+    expect(keptDraft()).toEqual({ draft: { kind: 'own' }, picks: null });
   });
   it('each tab has its own pages, and a scroll still being noted never lands in another tab', () => {
     tabs = [tabs[0], plansTab({ id: 'b' })];

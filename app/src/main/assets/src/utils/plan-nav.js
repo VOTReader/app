@@ -81,6 +81,19 @@ export const planNavStack = () => _stack;
 
 /** Open Reading plans at these pages, here or on its next mount; with a plan to be started, a link's (utils/plan-link.js), that one is chosen. @param {PlanView[]} views @param {any} [draft] */
 export function openPlanNav(views, draft = null) { _tab = _idOf(_tabNow()); _draft = draft && { draft }; _opens++; _set(views.length ? views.slice() : [{ v: 'home' }]); }
+/** The tab's pages as they are now, or null: a plan a link brings comes over them, and Back puts them back (putPlanNav). */
+export function planNavNow() {
+  const t = _tabNow();
+  if (!t || !t.plansAt) return null;
+  return JSON.parse(JSON.stringify(_tab === _idOf(t) ? { stack: _stack, kept: _kept, draft: _draft } : t.plansAt));
+}
+/** @param {any} plansAt what planNavNow gave */
+export function putPlanNav(plansAt) {
+  if (_soon) clearTimeout(_soon);   // the link's page has nothing more to note
+  _soon = 0; _opens++;
+  const h = readingHost();
+  if (h) h.patch(() => ({ plansAt }));
+}
 /**
  * The reader is leaving to read and comes back. The bottom page is whatever helps
  * most, and with the plan's last reading that is another page: so the plan he reads from is named, and he comes back to

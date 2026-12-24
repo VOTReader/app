@@ -268,6 +268,22 @@ describe('useHistorySync — suppressNextHistoryPush', () => {
   });
 });
 
+describe('useHistorySync: a link opened in the window the app already has (break2)', () => {
+  const opened = (/** @type {number} */ index) => {
+    const w = /** @type {any} */ (window), o = w.__votOpening = { el: document.createElement('div'), after: /** @type {any[]} */ ([]) };
+    w.navigation = { currentEntry: { index } };
+    try {
+      const { rerender } = renderHook(({ k }) => useHistorySync(k), { initialProps: { k: nav({ screen: 'home' }) } });
+      rerender({ k: nav({ screen: 'bible-ch' }) });
+      expect(_pushCalls.length).toBe(0);   // the words are still on their way: a reload then asks for them again
+      o.el = /** @type {any} */ (null); o.after.forEach((fn) => fn());
+      return _pushCalls.length;
+    } finally { delete w.__votOpening; delete w.navigation; }
+  };
+  it('the app is behind it: Back has an entry of its own to use', () => { expect(opened(2)).toBe(1); });
+  it('a chat is behind it: Back goes back there', () => { expect(opened(0)).toBe(0); });
+});
+
 describe('useHistorySync — Android guard', () => {
   it('does NOT push on Android (PlatformBridge.isAndroid)', () => {
     PlatformBridge.isAndroid = true;
