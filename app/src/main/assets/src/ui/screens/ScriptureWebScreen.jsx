@@ -565,7 +565,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // My Web's line as seen: a panel, the turn-your-phone line, the guide and hidden controls all put it
   // away, so Back and Escape then close what is on screen, not a line nobody can see (dismissed for good)
   const emptyUp = emptyShown && !sideOpen && !turnLine && !guideShown && !chromeHidden;
-  const { onKeyDown } = useWebKeys({
+  const { onKeyDown, goBack } = useWebKeys({
     filtersOpen: web.canon && web.sheetOpen, closeFilters, trailBack,
     graph, guideOpen: guideShown, emptyShown: emptyUp, listOpen, choices, detail, tip, closeGuide, dismissEmpty, closeCards,
     camRef, camVRef, lastRailRef, viewRef, modeRef, personalRef, zoomCapFor, yFrameFor,
@@ -657,9 +657,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           it (use-panel-layout.js paintCover), so nothing here has to know that a panel is open */}
       <div className="sw-area" ref={areaRef}>
       <div className="sw-topbar" ref={topbarRef}>
-        {/* with the go-to open, Back puts it away first, as Escape does (it is the top layer; w4) */}
+        {/* one step back, as the phone's own Back takes it (use-web-keys.js goBack) */}
         <button type="button" className="sw-btn sw-btn-icon" data-sw-goto-back=""
-          onClick={() => (goTo.isOpen ? goTo.close() : onBack())} aria-label="Back">
+          onClick={goBack} aria-label="Back">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
         <div className="sw-title">

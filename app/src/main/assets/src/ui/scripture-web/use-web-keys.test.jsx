@@ -23,7 +23,7 @@ function mountKeys(over = {}) {
     closeGuide: vi.fn(), dismissEmpty: vi.fn(), closeCards: vi.fn(),
     camRef: { current: null }, camVRef: { current: null }, lastRailRef: { current: 'bottom' },
     viewRef: { current: { W: 0, H: 0, DPR: 1 } }, modeRef: { current: 'canonical' }, personalRef: { current: null },
-    zoomCapFor: () => 1e9, yFrameFor: () => null, resetView: vi.fn(), onBack: vi.fn(), dropHover: vi.fn(),
+    zoomCapFor: () => 1e9, yFrameFor: () => null, resetView: vi.fn(), onBack: vi.fn(), trailBack: vi.fn(() => false), dropHover: vi.fn(),
     setAnnounce: vi.fn(), schedule: vi.fn(), cancelFly: vi.fn(), goTo: goToStub(), ...over,
   };
   const hook = renderHook((props) => useWebKeys(props), { initialProps: p });
@@ -231,5 +231,34 @@ describe("the browser's own chords pass through", () => {
     keys().onKeyDown(plain);
     expect(plain.preventDefault).toHaveBeenCalled();
     expect(cam.ppv).toBeGreaterThan(2);
+  });
+});
+
+describe('the arrow at the top left is the phone\'s own Back', () => {
+  it('goes one step back along the path, and leaves only when nothing is over the web', () => {
+    const trailBack = vi.fn(() => true);
+    const { p, hook, keys } = mountKeys({ detail: { kind: 'verse' }, trailBack });
+    keys().goBack();
+    expect(trailBack).toHaveBeenCalledTimes(1);
+    expect(p.closeCards).not.toHaveBeenCalled();
+    expect(p.onBack, 'not out of the web from the middle of a path').not.toHaveBeenCalled();
+    // the path's first verse: its panel goes, and then the web
+    hook.rerender({ ...p, trailBack: vi.fn(() => false) });
+    keys().goBack();
+    expect(p.closeCards).toHaveBeenCalledTimes(1);
+    hook.rerender({ ...p, detail: null, trailBack: vi.fn(() => false) });
+    keys().goBack();
+    expect(p.onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts the go-to away first, and a line named under the pointer does not hold it', () => {
+    const goTo = goToStub({ isOpen: true });
+    const { p, hook, keys } = mountKeys({ goTo });
+    keys().goBack();
+    expect(goTo.close).toHaveBeenCalledTimes(1);
+    expect(p.onBack).not.toHaveBeenCalled();
+    hook.rerender({ ...p, goTo: goToStub(), tip: { info: {} } });
+    keys().goBack();
+    expect(p.onBack).toHaveBeenCalledTimes(1);
   });
 });

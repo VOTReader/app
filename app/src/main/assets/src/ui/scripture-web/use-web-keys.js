@@ -50,7 +50,7 @@ const TEXT_FIELD = { INPUT: 1, TEXTAREA: 1, SELECT: 1 };
  *   filtersOpen, closeFilters: the Filters sheet (web-filters.jsx), the layer under the go-to;
  *   trailBack: the path bar's own way back (path-view.jsx), which the system Back takes; false when
  *   there is none
- * @returns {{ onKeyDown: (e: any) => void }}
+ * @returns {{ onKeyDown: (e: any) => void, goBack: () => void }}  goBack: the page's own Back arrow
  */
 export function useWebKeys({
   graph, guideOpen, emptyShown, listOpen, choices, detail, tip, closeGuide, dismissEmpty, closeCards,
@@ -80,8 +80,11 @@ export function useWebKeys({
   }, [goToOpen, goTo, filtersOpen, closeFilters, guideOpen, emptyShown, listOpen, choices, detail, tip, closeGuide, dismissEmpty, closeCards, trailBack]);
   // Android Back and the app's Escape dispatcher close the top overlay first
   // instead of leaving the web (the hover chip alone is not worth a Back).
-  useModalRegistry({ id: 'scripture-web-overlay', dismiss: closeTopOverlay,
-    active: !!(goToOpen || filtersOpen || guideOpen || emptyShown || listOpen || choices || detail) });
+  const over = !!(goToOpen || filtersOpen || guideOpen || emptyShown || listOpen || choices || detail);
+  useModalRegistry({ id: 'scripture-web-overlay', dismiss: closeTopOverlay, active: over });
+  // The arrow at the top left is that same Back: it threw a reader out of the web from the middle of
+  // a path, while the phone's own Back went one verse back.
+  const goBack = React.useCallback(() => { if (!(over && closeTopOverlay('back')) && onBack) onBack(); }, [over, closeTopOverlay, onBack]);
 
   // / and Ctrl+K: the go-to, from anywhere on the screen but a text field. The capture phase puts
   // it ahead of the app's document listener, which reads defaultPrevented and leaves / alone.
@@ -189,5 +192,5 @@ export function useWebKeys({
   }, [viewRef, lastRailRef, camVRef, camRef, zoomCapFor, yFrameFor, graph, schedule, resetView, closeTopOverlay, onBack, dropHover,
     personalRef, modeRef, setAnnounce, cancelFly, goTo]);
 
-  return { onKeyDown };
+  return { onKeyDown, goBack };
 }
