@@ -33,7 +33,7 @@ const MAX_RECORDING_SECONDS = 300; // 5 min
 // Seconds the scrubber's arrow keys move.
 const SCRUB_STEP_SECONDS = 5;
 // No Try again goes with this: there is no take to fetch again, only a new one to record (W15).
-import { createMemoDraft, saveWhenRoom } from '../../utils/memo-draft.js';
+import { createMemoDraft, holdTake, letTakeGo, saveWhenRoom } from '../../utils/memo-draft.js';
 // recoverNativeMemos is read as the bare global bundle-b sets: the boot runs it there, and one copy is enough.
 import { claimServedMemo } from '../../utils/native-memo-recovery.js';
 
@@ -385,8 +385,6 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
         JournalMediaStore.put(record).then(function(id) {
           // Discarded while this commit was in flight: delete what it just wrote (sweep v028/v029).
           if (discardedRef.current) { dropDiscarded(id); return; }
-          if (cancelled) return;
-          committedIdRef.current = id;
           /* THE HANDSHAKE (clause (d)): native stops holding the bytes because
              JS SAID IT HAS THEM, not because a timer guessed. This and
              dropDiscarded() (the reader threw the take away) are the only
@@ -407,6 +405,9 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
           if (servedName) {
             try { PlatformBridge.nativeDeleteRecording(servedName); } catch (_e) { /* housekeeping only */ }
           }
+          if (cancelled) { letTakeGo(id, true); return; }
+          committedIdRef.current = id;
+          holdTake(id);
           previewBlobRef.current = audioBlob;
           // Keep the local object URL for playback: the bytes are durable
           // either way, so re-reading them out of the store buys nothing.
@@ -421,7 +422,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
             setStage('preview');
           }
         }).catch(function(err) {
-          if (cancelled) { if (!discardedRef.current) saveWhenRoom(record); return; }
+          if (cancelled) { if (discardedRef.current) dropDiscarded(record.id); else saveWhenRoom(record); return; }
           // Storage-full now surfaces HERE rather than at save time, which is
           // better: the user learns before composing an entry around it.
           if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
@@ -687,7 +688,8 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       // recorder is let go below.
       var draft = draftRef.current;
       draftRef.current = null;
-      if (draft) { draft.flush(); draft.stop(); }
+      if (draft) { draft.flush(); draft.stop().then(function(id) { letTakeGo(id, true); }); }
+      if (committedIdRef.current) letTakeGo(committedIdRef.current, true);
       if (unsavedRef.current && !discardedRef.current) saveWhenRoom(unsavedRef.current);
       cleanup(!discardedRef.current);
     };
@@ -797,7 +799,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
     draftRef.current = null;
     if (draft) {
       if (discardedRef.current || stage === 'recording' || stage === 'paused') draft.discard();
-      else draft.stop();
+      else draft.stop().then(function(did) { letTakeGo(did, true); });
     }
     cleanup();
     onClose && onClose();
@@ -810,6 +812,8 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
     discardedRef.current = true;
     var unsaved = unsavedRef.current;
     if (unsaved && unsaved.id && JournalMediaStore.delete) JournalMediaStore.delete(unsaved.id);
+    // The phone's own file of it too: the next start would offer it back.
+    if (unsaved && unsaved.sourceName) { try { PlatformBridge.nativeDeleteRecording(unsaved.sourceName); } catch (_e) { /* housekeeping only */ } }
     discard();
   }
 
@@ -857,6 +861,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
     // before that save lands, handed the record to another tab's sweep with
     // nothing on disk protecting it (review 11-26).
     committedIdRef.current = null;
+    letTakeGo(id);
     cleanup();
   }
 

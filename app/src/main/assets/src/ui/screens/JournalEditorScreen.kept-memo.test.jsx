@@ -6,13 +6,14 @@
 
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, cleanup, screen, fireEvent, act } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { JournalEditorScreen } from './JournalEditorScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
-import { saveWhenRoom } from '../../utils/memo-draft.js';
+import { saveWhenRoom, holdTake } from '../../utils/memo-draft.js';
+import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 
 vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
 vi.mock('../../stores/journal-stats-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStatsStore() { return /** @type {any} */ (globalThis).JournalStatsStore; } }; });
@@ -34,6 +35,7 @@ beforeEach(() => {
   globalThis.JournalMediaStore = {
     compressImage: vi.fn(), put: vi.fn(), delete: vi.fn(() => Promise.resolve()),
     // the store's own AND: marked and referenced by no entry
+    get: vi.fn((id) => Promise.resolve(rows.find((r) => r.id === id) || null)),
     unclaimed: vi.fn((refs) => Promise.resolve(rows.filter((r) => !(refs || []).includes(r.id)))),
   };
   globalThis.showToast = () => {};
@@ -74,7 +76,7 @@ describe('lw-data-13 — the editor offers back a take kept while it recorded', 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Yes, delete'));
-    expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m7');
+    await waitFor(() => expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m7'));
     expect(screen.queryByText(/was kept/)).toBeNull();
   });
 
@@ -94,6 +96,47 @@ describe('lw-data-13 — the editor offers back a take kept while it recorded', 
       await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
       expect(screen.getByText('The voice note you were recording is still here (0:08).')).toBeTruthy();
     } finally { vi.useRealTimers(); }
+  });
+
+  /* review of batch 50: a first note was saved while he recorded a second, and the second's piece was offered too, after he
+     had discarded it. Added, it stood there as "This recording is missing". */
+  it('a take being recorded is not offered when the list is read again, nor once it is discarded', async () => {
+    JournalStore.replaceAll({ list: [entry('j1')] });
+    render(<JournalEditorScreen entryId="j1" onBack={() => {}} />);
+    await flush();
+    rows = [{ id: 'first', type: 'audio', duration: 4, created: 5, unlinked: true, draftFor: 'j1' }, { id: 'running', type: 'audio', duration: 1, created: 6, unlinked: true, draftFor: 'j1' }];
+    holdTake('running');
+    await act(async () => { window.dispatchEvent(new CustomEvent(MEMOS_RECOVERED_EVENT)); });
+    await flush();
+    expect(screen.getAllByText(/still here/).map((e) => e.textContent)).toEqual(['The voice note you were recording is still here (0:04).']);
+  });
+
+  it('Add it, when another window has deleted it since: nothing goes in', async () => {
+    JournalStore.replaceAll({ list: [entry('j1')] });
+    rows = [{ id: 'm7', type: 'audio', duration: 4, created: 5, unlinked: true, draftFor: 'j1' }];
+    render(<JournalEditorScreen entryId="j1" onBack={() => {}} />);
+    await flush();
+    rows = [];
+    fireEvent.click(screen.getByRole('button', { name: 'Add it' }));
+    await flush();
+    expect(screen.queryByText(/still here/)).toBeNull();
+    cleanup();
+    expect(JournalStore.get('j1').blocks.map((b) => b.type)).toEqual(['p']);
+  });
+
+  it('Delete, when another window has put it in an entry since: the entry keeps its recording', async () => {
+    JournalStore.replaceAll({ list: [entry('j1')] });
+    rows = [{ id: 'm7', type: 'audio', duration: 4, created: 5, unlinked: true, draftFor: 'j1' }];
+    const disk = vi.spyOn(JournalStore, 'mediaIdsOnDisk').mockResolvedValue(['m7']);
+    render(<JournalEditorScreen entryId="j1" onBack={() => {}} />);
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByText('Yes, delete'));
+    await flush();
+    expect(disk).toHaveBeenCalled();
+    expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
+    expect(screen.queryByText(/still here/)).toBeNull();
+    disk.mockRestore();
   });
 
   it('another entry\'s take, a take with no entry, and one an entry already holds are not offered here', async () => {

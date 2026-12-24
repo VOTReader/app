@@ -22,12 +22,21 @@
 
 import { MEMOS_RECOVERED_EVENT } from './native-memo-recovery.js';
 
-/* Takes still in the app's hands. What the store holds under such an id is only the beginning of one, so its entry and
-   the Journal do not offer it back: added, it would stay a second long, and deleted, it would come back. */
+/* Takes still in the app's hands: being recorded, heard before Save, just discarded, or waiting for room. What the store
+   holds under such an id is only the beginning of one, or about to go, so its entry and the Journal do not offer it back:
+   added, it would stay a second long or be missing, and deleted, it would come back. */
 /** @type {Set<string>} */
 const inHand = new Set();
 /** @param {string} id */
 export function takeInHand(id) { return inHand.has(id); }
+/** @param {string | null | undefined} id */
+export function holdTake(id) { if (id) inHand.add(id); }
+/** The sheet is done with it. `kept`: it went without Save or Discard, and the take is offered back from now on.
+ *  @param {string | null | undefined} id @param {boolean} [kept] */
+export function letTakeGo(id, kept) {
+  if (id) inHand.delete(id);
+  if (id && kept) window.dispatchEvent(new CustomEvent(MEMOS_RECOVERED_EVENT, { detail: { count: 1 } }));
+}
 
 const ROOM_MS = 5000;
 /**
@@ -37,14 +46,13 @@ const ROOM_MS = 5000;
  */
 export function saveWhenRoom(record) {
   const g = /** @type {any} */ (globalThis);
-  if (record.id) inHand.add(record.id);
+  holdTake(record.id);
   const letUpdate = typeof g.holdUpdateReload === 'function' ? g.holdUpdateReload('recording') : null;
-  const go = () => g.JournalMediaStore.put(record).then(() => {
-    inHand.delete(record.id);
+  const go = () => g.JournalMediaStore.put(record).then((/** @type {string} */ id) => {
     if (letUpdate) letUpdate();
     // The phone's own file of it goes, as after any save (journal-3): the next start would take it in once more.
     if (record.sourceName) { try { g.PlatformBridge.nativeDeleteRecording(record.sourceName); } catch (_e) { /* housekeeping only */ } }
-    window.dispatchEvent(new CustomEvent(MEMOS_RECOVERED_EVENT, { detail: { count: 1 } }));
+    letTakeGo(record.id || id, true);
   }, () => { setTimeout(go, ROOM_MS); });
   go();
 }
@@ -131,7 +139,7 @@ export function createMemoDraft(opts) {
       };
       if (id) rec.id = id;
       return store.put(rec).then(
-        (/** @type {string} */ newId) => { if (!id) id = newId || rec.id || null; },
+        (/** @type {string} */ newId) => { if (!id) { id = newId || rec.id || null; holdTake(id); } },
         // Storage full or any failed write: quiet. The take goes on in memory, and the next write tries again.
         () => { if (lastSize === s.blob.size) lastSize = 0; },
       );

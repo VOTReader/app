@@ -208,6 +208,7 @@ describe('JournalHubScreen — unclaimed recordings are offered back', () => {
     };
     window.JournalMediaStore = {
       unclaimed: vi.fn(() => Promise.resolve(unclaimed)),
+      get: vi.fn((id) => Promise.resolve(unclaimed.find((r) => r.id === id) || null)),
       markLinked: vi.fn(() => Promise.resolve()),
       delete: vi.fn(() => Promise.resolve()),
     };
@@ -254,6 +255,16 @@ describe('JournalHubScreen — unclaimed recordings are offered back', () => {
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: /put it in an entry/i })); });
       expect(window.JournalStatsStore.recordNewEntry).toHaveBeenCalledTimes(1);
     } finally { delete window.JournalStatsStore; }
+  });
+
+  it('one another window has deleted since goes into no entry', async () => {
+    const list = [{ id: 'm_lost', type: 'audio', duration: 8, created: 1757000000000, unlinked: true }];
+    const { added } = setupHub({ unclaimed: list });
+    await act(async () => { render(<JournalHubScreen />); });
+    window.JournalMediaStore.get = vi.fn(() => Promise.resolve(null));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /put it in an entry/i })); });
+    expect(added).toEqual([]);
+    expect(screen.queryByText(/not in any entry/i)).toBeNull();
   });
 
   it('a take still waiting for room is not listed; once it is saved it is, whole', async () => {

@@ -352,17 +352,21 @@ describe('JournalRecordingSheet: a finished take there is no room for', () => {
     } finally { /** @type {any} */ (globalThis).holdUpdateReload = was; }
   });
 
-  it('Close and Back ask before they throw it away; no keeps it', async () => {
+  it('Close and Back ask before they throw it away; no keeps it, yes takes the phone\'s file of it too', async () => {
     const onClose = vi.fn();
+    MockBridge.nativeDeleteRecording.mockClear();
     await renderThroughStop({ onClose });
+    window.JournalMediaStore.put.mock.calls[0][0].sourceName = 'memo.m4a';
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByText('Discard this voice note?')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^(No|Cancel|Keep)/ }));
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
     act(() => { modalRegistry.peek().dismiss(); });
+    expect(MockBridge.nativeDeleteRecording).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Yes, discard'));
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(MockBridge.nativeDeleteRecording).toHaveBeenCalledWith('memo.m4a');
   });
 });
 
@@ -1022,7 +1026,8 @@ describe('JournalRecordingSheet native re-read + delete handshake (journal-3 2a-
 
     await act(async () => { settlePut(); await vi.advanceTimersByTimeAsync(100); });
     expect(window.JournalMediaStore.delete).not.toHaveBeenCalled();
-    expect(MockBridge.nativeDeleteRecording).not.toHaveBeenCalled();
+    // The journal has it: the phone's file goes, or the next start takes it in again after the reader deleted it.
+    expect(MockBridge.nativeDeleteRecording).toHaveBeenCalledTimes(1);
   });
 
   /* ds5 s28.1: one step earlier than the CONTROL above. Close while Try again is still FETCHING:
@@ -1278,6 +1283,55 @@ describe('JournalRecordingSheet keeps a take still recording (lw-data-13)', () =
     expect(recs.size).toBe(0);
     await settle(9000);
     expect(recs.size).toBe(0);   // and nothing writes it again
+  });
+
+  it('nobody offers the piece of a take back while the sheet has it, nor once it is discarded; let go, its entry looks again', async () => {
+    const said = vi.fn();
+    window.addEventListener(MEMOS_RECOVERED_EVENT, said);
+    const take = async () => { const { recs } = keepingStore(); growingTake(); const page = render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} draftFor="entry-7" />); await settle(10); await settle(1100); return { page, recs, id: [...recs.keys()][0] }; };
+    const finish = async () => { await act(async () => { window.__onNativeRecordingComplete(null, 6000, 'audio/webm', new Blob([new Uint8Array(9)], { type: 'audio/webm' })); await vi.advanceTimersByTimeAsync(0); }); };
+    try {
+      const running = await take();
+      expect(takeInHand(running.id)).toBe(true);
+      fireEvent.click(screen.getByText('Cancel'));
+      fireEvent.click(screen.getByText('Yes, discard'));
+      expect(takeInHand(running.id), 'its delete is on the way').toBe(true);
+      await settle(0); running.page.unmount(); await settle(0);
+      expect(said, 'discarded: nothing to offer').not.toHaveBeenCalled();
+
+      const crashed = await take();
+      crashed.page.unmount(); await settle(0);
+      expect(takeInHand(crashed.id)).toBe(false);
+      expect(said).toHaveBeenCalledTimes(1);
+
+      const heard = await take();
+      await finish();
+      expect(takeInHand(heard.id), 'heard, before Save').toBe(true);
+      heard.page.unmount(); await settle(0);
+      expect(takeInHand(heard.id)).toBe(false);
+      expect(said).toHaveBeenCalledTimes(2);
+    } finally { window.removeEventListener(MEMOS_RECOVERED_EVENT, said); }
+  });
+
+  it('a take discarded while Finish finds no room leaves nothing behind', async () => {
+    let full = false;
+    const { recs } = keepingStore({ full: () => full });
+    growingTake();
+    const page = render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} draftFor="entry-7" />);
+    await settle(10);
+    await settle(1100);
+    expect(recs.size).toBe(1);
+    full = true;
+    let fail = () => {};
+    window.JournalMediaStore.put.mockImplementationOnce(() => new Promise((_ok, no) => { fail = () => no(new Error('full')); }));
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    await act(async () => { window.__onNativeRecordingComplete(null, 6000, 'audio/webm', new Blob([new Uint8Array(9)], { type: 'audio/webm' })); await vi.advanceTimersByTimeAsync(0); });
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    fireEvent.click(screen.getByText('Yes, discard'));
+    page.unmount();
+    fail();
+    await settle(20000);
+    expect(recs.size).toBe(0);
   });
 
   it('storage full on the draft write is quiet: the take goes on and Finish still keeps it', async () => {

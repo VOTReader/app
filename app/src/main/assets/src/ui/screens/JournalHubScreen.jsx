@@ -172,6 +172,11 @@ export function JournalHubScreen(props) {
   }, [storeVersion, recoveredRuns, setUnclaimed]);
 
   function recoverUnclaimed(rec) {
+    setUnclaimed(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); });
+    // Asked again at the tap: another window may have deleted it since the list was built.
+    JournalMediaStore.get(rec.id).then(function(is) { if (is) putInEntry(is); }).catch(function() { setRecoveredRuns(function(n) { return n + 1; }); /* not read: it stays kept, and listed */ });
+  }
+  function putInEntry(rec) {
     // No samples: the waveform degrades to a flat bar. Inventing samples would
     // draw a picture of audio nobody has measured.
     var e = JournalStore.add({
@@ -182,7 +187,6 @@ export function JournalHubScreen(props) {
     // delete or exit prune of a counted entry takes one back).
     try { JournalStatsStore.recordNewEntry((e && e.created) || Date.now()); } catch (_e) { /* stats are best-effort */ }
     if (JournalStore.linkMediaWhenSaved) JournalStore.linkMediaWhenSaved([rec.id]);   // the marker clears once the new entry is on disk
-    setUnclaimed(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); });
   }
 
   function discardUnclaimed(rec) {

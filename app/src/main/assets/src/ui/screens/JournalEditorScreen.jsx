@@ -1372,9 +1372,8 @@ export function JournalEditorScreen(props) {
   useEffect(function() {
     var gone = false;
     if (!entryId || typeof JournalMediaStore === 'undefined' || !JournalMediaStore.unclaimed) return undefined;
-    var refs = typeof JournalStore.collectAllMediaIds === 'function' ? JournalStore.collectAllMediaIds() : [];
     var look = function() {
-      JournalMediaStore.unclaimed(refs).then(function(rows) {
+      JournalMediaStore.unclaimed(typeof JournalStore.collectAllMediaIds === 'function' ? JournalStore.collectAllMediaIds() : []).then(function(rows) {
         if (gone) return;
         setKeptMemos((rows || []).filter(function(r) { return r.type === 'audio' && r.draftFor === entryId && !takeInHand(r.id); }));
       }).catch(function() { /* a failed read offers nothing; the Hub still lists it */ });
@@ -1389,14 +1388,21 @@ export function JournalEditorScreen(props) {
   var keptOffer = keptMemos.filter(function(r) {
     return !blocks.some(function(b) { return b && b.mediaId === r.id; });
   });
+  // Asked again at the tap, as the Hub does: another window may have deleted it since, or put it in an entry.
+  function dropKept(rec) { setKeptMemos(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); }); }
   function addKeptMemo(rec) {
-    setKeptMemos(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); });
-    onRecordingSaved({ mediaId: rec.id, duration: rec.duration || 0, samples: null });
+    dropKept(rec);
+    JournalMediaStore.get(rec.id).then(function(is) {
+      if (is && mountedRef.current) onRecordingSaved({ mediaId: rec.id, duration: is.duration || 0, samples: null });
+    }).catch(function() { /* not read: it stays kept, and is offered again */ });
   }
   function discardKeptMemo(rec) {
     setKeptConfirm(null);
-    setKeptMemos(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); });
-    JournalMediaStore.delete(rec.id);
+    dropKept(rec);
+    JournalStore.mediaIdsOnDisk().then(function(disk) {
+      if (disk.concat(JournalStore.collectAllMediaIds()).indexOf(rec.id) < 0) return JournalMediaStore.delete(rec.id);
+      return undefined;
+    }).catch(function() { /* the disk did not say: nothing is deleted, and it is offered again */ });
   }
 
   // ─── Recording sheet save ───────────────────────────────────
