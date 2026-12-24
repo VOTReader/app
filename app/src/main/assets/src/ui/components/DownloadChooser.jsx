@@ -50,10 +50,10 @@ function _secondsOf(url) {
 
 /**
  * The trees the Choose tab ticks, built from the player's catalog: The Volumes of Truth (in `voice`, or each letter's
- * default reading), each offered Bible edition, and the Studies. Shared with the Finished list (sets and their sizes).
- * @param {{ voice?: string, only?: boolean }} o
+ * default reading), each offered Bible edition, and the Studies.
+ * @param {{ voice?: string }} o
  */
-export function useDownloadTrees({ voice = '', only = false }) {
+export function useDownloadTrees({ voice = '' }) {
   const corpus = useCorpusVersion();
   const player = typeof AudioPlayer !== 'undefined' && AudioPlayer && typeof AudioPlayer.playbackTracks === 'function' ? AudioPlayer : _noPlayer;
   React.useEffect(() => {
@@ -71,9 +71,8 @@ export function useDownloadTrees({ voice = '', only = false }) {
     },
     player,
     voice,
-    only,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- corpus: the letters arrive with the lazy corpus, read from globals
-  }), [corpus, voice, only]);
+  }), [corpus, voice]);
   const bibles = React.useMemo(() => editions.map(([id, e]) => ({
     id, edition: e, tree: buildBible({ edition: e, books: typeof BIBLE_AUDIO_BOOKS !== 'undefined' ? BIBLE_AUDIO_BOOKS : [], player }),
   // eslint-disable-next-line react-hooks/exhaustive-deps -- corpus: the Bible manifest is read from globals too

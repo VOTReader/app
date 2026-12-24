@@ -67,13 +67,12 @@ const _playable = (tracks) => (Array.isArray(tracks) ? tracks : []).filter((t) =
 
 /**
  * The Volumes of Truth branch: each collection with a recording, its letters in reading order.
- * @param {{ collections: any[], itemsOf: (col: any) => any[], player: any, voice?: string, only?: boolean }} o
+ * @param {{ collections: any[], itemsOf: (col: any) => any[], player: any, voice?: string }} o
  *   itemsOf = the collection's preface and letters (colPreface + colLetterArr); voice = the chosen reader code (the
- *   Letter Voice setting), or '' for each letter's default reading (the manifest's primary); only = leave out the
- *   letters the chosen voice did not read
+ *   Letter Voice setting), or '' for each letter's default reading (the manifest's primary)
  * @returns {TreeNode}
  */
-export function buildTvot({ collections, itemsOf, player, voice = '', only = false }) {
+export function buildTvot({ collections, itemsOf, player, voice = '' }) {
   /** @type {TreeNode[]} */
   const children = [];
   for (const col of collections || []) {
@@ -95,7 +94,6 @@ export function buildTvot({ collections, itemsOf, player, voice = '', only = fal
       if (!readings.length) continue;
       const chosen = (voice && readings.find((r) => r.reader === voice)) || readings[0];
       const fallback = !!voice && chosen.reader !== voice;
-      if (only && fallback) continue;
       units.push({
         id: col.volKey + ':' + item.id, title: item.title || '', name: item.title || '',
         tracks: chosen.tracks, reader: chosen.reader, readings, fallback,

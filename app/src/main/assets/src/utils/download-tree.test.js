@@ -61,14 +61,13 @@ describe('download-tree: the tree', () => {
     expect(tree.children[0].units[1].fallback).toBe(false);
   });
   // dl-rework C (defects 1, 4): a voice with no reading of a letter downloaded the default silently.
-  it('a letter the voice did not read keeps its default reading and says so; "only" leaves it out', () => {
+  it('a letter the voice did not read keeps its default reading and says so', () => {
     const tree = buildTvot({ collections, itemsOf: (col) => (col.volKey === 'empty' ? [] : items[col.volKey]), player, voice: 'T' });
     const chosen = tree.units.find((u) => u.id === 'v1:chosen');
     expect(chosen && chosen.reader).toBe('B');
     expect(chosen && chosen.fallback).toBe(true);
     expect(chosen && chosen.tracks.map((x) => x.url)).toEqual(['v1/chosen.mp3']);
-    const only = buildTvot({ collections, itemsOf: (col) => (col.volKey === 'empty' ? [] : items[col.volKey]), player, voice: 'T', only: true });
-    expect(only.units.map((u) => u.id)).toEqual(['v1:warning', 'v1:christmas', 'v2:one']);
+    expect(tree.units.filter((u) => !u.fallback).map((u) => u.id)).toEqual(['v1:warning', 'v1:christmas', 'v2:one']);   // the sheet's "Only letters" switch
   });
   it('the split counts come from the data: how many the voice reads, the rest by their default reader', () => {
     const tree = buildTvot({ collections, itemsOf: (col) => (col.volKey === 'empty' ? [] : items[col.volKey]), player, voice: 'T' });

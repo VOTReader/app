@@ -42,7 +42,7 @@
 
    DOES NOT OWN:
      - tab open/close/switch operations + the tab-UI state
-       (tabsOverviewOpen, …) — useTabActions (P6k Commit B)
+       — useTabActions (P6k Commit B)
      - the vot-state PERSIST effect — stays in App(), becomes
        usePersistedState (P6k+1); it reads tabs/activeTabIdx among 8 deps
      - the per-screen scroll memory inside each tab's scrollPositions

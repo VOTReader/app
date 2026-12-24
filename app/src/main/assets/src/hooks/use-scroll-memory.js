@@ -69,8 +69,6 @@
                        flushScrollToActiveTab's useCallback.
      surpriseAnchor  — useTabs via tabField; if truthy the screen-change
                        effect skips restore (the anchor positions instead).
-     tabsOverviewOpen — App()-local state; if truthy flushScrollToActiveTab
-                       is a no-op (don't overwrite with the overview scroll).
      tabs            — useTabs' array (optional): tells a tab switch from an
                        in-tab nav by object identity (heart-3).
      setTabs         — useTabs' setter (optional). A tab switch that did not go
@@ -355,7 +353,6 @@ function tabSwitched(left, before, prevIdx, activeTab, tabs, activeTabIdx) {
  *   activeTabIdx: number,
  *   updateActiveTab: (patchOrFn: any) => void,
  *   surpriseAnchor: any,
- *   tabsOverviewOpen?: boolean,
  *   setTabs?: (updater: any) => void,
  *   tabs?: any[],
  *   listId?: string | null
@@ -370,7 +367,6 @@ export function useScrollMemory({
   activeTabIdx,
   updateActiveTab,
   surpriseAnchor,
-  tabsOverviewOpen = false,
   setTabs,
   tabs,
   listId = null,
@@ -383,7 +379,6 @@ export function useScrollMemory({
   const genrePlace = screen === GENRE_SCREEN_NAME ? (genreId || '') : '';
   // ── Refs ───────────────────────────────────────────────────────────────
   const scrollKeyRef = React.useRef(inList + scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, COL_BY_LETTER_SC));
-  const tabsOverviewOpenRef = useRefMirror(tabsOverviewOpen);
   // Last REAL scroll position, stamped on every scroll event. The debounced
   // flush only fires 120 ms after scrolling STOPS — navigating inside that
   // window (tap "next letter" mid-momentum) used to lose the final position
@@ -422,7 +417,6 @@ export function useScrollMemory({
   // ── Flush callback ─────────────────────────────────────────────────────
   // HARD INVARIANT: must be React.useCallback with dep array [updateActiveTab].
   const flushScrollToActiveTab = React.useCallback(() => {
-    if (tabsOverviewOpenRef.current) return; // don't overwrite with overview scroll
     const key = scrollKeyRef.current;
     const rec = liveScrollRecord();
     if (!key || !rec) return;
@@ -432,7 +426,6 @@ export function useScrollMemory({
     updateActiveTab((t) => ({
       scrollPositions: mergeScrollPosition(t.scrollPositions, key, rec)
     }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- tabsOverviewOpenRef is a useRef ref read via .current — call-time fresh, stable object identity. Per HARD INVARIANT above, deps are intentionally [updateActiveTab] only.
   }, [updateActiveTab]);
 
   // ── Effect 1: debounced scroll-listener attach ─────────────────────────
@@ -445,27 +438,23 @@ export function useScrollMemory({
       const currentEl = /** @type {any} */ (__scrollEl);
       if (!currentEl || e.target !== currentEl) return;   // a sheet's or a list's own scroll is not the screen's
       if (document.documentElement.clientWidth !== width) return;   // the phone turned, and the browser moved the page: onResize has the place
-      // Exact-position stash, every event (ref write — no re-render). Skipped
-      // while the tabs overview is open, mirroring the flush guard, so the
-      // overview's own scrolling can't masquerade as screen position.
-      if (!tabsOverviewOpenRef.current) {
-        const y = currentEl.scrollTop;
-        if (heldAt(currentEl)) return;                                   // put here by the resize below: the place is the same
-        if (currentEl.votHeld) { currentEl.votHeld = null; liveScrollRef.current = null; }
-        const max = Math.max(currentEl.scrollHeight - currentEl.clientHeight, 1);
-        // s04.4: the anchor query (every data-hl-key, then a binary search of rects) ran on every scroll event.
-        // It runs on a screen's first scroll and each time a scroll settles; between, the anchor carried from the
-        // last measure moves with the scroll (its offset grows by what was scrolled), which is exact while the
-        // layout holds, so a nav mid-scroll still commits the exact place.
-        const prev = liveScrollRef.current;
-        const a = prev && prev.key === scrollKeyRef.current && prev.anchorKey
-          ? moved(recordOf(prev), y - prev.y)
-          : captureAnchor(currentEl);
-        liveScrollRef.current = { ...a, key: scrollKeyRef.current, y, pct: Math.max(0, Math.min(1, y / max)) };
-        liveDirtyRef.current = true;
-        // lw-check-1: armed here, not in the settle, which never fires while autoscroll keeps the events coming.
-        armDisk(Date.now() - lastInputAt < SCROLL_DISK_MS ? SCROLL_DISK_MS : SCROLL_RUN_DISK_MS);
-      }
+      // Exact-position stash, every event (ref write — no re-render).
+      const y = currentEl.scrollTop;
+      if (heldAt(currentEl)) return;                                   // put here by the resize below: the place is the same
+      if (currentEl.votHeld) { currentEl.votHeld = null; liveScrollRef.current = null; }
+      const max = Math.max(currentEl.scrollHeight - currentEl.clientHeight, 1);
+      // s04.4: the anchor query (every data-hl-key, then a binary search of rects) ran on every scroll event.
+      // It runs on a screen's first scroll and each time a scroll settles; between, the anchor carried from the
+      // last measure moves with the scroll (its offset grows by what was scrolled), which is exact while the
+      // layout holds, so a nav mid-scroll still commits the exact place.
+      const prev = liveScrollRef.current;
+      const a = prev && prev.key === scrollKeyRef.current && prev.anchorKey
+        ? moved(recordOf(prev), y - prev.y)
+        : captureAnchor(currentEl);
+      liveScrollRef.current = { ...a, key: scrollKeyRef.current, y, pct: Math.max(0, Math.min(1, y / max)) };
+      liveDirtyRef.current = true;
+      // lw-check-1: armed here, not in the settle, which never fires while autoscroll keeps the events coming.
+      armDisk(Date.now() - lastInputAt < SCROLL_DISK_MS ? SCROLL_DISK_MS : SCROLL_RUN_DISK_MS);
       clearTimeout(timeout);
       timeout = setTimeout(settle, 120);
     };
@@ -492,7 +481,7 @@ export function useScrollMemory({
     const onResize = () => {
       const was = width; width = document.documentElement.clientWidth;
       const el = /** @type {any} */ (__scrollEl);
-      if (was === width || !el || !(el.scrollTop > 0) || tabsOverviewOpenRef.current) return;
+      if (was === width || !el || !(el.scrollTop > 0)) return;
       const key = scrollKeyRef.current, live = liveScrollRef.current, tab = prevTabRef.current;
       // A page turned to stands where it was left and has not been scrolled since: its saved place.
       const rec = live && live.key === key ? recordOf(live) : tab && tab.scrollPositions && tab.scrollPositions[key];
@@ -504,7 +493,7 @@ export function useScrollMemory({
     // heart-3: the settle re-measures into the stash only (s04.4's fresh anchor). No tab-state write, so a reading
     // pause renders nothing; the commit points above carry the stash into the tab.
     const settle = () => {
-      if (tabsOverviewOpenRef.current || document.documentElement.clientWidth !== width) return;
+      if (document.documentElement.clientWidth !== width) return;
       const key = scrollKeyRef.current;
       const live = liveScrollRef.current;
       if (!key || !live || live.key !== key) return;
@@ -529,7 +518,7 @@ export function useScrollMemory({
       for (const t of INPUTS) document.removeEventListener(t, onInput, { capture: true });
       clearTimeout(timeout);clearTimeout(diskTimer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- tabsOverviewOpenRef is a useRefMirror ref read via .current — call-time fresh, stable object identity (same contract as in flushScrollToActiveTab above). liveScrollRef/scrollKeyRef are plain useRefs. Deps stay [flushScrollToActiveTab] so the listener re-attaches only when the flush identity changes.
+    // liveScrollRef and scrollKeyRef are plain refs, read at call time. Deps stay [flushScrollToActiveTab] so the listener re-attaches only when the flush identity changes.
   }, [flushScrollToActiveTab]);
 
   // ── Effect 2: flush on page-hide / app-background ─────────────────────
@@ -549,7 +538,7 @@ export function useScrollMemory({
       const flush = /** @type {any} */ (window).__flushPersistState;
       if (typeof flush !== 'function') return;
       const key = scrollKeyRef.current;
-      const rec = tabsOverviewOpenRef.current ? null : liveScrollRecord();
+      const rec = liveScrollRecord();
       flush((/** @type {any} */ u) => {
         if (!key || !rec || !u || !Array.isArray(u.tabs)) return u;
         const i = typeof u.activeTabIdx === 'number' ? u.activeTabIdx : 0;
@@ -583,12 +572,12 @@ export function useScrollMemory({
     /* heart-3 review: every union usePersistedState writes carries the place not yet in tab state (the throttled
        disk write above, and any unrelated write meanwhile: a read mark or the dwell would otherwise write the
        older place from React state back over it). Only while the stash is dirty, only for the tab this hook last
-       rendered as active (by identity), and never with the tabs overview open. */
+       rendered as active (by identity). */
     const patches = /** @type {any} */ (window).__persistPatches || (/** @type {any} */ (window).__persistPatches = {});
     const livePatch = (/** @type {any} */ u) => {
       const live = liveScrollRef.current;
       const key = scrollKeyRef.current;
-      if (!liveDirtyRef.current || tabsOverviewOpenRef.current || !live || !key || live.key !== key) return u;
+      if (!liveDirtyRef.current || !live || !key || live.key !== key) return u;
       if (!u || !Array.isArray(u.tabs)) return u;
       const i = typeof u.activeTabIdx === 'number' ? u.activeTabIdx : 0;
       if (!u.tabs[i] || u.tabs[i] !== prevTabRef.current) return u;
@@ -604,7 +593,7 @@ export function useScrollMemory({
       window.removeEventListener('vot:before-update-reload', onBeforeReload);
       if (patches.scroll === livePatch) delete patches.scroll;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- every value is read through a ref (flushRef, tabsOverviewOpenRef, scrollKeyRef, liveScrollRef, prevTabRef): mounted once
+    // Every value is read through a ref (flushRef, scrollKeyRef, liveScrollRef, prevTabRef): mounted once
   }, []);
 
   // ── Effect 2b: a tab switch (every commit, BEFORE the restore below) ───

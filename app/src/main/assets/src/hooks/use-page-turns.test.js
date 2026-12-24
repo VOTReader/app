@@ -56,7 +56,7 @@ describe('a page in a list keeps to itself', () => {
     const el = document.createElement('div'); document.body.appendChild(el); /** @type {any} */ (globalThis).__scrollEl = el;
     Object.defineProperty(el, 'scrollHeight', { value: 5000 }); Object.defineProperty(el, 'clientHeight', { value: 500 });
     const tab = { ...inPlan(), scrollPositions: { 'genesis-16': { y: 900 }, 'plan:r1:6/genesis-16': { y: 300 } } };
-    renderHook(() => useScrollMemory({ ...nav, activeTab: tab, activeTabIdx: 0, updateActiveTab: () => {}, surpriseAnchor: null, tabsOverviewOpen: false, listId: tab.listId }));
+    renderHook(() => useScrollMemory({ ...nav, activeTab: tab, activeTabIdx: 0, updateActiveTab: () => {}, surpriseAnchor: null, listId: tab.listId }));
     expect(el.scrollTop).toBe(300); el.remove();
   });
   it('a side trip from it keeps to itself too: its place is the trip\'s, not the reader\'s own', () => {
