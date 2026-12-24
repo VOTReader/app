@@ -3,11 +3,15 @@
    second, so a voice changed in the middle of a letter used to start it over (until 12-22). The read-along's timings
    know better: every clause of a reading is timed against the letter's own text, and every verse of a Bible chapter
    against its number, so the place in one voice names the place in the other. A reading with no timings of its own is
-   placed by the share of it heard, a little early. */
+   placed by the share of it heard, a little early. The same timings say where the verse or the clause being read began,
+   which is where Play picks a reading up again. */
 
 import { bibleSyncGlobalFor } from '../audio-track.js';
 import { lengthsReady, secondsOf } from '../audio-lengths.js';
+import { onIdle } from '../on-idle.js';
+import { whenLineFree } from '../opening.js';
 import { loadAudioSync, loadBibleSync } from '../sync-loaders.js';
+import { _chapterOfTrack } from './catalog.js';
 import { _g, _manifest } from './core.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
@@ -16,6 +20,8 @@ import { _g, _manifest } from './core.js';
 const LEAD_SEC = 0.3;
 /** How much earlier an estimated place starts: hearing a sentence twice beats missing one. */
 const EARLY_SEC = 10;
+/** The furthest a verse or clause may have begun before the place Play picks up at. */
+const SAYING_SEC = 20;
 
 /** @param {Track} track @returns {string} */
 function _asset(track) {
@@ -101,6 +107,34 @@ export function chapterPlace(from, chapter, at, to) {
 }
 
 /**
+ * Where the verse or clause being read at `at` began, so Play never picks a reading up in the middle of one. `at`
+ * itself when the reading has no timings here, or when that was more than SAYING_SEC ago.
+ * @param {Track | null | undefined} track @param {number} at seconds @returns {number}
+ */
+export function sayingStart(track, at) {
+  const chapter = _chapterOfTrack(track);
+  const rows = !track ? null : chapter ? _verses(track, chapter) : _clauses(track);
+  if (!rows) return at;
+  let start = 0;   // ahead of the first of them: the title, from its beginning
+  for (const r of rows) { const s = chapter ? r / 100 : r[0]; if (s <= at && s > start) start = s; }
+  return at - start <= SAYING_SEC ? start : at;
+}
+
+/** One recording's timings, fetched; null when they are here. @param {string} volKey */
+function _timings(volKey) {
+  const name = bibleSyncGlobalFor(volKey);
+  return _g()[name || 'AUDIO_SYNC'] ? null : name ? loadBibleSync(volKey) : loadAudioSync();
+}
+
+const _asked = new Set();
+/** A place to pick up is on show: its timings are fetched once the page stands and is idle. @param {string} volKey */
+export function placesSoon(volKey) {
+  if (!volKey || volKey === 'song' || _asked.has(volKey)) return;
+  _asked.add(volKey);
+  whenLineFree(() => { onIdle(() => { void _timings(volKey); }, { timeout: 2000 }); });
+}
+
+/**
  * The timings a switch needs, fetched. Null when they are here already (or this page can fetch none), so the switch is
  * made in the same tap.
  * @param {string[]} volKeys the Bible editions, or a letter's collection
@@ -109,9 +143,6 @@ export function chapterPlace(from, chapter, at, to) {
 export function placesReady(volKeys) {
   const g = _g();
   if (typeof g.__makeLazyLoader !== 'function') return null;
-  const jobs = volKeys.map((vk) => {
-    const name = bibleSyncGlobalFor(vk);
-    return name ? (g[name] ? null : loadBibleSync(vk)) : (g.AUDIO_SYNC ? null : loadAudioSync());
-  }).concat(g.AUDIO_LENGTHS ? null : lengthsReady()).filter(Boolean);
+  const jobs = volKeys.map(_timings).concat(g.AUDIO_LENGTHS ? null : lengthsReady()).filter(Boolean);
   return jobs.length ? Promise.all(jobs).then(() => undefined) : null;
 }

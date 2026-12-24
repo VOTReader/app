@@ -31,6 +31,7 @@ import { _offlineNotice, _unreachable } from './offline.js';
 import { _watchSectionTitles } from './sections.js';
 import { _persist, _resumeAt, _setLastPersistSec } from './persist.js';
 import { setSleepAtQueueEnd, setSleepAtTrackEnd, setSleepTimer } from './sleep.js';
+import { sayingStart } from './voice-place.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
 
@@ -299,8 +300,10 @@ function _queueOf(r) {
     // so a listener who started at part 2 was handed part 1 again every boot.
     queue = _slicePartHorizon(queue, r.startKey, r.startPartIndex);
   }
-  // Left a while ago: a few words back (audio-track.js rewindAfter), as Play after a pause goes.
-  let resumeAt = Math.max(0, (r.time || 0) - (r.at && r.mode !== 'songs' ? rewindAfter(Date.now() - r.at) : 0));
+  // A place left, not one chosen: a few words back after a while, and from the start of the verse or clause, as Play
+  // after a pause goes (engine.js _pickUp).
+  let resumeAt = r.time || 0;
+  if (r.at && r.mode !== 'songs') resumeAt = sayingStart(_state.queue[0], Math.max(0, resumeAt - rewindAfter(Date.now() - r.at)));
   const fellBack = !queue.length;
   if (fellBack) {
     // Corpus/manifest unavailable (or the letter vanished) — play the

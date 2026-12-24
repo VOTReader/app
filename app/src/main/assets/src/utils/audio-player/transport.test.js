@@ -105,7 +105,7 @@ vi.mock('./engine.js', () => ({
   _markPaused: h.markPaused,
   _reloadCurrent: h.reloadCurrent,
   _setPausedAt: () => {},
-  _stepBack: () => 0,
+  _pickUp: (at) => at,
   _seekOnMetadata: h.seekOnMetadata,
   _setErrorTime: h.setErrorTime,
   _setLastTick: h.setLastTick,

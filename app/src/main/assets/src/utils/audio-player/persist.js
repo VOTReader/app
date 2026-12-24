@@ -24,6 +24,8 @@ import {
   _state,
 } from './core.js';
 
+import { placesSoon, sayingStart } from './voice-place.js';
+
 /** @typedef {import('../audio-player.js').Track} Track */
 
 /* ── position persistence (owner directive 2026-08-06) ────────────────────
@@ -154,7 +156,7 @@ export function _resumeAt(track) {
     const d = Number(saved.d) || 0;
     if (!(t >= AUDIO_RESUME_MIN_SEC)) return 0;
     if (d > 0 && t >= d * AUDIO_RESUME_END_FRACTION) return 0;
-    return Math.max(0, t - AUDIO_RESUME_REWIND_SEC);
+    return sayingStart(track, Math.max(0, t - AUDIO_RESUME_REWIND_SEC));
   } catch (_e) { return 0; }
 }
 
@@ -443,6 +445,7 @@ function _applySnapshot(s) {
     // The restored bar is a song: start the catalog on its way now (cover,
     // version, the queue the first tap rebuilds). Idempotent and fail-quiet.
     if (mode === 'songs') void loadSongCatalog();
+    else placesSoon(_pendingRestore.volKey);
     _followLibraryRate();
     _notify();
     return true;

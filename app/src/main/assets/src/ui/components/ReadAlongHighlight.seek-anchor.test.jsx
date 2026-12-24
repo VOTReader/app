@@ -119,7 +119,6 @@ describe('seekTo — a landing seeks the loaded recording to the landing place',
      and that landing moved the restored recording too. The first Play then began 20 s before the place left. */
   it('a bar brought back at start-up and not yet played keeps its place, and the landing is served', () => {
     playChapter('genesis', 1); clockTo(100);
-    act(() => { AudioPlayer.undoStop(AudioPlayer.stopWithUndo()); });
     act(() => { AudioPlayer.toggle(); });
     act(() => { AudioPlayer.undoStop(AudioPlayer.stopWithUndo()); });
     expect(AudioPlayer.getState().restoring).toBe(true);

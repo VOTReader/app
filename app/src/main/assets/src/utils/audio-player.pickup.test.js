@@ -73,6 +73,104 @@ afterEach(() => {
   for (const k of ['__votAudioArbiter', 'AUDIO_MANIFEST', 'Audio']) delete globalThis[k];
 });
 
+/* With the read-along's timings in memory a reading is picked up at the start of the verse or clause being read
+   (12-24): the fixed steps alone began in the middle of a sentence. */
+describe('audio-player — Play picks up at the start of the verse or clause', () => {
+  const ROWS = [[4, 0, 0, 20], [268, 3, 0, 40], [276, 3, 41, 90], [291, 4, 0, 30], [297.4, 4, 31, 80]];
+  beforeEach(() => { globalThis.AUDIO_SYNC = { 'vol1:letter-a': ROWS }; });
+  afterEach(() => { for (const k of ['AUDIO_SYNC', 'BIBLE_SYNC_BRM_KJV', 'BIBLE_AUDIO_MANIFEST', 'BIBLE_AUDIO_BOOKS']) delete globalThis[k]; });
+
+  it.each([
+    ['a tap taken back at once goes on to the word', 2000, 300],
+    ['a short pause: the clause being read', 20000, 297.4],
+    ['a pause of minutes: the clause of a few words back', 5 * MIN, 291],
+    ['an hour and more: the clause a little further back', 90 * MIN, 276],
+  ])('%s', (_name, away, from) => {
+    AudioPlayer.toggle();
+    later(away);
+    AudioPlayer.toggle();
+    expect(main().currentTime).toBe(from);
+    expect(main().paused).toBe(false);
+  });
+
+  it('after a sleep timer’s end it is still thirty seconds back at the least', () => {
+    AudioPlayer.setSleepTimer(10);
+    vi.advanceTimersByTime(10 * MIN);
+    at(300);
+    AudioPlayer.toggle();
+    expect(main().currentTime).toBe(268);
+  });
+
+  it('a clause that began more than twenty seconds ago is not gone back to', () => {
+    at(260);
+    AudioPlayer.toggle();
+    later(20000);
+    AudioPlayer.toggle();
+    expect(main().currentTime).toBe(260);
+  });
+
+  it('in the title, ahead of the first clause: from the beginning', () => {
+    at(3);
+    AudioPlayer.toggle();
+    later(20000);
+    AudioPlayer.toggle();
+    expect(main().currentTime).toBe(0);
+  });
+
+  it('a place chosen while paused, and a skip, are where Play starts', () => {
+    AudioPlayer.toggle();
+    later(90 * MIN);
+    AudioPlayer.seek(287);
+    AudioPlayer.toggle();
+    expect(main().currentTime).toBe(287);
+    main().dispatchEvent(new Event('playing'));
+    AudioPlayer.toggle();
+    expect(st().status).toBe('paused');
+    later(20000);
+    AudioPlayer.skip(-10);
+    AudioPlayer.toggle();
+    expect(main().currentTime).toBe(277);
+  });
+
+  it('the bar a restart left does the same', async () => {
+    AudioPlayer.toggle();
+    await boot();
+    later(5 * MIN);
+    AudioPlayer.toggle();
+    await vi.advanceTimersByTimeAsync(10);
+    sounds();
+    expect(main().currentTime).toBe(291);
+  });
+
+  it('Continue on a letter left for another does the same, and the pill counts from there', () => {
+    const letter = { id: 'letter-a', title: 'Letter A' };
+    globalThis.AudioPositionsStore = { getPosition: () => ({ t: 300, d: 900, at: 1 }), setPosition: () => {}, clearPosition: () => {} };
+    try {
+      AudioPlayer.stop();
+      expect(AudioPlayer.listenResume({ volKey: 'vol1', letter })).toEqual({ at: 291, left: 609 });
+      AudioPlayer.playLetter({ volKey: 'vol1', letter });
+      sounds();
+      expect(main().currentTime).toBe(291);
+    } finally { delete globalThis.AudioPositionsStore; }
+  });
+
+  it('a Bible chapter begins at its verse; one with no proven time is passed over', () => {
+    globalThis.BIBLE_AUDIO_BOOKS = [['jonah', 'Jonah']];
+    globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:jonah': [['brm1_jonah_001', '', 'Chapter 1'], ['brm1_jonah_002', '', 'Chapter 2']] };
+    globalThis.BIBLE_SYNC_BRM_KJV = { jonah: { 1: [350, 1200, 0, 2650] } };
+    AudioPlayer.playBibleBook({ volKey: 'bible-brm-kjv', bookId: 'jonah', label: 'KJV', chapterNum: 1 });
+    sounds();
+    for (const [t, from] of [[31, 26.5], [22, 12], [3, 0]]) {
+      at(t);
+      AudioPlayer.toggle();
+      later(20000);
+      AudioPlayer.toggle();
+      expect(main().currentTime).toBe(from);
+      main().dispatchEvent(new Event('playing'));
+    }
+  });
+});
+
 describe('audio-player — where Play picks up', () => {
   it.each([
     ['a short pause goes on where it was', 20000, 300],

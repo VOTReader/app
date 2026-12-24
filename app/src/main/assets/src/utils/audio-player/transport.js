@@ -36,6 +36,7 @@ import {
   _forgetLastGood,
   _lastTick,
   _markPaused,
+  _pickUp,
   _seekOnMetadata,
   _setErrorTime,
   _setLastTick,
@@ -44,7 +45,6 @@ import {
   _setPausedAt,
   _start,
   _startAt,
-  _stepBack,
 } from './engine.js';
 import { _clearMediaSession, _setAudioActive, _syncMediaSessionPosition, _syncNative } from './media-session.js';
 import { _holdsOtherForm, _offlineRefuses, _srcFor, _unreachable } from './offline.js';
@@ -106,14 +106,16 @@ export function toggle() {
   // holding ANOTHER recording (a seam that paused offline, item 8) must load
   // the one the bar names.
   const src = _srcFor(track);
-  const back = _el.ended ? 0 : _stepBack();   // heard to its very end: Play starts it over
-  if (_el.error || _el.src !== src) {
+  const afresh = _el.error || _el.src !== src;
+  const left = afresh && !_holdsOtherForm(track) ? _errorTime : _state.time;
+  const at = _el.ended ? left : _pickUp(left);   // heard to its very end: Play starts it over
+  if (afresh) {
     // Re-load it and seek back to where playback died once metadata is
     // available (currentTime can't be set before then). A pause across a
     // change of signal swaps a saved recording's stream for its saved copy
     // (cf1): that carries on from where it was paused.
-    _reloadCurrent(Math.max(0, (_holdsOtherForm(track) ? _state.time : _errorTime) - back));
-  } else if (back) seek(_state.time - back);
+    _reloadCurrent(at);
+  } else if (at !== left) seek(at);
   const p = _el.play();
   if (p && typeof p.catch === 'function') p.catch(() => {});
 }
@@ -216,7 +218,7 @@ export function prev() {
  * @returns {void}
  */
 export function seek(seconds) {
-  _setPausedAt(0);   // the place is the listener's own now: Play starts at it (_stepBack)
+  _setPausedAt(0);   // the place is the listener's own now: Play starts at it (_pickUp)
   _setSecLastT(-1);   // a jump is never "heard": the compilation follower re-bases on the next tick
   if (!_el || _pendingRestore) {
     /* THE BOOT-RESTORED BAR HAS NO ELEMENT YET, and returning silently here

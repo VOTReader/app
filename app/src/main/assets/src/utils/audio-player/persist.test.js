@@ -65,6 +65,9 @@ vi.mock('../song-catalog.js', () => ({
   normalizeSongFilter: (/** @type {unknown} */ f) => (f ?? null),
 }));
 
+// Where a verse or clause begins is voice-place.js's own (audio-player.pickup.test.js).
+vi.mock('./voice-place.js', () => ({ placesSoon: vi.fn(), sayingStart: (/** @type {any} */ _track, /** @type {number} */ at) => at }));
+
 /** @type {typeof import('./persist.js')} */
 let P;
 

@@ -63,6 +63,7 @@ import { _giveSpare, _maybePrefetchNext, _readySpare, _takeAhead, _takeBack } fr
 import { _seamHold, _seamStop, _seamTick } from './seam.js';
 import { _followSectionLetter, _resetSectionFollow, _setSecLastT } from './sections.js';
 import { _sleepAtTrackEndFire, _sleepEnded, _sleepOnPlay, _sleepTimerFire, _sleepsAtThisEnd, _syncSleepVolume } from './sleep.js';
+import { sayingStart } from './voice-place.js';
 import { _endWait, _waitForConnection } from './wait.js';
 
 /* ── module state (singleton) ─────────────────────────────────────────── */
@@ -364,15 +365,21 @@ let _pausedAt = 0;
 /** @param {number} v */
 export function _setPausedAt(v) { _pausedAt = v; }
 
+/** A pause this short is a slip of the finger: Play goes on to the word. */
+const MOMENT_MS = 3000;
+
 /**
- * How many seconds before the pause Play picks up: what was being said when the room was left is gone by the time the
- * listener is back, and a sleep timer's last words were too quiet to hear. A song and a place the listener chose go on
- * exactly where they are.
- * @returns {number}
+ * Where Play picks up a recording paused at `at`: what was being said when the room was left is gone by the time the
+ * listener is back, and a sleep timer's last words were too quiet to hear, so a little before it, from the start of
+ * the verse or clause (voice-place.js). A song and a place the listener chose go on exactly where they are.
+ * @param {number} at seconds @returns {number}
  */
-export function _stepBack() {
-  if (!_pausedAt || _isSong(_state.queue[_state.qi])) return 0;
-  return Math.max(_sleepEnded() ? SLEEP_REWIND_SEC : 0, rewindAfter(Date.now() - _pausedAt));
+export function _pickUp(at) {
+  const track = _state.queue[_state.qi];
+  if (!_pausedAt || _isSong(track)) return at;
+  const away = Date.now() - _pausedAt, slept = _sleepEnded();
+  const from = Math.max(0, at - Math.max(slept ? SLEEP_REWIND_SEC : 0, rewindAfter(away)));
+  return slept || away >= MOMENT_MS ? sayingStart(track, from) : from;
 }
 
 /** Move a live loading/playing element into one intentional paused state. */

@@ -44,7 +44,7 @@ import { _offlineNotice, _offlineRefuses, _unreachable } from './offline.js';
 import { _forgetPosition, _persist, _rememberOutgoingPosition, _resumeAt, _setLastPersistSec } from './persist.js';
 import { _watchSectionTitles } from './sections.js';
 import { playSongs } from './songs.js';
-import { chapterPlace, letterPlace, placesReady } from './voice-place.js';
+import { chapterPlace, letterPlace, placesReady, placesSoon } from './voice-place.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
 
@@ -125,6 +125,7 @@ export function listenResume(opts) {
   if (cur && cur.url === track.url && (_state.status === 'playing' || _state.status === 'loading')) return null;
   const at = _resumeAt(track);
   if (!(at > 0)) return null;
+  placesSoon(o.volKey);
   const store = _positions();
   const saved = store && typeof store.getPosition === 'function' ? store.getPosition(track.url) : null;
   const d = saved ? Number(saved.d) || 0 : 0;
