@@ -300,7 +300,7 @@ function renderNoteIcon(segIdx, entries, hlKey) {
 }
 
 /* `lines` (VerseLines.jsx): a poem's verse is cut where its lines begin too, and `arrange` sets the pieces out. */
-export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: string, lines?: { cuts: number[], arrange: (parts: [number, any][]) => any } | null }} props */ function HighlightableText({ text, hlKey, lines = null }) {
+export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: string, edition?: string, lines?: { cuts: number[], arrange: (parts: [number, any][]) => any } | null }} props */ function HighlightableText({ text, hlKey, edition, lines = null }) {
   // Subscribe to AnnotationStore mutations. F1+F2: snapshot the per-KEY
   // version, not the global one — so adding/removing/recoloring an annotation
   // on one verse re-renders only THAT verse, not all 176 in the chapter. A
@@ -344,7 +344,7 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
       // is; one on some of its words is never painted over others, and becomes
       // a dotted line under the verse in its own color. A mark without a color
       // shows nothing but its note, whose icon stays one tap away.
-      if (marksWholeVerse(hlKey, a)) return { ann: { ...a, _whole: 1 }, s: 0, e: text.length };
+      if (marksWholeVerse(hlKey, a, edition)) return { ann: { ...a, _whole: 1 }, s: 0, e: text.length };
       const seen = annVisible(a);
       if (!seen && a.kind !== 'note' && !NoteStore.get(a.groupId)) return null;
       return { ann: { ...a, kind: seen ? 'underline' : 'highlight', color: seen ? a.color : 'blank', _approx: 1 }, s: 0, e: text.length };

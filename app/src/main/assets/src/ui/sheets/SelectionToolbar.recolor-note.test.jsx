@@ -24,7 +24,7 @@ import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { AnnotationStore } from '../../stores/annotation-store.js';
 import { NoteStore } from '../../stores/note-store.js';
 import { IDBAdapter } from '../../stores/idb-adapter.js';
-import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
+import { snapSelectionRange, applyDOMHighlights } from '../../renderer/annotation-engine.jsx';
 
 const V15 = 'That whosoever believeth in him should not perish, but have eternal life.';
 const V16 = 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.';
@@ -64,7 +64,7 @@ function selectBlocks(fromKey, toKey) {
 
 /** Raise the toolbar on the current selection, then tap a style (optional) and a colour (null: only raise it). */
 async function tapColour(color, style) {
-  const target = block(K16);
+  const target = /** @type {HTMLElement} */ (document.querySelector('[data-hl-key]'));
   act(() => { target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })); });
   await act(async () => {
     target.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 80, clientY: 5 }));
@@ -264,6 +264,53 @@ describe('SelectionToolbar: "Highlighted · Undo" and the next words', () => {
       expect(said()).toBe(true);
       await act(async () => { await new Promise((r) => setTimeout(r, 320)); });   // the toolbar rests 300 ms after a colour
     }
+  });
+});
+
+// A footnote's number counts as part of the word before it where a mark is kept, and no mark is drawn on it.
+describe('SelectionToolbar: in a letter, words that end at a footnote’s number', () => {
+  const P1 = 'letter:death-and-awakening:0', P2 = 'letter:death-and-awakening:1';
+  const T1 = 'To be absent from the body is to be present with The Lord', T2 = 'And those who sleep shall awaken';
+  beforeEach(() => {
+    g.snapSelectionRange = snapSelectionRange;
+    /** @type {Element} */ (document.querySelector('.verses-block')).innerHTML = [[P1, T1 + '<sup class="fn-ref">1</sup>'], [P2, T2 + '<sup class="fn-ref">2</sup>']]
+      .map(([key, html]) => '<p class="letter-para" data-hl-key="' + key + '" data-hl-dom="true">' + html + '</p>').join('');
+  });
+  /** Choose the paragraphs, or in one of them the words from `word` on, as they are painted now. */
+  const choose = async (/** @type {string} */ from, /** @type {string} */ to, word = '') => {
+    await act(async () => { await new Promise((r) => setTimeout(r, 320)); });   // the toolbar rests 300 ms after a color
+    applyDOMHighlights();
+    const words = (/** @type {string} */ key) => { const out = [], w = document.createTreeWalker(block(key), NodeFilter.SHOW_TEXT); while (w.nextNode()) if (!w.currentNode.parentElement?.closest('.fn-ref')) out.push(/** @type {Text} */ (w.currentNode)); return out; };
+    const a = /** @type {Text} */ (words(from).find((t) => t.data.includes(word))), z = /** @type {Text} */ (words(to).pop());
+    const r = selectBlocks(from, to);
+    r.setStart(a, a.data.indexOf(word)); r.setEnd(z, z.length);
+  };
+  const colors = (/** @type {string} */ key) => AnnotationStore.get(key).map((h) => h.color);
+  const lit = () => [...document.querySelectorAll('.sel-color-btn[aria-checked="true"]')].map((b) => b.getAttribute('data-color'));
+
+  it.each([['some words', P1, P1, 'present with'], ['a whole paragraph', P1, P1, ''], ['words of one into the next', P1, P2, 'present with']])('%s: another color takes the mark’s place', async (_what, from, to, word) => {
+    await choose(from, to, word);
+    await tapColour('yellow');
+    await choose(from, to, word);
+    await tapColour(null);
+    expect(document.querySelector('.sel-color-clear')).not.toBeNull();
+    if (from === to) expect(lit()).toEqual(['yellow']);
+    for (const color of ['green', 'blue']) {
+      await choose(from, to, word);
+      await tapColour(color);
+      expect([colors(P1), colors(P2)]).toEqual([[color], from === to ? [] : [color]]);
+    }
+  });
+
+  it('a mark a reader has: its color is lit, and a note goes on it', async () => {
+    AnnotationStore.add(P1, { id: 'old', groupId: 'old', kind: 'highlight', color: 'pink', start: T1.indexOf('present'), end: T1.length + 1, text: 'present with The Lord', created: 1000 });
+    await choose(P1, P1, 'present with');
+    await tapColour(null);
+    expect(lit()).toEqual(['pink']);
+    expect(document.querySelector('.sel-color-clear')).not.toBeNull();
+    const btn = [...document.querySelectorAll('.sel-toolbar button')].find((b) => /^Note$/.test((b.textContent || '').trim()));
+    act(() => { btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
+    expect(groupsOn(P1)).toEqual(['old']);
   });
 });
 

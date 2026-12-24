@@ -104,12 +104,13 @@ describe('BibleChapterView — the recording\'s edition (W25)', () => {
     expect(banner()).toBeNull();
   });
 
-  it('the chapter body names the edition its words are in, for a copied reference (rs1)', async () => {
+  it('the chapter body names the edition its words are in, for a copied reference (rs1), and so does each verse, for its marks', async () => {
+    globalThis.HighlightableText = ({ text, edition }) => <span data-edition={edition}>{text}</span>;
     const { container } = render(view());
-    const shown = () => container.querySelector('.chapter-body').getAttribute('data-translation');
-    expect(shown()).toBe('nkjv');                      // still downloading: the words are NKJV
+    const shown = () => [container.querySelector('.chapter-body').getAttribute('data-translation'), container.querySelector('[data-edition]').getAttribute('data-edition')];
+    expect(shown()).toEqual(['nkjv', 'nkjv']);         // still downloading: the words are NKJV
     await landKjv();
-    expect(shown()).toBe('kjv');
+    expect(shown()).toEqual(['kjv', 'kjv']);
   });
 
   it('the reader\'s own translation switch cannot free the edition under the mounted chapter', async () => {

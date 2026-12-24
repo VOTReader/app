@@ -1113,6 +1113,14 @@ describe('annotation-engine branch edges (tests-7 item 11)', () => {
     expect(marksOf(container)).toEqual([['a', 'hl-squiggle hl-blue hl-whole', KJV]]);
   });
 
+  it('React path: whole only where the Bible on the page has that verse under the number', () => {
+    store['bible:hebrews:13:8'] = [{ ...ann({ id: 'a', kind: 'highlight', color: 'blue', start: 0, end: 60, created: 1, text: 'Jesus Christ is the same yesterday, today, and forever.' }), whole: 'nkjv' }];
+    const { container, rerender } = render(<HighlightableText text="Jesus Christ the same yesterday, and to day, and for ever." hlKey="bible:hebrews:13:8" edition="kjv" />);
+    expect(marksOf(container)[0][1]).toBe('hl-blue hl-whole');
+    rerender(<HighlightableText text="Remember them which haue the ouersight of you." hlKey="bible:hebrews:13:8" edition="gnv" />);
+    expect(marksOf(container)[0][1]).toBe('hl-underline hl-blue hl-approx');
+  });
+
   it('React path: a dotted line hides no mark that stands on its own words, older or newer', () => {
     const mine = { color: 'yellow', start: 0, end: 7, text: 'For God' };
     store['bible:john:3:16'] = [ann({ ...mine, id: 'old', created: 1 }), ann({ id: 'gone', color: 'green', start: 90, end: 109, created: 2, text: 'should not perish' })];

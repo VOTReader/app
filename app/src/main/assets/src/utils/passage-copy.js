@@ -343,7 +343,8 @@ function hostKey(range) {
  * SHARE1: where these blocks are from, as Copy and Share name them (utils/share-ending.js), for a passage
  * that is not a selection on screen: a note's, a mark's. null for words no reader can open (the journal).
  * @param {string[]} keys  the blocks' keys, in reading order
- * @param {string[][]} [quote]  the words for a website link's text fragment (Highlight the passage)
+ * @param {string[][]} [quote]  the words, block by block: for a website link's text fragment (Highlight the passage), and a
+ *   mark's or a note's may be another Bible's than the page's, which is then not named
  * @returns {import('./share-ending.js').PassageSource | null}
  */
 export function passageSourceFor(keys, quote) {
@@ -351,7 +352,11 @@ export function passageSourceFor(keys, quote) {
   if (!list.length) return null;
   const origin = passageOrigin(list);
   const site = origin.target ? siteUrl(origin.target, quote && highlightLinks() ? quote : undefined) || '' : '';
-  return sourceOf(origin, site, list[0]);
+  const source = sourceOf(origin, site, list[0]);
+  const verse = quote && list[0].startsWith('bible:') ? document.querySelector('[data-hl-key="' + CSS.escape(list[0]) + '"]') : null;
+  const bare = (/** @type {string | null} */ s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  if (source && quote && verse && !bare(verse.textContent).includes(bare(quote[0].join('')))) source.translation = '';
+  return source;
 }
 
 /** The reading page on screen, for the ⋯ menu: its name, its place on the site (a letter's page, a compilation

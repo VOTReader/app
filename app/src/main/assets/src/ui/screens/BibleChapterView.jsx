@@ -349,7 +349,7 @@ export function BibleChapterView(props) {
                       first word took its number too. app.css keeps it from collapsing at the end of the gutter
                       box (white-space: pre), where it shows nothing. */}
                   <span className="verse-num">{v.n}{' '}</span>
-                  <HighlightableText text={vText} hlKey={vHlKey} lines={lines} />
+                  <HighlightableText text={vText} hlKey={vHlKey} edition={shownTranslation} lines={lines} />
                   <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
                   <BookmarkIcon hlKey={vHlKey} />
                   {' '}

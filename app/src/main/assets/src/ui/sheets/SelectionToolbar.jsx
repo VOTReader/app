@@ -266,10 +266,11 @@ function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
     with its note emptied My Notes of it). An unnoted mark is replaced, on the
     blocks chosen only. A noted group whose marks ARE the new marks takes the new style and
     colour in place, as the mark's own recolour chip does (AnnotationActionChip),
-    so its id and note survive. So does a mark kept in another translation (`apart`, marksOn): it
-    stays on the words it was made on. A group of these that only partly matches (a wider
+    so its id and note survive. So does a mark made on the whole verse in another translation
+    (`apart`, marksOn): it stays on the words it was made on. A noted group that only partly matches (a wider
     selection, or a note running past it) is left as it is: the new mark, made
-    after it, paints over it and the note's icon stays.
+    after it, paints over it and the note's icon stays. A dotted line is no part of this: it stands for some of the
+    verse's words, and a color for the verse is not theirs.
     @param {ReturnType<typeof marksFor>} planned  the new group's marks
     @param {'highlight' | 'underline' | 'squiggle' | 'note'} kind @param {string} color
     @returns {boolean} true when a group took the style as it stands (make no new group) */
@@ -277,13 +278,15 @@ function recolourExactGroups(planned, kind, color) {
   const same = (h, p) => (h.apart ? p.whole : h.start === p.start && (h.end === p.end || h.end === p.bare));
   const stay = new Set();
   let restyled = false;
-  const here = planned.map((p) => marksOn(p.container, AnnotationStore.get(p.key)).filter((h) => same(h, p)));
+  const here = planned.map((p) => marksOn(p.container, AnnotationStore.get(p.key)).filter((h) => !h.dotted && same(h, p)));
+  const fits = (/** @type {string} */ gid) => AnnotationStore.getByGroup(gid).length === planned.length && here.every((marks) => marks.some((h) => h.groupId === gid));
+  const whole = new Set(here.flat().filter((h) => h.apart && fits(h.groupId)).map((h) => h.groupId));   // before any goes
   here.forEach((marks, i) => marks.forEach((h) => {
-    if (h.apart || NoteStore.get(h.groupId)) stay.add(h.groupId);
+    if (whole.has(h.groupId) || NoteStore.get(h.groupId)) stay.add(h.groupId);
     else AnnotationStore.remove(planned[i].key, h.id);
   }));
   stay.forEach(function(gid) {
-    if (AnnotationStore.getByGroup(gid).length !== planned.length || !here.every((marks) => marks.some((h) => h.groupId === gid))) return;
+    if (!fits(gid)) return;
     AnnotationStore.convertGroup(gid, kind);
     AnnotationStore.recolorGroup(gid, color);
     NoteStore.update(gid, { color: color });
@@ -318,8 +321,9 @@ function marksFor(selInfo) {
     @returns {string} its groupId */
 function addMarks(planned, kind, color) {
   const groupId = hlId();
-  // A verse marked whole says so: in another translation it is still that verse (utils/whole-verse.js).
-  planned.forEach(({ key, start, end, text, whole }) => AnnotationStore.add(key, { id: hlId(), groupId, kind, start, end, color, text, created: Date.now(), ...(whole && isVerseKey(key) && { whole: 1 }) }));
+  // A verse marked whole says so, and in which translation: in another it is still that verse (utils/whole-verse.js).
+  const edition = (/** @type {Element | null} */ el) => { const page = el && el.closest('[data-translation]'); return (page && page.getAttribute('data-translation')) || 1; };
+  planned.forEach(({ key, container, start, end, text, whole }) => AnnotationStore.add(key, { id: hlId(), groupId, kind, start, end, color, text, created: Date.now(), ...(whole && isVerseKey(key) && { whole: edition(container) }) }));
   return groupId;
 }
 
@@ -1323,8 +1327,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     // over every block's words. sweep v31: merely overlapping, a one-word
     // highlight in the middle verse took the whole passage's note, and the
     // note's quote and keys were that word. Otherwise create a new group over
-    // the selection at the default.
-    const over = planned.map((p) => marksOn(p.container, AnnotationStore.get(p.key)).filter((h) => covers(h, p)).map((h) => h.groupId));
+    // the selection at the default. A dotted line's words are not the verse's: a note for the verse is not on them.
+    const over = planned.map((p) => marksOn(p.container, AnnotationStore.get(p.key)).filter((h) => !h.dotted && covers(h, p)).map((h) => h.groupId));
     groupId = over.length && over[0].find((gid) => !!gid && !_hasNote(gid) && over.every((gids) => gids.includes(gid)));
     if (!groupId) {
       groupId = addMarks(planned, def.style, def.color);

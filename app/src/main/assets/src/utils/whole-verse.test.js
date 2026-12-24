@@ -37,9 +37,24 @@ describe('whether a mark was made on a whole verse', () => {
     expect(marksWholeVerse('letter:a:1', mark(NKJV))).toBe(false);
   });
 
-  it('nor Philippians 1:16 and 17, which change places in some Bibles', () => {
-    expect(marksWholeVerse('bible:philippians:1:16', mark('The former', { whole: 1 }))).toBe(false);
-    expect(marksWholeVerse('bible:philippians:1:17', mark('but the latter', { whole: 1 }))).toBe(false);
-    expect(marksWholeVerse('bible:philippians:1:18', mark('What then?', { whole: 1 }))).toBe(true);
+  // [verse, the Bible it was marked in, the Bible on the page, whole there]
+  it.each([
+    ['hebrews:13:8', 'nkjv', 'kjv', true], ['hebrews:13:8', 'nkjv', 'gnv', false], ['hebrews:13:8', 'gnv', 'web', false], ['hebrews:13:8', 'gnv', 'gnv', true],
+    ['hosea:13:9', 'ylt', 'nkjv', false], ['hosea:13:9', 'ylt', 'lsv', false], ['hosea:13:9', 'nkjv', 'lsv', true], ['hosea:13:9', 'nkjv', 'ylt', false],
+    ['songofsolomon:2:1', 'ylt', 'lsv', true], ['songofsolomon:2:1', 'web', 'ylt', false],
+    ['philippians:1:16', 'nkjv', 'asv', false], ['philippians:1:16', 'asv', 'bsb', true], ['philippians:1:17', 'bsb', 'kjv', false], ['philippians:1:16', 'nkjv', 'kjv', true],
+    ['matthew-plain:23:13', 'nkjv', 'web', false], ['matthew-plain:23:14', 'web', 'nkjv', false], ['matthew-plain:23:13', 'web', 'hnv', true], ['matthew-plain:23:13', 'nkjv', 'asv', true],
+    ['romans:9:12', 'bsb', 'ylt', false], ['acts:3:19', 'kjv', 'web', true], ['acts:3:19', 'kjv', 'net', false],
+  ])('%s marked in the %s: whole on a page of the %s: %s', (verse, made, page, whole) => {
+    expect(marksWholeVerse('bible:' + verse, mark('The words there', { whole: made }), page)).toBe(whole);
+  });
+
+  it('a mark that names no Bible was made where the numbers are the NKJV’s, and a page that names none has them', () => {
+    expect(marksWholeVerse('bible:hosea:13:9', mark('O Israel', { whole: 1 }), 'ylt')).toBe(false);
+    expect(marksWholeVerse('bible:hosea:13:9', mark('O Israel', { whole: 1 }), 'kjv')).toBe(true);
+    expect(marksWholeVerse('bible:hosea:13:9', mark('O Israel', { whole: 1 }))).toBe(true);
+    g.BOOKS.hosea = { id: 'hosea', title: 'Hosea', chapters: [{ num: 13, sections: [{ verses: [{ n: 9, text: 'O Israel, you are destroyed, But your help is from Me.' }] }] }] };
+    const old = mark('O Israel, you are destroyed, But your help is from Me');
+    expect([marksWholeVerse('bible:hosea:13:9', old, 'web'), marksWholeVerse('bible:hosea:13:9', old, 'ylt')]).toEqual([true, false]);
   });
 });

@@ -151,21 +151,25 @@ const WORD = /[\p{L}\p{N}]/u;
 export const allWords = (text, start, end) => !WORD.test(text.slice(0, start) + text.slice(end));
 
 /** The marks on a block, each where this page draws it: a record has its place in the Bible it was made in, and another has other
- *  words there (annotation-engine.jsx). `apart`: its own words are not on this page, and it is drawn over the whole verse;
- *  `dotted`: as a line under it, the mark being on some of the verse's words. Of several such lines the last one made shows, and answers.
+ *  words there (annotation-engine.jsx). `apart`: made on the whole verse in another Bible, and drawn over the whole of it here;
+ *  `dotted`: as a line under it, the mark being on some of the verse's words. Of several such lines the last one made shows, and answers,
+ *  after every mark that is painted.
  *  @param {Element | null} block @param {any[]} marks */
 export function marksOn(block, marks) {
-  const line = block && marks.length ? [...block.querySelectorAll('.hl-approx')].pop() : null;
+  // A letter has the same words for everyone, so a mark stands where it was kept. (Drawn, it ends a character early before a
+  // footnote's number, which no mark is drawn on.)
+  if (!block || block.hasAttribute('data-hl-dom')) return marks;
+  const line = marks.length ? [...block.querySelectorAll('.hl-approx')].pop() : null;
   return marks.flatMap((h) => {
-    const drawn = block ? [...block.querySelectorAll('mark[data-hl-id="' + CSS.escape(h.id) + '"]')] : [];
-    if (!block || !drawn.length) return h;
+    const drawn = [...block.querySelectorAll('mark[data-hl-id="' + CSS.escape(h.id) + '"]')];
+    if (!drawn.length) return h;
     const dotted = drawn[0].matches('.hl-approx'), r = document.createRange();
     if (dotted && line && line.getAttribute('data-hl-id') !== h.id) return [];
     r.setStart(block, 0); r.setEndBefore(drawn[0]);
     const start = String(r).length;
     r.setEndAfter(drawn[drawn.length - 1]);
-    return { ...h, start, end: String(r).length, dotted, apart: dotted || drawn[0].matches('.hl-whole') };
-  });
+    return { ...h, start, end: String(r).length, dotted, apart: drawn[0].matches('.hl-whole') };
+  }).sort((a, b) => Number(!!a.dotted) - Number(!!b.dotted));
 }
 
 /** The verses a mark covers whole, first to last, when the mark is on nothing else; null for a mark on some of the words.

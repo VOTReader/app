@@ -294,6 +294,18 @@ describe('labels', () => {
     expect(translationTag('bible:john:4:1')).toBe(' (NKJV)');
   });
 
+  it('a mark or a note made in another edition than the page’s: its words do not go out under the page’s name', () => {
+    const body = document.createElement('div');
+    body.setAttribute('data-translation', 'kjv');
+    document.body.appendChild(body);
+    body.appendChild(bibleChapter([[16, 'For God so loved the world, that he gave'], [17, 'For God sent not his Son']], 'john:3'));
+    const named = (/** @type {string[]} */ keys, /** @type {string} */ words) => /** @type {any} */ (passageSourceFor(keys, words.split(' … ').map((w) => w.split(' '))));
+    expect(named(['bible:john:3:17'], 'did not send')).toMatchObject({ place: 'John 3:17', translation: '' });
+    expect(named(['bible:john:3:17'], 'sent not')).toMatchObject({ place: 'John 3:17', translation: 'KJV' });
+    expect(named(['bible:john:3:16', 'bible:john:3:17'], 'For God so loved the world that He gave … For God did not send')).toMatchObject({ place: 'John 3:16-17', translation: 'KJV' });
+    expect(named(['bible:john:3:17', 'bible:john:3:17'], 'For God did not send')).toMatchObject({ translation: '' });
+  });
+
   /* cp1 follow-up: Matthew is "matthew-plain" in the Bible reader, and the old
      rule (no tag for an id with a '-', meant for TSOT Matthew) dropped its tag. */
   it('Matthew in the Bible reader names the translation too; a book the reader does not translate does not', () => {
