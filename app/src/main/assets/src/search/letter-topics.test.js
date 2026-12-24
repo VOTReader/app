@@ -112,6 +112,10 @@ describe('a subject\'s letters lead the Volumes', () => {
     expect(r.results[0].doc.kind).toBe('verse');
     expect(await texts('archery')).toEqual(['oil', 'light']);
   });
+  it('asked for letters, they come before the verses', async () => {
+    const r = await VotSearchMini.search('letters about archery');
+    expect(r.results.map((e) => e.doc.letterId || e.doc.kind).slice(0, 3)).toEqual(['oil', 'light', 'verse']);
+  });
   it('a sentence about oneself is answered with its subject, and says so; typed as it is, its words are searched', async () => {
     const r = await VotSearchMini.search("I'm in the dark");
     expect(r.asked).toEqual({ topic: 'lanterns', side: null, from: "I'm in the dark" });

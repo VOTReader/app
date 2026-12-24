@@ -136,11 +136,12 @@ if (!only || only === 'asked') {
   }
   for (const [i, x] of ASKED.frames.topics.entries()) {
     for (const corpus of ['all', 'scriptures']) {
-      const bare = (await shown(x, { corpus }))[0];
+      const items = await shown(x, { corpus }), word = items[0], letters = items.find((it) => it.doc && it.doc.kind !== 'verse' && it.doc.kind !== 'passage') || word;
       for (const f of ASKED.frames.forms) {
-        const items = await shown(f.replace('X', x), { corpus });
-        const at = bare ? items.findIndex((it) => nameOf(it) === nameOf(bare)) : -1;
-        rows.push({ part: 'asked', id: 'frame' + i + corpus[0] + ASKED.frames.forms.indexOf(f), kind: corpus === 'all' ? 'frame' : 'frame-bible', form: f, place: at < 0 ? null : at + 1, q: f.replace('X', x), want: bare ? nameOf(bare) : '', top: items.slice(0, 5).map(nameOf) });
+        const bare = /^letters /.test(f) ? letters : word;   // ("letters about X" asks for letters, whatever verse the word alone finds)
+        const got = await shown(f.replace('X', x), { corpus });
+        const at = bare ? got.findIndex((it) => nameOf(it) === nameOf(bare)) : -1;
+        rows.push({ part: 'asked', id: 'frame' + i + corpus[0] + ASKED.frames.forms.indexOf(f), kind: corpus === 'all' ? 'frame' : 'frame-bible', form: f, place: at < 0 ? null : at + 1, q: f.replace('X', x), want: bare ? nameOf(bare) : '', top: got.slice(0, 5).map(nameOf) });
       }
     }
   }

@@ -3164,7 +3164,7 @@ async function searchTopic(query, options) {
         const rest = r.results.filter((/** @type {any} */ e) => !mine.has(docKey(e.doc)));
         r.results = [...sayers.slice(0, 2), ...rest.slice(0, 1), ...sayers.slice(2), ...rest.slice(1)];
       }
-      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) return { ...(kind === 'topic' && (!side || r.results.some(on)) ? lettersFirst(r, said || topic, options) : r), ...(known && known === plainly[0] ? {} : { asked: { topic: applyCorrections(said || topic, r.corrections || []), side, ...(said ? { from: topic } : {}) } }) };
+      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) return { ...(kind === 'topic' && (side !== 'scriptures' || r.results.some(on)) ? lettersFirst(r, said || topic, options, side ? 0 : 4) : r), ...(known && known === plainly[0] ? {} : { asked: { topic: applyCorrections(said || topic, r.corrections || []), side, ...(said ? { from: topic } : {}) } }) };
     }
   }
   // a subject's longer name no text says is a topic too ("god seems silent")
@@ -3198,9 +3198,10 @@ async function ownWords(query, plain, row, options) {
  * A subject's letters (worth.js subjectOf) lead the Volumes' texts, in the Volumes' places among the verses. A text whose title is the
  * subject keeps the lead, and the few that say its words in a row. Where no letter says a word of it ("video games"), the subject's are all there is to show.
  * @template {{ results: any[], parsed?: any, lacks?: any }} R
- * @param {R} r @param {string} topic @param {any} options @returns {R}
+ * @param {R} r @param {string} topic @param {any} options @param {number} [at]  where they go when the Volumes had none
+ * @returns {R}
  */
-function lettersFirst(r, topic, options) {
+function lettersFirst(r, topic, options, at = 4) {
   const row = subjectOf(topic);
   if (!row || !r.parsed || !/^(?:text|named-passage)$/.test(r.parsed.kind) || (options && (options.scope || options.corpus === 'scriptures'))) return r;
   const read = (/** @type {string} */ s) => kjvEncode(s.replace(/^(?:god speaks )?(?:regarding|about) |:.*/gi, '')).filter((w) => !isStopTerm(w)).map(lemma);
@@ -3226,7 +3227,7 @@ function lettersFirst(r, topic, options) {
   const texts = [...order.values()];
   // in the places the Volumes had; those left over after the first verses
   const results = r.results.map((e) => (sideOf(e.doc) === 'volumes' ? texts.shift() : e)).filter(Boolean);
-  results.splice(mine.length ? results.length : 4, 0, ...texts);
+  results.splice(mine.length ? results.length : at, 0, ...texts);
   return { ...r, results, ...(mine.length ? {} : { added: true }), ...(lacks ? { lacks: { ...r.lacks, volumes: [] } } : {}) };
 }
 
