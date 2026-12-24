@@ -88,7 +88,6 @@ async function openLetter(title) {
   await clickText(/Begin Reading/, 'button, [role="button"], a', 8).catch(() => {});
   await page.evaluate(() => { const b = [...document.querySelectorAll('.tabbar-tab, button[title="Home"]')].find((x) => /^(Read|)$/.test((x.textContent || '').trim()) || x.title === 'Home'); if (b) b.click(); });
   await sleep(900);
-  await clickText(/^Maybe later$/, 'button', 4).catch(() => {});
   await clickText(/Prophetic Letters/);
   await clickText(/^Volume One/);
   await clickText(title);
@@ -125,7 +124,7 @@ const storageState = () => page.evaluate(async () => {
 });
 
 /** The few page calls the walk makes, over the WebView page's own socket: Puppeteer's connect hangs on a WebView
-    (its browser endpoint answers none of the target calls), as e2e-tour-device found. */
+    (its browser endpoint answers none of the target calls). */
 class WvPage {
   constructor(ws) {
     this.ws = ws; this.id = 0; this.pending = new Map(); this.handlers = [];

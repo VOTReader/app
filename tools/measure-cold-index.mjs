@@ -19,7 +19,7 @@ import { resolve, normalize, extname, join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer';
-import { throughFirstRun, declineTourOffer } from './first-run.mjs';
+import { throughFirstRun } from './first-run.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -120,7 +120,6 @@ for (let run = 0, tries = 0; run < RUNS; run++) {
     await page.setViewport({ width: 412, height: 915, deviceScaleFactor: 1 });
     await page.goto(BASE, { waitUntil: 'load' });
     await throughFirstRun(page, { timeoutMs: 120000 });
-    await declineTourOffer(page).catch(() => {});
     for (let i = 0; i < 120; i++) { if (await page.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller))) break; await sleep(250); }
     await sleep(3000);
     await page.close();

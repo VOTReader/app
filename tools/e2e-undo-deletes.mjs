@@ -97,7 +97,6 @@ async function main() {
     await page.waitForFunction(() => { const r = document.getElementById('root'); return !!r && r.children.length > 0; });
     // newcomer (2026-11-27): the welcome is one page; Begin Reading is on it.
     await clickText(/Begin Reading/);
-    await clickText(/^Maybe later$/).catch(() => {});
     await loaded();
     if (LIGHT) { await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /Switch to light theme/.test(x.getAttribute('aria-label') || '')); if (b) b.click(); }); await sleep(500); if (!(await page.evaluate(() => document.body.classList.contains('light')))) throw new Error('could not switch to the light theme'); }
     await page.evaluate((B, L, V) => {

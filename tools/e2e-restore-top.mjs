@@ -36,7 +36,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import puppeteer from 'puppeteer';
 import { exitAfterThrow } from './e2e-exit.mjs';
-import { throughFirstRun, declineTourOffer } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
+import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
 
 const argv = process.argv.slice(2);
 const shotsDir = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : null;
@@ -176,11 +176,6 @@ try {
     await sleep(500);
   };
   const shot = async (name) => { if (shotsDir) await page.screenshot({ path: resolve(shotsDir, name + '.png') }); };
-  const declineTour = async () => {
-    const hit = await declineTourOffer(page);
-    if (hit) await sleep(400);
-    return hit;
-  };
   // The app's CSP forbids eval inside the page, so every scroller read is its own evaluate.
   const SCROLLER = '.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll';
   const scrollTo = (y) => page.evaluate((sel, y) => { const el = document.querySelector(sel); if (!el) return null; el.scrollTop = y; el.dispatchEvent(new Event('scroll')); return Math.round(el.scrollTop); }, SCROLLER, y);
@@ -192,7 +187,7 @@ try {
   await throughFirstRun(page);
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, { timeout: 90000 });
   await page.reload({ waitUntil: 'load' }); await booted(); await sleep(700);
-  note(`boot: tour offer ${await declineTour() ? 'declined' : 'not shown'}; controlled`);
+  note('boot: controlled');
   await page.evaluate(async () => { const gear = document.querySelector('[aria-label="Quick settings"]'); if (!gear) throw new Error('no way into Settings'); /** @type {HTMLElement} */ (gear).click(); await new Promise((r) => setTimeout(r, 120)); const row = [...document.querySelectorAll('.quick-settings-sheet [role="menuitem"]')].find((b) => b.textContent.trim() === 'Settings'); if (!row) throw new Error('no Settings row in Quick settings'); /** @type {HTMLElement} */ (row).click(); });
   await sleep(600);
   await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((b) => /Appearance/.test(b.textContent)); if (b) b.click(); });

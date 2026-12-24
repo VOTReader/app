@@ -12,7 +12,7 @@ import { resolve, dirname, normalize, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import puppeteer from 'puppeteer';
-import { throughFirstRun, declineTourOffer } from './first-run.mjs';
+import { throughFirstRun } from './first-run.mjs';
 import { faceArgs, serveAndroidFaces } from './e2e-faces.mjs';
 
 const argv = process.argv.slice(2);
@@ -41,7 +41,7 @@ try {
   await page.setViewport({ width: 412, height: 900 });
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html`, { waitUntil: 'load' });
   await page.waitForFunction(() => document.querySelector('#root') && document.querySelector('#root').children.length > 0, { timeout: 30000 });
-  await throughFirstRun(page); await sleep(800); await declineTourOffer(page); await sleep(400);
+  await throughFirstRun(page); await sleep(800);
   for (const face of ['Source Serif 4']) {
   for (const scale of [1, 1.15, 1.3, 1.5, 1.65, 1.8]) {
     for (const w of [320, 340, 360, 375, 393, 412]) {

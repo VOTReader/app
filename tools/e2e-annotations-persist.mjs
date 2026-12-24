@@ -89,7 +89,6 @@ async function main() {
     // to the letter by the Read tab (the onboarding's first letter may change; this one is fixed)
     await page.evaluate(() => { const b = [...document.querySelectorAll('.tabbar-tab, button[title="Home"]')].find((x) => /^(Read|)$/.test((x.textContent || '').trim()) || x.title === 'Home'); if (b) b.click(); });
     await sleep(800);
-    await clickText(/^Maybe later$/).catch(() => {});
     await clickText(/Prophetic Letters/);
     await clickText(/^Volume One/);
     await clickText(/A Word of Warning/);

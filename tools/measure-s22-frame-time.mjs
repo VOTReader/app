@@ -98,9 +98,7 @@ try {
     await page.goto(URL0 + '?t=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 60000 });
     if (!(await waitFor(page, () => { const r = document.getElementById('root'); return !!r && r.children.length > 0; }, 60000))) throw new Error('root never rendered');
     await throughFirstRun(page); await sleep(500);
-    await clickIfPresent(page, 'Maybe later'); await sleep(200);
-    await clickLabel(page, 'Personal Study'); await sleep(400);
-    await clickLabel(page, 'Scripture Web');   // the Library row (its "The Whole Counsel" eyebrow left 2026-09-25)
+    await clickLabel(page, 'Scripture Web');   // on the Read page, under the cards
     if (!(await waitFor(page, () => !!document.querySelector('.sw-root') || !!document.querySelector('.sw-fallback'), 60000))) throw new Error('no sw-root');
     if (await page.$('.sw-fallback')) throw new Error('sw-fallback: ' + await page.evaluate(() => (document.querySelector('.sw-fallback-body') || {}).textContent || ''));
     if (!(await waitFor(page, () => !document.querySelector('.sw-loading'), 60000))) throw new Error('still loading');

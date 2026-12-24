@@ -53,7 +53,7 @@ try {
       await page.evaluate(() => {
         const b = [...document.querySelectorAll('.tabbar-tab')].find((x) => /^Home$/.test((x.textContent || '').trim()))
           || document.querySelector('button[title="Home"]')
-          || [...document.querySelectorAll('button')].find((x) => /^(Continue|Maybe later)$/.test((x.textContent || '').trim()));
+          || [...document.querySelectorAll('button')].find((x) => /^Continue$/.test((x.textContent || '').trim()));
         if (b) b.click(); else history.back();
       });
       await sleep(700);
@@ -63,7 +63,6 @@ try {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => { const r = document.getElementById('root'); return !!r && r.children.length > 0; });
   await clickText(/Begin Reading/);
-  await clickText(/^Maybe later$/).catch(() => {});
   await loaded();
   out.clock = await page.evaluate(() => ({ now: new Date().toString(), shifted: Date.__clockShift !== undefined }));
   const seed = () => page.evaluate(() => {

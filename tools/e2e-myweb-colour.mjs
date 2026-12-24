@@ -201,7 +201,6 @@ async function boot(page, url) {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAV_MS });
   if (!(await waitFor(page, () => { const r = document.getElementById('root'); return !!r && r.children.length > 0; }, NAV_MS))) throw new Error('wait timed out (main-world poll)');
   await throughFirstRun(page); await sleep(500);
-  await clickIfPresent(page, 'Maybe later'); await sleep(200);
 }
 async function seed(page, pairs) {
   return page.evaluate(async (pairs) => {
@@ -214,7 +213,7 @@ async function seed(page, pairs) {
   }, pairs);
 }
 async function toMyWeb(page) {
-  // Scripture Web is the Read tab's Explore button (three-tab layout; it was a Personal Study row).
+  // Scripture Web is on the Read page, under the cards.
   await clickLabel(page, 'Scripture Web');
   if (!(await waitFor(page, () => !!document.querySelector('.sw-root') || !!document.querySelector('.sw-fallback'), NAV_MS))) throw new Error('wait timed out (main-world poll)');
   if (await page.$('.sw-fallback')) return false;

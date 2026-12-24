@@ -105,7 +105,6 @@ async function openLetter() {
   await clickText(/Begin Reading/, 'button, [role="button"], a', 8).catch(() => {});
   await page.evaluate(() => { const b = [...document.querySelectorAll('.tabbar-tab, button[title="Home"]')].find((x) => /^(Read|)$/.test((x.textContent || '').trim()) || x.title === 'Home'); if (b) b.click(); });
   await sleep(800);
-  await clickText(/^Maybe later$/, 'button', 4).catch(() => {});
   await clickText(/Prophetic Letters/);
   await clickText(/^Volume One/);
   await clickText(/A Word of Warning/);

@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import puppeteer from 'puppeteer';
 import { serveOwnTree } from './e2e-read-serve.mjs';
-import { throughFirstRun, declineTourOffer } from './first-run.mjs';
+import { throughFirstRun } from './first-run.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ASSETS = resolve(HERE, '..', 'app', 'src', 'main', 'assets');
@@ -172,7 +172,6 @@ try {
 
   await throughFirstRun(page).catch((e) => unreached.push({ stop: 'first-run', why: e.message }));
   await sleep(800);
-  await declineTourOffer(page); await sleep(300);
 
   /* ── the rest of the app ── */
   await step('roots', async () => { await tab('Read'); await check('read'); await tab('Listen'); await check('listen'); await tab('Yours'); await check('library'); });

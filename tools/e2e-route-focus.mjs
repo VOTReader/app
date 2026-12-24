@@ -15,7 +15,7 @@ import { resolve, dirname, normalize, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import puppeteer from 'puppeteer';
-import { throughFirstRun, declineTourOffer } from './first-run.mjs';
+import { throughFirstRun } from './first-run.mjs';
 
 const argv = process.argv.slice(2);
 const shotsDir = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : null;
@@ -110,8 +110,6 @@ try {
   await page.waitForFunction(() => document.querySelector('#root') && document.querySelector('#root').children.length > 0, { timeout: 30000 });
   await throughFirstRun(page);
   await sleep(800);
-  await declineTourOffer(page);
-  await sleep(500);
   const boot = await where();
   console.log(`  boot (no key or touch yet in this walk's Home): ${boot.at}`);
 

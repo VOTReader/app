@@ -91,9 +91,7 @@ async function boot(page, url) {
   await page.waitForFunction(() => { const r = document.getElementById('root'); return !!r && r.children.length > 0; }, { timeout: NAV_MS });
   await throughFirstRun(page);
   await sleep(500);
-  await clickIfPresent(page, 'Maybe later');
-  await sleep(200);
-  // Scripture Web is the Read tab's Explore button (three-tab layout; it was a Personal Study row).
+  // Scripture Web is on the Read page, under the cards.
   await clickLabel(page, 'Scripture Web');
   await page.waitForFunction(() => !!document.querySelector('.sw-root') || !!document.querySelector('.sw-fallback'), { timeout: NAV_MS });
   if (await page.$('.sw-fallback')) return false;

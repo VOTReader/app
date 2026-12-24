@@ -5,10 +5,10 @@
    Every walk that starts from a fresh profile calls throughFirstRun(page), so the next change to that
    path is one edit here instead of fifteen.
 
-   `page` needs only evaluate(fn, ...args) (puppeteer's Page, or e2e-tour-device's CDP shim).
+   `page` needs only evaluate(fn, ...args) (puppeteer's Page, or a CDP shim of it).
    `press(label)` clicks the button whose aria-label or text starts with `label`; the default is a DOM
    click, and a walk that must touch for real (adb taps on the device) passes its own.
-   declineTourOffer(page) presses the offer's Later (named "Maybe later") when it is up.
+   declineTourOffer(page) presses the Later of the tour offer that builds before 2026-11-27 laid over Home.
    throughFirstRun returns where Begin Reading landed: 'letter' (then Home was pressed) or 'home' (an older build). */
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

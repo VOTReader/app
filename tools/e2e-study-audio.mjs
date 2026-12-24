@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import puppeteer from 'puppeteer';
 import { exitAfterThrow } from './e2e-exit.mjs';
-import { throughFirstRun, declineTourOffer } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
+import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
 
 const argv = process.argv.slice(2);
 const shotsDir = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : null;
@@ -123,11 +123,6 @@ try {
     await sleep(opts.settle == null ? 500 : opts.settle);
   };
   const shot = async (name) => { if (shotsDir) await page.screenshot({ path: resolve(shotsDir, name + '.png') }); };
-  const declineTour = async () => {
-    const hit = await declineTourOffer(page);
-    if (hit) await sleep(400);
-    return hit;
-  };
   const heroTitle = () => page.evaluate(() => { const s = document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll'); const h = s && s.querySelector('.hero-title'); return h ? h.textContent.trim() : null; });
   // The three-tab layout: Home is the Read tab (the full player put away first), else the older Home control.
   const tab = (l) => page.evaluate((l) => { const t = [...document.querySelectorAll('.tabbar-tab')].find((b) => b.textContent.trim() === l); if (t) t.click(); return !!t; }, l);
@@ -154,7 +149,6 @@ try {
   await booted(); await sleep(700);
   await throughFirstRun(page);
   await sleep(600);
-  note(`boot: tour offer ${await declineTour() ? 'declined' : 'not shown'}`);
 
   // ── 1. the study chapter carries the pill ──
   await openStudyChapter();
@@ -213,7 +207,6 @@ try {
   await goHome();
   await page.reload({ waitUntil: 'load' });
   await booted(); await sleep(900);
-  await declineTour();
   const resident = await page.evaluate(() => typeof BIBLE_STUDIES !== 'undefined');
   note(`4: after reload the study corpus is ${resident ? 'RESIDENT (the walk cannot see the no-await path)' : 'not resident'}`);
   if (resident) fail('4: precondition — BIBLE_STUDIES is already loaded on Home after a reload; the no-await arm cannot be measured here');

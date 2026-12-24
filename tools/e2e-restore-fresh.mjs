@@ -112,8 +112,6 @@ async function freshProfile(tag, { downloads } = {}) {
   }
   need(await onHome(page), `${tag}: never reached Home past the first-run pages`);
   await hydrated(page);
-  // The tour offer over Home on a first visit can also arrive a beat late.
-  for (let i = 0; i < 8 && !(await clickIf(page, 'Maybe later')); i++) await sleep(250);
   return { ctx, page, errors };
 }
 
@@ -371,7 +369,6 @@ try {
   await reloaded;
   await booted(B.page);
   await hydrated(B.page);
-  await clickIf(B.page, 'Maybe later');
   // lw-data-1: a Replace leaves "Backup restored" with Undo for the next boot; B reads it and keeps the restore (Done).
   const sheetB = await B.page.waitForSelector('#merge-result-sheet', { timeout: 30000 }).then(() => true, () => false);
   if (!sheetB) fail('B: no "Backup restored" sheet after the Replace');
@@ -532,7 +529,6 @@ try {
   await replacedNav;
   await booted(E.page);
   await hydrated(E.page);
-  await clickIf(E.page, 'Maybe later');
   const sheetE = await E.page.waitForSelector('#merge-result-sheet', { timeout: 30000 }).then(() => true, () => false);
   if (!sheetE) fail('E: no "Backup restored" sheet after the Replace');
   else note(`E result: ${JSON.stringify(await E.page.$eval('#merge-result-sheet', (el) => el.innerText.replace(/\s+/g, ' ').trim().slice(0, 300)))}`);

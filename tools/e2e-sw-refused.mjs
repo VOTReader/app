@@ -27,7 +27,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve, normalize, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { throughFirstRun, declineTourOffer } from './first-run.mjs';
+import { throughFirstRun } from './first-run.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ASSETS = resolve(HERE, '..', 'app', 'src', 'main', 'assets');
@@ -189,7 +189,7 @@ try {
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => { const r = document.getElementById('root'); return !!r && r.children.length > 0; }, { timeout: 30000 });
   await throughFirstRun(page);
-  await sleep(500); await declineTourOffer(page);
+  await sleep(500);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, { timeout: 30000 });
   const oldRun = await runningBuild();
   check('A0', !!oldRun && oldRun.key === null, 'the old build controls the page (no BUILD_KEY): ' + JSON.stringify(oldRun));

@@ -607,7 +607,6 @@ async function main() {
     await open();
     // onboarding, then tab 1 = a letter scrolled into its text
     await clickText(/Begin Reading/); await goHome();   // newcomer: the welcome is one page
-    await clickText(/^Maybe later$/).catch(() => {});
     await goHome(); await clickText(/Prophetic Letters/); await clickText(/^Volume One/); await clickText(/A Word of Warning/);
     await scrollTo(900);
     const refs = { dark: [], light: [] };

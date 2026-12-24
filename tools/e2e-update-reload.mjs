@@ -122,7 +122,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import puppeteer from 'puppeteer';
 import { settleRead, classifyRestoredPages, settleLine } from './e2e-walk-lib.mjs';
-import { throughFirstRun, declineTourOffer } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
+import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
 
 const argv = process.argv.slice(2);
 const shotsDir = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : null;
@@ -341,13 +341,6 @@ try {
     await sleep(500);
   };
   const shot = async (name) => { if (shotsDir) await page.screenshot({ path: resolve(shotsDir, name + '.png') }); };
-  // The tour offer ("Show me around / Maybe later") sits over Home on the first visit
-  // after onboarding; a reader who is mid-letter never sees it, and the walk declines it.
-  const declineTour = async () => {
-    const hit = await declineTourOffer(page);
-    if (hit) await sleep(400);
-    return hit;
-  };
 
   // ── boot 1: first run, the worker installs and claims ──
   await page.goto(BASE, { waitUntil: 'load' });
@@ -365,7 +358,6 @@ try {
   await booted(); await sleep(700);
   const controlledAtBoot = await page.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
   if (!controlledAtBoot) fail('precondition: the page is not controlled at boot 2 — the update path cannot be driven');
-  note(`boot 2: tour offer ${await declineTour() ? 'declined' : 'not shown'}`);
   await sleep(800);
   const t2 = await updateToastNow();
   if (t2 !== null) fail(`boot 2 (fresh profile, first controlled boot) shows an update toast ${JSON.stringify(t2)} — a brand-new reader was told they were updated`);
@@ -488,7 +480,6 @@ try {
     // then anything else that writes scrollTop shows as a later move in this trace.
     await page.evaluate(() => { const w = /** @type {any} */ (window); w.__e2eScrollTrace = []; const t0 = performance.now(); const iv = setInterval(() => { const el = document.querySelector(".pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll"); w.__e2eScrollTrace.push({ at: Math.round(performance.now() - t0), y: el ? Math.round(el.scrollTop) : null, max: el ? el.scrollHeight - el.clientHeight : null, restoring: document.body.classList.contains("scroll-restoring"), toast: (() => { const t = document.querySelector("#vot-toast-updated"); return t && t.classList.contains("show") ? t.textContent.trim() : null; })() }); if (performance.now() - t0 > 4000) clearInterval(iv); }, 100); });
     await sleep(1500);
-    note(`${arm} after the reload: tour offer ${await declineTour() ? 'SHOWN (declined)' : 'not shown'}`);
     await page.waitForFunction(() => window.AudioPlayer && window.AudioPlayer.getState().queue.length > 0, { timeout: 10000 }).catch(() => {});
     await page.waitForFunction(() => window.__e2eBootIdb && window.__e2eBootIdb.done, { timeout: 5000 }).catch(() => {});
     await page.waitForFunction(() => (window.__e2eScrollTrace || []).length >= 30, { timeout: 6000 }).catch(() => {});
