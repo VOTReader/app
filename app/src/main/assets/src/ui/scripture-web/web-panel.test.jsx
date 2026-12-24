@@ -327,7 +327,9 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
 
   it('a card opened from another card shows its Back link', () => {
     const { panel } = mount({ detail: Object.assign(detail(), { parent: found({ kind: 'verse', verse: ISA_7_14 }) }) });
-    expect(panel.querySelector('.sw-back-link').textContent).toMatch(/Back to Isaiah 7:14/);
+    const back = panel.querySelector('.sw-back-link');
+    expect(back.getAttribute('aria-label')).toBe('Back to Isaiah 7:14');
+    expect(back.textContent, 'as the bar says it').toBe('Isaiah 7:14');
   });
 
 });
@@ -778,8 +780,8 @@ describe('letter mode', () => {
   it('a card opened from another offers the way back to it, without moving the camera', () => {
     const parent = { ...arcOf(ARC), far: 'to' };
     const d = { ...found({ kind: 'letter', letterKey: 'two/the-lord-comes-nigh' }), parent };
-    const { byText, props } = mount({ detail: d });
-    const back = byText(/Back to Isaiah 7:14 ↔ Matthew 1:23/);
+    const { byLabel, props } = mount({ detail: d });
+    const back = byLabel(/^Back to Isaiah 7:14 ↔ Matthew 1:23$/);
     expect(back).toHaveLength(1);
     fireEvent.click(back[0]);
     expect(props.onChoose).toHaveBeenCalledWith(parent, { frame: false });

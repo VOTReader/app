@@ -286,9 +286,10 @@ describe('what the w3 screenshots caught (PC 1600x900, phone 891x411)', () => {
     expect(rule('.sw-panel-meta, .sw-cite-source, .sw-sec-title')).toMatch(/overflow:\s*hidden/);
   });
 
-  it('"‹ Back to …" keeps a space between the chevron and its words', () => {
-    // the PC shot: "‹Back to Isaiah 7:14", the span's trailing space trimmed by the inline-flex
-    expect(rule('.sw-back-link')).toMatch(/gap:\s*\d+px/);
+  it('the way back keeps a space after its chevron, and a long title stays on one line, clear of the close X', () => {
+    expect(rule('.sw-pbar-back')).toMatch(/gap:\s*\d+px/);
+    expect(rule('.sw-pbar-back span')).toMatch(/text-overflow:\s*ellipsis;\s*white-space:\s*nowrap/);
+    expect(rule('.sw-back-link')).toMatch(/max-width:\s*calc\(100% - 40px\)/);
   });
 });
 

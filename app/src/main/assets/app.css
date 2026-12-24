@@ -7182,13 +7182,6 @@
       font-size: calc(var(--fsc-20) * var(--sw-ts)); line-height: 1; color: var(--sw-text-muted);
     }
     .sw-row:hover .sw-choice-row::after, .sw-choice-row:focus-visible::after { color: var(--sw-gold); }
-    /* the way back to the card this one came from */
-    .sw-back-link {
-      display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -12px 0 4px; padding: 0;
-      background: none; border: 0; font-family: var(--sw-font); font-size: calc(var(--fsc-15) * var(--sw-ts));
-      color: var(--sw-text-meta); cursor: pointer;
-    }
-    .sw-back-link:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
     /* THE PATH'S BAR (path-view.jsx PathBar): pinned over the panel's scroll, so the way back never
        scrolls away: the verse before on the left, the path on the right, the close X at its end */
     .sw-pbar {
@@ -7202,6 +7195,10 @@
       background: none; border: 0; border-radius: 6px; color: var(--sw-gold); font: inherit; text-align: left; cursor: pointer;
     }
     .sw-pbar-back svg { flex: none; }
+    .sw-pbar-back span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* the way back to the card this one came from: the same, over the card, and short of the close X */
+    .sw-back-link { max-width: calc(100% - 40px); margin: -12px 0 4px -6px; font-family: var(--sw-font); font-size: calc(var(--fsc-15) * var(--sw-ts)); }
+    .sw-panel[data-trail] .sw-back-link { max-width: 100%; }
     .sw-pbar-back:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; }
     .sw-pbar-title { flex: none; margin: 0; font-family: var(--sw-font); font-size: calc(var(--fsc-18) * var(--sw-ts)); font-weight: 400; color: var(--sw-title); }
     .sw-act.sw-pbar-path { flex: none; margin-left: auto; padding: 0 14px; white-space: nowrap; }
@@ -7312,6 +7309,7 @@
     .sw-root.sw-compact .sw-row-btn { height: 40px; }
     .sw-root.sw-compact .sw-row-btn::after { top: -2px; bottom: -2px; }
     .sw-root.sw-compact .sw-sheet-close { top: 4px; }
+    .sw-root.sw-compact .sw-back-link { margin-top: -8px; }
     .sw-root.sw-compact .sw-panel[data-scrolled]::before { height: 54px; }
     .sw-root.sw-compact .sw-panel-title { margin-top: 2px; }
     .sw-root.sw-compact .sw-panel-meta { margin-top: 2px; }

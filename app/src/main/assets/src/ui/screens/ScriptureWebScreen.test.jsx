@@ -1044,7 +1044,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(on()).toContain('Scripture Web');
       expect(title()).toBe('Genesis 1:900');
       const back = container.querySelector('.sw-back-link');
-      expect(back.textContent).toContain('Back to Genesis 1:5 ↔ Genesis 1:900');
+      expect(back.getAttribute('aria-label')).toBe('Back to Genesis 1:5 ↔ Genesis 1:900');
       fireEvent.click(back);
       await settle(80);
       expect(on()).toContain('My Web');

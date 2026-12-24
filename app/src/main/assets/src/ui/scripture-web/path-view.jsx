@@ -63,6 +63,20 @@ export function parentOf(journey, webMode, detail, listOpen) {
 }
 
 /**
+ * The way back, in the bar and over a card opened from another: named for where it goes, on one line (a letter's title is
+ * often longer than the panel is wide on a phone, and its second line went under the close X).
+ * @param {{ name: string, onBack: () => void, className?: string }} p
+ */
+export function BackLink({ name, onBack, className = '' }) {
+  return (
+    <button type="button" className={'sw-pbar-back' + className} onClick={onBack} aria-label={backToLabel(name)}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+      <span>{name}</span>
+    </button>
+  );
+}
+
+/**
  * The bar over a stop's card and over the list.
  * @param {{ journey: any, atHere: boolean, inPath: boolean, onPath: () => void }} p
  *   atHere: the panel shows the stop the reader is at (else the way back is to that stop)
@@ -75,10 +89,7 @@ export function PathBar({ journey, atHere, inPath, onPath }) {
   return (
     <nav className="sw-pbar" aria-label="Your path">
       {back ? (
-        <button type="button" className="sw-pbar-back" onClick={() => journey.back()} aria-label={backToLabel(stopName(back))}>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-          <span>{stopName(back)}</span>
-        </button>
+        <BackLink name={stopName(back)} onBack={() => journey.back()} />
       ) : null}
       {inPath ? <h2 className="sw-pbar-title">Your path</h2> : (
         <button type="button" className="sw-act sw-pbar-path" onClick={onPath} aria-label={'Your path, ' + plural(count, 'verse', 'verses')}>

@@ -56,7 +56,7 @@ import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { visitedOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { VerseActs, VerseList, VerseRow } from './verse-rows.jsx';
-import { PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
+import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 
 /** Citations shown before "Show n more". */
@@ -736,11 +736,7 @@ export function WebPanel(props) {
           for the web's keys, and there NVDA and JAWS stop the virtual cursor, so the verses the
           panel exists to show read only in browse mode, which a document turns back on */}
       <div className="sw-panel-body" ref={bodyRef} onScroll={onBodyScroll} role="document">
-        {parent ? (
-          <button type="button" className="sw-back-link" onClick={() => onChoose(parent, { frame: false })}>
-            <span aria-hidden="true">‹ </span>Back to {parentName}
-          </button>
-        ) : null}
+        {parent ? <BackLink name={parentName} onBack={() => onChoose(parent, { frame: false })} className=" sw-back-link" /> : null}
         <div className="sw-panel-content" key={key}>{body}</div>
       </div>
     </div>
