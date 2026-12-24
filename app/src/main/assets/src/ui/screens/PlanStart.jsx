@@ -73,7 +73,7 @@ export function PlanStart({ draft, onDraft, now, isRead, onChoose, onStart }) {
       </div>
       {from ? <Segmented className="pl-seg" label="Where to begin" value={draft.first ? 'first' : 'here'} onChange={(v) => set({ first: v === 'first', pace: null })}
         options={[{ id: 'first', label: 'From the first letter' }, { id: 'here', label: 'From where I am' }]} /> : null}
-      {tracks.length > 1 ? <Segmented className="pl-seg" label="The mix" value={draft.serial ? 'serial' : 'side'} onChange={(v) => set({ serial: v === 'serial' })}
+      {!kind && tracks.length > 1 ? <Segmented className="pl-seg" label="The mix" value={draft.serial ? 'serial' : 'side'} onChange={(v) => set({ serial: v === 'serial' })}
         options={[{ id: 'side', label: 'Side by side' }, { id: 'serial', label: 'One, then the other' }]} /> : null}
       <SectionLabel>What counts</SectionLabel>
       <WhatCounts anywhere={draft.anywhere} onChange={(anywhere) => set({ anywhere })} />

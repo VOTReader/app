@@ -15,7 +15,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { runStatus, planDays, dayItems, remainingFrom, itemsWords, changePace, tickItem } from '../data/plan-engine.js';
-import { collectionItems, wholeCollections } from '../data/plan-catalog.js';
+import { collectionItems, wholeCollections, testaments } from '../data/plan-catalog.js';
 import { indexOfPlace, placeOfKey } from './reading-order.js';
 
 /** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
@@ -55,7 +55,9 @@ export function changeContents(run, spec, now) {
   const st = runStatus(run, now), day = Math.min(st.day, st.total);
   const read = new Set();
   for (let d = 0; d < day; d++) for (const it of dayItems(run, d)) read.add(it.k);
-  let tail = spec.tracks.map((t) => ({ ...t, items: t.items.filter((it) => !read.has(it.k)) }));
+  // A plan that reads the Old and the New Testament side by side goes on so.
+  const both = run.tracks.filter((t) => t.kind === 'bible').length > 1;
+  let tail = spec.tracks.flatMap((t) => (both && t.kind === 'bible' ? testaments(t.items) : t)).map((t) => ({ ...t, items: t.items.filter((it) => !read.has(it.k)) }));
   if (spec.share === 'serial' && tail.length > 1) tail = [{ kind: 'mixed', by: 'words', items: tail.flatMap((t) => t.items) }];
   if (tail.length > 1 && tail.some((t) => !t.items.length)) tail = tail.filter((t) => t.items.length);
   if (!tail.length) tail = [{ kind: 'mixed', by: 'words', items: [] }];

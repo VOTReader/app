@@ -98,6 +98,8 @@ export const planStudies = () => readingSections().filter((s) => s.part === 'stu
 const letters = (keys) => ({ kind: 'letters', by: 'words', items: keys.flatMap(collectionItems) });
 /** @param {PlanItem[]} items @returns {PlanTrack} */
 const bible = (items) => ({ kind: 'bible', by: 'words', items });
+/** The Bible's chapters as two lines, the Old Testament's and the New's, for some of each day. @param {PlanItem[]} items @returns {PlanTrack[]} */
+export const testaments = (items) => [0, 1].map((nt) => bible(items.filter((it) => +(bookAt(it.k.slice(0, it.k.lastIndexOf(':'))) > 38) === nt)));
 
 /**
  * The start page's plans. `pace` is where its slider begins; `line` the quiet line under the name.
@@ -105,6 +107,7 @@ const bible = (items) => ({ kind: 'bible', by: 'words', items });
  */
 export const PLAN_KINDS = [
   { id: 'bible', name: 'The Bible', line: 'Genesis to Revelation', pace: { mode: 'days', n: 365 }, tracks: () => [bible(bibleItems('genesis', 1, 'revelation'))] },
+  { id: 'testaments', name: 'Old and New Testament', line: 'Side by side', pace: { mode: 'days', n: 365 }, tracks: () => testaments(bibleItems('genesis', 1, 'revelation')) },
   { id: 'new-testament', name: 'New Testament', line: 'Matthew to Revelation', pace: { mode: 'days', n: 90 }, tracks: () => [bible(bibleItems('matthew-plain', 1, 'revelation'))] },
   { id: 'psalms', name: 'Psalms', line: '150 psalms', pace: { mode: 'days', n: 30 }, tracks: () => [bible(bibleItems('psalms'))] },
   { id: 'john', name: 'John', line: '21 chapters', pace: { mode: 'days', n: 21 }, tracks: () => [bible(bibleItems('john'))] },

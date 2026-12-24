@@ -37,8 +37,8 @@ describe('items', () => {
 });
 
 describe('the plans', () => {
-  it('the start page\'s six: whole, in order, counting only their own reading', () => {
-    expect(PLAN_KINDS.map((k) => [k.name, totalDays(startPlan(k.id, NOW))])).toEqual([['The Bible', 365], ['New Testament', 90], ['Psalms', 30], ['John', 21], ['The Volumes of Truth', 114], ['Everything', 365]]);
+  it('the start page\'s seven: whole, in order, counting only their own reading', () => {
+    expect(PLAN_KINDS.map((k) => [k.name, totalDays(startPlan(k.id, NOW))])).toEqual([['The Bible', 365], ['Old and New Testament', 365], ['New Testament', 90], ['Psalms', 30], ['John', 21], ['The Volumes of Truth', 114], ['Everything', 365]]);
     for (const k of PLAN_KINDS) {
       const run = startPlan(k.id, NOW);
       expect([run.name, run.countAnywhere, run.start, runName(run)]).toEqual([k.name, false, '2026-12-22', k.name]);

@@ -56,6 +56,19 @@ describe('level days', () => {
     expect(look(few).empty).toBe(0);
   });
 
+  it('the Old and the New Testament side by side: each in its order, and so it stays when the reader leaves a book out', () => {
+    const run = startPlan('testaments', NOW), first = keys(run)[0], nt = (/** @type {string} */ k) => NEW_TESTAMENT.includes(k.split(':')[0]);
+    expect([first[0], first[first.length - 1].split(':')[0]]).toEqual(['genesis:1', 'matthew-plain']);
+    expect(keys(run).filter((d) => d.some(nt) && !d.every(nt)).length).toBeGreaterThan(250);
+    let read = run;
+    for (let d = 0; d < 4; d++) read = markDay(read, d, true, NOW);
+    const next = changeContents(read, { tracks: picksTracks(books([...OLD_TESTAMENT.slice(1), ...NEW_TESTAMENT])) }, NOW), left = keys(next);
+    expect(left.slice(0, 4)).toEqual(keys(run).slice(0, 4));
+    expect(left.slice(4).flat().filter((k) => k.startsWith('genesis:'))).toEqual([]);
+    expect(left.slice(4).filter((d) => d.some(nt) && !d.every(nt)).length).toBeGreaterThan(240);
+    expect(look(next).empty).toBe(0);
+  });
+
   it('days nearly as many as readings, and more than there are', () => {
     for (const n of [900, 1000, 1188, 1189]) { const run = own(books([...OLD_TESTAMENT, ...NEW_TESTAMENT]), { mode: 'days', n }); whole(run); expect([n, look(run).empty]).toEqual([n, 0]); }
     const run = own([...books(['ruth']), ...vols(['one'])], { mode: 'days', n: 200 }), all = keys(run);
