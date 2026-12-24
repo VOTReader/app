@@ -39,6 +39,7 @@ import {
   verseToX, xToVerse, arcShape, arcHeightAt, footX, fitPPV, maxCamY, ALTITUDE_MARKS, spanAtHeight, spanT, plateShare,
 } from '../../utils/scripture-web/geometry.js';
 import { refOfVerse, chapterRange, labelFeed, eachLabelThread } from '../../utils/scripture-web/pick.js';
+import { threadEnds } from '../../utils/scripture-web/focus-state.js';
 import { filterSerial } from '../../utils/scripture-web/filters.js';
 import { fansOf } from '../../utils/scripture-web/decode.js';
 import { distanceRampRGB } from '../../utils/scripture-web/palette.js';
@@ -1750,12 +1751,12 @@ function drawLitFeet(ctx, g, cam, L, view, one) {
   const beads = new Map();
   for (let k = 0; k < ids.length; k++) {
     const i = ids[k];
-    if (!(i >= 0 && i < g.count)) continue;
-    const near = g.from[i] >= r[0] && g.from[i] <= r[1];
-    const verse = near ? g.to[i] : g.from[i];
+    const [a, b] = threadEnds(g, i);
+    const near = a >= r[0] && a <= r[1];
+    const verse = near ? b : a;
     const gold = !bright || bright.has(i);
     if (beads.has(verse) && !gold) continue;
-    const x = footX(cam, W, verse, near ? fan.fanB[i] : fan.fanA[i]);
+    const x = footX(cam, W, verse, (near ? fan.fanB[i] : fan.fanA[i]) || 0);
     if (x >= 0 && x <= W) beads.set(verse, { x, bright: gold });
   }
   for (const b of beads.values()) if (!b.bright) footDot(ctx, b.x, yb, 1.4 * s, s, css('lit', 0.5 * back));

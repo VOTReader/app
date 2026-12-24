@@ -18,7 +18,8 @@
    time, the free-global pattern the rest of bundle-d uses.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { refOfVerse, arcsTouching, chapterRange } from './pick.js';
+import { refOfVerse, threadsTouching, chapterRange } from './pick.js';
+import { threadEnds, strengthOf, prophecyIndexOf } from './focus-state.js';
 import { clampCamera, fitPPV, verseToX } from './geometry.js';
 import { citationsForVerse, letterCiteSites, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel, endpointLabel } from './describe.js';
@@ -100,27 +101,27 @@ export function citedRows(g, verses, corpus) {
 
 /**
  * @typedef {{ index: number, here: ReturnType<typeof refOfVerse>, hereVerse: number,
- *   other: ReturnType<typeof refOfVerse>, otherVerse: number, votes: number }} ThreadRow
+ *   other: ReturnType<typeof refOfVerse>, otherVerse: number, votes: number, prophecy: boolean }} ThreadRow
  */
 
 /**
  * The threads touching a verse range at the reader's density, each as the verse it goes to,
- * strongest first (readers' votes; then the nearer, then canon order). A thread with both ends inside
- * the range is listed from its lower end. The ids are every row's arc, for the lit set.
+ * strongest first (focus-state.strengthOf; then the nearer, then canon order). A thread with both ends inside
+ * the range is listed from its lower end. The ids are every row's thread, for the lit set.
  * @param {any} g @param {number} lo @param {number} hi  inclusive verse ids
  * @param {any} density  'famous' | 'essential'
  * @returns {{ rows: ThreadRow[], ids: number[] }}
  */
 export function threadsFrom(g, lo, hi, density) {
-  const arcs = Array.from(arcsTouching(g, lo, hi, density, 0));
-  const rows = arcs.map((i) => {
-    const a = g.from[i], b = g.to[i], aIn = a >= lo && a <= hi;
+  const ids = threadsTouching(g, lo, hi, density);
+  const rows = ids.map((i) => {
+    const [a, b] = threadEnds(g, i), aIn = a >= lo && a <= hi;
     const here = aIn && (!(b >= lo && b <= hi) || a <= b) ? a : b, other = here === a ? b : a;
-    return { index: i, here: refOfVerse(g, here), hereVerse: here, other: refOfVerse(g, other), otherVerse: other, votes: g.votes[i] };
+    return { index: i, here: refOfVerse(g, here), hereVerse: here, other: refOfVerse(g, other), otherVerse: other, votes: strengthOf(g, i), prophecy: prophecyIndexOf(g, a, b) >= 0 };
   });
   const span = (/** @type {ThreadRow} */ r) => Math.abs(r.otherVerse - r.hereVerse);
   rows.sort((x, y) => y.votes - x.votes || span(x) - span(y) || x.otherVerse - y.otherVerse);
-  return { rows, ids: arcs };
+  return { rows, ids };
 }
 
 /** A chapter's name for the zoom row: "Isaiah 7". @param {any} g @param {number} ci */

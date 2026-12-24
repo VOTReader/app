@@ -18,7 +18,7 @@
    the free-global pattern the rest of bundle-d uses.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { refOfVerse, chapterRange, countTouching } from './pick.js';
+import { refOfVerse, chapterRange, countTouching, pairsTouching } from './pick.js';
 import { MY_WEB_SOURCES, LINK_KIND_NAMES } from './palette.js';
 import { prophecyIndexOf } from './focus-state.js';
 import { railUnit } from './personal-graph.js';
@@ -232,7 +232,7 @@ export function describeFound(found, { g, personal, density }) {
     // a range (the go-to's "John 3:16-18"): its threads are the range's, and it is named whole
     const end = found.verseEnd > found.verse && found.verseEnd < g.total ? found.verseEnd : found.verse;
     const out = /** @type {any} */ ({ kind: 'verse', ref: r, verse: found.verse,
-      connections: countTouching(g, found.verse, end, density) });
+      connections: countTouching(g, found.verse, end, density) + pairsTouching(g, found.verse, end, density).length });
     if (end > found.verse) { out.verseEnd = end; out.label = rangeLabel(r, refOfVerse(g, end)); }
     return out;
   }
@@ -240,7 +240,7 @@ export function describeFound(found, { g, personal, density }) {
   const ch = g.chapters[found.chapterIndex];
   return { kind: 'chapter', chapterIndex: found.chapterIndex,
     book: g.books[ch[0]], chapter: ch[1], verses: ch[3], lo, hi,
-    connections: countTouching(g, lo, hi, density),
+    connections: countTouching(g, lo, hi, density) + pairsTouching(g, lo, hi, density).length,
     endpoint: chapterEndpoint(g.books[ch[0]], ch[1], ch[3]) };
 }
 

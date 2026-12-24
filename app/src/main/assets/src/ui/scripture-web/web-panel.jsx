@@ -475,8 +475,8 @@ export function WebPanel(props) {
   /** Whether a connected verse is one the reader has stood on: where they came from, or on their path. */
   const visited = webMode !== 'personal' && journey && journey.trail ? visitedOf(journey.trail) : null;
   const before = atHere && here.parent >= 0 ? journey.trail.stops.find((/** @type {any} */ x) => x.id === here.parent) : null;
-  const noteOf = (/** @type {any} */ r) => (before && before.verse === r.otherVerse ? 'you came from here'
-    : visited && visited.has(r.otherVerse) ? 'on your path' : '');
+  const noteOf = (/** @type {any} */ r) => [r.prophecy ? 'prophecy fulfilled' : '',
+    before && before.verse === r.otherVerse ? 'you came from here' : visited && visited.has(r.otherVerse) ? 'on your path' : ''].filter(Boolean).join(' · ');
   const connected = (/** @type {boolean} */ from) => (
     <VerseList key={key} g={g} rows={model.threads.rows} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
       onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from} empty="No connections here with these filters." />

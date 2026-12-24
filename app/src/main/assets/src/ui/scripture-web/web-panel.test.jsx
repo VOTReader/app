@@ -658,7 +658,7 @@ describe('group mode: a chapter', () => {
     const li = [...panel.querySelectorAll('.sw-vlist .sw-vr')];
     expect(li).toHaveLength(Math.min(all.length, ROWS_SHOWN));
     expect(li[0].querySelector('.sw-vr-ref').textContent).toBe('Matthew 1:23');
-    for (const x of li) expect(x.querySelector('.sw-vr-note').textContent).toMatch(/^from 7:\d+$/);
+    for (const x of li) expect(x.querySelector('.sw-vr-note').textContent).toMatch(/^from 7:\d+( · prophecy fulfilled)?$/);
     rerender(<WebPanel {...props} row={all[0].index} />);
     expect(panel.querySelector('.sw-vr.is-open .sw-vr-from').textContent).toBe('Isaiah 7:14 TEXT isaiah 7:14');
     fireEvent.click(byText(/^Open in reader$/)[0]);

@@ -714,6 +714,22 @@ describe('a connected verse gone to, and the zoom row', () => {
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 300 });
   });
 
+  it('a prophecy pair that is no arc is one of its verse\'s rows: lit, opened, hovered and followed as the pair', () => {
+    const { get } = mount();
+    const focus = () => get().cam.focusRef.current;
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 5 }); });
+    const id = graph().count;
+    expect([...focus().lit]).toContain(id);
+    act(() => { get().sel.hintRow(id); });
+    expect(focus()).toMatchObject({ hover: -1, hoverProphecy: 0 });
+    act(() => { get().sel.openRow(id); });
+    expect(get().sel.row).toBe(id);
+    expect(focus()).toMatchObject({ scene: 'verse', range: [5, 5], arc: 0, prophecy: true, hoverProphecy: -1 });
+    act(() => { get().sel.followRow({ index: id, hereVerse: 5, otherVerse: 9000 }); });
+    expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 9000 });
+    expect(get().journey.trail.stops.at(-1).via).toEqual({ arc: 0, prophecy: true });
+  });
+
   it("a row opened marks its line and moves nothing: not the verse, not the camera, not the path", () => {
     const { get } = mount();
     act(() => { get().sel.openPanel({ mode: 'verse', verse: 200 }); });

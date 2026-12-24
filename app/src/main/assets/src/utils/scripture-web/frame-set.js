@@ -247,8 +247,10 @@ export function topSet(g, v, prev) {
   if (v.lit) {
     const bright = v.bright && v.bright.length ? new Set(Array.from(v.bright)) : null;
     for (let k = 0; k < v.lit.length; k++) {
-      const i = v.lit[k];
-      if (isArc(i) && (!masks || masks.threads[i])) (bright && !bright.has(i) ? arcs.faint : arcs.lit).push(i);
+      const i = v.lit[k], pair = i - count;   // a pair that is no arc: focus-state.threadEnds
+      if (isArc(i) ? !masks || masks.threads[i] : pair >= 0 && pair < ps.count && (!masks || masks.pairs[pair])) {
+        (bright && !bright.has(i) ? arcs.faint : arcs.lit).push(pair >= 0 ? -1 - pair : i);
+      }
     }
   }
   // the reader's path: each thread once, on the way to here before off it; the chosen one drawn as the chosen

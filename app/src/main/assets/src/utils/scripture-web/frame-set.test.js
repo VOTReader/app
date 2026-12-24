@@ -118,6 +118,14 @@ describe('topSet: the prophecy class, then the lit, the ways off the path and th
     expect(s.ranges.map((r) => r.count)).toEqual([3, 0, 0, 1, 0, 0, 0, 1]);
   });
 
+  it('a lit pair that is no arc comes after the last arc, on the class\'s own feet', () => {
+    const g = graph();
+    const s = topSet(g, { lit: Int32Array.from([1, g.count + 2, g.count + 3]), litKey: 'q', hoverArc: -1, focusArc: -1, focusProphecy: -1 });
+    const lit = s.ranges.find((r) => r.kind === 'lit');
+    expect(lit.count).toBe(2);
+    expect([s.from[lit.first + 1], s.to[lit.first + 1]]).toEqual([5, 180]);
+  });
+
   it('with a bright set the other lit lines are the faint ones, under them; a new bright set is a new set', () => {
     const g = graph();
     const v = { lit: Int32Array.from([1, 2, 3]), bright: Int32Array.from([2]), litKey: 'a/b', hoverArc: -1, focusArc: -1, focusProphecy: -1 };

@@ -193,7 +193,13 @@ describe('group mode', () => {
   it('a chapter lists its threads, and fills about 70 % of the frame', () => {
     const ci = g.chapterOfVerse[ISA_7_14];
     const [lo, hi] = [g.chapters[ci][2], g.chapters[ci][2] + g.chapters[ci][3] - 1];
-    expect(pm.threadsFrom(g, lo, hi, 'famous').rows).toHaveLength(65);
+    // 65 arcs and the two prophecies fulfilled that are none (Isaiah 7:14 to Matthew 1:18 and 1:22)
+    const { rows, ids } = pm.threadsFrom(g, lo, hi, 'famous');
+    expect(rows).toHaveLength(67);
+    expect(rows[0].other.label).toBe('Matthew 1:23');
+    expect(rows.filter((r) => r.prophecy).map((r) => r.other.label).sort()).toEqual(['John 1:14', 'Matthew 1:18', 'Matthew 1:22']);
+    expect(ids.filter((i) => i >= g.count)).toHaveLength(2);
+    expect(ds.describeFound({ kind: 'chapter', chapterIndex: ci }, { g, density: 'famous', v: {}, viewFor: () => null }).connections, 'counted as listed').toBe(67);
     expect(pm.chapterName(g, ci)).toBe('Isaiah 7');
     const f = pm.chapterFrame(g, ci);
     expect((hi + 1 - lo) / (f.x1 - f.x0)).toBeCloseTo(0.7, 6);

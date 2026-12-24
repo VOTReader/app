@@ -421,6 +421,31 @@ export function arcsTouching(g, lo, hi, density, limit) {
 }
 
 /**
+ * The prophecies fulfilled that touch a verse range and arcsTouching does not give, as thread ids
+ * (focus-state.threadEnds): the pairs that are no arc, and those whose arc this density leaves out.
+ * Their gold line is drawn at every density.
+ * @param {any} g @param {number} lo @param {number} hi @param {import('./decode.js').Density} density
+ * @returns {number[]}
+ */
+export function pairsTouching(g, lo, hi, density) {
+  const ps = prophecySet(g);
+  const out = [];
+  for (let k = 0; k < ps.count; k++) {
+    const a = ps.from[k], b = ps.to[k], i = ps.arcOf[k];
+    if (ps.twin[k] !== k || !((a >= lo && a <= hi) || (b >= lo && b <= hi))) continue;
+    if (i < 0) out.push(g.count + k);
+    else if (!g.buckets.some((/** @type {any} */ u) => i >= u.off && i < u.off + bucketDrawCount(u, density))) out.push(i);
+  }
+  return out;
+}
+
+/** Every thread at a verse range: its arcs and its prophecies. @param {any} g @param {number} lo
+ * @param {number} hi @param {import('./decode.js').Density} density @returns {number[]} */
+export function threadsTouching(g, lo, hi, density) {
+  return Array.from(arcsTouching(g, lo, hi, density, 0)).concat(pairsTouching(g, lo, hi, density));
+}
+
+/**
  * How many arcs touch a verse range (cheaper than materializing them).
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {number} lo

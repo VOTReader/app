@@ -39,14 +39,14 @@
 
 import { zoomAbout, fitPPV, verseToX } from '../../utils/scripture-web/geometry.js';
 import {
-  pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, arcsTouching, refOfVerse,
+  pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, threadsTouching, refOfVerse,
 } from '../../utils/scripture-web/pick.js';
 import {
   letterPassages, connectionFrame, chapterFrame, frameHolds, landingOf,
 } from '../../utils/scripture-web/panel-model.js';
 import { maxZoomOf, flightCapOf } from '../../utils/scripture-web/web-frame.js';
 import { noteAt } from '../../utils/scripture-web/shelves.js';
-import { focusState, withLit, brightOf } from '../../utils/scripture-web/focus-state.js';
+import { focusState, withLit, brightOf, threadEnds, threadFocus } from '../../utils/scripture-web/focus-state.js';
 import {
   describeFound, summaryOf, spanLabel, followAnnouncement,
 } from '../../utils/scripture-web/describe.js';
@@ -206,7 +206,7 @@ export function useWebSelection({
   // stop open in the path's list
   const [row, setRow] = React.useState(() => {
     const f = resumeRef.current && resumeRef.current.focus;
-    return f && f.scene === 'verse' && f.arc >= 0 && !f.prophecy ? f.arc : -1;
+    return f && f.scene === 'verse' && f.arc >= 0 ? (f.prophecy ? (graph ? graph.count + f.arc : -1) : f.arc) : -1;
   });
   const [pathStop, setPathStop] = React.useState(-1);
   const [listOpen, setListOpen] = React.useState(false); // accessible nearby list
@@ -437,7 +437,7 @@ export function useWebSelection({
     const g = graph;
     seenRef.current = null;
     const stands = mode !== 'personal' ? rangeOf(found) : null;
-    const own = stands && g ? arcsTouching(g, stands[0], stands[1], density, 0) : null;
+    const own = stands && g ? threadsTouching(g, stands[0], stands[1], density) : null;
     focusRef.current = focusState(found.kind === 'arc'
       ? (found.index >= 0 ? { arc: found.index } : { arc: found.prophecyIndex, prophecy: true })
       : found.kind === 'link' || found.kind === 'underlay' ? { arc: found.index, underlay: found.kind === 'underlay' }
@@ -473,8 +473,8 @@ export function useWebSelection({
     if (!d || !LISTS_VERSES[d.kind]) return;
     const on = index >= 0 ? index : -1;
     setRow(on);
-    focusRef.current = focusState(Object.assign({}, focusRef.current, { arc: on, prophecy: false, hover: -1, hoverProphecy: -1 }));
-    if (on >= 0) showEnds(graph.from[on], graph.to[on]);
+    focusRef.current = focusState(Object.assign({}, focusRef.current, threadFocus(graph, on), { hover: -1, hoverProphecy: -1 }));
+    if (on >= 0) showEnds(...threadEnds(graph, on));
     schedule();
   }, [focusRef, schedule, graph, showEnds]);
 
@@ -493,10 +493,12 @@ export function useWebSelection({
   /** The row the pointer or the keyboard is on (-1: none): its thread is marked among the lit ones. */
   const hintRow = React.useCallback((/** @type {number} */ index) => {
     const f = focusRef.current;
-    if (f.hover === index) return;
-    focusRef.current = focusState(Object.assign({}, f, { hover: index, hoverProphecy: -1 }));
+    const { arc, prophecy } = threadFocus(graph, index);
+    const hover = prophecy ? -1 : arc, hoverProphecy = prophecy ? arc : -1;
+    if (f.hover === hover && f.hoverProphecy === hoverProphecy) return;
+    focusRef.current = focusState(Object.assign({}, f, { hover, hoverProphecy }));
     schedule();
-  }, [focusRef, schedule]);
+  }, [focusRef, schedule, graph]);
 
   /** Open one of the path's stops in its list (-1 closes it): the thread the reader came to it along
    * is the chosen one, both its ends named. Of a letter's verses, the one open is named where it
@@ -656,7 +658,8 @@ export function useWebSelection({
     if (!first) { closeCards(); return; }
     // one of the lines of the verse the reader stands on: its row opens, and they stay where they are
     const f = focusRef.current;
-    if (f.scene === 'verse' && first.kind === 'arc' && first.index >= 0 && f.lit && f.lit.includes(first.index)) { openRow(first.index); return; }
+    const own = first.kind !== 'arc' ? -1 : first.index >= 0 ? first.index : first.prophecyIndex >= 0 ? graph.count + first.prophecyIndex : -1;
+    if (f.scene === 'verse' && own >= 0 && f.lit && f.lit.includes(own)) { openRow(own); return; }
     // the nearest line, at once; the others as near are listed under it, so where lines crowd no
     // question stands between a tap and its line
     const near = NEAR_WITHIN * (viewRef.current.DPR || 1);
@@ -768,8 +771,8 @@ export function useWebSelection({
    */
   const followRow = React.useCallback((row) => {
     const g = graph;
-    if (!g || !row || !(row.index >= 0 && row.index < g.count)) return;
-    arriveAt(row.otherVerse, row.hereVerse, { arc: row.index });
+    if (!g || !row || !(row.index >= 0 && row.index < g.count + g.prophecy.length)) return;
+    arriveAt(row.otherVerse, row.hereVerse, threadFocus(g, row.index));
   }, [graph, arriveAt]);
 
   /** A chapter fills about 70 % of the canvas (panel-model chapterFrame), its panel still open.

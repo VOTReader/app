@@ -126,8 +126,8 @@ const BRIGHT_SPARE = 4;
 export function brightOf(g, ids, seen) {
   if (!g || !ids || ids.length <= BRIGHT_MOST + BRIGHT_SPARE) return null;
   const all = Array.from(ids);
-  const span = (/** @type {number} */ i) => Math.abs(g.from[i] - g.to[i]);
-  const bright = new Set([...all].sort((i, j) => g.votes[j] - g.votes[i] || span(i) - span(j) || i - j).slice(0, BRIGHT_MOST));
+  const span = (/** @type {number} */ i) => { const [a, b] = threadEnds(g, i); return b > a ? b - a : a - b; };
+  const bright = new Set([...all].sort((i, j) => strengthOf(g, j) - strengthOf(g, i) || span(i) - span(j) || i - j).slice(0, BRIGHT_MOST));
   if (seen && seen.length) {
     const own = new Set(all);
     for (const i of Array.from(seen)) if (own.has(i)) bright.add(i);
@@ -144,6 +144,28 @@ export function restOf(focus) {
   const scene = focus ? focus.scene : '';
   return scene === 'path' ? PATH_REST : scene === 'verse' ? VERSE_REST : TAP_CONTEXT;
 }
+
+/**
+ * The two verses a thread joins. A thread is its arc's id; a prophecy pair the OpenBible data does not
+ * hold comes after the last arc, at g.count + its index in g.prophecy (lit, bright, a list's rows).
+ * @param {any} g @param {number} id
+ * @returns {[number, number]}
+ */
+export function threadEnds(g, id) {
+  const p = id >= g.count ? g.prophecy[id - g.count] : null;
+  return p ? [Math.min(p.a, p.b), Math.max(p.a, p.b)] : [g.from[id], g.to[id]];
+}
+
+/** A thread's focus: its arc, or its pair. @param {any} g @param {number} id  -1 for none */
+export function threadFocus(g, id) {
+  return id >= g.count ? { arc: id - g.count, prophecy: true } : { arc: id, prophecy: false };
+}
+
+/** What a prophecy pair that is no arc counts for where the strongest come first: readers have not
+ * voted on it, so it stands among a verse's strong ones and never before the best known. */
+export const PAIR_STRENGTH = 50;
+/** A thread's strength: its readers' votes. @param {any} g @param {number} id */
+export function strengthOf(g, id) { return id < g.count ? g.votes[id] : PAIR_STRENGTH; }
 
 const PROPHECY_INDEX = new WeakMap();
 /**

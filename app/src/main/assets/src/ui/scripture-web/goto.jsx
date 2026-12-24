@@ -40,8 +40,9 @@
    point. */
 
 import { goToRows, restRows, frameOf, startPlace, bookPlace, chapterPlace, chapterIndexOf } from '../../utils/scripture-web/ref-parse.js';
-import { arcsTouching, nearbyThreads, refOfVerse, xToVerse } from '../../utils/scripture-web/pick.js';
-import { connectionFrame } from '../../utils/scripture-web/panel-model.js';
+import { arcsTouching, threadsTouching, refOfVerse, xToVerse } from '../../utils/scripture-web/pick.js';
+import { connectionFrame, threadsFrom } from '../../utils/scripture-web/panel-model.js';
+import { threadEnds, threadFocus } from '../../utils/scripture-web/focus-state.js';
 
 /**
  * @typedef {{ button: any, box: any, isOpen: boolean, open: (query?: string) => void, close: () => void,
@@ -271,7 +272,7 @@ export function useGoTo(web) {
     const fly = how && how.instant ? { reduceMotion: true } : {};
     if (place.kind === 'verse' || place.kind === 'range') {
       openPanel(place.hi > place.lo ? { mode: 'verse', verse: place.lo, verseEnd: place.hi } : { mode: 'verse', verse: place.lo }, { frame: false });
-      const n = arcsTouching(graph, place.lo, place.hi, density, 0).length;
+      const n = threadsTouching(graph, place.lo, place.hi, density).length;
       if (typeof seekTo === 'function') seekTo(place.lo, -1, fly);
       say(place.label + ', ' + connectionsText(n));
       return true;
@@ -360,26 +361,28 @@ export function useGoTo(web) {
     // the list is the verse's at a density: a density change lists the verse again (s24.5: [ and ]
     // walked the density it was first pressed at, through lines no longer drawn)
     const kept = s.density === density;
-    if (kept && f.arc >= 0 && s.verse >= 0 && s.list.indexOf(f.arc) >= 0) verse = s.verse;
-    else if (f.arc >= 0 && f.arc < graph.count) {
-      const c = centreVerse(), a = graph.from[f.arc], b = graph.to[f.arc];
+    const chosen = f.prophecy ? graph.count + f.arc : f.arc;
+    if (kept && chosen >= 0 && s.verse >= 0 && s.list.indexOf(chosen) >= 0) verse = s.verse;
+    else if (f.arc >= 0) {
+      const c = centreVerse(), [a, b] = threadEnds(graph, chosen);
       verse = Math.abs(a - c) <= Math.abs(b - c) ? a : b;
     } else if (f.range && f.range[0] === f.range[1]) verse = f.range[0];
     else verse = centreVerse();
-    const list = kept && s.verse === verse && s.list.length ? s.list : nearbyThreads(graph, verse, verse, density, 0);
+    const list = kept && s.verse === verse && s.list.length ? s.list : threadsFrom(graph, verse, verse, density).rows.map((r) => r.index);
     const stands = f.scene === 'verse' && typeof openRow === 'function';
     stepRef.current = { verse, density, list };
     if (!list.length) { say('No threads at ' + refOfVerse(graph, verse).label); return false; }
-    const at = list.indexOf(f.arc);
+    const at = list.indexOf(chosen);
     const next = at < 0 ? (dir > 0 ? 0 : list.length - 1) : (at + (dir > 0 ? 1 : list.length - 1)) % list.length;
     // at the verse the reader stands on, its row opens: they stay there
     if (stands) {
       const i = list[next];
       openRow(i);
-      say(refOfVerse(graph, graph.from[i] === verse ? graph.to[i] : graph.from[i]).label);
+      const [a, b] = threadEnds(graph, i);
+      say(refOfVerse(graph, a === verse ? b : a).label);
       return true;
     }
-    return !!openPanel({ mode: 'connection', arc: list[next] });
+    return !!openPanel(Object.assign({ mode: 'connection' }, threadFocus(graph, list[next])));
   }, [graph, live, camRef, viewRef, mode, focusRef, centreVerse, density, say, openPanel, openRow]);
 
   /** An edge name's tap: the camera lets out until both ends of that thread are in view. */
