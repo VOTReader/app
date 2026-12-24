@@ -85,6 +85,27 @@ describe('playPortion — today’s portion as one queue that stops (mw18 C5)', 
     expect(AudioPlayer.finished().portion).toBe(true);
   });
 
+  it.each([['p_1', ['p_1']], [undefined, [true]]])('a listen tells which plan it was heard in, also after the app was closed in the middle (12-23): %s', async (run, told) => {
+    const listened = vi.fn();
+    globalThis.__votAudioListened = listened;
+    const jonah = (/** @type {number} */ n) => ({ volKey: 'bible-brm-kjv', item: { id: 'jonah' }, collectionLabel: 'KJV', chapterNum: n });
+    const heard = () => { el().dispatchEvent(new Event('playing')); el().currentTime = 40; el().dispatchEvent(new Event('timeupdate')); };
+    AudioPlayer.playPortion({ label: 'Day 1', run, items: [jonah(2), jonah(3)] });
+    heard();
+    el().dispatchEvent(new Event('ended'));
+    expect(listened).toHaveBeenLastCalledWith('bible-brm-kjv', 'jonah', 2, ...told);
+    heard();
+    vi.resetModules();   // the phone let the app go; it opens again with chapter 3 paused
+    AudioPlayer = (await import('./audio-player.js')).AudioPlayer;
+    AudioPlayer.toggle();
+    await vi.waitFor(() => expect(el().src).toBe(OT('brm1_jonah_003')));
+    heard();
+    el().dispatchEvent(new Event('ended'));
+    expect(listened).toHaveBeenLastCalledWith('bible-brm-kjv', 'jonah', 3, ...told);
+    expect(AudioPlayer.finished().portion).toBe(true);   // and it still ends with the day
+    delete globalThis.__votAudioListened;
+  });
+
   it('passes over items with no recording, and starts nothing when none has one', () => {
     expect(AudioPlayer.playPortion({ items: [{ volKey: 'vol1', item: { id: 'nope', title: 'Nope' } }] })).toBe(false);
     expect(AudioPlayer.getState().queue.length).toBe(0);

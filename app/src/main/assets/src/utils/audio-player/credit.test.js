@@ -27,6 +27,7 @@ vi.mock('./core.js', () => ({
   _library: () => h.library,
   _positions: () => h.positions,
   get _state() { return h.state; },
+  _source: null,
 }));
 
 vi.mock('./offline.js', () => ({ _unreachable: () => h.unreachable }));

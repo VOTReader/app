@@ -239,7 +239,7 @@ function _snapshot() {
     startPartIndex: src.startPartIndex ? src.startPartIndex : undefined,
     startReader: src.startReader || undefined,
     reader: src.reader || undefined,
-    portion: src.portion ? true : undefined,
+    portion: src.portion || undefined,
     filter: songs ? songs.filter : undefined,
     one: songs && songs.one ? true : undefined,
     seed: songs && songs.seed ? songs.seed : undefined,
@@ -419,7 +419,7 @@ function _applySnapshot(s) {
       startPartIndex: Number.isInteger(s.startPartIndex) && s.startPartIndex > 0 ? s.startPartIndex : null,
       startReader: typeof s.startReader === 'string' ? s.startReader : null,
       reader: typeof s.reader === 'string' ? s.reader : null,
-      portion: mode === 'custom' && s.portion === true,
+      portion: mode === 'custom' && (s.portion === true || typeof s.portion === 'string') && s.portion,   // the plan's id; true in a place saved before 12-23
       filter: mode === 'songs' && !songIds ? normalizeSongFilter(s.filter) : null,
       one: mode === 'songs' && !songIds && s.one === true,
       seed: mode === 'songs' ? (Number(s.seed) >>> 0) : 0,

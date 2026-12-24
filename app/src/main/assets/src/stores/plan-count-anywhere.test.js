@@ -4,7 +4,7 @@
    Absent (every run before 11-26) or true: a read counts wherever it was made. */
 
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { ReadingPlanStore } from './reading-plan-store.js';
 import { mergePlanStore } from './store-merge.js';
 import { newRun, countsAnywhere, tickItem, pauseRun, changePace } from '../data/plan-engine.js';
@@ -17,7 +17,6 @@ const got = (r) => { const { ticks, own } = ReadingPlanStore.get(r.id); return o
 const DAY = '2026-10-23', OFF = { countAnywhere: false };
 
 beforeEach(() => { localStorage.clear(); ReadingPlanStore._resetForTests({ forceLoaded: true }); ReadingPlanStore.setSitting(null); });
-afterEach(() => { ReadingPlanStore.setListening(null); });
 
 describe('noteRead', () => {
   it('absent or true counts from anywhere; only false does not', () => {
@@ -55,17 +54,14 @@ describe('noteRead', () => {
     ReadingPlanStore.noteRead('matthew', 5, at(DAY));
     expect(got(off)).toEqual({ ticks: { 'matthew-plain:5': DAY }, own: { 'matthew-plain:6': DAY } });
   });
-  it("the plan's own Listen: a full listen counts, once; a read of the same page elsewhere does not; another plan's Listen does not", () => {
+  it("the plan's own Listen: a full listen counts; a read of the same page elsewhere does not; another plan's Listen does not", () => {
     const off = mk(['genesis:1', 'genesis:2', 'genesis:3'], OFF), other = mk(['genesis:1'], OFF);
     put(off, other);
-    ReadingPlanStore.setListening({ runId: off.id, keys: ['genesis:1', 'genesis:2'] });
     ReadingPlanStore.noteRead('genesis', 2);
+    ReadingPlanStore.noteRead('genesis', 3, undefined, { run: undefined });   // heard, but not in a plan's Listen
     expect(got(off).ticks).toEqual({});
-    ReadingPlanStore.noteRead('genesis', 1, undefined, { listen: true }); ReadingPlanStore.noteRead('genesis', 3, undefined, { listen: true });
+    ReadingPlanStore.noteRead('genesis', 1, undefined, { run: off.id });
     expect([Object.keys(got(off).ticks), got(other).ticks]).toEqual([['genesis:1'], {}]);
-    ReadingPlanStore.setListening(null);
-    ReadingPlanStore.noteRead('genesis', 2, undefined, { listen: true });
-    expect(Object.keys(got(off).ticks)).toEqual(['genesis:1']);
   });
   it('holds() names a chapter of any plan, so the read detector stays on for it with Mark as read off', () => {
     put(mk(['genesis:1', 'genesis:2'], { ...OFF, start: '2020-01-01' }));

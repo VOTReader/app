@@ -223,7 +223,7 @@ async function _rebuild() {
   // A songs source keeps the session's repeat (_applySnapshot restored it).
   _setSource(r.mode === 'songs'
     ? { mode: 'songs', volKey: 'song', label: r.label, startKey: r.startKey || null, filter: r.filter, one: !!r.one, seed: r.seed, shuffle: !!r.shuffle, ids: r.ids, wrap: !!r.wrap, swaps: r.swaps || null, down: r.down || null }
-    : { mode: r.mode, volKey: r.volKey, label: r.label, startKey: r.startKey || null, startIndex: r.startIndex, startReader: r.startReader || null, reader: r.reader || null, startPartIndex: r.startPartIndex || null, portion: !!r.portion });
+    : { mode: r.mode, volKey: r.volKey, label: r.label, startKey: r.startKey || null, startIndex: r.startIndex, startReader: r.startReader || null, reader: r.reader || null, startPartIndex: r.startPartIndex || null, portion: r.portion || false });
   _state.queue = queue;
   _watchSectionTitles();
   _state.qi = qi;

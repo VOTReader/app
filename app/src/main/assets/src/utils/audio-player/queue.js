@@ -545,7 +545,7 @@ export function portionTracks(items) {
  * Returns false (nothing changed) when none of them has one, or offline when
  * none is on the phone (with the offline toast).
  *
- * @param {{ items: Array<{ volKey: string, item: { id?: string, title?: string }, collectionLabel?: string | null, chapterNum?: number | null }>, label?: string | null }} opts
+ * @param {{ items: Array<{ volKey: string, item: { id?: string, title?: string }, collectionLabel?: string | null, chapterNum?: number | null }>, label?: string | null, run?: string }} opts  run: the plan it is, so its listens count there
  * @returns {boolean}
  */
 export function playPortion(opts) {
@@ -555,7 +555,7 @@ export function playPortion(opts) {
   if (_offlineRefuses(queue)) { _toast(OFFLINE_MSG); return false; }
   _rememberOutgoingPosition();
   _setPendingRestore(null);
-  _setSource({ mode: 'custom', volKey: '', label: o.label || null, portion: true });
+  _setSource({ mode: 'custom', volKey: '', label: o.label || null, portion: o.run || true });
   _state.queue = queue;
   _state.qi = 0;
   _countPlay();

@@ -10,6 +10,7 @@ import {
   _isSong,
   _library,
   _positions,
+  _source,
   _state,
 } from './core.js';
 import { _unreachable } from './offline.js';
@@ -76,8 +77,9 @@ export function _notifyListened() {
     const g = _g();
     if (typeof g.__votAudioListened !== 'function') return;
     // The chapter rides along so the bridge can credit the BIBLE read-items key
-    // space (bookId + chapter), which is where a chapter read is recorded.
-    g.__votAudioListened(volKey, itemId, perTrack ? _chapterOfTrack(track) : 0);
+    // space (bookId + chapter), which is where a chapter read is recorded; the
+    // plan too, when this queue is its Listen (playPortion).
+    g.__votAudioListened(volKey, itemId, perTrack ? _chapterOfTrack(track) : 0, ...(_source && _source.portion ? [_source.portion] : []));
   } catch (_e) { /* listen counting must never interfere with queue advance */ }
 }
 

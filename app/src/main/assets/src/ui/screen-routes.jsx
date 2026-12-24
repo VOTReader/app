@@ -421,11 +421,8 @@ export function buildScreenRoutes({
     setPlanHost({
       markRead, unmarkRead, isRead, openPlans: _openPlansAt, leave: _leaveList, search: searchDoor,
       listen: (refs, label, runId) => {
-        const items = planPortion(refs), store = planStore();
-        if (!items.length || AudioPlayer.playPortion({ items, label }) === false) return false;
-        // So that a plan that counts only its own reading counts these listens (reading-plan-store.js).
-        if (store) store.setListening({ runId, keys: refs.map((r) => r.bid + ':' + r.cid) });
-        return true;
+        const items = planPortion(refs);
+        return items.length > 0 && AudioPlayer.playPortion({ items, label, run: runId }) !== false;
       },
       recorded: (ref) => planPortion([ref]).some((it) => AudioPlayer.hasAudio(it.volKey, it.item.id)),
     });

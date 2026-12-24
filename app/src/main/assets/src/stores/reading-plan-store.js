@@ -18,9 +18,8 @@
 
    plan-own (Corbin 11-26, 12-22: "I want my plan to be independent"): a run
    with countAnywhere false counts a read only when it was opened from that
-   plan: the plan page on screen (setSitting) or the plan's own Listen
-   (setListening), told by utils/plan-mode.js, since bundle-b cannot import
-   it. A read from anywhere else ticks nothing in such a run; the run keeps
+   plan: the plan page on screen (setSitting, told by utils/plan-mode.js,
+   since bundle-b cannot import it) or the plan's own Listen (opts.run). A read from anywhere else ticks nothing in such a run; the run keeps
    its date (own), and the plan's page says "You read this on your own
    today" and offers to count it.
 
@@ -54,17 +53,11 @@ const _begun = (/** @type {any} */ r, /** @type {string} */ key) => !(typeof r.s
 /** @typedef {{ runId: string, keys: string[] }} PlanSitting the plan sitting open now: its run and the readings of its day(s) */
 /** @type {PlanSitting | null} */
 let _sitting = null;
-/** The portion a plan's own Listen is playing (its run, the readings left to finish, and the day it began): a full listen
-    of one of them is "opened from the plan" too. @type {{ runId: string, keys: string[], on: string } | null} */
-let _listening = null;
-
-/** The keys of (bid, cid) this run counts now: all of them when it counts reading from anywhere, else the ones its open
-    sitting holds, and, for a full listen (listen), the ones its own Listen is playing today. A READ of a Listen portion's
-    item outside the plan is elsewhere (r7: the portion outlived a stopped listen and counted any read of it that day).
-    @param {any} r @param {string[]} keys @param {boolean} listen @param {string} day */
-const _countable = (r, keys, listen, day) => (countsAnywhere(r) ? keys : keys.filter((k) =>
-  (_sitting && _sitting.runId === r.id && _sitting.keys.includes(k))
-  || (listen && _listening && _listening.runId === r.id && _listening.on === day && _listening.keys.includes(k))));
+/** The keys of (bid, cid) this run counts now: all of them when it counts reading from anywhere or its own Listen played
+    them to the end (heardIn), else the ones its open sitting holds.
+    @param {any} r @param {string[]} keys @param {string} [heardIn] */
+const _countable = (r, keys, heardIn) => (countsAnywhere(r) || heardIn === r.id ? keys : keys.filter((k) =>
+  _sitting && _sitting.runId === r.id && _sitting.keys.includes(k)));
 
 export const ReadingPlanStore = extendStore(
   CachedStore('vot-reading-plans', /** @type {PlanRun[]} */ ([]), { idb: true, crossTabMerge: mergePlanStore }),
@@ -119,20 +112,20 @@ export const ReadingPlanStore = extendStore(
      * counts it (a paused one counts nothing), and note its date in one that counts only its own reading. Dated by the
      * reader's local date.
      * @param {string} bid @param {string | number} cid @param {Date} [now]
-     * @param {{ listen?: boolean }} [opts] listen: a full listen the player reported (a plan's own Listen counts only these)
+     * @param {{ run?: string }} [opts] run: heard to its end in that plan's own Listen (the player's queue names it, so it
+     *   holds over a reload and past midnight)
      */
     noteRead(bid, cid, now, opts) {
       if (!bid || cid == null || cid === '') return;
       const keys = _keysFor(String(bid), cid);
       const when = now || new Date();
       const key = todayKey(when);
-      const listen = !!(opts && opts.listen);
       if (this._shouldDefer('noteRead', bid, cid, when, opts)) return;
       const holds = (/** @type {any} */ r, /** @type {string} */ k) => r.tracks.some((/** @type {any} */ t) => t.items.some((/** @type {any} */ it) => it.k === k));
       let changed = false;
       const next = this._load().map((r) => {
         if (!_valid(r) || r.status !== 'running' || !_begun(r, key)) return r;
-        const count = _countable(r, keys, listen, key);
+        const count = _countable(r, keys, opts && opts.run);
         let out = r;
         for (const k of count) out = tickItem(out, k, key, when.getTime());
         if (!count.length) for (const k of keys) {
@@ -141,12 +134,6 @@ export const ReadingPlanStore = extendStore(
         if (out !== r) changed = true;
         return out;
       });
-      // A reading of the plan's Listen counted once is done with: a later read of it elsewhere is elsewhere.
-      if (listen && _listening) {
-        const l = _listening;
-        _listening = { ...l, keys: l.keys.filter((k) => !keys.includes(k)) };
-        if (!_listening.keys.length) _listening = null;
-      }
       if (!changed) return;
       this._cache = next;
       this._save();
@@ -160,16 +147,6 @@ export const ReadingPlanStore = extendStore(
      */
     setSitting(s) {
       _sitting = s && typeof s.runId === 'string' && Array.isArray(s.keys) ? { runId: s.runId, keys: s.keys.slice() } : null;
-    },
-
-    /**
-     * A plan's own Listen started playing these readings (screen-routes listenPlanItem): a full listen of one of them,
-     * today, counts for that plan even when it counts only its own reading. null forgets it.
-     * @param {{ runId: string, keys: string[] } | null} l
-     */
-    setListening(l) {
-      _listening = l && typeof l.runId === 'string' && Array.isArray(l.keys) && l.keys.length
-        ? { runId: l.runId, keys: l.keys.slice(), on: todayKey(new Date()) } : null;
     },
 
     /**

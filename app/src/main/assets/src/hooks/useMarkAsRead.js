@@ -132,10 +132,10 @@ import { HistoryStore } from '../stores/history-store.js';
  * below is the app's own, and follows the switch alone (12-22: a plan and the rest of the app do not write each
  * other's record). So is the History, whose newest visit there is then a finished one, and Continue moves on.
  * Never throws into the read path.
- * @param {string} bid @param {string | number} cid @param {boolean} [listen] a full listen (a plan's own Listen counts it)
+ * @param {string} bid @param {string | number} cid @param {any} [run] heard in this plan's own Listen, so it counts there
  */
-function notePlans(bid, cid, listen) {
-  try { ReadingPlanStore.noteRead(bid, cid, undefined, listen ? { listen: true } : undefined); }
+function notePlans(bid, cid, run) {
+  try { ReadingPlanStore.noteRead(bid, cid, undefined, { run }); }
   catch (e) { console.warn('reading-plan tick failed', e); }
   HistoryStore.finish(bid, cid);
 }
@@ -264,7 +264,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
         catch (e) { console.warn('reading-streak record failed', e); }
       }
     };
-    window.__votAudioListened = (volKey, itemId, chapterNum) => {
+    window.__votAudioListened = (volKey, itemId, chapterNum, planRun) => {
       try {
         if (!itemId) return;
         if (typeof volKey === 'string' && volKey.indexOf('bible-') === 0) {
@@ -273,7 +273,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
           // Listening Library, but no chapter is claimed read.
           const chapter = Math.floor(Number(chapterNum) || 0);
           if (chapter > 0) {
-            notePlans(itemId, chapter, true);
+            notePlans(itemId, chapter, planRun);
             if (enabledRef.current !== false) {
               credit(getReadKey(itemId, chapter));
               // The recordings have one Matthew and the app two pages of it; the Bible's is read to any but The Scriptures of Truth.
@@ -288,7 +288,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
         const study = volKey === 'study' ? /^(.+)-ch\d+$/.exec(itemId) : null;
         const rk = study ? 'bible-study-' + study[1] : col && col.readKey;
         if (!rk) return;
-        notePlans(rk, itemId, true);
+        notePlans(rk, itemId, planRun);
         if (enabledRef.current === false) return;
         credit(getReadKey(rk, itemId));
       } catch (e) { console.warn('listen count failed', e); }
