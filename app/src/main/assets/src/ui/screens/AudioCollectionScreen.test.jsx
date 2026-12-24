@@ -500,7 +500,7 @@ describe('a recordings screen in the phone app: downloads', () => {
     expect(window.__openDownloads).toHaveBeenCalledWith({ tab: 'choose', focus: 'one', pick: 'one:letter-c' }, 'Volume One');
   });
 
-  it('the sheet\'s Voice picks the reading to download, and Open Downloads opens the tree at the collection', () => {
+  it('the sheet\'s Voice picks the reading to download, and Choose in Downloads opens the tree at the collection', () => {
     const store = fakeStore();
     store.sizeOf = () => 5e6;
     window.__openDownloads = vi.fn();
@@ -515,7 +515,7 @@ describe('a recordings screen in the phone app: downloads', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download 15 MB' }));
     expect(store.download.mock.calls[0][0].map((t) => t.url)).toEqual([URL_OF('idA'), URL_OF('idC1v'), URL_OF('idC2v')]);
     fireEvent.click(screen.getByRole('button', { name: 'Download Volume One' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Open Downloads' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose in Downloads' }));
     expect(window.__openDownloads).toHaveBeenCalledWith({ tab: 'choose', focus: 'one' }, 'Volume One');
   });
 

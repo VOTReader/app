@@ -154,7 +154,7 @@ describe('Keep on this phone -- lists, the hub row and the Kept list', () => {
     expect(within(strip).getByRole('button', { name: 'Keep it' })).toBeTruthy();
     await act(async () => { fireEvent.click(within(strip).getByRole('button', { name: 'Yes, remove it' })); });
     expect(store.map.size).toBe(0);
-    expect(screen.getByText(/It then plays here offline too/)).toBeTruthy();
+    expect(screen.getByText('Tap Download on a playlist or in a song’s menu.')).toBeTruthy();
   });
 
   it('after a restore, the list offers Download your N songs again (X MB)', async () => {

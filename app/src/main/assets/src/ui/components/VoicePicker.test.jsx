@@ -46,7 +46,7 @@ describe('the player door: Voice', () => {
     render(<VoiceSheet voices={voices} title="The Wide Path" needsConfirm={false} single={false} onClose={onClose} />);
     const sheet = openSheet();
     expect(sheet).toBeTruthy();
-    expect(sheet.textContent).toMatch(/It goes on from the same words/);
+    expect(sheet.textContent).toMatch(/Up next uses this voice too/);
     expect(names(sheet)).toEqual(['Read by Benjamin', 'Read by Timothy', 'Text-to-speech']);
     expect(within(sheet).queryByRole('button', { name: /^Use this/ })).toBeNull();
     fireEvent.click(within(sheet).getByRole('radio', { name: /Read by Timothy/ }));

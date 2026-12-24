@@ -352,7 +352,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   const top = off ? (
     <>
       {strip ? <DownloadStrip off={off} name={setName} onMakeRoom={() => setTab('phone')} /> : <StorageCard used={total + songs} songs={songs} free={free} />}
-      {running ? <p className="listen-dl-note dl-run-note">{(runsClosed ? 'It continues with VOTReader closed.' : 'Keep VOTReader open until it finishes.') + ' You can read and listen meanwhile.'}</p> : null}
+      {running && !runsClosed ? <p className="listen-dl-note dl-run-note">Keep VOTReader open until it finishes.</p> : null}
       {tabs}
     </>
   ) : null;
@@ -364,11 +364,11 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   const byThemselves = onToggleSetting && canTell() ? (
     <>
       <ListGroup label="Automatic downloads" className="dl-auto">
-        <ListRow noLead title={deviceCopy("Download what I star")} meta="Everything you star downloads by itself, on Wi-Fi"
+        <ListRow noLead title={deviceCopy("Download what I star")} meta="On Wi-Fi"
           switchOn={keepStarred} onClick={() => onToggleSetting('keepStarred')} />
-        <ListRow noLead title="Download the next 3" meta="As you listen, the next three download by themselves"
+        <ListRow noLead title="Download the next 3" meta="As you listen, on Wi-Fi"
           switchOn={keepNextReady} onClick={() => onToggleSetting('keepNextReady')} />
-        <ListRow noLead title="Download only on Wi-Fi" meta="On mobile data a download waits for Wi-Fi"
+        <ListRow noLead title="Download only on Wi-Fi"
           switchOn={wifiOnly} onClick={() => onToggleSetting('downloadWifiOnly')} />
       </ListGroup>
     </>
@@ -505,7 +505,6 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
             </>
           ) : songIds.length ? null : (
             <EmptyState icon="phone" title={deviceCopy("Nothing is on this phone yet")}
-              text="In Choose, tap what you want, then tap Download. It then plays offline too."
               action={off ? { label: 'Choose downloads', onClick: () => setTab('choose') } : null} />
           )}
           {/* hub 09:56: Settings' Downloads row and the screen itself open here, so the switches are here too. */}

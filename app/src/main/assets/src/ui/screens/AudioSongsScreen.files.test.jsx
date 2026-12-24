@@ -106,7 +106,6 @@ describe('a playlist\'s Download the files', () => {
     const sheet = screen.getByRole('dialog', { name: 'Download the MP3 files' });
     expect(within(sheet).getByText(Parts.songCountLabel(songs.length) + ' · ' + size(songs) + ' · MP3')).toBeTruthy();
     expect(within(sheet).getByText('Goes to your Downloads folder, one song at a time')).toBeTruthy();
-    expect(within(sheet).getByText('They play in any music player, and you can share them')).toBeTruthy();
     expect(within(sheet).getByText('If your browser asks to download several files, tap Allow.')).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: dlName('Download ' + Parts.songCountLabel(songs.length), size(songs)) }));
     expect(spy).toHaveBeenCalledTimes(1);
@@ -132,7 +131,7 @@ describe('a playlist\'s Download the files', () => {
     renderScreen([{ k: 'list', v: 'set:words' }]);
     fireEvent.click(screen.getByRole('button', { name: 'Download the MP3 files' }));
     let sheet = screen.getByRole('dialog', { name: 'Download the MP3 files' });
-    expect(within(sheet).getByText('One zip file, the songs numbered in order, with a playlist file')).toBeTruthy();
+    expect(within(sheet).getByText('One zip file')).toBeTruthy();
     expect(within(sheet).getByText('Goes to your Downloads folder')).toBeTruthy();
     expect(within(sheet).getByText(unpackWords())).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: dlName('Download', formatSongBytes(ZIP.b)) })).toBeTruthy();
@@ -140,7 +139,7 @@ describe('a playlist\'s Download the files', () => {
     renderScreen([{ k: 'list', v: 'set:inspired' }]);
     fireEvent.click(screen.getByRole('button', { name: 'Download the MP3 files' }));
     sheet = screen.getByRole('dialog', { name: 'Download the MP3 files' });
-    expect(within(sheet).getByText('In 2 zip files, the songs numbered in order, with a playlist file')).toBeTruthy();
+    expect(within(sheet).getByText('In 2 zip files')).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: dlName('Download 2 files', formatSongBytes(1500000000)) })).toBeTruthy();
   });
 
@@ -220,7 +219,7 @@ describe('a playlist\'s Download the files', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download the MP3 files' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: dlName('Download', formatSongBytes(ZIP.b)) })); });
     expect(screen.getByText('Downloading the zip to your Downloads folder')).toBeTruthy();
-    expect(screen.getByText('Your browser shows how far it is. It is done when the file is in your Downloads folder.')).toBeTruthy();
+    expect(screen.getByText('Your browser shows how far it is.')).toBeTruthy();
     expect(screen.getByText(unpackWords() + '.')).toBeTruthy();
   });
 

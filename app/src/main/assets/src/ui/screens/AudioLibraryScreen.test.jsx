@@ -156,7 +156,7 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play: Chosen by God' }));
     fireEvent.click(screen.getByRole('button', { name: 'Listen: Chosen by God, Volume One, Letter 1' }));
     expect(onPlay).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole('button', { name: /^Saved/ }).textContent).toBe('SavedWhat you star is listed here');
+    expect(screen.getByRole('button', { name: /^Saved/ }).textContent).toBe('SavedRecordings and songs you star');
   });
 
   it('a tap on a recent row plays it, as its play button does', () => {

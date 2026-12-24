@@ -836,7 +836,6 @@ describe('AudioManagerSheet — Up next editing (L3)', () => {
     openSheet();
     fireEvent.click(nextTrack());                         // playing: The Wide Path
     openUpNext();
-    expect(upNext().querySelector('.np-upnext-note').textContent).toBe('Drag a handle to change the order. Tap × to take one out.');
     const xs = Array.from(upNext().querySelectorAll('.np-upnext-list .ui-row-menu'));
     expect(xs.map((b) => b.getAttribute('aria-label'))).toEqual(['Remove The Seventh Day from Up next', 'Remove Grafted In from Up next']);
     expect(xs.every((b) => !b.classList.contains('sr-only') && b.querySelector('svg'))).toBe(true);   // drawn, not screen-reader only
@@ -1055,7 +1054,7 @@ describe('AudioManagerSheet — Voice: letter readers', () => {
     expect(voiceNames()).toEqual(['Read by Benjamin', 'Text-to-speech']);
     expect(voiceChecked()).toEqual(['true', 'false']);
     expect(subSheet('np-voice-sheet').querySelector('.select-sheet-note').textContent)
-      .toBe('It goes on from the same words. Up next uses this voice too, wherever it has a recording.');
+      .toBe('Up next uses this voice too, where it has a recording.');
 
     setDuration(300);
     drive(() => AudioPlayer.seek(120));
@@ -1193,7 +1192,7 @@ describe('AudioManagerSheet — Voice: Bible editions', () => {
     expect(voiceNames()).toEqual(['KJV · Biblical Restoration', 'NKJV · Dramatized']);
     expect(voiceChecked()).toEqual(['true', 'false']);
     expect(subSheet('np-voice-sheet').querySelector('.select-sheet-note').textContent)
-      .toBe('It goes on from the same verse. The chapters after it use this voice too.');
+      .toBe('The chapters after it use this voice too.');
 
     pickVoice(/^NKJV · Dramatized$/);
     const state = AudioPlayer.getState();

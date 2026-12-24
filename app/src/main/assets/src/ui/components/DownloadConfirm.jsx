@@ -140,7 +140,7 @@ export function DownloadConfirmSheet({ open, onClose, title, add = [], remove = 
         </ListGroup>
       ) : null}
       {warn ? <p className="listen-dl-warn" role="alert">{warn}</p> : null}
-      {wifi ? <Notice icon="wifi" className="dl-confirm-wifi" title={deviceCopy('The phone is not on Wi-Fi')} text="Waiting starts it by itself once it is." /> : null}
+      {wifi ? <Notice icon="wifi" className="dl-confirm-wifi" title={deviceCopy('The phone is not on Wi-Fi')} /> : null}
       {note ? <p className="listen-dl-note">{note}</p> : null}
       {link ? <UiButton kind="text" small className="dl-confirm-link" onClick={() => { onClose(); link.onClick(); }}>{link.label}</UiButton> : null}
     </ActionSheet>

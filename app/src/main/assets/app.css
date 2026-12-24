@@ -5994,6 +5994,7 @@
     .wm-acts { display:flex; flex-wrap:wrap; gap:var(--sp-3); margin-top:var(--sp-3); }
     .wm-acts .ui-btn { flex:1 1 auto; max-width:100%; padding-block:var(--sp-2); white-space:normal; }
     .wm .ui-empty-text { overflow-wrap:anywhere; }
+    .ui-empty-title + .ui-btn { margin-top:16px; }
     .wm .ws3-about-line:first-child { margin-top:0; }
     .wm .ws3-about-line:empty { display:none; }
     /* ── end Send feedback ── */

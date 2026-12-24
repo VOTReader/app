@@ -89,7 +89,7 @@ function downloadsLine(/** @type {any} */ offline, /** @type {any} */ queueLine,
   }
   if (busy) return 'Downloading · ' + (busy === 1 ? '1 recording' : busy + ' recordings') + ' to go';
   const songs = SongKeep.keptIds();
-  if (!downloads.length && !songs.length) return 'Download for offline listening';
+  if (!downloads.length && !songs.length) return 'For offline listening';
   // listen.html au-root: "29 recordings · 238 MB"; the songs on the phone count too.
   return [...onPhone(downloads.length, songs.length), formatBytes((offline ? offline.totalBytes() : 0) + SongKeep.bytesOf(songs))].join(' · ');
 }
@@ -258,7 +258,7 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
 
         {/* walk #50: "On this phone" is kept for files on the phone, so it does not name this group. */}
         <ListGroup label="Your listening">
-          <ListRow icon="star" title="Saved" meta={savedCount ? 'Recordings and songs you starred' : 'What you star is listed here'} value={savedCount ? savedCount.toLocaleString('en-US') : null} onClick={onOpenSaved} />
+          <ListRow icon="star" title="Saved" meta="Recordings and songs you star" value={savedCount ? savedCount.toLocaleString('en-US') : null} onClick={onOpenSaved} />
           {offline ? (
             <ListRow icon="dl" title="Downloads" className="listen-downloads" meta={downloadsLine(offline, queueLine, busy, downloads)} onClick={() => { if (onOpenOffline) onOpenOffline(); }} />
           ) : null}

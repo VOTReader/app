@@ -345,7 +345,7 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     const { container, queryByRole } = render(<AudioOfflineScreen onBack={() => {}} />);
     expect(container.querySelector('.dl-store')).toBeNull();
     expect(container.querySelector('.dl-strip-line1').textContent).toBe('Volume Two');
-    expect(container.textContent).toMatch(/Keep VOTReader open until it finishes\. You can read and listen meanwhile\./);
+    expect(container.textContent).toMatch(/Keep VOTReader open until it finishes\./);
     expect(container.querySelector('.dl-phone').previousElementSibling.textContent).toMatch(/^On this phone so far/);
     expect(container.querySelector('.dl-kept').textContent).toBe('Volume Two1 of 3 recordings · the rest are on their way');
     expect(queryByRole('button', { name: 'Remove Volume Two from this phone' })).toBeNull();
@@ -400,13 +400,13 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     vi.restoreAllMocks();
   });
 
-  it('nothing on the phone opens Choose; the empty shelf says how to fill it and its button goes there (au-dlphone0)', () => {
+  it('nothing on the phone opens Choose; the empty shelf’s button goes there (au-dlphone0)', () => {
     fakeStore();
     const { container, getByRole } = render(<AudioOfflineScreen onBack={() => {}} />);
     expect(getByRole('tab', { name: 'Choose' }).getAttribute('aria-selected')).toBe('true');
     expect(container.querySelector('.dl-store').textContent).toBe('Nothing yet5 GB freeOn this phone');
     fireEvent.click(getByRole('tab', { name: 'On this phone' }));
-    expect(container.textContent).toMatch(/Nothing is on this phone yetIn Choose, tap what you want, then tap Download\. It then plays offline too\./);
+    expect(container.textContent).toMatch(/Nothing is on this phone yet/);
     fireEvent.click(getByRole('button', { name: 'Choose downloads' }));
     expect(getByRole('tab', { name: 'Choose' }).getAttribute('aria-selected')).toBe('true');
   });

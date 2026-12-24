@@ -75,7 +75,7 @@ export function SongFilesSheet({ open, onClose, pkey, title, songs, onKeep = nul
   if (!way) return null;
   const native = files.availability() === 'native';
   const where = way === 'zip'
-    ? (native ? 'Your browser opens and saves it in your Downloads folder' : 'Goes to your Downloads folder')
+    ? (native ? 'Your browser saves it in your Downloads folder' : 'Goes to your Downloads folder')
     : way === 'folder' ? 'Goes to a folder you choose' : 'Goes to your Downloads folder, one song at a time';  // The button is half the sheet wide: at 360 px "Download · 937 MB" wrapped as "Download" / "· 937 MB". The dot holds
   // to the word before it (no-break space, as answers-browse's SEP) and the size keeps its unit, so a wrap falls after the dot.
   const sep = ' · ';
@@ -89,15 +89,14 @@ export function SongFilesSheet({ open, onClose, pkey, title, songs, onKeep = nul
       confirm={{ label, onConfirm: go, disabled: !online }}>
       <p className="songs-keep-for">{title}</p>
       <p className="songs-keep-facts"><FileIcon /><span>{songsWord(n) + ' · ' + formatSongBytes(bytes) + ' · MP3'}</span></p>
-      <p className="songs-keep-facts"><UiIcon name="list" size="sm" /><span>{way === 'zip' ? (parts > 1 ? 'In ' + parts + ' zip files' : 'One zip file') + ', the songs numbered in order, with a playlist file' : 'Numbered in order, with a playlist file'}</span></p>
+      {way === 'zip' ? <p className="songs-keep-facts"><UiIcon name="list" size="sm" /><span>{parts > 1 ? 'In ' + parts + ' zip files' : 'One zip file'}</span></p> : null}
       {newer ? <p className="songs-files-note">{'The file has ' + songsWord(n) + '. ' + (newer === 1 ? '1 newer song is' : newer + ' newer songs are') + ' added within a week.'}</p> : null}
       <p className="songs-keep-facts"><UiIcon name="dl" size="sm" /><span>{where}</span></p>
       {way === 'zip' ? <p className="songs-keep-facts"><UiIcon name="info" size="sm" /><span>{unpackWords()}</span></p> : null}
-      <p className="songs-keep-facts"><UiIcon name="music" size="sm" /><span>They play in any music player, and you can share them</span></p>
       {way === 'files' ? <p className="songs-files-note">If your browser asks to download several files, tap Allow.</p> : null}
       {onKeep ? (
         <ListGroup className="songs-files-other">
-          <ListRow noLead title="Or download them into this app" meta="They then play here offline" onClick={onKeep} />
+          <ListRow noLead title="Or download them into this app" meta="To play here offline" onClick={onKeep} />
         </ListGroup>
       ) : null}
     </ActionSheet>
@@ -141,7 +140,7 @@ export function SongFilesAction({ pkey, title, songs, onAsk }) {
     body = (
       <>
         <p className="song-keep-line is-kept" role="status"><FileIcon /><span>{(files.availability() === 'native' ? 'Your browser is saving ' : 'Downloading ') + thing + ' to your Downloads folder'}</span></p>
-        <p className="song-files-after">{'Your browser shows how far it is. It is done when ' + (parts > 1 ? 'the files are' : 'the file is') + ' in your Downloads folder.'}</p>
+        <p className="song-files-after">Your browser shows how far it is.</p>
         <p className="song-files-after">{unpackWords() + '.'}</p>
       </>
     );
@@ -280,7 +279,6 @@ export function SongFilesAllSheet({ open, onClose, shelves }) {
   for (const f of left) leftBytes += f.b;
   const native = files.availability() === 'native';
   const cellular = networkType() === 'cellular';
-  const inParts = plan.files.some((f) => f.parts > 1);
   const all = () => { void files.downloadAll(plan.files); return false; };
   const now = 'Download\u00a0now' + SEP + sizeWord(leftBytes);
   /** @type {any} */
@@ -294,21 +292,21 @@ export function SongFilesAllSheet({ open, onClose, shelves }) {
   else confirm = { label: (left.length === total ? 'Download all ' + total : 'Download the other ' + left.length) + SEP + sizeWord(leftBytes), onConfirm: all };
   const startedN = total - left.length;
   const status = st.busy ? 'Sending file ' + st.at + ' of ' + st.total + ' to your browser…'
-    : st.waiting ? 'Waiting for Wi-Fi. Leave the app open, and the files start once you’re on Wi-Fi.'
-      : !left.length ? 'All ' + filesWord(total) + ' started. Your browser shows how far each one is. They are done when they are in your Downloads folder.'
+    : st.waiting ? 'Waiting for Wi-Fi. Leave the app open.'
+      : !left.length ? 'All ' + filesWord(total) + ' started. Your browser shows how far each one is.'
         : startedN ? startedN + ' of ' + filesWord(total) + ' started.'
-          : cellular && online ? 'You aren’t on Wi-Fi. If you wait, the files start once you are, while the app is open.' : '';
+          : cellular && online ? 'You aren’t on Wi-Fi. If you wait, leave the app open.' : '';
   const notIn = notInWords(plan.unsorted, plan.newer);
   return (
     <ActionSheet open={open} onClose={onClose} title="Download everything" className="songs-keep-sheet songs-files-sheet songs-files-all-sheet"
       confirm={confirm}>
       <p className="songs-keep-for">{plan.shelves === 1 ? 'One playlist, sorted' : 'All ' + plan.shelves + ' playlists, sorted'}</p>
       <p className="songs-keep-facts"><FileIcon /><span>{songsWord(plan.n) + ' · ' + formatSongBytes(plan.bytes) + ' · MP3'}</span></p>
-      <p className="songs-keep-facts"><UiIcon name="list" size="sm" /><span>{'In ' + total + (total === 1 ? ' zip file' : ' zip files') + '. Each unpacks to its own folder, named for its playlist, with its playlist file' + (inParts ? '; a playlist in parts unpacks into one folder' : '')}</span></p>
-      <p className="songs-keep-facts"><UiIcon name="dl" size="sm" /><span>{native ? 'Your browser opens and saves them in your Downloads folder' : 'Saved to your Downloads folder'}</span></p>
+      <p className="songs-keep-facts"><UiIcon name="list" size="sm" /><span>{'In ' + total + (total === 1 ? ' zip file' : ' zip files') + ', a folder for each playlist'}</span></p>
+      <p className="songs-keep-facts"><UiIcon name="dl" size="sm" /><span>{native ? 'Your browser saves them in your Downloads folder' : 'Saved to your Downloads folder'}</span></p>
       <p className="songs-keep-facts"><UiIcon name="info" size="sm" /><span>{unpackWords(total > 1)}</span></p>
       {notIn ? <p className="songs-files-note">{notIn}</p> : null}
-      <p className="songs-files-note">{native ? 'Each file opens in your browser. If one doesn’t start, tap it below.' : 'If your browser asks to download several files, tap Allow. Or tap the files below one by one.'}</p>
+      <p className="songs-files-note">{native ? 'Each file opens in your browser. If one doesn’t start, tap it below.' : 'If your browser asks to download several files, tap Allow.'}</p>
       {status ? <p className="songs-files-note songs-files-all-status" role="status">{status}</p> : null}
       {st.waiting ? <UiButton kind="text" className="songs-files-all-unwait" onClick={() => files.stopWaiting()}>Stop waiting</UiButton> : null}
       <ListGroup label="The files" className="songs-files-all-list">

@@ -80,7 +80,7 @@ describe('DownloadStrip', () => {
   });
 
   // dl-rework E (defect 24): it said the bytes left, not the room missing.
-  it('waiting for storage space says the real shortfall and offers Make room; waiting for Wi-Fi says it starts on Wi-Fi', () => {
+  it('waiting for storage space says the real shortfall and offers Make room; waiting for Wi-Fi says what is left', () => {
     const onMakeRoom = vi.fn();
     const base = { left: () => ({ count: 27, bytes: 191e6 }), batch: () => ({ done: 3, total: 30, failed: 0 }) };
     const { container, getByRole } = render(<DownloadStrip off={queue({ ...base, reason: () => 'space', need: () => 34e6 })} onMakeRoom={onMakeRoom} />);
@@ -89,7 +89,7 @@ describe('DownloadStrip', () => {
     expect(onMakeRoom).toHaveBeenCalledTimes(1);
     cleanup();
     const wifi = render(<DownloadStrip off={queue({ ...base, reason: () => 'wifi' })} />);
-    expect(wifi.container.textContent).toMatch(/Waiting for Wi-Fi27 left191 MB · starts on Wi-Fi/);
+    expect(wifi.container.textContent).toMatch(/Waiting for Wi-Fi27 left191 MB/);
     expect(within(wifi.container).queryByRole('progressbar')).toBeNull();
   });
 
@@ -113,7 +113,7 @@ describe('DownloadStrip', () => {
   it('another tab downloading: says this one waits for it, and goes on after', () => {
     const { container } = render(<DownloadStrip off={queue({ reason: () => 'tab' })} />);
     expect(said(container)).toMatch(/^Waiting for another tab/);
-    expect(container.textContent).toMatch(/One tab downloads at a time/);
+    expect(container.textContent).toMatch(/This one continues when the other is done/);
   });
 
   // dl-rework D/E: only the store's will-try-again list is left.

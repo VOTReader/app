@@ -5,7 +5,7 @@
    download, so a single letter has no download control anywhere; a whole
    collection keeps ONE button beside Play all. It asks once in a short sheet
    (the count and size, the voice, the free space) and then reads
-   "On this phone". Single letters or several collections: Open Downloads.
+   "On this phone". Single letters or several collections: Choose in Downloads.
    Cluster D (bundle-d.js), with the screen that draws it. */
 
 import { voiceOptions } from './VoicePicker.jsx';
@@ -83,10 +83,8 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
         addBytes={tracks.length ? need : 0} free={free > 0 ? free : -1} disabled={noRoom || !tracks.length}
         warn={noRoom ? deviceCopy('Not enough room: free some space on the phone first.') : ''}
         voice={{ value: voice, options, onPick: pick }}
-        note={(runsClosed ? 'It continues with VOTReader closed.' : 'Keep VOTReader open until it finishes.')
-          + (online ? '' : ' It starts when you are back online.')
-          + ' To pick single letters or several collections, open Downloads.'}
-        link={{ label: 'Open Downloads', onClick: () => onOpenDownloads('choose') }}
+        note={[runsClosed ? '' : 'Keep VOTReader open until it finishes.', online ? '' : 'It starts when you are back online.'].filter(Boolean).join(' ')}
+        link={{ label: 'Choose in Downloads', onClick: () => onOpenDownloads('choose') }}
         onApply={apply} />
     </>
   );

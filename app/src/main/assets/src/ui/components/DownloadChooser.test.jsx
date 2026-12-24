@@ -195,7 +195,7 @@ describe('Choose: voices and readings', () => {
     expect(container.textContent).not.toMatch(/The one Listen plays/);
     expect(container.querySelector('.dl-voice-group').compareDocumentPosition(container.querySelector('.dl-group')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(container.querySelector('.dl-voice-line').textContent)
-      .toBe('Timothy reads 1 letter. The other 2 will download in their default reading (2 Benjamin).');
+      .toBe('Timothy reads 1 letter. The other 2 come in another voice (2 Benjamin).');
     fireEvent.click(row);
     // listen item 1: the one voice sheet, readers by their whole names in the registry order.
     expect(getByRole('dialog').classList.contains('voice-pick-sheet')).toBe(true);

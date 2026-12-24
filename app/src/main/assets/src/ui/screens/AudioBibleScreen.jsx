@@ -58,7 +58,7 @@ export function AudioBibleScreen({ onBack, backLabel = 'Back to Listen', onOpenE
       <div className="root-screen listen-bible">
         {whole.length ? <ListGroup label="Whole Bible" aside={same}>{whole.map(row)}</ListGroup> : null}
         {single.length ? <ListGroup label="Single books" aside="1 book each">{single.map(row)}</ListGroup> : null}
-        <p className="listen-saved-note">With Read-along, the words light up as they are read. Listening only is sound alone.</p>
+        <p className="listen-saved-note">With Read-along, the words light up as they are read.</p>
       </div>
     </ScreenLayout>
   );

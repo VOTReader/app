@@ -80,12 +80,12 @@ export function PlayerSheet({ id, title, sub, aside, onClose, className = '', ch
   );
 }
 
-/** `song`: a song is playing (it stays at 1×); `rate` is then the reading speed, so a tap shows (fix list 14). @param {{ rate: number, song?: boolean, onClose: () => void }} props */
-export function SpeedSheet({ rate, song, onClose }) {
+/** `rate` is the reading speed, also while a song plays (it stays at 1×), so a tap shows (fix list 14). @param {{ rate: number, onClose: () => void }} props */
+export function SpeedSheet({ rate, onClose }) {
   return (
     <PlayerSheet id="np-speed" title="Speed" aside={<AudioSpeedReadout rate={rate} />} onClose={onClose} className="np-speed-sheet">
       <AudioSpeedControl rate={rate} />
-      <p className="np-sheet-note">{song ? 'This song plays at 1×. The speed here is for letters and chapters.' : 'Applies to letters and chapters. Songs always play at 1×.'}</p>
+      <p className="np-sheet-note">Songs always play at 1×.</p>
     </PlayerSheet>
   );
 }
@@ -172,7 +172,6 @@ export function SleepSheet({ state, noun, onClose }) {
       <div className="np-grid np-sleep-off">
         {chip('off', 'Off', off, () => AudioPlayer.clearSleepTimer())}
       </div>
-      <p className="np-sheet-note">The voice fades out over the last 20 seconds. When it stops, you can keep listening for 15 minutes more.</p>
     </PlayerSheet>
   );
 }
@@ -229,8 +228,7 @@ export function VoiceSheet({ voices, needsConfirm, single, onClose }) {
   return (
     <VoicePickSheet open portal id="np-voice" className="np-voice-sheet" title="Voice"
       value={active ? active.id : ''} options={options} onChange={pick} onClose={close}
-      note={(edition ? 'It goes on from the same verse.' : 'It goes on from the same words.') + (single ? ''
-        : edition ? ' The chapters after it use this voice too.' : ' Up next uses this voice too, wherever it has a recording.')} />
+      note={single ? '' : edition ? 'The chapters after it use this voice too.' : 'Up next uses this voice too, where it has a recording.'} />
   );
 }
 
@@ -553,12 +551,11 @@ export function UpNextSheet({ state, onClose }) {
           setNote('Showing ' + (Math.min(queue.length, to + QUEUE_PAGE) - qi - 1) + ' of ' + upcoming + ' upcoming recordings.');
         }}>{'Show ' + Math.min(QUEUE_PAGE, queue.length - to) + ' later'}</button>
       ) : null}
-      {upcoming > 0 && !restoring ? <p className="np-sheet-note np-upnext-note" aria-hidden="true">Drag a handle to change the order. Tap × to take one out.</p> : null}
       {/* At the foot, under what it clears, a thumb's width from nothing (walk #53: it sat beside the sheet's ×). */}
       {upcoming > 0 && !restoring ? (
         <div className="np-upnext-foot"><button type="button" className="ui-link np-sheet-link" onClick={clear}>Clear Up next</button></div>
       ) : null}
-      {upcoming > 0 ? null : <p className="audio-manager-empty">{known ? 'To add more, open the menu of any recording and tap Play next or Add to Up next.' : 'What comes after shows here once you tap Play.'}</p>}
+      {upcoming > 0 ? null : <p className="audio-manager-empty">{known ? 'To add more, tap Add to Up next in a recording’s menu.' : 'What comes after shows here once you tap Play.'}</p>}
       {undo ? (
         <div className="np-undo">
           <span>{undo.text}</span>

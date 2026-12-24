@@ -320,7 +320,7 @@ function ChapterGrid({ book, wanted, setWanted, off }) {
         <button type="button" className={'dl-range' + (ranging ? ' is-on' : '')} role="switch" aria-checked={ranging}
           onClick={() => { setRanging(!ranging); setFrom(null); }}>Range</button>
         <span className="dl-chapters-hint" aria-live="polite">
-          {ranging ? (from ? 'Now tap the last chapter' : 'Tap the first and last chapter') : 'Tap a chapter to choose it'}
+          {ranging ? (from ? 'Now tap the last chapter' : 'Tap the first and last chapter') : ''}
         </span>
         <button type="button" className="ui-link dl-link" onClick={() => setWanted(toggleNode(book, wanted))}>
           {all ? 'Uncheck all ' + n : 'Select all ' + n}
@@ -440,13 +440,9 @@ function VoiceBar({ voice, pick, onPick, units, only, onOnly }) {
   const s = voiceSplit(units, voice);
   const name = readerName(voice);
   let line = '';
-  if (units.length) {
-    if (!voice) {
-      line = 'Each letter downloads in its default reading: ' + byReaderWords(s.byReader) + '.';
-    } else {
-      line = (s.voice ? name + ' reads ' + countOf(s.voice, 'letter') + '.' : name + ' reads none of these letters.')
-        + (s.other ? ' The other ' + s.other.toLocaleString('en-US') + ' will download in their default reading (' + byReaderWords(s.byReader) + ').' : '');
-    }
+  if (units.length && voice) {
+    line = (s.voice ? name + ' reads ' + countOf(s.voice, 'letter') + '.' : name + ' reads none of these letters.')
+      + (s.other ? ' The other ' + s.other.toLocaleString('en-US') + ' come in another voice (' + byReaderWords(s.byReader) + ').' : '');
   }
   // listen.html au-dl / au-dlvoice: one row, "Which voice to download · Your Letter voice", its own short sheet. The
   // choice is this download's ('' = the Letter voice setting, W3 decision); what it does is said once a voice is named.
@@ -461,7 +457,7 @@ function VoiceBar({ voice, pick, onPick, units, only, onOnly }) {
           <ListRow noLead one title={'Only letters ' + name + ' reads'} switchOn={only} onClick={() => onOnly(!only)} />
         ) : null}
       </ListGroup>
-      {voice && line ? <p className="dl-voice-line" id="dl-voice-line">{line}</p> : null}
+      {line ? <p className="dl-voice-line" id="dl-voice-line">{line}</p> : null}
       <VoicePickSheet open={picking} onClose={() => setPicking(false)} title="Which voice to download" value={pick}
         options={options} onChange={(id) => { onPick(id); setPicking(false); }} />
     </>

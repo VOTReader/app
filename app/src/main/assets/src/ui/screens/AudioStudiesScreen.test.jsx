@@ -116,7 +116,7 @@ describe('the Listening Library hub: Downloads (item 8; downloads brief D3, pict
     fakeStore([]);
     hub(noop);
     expect(screen.getByText('Downloads')).toBeTruthy();
-    expect(screen.getByText('Download for offline listening')).toBeTruthy();
+    expect(screen.getByText('For offline listening')).toBeTruthy();
     cleanup();
     fakeStore([{ url: U('a'), key: 'one:a', title: 'A', bytes: 1, savedAt: 1 }], false);
     hub(noop);

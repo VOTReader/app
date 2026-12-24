@@ -110,7 +110,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
             <EmptyState icon="star" title="You’re offline"
               text={(songIds === 1 ? '1 song is saved.' : songIds + ' songs are saved.') + deviceCopy(' The list loads once you’re online.')} />
           ) : (
-            <EmptyState icon="star" title="Loading your saved songs" text="They will be here in a moment." />
+            <EmptyState icon="star" title="Loading your saved songs" />
           )}
         </div>
       </ScreenLayout>
@@ -121,7 +121,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
       <ScreenLayout utility={utility}>
         <div className="root-screen listen-saved">
           <EmptyState icon="star" title="Nothing saved yet"
-            text="Tap the star beside any recording or song, and you find it here."
+            text="Tap the star beside any recording or song."
             action={onOpenVolumes ? { label: 'Browse The Volumes of Truth', onClick: onOpenVolumes, kind: 'secondary' } : undefined} />
         </div>
       </ScreenLayout>
@@ -172,7 +172,6 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
         </ListGroup>
         {shownTracks.length && shownSongs.length ? <ListGroup label="Songs" aside="Newest first">{songRows}</ListGroup> : null}
         {!shown ? <p className="listen-saved-note">Nothing you saved matches “{query.trim()}”.</p> : null}
-        <p className="listen-saved-note">Your backup includes this list. To take one off, tap its star again.</p>
       </div>
       {menuTrack ? (
         <ActionSheet open onClose={() => setMenuFor(null)} title={trackName(menuTrack)} sub={trackMeta(menuTrack)}

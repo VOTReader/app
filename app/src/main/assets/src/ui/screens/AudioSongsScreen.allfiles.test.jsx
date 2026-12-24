@@ -136,7 +136,7 @@ describe('Download everything', () => {
     const sheet = openSheet();
     expect(within(sheet).getByText('All 2 playlists, sorted')).toBeTruthy();
     expect(within(sheet).getByText(Parts.songCountLabel(3) + ' · ' + formatSongBytes(TOTAL) + ' · MP3')).toBeTruthy();
-    expect(within(sheet).getByText('In 3 zip files. Each unpacks to its own folder, named for its playlist, with its playlist file; a playlist in parts unpacks into one folder')).toBeTruthy();
+    expect(within(sheet).getByText('In 3 zip files, a folder for each playlist')).toBeTruthy();
     expect(within(sheet).getByText(unpackWords(true))).toBeTruthy();
     const unsorted = SongCatalog.songsForKey('unsorted', true).length;
     expect(unsorted).toBeGreaterThan(0);

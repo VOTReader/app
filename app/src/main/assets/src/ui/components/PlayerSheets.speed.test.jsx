@@ -11,14 +11,9 @@ beforeEach(() => { window.ReactDOM = ReactDOM; window.useFocusTrap = () => ({ cu
 afterEach(() => { cleanup(); delete window.ReactDOM; delete window.useFocusTrap; delete window.SheetHandle; });
 
 describe('SpeedSheet while a song plays', () => {
-  it('lights the reading speed and says this song plays at 1×', () => {
-    render(<SpeedSheet rate={1.5} song onClose={() => {}} />);
+  it('lights the reading speed and says songs play at 1×', () => {
+    render(<SpeedSheet rate={1.5} onClose={() => {}} />);
     expect(screen.getByRole('radio', { name: '1.5×' }).getAttribute('aria-checked')).toBe('true');
-    expect(document.querySelector('.np-speed-sheet .np-sheet-note').textContent).toBe('This song plays at 1×. The speed here is for letters and chapters.');
-  });
-
-  it('a reading keeps the note it had', () => {
-    render(<SpeedSheet rate={1} onClose={() => {}} />);
-    expect(document.querySelector('.np-speed-sheet .np-sheet-note').textContent).toBe('Applies to letters and chapters. Songs always play at 1×.');
+    expect(document.querySelector('.np-speed-sheet .np-sheet-note').textContent).toBe('Songs always play at 1×.');
   });
 });

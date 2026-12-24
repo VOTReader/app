@@ -471,7 +471,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
             })}
           </ListGroup>
         ) : (
-          <EmptyState icon="music" title="No recordings here yet" text="They arrive as each reading is finished." />
+          <EmptyState icon="music" title="No recordings here yet" />
         )}
         {missing > 0 ? <p className="listen-coll-note">{missing} {itemNoun(col, missing)} {missing === 1 ? 'is' : 'are'} not recorded yet.</p> : null}
       </div>

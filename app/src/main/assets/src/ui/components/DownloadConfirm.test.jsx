@@ -48,7 +48,7 @@ describe('the collection door', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download Volume One' }));
   };
 
-  it('opens the one confirm sheet: what is added, its size, the room left after, the voice row and Open Downloads', () => {
+  it('opens the one confirm sheet: what is added, its size, the room left after, the voice row and Choose in Downloads', () => {
     open();
     const sheet = confirmSheet();
     expect(sheet).toBeTruthy();
@@ -56,7 +56,7 @@ describe('the collection door', () => {
     expect(sheet.querySelector('.dl-sheet-row').textContent).toBe('Volume One2 recordings · 2 MB');
     expect(sheet.textContent).toMatch(/left after/);
     expect(within(sheet).getByRole('button', { name: /^Voice/ })).toBeTruthy();
-    expect(within(sheet).getByRole('button', { name: /Open Downloads/ })).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: /Choose in Downloads/ })).toBeTruthy();
   });
 
   it('off Wi-Fi, over 100 MB, the same sheet says so; Wait for Wi-Fi holds it as Wi-Fi-only', () => {
@@ -108,7 +108,7 @@ describe('the Downloads door', () => {
     expect(sheet.textContent).toMatch(/Download these\?/);
     expect(sheet.textContent).toMatch(/left after/);
     expect(within(sheet).getByRole('button', { name: /^Voice/ })).toBeTruthy();
-    expect(within(sheet).queryByRole('button', { name: /Open Downloads/ })).toBeNull();
+    expect(within(sheet).queryByRole('button', { name: /Choose in Downloads/ })).toBeNull();
   });
 
   it('off Wi-Fi the first sheet already asks: no second sheet stacks after it', () => {

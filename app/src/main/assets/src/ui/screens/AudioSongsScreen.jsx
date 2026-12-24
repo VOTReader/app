@@ -433,13 +433,13 @@ function listContent(v, library, sp) {
     return {
       eyebrow: 'Your songs', title: v === 'saved' ? 'Saved songs' : 'Recently played songs',
       families: null, songs: songsOfIds(ids),
-      empty: v === 'saved' ? 'Tap the star on any song, and you find it here.' : 'Songs you play are listed here.',
+      empty: v === 'saved' ? 'Tap the star on any song.' : 'Songs you play are listed here.',
     };
   }
   if (v === 'liked') {
     return {
       eyebrow: 'Your songs', title: 'Liked songs', families: null, songs: likedSongs(),
-      empty: 'Tap the thumbs-up on any song, and you find it here.',
+      empty: 'Tap the thumbs-up on any song.',
     };
   }
   if (v === 'kept') {
@@ -448,7 +448,7 @@ function listContent(v, library, sp) {
     const keep = typeof SongKeep !== 'undefined' ? SongKeep : null;
     return {
       eyebrow: 'Your songs', title: deviceCopy('On this phone'), families: null, songs: keep ? keptSongs(keep.keptIds()) : [],
-      empty: 'Tap Download on a playlist or in a song’s menu. It then plays here offline too.',
+      empty: 'Tap Download on a playlist or in a song’s menu.',
     };
   }
   const top = topOf(v);
@@ -1007,7 +1007,7 @@ function KeepSheet({ open, onClose, pkey, title, one, every, library, onFiles = 
       confirm={{ label: left ? 'Download ' + songCountLabel(left) + ' · ' + formatSongBytes(p.needBytes) : 'Save these choices', onConfirm: go }}>
       <p className="songs-keep-for">{title}</p>
       <ListGroup>
-        <ListRow noLead title="One of each song" meta={songCountLabel(one.length) + ' · ' + formatSongBytes(pOne.bytes) + ' · what Play all plays'}
+        <ListRow noLead title="One of each song" meta={songCountLabel(one.length) + ' · ' + formatSongBytes(pOne.bytes)}
           mark={!all ? { label: 'Chosen', tick: true } : null} onClick={() => setAll(false)} chevron={false} />
         {every.length > one.length ? (
           <ListRow noLead title="Every version" meta={songCountLabel(every.length) + ' · ' + formatSongBytes(pAll.bytes)}
@@ -1015,13 +1015,13 @@ function KeepSheet({ open, onClose, pkey, title, one, every, library, onFiles = 
         ) : null}
       </ListGroup>
       <ListGroup>
-        <ListRow noLead title="Download new songs too" meta="When the flock adds a song here, on Wi-Fi" switchOn={grow} onClick={() => setGrow(!grow)} />
+        <ListRow noLead title="Download new songs too" meta="On Wi-Fi" switchOn={grow} onClick={() => setGrow(!grow)} />
       </ListGroup>
       {p.kept ? <p className="songs-keep-facts"><KeptIcon /><span>{(p.kept === p.total ? 'All ' + p.total : p.kept) + deviceCopy(' on this phone already')}</span></p> : null}
       {room >= 0 ? <p className="songs-keep-facts"><UiIcon name="phone" size="sm" /><span>{formatSongBytes(room) + deviceCopy(' free on this phone')}</span></p> : null}
       {onFiles ? (
         <ListGroup className="songs-files-other">
-          <ListRow noLead title="Or download the MP3 files" meta="For any music player, and to share" onClick={onFiles} />
+          <ListRow noLead title="Or download the MP3 files" meta="For any music player" onClick={onFiles} />
         </ListGroup>
       ) : null}
     </ActionSheet>

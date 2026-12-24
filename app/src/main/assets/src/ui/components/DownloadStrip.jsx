@@ -65,7 +65,7 @@ export function stripModel(off, online) {
   let cls = '';
   if (reason === 'later') {
     line1 = 'Didn’t download yet · ' + countOf(later, 'recording');
-    line2 = 'It tries again by itself, and when you’re back online';
+    line2 = 'It tries again by itself';
     cls = 'is-waiting';
   } else if (reason === 'paused') {
     line1 = 'Paused' + (counts ? ' · ' + counts : ' · ' + countOf(count, 'recording') + ' left');
@@ -73,7 +73,7 @@ export function stripModel(off, online) {
     cls = 'is-paused';
   } else if (reason === 'wifi') {
     line1 = 'Waiting for Wi-Fi · ' + count + ' left';
-    line2 = (leftBytes ? leftBytes + ' · ' : '') + 'starts on Wi-Fi';
+    line2 = leftBytes;
     cls = 'is-waiting';
   } else if (reason === 'space') {
     line1 = 'Waiting for room · ' + count + ' left';
@@ -87,11 +87,11 @@ export function stripModel(off, online) {
   } else if (reason === 'tab') {
     // lw-data-24b: the app open in another tab (or window) is downloading; this one goes on when it is done.
     line1 = 'Waiting for another tab · ' + count + ' left';
-    line2 = 'One tab downloads at a time; this one continues when the other is done';
+    line2 = 'This one continues when the other is done';
     cls = 'is-waiting';
   } else if (reason === 'retrying') {
     line1 = 'Trying again · ' + count + ' left';
-    line2 = 'The server didn’t answer; it tries again by itself';
+    line2 = 'The server didn’t answer';
     cls = 'is-waiting';
   } else {
     line1 = 'Downloading ' + (counts ? '· ' + counts : '· ' + countOf(count, 'recording') + ' to go');
