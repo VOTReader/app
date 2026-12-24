@@ -42,8 +42,7 @@ export function FontPickerRow({ value, onSelect }) {
     <SelectField
       title="Reading font"
       label="Reading font"
-      desc="Every font is built in and works offline"
-      find="typeface font letters serif sans"
+      find="built works offline typeface font letters serif sans"
       /* WS2 settings (st-font): one preview on top, in the face now chosen, instead of the same line under every name. */
       sheetTop={(
         <div className="ws2-font-preview">

@@ -99,12 +99,10 @@ export function LinkRow({ href, title, meta }) {
   );
 }
 
-/** FSET (ab-new): "Thirteen stops, about three minutes", the tour's length on its own. */
+/** "About three minutes", the tour's length; no number where there is no tour to ask. */
 export function tourLength() {
   const t = typeof TourController !== 'undefined' ? TourController : null;
-  if (!(t && typeof t.stopsWord === 'function' && typeof t.minutesWord === 'function')) return 'A short tour of the app';
-  const w = String(t.stopsWord());
-  return w.charAt(0).toUpperCase() + w.slice(1) + ' stops, about ' + t.minutesWord() + ' minutes';
+  return t && typeof t.minutesWord === 'function' ? 'About ' + t.minutesWord() + ' minutes' : 'A short tour of the app';
 }
 
 /** FSET (ab-new): the small "Version 1.0.2" under a sheet's title; nothing until the build is known. */
@@ -112,11 +110,4 @@ export function VersionLine() {
   const [b] = useBuildInfo();
   const v = versionWords(b);
   return v.title !== 'Version' ? <p className="ui-sheet-sub">{v.title}</p> : null;
-}
-
-/** The tour's length in words, as the Settings root says it. */
-export function tourMeta() {
-  const t = typeof TourController !== 'undefined' ? TourController : null;
-  return t && typeof t.stopsWord === 'function' && typeof t.minutesWord === 'function'
-    ? `A short tour: ${t.stopsWord()} stops, about ${t.minutesWord()} minutes` : 'A short tour of the app';
 }

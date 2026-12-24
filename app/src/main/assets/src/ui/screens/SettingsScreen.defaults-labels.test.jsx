@@ -23,9 +23,7 @@ describe('SettingsScreen — the dice and the reading marker rows carry their on
   // product-8 (audit 11-23): the line names the button by its own words, not by a shape ("A dice").
   it('the Surprise me line says Surprise me, not "A dice"', () => {
     renderSettings();
-    const desc = row('Surprise me button').querySelector('.settings-row-desc').textContent;
-    expect(desc).toBe('On the Read tab. It opens a chapter or letter picked by chance.');
-    expect(desc).not.toMatch(/dice/i);
+    expect(row('Surprise me button').querySelector('.settings-row-desc').textContent).toBe('On the Read tab');
   });
 
   it('the marker row is "Reading position marker" and says what it does, not what shape it is', () => {
@@ -34,21 +32,7 @@ describe('SettingsScreen — the dice and the reading marker rows carry their on
     expect(r).toBeTruthy();
     expect(rowLabels()).not.toContain('Reading Position Dot');
     const desc = r.querySelector('.settings-row-desc').textContent;
-    expect(desc).toMatch(/where you left off/);
-    expect(desc).toMatch(/top bar/);
-    expect(desc).not.toMatch(/\bdot\b/i);
-  });
-
-  /* search200 UX D7: the row said the marker "follows you the moment you open any chapter or letter", but one
-     opened from a search is a look and moves nothing until the reader reads it (utils/search-visit.js
-     SEARCH_LOOK_MS). */
-  it('D7: the marker row no longer promises it follows the moment you open a page', () => {
-    renderSettings();
-    const r = row('Continue button');
-    const desc = r.querySelector('.settings-row-desc').textContent;
-    expect(desc).not.toMatch(/the moment you open/);
-    // WS2 settings: the row carries the design's short line (U 8.7)
-    expect(desc).toBe('In the top bar. It takes you back to where you left off.');
+    expect(desc).toBe('In the top bar');
   });
 
   it('typing "marker" into Find settings still reaches the row, with its place', () => {
@@ -66,7 +50,7 @@ describe('SettingsScreen — the History row says what turning it off also hides
   it('names Continue and recent searches', () => {
     renderSettings();
     const desc = row('History').querySelector('.settings-row-desc').textContent;
-    expect(desc).toBe('The chapters and letters you have opened. Off also hides Continue on the Read tab and your recent searches.');
+    expect(desc).toBe('Off also hides Continue on the Read tab and your recent searches');
   });
 });
 

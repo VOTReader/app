@@ -87,7 +87,7 @@ describe('small copy and a11y pieces', () => {
   // (Mark as read has its own rule), so it is named for the streak.
   it('the streak row states the live dwell time (A09.12)', () => {
     renderSettings({ dwellMs: '45000' });
-    expect(row('Count a streak day after').textContent).toContain('Time spent in one chapter or letter');
+    expect(row('Count a streak day after').textContent).toContain('In one chapter or letter');
     expect(screen.getByRole('button', { name: 'Count a streak day after: 45 seconds' })).toBeTruthy();
     expect(screen.queryByText('Count a page as read after')).toBeNull();
     cleanup();
@@ -95,12 +95,11 @@ describe('small copy and a11y pieces', () => {
     expect(screen.getByRole('button', { name: 'Count a streak day after: 60 seconds' })).toBeTruthy();
   });
 
-  it('the Letter voice description reads as plain sentences (s23.8)', () => {
+  it('the Letter voice row is its name and the voice: the sheet says where it is heard', () => {
     renderSettings();
-    const text = row('Letter voice').textContent;
-    expect(text).not.toMatch(/haven't keep/);
-    // WS2 settings: the row carries the design's short line (U 8.7)
-    expect(row('Letter voice').querySelector('.settings-row-desc').textContent).toBe('Who reads the Letters aloud, where there is a choice');
+    expect(row('Letter voice').querySelector('.settings-row-desc')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Letter voice/ }));
+    expect(document.querySelector('.select-sheet-note').textContent).toBe('You hear this voice wherever it has a recording.');
   });
 });
 

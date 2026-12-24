@@ -6,7 +6,7 @@
    this letter, and Which voice to download (the Downloads chooser and a
    collection's Download sheet). The same reader names in the same order
    (utils/audio-track.js AUDIO_READERS), the same rows (SelectSheet's radio
-   rows, a line under each saying what kind of voice it is), picked on a tap.
+   rows; a line only under the computer voice), picked on a tap.
    Each door keeps its own title, its own saved setting and its own first
    row (Automatic; Your Letter voice). Cluster D (bundle-d.js). */
 
@@ -19,9 +19,9 @@ export const AUTOMATIC_VOICE = Object.freeze({ id: 'auto', label: 'Automatic', d
 /** The Letter voice doors' one line under the rows (listen.html au-voicepref). */
 export const LETTER_VOICE_NOTE = 'You hear this voice wherever it has a recording.';
 
-/** The line under a reader's name: what kind of voice it is. @param {string} code */
+/** The line under a reader's name, only where the voice is no person's. @param {string} code */
 export function voiceKind(code) {
-  return code === 'V' ? 'A computer voice' : 'A recorded reading';
+  return code === 'V' ? 'A computer voice' : undefined;
 }
 
 /** A reader's place in the registry's order (unknown codes last), so no door lists them another way. @param {string} code */

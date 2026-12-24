@@ -33,7 +33,7 @@ function useSongCatalog() {
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { useBuildInfo, versionWords, LinkRow, tourMeta } from '../components/about-parts.jsx';
+import { useBuildInfo, versionWords, LinkRow, tourLength } from '../components/about-parts.jsx';
 import { openWhatsNew } from '../../utils/whats-new.js';
 import { markFirstRunSession } from '../../utils/unasked.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
@@ -153,7 +153,7 @@ function AboutHome({ onBack, onYourData }) {
               <ListRow noLead title="What’s new" onClick={() => { void openWhatsNew(); }} />
               <ListRow noLead title="What you can do" onClick={() => setPage('features')} />
               {/* FSET (ab-about): the length at the right, "3 min", as the mock draws it. */}
-              {tour ? <ListRow noLead title="Show me around" ariaLabel={'Show me around. ' + tourMeta()}
+              {tour ? <ListRow noLead title="Show me around" ariaLabel={'Show me around. ' + tourLength()}
                 value={tourMins > 0 ? tourMins + ' min' : null} onClick={() => tour.start('settings')} /> : null}
               <ListRow noLead title="Credits and privacy" onClick={() => setPage('credits')} />
               <ListRow noLead title="Send feedback" meta="Something wrong, or an idea? No name needed." onClick={openWrite} />

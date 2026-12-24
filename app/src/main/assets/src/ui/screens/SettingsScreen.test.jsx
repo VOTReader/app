@@ -337,8 +337,8 @@ describe('Copy & Share group', () => {
     renderSettings();
     const group = document.querySelector('[data-settings-group="share"]');
     expect(group.querySelector('.ws1-note')).toBeNull();
-    expect(within(linkGroup()).getByRole('radio', { name: /^The website/ }).textContent).toContain('a Bible passage in VOTReader');
-    expect(within(linkGroup()).getByRole('radio', { name: /^VOTReader/ }).textContent).toContain('A friend without the app reads it in the browser');
+    expect(within(linkGroup()).getByRole('radio', { name: /^The website/ }).textContent).toContain('Bible passages still open in VOTReader');
+    expect(within(linkGroup()).getByRole('radio', { name: /^VOTReader/ }).textContent).toContain('Anyone can read it in the browser');
   });
 
   // SHARE1 (Corbin 2026-11-12, "make it controllable"): When I copy and When I share each have From the
@@ -463,7 +463,7 @@ describe('Listening group', () => {
     } finally { delete window.__openSongs; }
   });
 
-  it('(K3) the storage lines say where kept songs are counted: in the app data, not in Your data', async () => {
+  it('(K3) Your data does not claim the downloaded songs: they are the Downloads row’s', async () => {
     teardownSettingsGlobals();
     setupSettingsGlobals({
       useStorageInfo: () => ({ status: 'ready', usage: 5e8, quota: 2e9, persisted: true }),
@@ -471,9 +471,7 @@ describe('Listening group', () => {
     });
     renderSettings();
     await act(async () => { await Promise.resolve(); });
-    // WS3 settings (st-data2): the storage card counts kept songs; Your data's line does not claim them.
-    expect(document.querySelector('.ws3-meter').textContent).toContain('downloaded songs');
-    expect(row('Your data').querySelector('.settings-row-desc').textContent).not.toContain('songs');
+    expect(row('Your data').textContent).not.toContain('songs');
   });
 
   it('in a Safari tab the Protection row says what Safari does, not that the data is kept', async () => {
@@ -500,7 +498,7 @@ describe('Listening group', () => {
     try {
       renderSettings();
       await act(async () => { await Promise.resolve(); });
-      expect(row('Protection').textContent).toContain('If you delete VOTReader from this phone, it goes too, so keep a backup.');
+      expect(row('Protection').textContent).toContain('If you delete VOTReader from this phone, your data goes too, so keep a backup.');
       expect(row('Protection').textContent).not.toContain('by itself');
     } finally { StorageHealth.getPlatform = was; }
   });
@@ -853,28 +851,12 @@ describe('P1-9 — every settings toggle has an accessible name', () => {
   });
 });
 
-describe('export/import copy names the real .votbak artifact', () => {
-  const descOf = (label) => {
-    const r = row(label);
-    return r.querySelector('.settings-row-desc').textContent;
-  };
-
-  it('Export no longer promises a "single JSON file" the user will never find', () => {
+describe('Your data says little (Corbin 12-23, "only tight explanations")', () => {
+  it('the backup card is one line, and Restore, Move and Check are their names', () => {
     renderSettings();
-    const desc = document.querySelector('.ws3-backup-line').textContent;
-    expect(desc).toContain('.votbak');
-    expect(desc).not.toContain('single JSON');
-  });
-
-  it('Import tells the user to pick the .votbak backup', () => {
-    renderSettings();
-    const desc = descOf('Restore from a backup');
-    expect(desc).toContain('.votbak');
-  });
-
-  it('ORDER-merge: the Restore row offers both answers, not only Replace', () => {
-    renderSettings();
-    expect(descOf('Restore from a backup')).toBe('Pick the backup file (.votbak). Add what is missing here, or replace what is here.');
+    const lines = [...document.querySelectorAll('.ws3-backup-line')].map((e) => e.textContent);
+    expect(lines).toEqual(['Everything you made and set here, in one file. Send yourself a copy too, in case this phone is lost.']);
+    for (const name of ['Restore from a backup', 'Move to a new phone', 'Check a backup file']) expect(row(name).querySelector('.settings-row-desc'), name).toBeNull();
   });
 });
 
@@ -1770,15 +1752,13 @@ describe('settings groups — each group is its own screen (WS1 st-root)', () =>
     renderSettings({ autoScroll: true }, {}, { expandGroups: false });
     fireEvent.click(groupHead('Reading'));
     const nav = screen.getByRole('button', { name: /^Auto-scroll/ });
-    expect(nav.textContent).toContain('You can also turn it on in the ⋯ menu.');
+    expect(nav.textContent).toBe('Auto-scroll16 lines a minute');
     fireEvent.click(nav);
     const page = document.querySelector('.settings-screen, main, body').textContent;
     expect(page).not.toMatch(/\bpill\b/i);
     expect(page).not.toMatch(/reader[’']s menu/);
     expect(page).not.toMatch(/words a minute/);
     expect(row('Auto-scroll button on reading pages')).toBeTruthy();
-    expect(page).toContain('You can also turn it on in the ⋯ menu.');
-    expect(page).toContain('The − and + beside the play button change the speed as you read.');
   });
 
   it('Auto-scroll is a screen inside Reading, and Back goes to Reading', () => {
@@ -2053,7 +2033,7 @@ describe('Your Data: the last backup and the automatic snapshots (datasafe 10-05
   it('shows the newest automatic snapshot and where it is kept', async () => {
     /** @type {any} */ (globalThis).DataSafety = { status: async () => ({ where: 'phone', count: 3, newestAt: Date.now() }) };
     renderSettings();
-    await waitFor(() => expect(document.body.textContent).toContain('the app brings it back from these. Newest today, on this phone.'));
+    await waitFor(() => expect(document.body.textContent).toContain('Newest today.'));
   });
 
   it('shows the weekly copy in Downloads with a calm off switch (dl-weekly)', async () => {
@@ -2093,22 +2073,8 @@ describe('Your Data: the last backup and the automatic snapshots (datasafe 10-05
       weeklyStatus: () => ({ supported: false, on: false, count: 0, newestAt: 0 }),
     };
     renderSettings();
-    await waitFor(() => expect(document.body.textContent).toContain('in this browser'));
+    await waitFor(() => expect(document.body.textContent).toContain('Newest today. Clearing this browser’s data deletes them too.'));
     expect(document.body.textContent).not.toContain('Weekly copy');
-  });
-});
-
-/* intuit-fix #28: the backup card never said where the file goes or how to keep it off the phone */
-describe('Backup says where the file goes (intuit-fix #28)', () => {
-  it('names the place under Back up now', () => {
-    renderSettings({});
-    const card = document.querySelector('.ws3-backup');
-    expect(card).toBeTruthy();
-    const where = card.querySelector('.ws3-backup-where');
-    expect(where && where.textContent).toBe('It is saved where you choose, or in your Downloads folder. Send yourself a copy too, in case this phone is lost.');
-    // the line comes after the button
-    const btn = [...card.querySelectorAll('button')].find((b) => /Back up now/.test(b.textContent));
-    expect(btn.compareDocumentPosition(where) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

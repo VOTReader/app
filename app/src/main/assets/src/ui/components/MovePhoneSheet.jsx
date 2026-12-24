@@ -24,7 +24,6 @@ export const moveTitle = () => 'Move to a new ' + (deviceWord() === 'phone' ? 'p
     Drive itself, so the old phone's two steps are one. */
 export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = false, onBackUp, onSend, onRestore }) {
   const it = deviceWord() === 'phone' ? 'phone' : 'device';
-  const later = ' Past that page, restore in Settings, under Your data.';
   const done = backedUp ? <p className="move-step-done"><UiIcon name="check" size="sm" />Backed up today</p> : null;
   const steps = empty ? [
     // The old one's own row: it opens this sheet there, with the button that phone has.
@@ -32,9 +31,9 @@ export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = 
     ['On this ' + it, 'Save the file you sent, then pick it.',
       <UiButton key="restore" kind="primary" icon="reset" disabled={busy} onClick={onRestore}>Restore from a backup</UiButton>],
   ] : onSend ? [
-    ['On this ' + it, 'Send yourself one file of everything you made and set. Choose your email, or Google Drive.',
+    ['On this ' + it, 'Send yourself one file of everything you made and set, by email or Google Drive.',
       <UiButton key="send" kind="primary" icon="share" disabled={busy} onClick={onSend}>Send a copy</UiButton>],
-    ['On the new ' + it, <>Save the file you sent. Open VOTReader {ADDRESS}, tap “I have used VOTReader before” and pick the file.{later}</>, null],
+    ['On the new ' + it, <>Save the file. Open VOTReader {ADDRESS}, tap “I have used VOTReader before” and pick it.</>, null],
   ] : [
     ['On the old ' + it, 'Make one file of everything you made and set.',
       <React.Fragment key="back-up">
@@ -42,7 +41,7 @@ export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = 
         <UiButton kind={backedUp ? 'secondary' : 'primary'} icon="dl" disabled={busy} onClick={onBackUp}>Back up now</UiButton>
       </React.Fragment>],
     ['Send the file across', 'It is where you saved it, or in Downloads. Email it to yourself, or put it in Google Drive or iCloud.', null],
-    ['On the new ' + it, <>Open VOTReader {ADDRESS} and tap “I have used VOTReader before”.{later}</>, null],
+    ['On the new ' + it, <>Open VOTReader {ADDRESS} and tap “I have used VOTReader before”.</>, null],
   ];
   return (
     <ActionSheet id="settings-move-phone" open={open} onClose={onClose} className="move-phone" title={moveTitle()}>
@@ -57,7 +56,7 @@ export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = 
       {empty && typeof StorageHealth !== 'undefined' && StorageHealth.getPlatform() === 'safari-tab' && deviceWord() !== 'computer' ? (
         <p className="move-note">Is VOTReader on your Home Screen? Open it there. Safari can’t see what you saved in it. What you saved in Safari itself may be deleted if you don’t open VOTReader for 7 days, and only a backup brings it back.</p>
       ) : null}
-      <p className="move-note">Downloaded songs and recordings are not in the file. Download them again {empty ? 'here' : 'there'}.</p>
+      <p className="move-note">Songs and recordings are not in the file. Download them again {empty ? 'here' : 'there'}.</p>
     </ActionSheet>
   );
 }

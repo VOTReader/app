@@ -130,18 +130,18 @@ describe('OfflineLibraryBanner (B5)', () => {
 /* U09.5 (UX wave 3): Settings > Your Data says, standing, whether the offline library is ready. */
 describe('OfflineLibraryStatus (the Settings line)', () => {
   it('words for every phase', () => {
-    expect(offlineLibraryWords('complete')).toBe('Ready. Everything there is to read opens offline.');
-    for (const p of ['incomplete', 'still', 'dismissed']) expect(offlineLibraryWords(p)).toBe('Not all of it is saved on this phone yet.');
-    for (const p of ['filling', 'retrying']) expect(offlineLibraryWords(p)).toBe('Being saved on this phone now. Leave the app open a little longer.');
-    expect(offlineLibraryWords('unknown')).toBe('Not checked yet. While it is online, the app saves everything there is to read on this phone.');   // intuit-fix #6: a reason, and what happens next
+    expect(offlineLibraryWords('complete')).toBe('');
+    for (const p of ['incomplete', 'still', 'dismissed']) expect(offlineLibraryWords(p)).toBe('Not all of it is saved yet.');
+    for (const p of ['filling', 'retrying']) expect(offlineLibraryWords(p)).toBe('Being saved now. Leave the app open a little longer.');
+    expect(offlineLibraryWords('unknown')).toBe('Saves by itself while you are online.');   // intuit-fix #6: what happens next
   });
 
   it('says what the worker found, and offers Retry while files are missing', async () => {
     const { container } = render(<OfflineLibraryStatus />);
-    expect(container.textContent).toBe('Not checked yet. While it is online, the app saves everything there is to read on this phone.');
+    expect(container.textContent).toBe('Saves by itself while you are online.');
     await act(async () => { await OfflineLibrary.check(() => fakeWorker({ CHECK_OFFLINE: status(['a.js', 'b.js']) })); });
     await settle();
-    expect(container.textContent).toBe('Not all of it is saved on this phone yet. Try again');
+    expect(container.textContent).toBe('Not all of it is saved yet. Try again');
     expect(container.querySelector('button').textContent).toBe('Try again');
   });
 });

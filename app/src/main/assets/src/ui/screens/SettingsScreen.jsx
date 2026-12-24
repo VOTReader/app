@@ -3,7 +3,6 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { settingsGlance, daysAgo } from '../../utils/settings-glance.js';
-import { translationSheetOptions } from '../../data/translations.js';
 import { letterVoiceOptions } from './AudioLibraryScreen.jsx';
 import { VoicePickSheet, LETTER_VOICE_NOTE } from '../components/VoicePicker.jsx';
 import { createBackupFlow, canSendBackup } from '../../utils/backup-flow.js';
@@ -11,9 +10,10 @@ import { OfflineAudio } from '../../utils/offline-audio.js';
 import { canTell } from '../../utils/download-gate.js';
 import { downloadedAudioSummary, downloadedAudioWords, clearDownloadedAudio } from '../../utils/downloaded-audio.js';
 import { OfflineLibraryStatus, OfflineLibraryReady } from '../components/OfflineLibraryBanner.jsx';
-import { useBuildInfo, versionWords } from '../components/about-parts.jsx';
+import { useBuildInfo, versionWords, tourLength } from '../components/about-parts.jsx';
 import { OfflineEditionsRow } from '../components/OfflineEditionsRow.jsx';
 import { OfflineEditions, editionShownLabel } from '../../utils/offline-editions.js';
+import { translationSheetOptions } from '../../data/translations.js';
 import { OPEN_YOUR_DATA_EVENT, takeYourDataAsk } from '../../utils/your-data-link.js';
 import { passageLinkFor, PUBLIC_APP_URL } from '../../utils/passage-link.js';
 import { siteUrl, pageTarget } from '../../utils/site-link.js';
@@ -126,8 +126,8 @@ function AutoScrollDwellRow({ value, onChange }) {
   const secs = Math.round(ms / 100) / 10;
   const set = (/** @type {number} */ n) => onChange(String(clampEndDwell(n)));
   return (
-    <SettingsStepRow label="Wait before the next page" desc="The countdown shows on the play button; Cancel stops it"
-      find="auto continue pause dwell countdown" value={secs === 0 ? 'None' : secs + ' s'}
+    <SettingsStepRow label="Wait before the next page"
+      find="auto continue pause dwell countdown shows play button cancel stops" value={secs === 0 ? 'None' : secs + ' s'}
       lessLabel="Shorter wait" moreLabel="Longer wait" lessDisabled={ms <= 0} moreDisabled={ms >= 15000}
       onLess={() => set(ms - 500)} onMore={() => set(ms + 500)} />
   );
@@ -316,13 +316,12 @@ function AudioRateRow() {
     <SelectField
       title="Speed"
       label="Speed"
-      desc="Same as the speed in the player"
-      find="default rate playback fast faster slow slower"
+      find="player default rate playback fast faster slow slower"
       value={String(current)}
       options={listed.map((rate) => ({
         id: String(rate),
         label: rate + '×',
-        desc: rate === 1 ? 'Normal speed' : rate < 1 ? 'Slower than recorded' : 'Faster than recorded',
+        desc: rate === 1 ? 'As recorded' : null,
       }))}
       onChange={(v) => {
         const rate = Number(v);
@@ -364,7 +363,7 @@ function SkipStepRow({ value, onChange }) {
   return (
     <div className="settings-row" data-found={f.place ? '' : undefined}>
       <div className="settings-row-head">
-        <SetRowText place={f.place} label="Skip length" labelId="settings-skip-label" desc="Player, lock screen and headphones" />
+        <SetRowText place={f.place} label="Skip length" labelId="settings-skip-label" />
         <span className="ui-stepper" role="group" aria-labelledby="settings-skip-label">
           <button type="button" aria-label="Shorter skip" disabled={sec <= lo}
             onClick={() => set(Math.ceil(sec / SKIP_STEP_BY) * SKIP_STEP_BY - SKIP_STEP_BY)}><UiIcon name="minus" size="sm" /></button>
@@ -454,7 +453,7 @@ function AboutRootRow({ onAbout, Row = ListRow }) {
 
 /** The root's three Help rows as settings rows, so Find finds each by its own words (by icon: the tour, install, About). */
 const HELP_WORDS = {
-  help: 'help guide tutorial learn how it works tips hints tricks new start introduction',
+  help: 'help guide short few stops minutes tutorial learn how it works tips hints tricks new start introduction',
   phone: 'install download app icon home screen add put computer phone',
   info: 'about version update updates new changes changed what whats credits privacy policy source website canonical official who made this',
   mail: 'contact feedback message email write complain complaint suggest suggestion idea wish request bug broken wrong mistake typo report problem support ask question developer maker anonymous screenshot',
@@ -683,7 +682,6 @@ function ClearAllMarks({ canClear, onClearAll }) {
       ) : (
         <UiButton wide danger className="ws3-clear-all-btn" disabled={!canClear} onClick={() => setConfirming(true)}>Clear all read marks</UiButton>
       )}
-      <p className="ws3-foot">This clears read marks and saved places. Your totals and streaks stay.</p>
     </div>
   );
 }
@@ -701,10 +699,9 @@ function _lastBackupAt() {
 function _snapshotText(st) {
   // ds5 s34.1: past the cap no copy is taken; say so where the copies are described.
   if (st.tooBig) return 'Paused: your data is too big for an automatic copy (' + Math.round(st.tooBig / 1048576) + ' MB). Back up now to keep a copy.';
-  // What they are for tells them from a backup and the weekly copy: they mend this phone's own library (data-safety.js 3, 5).
-  const why = 'If something goes missing here, the app brings it back from these. ';
-  if (!st.count) return why + 'The first is made soon after it opens.';
-  return why + 'Newest ' + _daysAgo(st.newestAt) + (st.where === 'phone' ? deviceCopy(', on this phone.') : ', in this browser: clearing its data deletes them too.');
+  if (!st.count) return 'The first is made soon after the app opens.';
+  // In a browser they are no backup: they go with the rest of its data, so the row says so.
+  return 'Newest ' + _daysAgo(st.newestAt) + (st.where === 'phone' ? '.' : '. Clearing this browser’s data deletes them too.');
 }
 
 /** dl-weekly: the weekly copy in Downloads. @param {{ on: boolean, count: number, newestAt: number, failure?: any }} w */
@@ -738,8 +735,8 @@ function _platformLabel(platform) {
 /** Settings › Sharing › Links open (cp3): the link Copy and Share add. WS2 settings (st-share): website first. The Bible
     has no page there, so its line says where that link goes (it was a paragraph under the choice). */
 const SHARE_LINK_OPTIONS = [
-  { id: 'site', label: 'The website', desc: 'A letter opens on its page there, a Bible passage in VOTReader' },
-  { id: 'app', label: 'VOTReader', desc: 'At the passage. A friend without the app reads it in the browser' },
+  { id: 'site', label: 'The website', desc: 'Bible passages still open in VOTReader' },
+  { id: 'app', label: 'VOTReader', desc: 'Anyone can read it in the browser' },
 ];
 /** The link the preview shows under its words: the one Share would send for The Wide Path's first paragraph,
     from passage-link (the app) or site-link (the website, the words as a text fragment when Highlight is on).
@@ -802,12 +799,12 @@ function ShareEndingSection({ action, settings, onSetting, preview }) {
   const verb = action === 'copy' ? 'copy copied clipboard paste' : 'share shared send friend message email whatsapp facebook';
   return (
     <SettingsSection label={heading}>
-      <SelectField title={heading + ', from the Bible'} label="From the Bible" heard={heading + ', from the Bible'} desc="What goes under the verses"
-        find={verb + ' scripture bible verse reference range translation version link'}
+      <SelectField title={heading + ', from the Bible'} label="From the Bible" heard={heading + ', from the Bible'}
+        find={verb + ' scripture bible verse verses goes under reference range translation version link'}
         value={endingChoice(settings, action, 'scripture')} options={SCRIPTURE_CHOICES}
         onChange={(v) => onSetting(endingKey(action, 'scripture'), v)} />
-      <SelectField title={heading + ', from the letters'} label="From the letters" heard={heading + ', from the letters'} desc="And the other writings with a page on the website"
-        find={verb + ' letter letters title citation date volume link website'}
+      <SelectField title={heading + ', from the letters'} label="From the letters" heard={heading + ', from the letters'}
+        find={verb + ' letter letters other writings page title citation date volume link website'}
         value={endingChoice(settings, action, 'letter')} options={LETTER_CHOICES}
         onChange={(v) => onSetting(endingKey(action, 'letter'), v)} />
       {preview ? (
@@ -823,11 +820,11 @@ function ShareEndingSection({ action, settings, onSetting, preview }) {
 /* WS2 settings (st-arrows, X-hidden 6 "Chapter & Letter Arrows"): the picker says where the arrows sit, each with a
    small picture, and no option calls itself the default. Same ids and settings.arrowLayout key as index.html's list. */
 const ARROW_WORDS = {
-  split: ['One on each side', 'Arrows on opposite edges of the page'],
-  right: ['Both on the right', 'Easy to reach with the right thumb'],
-  left: ['Both on the left', 'Easy to reach with the left thumb'],
-  nav: ['In the top bar', 'Two small arrows beside the title'],
-  off: ['Hidden', 'Use the Previous and Next cards at the end of the page'],
+  split: ['One on each side'],
+  right: ['Both on the right'],
+  left: ['Both on the left'],
+  nav: ['In the top bar'],
+  off: ['Hidden', 'Previous and Next stay at the end of the page'],
 };
 const ARROW_DOTS = { split: [[3, 14], [25, 14]], right: [[25, 10], [25, 18]], left: [[3, 10], [3, 18]], nav: [[10, 3], [18, 3]], off: [] };
 /** @param {{ id: string }} props */
@@ -843,7 +840,7 @@ function arrowOptions() {
   const list = typeof ARROW_LAYOUT_OPTIONS !== 'undefined' && Array.isArray(ARROW_LAYOUT_OPTIONS) ? ARROW_LAYOUT_OPTIONS : [];
   return list.map((/** @type {any} */ o) => {
     // At a computer they are never gone, only off the words (app.css, body.arrows-off).
-    const w = o.id === 'off' && deviceWord() === 'computer' ? ['In the margins', 'Quiet, on each side of the page'] : ARROW_WORDS[/** @type {'off'} */ (o.id)];
+    const w = o.id === 'off' && deviceWord() === 'computer' ? ['In the margins'] : ARROW_WORDS[/** @type {'off'} */ (o.id)];
     return { id: o.id, label: w ? w[0] : o.label, desc: w ? w[1] : o.desc, lead: <ArrowPicture id={o.id} /> };
   });
 }
@@ -957,9 +954,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const _tour = typeof TourController !== 'undefined' ? TourController : null;
   useStoreVersion(_tour);
   const startTour = () => { if (typeof TourController !== 'undefined') TourController.start('settings'); };
-  // The counts come from the tour; with no controller on the page the line states no number rather than a stale one.
-  const tourLine = 'A short tour: ' + (_tour && typeof _tour.stopsWord === 'function' && typeof _tour.minutesWord === 'function'
-    ? `${_tour.stopsWord()} stops, about ${_tour.minutesWord()} minutes` : 'a few stops, a few minutes');
+  const tourLine = tourLength();
   const _tourGroup = _tour ?(() => { const t = _tour.getState(); return t.active && t.step && t.step.settingsGroup; })() : null;
   React.useEffect(() => {
     // One screen at a time: the stop's group replaces the one showing (PL-SETTINGS 1).
@@ -1014,26 +1009,26 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   }, []);
   // WS3 settings (st-data): Protection is a line and a pill; "Protect now" stays the button where the browser can be asked.
   // Somebody who looks for "privacy" or "account" lands on this row, so it answers that too.
-  const priv = ' There is no account, and nobody else sees your notes.';
+  const priv = ' Nobody else sees your notes.';
   const protection = (() => {
     if (storageInfo.status === 'loading') return { line: 'Checking…', pill: null };
     // Before the rest: a tab in Safari said "kept on this phone" (2026-12-23), and Safari clears it after a week away.
     if (storageInfo.safariWeek) {
       return { line: 'Safari may delete what you save here if you don’t open VOTReader for 7 days. Back up now, add VOTReader to your '
-        + (installFlowNow() === 'mac-safari' ? 'Dock' : 'Home Screen') + ', and restore the backup there.' + priv, pill: 'Not protected' };
+        + (installFlowNow() === 'mac-safari' ? 'Dock' : 'Home Screen') + ', and restore the backup there.', pill: 'Not protected' };
     }
     // On the Home Screen (or a Mac's Dock) Safari clears nothing by itself, whatever estimate() can say there.
     if (StorageHealth.getPlatform() === 'safari-pwa') {
-      return { line: deviceCopy('What you save stays here. If you delete VOTReader from this phone, it goes too, so keep a backup.') + priv, pill: deviceCopy('On this phone') };
+      return { line: deviceCopy('If you delete VOTReader from this phone, your data goes too, so keep a backup.'), pill: deviceCopy('On this phone') };
     }
     if (storageInfo.status === 'unavailable') return { line: 'This browser may clear your data by itself. Back up regularly to keep it safe.', pill: null };
-    if (storageInfo.persisted) return { line: 'The browser will not clear your data by itself.' + priv, pill: 'Protected' };
+    if (storageInfo.persisted) return { line: 'The browser won’t clear your data by itself.' + priv, pill: 'Protected' };
     if (storageInfo.persistDenied) return { line: 'The browser said no. Back up regularly to keep your data safe.', pill: 'Not protected' };
     if (storageInfo.persistable) return { line: 'Ask the browser never to clear your data by itself.', pill: null };
     // No lever here (installed app / Android APK / a Chromium browser that auto-decided / Safari): the data still
     // lives on this device, and the card above says to keep a backup.
     // The pill names where the data is, not a protection: this row cannot see whether anything backs it up.
-    return { line: deviceCopy('Your data is kept on this phone.') + priv, pill: deviceCopy('On this phone') };
+    return { line: priv.trim(), pill: deviceCopy('On this phone') };
   })();
   const [installSteps, setInstallSteps] = React.useState(false);
   const showProtectButton = storageInfo.status === 'ready' && storageInfo.persistable;
@@ -1063,10 +1058,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const storagePct = storageInfo.usage != null && storageInfo.quota ? Math.min(100, Math.max(1, Math.round((storageInfo.usage / storageInfo.quota) * 100))) : 0;
   const appDataDisplayText = storageInfo.status === 'loading' ? 'Checking…'
     : storageInfo.status === 'unavailable' ? 'This browser doesn’t say how much space is used.' : 'This browser doesn’t say how much space is used.';
-  const userDataLine = 'What a backup holds'
-    + (userData && userData.mediaCount > 0
-      ? ', with ' + (userData.mediaCount === 1 ? '1 photo or voice note' : userData.mediaCount + ' photos and voice notes') + ' (' + formatBytes(userData.media) + ')'
-      : '');
+  const userDataLine = userData && userData.mediaCount > 0
+    ? 'With ' + (userData.mediaCount === 1 ? '1 photo or voice note' : userData.mediaCount + ' photos and voice notes') + ' (' + formatBytes(userData.media) + ')'
+    : null;
 
   const [wipeConfirm, setWipeConfirm] = React.useState(false);
   const [wipeText, setWipeText] = React.useState('');
@@ -1343,7 +1337,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onSelect={(id) => onSetting("fontStyle", id)}
             />
           </SettingsSection>
-          <p className="ws1-note">Theme and text size are also in the ⋯ menu on every reading page.</p>
         </SettingsGroup>
 
         {/* WS2 settings (st-read, st-read2): three sections, The Bible, The page, Your place, each row its name, the
@@ -1356,7 +1349,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               about={<TranslationInfoDesc />}
               aboutTitle="The Restored Name editions"
               aboutSub="NKJV-R · KJV-R"
-              find="version edition restored name yahushua language spanish español king james kjv nkjv new"
+              find={'words version edition restored name yahushua language spanish español king james new ' + TRANSLATION_OPTIONS.map((/** @type {any} */ o) => o.label).join(' ')}
               value={settings.translation || "nkjv"}
               valueLabel={editionShownLabel(settings.translation || "nkjv")}
               options={translationSheetOptions()}
@@ -1365,13 +1358,14 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <OfflineEditionsRow translation={settings.translation || "nkjv"} />
             <SettingsRow
               label="Chapter titles"
-              desc="The title under the chapter number, like “The Creation”"
+              desc="Under the chapter number, like “The Creation”"
               checked={settings.showChapterTitle !== false}
               onToggle={() => onToggle("showChapterTitle")}
             />
             <SettingsRow
               label="Section headings"
-              desc="Topic breaks between verses, like “The Fall”"
+              desc="Between verses, like “The Fall”"
+              find="topic breaks"
               checked={settings.showSectionHeadings !== false}
               onToggle={() => onToggle("showSectionHeadings")}
             />
@@ -1380,8 +1374,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             {!(settings.showChapterTitle === false && settings.showSectionHeadings === false) && (
               <SettingsRow
                 label="Restored names"
-                desc="The Father’s and The Son’s Names in titles and headings. The verses themselves are never changed."
-                find="yahuwah yahushua name"
+                desc="The Father’s and The Son’s Names, in titles and headings only"
+                find="yahuwah yahushua name verses changed"
                 checked={!!settings.restoredNames}
                 onToggle={() => onToggle("restoredNames")}
               />
@@ -1391,49 +1385,47 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <SelectField
               title="Previous and next arrows"
               label="Previous and next arrows"
-              desc="Where they sit on a chapter or letter"
               find="chapter letter arrows layout left right handed top bar swipe swiping turning page turn buttons"
               value={settings.arrowLayout || "split"}
               options={arrowOptions()}
-              sheetFoot={deviceWord() === 'computer' ? 'The ← and → keys turn the page with any of these.' : 'Swiping sideways turns the page with any of these.'}
+              sheetFoot={deviceWord() === 'computer' ? 'The ← and → keys turn the page too.' : 'Swiping sideways turns the page too.'}
               onChange={(v) => onSetting("arrowLayout", v)}
             />
             {/* st-read2: Auto-scroll is a screen inside Reading; its row says the speed it is set to. */}
             {mode === 'screen' && (
-              <SettingsNavRow label="Auto-scroll" desc="The page scrolls by itself. You can also turn it on in the ⋯ menu."
+              <SettingsNavRow label="Auto-scroll"
                 value={clampLpm(settings.autoScrollLpm || '16') + ' lines a minute'} onClick={() => openScreen('autoscroll')} />
             )}
             <SettingsRow
               label="Keep screen on while reading"
-              desc="The screen doesn’t dim or lock while the app is open"
-              find="awake dim lock locks battery sleep dark black timeout goes shuts"
+              find="open awake dim lock locks battery sleep dark black timeout goes shuts"
               checked={settings.keepScreenOn !== false}
               onToggle={() => onToggle("keepScreenOn")}
             />
             <SettingsRow
               label="Tap a verse to open it"
-              desc={'A color, a note, the verses and letters related to it. With this off, ' + byHand('press and hold', 'drag across') + ' the verse.'}
-              find="touch finger popup sheet highlight by accident bible verse menu"
+              desc={'When this is off, ' + byHand('press and hold', 'drag across') + ' the verse'}
+              find="color note verses letters related touch finger popup sheet highlight by accident bible verse menu"
               checked={settings.tapVerse !== false}
               onToggle={() => onToggle("tapVerse")}
             />
             <SettingsRow
               label="Double-tap for full screen"
-              desc="Double-tap an empty part of the page. It is also in the ⋯ menu."
-              find="fullscreen click"
+              desc="On an empty part of the page"
+              find="fullscreen click menu"
               checked={settings.doubleTapFullscreen !== false}
               onToggle={() => onToggle("doubleTapFullscreen")}
             />
             <SettingsRow
               label="Marks on the scrollbar"
-              desc="A notch where the reading ends and the footnotes begin"
-              find="notch scrollbar content marker"
+              desc="Where the footnotes begin"
+              find="notch scrollbar content marker reading ends"
               checked={!!settings.showScrollNotch}
               onToggle={() => onToggle("showScrollNotch")}
             />
             <SettingsRow
               label="Links back to a study note"
-              desc="“Note at verse 22” under a verse, in the Matthew Study Bible"
+              desc="Like “Note at verse 22”, in the Matthew Study Bible"
               find="echo pill inline reference echoes verses shown earlier"
               checked={settings.showInlineEchoes !== false}
               onToggle={() => onToggle("showInlineEchoes")}
@@ -1444,31 +1436,31 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 opened from a search stays a look until it is read (utils/search-visit.js). */}
             <SettingsRow
               label="Continue button"
-              desc="In the top bar. It takes you back to where you left off."
-              find="dot resume reading position marker"
+              desc="In the top bar"
+              find="back where left off dot resume reading position marker"
               checked={settings.showReadingDot}
               onToggle={() => onToggle("showReadingDot")}
             />
             {/* AOGCG (2026-10-22): off hides the path's ticks, counts and Continue and keeps what is stored (U16). */}
             <SettingsRow
               label="Answers progress"
-              desc="Check marks and Continue on the Answers screen"
-              find="answers reading path progress"
+              desc="Check marks and Continue in Answers"
+              find="answers screen reading path progress"
               checked={settings.answersReadingPath !== false}
               onToggle={() => onToggle("answersReadingPath")}
             />
             <SelectField
               title="Count a streak day after"
               label="Count a streak day after"
-              desc="Time spent in one chapter or letter"
-              find="dwell time seconds reading streak days in a row"
+              desc="In one chapter or letter"
+              find="dwell time spent seconds reading streak days in a row"
               value={settings.dwellMs || "20000"}
               options={[
                 { id: "3000",  label: "3 seconds" },
                 { id: "5000",  label: "5 seconds" },
                 { id: "10000", label: "10 seconds" },
                 { id: "15000", label: "15 seconds" },
-                { id: "20000", label: "20 seconds", desc: "The usual choice" },
+                { id: "20000", label: "20 seconds" },
                 { id: "30000", label: "30 seconds" },
                 { id: "45000", label: "45 seconds" },
                 { id: "60000", label: "60 seconds" }
@@ -1477,8 +1469,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             />
             <SettingsRow
               label="Surprise me button"
-              desc="On the Read tab. It opens a chapter or letter picked by chance."
-              find="random dice"
+              desc="On the Read tab"
+              find="random dice picked chance opens chapter letter"
               checked={settings.showSurpriseButton}
               onToggle={() => onToggle("showSurpriseButton")}
             />
@@ -1504,9 +1496,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               title="Bible voice"
               label="Bible voice"
               /* FSET (st-listen): the chosen edition is the line under the name, as the mock draws it. */
-              desc={bibleAudioShown || 'Who reads the Bible aloud'}
+              desc={bibleAudioShown}
               valueStyle={bibleAudioShown ? { display: 'none' } : null}
-              find="voice reader narrator man recording bible audio edition the recorded voice for listen on bible chapters off hides the button"
+              find="voice who reads aloud reader narrator man recording bible audio edition the recorded voice for listen on bible chapters off hides the button"
               value={settings.bibleAudio || "brm-kjv"}
               options={[
                 /* Registry source of truth: utils/audio-track.js
@@ -1517,42 +1509,11 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 ...Object.entries(/** @type {any} */ (globalThis).BIBLE_AUDIO_EDITIONS || {})
                   .filter(([, ed]) => /** @type {any} */ (globalThis).bibleAudioOffered(ed))
                   .map(([id, ed]) => {
-                  /* B2 (2026-08-10): every shipped edition is recorded a chapter at a time; how many chapters that is
-                     lives in the registry and its manifest, never in a number written here.
-
-                     ONLY A CODE THE APP'S OWN REGISTRY CARRIES MAY REACH THE
-                     READER. `translation` holds a real translation code for the
-                     editions that have matching text ('kjv', 'web') and an
-                     internal MARKER for the ones that do not ('vot-matthew'),
-                     and toUpperCase cannot tell those apart — it printed
-                     "Per-chapter audiobook · VOT-MATTHEW text" to readers from c48.
-                     A positive match keeps the clause for the first kind and
-                     drops it for the second.
-
-                     NOT translationLabel(): it falls back to the NKJV strings
-                     for an unknown code, which would describe Matthew as NKJV.
-
-                     FREE VARIABLE, NOT globalThis: TRANSLATION_OPTIONS is a
-                     top-level `const` in index.html, so it lives in the global
-                     LEXICAL environment and is never assigned to window.
-                     Reading it off globalThis is `undefined` in the real app —
-                     every edition would silently lose its clause — while
-                     staying green in a harness that installs it as a property.
-                     Pinned by a text gate in
-                     SettingsScreen.editiondesc.test.jsx, because no rendered
-                     assertion can tell the two forms apart. */
-                  const code = String(/** @type {any} */ (ed).translation || '');
-                  const known = typeof TRANSLATION_OPTIONS !== 'undefined'
-                    && Array.isArray(TRANSLATION_OPTIONS)
-                    && TRANSLATION_OPTIONS.some((o) => o && o.id === code);
-                  return {
-                    id, label: /** @type {any} */ (ed).label,
-                    // mt1: an edition's own one-line description (what the
-                    // recording IS) rides between the form and the text clause.
-                    desc: 'A recording for each chapter'
-                      + (/** @type {any} */ (ed).description ? ' · ' + /** @type {any} */ (ed).description : '')
-                      + (known ? ' · ' + code.toUpperCase() + ' text' : ''),
-                  };
+                  /* The label leads with the translation; the line is the registry's own description, where one says more
+                     (mt1). Never `translation`: it holds internal marks beside real codes ("vot-matthew"), and one
+                     was printed to readers from c48 (SettingsScreen.editiondesc.test.jsx). */
+                  const { label, description } = /** @type {any} */ (ed);
+                  return { id, label, desc: description };
                 }),
                 { id: "off", label: "Off", desc: "No Listen button on Bible chapters" },
               ]}
@@ -1561,8 +1522,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <SelectField
               title="Letter voice"
               label="Letter voice"
-              desc="Who reads the Letters aloud, where there is a choice"
-              find="voice reader narrator man woman recording automatic"
+              find="voice letters who reads aloud choice reader narrator man woman recording automatic"
               value={settings.letterReader || "auto"}
               /* One list with the Listen tab's Letter voice row (AudioLibraryScreen letterVoiceOptions: Automatic, then
                  utils/audio-track.js AUDIO_READERS in the app's reader rank), in the one voice sheet (listen item 1). */
@@ -1583,8 +1543,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             {canHighlight() && (
               <SettingsRow
                 label="Highlight the words"
-                desc="Softly marks the sentence being read"
-                find="read along highlight wash"
+                desc="As they are read"
+                find="read along highlight wash marks sentence being"
                 checked={settings.readAlongHighlight !== false}
                 onToggle={() => onToggle("readAlongHighlight")}
               />
@@ -1593,8 +1553,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             {canHighlight() && settings.readAlongHighlight !== false && (
               <SettingsRow
                 label="Follow the voice"
-                desc="Scrolls to keep that sentence in view"
-                find="read along scroll"
+                desc="The page scrolls along"
+                find="read along scroll keep sentence view"
                 checked={settings.readAlongFollow !== false}
                 onToggle={() => onToggle("readAlongFollow")}
               />
@@ -1603,8 +1563,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 SCREEN only. */}
             <SettingsRow
               label="Turn the page with the audio"
-              desc="When the recording goes on to the next chapter or letter, the page does too"
-              find="read along"
+              find="read along recording goes next chapter letter"
               checked={settings.audioTurnPage !== false}
               onToggle={() => onToggle("audioTurnPage")}
             />
@@ -1612,8 +1571,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <SettingsSection label="Songs and downloads">
             <SettingsRow
               label="Show songs on letter pages"
-              desc="“Hear it sung” and “Songs from this letter”"
-              find="music sung"
+              find="music sung hear it from this"
               checked={settings.showLetterSongs !== false}
               onToggle={() => onToggle("showLetterSongs")}
             />
@@ -1626,12 +1584,11 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
 
         {/* WS2 settings (st-auto): Auto-scroll on one screen inside Reading; every row always shown. */}
         <SettingsGroup sub={glance.autoscroll} {...groupProps('autoscroll')}>
-          {mode === 'screen' && <p className="ws1-note ws2-intro">Scrolls the page for you. Touch the screen to pause; let go and it goes on.</p>}
+          {mode === 'screen' && <p className="ws1-note ws2-intro">Touch the screen to pause. Let go and it goes on.</p>}
           <div className="settings-card">
             <SettingsRow
               label="Auto-scroll button on reading pages"
-              desc="A small play button on chapters and letters. You can also turn it on in the ⋯ menu."
-              find="auto scroll hands free pill"
+              find="auto scroll hands free pill small play chapters letters menu"
               checked={!!settings.autoScroll}
               onToggle={() => onToggle("autoScroll")}
             />
@@ -1643,12 +1600,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             />
           </SettingsSection>
           {/* intuit-fix #22: one unit on this screen (lines a minute); the play button's own words-a-minute figure is not repeated here */}
-          <p className="ws1-note">The − and + beside the play button change the speed as you read.</p>
           <SettingsSection label="At the end of the page">
             <SettingsRow
               label="Continue to the next page"
-              desc="Counts down, then opens the next chapter or letter"
-              find="auto continue"
+              find="auto continue counts down opens chapter letter"
               checked={!!settings.autoScrollNext}
               onToggle={() => onToggle("autoScrollNext")}
             />
@@ -1657,7 +1612,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onChange={(v) => onSetting("autoScrollEndMs", v)}
             />
           </SettingsSection>
-          <p className="ws1-note">It stops at the very end, or when nobody has touched the screen for a long while.</p>
+          <p className="ws1-note">It stops by itself when nobody has touched the screen for a long while.</p>
         </SettingsGroup>
 
         {/* WS2 settings (st-tools): the old Top bar group and Search, Tabs & History in one screen, a section each. */}
@@ -1665,8 +1620,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <SettingsSection label="Search">
             <SettingsRow
               label="Search"
-              desc="Off hides the search button everywhere"
-              find="find"
+              find="find hides button"
               checked={settings.searchEnabled !== false}
               onToggle={() => onToggle("searchEnabled")}
             />
@@ -1675,15 +1629,15 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               <>
                 <SettingsRow
                   label="Related words"
-                  desc="“mercy” also finds “compassion”. Exact words come first."
-                  find="synonyms"
+                  desc="“mercy” also finds “compassion”"
+                  find="synonyms exact first"
                   checked={settings.searchSynonyms !== false}
                   onToggle={() => onToggle("searchSynonyms")}
                 />
                 <SettingsRow
                   label="Skip small words"
-                  desc="Leaves “the”, “is”, “of” and “and” out of long searches"
-                  find="filter stop words"
+                  desc="Like “the” and “of”, in long searches"
+                  find="filter stop words leaves out"
                   checked={settings.searchUseStopWords !== false}
                   onToggle={() => onToggle("searchUseStopWords")}
                 />
@@ -1693,8 +1647,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <SettingsSection label="Tabs">
             <SettingsRow
               label="Tabs"
-              desc="Keep up to 50 pages open at once. When this is off, your open tabs wait for you."
-              find="close several many more than one"
+              desc="Keep up to 50 pages open at once"
+              find="wait close several many more than one"
               checked={!!settings.tabsEnabled}
               onToggle={() => onToggle("tabsEnabled")}
             />
@@ -1702,8 +1656,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <SettingsSection label="History">
             <SettingsRow
               label="History"
-              desc="The chapters and letters you have opened. Off also hides Continue on the Read tab and your recent searches."
-              find="recently read last read visited"
+              desc="Off also hides Continue on the Read tab and your recent searches"
+              find="chapters letters opened recently read last read visited"
               checked={settings.historyEnabled !== false}
               onToggle={() => onToggle("historyEnabled")}
             />
@@ -1714,8 +1668,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <SettingsSection label="Top bar">
             <SettingsRow
               label="Bookmark button"
-              desc="On a reading page, beside Search"
-              find="top bar nav icons"
+              desc="On reading pages"
+              find="top bar nav icons beside search"
               checked={settings.showBookmarkNav !== false}
               onToggle={() => onToggle("showBookmarkNav")}
             />
@@ -1739,8 +1693,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onChange={(v) => onSetting("shareLink", v)} />
             <SettingsRow
               label="Open at the words you shared"
-              desc="The website goes straight to them and marks them"
-              find="share link words highlight"
+              find="share link words highlight website goes straight marks"
               checked={!!settings.linkHighlight}
               onToggle={() => onToggle("linkHighlight")}
             />
@@ -1754,8 +1707,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <SelectField
               title="Image size"
               label="Image size"
-              desc="Each page downloads again at this size the next time you see it"
-              find="garden pictures images photographs resolution quality"
+              find="page downloads again garden pictures images photographs resolution quality"
               value={settings.gardenTier || GARDEN_DEFAULT_TIER}
               options={gardenOptions}
               sheetSub={gardenSub}
@@ -1780,34 +1732,30 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               {/* A phone with nothing on it is a new reader's, or a reader's new phone: he needs the restore, not the backup. */}
               {nothingHere ? (
                 <>
-                  <p className="ws3-backup-line">Used VOTReader somewhere else before? Bring your notes and the rest here with a backup made there.</p>
+                  <p className="ws3-backup-line">Used VOTReader somewhere else? Restore the backup you made there.</p>
                   <UiButton kind="primary" wide icon="reset" disabled={backupBusy} onClick={doRestore}>Restore from a backup</UiButton>
                   <UiButton wide icon="dl" className="ws3-backup-second" disabled={backupBusy} onClick={doBackUp}>Back up now</UiButton>
                 </>
               ) : (
                 <>
-                  <p className="ws3-backup-line">One file (.votbak) with everything you made and set here: notes, highlights, journal, check marks, history, settings and the rest.</p>
+                  <p className="ws3-backup-line">{deviceCopy('Everything you made and set here, in one file. Send yourself a copy too, in case this phone is lost.')}</p>
                   <UiButton kind="primary" wide icon="dl" disabled={backupBusy} onClick={doBackUp}>Back up now</UiButton>
                   {canSend ? <UiButton wide icon="share" className="ws3-backup-second" disabled={backupBusy} onClick={doSend}>Send a copy</UiButton> : null}
-                  {/* intuit-fix #28: where it goes (a save picker where the phone or browser has one, else Downloads) and how to keep it */}
-                  <p className="ws3-backup-line ws3-backup-where">{canSend
-                    ? deviceCopy('Back up now saves the file where you choose, or in Downloads. Send a copy hands it to your email or Google Drive, so you have it if this phone is lost.')
-                    : deviceCopy('It is saved where you choose, or in your Downloads folder. Send yourself a copy too, in case this phone is lost.')}</p>
                 </>
               )}
             </div>
           </Findable>}
           <div className="settings-card">
-            {nothingHere && mode !== 'search' ? null : <SettingsNavRow icon="reset" label="Restore from a backup" desc={deviceCopy("Pick the backup file (.votbak). Add what is missing here, or replace what is here.")}
-              find="import restore votbak txt load lost lose missing gone deleted notes undo recover get back bring back phone stolen broken broke" disabled={backupBusy} onClick={doRestore} />}
-            <SettingsNavRow icon="phone" label={moveTitle()} desc={nothingHere ? 'Bring your things from the old one' : canSend ? 'Send yourself a backup, then open it there' : 'Three steps: back up, send the file, restore'}
-              find="new phone another other old change changed switch switching move moving transfer copy over sync device tablet computer laptop cloud icloud google drive" onClick={() => setMoving(true)} />
-            <SettingsNavRow icon="check" label="Check a backup file" desc={deviceCopy("What is in it, and whether it is good. Nothing on this phone changes.")}
-              find="verify check test votbak" disabled={backupBusy} onClick={() => { setVerifyReport(null); _runLockedBackupOperation(verifyBackupFile); }} />
+            {nothingHere && mode !== 'search' ? null : <SettingsNavRow icon="reset" label="Restore from a backup"
+              find="pick file add replace import restore votbak txt load lost lose missing gone deleted notes undo recover get back bring back phone stolen broken broke" disabled={backupBusy} onClick={doRestore} />}
+            <SettingsNavRow icon="phone" label={moveTitle()}
+              find="send backup open three steps file restore new phone another other old change changed switch switching move moving transfer copy over sync device tablet computer laptop cloud icloud google drive" onClick={() => setMoving(true)} />
+            <SettingsNavRow icon="check" label="Check a backup file"
+              find="good verify check test votbak nothing changes" disabled={backupBusy} onClick={() => { setVerifyReport(null); _runLockedBackupOperation(verifyBackupFile); }} />
           </div>
           <SettingsSection label="Done for you">
             {safety && safety.where ? (
-              <DataRow label="Automatic copies" find="copies snapshot automatic" pill
+              <DataRow label="Automatic copies" find="copies snapshot automatic goes missing brings back phone browser" pill
                 desc={_snapshotText(safety)}
                 value={safety.tooBig ? 'Paused' : safety.count ? (safety.count === 1 ? '1 copy' : safety.count + ' copies') : 'None yet'} />
             ) : null}
@@ -1816,7 +1764,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 <UiButton small className="ws2-pill-btn" onClick={() => { toggleWeekly(); }}>{weekly.on ? 'Turn off' : 'Turn on'}</UiButton>
               </DataRow>
             ) : null}
-            <DataRow label="Protection" desc={protection.line} value={protection.pill} pill find="persist persistence storage cleanup protect privacy private safe secure account login log sign password pin lock cookies tracking who sees">
+            <DataRow label="Protection" desc={protection.line} value={protection.pill} pill find="browser clear kept notes nobody else persist persistence storage cleanup protect privacy private safe secure account login log sign password pin lock cookies tracking who sees">
               {showProtectButton ? <UiButton small className="ws2-pill-btn" onClick={() => { storageInfo.requestPersist(); }}>Protect now</UiButton> : null}
               {storageInfo.safariWeek && installFlowNow() ? <UiButton small className="ws2-pill-btn" onClick={() => setInstallSteps(true)}>Show me how</UiButton> : null}
             </DataRow>
@@ -1824,7 +1772,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </SettingsSection>
           {/* st-data2: how much is stored, then what goes wrong and starting over. */}
           <SettingsSection label="Storage">
-            <Findable text="Storage total app data space quota used full free room memory offline library songs Garden images">
+            <Findable text="Storage total app your data space quota used full free room memory read downloaded offline library songs Garden images">
               <div className="ws3-meter">
                 {storageInfo.status === 'ready' && storageInfo.usage != null ? (
                   <>
@@ -1839,15 +1787,14 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                     ) : null}
                   </>
                 ) : <div className="ws3-meter-used is-text">{appDataDisplayText}</div>}
-                <span className="settings-row-desc">{deviceCopy("What there is to read, downloaded songs, Garden images and your data.")}</span>
               </div>
             </Findable>
           </SettingsSection>
           <div className="settings-card">
-            <DataRow label="Your data" desc={userDataLine} value={userData ? formatBytes(userData.total) : 'Calculating…'} find="size bytes" />
+            <DataRow label="Your data" desc={userDataLine} value={userData ? formatBytes(userData.total) : 'Calculating…'} find="size bytes backup holds photo photos voice notes" />
             {/* U09.5: the web's offline library, standing (the APK carries every book in itself). */}
             {!(typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid)
-              ? <DataRow label="Reading offline" desc={<OfflineLibraryStatus />} find="offline library books cache every book without a connection ready internet wifi signal airplane plane"><OfflineLibraryReady /></DataRow> : null}
+              ? <DataRow label="Reading offline" desc={<OfflineLibraryStatus />} find="offline everything saved online library books cache every book without a connection ready internet wifi signal airplane plane"><OfflineLibraryReady /></DataRow> : null}
             {dataSamples.length > 1 ? (
               <DataRow label="Growth" desc={growthLine(dataSamples)} value={formatBytes(dataSamples[dataSamples.length - 1].b)} find="trend size grows" />
             ) : null}
@@ -1855,11 +1802,11 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </div>
           <SettingsSection label="If something goes wrong">
             {/* NK5c: the diagnostic log, always shown now (st-data2), with its count or "Empty". */}
-            <DataRow label="Problem log" find="log errors error crash crashed bug broken wrong not working report problem diagnostic warnings"
-              desc={'It goes with your feedback and into your next backup.'
+            <DataRow label="Problem log" find="next last entry log errors error crash crashed bug broken wrong not working report problem diagnostic warnings"
+              desc={'It goes with your feedback and your backups.'
                 + (diagnosticLog.length ? ' Last entry ' + _daysAgo(diagnosticLog[diagnosticLog.length - 1].t) + '.' : '')}
               value={diagnosticLog.length ? (diagnosticLog.length === 1 ? '1 entry' : diagnosticLog.length + ' entries') : 'Empty'} />
-            <DataRow label="Running on" value={_platformLabel(StorageHealth.getPlatform())} find="platform browser android" />
+            <DataRow label="Running on" value={_platformLabel(StorageHealth.getPlatform())} find="using app platform browser android" />
           </SettingsSection>
           <SettingsSection label="Start over">
             <DataRow label="Delete all my data" className="ws3-danger" find="clear wipe erase reset delete everything personal start over again factory fresh"
@@ -2007,13 +1954,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <div className="settings-card">
             <SettingsRow
               label="Mark as read"
-              desc="A chapter or letter gets its check mark once you have read it, not when you only scroll to the end."
-              find="progress read unread marks checked tick"
+              desc="Chapters and letters get a check mark once you have read them"
+              find="scroll end progress read unread marks checked tick"
               checked={settings.markAsRead}
               onToggle={() => onToggle("markAsRead")}
             />
             {typeof onOpenProgress === 'function' ? (
-              <SettingsNavRow icon="chart" label="See your progress" desc="In the Yours tab" find="progress totals streaks statistics stats days in a row library yours" onClick={onOpenProgress} />
+              <SettingsNavRow icon="chart" label="See your progress" find="tab progress totals streaks statistics stats days in a row library yours" onClick={onOpenProgress} />
             ) : null}
           </div>
           {settings.markAsRead && !searching && (
@@ -2092,7 +2039,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 <AboutRootRow onAbout={onAbout} />
               ) : null}
             </div>
-            <p className="ws1-foot">{deviceCopy("Changes save on this phone.")}</p>
           </section>
         )}
 

@@ -5751,7 +5751,6 @@
     .vot-large-text .settings-group-head.ui-row:has(> .ws1-tag) > .ui-row-text { grid-column: 2; grid-row: 1; }
     .vot-large-text .settings-group-head.ui-row:has(> .ws1-tag) > .ws1-tag { grid-column: 2; grid-row: 2; justify-self: start; }
     .vot-large-text .settings-group-head.ui-row:has(> .ws1-tag) > .ui-row-chev { grid-column: 3; grid-row: 1 / span 2; }
-    .ws1-foot { margin:var(--sp-5) 0 0; text-align:center; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
     .ws1-settings .settings-section.is-screen { margin:0; }
     .ws1-settings .settings-section.is-screen > .settings-group-body { margin:0; }
     .ws1-settings .settings-group-body > .ui-label:first-child { margin-top:var(--sp-2); }
@@ -5795,7 +5794,8 @@
     .ws2-nav .settings-row-text { flex:1; min-width:0; }
     .ws2-nav .settings-row-value { white-space:nowrap; }
     .vot-large-text .ws2-nav .settings-row-value { flex:1 1 calc(100% - 44px); min-width:0; text-align:left; white-space:normal; }   /* "16 lines a minute": on its own line, its arrow beside it, as the choices above */
-    .ws1-settings .settings-select-trigger { flex:none; max-width:52%; min-height:var(--tap); padding:0 0 0 var(--sp-2); border:0; border-radius:0; background:none; box-shadow:none; color:var(--text-1); text-align:right; }
+    /* A row with no line under its name is as high as a switch's row: the 44 px of the button reach into the padding. */
+    .ws1-settings .settings-select-trigger { flex:none; max-width:52%; min-height:var(--tap); margin:calc(-1 * var(--sp-2)) 0; padding:0 0 0 var(--sp-2); border:0; border-radius:0; background:none; box-shadow:none; color:var(--text-1); text-align:right; }
     .select-sheet-option.has-lead { position:relative; padding-left:calc(var(--icon-chip) + var(--sp-4) + var(--sp-3)); }
     .select-sheet-option.has-lead .ws2-opt-lead { position:absolute; left:var(--sp-4); top:50%; margin:0; transform:translateY(-50%); }
     /* the − and + at a slider's ends */
@@ -5842,8 +5842,6 @@
     .ws3-backup-label, .ws3-prog-genre { color: var(--label); font-family:var(--font-ui); font-size:var(--ts-label); font-weight:500; line-height:var(--lh-label); letter-spacing:var(--track-label); text-transform:uppercase; }
     .ws3-backup-title { margin:var(--sp-1) 0 0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); line-height:var(--lh-headline); font-weight:500; }
     .ws3-backup-line { margin:var(--sp-2) 0 var(--sp-4); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
-    /* intuit-fix #28: the where-it-goes line sits under the button, the card's last thing */
-    .ws3-backup-line.ws3-backup-where { margin:var(--sp-3) 0 0; }
     .ws3-backup-second { margin-top:var(--sp-2); }
     /* "Restore from a backup" is wider than a 320 px card at 165%: it takes a second line. */
     :is(.ws3-backup, .move-step-text) > .ui-btn { max-width:100%; padding:6px 12px; white-space:normal; }
@@ -5872,8 +5870,6 @@
     .ws3-meter-used { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-sheet); font-weight:500; }
     .ws3-meter-used.is-text { font-family:var(--font-ui); font-size:var(--ts-value); font-weight:400; }
     .ws3-meter-of { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
-    .ws3-meter .settings-row-desc { display:block; margin-top:var(--sp-3); }
-    .vot-large-text .ws3-meter .settings-row-desc { padding:0; }
     /* FIXC: centred, but over the keyboard (the APK writes it into --inset-bottom): the flat padding dropped the
        overlay's lift and left "Type DELETE" and Delete behind it. */
     .note-sheet-overlay.ws3-dialog-overlay { align-items:center; justify-content:center; padding:var(--gutter) var(--gutter) max(var(--gutter), var(--keyboard-height, 0px), var(--inset-bottom, 0px)); }
@@ -5972,7 +5968,6 @@
     .ws3-days-more { margin-top:var(--sp-2); }
     .ws3-item-acts { display:flex; flex-wrap:wrap; gap:var(--sp-2); margin-top:var(--sp-2); }
     .ws3-clear-all { margin-top:var(--sp-4); }
-    .ws3-foot { margin:var(--sp-3) 0 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); text-align:center; }
     .ws3-about { padding:var(--sp-2) var(--gutter) var(--sp-8); }
     .ws3-about-lead { margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-sheet); font-style:italic; line-height:var(--lh-headline); }
     .ws3-about-line { margin:var(--sp-3) 0 var(--sp-4); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
@@ -6498,7 +6493,7 @@
     .vot-large-text .jrn-grow-title { font-size: min(var(--ts-display), 17vw); }   /* and the journal's "(option / al)" */
     .vot-large-text .settings-row-head { padding-left: var(--card-pad); padding-right: var(--card-pad); }
     .vot-large-text .settings-select-trigger { max-width: 100%; flex: 1 1 100%; justify-content: space-between; text-align: left; }
-    .vot-large-text .ws1-settings .settings-select-trigger { padding-left: 0; }   /* under the name, in line with it */
+    .vot-large-text .ws1-settings .settings-select-trigger { margin: 0; padding-left: 0; }   /* under the name, in line with it */
     .vot-large-text .settings-select-trigger.is-bare { flex: none; }   /* only its arrow (the value is the line under the name): it stays at the name's right */
     .vot-large-text .settings-select-trigger .settings-row-value { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; overflow: visible; }
     .vot-large-text .txtsize-controls { flex-wrap: wrap; padding: 0 12px; }

@@ -572,9 +572,10 @@ export function createBackupFlow(ctx) {
         // any moment, so this scales to whatever the device can store.
         await writeContainer(built.manifest, built.mediaEntries, sink.write);
         await sink.close();
-        const done = _finishV3Export(built);
+        const down = /** @type {any} */ (sink).kind === 'download';   // no picker asked him where, so the toast says it
+        const done = _finishV3Export(built, down ? 'Backup saved in Downloads' : undefined);
         // lw-data-18: a browser download's close() only starts it; nobody here learns whether it finished.
-        return done === true && /** @type {any} */ (sink).kind === 'download' ? 'download' : done;
+        return done === true && down ? 'download' : done;
       } catch (e) {
         hideToast(_TOAST_ID);
         backupWarn('export write failed', e);

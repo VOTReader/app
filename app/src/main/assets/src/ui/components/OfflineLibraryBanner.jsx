@@ -57,11 +57,11 @@ const TRY = deviceCopy('Check your connection and the free space on this phone.'
  * @param {string} phase @returns {string}
  */
 export function offlineLibraryWords(phase) {
-  if (phase === 'complete' || phase === 'fixed') return 'Ready. Everything there is to read opens offline.';
-  if (phase === 'filling' || phase === 'retrying') return deviceCopy('Being saved on this phone now. Leave the app open a little longer.');
-  if (phase === 'incomplete' || phase === 'still' || phase === 'dismissed') return deviceCopy('Not all of it is saved on this phone yet.');
-  // intuit-fix #6: the worker has not answered yet (still saving on a first visit, or none here): say why and what follows
-  return deviceCopy('Not checked yet. While it is online, the app saves everything there is to read on this phone.');
+  if (phase === 'complete' || phase === 'fixed') return '';   // the Ready pill says it
+  if (phase === 'filling' || phase === 'retrying') return 'Being saved now. Leave the app open a little longer.';
+  if (phase === 'incomplete' || phase === 'still' || phase === 'dismissed') return 'Not all of it is saved yet.';
+  // intuit-fix #6: the worker has not answered yet (still saving on a first visit, or none here): say what follows
+  return 'Saves by itself while you are online.';
 }
 
 /** The Settings line, with Retry while files are missing. */
@@ -70,9 +70,10 @@ export function OfflineLibraryStatus() {
   React.useEffect(() => { OfflineLibrary.start(); }, []);
   const { phase } = OfflineLibrary.getState();
   const retry = phase === 'incomplete' || phase === 'still' || phase === 'dismissed';
-  return (
+  const words = offlineLibraryWords(phase);
+  return !words ? null : (
     <span className="offline-library-status">
-      {phase === 'complete' || phase === 'fixed' ? 'Everything there is to read opens offline.' : offlineLibraryWords(phase)}
+      {words}
       {retry ? <>{' '}<button type="button" className="settings-clear-btn" onClick={() => { OfflineLibrary.retry(); }}>Try again</button></> : null}
     </span>
   );

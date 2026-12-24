@@ -24,7 +24,7 @@ describe('one voice list', () => {
     expect(voiceOptions().map((o) => o.label)).toEqual(READERS);
     expect(voiceOptions({ readers: ['T', 'B'] }).map((o) => o.label)).toEqual(['Read by Benjamin', 'Read by Timothy']);
     expect(voiceOptions().find((o) => o.id === 'V').desc).toBe('A computer voice');
-    expect(voiceOptions().find((o) => o.id === 'B').desc).toBe('A recorded reading');
+    expect(voiceOptions().find((o) => o.id === 'B').desc).toBeUndefined();   // a person's: the name says it
   });
 
   it('the Letter voice doors lead with Automatic; the download doors with Your Letter voice; the readers are the same rows', () => {

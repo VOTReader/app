@@ -3,6 +3,8 @@
 What VOTReader itself says: labels, questions, errors, empty pages. The Letters and Scripture are never touched. Settled in the
 wording round of 2026-12-22; a new string keeps to this list. A string can be pinned by a test far from its file: search `src/**/*.test.*`
 and `tools/` for the old words before changing one.
+The app says little of itself (Corbin, 2026-12-23: "only tight explanations"). A name says what a thing does. A line stands under it only where a reader would
+otherwise be wrong or miss something, and it is one short line; a poor name is mended, not explained. A warning before something is lost stays whole.
 Voice: plain, short, warm without chatter. Sentence case. Curly quotes ’ “ ”, one … character. No "please", no "sorry", no exclamation marks.
 American spelling, "A, B and C". A sentence ends with a period; a button, label or two-word toast does not.
 "Couldn’t", never "Could not", "Failed", "Unable", "Error:". An error says what happened, then what to do. An empty page says how to fill it.
