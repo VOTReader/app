@@ -1,8 +1,14 @@
 // @ts-check
 /* annotation-undo — a 5 s Undo after a mark or a link is removed (ideas audit A06.6, U06.2).
    The stores are bundle-d window globals, read at call time. */
-import { showToast, showUndoToast } from './toast.js';
+import { showToast, showUndoToast, hideToast } from './toast.js';
 import { countMarks } from './mark-kinds.js';
+
+/** The two lines with an Undo about a mark: one was made, one was taken off. */
+const MARK_TOASTS = ['vot-toast-mark-added', 'vot-toast-mark-removed'];
+
+/** Other words are chosen now. */
+export function hideMarkToasts() { MARK_TOASTS.forEach((id) => hideToast(id)); }
 
 /** @returns {any} */
 const _ann = () => /** @type {any} */ (globalThis).AnnotationStore;
@@ -35,7 +41,7 @@ export function restoreGroups(snaps) {
 /** "Highlight removed · Undo". @param {ReturnType<typeof snapshotGroups>} snaps @param {string} [text] */
 export function offerUndoRemoved(snaps, text) {
   if (!snaps.some((s) => s.segs.length || s.note)) return;
-  showUndoToast('vot-toast-mark-removed', text || 'Highlight removed', () => restoreGroups(snaps));
+  showUndoToast(MARK_TOASTS[1], text || 'Highlight removed', () => restoreGroups(snaps));
 }
 
 /**
@@ -67,7 +73,7 @@ export function deleteNoteWithUndo(groupId, keep) {
     const legacy = segs.some((s) => s.ann && s.ann.kind === 'note');
     if (legacy && ann && typeof ann.convertGroup === 'function') ann.convertGroup(groupId, 'highlight');
     if (notes && typeof notes.remove === 'function') notes.remove(groupId);
-    showUndoToast('vot-toast-mark-removed', 'Note deleted', () => {
+    showUndoToast(MARK_TOASTS[1], 'Note deleted', () => {
       // the segments as they were (a converted kind back too), then the note
       if (legacy && ann) { ann.removeGroup(groupId); restoreGroups(snaps); return; }
       if (snaps[0].note && notes && typeof notes.restore === 'function') notes.restore(groupId, snaps[0].note);
@@ -85,7 +91,7 @@ export function deleteNoteWithUndo(groupId, keep) {
 export function offerUndoAdded(groupId, text) {
   const ann = _ann();
   const first = !!ann && typeof ann.all === 'function' && countMarks(ann.all()) === 1;
-  showUndoToast('vot-toast-mark-added', (text || 'Highlighted') + (first ? '. In Yours, under Highlights.' : ''), () => _ann().removeGroup(groupId));
+  showUndoToast(MARK_TOASTS[0], (text || 'Highlighted') + (first ? '. In Yours, under Highlights.' : ''), () => _ann().removeGroup(groupId));
 }
 
 /** A new note is saved, and where it is found again: its sheet closes, and in the text only a small sign is left. */

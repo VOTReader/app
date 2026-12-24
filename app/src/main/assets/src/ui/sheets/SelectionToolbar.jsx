@@ -43,7 +43,7 @@ function selectionPlace(info) {
 }
 // A mark records its words in the form applyDOMHighlights looks for them in (v05-02): one reading of the block for both.
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
-import { snapshotGroups, offerUndoRemoved, offerUndoAdded } from '../../utils/annotation-undo.js';
+import { snapshotGroups, offerUndoRemoved, offerUndoAdded, hideMarkToasts } from '../../utils/annotation-undo.js';
 import { byHand } from '../../utils/device-word.js';
 
 /** Does the page show this verse in Hebrew or Greek? Its own lang says so: the Study Bible's Matthew, and a verse whose
@@ -414,6 +414,10 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     ro.observe(el);
     return () => { ro.disconnect(); document.body.style.removeProperty('--sel-sheet-h'); };
   });
+  // "Highlighted · Undo" speaks of the words before these. It would stand right above this sheet, which is where the words
+  // just chosen are, with their handles (seen on a phone, 12-23): it goes when the next words are chosen.
+  const chosen = !!selInfo;
+  React.useEffect(() => { if (chosen) hideMarkToasts(); }, [chosen]);
   const suppressRef = React.useRef(false);
   // What a tap chose (verse-tap.js): its verse, its words, and when. While that sheet is up a tap on another verse moves it there, and
   // the page scrolls under the sheet. Any other selection ends it (computeAndShow). `back`: the page's place before it

@@ -1,6 +1,6 @@
 // A06.6 / U06.2 (ideas audit n85, n343): a removed mark or link comes back with Undo; a new mark comes off with it.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { snapshotGroups, restoreGroups, offerUndoRemoved, offerUndoAdded, removeBookmarkWithUndo, removeLinkWithUndo } from './annotation-undo.js';
+import { snapshotGroups, restoreGroups, offerUndoRemoved, offerUndoAdded, hideMarkToasts, removeBookmarkWithUndo, removeLinkWithUndo } from './annotation-undo.js';
 import { _resetToasts } from './toast.js';
 
 const G = /** @type {any} */ (globalThis);
@@ -41,6 +41,14 @@ describe('annotation undo', () => {
     expect(document.getElementById('vot-toast-mark-added').textContent).toBe('UnderlinedUndo');
     undo('vot-toast-mark-added').click();
     expect(G.AnnotationStore.removeGroup).toHaveBeenCalledWith('g');
+  });
+
+  it('goes when other words are chosen: it stood on them and on their handles', () => {
+    offerUndoAdded('g', 'Highlighted');
+    const said = document.getElementById('vot-toast-mark-added');
+    expect(said.classList.contains('show')).toBe(true);
+    hideMarkToasts();
+    expect(said.classList.contains('show')).toBe(false);
   });
 
   it('the first mark ever says where they are found; the next ones do not say it again', () => {
