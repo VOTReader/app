@@ -5765,7 +5765,7 @@
     .ws3-dialog-title { margin:0 0 var(--sp-3); color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-sheet); font-weight:500; }
     .ws3-dialog-text, .ws3-sheet-text { margin:0 0 var(--sp-4); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     /* ORDER-merge: the restore sheet's two answers, each a full-width button over its one line (gold Merge first). */
-    .ws3-restore-choice { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+    .ws3-restore-choice { display: flex; flex-direction: column; gap: 14px; margin: 14px 0 var(--sp-5); }
     .ws3-restore-option { display: flex; flex-direction: column; gap: 6px; }
     .ws3-restore-line { margin: 0; color: var(--text-2); font-size: var(--ts-meta); line-height: 1.45; text-wrap: pretty; }
     .ws3-restore-choice > .ui-btn, .ws3-restore-option > .ui-btn { white-space: normal; text-align: center; }

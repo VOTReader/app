@@ -1378,6 +1378,25 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     expect(applySpy.mock.calls[0][1].merge).toEqual({ keepMediaIds: [] });
   });
 
+  /* break2 12-24: ten rows of counts filled a phone, and the answers under them were out of sight with nothing to say so. */
+  it('the answers stand right under the question; the counts follow them', async () => {
+    const { summarizeBackupManifest, describeBackupKinds } = await import('../../utils/backup-verify.js');
+    setupImport({
+      summarizeBackupManifest, describeBackupKinds,
+      IDBAdapter: { get: async (/** @type {string} */ k) => (k === 'vot-notes' ? { a: { groupId: 'a', text: 'mine' } } : undefined) },
+      JournalMediaStore: { allIds: async () => ['m1'] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
+    await findImportSheet();
+    const counts = document.querySelector('.ws3-restore .ws3-counts');
+    expect(counts).toBeTruthy();
+    for (const name of ['Add what is missing', 'Replace', 'Cancel']) {
+      expect(screen.getByRole('button', { name }).compareDocumentPosition(counts) & Node.DOCUMENT_POSITION_FOLLOWING, name).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));   // asked again: what it holds, then the pinned answer
+    expect(document.querySelector('.ws3-restore .ws3-counts').compareDocumentPosition(screen.getByText('Replace what is here')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   /* 2026-12-22: on a new phone "Add what is missing" was the gold answer, and it leaves the settings, the theme and the
      open tabs as the phone has them. With nothing of the reader's here there is nothing to weigh: one Restore, all of it. */
   it('a phone with nothing on it gets one answer, and it is the whole backup', async () => {

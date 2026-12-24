@@ -1910,21 +1910,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           {/* On a phone with nothing of the reader's there is nothing to choose: the whole backup, his settings and open tabs
               too, which "Add what is missing" leaves as the phone has them (backup-merge.js rule 9). */}
           {restoreWhole ? <p className="ws3-sheet-text">Your settings and open tabs come too. When it is done you can still undo it.{/** @type {any} */ (importConfirm).space || ''}</p> : null}
-          {importConfirm && importConfirm.summary ? (
-            <>
-              <BackupCounts s={importConfirm.summary} here={restoreWhole ? null : importConfirm.here || null} />
-              <RestoreSkipNote s={importConfirm.summary} here={importConfirm.here || null} />
-              <RestoreNewerNote s={importConfirm.summary} />
-              {importStep === 'replace' ? (
-                <>
-                  <RestoreAlsoNote s={importConfirm.summary} />
-                  <p className="ws3-sheet-text">What the backup holds <strong>takes the place</strong> of what you have here. Anything it does not hold stays as it is.{importConfirm.space || ''} When it is done you can still undo it.</p>
-                </>
-              ) : null}
-            </>
-          ) : importConfirm && importStep === 'replace' ? <p className="ws3-sheet-text">{importConfirm.message}</p> : null}
+          {/* The answers first: ten rows of counts fill a phone, and under them the answers were out of sight. */}
           {importConfirm && importStep === 'choose' && !restoreWhole ? (
             <div className="ws3-restore-choice">
+              {importConfirm.summary ? <><RestoreSkipNote s={importConfirm.summary} here={importConfirm.here || null} /><RestoreNewerNote s={importConfirm.summary} /></> : null}
               <div className="ws3-restore-option">
                 <UiButton kind="primary" wide onClick={() => _settleImportConfirm('merge')}>Add what is missing</UiButton>
                 <p className="ws3-restore-line">{deviceCopy("Nothing on this phone is removed, and its settings stay as they are. You can undo it.")}</p>
@@ -1938,6 +1927,18 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               <UiButton kind="text" wide onClick={() => _settleImportConfirm(false)}>Cancel</UiButton>
             </div>
           ) : null}
+          {importConfirm && importConfirm.summary ? (
+            <>
+              <BackupCounts s={importConfirm.summary} here={restoreWhole ? null : importConfirm.here || null} />
+              {importStep === 'choose' && !restoreWhole ? null : <><RestoreSkipNote s={importConfirm.summary} here={importConfirm.here || null} /><RestoreNewerNote s={importConfirm.summary} /></>}
+              {importStep === 'replace' ? (
+                <>
+                  <RestoreAlsoNote s={importConfirm.summary} />
+                  <p className="ws3-sheet-text">What the backup holds <strong>takes the place</strong> of what you have here. Anything it does not hold stays as it is.{importConfirm.space || ''} When it is done you can still undo it.</p>
+                </>
+              ) : null}
+            </>
+          ) : importConfirm && importStep === 'replace' ? <p className="ws3-sheet-text">{importConfirm.message}</p> : null}
         </ActionSheet>
         {/* WS3 settings (st-verify): a check ends in a verdict, the counts, then Restore it. #11: a sheet you look at, so
             its x closes it (no Done), and Restore it sits in its own row, not a .ui-sheet-foot (that foot hides the x). */}
