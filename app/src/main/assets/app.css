@@ -894,7 +894,9 @@
       button:focus-visible, a:focus-visible, [role="button"]:focus-visible,
       [role="tab"]:focus-visible, [role="switch"]:focus-visible,
       [role="radio"]:focus-visible, [role="slider"]:focus-visible,
-      [role="combobox"]:focus-visible, [role="dialog"] [tabindex="-1"]:focus-visible, h1[tabindex="-1"]:not([data-turned]):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+      [role="combobox"]:focus-visible, [role="dialog"] [tabindex="-1"]:focus-visible, h1[tabindex="-1"]:not([data-turned]):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+      /* The ring's rounding, for what has no corners of its own: at no weight, or a focused pill turned square. */
+      :where(button, a, [role], [tabindex="-1"]):where(:focus-visible) { border-radius: 4px; }
       /* After a tap no ring at all, whatever the browser thinks: Safari 16 drew one round the title of every page opened by a
          tap (hooks/use-route-focus.js, onInput). A field keeps its own; the next key brings the rings back.
          Solid: round a verse, which has the browser's own ring (auto), Chrome draws a white line whatever the colour. */
