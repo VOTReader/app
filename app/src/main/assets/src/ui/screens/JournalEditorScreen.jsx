@@ -209,6 +209,22 @@ function _jrnDragTrace(msg) {
   } catch (_e) { /* ignore */ }
 }
 
+/** Brings the caret's line into sight: setting a selection shows nothing by itself, and a paragraph can be longer than the
+ *  screen. The words before the caret, in a box like the field's own, say how far down it stands. @param {any} field @param {number} at */
+function _showCaret(field, at) {
+  var grow = field.parentNode, column = field.closest('.screen-scroll');
+  if (!column) return;
+  var upTo = grow.cloneNode(false);
+  upTo.classList.remove('is-drawn');
+  upTo.style.cssText = 'position:absolute;visibility:hidden;margin:0;width:' + field.clientWidth + 'px';
+  upTo.dataset.rep = field.value.slice(0, at);
+  grow.appendChild(upTo);
+  var low = field.getBoundingClientRect().top + upTo.offsetHeight, box = column.getBoundingClientRect();
+  upTo.remove();
+  var line = parseFloat(getComputedStyle(field).lineHeight) || 0, bar = parseFloat(getComputedStyle(column).scrollPaddingBottom) || 0;
+  column.scrollTop += Math.max(low - box.bottom + bar, Math.min(0, low - line - box.top - 8));
+}
+
 /** A part that carries marks, while nobody writes in it: its words as they are read, not "**grace** {{ref:John 1:16}}". A tap
  *  puts the caret at that word, and the part shows its text with the signs. A screen reader has the field itself. */
 function DrawnWords({ text }) {
@@ -1175,7 +1191,7 @@ export function JournalEditorScreen(props) {
     if (pf.look) { if (part && part.scrollIntoView) part.scrollIntoView({ block: 'nearest' }); return; }
     var el = part && part.querySelector('textarea');
     if (el) {
-      try { el.focus(); el.setSelectionRange(pf.caret || 0, pf.end != null ? pf.end : (pf.caret || 0)); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
+      try { el.focus(); el.setSelectionRange(pf.caret || 0, pf.end != null ? pf.end : (pf.caret || 0)); _showCaret(el, pf.caret || 0); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
     }
   });
 
@@ -1734,9 +1750,10 @@ export function JournalEditorScreen(props) {
   // drag's rect capture never reads a dead node. Ref callbacks repopulate.
   blockRefs.current.length = blocks.length;
 
-  // Pressing one leaves the caret (and a phone's keyboard) where it is.
+  // Pressing one leaves the caret (and a phone's keyboard) where it is, one with no step left too: a button that is
+  // `disabled` hears no press, and the tap past the last step put the keyboard away.
   function stepButton(label, icon, on, dir) {
-    return <button type="button" className="bar-action" disabled={steps.indexOf(on) < 0} title={label} aria-label={label}
+    return <button type="button" className="bar-action" aria-disabled={steps.indexOf(on) < 0} title={label} aria-label={label}
       onMouseDown={function(e) { e.preventDefault(); }} onClick={function() { step(dir); }}><UiIcon name={icon} /></button>;
   }
 

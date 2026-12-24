@@ -403,16 +403,42 @@ describe('JournalEditorScreen: Undo and Redo', () => {
     fireEvent.change(ta, { target: { value: 'x' } });
     flushTimers(2000);
     expect(JournalStore.get(entry.id).blocks[0].text).toBe('x');
-    expect(document.querySelector('button[aria-label="Redo"]').disabled).toBe(true);
+    expect(document.querySelector('button[aria-label="Redo"]').getAttribute('aria-disabled')).toBe('true');
     press('Undo');
     expect(words()).toEqual(['a prayer of a week']);
     expect(document.activeElement).toBe(ta);
     expect(ta.selectionStart).toBe(18);
-    expect(document.querySelector('button[aria-label="Undo"]').disabled).toBe(true);
+    expect(document.querySelector('button[aria-label="Undo"]').getAttribute('aria-disabled')).toBe('true');
     flushTimers(2000);
     expect(JournalStore.get(entry.id).blocks[0].text).toBe('a prayer of a week');
     press('Redo');
     expect(words()).toEqual(['x']);
+  });
+
+  it('a press past the last step leaves the keyboard and the caret alone', () => {
+    openEntry([JournalHelpers.newBlock('p', { text: 'one' })]);
+    const ta = document.querySelector('.jrn-block-textarea');
+    act(() => { ta.focus(); });
+    fireEvent.change(ta, { target: { value: 'one more' } });
+    const redo = document.querySelector('button[aria-label="Redo"]');
+    expect(fireEvent.mouseDown(redo), 'heard, and kept from taking the focus').toBe(false);
+    fireEvent.click(redo);
+    expect(words()).toEqual(['one more']);
+    expect(document.activeElement).toBe(ta);
+  });
+
+  it('a step in a paragraph longer than the screen is brought into sight', () => {
+    openEntry([JournalHelpers.newBlock('p', { text: 'one' })]);
+    const ta = document.querySelector('.jrn-block-textarea'), column = ta.closest('.screen-scroll') || document.querySelector('.jrn-editor').parentNode;
+    column.classList.add('screen-scroll');
+    act(() => { ta.focus(); });
+    fireEvent.change(ta, { target: { value: 'one more' } });
+    ta.getBoundingClientRect = () => ({ top: -900, bottom: 2000 });
+    column.getBoundingClientRect = () => ({ top: 56, bottom: 500 });
+    column.scrollTop = 1000;
+    press('Undo');
+    expect(column.scrollTop, 'the line at -900 comes under the bar').toBe(1000 - 900 - 56 - 8);
+    expect(document.querySelectorAll('.jrn-grow').length, 'the box it was measured in is gone').toBe(document.querySelectorAll('.jrn-grow textarea').length);
   });
 
   it('Ctrl+Z and Ctrl+Shift+Z do the same, across parts and the title', () => {
@@ -447,7 +473,7 @@ describe('JournalEditorScreen: Undo and Redo', () => {
     const entry = openEntry([img, JournalHelpers.newBlock('p', { text: 'keep' })]);
     deleteFirstBlock();
     act(() => { document.querySelector('#vot-toast-undo-journal .vot-undo-btn').click(); });
-    expect(document.querySelector('button[aria-label="Undo"]').disabled).toBe(true);
+    expect(document.querySelector('button[aria-label="Undo"]').getAttribute('aria-disabled')).toBe('true');
     deleteFirstBlock();
     flushTimers(60000);
     press('Undo');
