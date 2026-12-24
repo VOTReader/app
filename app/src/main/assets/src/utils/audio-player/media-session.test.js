@@ -632,8 +632,8 @@ describe('audio-player media-session', () => {
 
   describe('card lines', () => {
     describe('_cardArtist', () => {
-      it('a song names the shelf and the version', () => {
-        expect(M._cardArtist(songTrack(songId(1), { partLabel: 'Take 3' }))).toBe('Songs of the Letters · Take 3');
+      it('a song names its version and songwriter, the shelf where it has neither', () => {
+        expect(M._cardArtist(songTrack(songId(1), { partLabel: 'Take 3' }))).toBe('Take 3');
         expect(M._cardArtist(songTrack(songId(1)))).toBe('Songs of the Letters');
       });
 
@@ -785,7 +785,7 @@ describe('audio-player media-session', () => {
       playingState(track);
       expect(M._nativeMeta(track.url)).toEqual({
         title: 'Song ' + id,
-        artist: 'Songs of the Letters · Take 3',
+        artist: 'Take 3',
         album: '',
         art: 'https://thumb.example/song.webp',
         kind: 'song',

@@ -270,9 +270,9 @@ export function _clearMediaSession() {
 export function _cardArtist(track) {
   // Silence on a lock screen or a car's display has to say why (wait.js).
   if (_state.waiting && _state.queue[_state.qi] === track) return 'Waiting for a connection';
-  // A song's line names the shelf and the VERSION (the version label rides
-  // partLabel), because eleven takes of one song share its title.
-  if (_isSong(track)) return 'Songs of the Letters' + (track.partLabel ? ' · ' + track.partLabel : '');
+  // A song's line is its VERSION and songwriter (partLabel holds both), because eleven takes of one song share its
+  // title: a lock screen or a car cuts the line short, so the shelf's name does not go before them.
+  if (_isSong(track)) return track.partLabel || 'Songs of the Letters';
   const key = track && typeof track.key === 'string' ? track.key : '';
   const divider = key.indexOf(':');
   if (divider > 0 && _isBibleVol(key)) {
