@@ -44,7 +44,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const ann = (AnnotationStore.get(hlKey) || []).find(h => h.groupId === groupId);
   if (!ann) return null;
   const kind = ann.kind || 'highlight';
-  const kindLabel = kind === 'underline' ? 'underline' : kind === 'squiggle' ? 'squiggle' : 'highlight';
+  const kindLabel = kind === 'underline' ? 'underline' : kind === 'squiggle' ? 'wavy underline' : 'highlight';
   // Note-ness is a NoteStore entry, not the kind.
   const isNote = typeof NoteStore !== 'undefined' && !!NoteStore.get(groupId);
   const segs = AnnotationStore.getByGroup ? AnnotationStore.getByGroup(groupId) : [];

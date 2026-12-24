@@ -1296,13 +1296,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         {mode !== 'screen' && (
           <div className="settings-find">
             <label htmlFor="settings-find-input" className="ws1-sr-only">Find settings</label>
-            <div className={'ui-field ws1-find' + (searching ? ' is-on' : '')}>
+            <div className="ui-field">
               <UiIcon name="search" />
               <input ref={settingsFindRef} id="settings-find-input" type="search" placeholder="Find a setting" value={settingsQuery} onChange={(e) => changeSettingsQuery(e.target.value)} />
-              {settingsQuery && <button type="button" className="ws1-find-clear" aria-label="Clear the search" onClick={() => { changeSettingsQuery(''); settingsFindRef.current?.focus(); }}><UiIcon name="x" size="sm" /></button>}
+              {settingsQuery && <button type="button" className="lib-search-clear" aria-label="Clear search" onClick={() => { changeSettingsQuery(''); settingsFindRef.current?.focus(); }}><UiIcon name="x" size="sm" /></button>}
             </div>
             {searching && <p role="status" className={'ws1-find-status' + (foundCount ? ' ui-label' : '')}>{foundCount ? foundCount + (foundCount === 1 ? ' setting' : ' settings')
-              : elsewhere.length ? 'That is not in Settings. It is here:' : 'No settings found. Try another word, like font, voice or backup.'}</p>}
+              : elsewhere.length ? 'That is not in Settings. It is here:' : 'No settings match “' + settingsQuery.trim() + '”. Try another word, like font, voice or backup.'}</p>}
           </div>
         )}
 

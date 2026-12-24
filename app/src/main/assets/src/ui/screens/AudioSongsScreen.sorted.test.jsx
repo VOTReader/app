@@ -180,7 +180,7 @@ describe('Find', () => {
     expect(player.playSongs.mock.calls.at(-1)[0]).toMatchObject({ startId: idOf(1) });
     cleanup();
     renderScreen([{ k: 'hub', q: 'grass dry' }]);
-    expect(screen.getByText('No song with those words')).toBeTruthy();
+    expect(screen.getByText(/^No songs match “grass dry”/)).toBeTruthy();
   });
 
   it('a song of just that name comes first, and a songwriter leads to their page', () => {

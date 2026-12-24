@@ -73,7 +73,7 @@ describe('settings filter and lazy progress', () => {
     // The Also section offers the backup itself, and the big backup card stays out of the found rows (WS5, mock st-find).
     expect(screen.getByRole('button', { name: /^Back up now/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Back up now' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear the search' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(groupHeads()).toHaveLength(8);   // the root's eight group rows
     expect(groupHead('Appearance').getAttribute('aria-expanded')).toBeNull();
     expect(document.activeElement).toBe(screen.getByLabelText('Find settings'));
@@ -115,7 +115,7 @@ describe('settings filter and lazy progress', () => {
     expect(foundPlaces().filter((p) => p === 'Listening · Read-along')).toHaveLength(3);
     findSettings('nothing-matches-this');
     expect(foundPlaces()).toHaveLength(0);
-    expect(screen.getByRole('status').textContent).toContain('No settings found');
+    expect(screen.getByRole('status').textContent).toContain('No settings match');
   });
 
   it('offers to search the library for the typed words when the screen can', () => {

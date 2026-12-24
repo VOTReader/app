@@ -241,7 +241,7 @@ describe('HistoryScreen — search', () => {
     renderScreen(HISTORY);
     type('habakkuk');
     expect(cardTitles()).toEqual([]);
-    expect(document.querySelector('.history-search-count').textContent).toBe('Nothing matches');
+    expect(document.querySelector('.lib-none').textContent).toBe('No visits match “habakkuk”.');
     // The scroll-is-blank empty state belongs to an EMPTY history, not a
     // filtered one — the reader's trail is still there.
     expect(document.body.textContent).not.toContain('No history yet');

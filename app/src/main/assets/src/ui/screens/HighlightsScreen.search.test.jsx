@@ -120,7 +120,7 @@ describe('HighlightsScreen — filters', () => {
     fireEvent.click(chip('Wavy'));
     expect(chip('Wavy').getAttribute('aria-checked')).toBe('true');
     expect(chip('All').getAttribute('aria-checked')).toBe('false');
-    expect(document.querySelector('.hlx-none-text').textContent).toBe('Nothing matches squiggles.');
+    expect(document.querySelector('.lib-none > p').textContent).toBe('No wavy underlines.');
     fireEvent.click(chip('Yellow'));
     expect(chip('Yellow').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(chip('Yellow'));   // the chosen color again: any color
@@ -128,7 +128,7 @@ describe('HighlightsScreen — filters', () => {
     fireEvent.click(document.querySelector('.hlx-show-all'));
     expect(rows().length).toBe(2);
     fireEvent.change(box(), { target: { value: 'zzz' } });
-    expect(document.querySelector('.hlx-none-text').textContent).toBe('Nothing matches “zzz” in highlights.');
+    expect(document.querySelector('.lib-none > p').textContent).toBe('No highlights match “zzz”.');
   });
 
   it('with nothing marked: says how, with Start reading', () => {

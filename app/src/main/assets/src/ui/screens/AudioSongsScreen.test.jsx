@@ -166,8 +166,7 @@ describe('AudioSongsScreen -- the hub', () => {
     fireEvent.change(input, { target: { value: 'the letter' } });           // a letter's title
     expect(rowOf('The Letter')).toBeTruthy();
     fireEvent.change(input, { target: { value: 'zzzz' } });
-    expect(screen.getByRole('heading', { name: 'No song with those words' })).toBeTruthy();   // songs-modern: the empty state, a headline and its one line
-    expect(screen.getByText('Try a word from the letter.')).toBeTruthy();
+    expect(screen.getByText('No songs match “zzzz”. Try a word from the letter.')).toBeTruthy();   // said as every list says it (ListNone)
   });
 
   it('a row whose song is playing is marked current and says Pause, and a tap pauses rather than restarting', () => {

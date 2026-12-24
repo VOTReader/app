@@ -36,7 +36,7 @@ describe('the find box matches the start of a word (s23.3)', () => {
     expect(screen.getByRole('status').textContent).toBe(foundPlaces().length + ' settings');
     find('ackup');
     expect(foundPlaces()).toEqual([]);
-    expect(screen.getByRole('status').textContent).toContain('No settings found');
+    expect(screen.getByRole('status').textContent).toContain('No settings match');
   });
 
   it('says "Find a setting" in the empty box', () => {

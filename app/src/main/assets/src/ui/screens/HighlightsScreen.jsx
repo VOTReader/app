@@ -10,7 +10,7 @@ import { keyOrder } from '../../utils/made-place.js';
 import { dotLine } from '../../utils/dot-line.js';
 import { useCorporaVersion } from '../../hooks/use-store-version.js';
 import { foldLower } from '../../utils/fold-accents.js';
-import { Found, ListSearch, ListLine, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
+import { Found, ListSearch, ListLine, ListNone, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { Chip, EmptyState, Segmented, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 
@@ -171,15 +171,7 @@ export function HighlightsScreen(props) {
   }
 
   // s19.5: an empty filtered list names what filtered it and offers the way back.
-  var TYPE_WORDS = { highlight: 'highlighter marks', underline: 'underlines', squiggle: 'squiggles' };
-  function filterWords() {
-    var parts = [];
-    if (colorFilter) parts.push(colorFilter);
-    parts.push(typeFilter !== 'all' ? TYPE_WORDS[typeFilter] || typeFilter : 'highlights');
-    if (made.on) parts.push('in ' + made.shelves.find(function(s) { return s.id === made.on; }).label);
-    var words = parts.join(' ');
-    return query.trim() ? '“' + query.trim() + '” in ' + words : words;
-  }
+  var TYPE_WORDS = { highlight: 'highlighter marks', underline: 'underlines', squiggle: 'wavy underlines' };
   function showAll() { setView({ query: '', typeFilter: 'all', colorFilter: null, shelf: '' }); }
 
   var TYPES = [{ id: 'all', label: 'All' }, { id: 'highlight', label: 'Highlighter' }, { id: 'underline', label: 'Underline' }, { id: 'squiggle', label: 'Wavy' }];
@@ -220,10 +212,9 @@ export function HighlightsScreen(props) {
             <ListLine count={sorted.length} of={marks.length} noun="highlight" sort={view.sort} options={MADE_SORTS}
               onSort={function(id) { keepOrder('highlights', id); setView({ sort: id }); }} shelves={made.shelves} shelf={made.on} onShelf={function(id) { setView({ shelf: id }); }} />
             {sorted.length === 0 ? (
-              <div className="lib-none">
-                <p className="hlx-none-text">Nothing matches {filterWords()}.</p>
+              <ListNone noun={(colorFilter ? colorFilter + ' ' : '') + (TYPE_WORDS[typeFilter] || 'highlights')} typed={query} made={made}>
                 <UiButton kind="text" small className="hlx-show-all" onClick={showAll}>Show all</UiButton>
-              </div>
+              </ListNone>
             ) : (
               <MadeList name="highlights-index" items={made.items} keyOf={function(m) { return m.groupId; }}
                 list={function(rows) { return <div className="hlx-list ui-group">{rows}</div>; }}

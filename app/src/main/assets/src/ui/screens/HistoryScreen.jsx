@@ -9,7 +9,7 @@
 import { BarMenu } from '../components/RootNav.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
-import { ListSearch, monthOf, useListView } from '../components/LibraryList.jsx';
+import { ListNone, ListSearch, monthOf, useListView } from '../components/LibraryList.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
 import { entryReadRef, headingOf, historyEntryWords } from '../components/HistoryEntryCard.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -221,11 +221,10 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
         {history.length > 0 && (
           <ListSearch placeholder="Search history" value={query} onChange={(words) => setView({ query: words })} />
         )}
-        {history.length > 0 && q && (
+        {history.length > 0 && q && !matches.length ? <ListNone noun="visits" typed={query} /> : null}
+        {history.length > 0 && q && matches.length > 0 && (
           <div className="lib-qline history-search-count" aria-live="polite">
-            {matches.length === 0
-              ? 'Nothing matches'
-              : `${matches.length} ${matches.length === 1 ? 'visit' : 'visits'} match` + (capped ? ` \xB7 newest ${SEARCH_DRAW_CAP} shown` : '')}
+            {`${matches.length} ${matches.length === 1 ? 'visit' : 'visits'} match` + (capped ? ` \xB7 newest ${SEARCH_DRAW_CAP} shown` : '')}
           </div>
         )}
         {history.length === 0 ? (

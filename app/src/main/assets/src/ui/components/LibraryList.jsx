@@ -214,13 +214,15 @@ export function MadeList({ keyOf, row, ...rest }) {
   );
 }
 
-/** Nothing found: the words typed, the shelf looked on, and the way to look on all of them.
- * @param {{ noun: string, typed: string, made: { shelves: any[], on: string }, onEverywhere: () => void }} props */
-export function ListNone({ noun, typed, made, onEverywhere }) {
+/** Nothing found, said one way on every list: the words typed, the shelf looked on and the way to look on all of them, or what
+ * the list itself offers (children).
+ * @param {{ noun: string, typed: string, made?: { shelves: any[], on: string }, onEverywhere?: () => void, hint?: string, children?: any }} props */
+export function ListNone({ noun, typed, made = { shelves: [], on: '' }, onEverywhere, hint = '', children = null }) {
+  const words = typed.trim();
   return (
-    <div className="lib-none">
-      <p>No {noun}{made.on ? ' in ' + sortLabel(made.on, made.shelves) : ''} match “{typed.trim()}”.</p>
-      {made.on ? <UiButton kind="text" small onClick={onEverywhere}>Look everywhere</UiButton> : null}
+    <div className="lib-none" role="status">
+      <p>No {noun}{made.on ? ' in ' + sortLabel(made.on, made.shelves) : ''}{words ? ' match “' + words + '”' : ''}.{hint ? ' ' + hint : ''}</p>
+      {made.on && onEverywhere ? <UiButton kind="text" small onClick={onEverywhere}>Look everywhere</UiButton> : children}
     </div>
   );
 }

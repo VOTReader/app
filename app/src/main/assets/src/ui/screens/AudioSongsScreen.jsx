@@ -26,6 +26,7 @@ import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { EmptyState, LeadCard, ListGroup, ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
+import { ListNone, ListSearch } from '../components/LibraryList.jsx';
 import { SongFilesAction, SongFilesSheet, SongFilesAllRow, SongFilesAllSheet } from '../components/SongFilesParts.jsx';
 import { OWN_LETTER_COLS } from '../../data/scripture-resolution.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
@@ -807,13 +808,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
   const playOnly = (shuffle) => AudioPlayer.playSongs({ ids: only.map((s) => s.id), shuffle, label: 'The Lord’s Word only' });
 
   const find = (
-    <label className="ui-field songs-find">
-      <UiIcon name="search" />
-      <span className="sr-only">{style ? 'Find a song in ' + styleName : 'Find a song, a letter or a songwriter'}</span>
-      <input type="search" aria-label="Find a song" value={query} onChange={(event) => setQuery(event.target.value)}
-        placeholder={style ? 'Find a song in ' + styleName : 'Song, letter or songwriter'} enterKeyHint="search" />
-      {query ? <button type="button" className="songs-find-clear" onClick={() => setQuery('')} aria-label="Clear the song search"><UiIcon name="x" size="sm" /></button> : null}
-    </label>
+    <ListSearch label="Find a song" placeholder={style ? 'Find a song in ' + styleName : 'Song, letter or songwriter'} value={query} onChange={setQuery} />
   );
   // Your songs (songs-modern): one home for everything that is the listener's own. Liked joins Saved, Recently played
   // and Kept here (it was a shelf of its own among the flock's). Once any of them holds a song the block sits right
@@ -872,7 +867,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
               {sung.length ? <div className="ui-group songs-list">{results.slice(named.length).map(resultRow)}</div> : null}
             </>
           ) : (
-            <EmptyState icon="search" title="No song with those words" text="Try a word from the letter." />
+            <ListNone noun="songs" typed={query} hint="Try a word from the letter." />
           )}
         </section>
       ) : (

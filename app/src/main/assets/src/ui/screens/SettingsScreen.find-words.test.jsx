@@ -86,6 +86,6 @@ describe('Find a setting knows the words people type', () => {
     renderSettings({}, {}, { expandGroups: false });
     type('zebra');
     expect(also()).toEqual([]);
-    expect(screen.getByRole('status').textContent).toContain('No settings found');
+    expect(screen.getByRole('status').textContent).toContain('No settings match');
   });
 });

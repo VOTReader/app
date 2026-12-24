@@ -1800,9 +1800,6 @@
       .songs-outline-action { min-height: var(--btn-h); display: inline-flex; align-items: center; justify-content: center; gap: .6rem; padding: .5rem 1.2rem; border: 1px solid var(--btn-line); border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; cursor: pointer; }
       .songs-outline-action { background: none; color: var(--btn-text); }
       .songs-outline-action svg { width:22px; height:22px; flex:none; }
-      .songs-find input { flex:1; min-width:0; }
-      .songs-find input::-webkit-search-cancel-button { -webkit-appearance:none; appearance:none; display:none; }
-      .songs-find-clear { width:44px; height:44px; margin-right:-10px; flex:none; display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; border-radius:50%; background:transparent; color:var(--text-2); cursor:pointer; }
       .songs-section { margin-top:1.4rem; }
       /* W3d listen: a song row is a .ui-row (au-style). A list runs to 900 rows: those off screen skip layout and paint
          (n3-04, as PERF4's .letter-para); body.scroll-restoring lifts it. */
@@ -1829,7 +1826,6 @@
          gutters, row covers and lengths hidden (the title needs the width; the bar hides its type mark the same way,
          player brief 3a), a shelf's count under its title, the versions link free to wrap. At 300% the hub ran to 458-663 px on a 412 px screen. */
       .vot-large-text .songs-outline-action { padding-left:16px; padding-right:16px; letter-spacing:0; }
-      .vot-large-text .songs-find { padding-left:12px; }
       .vot-large-text .songs-row .song-cover, .vot-large-text .songs-row-len { display:none; }
       .vot-large-text .songs-row-copy strong { overflow-wrap:anywhere; }
       .songs-empty { margin:.5rem 0; color:var(--cream-dim); font-style:italic; }
@@ -1841,7 +1837,7 @@
       .songs-skeleton-row > span:last-child { flex:1; display:grid; gap:.45rem; }
       .songs-skeleton-row i { display:block; height:.8rem; border-radius:4px; background:var(--gold-faint); }
       .songs-skeleton-row i + i { width:55%; }
-      .songs-outline-action:focus-visible, .songs-find-clear:focus-visible, .songs-row-main:focus-visible, .song-play:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+      .songs-outline-action:focus-visible, .songs-row-main:focus-visible, .song-play:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
       @media (hover:hover) {.songs-outline-action:hover, .song-play:not(.is-playing):hover { background:var(--gold-faint); }.songs-row-main:hover .songs-row-copy strong { color:var(--gold-bright); } }
       @media (max-width:360px) { .songs-row-len { display:none; } }
       /* task-1720 (vot-eye later pass, 360): names that were cut wrap. A collection's name on Songs of the Letters wraps
@@ -3091,6 +3087,7 @@
     /* the search field: 48 high in a hairline, a gold glass, muted words; focused, a 1.5 px gold ring */
     .ui-field { display: flex; align-items: center; gap: var(--sp-3); width: 100%; height: var(--field-h); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-field); background: var(--surface-1); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-control); text-align: left; cursor: pointer; box-sizing: border-box; }
     .ui-field svg { flex: none; width: 22px; height: 22px; color: var(--accent); }
+    .ui-field button svg { width: 18px; height: 18px; color: inherit; }   /* the × that clears it is quieter than what it finds */
     .ui-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; outline: none; }
     .ui-field input::placeholder { color: var(--text-2); }
     .ui-field input::-webkit-search-cancel-button { display: none; }
@@ -3293,7 +3290,6 @@
     /* -- W3c listen: Recently played on the root, Saved, the Letter voice sheet (listen.html au-root, au-saved,
        au-saved0, au-voicepref, 2026-11-11) */
     .listen-recent-more { display: flex; width: fit-content; margin: var(--sp-3) auto 0; }
-    .listen-saved-find { margin-bottom: var(--sp-2); }
     .listen-saved-note, .select-sheet-note { margin: var(--sp-3) 4px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); }
     /* The Bible (au-bible): the Read-along / Listening only mark is a small outlined pill */
     .listen-edition .ui-row-mark { padding: 3px 9px; border-radius: var(--r-pill); background: var(--accent-soft); font-size: var(--ts-label); }
@@ -5077,9 +5073,7 @@
     .lib-screen { max-width: 45rem; margin: 0 auto; padding: var(--sp-1) var(--gutter) var(--sp-8); box-sizing: border-box; }
     .lib-seg { margin-bottom: var(--sp-3); }
     .lib-search { margin-bottom: 0; }
-    .lib-search input::-webkit-search-cancel-button { display: none; }
     .lib-search-clear { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-right: calc(-1 * var(--sp-3)); padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; }
-    .lib-search .lib-search-clear svg { width: 18px; height: 18px; color: inherit; }
     .lib-qline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-2); margin: 14px 2px var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .vot-large-text .lib-qline { row-gap: 6px; }
     /* the number always, what is counted where there is room for it (it wraps under the one line shown): the title says it too */
@@ -5607,12 +5601,7 @@
     .ws1-sr-only { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
     .ws1-settings.settings-screen { display:block; padding:var(--sp-2) var(--gutter) var(--sp-8); }
     .ws1-settings .settings-groups { max-width:40rem; }
-    .ws1-settings .settings-find { margin:0 0 var(--sp-4); }
-    .ws1-find.ui-field { border-radius:var(--r-pill); }
-    .ws1-find.ui-field.is-on { box-shadow:0 0 0 1.5px var(--accent); }
-    .ws1-find input { flex:1; min-width:0; border:0; background:none; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); outline:none; }
-    .ws1-find input::-webkit-search-cancel-button { display:none; }
-    .ws1-find-clear { display:grid; place-items:center; width:var(--tap); height:var(--tap); margin-right:calc(-1 * var(--sp-3)); border:0; background:none; color:var(--text-2); }
+    .ws1-settings .settings-find { margin:calc(-1 * var(--sp-1)) 0 var(--sp-4); }
     .ws1-find-status { margin:var(--sp-3) var(--sp-1); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     .ws1-find-status.ui-label { margin-bottom:0; color:var(--text-2); font-size:var(--ts-label); }
     .ws1-root-card { margin-bottom:var(--sp-6); }
@@ -8407,8 +8396,10 @@ body.autoscroll-on .ans-runhead{visibility:hidden}
 .ans-bar-field{position:relative;flex:1;min-width:0;margin:0 var(--sp-4) 0 4px}
 .ans-bar-field .ans-search-input{display:block;width:100%;height:var(--tap);padding:0 44px 0 16px;border: 1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-1);color:var(--text-1);font-family:var(--font-ui);font-size:var(--ts-control);outline:none;-webkit-appearance:none}
 .ans-bar-field .ans-search-btn{position:absolute;top:0;right:0;width:44px;height:var(--tap);padding:0;border:0;background:none;color:var(--text-2)}
+.ans-bar-field .ans-search-btn svg{width:18px;height:18px;color:inherit}
 nav:has(.ans-bar-field) .tabs-nav-btn{display:none}
 .ans-landing .ans-results .ans-sechead:first-child{margin-top:var(--sp-4)}
+.ans-landing .ans-empty{margin:var(--sp-4) 2px 0;color:var(--text-2);font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta)}
 .ans-landing .ans-empty+.ans-box{margin-top:var(--sp-4)}
 .ans-res{display:block;width:100%;padding:14px 16px;border: 1px solid var(--line); border-radius:var(--r-card);background:var(--surface-1);color:var(--text-1)}
 .ans-res+.ans-res{margin-top:10px}
@@ -8817,7 +8808,7 @@ body.light .install-ask-go { color: #fff; }
         .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-current="true"]) { background-color: var(--hover); }
       .ui-row:has(> .ui-row-main:hover), .hlx-row-wrap:has(> .hlx-row:hover), .dl-row-main:hover, :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
       :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn, .np-close, .np-star, .np-flat:not(.is-on),
-        .note-card-back, .note-card-x, .songs-find-clear, .lib-search-clear, .rd-field-clear, .ui-notice-x, .settings-step-btn, .audio-manager-round):hover:not(:disabled) { border-radius: 50%; background-color: var(--hover); color: var(--text-1); }
+        .note-card-back, .note-card-x, .lib-search-clear, .rd-field-clear, .ui-notice-x, .settings-step-btn, .audio-manager-round):hover:not(:disabled) { border-radius: 50%; background-color: var(--hover); color: var(--text-1); }
       :is(.note-row, .jrn-card, .ui-card.sty-next, .songs-sound, .songs-mine-tile, .songs-col-card, .search-screen .srch-cards > button.srch-card):hover { border-color: var(--btn-line); }
       .tab-tile-open:hover ~ .tab-tile-pic { box-shadow: 0 0 0 1px var(--btn-line); }
       .pl-check:hover > span, .ui-row-lead.is-play:hover { border-color: var(--accent); }

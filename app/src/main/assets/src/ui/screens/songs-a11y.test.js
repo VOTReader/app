@@ -17,8 +17,7 @@ const line = (s, needle) => s.split(/\r?\n/).find((l) => l.includes(needle)) || 
 describe('song screens: accessibility (n3-11)', () => {
   it('the Find box is a named search field and the count is announced', () => {
     const s = src('AudioSongsScreen.jsx');
-    const input = line(s, '<input type="search"');
-    expect(input).toMatch(/aria-label="Find a song"/);
+    expect(line(s, '<ListSearch')).toMatch(/label="Find a song"/);
     // The results count is the Songs label's aside, a polite live region (AudioSongsScreen.test renders it).
     expect(line(s, 'aside={songCountLabel(named.length)}')).toMatch(/asideLive/);
   });

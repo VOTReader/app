@@ -10,8 +10,8 @@
    audio tables are read as free globals at call time - one player, one shelf, one copy of each table. */
 
 import { ActionSheet } from '../components/SelectField.jsx';
+import { ListNone, ListSearch } from '../components/LibraryList.jsx';
 import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
-import { UiIcon } from '../components/UiIcon.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { queueMenuItems } from '../components/queue-menu.js';
 import { songClock, currentSongId } from '../components/SongParts.jsx';
@@ -141,12 +141,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
   return (
     <ScreenLayout utility={utility}>
       <div className="root-screen listen-saved">
-        <label className="ui-field listen-saved-find">
-          <UiIcon name="search" size="sm" />
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search what you saved"
-            aria-label="Search what you saved" />
-          {query ? <button type="button" className="ui-link" onClick={() => setQuery('')} aria-label="Clear the search">Clear</button> : null}
-        </label>
+        <ListSearch placeholder="Search what you saved" value={query} onChange={setQuery} />
 
         {/* Fix list 30: songs carry no saved time, so they cannot merge into the recordings' order; each kind is its own
             group, newest first, and with both the songs have their own heading. */}
@@ -171,7 +166,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
           {shownTracks.length ? null : songRows}
         </ListGroup>
         {shownTracks.length && shownSongs.length ? <ListGroup label="Songs" aside="Newest first">{songRows}</ListGroup> : null}
-        {!shown ? <p className="listen-saved-note">Nothing you saved matches “{query.trim()}”.</p> : null}
+        {!shown ? <ListNone noun="saved recordings or songs" typed={query} /> : null}
       </div>
       {menuTrack ? (
         <ActionSheet open onClose={() => setMenuFor(null)} title={trackName(menuTrack)} sub={trackMeta(menuTrack)}
