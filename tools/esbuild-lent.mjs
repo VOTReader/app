@@ -118,10 +118,34 @@ export const lent = () => ({
       const all = Object.entries(asked);
       return {
         loader: 'js',
-        contents: readFileSync(a.path, 'utf8')
+        contents: settle(readFileSync(a.path, 'utf8'))
           + all.map(([module, names], i) => 'import { ' + names.map((n) => n + ' as lent' + i + '_' + n).join(', ') + " } from '../" + module + "';\n").join('')
           + 'window.__lent = { ' + all.map(([, names], i) => names.map((n) => n + ': lent' + i + '_' + n).join(', ')).join(', ') + ' };\n',
       };
+    });
+  },
+});
+
+/** What every browser this app opens in has, and what `typeof` says of it (Chrome 108 and Safari 16.4 are the floor: CLAUDE.md, rule 6). */
+export const THERE = /** @type {Record<string, string>} */ ({
+  window: 'object', document: 'object', navigator: 'object', console: 'object', performance: 'object', crypto: 'object', CSS: 'object',
+  URL: 'function', Blob: 'function', Event: 'function', AbortController: 'function', ResizeObserver: 'function', MutationObserver: 'function',
+  IntersectionObserver: 'function', fetch: 'function', matchMedia: 'function', 'window.matchMedia': 'function', getComputedStyle: 'function',
+  requestAnimationFrame: 'function', cancelAnimationFrame: 'function',
+});
+const ASKED = new RegExp('\\btypeof (' + Object.keys(THERE).join('|').replaceAll('.', '\\.') + ") ([!=])== '(undefined|function|object)'", 'g');
+/** The source asks whether they are there because the tests run in Node, where some are not. In a page the answer is always the same, so the
+ *  build gives it, and what was only for the other answer goes (12-24: 9 KB of the two bundles). @param {string} code @returns {string} */
+export const settle = (code) => code.replace(ASKED, (_all, name, sign, kind) => String((THERE[name] === kind) === (sign === '=')));
+/** esbuild's plugin for it. Not for what came from outside (search/vendor), which gives the name `document` to something of its own; the app's
+ *  own files never do (esbuild-lent.test.js). @returns {import('esbuild').Plugin} */
+export const settled = () => ({
+  name: 'settled',
+  setup(build) {
+    build.onLoad({ filter: /[\\/]src[\\/].*\.jsx?$/ }, (a) => {
+      if (/[\\/]vendor[\\/]/.test(a.path)) return undefined;
+      const code = readFileSync(a.path, 'utf8'), said = settle(code);
+      return said === code ? undefined : { loader: a.path.endsWith('x') ? 'jsx' : 'js', contents: said };
     });
   },
 });
@@ -134,7 +158,7 @@ export const programs = () => ({
   name: 'programs',
   setup(build) {
     build.onLoad({ filter: PROGRAMS }, async (a) => {
-      const { code } = await build.esbuild.transform(readFileSync(a.path, 'utf8'), { legalComments: 'none', charset: 'utf8' });
+      const { code } = await build.esbuild.transform(settle(readFileSync(a.path, 'utf8')), { legalComments: 'none', charset: 'utf8' });
       return { loader: 'js', contents: code.replace(/\n[ \t]*\/\/[^\n`]*(?=\n)/g, '').replace(/[ \t]+\/\/[^\n`]*/g, '') };
     });
   },
@@ -149,7 +173,7 @@ const FLAGS = {
 
 /** @param {string[]} argv @returns {any} esbuild's options */
 export function optionsOf(argv) {
-  const o = /** @type {any} */ ({ entryPoints: [], inject: [], logLevel: 'info', plugins: [lent(), programs()] });
+  const o = /** @type {any} */ ({ entryPoints: [], inject: [], logLevel: 'info', plugins: [lent(), programs(), settled()] });
   for (const arg of argv) {
     const m = /^--([a-z-]+)(?:[=:](.+))?$/.exec(arg);
     if (!m) o.entryPoints.push(arg);
@@ -168,5 +192,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const done = await build({ ...o, metafile: !!meta });
     if (meta) writeFileSync(meta, JSON.stringify(done.metafile));
-  } catch { process.exitCode = 1; }   // esbuild has said why
+  } catch (e) {
+    if (!/** @type {any} */ (e).errors?.length) console.error(e);   // a fault of the source esbuild has said itself, one of a plugin it has not
+    process.exitCode = 1;
+  }
 }

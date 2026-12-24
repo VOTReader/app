@@ -1,11 +1,12 @@
 /* What bundle-b lends bundle-d (tools/esbuild-lent.mjs): the built bundles, one lending exactly what the other reads. That each lent module
    stands in bundle-b alone is held by tools/check-bundle-state.test.js. */
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as espree from 'espree';
 import { execFileSync } from './test-spawn.js'; // esbuild does not run in a page's environment
-import { LENT, optionsOf } from './esbuild-lent.mjs';
+import { LENT, THERE, optionsOf, settle } from './esbuild-lent.mjs';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets');
 const read = (/** @type {string} */ p) => readFileSync(resolve(ASSETS, p), 'utf8');
@@ -50,6 +51,44 @@ describe('modules bundle-d takes from bundle-b', () => {
       expect(program).not.toContain('//');
     }
     expect(read('dist/bundle-d.js')).not.toMatch(/\n[ \t]*\/\/ /);
+  });
+
+  it('what every browser has is no longer asked for, and nothing else is answered', () => {
+    expect(settle("typeof window !== 'undefined' && typeof document === 'undefined' || typeof fetch === 'function'")).toBe('true && false || true');
+    expect(settle("typeof ResizeObserver !== 'function' ? a : typeof window.matchMedia === 'function' ? b : c")).toBe('false ? a : true ? b : c');
+    for (const asked of ["typeof window.__openSongs === 'function'", "typeof navigator.share === 'function'", "typeof CSS.supports !== 'function'",
+      "typeof requestIdleCallback === 'function'", "typeof JournalStore !== 'undefined'", "typeof mywindow !== 'undefined'"]) expect(settle(asked)).toBe(asked);
+    for (const f of ['dist/bundle-b.js', 'dist/bundle-d.js']) expect([f, /typeof (?:window|document|navigator)[<>]"u"/.test(read(f))]).toEqual([f, false]);
+  });
+
+  it('no file it answers for gives one of those names to something of its own', () => {
+    const files = readdirSync(resolve(ASSETS, 'src'), { recursive: true }).map((f) => String(f).replace(/\\/g, '/'))
+      .filter((f) => /\.jsx?$/.test(f) && !/\.test\.|(?:^|\/)(?:vendor|__fixtures__)\//.test(f));
+    const own = /** @type {string[]} */ ([]); let answered = 0;
+    for (const f of files) {
+      const code = read('src/' + f);
+      if (settle(code) === code) continue;
+      answered++;
+      /** @param {any} n a pattern that binds names */
+      const bind = (n) => {
+        if (!n) return;
+        if (n.type === 'Identifier') { if (Object.hasOwn(THERE, n.name)) own.push(f + ': ' + n.name); }
+        else for (const x of [...(n.properties || []).map((/** @type {any} */ p) => p.value || p.argument), ...(n.elements || []), n.argument, n.left]) bind(x);
+      };
+      /** @param {any} n */
+      const walk = (n) => {
+        if (Array.isArray(n)) { n.forEach(walk); return; }
+        if (!n || typeof n !== 'object') return;
+        if (/Function/.test(n.type)) { bind(n.id); n.params.forEach(bind); }
+        if (n.type === 'VariableDeclarator' || n.type === 'ClassDeclaration') bind(n.id);
+        if (n.type === 'CatchClause') bind(n.param);
+        if (/^Import.*Specifier$/.test(n.type)) bind(n.local);
+        Object.values(n).forEach(walk);
+      };
+      walk(espree.parse(code, { ecmaVersion: 'latest', sourceType: 'module', ecmaFeatures: { jsx: true } }).body);
+    }
+    expect(own).toEqual([]);
+    expect(answered).toBeGreaterThan(50);
   });
 
   it('passes on the flags it knows, and refuses one it does not', () => {
