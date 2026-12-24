@@ -3,7 +3,7 @@
    default America/Denver), seeds History visits and reading days dated around that moment through the app's own stores,
    reloads, and reads what a reader sees: Home, and History's day groups.
    K1 History: the visit minutes ago sits under Today, last evening's under Yesterday (on the 1st of a month or year it
-      is in last month's / last year's group, still open), the 400-day-old one under its year; no visit lost.
+      is in last month's / last year's group, still open), the 400-day-old one under its month and year; no visit lost.
    K2 no page error on boot or on either screen.
    Run: node tools/e2e-clock.mjs --clock 2027-01-01T00:30 [--shots DIR] [--json FILE]   (after npm run build; ~30 s)
    Exit 1 on a finding. */
@@ -79,7 +79,7 @@ try {
     ];
     V.forEach(([e, t]) => window.HistoryStore.add(e, t));
     [2, 1].forEach((b) => window.ReadingStreakStore.recordReadingDay(at(b, 12)));
-    return { n: V.length, oldYear: new Date(V[0][1]).getFullYear(), yest: new Date(V[4][1]).toDateString(), day: now.toDateString() };
+    return { n: V.length, old: new Date(V[0][1]).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), yest: new Date(V[4][1]).toDateString(), day: now.toDateString() };
   });
   /* lw-engine-17b (review 12-03): the clock ticks from 23:59:30, so midnight can pass between the seeding and the
      reading (a slow runner: John 3 then sits under Yesterday and K1 fails a blocking step). The page's day is taken at
@@ -122,7 +122,7 @@ try {
   const today = at(/(^|\| )today \|/i), yest = at(/\| yesterday \|/i), john = t.indexOf('| John 3 |'), romans = t.indexOf('| Romans 8 |');
   need(today >= 0 && john > today && (yest < 0 || john < yest), `K1 John 3 (a minute ago) is not under Today: ${t.slice(0, 300)}`);
   need(yest >= 0 && romans > yest, `K1 last evening's Romans 8 (${seeded.yest}) is not open under Yesterday: ${t.slice(0, 400)}`);
-  need((t + ' |').includes(`| ${seeded.oldYear} |`), `K1 no ${seeded.oldYear} group for the 400-day-old visit: ${t.slice(0, 600)}`);
+  need((t + ' |').toLowerCase().includes(`| ${seeded.old} |`.toLowerCase()), `K1 no ${seeded.old} for the 400-day-old visit: ${t.slice(0, 600)}`);
   need(out.errors.length === 0, `K2 page errors: ${JSON.stringify(out.errors)}`);
 } catch (e) {
   fails.push(`walk: ${e && e.message}`);
