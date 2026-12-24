@@ -196,6 +196,27 @@ describe('AudioSavedScreen (listen.html au-saved, au-saved0)', () => {
     }
   });
 
+  /* review of batch 50 (sheets-3): a phone types ' where a title has ’, and the row shows the songwriter. */
+  it('finds a song by a plain apostrophe and by the songwriter its row shows, and a recording without its accents', () => {
+    globalThis.SongCatalog = {
+      loaded: true, subscribe: () => () => {}, getVersion: () => 0, load: vi.fn(),
+      songById: (id) => (id === 's1' ? { id: 's1', t: 'Ain\u2019t Been Doing Good', cr: 'YahuShua Reign', d: 208 } : null),
+      isWordOnly: () => false, songMixLabel: () => '', songShelfLabel: () => '', familyById: () => null, songMakers: () => [],
+    };
+    installGlobals({ saved: [{ ...wide, title: 'The Lord\u2019s Jesús' }, narrow] });
+    globalThis.AudioLibraryStore.songSaved = () => ['s1'];
+    globalThis.AudioLibraryStore.isSongSaved = () => true;
+    const found = (typed) => {
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search what you saved' }), { target: { value: typed } });
+      return [...document.querySelectorAll('.ui-row-title')].map((x) => x.textContent);
+    };
+    try {
+      renderScreen();
+      for (const typed of ['Ain\'t', 'ain\u2019t been', 'yahushua reign']) expect(found(typed), typed).toEqual(['Ain\u2019t Been Doing Good']);
+      expect(found('lord\'s jesus')).toEqual(['The Lord\u2019s Jesús']);
+    } finally { delete globalThis.SongCatalog; }
+  });
+
   /* Fix list 30: songs always followed every recording under one 'Newest first', so a song saved a minute ago sat
      under recordings saved weeks back. Songs carry no saved time to merge by, so each kind is its own group, each
      newest first, and the headings say which is which. */

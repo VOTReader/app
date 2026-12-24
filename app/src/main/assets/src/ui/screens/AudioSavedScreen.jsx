@@ -21,6 +21,7 @@ import { secondsOf } from '../../utils/audio-lengths.js';
 import { readerName } from '../../utils/download-tree.js';
 import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { foldLower } from '../../utils/fold-accents.js';
 
 /** The song catalog (bundle-d's SongCatalog), or null before it is wired. @returns {any} */
 function songCatalog() {
@@ -78,9 +79,9 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
   const [menuFor, setMenuFor] = React.useState(/** @type {string | null} */ (null));
   const saved = library && typeof library.saved === 'function' ? library.saved() : [];
   const songs = savedSongs(library);
-  const q = query.trim().toLocaleLowerCase();
-  const shownTracks = q ? saved.filter((track) => trackSearchText(track).includes(q)) : saved;
-  const shownSongs = q ? songs.filter((s) => String(s.t || '').toLocaleLowerCase().includes(q)) : songs;
+  const q = foldLower(query.trim());
+  const shownTracks = q ? saved.filter((track) => foldLower(trackSearchText(track)).includes(q)) : saved;
+  const shownSongs = q ? songs.filter((s) => foldLower([s.t, s.cr].filter(Boolean).join(' ')).includes(q)) : songs;
   const total = saved.length + songs.length;
   const shown = shownTracks.length + shownSongs.length;
 
