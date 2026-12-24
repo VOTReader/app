@@ -67,6 +67,8 @@ describe('the shipped lexicon (search-lexicon.json)', () => {
     // Another form of a word the texts hold: "repentant" finds repentance.
     for (const w of ['repentant', 'doctrinal', 'everlastingly', 'obediently', 'sufferer', 'unwritten', 'christianity']) expect(has(w), w).toBe(false);
     for (const w of ['police', 'president', 'gambling', 'virus', 'adore', 'steak']) expect(has(w), w).toBe(true);
+    // a short word with a short synonym is no other spelling of it (win, gain), nor a name much used a held word by ear (texas, taxes)
+    for (const w of ['winner', 'badly', 'boring', 'magical', 'lonely', 'texas', 'france']) expect(has(w), w).toBe(true);
   });
 
   it('names the other form one side says a word in: a noun of its verb, a quality of what has it; no opposite, no one who does it', () => {

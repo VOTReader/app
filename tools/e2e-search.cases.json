@@ -66,6 +66,7 @@
     { "q": "he was pierced for our transgressions", "top": 1, "ref": "Isaiah 53:5", "why": "the same" },
     { "q": "without stain or blemish", "corpus": "volumes", "top": 1, "title": "Without Spot or Blemish", "why": "a modern wording of Ephesians 5:27 is no reason to pass a title typed" },
     { "q": "solomon cut the baby in half", "parse": { "kind": "named-passage", "bookId": "1kings", "chapter": 3 }, "why": "a story by its name in any order and form: Song of Solomon 1:1 led" },
-    { "q": "our fathers", "parse": { "kind": "text" }, "why": "two words are a name as written alone" }
+    { "q": "our fathers", "parse": { "kind": "text" }, "why": "two words are a name as written alone" },
+    { "q": "winner", "corrected": null, "top": 3, "title": "The Victory", "why": "a real word no text has: searched as inner" }
   ]
 }

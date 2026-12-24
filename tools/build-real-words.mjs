@@ -17,8 +17,9 @@
      newer    than WordNet and the vocabulary (NEWER below).
    and is not:
      held by a letter, a study or an Answers topic, title or text (every edition's index has those, so it is found);
-     another spelling of a word some text holds: a WordNet synonym at most two letters away (colour, color);
-     a name heard as a word some text holds: the same first letter and consonants, three or more (shepard, shepherd);
+     another spelling of a word some text holds: a WordNet synonym at most two letters away, heard the same (colour, color);
+     a name heard as a word some text holds: the same first letter and consonants, three or more (shepard, shepherd),
+     unless it is among the MEANT most used words (texas, no taxes);
      a word of praise in the other spelling (hallelujah, the texts' Halleluyah);
      another form of the held word it would be searched as (FORMS below): "repentant" is searched as repentance.
    The word it is most often a slip of (SLIPS below) is a held word that sounds the same (whine, wine), or is a letter
@@ -142,7 +143,9 @@ const apart = (a, b, most = 2, swaps = false) => {
   return row[b.length] > most ? 9 : row[b.length];
 };
 const heldBases = new Set([...held.keys()].flatMap(bases));
-const otherSpelling = (/** @type {string} */ w) => bases(w).some((b) => [...(mates.get(b) || [])].some((m) => heldBases.has(m) && apart(b, m) <= 2)) || (w.includes('j') && held.has(w.replace(/j/g, 'y')));
+/** A word as heard, whichever way its s, c, k or f is written ("defence", "sceptic", "sulphur"). */
+const written = (/** @type {string} */ w) => heard(w.replace(/ph/g, 'f').replace(/[ckqz]/g, 's'));
+const otherSpelling = (/** @type {string} */ w) => bases(w).some((b) => [...(mates.get(b) || [])].some((m) => heldBases.has(m) && apart(b, m) <= 2 && written(b) === written(m))) || (w.includes('j') && held.has(w.replace(/j/g, 'y')));
 
 const isCommon = (/** @type {string} */ w) => bases(w).some((b) => common.has(b));
 
@@ -209,6 +212,8 @@ const isForm = (/** @type {string} */ w, /** @type {string} */ h) => {
   }
 };
 
+/** A word among this many most used is meant as typed ("the scene of the crime", "texas"). */
+const MEANT = 3500;
 const vocabulary = fs.readFileSync(path.join(ASSETS, 'semantic/vocab.txt'), 'utf8').split('\n');
 /** @type {Map<string, number>} how much a word is used, 1 the most (the vocabulary's own order) */ const use = new Map(vocabulary.map((w, i) => [w, i + 1]));
 const vocab = vocabulary.filter((w) => /^[a-z]{3,}$/.test(w));
@@ -216,7 +221,7 @@ const counted = read('cntlist.rev').map((l) => l.split('%')[0]).filter((w) => /^
 const words = new Set(NEWER);
 for (const w of vocab.concat(counted)) {
   if (isCommon(w)) { if (!otherSpelling(w)) words.add(w); }
-  else if (w.length >= 4 && names.has(w) && !heldBySound.has(heard(w))) words.add(w);
+  else if (w.length >= 4 && names.has(w) && ((use.get(w) || MEANT) < MEANT || !heldBySound.has(heard(w)))) words.add(w);
 }
 const listed = [...words].filter((w) => !own.has(w) && kjvEncode(w).length === 1 && kjvEncode(w)[0] === w).sort();
 
@@ -246,11 +251,9 @@ const searchedAs = (w) => {
    (prosecution, persecution; marital is no mortal); a consonant dropped, an r or l after another first (fiend, friend),
    or added, a letter too many less often than one left out. The longer the words, the less likely they are near by
    chance. A consonant for a consonant (pirate, Pilate) is no evidence by itself: the engine reads that by the words
-   typed beside it. SLIP_FLOOR was chosen by eye over the whole list: under it most pairs are chance.
-   A word among the MEANT most used is meant as typed ("the scene of the crime"). */
+   typed beside it. SLIP_FLOOR was chosen by eye over the whole list: under it most pairs are chance. */
 const SLIP_FLOOR = 3.3;
 const SOUND_FLOOR = 2.6;
-const MEANT = 3500;
 /** @type {Map<string, Set<string>>} */ const sounds = new Map();
 for (const line of fs.readFileSync(path.join(DICT, 'cmudict.dict'), 'utf8').split('\n')) {
   const m = /^([a-z]+)(?:\(\d\))? ([^#]+)/.exec(line);
