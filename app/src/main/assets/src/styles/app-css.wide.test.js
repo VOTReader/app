@@ -82,7 +82,7 @@ describe('#7 what can be clicked answers the mouse', () => {
     for (const state of [':active', ':hover']) expect(at(':is(.select-sheet-option, .ui-sheet-actions > button, .rd-menu-group > button)' + state)).toBeGreaterThan(ground);
   });
   it('what is chosen already keeps its look', () => {
-    for (const on of ['.is-on', '.selected', '[aria-checked="true"]', '[aria-selected="true"]', '[aria-pressed="true"]']) expect(MOUSE).toContain(on);
+    for (const on of ['.is-on', '.selected', '[aria-checked="true"]', '[aria-selected="true"]']) expect(MOUSE).toContain(on);
   });
 });
 

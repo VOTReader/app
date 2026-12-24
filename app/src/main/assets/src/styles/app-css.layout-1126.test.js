@@ -119,9 +119,8 @@ describe('look-3: the Listen, Answers and Bible index pages use the page gutter'
     expect(decls('.audio-library-screen').padding).toBe('1.4rem var(--gutter) 3rem');
     expect(decls('.audio-library-screen', 'max-width:560px')).toMatchObject({ 'padding-left': 'var(--gutter)', 'padding-right': 'var(--gutter)' });
   });
-  it('the Answers landing pads by the gutter and its sticky tabs and A-Z strip bleed by the same', () => {
+  it('the Answers landing pads by the gutter and its A-Z strip bleeds by the same', () => {
     expect(decls('.ans-landing').padding).toBe('0 var(--gutter) 48px');
-    expect(decls('.ans-landing .ans-tabs').margin).toBe('18px calc(-1 * var(--gutter)) 0');
     expect(decls('.ans-landing .ans-az-strip').margin).toBe('0 calc(-1 * var(--gutter))');
   });
 });

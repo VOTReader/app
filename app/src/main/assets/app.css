@@ -497,7 +497,6 @@
         /* ── Semantic accent tokens ── */
         --danger:           #ef9a9a;   /* destructive action text/icon color */
         --ok:               #4caf50;   /* n181: confirm / success green (nav picker); light override below */
-        --settings-warning: #d18f2e;   /* warning amber (Clear Progress) */
         --input-text:       var(--cream);  /* light mode override below */
       }
       /* ══ THE LOOK (12-22; D:/VOTReader-designs/2026-12-21-home/1b-lamplight-column, picked by Corbin) ══
@@ -1412,7 +1411,6 @@
         min-height: 44px; display: inline-flex; align-items: center; gap: 0.4em; padding: 0 16px; border: 1px solid var(--gold); border-radius: 999px;
         background: transparent; color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-16); cursor: pointer;
       }
-      .np-chip span { color: var(--gold); font-size: 0.8em; }
       /* A spoken recording's body stands at the top: its small title, then its words filling the rest (PlayerWords). */
       .np-body-spoken > :first-child { margin-top: 0; }
       .np-words-lines {
@@ -1634,7 +1632,6 @@
       /* ── LISTENING LIBRARY — one calm, tactile shelf language shared by the
          hub, the saved shelf, and a source's recordings screen. ── */
       .audio-library-screen { width:100%; max-width:860px; margin:0 auto; padding:1.4rem var(--gutter) 3rem; background:var(--bg); }   /* look-3: the page gutter at every size */
-      .audio-library-screen h1 { position:relative; z-index:1; margin:.27rem 0 0; color:var(--cream); font-family: var(--font-ui); font-size:clamp(var(--fs-24),4.6vw,var(--fs-30)); font-weight:400; line-height:1.16; }
       /* Studies (Codex critique 2 + 4, 2026-09-23): the head's listen/read split, and a partly recorded study's text-only chapters. */
       .audio-collection-text-only { position:relative; z-index:1; margin:var(--sp-2) 2px var(--sp-3); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
       .audio-collection-text-only-link { background:none; border:0; padding:.2rem 0; min-height:24px; color:var(--accent); font:inherit; text-decoration:underline; text-decoration-color:var(--gold-border); text-underline-offset:.18em; cursor:pointer; }
@@ -1845,7 +1842,6 @@
       .songs-skeleton-row > span:last-child { flex:1; display:grid; gap:.45rem; }
       .songs-skeleton-row i { display:block; height:.8rem; border-radius:4px; background:var(--gold-faint); }
       .songs-skeleton-row i + i { width:55%; }
-      .coverage-badge.coverage-badge-songs { border-color:var(--gold); color:var(--gold); }
       .songs-outline-action:focus-visible, .songs-find-clear:focus-visible, .songs-row-main:focus-visible, .song-play:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
       @media (hover:hover) {.songs-outline-action:hover, .song-play:not(.is-playing):hover { background:var(--gold-faint); }.songs-row-main:hover .songs-row-copy strong { color:var(--gold-bright); } }
       @media (max-width:360px) { .songs-row-len { display:none; } }
@@ -1965,7 +1961,7 @@
       .songs-set-tools > .song-keep-note { order: 3; flex-basis: 100%; margin: 0; }
       .songs-set-chips { flex-wrap: wrap; margin: 14px 0 0; }
       .songs-chip-n { margin-left: .45em; color: var(--text-2); font-variant-numeric: tabular-nums; }
-      .ui-chip[aria-pressed="true"] .songs-chip-n, .ui-chip[aria-checked="true"] :is(.songs-chip-n, .srch-tab-n) { color: inherit; }
+      .ui-chip[aria-checked="true"] :is(.songs-chip-n, .srch-tab-n) { color: inherit; }
       .songs-keep-for { margin: 0 0 var(--sp-2); color: var(--text-2); font-family: var(--font-ui); }
       .songs-keep-sheet .ui-group { margin-bottom: var(--sp-3); }
       .songs-keep-facts { display: flex; align-items: center; gap: 10px; margin: 6px 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
@@ -2078,7 +2074,7 @@
       .songs-row .ui-row-title { font-size: var(--ts-body); }
       /* a list's header: its mosaic, where it lives, what it is, how much. No wash of color behind it (Corbin 12-22) */
       /* a picked chip or a Saved button over the wash keeps a solid ground under its tint */
-      .songs-list-hero .ui-chip[aria-pressed="true"], .songs-list-hero .ui-chip[aria-checked="true"], .song-page .song-page-save.is-saved { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface-1); }
+      .songs-list-hero .ui-chip[aria-checked="true"], .song-page .song-page-save.is-saved { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface-1); }
       .songs-list-hero { padding-top: 6px; }
       .songs-list-hero + .songs-section { margin-top: 0; }
       .songs-list-head { display: flex; align-items: center; gap: 16px; }
@@ -2159,7 +2155,6 @@
       .hero-play-pill.is-off:disabled { opacity: 1; color: var(--text-2); border-color: var(--line); }
       .hero-play-pill.is-off .offline-icon { width: 1.2em; height: 1.2em; }
       .hero-alt-line { margin: .5rem auto 0; max-width: 34rem; color: var(--cream-dim); font-size: var(--fs-13); font-style: italic; text-align: center; }
-      .hero-offline-line + .hero-play-row.is-off { margin-top: .7rem; }
       /* Picture 21: at large text the offline pill and Download when online take the full width. */
       .vot-large-text .hero-play-row.is-off > .hero-play-pill { flex: 1 1 100%; justify-content: center; }
 
@@ -2304,7 +2299,6 @@
       .vot-note-letter { margin-top: 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.3; }
       .vot-note-excerpt { margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.5; }
       .vot-note-tappable .vot-note-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-      .vot-note-excerpt em { color: var(--accent); font-style: normal; }
       /* The Hidden Manna mark on a note that opens nothing: a quiet kit pill (studies pass 3). */
       .vot-note-hm, .inline-vot-hm { margin-left: auto; align-self: center; flex-shrink: 0; padding: 2px 8px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; }
       /* ── end W2i readers (r-study2) ── */
@@ -3042,7 +3036,6 @@
     /* The DOM order is the keyboard order: Back, Search, Tabs, gear. NavButtons draws the gear into this slot, after Tabs. */
     .top-nav .nav-gear-slot { display: contents; }
     body.nav-tabbed .top-nav .nav-home { margin-right: auto; }
-    body.nav-tabbed .top-nav .nav-home ~ .nav-home { margin-right: 0; }
 
     /* ── Wide screens (1024 css px and up): the three tabs are a left rail in the empty margin; the page stays in the window's middle (--side). ── */
     @media (min-width: 1024px) {
@@ -3376,8 +3369,6 @@
     .ui-check svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
     .ui-check:is([data-state="on"], [data-state="some"]) { background: var(--accent); box-shadow: none; }
     .ui-check:not([data-state="on"], [data-state="some"]) > svg { display: none; }   /* an unchecked box draws no tick (its accent-ink on the page failed e2e-contrast) */
-    .ui-check.is-radio[data-state="on"] { background: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
-    .ui-check.is-radio[data-state="on"]::after { content: ''; width: 10px; height: 10px; border-radius: var(--r-round); background: var(--accent); }
     .ui-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     /* the stepper: less | value | more in one hairline */
     .ui-stepper { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--line); border-radius: var(--r-field); }
@@ -3394,7 +3385,7 @@
     .ui-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
     .ui-chip { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: var(--chip-h); padding: 0 13px; border: 1px solid var(--line); border-radius: var(--r-pill); background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-value); white-space: nowrap; cursor: pointer; }
     .ui-chip::after { content: ''; position: absolute; inset: -4px 0; }
-    .ui-chip[aria-pressed="true"], .ui-chip[aria-checked="true"], .ui-chip.is-on { border-color: var(--accent-ring); background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+    .ui-chip[aria-checked="true"], .ui-chip.is-on { border-color: var(--accent-ring); background: var(--accent-soft); color: var(--accent); font-weight: 500; }
     /* the segmented control: a hairline track, 3 px inset; the selected item soft gold in a thin gold ring */
     /* colour-seg (11-27): it was a grid of equal minmax(0, 1fr) columns with nowrap, overflow: hidden items, so a label wider
        than its share was cut on both sides (Edit note's "Highlighter" read "ighlighte" at 360 px, 160-175 %). Now the items
@@ -3428,7 +3419,7 @@
        beside their value; the words wrap and the value gives room, as on the Library root. */
     .listen-root .ui-row-title, .listen-root .ui-row-meta, .dl-voice-group .ui-row-title { white-space: normal; }
     .vot-large-text .listen-root .ui-row-text, .dl-voice-group .ui-row-text { min-width: 50%; }
-    .listen-root .ui-row-value, .dl-voice-group .ui-row-value { white-space: normal; text-align: right; flex-shrink: 1; min-width: 0; }
+    .listen-root .ui-row-value { white-space: normal; text-align: right; flex-shrink: 1; min-width: 0; }
     .ui-empty-icon { display: grid; place-items: center; margin-bottom: 14px; color: var(--accent); }
     .ui-empty-icon svg { width: 44px; height: 44px; }
     .ui-empty-title { margin: 0; color: var(--text-1); font-family: var(--font-ui); font-size: max(var(--ts-title), var(--ts-control)); font-weight: 500; line-height: 1.25; }   /* the bar's title stops growing at 22 px; the words under this one do not */
@@ -3675,7 +3666,6 @@
     .vot-large-text .prg-tile b { flex: none; }
     .vot-large-text .prg-tile span { flex: 1 1 0; min-width: 0; margin-top: 0; }
     .home-status { width:100%; max-width:30rem; margin:0.5rem 0 0; color:var(--cream-muted); font-family:var(--font-ui); font-size:var(--fs-14); }
-    .home-status:empty { display:none; }
     /* homeOrnIn — removed (unused) */
     /* ── TWO-COLUMN GENRE GRID ── */
     /* Two columns while two tiles can still hold readable text, one column once the
@@ -3840,12 +3830,6 @@
     .settings-row-grow { flex:1 1 auto; min-width:0.5rem; }
     .settings-row-text { flex:1; min-width:0; }
     .settings-row-value { text-align:right; }
-    /* Structured ⓘ content (the Bible Translation explainer passes a node,
-       not a string): default p/ul margins are too chunky at this size. */
-    .settings-row-desc p { margin:0.6em 0 0; }
-    .settings-row-desc ul { margin:0.5em 0 0; padding-left:1.15em; }
-    .settings-row-desc li { margin-top:0.35em; }
-    .settings-row-desc li::marker { color:var(--gold-dim); }
     /* Compact select trigger — the label stays in place; value + chevron open the sheet */
     .settings-select-trigger { display:flex; align-items:center; justify-content:flex-end; gap:0.35rem; cursor:pointer; font-family:inherit; }
     .settings-select-trigger::after { content:""; position:absolute; inset:0; }   /* a tap on the row's words opens it too */
@@ -3917,12 +3901,6 @@
     .settings-clear-btn:disabled { opacity:0.3; cursor:default; pointer-events:none; }
     [data-settings-group="data"] .settings-clear-btn { min-height:44px; padding:0.45rem 0.85rem; }
     [data-settings-group="data"] .settings-row-head .settings-clear-btn { margin-left:auto; }
-    [data-settings-group="data"] .settings-clear-btn.danger { border-color:var(--danger); color:var(--danger); font-size:var(--fs-12); }
-    .settings-clear-btn.warning { color:var(--settings-warning); border-color:var(--settings-warning); font-size:var(--fs-10); }
-    @media (hover: hover) { .settings-clear-btn.warning:hover { background:rgba(209,143,46,0.1); } }
-    /* W67: was --settings-danger #c0392b, 3.9:1 dark / 4.4:1 light for 10 px text; --danger is AA in both themes. */
-    .settings-clear-btn.danger { color:var(--danger); border-color:var(--danger); font-size:var(--fs-10); }
-    @media (hover: hover) { .settings-clear-btn.danger:hover { background:rgba(192,57,43,0.08); } }
     /* (Mark Complete button styles removed 2026-08-02 — the component was retired; zero source refs.) */
     /* flex-wrap + tally nowrap dropped at the extreme: same 300%-cap spill
        fix as .settings-row-head — the tally + Clear button wrap under the
@@ -4909,7 +4887,6 @@
       color: var(--ok);
       transition: opacity 0.15s ease;
     }
-    .navpick-confirm-green svg { width: 24px; height: 24px; display: block; }
     /* Disabled state — gates the BookmarkCreateSheet's Save button when no
        edit has been made (EDIT mode) or the label is empty (CREATE mode). */
     .navpick-confirm-green[disabled] {
@@ -5586,7 +5563,6 @@
     .note-sheet-color-dot.sel-color-btn { display: block; width: 12px; height: 12px; padding: 0; border: 0; border-radius: 50%; pointer-events: none; }
     .note-sheet-color-dot[data-color="blank"] { box-shadow: inset 0 0 0 1.5px var(--text-3); }
     .note-sheet-color-dot[data-color="blank"]::after { content: none; }
-    .rd-note-sheet .rd-note-head + .rd-colors { margin-top: 0; }
     .note-sheet-body { margin: 0 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-sheet); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
     /* A place he wrote ("Isa 40:31"), in a note or a journal page: his words, underlined as a link in a sentence is. */
     .written-ref { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
@@ -5621,7 +5597,6 @@
     .nb-picker-new .ui-field { flex: 1 1 10em; min-width: 0; }
     .nb-picker-new-btn { flex: none; border-radius: var(--r-field); background: var(--surface-2); }
     .nb-picker-new-btn:disabled { opacity: 0.45; cursor: default; }
-    .rd-nb-sheet .rd-note { margin-bottom: 0; }
     .rd-nb-sheet .rd-foot { margin-top: 16px; }
     /* ── end W2f readers (r-note, r-note-view, r-nbpick) ── */
     /* ── W2f readers (mock v2 r-link1, r-link2, r-link3): "Link to…" wears the form sheet: where from in a
@@ -5765,7 +5740,7 @@
     .ws1-settings .settings-row-text { display:flex; flex-direction:column; gap:2px; }
     /* MERGE2b (mock .set .u): inside a group every row's name is the UI face 500, a setting and a door alike
        (the serif 400 here and the serif 18 of the shared rows read as two families in one card). */
-    .ws1-settings .settings-row-label, .ws1-settings .settings-section.is-screen .ui-row-title, .ws2-found .ui-row-title, .ws2-also .ui-row-title,
+    .ws1-settings .settings-row-label, .ws1-settings .settings-section.is-screen .ui-row-title, .ws2-also .ui-row-title,
     .ws3-about .ui-row-title, .ws3-new-empty .ui-row-title, .srch-direct-also .ui-row-title { font-family:var(--font-ui); font-size:var(--ts-body); font-weight:500; line-height:1.375; letter-spacing:0; color:var(--text-1); }
     /* W10: a passage card's "See it in the Scripture Web" ended in "…" at 150% on a 360 px phone: it wraps between words. */
     .srch-direct-also .ui-row.is-one .ui-row-title, .ws2-also .ui-row .ui-row-title { white-space:normal; overflow:visible; text-overflow:clip; }
@@ -5840,8 +5815,6 @@
     .ws2-more-page { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     .ws2-more-page p { margin:var(--sp-3) 0 0; }
     .ws2-more-page strong { color:var(--text-1); }
-    .ws2-more-page ul { margin:var(--sp-3) 0 0; padding-left:1.2em; }
-    .ws2-more-page li { margin-bottom:var(--sp-2); }
     .ws2-intro { margin-top:var(--sp-2); }
     /* ── end WS2 settings ── */
     /* ── WS3 settings (st-data, st-data2, st-restore, st-verify, st-wipe, st-prog) ── */
@@ -5899,7 +5872,7 @@
     .merge-result-line { margin-bottom: var(--sp-2); }
     .merge-result-actions { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: 14px; }
     .merge-result-actions > .ui-btn { white-space: normal; text-align: center; }
-    .ws3-dialog-text strong, .ws3-sheet-text strong { color:var(--text-1); }
+    .ws3-sheet-text strong { color:var(--text-1); }
     .ws3-dialog-field { display:block; width:100%; box-sizing:border-box; height:var(--field-h); margin:calc(var(--sp-3) - 6px) 0 var(--sp-4); padding:0 var(--sp-4); border:1px solid var(--accent); border-radius:var(--r-field); background:var(--bg); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); outline:none; }
     .ws3-counts { margin:0 0 var(--sp-4); border-radius:var(--r-card); overflow:hidden; }
     .ws3-count { display:flex; justify-content:space-between; align-items:center; min-height:var(--row-h-1); padding:0 var(--card-pad); border-bottom:1px solid var(--hairline); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); }
@@ -5982,7 +5955,7 @@
     a.ui-row.is-link { color: inherit; text-decoration: none; }
     a.ui-row.is-link[target="_blank"]::after { content: none; }
     .ui-row.is-link .ui-row-title { white-space: normal; overflow-wrap: break-word; }
-    .related-section > .ui-group + .ui-label, .related-section > .ui-group + .ui-label-row, .related-section > * + .letter-songs-card { margin-top: var(--label-above); }
+    .related-section > .ui-group + .ui-label, .related-section > * + .letter-songs-card { margin-top: var(--label-above); }
     .related-more { display: flex; width: fit-content; margin: var(--apart) auto 0; }   /* Show all N topics, under the Related Topics cards */
     .ui-row.ws3-version { gap:var(--sp-3); padding-right:var(--card-pad); }
     .ws3-version .ui-row-text { flex:1; min-width:0; }
@@ -6555,7 +6528,7 @@
        button-level none is safe for the annotation flows; inputs/textareas
        opt back in explicitly. Programmatic Ranges (annotation engine,
        pickers, tests) ignore user-select entirely. */
-    button, .top-nav, .sheet-handle-row, .note-card-head, .settings-section-label, .bottom-nav-card, .back-hint-row, .mini-title, .audio-bar, .audio-bar-pull, .ascroll-pill, .find-pill, .chapter-nav-sticky, .vot-toast, .scroll-notch-marker {
+    button, .top-nav, .sheet-handle-row, .note-card-head, .settings-section-label, .bottom-nav-card, .back-hint-row, .mini-title, .audio-bar, .ascroll-pill, .find-pill, .chapter-nav-sticky, .vot-toast, .scroll-notch-marker {
       user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     }
     input, textarea { user-select: text; -webkit-user-select: text; }
@@ -6566,7 +6539,7 @@
        in DOCUMENT order instead: the rest of the chapter, the swipe previews
        and the player, selected at once (S22, 2026-10-22). The selection toolbar
        steps aside too. */
-    body.sel-dragging .top-nav, body.sel-dragging .audio-bar, body.sel-dragging .audio-bar-pull,
+    body.sel-dragging .top-nav, body.sel-dragging .audio-bar,
     body.sel-dragging .ascroll-pill, body.sel-dragging .find-pill,
     body.sel-dragging .chapter-nav-sticky, body.sel-dragging .mini-title,
     body.sel-dragging .back-hint-row, body.sel-dragging .vot-toast, body.sel-dragging .sel-toolbar {
@@ -6896,7 +6869,6 @@
     .sw-goto.is-compact .sw-goto-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
     .sw-goto.is-compact .sw-goto-list { padding: 2px 10px 4px; }
     .sw-goto.is-compact .sw-goto-hint { margin: 4px 18px 0; padding: 8px 0 10px; font-size: calc(var(--fsc-14) * var(--font-scale, 1)); }
-    .sw-goto-list + .sw-goto-hint { margin-top: 6px; }
     /* below the header row, never on Back or the strip (w4 device check, d10: at 23 % of the
        S22's 360 px, under its 27 px inset, the chips met Back's and the strip's bottoms) */
     .sw-goto-edge {
@@ -6947,7 +6919,7 @@
 .swf-step-label:focus-visible, .swf-picker-book:focus-visible, .swf-picker-ch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .swf-picker { margin-top: 10px; padding: 12px 14px 14px; border: 1px solid var(--gold-border); border-radius: 14px; background: var(--bg3); }
 .swf-picker-cap { display: block; margin: 2px 0 6px; font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--label); }
-.swf-picker-grid + .swf-picker-cap, .swf-picker-book + .swf-picker-cap { margin-top: 14px; }
+.swf-picker-book + .swf-picker-cap { margin-top: 14px; }
 .swf-picker-book { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--gold-border); border-radius: 12px; background: var(--bg); color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-18); }
 .swf-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 7px; max-height: 262px; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--gold-border) transparent; }
 .swf-picker-ch { min-height: 44px; border: 1px solid var(--gold-border); border-radius: 10px; background: none; color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-16); cursor: pointer; }
@@ -7939,7 +7911,6 @@
       }
       .tour-btn.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn-edge); flex: 1; }
       .tour-btn.quiet { border-color: transparent; color: var(--cream-muted); padding: 0 10px; }
-      .tour-btn[disabled] { opacity: 0.45; cursor: default; }
       .tour-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       /* The UI pass (U §4, W1 2026-11-11): the offer is an inline card at the end of the Read tab, in the page's flow,
          never a float. Words left, × at the top right; Show me around (primary) and Later (text) under them. */
@@ -7953,7 +7924,6 @@
       .tour-inline .tour-prompt-title { color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; }
       /* font-size below is the fallback for a WebView before Chromium 79, which drops the later min() cap (hub 11-15: keep fallback pairs) */
       .tour-inline .tour-btn { flex: 0 0 auto; min-height: var(--btn-h-sm); padding: 0 16px; border: 0; border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; letter-spacing: 0; text-transform: none; }
-      .tour-inline .tour-btn.primary { flex: 0 0 auto; border: 1.3px solid var(--btn-edge); background: var(--btn); color: var(--btn-ink); font-weight: 500; }
       .tour-inline .tour-btn.quiet { padding: 0 10px; background: none; color: var(--text-2); }
       .tour-wait {
         position: fixed; left: 12px; right: 12px; bottom: var(--dock-message, 16px); z-index: 322; text-align: center;
@@ -8034,7 +8004,7 @@
 .ans-search-btn,.ans-disc,.ans-btn,.ans-zoom{display:grid;place-items:center} /* the icon boxes, the button, the chart stage */
 .ans-metarow,.ans-note,.ans-hit-src,.ans-src{font-style:italic}
 .ans-metarow{white-space:pre-line}
-.ans-metarow b,.ans-metarow strong{font-weight:400}
+.ans-metarow strong{font-weight:400}
 .ans-now{color:var(--gold-dim);white-space:nowrap}
 .ans-now{font-style:italic}
 .ans-chev{width:18px;height:18px;flex:none}
@@ -8135,7 +8105,7 @@ a.ans-row .ans-row-sub{overflow-wrap:anywhere}
    the largest size at which every word of all 426 site heads stays whole ("Misinterpretation" 305 of 312px). hyphens:auto
    cannot do this: Blink never hyphenates a capitalized English word (hyphenation.cc: hyphenate_capitalized_word_ =
    !locale.StartsWith("en")), and every head is Title Case. At 54px, 65 of 426 heads broke mid-word at 360 ("Understand/ing") */
-.ans-reading .ans-sh b,.ans-reading .ans-sh strong{font-weight:inherit}
+.ans-reading .ans-sh strong{font-weight:inherit}
 .ans-reading .ans-sh.is-h3,.ans-foot-h3{margin:32px 0 8px;padding-top:0;border-top:0;font-weight:400;font-size:min(var(--fs-18),10vw);font-style:italic;line-height:1.4;color:var(--cream)} /* r2: the same 10vw stop ("Interpretation") */
 .ans-reading > .letter-para:first-child:not(.ans-sh){margin-top:20px} /* the first line stands clear of the hero's rule */
 .ans-reading .ans-sh.is-first{margin-top:24px} /* text-plain D10 (Corbin 2026-11-26): no section heading draws a line above it */
@@ -8247,8 +8217,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 .ans-reading .is-center{text-align:center}
 .ans-reading .is-right{text-align:right}
 
-/* A2. Inline icons: the read tick (14) and the external mark inside running text (.8em, like the bare glyph) */
-.ans-tick{width:14px;height:14px;flex:none;vertical-align:-2px}
+/* A2. The external mark inside running text (.8em, like the bare glyph) */
 .ans-ext{width:.8em;height:.8em;margin-left:.2em;vertical-align:-.05em}
 
 /* A3. Flex rows: .ans-meta's margin-top is for block flow only */
@@ -8305,7 +8274,6 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 .ans-recent .ans-row-title{color:var(--cream-dim)}
 
 /* A16. Block spacing the spec gives that ans.css leaves at 0 (the global reset zeroes p margins) */
-.ans-az-strip + .ans-note,.ans-chips + .ans-textbtn{margin-top:12px}
 .ans-row + .ans-note{margin-top:8px}
 
 /* A17. The field's own button turns into the × "Clear search" (spec f06), so the UA's search-cancel glyph is
@@ -8326,8 +8294,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 /* A20. Chart viewer caption: an h2 wearing the row title, without the UA's bold */
 .ans-sheet-head .ans-row-title{margin:0;font-weight:400}
 
-/* A21. End card: one hairline above (the row before it already draws it) and one below; the h3 sits on the padding */
-.ans-row + .ans-end{margin-top:0;border-top:0}
+/* A21. End card: one hairline above and one below; the h3 sits on the padding */
 .ans-end > .ans-row:last-child{border-bottom:0}
 .ans-end .ans-foot-h3{margin-top:0}
 
@@ -8469,10 +8436,8 @@ body.autoscroll-on .ans-runhead{visibility:hidden}
 .ans-landing .ans-search:not(.has-q) .ans-search-btn{left:0;right:auto}
 .ans-landing .ans-chips{gap:var(--sp-2);margin-top:10px}
 .ans-landing .ans-chip{min-height:var(--chip-h);padding:0 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:none;color:var(--text-1);font-size:var(--ts-value)}
-.ans-landing .ans-chip.is-more{background:var(--accent-soft);color:var(--accent)}
-/* ANS1: the sentence the chips finish when the field cannot hold it; Surprise me ends the chips, outlined like them */
+/* ANS1: the sentence the questions finish, over them when the field cannot hold it */
 .ans-ask-lead{margin:12px 0 0;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
-.ans-ask-lead+.ans-chips{margin-top:6px}
 
 /* each row is a card of its own, on a page and in a sheet (.ui-group's rule, Corbin 12-22) */
 .ans-box{display:grid;gap:var(--apart)}
@@ -8482,12 +8447,7 @@ body.autoscroll-on .ans-runhead{visibility:hidden}
 .ans-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .ans-tile-btn{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:var(--btn-h);border: 1px solid var(--line); border-radius:var(--r-card);background:var(--surface-1);color:var(--text-1);font-family:var(--font-ui);font-size:var(--ts-value)}
 .ans-tile-btn svg{color:var(--accent)}
-.ans-landing .ans-tabs{position:sticky;top:0;z-index:3;margin:18px calc(-1 * var(--gutter)) 0;padding:var(--sp-2) var(--gutter);border:0;background:var(--bg)}
-.ans-landing .ans-tab{min-height:var(--seg-h);background:var(--surface-1);font-family:var(--font-ui);font-size:var(--ts-control);color:var(--text-2)}
-.ans-landing .ans-tab:first-child{border-radius:var(--r-chip) 0 0 var(--r-chip)}
-.ans-landing .ans-tab:last-child{border-radius:0 var(--r-chip) var(--r-chip) 0}
-.ans-landing .ans-tab[aria-selected=true]{border-radius:var(--r-chip);background:var(--surface-3);box-shadow:0 0 0 3px var(--surface-1) inset;color:var(--text-1)}
-.ans-landing .ans-tab[aria-selected=true]::after,:is(.ans-landing,.ans-hero) :is(.ans-az-key[aria-current=true],.ans-az-strip)::after{display:none}
+:is(.ans-landing,.ans-hero) :is(.ans-az-key[aria-current=true],.ans-az-strip)::after{display:none}
 .ans-landing .ans-az-strip{top:0;gap:var(--sp-2);margin:0 calc(-1 * var(--gutter));padding:0 var(--gutter) 4px;border:0;background:var(--bg)}
 :is(.ans-landing,.ans-hero) .ans-az-key{isolation:isolate;min-width:44px;height:var(--tap);padding:0 12px;font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-1)}
 :is(.ans-landing,.ans-hero) .ans-az-key::before{content:"";position:absolute;inset:5px 0;z-index:-1;border-radius:var(--r-pill);background:var(--surface-1)}
@@ -8498,8 +8458,7 @@ body.autoscroll-on .ans-runhead{visibility:hidden}
 .ans-landing .ans-az-head{position:static;padding:20px 0 var(--sp-2);border:0;background:none}
 .ans-landing [data-az]{scroll-margin-top:52px}
 .ans-landing .ans-sechead{margin:22px 0 var(--sp-2)}
-.ans-landing .ans-count, .ans-landing .ans-note{font-family:var(--font-ui);font-size:var(--ts-meta);font-style:normal;color:var(--text-2)}
-.ans-landing .ans-note{margin:10px 0 var(--sp-2)}
+.ans-landing .ans-count{font-family:var(--font-ui);font-size:var(--ts-meta);font-style:normal;color:var(--text-2)}
 .ans-box .ans-row{min-height:var(--row-h);padding:10px 12px 10px 16px}
 .ans-box+.ans-box{margin-top:var(--sp-6)}
 .ans-box.ans-tablets{gap:var(--apart)}
@@ -8553,7 +8512,6 @@ nav:has(.ans-bar-field) .tabs-nav-btn{display:none}
 .ans-res .ans-hit-src{margin-top:6px;font-family:var(--font-ui);font-size:var(--ts-label);font-style:normal;color:var(--text-2)}
 .ans-more-btn{width:100%;margin-top:12px}
 /* WA1 answers, the topic (AnswersTopic.jsx: a-topic, a-topic2): the sections strip, the hero on the tokens, the running head in the bar */
-.ans-hero .ans-label{color:var(--accent)}
 .ans-hero .ans-display{font-weight:500}
 .ans-hero .ans-meta{font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}
 /* the section being read, in the bar between its buttons: a small control that opens a choice wears a thin outline, as the translation's
@@ -8947,9 +8905,9 @@ body.light .install-ask-go { color: #fff; }
       mark.hl-mark { cursor: pointer; }
       .home-tile.is-lifted, .home-tile.is-lifted *, .tab-tile.is-lifted * { cursor: grabbing; }
       :is(.ui-btn, .ui-chip, .ui-seg-item, .hlx-row, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
-        .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-pick, .pl-box-main, .pl-chapter, .pl-finish, .navpick-row, .navpick-ch-btn, .prophecy-card-header, .audio-sec-chip,
+        .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-pick, .pl-box-main, .pl-chapter, .pl-finish, .navpick-row, .navpick-ch-btn, .prophecy-card-header,
         .voice-pill, .inline-echo-pill, .ws2-radio, .ws2-nav.settings-row-head, .ans-group-topic, .songs-tool, .song-version-main, .np-chip, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
-        .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="true"]) { background-color: var(--hover); }
+        .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-current="true"]) { background-color: var(--hover); }
       .ui-row:has(> .ui-row-main:hover), .dl-row-main:hover, :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
       :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn, .np-close, .np-star, .np-flat:not(.is-on),
         .note-card-back, .note-card-x, .songs-find-clear, .lib-search-clear, .rd-field-clear, .ui-notice-x, .settings-step-btn, .audio-manager-round):hover:not(:disabled) { border-radius: 50%; background-color: var(--hover); color: var(--text-1); }

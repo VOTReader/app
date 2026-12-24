@@ -36,7 +36,7 @@ describe('fix list 20: Listen rows wrap their words instead of cutting them besi
     expect(words).toMatch(/white-space:\s*normal/);
     const text = ruleBlock(CSS, '.vot-large-text .listen-root .ui-row-text, .dl-voice-group .ui-row-text {');
     expect(text).toMatch(/min-width:\s*50%/);
-    const value = ruleBlock(CSS, '.listen-root .ui-row-value, .dl-voice-group .ui-row-value {');
+    const value = ruleBlock(CSS, '.listen-root .ui-row-value {');
     expect(value).toMatch(/white-space:\s*normal/);
     expect(value).toMatch(/flex-shrink:\s*1/);
   });
