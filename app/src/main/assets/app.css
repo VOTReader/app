@@ -5609,7 +5609,7 @@
     .navpick-context { padding: 12px 14px; border-radius: var(--r-card); background: var(--surface-2); }
     .navpick-context-source { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .navpick-context .rd-quote { margin: 6px 0 0; font-size: var(--ts-value); -webkit-line-clamp: 1; }
-    html.kb-up .navpick-context { display: none; }   /* with the keyboard up, its place goes to what is found */
+    html.kb-up :is(.navpick-context, .navpick-section-label) { display: none; }   /* with the keyboard up, its place goes to what is found */
     .navpick-tabs { margin-top: 12px; }
     .navpick-tabs + .navpick-body { margin-top: 12px; }
     .rd-link-sheet .navpick-search-wrap { flex: none; margin-top: 12px; }
