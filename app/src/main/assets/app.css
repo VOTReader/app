@@ -8738,7 +8738,7 @@ button.ans-runhead.is-under::after{content:none}
 }
 .install-steps button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
-.install-steps-backdrop { position: fixed; inset: 0; z-index: 400; background: rgba(0,0,0,0.6); display: flex; align-items: flex-end; justify-content: center; }
+.install-steps-backdrop { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.6); display: flex; align-items: flex-end; justify-content: center; }
 .install-steps {
   box-sizing: border-box; width: 100%; max-width: 34rem; max-height: 92dvh; overflow-y: auto;
   /* visual2-2 (11-26): px sides, as every other sheet. 1rem sides grew to 48px at the largest text and pushed the title

@@ -100,6 +100,12 @@ describe('visual2-2: the install popup keeps px sides and a capped icon', () => 
     expect(decls('.install-steps').padding).toMatch(/^1\.25rem 16px /);
     expect(decls('.vot-large-text .install-ask-actions')).toMatchObject({ margin: '0 -16px', 'padding-left': '16px', 'padding-right': '16px' });
   });
+  it('the guide lies over the reader\'s sheet, as the question it stands in for does', () => {
+    // 12-23: "Show me how", asked over chosen words (a first note in Safari), opened under the selection's sheet.
+    const z = (/** @type {string} */ sel) => Number(decls(sel)['z-index']);
+    expect(z('.install-steps-backdrop')).toBeGreaterThanOrEqual(z('.sh-modal-backdrop'));
+    expect(z('.install-steps-backdrop')).toBeGreaterThan(z('.rd-sheet'));
+  });
   it('the app icon stops at 72px', () => {
     expect(decls('.install-ask-icon')).toMatchObject({ width: 'min(3.5rem, 72px)', height: 'min(3.5rem, 72px)' });
   });
