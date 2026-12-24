@@ -121,7 +121,7 @@ export function jrnRenderInline(text, callbacks) {
         var b = (typeof BookmarkStore !== 'undefined') ? BookmarkStore.get(data) : null;
         if (b) label = b.label || 'Bookmark';
       } else if (kind === 'journal') {
-        var je = (typeof JournalStore !== 'undefined') ? JournalStore.get(data) : null;
+        var je = JournalStore.get(data);
         if (je) label = JournalHelpers.entryDisplayTitle(je) || 'Journal entry';
       }
       nodes.push(
@@ -256,11 +256,11 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
     );
   }
   if (b.type === 'journal-card') {
-    var je = (typeof JournalStore !== 'undefined') ? JournalStore.get(b.entryId) : null;
+    var je = JournalStore.get(b.entryId);
     var jcPreview = je ? JournalHelpers.previewText(je, 180) : '';
     // id-datasafe 127: a deleted entry's card is inert and says so (a tap opened 'This entry is gone').
     // Not before the store has loaded: then the entry may only be on its way.
-    var jcGone = !je && typeof JournalStore !== 'undefined' && !(typeof JournalStore.isReady === 'function' && !JournalStore.isReady());
+    var jcGone = !je && !(typeof JournalStore.isReady === 'function' && !JournalStore.isReady());
     if (jcGone) {
       return (
         <div className="jrn-embed-journal is-deleted" aria-disabled="true">
@@ -304,7 +304,7 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
   }
   if (b.type === 'journal-excerpt') {
     var srcTitle = b.sourceJournalTitle || '';
-    if (!srcTitle && b.sourceJournalId && typeof JournalStore !== 'undefined') {
+    if (!srcTitle && b.sourceJournalId) {
       var src = JournalStore.get(b.sourceJournalId);
       if (src) srcTitle = JournalHelpers.entryDisplayTitle(src) || 'Untitled';
     }
@@ -326,7 +326,7 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
   }
   if (b.type === 'image') {
     var srcImg = b.sourceJournalTitle || '';
-    if (!srcImg && b.sourceJournalId && typeof JournalStore !== 'undefined') {
+    if (!srcImg && b.sourceJournalId) {
       var srcEnt = JournalStore.get(b.sourceJournalId);
       if (srcEnt) srcImg = JournalHelpers.entryDisplayTitle(srcEnt) || 'Untitled';
     }
@@ -346,7 +346,7 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
   }
   if (b.type === 'audio') {
     var srcAud = b.sourceJournalTitle || '';
-    if (!srcAud && b.sourceJournalId && typeof JournalStore !== 'undefined') {
+    if (!srcAud && b.sourceJournalId) {
       var srcEnt2 = JournalStore.get(b.sourceJournalId);
       if (srcEnt2) srcAud = JournalHelpers.entryDisplayTitle(srcEnt2) || 'Untitled';
     }

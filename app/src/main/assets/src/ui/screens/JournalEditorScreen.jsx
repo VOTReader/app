@@ -115,6 +115,24 @@ function _markJournalDraftDurableWhenSaved(eid, n) {
   };
   wait();
 }
+/** At start (AppShellOverlays), what the editor does when an entry is opened, for every draft whose words are not in
+ *  the store: they go into their entry, and an entry begun while nothing could be stored (a full phone, 2026-12-23),
+ *  which no list could show, is there again. One that was on disk and is gone was deleted: its draft is `durable`. */
+export function restoreJournalDrafts() {
+  var drafts = _readJournalDrafts();
+  Object.keys(drafts).forEach(function(id) { try {
+    if (!_journalStoreSettled()) return;
+    var d = drafts[id], entry = JournalStore.get(id);
+    if (d.durable || !d.n || !Array.isArray(d.blocks)) return;
+    var words = { title: d.title, blocks: d.blocks, mood: d.mood };
+    if (_journalDraftRecoverable(d, entry)) JournalStore.update(id, words);
+    else if (!entry && (d.title || _blocksHaveContent(d.blocks))) {
+      JournalStore.add(Object.assign(words, { id: id, created: d.ts }));
+      if (localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY) === id) { localStorage.removeItem(JRN_NEW_ENTRY_STATS_KEY); JournalStatsStore.recordNewEntry(d.ts); }
+    }
+    _markJournalDraftDurableWhenSaved(id, d.n);
+  } catch (_e) { /* it waits in the draft: never the start of the app */ } });
+}
 function _clearJournalDraft(eid) {
   try {
     var drafts = _readJournalDrafts();
@@ -550,7 +568,6 @@ export function JournalEditorScreen(props) {
   function _maybeRecordNewEntryStats(eid, titleNow, blocksNow) {
     try {
       if (!eid) return;
-      if (typeof JournalStatsStore === 'undefined') return;
       var marker = localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY);
       if (!marker || marker !== eid) return;
       // Still blank — keep waiting. A plan day's note that opened titled counts once its title changes or it holds
@@ -581,7 +598,6 @@ export function JournalEditorScreen(props) {
   // store's next write and asks again: a retry that lands says 'Saved'.
   function showSavedWhenDurable() {
     var seq = ++saveSeqRef.current;
-    if (typeof JournalStore === 'undefined' || typeof JournalStore.whenSaved !== 'function') { setSavedLabel('Saved'); return; }
     function ask() {
       // id-datasafe 76: before the store has loaded, or while its writes are fenced, a save is
       // only queued and whenSaved answers for an older write: keep 'Saving…' until it settles.
@@ -594,7 +610,8 @@ export function JournalEditorScreen(props) {
         if (!_journalStoreSettled()) { setSavedLabel('Saving…'); awaitSettled(); return; }
         if (ok && JournalStore._lastWrite !== write) { ask(); return; }
         setSavedLabel(ok ? 'Saved' : 'Not saved');
-        if (!ok) awaitRetry(write, 0);
+        // The draft holds the words from here, not only from the next hide on: a kill now loses nothing.
+        if (!ok) { _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current); awaitRetry(write, 0); }
       });
     }
     function awaitRetry(failed, n) {
@@ -728,7 +745,7 @@ export function JournalEditorScreen(props) {
           expired = true;
           if (btn) btn.removeEventListener('click', restore);
           var eid = entryIdRef.current;
-          if (!eid || typeof JournalStore === 'undefined' || !JournalStore.purgeBlockMarks) return;
+          if (!eid) return;
           JournalStore.purgeBlockMarks(eid, removed.id, mountedRef.current ? blocksRef.current : undefined);
         }, 6500);
       }
@@ -746,9 +763,7 @@ export function JournalEditorScreen(props) {
           });
           var referencedElsewhere = false;
           try {
-            referencedElsewhere = (typeof JournalStore !== 'undefined' && JournalStore.isMediaReferencedElsewhere)
-              ? JournalStore.isMediaReferencedElsewhere(removed.mediaId, entryIdRef.current)
-              : false;
+            referencedElsewhere = JournalStore.isMediaReferencedElsewhere(removed.mediaId, entryIdRef.current);
           } catch (_e) { /* best-effort */ }
           if (!isLinkedEmbed && !reusedHere && !referencedElsewhere) {
             try { JournalMediaStore.delete(removed.mediaId); } catch (_e) { /* best-effort */ }
@@ -766,7 +781,7 @@ export function JournalEditorScreen(props) {
         if (!pr || undoOpenRef.current > 0) return;
         prunedRef.current = null;
         try { JournalStore.purgeOrphanMarks(pr.entry.id); } catch (_e) { /* best-effort */ }
-        if (pr.counted && !JournalStore.get(pr.entry.id) && typeof JournalStatsStore !== 'undefined') {
+        if (pr.counted && !JournalStore.get(pr.entry.id)) {
           try { JournalStatsStore.recordDeletion(); } catch (_e) { /* stats are best-effort */ }
         }
       }, 6500);
@@ -1321,7 +1336,7 @@ export function JournalEditorScreen(props) {
     var aboveIsText = above.type === 'p' || above.type === 'h2';
     if (!aboveIsText && (words || idx === arr.length - 1)) return false;   // below a photo there is always a line to write on
     var eid = entryIdRef.current;
-    if (eid && typeof JournalStore !== 'undefined' && JournalStore.associatedDataSummary && JournalStore.associatedDataSummary(eid, cur.id)) return false;
+    if (eid && JournalStore.associatedDataSummary(eid, cur.id)) return false;
     var next = arr.slice();
     next.splice(idx, 1);
     if (aboveIsText) {
@@ -1377,7 +1392,7 @@ export function JournalEditorScreen(props) {
     var eid = entryIdRef.current;
     var said = null;
     try {
-      if (b && b.id && eid && typeof JournalStore !== 'undefined' && JournalStore.associatedDataSummary) said = JournalStore.associatedDataSummary(eid, b.id);
+      if (b && b.id && eid) said = JournalStore.associatedDataSummary(eid, b.id);
     } catch (_e) { /* the plain question still asks */ }
     return said ? 'Delete this and its ' + said + '?' : 'Delete this?';
   }
@@ -1640,7 +1655,7 @@ export function JournalEditorScreen(props) {
   // Done where Back sits (commitSave() first, as before), then the Saved chip, then the
   // entry's own menu when the entry is stored (Pin to the top / Unpin). No gear, no app-wide
   // menu (rule 11): Search, History and Settings left the bar with LibraryNav.
-  var storedEntry = entryId && typeof JournalStore !== 'undefined' ? JournalStore.get(entryId) : null;
+  var storedEntry = entryId ? JournalStore.get(entryId) : null;
   var written = !!title || blocks.length > 1 || !!(blocks[0] && (blocks[0].text || blocks[0].type !== 'p'));   // a blank page has nothing to call saved
   var utility = {
     title: '',

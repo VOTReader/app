@@ -17,6 +17,7 @@
 import { OPEN_YOUR_DATA_EVENT, openYourData } from '../../utils/your-data-link.js';
 import { InstallPopup } from './InstallCard.jsx';
 import { MergeResultSheet } from './MergeResultSheet.jsx';
+import { restoreJournalDrafts } from '../screens/JournalEditorScreen.jsx';
 
 export function AppShellOverlays({
   setScreen, goSettings = null,
@@ -32,6 +33,8 @@ export function AppShellOverlays({
     window.addEventListener(OPEN_YOUR_DATA_EVENT, go);
     return () => window.removeEventListener(OPEN_YOUR_DATA_EVENT, go);
   }, [setScreen]);
+
+  React.useEffect(restoreJournalDrafts, []);
 
   return (
     // ERR3: a crash in any overlay is caught HERE (fallback={null} → it vanishes

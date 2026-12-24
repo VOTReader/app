@@ -24,7 +24,7 @@ function sayCopyShare(r) {
 
 /** The entry as text (title, date, body, each card with its link): JournalHelpers.entryAsText. @param {any} entry @param {'copy' | 'share'} action */
 function entryText(entry, action) {
-  return typeof JournalHelpers !== 'undefined' && JournalHelpers.entryAsText ? JournalHelpers.entryAsText(entry, (b) => cardText(b, action)) : '';
+  return JournalHelpers.entryAsText(entry, (b) => cardText(b, action));
 }
 
 const DELETE_STEPS = [
@@ -40,9 +40,8 @@ export function JournalCardMenu(props) {
   var step = _step[0]; var setStep = _step[1];
   if (!entry) return null;
   function close() { setStep(0); props.onClose && props.onClose(); }
-  var title = (typeof JournalHelpers !== 'undefined' && JournalHelpers.entryDisplayTitle(entry)) || 'Untitled';
-  var when = typeof JournalHelpers !== 'undefined'
-    ? JournalHelpers.shortDate(entry.created || entry.updated) + ' \xB7 ' + JournalHelpers.shortTime(entry.created || entry.updated) : '';
+  var title = JournalHelpers.entryDisplayTitle(entry) || 'Untitled';
+  var when = JournalHelpers.shortDate(entry.created || entry.updated) + ' \xB7 ' + JournalHelpers.shortTime(entry.created || entry.updated);
   var actions = [
     !props.hideOpen ? { id: 'open', icon: 'book', label: 'Open', onSelect: function() { props.onOpen(); } } : null,
     { id: 'edit', icon: 'pen', label: 'Edit', onSelect: function() { props.onEdit(); } },
@@ -53,8 +52,7 @@ export function JournalCardMenu(props) {
     { id: 'pin', icon: 'pin', label: entry.pinned ? 'Unpin' : 'Pin to the top', onSelect: function() { props.onTogglePin(); } },
     { id: 'del', icon: 'trash', label: 'Delete entry', danger: true, keepOpen: true, onSelect: function() { setStep(1); } },
   ].filter(Boolean);
-  var summary = step > 0 && typeof JournalStore !== 'undefined' && JournalStore.associatedDataSummary
-    ? JournalStore.associatedDataSummary(entry.id) : null;
+  var summary = step > 0 ? JournalStore.associatedDataSummary(entry.id) : null;
   var st = DELETE_STEPS[step];
   return step === 0 ? (
     <ActionSheet id="journal-card-menu" open onClose={close} title={title} sub={when} actions={actions} portal className="jrn-entry-sheet ui-row-sheet" />
@@ -152,7 +150,7 @@ export function JournalHubScreen(props) {
     });
     // W16 refuter: an entry with content like any other, so it counts once (every
     // delete or exit prune of a counted entry takes one back).
-    try { if (typeof JournalStatsStore !== 'undefined') JournalStatsStore.recordNewEntry((e && e.created) || Date.now()); } catch (_e) { /* stats are best-effort */ }
+    try { JournalStatsStore.recordNewEntry((e && e.created) || Date.now()); } catch (_e) { /* stats are best-effort */ }
     if (JournalStore.linkMediaWhenSaved) JournalStore.linkMediaWhenSaved([rec.id]);   // the marker clears once the new entry is on disk
     setUnclaimed(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); });
   }
