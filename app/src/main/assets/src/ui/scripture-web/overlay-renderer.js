@@ -629,9 +629,9 @@ export function paintCanonOverlay(ctx, fs) {
   // where the lines of the verse the reader stands on come down, under the chosen feet
   drawLitFeet(ctx, g, cam, L, view, !!line);
   const chosen = drawChosen(ctx, g, cam, L, fs, grid, labelled, line);
-  if (!line && ch) drawStand(ctx, L, grid, ch);
   // the reader's path, while they look at it: its stops, numbered as the panel's list numbers them
   drawStops(ctx, g, cam, L, view, grid, hits);
+  if (!line && ch) drawStand(ctx, L, grid, ch);
   // and nothing of the other threads' writing: the picture is the path's
   if (view.scene === 'path') {
     return { marks, altitudeSpan: altitude.span, elevator, labels: labelled.size, hits };
@@ -1687,14 +1687,15 @@ const footHoles = (ch, s) => (ch ? ch.feet.map((f) => ({ x0: f.box.x0 - 4 * s, x
 
 /**
  * The verse the reader stands on (focus.scene 'verse'), with none of its lines open: its foot and its
- * reference under it, as chosenOf's one foot. Null in any other scene, or with its foot off the frame.
+ * reference under it, as chosenOf's one foot; likewise the verse open in a letter's list (scene 'path').
+ * Null with neither, or with its foot off the frame.
  */
 function standOf(ctx, g, cam, L, view) {
-  const r = view && view.scene === 'verse' ? view.focusRange : null;
+  const r = view && view.scene ? view.focusRange : null;
   if (!r || !(r[0] >= 0) || !(r[1] < g.total)) return null;
   // a whole chapter has its gold number: a dot at its middle named a verse nobody chose
   const [lo, hi] = chapterRange(g, g.chapterOfVerse[r[0]]);
-  if (r[0] === lo && r[1] === hi && hi > lo) return null;
+  if (view.scene === 'verse' && r[0] === lo && r[1] === hi && hi > lo) return null;
   const { s, W, base, camY, sz } = L;
   const x = verseToX(cam, W, (r[0] + r[1] + 1) / 2);
   if (!(x >= 0 && x <= W)) return null;
@@ -1769,8 +1770,9 @@ const STOPS_MOST = 4;
  * each one's number in the panel's list, in a ring, the one the reader is at filled with gold. Stops
  * that stand too close for a ring each share one long one ("3 7 8"), so no number is ever under
  * another; a stop on a way off the path is a gray bead with no number, as the list gives it none.
+ * The verses a letter cites ('cite', panel-model.js letterPicture) are gold beads, a tap on one its row.
  * @param {CanvasRenderingContext2D} ctx @param {any} g @param {any} cam @param {any} L
- * @param {{ stops?: { id: number, verse: number, n: number, kind: 'way' | 'here' | 'ahead' | 'side' }[] | null }} view
+ * @param {{ stops?: import('./use-journey.js').PathPicture['stops'] }} view
  * @param {any} grid @param {OverlayBox[]} hits
  */
 function drawStops(ctx, g, cam, L, view, grid, hits) {
@@ -1778,15 +1780,19 @@ function drawStops(ctx, g, cam, L, view, grid, hits) {
   if (!stops || !stops.length) return;
   const { s, W } = L;
   const yb = L.base + L.camY;
-  const at = (/** @type {{ verse: number }} */ p) => verseToX(cam, W, p.verse + 0.5);
+  const at = (/** @type {{ verse: number, verseEnd?: number }} */ p) => verseToX(cam, W, (p.verse + (p.verseEnd || p.verse) + 1) / 2);
+  const bare = { side: true, cite: true };
   for (const p of stops) {
-    if (p.kind !== 'side') continue;
     const x = at(p);
-    if (x >= 0 && x <= W) footDot(ctx, x, yb, 2.5 * s, s, css('stopSideText'));
+    if (!bare[p.kind] || !(x >= 0 && x <= W)) continue;
+    const cite = p.kind === 'cite', r = (cite ? 3 : 2.5) * s;
+    footDot(ctx, x, yb, r, s, css(cite ? 'chosenFoot' : 'stopSideText'));
+    const t = TAP_MIN * s / 2;
+    if (cite) hits.push({ x0: x - t, x1: x + t, y0: yb - t, y1: yb + t, hit: { kind: 'stop', id: p.id }, core: { x0: x - r, x1: x + r, y0: yb - r, y1: yb + r } });
   }
   const d = (L.compact ? STOP_D : STOP_D_PC) * s, font = canvasFont(L.compact ? 12 : 13, s, 600);
   /** One verse gone to twice is one place: its numbers share a ring from the start. */
-  let spots = stops.filter((p) => p.kind !== 'side').map((p) => ({ x: at(p), n: 1, stops: [p] }))
+  let spots = stops.filter((p) => !bare[p.kind]).map((p) => ({ x: at(p), n: 1, stops: [p] }))
     .filter((p) => p.x >= 0 && p.x <= W).sort((a, b) => a.x - b.x || a.stops[0].n - b.stops[0].n);
   const cells = (/** @type {{ stops: any[] }} */ p) => Math.min(p.stops.length, STOPS_MOST + 1);
   const wide = (/** @type {{ stops: any[] }} */ p) => d + (cells(p) - 1) * d * 0.86;

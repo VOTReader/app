@@ -72,7 +72,7 @@ import { TipChip, FirstLine, HowToReadGuide, loadErrorPanel, legendFor } from '.
 import { useWebFilters, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
 import { startChapter, webChapter } from '../../utils/scripture-web/chapter-connections.js';
 import { graphStats, densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
-import { verseText } from '../../utils/scripture-web/panel-model.js';
+import { letterPicture, verseText } from '../../utils/scripture-web/panel-model.js';
 import { ensureScriptureWebData } from '../../utils/scripture-web/web-data.js';
 import { useNoAudioHere } from '../components/AudioPlayerBar.jsx';
 
@@ -369,22 +369,25 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   });
 
   // the path on the web while the reader looks at it, and at no other time: its threads, its side
-  // paths' in gray, and the numbers the list gives its verses (use-journey.js pathPicture). It opens
-  // with all of the path in view
+  // paths' in gray, and the numbers the list gives its verses (use-journey.js pathPicture). Likewise
+  // the verses a letter cites, while they are listed (letterPicture). It opens with all of them in view
   const inPath = mode !== 'personal' && !!detail && detail.kind === 'path';
-  const picture = React.useMemo(() => (inPath ? pathPicture(journey.trail) : NO_PATH), [inPath, journey.trail]);
+  const letterKey = mode !== 'personal' && detail && detail.kind === 'letter' ? detail.letterKey : '';
+  const picture = React.useMemo(() => (inPath ? pathPicture(journey.trail) : letterKey ? letterPicture(graph, letterKey) : NO_PATH),
+    [inPath, journey.trail, letterKey, graph]);
   React.useEffect(() => {
     if (pathRef.current === picture) return;
     pathRef.current = picture;
     schedule();
   }, [picture, pathRef, schedule]);
-  const pathWas = React.useRef(inPath);
+  const shows = inPath ? 'path' : letterKey;
+  const showedRef = React.useRef(shows);
   React.useEffect(() => {
-    const opened = inPath && !pathWas.current;
-    pathWas.current = inPath;
+    const opened = shows && shows !== showedRef.current;
+    showedRef.current = shows;
     if (!opened || !graph) return;
     flyTo(pathFrame(picture, graph.total) || { x0: 0, x1: graph.total, y: 0 }, { framed: true });
-  }, [inPath, picture, graph, flyTo]);
+  }, [shows, picture, graph, flyTo]);
 
   // the saved spot: the filters and the paths as the reader leaves (the screen goes, or the app
   // is put away, which on a phone may be the last the page hears)

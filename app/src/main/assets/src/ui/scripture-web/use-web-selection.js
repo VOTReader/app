@@ -42,7 +42,7 @@ import {
   pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, arcsTouching, refOfVerse,
 } from '../../utils/scripture-web/pick.js';
 import {
-  connectionFrame, chapterFrame, frameHolds, landingOf,
+  letterPassages,  connectionFrame, chapterFrame, frameHolds, landingOf,
 } from '../../utils/scripture-web/panel-model.js';
 import { maxZoomOf, flightCapOf } from '../../utils/scripture-web/web-frame.js';
 import { focusState, withLit, brightOf } from '../../utils/scripture-web/focus-state.js';
@@ -466,7 +466,7 @@ export function useWebSelection({
       ? (found.index >= 0 ? { arc: found.index } : { arc: found.prophecyIndex, prophecy: true })
       : found.kind === 'link' || found.kind === 'underlay' ? { arc: found.index, underlay: found.kind === 'underlay' }
       : stands ? { scene: 'verse', range: stands, lit: own, bright: brightOf(g, own, null) }
-      : found.kind === 'path' ? { scene: 'path' }
+      : found.kind === 'path' || found.kind === 'letter' ? { scene: 'path' }
       : { range: rangeOf(found) });
     setTip(null);
     setChoices(null);
@@ -522,16 +522,25 @@ export function useWebSelection({
   }, [focusRef, schedule]);
 
   /** Open one of the path's stops in its list (-1 closes it): the thread the reader came to it along
-   * is the chosen one, both its ends named. @param {number} id */
+   * is the chosen one, both its ends named. Of a letter's verses, the one open is named where it
+   * stands. @param {number} id */
   const openStop = React.useCallback((id) => {
     const d = detailRef.current;
+    if (d && d.kind === 'letter') {
+      const p = letterPassages(graph, d.letterKey)[id];
+      setPathStop(p ? id : -1);
+      focusRef.current = focusState({ scene: 'path', range: p ? [p.verse, p.verseEnd] : null });
+      if (p) bringIn((p.verse + p.verseEnd + 1) / 2);
+      schedule();
+      return;
+    }
     if (!d || d.kind !== 'path' || !journey) return;
     const s = stopOf(journey.trail, id);
     setPathStop(s ? s.id : -1);
     const via = s && s.via;
     focusRef.current = focusState(Object.assign({ scene: /** @type {'path'} */ ('path') }, via ? { arc: via.arc, prophecy: !!via.prophecy } : null));
     schedule();
-  }, [focusRef, schedule, journey]);
+  }, [focusRef, schedule, journey, graph, bringIn]);
 
   const hover = React.useCallback((cx, cy) => {
     // the gesture surface is the root, so a mouse resting on the panel arrives here: past the view's

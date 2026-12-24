@@ -86,7 +86,7 @@
  *   id: the stop that takes it up again (its end)
  * @typedef {{ rows: PathRow[], here: number, earlier: EarlierPath[] }} PathTree
  * @typedef {{ ids: Int32Array | null, side: Int32Array | null, key: string,
- *   stops: { id: number, verse: number, n: number, kind: 'way' | 'here' | 'ahead' | 'side' }[] | null }} PathPicture
+ *   stops: { id: number, verse: number, verseEnd?: number, n: number, kind: 'way' | 'here' | 'ahead' | 'side' | 'cite' }[] | null }} PathPicture
  * @typedef {{ openPanel?: (spec: any, opts?: any) => boolean, closePanel?: () => void,
  *   lightThreads?: (ids: ArrayLike<number> | null) => void,
  *   isAt?: (stop: Stop) => boolean }} JourneyPanel

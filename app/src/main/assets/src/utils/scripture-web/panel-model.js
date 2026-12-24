@@ -172,23 +172,38 @@ export function verseModel(g, verse, { density, translation, corpus, verseEnd })
 }
 
 /**
- * The verses a letter cites, one row per cited passage in the order it cites them (its first
- * citation of each), each with its text now. A passage is a verse-to-verseEnd pair, the same key
- * describe.js letterOf counts as `passages`, so the list's header and the live region agree.
- * @param {any} g @param {string} letterKey @param {string} [translation]
+ * The passages a letter cites, once each, in the order it cites them. A passage is a verse-to-verseEnd
+ * pair, the same key describe.js letterOf counts as `passages`, so the list's header and the live
+ * region agree; its place in this list is its id, in the panel and on the web.
+ * @param {any} g @param {string} letterKey
+ * @returns {{ verse: number, verseEnd: number }[]}
  */
-export function letterRows(g, letterKey, translation) {
+export function letterPassages(g, letterKey) {
   const seen = new Set();
-  const rows = [];
-  for (const site of letterCiteSites(g, letterKey)) {
-    const key = site.verse + '-' + site.verseEnd;
+  const out = [];
+  for (const { verse, verseEnd } of letterCiteSites(g, letterKey)) {
+    const key = verse + '-' + verseEnd;
     if (seen.has(key)) continue;
     seen.add(key);
-    const ref = refOfVerse(g, site.verse);
-    rows.push({ verse: site.verse, verseEnd: site.verseEnd, ref, label: passageLabel(g, site.verse, site.verseEnd),
-      text: verseText(ref, translation), endpoint: verseEndpoint(ref), paragraph: site.paragraph });
+    out.push({ verse, verseEnd });
   }
-  return rows;
+  return out;
+}
+
+/** Those passages as the panel lists them, each whole, in its text now.
+ * @param {any} g @param {string} letterKey @param {string} [translation] */
+export function letterRows(g, letterKey, translation) {
+  return letterPassages(g, letterKey).map(({ verse, verseEnd }) => ({ verse, verseEnd,
+    label: passageLabel(g, verse, verseEnd), text: passageText(g, verse, verseEnd, translation),
+    endpoint: verseEndpoint(refOfVerse(g, verse)) }));
+}
+
+/** And as the web marks them while the letter is open: a bead where each stands, no thread of its own
+ * @param {any} g @param {string} letterKey
+ * @returns {import('../../ui/scripture-web/use-journey.js').PathPicture} */
+export function letterPicture(g, letterKey) {
+  return { ids: null, side: null, key: '',
+    stops: letterPassages(g, letterKey).map((p, id) => ({ id, n: 0, kind: /** @type {'cite'} */ ('cite'), verse: p.verse, verseEnd: p.verseEnd })) };
 }
 
 /**

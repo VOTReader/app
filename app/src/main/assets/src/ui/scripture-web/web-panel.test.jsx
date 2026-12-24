@@ -697,18 +697,23 @@ describe('the chooser (My Web: two threads as near the tap)', () => {
 });
 
 describe('letter mode', () => {
-  it('the verses a letter cites, each with its text, opening its verse in the panel and the reader', () => {
+  it('the verses a letter cites, each read in place, with the way to it and to the reader', () => {
     const d = found({ kind: 'letter', letterKey: 'two/the-lord-comes-nigh' });
-    const { panel, byLabel, props } = mount({ detail: d });
+    const at = pm.letterRows(g, 'two/the-lord-comes-nigh').findIndex((r) => r.label === 'Matthew 1:23');
+    const { panel, byLabel, props } = mount({ detail: d, pathStop: at });
     expect(panel.getAttribute('data-mode')).toBe('letter');
     expect(panel.querySelector('.sw-panel-over').textContent).toBe('In the Volumes');
     expect(panel.querySelector('.sw-panel-title').textContent).toBe(d.title);
-    const rows = [...panel.querySelectorAll('.sw-row')];
+    const rows = [...panel.querySelectorAll('.sw-vr')];
     expect(rows.length).toBe(pm.letterRows(g, 'two/the-lord-comes-nigh').length);
-    const matt = rows.find((r) => r.querySelector('.sw-row-ref').textContent === 'Matthew 1:23');
-    expect(matt.querySelector('.sw-row-text').textContent).toBe('TEXT matthew-plain 1:23');
-    fireEvent.click(matt.querySelector('.sw-row-main'));
-    expect(props.openPanel).toHaveBeenCalledWith({ mode: 'verse', verse: expect.any(Number) }, { back: true });
+    const matt = rows[at];
+    expect(matt.querySelector('.sw-vr-full').textContent).toBe('TEXT matthew-plain 1:23');
+    fireEvent.click(rows[at ? 0 : 1].querySelector('.sw-vr-head'));
+    expect(props.onStop, 'another opens in its place').toHaveBeenLastCalledWith(at ? 0 : 1);
+    fireEvent.click(matt.querySelector('.sw-vr-head'));
+    expect(props.onStop, 'and a tap on the open one closes it').toHaveBeenLastCalledWith(-1);
+    fireEvent.click(byLabel(/^Go to this verse: Matthew 1:23$/)[0]);
+    expect(props.openPanel).toHaveBeenCalledWith({ mode: 'verse', verse: expect.any(Number), verseEnd: expect.any(Number) }, { back: true });
     fireEvent.click(byLabel(/^Open in reader: Matthew 1:23$/)[0]);
     expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ bookId: 'matthew-plain', chapter: 1, verse: 23 }));
   });

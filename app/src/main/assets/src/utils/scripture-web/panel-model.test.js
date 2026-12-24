@@ -207,10 +207,20 @@ describe('letter mode', () => {
     expect(rows.length).toBeGreaterThan(1);
     expect(rows.map((r) => r.label)).toContain('Matthew 1:23');
     for (const r of rows) {
-      expect(r.text).toMatch(/^TEXT /);
+      // a run of verses is read whole, each with its number
+      expect(r.text).toMatch(r.verseEnd > r.verse ? /^\d+ TEXT .* \d+ TEXT / : /^TEXT /);
       expect(r.endpoint.type).toBe('bible');
       expect(r.label).not.toMatch(/[–—]/);
     }
+  });
+});
+
+describe('a letter on the web', () => {
+  it('has a bead for each passage it cites, by its place in the list, and no thread', () => {
+    const p = pm.letterPicture(g, 'two/the-lord-comes-nigh'), rows = pm.letterRows(g, 'two/the-lord-comes-nigh');
+    expect(p.ids).toBeNull();
+    expect(p.stops.map((s) => [s.id, s.verse, s.verseEnd, s.kind])).toEqual(rows.map((r, i) => [i, r.verse, r.verseEnd, 'cite']));
+    expect(pm.letterPicture(g, 'no/such').stops).toEqual([]);
   });
 });
 

@@ -80,7 +80,7 @@ function frameAt(name, zoom, verse, extra = {}) {
   cam.x = verse;
   cam.y = 0;
   const f = webFrame(v, false, cam.ppv);
-  const view = webViewArgs(v, cam, f, 'famous', Object.assign({ arc: -1, range: null, hover: null, lit: null }, extra.focus || {}));
+  const view = webViewArgs(v, cam, f, 'famous', Object.assign({ arc: -1, range: null, hover: null, lit: null }, extra.focus || {}), extra.path);
   const lens = lensRange(g, cam, v.W);
   const fs = {
     g, cam, view, v, chrome: { bg: '#000000', fsRuler: 13, fsLabel: 13 }, canvasH: v.H, inset: extra.inset == null ? 56 * v.DPR : extra.inset,
@@ -919,6 +919,29 @@ describe('a chapter open: it is lit and named as a verse is, and nothing but its
     expect(own.length).toBeGreaterThan(0);
     for (const c of own) expect(c.t).toMatch(/Isa 53:\d+/);
     expect(chips(paint('pc', 40, ISA53_6).rec).some((c) => !/Isa 53:/.test(c.t))).toBe(true);
+  });
+});
+
+describe('a letter open: a bead where each verse it cites stands', () => {
+  const path = { ids: null, side: null, key: '', stops: [
+    { id: 0, n: 0, kind: 'cite', verse: ISA53_6, verseEnd: ISA53_6 }, { id: 1, n: 0, kind: 'cite', verse: ISA53_6 + 400, verseEnd: ISA53_6 + 402 },
+  ] };
+  const at = (fs, v) => geo.verseToX(fs.cam, fs.v.W, v + 0.5) / fs.v.DPR;
+
+  it('a tap on a bead is its row in the list, the nearer one between two', () => {
+    const { fs } = paint('pc', 1, ISA53_6, { focus: { scene: 'path' }, path });
+    const y = fs.view.base / fs.v.DPR;
+    expect(hitOverlay(fs, at(fs, ISA53_6), y)).toEqual({ kind: 'stop', id: 0 });
+    expect(hitOverlay(fs, at(fs, ISA53_6 + 401), y)).toEqual({ kind: 'stop', id: 1 });
+    expect(hitOverlay(fs, at(fs, ISA53_6 + 401) + 9, y)).toEqual({ kind: 'stop', id: 1 });
+  });
+
+  it('the verse open in the list is the one named, and no thread is', () => {
+    const none = paint('pc', 1, ISA53_6, { focus: { scene: 'path' }, path }).rec.texts().map((c) => c.t);
+    expect(none.some((t) => /53:6/.test(t))).toBe(false);
+    const { rec } = paint('pc', 1, ISA53_6, { focus: { scene: 'path', range: [ISA53_6, ISA53_6] }, path });
+    expect(rec.texts().map((c) => c.t)).toContain('Isa 53:6');
+    expect(rec.texts().some((c) => c.t.includes(' · '))).toBe(false);
   });
 });
 

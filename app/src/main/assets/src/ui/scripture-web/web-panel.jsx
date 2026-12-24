@@ -55,9 +55,8 @@ import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { visitedOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
-import { VerseList } from './verse-rows.jsx';
+import { VerseActs, VerseList, VerseRow } from './verse-rows.jsx';
 import { PathBar, PathView, pathBarOver } from './path-view.jsx';
-import { UiIcon } from '../components/UiIcon.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 
 /** Citations shown before "Show n more". */
@@ -653,26 +652,28 @@ export function WebPanel(props) {
       </React.Fragment>
     );
   } else if (mode === 'letter' && model) {
-    const rows = model.rows;
+    // its verses, each read in place as a connected verse is, and a gold bead on the web for each
     body = (
       <React.Fragment>
         <PanelHead over="In the Volumes" title={detail.title} meta={detail.collectionName} />
         {detail.endpoint ? (
-          <div className="sw-links sw-sec">
-            <button type="button" className="sw-link" onClick={() => onOpen(detail.endpoint)}
-              aria-label={'Open ' + detail.title}>Open letter<UiIcon name="chev" size="sm" className="ui-inline-chev" /></button>
+          <div className="sw-sec sw-verses">
+            <button type="button" className="sw-link sw-link-quiet" onClick={() => onOpen(detail.endpoint)}
+              aria-label={'Open ' + detail.title}>Open letter</button>
           </div>
         ) : null}
-        <Section title={'Verses it cites · ' + rows.length.toLocaleString()} className="sw-sec-more">
-          <ul className="sw-rows">
-            {rows.map((r) => (
-              <ConnectionRow key={r.verse + '-' + r.verseEnd} title={r.label} text={r.text}
-                onMain={() => openPanel({ mode: 'verse', verse: r.verse }, { back: true })}
-                mainLabel={r.label + ': show its connections'}
-                onOpen={() => onOpen(r.endpoint)} openLabel={openInReaderLabel(r.label)} />
+        <section className="sw-sec sw-vlist">
+          <div className="sw-vlist-head"><h3 className="sw-vlist-title">Verses it cites, {model.rows.length.toLocaleString()}</h3></div>
+          <ul className="sw-vrs">
+            {model.rows.map((/** @type {any} */ r, /** @type {number} */ i) => (
+              <VerseRow key={i} title={r.label} text={r.text} open={i === pathStop} note={noteOf({ otherVerse: r.verse })}
+                onToggle={() => onStop(i === pathStop ? -1 : i)}>
+                <VerseActs label={r.label} onGo={() => openPanel({ mode: 'verse', verse: r.verse, verseEnd: r.verseEnd }, { back: true })}
+                  onOpen={() => onOpen(r.endpoint)} />
+              </VerseRow>
             ))}
           </ul>
-        </Section>
+        </section>
       </React.Fragment>
     );
   } else if (inPath && journey) {
