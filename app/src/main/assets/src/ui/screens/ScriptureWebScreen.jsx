@@ -74,6 +74,8 @@ import { startChapter, webChapter } from '../../utils/scripture-web/chapter-conn
 import { graphStats, densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
 import { letterPicture, verseText } from '../../utils/scripture-web/panel-model.js';
 import { ensureScriptureWebData } from '../../utils/scripture-web/web-data.js';
+import { webPlace, webLink } from '../../utils/scripture-web/web-link.js';
+import { shareAndSay } from '../../utils/copy-share.js';
 import { useNoAudioHere } from '../components/AudioPlayerBar.jsx';
 
 /* The zoom ceiling (maxZoomOf), the frame, the render arguments and the y
@@ -444,6 +446,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   useModalRegistry({ id: 'scripture-web-menu', dismiss: () => { setMenuOpen(false); if (moreBtnRef.current) moreBtnRef.current.focus(); }, active: collapse && menuOpen });
   /** A control in the menu closes the menu as it acts. @param {() => void} act */
   const fromMenu = (act) => () => { act(); setMenuOpen(false); };
+  // what Share sends: the verse, the chapter or the thread whose card is open; My Web's are his own links
+  const sharedAt = graph && mode === 'canonical' ? webPlace(graph, detail) : null;
 
   // the go-to (goto.jsx): its header slot (goTo.button, first in the control
   // row) and what it puts over the canvas (goTo.box: the box, and the names at the web's edges)
@@ -732,6 +736,11 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         {/* THE MENU (WA4, w-menu): the drop-down the ⋯ opens, the rare things only: the guide, hiding
             the controls, My Web's notes toggle, and where the data comes from */}
         <div className="sw-menu sw-wmenu" id="sw-menu">
+          {sharedAt ? (
+            <button type="button" className="sw-mrow" onClick={fromMenu(() => { void shareAndSay(sharedAt.name + ' · The Scripture Web\n' + webLink(sharedAt)); })}>
+              <UiIcon name="share" /><span>Share<small>{sharedAt.name}</small></span>
+            </button>
+          ) : null}
           {graph ? (
             <button type="button" className="sw-mrow" onClick={fromMenu(() => setGuideOpen(true))} aria-haspopup="dialog">
               <UiIcon name="help" />How to read this web

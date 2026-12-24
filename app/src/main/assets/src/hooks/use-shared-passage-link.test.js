@@ -50,6 +50,21 @@ describe('openSharedPassage', () => {
     expect(replaced[0].url).toBe('/app/?utm=x#top');
   });
 
+  it('&web= opens the verse’s card on the Scripture Web, or its chapter’s; with no web there the verse itself (share)', async () => {
+    /** @type {any} */ (globalThis).BOOKS = JOHN;
+    const nav = vi.fn(), web = vi.fn(() => true);
+    const go = async (more, extra) => { openSharedPassage(fakeWin('?p=bible:john:3:16' + more, { __loadBibleCorpus: () => Promise.resolve(), requestAnimationFrame: (f) => f(), ...extra }).win, nav); await flush(); };
+    await go('&web=verse', { __openScriptureWeb: web });
+    expect(web).toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16 } });
+    await go('&web=chapter&fbclid=x', { __openScriptureWeb: web });
+    expect(web).toHaveBeenLastCalledWith({ book: 'john', chapter: 3 });
+    expect(nav).not.toHaveBeenCalled();
+    await go('&web=verse', {});
+    await go('', { __openScriptureWeb: web });
+    expect(nav).toHaveBeenCalledTimes(2);
+    expect(web).toHaveBeenCalledTimes(2);
+  });
+
   it('ignores a verse in a book or chapter the Bible does not have', async () => {
     /** @type {any} */ (globalThis).BOOKS = JOHN;
     const nav = vi.fn();

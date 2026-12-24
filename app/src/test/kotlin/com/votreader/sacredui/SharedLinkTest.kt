@@ -86,6 +86,8 @@ class SharedLinkTest {
         assertEquals("?songs=col:one&song=27009c0316ce", opens("song-come-home?songs=col:one&song=27009c0316ce&fbclid=x"))
         assertEquals("?songs=maker:Sariah%20%26%20Eliana", opens("songs?songs=maker:Sariah%20%26%20Eliana"))
         assertEquals("?garden=9", opens("garden-9?garden=9"))
+        assertEquals("?p=bible%3Ajohn%3A3%3A16&web=verse", opens("scripture-web?p=bible:john:3:16&web=verse&fbclid=x"))
+        assertEquals(null, opens("scripture-web?web=verse"))
         assertEquals("?plan=psalms:60", opens("plan-psalms?plan=psalms:60"))
         for (none in listOf("john-3?p=bible:john:3:16", "", "?garden=", "?garden=%3Cb'\"", "privacy.html")) assertEquals(null, opens(none), none)
         assertEquals(null, SharedLink.placeUrlOf("https://example.com/app/?garden=9"))

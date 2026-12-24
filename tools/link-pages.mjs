@@ -106,7 +106,7 @@ export function songPages(cat) {
   return out;
 }
 
-/** Each page of the Garden, and each reading plan the app offers. @param {string} [site] where tools/garden-cards.mjs put the pictures @returns {LinkPage[]} */
+/** Each page of the Garden, the Scripture Web (one page for every place on it: the message names the place), and each reading plan the app offers. @param {string} [site] where tools/garden-cards.mjs put the pictures @returns {LinkPage[]} */
 export function placePages(site = '') {
   const garden = 'A Return to The Garden';
   /** @type {any[]} */ const letters = JSON.parse(readFileSync(join(ASSETS, 'garden-pages.json'), 'utf8')).map((/** @type {any[]} */ [page, vol, , title]) => ({ page, vol, title }));
@@ -116,7 +116,8 @@ export function placePages(site = '') {
       text: ['Page ' + page, ...(l ? [l.title, /** @type {any} */ (COL_BY_KEY.get(l.vol)).label] : [])].join(' · '),
       image: cut ? own : 'garden-cover.jpg', size: cut ? [300, 384] : undefined };
   });
-  return [...pictures, ...PLAN_KINDS.map((k) => ({ path: 'plan-' + k.id, ask: '?plan=' + k.id, title: k.name, text: 'Reading plan · ' + k.line }))];
+  const web = { path: 'scripture-web', ask: '?p=bible:genesis:1:1&web=chapter', title: 'The Scripture Web', text: 'A map of how the verses connect' };
+  return [...pictures, web, ...PLAN_KINDS.map((k) => ({ path: 'plan-' + k.id, ask: '?plan=' + k.id, title: k.name, text: 'Reading plan · ' + k.line }))];
 }
 
 /** @param {string} col @param {any} e the key its reader paints the first block with (utils/hl-keys.js) */
