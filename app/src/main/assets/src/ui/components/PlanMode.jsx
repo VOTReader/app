@@ -129,6 +129,9 @@ export function PlanDayPage({ place, active }) {
   const now = useNow(), store = planStore(), run = store ? store.get(place.runId) : null;
   const finished = !!run && run.status === 'finished', other = usePlanLine(place.runId);
   React.useEffect(() => { if (active && run && finished && run.seen === false) saveRun({ ...run, seen: true }); }, [active, finished, run]);
+  // The plan was deleted, here or in another tab: its page has nothing to show, so back to where the reading was opened.
+  const gone = active && planDayList(planListId(place.runId, place.day)) === null;
+  React.useEffect(() => { const h = gone ? planHost() : null; if (h && !h.leave()) h.openPlans([{ v: 'home' }]); }, [gone]);
   if (!run) return null;
   const host = planHost(), d = dayOf(run, place.day), day = 'day ' + (place.day + 1).toLocaleString('en-US');
   const left = d.readings.filter((r) => !r.done), last = finished && place.day >= totalDays(run) - 1;
