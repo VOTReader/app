@@ -1313,6 +1313,36 @@ describe('JournalRecordingSheet keeps a take still recording (lw-data-13)', () =
     } finally { window.removeEventListener(MEMOS_RECOVERED_EVENT, said); }
   });
 
+  it('no room, and the sheet goes while the take still runs: it waits for room whole, and no update comes between', async () => {
+    let full = false;
+    const { recs } = keepingStore({ full: () => full });
+    growingTake();
+    let held = 0, free = 0;
+    const g = /** @type {any} */ (globalThis), wasHold = g.holdUpdateReload, wasUse = g.useUpdateHold;
+    g.holdUpdateReload = () => { held++; return () => { if (!--held) free++; }; };
+    g.useUpdateHold = function useHold() { React.useEffect(() => g.holdUpdateReload('recording'), []); };
+    try {
+      const page = render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} draftFor="entry-7" />);
+      await settle(10);
+      await settle(1100);                        // the first second is written down
+      expect([...recs.values()].map((r) => r.blob.size)).toEqual([1]);
+      full = true;
+      await settle(4000);                        // the next write finds no room
+      page.unmount();
+      await settle(6000);
+      const id = [...recs.keys()][0];
+      expect(takeInHand(id)).toBe(true);
+      expect(free, 'an update would drop the take').toBe(0);
+      full = false;
+      await settle(6000);
+      expect([...recs.keys()]).toEqual([id]);
+      expect(recs.get(id)).toMatchObject({ draftFor: 'entry-7', unlinked: true });
+      expect(recs.get(id).blob.size, 'as it stood when the sheet went').toBe(3);
+      expect(takeInHand(id)).toBe(false);
+      expect(free).toBe(1);
+    } finally { g.holdUpdateReload = wasHold; g.useUpdateHold = wasUse; }
+  });
+
   it('a take discarded while Finish finds no room leaves nothing behind', async () => {
     let full = false;
     const { recs } = keepingStore({ full: () => full });

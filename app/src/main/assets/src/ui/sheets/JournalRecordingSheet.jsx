@@ -133,8 +133,6 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
   // destroyed an in-progress take silently. The sheet only exists while
   // mounted, so the registration needs no `active` gate.
   useModalRegistry({ id: 'journal-recording-sheet', dismiss: function() { requestDiscard(); } });
-  // ds2: a take lives in memory until it is saved, so an app update waits while the sheet is open.
-  useUpdateHold(true, 'recording');
   // [13] focus trap — Tab stays inside the sheet (mounted = open).
   const trapRef = useFocusTrap(true, { returnFocus: returnFocus });
   // lw-check-7 (TalkBack): the stages are swapped whole, so the control holding focus goes with its stage and
@@ -688,13 +686,17 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       // recorder is let go below.
       var draft = draftRef.current;
       draftRef.current = null;
-      if (draft) { draft.flush(); draft.stop().then(function(id) { letTakeGo(id, true); }); }
+      if (draft) draft.keep();
       if (committedIdRef.current) letTakeGo(committedIdRef.current, true);
       if (unsavedRef.current && !discardedRef.current) saveWhenRoom(unsavedRef.current);
       cleanup(!discardedRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one recording session per attempt (a new one only after a mic denial's Try again). setError/setSeconds/setStage/setWaveFinal/setWaveLive are useState setters (identity-stable); persistRecording/stopRecording are local functions whose closure reads the same setters + refs that this effect's closure does — same lifecycle, no stale-value risk.
   }, [attempt]);
+
+  // ds2: a take lives in memory until it is saved, so an app update waits while the sheet is open. After the effect
+  // above: its cleanup runs first, and holds the update on for a take still to be written.
+  useUpdateHold(true, 'recording');
 
   // Seconds tick — auto-stops at MAX_RECORDING_SECONDS (NTV-1 foreground cap).
   // Started on capture + RESTARTED on resume; CLEARED on pause so paused time is

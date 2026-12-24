@@ -38,6 +38,12 @@ export function letTakeGo(id, kept) {
   if (id && kept) window.dispatchEvent(new CustomEvent(MEMOS_RECOVERED_EVENT, { detail: { count: 1 } }));
 }
 
+/** An app update waits until the returned release runs. @returns {() => void} */
+function holdUpdate() {
+  const hold = /** @type {any} */ (globalThis).holdUpdateReload;
+  return typeof hold === 'function' ? hold('recording') : () => {};
+}
+
 const ROOM_MS = 5000;
 /**
  * A finished take whose sheet went away while there was no room for it (the "Open Your data" of the word that said so, a
@@ -47,9 +53,9 @@ const ROOM_MS = 5000;
 export function saveWhenRoom(record) {
   const g = /** @type {any} */ (globalThis);
   holdTake(record.id);
-  const letUpdate = typeof g.holdUpdateReload === 'function' ? g.holdUpdateReload('recording') : null;
+  const letUpdate = holdUpdate();
   const go = () => g.JournalMediaStore.put(record).then((/** @type {string} */ id) => {
-    if (letUpdate) letUpdate();
+    letUpdate();
     // The phone's own file of it goes, as after any save (journal-3): the next start would take it in once more.
     if (record.sourceName) { try { g.PlatformBridge.nativeDeleteRecording(record.sourceName); } catch (_e) { /* housekeeping only */ } }
     letTakeGo(record.id || id, true);
@@ -104,6 +110,8 @@ export function createMemoDraft(opts) {
   let running = false;
   let gone = false;
   let pending = 0;
+  /** What the last write could not put down (no room), whole. @type {any} */
+  let unsaved = null;
   /** @type {Promise<any>} */
   let chain = Promise.resolve();
   /** @type {(() => void) | null} */
@@ -139,9 +147,9 @@ export function createMemoDraft(opts) {
       };
       if (id) rec.id = id;
       return store.put(rec).then(
-        (/** @type {string} */ newId) => { if (!id) { id = newId || rec.id || null; holdTake(id); } },
+        (/** @type {string} */ newId) => { unsaved = null; if (!id) { id = newId || rec.id || null; holdTake(id); } },
         // Storage full or any failed write: quiet. The take goes on in memory, and the next write tries again.
-        () => { if (lastSize === s.blob.size) lastSize = 0; },
+        () => { unsaved = rec; if (lastSize === s.blob.size) lastSize = 0; },
       );
     }).catch(() => undefined).then(() => { pending--; });
     return chain;
@@ -181,6 +189,19 @@ export function createMemoDraft(opts) {
       if (typeof window !== 'undefined') window.removeEventListener('pagehide', onLeave);
       if (unregister) { try { unregister(); } catch (_e) { /* best-effort */ } unregister = null; }
       return chain.then(() => id);
+    },
+    /**
+     * The page went with the take still running: write it as it stands, and its entry offers it back. With no room for
+     * it, it waits for room, like a finished one.
+     * @returns {Promise<void>}
+     */
+    keep() {
+      const letUpdate = holdUpdate();
+      flush();
+      return this.stop().then((did) => {
+        if (unsaved) saveWhenRoom(unsaved); else letTakeGo(did, true);
+        letUpdate();
+      });
     },
     /**
      * The reader threw the take away: stop, and delete what was written.
