@@ -18,12 +18,14 @@ const REF_QUOTE_VERSES = 3;
 /**
  * The words a Bible reference card quotes (search200 bugcheck #2): the verse, or a range's first verses, in the
  * reader's edition; '' for a chapter, a range across chapters, or a Bible not yet loaded.
- * @param {any} p  a ref-bible parse
+ * @param {any} p  a ref-bible or named-passage parse
  * @param {string} translation
  */
 export function refQuote(p, translation) {
-  if (!p || p.kind !== 'ref-bible' || !p.verseStart || p.chapterEnd) return '';
-  const last = Math.min(p.verseEnd || p.verseStart, p.verseStart + REF_QUOTE_VERSES - 1);
+  if (!p || !/^(?:ref-bible|named-passage)$/.test(p.kind) || !p.verseStart || p.chapterEnd) return '';
+  // (a story found by its name opens on its first verse)
+  const most = p.kind === 'named-passage' && p.verseEnd - p.verseStart >= REF_QUOTE_VERSES ? 1 : REF_QUOTE_VERSES;
+  const last = Math.min(p.verseEnd || p.verseStart, p.verseStart + most - 1);
   const said = [];
   for (let v = p.verseStart; v <= last; v++) {
     // a parsed Matthew is the study edition's id; its verses are the plain Matthew's (search walk item 2)

@@ -147,9 +147,10 @@ export function whyLine(why) {
   if (!why || typeof why !== 'object') return '';
   if (why.kind === 'kjv') return 'KJV wording';
   if (why.kind === 'meaning') return 'by meaning';
-  const from = String(why.from || '');
-  const to = String(why.to || '');
-  if (!from || !to) return '';
+  const bare = (/** @type {any} */ s) => String(s || '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');   // ("want." is want)
+  const from = bare(why.from);
+  const to = bare(why.to);
+  if (!from || !to || from.toLowerCase() === to.toLowerCase()) return '';
   if (why.kind === 'swap') return from.toLowerCase() + ' → ' + to.toLowerCase();
   if (why.kind === 'name') return to + ' = ' + from.charAt(0).toUpperCase() + from.slice(1).toLowerCase();
   return '';

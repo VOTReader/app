@@ -46,6 +46,8 @@ describe('search-model', () => {
     g.resolveVerseText = (/** @type {any} */ ep) => (ep.bookId === 'matthew-plain' && ep.chapter === 24 && ep.verse === 36 ? 'But of that day and hour no one knows' : '');
     try {
       expect(M.refQuote({ kind: 'ref-bible', bookId: 'matthew', chapter: 24, verseStart: 36 }, 'nkjv')).toBe('But of that day and hour no one knows');
+      expect(M.refQuote({ kind: 'named-passage', bookId: 'matthew', chapter: 24, verseStart: 36, label: 'no one knows the day' }, 'nkjv'), 'and a passage found by its name').toBe('But of that day and hour no one knows');
+      expect(M.refQuote({ kind: 'named-passage', bookId: 'matthew', chapter: 24, verseStart: 36, verseEnd: 44, label: 'the day and hour' }, 'nkjv'), 'a story, by its first verse').toBe('But of that day and hour no one knows …');
     } finally { g.resolveVerseText = prev; }
   });
 
