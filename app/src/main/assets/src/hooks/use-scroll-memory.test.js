@@ -28,6 +28,7 @@ import { useScrollMemory, SCROLL_DISK_MS, SCROLL_RUN_DISK_MS } from './use-scrol
 import { usePersistedState } from './use-persisted-state.js';
 import { StateStore } from '../stores/state-store.js';
 import { navHandoff } from '../utils/nav-handoff.js';
+import { lendPlace } from '../utils/scroll-place.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_LETTER_SC() { return /** @type {any} */ (globalThis).COL_BY_LETTER_SC; } }; });
@@ -712,6 +713,41 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
       act(() => { wide(390); verse.at = 1970; scrollTo(1980); window.dispatchEvent(new Event('resize')); vi.advanceTimersByTime(150); hidePage(); });
       expect(el.scrollTop).toBe(2000);
       expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 2000, anchorKey: 'v6', anchorOff: 30 });
+    });
+  });
+
+  /* A verse's sheet moves the page to keep the verse above it, and back when it closes. Killed, reloaded or left with the
+     sheet still up, he came back to the moved line (12-24). */
+  describe('a page a sheet has moved', () => {
+    const HIS = { y: 2000, anchorKey: 'v6', anchorOff: 30 };
+    beforeEach(() => {
+      stubContainerRect(0);
+      const verse = addAnchor('v6', 0);
+      verse.getBoundingClientRect = () => /** @type {any} */ ({ top: 1970 - el.scrollTop, left: 0, width: 390, height: 900, bottom: 2870 - el.scrollTop, right: 390 });
+      renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+      settleRestoreRaf();
+      act(() => { scrollTo(2000); vi.advanceTimersByTime(150); lendPlace(el, 2300); scrollTo(2100); });
+    });
+    const kept = () => { act(() => hidePage()); return tab.scrollPositions['letter-alpha']; };
+
+    it('keeps the line he had, on the way and once it is there', () => {
+      expect(kept()).toMatchObject(HIS);
+      act(() => { scrollTo(2300); vi.advanceTimersByTime(1500); });
+      expect(kept()).toMatchObject(HIS);
+    });
+    it('a second verse chosen under the same sheet keeps the first line', () => {
+      act(() => { scrollTo(2300); vi.advanceTimersByTime(1500); lendPlace(el, 2450); scrollTo(2450); vi.advanceTimersByTime(1500); });
+      expect(kept()).toMatchObject(HIS);
+    });
+    it('and is his own again once he scrolls, even while it was still on its way', () => {
+      act(() => { scrollTo(2150); vi.advanceTimersByTime(1500); });
+      expect(kept()).toMatchObject({ y: 2150, anchorOff: 180 });
+      act(() => { lendPlace(el, 2300); scrollTo(2300); vi.advanceTimersByTime(1500); scrollTo(2400); vi.advanceTimersByTime(150); });
+      expect(kept()).toMatchObject({ y: 2400, anchorOff: 430 });
+    });
+    it('or when the page stays there for the voice', () => {
+      act(() => { scrollTo(2300); vi.advanceTimersByTime(1500); lendPlace(el); });
+      expect(kept()).toMatchObject({ y: 2300, anchorOff: 330 });
     });
   });
 

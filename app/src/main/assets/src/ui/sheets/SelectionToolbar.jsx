@@ -24,6 +24,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
 import { stickyCover, READ_DOWN } from '../components/MiniTitleBand.jsx';
+import { lendPlace } from '../../utils/scroll-place.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
 import { startHoldAim } from './hold-aim.js';
@@ -182,6 +183,15 @@ export function selectionClearance({ selTop, selBottom, sheetTop, viewportH, lin
 const AIR = 8, GLIDE_MS = 700;
 /** @param {HTMLElement} col @param {number} top */
 const glide = (col, top) => { if (col.scrollTo) col.scrollTo({ top, behavior: scrollBehavior() }); else col.scrollTop = top; };
+
+/** Would the page, back at `top`, lose the line the voice is reading, which it shows at `at`? @param {{ col: HTMLElement, at: number, top: number }} home */
+function losesVoice({ col, at, top: to }) {
+  const lit = window.CSS && CSS.highlights && CSS.highlights.get('vot-reading'), line = /** @type {Range | undefined} */ (lit && [...lit][0]);
+  if (!line || AudioPlayer.getState().status !== 'playing' || !col.contains(line.startContainer)) return false;
+  const r = line.getBoundingClientRect(), { top, bottom } = readingEdges(col), y = col.scrollTop;
+  const shows = (/** @type {number} */ s) => r.top + y - s >= top && r.bottom + y - s <= bottom;
+  return shows(at) && !shows(to);
+}
 
 /** A raised toolbar steps aside while its selection is being changed (a
     handle drag, Shift+arrows) and comes back this long after it settles. */
@@ -543,8 +553,9 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   // hands it a new selInfo), the reading column scrolls them clear of its top; at a chapter's foot the column first gets
   // the room it lacks. A finger's tap may be the first of two (full screen): the page waits until it is not.
   // One write, after the finger has lifted (the toolbar raises only then), so it fights no other scrollTop writer.
-  // Closed again, the reader stands where he was (goHome), unless he has read on under the sheet or the page is another.
-  const homeRef = React.useRef(/** @type {{ col: HTMLElement, block: Element, key: string | null, words: string, top: number, at: number, t: number } | null} */ (null));
+  // Closed again, the reader stands where he was (goHome), unless he has read on under the sheet, the voice has gone on, or
+  // the page is another. Until then his kept place is that one too (lendPlace): he may leave with the sheet still up.
+  const homeRef = React.useRef(/** @type {{ col: HTMLElement, block: Element, key: string | null, words: string, top: number, from: number, at: number, t: number } | null} */ (null));
   const homeTimerRef = React.useRef(/** @type {any} */ (null));
   const padRef = React.useRef(/** @type {{ col: HTMLElement, was: string, base: number, extra: number } | null} */ (null));
   const unpad = React.useCallback(() => {
@@ -552,14 +563,19 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     if (p) { p.col.style.paddingBottom = p.was; padRef.current = null; }
   }, []);
   /** Is the page still where the sheet's own move left it, or on its way there? */
-  const unmoved = (/** @type {{ col: HTMLElement, at: number, t: number }} */ h) => Math.abs(h.col.scrollTop - h.at) <= 2 || performance.now() - h.t < GLIDE_MS;
+  const unmoved = (/** @type {{ col: HTMLElement, from: number, at: number, t: number }} */ { col, from, at, t }) => {
+    const y = col.scrollTop, near = Math.abs(y - at) <= 2;
+    return near || (performance.now() - t < GLIDE_MS && y > Math.min(from, at) - 2 && y < Math.max(from, at) + 2);
+  };
   const goHome = React.useCallback(() => {
     const h = homeRef.current;
     if (!h && !padRef.current) return;
     const sel = window.getSelection();
     if (visibleRef.current || (sel && !sel.isCollapsed)) return;   // lowered by a press, the words still chosen
     homeRef.current = null;
-    const back = !!h && h.block.isConnected && h.block.getAttribute('data-hl-key') === h.key && liveColumnOf(h.block) === h.col && unmoved(h);
+    const still = !!h && h.block.isConnected && h.block.getAttribute('data-hl-key') === h.key && liveColumnOf(h.block) === h.col && unmoved(h);
+    const back = still && !losesVoice(h);
+    if (h && still) lendPlace(h.col, back ? h.top : undefined);
     if (h && back) glide(h.col, h.top);
     clearTimeout(homeTimerRef.current);
     if (back && scrollBehavior() === 'smooth' && h.col.scrollTo) homeTimerRef.current = setTimeout(unpad, GLIDE_MS);   // the room under the page goes once it is off the screen
@@ -606,10 +622,11 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         col.style.paddingBottom = (p.base + p.extra) + 'px';
       }
       const was = col.scrollTop;
+      lendPlace(col, was + scroll);
       // On an iPhone a finger may still hold a handle, unheard: there the page is moved at once and the drag told of it.
       if (!whole && appleTouch(window)) { col.scrollTop += scroll; columnShifted(col, col.scrollTop - was); }
       else glide(col, was + scroll);
-      if (block) homeRef.current = { col, block, key: block.getAttribute('data-hl-key'), words, top: home && stays ? home.top : was, at: was + scroll, t: performance.now() };
+      if (block) homeRef.current = { col, block, key: block.getAttribute('data-hl-key'), words, top: home && stays ? home.top : was, from: was, at: was + scroll, t: performance.now() };
     } catch (_e) { /* the selection went mid-frame: nothing to clear */ }
   }, [findHlContainer, unpad]);
   React.useLayoutEffect(() => {
@@ -1441,7 +1458,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   const handleListen = React.useCallback(() => {
     if (!selInfo || !selInfo.listen) return;
     const target = selInfo.listen;
-    homeRef.current = null;   // the page goes with the voice from here
+    if (homeRef.current) lendPlace(homeRef.current.col);   // the page goes with the voice from here
+    homeRef.current = null;
     window.getSelection().removeAllRanges();
     setVisible(false);
     startListenFrom(target);

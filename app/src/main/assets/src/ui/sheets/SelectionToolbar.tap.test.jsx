@@ -303,11 +303,41 @@ describe('what a tap already does stays as it was', () => {
       expect(col.scrollTop).toBe(1000);
       act(() => { document.dispatchEvent(new CustomEvent(FULLSCREEN_GESTURE_EVENT, { detail: { x: 50, y: 50 } })); vi.advanceTimersByTime(1000); });
       expect(col.scrollTop).toBe(1000);
+      const lent = /** @type {any[]} */ ([]);
+      col.addEventListener('vot:lent', (e) => lent.push([/** @type {CustomEvent} */ (e).detail, col.scrollTop]));
       tap(verse(2), { wait: 440 });
       expect(col.scrollTop).toBe(1292);   // 560 + 32 - 300
       fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Close' }));
       expect(col.scrollTop).toBe(1000);
+      expect(lent).toEqual([[1292, 1000], [1000, 1292]]);   // his kept place is told each time, before the page moves
     } finally { Object.defineProperty(HTMLElement.prototype, 'offsetHeight', oh); Range.prototype.getBoundingClientRect = had; }
+  });
+
+  it('closed, the page does not go back from the verse the voice has gone on to', () => {
+    const oh = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'));
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('sel-toolbar') ? window.innerHeight - 300 : 0; } });
+    const had = Range.prototype.getBoundingClientRect, player = g.AudioPlayer, css = g.CSS;
+    Range.prototype.getBoundingClientRect = () => /** @type {any} */ ({ left: 40, top: 500, right: 300, bottom: 560, width: 260, height: 60 });
+    try {
+      render(<Reader />);
+      const col = /** @type {HTMLElement} */ (document.querySelector('.screen-scroll'));
+      col.getBoundingClientRect = () => /** @type {any} */ ({ left: 0, top: 0, right: 390, bottom: 700, width: 390, height: 700 });
+      /** The line read now stands at `at` in the text. */
+      const reads = (/** @type {number} */ at) => {
+        const line = { startContainer: verse(2).firstChild, getBoundingClientRect: () => ({ top: at - col.scrollTop, bottom: at + 40 - col.scrollTop }) };
+        g.CSS = { ...css, highlights: new Map([['vot-reading', new Set([line])]]) };
+        g.AudioPlayer = { getState: () => ({ status: 'playing' }) };
+      };
+      for (const [at, after] of [[1400, 1000], [1900, 1292]]) {   // in sight from his line too; only from here
+        col.scrollTop = 1000;
+        tap(verse(2), { wait: 440 });
+        expect(col.scrollTop).toBe(1292);
+        reads(at);
+        fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Close' }));
+        expect(col.scrollTop).toBe(after);
+        act(() => { vi.advanceTimersByTime(1500); });
+      }
+    } finally { Object.defineProperty(HTMLElement.prototype, 'offsetHeight', oh); Range.prototype.getBoundingClientRect = had; g.AudioPlayer = player; g.CSS = css; }
   });
 
   it('two taps are full screen: the choice is undone, and the second tap chooses nothing', () => {

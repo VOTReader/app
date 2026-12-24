@@ -176,6 +176,13 @@ export function announcePlaced(el) {
 }
 
 /**
+ * Tell the column, just before, that a sheet moves it to `y` only for as long as it is up (or back again): the place that is kept
+ * stays the reader's own line until he scrolls (use-scroll-memory). No `y`: where the page stands now is his place. Synchronous.
+ * @param {Element} el @param {number} [y]
+ */
+export function lendPlace(el, y) { el.dispatchEvent(new CustomEvent('vot:lent', { detail: y })); }
+
+/**
  * Tell the column that the app itself is about to move it to a landing (a shared link's words, a search hit): what moves
  * now is not the reader reading down. Synchronous, just before the scroll, which may be a smooth one.
  * @param {Element | null | undefined} el  the landing, or anything in its column

@@ -133,6 +133,8 @@ export const SCROLL_DISK_MS = 3000;
 // run that can go on for minutes; a heavy reader's union write costs ~80 ms of main thread at 4x CPU (233 KB,
 // tools/perf-store-write.mjs), so a run writes at most this often.
 export const SCROLL_RUN_DISK_MS = 15000;
+/** How long a page a sheet moves may be on its way (SelectionToolbar's glide). */
+const LENT_MS = 1000;
 
 /**
  * Return a copy of `map` with `key` set to `record`, `key` marked
@@ -175,8 +177,8 @@ function mergeScrollPosition(map, key, record) {
 
 // captureAnchor (utils/scroll-place.js, 12-22) reads which element that is.
 
-/** Is the page where a resize put it, not scrolled since? Its place is still the one it had before. @param {any} el */
-function heldAt(el) { return !!el.votHeld && Math.abs(el.votHeld.y - el.scrollTop) < 1; }
+/** Is the page where a resize or a sheet put it (`until`: or on its way there), not scrolled since? Its place is still the one it had before. @param {any} el */
+function heldAt(el) { const h = el.votHeld; return !!h && (Math.abs(h.y - el.scrollTop) < 1 || Date.now() < h.until); }
 
 // The scroller's position AS IT STANDS: pixel y, fraction, and the content anchor.
 // One reader for the debounced flush and the update reload's synchronous write,
@@ -474,6 +476,18 @@ export function useScrollMemory({
         if (liveDirtyRef.current && typeof flush === 'function') flush((/** @type {any} */ u) => u);
       }, delay);
     };
+    // A sheet moves the page for as long as it is up (scroll-place.js lendPlace): closed, killed or left meanwhile, he is back at
+    // the line he had, never at a place that only the sheet's own room at a chapter's foot allowed. Looked at once more when
+    // the glide is over: a scroll of his own that ended within it is his place.
+    /** @type {any} */ let lentTimer = null;
+    const onLent = (/** @type {any} */ e) => {
+      const el = /** @type {any} */ (__scrollEl), y = e.detail;
+      if (!el || e.target !== el) return;
+      el.votHeld = y == null ? null : { y, rec: liveScrollRecord(), until: Date.now() + LENT_MS };
+      if (y == null) { onScroll(e); return; }
+      clearTimeout(lentTimer);
+      lentTimer = setTimeout(() => onScroll(e), LENT_MS + 50);
+    };
     // The phone turned on its side, a window drawn wider: the text falls anew and the same scrollTop is another line, so
     // the page goes back to the place it had. One write, in the resize itself, before anything is drawn.
     // Until the reader scrolls it stays the place of before (votHeld), so turning the phone back ends where it began.
@@ -512,7 +526,10 @@ export function useScrollMemory({
     for (const t of INPUTS) document.addEventListener(t, onInput, { capture: true, passive: true });
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener('resize', onResize);
+    document.addEventListener('vot:lent', onLent, true);
     return () => {
+      document.removeEventListener('vot:lent', onLent, true);
+      clearTimeout(lentTimer);
       window.removeEventListener('resize', onResize);
       document.removeEventListener("scroll", onScroll, { capture: true });
       for (const t of INPUTS) document.removeEventListener(t, onInput, { capture: true });
