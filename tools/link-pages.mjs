@@ -7,17 +7,16 @@
  *
  * Why (share, 12-23): WhatsApp, Discord, iMessage and Facebook draw a link's card from the file at its address and run
  * no script. Every link was /app/?p=<key>, one file, so John 3 and The Wide Path arrived as the same card: "VOTReader".
- * So every page has an address of its own (src/utils/passage-link.js pageLinkFor), and the file there says the page's
- * name, where it is from and its opening words, as published, and sends a reader on to /app/?p=<key> before anything is
- * drawn. Copy and Share give these addresses once every reader's worker knows them; passage-link.js says when.
- * 404.html does the same for an address with no file here (a link sent by a newer build than the site has).
+ * So a link names its page before the "?" (src/utils/passage-link.js), and the file of that name says the page's title,
+ * where it is from and its opening words, as published, and sends a reader on to /app/?p=<key> before anything is drawn.
+ * 404.html does the same for a name with no file here (a link sent by a newer build than the site has).
  *
  * The names are the app's own (utils/reading-order.js), the words the corpus's: nothing is written here, and no
  * sentence is cut. Hidden Manna is in no reading order, so it has no file. Search engines are asked to leave these
  * files out: the Letters' own website is where they should lead.
  * Pure Node, a second or two. It must work for a link to work, so a failure stops the deploy.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadGlobals } from './gen-reading-index.mjs';
@@ -25,14 +24,14 @@ import { COL_BY_KEY } from '../app/src/main/assets/src/data/scripture-resolution
 import { readingOrder, placeName, MATTHEW_STUDY } from '../app/src/main/assets/src/utils/reading-order.js';
 import { entryHlBase } from '../app/src/main/assets/src/utils/hl-keys.js';
 import { formatAText, formatBText, cleanExcerpt } from '../app/src/main/assets/src/utils/scripture-web/vot-citations.js';
-import { linkAsk, pageLinkFor, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
+import { passageLinkFor, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets');
 /** The opening words: whole sentences until there are this many letters. A messenger shows 80 to 350 of them. */
 const ENOUGH = 140;
 
 /** @typedef {{ path: string, ask: string, title: string, text: string, image?: string }} LinkPage
- *   path: its address after /app/, without the block · ask: what it sends a reader on to · image: a file of the app */
+ *   path: its name after /app/ · ask: what a link that lost its own asks for, the page's top · image: a file of the app */
 
 /** The date and the lines under it that stand over a letter, where the corpus keeps them in the text (Answers). */
 const HEAD_LINES = /^\d+\/\d+\/\d+\s[^.!?]*$/;
@@ -79,10 +78,10 @@ export function readingPages() {
       image = e.cover || '';
     }
     if (/^(Introduction|Preface)$/.test(title)) { from = [title]; title = name.collection; }
-    const link = key && pageLinkFor(key);
+    const link = key && passageLinkFor(key);
     if (!link) continue;
-    const path = link.slice(PUBLIC_APP_URL.length).split('?')[0];
-    if (!out.has(path)) out.set(path, { path, ask: linkAsk(path, ''), title, text: [...from, words].filter((s) => s && s !== title).join(' · '), image });
+    const [path, ask] = link.slice(PUBLIC_APP_URL.length).split('?');
+    if (!out.has(path)) out.set(path, { path, ask: '?' + ask, title, text: [...from, words].filter((s) => s && s !== title).join(' · '), image });
   }
   return [...out.values()];
 }
@@ -111,13 +110,14 @@ const sizes = new Map();
 /** @param {string} file */
 const sizeOf = (file) => { if (!sizes.has(file)) sizes.set(file, pictureSize(readFileSync(join(ASSETS, file)))); return sizes.get(file); };
 
+/** What the app is asked for (service-worker.js LINK_ASK). */
+const ASKS = '/[?&](p|songs|garden|plan)=./.test(location.search)';
 /** A crawler that does run scripts must stay on the card (iMessage's says it is Facebook's and Twitter's). */
 const GO = (/** @type {string} */ to) => `<script>/bot|externalhit/i.test(navigator.userAgent)||location.replace(${to})</script>`;
 
 /** One page's file. @param {LinkPage} p @returns {string} */
 export function pageHtml(p) {
-  const up = '../'.repeat(p.path.split('/').length - 1), image = p.image || 'icons/icon-512.png', [w, h] = sizeOf(image);
-  const [ask, first] = [p.ask.slice(0, p.ask.lastIndexOf(':') + 1), p.ask.slice(p.ask.lastIndexOf(':') + 1)];
+  const image = p.image || 'icons/icon-512.png', [w, h] = sizeOf(image);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${attr(p.title)} · VOTReader</title>
@@ -131,8 +131,8 @@ export function pageHtml(p) {
 <meta property="og:image:width" content="${w}"><meta property="og:image:height" content="${h}">
 <meta name="twitter:card" content="summary">
 <style>html{background:#000}a{color:#f5ecdb}</style>
-${GO(`'${up + ask}'+(/^\\?([a-z0-9-]{1,16})=?(&|$)/.exec(location.search)||[0,'${first}'])[1]`)}
-</head><body><noscript><a href="${up + attr(p.ask)}">${attr(p.title)}</a></noscript></body></html>
+${GO(`'./'+(${ASKS}?location.search:'${p.ask}')`)}
+</head><body><noscript><a href="./${attr(p.ask)}">${attr(p.title)}</a></noscript></body></html>
 `;
 }
 
@@ -143,8 +143,7 @@ export function notFoundHtml() {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VOTReader</title><meta name="robots" content="noindex">
 <style>html{background:#000;color:#f5ecdb;font:18px/1.5 Georgia,serif;text-align:center}body{margin:30vh 24px 0}a{color:#d9b65c}</style>
-<script>${linkAsk.toString()}
-var ask=linkAsk(location.pathname.slice(${base.length}),location.search);if(ask)location.replace('${base}'+ask);</script>
+<script>if(${ASKS})location.replace('${base}'+location.search)</script>
 </head><body><p>This page is not here.</p><p><a href="${base}">Open VOTReader</a></p></body></html>
 `;
 }
@@ -154,9 +153,8 @@ function main() {
   const pages = readingPages();
   let bytes = 0;
   for (const p of pages) {
-    const file = join(site, p.path + '.html'), html = pageHtml(p);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, html);
+    const html = pageHtml(p);
+    writeFileSync(join(site, p.path + '.html'), html);
     bytes += html.length;
   }
   writeFileSync(join(site, '404.html'), notFoundHtml());

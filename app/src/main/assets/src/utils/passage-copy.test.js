@@ -649,11 +649,11 @@ describe('tests-9 item 13 — the uncovered branches', () => {
     page.innerHTML = '<p data-hl-key="letter:the-wide-path:0">Beloved</p>';
     document.body.appendChild(page);
     expect(pageOnScreen()).toMatchObject({ link: 'https://www.thevolumesoftruth.com/The_Wide_Path', reference: 'The Wide Path (Volume Two)',
-      source: { kind: 'letter', title: 'The Wide Path', siteLink: 'https://www.thevolumesoftruth.com/The_Wide_Path', appLink: 'https://votreader.github.io/app/?p=letter:the-wide-path:0' } });
+      source: { kind: 'letter', title: 'The Wide Path', siteLink: 'https://www.thevolumesoftruth.com/The_Wide_Path', appLink: 'https://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:0' } });
     // A Bible chapter has no page on the site, and can still be shared: the app opens on it.
     page.setAttribute('data-copy-key', 'bible:john:3');
     page.innerHTML = '<p data-hl-key="bible:john:3:1">There was a man</p>';
-    expect(pageOnScreen()).toMatchObject({ link: '', source: { kind: 'scripture', title: 'John 3', appLink: 'https://votreader.github.io/app/?p=bible:john:3:1' } });
+    expect(pageOnScreen()).toMatchObject({ link: '', source: { kind: 'scripture', title: 'John 3', appLink: 'https://votreader.github.io/app/john-3?p=bible:john:3:1' } });
     // Hidden Manna is reached through its study alone: its page is not offered to share.
     page.setAttribute('data-copy-key', 'letter:manna-1');
     expect(/** @type {any} */ (pageOnScreen()).source).toBeNull();

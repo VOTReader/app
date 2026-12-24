@@ -332,7 +332,7 @@ describe('MoreMenuBtn — Copy website link (cp2)', () => {
       s = setup();
       s.open();
       await act(async () => { fireEvent.click(shareItem()); });
-      expect(sent).toEqual(['https://www.thevolumesoftruth.com/The_Wide_Path', 'John 7\nhttps://votreader.github.io/app/?p=bible:john:7:1']);
+      expect(sent).toEqual(['https://www.thevolumesoftruth.com/The_Wide_Path', 'John 7\nhttps://votreader.github.io/app/john-7?p=bible:john:7:1']);
       expect(document.querySelector('.more-menu')).toBeNull();
     } finally { delete navigator.share; }
   });

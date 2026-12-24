@@ -880,11 +880,11 @@ describe('service-worker fetch + activate runtime (TEST-2)', () => {
 
   it('a shared link opens the app on its passage with no signal; the same address asked for by a page is left alone', async () => {
     const sw = bootSW({ fetchImpl: async () => { throw new Error('offline'); } });
-    for (const [at, to] of [['letter/the-wide-path?3', '?p=letter:the-wide-path:3'], ['bible/john/3?16=&fbclid=x', '?p=bible:john:3:16'], ['bible/john/3', '?p=bible:john:3:1']]) {
+    for (const [at, to] of [['the-wide-path?p=letter:the-wide-path:3', '?p=letter:the-wide-path:3'], ['john-3?p=bible:john:3:16&fbclid=x', '?p=bible:john:3:16&fbclid=x']]) {
       const res = await fetchEvent(sw, { url: 'https://app.test/' + at, method: 'GET', mode: 'navigate' });
       expect([res.status, res.headers.get('location')], at).toEqual([302, 'https://app.test/' + to]);
     }
-    const res = await fetchEvent(sw, { url: 'https://app.test/letter/the-wide-path?3', method: 'GET', mode: 'cors' });
+    const res = await fetchEvent(sw, { url: 'https://app.test/the-wide-path?p=letter:the-wide-path:3', method: 'GET', mode: 'cors' });
     expect(res.status).toBe(503);
   });
 

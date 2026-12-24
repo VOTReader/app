@@ -59,13 +59,13 @@ describe("a journal entry's menu: Copy as text and Share", () => {
     ];
     expect(cards.map((b) => cardText(b, 'share'))).toEqual([
       'The Holy Spirit\nhttps://www.thevolumesoftruth.com/The_Holy_Spirit',
-      'Exodus 12\nhttps://votreader.github.io/app/?p=bible:exodus:12:1',
+      'Exodus 12\nhttps://votreader.github.io/app/exodus-12?p=bible:exodus:12:1',
       'John 3:16\n\u201cFor God so loved the world\u201d\nMy note: Read it aloud.',
       '',
     ]);
     g.StateStore = { get: () => ({ settings: { shareLetters: 'none', shareScripture: 'link', shareLink: 'app' } }) };
     expect(cards.slice(0, 3).map((b) => cardText(b, 'share').split('\n').pop())).toEqual([
-      'The Holy Spirit', 'https://votreader.github.io/app/?p=bible:exodus:12:1', 'https://votreader.github.io/app/?p=bible:john:3:16']);
+      'The Holy Spirit', 'https://votreader.github.io/app/exodus-12?p=bible:exodus:12:1', 'https://votreader.github.io/app/john-3?p=bible:john:3:16']);
     note.mockRestore();
     [...Object.keys(names), 'StateStore'].forEach((n) => { delete g[n]; });
   });

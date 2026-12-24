@@ -30,9 +30,9 @@ class ManifestAppLinksTest {
     fun `a shared passage link resolves to MainActivity`() {
         assertEquals(listOf(MainActivity::class.java.name), handlers("https://votreader.github.io/app/?p=bible%3Ajohn%3A3%3A16"))
         assertEquals(listOf(MainActivity::class.java.name), handlers("https://votreader.github.io/app?p=bible:john:3:16"))
-        // 12-23: a link is the page's own address (passage-link.js passageLinkFor).
-        for (page in listOf("bible/john/3?16", "letter/the-wide-path?3", "wtlb/charity?0", "study/matthew-5?12-s0"))
-            assertEquals(listOf(MainActivity::class.java.name), handlers("https://votreader.github.io/app/$page"), page)
+        // 12-23: a link names its page (passage-link.js passageLinkFor).
+        assertEquals(listOf(MainActivity::class.java.name), handlers("https://votreader.github.io/app/john-3?p=bible:john:3:16"))
+        assertEquals(listOf(MainActivity::class.java.name), handlers("https://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:3"))
     }
 
     @Test

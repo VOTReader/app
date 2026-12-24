@@ -12,19 +12,15 @@
    The address is the public site, because the APK's own origin is not
    reachable from someone else's phone.
 
-   A page also has an address of its own, the block after the "?" (12-23):
-     …/app/letter/the-wide-path?3    …/app/bible/john/3?16    …/app/bible/psalms/23
-   A messenger draws its card from the file at that address and runs no
-   script, so each page has a small file of its own there, written at the
-   deploy (tools/link-pages.mjs): the page's name, where it is from, its
-   opening words. The file sends a reader on to …/app/?p=<key>, which is what
-   the app opens; ?p= links open for good.
-
-   Copy and Share still give ?p= (passageLinkFor): a phone whose worker is
-   from before 12-23 opens a page's own address online, but with no signal it
-   answers it with its index.html one folder too deep, and the app never
-   loads. Once the worker that knows these addresses has been out a while,
-   passageLinkFor becomes pageLinkFor.
+   Before the "?" stands the page's name (12-23): …/app/the-wide-path?p=letter:the-wide-path:3, …/app/john-3?p=…
+   A messenger draws its card from the file at the address and runs no
+   script, and until then every link was one address, so every card said
+   "VOTReader". The deploy writes a small file for each name
+   (tools/link-pages.mjs): the page's title, where it is from, its opening
+   words. It sends a reader on to …/app/?p=<key>. The app itself reads ?p=
+   alone, so links without a name open for good. The name has no "/" in it:
+   a phone whose worker is from before 12-23, with no signal, answers the
+   address with its index.html, and one folder deeper the app never loaded.
    =================================================================== */
 
 export const PUBLIC_APP_URL = 'https://votreader.github.io/app/';
@@ -53,34 +49,8 @@ export function publicPassageKey(key) {
  */
 export function passageLinkFor(key) {
   const k = publicPassageKey(key);
-  return k ? PUBLIC_APP_URL + '?p=' + k : null;   // PUBLIC_KEY holds nothing an address must escape, so "John 3:16" reads as itself in it
-}
-
-/**
- * The page's own address for a passage: what tools/link-pages.mjs names its files by, and the link to be.
- * @param {unknown} key
- * @returns {string | null}
- */
-export function pageLinkFor(key) {
-  const m = /^((bible|study)?.*):(.*)$/.exec(publicPassageKey(key) || '');
-  // A page's first block is the page itself: its address alone, as every other link to a page looks.
-  return m && PUBLIC_APP_URL + m[1].replace(/:/g, '/') + (m[3] === (m[2] ? '1' : '0') ? '' : '?' + m[3]);
-}
-
-/**
- * What a page's address asks the app for: `letter/the-wide-path`, `?3` -> `?p=letter:the-wide-path:3`; '' for any other
- * address. A messenger may write "?3=" or add its own "&fbclid=..." after it; with no block it is the page's first.
- * Not in the bundles: the deploy's 404.html carries this very function, the service worker and SharedLink.kt their own
- * copy (passage-link.test.js holds them together).
- * @param {string} path  after /app/
- * @param {string} search
- * @returns {string}
- */
-export function linkAsk(path, search) {
-  const at = path.replace(/(\.html)?\/?$/, '');
-  if (!/^(bible\/[a-z0-9-]+\/\d+|study\/[a-z0-9-]+|(letter|wtlb|blessed|holy-days)\/[\w.-]+)$/.test(at)) return '';
-  const b = /^\?([a-z0-9-]{1,16})=?(&|$)/.exec(search);
-  return '?p=' + at.replace(/\//g, ':') + ':' + (b ? b[1] : /^(bible|study)/.test(at) ? 1 : 0);
+  // Letters and chapters go by their bare name; ten names are both a letter's and a Word To Live By's, so the rest say which.
+  return k ? PUBLIC_APP_URL + k.replace(/:[^:]*$/, '').replace(/^(bible|letter):/, '').replace(/:/g, '-') + '?p=' + k : null;   // PUBLIC_KEY holds nothing an address must escape, so "John 3:16" reads as itself in it
 }
 
 /**

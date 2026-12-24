@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { readingPages, openingWords, pageHtml, pictureSize, notFoundHtml } from './link-pages.mjs';
 import { everyPage } from './first-words.mjs';
 import { loadGlobals } from './gen-reading-index.mjs';
-import { pageLinkFor, linkAsk, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
+import { passageLinkFor, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
 
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets');
 const pages = readingPages();
@@ -27,20 +27,23 @@ describe('the pages', () => {
   it('every page a link may name has one, and only those: Hidden Manna is in no file', () => {
     const paths = pages.map((p) => p.path);
     expect(new Set(paths).size).toBe(paths.length);
-    expect(paths.filter((p) => p.startsWith('bible/'))).toHaveLength(1189);
-    const need = everyPage().map((k) => pageLinkFor(k).slice(PUBLIC_APP_URL.length).split('?')[0]);
-    expect(paths.filter((p) => !p.startsWith('bible/')).sort()).toEqual([...new Set(need)].sort());
+    expect(pages.filter((p) => p.ask.startsWith('?p=bible:'))).toHaveLength(1189);
+    expect(paths.filter((p) => !/^[\w-]+$/.test(p)), 'one folder deeper and a worker from before 12-23 cannot open it').toEqual([]);
+    const files = fs.readdirSync(ASSETS).map((f) => f.replace(/\.html$/, ''));
+    expect(paths.filter((p) => ['404', 'first', 'index', ...files].includes(p)), 'a file of the site by that name').toEqual([]);
+    const need = everyPage().map((k) => passageLinkFor(k).slice(PUBLIC_APP_URL.length).split('?')[0]);
+    expect(pages.filter((p) => !p.ask.startsWith('?p=bible:')).map((p) => p.path).sort()).toEqual([...new Set(need)].sort());
     const hidden = [].concat(loadGlobals(['HIDDEN_MANNA']).HIDDEN_MANNA).map((e) => e.id);
     expect(hidden.length).toBeGreaterThan(0);
-    expect(paths.filter((p) => hidden.includes(p.split('/')[1]))).toEqual([]);
+    expect(pages.filter((p) => hidden.includes(p.ask.split(':')[1])).map((p) => p.path)).toEqual([]);
   });
 
   it('says the page’s name, where it is from and how it opens, and nothing of its own', () => {
-    expect(page('letter/the-wide-path')).toMatchObject({ title: 'The Wide Path',
+    expect(page('the-wide-path')).toMatchObject({ title: 'The Wide Path',
       text: expect.stringMatching(/^Volume Two · Letter 1 · Thus says The Lord: Peoples of the earth, why do you corrupt and pollute My garden\?!/) });
-    expect(page('bible/john/3')).toMatchObject({ title: 'John 3', text: 'The Bible · Nicodemus and the New Birth · John the Baptist\'s Final Witness' });
-    expect(page('study/matthew-5').text).toMatch(/^Matthew Study Bible · The Beatitudes/);
-    expect(page('wtlb/introduction').title).toBe('Words To Live By: Part One');   // not "Introduction"
+    expect(page('john-3')).toMatchObject({ title: 'John 3', text: 'The Bible · Nicodemus and the New Birth · John the Baptist\'s Final Witness' });
+    expect(page('study-matthew-5').text).toMatch(/^Matthew Study Bible · The Beatitudes/);
+    expect(page('wtlb-introduction').title).toBe('Words To Live By: Part One');   // not "Introduction"
     for (const p of pages) { expect(p.title, p.path).toBeTruthy(); expect(p.text, p.path).toBeTruthy(); }
   });
 
@@ -54,7 +57,7 @@ describe('the pages', () => {
 
 describe('a page’s file', () => {
   it('carries the card a messenger draws, its picture whole and by an absolute address', () => {
-    for (const p of ['letter/the-wide-path', 'letter/lamb-of-god-ch7', 'bible/john/3']) {
+    for (const p of ['the-wide-path', 'lamb-of-god-ch7', 'john-3']) {
       const html = pageHtml(page(p));
       expect(meta(html, 'og:title')).toBe(page(p).title);
       expect(meta(html, 'og:site_name')).toBe('VOTReader');
@@ -69,39 +72,37 @@ describe('a page’s file', () => {
   });
 
   it('a quote or a bracket in a title stays inside its place', () => {
-    const html = pageHtml({ path: 'letter/x', ask: '?p=letter:x:0', title: 'The "Trinity" <Exposed>', text: 'A & B' });
+    const html = pageHtml({ path: 'x', ask: '?p=letter:x:0', title: 'The "Trinity" <Exposed>', text: 'A & B' });
     expect(meta(html, 'og:title')).toBe('The &quot;Trinity&quot; &lt;Exposed&gt;');
     expect(meta(html, 'og:description')).toBe('A &amp; B');
   });
 
   it('sends a reader on to the very passage, whatever a messenger adds to the link; a crawler stays', () => {
     for (const key of ['bible:john:3:16', 'letter:the-wide-path:3', 'study:matthew-5:12-s0', 'wtlb:charity:0']) {
-      const link = pageLinkFor(key), html = pageHtml(page(link.slice(PUBLIC_APP_URL.length).split('?')[0]));
-      for (const more of ['', '=', '&fbclid=IwAR0_x', '=&fbclid=IwAR0_x']) expect(sent(html, link + more), link + more).toBe(PUBLIC_APP_URL + '?p=' + key);
+      const link = passageLinkFor(key), html = pageHtml(page(link.slice(PUBLIC_APP_URL.length).split('?')[0]));
+      for (const more of ['', '&fbclid=IwAR0_x']) expect(sent(html, link + more)).toBe(PUBLIC_APP_URL + '?p=' + key + more);
     }
-    const html = pageHtml(page('bible/john/3'));
-    expect(sent(html, 'bible/john/3')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:1');
-    expect(sent(html, 'bible/john/3?fbclid=IwAR0_x')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:1');
-    expect(sent(html, 'bible/john/3?16', 'Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0')).toBeNull();
-    expect(html).toContain('<noscript><a href="../../?p=bible:john:3:1">');
+    const html = pageHtml(page('john-3'));
+    expect(sent(html, 'john-3')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:1');
+    expect(sent(html, 'john-3?fbclid=IwAR0_x')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:1');
+    expect(sent(html, 'john-3?p=bible:john:3:16', 'Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0')).toBeNull();
+    expect(html).toContain('<noscript><a href="./?p=bible:john:3:1">');
   });
 });
 
 describe('404.html', () => {
   const html = notFoundHtml();
   it('takes a link with no file here to the app all the same, and says so for any other address', () => {
-    expect(sent(html, 'letter/a-letter-of-tomorrow?7&fbclid=x')).toBe(PUBLIC_APP_URL + '?p=letter:a-letter-of-tomorrow:7');
-    expect(sent(html, 'bible/john/3/')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:1');
-    for (const a of ['nothing', 'journal/abc?0', 'letter/a/b?1', 'letter/%3Cscript%3E']) expect(sent(html, a), a).toBeNull();
+    expect(sent(html, 'a-letter-of-tomorrow?p=letter:a-letter-of-tomorrow:7&fbclid=x')).toBe(PUBLIC_APP_URL + '?p=letter:a-letter-of-tomorrow:7&fbclid=x');
+    for (const a of ['nothing', 'nothing?x=1', 'letter/a/b?p=']) expect(sent(html, a), a).toBeNull();
     expect(html).toContain('<a href="/app/">Open VOTReader</a>');
   });
 
   it('none of these files is the worker’s to fetch ahead or to vouch for: they are made at the deploy', () => {
     const sw = fs.readFileSync(path.join(ASSETS, 'service-worker.js'), 'utf8');
-    expect(sw).not.toMatch(/['"](\.\/)?((bible|letter|wtlb|study)\/[^'"]*|404\.html)['"]/);
-  });
-
-  it('and so does every file’s own forward agree with it', () => {
-    expect(pages.filter((p) => p.ask !== linkAsk(p.path, '')).map((p) => p.path)).toEqual([]);
+    const lists = new Set(sw.match(/['"][\w./-]+\.html['"]/g).map((x) => x.replace(/^['"]\.?\/?|\.html['"]$/g, '')));
+    expect(pages.filter((p) => lists.has(p.path)).map((p) => p.path)).toEqual([]);
+    expect(lists.has('404')).toBe(false);
+    expect(html).toContain(String(sw.match(/const LINK_ASK = (.*);/)[1]));   // one list of asks: the worker's and the files'
   });
 });

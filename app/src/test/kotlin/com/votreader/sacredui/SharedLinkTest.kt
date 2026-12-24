@@ -7,8 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * n6-15 (sweep 2): a shared passage link (https://votreader.github.io/app/letter/the-wide-path?3, before 12-23
- * https://votreader.github.io/app/?p=<key>, utils/passage-link.js) opens the
+ * n6-15 (sweep 2): a shared passage link (https://votreader.github.io/app/?p=<key>, utils/passage-link.js) opens the
  * installed app. SharedLink reads the key out of the VIEW intent's address with the page's own rules, so a link the
  * page would refuse never reaches it, and builds the two ways in (the boot URL, the running page's hook).
  */
@@ -17,27 +16,10 @@ class SharedLinkTest {
     fun `reads the key a shared link carries`() {
         assertEquals("bible:john:3:16", SharedLink.keyOf("https://votreader.github.io/app/?p=bible%3Ajohn%3A3%3A16"))
         assertEquals("bible:john:3:16", SharedLink.keyOf("https://votreader.github.io/app/?p=bible:john:3:16"))
+        assertEquals("bible:john:3:16", SharedLink.keyOf("https://votreader.github.io/app/john-3?p=bible:john:3:16"))
         assertEquals("letter:c62-regarding-spiritual-gifts:12",
             SharedLink.keyOf("https://votreader.github.io/app/index.html?utm=x&p=letter%3Ac62-regarding-spiritual-gifts%3A12#top"))
         assertEquals("study:lamb-of-god-1:b3", SharedLink.keyOf("https://VOTReader.github.io/app?p=study:lamb-of-god-1:b3"))
-    }
-
-    @Test
-    fun `reads the key out of a page's own address, whatever a messenger adds to it`() {
-        // passage-link.js linkAsk, case for case (passage-link.test.js).
-        for ((url, key) in listOf(
-            "bible/john/3?16" to "bible:john:3:16",
-            "bible/john/3" to "bible:john:3:1",
-            "bible/john/3?fbclid=IwAR0" to "bible:john:3:1",
-            "letter/the-wide-path?3" to "letter:the-wide-path:3",
-            "letter/the-wide-path?3=&fbclid=IwAR0" to "letter:the-wide-path:3",
-            "letter/the-wide-path" to "letter:the-wide-path:0",
-            "study/matthew-5.html?12-s0&utm_source=x" to "study:matthew-5:12-s0",
-            "wtlb/charity/?0" to "wtlb:charity:0",
-        )) assertEquals(key, SharedLink.keyOf("https://votreader.github.io/app/$url"), url)
-        for (url in listOf("letter/", "letter/a/b?1", "bible/john?1", "journal/abc?1", "privacy.html?1", "icons/icon-512.png",
-            "letter/" + "a".repeat(201) + "?1", "letter/a%27);alert(1)?1"))
-            assertNull(SharedLink.keyOf("https://votreader.github.io/app/$url"), "should refuse: $url")
     }
 
     @Test

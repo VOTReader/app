@@ -8,7 +8,8 @@ import { sharedText, sharedPage, endingChoice, canSwapLink, quotedPassage, sourc
 
 const g = /** @type {any} */ (globalThis);
 const W = 'For God so loved the world';
-const APP = 'https://votreader.github.io/app/?p=';
+/** The app's link to a key, written out: passage-link.js names the page before the "?". */
+const app = (name, key) => 'https://votreader.github.io/app/' + name + '?p=' + key;
 // Corbin 12-21: a shared link is the whole address, as the flock's own links read; Discord links nothing without https://.
 const SITE = 'https://www.thevolumesoftruth.com/The_Wide_Path';
 /** @type {Record<string, any>} */
@@ -36,7 +37,7 @@ function text(action, keys, set = {}, words = W) {
 describe('A whole page, from the ⋯ menu', () => {
   const page = (/** @type {string} */ key, set = {}) => { settings = { translation: 'rnkjv', ...set }; return sharedPage(/** @type {any} */ (passageSourceFor([key]))); };
   it('a chapter goes with its name and the app\'s link, whatever the setting adds to words', () => {
-    const link = APP + 'bible:john:3:1';
+    const link = app('john-3', 'bible:john:3:1');
     for (const shareScripture of ['reference', 'link', 'none']) expect(page('bible:john:3', { shareScripture })).toBe('John 3\n' + link);
     expect(page('bible:john:3', { shareScripture: 'translation' })).toBe('John 3 (NKJV)\n' + link);
   });
@@ -44,13 +45,13 @@ describe('A whole page, from the ⋯ menu', () => {
     expect(page('letter:the-wide-path:0')).toBe(SITE);
     expect(page('letter:the-wide-path:0', { shareLetters: 'none' })).toBe(SITE);
     expect(page('letter:the-wide-path:0', { shareLetters: 'title' })).toBe('The Wide Path\n' + SITE);
-    expect(page('letter:the-wide-path:0', { shareLink: 'app' })).toBe(APP + 'letter:the-wide-path:0');
+    expect(page('letter:the-wide-path:0', { shareLink: 'app' })).toBe(app('the-wide-path', 'letter:the-wide-path:0'));
   });
 });
 
 describe('From the Scriptures, on Copy and on Share, each set on its own', () => {
   const range = ['bible:john:3:16', 'bible:john:3:18'];
-  const link = APP + 'bible:john:3:16';
+  const link = app('john-3', 'bible:john:3:16');
   for (const action of /** @type {const} */ (['copy', 'share'])) {
     const key = action + 'Scripture';
     it(action + ': Reference (the default), Reference and translation, Reference and link, Nothing', () => {
@@ -66,10 +67,10 @@ describe('From the Scriptures, on Copy and on Share, each set on its own', () =>
   });
   it('a single verse, a whole chapter, a selection across chapters', () => {
     expect(text('copy', ['bible:john:3:16'], { copyScripture: 'translation' })).toBe('"' + W + '"\n\nJohn 3:16 (NKJV)');
-    expect(text('share', ['bible:john:3'], { shareScripture: 'link' })).toBe('"' + W + '"\n\nJohn 3\n' + APP + 'bible:john:3:1');
+    expect(text('share', ['bible:john:3'], { shareScripture: 'link' })).toBe('"' + W + '"\n\nJohn 3\n' + app('john-3', 'bible:john:3:1'));
     expect(text('copy', ['bible:john:7:53', 'bible:john:8:1'])).toBe('"' + W + '"\n\nJohn 7:53-8:1');
     expect(text('share', ['bible:john:7:53', 'bible:john:8:1'], { shareScripture: 'link' }))
-      .toBe('"' + W + '"\n\nJohn 7:53-8:1\n' + APP + 'bible:john:7:53');
+      .toBe('"' + W + '"\n\nJohn 7:53-8:1\n' + app('john-7', 'bible:john:7:53'));
   });
   it('the Bible has no page on the website: its link is the app\'s, whatever Links I share point to says', () => {
     expect(text('share', ['bible:john:3:16'], { shareScripture: 'link', shareLink: 'site' })).toBe('"' + W + '"\n\nJohn 3:16\n' + link);
@@ -89,9 +90,9 @@ describe('From the letters, on Copy and on Share, each set on its own', () => {
     });
   }
   it('Links I share point to: The app puts the app\'s link in every tier (an old stored value keeps working)', () => {
-    const app = APP + 'letter:the-wide-path:1';
-    expect(text('copy', key, { shareLink: 'app' })).toBe('"' + W + '"\n\n' + app);
-    expect(text('share', key, { shareLink: 'app', shareLetters: 'title' })).toBe('"' + W + '"\n\nThe Wide Path\n' + app);
+    const link = app('the-wide-path', 'letter:the-wide-path:1');
+    expect(text('copy', key, { shareLink: 'app' })).toBe('"' + W + '"\n\n' + link);
+    expect(text('share', key, { shareLink: 'app', shareLetters: 'title' })).toBe('"' + W + '"\n\nThe Wide Path\n' + link);
   });
   it('every link it writes is one Discord links: the last line, whole, starting https:// (Corbin 12-21)', () => {
     for (const action of /** @type {const} */ (['copy', 'share'])) {
@@ -109,8 +110,8 @@ describe('From the letters, on Copy and on Share, each set on its own', () => {
   it('a page the website does not have (an Answers topic with no address) gets the app\'s link; the journal travels as the words alone', () => {
     const src = passageSourceFor(['wtlb:prayer:0']);
     expect(src && src.siteLink).toBe('');
-    expect(text('share', ['wtlb:prayer:0'])).toBe('"' + W + '"\n\n' + APP + 'wtlb:prayer:0');
-    expect(text('share', ['wtlb:prayer:0'], { shareLetters: 'citation' })).toBe('"' + W + '"\n\nPrayer (Answers Only God Can Give)\n' + APP + 'wtlb:prayer:0');
+    expect(text('share', ['wtlb:prayer:0'])).toBe('"' + W + '"\n\n' + app('wtlb-prayer', 'wtlb:prayer:0'));
+    expect(text('share', ['wtlb:prayer:0'], { shareLetters: 'citation' })).toBe('"' + W + '"\n\nPrayer (Answers Only God Can Give)\n' + app('wtlb-prayer', 'wtlb:prayer:0'));
     expect(passageSourceFor(['journal:abc:0'])).toBeNull();
     expect(text('share', ['journal:abc:0'])).toBe(W);
   });
@@ -154,7 +155,7 @@ describe('the uncovered sides: quoting, fallbacks, no settings, no words', () =>
   });
 
   it('with no settings store, a throwing store, or a store with no settings, the defaults stand', () => {
-    const src = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16-18', translation: 'NKJV', title: '', citation: '', siteLink: '', appLink: APP + 'bible:john:3:16' };
+    const src = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16-18', translation: 'NKJV', title: '', citation: '', siteLink: '', appLink: app('john-3', 'bible:john:3:16') };
     delete g.StateStore;
     expect(sharedText(W, src, { action: 'copy' })).toBe('"' + W + '"\n\nJohn 3:16-18');
     g.StateStore = { get: () => { throw new Error('boom'); } };
@@ -164,11 +165,11 @@ describe('the uncovered sides: quoting, fallbacks, no settings, no words', () =>
   });
 
   it('sourceLink: the chosen link, else the other, else nothing', () => {
-    const both = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16', translation: 'NKJV', title: '', citation: '', siteLink: 'https://www.thevolumesoftruth.com/John_3', appLink: APP + 'bible:john:3:16' };
+    const both = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16', translation: 'NKJV', title: '', citation: '', siteLink: 'https://www.thevolumesoftruth.com/John_3', appLink: app('john-3', 'bible:john:3:16') };
     expect(sourceLink(both, 'site')).toBe('https://www.thevolumesoftruth.com/John_3');
-    expect(sourceLink(both, 'app')).toBe(APP + 'bible:john:3:16');
+    expect(sourceLink(both, 'app')).toBe(app('john-3', 'bible:john:3:16'));
     expect(sourceLink({ ...both, appLink: '' }, 'app')).toBe('https://www.thevolumesoftruth.com/John_3');
-    expect(sourceLink({ ...both, siteLink: '' }, 'site')).toBe(APP + 'bible:john:3:16');
+    expect(sourceLink({ ...both, siteLink: '' }, 'site')).toBe(app('john-3', 'bible:john:3:16'));
     expect(sourceLink({ ...both, siteLink: '', appLink: '' }, 'site')).toBe('');
     expect(sourceLink({ ...both, siteLink: '', appLink: '' }, 'app')).toBe('');
   });
@@ -189,7 +190,7 @@ describe('the uncovered sides: quoting, fallbacks, no settings, no words', () =>
   });
 
   it('the other link is offered for a scripture with both links, only when the choice adds one', () => {
-    const src = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16', translation: 'NKJV', title: '', citation: '', siteLink: 'https://www.thevolumesoftruth.com/John_3', appLink: APP + 'bible:john:3:16' };
+    const src = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16', translation: 'NKJV', title: '', citation: '', siteLink: 'https://www.thevolumesoftruth.com/John_3', appLink: app('john-3', 'bible:john:3:16') };
     settings = { shareScripture: 'link' };
     expect(canSwapLink(src, 'share')).toBe(true);
     settings = { shareScripture: 'reference' };
