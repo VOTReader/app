@@ -80,10 +80,15 @@ describe('the keys hold it too', () => {
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
-  it('in a sheet: as long as there are words in its field; a box ticked holds nothing', () => {
+  it('in a sheet: as long as there are words in its field, the phone\'s Done or not; a box ticked holds nothing', () => {
     const el = type('name', 'My noteb');
     vi.advanceTimersByTime(TYPING_IDLE_MS * 10);
     expect(updateHolds()).toEqual(['typing']);
+    el.blur();
+    expect(updateHolds(), 'the keyboard is down, the name is not saved').toEqual(['typing']);
+    el.value = '';
+    expect(updateHolds(), 'nothing in it to lose').toEqual([]);
+    el.value = 'My notebook';
     el.closest('div').remove();
     expect(updateHolds()).toEqual([]);
     type('box', 'on');

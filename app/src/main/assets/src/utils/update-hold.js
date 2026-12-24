@@ -16,8 +16,9 @@
    so an update reload restores it, but a remount before its store has loaded
    would flush its last words into a store that is not there yet.
 
-   And the keys themselves (2026-12-23): a word half typed in the journal, or a name being typed in a
-   sheet, holds both while its field has focus (readerIsTyping), so no page goes from under the fingers.
+   And the keys themselves (2026-12-23): a word half typed in the journal holds both while its field has
+   focus, a name typed in a sheet for as long as the sheet is there (readerIsTyping), so no page goes from
+   under the fingers.
 
    Bundle-b: sw-register reads it directly; every other bundle reaches it through
    the window globals `holdUpdateReload` and `useUpdateHold` (_entry-b.js), so
@@ -60,25 +61,28 @@ export const TYPING_IDLE_MS = 30000;
 /** How often a waiter held by the keys looks again. */
 export const TYPING_RECHECK_MS = 1000;
 
+const _TEXT_INPUT = /^(?:|text|search|email|url|tel|number|password)$/;
+/** @param {any} el */
+const _isTextField = (el) => (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && _TEXT_INPUT.test((el.getAttribute('type') || '').toLowerCase())))
+  && !el.readOnly && !el.disabled;
+
 let _lastTypedAt = 0;
+/** The field typed into last. @type {any} */
+let _typedIn = null;
 if (typeof document !== 'undefined') {
-  document.addEventListener('input', () => { _lastTypedAt = Date.now(); }, true);
+  document.addEventListener('input', (e) => { _lastTypedAt = Date.now(); if (_isTextField(e.target)) _typedIn = e.target; }, true);
 }
 
-const _TEXT_INPUT = /^(?:|text|search|email|url|tel|number|password)$/;
-/** True while the field the reader types into has focus. In a sheet the words live in the sheet alone,
- *  so there no pause ends it: the sheet does. @returns {boolean} */
+/** True while the field the reader types into has focus. In a sheet the words live in the sheet alone, so there
+ *  neither a pause ends it nor the phone's Done, which takes the focus and leaves the name unsaved: the sheet
+ *  does. @returns {boolean} */
 export function readerIsTyping() {
-  const el = typeof document === 'undefined' ? null : /** @type {any} */ (document.activeElement);
-  if (!el || !_lastTypedAt) return false;
+  if (!_lastTypedAt) return false;
+  if (_typedIn && _typedIn.isConnected && _typedIn.value && _typedIn.closest('[role="dialog"]')) return true;
+  const el = /** @type {any} */ (document.activeElement);
   const sinceTyped = Date.now() - _lastTypedAt;   // negative: the clock was set back
-  if (sinceTyped < 0 || sinceTyped > TYPING_IDLE_MS) {   // an autofocus field nobody types in
-    if (!el.value || !el.closest('[role="dialog"]')) return false;
-  }
-  if (el.isContentEditable) return true;
-  const tag = el.tagName.toLowerCase();
-  return (tag === 'textarea' || (tag === 'input' && _TEXT_INPUT.test((el.getAttribute('type') || '').toLowerCase())))
-    && !el.readOnly && !el.disabled;
+  if (!el || sinceTyped < 0 || sinceTyped > TYPING_IDLE_MS) return false;   // an autofocus field nobody types in
+  return el.isContentEditable || _isTextField(el);
 }
 
 /** What holds the reload now; empty when nothing does. @returns {string[]} */
@@ -137,5 +141,6 @@ export function _resetForTests() {
   _waiters = [];
   _next = 1;
   _lastTypedAt = 0;
+  _typedIn = null;
   _flushers.clear();
 }
