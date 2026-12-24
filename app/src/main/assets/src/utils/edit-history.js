@@ -1,0 +1,90 @@
+/* edit-history: Undo and Redo for a journal entry being written (JournalEditorScreen).
+   The page is many fields and cards, so the browser's own undo (one field, a keyboard only) covers little of it. Here a
+   step is the whole entry as it stood, { title, blocks }: the blocks are never changed in place, so a step costs a list,
+   not a copy, and a part that comes back is the same part under the same id (the reader's marks are keyed to it).
+   What is typed into one text is one step up to a pause, a turn from writing to rubbing out, or about a line. */
+
+/** @typedef {{ title: string, blocks: any[] }} EntryState */
+/** @typedef {{ past: EntryState[], now: EntryState, future: EntryState[], run: { at: string, grew: boolean, size: number, last: number } | null }} EditHistory */
+
+const STEPS = 200;
+const PAUSE_MS = 1200;
+const RUN_LETTERS = 80;
+const FIELDS = ['text', 'cite', 'caption'];
+
+/** @param {EntryState} now @returns {EditHistory} */
+export function newHistory(now) { return { past: [], now, future: [], run: null }; }
+
+/** Where two texts part: how far they run alike from the front, and from the back. @param {string} a @param {string} b */
+function alike(a, b) {
+  const most = Math.min(a.length, b.length);
+  let head = 0, tail = 0;
+  while (head < most && a[head] === b[head]) head++;
+  while (tail < most - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  return { head, tail };
+}
+
+/** The one text two states differ in, or null (a part put in, taken out or moved, or several texts at once).
+ *  @param {EntryState} a @param {EntryState} b @returns {{ at: string, was: string, is: string } | null} */
+function oneText(a, b) {
+  if (a.title !== b.title) return a.blocks === b.blocks ? { at: 'title', was: a.title, is: b.title } : null;
+  if (a.blocks.length !== b.blocks.length) return null;
+  const i = b.blocks.findIndex((x, n) => x !== a.blocks[n]);
+  if (i < 0 || b.blocks.some((x, n) => n > i && x !== a.blocks[n]) || a.blocks[i].id !== b.blocks[i].id) return null;
+  const f = FIELDS.filter((k) => (a.blocks[i][k] || '') !== (b.blocks[i][k] || ''));
+  return f.length === 1 ? { at: b.blocks[i].id + ':' + f[0], was: a.blocks[i][f[0]] || '', is: b.blocks[i][f[0]] || '' } : null;
+}
+
+/** The entry changed. @param {EditHistory} h @param {EntryState} next @param {number} at a clock, in ms */
+export function recordEdit(h, next, at) {
+  if (next.title === h.now.title && next.blocks === h.now.blocks) return;
+  const t = oneText(h.now, next), run = h.run;
+  h.run = null;
+  let goesOn = false;
+  if (t) {
+    const { head, tail } = alike(t.was, t.is);
+    const put = t.is.slice(head, t.is.length - tail), size = Math.max(put.length, t.was.length - head - tail);
+    const grew = t.is.length >= t.was.length;
+    goesOn = !!run && run.at === t.at && run.grew === grew && at - run.last < PAUSE_MS && size < RUN_LETTERS
+      && (run.size < RUN_LETTERS || (grew && !/\s/.test(put)));
+    h.run = { at: t.at, grew, size: size + (goesOn && run ? run.size : 0), last: at };
+  }
+  if (!goesOn) { h.past.push(h.now); if (h.past.length > STEPS) h.past.shift(); }
+  h.now = next;
+  h.future = [];
+}
+
+/** One step back (-1) or forward (1): the entry as it stood then, or null when there is none. @param {EditHistory} h @param {-1 | 1} dir */
+export function stepEdit(h, dir) {
+  const from = dir < 0 ? h.past : h.future, to = dir < 0 ? h.future : h.past;
+  const state = from.pop();
+  if (!state) return null;
+  to.push(h.now);
+  h.now = state;
+  h.run = null;
+  return state;
+}
+
+/** Where the caret belongs after a step: behind what changed. An id of a text part, 'title', or a card's id with caret -1;
+ *  a part the step took away sends it to the end of the text above. @param {EntryState} was @param {EntryState} is
+ *  @returns {{ id: string, caret: number } | null} */
+export function placeOfStep(was, is) {
+  if (was.title !== is.title) return { id: 'title', caret: is.title.length - alike(was.title, is.title).tail };
+  const isText = (/** @type {any} */ b) => b.type === 'p' || b.type === 'h2' || b.type === 'quote';
+  const before = new Map(was.blocks.map((b) => [b.id, b]));
+  const changed = is.blocks.find((b) => before.get(b.id) !== b) || is.blocks.find((b, i) => b !== was.blocks[i] && was.blocks.length === is.blocks.length);
+  if (changed) {
+    const old = before.get(changed.id), text = changed.text || '';
+    return { id: changed.id, caret: !isText(changed) ? -1 : old ? text.length - alike(old.text || '', text).tail : text.length };
+  }
+  const gone = was.blocks.findIndex((b, i) => b !== is.blocks[i]);
+  const above = is.blocks.slice(0, Math.max(gone, 1)).reverse().find(isText);
+  return above ? { id: above.id, caret: (above.text || '').length } : null;
+}
+
+/** Parts that are gone for good (their marks, their photo): no step brings them back bare. @param {EditHistory} h @param {(b: any) => boolean} gone */
+export function forgetParts(h, gone) {
+  const without = (/** @type {EntryState} */ s) => (s.blocks.some(gone) ? { title: s.title, blocks: s.blocks.filter((b) => !gone(b)) } : s);
+  h.past = h.past.map(without);
+  h.future = h.future.map(without);
+}

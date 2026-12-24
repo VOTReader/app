@@ -155,14 +155,28 @@ describe('JournalEditorScreen — [16] session undo', () => {
     expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled(); // undone → never
   });
 
-  it('media cleanup fires after the window when NOT undone', () => {
+  it('media cleanup waits for the page to be left when NOT undone: until then the bar\'s Undo can bring the photo back', () => {
     openEntry([
       { ...JournalHelpers.newBlock('image', {}), mediaId: 'm2' },
       JournalHelpers.newBlock('p', { text: 'keep' }),
     ]);
     deleteFirstBlock();
     flushTimers(8000);
+    expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
+    cleanup();
     expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m2');
+  });
+
+  it('left inside the window, the media goes when the window closes', () => {
+    openEntry([
+      { ...JournalHelpers.newBlock('image', {}), mediaId: 'm3' },
+      JournalHelpers.newBlock('p', { text: 'keep' }),
+    ]);
+    deleteFirstBlock();
+    cleanup();
+    expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
+    flushTimers(7000);
+    expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m3');
   });
 });
 
@@ -182,14 +196,14 @@ describe('JournalEditorScreen - a deleted block takes its marks (n4-06)', () => 
     expect(document.querySelector('[data-testid="confirm-del"]').getAttribute('data-q')).toBe('Delete this and its 2 highlights and 1 note?');
   });
 
-  it('purges them after the Undo window, against the editor\'s live blocks', () => {
+  it('purges them once the page is left (or the app goes to the background), against the editor\'s live blocks', () => {
     const purge = vi.spyOn(JournalStore, 'purgeBlockMarks').mockReturnValue(3);
     const first = JournalHelpers.newBlock('p', { text: 'first' });
     const entry = openEntry([first, JournalHelpers.newBlock('p', { text: 'second' })]);
     deleteFirstBlock();
-    flushTimers(6000);
+    flushTimers(7000);
     expect(purge).not.toHaveBeenCalled();
-    flushTimers(600);
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
     expect(purge).toHaveBeenCalledTimes(1);
     expect(purge.mock.calls[0][0]).toBe(entry.id);
     expect(purge.mock.calls[0][1]).toBe(first.id);
@@ -372,5 +386,86 @@ describe('JournalEditorScreen — the caret index follows a block delete (ds5 s2
     fireEvent.click(document.querySelector('[data-testid="rec-save"]'));
     const saved = JournalStore.get(entry.id).blocks;
     expect(saved.map((b) => b.type === 'audio' ? 'audio' : b.text)).toEqual(['second', 'audio', 'third']);
+  });
+});
+
+/* 12-23: Undo and Redo in the bar (utils/edit-history.js). A phone had neither: a page written over by a slip was saved so
+   within a second, and nothing brought it back. */
+describe('JournalEditorScreen: Undo and Redo', () => {
+  const press = (name) => fireEvent.click(document.querySelector('button[aria-label="' + name + '"]'));
+  const words = () => [...document.querySelectorAll('.jrn-block-textarea')].map((t) => t.value);
+
+  it('are not there until something was done; then words written over come back, and go again', () => {
+    const entry = openEntry([JournalHelpers.newBlock('p', { text: 'a prayer of a week' })]);
+    expect(document.querySelector('button[aria-label="Undo"]')).toBeNull();
+    const ta = document.querySelector('.jrn-block-textarea');
+    act(() => { ta.focus(); });
+    fireEvent.change(ta, { target: { value: 'x' } });
+    flushTimers(2000);
+    expect(JournalStore.get(entry.id).blocks[0].text).toBe('x');
+    expect(document.querySelector('button[aria-label="Redo"]').disabled).toBe(true);
+    press('Undo');
+    expect(words()).toEqual(['a prayer of a week']);
+    expect(document.activeElement).toBe(ta);
+    expect(ta.selectionStart).toBe(18);
+    expect(document.querySelector('button[aria-label="Undo"]').disabled).toBe(true);
+    flushTimers(2000);
+    expect(JournalStore.get(entry.id).blocks[0].text).toBe('a prayer of a week');
+    press('Redo');
+    expect(words()).toEqual(['x']);
+  });
+
+  it('Ctrl+Z and Ctrl+Shift+Z do the same, across parts and the title', () => {
+    openEntry([JournalHelpers.newBlock('p', { text: 'one' }), JournalHelpers.newBlock('p', { text: 'two' })]);
+    fireEvent.change(document.querySelectorAll('.jrn-block-textarea')[1], { target: { value: 'two and' } });
+    fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'Morning' } });
+    const page = document.querySelector('.jrn-editor-title');
+    fireEvent.keyDown(page, { key: 'z', ctrlKey: true });
+    expect(page.value).toBe('t');
+    fireEvent.keyDown(page, { key: 'z', metaKey: true });
+    expect(words()).toEqual(['one', 'two']);
+    fireEvent.keyDown(page, { key: 'Z', ctrlKey: true, shiftKey: true });
+    expect(words()).toEqual(['one', 'two and']);
+  });
+
+  it('two paragraphs joined by Backspace come apart again, each the part it was', () => {
+    const a = JournalHelpers.newBlock('p', { text: 'one' }), b = JournalHelpers.newBlock('p', { text: 'two' });
+    const entry = openEntry([a, b]);
+    const second = document.querySelectorAll('.jrn-block-textarea')[1];
+    second.setSelectionRange(0, 0);
+    fireEvent.keyDown(second, { key: 'Backspace' });
+    expect(words()).toEqual(['onetwo']);
+    press('Undo');
+    expect(words()).toEqual(['one', 'two']);
+    cleanup();
+    expect(JournalStore.get(entry.id).blocks.map((x) => x.id)).toEqual([a.id, b.id]);
+  });
+
+  it('a photo deleted a minute ago comes back with its marks and its picture; the toast\'s Undo is the same step', () => {
+    const purge = vi.spyOn(JournalStore, 'purgeBlockMarks').mockReturnValue(0);
+    const img = { ...JournalHelpers.newBlock('image', {}), mediaId: 'm4' };
+    const entry = openEntry([img, JournalHelpers.newBlock('p', { text: 'keep' })]);
+    deleteFirstBlock();
+    act(() => { document.querySelector('#vot-toast-undo-journal .vot-undo-btn').click(); });
+    expect(document.querySelector('button[aria-label="Undo"]').disabled).toBe(true);
+    deleteFirstBlock();
+    flushTimers(60000);
+    press('Undo');
+    cleanup();
+    expect(JournalStore.get(entry.id).blocks.map((b) => b.id)[0]).toBe(img.id);
+    expect(purge).not.toHaveBeenCalled();
+    expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
+  });
+
+  it('once the app was in the background a deleted photo is gone, and no step brings back an empty frame', () => {
+    const img = { ...JournalHelpers.newBlock('image', {}), mediaId: 'm5' };
+    const entry = openEntry([img, JournalHelpers.newBlock('p', { text: 'keep' })]);
+    deleteFirstBlock();
+    flushTimers(7000);
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m5');
+    press('Undo');
+    cleanup();
+    expect(JournalStore.get(entry.id).blocks.map((b) => b.type)).toEqual(['p']);
   });
 });

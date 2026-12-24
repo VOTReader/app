@@ -233,6 +233,9 @@
 
   // Unified block delete (×) + inline confirm in the editor
   R('.jrn-block-edit { display: flex; flex-direction: column; }');
+  // the space over a photo or card with no text above it: a tap there writes a line in it (gapUI)
+  R('.jrn-gap { position: absolute; z-index: 1; top: -20px; left: 0; right: 44px; height: 28px; padding: 0; border: 0; background: none; cursor: text; }');
+  R('.jrn-gap:focus-visible { outline: 2px solid var(--accent); }');
   R('.jrn-block-del-btn { position: absolute; top: 8px; right: 4px; width: 26px; height: 26px; border-radius: 50%; background: transparent; border: 1px solid transparent; color: var(--gold-dim); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; opacity: 0.62; transition: opacity 0.12s, color 0.12s, background 0.12s, border-color 0.12s; z-index: 2; }');
   R('.jrn-block-del-btn:hover { opacity: 1; color: var(--tone-danger); background: rgba(199, 92, 74, 0.12); border-color: rgba(199, 92, 74, 0.45); }');
   R('.jrn-block-del-btn:active { transform: scale(0.92); }');
@@ -318,6 +321,8 @@
   R('.jrn-editor-title::placeholder { color: var(--text-3); font-style: italic; }');
   R('.jrn-viewer-date, .jrn-editor-date { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin-top: var(--sp-1); }');
   R('.jrn-viewer-date .jrn-card-time { white-space: nowrap; }');
+  R('.jrn-steps { display: flex; }');
+  R('.jrn-steps .bar-action:disabled { opacity: 0.38; cursor: default; }');
   R('.jrn-saved-ind { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); padding: 0 var(--sp-1); margin-left: auto; }');
   // Sweep item 8: the block being written keeps the plain page (no grey box behind a paragraph); the caret marks it.
   // The bottom bar: Insert (gold) + Photo, Voice, Excerpt, above the system bar and any player.

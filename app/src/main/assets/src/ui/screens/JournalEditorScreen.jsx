@@ -19,6 +19,7 @@ import { pickupBuzz } from '../../utils/press-drag.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
+import { newHistory, recordEdit, stepEdit, placeOfStep, forgetParts } from '../../utils/edit-history.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { JRN_MARKS, jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
 
@@ -176,6 +177,9 @@ function _blocksHaveContent(blocks) {
   }
   return false;
 }
+
+/** Which of Undo ('u') and Redo ('r') has a step to take. @param {import('../../utils/edit-history.js').EditHistory} h */
+function _stepsLeft(h) { return (h.past.length ? 'u' : '') + (h.future.length ? 'r' : ''); }
 
 // Abnormal-path trace for the block drag — console.warn + DiagnosticLog so a
 // failing device names itself (same pattern as [tabdrag]/[thumb]).
@@ -412,6 +416,11 @@ export function JournalEditorScreen(props) {
     });
   }
 
+  var historyRef = useRef(/** @type {import('../../utils/edit-history.js').EditHistory} */ (null));
+  if (!historyRef.current) historyRef.current = newHistory({ title: title, blocks: blocks });
+  const [steps, setSteps] = useState('');   // 'u' something to undo, 'r' something to redo
+  var cutPartsRef = useRef(/** @type {any[]} */ ([]));
+
   // Always-fresh refs that mirror the latest state. Used by the unmount
   // cleanup to flush, since useEffect cleanup closures capture stale state.
   var titleRef = useRef(title); titleRef.current = title;
@@ -506,9 +515,11 @@ export function JournalEditorScreen(props) {
           if (newEntry) localStorage.removeItem(JRN_NEW_ENTRY_STATS_KEY);
         } catch (_e) { /* marker cleanup is best-effort */ }
         _clearJournalDraft(eid);
+        letPartsGo();
         return;
       }
       _saveIfChanged(eid, t, bs, moodRef.current);
+      letPartsGo();
       // Everything this entry holds is in that save: its draft goes once it is on disk.
       _markJournalDraftDurableWhenSaved(eid);
       linkPendingMedia();   // and the markers of media it holds (a recovered draft's too, refuter r2)
@@ -531,6 +542,7 @@ export function JournalEditorScreen(props) {
     // listeners never capture stale state.
     function onHide() {
       commitSave();
+      letPartsGo();
       var eid = entryIdRef.current;
       if (!eid) return;
       var n = _writeJournalDraft(eid, titleRef.current, blocksRef.current, moodRef.current);
@@ -638,6 +650,56 @@ export function JournalEditorScreen(props) {
     setSavedLabel('Saving…');
   }
 
+  // ─── Undo and Redo (utils/edit-history.js) ──────────────────
+  // Everything done to the page since it was opened can be taken back: words typed, pasted or rubbed out, parts put in,
+  // deleted, joined or moved.
+  React.useLayoutEffect(function() {
+    recordEdit(historyRef.current, { title: title, blocks: blocks }, performance.now());
+    setSteps(_stepsLeft(historyRef.current));
+  }, [title, blocks]);
+  /** @param {-1 | 1} dir */
+  function step(dir) {
+    if (dragIdxRef.current >= 0) return;
+    var was = historyRef.current.now, is = stepEdit(historyRef.current, dir);
+    if (!is) return;
+    var to = placeOfStep(was, is);
+    var on = document.activeElement;
+    var idx = to && to.caret >= 0 ? is.blocks.findIndex(function(b) { return b.id === to.id; }) : -1;
+    blocksRef.current = is.blocks;
+    setTitle(is.title); setBlocks(is.blocks);
+    setConfirmDelIdx(null); setConfirmAudioDelete(null); setFmtSel(null);
+    activeTextareaRef.current = idx >= 0 ? { idx: idx, el: null, caret: to.caret } : null;
+    // Who is writing goes on writing where the change was; who is only looking gets no keyboard, just the place.
+    pendingFocusRef.current = to && Object.assign({ look: !(on && /^(TEXTAREA|INPUT)$/.test(on.tagName)) || to.caret < 0 }, to);
+    scheduleSave();
+    setSteps(_stepsLeft(historyRef.current));
+  }
+  function stepKeys(e) {
+    var k = (e.ctrlKey || e.metaKey) && !e.altKey ? e.key.toLowerCase() : '';
+    if (k !== 'z' && k !== 'y') return;
+    e.preventDefault();
+    step(k === 'y' || e.shiftKey ? 1 : -1);
+  }
+  // Parts deleted and past their toast: until the page is left (or the app goes to the background, where it may be
+  // killed) Undo can still bring one back whole. Then what it took with it goes, and the steps forget it.
+  function letPartsGo() {
+    var eid = entryIdRef.current;
+    var now = (!mountedRef.current && (JournalStore.get(eid) || {}).blocks) || blocksRef.current || [];
+    var gone = cutPartsRef.current.filter(function(p) { return !now.some(function(b) { return b.id === p.id; }); });
+    cutPartsRef.current = [];
+    if (!eid || !gone.length) return;
+    forgetParts(historyRef.current, function(b) { return gone.some(function(p) { return p.id === b.id; }); });
+    gone.forEach(function(p) {
+      JournalStore.purgeBlockMarks(eid, p.id, now);
+      // Its photo or recording, unless it is another entry's, or another entry or part shows it too.
+      if ((p.type !== 'image' && p.type !== 'audio') || !p.mediaId || p.sourceJournalId) return;
+      if (now.some(function(b) { return b.mediaId === p.mediaId; })) return;
+      try {
+        if (!JournalStore.isMediaReferencedElsewhere(p.mediaId, eid)) JournalMediaStore.delete(p.mediaId);
+      } catch (_e) { /* best-effort */ }
+    });
+  }
+
   // ─── Block mutations ────────────────────────────────────────
   function patchBlock(idx, patch) {
     setBlocks(function(arr) {
@@ -655,6 +717,7 @@ export function JournalEditorScreen(props) {
     // point at a deleted blob) and re-evaluated at fire time against the
     // CURRENT blocks (blocksRef), so a re-add inside the window survives.
     var removedSnap = null;
+    var before = historyRef.current.now;
     setBlocks(function(arr) {
       var next = arr.slice();
       removedSnap = next.splice(idx, 1)[0] || null;
@@ -693,6 +756,8 @@ export function JournalEditorScreen(props) {
         // media delete and mark purge, which must still run when nothing was.
         if (mountedRef.current) {
           undone = true;
+          var past = historyRef.current.past;
+          if (past[past.length - 1] === before) { step(-1); return; }   // nothing written since: the same step the bar's Undo takes back
           var caretNow = activeTextareaRef.current;   // ds5 s20.2: the block comes back above the caret
           if (caretNow && caretNow.idx != null && caretNow.idx >= idx) activeTextareaRef.current = Object.assign({}, caretNow, { idx: caretNow.idx + 1 });
           setBlocks(withRestored); scheduleSave(); return;
@@ -736,40 +801,14 @@ export function JournalEditorScreen(props) {
       var el = (typeof document !== 'undefined') && document.getElementById('vot-toast-undo-journal');
       var btn = el && el.querySelector('.vot-undo-btn');
       if (btn) btn.addEventListener('click', restore, { once: true });
-      // n4-06: the block's marks (highlights, notes, bookmarks, link ends) go too,
-      // once the Undo window has passed; the confirm named how many. An Undo, or
-      // the block back by any path, keeps them (purgeBlockMarks checks).
-      if (removed.id) {
-        setTimeout(function() {
-          if (undone) return;
-          expired = true;
-          if (btn) btn.removeEventListener('click', restore);
-          var eid = entryIdRef.current;
-          if (!eid) return;
-          JournalStore.purgeBlockMarks(eid, removed.id, mountedRef.current ? blocksRef.current : undefined);
-        }, 6500);
-      }
-      // Deferred media cleanup — the SAME only-when-nothing-needs-it rules
-      // as before ((1) not an embed of another entry's media, (2) no other
-      // entry embeds it, (3) this entry doesn't reuse it), now checked
-      // AFTER the undo window with call-time-fresh state.
-      if ((removed.type === 'image' || removed.type === 'audio') && removed.mediaId) {
-        setTimeout(function() {
-          if (undone) return;
-          var isLinkedEmbed = !!removed.sourceJournalId;
-          var cur = blocksRef.current || [];
-          var reusedHere = cur.some(function(bb) {
-            return (bb.type === 'image' || bb.type === 'audio') && bb.mediaId === removed.mediaId;
-          });
-          var referencedElsewhere = false;
-          try {
-            referencedElsewhere = JournalStore.isMediaReferencedElsewhere(removed.mediaId, entryIdRef.current);
-          } catch (_e) { /* best-effort */ }
-          if (!isLinkedEmbed && !reusedHere && !referencedElsewhere) {
-            try { JournalMediaStore.delete(removed.mediaId); } catch (_e) { /* best-effort */ }
-          }
-        }, 6500);
-      }
+      // n4-06: its marks (highlights, notes, bookmarks, link ends) go with it, and its photo or recording, once no Undo
+      // can bring it back: after this window when the editor has closed, else when the page is left (letPartsGo).
+      setTimeout(function() {
+        if (undone) return;
+        expired = true;
+        cutPartsRef.current.push(removed);
+        if (!mountedRef.current) letPartsGo();
+      }, 6500);
       // W16: the window closes (armed last, so it runs after the timers above):
       // this Undo is dead, and once no window is open an entry the exit prune
       // removed in one is gone for good, so its kept marks go too.
@@ -1029,9 +1068,11 @@ export function JournalEditorScreen(props) {
   // Item 9 (UX-BATCH session 3): picking a media/card from the FAB + used
   // to split the focused paragraph in half at the caret. Now the new block
   // always lands BELOW the block the caret is in — the paragraph stays
-  // whole and the caret goes back to exactly where it was, so typing keeps
-  // flowing. If the insert becomes the last block, one trailing empty
+  // whole. If the insert becomes the last block, one trailing empty
   // paragraph is appended so there is always somewhere to write below it.
+  // Who had finished the paragraph (the caret at its end) goes on writing in
+  // that empty one, under what was put in; who was in the middle of it stays
+  // at that letter.
   //
   // sweep v4/v24: the insert is a setBlocks UPDATER over the live list, never
   // a copy of this render's `blocks`. onFileChosen inserts only after the
@@ -1064,8 +1105,10 @@ export function JournalEditorScreen(props) {
           while (at < next.length && put.ids.indexOf(next[at].id) >= 0) at++;
           next.splice(at, 0, block);
           putBelowRef.current = { anchor: here.id, ids: put.ids.concat(block.id) };
+          var below = next[at + 1];
+          if (!writesHere && !below) { below = { id: tailId, type: 'p', text: '' }; next.push(below); }
           if (writesHere) focusTarget = { id: block.id, caret: 0 };
-          else if (at === next.length - 1) next.push({ id: tailId, type: 'p', text: '' });
+          else if (caret >= (here.text || '').length && below.type === 'p' && !(below.text || '').trim()) focusTarget = { id: below.id, caret: 0 };
         }
       } else {
         // No caret context (e.g. picker insert with no focused textarea).
@@ -1106,7 +1149,10 @@ export function JournalEditorScreen(props) {
     var pf = pendingFocusRef.current;
     if (!pf) return;
     pendingFocusRef.current = null;
-    var el = blocksContainerRef.current && blocksContainerRef.current.querySelector('[data-block-id="' + pf.id + '"] textarea');
+    var box = blocksContainerRef.current;
+    var part = box && (pf.id === 'title' ? box.parentNode.querySelector('.jrn-grow-title') : box.querySelector('[data-block-id="' + pf.id + '"]'));
+    if (pf.look) { if (part && part.scrollIntoView) part.scrollIntoView({ block: 'nearest' }); return; }
+    var el = part && part.querySelector('textarea');
     if (el) {
       try { el.focus(); el.setSelectionRange(pf.caret || 0, pf.end != null ? pf.end : (pf.caret || 0)); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
     }
@@ -1369,6 +1415,17 @@ export function JournalEditorScreen(props) {
     });
     scheduleSave();
   }
+  // Two photos or cards with nothing between them, or one that opens the page: the space there takes a tap (or Enter) and
+  // becomes a line to write on. Text beside it needs none, its own first and last line are there.
+  function gapUI(idx) {
+    var above = blocks[idx - 1];
+    if (arranging || (above && (above.type === 'p' || above.type === 'h2' || above.type === 'quote'))) return null;
+    return <button type="button" className="jrn-gap" aria-label="Write here" onClick={function() {
+      var para = JournalHelpers.newBlock('p');
+      pendingFocusRef.current = { id: para.id, caret: 0 };
+      insertBlockAt(idx - 1, para);
+    }} />;
+  }
   // The title wraps as it does when read. It holds no line breaks: Enter goes on to the words.
   function changeTitle(value) {
     if (value.indexOf('\n') < 0) { setTitle(value); scheduleSave(); return; }
@@ -1560,6 +1617,7 @@ export function JournalEditorScreen(props) {
     if (b.type === 'divider') {
       return (
         <div {...common}>
+          {gapUI(idx)}
           <div className="jrn-divider" role="separator">❖  ❖  ❖</div>
           {blockDeleteUI(idx)}
           {blockDragUI(idx)}
@@ -1569,6 +1627,7 @@ export function JournalEditorScreen(props) {
     if (b.type === 'image') {
       return (
         <div {...common}>
+          {gapUI(idx)}
           <div className="jrn-embed-image">
             {/* Linked-from-journal embed surfaces the source attribution */}
             {b.sourceJournalId && b.sourceJournalTitle && <div className="jrn-linked-badge">{'From: ' + b.sourceJournalTitle}</div>}
@@ -1592,6 +1651,7 @@ export function JournalEditorScreen(props) {
       var confirming = confirmAudioDelete === idx;
       return (
         <div {...common}>
+          {gapUI(idx)}
           {b.sourceJournalId && b.sourceJournalTitle && <div className="jrn-linked-badge">{'From: ' + b.sourceJournalTitle}</div>}
           <JournalAudioBlock
             mediaId={b.mediaId} duration={b.duration} caption={b.caption} samples={b.samples}
@@ -1621,6 +1681,7 @@ export function JournalEditorScreen(props) {
     // delete button AND the same left-gutter drag grip as every other block.
     return (
       <div {...common}>
+        {gapUI(idx)}
         <JournalBlockView block={b} callbacks={{}} />
         {blockDeleteUI(idx)}
         {blockDragUI(idx)}
@@ -1651,6 +1712,12 @@ export function JournalEditorScreen(props) {
   // drag's rect capture never reads a dead node. Ref callbacks repopulate.
   blockRefs.current.length = blocks.length;
 
+  // Pressing one leaves the caret (and a phone's keyboard) where it is.
+  function stepButton(label, icon, on, dir) {
+    return <button type="button" className="bar-action" disabled={steps.indexOf(on) < 0} title={label} aria-label={label}
+      onMouseDown={function(e) { e.preventDefault(); }} onClick={function() { step(dir); }}><UiIcon name={icon} /></button>;
+  }
+
   // ─── The bar (mock v2 l-jedit) ──────────────────────────────
   // Done where Back sits (commitSave() first, as before), then the Saved chip, then the
   // entry's own menu when the entry is stored (Pin to the top / Unpin). No gear, no app-wide
@@ -1659,14 +1726,17 @@ export function JournalEditorScreen(props) {
   var written = !!title || blocks.length > 1 || !!(blocks[0] && (blocks[0].text || blocks[0].type !== 'p'));   // a blank page has nothing to call saved
   var utility = {
     title: '',
-    lead: <BarTextAction label="Done" onClick={function() { if (arranging) { setArranging(false); return; } commitSave(); onBack && onBack(); }} />,
+    lead: <>
+      <BarTextAction label="Done" onClick={function() { if (arranging) { setArranging(false); return; } commitSave(); onBack && onBack(); }} />
+      {steps ? <span className="jrn-steps">{stepButton('Undo', 'undo', 'u', -1)}{stepButton('Redo', 'redo', 'r', 1)}</span> : null}
+    </>,
     actions: [written || savedLabel !== 'Saved' ? <span key="saved" className="jrn-saved-ind">{savedLabel}</span> : null, <span key="saved-said" className="sr-only" role="status">{savedSaid}</span>],
     menu: storedEntry ? <BarMenu label="Entry options" expanded={showEntryMenu} onClick={function() { setShowEntryMenu(true); }} /> : null
   };
 
   return (
     <ScreenLayout hideTabsBtn utility={utility}>
-      <div className="jrn-editor">
+      <div className="jrn-editor" onKeyDown={stepKeys}>
         <input ref={fileInputRef} type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={onFileChosen} />
         <div className="jrn-editor-meta">
           {/* The screen's heading for a screen reader's heading list; the title

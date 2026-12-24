@@ -417,6 +417,40 @@ describe('JournalEditorScreen — insert never splits (UX-BATCH session 3, item 
     expect(saved.blocks.map((b) => b.type)).toEqual(['p', 'audio', 'p']); // trailing p keeps writing flowing
     expect(saved.blocks[0].text).toBe('hello world');                     // NOT split into 'hello' / ' world'
     expect(saved.blocks[1].mediaId).toBe('m_test');
+    expect(document.activeElement).toBe(ta);                              // who was in the middle of it stays there
+    expect(ta.selectionStart).toBe(5);
+  });
+
+  it('with the caret at the paragraph\'s end the writing goes on under what was put in', () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'hello world' })] });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    const ta = document.querySelector('.jrn-block-textarea');
+    act(() => { ta.focus(); });
+    ta.setSelectionRange(11, 11);
+    fireEvent.select(ta);
+    for (let i = 0; i < 2; i++) {   // the second goes under the first, not over it
+      fireEvent.click(document.querySelector('.jrn-ebar-insert'));
+      fireEvent.click(document.querySelector('[data-testid="open-rec"]'));
+      fireEvent.click(document.querySelector('[data-testid="rec-save"]'));
+      const all = document.querySelectorAll('.jrn-block-textarea');
+      expect(all).toHaveLength(2);
+      expect(document.activeElement).toBe(all[1]);
+    }
+    expect(JournalStore.get(entry.id).blocks.map((b) => b.type)).toEqual(['p', 'audio', 'audio', 'p']);
+  });
+
+  it('two parts with no text between them, or one that opens the page: a tap on the space writes a line there', () => {
+    const audio = () => JournalHelpers.newBlock('audio', { mediaId: 'm_test', duration: 1 });
+    const entry = JournalStore.add({ title: 't', blocks: [audio(), audio(), JournalHelpers.newBlock('p', { text: 'end' }), audio()] });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    const gaps = document.querySelectorAll('button[aria-label="Write here"]');
+    expect(gaps).toHaveLength(2);            // none under the words: they have a last line of their own
+    fireEvent.click(gaps[1]);
+    const line = document.querySelectorAll('.jrn-block-textarea')[0];
+    expect(document.activeElement).toBe(line);
+    fireEvent.change(line, { target: { value: 'between' } });
+    cleanup();
+    expect(JournalStore.get(entry.id).blocks.map((b) => b.text || b.type)).toEqual(['audio', 'between', 'audio', 'end', 'audio']);
   });
 
   it('inserting between two paragraphs adds NO extra blank paragraph', () => {
