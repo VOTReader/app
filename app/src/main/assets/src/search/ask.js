@@ -16,6 +16,10 @@ const SPEAKER = String.raw`(?:god|the\s+lord|lord|jesus|christ|yahushua|yahuwah|
 const SAYS = String.raw`(?:say|says|said|teach|teaches|taught|speaks?|spoke|talks?|talked|tells?|told|thinks?|feels?|mentions?)(?:\s+(?:us|anything|something))?`;
 const ABOUT = String.raw`(?:about|on|of|regarding|concerning)`;
 const VERSES = String.raw`(?:verses?|passages?|quotes?|texts?|chapters?)`;
+/** What a reader calls the texts he read here. */
+const TEXTS = String.raw`(?:letters?|answers?|entr(?:y|ies)|volumes?)`;
+/** "where is the", "is there a", "which", "that", "find the": what stands before them. */
+const WHICH = String.raw`(?:(?:where\s+(?:is|are|was|can\s+i\s+find)|(?:is|are|was)\s+there|do\s+(?:you|we)\s+have|(?:which|what)(?:\s+(?:is|are|was))?|find|looking\s+for|i\s+(?:need|want))\s+)?(?:(?:the|a|an|any|that|those|some|all)\s+)*`;
 const WANTED = String.raw`(?:(?:show|give|find|tell|send)\s+me\s+)?(?:(?:the|a|any|all|some|good|best)\s+)*`;
 
 /** @typedef {'scriptures'|'volumes'|null} Side */
@@ -39,6 +43,13 @@ const OPENINGS = [
   [new RegExp(`^${WANTED}(?:scriptures?|verses?|${BIBLE})\\s+(?:${ABOUT}|for)\\s+`), 'scriptures'],
   [new RegExp(`^${WANTED}passages?\\s+${ABOUT}\\s+`)],
   [new RegExp(`^${WANTED}(?:letters?|answers|entries|topics?|volumes)\\s+(?:about|on|regarding|concerning)\\s+`), 'volumes'],
+  /* A LETTER ASKED FOR BY ITS SUBJECT (2026-12-23): "where is the letter about abortion", "which letter talks about hell", "the
+     letter where god speaks about tithing", "is there a letter about divorce". Only "letters about" was read, and of ten such
+     ways to ask, seven subjects each, none was; the first text was the subject's own in 2 of 7. */
+  [new RegExp(`^${WHICH}${TEXTS}\\s+(?:(?:is|are|was)\\s+)?(?:about|on|regarding|concerning)\\s+`), 'volumes'],
+  [new RegExp(`^${WHICH}${TEXTS}\\s+(?:(?:that|which|where|in\\s+which)\\s+)?(?:(?:${SPEAKER}|timothy)\\s+)?(?:${SAYS}\\s+${ABOUT}|mentions?|discuss(?:es)?|covers?|deals?\\s+with)\\s+`), 'volumes'],
+  // "gods view on tattoos", "the lords word on divorce"
+  [new RegExp(`^(?:the\\s+)?(?:gods?|lords?|jesus|yahushuas?)['’]?s?\\s+(?:views?|opinion|thoughts?|teachings?|stance|position)\\s+${ABOUT}\\s+`)],
   // "the story of", "tell me about", "meaning of"
   [/^(?:the\s+)?bible\s+story\s+(?:of|about|where|when)\s+/, 'scriptures', 'story'],
   [/^(?:the\s+)?story\s+(?:of|about|where|when)\s+/, null, 'story'],

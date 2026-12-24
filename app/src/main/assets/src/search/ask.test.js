@@ -36,6 +36,13 @@ describe('readAsk: the topic a question asks for', () => {
     expect(topic('tell me about hell')).toBe('hell');
     expect(readAsk('show me verses about hell')).toEqual({ topic: 'hell', side: 'scriptures', kind: 'topic' });
   });
+  it('a letter asked for by its subject', () => {
+    for (const q of ['where is the letter about tithing', 'which letter talks about tithing', 'what letter is about tithing', 'the letter that talks about tithing', 'the letter where god speaks about tithing',
+      'is there a letter about tithing', 'that letter on tithing', 'letters that mention tithing', 'which volume talks about tithing', 'find me the letter about tithing']) {
+      expect(readAsk(q), q).toMatchObject({ topic: 'tithing', side: 'volumes' });
+    }
+    expect(readAsk('gods view on tithing')).toMatchObject({ topic: 'tithing', side: null });
+  });
   it('a book or writer asked about stays with the topic', () => {
     expect(topic('what does revelation say about the beast')).toBe('revelation the beast');
     expect(topic('what did paul say about marriage')).toBe('paul marriage');

@@ -78,6 +78,7 @@ import { lexiconSteps } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
 import { passageTable, bestPassage } from './passages.js';
 import { plainTopics, readAsk } from './ask.js';
+import { roundNumbers } from './numbers.js';
 import { sideOf } from './page-order.js';
 
 // the meaning model runs on the search worker, where the page can have one
@@ -2989,6 +2990,15 @@ async function search(query, options) {
   if (at.twin) await worthReady();
   if (/^(?:ref-(?:bible|letter)|command)$/.test(at.kind || '')) return searchNamed(query, options);
   const free = !(options && (options.asTyped || options.scope));
+  const inWords = free ? roundNumbers(plain) : plain;
+  if (inWords !== plain) {
+    // as its words, after the texts that print the digits as typed ("1000 year reign")
+    const r = await search(inWords, options);
+    const held = await searchWords('"' + plain.replace(/"/g, '') + '"', options);
+    if (held.aborted || held.unquoted) return r;
+    const has = new Set(held.results.map((e) => docKey(e.doc)));
+    return { ...r, results: held.results.concat(r.results.filter((/** @type {any} */ e) => !has.has(docKey(e.doc)))) };
+  }
   let ask = free ? readAsk(plain) : null;
   if (free) await Promise.all([readerWords(), worthReady()]);
   // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on
@@ -3022,6 +3032,12 @@ async function search(query, options) {
       // "letters about ..." are letters, whatever verse says it best
       const on = (/** @type {any} */ e) => sideOf(e.doc) === side;
       if (side === 'volumes') r.results = r.results.filter(on).concat(r.results.filter((e) => !on(e)));
+      // ...and "the letter about ..." is a letter: one titled so comes before the topic page that quotes it
+      if (side === 'volumes' && /\bletter\b/i.test(plain) && r.results[0] && r.results[0].doc.kind === 'answers') {
+        const own = kjvEncode(topic).filter((w) => !isStopTerm(w) && w !== 'being').map(lemma);
+        const at = own.length ? r.results.slice(0, 4).findIndex((/** @type {any} */ e) => e.doc.kind === 'letter' && own.every((w) => kjvEncode(e.doc.title).map(lemma).includes(w))) : -1;
+        if (at > 0) r.results.unshift(r.results.splice(at, 1)[0]);
+      }
       if (sayers.length) {
         const mine = new Set(sayers.map((e) => docKey(e.doc)));
         const rest = r.results.filter((/** @type {any} */ e) => !mine.has(docKey(e.doc)));

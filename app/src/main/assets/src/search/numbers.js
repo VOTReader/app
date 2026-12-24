@@ -7,6 +7,22 @@
    "one hundred and forty four thousand" is 144000). The index keeps the words as written; this is a reading
    of what was typed, at query time. */
 
+const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+/** A round number in digits: 1 to 9 hundred, 1 to 12 thousand ("300", "5,000"), never part of a reference or a longer number. */
+const ROUND = /(?<!\bps\w*)(^|\s)(?:([1-9])00|(\d{1,2}),?000)(?=\s|$)/gi;
+/**
+ * ...AND A ROUND NUMBER TYPED IN DIGITS IS ITS WORDS (2026-12-23). A thumb types "1000 years", "300 men", "5000 fed"; the
+ * Bible prints a thousand years, three hundred men, five thousand. kjvEncode reads a number under a hundred alike in both,
+ * a hundred or a thousand stayed digits no verse holds, and "300 men" found every text with "men". Read so beside another
+ * word only: "1000" alone, or a year, is what was typed.
+ * @param {string} q @returns {string}
+ */
+export function roundNumbers(q) {
+  if (!/\p{L}/u.test(q)) return q;
+  return q.replace(ROUND, (m, sp, h, k) => (h ? sp + (h === '1' ? '' : ONES[h] + ' ') + 'hundred'
+    : Number(k) >= 1 && Number(k) < ONES.length ? sp + (k === '1' ? '' : ONES[Number(k)] + ' ') + 'thousand' : m));
+}
+
 /** "one", or a number of one to three digits, as its value; anything else 0. @param {string|undefined} t */
 const small = (t) => (t === 'one' ? 1 : t && /^\d{1,3}$/.test(t) ? +t : 0);
 
