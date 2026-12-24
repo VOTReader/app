@@ -1302,7 +1302,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               {settingsQuery && <button type="button" className="lib-search-clear" aria-label="Clear search" onClick={() => { changeSettingsQuery(''); settingsFindRef.current?.focus(); }}><UiIcon name="x" size="sm" /></button>}
             </div>
             {searching && <p role="status" className={'ws1-find-status' + (foundCount ? ' ui-label' : '')}>{foundCount ? foundCount + (foundCount === 1 ? ' setting' : ' settings')
-              : elsewhere.length ? 'That is not in Settings. It is here:' : 'No settings match “' + settingsQuery.trim() + '”. Try another word, like font, voice or backup.'}</p>}
+              : elsewhere.length ? 'That is not in Settings. It is here:' : 'No settings match “' + settingsQuery.trim() + '”.'}</p>}
           </div>
         )}
 

@@ -166,7 +166,7 @@ describe('AudioSongsScreen -- the hub', () => {
     fireEvent.change(input, { target: { value: 'the letter' } });           // a letter's title
     expect(rowOf('The Letter')).toBeTruthy();
     fireEvent.change(input, { target: { value: 'zzzz' } });
-    expect(screen.getByText('No songs match “zzzz”. Try a word from the letter.')).toBeTruthy();   // said as every list says it (ListNone)
+    expect(screen.getByText('No songs match “zzzz”.')).toBeTruthy();   // said as every list says it (ListNone)
   });
 
   it('a row whose song is playing is marked current and says Pause, and a tap pauses rather than restarting', () => {

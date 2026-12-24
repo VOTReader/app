@@ -216,12 +216,12 @@ export function MadeList({ keyOf, row, ...rest }) {
 
 /** Nothing found, said one way on every list: the words typed, the shelf looked on and the way to look on all of them, or what
  * the list itself offers (children).
- * @param {{ noun: string, typed: string, made?: { shelves: any[], on: string }, onEverywhere?: () => void, hint?: string, children?: any }} props */
-export function ListNone({ noun, typed, made = { shelves: [], on: '' }, onEverywhere, hint = '', children = null }) {
+ * @param {{ noun: string, typed: string, made?: { shelves: any[], on: string }, onEverywhere?: () => void, children?: any }} props */
+export function ListNone({ noun, typed, made = { shelves: [], on: '' }, onEverywhere, children = null }) {
   const words = typed.trim();
   return (
     <div className="lib-none" role="status">
-      <p>No {noun}{made.on ? ' in ' + sortLabel(made.on, made.shelves) : ''}{words ? ' match “' + words + '”' : ''}.{hint ? ' ' + hint : ''}</p>
+      <p>No {noun}{made.on ? ' in ' + sortLabel(made.on, made.shelves) : ''}{words ? ' match “' + words + '”' : ''}.</p>
       {made.on && onEverywhere ? <UiButton kind="text" small onClick={onEverywhere}>Look everywhere</UiButton> : children}
     </div>
   );

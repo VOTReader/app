@@ -2009,7 +2009,7 @@
       .songs-sounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .songs-sound { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 60px; padding: 7px 10px 7px 7px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card-fill); color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
       @media (max-width: 379.98px) { .songs-sound { gap: 9px; padding-right: 6px; } .songs-sound .song-cover.song-cover { width: 40px; height: 40px; } .songs-word-rows .ui-row-title { font-size: var(--ts-body); } :root:not(.vot-large-text) .songs-word-rows .ui-row-value { margin: 0 -5px; } }
-      .songs-word .ui-door-line, .songs-made { text-wrap: balance; }
+      .songs-made { text-wrap: balance; }
       .songs-sound .song-cover { width: 46px; height: 46px; border: 0; border-radius: 9px; }
       .songs-sound-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
       .songs-sound-name { font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; line-height: 1.2; overflow-wrap: break-word; }
@@ -3248,7 +3248,7 @@
     .ui-door-text > * { display: block; }
     .ui-door-name { margin-top: 3px; color: var(--door); font-size: var(--fs-19); font-weight: 500; line-height: 1.2; overflow-wrap: break-word; text-wrap: balance; }
     .ui-door-name:first-child { margin-top: 0; }
-    .ui-door-line { margin-top: 2px; color: var(--text-2); font-size: var(--ts-meta); font-style: italic; line-height: 1.3; overflow-wrap: break-word; }
+    .ui-door-line { margin-top: 2px; color: var(--text-2); font-size: var(--ts-meta); font-style: italic; line-height: 1.3; overflow-wrap: break-word; text-wrap: balance; }
     .ui-door-chev { width: 20px; height: 20px; margin-left: -6px; color: var(--accent); stroke-width: 1.8; }
     /* the reader's own (Continue reading, the plan), not a place: its name is ink and its line stands upright */
     .ui-door.is-own .ui-door-name { color: var(--text-1); }
@@ -5850,9 +5850,9 @@
     .ws4-fr-orn { color:var(--accent); font-size:var(--ts-label); }
     .ws4-fr-kicker { margin:var(--sp-1) 0 0; color:var(--accent); }
     .ws4-fr-name { margin:var(--sp-2) 0 0; color:var(--text-1); font-family:var(--font-serif); font-size:min(calc(var(--ts-display) * 1.27), 14vw); line-height:1.1; font-weight:500; }
-    .ws4-fr-lead { margin:var(--sp-4) 0 0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); line-height:var(--lh-headline); font-style:italic; }
+    .ws4-fr-lead { margin:var(--sp-4) 0 0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); line-height:var(--lh-headline); font-style:italic; text-wrap:balance; }
     /* newcomer (2026-11-27): the one line on what the app holds, under the lead (mock 3-first-run-B). */
-    .ws4-fr-holds { margin:var(--sp-3) 0 0; color:var(--text-2); font-family:var(--font-serif); font-size:var(--ts-value); line-height:1.45; text-align:center; }
+    .ws4-fr-holds { margin:var(--sp-3) 0 0; color:var(--text-2); font-family:var(--font-serif); font-size:var(--ts-value); line-height:1.45; text-align:center; text-wrap:balance; }
     .ws4-fr-points { margin:clamp(var(--sp-7), 9vh, 96px) 0 auto; padding-bottom:var(--sp-6); }
     .ws4-fr-point { display:flex; gap:14px; align-items:flex-start; padding:10px 0; }
     .ws4-fr-point .ui-row-lead { height:1.45em; font-size:var(--ts-value); }   /* the icon stands on the first line */

@@ -867,7 +867,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
               {sung.length ? <div className="ui-group songs-list">{results.slice(named.length).map(resultRow)}</div> : null}
             </>
           ) : (
-            <ListNone noun="songs" typed={query} hint="Try a word from the letter." />
+            <ListNone noun="songs" typed={query} />
           )}
         </section>
       ) : (
@@ -1246,7 +1246,7 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
           <div className="ui-group songs-list">{content.songs.map((song) => <SongRow key={song.id} song={song} playingId={playingId} active={active} onPlay={playRow} onOpen={openSongFamily} onRemove={keptList ? removeRow : undefined} />)}</div>
         ) : emptyOf ? (
           <EmptyState icon={emptyOf.icon} title={emptyOf.title} text={content.empty}
-            action={onBrowse ? { label: 'Browse the songs', onClick: onBrowse, kind: 'secondary' } : null} />
+            action={onBrowse ? { label: 'Browse the songs', onClick: onBrowse } : null} />
         ) : (
           <p className="songs-empty">{content.empty}</p>
         )}

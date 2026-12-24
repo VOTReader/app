@@ -122,7 +122,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
         <div className="root-screen listen-saved">
           <EmptyState icon="star" title="Nothing saved yet"
             text="Tap the star beside any recording or song."
-            action={onOpenVolumes ? { label: 'Browse The Volumes of Truth', onClick: onOpenVolumes, kind: 'secondary' } : undefined} />
+            action={onOpenVolumes ? { label: 'Browse The Volumes of Truth', onClick: onOpenVolumes } : undefined} />
         </div>
       </ScreenLayout>
     );

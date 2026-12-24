@@ -54,7 +54,7 @@ describe('AboutScreen — the one-page welcome', () => {
   it('says what the app is and what it holds, in a line each', () => {
     setupGlobals();
     const { container } = renderAbout();
-    expect(container.querySelector('.ws4-fr-lead').textContent).toBe('The Volumes of Truth are the Word of The Lord, given through His servant Timothy.');
+    expect(container.querySelector('.ws4-fr-lead').textContent).toBe('The Volumes of Truth are the Word of The\u00a0Lord, given through His servant Timothy.');
     expect(container.querySelector('.ws4-fr-holds').textContent).toBe('Every letter, the whole Bible and the studies, with the Letters and the Bible read aloud.');
   });
 
