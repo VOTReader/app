@@ -104,3 +104,16 @@ describe('Letters that cite: late letters and an edited reference (PL-SEARCH 3, 
     expect(citeRow(again.container).getAttribute('aria-expanded')).toBe('true');
   });
 });
+
+describe('a numbered book typed without its number ("corinthians 13")', () => {
+  it('the card names the other book, and a tap opens it at the same place', () => {
+    const onSelect = vi.fn();
+    const r = { bookId: '1corinthians', bookTitle: '1 Corinthians', chapter: 13, verseStart: 4, twin: { bookId: '2corinthians', bookTitle: '2 Corinthians' } };
+    const { container, getByText } = render(<SrchCard entry={ref(r, '1 Corinthians 13:4')} terms={[]} onSelect={onSelect} isDirect />);
+    expect(container.querySelector('.srch-card-ref').textContent).toBe('1 Corinthians 13:4');
+    fireEvent.click(/** @type {HTMLElement} */ (getByText('2 Corinthians 13:4').closest('button')));
+    expect(onSelect.mock.calls[0][0]).toMatchObject({ __direct: true, __label: '2 Corinthians 13:4', ref: { kind: 'ref-bible', bookId: '2corinthians', chapter: 13, verseStart: 4 } });
+    cleanup();
+    expect(render(<SrchCard entry={ref({ chapter: 3 }, 'John 3')} terms={[]} onSelect={onSelect} isDirect />).container.textContent).not.toContain('Corinthians');
+  });
+});

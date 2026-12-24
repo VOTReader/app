@@ -275,6 +275,8 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
       : r.verseStart ? { verse: { bookId: r.bookId, chapter: r.chapter, verse: r.verseStart } } : { book: r.bookId, chapter: r.chapter };
     const hasWeb = !!(webStart && openWeb(webStart, { check: true }));
     const nCites = citing.letters ? citing.letters.length : 0;
+    // "corinthians 13": the other of the two books (ref-edge.js numberless)
+    const twin = r && r.twin ? { ...entry, __label: String(entry.__label).replace(r.bookTitle, r.twin.bookTitle), ref: { ...r, ...r.twin, twin: null } } : null;
     return (
       <>
         <div className="srch-card card-direct">
@@ -294,8 +296,9 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
             ) : null}
           </div>
         </div>
-        {hasWeb || nCites ? (
+        {twin || hasWeb || nCites ? (
           <ListGroup label="Also" className="srch-direct-also">
+            {twin ? <ListRow noLead one title={twin.__label} value="Open" onClick={() => onSelect(twin)} /> : null}
             {/* FEAT1 (s-ref): "Letters that cite John 3:16 · 9"; the list opens under the group, in the results' card
                 style, each card opening its letter at the citation (its first one, when it cites the passage twice). */}
             {nCites ? (

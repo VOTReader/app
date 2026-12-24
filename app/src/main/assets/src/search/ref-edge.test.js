@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { VotSearchMini } from './engine.js';
 import { edgeReading, foldNumberWords, refInWords } from './ref-edge.js';
+import { setWorth } from './worth.js';
 
 const VOT_DATA = {
   STOP_WORDS_TRIMMED: new Set(['the', 'of', 'and', 'is', 'a', 'to', 'in', 'at', 'over', 'was', 'by', 'it', 'so', 'upon']),
@@ -145,6 +146,13 @@ describe('a chapter typed with a word of it (2026-12-23)', () => {
     expect(await at('isaiah 3 lanterns')).toBe(await at('lanterns'));
     expect(await at('the dusk john 1')).toBe(await at('the dusk'));
     expect(await first('john 3 harbor', { scope: { bookId: 'isaiah' } })).toEqual(['isaiah 3:1']);
+  });
+  it('and the chapter\u2019s verses on that topic, those saying the word before them (worth.js)', async () => {
+    setWorth({ worth: { isaiah: ['', '', '0'], john: ['00', '', '0009'] }, topics: { dusk: '1.3.4 1.1.1' } });
+    try {
+      expect((await first('john 3 dusk')).slice(0, 2)).toEqual(['john 3:1', 'john 3:4']);
+      expect((await first('john 1 dusk'))[0]).toBe('john 1:1');
+    } finally { setWorth(null); }
   });
   it('a volume\u2019s tab has no such verses', async () => {
     expect((await first('john 3 harbor', { corpus: 'volumes' })).join()).not.toMatch(/john 3:/);

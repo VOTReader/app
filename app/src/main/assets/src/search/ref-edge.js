@@ -19,6 +19,8 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { parseReference, passageKey, resolveBookToken } from './ref-parser.js';
+import { placeWorth } from './worth.js';
+import { lemma } from './passage.js';
 import { searchData } from './search-data.js';
 import { kjvEncode } from './tokenize.js';
 
@@ -149,9 +151,49 @@ export function refInWords(lower) {
   return out === lower.trim() ? null : out;
 }
 
+/* A NUMBERED BOOK WITHOUT ITS NUMBER (2026-12-23). "corinthians 13", "timothy 3:16", "samuel 17 goliath" were words, and the
+   studies citing the book led. The one of its two books that says the words beside it is meant (whichBook), else the one whose
+   chapter or verse is read most (worth.js); `twin` is the other, for the card to name. */
+/** @param {string} str  lower case @param {{corpus?: string}} opts @returns {any} */
+function numberless(str, opts) {
+  const m = /^([a-z]+)\.? ?\d/.exec(str);
+  // (a slip in a short name could be any word)
+  if (!m || (m[1].length < 8 && !resolveBookToken('1 ' + m[1]))) return null;
+  const [a, b] = ['1 ', '2 '].map((n) => parseReference(n + str, opts));
+  if (!a || !b || a.kind !== 'ref-bible' || b.kind !== 'ref-bible' || a.bookId.slice(1) !== b.bookId.slice(1)) return null;
+  const [wa, wb] = [a, b].map((r) => placeWorth(r.bookId, r.chapter, r.verseStart));
+  if (wa === 0 || wb === 0) return wa ? a : wb ? b : null;   // (only one of them has the place, or neither)
+  return Number(wb) > Number(wa) ? withTwin(b, a) : withTwin(a, b);
+}
+/** @param {any} r @param {any} other */
+const withTwin = (r, other) => ({ ...r, twin: { bookId: other.bookId, bookTitle: other.bookTitle } });
+/** A man's name before a number may be the man ("peter 3 times denied jesus"). */
+const MEN = /^\d(?:samuel|peter|timothy)$/;
 /**
- * A string read whole as a Bible reference (as typed, else in refInWords' shape), held by the index when `facts`
- * are given; null otherwise.
+ * The book of the two whose chapter says more of the words beside it; null for a man's name and words no verse there says.
+ * @param {any} r @param {string} rest @param {RefFacts} facts
+ */
+function whichBook(r, rest, facts) {
+  if (!r.twin) return r;
+  const want = restWords(rest).map(lemma);
+  const says = (/** @type {any} */ x) => {
+    let most = 0;
+    for (let v = x.verseStart || 1, t; (t = facts.verseWords(x.bookId, x.chapter, v)); v++) {
+      const has = t.map(lemma);
+      most = Math.max(most, want.filter((w) => has.includes(w)).length);
+      if (x.verseStart) break;
+    }
+    return most;
+  };
+  const other = withTwin({ ...r, ...r.twin }, r);
+  const a = says(r);
+  const b = says(other);
+  return MEN.test(r.bookId) && !r.verseStart && Math.max(a, b) < want.length ? null : b > a ? other : r;
+}
+
+/**
+ * A string read whole as a Bible reference (as typed, else in refInWords' shape, else a numbered book's without its
+ * number), held by the index when `facts` are given; null otherwise.
  * @param {string} str @param {{corpus?: string}} opts @param {RefFacts|null} facts
  */
 function bibleRef(str, opts, facts) {
@@ -160,6 +202,7 @@ function bibleRef(str, opts, facts) {
     const s = refInWords(String(str).toLowerCase());
     if (s) r = parseReference(s, opts);
   }
+  if (r && r.kind !== 'ref-bible') r = numberless(String(str).trim().toLowerCase(), opts);
   return r && r.kind === 'ref-bible' && (!facts || exists(r, facts)) ? r : null;
 }
 
@@ -407,7 +450,8 @@ function readEdges(query, opts, facts) {
     const refPart = raw.slice(0, k).join(' ').replace(/^[([]+|[)\].,;:!?]+$/g, '');
     const rest = raw.slice(k).join(' ').replace(/^[\s\-\u2010-\u2015:,.;]+/, '');
     if (!hasWords(rest) || proseLead(refPart) || saysNumberWords(refPart)) continue;
-    const r = bibleRef(refPart, opts, facts);
+    const read = bibleRef(refPart, opts, facts);
+    const r = read && whichBook(read, rest, facts);
     if (!r || wordishChapter(r, refPart)) continue;
     if ((!inPassage && outsideWord(rest, facts)) || heldElsewhere(r, kjvEncode(rest), facts)) break;
     return withRest(r, rest);
@@ -417,7 +461,8 @@ function readEdges(query, opts, facts) {
     const refPart = raw.slice(n - k).join(' ').replace(/^[([]+|[)\].,;!?]+$/g, '');
     const rest = raw.slice(0, n - k).join(' ').replace(/[\s\-\u2010-\u2015:,;]+$/, '');
     if (!hasWords(rest) || proseLead(refPart) || saysNumberWords(refPart)) continue;
-    const r = bibleRef(refPart, opts, facts);
+    const read = bibleRef(refPart, opts, facts);
+    const r = read && whichBook(read, rest, facts);
     if (!r || wordishChapter(r, refPart)) continue;
     if ((!inPassage && outsideWord(rest, facts)) || heldElsewhere(r, kjvEncode(rest), facts)) break;
     return withRest(r, rest);

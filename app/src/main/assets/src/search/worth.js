@@ -72,6 +72,14 @@ export function worthOf(book, ch, v) {
   return s && v <= s.length ? parseInt(s[v - 1], 36) * WORTH_STEP : 0;
 }
 
+/** What a chapter, or a verse of it, is worth: over 0 when the book has it, null with no table. @param {string} book @param {number} ch @param {number|null} [v] */
+export function placeWorth(book, ch, v) {
+  if (!TABLE) return null;
+  const s = TABLE.worth[book] && TABLE.worth[book][ch - 1];
+  if (!s || (v && v > s.length)) return 0;
+  return 1 + (v ? worthOf(book, ch, v) : [...s].reduce((sum, d) => sum + parseInt(d, 36), 0));
+}
+
 /**
  * Put a word's or a topic's verses in the order they matter (above).
  * READS ctx.p, ctx.keyword, ctx.options, ctx.wanted, ctx.typedTokens, ctx.heldWhole, ctx.docLookup, ctx.units,

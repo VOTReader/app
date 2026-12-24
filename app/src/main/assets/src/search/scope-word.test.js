@@ -78,9 +78,9 @@ const first = (/** @type {any} */ r) => {
 
 describe('scopeWord reads a book or collection named at an edge', () => {
   it('a book at the start or end, the joining small words off the rest', () => {
-    expect(scopeWord('haggai lanterns')).toMatchObject({ book: 'haggai', rest: 'lanterns' });
-    expect(scopeWord('lanterns in haggai')).toMatchObject({ book: 'haggai', rest: 'lanterns' });
-    expect(scopeWord('first john fishermen')).toMatchObject({ book: '1john', rest: 'fishermen' });
+    expect(scopeWord('haggai lanterns')).toMatchObject({ books: ['haggai'], rest: 'lanterns' });
+    expect(scopeWord('lanterns in haggai')).toMatchObject({ books: ['haggai'], rest: 'lanterns' });
+    expect(scopeWord('first john fishermen')).toMatchObject({ books: ['1john'], rest: 'fishermen' });
   });
   it('a collection by its full name, at either end', () => {
     expect(scopeWord('answers only god can give about lanterns')).toMatchObject({ volumes: ['answers'], rest: 'lanterns' });
@@ -91,7 +91,7 @@ describe('scopeWord reads a book or collection named at an edge', () => {
     expect(scopeWord('haggai 1 lanterns')).toBeNull();
     expect(scopeWord('"haggai lanterns"')).toBeNull();
     expect(scopeWord('the lanterns of haggai are lit')).toBeNull();
-    expect(scopeWord('mark harvest')).toMatchObject({ book: 'mark', wordish: true });
+    expect(scopeWord('mark harvest')).toMatchObject({ books: ['mark'], wordish: true });
   });
 });
 
@@ -152,15 +152,15 @@ describe('scopeWord — the collection alone, the number beside the book, a diff
   });
 
   it('a bare punctuation token beside the book still leaves the book named', () => {
-    expect(scopeWord('haggai ! lanterns')).toMatchObject({ book: 'haggai', rest: '! lanterns' });
-    expect(scopeWord('lanterns ! haggai')).toMatchObject({ book: 'haggai', rest: 'lanterns !' });
+    expect(scopeWord('haggai ! lanterns')).toMatchObject({ books: ['haggai'], rest: '! lanterns' });
+    expect(scopeWord('lanterns ! haggai')).toMatchObject({ books: ['haggai'], rest: 'lanterns !' });
   });
 
   it('bookNames learns a form the display actually holds, and falls back when the display is gone', () => {
     const prevData = window.VotSearchData;
     try {
       window.VotSearchData = { ...VOT_DATA, BOOK_DISPLAY: { ...VOT_DATA.BOOK_DISPLAY, psalms: 'Psalms' } };
-      expect(scopeWord('psalm lanterns')).toMatchObject({ book: 'psalms', rest: 'lanterns' });
+      expect(scopeWord('psalm lanterns')).toMatchObject({ books: ['psalms'], rest: 'lanterns' });
     } finally {
       window.VotSearchData = prevData;
     }

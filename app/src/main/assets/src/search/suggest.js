@@ -156,7 +156,8 @@ export function suggest(query, { ms = null, names = null, places = [], seen = ()
   const books = new Set();
   for (const k of Object.keys(D.BOOK_ABBREVS)) {
     const id = D.BOOK_ABBREVS[k];
-    if (k.length < 2 || books.has(id) || !(' ' + k).startsWith(typed)) continue;
+    // ("corinth" is both books of that name)
+    if (k.length < 2 || books.has(id) || !((' ' + k).startsWith(typed) || k.slice(1).startsWith(typed))) continue;
     books.add(id);
     const label = D.BOOK_DISPLAY[id] || id;
     put(plain(label).startsWith(typed) ? 0.75 + 0.25 * Math.min(1, typed.length / (label.length + 2)) : 0.6, { kind: 'book', label, hint: 'Book', query: label });

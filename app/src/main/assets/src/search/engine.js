@@ -482,8 +482,8 @@ function refFacts() {
     textsHold: termExists,
     bibleHolds: (w) => {
       let held = bible.get(w);
-      // (in its KJV wording too: "1 cor 13 charity")
-      if (held === undefined) { const f = kjvForm(w); held = inVerses(w) || (!!f && inVerses(f)) || !!(TWIN_READ && TWIN_READ.wordId.has(w)); bible.set(w, held); }
+      // (in its KJV wording too: "1 cor 13 charity"; and a word it has verses on: "1 thessalonians 4 rapture")
+      if (held === undefined) { const f = kjvForm(w); held = inVerses(w) || (!!f && inVerses(f)) || !!(TWIN_READ && TWIN_READ.wordId.has(w)) || topicVerses(w).length > 0; bible.set(w, held); }
       return held;
     },
     verseWords: (book, c, v) => {
@@ -2984,8 +2984,10 @@ function titleAsks(q) {
  */
 async function search(query, options) {
   const plain = expandContractions(query);
-  // a reference and a command are answered at once: they wait for no table
-  if (/^(?:ref-(?:bible|letter)|command)$/.test((readReference(query, options || {}) || {}).kind || '')) return searchNamed(query, options);
+  // a reference and a command are answered at once: they wait for no table (but the one that says which Corinthians is meant)
+  const at = readReference(query, options || {}) || {};
+  if (at.twin) await worthReady();
+  if (/^(?:ref-(?:bible|letter)|command)$/.test(at.kind || '')) return searchNamed(query, options);
   const free = !(options && (options.asTyped || options.scope));
   let ask = free ? readAsk(plain) : null;
   if (free) await Promise.all([readerWords(), worthReady()]);
@@ -3051,11 +3053,11 @@ async function searchNamed(query, options) {
   if (!sw || !msIndex) return plain;
   const want = restWords(sw.rest);
   if (!want.length || refFacts().namesTitle(query)) return plain;
-  const inScope = (/** @type {any} */ d) => (sw.book ? d.kind === 'verse' && (d.bookId === 'matthew-plain' ? 'matthew' : d.bookId) === sw.book : (sw.volumes || []).includes(d.volumeId));
+  const inScope = (/** @type {any} */ d) => (sw.books ? d.kind === 'verse' && sw.books.includes(d.bookId === 'matthew-plain' ? 'matthew' : d.bookId) : (sw.volumes || []).includes(d.volumeId));
   const typed = joinApostropheS(kjvEncode(query));
   if (typed.length >= 2 && hasTokenRun(joinApostropheS(kjvEncode((lead.doc.text || '') + ' ' + (lead.doc.title || ''))), typed)) return plain;
   /** @type {any[]} */ let kept = [];
-  const scopes = sw.book ? [{ bookId: sw.book === 'matthew' ? 'matthew-plain' : sw.book }] : (sw.volumes || []).map((v) => ({ volumeId: v }));
+  const scopes = sw.books ? sw.books.map((b) => ({ bookId: b === 'matthew' ? 'matthew-plain' : b })) : (sw.volumes || []).map((v) => ({ volumeId: v }));
   for (const scope of scopes) {
     const r = await searchWords(sw.rest, { ...o, scope, limit: 10 });
     if (r.aborted) return r;
@@ -3074,7 +3076,7 @@ async function searchNamed(query, options) {
   /* A LETTER THAT HOLDS MORE LEADS STILL; among the verses the book's come first (2026-12-23): "isaiah virgin birth" led its
      verses with "the servants of King Hezekiah came to Isaiah", Isaiah 7:14 far down. */
   let at = 0;
-  if (top && top < plainHeld && sw.book && !sw.wordish) {
+  if (top && top < plainHeld && sw.books && !sw.wordish) {
     at = plain.results.findIndex((e) => e.doc.kind === 'verse');
     if (at < 1 || held(plain.results[at]) >= top) return plain;
   } else if (!top || top < plainHeld || (sw.wordish && top === plainHeld)) return plain;
@@ -3100,7 +3102,11 @@ async function chapterFirst(plain, options) {
   const scope = { bookId: p.bookId === 'matthew' ? 'matthew-plain' : p.bookId, chapters: /** @type {[number, number]} */ ([p.chapter, p.chapterEnd || p.chapter]) };
   const r = await searchWords(p.text, { ...o, scope, limit: CHAPTER_LIFT, _what: true });
   if (r.aborted) return r;
-  const own = (r.results || []).filter((/** @type {any} */ e) => (e.terms || []).some((/** @type {string} */ t) => !isStopTerm(t)));
+  // the verses saying every word, then the rest: some of the words, or none and the topic's ("matthew 6 anxiety"); a small word alone is nothing
+  const want = restWords(p.text).map(lemma);
+  const all = (/** @type {any} */ e) => { const t = (e.terms || []).map(lemma); return want.every((w) => t.includes(w)); };
+  const found = (r.results || []).filter((/** @type {any} */ e) => !(e.terms || []).length || e.terms.some((/** @type {string} */ t) => !isStopTerm(t)));
+  const own = found.filter(all).concat(found.filter((/** @type {any} */ e) => !all(e)));
   const mine = new Set(own.map((/** @type {any} */ e) => docKey(e.doc)));
   return own.length ? { ...plain, results: own.concat(plain.results.filter((/** @type {any} */ e) => !mine.has(docKey(e.doc)))) } : null;
 }
