@@ -170,7 +170,8 @@ describe('window.__votListenFrom: play the unit on screen from a chosen clause',
       expect(spy).not.toHaveBeenCalled();
       expect(AudioPlayer.getState().status).toBe('idle');
       view.rerender(<Host onListenSpy={spy} />);
-      expect(listenFromTarget(sel), 'offered again with the read-along on').toEqual({ hlKey: letterHlKey(ID, 1), offset: 40 });
+      // 40 stands inside a word: the voice starts at that word's first letter (utils/reading-range.js).
+      expect(listenFromTarget(sel), 'offered again with the read-along on').toEqual({ hlKey: letterHlKey(ID, 1), offset: 39 });
     } finally {
       sel.removeAllRanges();
     }
