@@ -12,6 +12,7 @@ import { canPrint, canShareFiles, canShareText, copyNow, printPage, shareText, s
 import { cardText } from '../../utils/entry-cards.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 import { takeInHand } from '../../utils/memo-draft.js';
+import { clearJournalDraft } from '../../utils/journal-drafts.js';
 
 /* The entry menu (mock v2 l-jmenu) and the three-step delete kept as one sheet with a step bar (l-jdel). Owner call
    2026-07-28: the triple confirm alone gates an entry delete; the type-DELETE ritual is reserved for the Settings
@@ -242,7 +243,7 @@ export function JournalHubScreen(props) {
     );
   }
 
-  function deleteEntry(id) { JournalStore.remove(id); }
+  function deleteEntry(id) { JournalStore.remove(id); clearJournalDraft(id); }
   function togglePin(id) { JournalStore.togglePin(id); }
 
   // ─── Entry card render ─────────────────────────────────────

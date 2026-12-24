@@ -128,6 +128,25 @@ describe('JournalViewerScreen — decongested nav + ⋯ entry menu', () => {
     expect(window.JournalStore.togglePin).toHaveBeenCalledWith('e1');
   });
 
+  // review of batch 54: a draft left by a save that had failed on a full phone put the entry back at the next start
+  it('an entry deleted, from its page or from the list, takes its draft with it, and no other', () => {
+    for (const page of [() => <JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} />, () => <JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} onCreateEntry={() => {}} />]) {
+      setupGlobals();
+      const drafts = { e1: { title: 'Morning Reflection', blocks: [], ts: 1, n: 'a' }, e2: { title: 'Another', blocks: [], ts: 2, n: 'b' } };
+      localStorage.setItem('vot-journal-draft', JSON.stringify({ v: 2, drafts }));
+      render(page());
+      fireEvent.click(screen.getByLabelText(/^Entry options/));
+      fireEvent.click(screen.getByText('Delete entry'));
+      fireEvent.click(screen.getByText('Continue'));
+      fireEvent.click(screen.getByText('Continue'));
+      expect(Object.keys(JSON.parse(localStorage.getItem('vot-journal-draft')).drafts), 'asked, not yet answered').toEqual(['e1', 'e2']);
+      fireEvent.click(screen.getByText('Delete entry'));
+      expect(window.JournalStore.remove).toHaveBeenCalledWith('e1');
+      expect(Object.keys(JSON.parse(localStorage.getItem('vot-journal-draft')).drafts)).toEqual(['e2']);
+      cleanup(); localStorage.removeItem('vot-journal-draft');
+    }
+  });
+
   it('delete runs the triple confirm (NO type-DELETE — owner call 2026-07-28: typing is reserved for the Settings erase-all wipe)', () => {
     setupGlobals();
     const onBack = vi.fn();

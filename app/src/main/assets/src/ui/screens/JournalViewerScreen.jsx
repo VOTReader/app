@@ -11,6 +11,7 @@ import { pressAt, isSliding } from '../../hooks/use-slider.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
+import { clearJournalDraft } from '../../utils/journal-drafts.js';
 
 /* Shared utility for rendering inline markup in p/h2/quote text. */
 function jrnInteractiveProps(activate, role) {
@@ -834,6 +835,7 @@ export function JournalViewerScreen(props) {
   }
   function doDelete() {
     JournalStore.remove(entry.id);
+    clearJournalDraft(entry.id);
     onBack && onBack();
   }
 

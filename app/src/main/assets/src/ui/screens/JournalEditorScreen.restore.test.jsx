@@ -22,6 +22,7 @@ import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
 import { applyImportPayload } from '../../utils/backup.js';
 import { validateStorePayload, validateMediaRecord } from '../../utils/import-validators.js';
+import { JOURNAL_DRAFT_KEY } from '../../utils/journal-drafts.js';
 import { NOTE_DRAFT_KEY } from '../../utils/note-draft.js';
 
 vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
@@ -92,7 +93,7 @@ describe('dl5 — an import restores what the editor then opens', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const editor = readFileSync(join(here, 'JournalEditorScreen.jsx'), 'utf8');
     const backupSrc = readFileSync(join(here, '..', '..', 'utils', 'backup.js'), 'utf8');
-    expect(editor).toContain("var JOURNAL_DRAFT_KEY = 'vot-journal-draft';");
+    expect(JOURNAL_DRAFT_KEY).toBe('vot-journal-draft');
     expect(editor).toContain("var JRN_NEW_ENTRY_STATS_KEY = 'vot-journal-new-entry-stats';");
     expect(backupSrc).toContain("'vot-journal': ['vot-journal-draft', 'vot-journal-new-entry-stats'],");
     expect(backupSrc).toContain("'vot-notes': ['" + NOTE_DRAFT_KEY + "'],");

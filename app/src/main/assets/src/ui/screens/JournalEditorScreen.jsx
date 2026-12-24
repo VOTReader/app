@@ -27,8 +27,8 @@ import { takeInHand } from '../../utils/memo-draft.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { JRN_MARKS, jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
+import { readJournalDrafts, storeJournalDrafts, clearJournalDraft } from '../../utils/journal-drafts.js';
 
-var JOURNAL_DRAFT_KEY = 'vot-journal-draft';
 /** The entry being written now: { eid, put(change of its blocks) }. A delete's Undo may come from an editor that has
  *  closed, over the same entry opened again. */
 var _writing = /** @type {{ eid: string, put: (fn: (arr: any[]) => any[]) => void } | null} */ (null);
@@ -37,24 +37,8 @@ var SAVE_BEHIND_MS = 8000;
 /** After 'Not saved', how often and how long the chip looks for the store's own retry (its schedule ends by ~2 min). */
 var SAVED_RETRY_LOOK_MS = 2000;
 var SAVED_RETRY_LOOKS = 75;
-function _readJournalDrafts() {
-  try {
-    var o = JSON.parse(localStorage.getItem(JOURNAL_DRAFT_KEY) || 'null');
-    if (o && o.drafts && typeof o.drafts === 'object' && !Array.isArray(o.drafts)) return o.drafts;
-    if (o && typeof o.entryId === 'string') {
-      var one = {};
-      one[o.entryId] = { title: o.title, blocks: o.blocks, mood: o.mood, ts: o.ts };
-      return one;
-    }
-  } catch (_e) { /* unreadable — no drafts */ }
-  return {};
-}
-function _storeJournalDrafts(drafts) {
-  if (!Object.keys(drafts).length) { localStorage.removeItem(JOURNAL_DRAFT_KEY); return; }
-  localStorage.setItem(JOURNAL_DRAFT_KEY, JSON.stringify({ v: 2, drafts: drafts }));
-}
 function _readJournalDraft(eid) {
-  var d = _readJournalDrafts()[eid];
+  var d = readJournalDrafts()[eid];
   return d ? Object.assign({ entryId: eid }, d) : null;
 }
 /** Content signature for draft-vs-stored comparison (title + blocks + mood only). */
@@ -83,7 +67,7 @@ function _writeJournalDraft(eid, title, blocks, mood, was) {
   var mine = { title: title, blocks: blocks, mood: mood, was: was ? { title: was.title, blocks: was.blocks } : undefined, ts: Date.now(),
     n: Date.now().toString(36) + '.' + (++_journalDraftSeq) + '.' + Math.random().toString(36).slice(2, 8) };
   var drafts;
-  try { drafts = _readJournalDrafts(); } catch (_e) { return ''; }
+  try { drafts = readJournalDrafts(); } catch (_e) { return ''; }
   Object.keys(drafts).forEach(function(id) { if (id !== eid && drafts[id].durable) delete drafts[id]; });
   drafts[eid] = mine;
   // Over the quota: give up the oldest other draft and try again; the entry on screen
@@ -91,7 +75,7 @@ function _writeJournalDraft(eid, title, blocks, mood, was) {
   var others = Object.keys(drafts).filter(function(id) { return id !== eid; })
     .sort(function(x, y) { return (drafts[x].ts || 0) - (drafts[y].ts || 0); });
   for (;;) {
-    try { _storeJournalDrafts(drafts); return mine.n; }
+    try { storeJournalDrafts(drafts); return mine.n; }
     catch (_e) {
       if (others.length) delete drafts[others.shift()];
       else if (mine.was) delete mine.was;
@@ -119,24 +103,17 @@ function _markJournalDraftDurableWhenSaved(eid, n) {
   if (!eid || typeof store.whenSaved !== 'function') return;
   var settled = function() { return _journalStoreSettled(store); };
   if (!settled()) return;
-  if (n == null) { var cur = _readJournalDrafts()[eid]; if (!cur || !cur.n) return; n = cur.n; }
-  var looks = 0;
+  if (n == null) { var cur = readJournalDrafts()[eid]; if (!cur || !cur.n) return; n = cur.n; }
   var wait = function() {
     var lastWrite = store._lastWrite;
-    // It failed (a full phone), and the store tries again by itself: the write that lands holds these words too. Left there,
-    // the entry deleted later was in the Journal again at the next start (review of batch 54).
-    var look = function() {
-      if (store._lastWrite !== lastWrite) wait(); else if (++looks < SAVED_RETRY_LOOKS) setTimeout(look, SAVED_RETRY_LOOK_MS);
-    };
     store.whenSaved().then(function(ok) {
-      if (!ok) { look(); return; }
-      if (!settled()) return;
+      if (!ok || !settled()) return;
       if (store._lastWrite !== lastWrite) { wait(); return; }
       try {
-        var drafts = _readJournalDrafts();
+        var drafts = readJournalDrafts();
         if (!drafts[eid] || drafts[eid].n !== n) return; // replaced since: its own write marks it
         drafts[eid].durable = true;
-        _storeJournalDrafts(drafts);
+        storeJournalDrafts(drafts);
       } catch (_e) { /* best-effort */ }
     }, function() { /* never rejects; nothing to mark */ });
   };
@@ -146,7 +123,7 @@ function _markJournalDraftDurableWhenSaved(eid, n) {
  *  the store: they go into their entry, and an entry begun while nothing could be stored (a full phone, 2026-12-23),
  *  which no list could show, is there again. One that was on disk and is gone was deleted: its draft is `durable`. */
 export function restoreJournalDrafts() {
-  var drafts = _readJournalDrafts();
+  var drafts = readJournalDrafts();
   Object.keys(drafts).forEach(function(id) { try {
     if (!_journalStoreSettled()) return;
     var d = drafts[id], entry = JournalStore.get(id);
@@ -159,14 +136,6 @@ export function restoreJournalDrafts() {
     }
     _markJournalDraftDurableWhenSaved(id, d.n);
   } catch (_e) { /* it waits in the draft: never the start of the app */ } });
-}
-function _clearJournalDraft(eid) {
-  try {
-    var drafts = _readJournalDrafts();
-    if (!drafts[eid]) return;
-    delete drafts[eid];
-    _storeJournalDrafts(drafts);
-  } catch (_e) { /* unavailable */ }
 }
 /* v05-05 — the editor flushes on every blur, background, unmount and auto-save tick, and
    JournalStore.update stamps `updated` to now, which is how the hub dates and orders its
@@ -580,7 +549,7 @@ export function JournalEditorScreen(props) {
         try {
           if (newEntry) localStorage.removeItem(JRN_NEW_ENTRY_STATS_KEY);
         } catch (_e) { /* marker cleanup is best-effort */ }
-        _clearJournalDraft(eid);
+        clearJournalDraft(eid);
         letPartsGo();
         return;
       }
@@ -629,7 +598,7 @@ export function JournalEditorScreen(props) {
   // `loaded`) is deliberately KEPT so a kill before the recovered edits are re-saved can
   // recover again; only stale/already-saved drafts for THIS entry are cleared here.
   useEffect(function() {
-    if (loaded.draftAction === 'clear') _clearJournalDraft(entryId);
+    if (loaded.draftAction === 'clear') clearJournalDraft(entryId);
     // lw-data-13 refuter r2: media a recovered draft holds may still carry its unlinked marker
     // (a kill before the entry save that would clear it); clear it once this entry is on disk.
     if (loaded.draftAction === 'keep' && loaded.initial && loaded.initial.blocks) {
@@ -1351,7 +1320,7 @@ export function JournalEditorScreen(props) {
     try { newEntry = localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY) === eid; } catch (_e) { /* best-effort */ }
     JournalStore.remove(eid, { skipStats: !(countedRef.current && !newEntry) });
     try { if (newEntry) localStorage.removeItem(JRN_NEW_ENTRY_STATS_KEY); } catch (_e) { /* best-effort */ }
-    _clearJournalDraft(eid);
+    clearJournalDraft(eid);
   }
 
   // One or several, one after another: they keep the order they were picked in, and one big picture is in memory at a time.
