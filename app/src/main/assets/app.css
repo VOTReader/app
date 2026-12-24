@@ -1790,8 +1790,7 @@
       /* ── SONGS OF THE LETTERS: the hub and its lists (L2, 2026-09-25). The approved pictures final-01/02/07 and their
          build rules: primary actions FILLED gold, secondary OUTLINED, 56 px covers, one 44 px round play per row that
          fills gold while its song plays, navigation rows with a plain chevron (never circled). Tokens only. ── */
-      .songs-screen { width:100%; max-width:860px; margin:0 auto; padding:.9rem min(1.45rem,5vw) 2.5rem; background:var(--bg); }
-      @media (max-width:560px) { .songs-screen { padding-left:1rem; padding-right:1rem; } }
+      .songs-screen { width:100%; max-width:860px; margin:0 auto; padding:4px var(--gutter) 2.5rem; background:var(--bg); }
       .songs-hero { padding:.55rem 0 1rem; }
       .songs-screen h1 { margin:.2rem 0 0; color:var(--cream); font-family:inherit; font-size:var(--fs-30); font-weight:500; line-height:1.15; }
       /* W3d listen: the hub's line, Find (.ui-field), the chips (.ui-chip) with More styles in gold (au-songs) */
@@ -1828,7 +1827,6 @@
       /* Songs at large text (Text size 1.8 and up: the root class vot-large-text, as mw19 pins the reader): px
          gutters, row covers and lengths hidden (the title needs the width; the bar hides its type mark the same way,
          player brief 3a), a shelf's count under its title, the versions link free to wrap. At 300% the hub ran to 458-663 px on a 412 px screen. */
-      .vot-large-text .songs-screen { padding-left:16px; padding-right:16px; }
       .vot-large-text .songs-outline-action { padding-left:16px; padding-right:16px; letter-spacing:0; }
       .vot-large-text .songs-find { padding-left:12px; }
       .vot-large-text .songs-row .song-cover, .vot-large-text .songs-row-len { display:none; }
@@ -1997,9 +1995,7 @@
          scroll sideways; a list wears its covers and a washed-out backdrop of the first; a playlist's Keep, Download
          and Share are three tiles under Play all and Shuffle; song rows sit on the ground with no card and no
          hairlines, the one playing marked on its cover. Tokens only; fixed light ink only on a dark scrim over art. ── */
-      .songs-screen { --songs-pad: min(1.45rem, 5vw); }
-      @media (max-width: 560px) { .songs-screen { --songs-pad: 1rem; } }
-      .vot-large-text .songs-screen { --songs-pad: 16px; }
+      .songs-screen { --songs-pad: var(--gutter); }
       /* a rail: one line that scrolls sideways and bleeds to the screen's edges, so the next card peeks */
       .songs-rail { display: flex; gap: 12px; margin: 0 calc(var(--songs-pad) * -1); padding: 2px var(--songs-pad) 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-left: var(--songs-pad); scrollbar-width: none; }
       .songs-rail::-webkit-scrollbar, .songs-chip-line::-webkit-scrollbar { display: none; }

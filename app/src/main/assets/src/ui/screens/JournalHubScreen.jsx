@@ -302,13 +302,6 @@ export function JournalHubScreen(props) {
               {snip.before}<mark className="lib-found">{snip.hit}</mark>{snip.after}
             </p>
           ) : preview && <p className="jrn-card-preview">{preview}</p>}
-          {attachments.length > 0 && (
-            <div className="jrn-card-attachments">
-              {attachments.map(function(a, i) {
-                return <span key={i} className="jrn-attach">{a.label}</span>;
-              })}
-            </div>
-          )}
           {entry.tags && entry.tags.length > 0 && (
             <div className="jrn-tags">
               {entry.tags.slice(0, 4).map(function(t, i) {
@@ -327,6 +320,7 @@ export function JournalHubScreen(props) {
             )}
             {(sort === 'edited' && editedAt(entry) - writtenAt(entry) > 60000 ? 'Edited ' : '') + JournalHelpers.shortDate(when)}
             <span className="jrn-card-time">{' \xB7 ' + JournalHelpers.shortTime(when)}</span>
+            {attachments.length > 0 && <>{' \xB7 '}<span className="jrn-card-attachments">{attachments.map(function(a, i) { return <React.Fragment key={i}>{i > 0 && ' \xB7 '}<span>{a.label}</span></React.Fragment>; })}</span></>}
           </span>
         </div>
         <button

@@ -21,8 +21,6 @@
   // Hub screen
   // W2b (mock v2 l-jrn): the hub is a .lib-screen; ListSearch, ListLine and EmptyState draw from app.css.
   R('.jrn-hub { padding-bottom: 96px; }');
-  R('.jrn-hub .ui-seg { margin-top: var(--sp-1); }');
-  R('.jrn-hub .jrn-search { margin-top: 12px; }');
   R('.jrn-list { display: flex; flex-direction: column; gap: var(--sp-2); }');
   R('.jrn-pins { margin-bottom: var(--sp-2); }');
   R('.jrn-pins:has(> .lib-head) { margin-bottom: calc(var(--sp-2) + var(--sp-3)); }');   // the months go on under it
@@ -43,9 +41,7 @@
   R('.jrn-card-mood.quiet { background: #6b8593; }');
   R('.jrn-card-menu-btn { position: absolute; top: 6px; right: 4px; width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; background: transparent; color: var(--text-2); display: flex; align-items: center; justify-content: center; cursor: pointer; }');
   R('.jrn-card-menu-btn:active { background: var(--surface-2); }');
-  R('.jrn-card-attachments { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }');
-  R('.jrn-attach { font-family: var(--font-ui); font-size: var(--ts-label); color: var(--text-2); }');
-  R('.jrn-attach:not(:last-child)::after { content: "\\A0\\B7"; }');
+  R('.jrn-card-attachments > span { white-space: nowrap; }');
   R('.jrn-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }');
   R('.jrn-tag { color: var(--accent); font-style: italic; font-family: var(--font-serif); font-size: var(--ts-value); }');
   R('.jrn-empty { padding: 60px 30px; text-align: center; }');
