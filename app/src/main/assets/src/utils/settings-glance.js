@@ -46,8 +46,9 @@ export function settingsGlance(o) {
     ['history', s.historyEnabled !== false],
     ['bookmark', s.showBookmarkNav !== false],
   ];
-  const names = (/** @type {string[]} */ list) => list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
-  const offs = feats.filter(([, on]) => !on).map(([n]) => n);
+  const names = (/** @type {string[]} */ list) => (list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' : '') + list[list.length - 1];
+  const sentence = (/** @type {string} */ words) => words[0].toUpperCase() + words.slice(1);
+  const offs = feats.filter(([, on]) => !on).map(([n]) => String(n));
   return {
     appearance: [
       o && o.theme === 'light' ? 'Light' : 'Dark',
@@ -67,9 +68,7 @@ export function settingsGlance(o) {
     ].join(' · '),
     autoscroll: lpm + ' lines a minute · Button ' + onOff(!!s.autoScroll),
     topnav: 'Bookmark on reading pages ' + onOff(s.showBookmarkNav !== false),
-    features: offs.length === 0 ? names(feats.map(([n]) => String(n))) + ' on'
-      : offs.length === feats.length ? names(feats.map(([n]) => String(n))) + ' off'
-        : feats.map(([n, on]) => n + ' ' + onOff(on)).join(' · '),
+    features: !offs.length ? 'All on' : offs.length === feats.length ? 'All off' : sentence(names(offs)) + ' off',
     garden: (o && o.gardenLabel) || 'Image size',
     progress: s.markAsRead ? 'Marks what you have read' : 'Off',
     data: o && o.nothingHere ? 'Backup and restore' : 'Last backup: ' + (o && o.lastBackupAt ? daysAgo(o.lastBackupAt, o.now) : 'never'),

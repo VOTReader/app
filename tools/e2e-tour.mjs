@@ -433,7 +433,7 @@ async function run(browser, { width, height, label, light }) {
       f = await facts();
       if (f.step !== id || !f.pressed) fail(`highlight: the tour did not stay after the demonstration (at ${f.step}, pressed ${f.pressed})`);
       if (f.demoOn !== 1) fail(`highlight: ${f.demoOn} paragraphs carry the wash on screen, expected exactly 1 (marker total ${f.demo})`);
-      else if (!/See the color/.test(f.text || '')) fail(`highlight: after the demonstration the card does not say what to look for ("${f.text}")`);
+      else if (!/This is a highlight/.test(f.text || '')) fail(`highlight: after the demonstration the card does not say what to look for ("${f.text}")`);
       else ok('highlight: one paragraph on screen wears the real highlight, and the card names it');
       if (f.annCount !== annBefore) fail(`highlight: the demonstration wrote to the annotation store (${annBefore} \u2192 ${f.annCount})`);
       if (f.card && (f.card.t < 0 || f.card.b > f.vh + 1)) fail('highlight: the card is off screen after the demonstration');

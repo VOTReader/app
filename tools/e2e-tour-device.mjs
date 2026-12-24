@@ -349,7 +349,7 @@ async function setScale() {
       for (let t = 0; t < 12; t++) { await sleep(500); g = await facts(); if (g.pressed) break; }
       if (!g || g.step !== id || !g.pressed) fail('highlight: the tour did not stay after the demonstration');
       else if (g.demoOn !== 1) fail(`highlight: ${g.demoOn} paragraphs carry the wash on screen, expected exactly 1 (marker total ${g.demo})`);
-      else if (!/See the color/.test(g.text || '')) fail('highlight: after the demonstration the card does not say what to look for');
+      else if (!/This is a highlight/.test(g.text || '')) fail('highlight: after the demonstration the card does not say what to look for');
       else ok('highlight: one paragraph on screen wears the real highlight, and the card names it');
       if (g && g.annCount !== annBefore) fail(`highlight: the demonstration wrote to the annotation store (${annBefore} \u2192 ${g.annCount})`);
       if (g && g.cardOffscreen) fail('highlight: the card is off screen after the demonstration');
