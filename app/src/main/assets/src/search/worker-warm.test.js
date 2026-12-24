@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';
 import { indexAssembler } from './index-transfer.js';
-import { readWarm, readExcerpts } from './warm-read.js';
+import { readWarm, readExcerpts, packKeys, packedKeys, originalDocs, keyNumber, sentenceKey } from './warm-read.js';
 import { encodeKjvTwin, parseKjvTwin, twinView } from './kjv-twin.js';
 
 const BIBLE = {
@@ -19,6 +19,8 @@ const BIBLE = {
 };
 const TWIN_JSON = JSON.stringify(encodeKjvTwin(BIBLE, 'fixture'));
 const LONG = 'The porter keeps the door of the house and the porter watches over the gate of the city by night. ';
+/** Its first sentence's key: a verse's KJV wording is keyed beside its own. */
+const KJV_SENTENCE = keyNumber(/** @type {string} */ (sentenceKey('The lamp of the watchman burneth in the tower')));
 const docs = [
   { id: 'v1', kind: 'verse', bookId: 'alpha', chapterNum: 1, verseNum: 1, translation: 'nkjv', title: '', text: 'The watchman lights his lamp in the tower, and the gate is closed. You shall keep the gate.' },
   { id: 'v2', kind: 'verse', bookId: 'alpha', chapterNum: 1, verseNum: 2, translation: 'nkjv', title: '', text: 'About this the keeper spoke to the doorman, saying, Open the gate!' },
@@ -38,33 +40,43 @@ beforeEach(async () => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** The index the page makes of the messages. */
+function pageIndex(/** @type {any[]} */ msgs) {
+  const asm = indexAssembler(MiniSearch, buildMiniSearchOptions());
+  for (const m of msgs) asm.take(m);
+  return asm.ms;
+}
 /** Build on the worker, under `key`; the page's index as it assembles it from the parts. `end`: more of build-end's message. */
 async function buildThere(/** @type {string} */ key, /** @type {any} */ end = {}) {
   const posts = /** @type {any[]} */ ([]);
   await handleWorkerMessage({ id: 1, op: 'build-add', key, first: true, docs: structuredClone(docs) }, (m) => posts.push(structuredClone(m)));
   await handleWorkerMessage({ id: 2, op: 'build-end', key, save: null, ...end }, (m) => posts.push(structuredClone(m)));
-  let asm = /** @type {any} */ (null);
-  for (const m of posts.filter((p) => p.id === 2 && !p.done)) {
-    if (m.head) asm = indexAssembler(MiniSearch, m.head, buildMiniSearchOptions());
-    else asm.add(m.part, m.entries);
-  }
-  return asm.ms;
+  return pageIndex(posts.filter((p) => p.id === 2 && !p.done));
 }
 /** Ask the worker for its warm read; what the page receives. */
 async function warmThere(/** @type {any} */ msg) {
   const posts = /** @type {any[]} */ ([]);
   await handleWorkerMessage({ id: 3, op: 'warm', ...msg }, (m) => posts.push(structuredClone(m)));
-  const O = new Map();
-  const S = new Map();
-  let store = null;
+  /** @type {any} */ let O = null;
+  /** @type {any} */ let S = null;
+  /** @type {any} */ let store = null;
   const X = new Map();
+  const words = /** @type {string[]} */ ([]);
+  const ids = new Map();
   for (const m of posts) {
     if (m.part === 'excerpts') for (const [k, v] of m.entries) X.set(k, v);
-    else if (m.part === 'originals') for (const [k, v] of m.entries) O.set(k, v);
-    else if (m.part === 'shingles') for (const [k, v] of m.entries) S.set(k, v);
-    else if (m.part === 'store') store = m.store;
+    else if (m.part === 'originals') O = m.keys;
+    else if (m.part === 'shingles') S = m.keys;
+    else if (m.part === 'words') { for (const k of m.keys) ids.set(k, ids.size); words.push(...m.words); }
+    else if (m.part === 'store') store = { words, ids, ...m.store };
   }
   return { O, S, store, X, parts: posts.filter((m) => m.part === 'excerpts').length, done: posts[posts.length - 1] };
+}
+/** The packed keys `got` answer as the map `want` does, and hold no key more. */
+function sameKeys(/** @type {any} */ got, /** @type {Map<number, number[]>} */ want) {
+  const packed = packedKeys(got);
+  expect(got.keys.length).toBe(want.size);
+  for (const [k, texts] of want) expect(Array.from(packed.get(k) || []), String(k)).toEqual(texts);
 }
 const plain = (/** @type {any} */ st) => { const { ms: _ms, ...rest } = st; for (const k of Object.keys(rest)) if (ArrayBuffer.isView(rest[k])) rest[k] = Array.from(/** @type {any} */ (rest[k])); return rest; };
 
@@ -80,13 +92,13 @@ describe('warm on the worker', () => {
     const V = twinView(parseKjvTwin(JSON.parse(TWIN_JSON)), page);
     expect(V).not.toBeNull();
     const want = readWarm(page, V);
-    expect([...got.O]).toEqual([...want.O]);
-    expect([...got.S]).toEqual([...want.S]);
+    sameKeys(got.O, want.O);
+    sameKeys(got.S, want.S);
     expect(plain(got.store)).toEqual(plain(want.store));
     expect(want.O.size).toBeGreaterThan(5);
     expect(want.S.size).toBeGreaterThan(5);
     // the KJV wording is in: a verse's KJV sentence is a key, and its tokens follow its own in the store
-    expect([...want.O.keys()].some((k) => k.includes('watchman burneth'))).toBe(true);
+    expect(want.O.has(KJV_SENTENCE)).toBe(true);
   });
 
   it('reads an index restored from the warm cache as it reads a built one (every launch after the first)', async () => {
@@ -96,18 +108,13 @@ describe('warm on the worker', () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(TWIN_JSON, { status: 200 }))));
     const posts = /** @type {any[]} */ ([]);
     await handleWorkerMessage({ id: 4, op: 'restore', sig: 'sig-1', key: 'r1' }, (m) => posts.push(structuredClone(m)));
-    let asm = /** @type {any} */ (null);
-    for (const m of posts.filter((p) => !p.done)) {
-      if (m.head) asm = indexAssembler(MiniSearch, m.head, buildMiniSearchOptions());
-      else asm.add(m.part, m.entries);
-    }
-    const page = asm.ms;
+    const page = pageIndex(posts.filter((p) => !p.done));
     const got = await warmThere({ key: 'r1', twin: 'http://localhost/search-kjv-twin.json' });
     expect(got.done.error).toBeUndefined();
     const want = readWarm(page, twinView(parseKjvTwin(JSON.parse(TWIN_JSON)), page));
     expect(want.O.size).toBeGreaterThan(5);
-    expect([...got.O]).toEqual([...want.O]);
-    expect([...got.S]).toEqual([...want.S]);
+    sameKeys(got.O, want.O);
+    sameKeys(got.S, want.S);
     expect(plain(got.store)).toEqual(plain(want.store));
   });
 
@@ -118,9 +125,9 @@ describe('warm on the worker', () => {
     expect(got.done.error).toBeUndefined();
     const want = readExcerpts(page);
     expect([...got.X]).toEqual([...want]);
-    // 14 answers topics of the fixture's 40 letters and the cited one, in one part of up to 20
+    // 14 answers topics of the fixture's 40 letters and the cited one, in parts of up to 5
     expect(got.X.size).toBe(15);
-    expect(got.parts).toBe(1);
+    expect(got.parts).toBe(3);
     const cited = got.X.get('a-cite');
     expect(cited.map((/** @type {any} */ p) => p.src)).toEqual(['l1', null, null]);
     expect(cited[0].toks).toEqual(['the', 'porter', 'keeps', 'the', 'door', 'from', 'letter', '1', 'volume', '3']);
@@ -131,7 +138,7 @@ describe('warm on the worker', () => {
     const page = await buildThere('b2');
     const got = await warmThere({ key: 'b2', twin: null });
     const want = readWarm(page, null);
-    expect([...got.O]).toEqual([...want.O]);
+    sameKeys(got.O, want.O);
     expect(plain(got.store)).toEqual(plain(want.store));
   });
 
@@ -155,10 +162,10 @@ describe('warm on the worker', () => {
     expect(got.done).toMatchObject({ done: true, ahead: true });
     expect(got.done.error).toBeUndefined();
     const want = readWarm(page, twinView(parseKjvTwin(JSON.parse(TWIN_JSON)), page));
-    expect([...got.O]).toEqual([...want.O]);
-    expect([...got.S]).toEqual([...want.S]);
+    sameKeys(got.O, want.O);
+    sameKeys(got.S, want.S);
     expect(plain(got.store)).toEqual(plain(want.store));
-    expect([...want.O.keys()].some((k) => k.includes('watchman burneth'))).toBe(true);
+    expect(want.O.has(KJV_SENTENCE)).toBe(true);
   });
 
   it('a warm asked with another wording than the one named is read anew, with that one', async () => {
@@ -167,14 +174,14 @@ describe('warm on the worker', () => {
     const got = await warmThere({ key: 'a2', twin: URL_TWIN });
     expect(got.done).toMatchObject({ done: true, ahead: false });
     const want = readWarm(page, twinView(parseKjvTwin(JSON.parse(TWIN_JSON)), page));
-    expect([...got.O]).toEqual([...want.O]);
+    sameKeys(got.O, want.O);
     expect(plain(got.store)).toEqual(plain(want.store));
     // and named the other way: asked with none, read with none
     const page2 = await buildThere('a3', { warm: { twin: URL_TWIN } });
     const got2 = await warmThere({ key: 'a3', twin: null });
     expect(got2.done).toMatchObject({ done: true, ahead: false });
     const want2 = readWarm(page2, null);
-    expect([...got2.O]).toEqual([...want2.O]);
+    sameKeys(got2.O, want2.O);
     expect(plain(got2.store)).toEqual(plain(want2.store));
   });
 
@@ -185,17 +192,12 @@ describe('warm on the worker', () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(TWIN_JSON, { status: 200 }))));
     const posts = /** @type {any[]} */ ([]);
     await handleWorkerMessage({ id: 4, op: 'restore', sig: 'sig-2', key: 'r2', warm: { twin: URL_TWIN } }, (m) => posts.push(structuredClone(m)));
-    let asm = /** @type {any} */ (null);
-    for (const m of posts.filter((p) => !p.done)) {
-      if (m.head) asm = indexAssembler(MiniSearch, m.head, buildMiniSearchOptions());
-      else asm.add(m.part, m.entries);
-    }
-    const page = asm.ms;
+    const page = pageIndex(posts.filter((p) => !p.done));
     const got = await warmThere({ key: 'r2', twin: URL_TWIN });
     expect(got.done).toMatchObject({ done: true, ahead: true });
     const want = readWarm(page, twinView(parseKjvTwin(JSON.parse(TWIN_JSON)), page));
-    expect([...got.O]).toEqual([...want.O]);
-    expect([...got.S]).toEqual([...want.S]);
+    sameKeys(got.O, want.O);
+    sameKeys(got.S, want.S);
     expect(plain(got.store)).toEqual(plain(want.store));
   });
 
@@ -239,5 +241,26 @@ describe('warm on the worker', () => {
     expect(put).toHaveBeenCalledTimes(1);
     expect(posts.map((m) => m.done)).toEqual([true, true]);
     expect((await warmThere({ key: 'a8', twin: URL_TWIN })).done.error).toMatch(/no index/);
+  });
+});
+
+/* The keys travel packed (12-23): asked as the map they were made from, with no map made again on the page. */
+describe('packed keys', () => {
+  it('give each key its texts, in their order, and nothing under a key not there', () => {
+    const M = new Map([[keyNumber('the gate is shut by night'), [70000, 0]], [keyNumber('the porter keeps the door'), [5]], [4294967295, [0, 5, 70000]], [8, [0]]]);
+    const packed = packedKeys(structuredClone(packKeys(M)));
+    for (const [k, texts] of M) expect(Array.from(packed.get(k) || [])).toEqual(texts);
+    for (const k of [keyNumber('the gate is shut by day'), keyNumber(''), 0, 9, 4294967294]) expect(packed.get(k)).toBeUndefined();
+    expect(packedKeys(packKeys(new Map())).get(8)).toBeUndefined();
+  });
+
+  it('the originals\' texts are asked of the index: a verse, a letter, never an Answers topic', async () => {
+    const page = await buildThere('p1');
+    const D = originalDocs(page);
+    const want = readWarm(page, null).D;
+    expect([...D]).toEqual([...want]);
+    expect(D.get('v1')).toBe(want.get('v1'));
+    expect([D.has('l1'), D.has('a-cite'), D.has('nothing')]).toEqual([true, false, false]);
+    expect(D.get('a-cite')).toBeUndefined();
   });
 });

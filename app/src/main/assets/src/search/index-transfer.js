@@ -1,14 +1,19 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   search/index-transfer.js — the warm index, read on the search worker and
+   search/index-transfer.js — an index read or built on the search worker and
    handed to the page in parts (sr9, 2026-10-14)
    ═══════════════════════════════════════════════════════════════════════
    Restoring the cached index (MiniSearch.loadJSON) was one block on the page's
    thread: JSON.parse of ~21 MB, then a Map per document field and per term,
    244-262 ms on the S22 inside init. The worker (worker-ops.js) reads and parses
-   it and posts it in parts small enough to take no long task to receive; the
-   page builds MiniSearch's maps from each part as it arrives, which is what
-   MiniSearch.loadJS does in one pass. The index that results is the one
-   loadJSON makes (index-transfer.test.js compares their toJSON). */
+   it, or builds it (search200 h8), and posts it in parts small enough to take no
+   long task to receive; the page builds MiniSearch's maps from each part as it
+   arrives, which is what MiniSearch.loadJS does in one pass. The index that
+   results is the one loadJSON makes (index-transfer.test.js compares their toJSON).
+
+   THE POSTINGS TRAVEL AS NUMBERS (12-23). Which texts hold a word, and how often, is nearly all of an index: some
+   900,000 pairs. As objects or as Maps every one of them was read out of the message one by one, and the objects of a
+   restore were then made into Maps: two thirds of what taking an index in cost the page. A part holds its terms and one
+   Uint32Array now, copied whole, and the page makes the Maps from it. */
 
 /** Entries per part of the id and length maps; postings (a term in a document's field) per part of the term index. */
 const KEYS_PER_PART = 4000;
@@ -16,119 +21,85 @@ const POSTINGS_PER_PART = 20000;
 /** About this many characters of stored text per part of the stored fields (a long letter is one part). */
 const STORED_CHARS_PER_PART = 200000;
 
+/** Each row of a Map, or of an object keyed by numbers (an index's JSON), in its order, the key a number. */
+function eachRow(/** @type {any} */ rows, /** @type {(k: number, v: any) => void} */ each) {
+  if (rows instanceof Map) { for (const [k, v] of rows) each(k, v); return; }
+  for (const k of Object.keys(rows)) each(Number(k), rows[k]);
+}
+
+/** A live index in the shape of its JSON (MiniSearch toJSON), its own maps in place of the objects. */
+export const liveIndex = (/** @type {any} */ ms) => ({
+  documentCount: ms._documentCount, nextId: ms._nextId, fieldIds: ms._fieldIds, averageFieldLength: ms._avgFieldLength, dirtCount: ms._dirtCount, serializationVersion: 2,
+  documentIds: ms._documentIds, fieldLength: ms._fieldLength, storedFields: ms._storedFields, index: ms._index,
+});
+
 /**
- * Post a parsed index (MiniSearch toJSON) in parts: one `head`, then `part` messages, in loadJS's order.
- * @param {any} js
+ * Post an index in parts: one `head`, then `part` messages, in loadJS's order.
+ * @param {any} ix  its parsed JSON, or liveIndex of one
  * @param {(m: any) => void} post
  */
-export function postIndexParts(js, post) {
-  const { index, documentIds, fieldLength, storedFields, ...head } = js;
+export function postIndex(ix, post) {
+  const { index, documentIds, fieldLength, storedFields, ...head } = ix;
+  if (head.serializationVersion !== 2) throw new Error('index-transfer: version ' + head.serializationVersion);
   post({ head });
-  for (const [name, obj] of /** @type {Array<[string, any]>} */ ([['documentIds', documentIds], ['fieldLength', fieldLength]])) {
-    const keys = Object.keys(obj);
-    for (let i = 0; i < keys.length; i += KEYS_PER_PART) post({ part: name, entries: keys.slice(i, i + KEYS_PER_PART).map((k) => [k, obj[k]]) });
+  for (const [part, rows] of /** @type {Array<[string, any]>} */ ([['documentIds', documentIds], ['fieldLength', fieldLength], ['storedFields', storedFields]])) {
+    /** @type {Array<[number, any]>} */ let entries = [];
+    let size = 0;
+    eachRow(rows, (k, v) => {
+      entries.push([k, v]);
+      size += part === 'storedFields' ? (64 + (v && typeof v.text === 'string' ? v.text.length : 0)) / STORED_CHARS_PER_PART : 1 / KEYS_PER_PART;
+      if (size >= 1) { post({ part, entries }); entries = []; size = 0; }
+    });
+    if (entries.length) post({ part, entries });
   }
-  let entries = [];
-  let chars = 0;
-  for (const k of Object.keys(storedFields)) {
-    const f = storedFields[k];
-    entries.push([k, f]);
-    chars += 64 + (f && typeof f.text === 'string' ? f.text.length : 0);
-    if (chars >= STORED_CHARS_PER_PART) { post({ part: 'storedFields', entries }); entries = []; chars = 0; }
+  // a term: how many fields, then each field's id, how many texts, and those texts with the word's count in each
+  /** @type {string[]} */ let terms = [];
+  /** @type {number[]} */ let flat = [];
+  const send = () => { post({ part: 'index', terms, postings: Uint32Array.from(flat) }); terms = []; flat = []; };
+  for (const [term, fields] of index) {
+    terms.push(term);
+    const at = flat.push(0) - 1;
+    eachRow(fields, (fieldId, texts) => {
+      flat[at]++;
+      const n = flat.push(fieldId, 0) - 1;
+      eachRow(texts, (id, count) => { flat.push(id, count); });
+      flat[n] = (flat.length - n - 1) / 2;
+    });
+    if (flat.length >= 2 * POSTINGS_PER_PART) send();
   }
-  if (entries.length) post({ part: 'storedFields', entries });
-  entries = [];
-  let postings = 0;
-  for (const term of index) {
-    entries.push(term);
-    for (const fieldId of Object.keys(term[1])) {
-      const e = term[1][fieldId];
-      postings += Object.keys(js.serializationVersion === 1 ? e.ds : e).length;
-    }
-    if (postings >= POSTINGS_PER_PART) { post({ part: 'index', entries }); entries = []; postings = 0; }
-  }
-  if (entries.length) post({ part: 'index', entries });
-}
-
-/* A BUILT INDEX IS HANDED OVER AS ITS OWN MAPS (search200 h8, 2026-11-04). An index the worker has just built is no
-   JSON: its maps go to the page as they are (postMessage clones a Map), in parts of the same sizes, so the page
-   sets each term's field map as it arrives and builds no Map from an object (the JSON parts cost the page ~2.3 s
-   at 4x CPU, most of it numericMap). The head says so (`maps: true`); indexAssembler takes either. */
-
-/**
- * Post a live MiniSearch index in parts of its own maps: one `head`, then `part` messages.
- * @param {any} ms
- * @param {(m: any) => void} post
- */
-export function postIndexMaps(ms, post) {
-  post({ head: { documentCount: ms._documentCount, nextId: ms._nextId, fieldIds: ms._fieldIds, averageFieldLength: ms._avgFieldLength, dirtCount: ms._dirtCount, serializationVersion: 2, maps: true } });
-  for (const [name, m] of /** @type {Array<[string, Map<any, any>]>} */ ([['documentIds', ms._documentIds], ['fieldLength', ms._fieldLength]])) {
-    let entries = [];
-    for (const e of m) { entries.push(e); if (entries.length >= KEYS_PER_PART) { post({ part: name, entries }); entries = []; } }
-    if (entries.length) post({ part: name, entries });
-  }
-  let entries = [];
-  let n = 0;
-  for (const e of ms._storedFields) {
-    entries.push(e);
-    n += 64 + (e[1] && typeof e[1].text === 'string' ? e[1].text.length : 0);
-    if (n >= STORED_CHARS_PER_PART) { post({ part: 'storedFields', entries }); entries = []; n = 0; }
-  }
-  if (entries.length) post({ part: 'storedFields', entries });
-  entries = [];
-  n = 0;
-  for (const e of ms._index) {
-    entries.push(e);
-    for (const freqs of e[1].values()) n += freqs.size;
-    if (n >= POSTINGS_PER_PART) { post({ part: 'index', entries }); entries = []; n = 0; }
-  }
-  if (entries.length) post({ part: 'index', entries });
-}
-
-/** An object keyed by numbers, as a Map with number keys (MiniSearch's objectToNumericMap). */
-function numericMap(/** @type {Record<string, any>} */ obj) {
-  const m = new Map();
-  for (const k of Object.keys(obj)) m.set(parseInt(k, 10), obj[k]);
-  return m;
+  if (terms.length) send();
 }
 
 /**
- * A MiniSearch index built from the parts postIndexParts posts, part by part.
+ * Takes in the messages postIndex posts; `ms` is the MiniSearch index once its head has come.
  * @param {any} MiniSearch  the class
- * @param {any} head  the index's own fields (documentCount, nextId, fieldIds, averageFieldLength, dirtCount, serializationVersion)
  * @param {any} options  the options it was built with
  */
-export function indexAssembler(MiniSearch, head, options) {
-  const ms = MiniSearch.instantiateMiniSearch(head, options);
-  const v1 = head.serializationVersion === 1;
-  const maps = !!head.maps;
+export function indexAssembler(MiniSearch, options) {
+  /** @type {any} */ let ms = null;
   return {
-    ms,
-    /** @param {string} part @param {Array<[any, any]>} entries */
-    add(part, entries) {
-      if (maps) {
-        // postIndexMaps: the keys are numbers already and each term's field map is a Map
-        if (part === 'index') { for (const [term, fields] of entries) ms._index.set(term, fields); return; }
-        const m = part === 'documentIds' ? ms._documentIds : part === 'fieldLength' ? ms._fieldLength : part === 'storedFields' ? ms._storedFields : null;
-        if (!m) throw new Error('index-transfer: unknown part ' + part);
-        for (const [k, v] of entries) { m.set(k, v); if (m === ms._documentIds) ms._idToShortId.set(v, k); }
-        return;
-      }
-      if (part === 'index') {
-        for (const [term, data] of entries) {
+    get ms() { return ms; },
+    take(/** @type {any} */ m) {
+      if (m.head) { ms = MiniSearch.instantiateMiniSearch(m.head, options); return; }
+      if (!ms) throw new Error('index-transfer: a part before the head');
+      if (m.part === 'index') {
+        const a = m.postings;
+        let i = 0;
+        for (const term of m.terms) {
           const fields = new Map();
-          for (const fieldId of Object.keys(data)) fields.set(parseInt(fieldId, 10), numericMap(v1 ? data[fieldId].ds : data[fieldId]));
+          for (let f = a[i++]; f > 0; f--) {
+            const texts = new Map();
+            fields.set(a[i++], texts);
+            for (let n = a[i++]; n > 0; n--) { texts.set(a[i], a[i + 1]); i += 2; }
+          }
           ms._index.set(term, fields);
         }
         return;
       }
-      const m = part === 'documentIds' ? ms._documentIds : part === 'fieldLength' ? ms._fieldLength : part === 'storedFields' ? ms._storedFields : null;
-      if (!m) throw new Error('index-transfer: unknown part ' + part);
-      for (const [k, v] of entries) {
-        const shortId = parseInt(k, 10);
-        m.set(shortId, v);
-        if (m === ms._documentIds) ms._idToShortId.set(v, shortId);
-      }
+      if (m.part === 'documentIds') { for (const [k, v] of m.entries) { ms._documentIds.set(k, v); ms._idToShortId.set(v, k); } return; }
+      const to = m.part === 'fieldLength' ? ms._fieldLength : m.part === 'storedFields' ? ms._storedFields : null;
+      if (!to) throw new Error('index-transfer: unknown part ' + m.part);
+      for (const [k, v] of m.entries) to.set(k, v);
     },
   };
 }

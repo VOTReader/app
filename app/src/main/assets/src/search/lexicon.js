@@ -15,8 +15,9 @@
    head lemma, its partners after it, each partner's credit as a last digit
    (tenths): "amaz astonish8 marvel6". Every pair is written once, under the
    lemma that sorts first; parseLexicon reads both directions.
-   Pure; chrome108-safe; no dependency.
+   Pure; chrome108-safe.
    ═══════════════════════════════════════════════════════════════════════ */
+import { atOnce } from './shares.js';
 
 /** @typedef {Map<string, Map<string, number>>} Lexicon  lemma -> partner lemma -> credit */
 
@@ -48,7 +49,9 @@ export function formatLexicon(pairs) {
  * @param {...string} packed
  * @returns {Lexicon}
  */
-export function parseLexicon(...packed) {
+export function parseLexicon(...packed) { return atOnce(lexiconSteps(...packed)); }
+/** The same in steps (shares.js). @param {...string} packed @returns {Generator<void, Lexicon>} */
+export function* lexiconSteps(...packed) {
   /** @type {Lexicon} */
   const lex = new Map();
   const put = (/** @type {string} */ a, /** @type {string} */ b, /** @type {number} */ s) => {
@@ -59,6 +62,7 @@ export function parseLexicon(...packed) {
   for (const str of packed) {
     if (typeof str !== 'string' || !str) continue;
     for (const line of str.split('\n')) {
+      yield;
       const parts = line.split(' ');
       const h = parts[0];
       if (!h) continue;

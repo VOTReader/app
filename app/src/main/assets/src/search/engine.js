@@ -66,17 +66,21 @@ import { loadCached, saveCached, clearCached, dataSignature } from './cache.js';
 import { onIdle } from '../utils/on-idle.js';
 import { bulkDownloadsOk } from '../utils/download-gate.js';
 import { lemma, bestWindow } from './passage.js';
-import { startSemantic, semanticStored, semanticDocs, semanticStatus, semanticReady, docUnitKey } from './semantic.js';
-import { TWIN_SEP, ORIGINAL_KINDS, sentenceSpans, nameAsPrinted, sentenceKey, eachShingle, HEADING, addOriginal, withKjvView, storeBuilder as storeBuilderFor, citeIndex, citedIn, excerptToks } from './warm-read.js';
+import { configureSemantic, startSemantic, semanticStored, semanticDocs, semanticStatus, semanticReady, docUnitKey } from './semantic.js';
+import { TWIN_SEP, sentenceSpans, nameAsPrinted, sentenceKey, keyNumber, eachShingle, HEADING, addOriginal, withKjvView, storeBuilder as storeBuilderFor, packedKeys, originalDocs, citeIndex, citedIn, excerptToks } from './warm-read.js';
 import { kjvTwin, kjvTwinUrl, twinView, kjvReading, twinOnly, twinHolders, loadKjvTwin, kjvTwinReady, kjvTwinStatus, onKjvTwin, setKjvTwin, setKjvTwinSource } from './kjv-twin.js';
 import { searchWorker } from './worker-client.js';
 import { indexAssembler, indexJSONParts } from './index-transfer.js';
-import { buildTitles, titleWords, nearWords } from './titles.js';
-import { parseLexicon } from './lexicon.js';
+import { inShares } from './shares.js';
+import { buildTitles, titleSteps, titleWords, nearWords } from './titles.js';
+import { lexiconSteps } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
 import { passageTable, bestPassage } from './passages.js';
 import { plainTopics, readAsk } from './ask.js';
 import { sideOf } from './page-order.js';
+
+// the meaning model runs on the search worker, where the page can have one
+configureSemantic({ worker: searchWorker });
 
 /**
  * The parse kinds a direct-nav card answers ALONE.
@@ -1035,17 +1039,32 @@ const titlesHeld = (/** @type {TitlesFrom} */ f) => !!TITLES && TITLES.ms === f.
 function titlesNow() {
   if (!msIndex) return null;
   const from = titlesFrom();
-  if (titlesHeld(from)) return /** @type {any} */ (TITLES).ix;
+  if (!titlesHeld(from)) {
+    let ix = null;
+    try { ix = buildTitles(titledDocs(), { answers: from.answers || [] }); } catch { ix = null; }
+    TITLES = { ...from, ix };
+  }
+  return /** @type {any} */ (TITLES).ix;
+}
+/** The same ahead of a search, a share of each frame; a search that comes first builds it at once. */
+async function warmTitles(/** @type {any} */ ms) {
+  await readerWords();
+  const from = titlesFrom();
+  const wanted = () => msIndex === ms && !titlesHeld(from);
+  if (!wanted()) return;
+  let ix = null;
+  try { ix = await inShares(titleSteps(titledDocs(), { answers: from.answers || [] }), wanted); } catch { ix = null; }
+  if (wanted()) TITLES = { ...from, ix };
+}
+/** The texts of the index in use that have a title, as titles.js reads them. */
+function titledDocs() {
   const ids = msIndex._documentIds;
   const docs = [];
   for (const [sid, f] of msIndex._storedFields) {
     if (!f || f.kind === 'verse' || !f.title) continue;
     docs.push({ id: ids.get(sid), kind: f.kind, title: f.title, volumeId: f.volumeId, letterId: f.letterId, studyChapterId: f.studyChapterId, text: f.text || '' });
   }
-  let ix = null;
-  try { ix = buildTitles(docs, { answers: from.answers || [] }); } catch { ix = null; }
-  TITLES = { ...from, ix };
-  return ix;
+  return docs;
 }
 /** Kinds an Answers heading's original may be: the prose it labels (a verse is no heading's text). */
 const HEADING_ORIGINALS = new Set(['letter', 'wtlb', 'blessed', 'holy-day', 'bible-study']);
@@ -1258,8 +1277,9 @@ function loadAlignLexicon(again) {
     })
     .then((j) => {
       if (!j || typeof j.lexicon !== 'string' || !j.lexicon) throw new Error('search lexicon: ' + url + ' holds no lexicon');
-      const lex = parseLexicon(j.lexicon);
-      if (LEXICON_LOAD === load) { ALIGN_LEXICON = [lex]; REAL_WORDS = j.words || ''; }
+      return inShares(lexiconSteps(j.lexicon), () => LEXICON_LOAD === load).then((lex) => {
+        if (lex && LEXICON_LOAD === load) { ALIGN_LEXICON = [lex]; REAL_WORDS = j.words || ''; }
+      });
     })
     .catch(() => { load.failed = true; })
     .finally(() => { load.settled = true; });
@@ -1284,8 +1304,9 @@ function alignLexiconReady() {
 const SMALL_RUN_MIN = 4;
 /** Who reprints whom: a text yields only to an original of a LOWER tier (Words To Live By excerpts the letters). */
 const ORIGINAL_TIER = { verse: 0, letter: 0, wtlb: 1, blessed: 1, 'holy-day': 2, 'bible-study': 3, answers: 4 };
-/** @type {Map<string, string[]>|null} sentence key -> original doc ids */ let ORIGINALS = null;
-/** @type {Map<string, any>|null} original doc id -> its stored fields */ let ORIGINAL_DOCS = null;
+/** @typedef {import('./warm-read.js').Keys} Keys  a Map, or what the worker packed (warm-read.js packedKeys) */
+/** @type {Keys|null} a sentence's keyNumber -> the originals holding it */ let ORIGINALS = null;
+/** @type {import('./warm-read.js').Docs|null} original doc id -> its stored fields */ let ORIGINAL_DOCS = null;
 /* ...and the Father's, in a verse (search200 fix1): the editions print "The LORD is my shepherd", so a reader's
    "yahuwah is my shepherd" held no verse's run, and the phrase pass reads a verse with the typed names printed. */
 const RESTORED_FATHER = /^(?:yahuwah|yahweh|yhwh|jehovah|yahuah)$/;
@@ -1357,7 +1378,9 @@ function restoredNameOf(/** @type {string} */ t) {
   }
   return t;
 }
-/** @type {Map<number, string[]>|null} shingle hash -> original doc ids */ let SHINGLES = null;
+/** @type {Keys|null} a run's hash -> the originals holding it */ let SHINGLES = null;
+/** The doc ids of the originals under a key of either. @returns {string[]} */
+const textsUnder = (/** @type {Keys|null} */ M, /** @type {number} */ key) => Array.from((M && M.get(key)) || [], (sid) => msIndex._documentIds.get(sid));
 /** The originals, read in one pass if they are not read yet (node; a search that raced a swap). */
 function originals() {
   if (ORIGINALS) return ORIGINALS;
@@ -1486,14 +1509,17 @@ async function readWarmOnWorker(/** @type {any} */ ms) {
   const twin = TWIN_READ;
   const url = twin ? kjvTwinUrl() : null;
   if (twin && (!url || kjvTwin() !== twin)) return letGo();   // a wording set directly: the worker cannot read the same one
-  const O = new Map();
-  const S = new Map();
+  /** @type {Keys|null} */ let O = null;
+  /** @type {Keys|null} */ let S = null;
   /** @type {any} */ let store = null;
+  /** @type {string[]} */ const words = [];
+  /** @type {Map<string, number>} */ const ids = new Map();
   try {
     await w.request('warm', { key: k.key, twin: url ? String(new URL(url, document.baseURI)) : null }, (/** @type {any} */ m) => {
-      if (m.part === 'originals') for (const [key, ids] of m.entries) O.set(key, ids);
-      else if (m.part === 'shingles') for (const [h, ids] of m.entries) S.set(h, ids);
-      else if (m.part === 'store') store = m.store;
+      if (m.part === 'originals') O = packedKeys(m.keys);
+      else if (m.part === 'shingles') S = packedKeys(m.keys);
+      else if (m.part === 'words') { for (const key of m.keys) ids.set(key, ids.size); words.push(...m.words); }
+      else if (m.part === 'store') store = { words, ids, ...m.store };
       else if (m.part === 'excerpts' && msIndex === ms) {
         // the Answers excerpts, read there too (W7d): the cache of this index only, never over one read here
         for (const [id, pieces] of m.entries) if (!EXCERPT_CACHE.has(id)) EXCERPT_CACHE.set(id, pieces.map((/** @type {any} */ p) => excerptPiece(p.toks, p.src)));
@@ -1504,12 +1530,9 @@ async function readWarmOnWorker(/** @type {any} */ ms) {
     return false;
   }
   if (msIndex !== ms || TWIN_READ !== twin) return true;   // another index or wording came in: its own read follows
-  if (!store) return false;
+  if (!store || !O || !S) return false;
   if (!ORIGINALS) {
-    const D = new Map();
-    const ids = ms._documentIds;
-    for (const [sid, f] of ms._storedFields) if (f && ORIGINAL_KINDS.has(f.kind) && f.text) D.set(ids.get(sid), f);
-    ORIGINAL_DOCS = D;
+    ORIGINAL_DOCS = originalDocs(ms);
     SHINGLES = S;
     ORIGINALS = O;
   }
@@ -1527,8 +1550,8 @@ function warmRead() {
   }
   if (ORIGINALS_BUILD && ORIGINALS_BUILD.ms === msIndex) return ORIGINALS_BUILD.done;
   const ms = msIndex;
-  // the titles last, with the word file, in one task of their own (a search that comes first builds them itself)
-  const done = readWarmOnWorker(ms).then((onWorker) => (onWorker ? undefined : readOriginals(ms).then(() => readStore(ms)))).then(() => yieldToPage()).then(readerWords).then(() => { if (msIndex === ms) titlesNow(); })
+  // the titles last (a search that comes first builds them itself)
+  const done = readWarmOnWorker(ms).then((onWorker) => (onWorker ? undefined : readOriginals(ms).then(() => readStore(ms)))).then(() => yieldToPage()).then(() => warmTitles(ms))
     .catch(() => { if (ORIGINALS_BUILD && ORIGINALS_BUILD.done === done) ORIGINALS_BUILD = null; });
   ORIGINALS_BUILD = { ms, done };
   return done;
@@ -1670,7 +1693,7 @@ function condensedFrom(/** @type {string} */ id, /** @type {string} */ text, /**
   const D = /** @type {Map<string, any>} */ (ORIGINAL_DOCS);
   /** @type {Map<string, number>} */ const votes = new Map();
   eachShingle(kjvEncode(text), (h) => {
-    for (const x of /** @type {Map<number, string[]>} */ (SHINGLES).get(h) || []) if (x !== id && ORIGINAL_TIER[D.get(x).kind] < tier) votes.set(x, (votes.get(x) || 0) + 1);
+    for (const x of textsUnder(SHINGLES, h)) if (x !== id && ORIGINAL_TIER[D.get(x).kind] < tier) votes.set(x, (votes.get(x) || 0) + 1);
   });
   const ranked = [...votes].sort((a, b) => b[1] - a[1]);
   const src = ranked.filter((r) => r[1] >= CONDENSED_RUNS && 2 * r[1] > ranked[0][1]).map((r) => r[0]);
@@ -1717,7 +1740,7 @@ function citedVerse(after, words, need) {
  * @param {string} text
  * @param {string} ex  the excerpt
  * @param {number} at  where it starts
- * @param {Map<string, string[]>} O
+ * @param {Keys} O
  * @param {(ids: string[]|undefined) => string[]} lower  the ids of a lower tier than the reprint's
  * @param {string[]} keyWords  the query's words as a key reads them
  * @param {number} need
@@ -1734,7 +1757,7 @@ function sentenceOriginal(text, ex, at, O, lower, keyWords, need, cite, rare = n
     if (!k) continue;
     if (keyWords.filter((w) => (' ' + k + ' ').indexOf(' ' + w + ' ') >= 0).length < need ||
       (rare && !rare((x) => (' ' + k + ' ').indexOf(' ' + nameAsPrinted(x) + ' ') >= 0))) continue;
-    const l = lower(O.get(k));
+    const l = lower(textsUnder(O, keyNumber(k)));
     if (l.length) return l;
     if (!cite) continue;
     const v = citedVerse(text.slice(sp.end, sp.end + 48), keyWords, need);
@@ -1912,7 +1935,7 @@ function originalsFirst(out, idOf, terms, allowed, named, near, typed = [], alig
       const win = kjvEncode(e.doc.text.slice(Math.max(0, at - 40), at + ex.length + 40)).slice(1, -1);
       if (words.filter((w) => win.indexOf(w) >= 0).length >= need && (!rare || rare((x) => win.indexOf(x) >= 0))) {
         /** @type {Map<string, number>} */ const votes = new Map();
-        eachShingle(win, (h) => { for (const x of lower(/** @type {Map<number, string[]>} */ (SHINGLES).get(h))) votes.set(x, (votes.get(x) || 0) + 1); });
+        eachShingle(win, (h) => { for (const x of lower(textsUnder(SHINGLES, h))) votes.set(x, (votes.get(x) || 0) + 1); });
         for (const [x, n] of votes) if (n < 2) votes.delete(x);   // two runs shared, not one stray run at the window's edge
         if (votes.size) found = keep([...votes.keys()].sort((a, b) => /** @type {number} */ (votes.get(b)) - /** @type {number} */ (votes.get(a))));
       }
@@ -1921,7 +1944,7 @@ function originalsFirst(out, idOf, terms, allowed, named, near, typed = [], alig
     // own runs name its original, with no typed word in it to cut an excerpt by.
     if (!found && typeof e.meaningStart === 'number' && e.meaningStart >= 0) {
       /** @type {Map<string, number>} */ const votes = new Map();
-      eachShingle(kjvEncode(e.doc.text.slice(e.meaningStart, e.meaningStart + MEANING_SPAN)), (h) => { for (const x of lower(/** @type {Map<number, string[]>} */ (SHINGLES).get(h))) votes.set(x, (votes.get(x) || 0) + 1); });
+      eachShingle(kjvEncode(e.doc.text.slice(e.meaningStart, e.meaningStart + MEANING_SPAN)), (h) => { for (const x of lower(textsUnder(SHINGLES, h))) votes.set(x, (votes.get(x) || 0) + 1); });
       for (const [x, n] of votes) if (n < MEANING_VOTES) votes.delete(x);
       if (votes.size) found = keep([...votes.keys()].sort((a, b) => /** @type {number} */ (votes.get(b)) - /** @type {number} */ (votes.get(a))));
     }
@@ -2043,7 +2066,7 @@ function quotedVerses(/** @type {string} */ clause) {
   const O = ORIGINALS;
   const D = ORIGINAL_DOCS;
   if (!k || !O || !D || k.split(' ').length < QUOTED_KEY_MIN) return [];
-  const ids = (O.get(k) || []).filter((id) => D.has(id) && D.get(id).kind === 'verse');
+  const ids = textsUnder(O, keyNumber(k)).filter((id) => D.has(id) && D.get(id).kind === 'verse');
   const where = new Set(ids.map((id) => { const f = D.get(id); return (f.bookId === 'matthew-plain' ? 'matthew' : f.bookId) + ':' + f.chapterNum + ':' + f.verseNum; }));
   return where.size === 1 ? ids : [];
 }
@@ -2250,15 +2273,11 @@ async function restoreIndex(/** @type {string} */ sig) {
   const w = searchWorker();
   if (w) {
     try {
-      /** @type {ReturnType<typeof indexAssembler>|null} */ let asm = null;
+      const asm = indexAssembler(MiniSearch, buildMiniSearchOptions());
       const key = 'r' + (++buildSeq);
-      const r = await w.request('restore', { sig, key, warm: warmHint() }, (/** @type {any} */ m) => {
-        if (m.head) asm = indexAssembler(MiniSearch, m.head, buildMiniSearchOptions());
-        else if (asm) asm.add(m.part, m.entries);
-        else throw new Error('search worker: a part before the head');
-      }, RESTORE_QUIET_MS);
+      const r = await w.request('restore', { sig, key, warm: warmHint() }, asm.take, RESTORE_QUIET_MS);
       // a miss is checked here too: a worker with no Cache API sees none where the page has one
-      if (!r.miss && asm) return { ms: /** @type {any} */ (asm).ms, where: 'worker', key };
+      if (!r.miss && asm.ms) return { ms: asm.ms, where: 'worker', key };
     } catch { /* the page reads it */ }
   }
   const json = await loadCached(sig);
@@ -2290,13 +2309,9 @@ async function buildOnWorker(docs, save, onProgress) {
       await w.request('build-add', { key, first: i === 0, docs: docs.slice(i, i + BUILD_PART_DOCS) }, undefined, RESTORE_QUIET_MS);
       if (onProgress) onProgress(Math.min(i + BUILD_PART_DOCS, docs.length), docs.length);
     }
-    /** @type {ReturnType<typeof indexAssembler>|null} */ let asm = null;
-    const r = await w.request('build-end', { key, save, warm: warmHint() }, (/** @type {any} */ m) => {
-      if (m.head) asm = indexAssembler(MiniSearch, m.head, buildMiniSearchOptions());
-      else if (asm) asm.add(m.part, m.entries);
-      else throw new Error('search worker: a part before the head');
-    }, RESTORE_QUIET_MS);
-    const ms = asm && /** @type {any} */ (asm).ms;
+    const asm = indexAssembler(MiniSearch, buildMiniSearchOptions());
+    const r = await w.request('build-end', { key, save, warm: warmHint() }, asm.take, RESTORE_QUIET_MS);
+    const ms = asm.ms;
     return ms && ms.documentCount === docs.length ? { ms, insertMs: r.insertMs || 0, key } : null;
   } catch {
     return null;

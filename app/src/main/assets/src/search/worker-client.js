@@ -18,14 +18,12 @@
    load here) stays off. The meaning model is still held once: semantic.js keeps it on the page for the session
    once the page has taken it, and never asks a worker that came back to run it. */
 
+import { messagesInShares } from './shares.js';
+
 const WORKER_URL = 'dist/bundle-w.js';
 const HELLO_TIMEOUT_MS = 8000;
 const COMEBACK_FIRST_MS = 30 * 1000;
 const COMEBACK_MAX = 3;
-/** This much of what the worker sent is taken in, then the page draws a frame. */
-const SHARE_MS = 20;
-/** The longest wait for that frame, where none comes. */
-const NO_FRAME_MS = 100;
 
 /** @type {Worker|null} */ let worker = null;
 let broken = false;
@@ -37,40 +35,6 @@ let comebacks = 0;
 let seq = 0;
 /** @type {Map<number, {resolve: (m: any) => void, reject: (e: Error) => void, onPart: (m: any) => void, heard: () => void}>} */
 const pending = new Map();
-
-/** `fn` once the page has drawn a frame. */
-function afterFrame(/** @type {() => void} */ fn) {
-  let done = false;
-  const go = () => { if (done) return; done = true; clearTimeout(late); fn(); };
-  const late = setTimeout(go, NO_FRAME_MS);
-  requestAnimationFrame(() => setTimeout(go, 0));
-}
-
-/* ONE PART, THEN A FRAME (12-23). An index comes in about eighty parts, each a task of its own under 50 ms on a phone a
-   few years old, and back to back they kept every frame from being drawn: letters typed in the first ten seconds after
-   the app opened showed up to 2 s late. What the worker sends waits unread (reading `e.data` is most of a part's cost);
-   SHARE_MS of it, one part at least, is taken in, then the page draws before the next. A page nobody sees draws no
-   frames and its timers run once a second, so there everything is taken as it comes. */
-/**
- * @param {(e: MessageEvent) => void} take  one message, read and handed on
- * @param {() => boolean} live  false once the worker is given up: what still waits is dropped
- * @returns {(e: MessageEvent) => void} the worker's onmessage
- */
-function aShareAFrame(take, live) {
-  /** @type {MessageEvent[]} */ let held = [];
-  let spent = 0;
-  let resting = false;
-  const drain = () => {
-    while (held.length && live() && (spent < SHARE_MS || document.visibilityState === 'hidden')) {
-      const t0 = performance.now();
-      take(/** @type {MessageEvent} */ (held.shift()));
-      spent += performance.now() - t0;
-    }
-    if (!live()) held = [];
-    if (spent && !resting) { resting = true; afterFrame(() => { resting = false; spent = 0; drain(); }); }
-  };
-  return (e) => { held.push(e); drain(); };
-}
 
 function fail(/** @type {string} */ why) {
   broken = true;
@@ -133,7 +97,7 @@ export function searchWorker() {
     }
     const w = worker;
     client = { request, close };
-    worker.onmessage = aShareAFrame((e) => {
+    worker.onmessage = messagesInShares((e) => {
       const m = e.data || {};
       const p = pending.get(m.id);
       if (!p) return;

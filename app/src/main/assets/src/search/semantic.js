@@ -30,8 +30,6 @@
    hold a copy each.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { searchWorker } from './worker-client.js';
-
 const SEM_DIR = 'semantic/';
 const CLS = 101;
 const SEP = 102;
@@ -79,8 +77,8 @@ const io = {
   url: (p) => String(new URL(p, document.baseURI)),
   load: fetchSemanticFile,
   importModule: (p) => import(/* @vite-ignore */ io.url(p)),
-  // the search worker the model runs on, or null to run it on this thread
-  worker: () => searchWorker(),
+  // the search worker the model runs on, which the page names (engine.js); null: this thread
+  worker: () => null,
 };
 
 /** How the files are reached: the page's own base by default; node passes file loaders (the benchmark, tests). */

@@ -10,7 +10,7 @@
    - build (search200 h8, 2026-11-04): a cold build, the page's ~10 s of
      MiniSearch inserts, off it. The page sends the docs it collected a part at
      a time (build-add), then build-end posts the index in parts of its own maps
-     (postIndexMaps) and writes it to the warm cache here, where the 21 MB of
+     (postIndex) and writes it to the warm cache here, where the 21 MB of
      JSON holds no page.
    - warm (search200 h8 round 2): the originals' keys and the token store the
      first search waits for (warm-read.js), read here from the index this
@@ -29,19 +29,19 @@
 import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';
 import { loadCached, saveCached } from './cache.js';
-import { postIndexParts, postIndexMaps } from './index-transfer.js';
+import { postIndex, liveIndex } from './index-transfer.js';
 import { configureSemantic, startSemantic, semanticStatus, semanticKeys } from './semantic.js';
-import { readWarm, readExcerpts } from './warm-read.js';
+import { readWarm, readExcerpts, packKeys } from './warm-read.js';
 import { parseKjvTwin, twinView } from './kjv-twin.js';
 
 /** The index last built or restored here, kept for its warm read: what of it warm-read.js reads, under the page's key. */
 /** @type {{key: string, ms: any, warm?: Promise<any>, save?: () => Promise<void>}|null} */ let kept = null;
 /** The KJV wording, by the file it was read from: a page reads one file a session. */
 /** @type {{url: string, twin: any}|null} */ let twinRead = null;
-/** Entries per part of the originals' and the runs' maps. */
+/** Words per part of the token store. */
 const WARM_PART = 8000;
 /** Answers topics per part of their excerpts (a topic is up to 127,000 characters). */
-const EXCERPT_PART = 20;
+const EXCERPT_PART = 5;
 /* THE WARM READ STARTS WITH THE INDEX (search200 W7c, 2026-12-03). The page asked for it once it had taken the index
    in and swapped it: 1.3 s at 4x CPU after a cold build, with this worker idle, and then waited ~1.4 s (desktop) for
    the read itself; a first search waits for both. A build-end or restore naming the wording the page will ask with
@@ -101,7 +101,7 @@ export async function handleWorkerMessage(data, post) {
       const json = await loadCached(data.sig);
       if (!json) return reply({ done: true, miss: true });
       const js = JSON.parse(json);
-      postIndexParts(js, reply);
+      postIndex(js, reply);
       if (data.key) {
         kept = { key: data.key, ms: { _storedFields: numericMap(js.storedFields), _documentIds: numericMap(js.documentIds), _nextId: js.nextId, _fieldIds: js.fieldIds } };
         warmAhead(kept, data.warm);
@@ -121,8 +121,7 @@ export async function handleWorkerMessage(data, post) {
       const b = builds.get(data.key);
       builds.delete(data.key);
       if (!b) return reply({ done: true, error: 'search worker: no build ' + data.key });
-      // the index's own maps (index-transfer.js postIndexMaps): the page builds none from an object
-      postIndexMaps(b.ms, reply);
+      postIndex(liveIndex(b.ms), reply);
       /** @type {any} */ const k = { key: data.key, ms: b.ms };
       kept = k;
       reply({ done: true, insertMs: Math.round(b.addMs), docCount: b.ms.documentCount });
@@ -157,12 +156,11 @@ export async function handleWorkerMessage(data, post) {
       const ahead = !!r && r.url === url;
       if (!ahead) r = await warmOf(k.ms, url);
       const { O, S, store } = r;
-      for (const [part, m] of /** @type {Array<[string, Map<any, any>]>} */ ([['originals', O], ['shingles', S]])) {
-        let entries = [];
-        for (const e of m) { entries.push(e); if (entries.length >= WARM_PART) { reply({ part, entries }); entries = []; } }
-        if (entries.length) reply({ part, entries });
-      }
-      const { ms: _ms, ...rest } = store;
+      reply({ part: 'originals', keys: packKeys(O) });
+      reply({ part: 'shingles', keys: packKeys(S) });
+      const { ms: _ms, words, ids, ...rest } = store;
+      const keys = [...ids.keys()];   // a word's number is its place here
+      for (let i = 0; i < words.length; i += WARM_PART) reply({ part: 'words', keys: keys.slice(i, i + WARM_PART), words: words.slice(i, i + WARM_PART) });
       reply({ part: 'store', store: rest });
       let topics = [];
       for (const e of r.X) { topics.push(e); if (topics.length >= EXCERPT_PART) { reply({ part: 'excerpts', entries: topics }); topics = []; } }
@@ -172,8 +170,8 @@ export async function handleWorkerMessage(data, post) {
       return undefined;
     }
     if (op === 'meaning-start') {
-      // the files resolve against the page's base; this worker never starts another
-      configureSemantic({ url: (p) => String(new URL(p, data.base)), worker: () => null });
+      // the files resolve against the page's base
+      configureSemantic({ url: (p) => String(new URL(p, data.base)) });
       // a download on a slow line can take minutes: the page waits while this says it is alive
       const beat = setInterval(() => reply({ alive: true }), ALIVE_MS);
       let ok = false;

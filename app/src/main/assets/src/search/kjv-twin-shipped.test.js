@@ -8,6 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseKjvTwin } from './kjv-twin.js';
 import { kjvEncode } from './tokenize.js';
+import { tokensKey, keyNumber } from './warm-read.js';
 
 const FILE = resolve(dirname(fileURLToPath(import.meta.url)), '../../search-kjv-twin.json');
 const J = JSON.parse(readFileSync(FILE, 'utf8'));
@@ -30,5 +31,21 @@ describe('the shipped KJV wording (search-kjv-twin.json)', () => {
     expect(verse('john:11:35')).toEqual(kjvEncode('Jesus wept.'));
     expect(verse('matthew-plain:1:2')).toContain('begat');
     expect(T.keyOf.has('matthew:1:1')).toBe(false);
+  });
+
+  /* The keys the originals are looked up by travel as numbers (warm-read.js packKeys): two sentences under one number
+     would give one of them the other's text. */
+  it('no two of its sentences share a key number', () => {
+    const keys = new Set();
+    for (let v = 0; v < T.vFrom.length - 1; v++) {
+      let from = T.vFrom[v];
+      for (const end of T.sEnd.subarray(T.vSent[v], T.vSent[v + 1])) {
+        const k = tokensKey(Array.from(T.tok.subarray(from, end), (t) => T.words[t]));
+        if (k) keys.add(k);
+        from = end;
+      }
+    }
+    expect(keys.size).toBeGreaterThan(40000);
+    expect(new Set([...keys].map(keyNumber)).size).toBe(keys.size);
   });
 });

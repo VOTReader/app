@@ -46,17 +46,19 @@ const HIS_NAMES = new Set(['god', 'gods', 'lord', 'lords', 'jesus', 'christ', 'm
  */
 export function passageTable(ms, books) {
   /** @type {Section[]} */ const list = [];
-  /** @type {Map<string, number>} */ const at = new Map();
+  /** @type {Record<string, number[][]>} each book's chapters, each verse's section in them */ const at = {};
   /** @type {Map<string, number[]>} */ const heads = new Map();
   for (const id of Object.keys(books)) {
     const book = books[id];
     if (!book || !Array.isArray(book.chapters)) continue;
     const bookId = book.id || id;
+    const chapters = at[bookId] || (at[bookId] = []);
     for (const ch of book.chapters) {
       for (const sec of (ch && ch.sections) || []) {
         const vs = sec && Array.isArray(sec.verses) ? sec.verses : [];
         if (!vs.length || !sec.heading) continue;
-        for (const v of vs) at.set(bookId + ':' + ch.num + ':' + v.n, list.length);
+        const verses = chapters[ch.num] || (chapters[ch.num] = []);
+        for (const v of vs) verses[v.n] = list.length;
         for (const w of new Set(kjvEncode(sec.heading))) { const h = heads.get(w); if (h) h.push(list.length); else heads.set(w, [list.length]); }
         list.push({ bookId, title: book.title || id, ch: ch.num, v: vs[0].n, ve: vs[vs.length - 1].n, heading: sec.heading, ids: [], len: 0 });
       }
@@ -69,7 +71,7 @@ export function passageTable(ms, books) {
   let all = 0;
   for (const [short, f] of ms._storedFields) {
     if (f.kind !== 'verse' || f.corpus !== 'scriptures') continue;
-    const s = at.get(f.bookId + ':' + f.chapterNum + ':' + f.verseNum);
+    const s = ((at[f.bookId] || [])[f.chapterNum] || [])[f.verseNum];
     if (s === undefined) continue;
     of[short] = s;
     const len = (ms._fieldLength.get(short) || [])[text] || 0;

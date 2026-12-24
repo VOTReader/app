@@ -65,7 +65,8 @@ export function runHash(toks, from) {
 export function eachShingle(toks, each) {
   for (let i = 0; i + SHINGLE <= toks.length; i++) { const h = runHash(toks, i); if (h % 4 === 0) each(h); }
 }
-export const addTo = (/** @type {Map<any, string[]>} */ m, /** @type {any} */ k, /** @type {string} */ id) => {
+/** @template T @param {Map<any, T[]>} m @param {any} k @param {T} id */
+export const addTo = (m, k, id) => {
   const list = m.get(k);
   if (!list) m.set(k, [id]);
   else if (list[list.length - 1] !== id) list.push(id);
@@ -79,17 +80,17 @@ export const addTo = (/** @type {Map<any, string[]>} */ m, /** @type {any} */ k,
 export const HEADING = /(?:\d{1,2}\/\d{1,2}\/\d{2,4}\s+)?(?:From [^.!?\n]{0,80}?Savior\s+)?[^.!?\n]{0,40}?(?:to|from) Timothy\s+For [^.!?\n]{0,120}?Ears to Hear/gi;
 /** Key one stored doc if it is an original: its sentences (a verse's in its KJV wording too, `V`) and, past a verse,
     its runs of words. */
-export function addOriginal(/** @type {Map<string, string[]>} */ O, /** @type {Map<number, string[]>} */ S, /** @type {Map<string, any>} */ D, /** @type {string} */ id, /** @type {any} */ f,
+export function addOriginal(/** @type {Map<number, number[]>} */ O, /** @type {Map<number, number[]>} */ S, /** @type {Map<string, any>} */ D, /** @type {string} */ id, /** @type {any} */ f,
   /** @type {import('./kjv-twin.js').KjvView|null} */ V, /** @type {number} */ sid) {
   if (!f || !ORIGINAL_KINDS.has(f.kind) || !f.text) return;
   D.set(id, f);
   const text = f.kind !== 'verse' && /ears to hear/i.test(f.text) ? f.text.replace(HEADING, '\n') : f.text;
   for (const sp of sentenceSpans(text)) {
     const k = sentenceKey(sp.text);
-    if (k) addTo(O, k, id);
+    if (k) addTo(O, keyNumber(k), sid);
   }
-  if (f.kind !== 'verse') eachShingle(kjvEncode(text), (h) => addTo(S, h, id));
-  else if (V) for (const toks of twinSentences(V, sid)) { const k = tokensKey(toks); if (k) addTo(O, k, id); }
+  if (f.kind !== 'verse') eachShingle(kjvEncode(text), (h) => addTo(S, h, sid));
+  else if (V) for (const toks of twinSentences(V, sid)) { const k = tokensKey(toks); if (k) addTo(O, keyNumber(k), sid); }
 }
 /** A store being filled: `add` one stored doc, `done` the store; `V` the KJV wording its verses are read with. */
 export function storeBuilder(/** @type {any} */ ms, /** @type {import('./kjv-twin.js').KjvView|null} */ V) {
@@ -151,14 +152,70 @@ export function storeBuilder(/** @type {any} */ ms, /** @type {import('./kjv-twi
  * @param {import('./kjv-twin.js').KjvView|null} V
  */
 export function readWarm(ms, V) {
-  /** @type {Map<string, string[]>} */ const O = new Map();
-  /** @type {Map<number, string[]>} */ const S = new Map();
+  /** @type {Map<number, number[]>} */ const O = new Map();
+  /** @type {Map<number, number[]>} */ const S = new Map();
   const D = new Map();
   const ids = ms._documentIds;
   const b = storeBuilder(ms, V);
   for (const [sid, f] of ms._storedFields) addOriginal(O, S, D, ids.get(sid), f, V, sid);
   for (const [sid, f] of ms._storedFields) b.add(sid, f);
   return { O, S, D, store: b.done() };
+}
+
+/* THE KEYS ARE NUMBERS (12-23). The originals' 100,000 sentence keys and the letters' runs came to the page as entries
+   of strings and were made into Maps again there: 0.6 s of its time on a slow phone after every open, and 17 MB held for
+   a few lookups a search. A key is one number, a text its number in the index; packed, the keys stand in order and a
+   lookup halves its way to the one it asks for, so nothing is made of them on the page. */
+/** What a lookup of originals is asked: the texts (their numbers in the index) under a key. @typedef {{ get: (key: number) => ArrayLike<number>|undefined }} Keys */
+/** A sentence key as one number of 53 bits (cyrb53, public domain): no two of the library's 97,431 meet (looked at
+    12-23; kjv-twin-shipped.test.js reads the KJV's each time). A run's key is a number already (runHash). */
+export function keyNumber(/** @type {string} */ k) {
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < k.length; i++) {
+    const c = k.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return 4294967296 * (2097151 & b) + (a >>> 0);
+}
+/** Where `want` stands among `keys`, which are in order; -1: nowhere. */
+function placeOf(/** @type {Float64Array} */ keys, /** @type {number} */ want) {
+  let lo = 0;
+  let hi = keys.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (keys[mid] === want) return mid;
+    if (keys[mid] < want) lo = mid + 1; else hi = mid - 1;
+  }
+  return -1;
+}
+/** A map of keys to texts, packed: the keys in order, and the i-th one's texts from `from[i]` to `from[i + 1]`. */
+export function packKeys(/** @type {Map<number, number[]>} */ M) {
+  const keys = Float64Array.from(M.keys()).sort();
+  const from = new Uint32Array(keys.length + 1);
+  for (const [k, sids] of M) from[placeOf(keys, k) + 1] = sids.length;
+  for (let i = 0; i < keys.length; i++) from[i + 1] += from[i];
+  const texts = new Uint32Array(from[keys.length]);
+  for (const [k, sids] of M) texts.set(sids, from[placeOf(keys, k)]);
+  return { keys, from, texts };
+}
+/** What packKeys packed, asked as the map it was. @param {ReturnType<typeof packKeys>} p @returns {Keys} */
+export function packedKeys(p) {
+  return { get(k) { const i = placeOf(p.keys, k); return i < 0 ? undefined : p.texts.subarray(p.from[i], p.from[i + 1]); } };
+}
+/** @typedef {Pick<Map<string, any>, 'get' | 'has'> & Iterable<[string, any]>} Docs  original doc id -> its stored fields */
+/** The originals' stored fields by doc id, asked of the index itself (readWarm's `D`, with nothing held). @returns {Docs} */
+export function originalDocs(/** @type {any} */ ms) {
+  const isOne = (/** @type {any} */ f) => !!f && ORIGINAL_KINDS.has(f.kind) && !!f.text;
+  const get = (/** @type {string} */ id) => { const f = ms._storedFields.get(ms._idToShortId.get(id)); return isOne(f) ? f : undefined; };
+  return {
+    get,
+    has: (/** @type {string} */ id) => !!get(id),
+    * [Symbol.iterator]() { for (const [sid, f] of ms._storedFields) if (isOne(f)) yield [ms._documentIds.get(sid), f]; },
+  };
 }
 
 /* AN ANSWERS EXCERPT NAMES ITS LETTER (search benchmark, 2026-10-05). An Answers topic is a
@@ -175,14 +232,14 @@ export const CITE_VOLUME = /** @type {Record<string, string>} */ ({
 });
 export const citeKey = (/** @type {string} */ s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9]+/g, ' ').trim();
 /** The originals by title (citeKey), from a docs map (the originals' stored fields by doc id, in the index's order). */
-export function citeIndex(/** @type {Map<string, any>} */ D) {
+export function citeIndex(/** @type {Docs} */ D) {
   /** @type {Map<string, string[]>} */ const C = new Map();
   for (const [id, f] of D) if (f.kind !== 'verse' && f.title) addTo(C, citeKey(f.title), id);
   return C;
 }
 /** The original an excerpt's citation names, or null: read with the originals `D` and their titles (`cited`, made
     when a piece first cites). */
-export function citedIn(/** @type {string} */ piece, /** @type {() => Map<string, string[]>} */ cited, /** @type {Map<string, any>} */ D) {
+export function citedIn(/** @type {string} */ piece, /** @type {() => Map<string, string[]>} */ cited, /** @type {Docs} */ D) {
   const m = piece.match(CITE);
   if (!m) return null;
   const ids = cited().get(citeKey(m[1].replace(/[”"]\s*$/, '')));

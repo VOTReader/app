@@ -2,7 +2,7 @@
    is the index MiniSearch.loadJSON makes from the same JSON, and no part is large. */
 import { describe, it, expect, vi } from 'vitest';
 import MiniSearch from './vendor/minisearch.js';
-import { postIndexParts, postIndexMaps, indexAssembler, indexJSONParts } from './index-transfer.js';
+import { postIndex, liveIndex, indexAssembler, indexJSONParts } from './index-transfer.js';
 
 const OPTIONS = { fields: ['title', 'text'], storeFields: ['title', 'text', 'kind'], idField: 'id' };
 const WORDS = ['grace', 'mercy', 'shepherd', 'still', 'waters', 'righteous', 'flourish', 'cedar', 'lebanon', 'love'];
@@ -14,15 +14,13 @@ const docs = Array.from({ length: 9000 }, (_, i) => ({
   text: Array.from({ length: i % 50 === 0 ? 4000 : 20 }, (_, k) => WORDS[(i * 3 + k * 7) % WORDS.length] + (k % 9 === 8 ? '.' : '')).join(' ') + ' w' + i,
 }));
 
-function handOver(json) {
-  const msgs = [];
-  postIndexParts(JSON.parse(json), (m) => msgs.push(m));
-  let asm = null;
-  for (const m of msgs) {
-    if (m.head) asm = indexAssembler(MiniSearch, m.head, OPTIONS);
-    else /** @type {any} */ (asm).add(m.part, m.entries);
-  }
-  return { ms: /** @type {any} */ (asm).ms, msgs };
+/** What the page has of an index (its parsed JSON, or liveIndex of one) once the parts have crossed, as postMessage clones them. */
+function handOver(/** @type {any} */ ix, /** @type {any} */ options = OPTIONS) {
+  const msgs = /** @type {any[]} */ ([]);
+  postIndex(ix, (m) => msgs.push(structuredClone(m)));
+  const asm = indexAssembler(MiniSearch, options);
+  for (const m of msgs) asm.take(m);
+  return { ms: asm.ms, msgs };
 }
 
 describe('index-transfer', () => {
@@ -31,10 +29,11 @@ describe('index-transfer', () => {
   built.discard('d7'); // a discarded document: dirtCount and the maps' gaps travel too
   const json = JSON.stringify(built);
 
-  it('assembles the index loadJSON makes', () => {
-    const { ms } = handOver(json);
+  it('assembles the index loadJSON makes, its words in the same order', () => {
+    const { ms } = handOver(JSON.parse(json));
     const loaded = MiniSearch.loadJSON(json, OPTIONS);
     expect(JSON.stringify(ms)).toBe(JSON.stringify(loaded));
+    expect([.../** @type {any} */ (ms)._index.keys()]).toEqual([.../** @type {any} */ (loaded)._index.keys()]);
     for (const q of ['shepherd waters', 'cedar', 'letter 450', 'w8999']) {
       expect(ms.search(q).map((r) => r.id)).toEqual(loaded.search(q).map((r) => r.id));
     }
@@ -42,34 +41,37 @@ describe('index-transfer', () => {
   });
 
   it('posts parts small enough to receive in a short task', () => {
-    const { msgs } = handOver(json);
+    const { msgs } = handOver(JSON.parse(json));
     expect(msgs[0].head).toBeTruthy();
     expect(msgs.length).toBeGreaterThan(10);
-    for (const m of msgs.slice(1)) expect(JSON.stringify(m).length, m.part).toBeLessThan(600000);
+    for (const m of msgs.slice(1)) {
+      if (m.part === 'index') expect(m.postings.byteLength, m.part).toBeLessThan(600000);
+      else expect(JSON.stringify(m).length, m.part).toBeLessThan(600000);
+    }
+  });
+
+  it('sends the postings as numbers, never as an object or a Map to be read one by one', () => {
+    const { msgs } = handOver(JSON.parse(json));
+    const parts = msgs.filter((m) => m.part === 'index');
+    expect(parts.length).toBeGreaterThan(1);
+    for (const m of parts) expect(Object.prototype.toString.call(m.postings)).toBe('[object Uint32Array]');   // another realm's, once cloned
   });
 });
 
-/* A built index handed over as its own maps (search200 h8, 2026-11-04): what the page assembles from them, cloned as
-   postMessage clones them, is the index a restore of its JSON makes, and no part is large. */
-describe('postIndexMaps', () => {
+/* An index just built on the worker is handed over from its own maps (search200 h8, 2026-11-04): what the page assembles
+   is the index a restore of its JSON makes. */
+describe('a live index', () => {
   const built = new MiniSearch(OPTIONS);
   built.addAll(docs);
   built.discard('d7');
 
-  it('assembles the index loadJSON makes of its JSON, in parts of the same sizes', () => {
-    const msgs = /** @type {any[]} */ ([]);
-    postIndexMaps(built, (m) => msgs.push(structuredClone(m)));
-    expect(msgs[0].head.maps).toBe(true);
-    let asm = /** @type {any} */ (null);
-    for (const m of msgs) {
-      if (m.head) asm = indexAssembler(MiniSearch, m.head, OPTIONS);
-      else asm.add(m.part, m.entries);
-    }
-    const loaded = MiniSearch.loadJSON(JSON.stringify(built), OPTIONS);
-    expect(JSON.stringify(asm.ms)).toBe(JSON.stringify(loaded));
-    for (const q of ['shepherd waters', 'cedar', 'letter 450', 'w8999']) expect(asm.ms.search(q).map((/** @type {any} */ r) => r.id)).toEqual(loaded.search(q).map((r) => r.id));
-    expect(msgs.length).toBeGreaterThan(10);
-    for (const m of msgs.slice(1)) expect(JSON.stringify(m.part === 'index' ? m.entries.map((/** @type {any} */ [t, f]) => [t, [...f].map(([k, v]) => [k, [...v]])]) : m.entries).length, m.part).toBeLessThan(600000);
+  it('assembles the index loadJSON makes of its JSON, in the parts of a restore', () => {
+    const { ms, msgs } = handOver(liveIndex(built));
+    const json = JSON.stringify(built);
+    const loaded = MiniSearch.loadJSON(json, OPTIONS);
+    expect(JSON.stringify(ms)).toBe(JSON.stringify(loaded));
+    for (const q of ['shepherd waters', 'cedar', 'letter 450', 'w8999']) expect(ms.search(q).map((/** @type {any} */ r) => r.id)).toEqual(loaded.search(q).map((r) => r.id));
+    expect(msgs.map((m) => m.part)).toEqual(handOver(JSON.parse(json)).msgs.map((m) => m.part));
   });
 });
 
@@ -106,8 +108,8 @@ describe('indexJSONParts', () => {
   });
 });
 
-/* Edge cases (votreader-tests-7 item 5): empty indexes, stored fields without text, legacy v1 JSON,
-   unknown parts, and indexJSONParts defaults / late drops. Small indexes throughout — the 9000-doc
+/* Edge cases (votreader-tests-7 item 5): empty indexes, stored fields without text, another version's
+   JSON, unknown parts, and indexJSONParts defaults / late drops. Small indexes throughout — the 9000-doc
    suites above already prove the part sizes. */
 describe('index-transfer edges', () => {
   const smallDocs = [
@@ -122,79 +124,43 @@ describe('index-transfer edges', () => {
     return ms;
   }
 
-  it('hands over an empty index as the head alone (JSON parts)', () => {
+  it('hands over an empty index as the head alone, read or built', () => {
     const empty = new MiniSearch(OPTIONS);
     const json = JSON.stringify(empty);
-    const msgs = /** @type {any[]} */ ([]);
-    postIndexParts(JSON.parse(json), (m) => msgs.push(m));
-    expect(msgs).toHaveLength(1);
-    const asm = indexAssembler(MiniSearch, msgs[0].head, OPTIONS);
-    expect(JSON.stringify(asm.ms)).toBe(JSON.stringify(MiniSearch.loadJSON(json, OPTIONS)));
+    for (const ix of [JSON.parse(json), liveIndex(empty)]) {
+      const { ms, msgs } = handOver(ix);
+      expect(msgs).toHaveLength(1);
+      expect(JSON.stringify(ms)).toBe(JSON.stringify(MiniSearch.loadJSON(json, OPTIONS)));
+    }
   });
 
-  it('hands over an empty index as the head alone (maps)', () => {
-    const empty = new MiniSearch(OPTIONS);
-    const msgs = /** @type {any[]} */ ([]);
-    postIndexMaps(empty, (m) => msgs.push(structuredClone(m)));
-    expect(msgs).toHaveLength(1);
-    const asm = indexAssembler(MiniSearch, msgs[0].head, OPTIONS);
-    expect(JSON.stringify(asm.ms)).toBe(JSON.stringify(MiniSearch.loadJSON(JSON.stringify(empty), OPTIONS)));
-  });
-
-  it('posts stored fields that carry no text (JSON parts)', () => {
+  it('posts stored fields that carry no text, read or built', () => {
     const js = JSON.parse(JSON.stringify(smallIndex()));
     delete js.storedFields['0'].text;
     js.storedFields['1'].text = 42;
     js.storedFields['2'] = null;
-    const msgs = /** @type {any[]} */ ([]);
-    postIndexParts(js, (m) => msgs.push(m));
-    let asm = /** @type {any} */ (null);
-    for (const m of msgs) {
-      if (m.head) asm = indexAssembler(MiniSearch, m.head, OPTIONS);
-      else asm.add(m.part, m.entries);
-    }
-    expect(JSON.stringify(asm.ms)).toBe(JSON.stringify(MiniSearch.loadJS(js, OPTIONS)));
-  });
-
-  it('posts stored fields that carry no text (maps)', () => {
+    expect(JSON.stringify(handOver(js).ms)).toBe(JSON.stringify(MiniSearch.loadJS(js, OPTIONS)));
     const noText = { fields: ['title', 'text'], storeFields: ['title', 'kind'], idField: 'id' };
     const ms = new MiniSearch(noText);
     ms.addAll(smallDocs);
-    const msgs = /** @type {any[]} */ ([]);
-    postIndexMaps(ms, (m) => msgs.push(structuredClone(m)));
-    let asm = /** @type {any} */ (null);
-    for (const m of msgs) {
-      if (m.head) asm = indexAssembler(MiniSearch, m.head, noText);
-      else asm.add(m.part, m.entries);
-    }
-    expect(JSON.stringify(asm.ms)).toBe(JSON.stringify(MiniSearch.loadJSON(JSON.stringify(ms), noText)));
+    expect(JSON.stringify(handOver(liveIndex(ms), noText).ms)).toBe(JSON.stringify(MiniSearch.loadJSON(JSON.stringify(ms), noText)));
   });
 
-  it('assembles a legacy version-1 index', () => {
+  it('refuses the JSON of another version before it posts anything (the page reads it itself then)', () => {
     const js = JSON.parse(JSON.stringify(smallIndex()));
     js.serializationVersion = 1;
-    js.index = js.index.map(([term, data]) => [term, Object.fromEntries(Object.entries(data).map(([f, freqs]) => [f, { ds: freqs }]))]);
     const msgs = /** @type {any[]} */ ([]);
-    postIndexParts(js, (m) => msgs.push(m));
-    let asm = /** @type {any} */ (null);
-    for (const m of msgs) {
-      if (m.head) asm = indexAssembler(MiniSearch, m.head, OPTIONS);
-      else asm.add(m.part, m.entries);
-    }
-    const loaded = MiniSearch.loadJS(js, OPTIONS);
-    expect(JSON.stringify(asm.ms)).toBe(JSON.stringify(loaded));
-    expect(asm.ms.search('cedar').map((/** @type {any} */ r) => r.id)).toEqual(['c']);
+    expect(() => postIndex(js, (m) => msgs.push(m))).toThrow('index-transfer: version 1');
+    expect(msgs).toEqual([]);
   });
 
-  it('refuses an unknown part in either mode', () => {
-    const jsonMsgs = /** @type {any[]} */ ([]);
-    postIndexParts(JSON.parse(JSON.stringify(smallIndex())), (m) => jsonMsgs.push(m));
-    const jsonAsm = indexAssembler(MiniSearch, jsonMsgs[0].head, OPTIONS);
-    expect(() => jsonAsm.add('bogus', [])).toThrow('index-transfer: unknown part bogus');
-    const mapMsgs = /** @type {any[]} */ ([]);
-    postIndexMaps(smallIndex(), (m) => mapMsgs.push(m));
-    const mapsAsm = indexAssembler(MiniSearch, mapMsgs[0].head, OPTIONS);
-    expect(() => mapsAsm.add('bogus', [])).toThrow('index-transfer: unknown part bogus');
+  it('refuses a part before the head, and one it does not know', () => {
+    const asm = indexAssembler(MiniSearch, OPTIONS);
+    expect(asm.ms).toBeNull();
+    expect(() => asm.take({ part: 'documentIds', entries: [] })).toThrow('index-transfer: a part before the head');
+    postIndex(liveIndex(smallIndex()), asm.take);
+    expect(asm.ms.search('cedar').map((/** @type {any} */ r) => r.id)).toEqual(['c']);
+    expect(() => asm.take({ part: 'bogus', entries: [] })).toThrow('index-transfer: unknown part bogus');
   });
 
   it('writes JSON with the default live, slice and turn', async () => {

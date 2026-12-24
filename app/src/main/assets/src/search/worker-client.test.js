@@ -49,7 +49,7 @@ beforeEach(() => {
   resetSearchWorker();
   resetSemantic();
   // this thread's own start of the model finds no files (as in a test): it fails at once
-  configureSemantic({ load: () => Promise.reject(new Error('no files here')) });
+  configureSemantic({ worker: searchWorker, load: () => Promise.reject(new Error('no files here')) });
 });
 
 afterEach(() => {

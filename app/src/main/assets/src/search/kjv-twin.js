@@ -26,6 +26,10 @@
    Pure but for the load; chrome108-safe.
    ═══════════════════════════════════════════════════════════════════════ */
 import { kjvEncode } from './tokenize.js';
+import { atOnce, inShares } from './shares.js';
+
+/** A step of reading the file is this many verses, less one. */
+const STEP = 255;
 
 /** The file's shape; parseKjvTwin refuses another. */
 export const KJV_TWIN_FORMAT = 1;
@@ -115,16 +119,19 @@ export function encodeKjvTwin(bible, about) {
  * @param {any} j
  * @returns {KjvTwin}
  */
-export function parseKjvTwin(j) {
+export function parseKjvTwin(j) { return atOnce(kjvTwinSteps(j)); }
+/** The same in steps (shares.js). @param {any} j @returns {Generator<void, KjvTwin>} */
+function* kjvTwinSteps(j) {
   if (!j || j.format !== KJV_TWIN_FORMAT || !Array.isArray(j.books) || !Array.isArray(j.chapters) ||
     typeof j.words !== 'string' || typeof j.verses !== 'string') throw new Error('kjv twin: not a twin file');
   const words = j.words.split(' ');
   /** @type {Map<string, number>} */ const keyOf = new Map();
-  j.books.forEach((/** @type {string} */ b, /** @type {number} */ bi) => {
+  for (const [bi, b] of j.books.entries()) {
     (j.chapters[bi] || []).forEach((/** @type {number} */ nv, /** @type {number} */ ci) => {
       for (let v = 1; v <= nv; v++) keyOf.set(b + ':' + (ci + 1) + ':' + v, keyOf.size);
     });
-  });
+    yield;
+  }
   const nV = keyOf.size;
   const s = j.verses;
   const tok = new Uint16Array(s.length);
@@ -142,7 +149,12 @@ export function parseKjvTwin(j) {
     const c = digit(i++);
     if (c === VERSE || c === SENT) {
       sEnd.push(n);
-      if (c === VERSE) { if (++v > nV) throw new Error('kjv twin: more verses than its chapters hold'); vFrom[v] = n; vSent[v] = sEnd.length; }
+      if (c === VERSE) {
+        if (++v > nV) throw new Error('kjv twin: more verses than its chapters hold');
+        vFrom[v] = n;
+        vSent[v] = sEnd.length;
+        if ((v & STEP) === 0) yield;
+      }
       continue;
     }
     let w = c;
@@ -159,6 +171,7 @@ export function parseKjvTwin(j) {
   const pFrom = new Uint32Array(nW + 1);
   for (let x = 0; x < nV; x++) {
     for (let k = vFrom[x]; k < vFrom[x + 1]; k++) { const t = tok[k]; if (last[t] !== x) { last[t] = x; len[x]++; pFrom[t + 1]++; } }
+    if ((x & STEP) === 0) yield;
   }
   for (let t = 0; t < nW; t++) pFrom[t + 1] += pFrom[t];
   const pDoc = new Uint32Array(pFrom[nW]);
@@ -172,9 +185,12 @@ export function parseKjvTwin(j) {
       if (last[t] !== x) { last[t] = x; at[t] = fill[t]++; pDoc[at[t]] = x; }
       if (pTf[at[t]] < 255) pTf[at[t]]++;
     }
+    if ((x & STEP) === 0) yield;
   }
+  const wordId = new Map(words.map((/** @type {string} */ w, /** @type {number} */ i) => [w, i]));
+  yield;
   return {
-    words, wordId: new Map(words.map((w, i) => [w, i])), keyOf,
+    words, wordId, keyOf,
     tok: tok.slice(0, n), vFrom, sEnd: Uint32Array.from(sEnd), vSent, len, pFrom, pDoc, pTf,
   };
 }
@@ -460,7 +476,8 @@ export function loadKjvTwin(again) {
       if (!r.ok || r.redirected) throw new Error('kjv twin: ' + url + ' ' + (r.redirected ? 'redirected' : r.status));
       return r.json();
     })
-    .then((j) => { const t = parseKjvTwin(j); if (LOAD === load) { FROM = url; putInUse(t); } })
+    .then((j) => inShares(kjvTwinSteps(j), () => LOAD === load))
+    .then((t) => { if (t && LOAD === load) { FROM = url; putInUse(t); } })
     .catch(() => { load.failed = true; })
     .finally(() => { load.settled = true; });
   return load;

@@ -41,11 +41,8 @@ describe('build', () => {
     const post = (/** @type {any} */ m) => posts.push(structuredClone(m));
     for (let i = 0, n = 0; i < docs.length; i += 1000, n++) await handleWorkerMessage({ id: 1 + n, op: 'build-add', key: 'k', first: i === 0, docs: docs.slice(i, i + 1000) }, post);
     await handleWorkerMessage({ id: 9, op: 'build-end', key: 'k', save }, post);
-    let asm = /** @type {any} */ (null);
-    for (const m of posts.filter((p) => p.id === 9 && !p.done)) {
-      if (m.head) asm = indexAssembler(MiniSearch, m.head, OPTIONS);
-      else asm.add(m.part, m.entries);
-    }
+    const asm = indexAssembler(MiniSearch, OPTIONS);
+    for (const m of posts.filter((p) => p.id === 9 && !p.done)) asm.take(m);
     return { posts, ms: asm.ms };
   }
 

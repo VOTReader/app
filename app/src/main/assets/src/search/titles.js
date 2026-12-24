@@ -52,6 +52,7 @@ import { kjvEncode } from './tokenize.js';
 import { lemma } from './passage.js';
 import { joinApostropheS } from './ranking.js';
 import { searchData } from './search-data.js';
+import { atOnce } from './shares.js';
 
 /** Admission: the first title scores this much... */
 export const TITLE_ADMIT = 0.75;
@@ -268,7 +269,9 @@ const plain = (/** @type {string} */ s) => s.replace(/\{\{[^}]+\}\}/g, ' ').repl
  * @param {Array<Object>} docs  index-builder buildDocs() output
  * @param {{answers?: Array<Object>}} [opts]  the ANSWERS entries index-builder read (their section headings)
  */
-export function buildTitles(docs, opts) {
+export function buildTitles(docs, opts) { return atOnce(titleSteps(docs, opts)); }
+/** The same in steps (shares.js). @param {Array<Object>} docs @param {{answers?: Array<Object>}} [opts] @returns {Generator<void, any>} */
+export function* titleSteps(docs, opts) {
   const D = searchData();
   const stop = D.STOP_WORDS_TRIMMED || new Set();
   const skip = (/** @type {string} */ w) => stop.has(w) || LEAD.has(w) || FUNCTION_WORDS.has(w);
@@ -312,6 +315,7 @@ export function buildTitles(docs, opts) {
       if (at >= 0) addWithParts(doc, doc.title.slice(at + 3), 'chapter', uk + '#chapter');
     } else addWithParts(doc, doc.title, 'unit', uk);
     if (doc.kind === 'answers') byDocLetter.set(doc.letterId, doc);
+    yield;
   }
   const answers = opts && Array.isArray(opts.answers) ? opts.answers : [];
   for (const en of answers) {
@@ -326,6 +330,7 @@ export function buildTitles(docs, opts) {
       if (at >= 0) from = at + text.length;
       add(doc, text, 'heading', unitKeyOf(doc) + '#h' + i, at);
     });
+    yield;
   }
   // weights: rarity among titles, by lemma
   /** @type {Map<string, number>} */
@@ -357,7 +362,8 @@ export function buildTitles(docs, opts) {
   // the vocabulary: every content word, its lemma, groups and titles
   /** @type {Map<string, {lem: string, groups: number[] | undefined, num: boolean, titles: number[]}>} */
   const vocab = new Map();
-  entries.forEach((e, idx) => {
+  for (const [idx, e] of entries.entries()) {
+    yield;
     e.items = e.content.map((tok, k) => ({ tok, wt: weight(e.lems[k]) }));
     // a number the reader did not type is the series' mark, not a word left out ("calling you out" names "...Out! (Part 1)")
     const plainItems = e.items.filter((/** @type {any} */ x) => !isNum(x.tok));
@@ -368,7 +374,7 @@ export function buildTitles(docs, opts) {
       if (!v) { v = { lem: lem(tok), groups: groups.get(lem(tok)), num: isNum(tok), titles: [] }; vocab.set(tok, v); }
       if (v.titles[v.titles.length - 1] !== idx) v.titles.push(idx);
     }
-  });
+  }
   /** @type {Map<string, number[]>} */
   const byNorm = new Map();
   /** @type {Map<string, number[]>} */
@@ -377,12 +383,13 @@ export function buildTitles(docs, opts) {
   const byGram = new Map();
   /** @type {Map<number, number[]>} the titles of each length, their lead word off (swapTitles) */
   const byWords = new Map();
-  entries.forEach((e, idx) => {
+  for (const [idx, e] of entries.entries()) {
+    yield;
     for (const [m, k] of [[byNorm, e.norm], [byNorm3, e.norm3]]) { const a = m.get(k); if (a) a.push(idx); else m.set(k, [idx]); }
     for (const g of e.grams) { const a = byGram.get(g); if (a) a.push(idx); else byGram.set(g, [idx]); }
     const a = byWords.get(e.w3.length);
     if (a) a.push(idx); else byWords.set(e.w3.length, [idx]);
-  });
+  }
   const index = { entries, vocab, groups, members, weight, maxWeight: Math.log(1 + N), skip, byNorm, byNorm3, byGram, byWords };
   current = index;
   return index;
