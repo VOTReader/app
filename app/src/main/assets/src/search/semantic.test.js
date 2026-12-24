@@ -41,7 +41,7 @@ describe('docUnitKey: how the pack names a document', () => {
 });
 
 /** A three-unit pack in 4 dimensions and a stand-in runtime whose "model" says what the test tells it to. */
-function tinyPack(/** @type {{badUnits?: boolean, failLoads?: number, failGlue?: number, noSession?: boolean, loads?: {manifest: number}}} */ o = {}) {
+function tinyPack(/** @type {{badUnits?: boolean, failLoads?: number, failGlue?: number, noSession?: boolean, cutUnits?: boolean, loads?: {manifest: number}}} */ o = {}) {
   const dim = 4;
   const vecs = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0.6, 0.8, 0]];
   const q = new Int8Array(vecs.flatMap((v) => v.map((x) => Math.round(x * 127))));
@@ -69,7 +69,7 @@ function tinyPack(/** @type {{badUnits?: boolean, failLoads?: number, failGlue?:
       if (o.failLoads && p.endsWith('manifest.json')) { o.failLoads--; throw new Error('semantic: ' + p + ' 503'); }
       if (o.failGlue && p.endsWith('threaded.mjs')) { o.failGlue--; throw new Error('semantic: ' + p + ' 503'); }
       if (!files[p]) throw new Error('missing ' + p);
-      return buf(files[p]);
+      return buf(o.cutUnits && p.endsWith('u.bin') ? files[p].subarray(0, 9) : files[p]);
     },
     importModule: async () => ort,
   });
@@ -113,6 +113,15 @@ describe('semanticDocs over a pack', () => {
     expect(await startSemantic()).toBe(false);
     expect(semanticStatus()).toMatchObject({ status: 'failed' });
     expect(await semanticDocs('q', (k) => k)).toBeNull();
+  });
+  it('drops a file cut off in the download, so the next start fetches it again', async () => {
+    const dropped = /** @type {string[]} */ ([]);
+    vi.stubGlobal('caches', { open: async () => ({ delete: async (/** @type {string} */ u) => { dropped.push(u); return true; }, keys: async () => [] }) });
+    try {
+      tinyPack({ cutUnits: true });
+      expect(await startSemantic()).toBe(false);
+      expect(dropped).toEqual(['mem:semantic/u.bin']);
+    } finally { vi.unstubAllGlobals(); }
   });
   it('starts once', async () => {
     tinyPack();

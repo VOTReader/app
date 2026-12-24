@@ -178,13 +178,6 @@ export function startSemantic() {
       vocab = new Map();
       words.forEach((w, i) => { if (w) vocab.set(w, i); });
       const [unitsBuf, modelBuf] = await Promise.all([io.load(SEM_DIR + man.units), io.load(SEM_DIR + man.model)]);
-      const n = man.count;
-      const d = man.dim;
-      if (unitsBuf.byteLength !== n * d + n * 12) throw new Error('semantic: ' + man.units + ' size');
-      V = new Int8Array(unitsBuf, 0, n * d);
-      SCALE = new Float32Array(unitsBuf.slice(n * d, n * d + n * 4));
-      KEY = new Uint32Array(unitsBuf.slice(n * d + n * 4, n * d + n * 8));
-      START = new Int32Array(unitsBuf.slice(n * d + n * 8, n * d + n * 12));
       // stored bytes that are not the files the manifest names (a proxy, a cut-off download) are
       // dropped, so the next start fetches them again instead of failing on them for good
       const [unitsOk, modelOk] = await Promise.all([sha256(unitsBuf, man.unitsSha256), sha256(modelBuf, man.modelSha256)]);
@@ -192,6 +185,13 @@ export function startSemantic() {
         await forget([!unitsOk && man.units, !modelOk && man.model]);
         throw new Error('semantic: stored files do not match the manifest');
       }
+      const n = man.count;
+      const d = man.dim;
+      if (unitsBuf.byteLength !== n * d + n * 12) throw new Error('semantic: ' + man.units + ' size');
+      V = new Int8Array(unitsBuf, 0, n * d);
+      SCALE = new Float32Array(unitsBuf.slice(n * d, n * d + n * 4));
+      KEY = new Uint32Array(unitsBuf.slice(n * d + n * 4, n * d + n * 8));
+      START = new Int32Array(unitsBuf.slice(n * d + n * 8, n * d + n * 12));
       const ortDir = SEM_DIR + man.ort;
       ort = await io.importModule(ortDir + 'ort.wasm.min.mjs');
       ort.env.wasm.numThreads = 1;
