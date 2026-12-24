@@ -1834,7 +1834,7 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
     const credit = legend.querySelector('.sw-legend-sub');
     expect(credit, 'the credit, in the legend').toBeTruthy();
     // WA6 (w-mine0): with no links of the reader's yet the line says so before the credit
-    expect(credit.textContent).toBe('No links of yours yet · Cross-reference data © OpenBible.info (CC-BY)');
+    expect(credit.textContent).toBe('No links of yours yet\u00a0· Cross-reference data © OpenBible.info (CC-BY)');
     expect(legend.lastElementChild, 'the credit is the legend\'s last item').toBe(credit);
     expect(legend.querySelector('.sw-legend-line .sw-credit'), 'said once').toBeNull();
     expect(credit.closest('[aria-hidden="true"]'), 'the credit is read, not hidden').toBeNull();

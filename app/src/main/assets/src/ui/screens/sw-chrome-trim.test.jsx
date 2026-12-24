@@ -384,7 +384,7 @@ describe('the Scripture Web chrome, round 3 — the credit goes, the hide button
     const credit = legend && legend.querySelector('.sw-legend-sub');
     expect(credit, 'the credit, in the legend').toBeTruthy();
     expect(legend.lastElementChild, 'the credit is the legend\'s last item').toBe(credit);
-    expect(credit.textContent.split(' \u00b7 ').pop()).toBe('Cross-reference data \u00a9 OpenBible.info (CC-BY)');
+    expect(credit.textContent.split('\u00a0\u00b7 ').pop()).toBe('Cross-reference data \u00a9 OpenBible.info (CC-BY)');
     expect(legend.querySelector('.sw-legend-line .sw-credit'), 'once, not on the key\'s line too').toBeNull();
     expect(credit.closest('[aria-hidden="true"]'), 'the credit is read, not hidden').toBeNull();
 
@@ -464,7 +464,7 @@ describe('the Scripture Web chrome, round 3 — the credit goes, the hide button
     expect(container.querySelector('.sw-title p, .sw-title-count'), 'no count in the header').toBeNull();
     const sub = container.querySelector('.sw-legend .sw-legend-sub');
     expect(sub).toBeTruthy();
-    const count = sub.textContent.split(' · ')[0];
+    const count = sub.textContent.split('\u00a0· ')[0];
     expect(count).toMatch(/^\d[\d,]* connections$/);
     expect(count).not.toMatch(/ of /);
   });

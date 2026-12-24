@@ -164,7 +164,7 @@ describe('LibraryScreen — History', () => {
     const list = [...document.querySelectorAll('.lib-recent .ui-row')];
     expect(list).toHaveLength(RECENT_ROWS);
     expect(list[0].querySelector('.ui-row-title').textContent).toBe('Wisdom Has Spoken');
-    expect(list[0].querySelector('.ui-row-meta').textContent).toBe('Volume Two\u00a0· Letter 14\u00a0· today');
+    expect(list[0].querySelector('.ui-row-meta').textContent).toBe('Volume Two\u00a0· Letter\u00a014\u00a0· today');
     expect(list[1].textContent).toContain('The Bible\u00a0· today');
     expect(list[2].textContent).toContain('John 3');
     fireEvent.click(list[1]);

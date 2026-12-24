@@ -94,7 +94,7 @@ describe('JournalViewerScreen — decongested nav + ⋯ entry menu', () => {
     setupGlobals();
     const titled = render(<JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} />).container;
     expect(titled.querySelector('h1').textContent).toBe('Morning Reflection');
-    expect(titled.querySelector('.jrn-viewer-date').textContent).toBe('July 12, 2026 · 3:04 PM · Pinned');
+    expect(titled.querySelector('.jrn-viewer-date').textContent).toBe('July 12, 2026\u00a0· 3:04 PM\u00a0· Pinned');
   });
 
   it('⋯ opens Edit/Pin/Delete — the pen FAB is gone (Edit now lives in the menu); Open stays hidden', () => {

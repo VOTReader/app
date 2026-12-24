@@ -26,6 +26,7 @@ import { SongVotes } from '../../utils/song-votes.js';
 import { queueMenuItems } from './queue-menu.js';
 import { ActionSheet } from './SelectField.jsx';
 import { UiIcon } from './UiIcon.jsx';
+import { whole } from './UiParts.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 
 /**
@@ -198,7 +199,7 @@ export function SongListRow({ song, title, mark = false, line = '', versions = 0
           {meta || kept || only ? (
             <span className="ui-row-meta">
               {kept ? <span className="songs-row-kept" title={deviceCopy('On this phone')}><KeepIcon /><span className="sr-only">{deviceCopy('On this phone')}</span></span> : null}
-              {only ? <span className="songs-row-only">The Word only</span> : null}{only && meta ? ' · ' : ''}{meta}
+              {only ? <span className="songs-row-only">The Word only</span> : null}{only && meta ? '\u00a0· ' : ''}{whole(meta)}
             </span>
           ) : null}
         </span>
@@ -306,7 +307,7 @@ export function ChoiceSheet({ title, sub, options, value, onChange, onClose }) {
       <div id={sheetId} className="select-sheet song-choice-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={sheetId + '-t'} onClick={(event) => event.stopPropagation()}>
         <SheetHandle onClose={onClose} />
         <div className="select-sheet-title" id={sheetId + '-t'}>{title}</div>
-        {sub ? <div className="ui-sheet-sub ws2-sheet-sub">{sub}</div> : null}
+        {sub ? <div className="ui-sheet-sub ws2-sheet-sub">{whole(sub)}</div> : null}
         <div className="select-sheet-options" role="radiogroup" aria-labelledby={sheetId + '-t'}>
           {options.map((opt) => (
             <button key={opt.id} type="button" role="radio" className={'select-sheet-option' + (opt.id === value ? ' selected' : '')} aria-checked={opt.id === value} onClick={() => { onChange(opt.id); onClose(); }}>

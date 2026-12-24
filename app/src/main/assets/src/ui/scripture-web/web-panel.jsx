@@ -569,7 +569,7 @@ export function WebPanel(props) {
             <span className="sw-inview-mark"><BookIcon /></span>
             <span className="sw-inview-words">
               <span className="sw-row-ref">{name}</span>
-              <span className="sw-row-text">{connectionMeta(chapter)}</span>
+              <span className="sw-row-text">{connectionMeta(chapter).split(' · ').join('\u00a0· ')}</span>
             </span>
             <Chevron open={false} />
           </button> : null}

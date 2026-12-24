@@ -160,7 +160,7 @@ describe('AudioSongsScreen -- the hub', () => {
     fireEvent.change(input, { target: { value: 'love awaits' } });
     expect(screen.getByText('1 song').getAttribute('aria-live')).toBe('polite');    // the count is announced (n3-11)
     const row = rowOf('Come, Love Awaits You');
-    expect(row.querySelector('.ui-row-meta').textContent).toBe('The Word only · 2\u00a0versions');   // a list of all kinds marks the Word
+    expect(row.querySelector('.ui-row-meta').textContent).toBe('The Word only\u00a0· 2\u00a0versions');   // a list of all kinds marks the Word
     fireEvent.click(within(row).getByRole('button', { name: /Play Come, Love Awaits You/ }));
     expect(player.playSongs).toHaveBeenCalledWith(expect.objectContaining({ ids: ['aaaaaaaaaaa1'], startId: 'aaaaaaaaaaa1' }));
 

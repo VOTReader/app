@@ -42,7 +42,7 @@
   R('.jrn-card-menu-btn:active { background: var(--surface-2); }');
   R('.jrn-card-attachments { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }');
   R('.jrn-attach { font-family: var(--font-ui); font-size: var(--ts-label); color: var(--text-2); }');
-  R('.jrn-attach + .jrn-attach::before { content: "\\B7"; margin-inline-end: 6px; }');
+  R('.jrn-attach:not(:last-child)::after { content: "\\A0\\B7"; }');
   R('.jrn-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }');
   R('.jrn-tag { color: var(--accent); font-style: italic; font-family: var(--font-serif); font-size: var(--ts-value); }');
   R('.jrn-empty { padding: 60px 30px; text-align: center; }');
@@ -317,6 +317,7 @@
   R('.jrn-editor-title { background: none; outline: none; }');
   R('.jrn-editor-title::placeholder { color: var(--text-3); font-style: italic; }');
   R('.jrn-viewer-date, .jrn-editor-date { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin-top: var(--sp-1); }');
+  R('.jrn-viewer-date .jrn-card-time { white-space: nowrap; }');
   R('.jrn-saved-ind { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); padding: 0 var(--sp-1); margin-left: auto; }');
   // Sweep item 8: the block being written keeps the plain page (no grey box behind a paragraph); the caret marks it.
   // The bottom bar: Insert (gold) + Photo, Voice, Excerpt, above the system bar and any player.

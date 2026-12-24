@@ -796,9 +796,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
             .filter((/** @type {any} */ el) => !(el && el.key === 'credit'))}</div>
           {/* WA5: the count its own span, so a card open can let it go and keep the credit (app.css WA5 web) */}
           <div className="sw-legend-sub">{mode !== 'personal' && stats ? (
-            <span className="sw-legend-count">{(web.on ? web.shown.toLocaleString() + ' shown' : stats.shown.toLocaleString() + ' connections') + ' · '}</span>
+            <span className="sw-legend-count">{(web.on ? web.shown.toLocaleString() + ' shown' : stats.shown.toLocaleString() + ' connections') + '\u00a0· '}</span>
           ) : null}{mode === 'personal' && graph && personalCount === 0 ? (
-            <span className="sw-legend-count">No links of yours yet · </span>
+            <span className="sw-legend-count">No links of yours yet&nbsp;· </span>
           ) : null}<span className="sw-credit">{creditLine((graph && graph.attribution) || '', sideOpen)}</span></div>
         </div>
         <div className="sw-wbot-end">

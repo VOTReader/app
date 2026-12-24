@@ -2,7 +2,7 @@
    SelectField — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { ListRow, UiButton } from './UiParts.jsx';
+import { ListRow, UiButton, whole } from './UiParts.jsx';
 import { useSettingsFind } from './settings-find.jsx';
 import { SetRowText } from './SettingsRow.jsx';
 import { UiIcon } from './UiIcon.jsx';
@@ -97,7 +97,7 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
         <SheetHandle onClose={onClose} />
         <div className="select-sheet-title" id={titleId}>{title}</div>
         {/* WS2 settings (st-quality, st-font): a plain line under the title, and one preview above the options. */}
-        {sub ? <div className="ui-sheet-sub ws2-sheet-sub">{sub}</div> : null}
+        {sub ? <div className="ui-sheet-sub ws2-sheet-sub">{whole(sub)}</div> : null}
         {top}
         <div className="select-sheet-options" role="radiogroup" aria-labelledby={titleId} onKeyDown={moveFocus}>
           {options.map((opt, i) => {
@@ -196,13 +196,13 @@ export function ActionSheet({ id, open, onClose, title, sub, lead = null, action
             {lead}
             <div className="ui-sheet-head-text">
               <h2 className="ui-sheet-title" id={titleId} {...ask}>{title}</h2>
-              {sub ? <div className="ui-sheet-sub" id={subId}>{sub}</div> : null}
+              {sub ? <div className="ui-sheet-sub" id={subId}>{whole(sub)}</div> : null}
             </div>
           </div>
         ) : (
           <div className="ui-sheet-head">
             <h2 className="ui-sheet-title" id={titleId} {...ask}>{title}</h2>
-            {sub ? <div className="ui-sheet-sub" id={subId}>{sub}</div> : null}
+            {sub ? <div className="ui-sheet-sub" id={subId}>{whole(sub)}</div> : null}
           </div>
         )}
         {children != null ? <div className="ui-sheet-body" id={bodyId} onKeyDown={enterConfirms}>{children}</div> : null}

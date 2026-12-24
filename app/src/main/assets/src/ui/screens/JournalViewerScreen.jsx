@@ -908,11 +908,11 @@ export function JournalViewerScreen(props) {
         <div className="jrn-viewer-meta">
           <h1 className="jrn-viewer-title">{ownTitle || JournalHelpers.longDate(entry.created)}</h1>
           <div className="jrn-viewer-date">
-            {ownTitle ? JournalHelpers.longDate(entry.created) + ' · ' : ''}
+            {ownTitle ? JournalHelpers.longDate(entry.created) + '\u00a0· ' : ''}
             <span className="jrn-card-time">{JournalHelpers.shortTime(entry.created)}</span>
             {/* An evening's writing is one writing; a page taken up again on a later day says which. */}
-            {entry.updated > entry.created && JournalHelpers.longDate(entry.updated) !== JournalHelpers.longDate(entry.created) ? ' · Edited ' + JournalHelpers.shortDate(entry.updated) : null}
-            {entry.pinned && ' · Pinned'}
+            {entry.updated > entry.created && JournalHelpers.longDate(entry.updated) !== JournalHelpers.longDate(entry.created) ? '\u00a0· Edited ' + JournalHelpers.shortDate(entry.updated) : null}
+            {entry.pinned && '\u00a0· Pinned'}
           </div>
         </div>
         <div className="jrn-viewer-blocks">

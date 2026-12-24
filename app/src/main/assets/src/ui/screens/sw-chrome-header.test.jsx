@@ -114,7 +114,7 @@ describe('the header and the controls (spec 4.1)', () => {
     expect(names.map((b) => b.textContent)).toEqual(['Scripture Web', 'My Web']);
     expect(names.map((b) => b.getAttribute('aria-checked'))).toEqual(['true', 'false']);
     expect(container.querySelector('.sw-title p'), 'no count in the header').toBeNull();
-    expect(container.querySelector('.sw-legend .sw-legend-sub').textContent.split(' · ')[0]).toMatch(/^\d[\d,]* connections$/);
+    expect(container.querySelector('.sw-legend .sw-legend-sub').textContent.split('\u00a0· ')[0]).toMatch(/^\d[\d,]* connections$/);
   });
 
   // Corbin, 2026-10-23: the Famous / Essential menu folds into the Filters sheet's Strength row

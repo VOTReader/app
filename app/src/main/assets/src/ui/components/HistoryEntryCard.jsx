@@ -9,7 +9,7 @@ export const studyBibleOf = (entry) => (entry.type === 'chapter' && entry.bookId
    in rather than derived here: the corpus lookup it needs belongs to the
    screen, which can resolve one book per render instead of one per row. */
 import { timeAgo } from '../../utils/dates.js';
-import { ListRow } from './UiParts.jsx';
+import { ListRow, whole } from './UiParts.jsx';
 import { itemNumber } from '../../utils/item-noun.js';
 import { placeName } from '../../utils/reading-order.js';
 import { chapterName } from '../../utils/chapter-name.js';
@@ -88,7 +88,7 @@ export function HistoryEntryCard({ entry, onSelect, chip = null, onRemove = null
   const numLabel = title ? words.num : null;
   const parts = [
     cardLabel ? <span key="l" className="history-entry-label">{cardLabel}</span> : null,
-    numLabel ? <span key="n" className="history-entry-num">{numLabel}</span> : null,
+    numLabel ? <span key="n" className="history-entry-num">{whole(numLabel)}</span> : null,
     chip ? <React.Fragment key="c">{chip}</React.Fragment> : null,
   ].filter(Boolean);
   const meta = parts.length ? parts.flatMap((p, i) => (i ? ['\u00a0\xB7 ', p] : [p])) : null;

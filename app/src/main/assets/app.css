@@ -4204,6 +4204,7 @@
       .ui-row-text.has-num { display: block; }
       .ui-row-text.has-num > :not(.ui-row-num) { display: block; overflow: visible; }
       .ui-row-text.has-num > .ui-row-num { float: left; margin-right: 0.5em; }
+      .ui-row-text.has-num .one-heading { display: inline; }   /* a block of two lines went under the number */
       .vot-large-text .ui-row > .ui-row-text.has-num + .ui-row-value { margin-left: 0; }
     }
     @container vot-rows (max-width: 10.5rem) {

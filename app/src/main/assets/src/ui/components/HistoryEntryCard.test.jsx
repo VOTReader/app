@@ -59,7 +59,7 @@ describe('HistoryEntryCard — letter rows', () => {
     globalThis.COL_BY_INDEX_SC.set('vot-one-index', { label: 'Volume One', readKey: 'volume-one', volKey: 'one' });
     show({ ...LETTER, letterId: 'chosen-by-god', letterTitle: 'A Former Name', letterNum: 9, volumeScreen: 'vot-one-index' });
     expect(title()).toBe('Chosen by God');
-    expect(document.querySelector('.history-entry-num').textContent).toBe('Letter 1');
+    expect(document.querySelector('.history-entry-num').textContent).toBe('Letter\u00a01');
   });
 
   it('shows NO collection line when the row cannot be resolved (was "Volume Two")', () => {
@@ -132,7 +132,7 @@ describe('HistoryEntryCard — chapter and study rows', () => {
     expect(title()).toBe('The Characteristics of YahuShua The Messiah');
     expect(num()).toBe('Section Five');
     row('more-than-a-man', 13, 'YAHUSHUA More Than a Man', 'x');
-    expect(num()).toBe('Chapter 13');
+    expect(num()).toBe('Chapter\u00a013');
     row('odds-chart', 1, 'Odds Chart: YahuShua Fulfills Over 200 Messianic Prophecies', 'Odds Chart: YahuShua Fulfills Over 200 Messianic Prophecies');
     expect(num()).toBeNull();
   });
@@ -151,7 +151,7 @@ describe('HistoryEntryCard — each collection names its own pieces', () => {
 
   it('a Words To Live By row says Entry N', () => {
     show({ ...LETTER, letterNum: 31, volumeScreen: 'wtlb-two-index' });
-    expect(document.querySelector('.history-entry-num').textContent).toBe('Entry 31');
+    expect(document.querySelector('.history-entry-num').textContent).toBe('Entry\u00a031');
     cleanup();
     show({ ...LETTER, letterTitle: null, letterNum: 31, volumeScreen: 'wtlb-two-index' });
     expect(title()).toBe('Entry 31');
@@ -166,7 +166,7 @@ describe('HistoryEntryCard — each collection names its own pieces', () => {
 
   it('the Holy Days keep Letter N', () => {
     show({ ...LETTER, letterNum: 2, volumeScreen: 'holy-days-index' });
-    expect(document.querySelector('.history-entry-num').textContent).toBe('Letter 2');
+    expect(document.querySelector('.history-entry-num').textContent).toBe('Letter\u00a02');
   });
 });
 
@@ -187,7 +187,7 @@ describe('HistoryEntryCard — row mechanics', () => {
 describe('HistoryEntryCard — the number is named (n130)', () => {
   it('a titled row names its number beside the collection; an untitled one does not repeat it', () => {
     show({ ...LETTER, volumeScreen: 'vot-five-index' });
-    expect(document.querySelector('.history-entry-num').textContent).toBe('Letter 4');
+    expect(document.querySelector('.history-entry-num').textContent).toBe('Letter\u00a04');
     expect(document.querySelector('.chapter-card-num')).toBeNull();
     cleanup();
     show({ ...LETTER, letterTitle: null, volumeScreen: 'vot-five-index' });

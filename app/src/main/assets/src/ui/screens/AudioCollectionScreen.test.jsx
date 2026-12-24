@@ -230,7 +230,7 @@ describe('AudioCollectionScreen -- a VOT collection', () => {
       expect(volume(['V', 'V', 'V', 'T'])).toBe('4 recordings · Mostly text-to-speech');
       expect(metas()).toEqual(['Read by Timothy']);
       openMenu('Letter 1');
-      expect(document.querySelector('.ui-sheet-sub').textContent).toBe('Volume One · Letter 1 · Text-to-speech');
+      expect(document.querySelector('.ui-sheet-sub').textContent).toBe('Volume One\u00a0· Letter\u00a01\u00a0· Text-to-speech');
     });
     it('reads the whole volume: no "mostly"; an even mix names each row', () => {
       expect(volume(['V', 'V', 'V'])).toBe('3 recordings · Text-to-speech');
@@ -245,7 +245,7 @@ describe('AudioCollectionScreen -- a VOT collection', () => {
     renderScreen('one');
     openMenu('Letter C');
     expect(screen.getByRole('dialog', { name: 'Letter C' })).toBeTruthy();
-    expect(document.querySelector('.ui-sheet-sub').textContent).toBe('Volume One · Letter 3 · Read by Timothy');
+    expect(document.querySelector('.ui-sheet-sub').textContent).toBe('Volume One\u00a0· Letter\u00a03\u00a0· Read by Timothy');
     expect(document.querySelector('.listen-rec .ui-row-star'), 'PRECONDITION: the row has its star').toBeTruthy();
     expect(sheetRows()).toEqual(['Open the letter', 'Play next', 'Add to Up next', 'Play in another voice: Text-to-speech']);
     pick('Play in another voice');

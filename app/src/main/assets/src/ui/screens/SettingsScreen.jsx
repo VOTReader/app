@@ -1352,7 +1352,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <SelectField
               title="Bible translation"
               label="Bible translation"
-              desc="The words of the Bible, wherever you read it"
               about={<TranslationInfoDesc />}
               aboutTitle="The Restored Name editions"
               aboutSub="NKJV-R · KJV-R"
@@ -1859,7 +1858,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               desc={'It goes with your feedback and into your next backup.'
                 + (diagnosticLog.length ? ' Last entry ' + _daysAgo(diagnosticLog[diagnosticLog.length - 1].t) + '.' : '')}
               value={diagnosticLog.length ? (diagnosticLog.length === 1 ? '1 entry' : diagnosticLog.length + ' entries') : 'Empty'} />
-            <DataRow label="Running on" desc="Where you are using the app" value={_platformLabel(StorageHealth.getPlatform())} find="platform browser android" />
+            <DataRow label="Running on" value={_platformLabel(StorageHealth.getPlatform())} find="platform browser android" />
           </SettingsSection>
           <SettingsSection label="Start over">
             <DataRow label="Delete all my data" className="ws3-danger" find="clear wipe erase reset delete everything personal start over again factory fresh"
