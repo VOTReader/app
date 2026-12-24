@@ -53,7 +53,7 @@ const TEXT_FIELD = { INPUT: 1, TEXTAREA: 1, SELECT: 1 };
  * @returns {{ onKeyDown: (e: any) => void, goBack: () => void }}  goBack: the page's own Back arrow
  */
 export function useWebKeys({
-  graph, guideOpen, emptyShown, listOpen, choices, detail, tip, closeGuide, dismissEmpty, closeCards,
+  graph, guideOpen, emptyShown, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards,
   camRef, camVRef, lastRailRef, viewRef, modeRef, personalRef, zoomCapFor, yFrameFor,
   resetView, onBack, dropHover, setAnnounce, schedule, cancelFly, goTo, filtersOpen, closeFilters,
   trailBack,
@@ -75,12 +75,12 @@ export function useWebKeys({
     if (guideOpen) { closeGuide(); return true; }
     if (emptyShown) { dismissEmpty(); return true; }
     if (how === 'back' && typeof trailBack === 'function' && trailBack()) return true;
-    if (listOpen || choices || detail || tip) { closeCards(); return true; }
+    if (listOpen || detail || tip) { closeCards(); return true; }
     return false;
-  }, [goToOpen, goTo, filtersOpen, closeFilters, guideOpen, emptyShown, listOpen, choices, detail, tip, closeGuide, dismissEmpty, closeCards, trailBack]);
+  }, [goToOpen, goTo, filtersOpen, closeFilters, guideOpen, emptyShown, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards, trailBack]);
   // Android Back and the app's Escape dispatcher close the top overlay first
   // instead of leaving the web (the hover chip alone is not worth a Back).
-  const over = !!(goToOpen || filtersOpen || guideOpen || emptyShown || listOpen || choices || detail);
+  const over = !!(goToOpen || filtersOpen || guideOpen || emptyShown || listOpen || detail);
   useModalRegistry({ id: 'scripture-web-overlay', dismiss: closeTopOverlay, active: over });
   // The arrow at the top left is that same Back: it threw a reader out of the web from the middle of
   // a path, while the phone's own Back went one verse back.

@@ -21,7 +21,7 @@
 import { refOfVerse, arcsTouching, chapterRange } from './pick.js';
 import { clampCamera, fitPPV, verseToX } from './geometry.js';
 import { citationsForVerse, letterCiteSites, endpointFor } from './vot-citations.js';
-import { verseEndpoint, rangeLabel } from './describe.js';
+import { verseEndpoint, rangeLabel, endpointLabel } from './describe.js';
 import { psalmName } from '../chapter-name.js';
 
 /**
@@ -153,6 +153,33 @@ export function connectionModel(g, info, { translation, corpus }) {
     cited: citedRows(g, [lo, hi], corpus),
   };
 }
+
+/**
+ * My Web's thread. One of Timothy's notes: the verse whole, then where the Volumes cite it, the
+ * letter this thread goes to first. A link the reader made: its two ends, a Bible one with its words
+ * now, one in the Volumes with the words kept with it; an end's own endpoint opens it, so the whole
+ * passage they chose is marked.
+ * @param {any} g @param {any} d  describe.js's underlay or link
+ * @param {{ translation?: string, corpus?: any }} opts
+ */
+export function myThreadModel(g, d, { translation, corpus }) {
+  if (d.kind === 'underlay') {
+    const cited = citedRows(g, [d.verse], corpus), own = (/** @type {any} */ c) => c.letterKey === d.cite.letterKey;
+    return { ends: [verseBlock(g, d.verse, translation)], cited: cited.filter(own).concat(cited.filter((c) => !own(c))) };
+  }
+  return { cited: [], ends: [d.source, d.target].map((ep, i) => {
+    const verse = d.verses[i], kept = ep.preview || ep.text || '';
+    const verseEnd = ep.verseEnd > ep.verse ? verse + ep.verseEnd - ep.verse : verse;
+    return { verse, verseEnd, ref: { label: endpointLabel(ep) }, endpoint: ep, from: verse < 0 ? ep.collection || '' : '',
+      text: ep.type === 'bible' && verse >= 0 ? passageText(g, verse, verseEnd, translation) || kept : kept };
+  }) };
+}
+
+/** The verses of a stretch of the Bible shelf, as citedRows reads them. @param {{ lo: number, hi: number }} s */
+const versesOf = (s) => Array.from({ length: s.hi - s.lo + 1 }, (_, i) => s.lo + i);
+
+/** A chapter on My Web: every place in the Volumes that cites it. @param {any} g @param {any} shelf @param {any} corpus */
+export const chapterCited = (g, shelf, corpus) => citedRows(g, versesOf(shelf), corpus);
 
 /**
  * Verse mode: the verse in full, its citations, and every verse its threads go to. The ids are its

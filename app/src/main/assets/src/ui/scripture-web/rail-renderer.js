@@ -30,6 +30,7 @@
 import { MY_WEB_SOURCES, CONTEXT_BINS, myWebLinkColor, MY_WEB_LINK_KINDS } from '../../utils/scripture-web/palette.js';
 import { placeRailLabelsSliding, placeRailLabelsRow } from '../../utils/scripture-web/rail-labels.js';
 import { railUnit, railSpan } from '../../utils/scripture-web/personal-graph.js';
+import { letterKeys, linkOnShelf, onShelf, shelfNotes } from '../../utils/scripture-web/shelves.js';
 import { css as inkCss, MYWEB_TAP_CONTEXT, FLYOVER_LEG_WIDTH, INK } from '../../utils/scripture-web/sw-ink.js';
 // the interface's face, as the canon's labels (label-engine.js)
 import { WEB_FONT_FAMILY } from '../../utils/scripture-web/label-engine.js';
@@ -161,14 +162,14 @@ function nameFrame(opts) {
   return { size: 13, rows: NAME_ROWS_PC, overline: true, low: false };
 }
 
-/** A band as the names' placement sees it: its forms longest first, its nav badge, the family it steps
+/** A band as the names' placement sees it: its forms longest first, the family it steps
  * with, and the one name that family may take over all its bands (personal-build.js LESS), upper-cased.
  * @typedef {{x0:number, x1:number, labelX:number, room:number}} BandSpan
- * @typedef {{span:BandSpan, forms:string[], badge:string, group:string, join:string, family:boolean, at:number, joined?:boolean}} RailBand */
+ * @typedef {{span:BandSpan, forms:string[], group:string, join:string, family:boolean, at:number, joined?:boolean}} RailBand */
 function railBand(seg, span, at) {
   const up = (t) => (t ? String(t).toUpperCase() : '');
   return /** @type {RailBand} */ ({
-    span, at, forms: [seg.short || seg.label, ...(seg.less || [])].map(up).filter(Boolean), badge: up(seg.badge),
+    span, at, forms: [seg.short || seg.label, ...(seg.less || [])].map(up).filter(Boolean),
     group: seg.group || seg.volKey, join: up(seg.join), family: !!seg.group && seg.group !== seg.volKey,
   });
 }
@@ -194,10 +195,10 @@ function railBand(seg, span, at) {
  * One row first (w4 readdown item 3: on a PC HOLY DAYS stood raised on a
  * second row over TIMOTHY and MTAM, where r2-05 names the rail on one row):
  * the rail takes the fewest rows, up to the frame's, on which every whole
- * band is named, abbreviating only as far as that row count needs. Words
- * before badges (12-22: one row of V1, W2, LT, HD on a phone said nothing to a
- * new reader): the nav badges (LR, TB, HD) come only where no number of rows
- * holds the words, a frame narrower than a phone on its side.
+ * band is named, abbreviating only as far as that row count needs. Where no
+ * number of rows holds them all (a panel beside the web), a name with no room
+ * is left out, as on the Bible's shelf: the nav badges that stood in (LR, TB,
+ * HD) said nothing to a reader, and a tap or a zoom names the place.
  * @param {CanvasRenderingContext2D} ctx  its font and tracking set
  * @param {RailBand[]} bands
  * @param {{width:number, pad:number, inset:number, rows:number}} o
@@ -207,10 +208,10 @@ function placeRailNames(ctx, bands, o) {
   const most = Math.max(1, o.rows | 0);
   let got = { out: /** @type {Array<{label:string, x:number, row:number}>} */ ([]), named: false };
   for (let rows = 1; rows <= most; rows++) {
-    got = placeRailNamesOn(ctx, bands, Object.assign({}, o, { rows, badges: false }));
-    if (got.named) return got.out;
+    got = placeRailNamesOn(ctx, bands, Object.assign({}, o, { rows }));
+    if (got.named) break;
   }
-  return bands.some((b) => b.badge) ? placeRailNamesOn(ctx, bands, Object.assign({}, o, { rows: most, badges: true })).out : got.out;
+  return got.out;
 }
 
 /** A family's bands as the one its joined name stands over: all of them the view holds. */
@@ -225,7 +226,7 @@ function joinedBand(family) {
  * whole band is named.
  * @param {CanvasRenderingContext2D} ctx
  * @param {RailBand[]} bands
- * @param {{width:number, pad:number, inset:number, rows:number, badges:boolean}} o  badges: a collection on its own may go to its nav badge
+ * @param {{width:number, pad:number, inset:number, rows:number}} o
  * @returns {{out: Array<{label:string, x:number, row:number}>, named: boolean}}
  */
 function placeRailNamesOn(ctx, bands, o) {
@@ -236,22 +237,20 @@ function placeRailNamesOn(ctx, bands, o) {
     if (w == null) { w = ctx.measureText(t).width; widths.set(t, w); }
     return w;
   };
-  const formsOf = (b) => (o.badges && b.badge ? b.forms.concat(b.badge) : b.forms);
   /** A family at its numerals, the last of its own words: its first band keeps the form before. */
   const atNumerals = (b) => b.family && b.forms.length > 1 && (step.get(b.group) || 0) === b.forms.length - 1;
   /** The band's name at its family's form, `lead` for the numerals' first; its `fits` is false when the band has no room for it. */
   const nameOf = (b, lead) => {
-    const forms = formsOf(b), at = b.at;
+    const { forms, at } = b;
     const t = Math.min(step.get(b.group) || 0, forms.length - 1);
     const label = lead && atNumerals(b) ? forms[t - 1] : forms[t], w = measure(label);
     const last = t === forms.length - 1 && !b.join;
-    // on one row a name may run past its band by sliding right over it (half of it), and its
-    // neighbours over theirs: the room test is the two rows' test, and the placement decides
-    if (w > b.span.room * Math.max(2, o.rows)) return { fits: false, last };
     const lo = w / 2 + o.inset, hi = o.width - w / 2 - o.inset;
     const x = lo > hi ? o.width / 2 : Math.min(hi, Math.max(lo, b.span.labelX));
     return {
-      fits: true, last,
+      // on one row a name may run past its band by sliding right over it (half of it), and its
+      // neighbours over theirs: the room test is the two rows' test, and the placement decides
+      fits: w <= b.span.room * Math.max(2, o.rows), last,
       item: { label, x, w, min: Math.max(lo, b.span.labelX - b.span.room / 2), max: Math.min(hi, b.span.labelX + b.span.room / 2), b, at },
     };
   };
@@ -266,24 +265,24 @@ function placeRailNamesOn(ctx, bands, o) {
   const asNamed = () => {
     const out = [], done = new Set();
     for (const b of named) {
-      if (!b.join || (step.get(b.group) || 0) < formsOf(b).length) { out.push(b); continue; }
+      if (!b.join || (step.get(b.group) || 0) < b.forms.length) { out.push(b); continue; }
       if (!done.has(b.group)) { done.add(b.group); out.push(joinedBand(named.filter((x) => x.group === b.group))); }
     }
     return out;
   };
   // 1. the bands wholly in the view settle their families' forms
-  let list = [], at = [], wholes = [], cuts = [];
+  let list = [], at = [], wholes = [], cuts = [], tight = [];
   /** The first band of each family in the view: at the numerals it keeps the word. */
   let leads = new Set();
   for (let pass = 0; ; pass++) {
-    list = [];
+    list = []; tight = [];
     const down = new Set(), all = asNamed();
     wholes = all.filter(isWhole); cuts = all.filter((b) => !isWhole(b));
     const met = new Set();
     leads = new Set(wholes.filter((b) => b.family && !b.joined && !met.has(b.group) && met.add(b.group)));
     for (const b of wholes) {
       const n = nameOf(b, leads.has(b));
-      if (!n.fits) { if (!n.last) down.add(b.group); continue; }
+      if (!n.fits) { if (n.last) tight.push(n.item); else down.add(b.group); continue; }
       list.push(Object.assign(n.item, { last: n.last }));
     }
     at = place(list);
@@ -301,8 +300,8 @@ function placeRailNamesOn(ctx, bands, o) {
     if (!down.size || pass >= 12) break;
     for (const g of down) step.set(g, (step.get(g) || 0) + 1);
   }
-  // 2. a cut band (at most one at each end) joins at its family's form, and gives
-  // way, one end then both, wherever its name would cost a whole band its row
+  // 2. a cut band (at most one at each end) joins at its family's form, and a whole one too narrow
+  // for its shortest name does where its neighbours leave room: each only if every name so far keeps its row
   const extra = [];
   for (const b of cuts) {
     const n = nameOf(b, false);
@@ -310,23 +309,16 @@ function placeRailNamesOn(ctx, bands, o) {
     const before = atNumerals(b) && [...leads].some((x) => x.group === b.group && x.at > b.at);
     if (n.fits && !before) extra.push(n.item);
   }
-  const wholePlaced = at.filter((p) => p.row >= 0).length;
-  const allNamed = list.length === wholes.length && wholePlaced === wholes.length;
-  const tries = [extra];
-  if (extra.length > 1) extra.forEach((_, j) => tries.push(extra.filter((__, i) => i !== j)));
-  if (extra.length) tries.push([]);
-  for (const ex of tries) {
-    const all = list.concat(ex).sort((p, q) => p.at - q.at);
-    const got = ex.length ? place(all) : at;
-    const seq = ex.length ? all : list;
-    let placed = 0;
-    seq.forEach((nm, i) => { if (got[i].row >= 0 && !ex.includes(nm)) placed++; });
-    if (placed < wholePlaced) continue;
-    const out = [];
-    seq.forEach((nm, i) => { if (got[i].row >= 0) out.push({ label: nm.label, x: got[i].x, row: got[i].row }); });
-    return { out, named: allNamed };
+  const kept = new Set(list.filter((_, i) => at[i].row >= 0));
+  for (const nm of extra.concat(tight)) {
+    const all = list.concat(nm).sort((p, q) => p.at - q.at), got = place(all);
+    if (all.some((x, i) => got[i].row < 0 && (x === nm || kept.has(x)))) continue;
+    kept.add(nm); list = all; at = got;
   }
-  return { out: [], named: allNamed };
+  // a numeral says nothing without the word its family leads with
+  const led = (b) => !atNumerals(b) || leads.has(b) || ![...leads].some((x) => x.group === b.group && !list.some((nm) => nm.b === x && kept.has(nm)));
+  const out = list.map((nm, i) => ({ label: nm.label, x: at[i].x, row: at[i].row, b: nm.b })).filter((nm) => nm.row >= 0 && led(nm.b));
+  return { out, named: wholes.every((b) => out.some((nm) => nm.b === b)) };
 }
 
 /**
@@ -1153,10 +1145,12 @@ function setTracking(ctx, px) {
  * @param {{count:number, versePos:Float32Array, votPos:Float32Array, source?:Uint8Array}|null} underlay
  * @param {{verseX:(v:number)=>number, votX?:(p:number)=>number, votRail:any, verseTotal:number, width:number, height:number,
  *   DPR:number, base:number, chrome:any, showUnderlay?:boolean, capFraction?:number,
- *   hoverIndex?:number, focusIndex?:number, hoverUnderlay?:boolean, focusUnderlay?:boolean,
+ *   hoverIndex?:number, focusIndex?:number, hoverUnderlay?:boolean, focusUnderlay?:boolean, shelf?:any,
  *   contextCeiling?:number, contextGlow?:boolean, inset?:number}} opts
  *   hoverIndex / focusIndex index the reader's links, or Timothy's notes when
  *   hoverUnderlay / focusUnderlay is set (the Focus's underlay fields).
+ *   shelf: what is open on one of the shelves (shelves.js): the threads that touch it stand lit,
+ *   Timothy's too when his notes are hidden, and the shelf is marked under it.
  *   contextGlow false draws no glow (the walk's bench knob; unset in the app).
  */
 export function drawPersonalWeb(ctx, personal, underlay, opts) {
@@ -1169,12 +1163,14 @@ export function drawPersonalWeb(ctx, personal, underlay, opts) {
   // a chosen line, the reader's link or Timothy's thread: the rest of the web
   // recedes to MYWEB_TAP_CONTEXT, never to black (fix-review #4)
   const focus = opts.focusIndex == null ? -1 : opts.focusIndex, hover = opts.hoverIndex == null ? -1 : opts.hoverIndex;
-  const threads = underlay && opts.showUnderlay ? underlay.count : 0;
+  const shelf = opts.shelf || null;
+  const threads = underlay && (opts.showUnderlay || shelf) ? underlay.count : 0;
   const linkFocus = !opts.focusUnderlay && personal && focus < personal.count ? focus : -1;
   const linkHover = opts.hoverUnderlay ? -1 : hover;
   const threadFocus = opts.focusUnderlay && focus < threads ? focus : -1;
   const threadHover = opts.hoverUnderlay && hover < threads && hover !== threadFocus ? hover : -1;
-  const chosen = linkFocus >= 0 || threadFocus >= 0;
+  const chosen = linkFocus >= 0 || threadFocus >= 0 || !!shelf;
+  const lit = shelf && underlay ? shelfNotes(underlay, shelf).filter((i) => i !== threadFocus) : [];
   const rest = chosen ? MYWEB_TAP_CONTEXT : 1;
 
   // ── Timothy's notes, beneath everything ──
@@ -1190,7 +1186,8 @@ export function drawPersonalWeb(ctx, personal, underlay, opts) {
     /** @type {Map<number, ContextBatches>} */
     const steps = new Map();
     for (let i = 0; i < underlay.count; i++) {
-      if (i === threadFocus) continue;   // stroked last, on top of everything
+      // stroked last, on top of everything
+      if (i === threadFocus || (shelf && onShelf(shelf, shelf.rail, shelf.rail ? underlay.votPos[i] : underlay.versePos[i]))) continue;
       const { a, b, pts } = underlayGeometry(underlay, i, opts, rails);
       if (!pts) continue;
       const fly = /** @type {any} */ (pts).cls === 'fly';
@@ -1218,48 +1215,78 @@ export function drawPersonalWeb(ctx, personal, underlay, opts) {
   }
 
   const names = drawRails(ctx, opts, rails);
-  if (personal && personal.count) drawLinks(ctx, personal, opts, rails, personalInk(z).link, linkHover, linkFocus, chosen);
+  if (shelf) markShelf(ctx, shelf, opts, rails);
+  // the open shelf's threads: a few with the halo of a chosen line, many as clean thin lines (a
+  // halo round each of Psalms' hundreds is one slab)
+  const few = lit.length <= LIT_FEW;
+  if (lit.length) strokeThreads(ctx, underlay, lit, opts, rails, few ? INK.hoverHalo : null, few ? 1 : 0.8, (few ? 1.75 : 1.25) * DPR, few ? 0.25 : 0);
+  if (personal && personal.count) drawLinks(ctx, personal, opts, rails, personalInk(z).link, linkHover, linkFocus, chosen, shelf);
 
   // ── Timothy's thread under the pointer, then the chosen one: on top, in its
   // own source's colour (never the reader's gold); hover dims nothing (C3) ──
   const compact = isCompact({ H: opts.height, DPR });
-  if (threadHover >= 0) strokeThread(ctx, underlay, threadHover, opts, rails, INK.hoverHalo, INK.hover.alpha, INK.hover.width * DPR);
+  if (threadHover >= 0) strokeThreads(ctx, underlay, [threadHover], opts, rails, INK.hoverHalo, INK.hover.alpha, INK.hover.width * DPR);
   if (threadFocus >= 0) {
-    strokeThread(ctx, underlay, threadFocus, opts, rails, INK.chosenHalo, INK.chosen.alpha,
-      (compact ? INK.chosen.widthCompact : INK.chosen.width) * DPR);
+    strokeThreads(ctx, underlay, [threadFocus], opts, rails, INK.chosenHalo, INK.chosen.alpha,
+      (compact ? INK.chosen.widthCompact : INK.chosen.width) * DPR, 0.6);
   }
   // the Volumes names last: no pin or line prints over them
   drawRailNames(ctx, opts, rails, names);
   return rails;
 }
 
+/** The most lit threads that carry a halo each. */
+const LIT_FEW = 12;
+
+/** What is open on a shelf, marked on it: a thicker piece of its line, seen even where a chapter is
+ * a hair wide. */
+function markShelf(ctx, shelf, opts, rails) {
+  const { DPR, verseX } = opts;
+  const [x0, x1] = shelf.rail ? [votRailX(shelf.lo, opts), votRailX(shelf.hi + 1, opts)] : [verseX(shelf.lo), verseX(shelf.hi + 1)];
+  const half = Math.max(2 * DPR, (x1 - x0) / 2), at = (x0 + x1) / 2, y = shelf.rail ? rails.topY : rails.bottomY + 1.5 * DPR;
+  ctx.fillStyle = inkCss('chosen');
+  ctx.fillRect(at - half, y - 1.5 * DPR, 2 * half, 3 * DPR);
+}
+
+/** A colour part of the way to white. @param {string} rgb @param {number} k */
+const lighter = (rgb, k) => (k ? rgb.split(',').map((c) => Math.round(+c + (255 - +c) * k)).join(',') : rgb);
+
 /**
- * One of Timothy's threads, drawn alone: a halo, then its core. Sampled to
- * the reader's links' tolerance (EPS_LINK), not the faint pass's: stroked
+ * Timothy's threads drawn over the rest, each in its source's colour: the halo, then the core.
+ * Sampled to the reader's links' tolerance (EPS_LINK), not the faint pass's: stroked
  * alone at the chosen width with a halo, the context's 2.5 px chords showed
  * as facets on the one line the reader is looking at (Q8, item 33). The pick
  * keeps the context polyline: its 14 px reach dwarfs the difference.
  */
-function strokeThread(ctx, underlay, i, opts, rails, halo, alpha, width) {
-  const a = /** @type {[number, number]} */ ([opts.verseX(underlay.versePos[i]), rails.bottomY]);
-  const b = endpointPoint({ rail: 1, pos: underlay.votPos[i] }, opts, rails);
-  const pts = threadPath(a, b, true, { width: opts.width, gap: Math.abs(rails.bottomY - rails.topY), n: 48, eps: EPS_LINK * (opts.DPR || 1) });
-  if (!pts) return;
-  const bin = underlay.source ? Math.min(CONTEXT_BINS - 1, Math.max(0, underlay.source[i] | 0)) : CONTEXT_BINS - 1;
-  const rgb = MY_WEB_SOURCES[bin].rgb;
+function strokeThreads(ctx, underlay, list, opts, rails, halo, alpha, width, lift = 0) {
+  /** @type {Map<number, any[]>} */
+  const bySource = new Map();
+  for (const i of list) {
+    const a = /** @type {[number, number]} */ ([opts.verseX(underlay.versePos[i]), rails.bottomY]);
+    const b = endpointPoint({ rail: 1, pos: underlay.votPos[i] }, opts, rails);
+    const pts = threadPath(a, b, true, { width: opts.width, gap: Math.abs(rails.bottomY - rails.topY), n: 48, eps: EPS_LINK * (opts.DPR || 1) });
+    if (!pts) continue;
+    const bin = underlay.source ? Math.min(CONTEXT_BINS - 1, Math.max(0, underlay.source[i] | 0)) : CONTEXT_BINS - 1;
+    bySource.set(bin, (bySource.get(bin) || []).concat([pts]));
+  }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const [a, w] of [[halo.alpha, halo.width * opts.DPR], [alpha, width]]) {
-    ctx.strokeStyle = 'rgba(' + rgb + ',' + a + ')';
+  // the halo, a dark edge that parts the line from the mass of its own colour it runs through, the core
+  for (const [a, w, core] of (halo ? [[halo.alpha, halo.width * opts.DPR, 0]] : []).concat(lift ? [[0.7, width + 2 * opts.DPR, -1]] : [], [[alpha, width, 1]])) {
     ctx.lineWidth = w;
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
-    ctx.stroke();
+    for (const [bin, paths] of bySource) {
+      ctx.strokeStyle = 'rgba(' + (core < 0 ? '0,0,0' : core ? lighter(MY_WEB_SOURCES[bin].rgb, lift) : MY_WEB_SOURCES[bin].rgb) + ',' + a + ')';
+      ctx.beginPath();
+      for (const pts of paths) {
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+      }
+      ctx.stroke();
+    }
   }
 }
 
 /** The reader's links: halo pass first so no halo covers a neighbour's core; a receded link (another is chosen) has none. */
-function drawLinks(ctx, personal, opts, rails, L, linkHover, linkFocus, chosen) {
+function drawLinks(ctx, personal, opts, rails, L, linkHover, linkFocus, chosen, shelf) {
   const { width, DPR } = opts;
 
   const paths = [];
@@ -1269,17 +1296,17 @@ function drawLinks(ctx, personal, opts, rails, L, linkHover, linkFocus, chosen) 
     const rgb = myWebLinkColor(kind);
     const pin = (MY_WEB_LINK_KINDS[kind] || MY_WEB_LINK_KINDS[2]).pin;
     const thin = pts && /** @type {any} */ (pts).cls === 'fly' ? FLYOVER_LEG_WIDTH : 1;
-    paths.push({ a, b, pts, rgb, pin, thin });
+    paths.push({ a, b, pts, rgb, pin, thin, lit: i === linkFocus || linkOnShelf(personal, i, shelf) });
   }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (let i = 0; i < personal.count; i++) {
-    const { pts, rgb, thin } = paths[i];
+    const { pts, rgb, thin, lit } = paths[i];
     if (!pts) continue;
-    const hot = i === linkHover || i === linkFocus;
+    const hot = i === linkHover || lit;
     // while a line is chosen the receded links are drawn core only (w4 review: their
     // halo widened them into soft gold bands round the one line that should carry one)
     if (chosen && !hot) continue;
-    const dim = (chosen && i !== linkFocus) ? MYWEB_TAP_CONTEXT : 1;
+    const dim = (chosen && !lit) ? MYWEB_TAP_CONTEXT : 1;
     ctx.strokeStyle = 'rgba(' + rgb + ',' + ((hot ? L.hoverHaloAlpha : L.haloAlpha) * dim) + ')';
     ctx.lineWidth = (hot ? L.hoverHalo : L.halo) * DPR * thin;
     ctx.beginPath();
@@ -1288,13 +1315,11 @@ function drawLinks(ctx, personal, opts, rails, L, linkHover, linkFocus, chosen) 
     ctx.stroke();
   }
   for (let i = 0; i < personal.count; i++) {
-    const { a, b, pts, rgb, pin, thin } = paths[i];
+    const { a, b, pts, rgb, pin, thin, lit } = paths[i];
     if (!pts) continue;
-    const isHover = i === linkHover;
-    const isFocus = i === linkFocus;
-    const dim = (chosen && !isFocus) ? MYWEB_TAP_CONTEXT : 1;
+    const dim = (chosen && !lit) ? MYWEB_TAP_CONTEXT : 1;
     ctx.strokeStyle = 'rgba(' + rgb + ',' + (L.alpha * dim) + ')';
-    ctx.lineWidth = (isHover || isFocus ? L.hoverWidth : L.width) * DPR * thin;
+    ctx.lineWidth = (i === linkHover || lit ? L.hoverWidth : L.width) * DPR * thin;
     ctx.beginPath();
     ctx.moveTo(pts[0][0], pts[0][1]);
     for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
@@ -1319,6 +1344,36 @@ function insertNearest(out, candidate, limit) {
   while (at > 0 && out[at - 1].distance > candidate.distance) at--;
   out.splice(at, 0, candidate);
   if (out.length > limit) out.pop();
+}
+
+/** How wide a letter or a chapter stands before a finger can mean it and not its whole collection or book (CSS px). */
+export const FINGER_W = 14;
+
+/**
+ * What stands on a shelf under a point, on the shelf's own side of its line, where no thread runs:
+ * a letter or its collection over the Volumes', a chapter or its book under the Bible's (describe.js
+ * describeShelf). Null between them, where the lines are.
+ * @param {any} g @param {any} personal @param {any} opts  railOpts
+ * @param {number} px @param {number} py @param {number} depth  how far under the Bible's line it reaches
+ * @returns {{ kind: string, letterKey?: string, segment?: number, book?: number, chapterIndex?: number } | null}
+ */
+export function pickShelf(g, personal, opts, px, py, depth) {
+  const { DPR, votRail } = opts;
+  const rails = railFrame({ H: opts.height, DPR, inset: opts.inset }, opts.base), off = 3 * DPR;
+  if (py > rails.bottomY + off && py < rails.bottomY + depth) {
+    const ci = g.chapters.findIndex((/** @type {any} */ c) => px >= opts.verseX(c[2]) && px < opts.verseX(c[2] + c[3]));
+    if (ci < 0) return null;
+    const c = g.chapters[ci], wide = opts.verseX(c[2] + c[3]) - opts.verseX(c[2]) >= FINGER_W * DPR;
+    return wide ? { kind: 'shelf', chapterIndex: ci } : { kind: 'shelf', book: c[0] };
+  }
+  if (py < rails.topY - off && votRail) {
+    const segment = votRail.segments.findIndex((/** @type {any} */ s) => s.count > 0 && px >= votRailX(s.start, opts) && px < votRailX(s.start + s.count, opts));
+    if (segment < 0) return null;
+    const seg = votRail.segments[segment], x0 = votRailX(seg.start, opts), pitch = (votRailX(seg.start + seg.count, opts) - x0) / seg.count;
+    const letterKey = pitch >= FINGER_W * DPR ? letterKeys(personal && personal.underlay).get(seg.start + Math.floor((px - x0) / pitch)) : '';
+    return letterKey ? { kind: 'letter', letterKey } : { kind: 'shelf', segment };
+  }
+  return null;
 }
 
 /**

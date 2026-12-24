@@ -4,7 +4,7 @@
    ═══════════════════════════════════════════════════════════════════════
 
    A connection row: a reference, a one-line preview of the verse text (or a meta line, then the
-   verse as `quote`: the chooser's rows), and the row's action on
+   verse as `quote`: "2 more threads here"), and the row's action on
    the right ([Open] the verse in the reader).
    The docked panel (web-panel.jsx) and the no-WebGL list
    (WebFallbackList.jsx) both draw it (digest B1: "reuse the WFL card so the
@@ -37,7 +37,7 @@ export function ConnectionRow({ title, text, quote, skin = 'panel', onMain, main
   const c = fallback
     ? { li: undefined, main: 'swf-row', top: 'swf-row-top', ref: 'swf-ref', text: 'swf-snip' }
     : { li: 'sw-row' + (active ? ' is-on' : ''), main: 'sw-row-main', top: 'sw-row-top', ref: 'sw-row-ref', text: 'sw-row-text' };
-  // the chooser and the Nearby list keep their rows' old hooks (.sw-choice-row, .sw-choice-chapter)
+  // a list keeps its rows' old hooks (.sw-choice-row, .sw-choice-chapter)
   if (mainClass) c.main += ' ' + mainClass;
   const light = onLight ? {
     onMouseEnter: () => onLight(true), onMouseLeave: () => onLight(false),

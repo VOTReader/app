@@ -4,7 +4,7 @@
    The small DOM pieces the Scripture Web lays over its canvases: the hover
    chip (TipChip), a newcomer's one line (FirstLine), the how-to-read guide, the
    load-error panel and the colour key (legendFor). Moved out of
-   ScriptureWebScreen (F0, 2026-10-18). The chooser, the Nearby list and
+   ScriptureWebScreen (F0, 2026-10-18). The Nearby list and
    the detail sheet that lived here became the one docked panel
    (web-panel.jsx, w3). The words come from utils/scripture-web/describe.js;
    the screen decides when each is open.
@@ -62,6 +62,12 @@ export function TipChip({ info, viewport }) {
           <div className="sw-tip-eyebrow">Chapter</div>
           <div className="sw-tip-ref">{chapterName(s.book.title, s.chapter)}</div>
           <div className="sw-tip-meta">{plural(s.verses, 'verse', 'verses')} · {plural(s.connections, 'connection', 'connections')}</div>
+        </React.Fragment>
+      )}
+      {s.shelf && (
+        <React.Fragment>
+          <div className="sw-tip-ref">{s.title}</div>
+          {s.collectionName ? <div className="sw-tip-meta">{s.collectionName}</div> : null}
         </React.Fragment>
       )}
       {s.kind === 'verse' && (
@@ -134,7 +140,7 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
           <ul className="sw-guide-list">
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="book" /></span><span><b>The Volumes</b> run along the top, the Bible along the bottom. Drag or pinch either one.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="link" /></span><span><b>Gold is {words.yours}</b>: select words anywhere in the app and tap Link. The rest are {words.timothy}.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Tap a thread</b> to read both ends.</span></li>
+            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Tap a thread</b> to read both ends, or a name for all its threads.</span></li>
           </ul>
         ) : (
           <ul className="sw-guide-list">

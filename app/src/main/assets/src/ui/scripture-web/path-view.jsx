@@ -35,15 +35,28 @@ const EARLIER_SHOWN = 4;
  * on it from the second on, and over any card opened from the verse the reader stands on, as the way
  * back to it. The List is what is in view, not a place, and My Web has no path.
  * @param {any} journey @param {string} webMode  'canonical' | 'personal'
- * @param {any} detail @param {any} choices @param {boolean} listOpen  what is open (use-web-selection.js)
+ * @param {any} detail @param {boolean} listOpen  what is open (use-web-selection.js)
  * @returns {{ atHere: boolean, inPath: boolean } | null}
  */
-export function pathBarOver(journey, webMode, detail, choices, listOpen) {
+export function pathBarOver(journey, webMode, detail, listOpen) {
   const here = journey && journey.here;
-  if (webMode === 'personal' || !here || listOpen || !(detail || (choices && choices.length))) return null;
+  if (webMode === 'personal' || !here || listOpen || !detail) return null;
   const inPath = !!detail && detail.kind === 'path';
-  const atHere = showsStop(here, detail, choices, listOpen);
+  const atHere = showsStop(here, detail, listOpen);
   return inPath || !atHere || journey.tree.rows.length > 1 ? { atHere, inPath } : null;
+}
+
+/**
+ * The card the open one was opened from, as "Back to ..." over it and the phone's Back go to it (a
+ * letter from a citation, a verse from a letter); null for none, and for the verse the reader stands
+ * on, which is the bar's own way back.
+ * @param {any} journey @param {string} webMode @param {any} detail @param {boolean} listOpen
+ */
+export function parentOf(journey, webMode, detail, listOpen) {
+  const from = !listOpen && detail && detail.parent;
+  if (!from) return null;
+  const bar = pathBarOver(journey, webMode, detail, listOpen);
+  return bar && !bar.atHere && from.kind === 'verse' && from.verse === journey.here.verse ? null : from;
 }
 
 /**

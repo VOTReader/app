@@ -110,7 +110,7 @@ describe('the panel\'s ink: app.css --sw-* tokens are sw-ink.js TABLE rows', () 
 
   it('every --sw-* colour the panel reads is one of those tokens (no stray hex in the panel rules)', () => {
     // the panel's own rules: from the docked-panel rule to the collapse's last line
-    const start = BARE.indexOf('.sw-panel, .sw-sheet, .sw-choice, .sw-list {');
+    const start = BARE.indexOf('.sw-panel, .sw-sheet, .sw-list {');
     const end = BARE.indexOf('.sw-more-btn svg');
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
@@ -130,7 +130,7 @@ describe('the panel\'s ink: app.css --sw-* tokens are sw-ink.js TABLE rows', () 
 
 describe('the docked panel (spec section 3)', () => {
   it('is full height at the right edge, opaque, edged, measured; its slide is the web\'s own room being made, not an animation', () => {
-    const r = rule('.sw-panel, .sw-sheet, .sw-choice, .sw-list');
+    const r = rule('.sw-panel, .sw-sheet, .sw-list');
     expect(r).toBeTruthy();
     expect(r).toMatch(/position:\s*absolute/);
     expect(r).toMatch(/\btop:\s*0;/);
@@ -168,7 +168,7 @@ describe('the docked panel (spec section 3)', () => {
     for (const side of ['left', 'top', 'right', 'bottom']) expect(area).toMatch(new RegExp('\\b' + side + ':\\s*0;'));
     expect(area, 'no layer of its own: the go-to box still stands over the panel').not.toMatch(/z-index|transform|isolation|will-change/);
     const users = [...BARE.matchAll(/([^{}]+)\{([^{}]*var\(--sw-(?:panel-w|sheet-h)[^{}]*)\}/g)].map((m) => m[1].trim());
-    expect(users.sort()).toEqual(['.sw-filter-sheet', '.sw-panel, .sw-sheet, .sw-choice, .sw-list', '.sw-root[data-panel="sheet"] :is(.sw-panel, .sw-filter-sheet)']);
+    expect(users.sort()).toEqual(['.sw-filter-sheet', '.sw-panel, .sw-sheet, .sw-list', '.sw-root[data-panel="sheet"] :is(.sw-panel, .sw-filter-sheet)']);
   });
 
   /* the CC-BY credit stays on screen, a licence obligation (ink F8): with a panel open the bar's key
@@ -301,7 +301,7 @@ describe('what the w3 screenshots caught (PC 1600x900, phone 891x411)', () => {
    peeks on the phone, More from begins on the first PC screen) is measured headlessly in the w4
    shots; these pin the rules that produce it. */
 describe('panel density (w4)', () => {
-  const start = BARE.indexOf('.sw-panel, .sw-sheet, .sw-choice, .sw-list {');
+  const start = BARE.indexOf('.sw-panel, .sw-sheet, .sw-list {');
   const end = BARE.indexOf('.sw-root[data-panel="sheet"] .sw-goto-edge');
   const BLOCK = BARE.slice(start, end);
   const rules = () => {
@@ -322,7 +322,7 @@ describe('panel density (w4)', () => {
   });
 
   it('every size is a token\'s px times the reader\'s Text Size, so a wide window does not grow it', () => {
-    expect(rule('.sw-panel, .sw-sheet, .sw-choice, .sw-list')).toMatch(/--sw-ts:\s*calc\(var\(--font-scale,\s*1\) \* 0\.93\)/);
+    expect(rule('.sw-panel, .sw-sheet, .sw-list')).toMatch(/--sw-ts:\s*calc\(var\(--font-scale,\s*1\) \* 0\.93\)/);
     const off = rules().filter((r) => /font-size:/.test(r.body) && px(r.body) === null).map((r) => r.sel);
     expect(off, 'a font-size that is not calc(var(--fsc-N) * var(--sw-ts))').toEqual([]);
   });
@@ -387,10 +387,6 @@ describe('panel density (w4)', () => {
 
   it('a citation’s quote clamps at two lines, as r2-02 shows it', () => {
     expect(rule('.sw-cite-quote.is-clamped')).toMatch(/-webkit-line-clamp:\s*2/);
-  });
-
-  it('each end of an "A ↔ B" title is one box, so the title breaks at the arrow', () => {
-    expect(rule('.sw-title-end')).toMatch(/display:\s*inline-block/);
   });
 
   /* the path's bar (12-23): pinned over the scroll, so the way back never scrolls away */

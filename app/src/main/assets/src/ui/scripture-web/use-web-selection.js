@@ -4,7 +4,7 @@
    ═══════════════════════════════════════════════════════════════════════
 
    Split out of ScriptureWebScreen unchanged (F0, 2026-10-18): the hover chip
-   (tip), the chooser for close threads (choices), the Nearby list and the
+   (tip), the Nearby list and the
    detail sheet; the tap test (the elevator's track, the names and numbers,
    then the lines, a chapter or a verse), what a hit is in the panels' terms
    (describe.js), and the handlers the gestures call through handlersRef
@@ -42,14 +42,15 @@ import {
   pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, arcsTouching, refOfVerse,
 } from '../../utils/scripture-web/pick.js';
 import {
-  letterPassages,  connectionFrame, chapterFrame, frameHolds, landingOf,
+  letterPassages, connectionFrame, chapterFrame, frameHolds, landingOf,
 } from '../../utils/scripture-web/panel-model.js';
 import { maxZoomOf, flightCapOf } from '../../utils/scripture-web/web-frame.js';
+import { noteAt } from '../../utils/scripture-web/shelves.js';
 import { focusState, withLit, brightOf } from '../../utils/scripture-web/focus-state.js';
 import {
-  describeFound, summaryOf, spanLabel, chooserAnnouncement, followAnnouncement,
+  describeFound, summaryOf, spanLabel, followAnnouncement,
 } from '../../utils/scripture-web/describe.js';
-import { pickPersonalLinks, pickUnderlayLinks, nearestLinks, nearestUnderlay } from './rail-renderer.js';
+import { pickPersonalLinks, pickUnderlayLinks, pickShelf, nearestLinks, nearestUnderlay } from './rail-renderer.js';
 import { hitOverlay } from './overlay-renderer.js';
 import { routeOverlayHit } from './goto.jsx';
 import { stopOf } from './use-journey.js';
@@ -65,11 +66,12 @@ import { chapterName } from '../../utils/chapter-name.js';
  *   | { mode: 'verse', verse: number, verseEnd?: number }
  *   | { mode: 'group', ids: ArrayLike<number>, label: string, chapter?: number }
  *   | { mode: 'letter', letterKey: string }
+ *   | { mode: 'mine', found: any }
  *   | { mode: 'path' }} PanelSpec
  */
 /**
  * What is open: the spec in the panel's terms and the described payload today's cards render
- * (describe.js describeFound, or for the chooser its described rows). A My Web card is a
+ * (describe.js describeFound). A My Web card is a
  * connection spec with `myWeb` naming the rail list ('link' | 'underlay') `arc` indexes.
  * @typedef {{ spec: PanelSpec & { myWeb?: string }, info: any }} PanelState
  */
@@ -84,7 +86,7 @@ import { chapterName } from '../../utils/chapter-name.js';
  * flag to what openPanel does.
  * @type {Readonly<Record<PanelSpec['mode'], boolean>>}
  */
-export const PANEL_MODES = Object.freeze({ connection: true, verse: true, group: true, letter: true, path: true });
+export const PANEL_MODES = Object.freeze({ connection: true, verse: true, group: true, letter: true, path: true, mine: true });
 
 /** The cards that list connected verses, each read in place under its row (openRow). */
 const LISTS_VERSES = Object.freeze({ verse: true, chapter: true });
@@ -100,10 +102,9 @@ const rangeOf = (found) => (found.kind === 'verse' ? [found.verse, endOf(found)]
 /**
  * The open card in the panel's terms. Pure, so the mapping is pinned without a mount.
  * @param {any} detail  the open sheet's described payload, or null
- * @param {any[] | null} choices  the chooser's described rows, or null
  * @returns {PanelState | null}
  */
-export function panelOf(detail, choices) {
+export function panelOf(detail) {
   if (detail) {
     const k = detail.kind;
     if (k === 'arc') {
@@ -121,14 +122,9 @@ export function panelOf(detail, choices) {
     if (k === 'chapter') {
       return { spec: { mode: 'group', ids: [], label: detail.book ? chapterName(detail.book.title, detail.chapter) : '', chapter: detail.chapterIndex }, info: detail };
     }
+    if (k === 'shelf') return { spec: { mode: 'mine', found: detail }, info: detail };
     if (k === 'link' || k === 'underlay') return { spec: { mode: 'connection', arc: detail.index, myWeb: k }, info: detail };
     return null;
-  }
-  if (choices && choices.length) {
-    // the group's ids are OpenBible arc ids: a row for a prophecy pair that is no arc (index -1)
-    // stays in the rows (info), never in the ids
-    const ids = choices.map((c) => c.index).filter((i) => i >= 0);
-    return { spec: { mode: 'group', ids, label: '' }, info: choices };
   }
   return null;
 }
@@ -140,14 +136,13 @@ export function panelOf(detail, choices) {
  * (open undefined) is wherever the reader is. Pure, for its tests.
  * @param {any} stop  a trail stop ({ open })
  * @param {any} detail  the open card, or null
- * @param {any[] | null} [choices]  the chooser's rows
  * @param {boolean} [listOpen]  Nearby
  */
-export function showsStop(stop, detail, choices, listOpen) {
+export function showsStop(stop, detail, listOpen) {
   if (!stop) return false;
   const o = stop.open;
   if (o === undefined) return true;
-  if (listOpen || (choices && choices.length)) return false;
+  if (listOpen) return false;
   if (o === null) return !detail;
   if (!detail) return false;
   if (o.mode === 'verse') {
@@ -165,32 +160,14 @@ export function showsStop(stop, detail, choices, listOpen) {
 /** The camera's ease when the panel frames what it opened (spec section 3: 450 ms). */
 export const FRAME_MS = 450;
 
-/** The most threads a tap's chooser lists, the nearest first from the pick (pick.js pickArcs holds
- * a list of at most 8); the panel says when it listed the nearest of more (w3 review, round 2:
- * at 4, a dense crossing always read "4 threads close together"). */
-export const CHOOSER_MOST = 8;
+/** The most threads a tap reads, the nearest first: the one it opens, and those listed under it. */
+export const TAP_MOST = 8;
 
 /** The most threads the List shows, the strongest of what is in view. */
 export const LIST_MOST = 36;
 
-/** How near a second thread must be for a tap to ask which (CSS px), and how much nearer the first
- * must be to be chosen outright: twice as near, and by TIE_CLEAR at least. */
-export const TIE_WITHIN = 8;
-export const TIE_CLEAR = 3;
-
-/**
- * Whether a tap's two nearest threads (device px from the tap) are a real tie, so the chooser asks.
- * Every line stays tappable (C5): a tap nearer one line than any other chooses it, and where two
- * stand as near the chooser lists them. w4 device check: on a dense field under a fingertip a second
- * thread is almost always within 8 px, so with that test alone every tap of a dozen at the overview,
- * 30x and 40x opened "The 8 nearest threads" and none chose its line.
- * @param {number} d0 the nearest's distance @param {number} d1 the next's @param {number} dpr
- */
-export function isTie(d0, d1, dpr) {
-  const s = dpr > 0 ? dpr : 1;
-  if (!(d1 <= TIE_WITHIN * s)) return false;
-  return !(d1 >= 2 * d0 && d1 - d0 >= TIE_CLEAR * s);
-}
+/** How near the tap another thread must run to be listed under the one it opened (CSS px). */
+export const NEAR_WITHIN = 8;
 
 /**
  * @param {any} p  the graph, mode, density and showUnderlay; the resume point
@@ -232,20 +209,19 @@ export function useWebSelection({
     return f && f.scene === 'verse' && f.arc >= 0 && !f.prophecy ? f.arc : -1;
   });
   const [pathStop, setPathStop] = React.useState(-1);
-  const [choices, setChoices] = React.useState(null);    // overlapped line chooser
   const [listOpen, setListOpen] = React.useState(false); // accessible nearby list
   const [tip, setTip] = React.useState(null);            // hover chip
   // what is open, for the trail's question (use-journey.js isAt): does the panel show this stop? Away
   // from it (a line tapped on the way, the panel closed), Back goes back to it first
-  const openNowRef = React.useRef({ detail, choices, listOpen });
-  openNowRef.current = { detail, choices, listOpen };
+  const openNowRef = React.useRef({ detail, listOpen });
+  openNowRef.current = { detail, listOpen };
   const connectTrail = journey && typeof journey.connect === 'function' ? journey.connect : null;
   React.useEffect(() => {
     if (!connectTrail) return;
     connectTrail({
       isAt: (stop) => {
         const o = openNowRef.current;
-        return showsStop(stop, o.detail, o.choices, o.listOpen);
+        return showsStop(stop, o.detail, o.listOpen);
       },
     });
   }, [connectTrail]);
@@ -305,6 +281,8 @@ export function useWebSelection({
     if (mode === 'personal') {
       const p = personalRef.current;
       const opts = railOpts();
+      const shelf = pickShelf(g, p, opts, px, py, view.rulerDepth || 40 * v.DPR);
+      if (shelf) return [shelf];
       const userHits = pickPersonalLinks(p && p.graph, opts, px, py, 14 * v.DPR, 4);
       if (userHits.length) return userHits.map((hit) => ({
         kind: 'link', index: hit.index, distance: hit.distance,
@@ -315,8 +293,7 @@ export function useWebSelection({
           kind: 'underlay', index: hit.index, distance: hit.distance,
         }));
       }
-      const ci = pickChapter(g, cam, view, px, py);
-      return ci >= 0 ? [{ kind: 'chapter', chapterIndex: ci }] : [];
+      return [];
     }
     const ci = pickChapter(g, cam, view, px, py);
     if (ci >= 0) {
@@ -327,8 +304,7 @@ export function useWebSelection({
       }
       return [{ kind: 'chapter', chapterIndex: ci }];
     }
-    // one past the chooser's most, so the tap can tell eight threads from the nearest eight of more (s27.3)
-    return pickThreads(g, cam, view, px, py, 14 * v.DPR, CHOOSER_MOST + 1)
+    return pickThreads(g, cam, view, px, py, 14 * v.DPR, TAP_MOST)
       .map((hit) => ({ kind: 'arc', hit, distance: hit.distance }));
   }, [graph, camRef, viewRef, viewFor, mode, railOpts, showUnderlay, personalRef]);
 
@@ -337,8 +313,8 @@ export function useWebSelection({
 
   // what a hit is, in the panels' terms (describe.js), read in this frame
   const describe = React.useCallback((found) => describeFound(found, {
-    g: graph, personal: personalRef.current, density,
-  }), [graph, density, personalRef]);
+    g: graph, personal: mode === 'personal' ? personalRef.current : null, density,
+  }), [graph, density, personalRef, mode]);
 
   const listItems = React.useMemo(() => {
     if (!graph || !listOpen) return [];
@@ -466,10 +442,10 @@ export function useWebSelection({
       ? (found.index >= 0 ? { arc: found.index } : { arc: found.prophecyIndex, prophecy: true })
       : found.kind === 'link' || found.kind === 'underlay' ? { arc: found.index, underlay: found.kind === 'underlay' }
       : stands ? { scene: 'verse', range: stands, lit: own, bright: brightOf(g, own, null) }
+      : found.shelf ? { shelf: found.shelf }
       : found.kind === 'path' || found.kind === 'letter' ? { scene: 'path' }
       : { range: rangeOf(found) });
     setTip(null);
-    setChoices(null);
     setListOpen(false);
     setRow(-1);
     setPathStop(-1);
@@ -529,6 +505,13 @@ export function useWebSelection({
     if (d && d.kind === 'letter') {
       const p = letterPassages(graph, d.letterKey)[id];
       setPathStop(p ? id : -1);
+      if (d.shelf) {
+        // on My Web the verse is a thread's other end: that thread stands out among the letter's
+        const at = p ? noteAt(personalRef.current && personalRef.current.underlay, d.shelf, p) : -1;
+        focusRef.current = focusState({ shelf: d.shelf, arc: at, underlay: at >= 0 });
+        schedule();
+        return;
+      }
       focusRef.current = focusState({ scene: 'path', range: p ? [p.verse, p.verseEnd] : null });
       if (p) bringIn((p.verse + p.verseEnd + 1) / 2);
       schedule();
@@ -540,7 +523,7 @@ export function useWebSelection({
     const via = s && s.via;
     focusRef.current = focusState(Object.assign({ scene: /** @type {'path'} */ ('path') }, via ? { arc: via.arc, prophecy: !!via.prophecy } : null));
     schedule();
-  }, [focusRef, schedule, journey, graph, bringIn]);
+  }, [focusRef, schedule, journey, graph, bringIn, personalRef]);
 
   const hover = React.useCallback((cx, cy) => {
     // the gesture surface is the root, so a mouse resting on the panel arrives here: past the view's
@@ -594,7 +577,8 @@ export function useWebSelection({
    * false` opens it where the camera is (an edge chip's Follow, which has flown there at the
    * reader's zoom: w4, the opening framed both feet and zoomed far out after it).
    * @param {PanelSpec} spec
-   * @param {{ back?: boolean, frame?: boolean }} [opts]
+   * @param {{ back?: boolean, frame?: boolean, parent?: any }} [opts]  parent: the card to go back to, when it is not
+   *   the one open now (it was on the other web)
    * @returns {boolean} whether a panel opened
    */
   const openPanel = React.useCallback((spec, opts = {}) => {
@@ -603,6 +587,7 @@ export function useWebSelection({
     /** @type {{ parent?: any, frame?: boolean }} */
     const via = {};
     if (opts && opts.back) via.parent = detailRef.current;
+    if (opts && opts.parent) via.parent = opts.parent;
     if (opts && opts.frame === false) via.frame = false;
     const open = (/** @type {any} */ found) => {
       const info = describe(found);
@@ -618,6 +603,7 @@ export function useWebSelection({
       commitFound({ kind: 'path' }, { frame: false });
       return true;
     }
+    if (spec.mode === 'mine') return open(spec.found);
     if (spec.mode === 'letter') return open({ kind: 'letter', letterKey: spec.letterKey });
     if (spec.mode === 'verse') {
       return spec.verse >= 0 && spec.verse < g.total && open({ kind: 'verse', verse: spec.verse,
@@ -627,7 +613,7 @@ export function useWebSelection({
   }, [graph, describe, commitFound]);
 
   /** Light a set of threads (focus.lit: the lit ink, the top pass), or none (null). The one writer
-   * of the lit set: go-to's verse, verse mode, a chooser row under hover or focus. Nothing draws it
+   * of the lit set: go-to's verse, verse mode, a List row under hover or focus. Nothing draws it
    * until the GL stream does; every new choice (commitFound, closeCards) clears it.
    * @param {ArrayLike<number> | null} ids  OpenBible arc ids */
   const lightThreads = React.useCallback((ids) => {
@@ -636,11 +622,11 @@ export function useWebSelection({
     schedule();
   }, [focusRef, schedule, graph]);
 
-  /** Close the cards (the chooser, the Nearby list, the connection sheet) and let go of the chosen
+  /** Close the cards (the Nearby list, the connection sheet) and let go of the chosen
    * line. Every close goes through here: the sheet's x once cleared the card but kept focusRef, so
    * the shader held every other thread at 5 % ink until Escape or Back (sw1 B1, 2026-10-05). */
   const closeCards = React.useCallback(() => {
-    setListOpen(false); setChoices(null); setDetail(null); setTip(null); setRow(-1); setPathStop(-1);
+    setListOpen(false); setDetail(null); setTip(null); setRow(-1); setPathStop(-1);
     focusRef.current = focusState();
     schedule();
   }, [focusRef, schedule]);
@@ -663,38 +649,20 @@ export function useWebSelection({
     // a numbered stop of the path: its row in the path's list
     if (overlayHit && overlayHit.kind === 'stop') { openStop(overlayHit.id); return; }
     if (overlayHit && routeOverlayHit(overlayHit, { graph, flyTo, openPanel, closePanel: closeCards })) return;
-    const reached = hitCandidatesAt(cx, cy);
-    const candidates = reached.slice(0, CHOOSER_MOST);
+    const candidates = hitCandidatesAt(cx, cy);
     const described = candidates.map(describe).filter(Boolean);
-    if (!described.length) { closeCards(); return; }
     const first = described[0];
-    if (mode !== 'personal' && first.kind === 'arc') {
-      // one of the lines of the verse the reader stands on: its row opens, and they stay where they are
-      const f = focusRef.current;
-      if (f.scene === 'verse' && first.index >= 0 && f.lit && f.lit.includes(first.index)) { openRow(first.index); return; }
-      // the nearest line, at once; the others as near are listed under it, so where lines crowd no
-      // question stands between a tap and its line
-      const near = TIE_WITHIN * (viewRef.current.DPR || 1);
-      const also = described.filter((d, k) => k > 0 && d.kind === 'arc' && d.index >= 0 && candidates[k] && candidates[k].distance <= near);
-      commitFound(also.length ? Object.assign({}, first, { also }) : first);
-      return;
-    }
-    const closeEnough = candidates.length > 1 && isTie(candidates[0].distance, candidates[1].distance, viewRef.current.DPR);
-    if (closeEnough && described.length > 1 && described.every((item) => item.kind === 'arc' ||
-        item.kind === 'link' || item.kind === 'underlay')) {
-      setChoices(described);
-      setDetail(null);
-      setListOpen(false);
-      // nothing is chosen while the chooser asks, and its rows replace the hover chip
-      focusRef.current = focusState();
-      dropHover();
-      setAnnounce(chooserAnnouncement(described.length));
-      schedule();
-      return;
-    }
-    commitFound(described[0]);
-  }, [liftAt, hitCandidatesAt, describe, viewRef, commitFound, schedule, focusRef, dropHover, setAnnounce,
-    overlayFrameRef, graph, flyTo, openPanel, closeCards, mode, openRow, openStop]);
+    if (!first) { closeCards(); return; }
+    // one of the lines of the verse the reader stands on: its row opens, and they stay where they are
+    const f = focusRef.current;
+    if (f.scene === 'verse' && first.kind === 'arc' && first.index >= 0 && f.lit && f.lit.includes(first.index)) { openRow(first.index); return; }
+    // the nearest line, at once; the others as near are listed under it, so where lines crowd no
+    // question stands between a tap and its line
+    const near = NEAR_WITHIN * (viewRef.current.DPR || 1);
+    const also = described.filter((d, k) => k > 0 && d.kind === first.kind && d.index >= 0 && candidates[k] && Number(candidates[k].distance) <= near);
+    commitFound(also.length ? Object.assign({}, first, { also }) : first);
+  }, [liftAt, hitCandidatesAt, describe, viewRef, commitFound, schedule, focusRef,
+    overlayFrameRef, graph, flyTo, openPanel, closeCards, openRow, openStop]);
 
   /** Zoom in 2.5x about the tap (A4, the navigation stream): to where zoomAbout puts the camera,
    * eased through flyTo about the same point (instant under reduced motion). */
@@ -711,17 +679,17 @@ export function useWebSelection({
    * before a tap, and when that tap turns out to be a double-tap's first, the double takes back
    * the card it opened, so a double-tap only zooms. */
   const snapshot = React.useCallback(() => {
-    const was = { detail, choices, listOpen, row, pathStop, focus: focusRef.current };
+    const was = { detail, listOpen, row, pathStop, focus: focusRef.current };
     return () => {
       setRow(was.row); setPathStop(was.pathStop);
-      setDetail(was.detail); setChoices(was.choices); setListOpen(was.listOpen); setTip(null);
+      setDetail(was.detail); setListOpen(was.listOpen); setTip(null);
       focusRef.current = was.focus;
-      // and the first tap's words: the live region said a chooser or a card opened when the
+      // and the first tap's words: the live region said a card opened when the
       // double-tap only zoomed (w4 a11y hunt), so it is cleared with what the tap opened
       setAnnounce('');
       schedule();
     };
-  }, [detail, choices, listOpen, row, pathStop, focusRef, schedule, setAnnounce]);
+  }, [detail, listOpen, row, pathStop, focusRef, schedule, setAnnounce]);
 
   // Publish the latest handlers for the (stable) gesture listeners to call.
   /** The mouse left the web, or is over the chrome: what it hovered goes (gestures.js). */
@@ -743,7 +711,7 @@ export function useWebSelection({
   }, [mode, overlayFrameRef]);
   React.useEffect(() => { handlersRef.current = { hover, tap, doubleTap, leave, snapshot, hold }; }, [hover, tap, doubleTap, leave, snapshot, hold]);
 
-  // Timothy's notes turned off: a card or a chooser on one of their threads closes, and a hover on
+  // Timothy's notes turned off: a card on one of their threads closes, and a hover on
   // one lets go, as the thread is no longer drawn (w4: the card and the focus stayed on a hidden
   // thread). A reader's own link stays open
   const underlayWasRef = React.useRef(showUnderlay);
@@ -751,8 +719,7 @@ export function useWebSelection({
     const was = underlayWasRef.current;
     underlayWasRef.current = showUnderlay;
     if (showUnderlay || !was) return;
-    const onNote = (detail && detail.kind === 'underlay') || (choices && choices.some((c) => c && c.kind === 'underlay'))
-      || focusRef.current.underlay;
+    const onNote = (detail && detail.kind === 'underlay') || focusRef.current.underlay;
     if (onNote) { closeCards(); return; }
     if (focusRef.current.hoverUnderlay) { dropHover(); schedule(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the switch is the trigger: what is open is read as it flips
@@ -812,10 +779,10 @@ export function useWebSelection({
   }, [graph, flyTo]);
 
   // what is open, in the panel's terms (panelOf); closePanel is the one close
-  const panel = React.useMemo(() => panelOf(detail, choices), [detail, choices]);
+  const panel = React.useMemo(() => panelOf(detail), [detail]);
 
   return {
-    tip, choices, detail, listOpen, setTip, setChoices, setDetail, setListOpen,
+    tip, detail, listOpen, setTip, setDetail, setListOpen,
     handlersRef, dropHover, liftAt, listItems, commitFound, closeCards, followThread,
     followRow, zoomTo, describe, row, openRow, hintRow, seeRows, pathStop, openStop,
     panel, openPanel, closePanel: closeCards, lightThreads, journey,

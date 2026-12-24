@@ -79,7 +79,7 @@ function walked(...steps) {
 function mount(over = {}) {
   const props = {
     graph: g, mode: 'canonical', density: 'famous', translation: undefined, compact: false,
-    listOpen: false, listItems: [], lensOn: false, choices: null, detail: null,
+    listOpen: false, listItems: [], lensOn: false, detail: null,
     journey: { stack: [], push() {}, clear() {}, back: () => null },
     onClose: vi.fn(), onChoose: vi.fn(), openPanel: vi.fn(() => true), followThread: vi.fn(),
     row: -1, onRow: vi.fn(), onHint: vi.fn(), onSeen: vi.fn(), pathStop: -1, onStop: vi.fn(), onPath: vi.fn(),
@@ -111,7 +111,8 @@ describe('the pieces', () => {
     expect(subjectKey('connection', { kind: 'arc', index: -1, prophecyIndex: 3 })).toBe('arc:p3');
     expect(subjectKey('verse', { kind: 'verse', verse: 9 })).not.toBe(subjectKey('verse', { kind: 'verse', verse: 10 }));
     expect(subjectKey('list', null)).toBe('list');
-    expect(subjectKey('chooser', null, [{ kind: 'arc', index: 1 }, { kind: 'arc', index: 2 }])).toBe('choose:arc1,arc2');
+    const shelf = (rail, lo, hi) => ({ kind: 'shelf', shelf: { rail, lo, hi }, rows: [] });
+    expect(subjectKey('shelf', shelf(0, 0, 30))).not.toBe(subjectKey('shelf', shelf(1, 0, 30)));
   });
 
 });
@@ -140,18 +141,6 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
     const body = panel.querySelector('.sw-panel-body');
     expect(body.getAttribute('role')).toBe('document');
     expect(body.textContent).toContain('TEXT isaiah 7:14');
-  });
-
-  /* w4 (the phone): a 24 px title in a 333 px panel read "Isaiah 11:1 ↔ Revelation" / "22:16".
-     Each end is its own box, so the line breaks at the arrow and a reference stays whole (a
-     reference wider than the line still wraps in its own box). The text reads as before. */
-  it('the title of a link of the reader\'s own breaks at the arrow, never inside a reference; its text reads as before', () => {
-    const end = (bookId, chapter, verse, label) => ({ type: 'bible', key: 'bible:' + bookId + ':' + chapter + ':' + verse, bookId, chapter, verse, label });
-    const link = { kind: 'link', index: 0, source: end('isaiah', 7, 14, 'Isaiah 7:14'), target: end('matthew-plain', 1, 23, 'Matthew 1:23'), cards: [] };
-    const { panel } = mount({ detail: link, mode: 'personal', compact: true });
-    const title = panel.querySelector('.sw-panel-title');
-    expect([...title.querySelectorAll('.sw-title-end')].map((e) => e.textContent)).toEqual(['Isaiah 7:14 ↔', 'Matthew 1:23']);
-    expect(title.textContent).toBe('Isaiah 7:14 ↔ Matthew 1:23');
   });
 
   it('shows both verses in full, each with the way there and "Open in reader"', () => {
@@ -658,7 +647,7 @@ describe('group mode: a chapter', () => {
     rerender(<WebPanel {...props} row={all[0].index} />);
     expect(panel.querySelector('.sw-vr.is-open .sw-vr-from').textContent).toBe('Isaiah 7:14 TEXT isaiah 7:14');
     fireEvent.click(byText(/^Open in reader$/)[0]);
-    expect(props.onOpen).toHaveBeenCalledWith(d.cards[0].endpoint);
+    expect(props.onOpen).toHaveBeenCalledWith(d.endpoint);
     fireEvent.click(byText(/^Zoom in$/)[0]);
     expect(props.zoomTo).toHaveBeenCalledWith(ci);
     rerender(<WebPanel {...props} lensOn />);
@@ -680,19 +669,72 @@ describe('group mode: a chapter', () => {
   });
 });
 
-describe('the chooser (My Web: two threads as near the tap)', () => {
-  it('lists them as they come, lights nothing (the reader\'s own links have no lit set), and hands back the one chosen', () => {
-    const choices = [arcOf(ARC), arcOf(ARC + 1)];
-    const { panel, props } = mount({ choices, mode: 'personal' });
-    expect(panel.classList.contains('sw-choice')).toBe(true);
-    expect(panel.querySelector('.sw-panel-title').textContent).toBe('2 threads meet here');
-    const rows = [...panel.querySelectorAll('.sw-choice-row')];
-    expect(rows.map((r) => r.querySelector('.sw-row-ref').textContent)).toEqual(choices.map((c) => ds.connectionTitle(c)));
-    fireEvent.mouseEnter(rows[0]);
-    expect(props.lightThreads).not.toHaveBeenCalled();
-    fireEvent.click(rows[1]);
-    expect(props.onChoose).toHaveBeenCalledWith(choices[1]);
-    expect(panel.querySelector('.sw-panel-credit')).toBeNull();
+describe("My Web's cards: a shelf, one of Timothy's threads, the reader's own link", () => {
+  const at = (rail, lo, hi, what) => ({ kind: 'shelf', shelf: { rail, lo, hi }, rows: [], links: [], ...what });
+  const end = (bookId, chapter, verse, label) => ({ type: 'bible', key: 'bible:' + bookId + ':' + chapter + ':' + verse, bookId, chapter, verse, label });
+  const link = () => ({ kind: 'link', index: 0, source: end('isaiah', 7, 14, 'Isaiah 7:14'),
+    target: { type: 'letter', key: 'letter:two:x', label: 'The Lord Comes Nigh', collection: 'Volume Two', preview: 'Thus says The Lord' }, verses: [ISA_7_14, -1] });
+
+  it('a book lists the chapters the letters cite, each opening its own card with the way back', () => {
+    const d = at(0, 0, 10, { title: 'Psalms', rows: [{ title: 'Psalms 2', text: 'The Wide Path', to: { kind: 'shelf', chapterIndex: 7 } }] });
+    const { panel, props } = mount({ detail: d, mode: 'personal' });
+    expect(panel.querySelector('.sw-panel-title').textContent).toBe('Psalms');
+    const row = panel.querySelector('.sw-choice-row');
+    expect(row.textContent).toBe('Psalm 2The Wide Path');
+    fireEvent.click(row);
+    expect(props.openPanel).toHaveBeenCalledWith({ mode: 'mine', found: { kind: 'shelf', chapterIndex: 7 } }, { back: true });
+    expect(panel.textContent).not.toMatch(/No threads here/);
+  });
+
+  it('a chapter lists every place that cites it; one nothing cites says so', () => {
+    const ci = g.chapterOfVerse[JOHN_3_16], c = g.chapters[ci];
+    const d = at(0, c[2], c[2] + c[3] - 1, { title: 'John 3', chapterIndex: ci, endpoint: end('john', 3, 1, 'John 3') });
+    const { panel, byText, props } = mount({ detail: d, mode: 'personal' });
+    expect(panel.querySelectorAll('.sw-sec-cited .sw-cite').length).toBeGreaterThan(0);
+    fireEvent.click(byText(/^Open in reader$/)[0]);
+    expect(props.onOpen).toHaveBeenCalledWith(d.endpoint);
+    cleanup();
+    const none = mount({ detail: at(1, 5, 5, { title: 'A Letter' }), mode: 'personal' });
+    expect(none.panel.querySelector('.sw-list-empty').textContent).toBe('No threads here.');
+  });
+
+  it("a thread of Timothy's: its verse whole, the way to it, then where he cites it, that letter first", () => {
+    const e = g.votEdges.find((x) => x.v === JOHN_3_16);
+    const letterKey = pm.citedRows(g, [JOHN_3_16], undefined).at(-1).letterKey;
+    const d = { kind: 'underlay', index: 0, verse: JOHN_3_16, cite: { letterKey }, source: { label: 'John 3:16' }, target: { label: e.title } };
+    const { panel, byText, props } = mount({ detail: d, mode: 'personal' });
+    expect(panel.querySelector('.sw-panel-title').textContent).toBe('John 3:16');
+    expect(panel.querySelector('.sw-verse-text').textContent).toBe('TEXT john 3:16');
+    fireEvent.click(byText(/^Go to this verse$/)[0]);
+    expect(props.openPanel).toHaveBeenCalledWith({ mode: 'verse', verse: JOHN_3_16, verseEnd: undefined }, { back: true });
+    const cited = pm.myThreadModel(g, d, {}).cited;
+    expect(cited.length).toBeGreaterThan(1);
+    expect(cited[0].letterKey).toBe(letterKey);
+  });
+
+  it("the reader's own link: both ends by name; the end in the Volumes is read, not gone to", () => {
+    const { panel, byText, byLabel, props } = mount({ detail: link(), mode: 'personal' });
+    expect(panel.querySelector('.sw-panel-title').textContent).toBe('Your link');
+    expect([...panel.querySelectorAll('.sw-verse-ref')].map((x) => x.textContent)).toEqual(['Isaiah 7:14', 'The Lord Comes Nigh']);
+    expect([...panel.querySelectorAll('.sw-verse-text')].map((x) => x.textContent)).toEqual(['TEXT isaiah 7:14', 'Thus says The Lord']);
+    expect(byText(/^Go to this verse$/)).toHaveLength(1);
+    fireEvent.click(byLabel(/^Open in reader: The Lord Comes Nigh$/)[0]);
+    expect(props.onOpen).toHaveBeenCalledWith(link().target);
+  });
+
+  it('the threads as near the tap are listed under the one it opened', () => {
+    const { panel, props } = mount({ detail: { ...link(), also: [{ ...link(), index: 4 }] }, mode: 'personal' });
+    expect(panel.querySelector('.sw-sec-plain').textContent).toContain('1 more thread here');
+    fireEvent.click(panel.querySelector('.sw-sec-plain .sw-choice-row'));
+    expect(props.onChoose.mock.calls[0][0]).toMatchObject({ kind: 'link', index: 4 });
+  });
+
+  it("a letter or a chapter names the reader's own links on it", () => {
+    const { panel, props } = mount({ detail: at(1, 5, 5, { title: 'A Letter', links: [link()] }), mode: 'personal' });
+    const sec = panel.querySelector('.sw-sec-plain');
+    expect(sec.textContent).toMatch(/^Your link/);
+    fireEvent.click(sec.querySelector('.sw-choice-row'));
+    expect(props.onChoose.mock.calls[0][0]).toMatchObject({ kind: 'link', index: 0 });
   });
 });
 

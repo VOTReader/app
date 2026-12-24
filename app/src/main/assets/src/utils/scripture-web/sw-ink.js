@@ -77,7 +77,7 @@ const TABLE = {
   hover: { hex: '#FFE7A8', alpha: 1, width: 2 },
   hoverKey: { hex: '#000000', alpha: 0.50, width: 4, widthCompact: 3 },   // 1 CSS px each side, half of one on the phone
   hoverHalo: { hex: '#E0A84E', alpha: 0.22, width: 10 },
-  // focus.lit rows: go-to, verse mode, a chooser row under hover or focus. 2.5 / 2 CSS px since the
+  // focus.lit rows: go-to, verse mode, a row under hover or focus. 2.5 / 2 CSS px since the
   // near glow (NEAR_GLOW_CSS): at 1.5 the go-to's gold lost its lead over the glowing local arcs
   // round it (gold lead 1.44 -> 0.92 on PC); 2 on the phone, where 2.5 read heavy
   lit: { hex: '#E8BE6E', alpha: 0.85, width: 2.5, widthCompact: 2 },

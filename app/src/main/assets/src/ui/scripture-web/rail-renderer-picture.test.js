@@ -51,7 +51,7 @@ function recordingCtx() {
     get fillStyle() { return st.fillStyle; }, set fillStyle(v) { st.fillStyle = v; },
     get letterSpacing() { return st.letterSpacing; }, set letterSpacing(v) { st.letterSpacing = v; },
     textAlign: '', textBaseline: '', lineCap: '', lineJoin: '', globalAlpha: 1,
-    beginPath: noop, moveTo: noop, lineTo: noop, fill: noop, clearRect: noop, save: noop, restore: noop,
+    beginPath: noop, moveTo: noop, lineTo: noop, fill: noop, fillRect: noop, clearRect: noop, save: noop, restore: noop,
     arc(x, y) { log.push(['arc', x, y]); },
     stroke() { strokes.push({ style: st.strokeStyle, width: st.lineWidth }); },
     measureText: (t) => ({ width: String(t).length * 7 }),
@@ -268,7 +268,7 @@ describe('P3 a chosen link recedes the rest to MYWEB_TAP_CONTEXT', () => {
   // two threads: source 0 (footnotes) and source 2 (Words To Live By)
   const two = { count: 2, versePos: new Float32Array([50, 30]), votPos: new Float32Array([9, 4]), source: new Uint8Array([0, 2]) };
   const WTLB = 'rgba(163,196,193,';
-  it('a chosen Timothy thread: the rest recedes to TAP_CONTEXT and it is stroked last, in its own colour, at the chosen width with a halo (fix-review #4)', () => {
+  it('a chosen Timothy thread: the rest recedes to TAP_CONTEXT and it is stroked last, its own colour lighter over a dark edge, at the chosen width with a halo (fix-review #4)', () => {
     const ctx = recordingCtx();
     drawPersonalWeb(ctx, personal2, two, Object.assign({}, base, { focusIndex: 1, focusUnderlay: true }));
     const L = personalInk(1).link;
@@ -277,7 +277,7 @@ describe('P3 a chosen link recedes the rest to MYWEB_TAP_CONTEXT', () => {
     expect(cores.length).toBe(2);
     for (const s of cores) expect(alphaOf(s.style)).toBeCloseTo(L.alpha * TAP_CONTEXT, 6);
     // the other thread recedes; the chosen one is not in the faint pass at all
-    const below = { strokes: ctx.strokes.slice(0, -2) };
+    const below = { strokes: ctx.strokes.slice(0, -3) };
     const faint = contextStrokes(below).filter((s) => alphaOf(s.style) < 0.5);
     expect(faint.length).toBe(1);
     expect(faint[0].style.startsWith('rgba(127,179,176,')).toBe(true);
@@ -287,14 +287,34 @@ describe('P3 a chosen link recedes the rest to MYWEB_TAP_CONTEXT', () => {
     expect(glow.length).toBe(1);
     expect(glow[0].style.startsWith('rgba(127,179,176,')).toBe(true);
     expect(alphaOf(glow[0].style)).toBeCloseTo(personalInk(1).context.glow.alpha * TAP_CONTEXT, 6);
-    // last: its halo, then its core, in its own source's colour (never the reader's gold)
-    const [halo, core] = ctx.strokes.slice(-2);
+    // last: its halo in its own source's colour (never the reader's gold), a dark edge that parts it
+    // from the mass of that colour (12-23: a thread to Matthew was lost in the rest of them), then its core
+    const [halo, edge, core] = ctx.strokes.slice(-3);
+    expect(edge.style.startsWith('rgba(0,0,0,')).toBe(true);
+    expect(edge.width).toBeCloseTo(INK.chosen.width + 2, 6);
+    const rgb = (s) => s.style.match(/\d+/g).slice(0, 3).map(Number);
     expect(halo.style.startsWith(WTLB)).toBe(true);
     expect(alphaOf(halo.style)).toBeCloseTo(INK.chosenHalo.alpha, 6);
     expect(halo.width).toBeCloseTo(INK.chosenHalo.width, 6);
-    expect(core.style.startsWith(WTLB)).toBe(true);
+    rgb(core).forEach((c, k) => expect(c).toBeGreaterThan(rgb(halo)[k]));
+    expect(rgb(core)[0], 'still cooler than gold').toBeLessThan(rgb(core)[1]);
     expect(alphaOf(core.style)).toBeCloseTo(INK.chosen.alpha, 6);
     expect(core.width).toBeCloseTo(INK.chosen.width, 6);
+  });
+  it("a shelf open: its threads stand over the rest, a few with a dark edge, many as thin lines alone (12-23)", () => {
+    const many = { count: 40, versePos: new Float32Array(40).fill(20), votPos: Float32Array.from({ length: 40 }, (_, i) => i % 20), source: new Uint8Array(40) };
+    const over = (/** @type {any} */ list, /** @type {any} */ shelf) => {
+      const ctx = recordingCtx();
+      drawPersonalWeb(ctx, null, list, Object.assign({}, base, { shelf }));
+      return ctx.strokes;
+    };
+    const one = over(two, { rail: 1, lo: two.votPos[1], hi: two.votPos[1] });
+    expect(one.filter((s) => s.style.startsWith('rgba(0,0,0,'))).toHaveLength(1);
+    expect(contextStrokes({ strokes: one }).filter((s) => alphaOf(s.style) < 0.5), 'the other recedes').toHaveLength(1);
+    const all = over(many, { rail: 0, lo: 20, hi: 20 });
+    expect(all.filter((s) => s.style.startsWith('rgba(0,0,0,'))).toHaveLength(0);
+    expect(all.filter((s) => TIMOTHY.test(s.style)), 'every one of them lit, none in the faint pass').toHaveLength(1);
+    expect(alphaOf(all.filter((s) => TIMOTHY.test(s.style))[0].style)).toBeGreaterThan(0.5);
   });
   it('the chosen and the hovered Timothy thread are stroked smooth: within 0.5 px of the curve, no corner (Q8, item 33; fix-review 2 #2)', () => {
     // the faint pass samples a thread to EPS_CONTEXT (2.5 px: thousands of

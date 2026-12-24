@@ -4,11 +4,10 @@
 
    ONE panel at the right edge of the web (spec section 3 "Horizontal: the
    panel open" and 4.6; pictures r2-02 PC, r2-06 phone), in place of the
-   three floating cards it replaces (the chooser, the Nearby list, the detail
+   floating cards it replaces (the Nearby list, the detail
    sheet). It stays mounted while anything is open and changes what it shows:
 
      list        List: what is in view, its strongest threads (listItems)
-     chooser     My Web: a tap between close threads, a row for each
      connection  a thread the reader tapped: both verses in full, each with
                  the way to it, the Volumes' citations of either, then the
                  other threads as near the tap
@@ -17,14 +16,16 @@
      path        the reader's path, stop by stop (path-view.jsx)
      group       a chapter: every verse connected to it, read as a verse's are
      letter      a letter of the Volumes: the verses it cites
-     myweb       a link of the reader's own or one of Timothy's threads (the
-                 endpoint cards, unchanged)
+     myweb       My Web: a link of the reader's own, both its ends; or one of
+                 Timothy's threads, its verse and where the Volumes cite it
+     shelf       My Web: what stands on one of its shelves, a book or a chapter,
+                 a collection, and what is across from it (shelves.js)
 
    Over a verse on the path, and over the path itself, stands the path's bar
    (path-view.jsx PathBar): the way back, and the path.
 
    Its classes keep the hooks the screen's tests and the gesture layer use:
-   the container is .sw-panel plus .sw-list / .sw-choice / .sw-sheet by mode
+   the container is .sw-panel plus .sw-list / .sw-sheet by mode
    (gestures.js SW_CHROME_SELECTOR: the panel is chrome, so a finger on it
    scrolls the panel instead of panning the web).
 
@@ -37,18 +38,17 @@
    when the Bible or the Volumes corpus lands (BRIDGES.md __bibleCorpus /
    __votCorpus) or the Bible Studies load, so a panel opened before them
    fills in (digest B5). The lit set is written through lightThreads only:
-   the threads the mode lists, or a row of the List or the chooser under
+   the threads the mode lists, or a row of the List under
    hover or focus. A connected verse's row marks its thread among the lit ones
    instead (onHint).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { ConnectionRow } from './connection-row.jsx';
 import {
-  connectionTitle, connectionMeta, sheetEyebrow, sheetMeta, plural, openInReaderLabel,
-  verseTextFor, endsOf, goToVerseLabel,
+  connectionTitle, connectionMeta, sheetEyebrow, plural, openInReaderLabel, endsOf, goToVerseLabel,
 } from '../../utils/scripture-web/describe.js';
 import {
-  verseText, connectionModel, verseModel, threadsFrom, letterRows,
+  verseText, connectionModel, verseModel, threadsFrom, letterRows, myThreadModel, chapterCited,
 } from '../../utils/scripture-web/panel-model.js';
 import { windowCorpus, letterKeyOf } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
@@ -56,7 +56,7 @@ import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { visitedOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { VerseActs, VerseList, VerseRow } from './verse-rows.jsx';
-import { PathBar, PathView, pathBarOver } from './path-view.jsx';
+import { PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 
 /** Citations shown before "Show n more". */
@@ -119,20 +119,21 @@ export function modeOfDetail(d) {
   if (d.kind === 'chapter') return 'group';
   if (d.kind === 'letter') return 'letter';
   if (d.kind === 'path') return 'path';
+  if (d.kind === 'shelf') return 'shelf';
   return 'myweb';
 }
 
 /** One key per subject: a new one scrolls the panel to the top and resets what was expanded. A
- * Follow along the same connection keeps it. @param {string} mode @param {any} d @param {any[]} [choices] */
-export function subjectKey(mode, d, choices) {
+ * Follow along the same connection keeps it. @param {string} mode @param {any} d */
+export function subjectKey(mode, d) {
   if (mode === 'list') return 'list';
-  if (mode === 'chooser') return 'choose:' + (choices || []).map((c) => c.kind + c.index).join(',');
   if (!d) return '';
   if (d.kind === 'path') return 'path';
   if (d.kind === 'arc') return 'arc:' + (d.index >= 0 ? d.index : 'p' + d.prophecyIndex);
   if (d.kind === 'verse') return 'verse:' + d.verse + (d.verseEnd > d.verse ? '-' + d.verseEnd : '');
   if (d.kind === 'chapter') return 'ch:' + d.chapterIndex;
   if (d.kind === 'letter') return 'l:' + d.letterKey;
+  if (d.kind === 'shelf') return 's:' + d.shelf.rail + ':' + d.shelf.lo + '-' + d.shelf.hi;
   return d.kind + ':' + d.index;
 }
 
@@ -175,29 +176,12 @@ function Section({ title, collapsible = false, startOpen = true, children, class
   );
 }
 
-/**
- * An "A ↔ B" title as two boxes (app.css .sw-title-end), so the line breaks at the arrow and
- * never inside a reference (w4: the phone read "Isaiah 11:1 ↔ Revelation" / "22:16"). The text
- * reads as before; any other title is itself.
- */
-function titleEnds(title) {
-  if (typeof title !== 'string') return title;
-  const at = title.indexOf(' ↔ ');
-  if (at < 0) return title;
-  return (
-    <>
-      <span className="sw-title-end">{title.slice(0, at + 2)}</span>{' '}
-      <span className="sw-title-end">{title.slice(at + 3)}</span>
-    </>
-  );
-}
-
 /** The panel's head: overline, title, meta (spec 4.6 items 1-3). */
 function PanelHead({ over, title, meta }) {
   return (
     <div className="sw-panel-head">
       {over ? <div className="sw-sheet-eyebrow sw-panel-over">{over}</div> : null}
-      {title ? <h2 className="sw-panel-title">{titleEnds(title)}</h2> : null}
+      {title ? <h2 className="sw-panel-title">{title}</h2> : null}
       {meta ? <div className="sw-sheet-meta sw-panel-meta">{metaItems(meta)}</div> : null}
     </div>
   );
@@ -249,14 +233,18 @@ function metaItems(meta) {
   );
 }
 
-/** One end of a tapped thread: its verse in full, and the two things to do with it. */
-function VerseCard({ block, onOpen, onGo }) {
+/** One end of a tapped thread: its verse in full, and the two things to do with it. The end of a
+ * reader's link that stands in the Volumes (`from`) is no verse to go to. `named` false: the panel's
+ * own title names it. */
+function VerseCard({ block, onOpen, onGo, named = true }) {
+  const inVolumes = block.verse < 0;
   return (
-    <div className="sw-verse is-card">
-      <h3 className="sw-verse-ref">{block.ref.label}</h3>
-      <p className={'sw-verse-text' + (block.text ? '' : ' is-pending')}>{block.text || 'The verse is still loading.'}</p>
+    <div className={'sw-verse' + (named ? ' is-card' : '')}>
+      {named ? <h3 className="sw-verse-ref">{block.ref.label}</h3> : null}
+      {block.from ? <div className="sw-cite-source">{block.from}</div> : null}
+      {block.text || !inVolumes ? <p className={'sw-verse-text' + (block.text ? '' : ' is-pending')}>{block.text || 'The verse is still loading.'}</p> : null}
       <div className="sw-vr-acts">
-        <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel('Go to this verse', block.ref.label)}>Go to this verse</button>
+        {inVolumes ? null : <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel('Go to this verse', block.ref.label)}>Go to this verse</button>}
         <button type="button" className="sw-link sw-link-quiet" onClick={() => onOpen(block.endpoint)}
           aria-label={openInReaderLabel(block.ref.label)}>Open in reader</button>
       </div>
@@ -357,10 +345,10 @@ function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRet
 
 /**
  * The docked panel. The screen mounts it while anything is open; it decides the mode (list over
- * chooser over card, the precedence the state already has).
+ * card, the precedence the state already has).
  * @param {{
  *   graph: any, mode: string, density: any, translation?: string, compact?: boolean,
- *   listOpen: boolean, listItems: any[], lensOn: boolean, choices: any[] | null, detail: any,
+ *   listOpen: boolean, listItems: any[], lensOn: boolean, detail: any,
  *   journey?: any, onClose: () => void, onChoose: (found: any, opts?: any) => void,
  *   openPanel: (spec: any, opts?: any) => boolean, followThread: (info: any) => void,
  *   followRow: (row: any) => void, zoomTo: (chapterIndex: number) => void,
@@ -373,17 +361,17 @@ function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRet
  */
 export function WebPanel(props) {
   const {
-    graph: g, mode: webMode, density, translation, compact = false, listOpen, listItems, lensOn, choices, detail,
+    graph: g, mode: webMode, density, translation, compact = false, listOpen, listItems, lensOn, detail,
     journey, onClose, onChoose, openPanel, followThread, followRow, zoomTo, onOpen, lightThreads,
     row = -1, onRow = () => {}, onHint, onSeen, pathStop = -1, onStop = () => {}, onPath = () => {},
   } = props;
-  const mode = listOpen ? 'list' : choices && choices.length ? 'chooser' : modeOfDetail(detail);
-  const key = subjectKey(mode, detail, choices);
+  const mode = listOpen ? 'list' : modeOfDetail(detail);
+  const key = subjectKey(mode, detail);
   // the path (use-journey.js) and its bar, pinned over the scroll (path-view.jsx)
   const here = journey && journey.here ? journey.here : null;
   const inPath = mode === 'path';
-  const bar = pathBarOver(journey, webMode, detail, choices, listOpen);
-  const atHere = !!here && showsStop(here, detail, choices, listOpen);
+  const bar = pathBarOver(journey, webMode, detail, listOpen);
+  const atHere = !!here && showsStop(here, detail, listOpen);
 
   // no trap (digest #46): useFocusTrap's modal:false only hands focus back on close. It is called
   // BEFORE the panel's own focus below, so it remembers where the reader was, not the panel.
@@ -430,12 +418,14 @@ export function WebPanel(props) {
   // the mode's model, read at render; read again when a corpus or the Studies land (one shape per
   // mode, so typed loosely here; panel-model.js types each)
   const model = /** @type {any} */ (React.useMemo(() => {
-    if (!g || !detail || mode === 'list' || mode === 'chooser' || mode === 'path') return null;
+    if (!g || !detail || mode === 'list' || mode === 'path') return null;
     const opts = { density, translation, corpus: corpusNow() };
     if (mode === 'connection') return connectionModel(g, detail, opts);
     if (mode === 'verse') return verseModel(g, detail.verse, Object.assign(opts, { verseEnd: detail.verseEnd }));
     if (mode === 'group') return { threads: threadsFrom(g, detail.lo, detail.hi, density) };
     if (mode === 'letter') return { rows: letterRows(g, detail.letterKey, translation) };
+    if (mode === 'myweb') return myThreadModel(g, detail, opts);
+    if (mode === 'shelf') return { cited: detail.chapterIndex >= 0 ? chapterCited(g, detail.shelf, opts.corpus) : [] };
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the versions are the trigger: the model reads globals they fill
   }, [g, detail, mode, density, translation, bibleV, votV, studiesV]));
@@ -478,10 +468,9 @@ export function WebPanel(props) {
   const [mineSide, setMineSide] = React.useState(/** @type {string | null} */ (null));
 
   if (!g || !mode) return null;
-  const containerClass = 'sw-panel ' + (mode === 'list' ? 'sw-list' : mode === 'chooser' ? 'sw-choice' : 'sw-sheet');
-  const label = mode === 'list' ? (webMode === 'personal' ? 'My Web list' : 'In view') : mode === 'chooser' ? 'Connections here'
-    : sheetEyebrow(detail) + ' details';
-  const closeLabel = mode === 'list' ? 'Close the list' : mode === 'chooser' ? 'Close connection choices' : 'Close';
+  const containerClass = 'sw-panel ' + (mode === 'list' ? 'sw-list' : 'sw-sheet');
+  const label = mode === 'list' ? (webMode === 'personal' ? 'My Web list' : 'In view') : sheetEyebrow(detail) + ' details';
+  const closeLabel = mode === 'list' ? 'Close the list' : 'Close';
 
   /** Whether a connected verse is one the reader has stood on: where they came from, or on their path. */
   const visited = webMode !== 'personal' && journey && journey.trail ? visitedOf(journey.trail) : null;
@@ -502,6 +491,32 @@ export function WebPanel(props) {
     // WA5 (w-pick): the words alone, in italics; the row's title already names both ends
     return verseText(end, translation) || '';
   };
+
+  // where lines crowd, the others the tap could have meant are under the one it opened, so no question
+  // comes before what they say
+  const also = (detail && detail.also) || [];
+  const among = (/** @type {any} */ c) => onChoose(Object.assign({}, c, { also: [Object.assign({}, detail, { also: undefined }), ...also.filter((/** @type {any} */ o) => o !== c)] }));
+  const others = also.length ? (
+    <Section title={also.length === 1 ? '1 more thread here' : also.length + ' more threads here'} className="sw-sec-plain">
+      <ul className="sw-rows sw-choice-list">
+        {also.map((/** @type {any} */ c) => (
+          <ConnectionRow key={c.kind + c.index} title={connectionTitle(c)} quote={quoteOf(c, -1)} mainClass="sw-choice-row"
+            onMain={() => among(c)} onLight={(on) => light(on ? [c.index] : null)} />
+        ))}
+      </ul>
+    </Section>
+  ) : null;
+  // what the reader joined themselves on this stretch of My Web's shelves
+  const own = (detail && detail.links) || [];
+  const ownLinks = own.length ? (
+    <Section title={own.length === 1 ? 'Your link' : 'Your links, ' + own.length} className="sw-sec-plain">
+      <ul className="sw-rows sw-choice-list">
+        {own.map((/** @type {any} */ c) => (
+          <ConnectionRow key={c.index} title={connectionTitle(c)} mainClass="sw-choice-row" onMain={() => onChoose(c, { parent: detail })} />
+        ))}
+      </ul>
+    </Section>
+  ) : null;
 
   let body = null;
   if (mode === 'list') {
@@ -576,23 +591,8 @@ export function WebPanel(props) {
         </React.Fragment>
       );
     } else body = <div className="sw-list-empty">No connections in view.</div>;
-  } else if (mode === 'chooser') {
-    body = (
-      <React.Fragment>
-        <PanelHead over={null} title={plural(choices.length, 'thread meets here', 'threads meet here')} meta={null} />
-        <ul className="sw-rows sw-choice-list">
-          {choices.map((c) => (
-            <ConnectionRow key={c.kind + c.index} title={connectionTitle(c)} text={connectionMeta(c)} mainClass="sw-choice-row"
-              onMain={() => onChoose(c)} />
-          ))}
-        </ul>
-      </React.Fragment>
-    );
   } else if (mode === 'connection' && model) {
-    // both ends to read where the reader is; either is a verse to go to. Where lines crowd, the
-    // others the tap could have meant are under them, so no question comes before the verses
-    const also = detail.also || [];
-    const among = (/** @type {any} */ c) => onChoose(Object.assign({}, c, { also: [Object.assign({}, detail, { also: undefined }), ...also.filter((/** @type {any} */ o) => o !== c)] }));
+    // both ends to read where the reader is; either is a verse to go to
     body = (
       <React.Fragment>
         <PanelHead over={null} title={detail.prophecy ? 'Prophecy fulfilled' : 'Two connected verses'} meta={null} />
@@ -602,16 +602,7 @@ export function WebPanel(props) {
               onGo={() => followThread(Object.assign({}, detail, { far: e.verse === detail.to ? 'to' : 'from' }))} />
           ))}
         </div>
-        {also.length ? (
-          <Section title={also.length === 1 ? '1 more thread here' : also.length + ' more threads here'} className="sw-sec-plain">
-            <ul className="sw-rows sw-choice-list">
-              {also.map((c) => (
-                <ConnectionRow key={c.index} title={connectionTitle(c)} quote={quoteOf(c, -1)} mainClass="sw-choice-row"
-                  onMain={() => among(c)} onLight={(on) => light(on ? [c.index] : null)} />
-              ))}
-            </ul>
-          </Section>
-        ) : null}
+        {others}
         <CitedSection g={g} cited={cited} showCites={() => true} startOpen onOpen={onOpen} openPanel={openPanel}
           onRetry={retryStudies} />
       </React.Fragment>
@@ -640,7 +631,7 @@ export function WebPanel(props) {
         <PanelHead over={null} title={title} meta={null} />
         <div className="sw-sec sw-verses">
           <div className="sw-vr-acts">
-            <button type="button" className="sw-link sw-link-quiet" onClick={() => onOpen(detail.cards[0].endpoint)}
+            <button type="button" className="sw-link sw-link-quiet" onClick={() => onOpen(detail.endpoint)}
               aria-label={openInReaderLabel(title)}>Open in reader</button>
             {lensOn ? null : (
               <button type="button" className="sw-link sw-link-quiet" onClick={() => zoomTo(detail.chapterIndex)}
@@ -662,6 +653,7 @@ export function WebPanel(props) {
               aria-label={'Open ' + detail.title}>Open letter</button>
           </div>
         ) : null}
+        {ownLinks}
         <section className="sw-sec sw-vlist">
           <div className="sw-vlist-head"><h3 className="sw-vlist-title">Verses it cites, {model.rows.length.toLocaleString()}</h3></div>
           <ul className="sw-vrs">
@@ -680,39 +672,54 @@ export function WebPanel(props) {
     body = (
       <PathView g={g} journey={journey} translation={translation} openId={pathStop} onStop={onStop} onOpen={onOpen} onPath={onPath} onClose={onClose} />
     );
-  } else if (detail) {
-    // My Web: the reader's link or Timothy's thread, its two endpoint cards as before
-    const cards = detail.cards || [];
+  } else if (mode === 'shelf' && model) {
+    // a book by its chapters and a collection by its letters, each with what is across from it; a
+    // chapter with the places that cite it
     body = (
       <React.Fragment>
-        <PanelHead over={sheetEyebrow(detail)} title={connectionTitle(detail)} meta={sheetMeta(detail)} />
-        <div className="sw-sheet-cards">
-          {cards.map((card, i) => {
-            const ep = card.endpoint;
-            const preview = (ep && ep.type === 'bible' && !card.preview ? verseTextFor(ep) : '') || card.preview;
-            return (
-              <button type="button" className="sw-card" key={i} disabled={!ep}
-                aria-label={ep ? openInReaderLabel(card.label) : card.label}
-                onClick={() => ep && onOpen(ep)}>
-                <span className="sw-card-eyebrow">{card.eyebrow}</span>
-                <span className="sw-card-label">{card.label}</span>
-                {card.cat ? <span className="sw-card-cat">{card.cat}</span> : null}
-                {preview ? <span className="sw-card-preview">{preview}</span> : null}
-                {ep ? <span className="sw-card-go">Open in reader &rsaquo;</span> : null}
-              </button>
-            );
-          })}
+        <PanelHead over={null} title={psalmName(detail.title)} meta={null} />
+        {detail.endpoint ? (
+          <div className="sw-sec sw-verses">
+            <button type="button" className="sw-link sw-link-quiet" onClick={() => onOpen(detail.endpoint)}
+              aria-label={openInReaderLabel(detail.title)}>Open in reader</button>
+          </div>
+        ) : null}
+        {ownLinks}
+        {detail.rows.length ? (
+          <ul className="sw-rows sw-choice-list">
+            {detail.rows.map((/** @type {any} */ r, /** @type {number} */ i) => (
+              <ConnectionRow key={i} title={psalmName(r.title)} text={r.text} mainClass="sw-choice-row"
+                onMain={() => openPanel({ mode: 'mine', found: r.to }, { back: true })} />
+            ))}
+          </ul>
+        ) : null}
+        <CitedSection g={g} cited={cited} showCites={() => true} startOpen onOpen={onOpen} openPanel={openPanel}
+          onRetry={retryStudies} />
+        {ownLinks || detail.rows.length || cited.length ? null : <div className="sw-list-empty">No threads here.</div>}
+      </React.Fragment>
+    );
+  } else if (mode === 'myweb' && model) {
+    // a link is its two ends; one of Timothy's threads is its verse, then where he cites it
+    const link = detail.kind === 'link';
+    const go = (/** @type {any} */ e) => openPanel({ mode: 'verse', verse: e.verse, verseEnd: e.verseEnd }, { back: true });
+    body = (
+      <React.Fragment>
+        <PanelHead over={null} title={link ? 'Your link' : model.ends[0].ref.label} meta={null} />
+        <div className="sw-sec sw-verses">
+          {model.ends.map((/** @type {any} */ e, /** @type {number} */ i) => <VerseCard key={i} block={e} named={link} onOpen={onOpen} onGo={() => go(e)} />)}
         </div>
+        <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== model.ends[0].ref.label} startOpen onOpen={onOpen}
+          openPanel={openPanel} onRetry={retryStudies} />
+        {others}
       </React.Fragment>
     );
   }
 
   // the way back: the card this one was opened from (a letter from a citation, a verse from a letter)
   // the verse the reader stands on is the bar's own way back
-  const from = mode !== 'list' && mode !== 'chooser' && detail && detail.parent ? detail.parent : null;
-  const parent = from && !(bar && !bar.atHere && from.kind === 'verse' && from.verse === here.verse) ? from : null;
+  const parent = parentOf(journey, webMode, detail, listOpen);
   const parentName = parent ? (parent.kind === 'letter' ? parent.title : parent.kind === 'verse' ? parent.label || parent.ref.label
-    : parent.kind === 'arc' ? connectionTitle(parent) : sheetEyebrow(parent)) : '';
+    : parent.kind === 'path' ? sheetEyebrow(parent) : psalmName(connectionTitle(parent))) : '';
 
   return (
     <div className={containerClass} ref={ref} tabIndex={-1} role="dialog" aria-modal="false"

@@ -6988,18 +6988,18 @@
     }
 
     /* ═══ THE PANEL (w3; spec section 3 "Horizontal: the panel open", spec 4.6) ═══
-       One panel at the right edge while anything is open (web-panel.jsx): Nearby, the chooser
+       One panel at the right edge while anything is open (web-panel.jsx): Nearby
        and every card mode. Full height, opaque, pinned dark in both themes like the canvas
        beside it (never cream, #18). The web makes room for it (.sw-area), and both move by one
        number: its slide in is an inline transform paintCover writes, not an animation of its own.
        Its width is --sw-panel-w, measured from the ROOT's own box (use-panel-layout.js
        panelLayout); the fallback here is only the frame before the first measure. An upright
        root's is a sheet at the foot (data-panel="sheet"). The old class names stay on it (.sw-sheet,
-       .sw-choice, .sw-list): the gesture layer reads them as chrome (gestures.js
+       .sw-list): the gesture layer reads them as chrome (gestures.js
        SW_CHROME_SELECTOR) and leaves the panel's wheel and touch alone, and touch-action /
        overscroll here are what let a finger scroll it instead of the root's
        `touch-action: none` swallowing the gesture (scripture-web-2/8). */
-    .sw-panel, .sw-sheet, .sw-choice, .sw-list {
+    .sw-panel, .sw-sheet, .sw-list {
       position: absolute; z-index: 7; top: 0; right: 0; bottom: 0;
       width: var(--sw-panel-w, clamp(420px, 40%, 780px)); box-sizing: border-box;
       display: flex; flex-direction: column;
@@ -7042,7 +7042,7 @@
     .sw-sheet-close:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; }
     /* The panel takes focus itself on open (web-panel.jsx): no ring on the panel; its controls
        keep theirs for the keyboard. */
-    .sw-panel:focus, .sw-sheet:focus, .sw-choice:focus, .sw-list:focus { outline: none; }
+    .sw-panel:focus, .sw-sheet:focus, .sw-list:focus { outline: none; }
     /* the scroll: everything but the pinned credit; a 3 px indicator (--sw-control-border). Its scroll padding
        is the band's height, so a control the keyboard reaches scrolls clear of the band (WCAG
        2.4.11; w4 review round 2) */
@@ -7067,8 +7067,6 @@
       letter-spacing: 0.15em; text-transform: uppercase;
     }
     .sw-panel-title { margin: 4px 0 0; font-size: calc(var(--fsc-30) * var(--sw-ts)); font-weight: 500; line-height: 1.15; color: var(--sw-title); }
-    /* each end of an "A ↔ B" title is one box: the line breaks at the arrow, a reference stays whole (w4) */
-    .sw-title-end { display: inline-block; }
     .sw-sheet-meta, .sw-panel-meta { margin-top: 4px; font-size: calc(var(--fsc-16) * var(--sw-ts)); line-height: 1.3; color: var(--sw-text-meta); }
     /* A LINE OF ITEMS (web-panel.jsx metaItems; w4): it breaks only between items, and no "·" is
        left at a line's end or start. Each item after the first carries its dot in a 1.1em head the
@@ -7163,8 +7161,8 @@
     .sw-row-open { border: 1px solid var(--sw-gold); color: var(--sw-gold); }
     .sw-row-btn:hover { background: var(--sw-panel); }
     .sw-row-btn:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
-    /* Nearby's chapter row and the chooser's rows keep their hooks (.sw-choice-row) */
-    /* a chooser row and a Nearby row open a card: a chevron says so (10-22 sweep, Discovery views 5);
+    /* the rows that open a card keep their hook (.sw-choice-row) */
+    /* a row that opens a card: a chevron says so (10-22 sweep, Discovery views 5);
        drawn here so the row's words and name stay as they are */
     .sw-choice-row { position: relative; padding-right: 30px; }
     .sw-choice-row::after {
@@ -7530,31 +7528,6 @@
     /* About: the CC-BY line for the Scripture Web dataset. */
     .about-credit { font-size: var(--fs-13); color: var(--cream-muted); }
 
-    /* Scripture Web — My Web's two endpoint cards, in the docked panel.
-       Same reading as a My Links row: an eyebrow naming the side, the
-       reference, its canon, and the text — the whole card being the tap
-       target that jumps into the reader. Stacked in the panel's column. */
-    .sw-sheet-cards { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
-    .sw-card {
-      display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
-      min-width: 0; min-height: 44px; padding: 12px 14px; text-align: left;
-      background: transparent; border: 1px solid var(--sw-control-border);
-      border-radius: 6px; color: var(--sw-text-body);
-      font-family: var(--sw-font); cursor: pointer; transition: var(--transition);
-    }
-    .sw-card:hover:not(:disabled) { border-color: var(--sw-gold); background: var(--sw-active-fill); }
-    .sw-card:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
-    .sw-card:disabled { cursor: default; opacity: 0.72; }
-    .sw-card-eyebrow { font-size: var(--fs-13); color: var(--sw-overline); letter-spacing: 0.15em; text-transform: uppercase; }
-    .sw-card-label { font-size: var(--fs-20); color: var(--sw-gold); line-height: 1.3;
-      overflow-wrap: break-word; max-width: 100%; }
-    .sw-card-cat { font-size: var(--fs-14); color: var(--sw-text-muted); }
-    .sw-card-preview {
-      margin-top: 4px; font-size: var(--fs-16); line-height: 1.45; color: var(--sw-text-body);
-      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .sw-card-go { margin-top: auto; padding-top: 6px; font-size: var(--fs-16); color: var(--sw-gold); }
     /* walk #16: the one upright line on a sideways web (ScriptureWebScreen turnLine, TURN_LINE_MS). It is a sibling of
        the rotated root, not inside it, so it reads the way the phone is held: at the foot of the glass, between
        the menu and the zoom pair, which stand in the foot's two corners (at the top it lay on Back and the
@@ -7838,10 +7811,10 @@
        no new element, and the drawing is untouched) */
     .sw-guide { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6), 0 8px 32px rgba(0, 0, 0, 0.45); }
     .sw-goto { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6), 0 12px 36px rgba(0, 0, 0, 0.55); }
-    /* FA2 (w-pick, w-list): a row's quote and source stay inside the card, cut with an ellipsis, so the row's chevron
-       (.sw-choice-row::after) is on screen as the mock draws it */
+    /* a row's names wrap inside the card, beside its chevron (.sw-choice-row::after): "9 m..." lost the count and
+       "The Lord Comes Ni..." the letter (12-23) */
     .sw-choice-list > .sw-row { min-width: 0; }
-    .sw-choice-row .sw-row-text { overflow: hidden; text-overflow: ellipsis; }
+    .sw-choice-row :is(.sw-row-ref, .sw-row-text:not(.sw-row-quote)) { white-space: normal; }
     /* FA2 (w-near): the chapter card's line wraps rather than cut ("to 40 chapters") */
     .sw-inview-chapter .sw-row-text { white-space: normal; }
     /* FA2 (w-goto): on the phone the box is centred under the top bar, no wider than the mock's (about 616 px), clear

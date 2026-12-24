@@ -23,6 +23,7 @@ import { MY_WEB_SOURCES, LINK_KIND_NAMES } from './palette.js';
 import { prophecyIndexOf } from './focus-state.js';
 import { railUnit } from './personal-graph.js';
 import { endpointFor, collectionName, letterKeyOf, letterCiteSites, COLLECTION_NAMES } from './vot-citations.js';
+import { letterShelf, shelfLinks, describeShelf } from './shelves.js';
 import { chapterName } from '../chapter-name.js';
 
 /** What the live region says when + does nothing because it can do nothing. */
@@ -96,12 +97,6 @@ export function arcLine(info) {
   return parts.join(' · ');
 }
 
-/** The live region while the chooser asks which of several close threads was meant. "Here", not
- * "nearby": Nearby is the list the Nearby control opens (digest item 22). */
-export function chooserAnnouncement(count) {
-  return plural(count, 'connection', 'connections') + ' here. Choose one.';
-}
-
 /** Open's name, everywhere it is drawn: it begins with the words the button shows ("Open in
  * reader", a row's "Open"), so a voice saying what it sees finds it (ideas audit A10.4). */
 export function openInReaderLabel(label) {
@@ -149,13 +144,16 @@ export function graphStats(graph, density) {
 /**
  * What a hit is, in the terms every panel, the hover chip, the live region
  * and the Nearby list read: one object per kind (link, underlay, arc,
- * verse, chapter) with its cards.
+ * verse, chapter, letter, a stretch of My Web's shelves).
  * @param {any} found  a hit candidate or a list item
  * @param {{ g:any, personal?:any, density:any }} ctx
  * @returns {any}
  */
 export function describeFound(found, { g, personal, density }) {
   if (!found) return null;
+  /** What is open on a shelf of My Web, with the reader's own links there. @param {any} at */
+  const withLinks = (at) => (at && at.shelf ? Object.assign(at, { links: shelfLinks(personal.graph, at.shelf)
+    .map((index) => describeFound({ kind: 'link', index }, { g, personal, density })) }) : at);
   if (found.kind === 'link') {
     const p = personal;
     const rec = p && p.graph && p.graph.records[found.index];
@@ -164,10 +162,8 @@ export function describeFound(found, { g, personal, density }) {
       kind: 'link', index: found.index, record: rec,
       source: rec.source, target: rec.target,
       joins: p.graph.kind[found.index],
-      // The reader's OWN endpoints, passed through untouched — they already
-      // carry verse/verseEnd and char spans, so a link the user made over a
-      // range highlights that whole range on arrival.
-      cards: [endpointCard('Source', rec.source), endpointCard('Target', rec.target)],
+      // where each end stands in the Bible, -1 for one in the Volumes
+      verses: [p.graph.aRail[found.index] ? -1 : p.graph.aPos[found.index], p.graph.bRail[found.index] ? -1 : p.graph.bPos[found.index]],
     };
   }
   if (found.kind === 'underlay') {
@@ -203,7 +199,6 @@ export function describeFound(found, { g, personal, density }) {
       // colour encodes, then the Volume
       sourceName: MY_WEB_SOURCES[underlay.source ? underlay.source[found.index] : MY_WEB_SOURCES.length - 1].name,
       cite,
-      cards: [verseCard('Scripture', source), endpointCard('In the Volumes', target)],
     };
   }
   if (found.kind === 'arc') {
@@ -217,7 +212,6 @@ export function describeFound(found, { g, personal, density }) {
       span: Math.abs(found.hit.to - found.hit.from), index: found.hit.index,
       from: found.hit.from, to: found.hit.to,
       prophecy: prophecyIndex >= 0, prophecyIndex,
-      cards: [verseCard('This end', a), verseCard('Other end', b)],
     };
   }
   if (found.kind === 'prophecy') {
@@ -232,32 +226,29 @@ export function describeFound(found, { g, personal, density }) {
       kind: 'arc', a, b, votes: arc >= 0 ? g.votes[arc] : 0,
       span: Math.abs(p.b - p.a), index: arc, from: p.a, to: p.b,
       prophecy: true, prophecyIndex: found.prophecy,
-      cards: [verseCard('This end', a), verseCard('Other end', b)],
     };
   }
   if (found.kind === 'letter') {
     const letter = letterOf(g, found.letterKey);
     if (!letter) return null;
-    return Object.assign({ kind: 'letter', cards: [] }, letter);
+    return withLinks(Object.assign({ kind: 'letter', shelf: personal ? letterShelf(personal, letter.letterKey) : null }, letter));
   }
+  if (found.kind === 'shelf') return withLinks(describeShelf(found, g, personal));
   if (found.kind === 'verse') {
     const r = refOfVerse(g, found.verse);
     // a range (the go-to's "John 3:16-18"): its threads are the range's, and it is named whole
     const end = found.verseEnd > found.verse && found.verseEnd < g.total ? found.verseEnd : found.verse;
     const out = /** @type {any} */ ({ kind: 'verse', ref: r, verse: found.verse,
-      connections: countTouching(g, found.verse, end, density),
-      cards: [verseCard('Verse', r)] });
+      connections: countTouching(g, found.verse, end, density) });
     if (end > found.verse) { out.verseEnd = end; out.label = rangeLabel(r, refOfVerse(g, end)); }
     return out;
   }
   const [lo, hi] = chapterRange(g, found.chapterIndex);
   const ch = g.chapters[found.chapterIndex];
-  const first = refOfVerse(g, lo);
   return { kind: 'chapter', chapterIndex: found.chapterIndex,
     book: g.books[ch[0]], chapter: ch[1], verses: ch[3], lo, hi,
     connections: countTouching(g, lo, hi, density),
-    // Opening a chapter highlights the WHOLE chapter on arrival.
-    cards: [chapterCard(g.books[ch[0]], ch[1], ch[3], first)] };
+    endpoint: chapterEndpoint(g.books[ch[0]], ch[1], ch[3]) };
 }
 
 /** A described thread's two ends in canon order: the data has no direction (digest item 22). */
@@ -265,15 +256,16 @@ export function endsOf(info) {
   return info.from <= info.to ? [info.a, info.b] : [info.b, info.a];
 }
 
-/** A described hit's row title in the chooser and the Nearby list (and the panel's title). */
+/** A described hit's row title in a list (and the panel's title). */
 export function connectionTitle(info) {
   if (info.kind === 'arc') { const [x, y] = endsOf(info); return x.label + ' ↔ ' + y.label; }
   if (info.kind === 'chapter') return chapterName(info.book.title, info.chapter);
+  if (info.kind === 'shelf') return info.title;
   if (info.kind === 'underlay') return info.source.label + ' ↔ ' + endpointLabel(info.target);
   return endpointLabel(info.source) + ' ↔ ' + endpointLabel(info.target);
 }
 
-/** A described hit's row meta line in the chooser and the Nearby list. */
+/** A described hit's row meta line in a list. */
 export function connectionMeta(info) {
   if (info.kind === 'arc') return arcLine(info);
   if (info.kind === 'chapter') {
@@ -290,19 +282,7 @@ export function sheetEyebrow(info) {
     : info.kind === 'underlay' ? 'Timothy’s note'
     : info.kind === 'arc' ? 'Connection'
     : info.kind === 'letter' ? 'In the Volumes'
-    : info.kind === 'chapter' ? 'Chapter' : 'Verse';
-}
-
-/** The panel's meta line. */
-export function sheetMeta(info) {
-  return info.kind === 'arc'
-    ? arcLine(info)
-    : info.kind === 'letter' ? info.collectionName
-    : info.kind === 'link' ? LINK_KIND_NAMES[info.joins]
-    : info.kind === 'underlay' ? (info.sourceName ? info.sourceName + ' · ' + info.joins : info.joins)
-    : info.kind === 'chapter'
-      ? plural(info.verses, 'verse', 'verses') + ' · ' + plural(info.connections, 'connection', 'connections')
-      : plural(info.connections, 'connection', 'connections');
+    : info.kind === 'chapter' ? 'Chapter' : info.kind === 'shelf' ? info.title : 'Verse';
 }
 
 /** What the List reads at the overview (pick.js viewSpan): the whole web, or the books at its two edges.
@@ -316,6 +296,7 @@ export function spanLabel(g, span) {
 /** What the live region says when a hit is chosen. */
 export function summaryOf(found) {
   if (found.kind === 'path') return 'Your path';
+  if (found.kind === 'shelf') return found.title + '.';
   if (found.kind === 'link') {
     return endpointLabel(found.source) + ' and ' + endpointLabel(found.target) + ', your link.';
   }
@@ -359,7 +340,7 @@ export function verseTextFor(ref) {
 
 /**
  * The reader endpoint of one Bible verse the graph knows (the panel's "Open in reader ›" and a
- * row's Open): one verse, so the jump flashes that verse (see verseCard on `verseEnd`).
+ * row's Open): one verse, so the jump flashes that verse.
  * @param {{bookId:string, chapter:number, verse:number, label:string}} ref
  */
 export function verseEndpoint(ref) {
@@ -384,60 +365,12 @@ export function rangeLabel(a, b) {
   return a.label + '-' + (b.chapter === a.chapter ? String(b.verse) : b.chapter + ':' + b.verse);
 }
 
-/**
- * A tappable card for a Bible verse the graph knows about.
- *
- * `verseEnd` is deliberately absent: the canonical web stores one verse id per
- * arc end (the source dataset's ranges were resolved to their start verse), so
- * a jump from here flashes that verse. The reader's OWN links keep whatever
- * range they were made over — see endpointCard.
- *
- * @param {string} eyebrow
- * @param {{bookId:string, bookTitle:string, chapter:number, verse:number, label:string}} ref
- */
-export function verseCard(eyebrow, ref) {
-  const endpoint = verseEndpoint(ref);
+/** Where "Open in reader" goes for a whole chapter: it covers every verse, so arriving flashes the
+ * chapter and not one line. @param {any} book @param {number} chapter @param {number} verses */
+export function chapterEndpoint(book, chapter, verses) {
   return {
-    eyebrow, label: ref.label, endpoint,
-    cat: typeof bookCategory === 'function' ? bookCategory(ref.bookId) : '',
-    preview: verseTextFor(ref),
-  };
-}
-
-/**
- * A tappable card for a whole chapter — the anchor covers every verse in it,
- * so arriving flashes the chapter rather than one line.
- */
-export function chapterCard(book, chapterNum, verses, firstRef) {
-  const label = chapterName(book.title, chapterNum);
-  return {
-    eyebrow: 'Chapter', label,
-    cat: typeof bookCategory === 'function' ? bookCategory(book.id) : '',
-    preview: verseTextFor(firstRef),
-    endpoint: {
-      type: 'bible', key: 'bible:' + book.id + ':' + chapterNum + ':1',
-      bookId: book.id, chapter: chapterNum, verse: 1, verseEnd: verses, label,
-    },
-  };
-}
-
-/**
- * A tappable card for one side of a link the reader made. The stored endpoint
- * is passed through UNTOUCHED so its verse range and character span survive —
- * that is what makes a link made over a long passage flash the whole passage.
- */
-export function endpointCard(eyebrow, ep) {
-  if (!ep) return { eyebrow, label: '(unknown)', endpoint: null };
-  const cat = ep.type === 'bible' && typeof bookCategory === 'function'
-    ? bookCategory(ep.bookId)
-    : ep.type === 'study' || ep.type === 'study-letter' || ep.type === 'study-chapter' ? 'Matthew Study Bible'
-    : ep.collection || '';
-  return {
-    eyebrow,
-    label: endpointLabel(ep),
-    cat,
-    preview: ep.preview || ep.text || (ep.type === 'bible' ? verseTextFor(ep) : ''),
-    endpoint: ep,
+    type: 'bible', key: 'bible:' + book.id + ':' + chapter + ':1',
+    bookId: book.id, chapter, verse: 1, verseEnd: verses, label: chapterName(book.title, chapter),
   };
 }
 

@@ -10,7 +10,7 @@ import { pickProphecy, pickThreads, pickArcs } from './pick.js';
 import { prophecySet } from './frame-set.js';
 import { fansOf } from './decode.js';
 import * as geo from './geometry.js';
-import { describeFound, connectionMeta, sheetMeta } from './describe.js';
+import { describeFound, connectionMeta } from './describe.js';
 
 const W = 800, base = 260, ceil = 240;
 const view = { width: W, height: 720, base, ceil, squash: geo.squashFactor(ceil, W), localize: 1, density: 'famous', rulerDepth: 40 };
@@ -56,7 +56,7 @@ describe('pickProphecy: a pair is found on the curve the top pass draws', () => 
     expect(pickProphecy(g, cam, view, qx, qy - 20, 14)).toEqual([]);
   });
 
-  it('a pair given twice is found once, as the first of the two (one chooser row, not two)', () => {
+  it('a pair given twice is found once, as the first of the two (one row, not two)', () => {
     const g = Object.assign(graph(), { prophecy: [...graph().prophecy, { a: 180, b: 20, studyId: 's2', chapterId: 'c2' }] });
     const [px, py] = onPair(g, 1, 0.5);
     const hits = pickProphecy(g, cam, view, px, py, 14);
@@ -136,7 +136,6 @@ describe('the words: a prophecy pair reads "Prophecy fulfilled" (the mockup\'s c
     const info = describeFound({ kind: 'arc', hit }, ctx(g));
     expect(info).toMatchObject({ prophecy: true, prophecyIndex: 0 });
     expect(connectionMeta(info)).toBe('Prophecy fulfilled · 10 verses apart');
-    expect(sheetMeta(info)).toBe('Prophecy fulfilled · 10 verses apart');
   });
 
   it('a pair that is no arc reads the same', () => {
@@ -144,17 +143,15 @@ describe('the words: a prophecy pair reads "Prophecy fulfilled" (the mockup\'s c
     const [px, py] = onPair(g, 1, 0.5);
     const info = describeFound({ kind: 'arc', hit: pickThreads(g, cam, view, px, py, 14, 4)[0] }, ctx(g));
     expect(info).toMatchObject({ kind: 'arc', index: -1, prophecy: true, prophecyIndex: 1 });
-    expect(sheetMeta(info)).toBe('Prophecy fulfilled · 160 verses apart');
+    expect(connectionMeta(info)).toBe('Prophecy fulfilled · 160 verses apart');
   });
 
   it('CONTROL: an ordinary arc keeps its words', () => {
     const g = graph();
     const info = describeFound({ kind: 'arc', hit: { index: 0, from: 10, to: 150, votes: 30 } }, ctx(g));
     expect(info).toMatchObject({ prophecy: false, prophecyIndex: -1 });
-    // the sheet and the rows read alike (the panel stream's one vocabulary, describe.js arcLine), and
-    // neither says the votes: a reader has no scale to read them on (12-23)
+    // the votes are not said: a reader has no scale to read them on (12-23)
     expect(connectionMeta(info)).toBe('140 verses apart');
-    expect(sheetMeta(info)).toBe('140 verses apart');
   });
 });
 

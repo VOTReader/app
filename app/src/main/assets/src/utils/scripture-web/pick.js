@@ -40,7 +40,7 @@ import { prophecySet, frameSet, inFrame } from './frame-set.js';
 import { kept, pairKept } from './filters.js';
 import { chapterName } from '../chapter-name.js';
 
-/** The most threads one pick returns: one past the tap chooser's eight, so the tap can tell eight
+/** The most threads one pick returns: one past the eight a tap lists, so it can tell eight
  * threads from the nearest eight of more (s27.3). */
 const PICK_MOST = 9;
 

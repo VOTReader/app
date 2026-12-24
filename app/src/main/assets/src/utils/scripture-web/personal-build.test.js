@@ -10,10 +10,9 @@
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { buildPersonal } from './personal-build.js';
-import { _NAV_ICONS } from '../../data/scripture-resolution.js';
 
 const g = /** @type {any} */ (globalThis);
-const STUBS = ['LinkStore', 'COLLECTIONS', 'READING_CHAIN', 'colLetterArr', 'colPreface', 'BIBLE_STUDIES', '_NAV_ICONS'];
+const STUBS = ['LinkStore', 'COLLECTIONS', 'READING_CHAIN', 'colLetterArr', 'colPreface', 'BIBLE_STUDIES'];
 
 const GRAPH = {
   books: [{ id: 'genesis' }, { id: 'john' }],
@@ -61,9 +60,7 @@ describe('buildPersonal', () => {
     expect(built.graph.bPos[0]).toBe(3);
   });
 
-  it('each collection carries the words it steps down to on a narrow rail: a family its numerals or one name over all, one on its own its nav badge', () => {
-    // rail-renderer.js placeRailNames: words first, the badges only where no number of rows holds the words
-    g._NAV_ICONS = _NAV_ICONS;
+  it('each collection carries the words it steps down to on a narrow rail: a family its numerals or one name over all', () => {
     g.READING_CHAIN = ['one', 'seven', 'rebuke', 'wtlb1', 'wtlb2', 'holydays'];
     g.COLLECTIONS = g.READING_CHAIN.map((volKey) => ({ volKey, label: volKey }));
     g.colLetterArr = (col) => [{ id: col.volKey + '-a', title: 'A' }];
@@ -74,12 +71,12 @@ describe('buildPersonal', () => {
       { id: 'purity', title: 'Purity', chapters: [{ id: 'p1' }] },
     ];
     const segs = buildPersonal(GRAPH).votRail.segments;
-    expect(segs.map((x) => [x.short, (x.less || []).join(' / '), x.badge, x.group, x.join])).toEqual([
-      ['Vol I', 'I', undefined, 'vol', undefined], ['Vol VII', 'VII', undefined, 'vol', undefined], ['Rebuke', '', _NAV_ICONS.rebuke, 'rebuke', undefined],
-      ['Words to Live By I', 'Words I / I', 'W1', 'wtlb', undefined], ['Words to Live By II', 'Words II / II', 'W2', 'wtlb', undefined],
-      ['Holy Days', '', _NAV_ICONS.holydays, 'holydays', undefined],
-      ['More Than a Man', '', undefined, 'studies', 'Bible Studies'], ['Trinity Exposed', '', undefined, 'studies', 'Bible Studies'],
-      ['Purity', '', undefined, 'studies', 'Bible Studies'],
+    expect(segs.map((x) => [x.short, (x.less || []).join(' / '), x.group, x.join])).toEqual([
+      ['Vol I', 'I', 'vol', undefined], ['Vol VII', 'VII', 'vol', undefined], ['Rebuke', '', 'rebuke', undefined],
+      ['Words to Live By I', 'Words I / I', 'wtlb', undefined], ['Words to Live By II', 'Words II / II', 'wtlb', undefined],
+      ['Holy Days', '', 'holydays', undefined],
+      ['More Than a Man', '', 'studies', 'Bible Studies'], ['Trinity Exposed', '', 'studies', 'Bible Studies'],
+      ['Purity', '', 'studies', 'Bible Studies'],
     ]);
   });
 

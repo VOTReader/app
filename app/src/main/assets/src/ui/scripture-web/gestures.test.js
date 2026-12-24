@@ -25,7 +25,7 @@ function makeDom() {
   // must catch it alone (the `.sw-goto` field it once sat in is gone)
   const input = document.createElement('input');
   const choice = document.createElement('div');
-  choice.className = 'sw-choice';
+  choice.className = 'sw-list';
   root.append(list, input, choice);
   document.body.appendChild(root);
   return { root, list, listBtn, input, choice };

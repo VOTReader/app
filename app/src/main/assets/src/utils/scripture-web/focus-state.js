@@ -21,6 +21,8 @@
                tapped Timothy thread had no spotlight).
      range     a verse range kept lit, [lo, hi] inclusive verse ids, or null
                (a verse, a run of them, a chapter)
+     shelf     what is open on one of My Web's two shelves, { rail, lo, hi } (shelves.js), its
+               threads lit; null on the canon web
      hover     the thread under a resting pointer, -1 for none. Hover dims
                nothing (C3). Written IN PLACE (the hover rAF, dropHover): it
                changes per pointer move.
@@ -31,7 +33,7 @@
      hoverUnderlay  which My Web list `hover` indexes, as `underlay` for
                `arc`; written in place with hover.
      lit       Int32Array of OpenBible arc ids drawn in the lit ink in the
-               top pass (go-to, verse mode, a chooser row under hover or
+               top pass (go-to, verse mode, a List row under hover or
                focus), or null. Never mutate it: replace it with withLit().
      scene     what the picture is about: 'verse' while the reader stands on one, or a chapter is open (`range`, its
                threads in `lit`), 'path' while they look at their path, '' otherwise. The rest
@@ -47,7 +49,7 @@
 import { TAP_CONTEXT, VERSE_REST, PATH_REST } from './sw-ink.js';
 
 /**
- * @typedef {{ arc: number, prophecy: boolean, underlay: boolean, range: [number, number] | null,
+ * @typedef {{ arc: number, prophecy: boolean, underlay: boolean, range: [number, number] | null, shelf: { rail: number, lo: number, hi: number } | null,
  *   hover: number, hoverProphecy: number, hoverUnderlay: boolean,
  *   lit: Int32Array | null, bright: Int32Array | null, scene: '' | 'verse' | 'path',
  *   litKey: string }} Focus
@@ -60,13 +62,14 @@ import { TAP_CONTEXT, VERSE_REST, PATH_REST } from './sw-ink.js';
  */
 export function focusState(patch) {
   /** @type {Focus} */
-  const f = { arc: -1, prophecy: false, range: null, hover: -1, hoverProphecy: -1,
+  const f = { arc: -1, prophecy: false, range: null, shelf: null, hover: -1, hoverProphecy: -1,
     underlay: false, hoverUnderlay: false, scene: '', lit: null, bright: null, litKey: '' };
   if (patch) Object.assign(f, patch);
   if (f.arc == null) f.arc = -1;
   if (f.hover == null) f.hover = -1;
   if (f.hoverProphecy == null) f.hoverProphecy = -1;
   if (!f.range) f.range = null;
+  if (!f.shelf) f.shelf = null;
   if (!f.scene) f.scene = '';
   f.prophecy = !!f.prophecy;
   f.underlay = !!f.underlay;

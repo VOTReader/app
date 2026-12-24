@@ -407,8 +407,13 @@ async function runTheme(theme) {
     const swClick = (re) => ev((re) => { const b = [...document.querySelectorAll('button, [role="button"]')].find((x) => x.getBoundingClientRect().width > 0 && new RegExp(re, 'i').test((x.getAttribute('aria-label') || x.textContent).replace(/\s+/g, ' ').trim())); if (b) b.click(); return !!b; }, re);
     if (await ev(() => { const i = [...document.querySelectorAll('input')].find((x) => x.getBoundingClientRect().width > 0); if (i) i.focus(); return !!i; })) {
       await page.keyboard.type('John 3', { delay: 20 }); await page.keyboard.press('Enter'); await sleep(1500); await page.keyboard.press('Escape'); await sleep(900); await stop('web-focus');
-      await page.mouse.click(170, 330); await sleep(1200); await stop('web-chooser');
-      if (await ev(() => { const r = document.querySelector('.sw-choice-list button, .sw-choice-list [role="button"], .sw-choice-list > *'); if (r) r.click(); return !!r; })) { await sleep(1200); await stop('web-card'); }
+      await page.mouse.click(170, 330); await sleep(1200); await stop('web-thread'); await esc(1);
+      // My Web: its list, then the card of the first of Timothy's notes, then the web the walk goes on with
+      if (await swClick('^my web$') && await swClick('^list$')) {
+        await sleep(1200); await stop('web-mine');
+        if (await ev(() => { const r = document.querySelector('.sw-choice-list .sw-choice-row'); if (r) r.click(); return !!r; })) { await sleep(1200); await stop('web-card'); }
+        await esc(1); await swClick('^scripture web$'); await sleep(800);
+      }
     }
     // Escape with nothing left to close leaves the web, so each sheet is opened from a web that is surely there
     for (const [name, re] of [['web-filters', '^filter'], ['web-list', '^list$'], ['web-menu', '^(more|menu|options|web menu|⋮)']]) {

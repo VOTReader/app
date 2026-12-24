@@ -19,7 +19,7 @@ const goToStub = (over = {}) => ({
 
 function mountKeys(over = {}) {
   const p = {
-    graph: null, guideOpen: false, emptyShown: false, listOpen: false, choices: null, detail: null, tip: null,
+    graph: null, guideOpen: false, emptyShown: false, listOpen: false, detail: null, tip: null,
     closeGuide: vi.fn(), dismissEmpty: vi.fn(), closeCards: vi.fn(),
     camRef: { current: null }, camVRef: { current: null }, lastRailRef: { current: 'bottom' },
     viewRef: { current: { W: 0, H: 0, DPR: 1 } }, modeRef: { current: 'canonical' }, personalRef: { current: null },

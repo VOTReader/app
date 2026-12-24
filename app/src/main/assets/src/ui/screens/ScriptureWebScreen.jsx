@@ -62,7 +62,7 @@ import { TabsNavBtn } from '../components/TabsNavBtn.jsx';
 import { WebPanel } from '../scripture-web/web-panel.jsx';
 import { useWebKeys, WEB_KEYS_HELP, MY_WEB_KEYS_HELP } from '../scripture-web/use-web-keys.js';
 import { useJourney, pathPicture, pathFrame, NO_PATH } from '../scripture-web/use-journey.js';
-import { PathPill, pathBarOver } from '../scripture-web/path-view.jsx';
+import { PathPill, parentOf, pathBarOver } from '../scripture-web/path-view.jsx';
 import { useGoTo } from '../scripture-web/goto.jsx';
 import { focusState } from '../../utils/scripture-web/focus-state.js';
 /** @typedef {import('../../utils/scripture-web/decode.js').Density} Density */
@@ -351,7 +351,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   }, [viewRef, layout]);
 
   // what the pointer is on and what is open (use-web-selection.js): the hover
-  // chip, the chooser, Nearby and the open card; the tap test and the handlers the
+  // chip, Nearby and the open card; the tap test and the handlers the
   // gestures call; the cards' close, Follow, a row's Follow and the zoom row; the
   // panel API (openPanel, closePanel, panel) and the lit set (lightThreads)
   // the filters (web-filters.jsx): the legend's chips, the sheet, the pill and a book name's long
@@ -359,7 +359,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const web = useWebFilters({ graph, mode, density, schedule, setAnnounce,
     initial: (resumeRef.current || (start ? null : keptRef.current) || {}).filters });
   const {
-    tip, choices, detail, listOpen, setTip, setChoices, setDetail, setListOpen,
+    tip, detail, listOpen, setTip, setDetail, setListOpen,
     handlersRef, dropHover, liftAt, listItems, commitFound, closeCards, followThread, followRow, zoomTo,
     openPanel, lightThreads, row, openRow, hintRow, seeRows, pathStop, openStop,
   } = useWebSelection({
@@ -404,9 +404,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     return () => { document.removeEventListener('visibilitychange', hidden); keep(); };
   }, [graph, modeRef]);
 
-  // a card, the chooser or the list is open; beside the web (or at its foot) with Filters, which
+  // a card or the list is open; beside the web (or at its foot) with Filters, which
   // takes the same place: the one thing that says how much of the root the web has
-  const panelOpen = listOpen || !!choices || !!detail;
+  const panelOpen = listOpen || !!detail;
   const sideOpen = !!graph && (panelOpen || (web.canon && web.sheetOpen));
   const openPath = React.useCallback(() => { openPanel({ mode: 'path' }); }, [openPanel]);
   /** An earlier path taken up again, or the last visit's: the reader stands at its last verse, and the
@@ -496,8 +496,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     focusRef.current = focusState();
     // the reader's paths stay (2026-11-03): Reset is the view's; the pill is the way back to
     // where they were, and the path's own Clear the way to forget them
-    setDetail(null); setChoices(null); setListOpen(false); setTip(null); schedule();
-  }, [camRef, flyTo, camVRef, resetRail, focusRef, schedule, setChoices, setDetail, setListOpen, setTip]);
+    setDetail(null); setListOpen(false); setTip(null); schedule();
+  }, [camRef, flyTo, camVRef, resetRail, focusRef, schedule, setDetail, setListOpen, setTip]);
 
   /** "Whole web": the camera alone. What is open stays open and lit, so a verse's threads or a chosen
    * line are seen whole across the canon (it closed the card, and the threads went out with it). */
@@ -551,26 +551,50 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     setMode(next);
   }, [closeCards, cancelFly, camRef, modeRef, viewRef, zoomCapFor, schedule]);
 
+  // The two webs open each other's cards. A verse is read on the Scripture Web, where all it is
+  // connected to is, so "Go to this verse" on My Web goes there; and the way back from it, in the panel
+  // or the phone's, is the My Web card it was opened from
+  const acrossRef = React.useRef(/** @type {null | { spec?: any, parent?: any, found?: any }} */ (null));
+  React.useEffect(() => {
+    const to = acrossRef.current;
+    acrossRef.current = null;
+    if (to) { if (to.spec) openPanel(to.spec, { parent: to.parent }); else commitFound(to.found, { frame: false }); }
+  }, [mode, openPanel, commitFound]);
+  const openFrom = React.useCallback((/** @type {any} */ spec, /** @type {any} */ opts) => {
+    if (mode !== 'personal' || spec.mode !== 'verse') return openPanel(spec, opts);
+    acrossRef.current = { spec, parent: detail };
+    switchMode('canonical');
+    return true;
+  }, [mode, openPanel, detail, switchMode]);
+  const choose = React.useCallback((/** @type {any} */ found, /** @type {any} */ opts) => {
+    if (mode === 'personal' || !(found.shelf || found.kind === 'link' || found.kind === 'underlay')) { commitFound(found, opts); return; }
+    acrossRef.current = { found };
+    switchMode('personal');
+  }, [mode, commitFound, switchMode]);
+
   const { setSheetOpen } = web;
   const closeFilters = React.useCallback(() => setSheetOpen(false), [setSheetOpen]);
-  // Filters and the docked panel share the right edge: a card, a chooser or the list that opens (or
+  // Filters and the docked panel share the right edge: a card or the list that opens (or
   // changes) while Filters is up takes its place, so the panel is never slid over a sheet still open
   React.useEffect(() => {
-    if (listOpen || choices || detail) setSheetOpen(false);
-  }, [listOpen, choices, detail, setSheetOpen]);
+    if (listOpen || detail) setSheetOpen(false);
+  }, [listOpen, detail, setSheetOpen]);
 
   // Escape, Android Back and the web's own keys (use-web-keys.js): one layer
   // closes a press, then the keys pan, climb, zoom and reset
-  // the system Back does what the path's bar does: back to the verse a card was opened from, or to the
-  // verse before it
-  const trailBack = React.useCallback(() => (pathBarOver(journey, mode, detail, choices, listOpen) ? !!journey.back() : false),
-    [journey, mode, detail, choices, listOpen]);
+  // the system Back does what the panel shows: "Back to ..." over a card, else the path's bar, back to
+  // the verse before
+  const trailBack = React.useCallback(() => {
+    const parent = parentOf(journey, mode, detail, listOpen);
+    if (parent) { choose(parent, { frame: false }); return true; }
+    return pathBarOver(journey, mode, detail, listOpen) ? !!journey.back() : false;
+  }, [journey, mode, detail, listOpen, choose]);
   // My Web's line as seen: a panel, the turn-your-phone line, the guide and hidden controls all put it
   // away, so Back and Escape then close what is on screen, not a line nobody can see (dismissed for good)
   const emptyUp = emptyShown && !sideOpen && !turnLine && !guideShown && !chromeHidden;
   const { onKeyDown, goBack } = useWebKeys({
     filtersOpen: web.canon && web.sheetOpen, closeFilters, trailBack,
-    graph, guideOpen: guideShown, emptyShown: emptyUp, listOpen, choices, detail, tip, closeGuide, dismissEmpty, closeCards,
+    graph, guideOpen: guideShown, emptyShown: emptyUp, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards,
     camRef, camVRef, lastRailRef, viewRef, modeRef, personalRef, zoomCapFor, yFrameFor,
     resetView, onBack, dropHover, setAnnounce, schedule, cancelFly, goTo,
   });
@@ -673,7 +697,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
             <button type="button" ref={myWebBtnRef} className={'sw-seg-btn' + (mode === 'personal' ? ' is-on' : '')}
               role="radio" aria-checked={mode === 'personal'} onClick={() => switchMode('personal')}>My Web</button>
           </div>
-          {mode === 'personal'
+          {mode === 'personal' && compactNow && sideOpen ? null /* a card open on a phone: the line fell under the switch and pushed the web down */ : mode === 'personal'
             /* "N links · M from Timothy's notes" (r2-05), the invitation with no
                links (R3), and the links not on the web said, never dropped (item
                27): describe.js, the My Web stream's words */
@@ -790,7 +814,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           ) : null}
           <button type="button" className={'sw-btn sw-wlist' + (listOpen ? ' is-on' : '')}
             // under Filters the open list is not seen: List brings it back rather than closing it unseen
-            onClick={() => { if (listOpen && web.sheetOpen) closeFilters(); else { if (listOpen) lightThreads(null); setListOpen(!listOpen); setChoices(null); } }}
+            onClick={() => { if (listOpen && web.sheetOpen) closeFilters(); else { if (listOpen) lightThreads(null); setListOpen(!listOpen); } }}
             aria-expanded={listOpen} aria-haspopup="dialog"><UiIcon name="list" />List</button>
         </div>
         {/* the key, and the OpenBible.info credit as its tail (Q5): read, not hidden */}
@@ -826,15 +850,15 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       {guideShown && <HowToReadGuide onClose={closeGuide} mode={mode} about={guideOpen === 'about'}
         home={() => wrapRef.current} />}
       {/* THE PANEL (web-panel.jsx): one beside the web while anything is open; Nearby
-          over the chooser over the open card, the precedence the state has */}
+          over the open card, the precedence the state has */}
       {panelOpen && graph ? (
         <WebPanel graph={graph} mode={mode} density={density} translation={translation}
           compact={!!(layout && layout.compact)}
-          listOpen={listOpen} listItems={listItems} choices={choices}
+          listOpen={listOpen} listItems={listItems}
           detail={detail} journey={journey}
           row={row} onRow={openRow} onHint={hintRow} onSeen={seeRows} pathStop={pathStop} onStop={openStop} onPath={takePath}
           lensOn={mode !== 'personal' && !!(camRef.current && viewRef.current.W && lensRange(graph, camRef.current, viewRef.current.W))}
-          onClose={closeCards} onChoose={commitFound} openPanel={openPanel} followThread={followThread}
+          onClose={closeCards} onChoose={choose} openPanel={openFrom} followThread={followThread}
           followRow={followRow} zoomTo={zoomTo} onOpen={openEndpoint} lightThreads={lightThreads} />
       ) : null}
       {/* Filters shares the panel's place: after it here, so opened over a card it is the one seen

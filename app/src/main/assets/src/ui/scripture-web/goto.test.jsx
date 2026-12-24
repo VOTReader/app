@@ -90,7 +90,7 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
       focusRef: camera.focusRef, onFrame: frames.onFrame, rootRef });
     const none = React.useRef(null);
     const web = useWebKeys({
-      graph: g, guideOpen: false, emptyShown: false, listOpen: sel.listOpen, choices: sel.choices, detail: sel.detail, tip: null,
+      graph: g, guideOpen: false, emptyShown: false, listOpen: sel.listOpen, detail: sel.detail, tip: null,
       closeGuide: () => {}, dismissEmpty: () => {}, closeCards: sel.closeCards, camRef: camera.camRef, camVRef: none,
       lastRailRef: none, viewRef: camera.viewRef, modeRef, personalRef, zoomCapFor: () => 1e9, yFrameFor: camera.yFrameFor,
       resetView: () => {}, onBack: rootKeys, dropHover: () => {}, setAnnounce, schedule: frames.schedule,
@@ -101,9 +101,9 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
       <div className="sw-root" ref={rootRef} tabIndex={0} onKeyDown={keys ? web.onKeyDown : rootKeys}>
         <div className="sw-controls">{goTo.button}</div>
         {goTo.box}
-        {sheet && (sel.detail || sel.choices || sel.listOpen) ? (
+        {sheet && (sel.detail || sel.listOpen) ? (
           <WebPanel graph={g} mode="canonical" density="famous" listOpen={sel.listOpen} listItems={sel.listItems}
-            choices={sel.choices} detail={sel.detail} journey={journey} lensOn={false} onClose={sel.closeCards}
+            detail={sel.detail} journey={journey} lensOn={false} onClose={sel.closeCards}
             onChoose={sel.commitFound} openPanel={sel.openPanel} followThread={sel.followThread} followRow={sel.followRow}
             zoomTo={sel.zoomTo} onOpen={() => {}} lightThreads={sel.lightThreads} />
         ) : null}

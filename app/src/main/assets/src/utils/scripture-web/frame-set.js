@@ -58,7 +58,7 @@
               pass's own law (a foot in the range; with a group, a foot in
               each): they keep their ink, as the range's own threads do
      faint    the lines of a verse that has many, but its strongest and those in view (focus.bright)
-     lit      focus.lit: go-to, verse mode, a chooser row under hover or focus
+     lit      focus.lit: go-to, verse mode, a row under hover or focus
      hover    the thread under a resting pointer (dims nothing): an arc, or a
               prophecy pair that is none (hoverProphecy)
      chosen   the chosen thread: an OpenBible arc or a prophecy pair

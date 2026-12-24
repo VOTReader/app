@@ -5,7 +5,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useWebCamera } from './use-web-camera.js';
-import { useWebSelection, panelOf, showsStop, PANEL_MODES, CHOOSER_MOST, isTie } from './use-web-selection.js';
+import { useWebSelection, panelOf, showsStop, PANEL_MODES, TAP_MOST } from './use-web-selection.js';
 import { pickThreads } from '../../utils/scripture-web/pick.js';
 import { useJourney } from './use-journey.js';
 import { useGoTo, routeOverlayHit } from './goto.jsx';
@@ -201,7 +201,7 @@ describe('the panel API (CONTRACTS.md section 6): each mode opens today\'s card'
     const valid = {
       connection: { mode: 'connection', arc: 1 }, verse: { mode: 'verse', verse: 100 },
       group: { mode: 'group', chapter: 0 }, letter: { mode: 'letter', letterKey: 'two/the-wide-path' },
-      path: { mode: 'path' },
+      path: { mode: 'path' }, mine: { mode: 'mine', found: { kind: 'chapter', chapterIndex: 0 } },
     };
     expect(Object.keys(PANEL_MODES).sort()).toEqual(Object.keys(valid).sort());
     expect(PANEL_MODES.letter, 'letter mode landed with the panel stream').toBe(true);
@@ -258,43 +258,28 @@ describe('showsStop: is the open card the stop\'s own?', () => {
     expect(showsStop({ open: null }, null)).toBe(true);
     expect(showsStop({ open: null }, verse(3))).toBe(false);
     expect(showsStop({}, verse(3))).toBe(true);
-    // the chooser or Nearby over it: the panel is elsewhere
-    expect(showsStop({ open: { mode: 'verse', verse: 12 } }, verse(12), [{ index: 1 }])).toBe(false);
-    expect(showsStop({ open: { mode: 'verse', verse: 12 } }, verse(12), null, true)).toBe(false);
+    // the list over it: the panel is elsewhere
+    expect(showsStop({ open: { mode: 'verse', verse: 12 } }, verse(12), true)).toBe(false);
     expect(showsStop(null, verse(12))).toBe(false);
   });
 });
 
 describe('panelOf: today\'s open card in the panel\'s terms', () => {
-  it('maps every card kind, the chooser, and nothing open', () => {
-    expect(panelOf({ kind: 'arc', index: 3 }, null).spec).toEqual({ mode: 'connection', arc: 3 });
-    expect(panelOf({ kind: 'link', index: 2 }, null).spec).toEqual({ mode: 'connection', arc: 2, myWeb: 'link' });
-    expect(panelOf({ kind: 'underlay', index: 4 }, null).spec).toEqual({ mode: 'connection', arc: 4, myWeb: 'underlay' });
-    expect(panelOf({ kind: 'verse', verse: 12 }, null).spec).toEqual({ mode: 'verse', verse: 12 });
-    expect(panelOf({ kind: 'chapter', chapterIndex: 5, book: { title: 'Isaiah' }, chapter: 53 }, null).spec)
+  it('maps every card kind, and nothing open', () => {
+    expect(panelOf({ kind: 'arc', index: 3 }).spec).toEqual({ mode: 'connection', arc: 3 });
+    expect(panelOf({ kind: 'link', index: 2 }).spec).toEqual({ mode: 'connection', arc: 2, myWeb: 'link' });
+    expect(panelOf({ kind: 'underlay', index: 4 }).spec).toEqual({ mode: 'connection', arc: 4, myWeb: 'underlay' });
+    expect(panelOf({ kind: 'verse', verse: 12 }).spec).toEqual({ mode: 'verse', verse: 12 });
+    expect(panelOf({ kind: 'chapter', chapterIndex: 5, book: { title: 'Isaiah' }, chapter: 53 }).spec)
       .toEqual({ mode: 'group', ids: [], label: 'Isaiah 53', chapter: 5 });
-    expect(panelOf(null, [{ index: 4 }, { index: 9 }]).spec).toEqual({ mode: 'group', ids: [4, 9], label: '' });
-    expect(panelOf(null, null)).toBeNull();
-    expect(panelOf(null, [])).toBeNull();
-  });
-
-  /* GL review 2026-10-18 (finding 6): a chooser row for a prophecy pair that is no OpenBible arc
-     reads index -1, and the group's ids are arc ids: -1 handed on is an id no reader can index. */
-  it('a group names only OpenBible arcs: a chooser row for a lone prophecy pair is in its rows, not its ids', () => {
-    const rows = [{ index: 4 }, { index: -1, prophecy: true, prophecyIndex: 2 }, { index: 9 }];
-    const p = panelOf(null, rows);
-    expect(p.spec).toEqual({ mode: 'group', ids: [4, 9], label: '' });
-    expect(p.info).toBe(rows);
-    // a chooser of lone pairs only: no arc to name, the rows still say what it holds
-    expect(panelOf(null, [{ index: -1, prophecy: true, prophecyIndex: 0 }]).spec).toEqual({ mode: 'group', ids: [], label: '' });
-    // the card of one: the pair by its index, flagged (the panel's connection spec)
-    expect(panelOf({ kind: 'arc', index: -1, prophecy: true, prophecyIndex: 2 }, null).spec)
-      .toEqual({ mode: 'connection', arc: 2, prophecy: true });
+    const shelf = { kind: 'shelf', shelf: { rail: 1, lo: 0, hi: 29 }, title: 'Volume One', rows: [] };
+    expect(panelOf(shelf).spec).toEqual({ mode: 'mine', found: shelf });
+    expect(panelOf(null)).toBeNull();
   });
 
   it('a prophecy pair with no arc names the pair; a letter names its key', () => {
-    expect(panelOf({ kind: 'arc', index: -1, prophecyIndex: 2 }, null).spec).toEqual({ mode: 'connection', arc: 2, prophecy: true });
-    expect(panelOf({ kind: 'letter', letterKey: 'three/i-am-risen' }, null).spec).toEqual({ mode: 'letter', letterKey: 'three/i-am-risen' });
+    expect(panelOf({ kind: 'arc', index: -1, prophecyIndex: 2 }).spec).toEqual({ mode: 'connection', arc: 2, prophecy: true });
+    expect(panelOf({ kind: 'letter', letterKey: 'three/i-am-risen' }).spec).toEqual({ mode: 'letter', letterKey: 'three/i-am-risen' });
   });
 });
 
@@ -794,19 +779,10 @@ const graphChapters = (more) => () => {
 
 /* w4 device check (finding 7): on a dense field under a fingertip a second thread was within 8 px
    of almost every tap, so a dozen taps at the overview, 30x and 40x all opened "The 8 nearest
-   threads" and none chose its line. 12-23: on the canon a tap always chooses the nearest line, and
+   threads" and none chose its line. 12-23: a tap always chooses the nearest line, on both webs, and
    the others as near are listed under it, so no question stands between a tap and its line and every
-   line is still reached (C5). My Web, with its few lines, still asks at a tie. */
+   line is still reached (C5). */
 describe('a tap chooses the nearest line; the others as near are listed under it', () => {
-  it('isTie (My Web): a second within 8 px is a tie unless the nearest is twice as near and 3 px nearer', () => {
-    expect(isTie(1, 3, 1), '2 px apart').toBe(true);
-    expect(isTie(0, 2, 1), 'on one line, the other 2 px off').toBe(true);
-    expect(isTie(1, 5, 1)).toBe(false);
-    expect(isTie(2, 9, 1), 'no second within 8 px').toBe(false);
-    expect(isTie(3 * 2.6, 7 * 2.6, 2.6), 'device px on a phone: 3 and 7 CSS px').toBe(false);
-    expect(isTie(4 * 2.6, 7 * 2.6, 2.6), '4 and 7: not twice as near').toBe(true);
-  });
-
   it('down a column over two threads: every tap opens the nearer, with the other under it when it is as near', () => {
     // two threads 40 verses apart at each foot, their crowns over the same column 8 px apart
     const m = mount({ make: graphChapters([[1050, 3990, 10], [1090, 3950, 9]]) });
@@ -815,11 +791,10 @@ describe('a tap chooses the nearest line; the others as near are listed under it
     for (let y = 2; y < 302; y++) {
       act(() => { m.get().sel.closeCards(); });
       m.get().cam.camRef.current = Object.assign({ total: TOTAL, y: 0 }, cam);
-      const near = pickThreads(/** @type {any} */ (m.g), m.get().cam.camRef.current, m.get().cam.viewFor(), 400, y, 14, CHOOSER_MOST);
+      const near = pickThreads(/** @type {any} */ (m.g), m.get().cam.camRef.current, m.get().cam.viewFor(), 400, y, 14, TAP_MOST);
       if (!near.length) continue;
       act(() => { m.get().sel.handlersRef.current.tap(400, y); });
-      const { choices, detail } = m.get().sel;
-      expect(choices, 'y ' + y + ': no question').toBeNull();
+      const { detail } = m.get().sel;
       expect(detail && detail.index, 'y ' + y + ': the nearest is chosen').toBe(near[0].index);
       if (near.length > 1 && near[1].distance <= 8) {
         crowded++;

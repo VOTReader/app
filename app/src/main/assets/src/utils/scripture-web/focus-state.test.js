@@ -6,7 +6,7 @@ import { focusState, withLit, litKeyOf, prophecyIndexOf, brightOf, restOf, BRIGH
 describe('focusState', () => {
   it('nothing chosen, hovered or lit is the default, with every field present', () => {
     expect(focusState()).toEqual({
-      arc: -1, prophecy: false, underlay: false, range: null, hover: -1, hoverProphecy: -1,
+      arc: -1, prophecy: false, underlay: false, range: null, shelf: null, hover: -1, hoverProphecy: -1,
       hoverUnderlay: false, scene: '', lit: null, bright: null, litKey: '',
     });
   });

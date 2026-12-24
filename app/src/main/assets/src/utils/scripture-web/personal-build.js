@@ -36,8 +36,7 @@ const SHORT_STUDY = {
  * (12-22: the phone's rail said V1, W2, LT, HD, MTAM, SOTD): a numbered family
  * steps down together to its numerals, its first name keeping the word ("VOL I,
  * II, III", "WORDS I, II"), and the studies to one name over them all. A
- * collection on its own has only its nav badge below its name (_NAV_ICONS: LR,
- * TB, HD, and W1, W2 for the Words), and the rail takes that last (rail-renderer.js placeRailNames).
+ * collection on its own has no shorter one, and goes unnamed where it does not fit.
  */
 const LESS = {
   one: ['I'], two: ['II'], three: ['III'], four: ['IV'], five: ['V'], six: ['VI'], seven: ['VII'],
@@ -73,8 +72,7 @@ export function buildPersonal(graph) {
       // collection's segment, where the reading chain puts it.
       const pref = (typeof colPreface === 'function') ? colPreface(col) : null;
       const items = pref && pref.id ? [{ id: pref.id, title: pref.title || pref.id }].concat(arr) : arr;
-      const badge = (FAMILY[volKey] !== 'vol' && typeof _NAV_ICONS !== 'undefined' && _NAV_ICONS && _NAV_ICONS[volKey]) || undefined;
-      collections.push({ volKey, label: col.label, short: SHORT_VOL[volKey] || col.label, less: LESS[volKey], badge, group: FAMILY[volKey] || volKey, items });
+      collections.push({ volKey, label: col.label, short: SHORT_VOL[volKey] || col.label, less: LESS[volKey], group: FAMILY[volKey] || volKey, items });
     }
   }
   // The Bible studies are corpora too — their 781 curated threads need rail

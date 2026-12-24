@@ -1023,6 +1023,34 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(last.focusRange).toBeNull();
     });
 
+    /* 12-23: My Web's threads were a dead end ("Open in reader" alone). A verse there is gone to on the
+       Scripture Web, and the way back from it is the My Web card it was opened from. */
+    it('12-23: "Go to this verse" on My Web opens it on the Scripture Web; Back to your link returns', async () => {
+      stubMyWeb([{ id: 'l1',
+        source: { type: 'bible', key: 'bible:genesis-plain:1:5', bookId: 'genesis-plain', chapter: 1, verse: 5, label: 'Genesis 1:5' },
+        target: { type: 'bible', key: 'bible:genesis-plain:1:900', bookId: 'genesis-plain', chapter: 1, verse: 900, label: 'Genesis 1:900' } }]);
+      const { container } = await mount({ settings: seen }, threaded);
+      const on = () => screen.getAllByRole('radio').filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.textContent);
+      const title = () => container.querySelector('.sw-panel-title')?.textContent;
+      fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
+      await settle(60);
+      fireEvent.click(screen.getByRole('button', { name: 'List' }));
+      await settle(20);
+      fireEvent.click(container.querySelector('.sw-list .sw-choice-row'));
+      await settle();
+      expect(title()).toBe('Your link');
+      fireEvent.click(screen.getByRole('button', { name: 'Go to this verse: Genesis 1:900' }));
+      await settle(80);
+      expect(on()).toContain('Scripture Web');
+      expect(title()).toBe('Genesis 1:900');
+      const back = container.querySelector('.sw-back-link');
+      expect(back.textContent).toContain('Back to Genesis 1:5 ↔ Genesis 1:900');
+      fireEvent.click(back);
+      await settle(80);
+      expect(on()).toContain('My Web');
+      expect(title()).toBe('Your link');
+    });
+
     /* w4 interaction hunt: switchMode closed the cards and cleared the trail but left a running fly
        alone. A go-to fly under way when the reader tapped My Web carried on in My Web, moving the
        Bible rail's camera (camRef) to the go-to's verse, and the density hint of the canon stayed

@@ -35,7 +35,7 @@ import { prefersReducedMotion } from '../../utils/reduced-motion.js';
  * control lands outside a `.sw-*` wrapper).
  */
 export const SW_CHROME_SELECTOR =
-  '.sw-controls, .sw-topbar, .sw-sheet, .sw-tip, .sw-choice, .sw-list, .sw-goto, .sw-filter-sheet, .sw-filter-pill, .sw-first-line, .sw-guide, '
+  '.sw-controls, .sw-topbar, .sw-sheet, .sw-tip, .sw-list, .sw-goto, .sw-filter-sheet, .sw-filter-pill, .sw-first-line, .sw-guide, '
   + 'button, input, select, textarea';
 
 /** True when `target` is the chrome itself, or nested inside it. */
@@ -263,7 +263,7 @@ export function attachWebGestures(el, deps) {
     // (and along y once its camera has a y frame, below), but before that
     // a finger that travelled 100 px across the canon did not
     // tap: read from x alone, that swipe ended in handlers().tap, opened
-    // the thread chooser over the canvas, and every drag after it began on
+    // a card over the canvas, and every drag after it began on
     // the sheet and moved nothing (Corbin, 2026-09-11: "you can't grab the
     // screen … and move around"; measured on the rotated phone frame).
     // The camera is the one under the finger when it went down (drag.cam,
@@ -351,7 +351,7 @@ export function attachWebGestures(el, deps) {
     // A panel with its own scroll must scroll (or its text must select)
     // natively — the old unconditional preventDefault zoomed the canon out
     // from under a wheel or two-finger drag reading Nearby's list, a
-    // dialog's padding, or a chooser row (scripture-web-2/8). Returning
+    // dialog's padding, or a row (scripture-web-2/8). Returning
     // WITHOUT preventDefault is the point: it lets the browser's own
     // scroll/selection run instead of substituting our own.
     // A per-rail reset pill sits INSIDE the gap at the rail's left end,

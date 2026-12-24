@@ -311,6 +311,7 @@ export function useWebRenderer({
         // which list each indexes: the reader's links, or Timothy's notes (fix-review #4, #11)
         ro.hoverUnderlay = focusRef.current.hoverUnderlay;
         ro.focusUnderlay = focusRef.current.underlay;
+        ro.shelf = focusRef.current.shelf;
         ro.capFraction = capFractionNow();
         // the walk's knob for the corridor pair (e2e-myweb-colour arm K): a
         // number here overrides the context's depth alpha ceiling; unset in the app

@@ -1,14 +1,12 @@
 // @ts-nocheck
 /**
  * describe's one vocabulary (digest G1, item 22; spec 4.1): the words the web says about the
- * density, the chooser, a group, Timothy's notes and a bundle, and the words it must no longer
+ * density, a group, Timothy's notes and a bundle, and the words it must no longer
  * say. Pure: no graph, no mount. The panel-model test pins the words on the shipped asset; this
  * file pins the drift the digest named.
  *
  *   - the density speaks with its count and one line (Q6): "Famous · 63,418, the full classic
  *     chart" / "Essential · 15,402, the strongest"
- *   - "Nearby" is the Nearby list and nothing else: the chooser's rows are "connections here",
- *     and the list's header never turns into "Under the lens"
  *   - Timothy's links have one name, "Timothy’s notes" ("Timothy’s note" for one), never
  *     "corpus connection" or "Timothy’s thread"
  *   - the density law's leftovers ("n of m ... not drawn here") are gone: nothing is hidden at
@@ -38,13 +36,6 @@ describe('the density speaks with its count and one line', () => {
   it('Famous is the full classic chart, Essential the strongest', () => {
     expect(ds.densityLine('famous', 63418)).toBe('Famous · 63,418, the full classic chart');
     expect(ds.densityLine('essential', 15402)).toBe('Essential · 15,402, the strongest');
-  });
-});
-
-describe('"Nearby" is the Nearby list and nothing else', () => {
-  it('the chooser counts the connections here, singular at one', () => {
-    expect(ds.chooserAnnouncement(3)).toBe('3 connections here. Choose one.');
-    expect(ds.chooserAnnouncement(1)).toBe('1 connection here. Choose one.');
   });
 });
 

@@ -119,7 +119,7 @@ describe('app.css — gold :focus-visible ring coverage', () => {
 
 describe('app.css — Scripture Web panel scrolling (scripture-web-2/8)', () => {
   // `.sw-root` is `touch-action: none` (it owns pan/zoom); a panel with
-  // real content — the detail sheet, the connection chooser, Nearby's list
+  // real content — the detail sheet, the list
   // — needs its OWN touch-action or a finger landing on it pans the canon
   // underneath instead of scrolling the panel.
   it('the detail sheet scrolls by touch instead of the root swallowing the gesture', () => {
@@ -127,11 +127,8 @@ describe('app.css — Scripture Web panel scrolling (scripture-web-2/8)', () => 
     expect(block).toContain('touch-action: pan-y');
     expect(block).toContain('overscroll-behavior: contain');
   });
-  it('the chooser and Nearby list scroll by touch the same way', () => {
-    // The literal selector text, not bare '.sw-choice' — the rotated
-    // max-height override below also mentions '.sw-choice' and sits
-    // earlier in the file, so a loose search would find that block instead.
-    const block = ruleBlock(CSS, '.sw-choice, .sw-list');
+  it('the list scrolls by touch the same way', () => {
+    const block = ruleBlock(CSS, '.sw-sheet, .sw-list');
     expect(block).toContain('touch-action: pan-y');
     expect(block).toContain('overscroll-behavior: contain');
   });
@@ -143,12 +140,12 @@ describe('app.css — Scripture Web panel scrolling (scripture-web-2/8)', () => 
     // them) takes no viewport unit at all: it is top 0 / bottom 0 of the root,
     // the rotated root's own height, and the sheet's height is --sw-sheet-h,
     // measured from the root's own box (use-panel-layout.js).
-    const dock = ruleBlock(CSS, '.sw-panel, .sw-sheet, .sw-choice, .sw-list');
+    const dock = ruleBlock(CSS, '.sw-panel, .sw-sheet, .sw-list');
     expect(dock).not.toBeNull();
     expect(dock).toMatch(/\btop:\s*0;/);
     expect(dock).toMatch(/\bbottom:\s*0;/);
     const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(bare, 'no panel is capped in vh').not.toMatch(/\.sw-(?:panel|sheet|choice|list)\b[^{}]*\{[^}]*max-height:\s*[\d.]+vh/);
+    expect(bare, 'no panel is capped in vh').not.toMatch(/\.sw-(?:panel|sheet|list)\b[^{}]*\{[^}]*max-height:\s*[\d.]+vh/);
     const sheet = ruleBlock(CSS, '.sw-root[data-panel="sheet"] :is(.sw-panel, .sw-filter-sheet)');
     expect(sheet).toMatch(/height:\s*var\(--sw-sheet-h/);
   });
