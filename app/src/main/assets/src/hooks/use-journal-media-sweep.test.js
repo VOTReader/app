@@ -124,6 +124,19 @@ describe('useJournalMediaSweep — pre-existing orphan sweep (regression guard)'
     expect(pruneOrphans).toHaveBeenCalledWith(['a', 'b'], expect.any(Number), undefined, expect.any(Function));
   });
 
+  it('a part deleted before the app was killed in the background takes its marks at the next start, once', async () => {
+    const purgeBlockMarks = vi.fn();
+    localStorage.setItem('vot-journal-cut', JSON.stringify({ b1: 'e1' }));
+    /** @type {any} */ (globalThis).JournalMediaStore = fakeMediaStore();
+    /** @type {any} */ (globalThis).JournalStore = { isReady: () => true, getState: () => 'loaded', collectAllMediaIds: () => [], purgeBlockMarks };
+
+    renderHook(() => useJournalMediaSweep());
+    await vi.advanceTimersByTimeAsync(4000);
+
+    expect(purgeBlockMarks.mock.calls).toEqual([['e1', 'b1']]);
+    expect(localStorage.getItem('vot-journal-cut')).toBeNull();
+  });
+
   it('also keeps what the stored journal names, read under the journal save lock (a sibling tab, review 11-26)', async () => {
     const pruneOrphans = vi.fn().mockResolvedValue(0);
     const held = vi.fn((fn) => fn());

@@ -196,14 +196,14 @@ describe('JournalEditorScreen - a deleted block takes its marks (n4-06)', () => 
     expect(document.querySelector('[data-testid="confirm-del"]').getAttribute('data-q')).toBe('Delete this and its 2 highlights and 1 note?');
   });
 
-  it('purges them once the page is left (or the app goes to the background), against the editor\'s live blocks', () => {
+  it('purges them once the page is left, against the editor\'s live blocks', () => {
     const purge = vi.spyOn(JournalStore, 'purgeBlockMarks').mockReturnValue(3);
     const first = JournalHelpers.newBlock('p', { text: 'first' });
     const entry = openEntry([first, JournalHelpers.newBlock('p', { text: 'second' })]);
     deleteFirstBlock();
     flushTimers(7000);
     expect(purge).not.toHaveBeenCalled();
-    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    cleanup();
     expect(purge).toHaveBeenCalledTimes(1);
     expect(purge.mock.calls[0][0]).toBe(entry.id);
     expect(purge.mock.calls[0][1]).toBe(first.id);
@@ -503,15 +503,58 @@ describe('JournalEditorScreen: Undo and Redo', () => {
     expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
   });
 
-  it('once the app was in the background a deleted photo is gone, and no step brings back an empty frame', () => {
+  it('a call after a photo was deleted: Undo still brings it back whole; what the app is killed with goes at the next open', () => {
+    const purge = vi.spyOn(JournalStore, 'purgeBlockMarks').mockReturnValue(0);
     const img = { ...JournalHelpers.newBlock('image', {}), mediaId: 'm5' };
     const entry = openEntry([img, JournalHelpers.newBlock('p', { text: 'keep' })]);
     deleteFirstBlock();
     flushTimers(7000);
     act(() => { window.dispatchEvent(new Event('pagehide')); });
-    expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m5');
+    expect(purge).not.toHaveBeenCalled();
+    expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem('vot-journal-cut'))).toEqual({ [img.id]: entry.id });
     press('Undo');
     cleanup();
-    expect(JournalStore.get(entry.id).blocks.map((b) => b.type)).toEqual(['p']);
+    expect(JournalStore.get(entry.id).blocks.map((b) => b.type)).toEqual(['image', 'p']);
+    expect(purge).not.toHaveBeenCalled();
+    expect(localStorage.getItem('vot-journal-cut')).toBeNull();
+  });
+
+  it('the bar\'s Undo and then the toast\'s bring a part back once', () => {
+    openEntry([JournalHelpers.newBlock('p', { text: 'one' }), JournalHelpers.newBlock('p', { text: 'two' })]);
+    deleteFirstBlock();
+    const late = document.querySelector('#vot-toast-undo-journal .vot-undo-btn');
+    press('Undo');
+    expect(document.getElementById('vot-toast-undo-journal')).toBeNull();   // it is back: nothing left to offer
+    act(() => { late.click(); });
+    expect(words()).toEqual(['one', 'two']);
+  });
+
+  it('a part brought back by the toast and deleted again by Redo takes its marks when the page is left', () => {
+    const purge = vi.spyOn(JournalStore, 'purgeBlockMarks').mockReturnValue(0);
+    const a = JournalHelpers.newBlock('p', { text: 'one' });
+    openEntry([a, JournalHelpers.newBlock('p', { text: 'two' })]);
+    deleteFirstBlock();
+    act(() => { document.querySelector('#vot-toast-undo-journal .vot-undo-btn').click(); });
+    press('Redo');
+    flushTimers(7000);
+    cleanup();
+    expect(purge).toHaveBeenCalledWith(expect.any(String), a.id, expect.any(Array));
+  });
+
+  it('the entry opened again under the toast: its Undo reaches the page he is on, and the next save keeps the part', () => {
+    const purge = vi.spyOn(JournalStore, 'purgeBlockMarks').mockReturnValue(0);
+    const entry = openEntry([JournalHelpers.newBlock('p', { text: 'one' }), JournalHelpers.newBlock('p', { text: 'two' })]);
+    deleteFirstBlock();
+    cleanup();
+    render(React.createElement(JournalEditorScreen, { entryId: entry.id, onBack: () => {} }));
+    expect(words()).toEqual(['two']);
+    act(() => { document.querySelector('#vot-toast-undo-journal .vot-undo-btn').click(); });
+    expect(words()).toEqual(['one', 'two']);
+    fireEvent.change(document.querySelectorAll('.jrn-block-textarea')[1], { target: { value: 'two more' } });
+    flushTimers(9000);
+    cleanup();
+    expect(JournalStore.get(entry.id).blocks.map((b) => b.text)).toEqual(['one', 'two more']);
+    expect(purge).not.toHaveBeenCalled();
   });
 });

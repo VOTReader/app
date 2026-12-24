@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newHistory, recordEdit, stepEdit, placeOfStep, forgetParts } from './edit-history.js';
+import { newHistory, recordEdit, stepEdit, placeOfStep, noteCutParts, takeCutParts } from './edit-history.js';
 
 const p = (id, text) => ({ id, type: 'p', text });
 const at = (title, ...blocks) => ({ title, blocks });
@@ -87,11 +87,17 @@ describe('edit-history', () => {
     expect(placeOfStep(at('', a), at('', a, b))).toEqual({ id: 'b', caret: 4 });
   });
 
-  it('a part gone for good is in no step any more', () => {
-    const a = p('a', 'x'), img = { id: 'i', type: 'image', mediaId: 'm' };
-    const h = newHistory(at('', a, img));
-    recordEdit(h, at('', a), 0);
-    forgetParts(h, (b) => b.id === 'i');
-    expect(stepEdit(h, -1).blocks).toEqual([a]);
+  it('parts deleted when the app went to the background are told once, entry by entry', () => {
+    const told = [];
+    const purge = (eid, id) => told.push(eid + ':' + id);
+    noteCutParts('e1', [{ id: 'a' }, { id: 'b' }]);
+    noteCutParts('e2', [{ id: 'c' }]);
+    noteCutParts('e1', [{ id: 'b' }]);
+    takeCutParts(purge);
+    takeCutParts(purge);
+    expect(told.sort()).toEqual(['e1:b', 'e2:c']);
+    noteCutParts('e1', [{ id: 'a' }]);
+    noteCutParts('e1', []);
+    expect(localStorage.getItem('vot-journal-cut')).toBeNull();
   });
 });

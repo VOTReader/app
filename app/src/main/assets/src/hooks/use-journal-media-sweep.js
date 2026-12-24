@@ -50,6 +50,7 @@ import { JournalStore } from '../stores/journal-store.js';
 import { backupLockBusy, canQueryBackupLock, whenBackupLockFree, withBackupLockIfFree, withBackupLockWithin } from '../utils/backup-lock.js';
 import { judgedHealthy, whenJudged } from '../utils/data-safety.js';
 import { recoverNativeMemos } from '../utils/native-memo-recovery.js';
+import { takeCutParts } from '../utils/edit-history.js';
 
 /** data-1: unreferenced blobs first seen when (localStorage, `{ id: ms }`); one is deleted only
  *  once it has stayed unreferenced on healthy boots for ORPHAN_HOLD_MS. */
@@ -163,6 +164,7 @@ function _sweep(restoreAtBoot, restoreNow, queryable, isLive) {
         return;
       }
       if (_markerSet()) { console.info('Journal media orphan sweep skipped — a restore was in progress'); return; }
+      takeCutParts((eid, id) => JournalStore.purgeBlockMarks(eid, id));   // deleted, then the app was killed before the page was left
       _prune();
     }).catch((e) => console.warn('Journal media orphan sweep threw', e));
   } catch (e) { console.warn('Journal media orphan sweep threw', e); }

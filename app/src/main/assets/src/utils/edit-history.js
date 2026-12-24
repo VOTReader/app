@@ -82,9 +82,25 @@ export function placeOfStep(was, is) {
   return above ? { id: above.id, caret: (above.text || '').length } : null;
 }
 
-/** Parts that are gone for good (their marks, their photo): no step brings them back bare. @param {EditHistory} h @param {(b: any) => boolean} gone */
-export function forgetParts(h, gone) {
-  const without = (/** @type {EntryState} */ s) => (s.blocks.some(gone) ? { title: s.title, blocks: s.blocks.filter((b) => !gone(b)) } : s);
-  h.past = h.past.map(without);
-  h.future = h.future.map(without);
+/* Parts deleted from an entry whose page is in the background, { partId: entryId }. Undo can still bring one back, so its
+   marks stay; if the app is killed there, the next start takes them (hooks/use-journal-media-sweep.js). */
+const CUT_PARTS_KEY = 'vot-journal-cut';
+/** @returns {Record<string, string>} */
+function cutParts() { try { return JSON.parse(localStorage.getItem(CUT_PARTS_KEY) || '{}') || {}; } catch (_e) { return {}; } }
+
+/** These are the entry's deleted parts now (none: its page was left, and they are dealt with). @param {string} eid @param {{ id: string }[]} parts */
+export function noteCutParts(eid, parts) {
+  const all = Object.entries(cutParts()).filter(([, e]) => e !== eid).concat(parts.map((p) => [p.id, eid]));
+  try {
+    if (all.length) localStorage.setItem(CUT_PARTS_KEY, JSON.stringify(Object.fromEntries(all)));
+    else localStorage.removeItem(CUT_PARTS_KEY);
+  } catch (_e) { /* a full phone: the marks of a part he deleted stay in his lists */ }
+}
+
+/** What a kill left behind, once. @param {(eid: string, partId: string) => void} purge */
+export function takeCutParts(purge) {
+  const all = Object.entries(cutParts());
+  if (!all.length) return;
+  localStorage.removeItem(CUT_PARTS_KEY);
+  all.forEach(([id, eid]) => purge(eid, id));
 }

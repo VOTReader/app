@@ -19,12 +19,15 @@ import { pickupBuzz } from '../../utils/press-drag.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { newHistory, recordEdit, stepEdit, placeOfStep, forgetParts } from '../../utils/edit-history.js';
+import { newHistory, recordEdit, stepEdit, placeOfStep, noteCutParts } from '../../utils/edit-history.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { JRN_MARKS, jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
 
 var JOURNAL_DRAFT_KEY = 'vot-journal-draft';
+/** The entry being written now: { eid, put(change of its blocks) }. A delete's Undo may come from an editor that has
+ *  closed, over the same entry opened again. */
+var _writing = /** @type {{ eid: string, put: (fn: (arr: any[]) => any[]) => void } | null} */ (null);
 /** Words typed without a pause are saved at least this often. */
 var SAVE_BEHIND_MS = 8000;
 /** After 'Not saved', how often and how long the chip looks for the store's own retry (its schedule ends by ~2 min). */
@@ -177,6 +180,11 @@ function _blocksHaveContent(blocks) {
     }
   }
   return false;
+}
+
+/** @param {any[]} blocks @param {any[]} parts */
+function _partsNotIn(blocks, parts) {
+  return parts.filter(function(p) { return !blocks.some(function(b) { return b.id === p.id; }); });
 }
 
 /** The card a new entry opened with (the page it was begun on): not yet something he wrote. An entry nobody has changed since
@@ -399,8 +407,10 @@ export function JournalEditorScreen(props) {
     // id-datasafe 76 (refuter r1): opened on an unsettled store, the chip says 'Saving…' (its
     // initial state) and turns to 'Saved' once the store settles and its write lands.
     if (!_journalStoreSettled()) showSavedWhenDurable();
+    var me = _writing = { eid: entryId, put: function(fn) { setBlocks(fn); scheduleSave(); } };
     return function() {
       mountedRef.current = false;
+      if (_writing === me) _writing = null;
       if (savedLookRef.current) { clearTimeout(savedLookRef.current); savedLookRef.current = null; }
       if (dragCtl.current) dragCtl.current.destroy();
       if (dragScrollRafRef.current) { clearTimeout(dragScrollRafRef.current); dragScrollRafRef.current = 0; }
@@ -453,6 +463,7 @@ export function JournalEditorScreen(props) {
   if (!historyRef.current) historyRef.current = newHistory({ title: title, blocks: blocks });
   const [steps, setSteps] = useState('');   // 'u' something to undo, 'r' something to redo
   var cutPartsRef = useRef(/** @type {any[]} */ ([]));
+  var toastPartRef = useRef('');            // the part the "Deleted." toast is about
 
   // Always-fresh refs that mirror the latest state. Used by the unmount
   // cleanup to flush, since useEffect cleanup closures capture stale state.
@@ -577,9 +588,9 @@ export function JournalEditorScreen(props) {
     // listeners never capture stale state.
     function onHide() {
       commitSave();
-      letPartsGo();
       var eid = entryIdRef.current;
       if (!eid) return;
+      noteCutParts(eid, _partsNotIn(blocksRef.current || [], cutPartsRef.current));
       var n = _writeJournalDraft(eid, titleRef.current, blocksRef.current, moodRef.current);
       if (n) _markJournalDraftDurableWhenSaved(eid, n);
     }
@@ -707,6 +718,7 @@ export function JournalEditorScreen(props) {
     // Who is writing goes on writing where the change was; who is only looking gets no keyboard, just the place.
     pendingFocusRef.current = to && Object.assign({ look: !(on && /^(TEXTAREA|INPUT)$/.test(on.tagName)) || to.caret < 0 }, to);
     scheduleSave();
+    if (is.blocks.some(function(b) { return b.id === toastPartRef.current; })) hideToast('vot-toast-undo-journal');
     setSteps(_stepsLeft(historyRef.current));
   }
   function stepKeys(e) {
@@ -715,15 +727,16 @@ export function JournalEditorScreen(props) {
     e.preventDefault();
     step(k === 'y' || e.shiftKey ? 1 : -1);
   }
-  // Parts deleted and past their toast: until the page is left (or the app goes to the background, where it may be
-  // killed) Undo can still bring one back whole. Then what it took with it goes, and the steps forget it.
+  // Parts deleted and past their toast: until the page is left Undo can still bring one back whole, after a call too.
+  // Then what it took with it goes. Killed in the background, the next open takes the marks (noteCutParts,
+  // use-journal-media-sweep.js) and the week's sweep the picture.
   function letPartsGo() {
     var eid = entryIdRef.current;
     var now = (!mountedRef.current && (JournalStore.get(eid) || {}).blocks) || blocksRef.current || [];
-    var gone = cutPartsRef.current.filter(function(p) { return !now.some(function(b) { return b.id === p.id; }); });
+    var gone = _partsNotIn(now, cutPartsRef.current);
     cutPartsRef.current = [];
-    if (!eid || !gone.length) return;
-    forgetParts(historyRef.current, function(b) { return gone.some(function(p) { return p.id === b.id; }); });
+    noteCutParts(eid, []);
+    if (!eid) return;
     gone.forEach(function(p) {
       JournalStore.purgeBlockMarks(eid, p.id, now);
       // Its photo or recording, unless it is another entry's, or another entry or part shows it too.
@@ -772,13 +785,13 @@ export function JournalEditorScreen(props) {
     setTimeout(function() {
       var removed = removedSnap;
       if (!removed) { undoOpenRef.current--; return; }
-      var undone = false;
       var expired = false;          // n4-06: past the window the marks are gone; Undo must not bring back a bare block
       // Splice `removed` back in at its old index, replacing the pristine
       // default paragraph that deleting the LAST block left behind (restoring
       // alongside it would leave a stray empty block). Shared by both restore
       // paths so they can never drift apart.
       var withRestored = function(arr) {
+        if ((arr || []).some(function(b) { return b.id === removed.id; })) return arr;   // the bar's Undo was quicker
         var next = (arr || []).slice();
         if (next.length === 1 && next[0] && next[0].type === 'p' && !((next[0].text || '').trim())) next = [];
         next.splice(Math.min(idx, next.length), 0, removed);
@@ -787,10 +800,7 @@ export function JournalEditorScreen(props) {
       var restore = function() {
         if (expired) return;
         hideToast('vot-toast-undo-journal');
-        // `undone` only when the block is really back: it skips the deferred
-        // media delete and mark purge, which must still run when nothing was.
         if (mountedRef.current) {
-          undone = true;
           var past = historyRef.current.past;
           if (past[past.length - 1] === before) { step(-1); return; }   // nothing written since: the same step the bar's Undo takes back
           var caretNow = activeTextareaRef.current;   // ds5 s20.2: the block comes back above the caret
@@ -806,14 +816,17 @@ export function JournalEditorScreen(props) {
         // pre-delete snapshot so nothing written since is clobbered.
         var eid = entryIdRef.current;
         var cur = eid ? JournalStore.get(eid) : null;
-        if (cur) { undone = true; JournalStore.update(eid, { blocks: withRestored(cur.blocks) }); return; }
+        if (cur) {
+          JournalStore.update(eid, { blocks: withRestored(cur.blocks) });
+          if (_writing && _writing.eid === eid) _writing.put(withRestored);   // opened again: that page holds its own list
+          return;
+        }
         // W16: gone because this editor's exit prune removed it (the delete left
         // it blank): re-add it, block back in, under its own id and date. Gone
         // any other way (deleted from the hub): nothing to restore into.
         var pr = prunedRef.current;
         if (!eid || !pr || pr.entry.id !== eid) return;
         prunedRef.current = null;
-        undone = true;
         var back = withRestored(blocksRef.current);
         JournalStore.add(Object.assign({}, pr.entry, {
           title: titleRef.current, blocks: back, mood: moodRef.current, updated: Date.now(),
@@ -833,13 +846,13 @@ export function JournalEditorScreen(props) {
         html: label + ' <button type="button" class="vot-undo-btn">Undo</button>',
         durationMs: 6000,
       });
+      toastPartRef.current = removed.id;
       var el = (typeof document !== 'undefined') && document.getElementById('vot-toast-undo-journal');
       var btn = el && el.querySelector('.vot-undo-btn');
       if (btn) btn.addEventListener('click', restore, { once: true });
       // n4-06: its marks (highlights, notes, bookmarks, link ends) go with it, and its photo or recording, once no Undo
       // can bring it back: after this window when the editor has closed, else when the page is left (letPartsGo).
       setTimeout(function() {
-        if (undone) return;
         expired = true;
         cutPartsRef.current.push(removed);
         if (!mountedRef.current) letPartsGo();
