@@ -126,6 +126,20 @@ export const lent = () => ({
   },
 });
 
+/** What holds the Scripture Web's graphics programs, in template strings: no minifier looks into those. */
+const PROGRAMS = /[\\/]scripture-web[\\/](?:web-renderer|geometry|palette)\.js$/;
+/** esbuild's plugin: the programs' comments stay in the source (7 KB of bundle-d; the phone's graphics driver only skips them). esbuild
+ *  takes the JavaScript's own comments out first, so a "//" that is still there stands in a program. @returns {import('esbuild').Plugin} */
+export const programs = () => ({
+  name: 'programs',
+  setup(build) {
+    build.onLoad({ filter: PROGRAMS }, async (a) => {
+      const { code } = await build.esbuild.transform(readFileSync(a.path, 'utf8'), { legalComments: 'none', charset: 'utf8' });
+      return { loader: 'js', contents: code.replace(/\n[ \t]*\/\/[^\n`]*(?=\n)/g, '').replace(/[ \t]+\/\/[^\n`]*/g, '') };
+    });
+  },
+});
+
 /** The flags this passes on, as esbuild's API calls them. */
 const FLAGS = {
   bundle: () => ({ bundle: true }), minify: () => ({ minify: true }), format: (/** @type {string} */ v) => ({ format: v }), charset: (/** @type {string} */ v) => ({ charset: v }),
@@ -135,7 +149,7 @@ const FLAGS = {
 
 /** @param {string[]} argv @returns {any} esbuild's options */
 export function optionsOf(argv) {
-  const o = /** @type {any} */ ({ entryPoints: [], inject: [], logLevel: 'info', plugins: [lent()] });
+  const o = /** @type {any} */ ({ entryPoints: [], inject: [], logLevel: 'info', plugins: [lent(), programs()] });
   for (const arg of argv) {
     const m = /^--([a-z-]+)(?:[=:](.+))?$/.exec(arg);
     if (!m) o.entryPoints.push(arg);

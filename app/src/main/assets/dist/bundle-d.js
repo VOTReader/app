@@ -149,31 +149,29 @@ vec3 distanceRamp(float t){
 }`}function p6(e){let t=e||(typeof document<"u"?document.body||document.documentElement:null);if(!t||typeof getComputedStyle!="function")return F4e;let n=getComputedStyle(t);return{bg:Vfe,fsRuler:parseFloat(((r,s)=>{let i=n.getPropertyValue(r);return i&&i.trim()||s})("--fsc-10","10"))||10}}var Vfe="#000000",F4e={bg:Vfe,fsRuler:10};function zfe(e){let t=String(e).trim(),n=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(t);if(n){let r=n[1].length===3?n[1].replace(/./g,s=>s+s):n[1];return[parseInt(r.slice(0,2),16)/255,parseInt(r.slice(2,4),16)/255,parseInt(r.slice(4,6),16)/255]}let o=/rgba?\(([^)]+)\)/i.exec(t);if(o){let r=o[1].split(",").map(s=>parseFloat(s));return[(r[0]||0)/255,(r[1]||0)/255,(r[2]||0)/255]}return[0,0,0]}var Jfe=["essential","famous"],Jb=1024,Gfe=2;function $fe(e,t){return t&&e>Gfe?Gfe/e:1}function qS(e,t){let n=t>0&&t<1?t:1,o=Math.round(e*n);return o>1?o:1}var H4e=`#version 300 es
 precision highp float;
 precision highp int;
-uniform highp sampler2D uArcs;   // per thread: (from, to, fanA, fanB), ARC_TEX_W texels a row
-uniform highp sampler2D uVotes;  // per thread: its votes
-uniform highp sampler2D uKeep;   // per thread: 1 kept by the filters, 0 a ghost (filters.js)
-uniform float uFiltered;         // 1 while a filter is on (uKeep is read), 0 otherwise
-uniform vec2  uRes;          // the frame, full-resolution device px (the backing may be smaller: uPx)
-uniform float uCamXHi, uCamXLo;  // the camera's x, split: hi = floor(x), lo = x - hi (float32 at the ceiling)
+uniform highp sampler2D uArcs;
+uniform highp sampler2D uVotes;
+uniform highp sampler2D uKeep;
+uniform float uFiltered;
+uniform vec2  uRes;
+uniform float uCamXHi, uCamXLo;
 uniform float uPPV, uBase, uSquash;
-uniform float uFlyLocalize;  // the fly-over leg's localize: the zoom's, let go as the camera rises (geometry.skyLocalize)
-uniform float uCamY;         // the picture's shift down the frame, device px
-uniform vec2  uFrameH;       // the heights a body must reach to be in the frame (geometry.frameHeights)
-uniform float uPx;           // full-resolution px per backing px: 1 at rest, more in a gesture (E2)
+uniform float uFlyLocalize;
+uniform float uCamY;
+uniform vec2  uFrameH;
+uniform float uPx;
 uniform float uWidth, uAlpha, uTotal;
-uniform float uWidthFit;     // the span-ink law's hairline: STROKE_FIT_CSS device px a CSS px (geometry.spanFitHalf)
-uniform float uLift;         // the verse zoom's weight: 1, up to VERSE_LIFT deep in (geometry.verseLift)
-uniform float uSegments;     // this run's segment count: the most any thread in it asked for
-uniform float uVoteMix;      // 0 = votes drive alpha (overview), 1 = width (depth)
-uniform vec2  uFocusRange;   // verse range kept lit (lo > hi = no focus)
-uniform float uFocusArc;     // the chosen thread: kept at full ink while the rest recedes
-uniform float uTapFade;      // 0..1: how far the rest has receded to TAP_CONTEXT (a tap only, eased)
-uniform vec2  uCentre;       // the centre chapter, canon x [x0, x1) (x0 >= x1 = none): its own arcs are emphasised
-uniform float uCentreT;      // the centre's emphasis ease, 0..1 (web-frame CentreChapter.t)
-uniform vec2  uGlow;         // the near glow: its reach past the ribbon at full shortness, device px, and its alpha share
-in uint aId;                 // the thread: one id of the frame's visible set (frame-set.js) per instance
-// colour and half width are one per instance: flat, so nothing is interpolated
-// (vInk: the glow's reach, a half width in device px, and its alpha share)
+uniform float uWidthFit;
+uniform float uLift;
+uniform float uSegments;
+uniform float uVoteMix;
+uniform vec2  uFocusRange;
+uniform float uFocusArc;
+uniform float uTapFade;
+uniform vec2  uCentre;
+uniform float uCentreT;
+uniform vec2  uGlow;
+in uint aId;
 flat out vec4 vCol; out float vEdge; flat out float vHalfW; flat out vec2 vInk;
 ${B5}
 ${Fee}
@@ -181,119 +179,62 @@ ${Kee}
 ${zee}
 ${Kfe()}
 void main(){
-  // the thread's own data, by id (an integer texel fetch: no filtering, exact)
   int i = int(aId);
   ivec2 at = ivec2(i & 1023, i >> 10);
   vec4 arc = texelFetch(uArcs, at, 0);
   float aVotes = texelFetch(uVotes, at, 0).r;
   float aKeep = uFiltered > .5 ? texelFetch(uKeep, at, 0).r : 1.;
   float a = arc.x, b = arc.y, aFanA = arc.z, aFanB = arc.w;
-  // each foot stands in its verse's own cell, in the order of its far end
-  // (geometry.footX; the picker computes the same). The camera's x comes
-  // split, because a verse id near 31,102 carries ~0.002 of float32 error
-  // and the ceiling's ~132 device px per verse turns that into ~0.26 px of
-  // jitter on every foot as the camera pans (digest 39): the whole verses
-  // subtract exactly, then the fractions are added.
   float x0 = ((a - uCamXHi) + (.5 + aFanA - uCamXLo))*uPPV + uRes.x*.5;
   float x1 = ((b - uCamXHi) + (.5 + aFanB - uCamXLo))*uPPV + uRes.x*.5;
   float rx = (x1 - x0)*.5;
   float left = x0, right = x0 + 2.*max(rx, 0.);
-  // the structure law: the half-ellipse of its own span, at every zoom
   float A = arcShape(rx, uSquash).y;
 
-  // E1: the piece of it in the frame (geometry.arcFrameTau, the same law the
-  // visible set chose this draw's segments by), sampled evenly in its
-  // parameter. Clipping moves only WHERE the samples land, never the curve
-  // they land on. A piece float32 finds empty is a point: nothing is drawn.
   vec2 win = arcFrameTau(left, right, uRes.x, A, uFrameH.x, uFrameH.y);
   win.y = max(win.y, win.x);
   float dTau = (win.y - win.x)/uSegments;
 
-  // Ribbon: two vertices per segment step, offset along the curve normal.
   int vid = gl_VertexID;
   float side = float(vid & 1)*2. - 1.;
   float tau = win.x + float(vid >> 1)*dTau;
   float px, hgt; vec2 tgv;
   arcAt(tau, left, right, A, px, hgt, tgv);
   vec2 tg = normalize(tgv + vec2(1e-6, 0.));
-  // the baseline draws uCamY below the frame's base; pick.js adds the same.
-  // Each sample is pushed out from the ellipse's centre by arcPush of its
-  // own offset from it (geometry.frameSegments), so the chords straddle the
-  // curve. The offset is built from tau, never as p minus the centre, which
-  // float32 would round at the ceiling's million-px radii.
   float rr = max(rx, 0.);
   vec2 p = vec2(px, uBase + uCamY - hgt) + vec2(-rr*cos(tau), -A*sin(tau))*arcPush(dTau);
 
-  // At depth every anchored ribbon needs the full alpha to clear 3:1 alone, so
-  // votes can no longer ride on alpha; they drive WIDTH instead. uVoteMix is
-  // the same fly-over crossover the fade uses, so there is never a zoom where
-  // an arc is faded under one law and styled under another.
   float strength = clamp(aVotes/70., .30, 1.);
   float wScale = mix(1., mix(${vo(I5/fk)}, 1., (strength - .30)/.70), uVoteMix);
   float halfW = uWidth*.5*wScale;
-  // The span-ink law (w4 INK item 2; geometry.spanInkGLSL, inlined above): a
-  // thread's weight is its own span's at every zoom. A long one is held at the
-  // overview's hairline (its votes widen it deep in); a short one keeps its width
-  // and is inked up below, so the short spans read first.
   float tSpan = spanT(b - a, uTotal);
   float shortness = spanShortness(tSpan);
   halfW = spanHalfWidth(halfW, spanFitHalf(uWidthFit, wScale, uVoteMix), shortness);
-  // Q3 (ii): once the reader is inside a passage a thread merely passing
-  // overhead draws thinner, never fainter (geometry.flyOverWidth, inlined
-  // above), so the local weave reads and every line stays where it was.
   halfW *= flyOverWidth(arcAnchored(x0, x1, uRes.x), uFlyLocalize, ${vo(wk)});
-  // The centre chapter (spec 4.4, Q2): its own arcs, a foot inside it, are
-  // wider and brighter as the reader settles in (uCentreT eases 6x -> 24x);
-  // the rest of the web is left exactly as it is (web-frame.centreEmphasis).
-  // Its LOCAL arcs: the lift rides on the span-ink law's shortness, so a long
-  // leg through the chapter stays a hairline like every other (w4 INK review:
-  // Isaiah 53's reaches to the New Testament were the brightest fan on screen).
   float inCentre = (uCentre.x < uCentre.y
     && ((a >= uCentre.x && a < uCentre.y) || (b >= uCentre.x && b < uCentre.y))) ? 1. : 0.;
-  // Its reach is 10 to 56 verses (geometry.centreShortness), inside the span-ink plateau's,
-  // so the 1-4 chapter arches the plateau inks are not lifted past it.
   float cT = uCentreT*inCentre*centreShortness(tSpan);
   halfW *= mix(1., ${vo(rF)}, cT);
-  // The verse zoom's weight (geometry.verseLift): every line heavier as the camera dives to one verse.
   halfW *= uLift;
 
-  // The chosen and hovered lines are not styled here: the top pass redraws
-  // them over this one in their own ink and width, at every zoom (sw1 B2).
-  // The instance's id IS the thread's (the stream carries it), so no range base.
   float id = float(aId);
   float spot = (uFocusArc >= 0. && abs(id - uFocusArc) < .5) ? 1. : 0.;
-  // Thin-line hygiene: a ribbon under one backing px wide aliases into dashes as it crosses
-  // the pixel grid. Hold the half width at half a backing px and pay for the
-  // extra width in alpha (thin), so a thin line puts the same ink on screen.
   float thin = clamp(halfW/(.5*uPx), 0., 1.);
   halfW = max(halfW, .5*uPx);
-  // The near glow: a short span carries a soft halo uGlow.x past its ribbon, by its shortness,
-  // fixed per arc at every zoom (sw-ink NEAR_GLOW_CSS), so the near chapter arches stand in front
-  // of the long legs; a long thread has none and is drawn exactly as before.
   float glowHalf = halfW + shortness*uGlow.x;
-  float hw = glowHalf + .5*uPx;                  // + half a backing px of feather skirt: the antialias ramp's own half
+  float hw = glowHalf + .5*uPx;
   p += vec2(-tg.y, tg.x)*side*hw;
   float a1 = step(uFocusRange.x, a)*step(a, uFocusRange.y);
   float b1 = step(uFocusRange.x, b)*step(b, uFocusRange.y);
   float inRange = (uFocusRange.x <= uFocusRange.y && max(a1, b1) > .5) ? 1. : 0.;
   float lit = max(spot, inRange);
-  // Only a TAP makes the rest of the web recede, and only to TAP_CONTEXT
-  // (sw-ink.js): never to black, never for a hover (C3). uTapFade eases it
-  // in and out (web-frame.tapFadeStep). What the reader asked for, the
-  // chosen thread and the chosen range's threads, keeps its full ink.
   float dim = mix(1., ${vo(Rc)}, uTapFade*(1. - lit));
 
-  // colour is distance, the one law (agent design 2026-09-10, genre and testament retired; Corbin took sweb's picks 10-22)
-  // (the chosen, hovered and lit lines take the ink table's gold in the top pass)
   vec3 col = distanceRamp(tSpan);
 
   float aStrength = mix(strength, 1., uVoteMix);
-  // the span's extra ink is clamped to full ink before the recede and the centre, so a tap
-  // recedes a short span as it does the rest and the centre's boost is the centre's alone
   float aOut = min(uAlpha*aStrength*spanGain(shortness), 1.)*dim*mix(1., ${vo(oF)}, cT)*thin;
-  // past full ink the centre's boost lifts the colour instead, clamped
   col = min(col*max(aOut, 1.), vec3(1.));
-  // a thread the filters leave out is a ghost of its ink (filters.js FILTER_GHOST)
   vCol = vec4(col, min(aOut, 1.)*mix(${vo(_ee)}, 1., aKeep));
   vEdge = side;
   vHalfW = halfW;
@@ -302,25 +243,23 @@ void main(){
   gl_Position.y = -gl_Position.y;
 }`,U4e=`#version 300 es
 precision mediump float;
-uniform float uFeather;      // the vertex stage's uPx: one backing px of feather, in full-resolution px
+uniform float uFeather;
 flat in vec4 vCol; in float vEdge; flat in float vHalfW; flat in vec2 vInk; out vec4 o;
 void main(){
-  float hw = vInk.x + .5*uFeather;                // the vertex stage's skirt, past the glow
+  float hw = vInk.x + .5*uFeather;
   float d = abs(vEdge)*hw;
   float aa = 1.0 - smoothstep(vHalfW - .5*uFeather, vHalfW + .5*uFeather, d);
-  // the near glow: its share at the ribbon's edge, falling softly to nothing at its reach; the
-  // coverage is the larger of the two, never their sum, so the ribbon itself is never brightened
   float g = vInk.x > vHalfW + .01 ? clamp((d - vHalfW)/(vInk.x - vHalfW), 0., 1.) : 1.;
   float halo = (1. - g)*(1. - g)*vInk.y;
   float a = clamp(vCol.a, 0., 1.)*max(aa, halo);
-  o = vec4(vCol.rgb*a, a);                        // premultiplied
+  o = vec4(vCol.rgb*a, a);
 }`;var K4e=`#version 300 es
 precision highp float;
 uniform vec2  uRes;
-uniform float uCamXHi, uCamXLo;  // the camera's x, split for float32 (the main pass's feet)
+uniform float uCamXHi, uCamXLo;
 uniform float uPPV, uBase, uSquash, uCamY;
 uniform float uSegments;
-uniform float uRibbonHalf;   // the ribbon's half width, device px: the wider of core and halo, plus the skirt
+uniform float uRibbonHalf;
 in uint aFrom; in uint aTo;
 in float aFanA; in float aFanB;
 out float vEdge;
@@ -332,7 +271,6 @@ void main(){
   float rx = (x1 - x0)*.5;
   float left = x0, right = x0 + 2.*max(rx, 0.);
   float A = arcShape(rx, uSquash).y;
-  // always the piece in the window: the segments go where the reader looks
   float m = ${vo(ci)};
   float lo = max(left, -m);
   float hi = max(min(right, uRes.x + m), lo);
@@ -350,26 +288,23 @@ void main(){
   gl_Position.y = -gl_Position.y;
 }`,V4e=`#version 300 es
 precision mediump float;
-uniform float uRibbon;       // the vertex stage's uRibbonHalf
-uniform float uCoreHalf;     // the core's half width, device px (at least half a backing px)
-uniform float uHaloHalf;     // the halo's half width, device px (0: none)
-uniform float uFeather;      // one backing px, in full-resolution px (the main pass's uPx)
-uniform vec4  uCore;         // straight rgba
-uniform vec4  uHalo;         // straight rgba, its alpha at the core's edge
-uniform float uKeyHalf;      // the keyline's half width, device px, out from the centre (0: none)
-uniform vec4  uKey;          // straight rgba: the dark keyline under the core, over the halo
+uniform float uRibbon;
+uniform float uCoreHalf;
+uniform float uHaloHalf;
+uniform float uFeather;
+uniform vec4  uCore;
+uniform vec4  uHalo;
+uniform float uKeyHalf;
+uniform vec4  uKey;
 in float vEdge; out vec4 o;
 void main(){
   float d = abs(vEdge)*uRibbon;
   float core = (1. - smoothstep(uCoreHalf - .5*uFeather, uCoreHalf + .5*uFeather, d))*uCore.a;
-  // the halo: full under the core, falling softly to nothing at its own edge
   float h = uHaloHalf > uCoreHalf ? clamp(1. - (d - uCoreHalf)/(uHaloHalf - uCoreHalf), 0., 1.) : 0.;
   float halo = h*h*uHalo.a;
-  // the keyline (the chosen line's, w4 INK review): a dark band just past the core's edge
   float key = uKeyHalf > uCoreHalf ? (1. - smoothstep(uKeyHalf - .5*uFeather, uKeyHalf + .5*uFeather, d))*uKey.a : 0.;
   vec3 under = uKey.rgb*key + uHalo.rgb*halo*(1. - key);
   float underA = key + halo*(1. - key);
-  // premultiplied: the core over the keyline over the halo
   o = vec4(uCore.rgb*core + under*(1. - core), core + underA*(1. - core));
 }`;var m6={prophecy:{core:"prophecy",halo:"",cap:192,minDevicePx:1,recedes:!0},prophecyInRange:{core:"prophecy",halo:"",cap:192,minDevicePx:1},lit:{core:"lit",halo:"",cap:192,recedes:!0},faint:{core:"litFaint",halo:"",cap:192,recedes:!0},side:{core:"side",halo:"",cap:512},path:{core:"path",halo:"pathHalo",key:"pathKey",cap:512},hover:{core:"hover",halo:"hoverHalo",key:"hoverKey",cap:512},chosen:{core:"chosen",halo:"chosenHalo",key:"chosenKey",cap:512}};function z4e(e,t,n,o,r,s,i=Rc){let l=m6[e],c=(t>0?t:1)*(s>1?s:1),u=r>0?r:1,d=Tc(l.core,n)*c,f=(l.minDevicePx&&d<l.minDevicePx?l.minDevicePx:d)/2,p=f>=.5*u?1:f/(.5*u),h=f>.5*u?f:.5*u,m=l.halo?Tc(l.halo,n)*c/2:0,g=l.recedes&&o>0?1+(i-1)*(o<1?o:1):1,y=uC(l.core,p*g),b=l.halo?uC(l.halo,g):[0,0,0,0],v=l.key?Tc(l.key,n)*c/2:0,w=l.key?uC(l.key,g):[0,0,0,0];return{coreHalf:h,haloHalf:m,core:y,halo:b,ribbon:Math.max(h,m,v)+.5*u,cap:l.cap,keyHalf:v,key:w}}function qfe(e,t,n){let o=e.createShader(t);if(e.shaderSource(o,n),e.compileShader(o),!e.getShaderParameter(o,e.COMPILE_STATUS)){let r=e.getShaderInfoLog(o);throw e.deleteShader(o),new Error("scripture-web shader: "+r)}return o}function h6(e,t,n){let o=e.createProgram(),r,s;try{r=qfe(e,e.VERTEX_SHADER,t),s=qfe(e,e.FRAGMENT_SHADER,n)}catch(i){throw r&&e.deleteShader(r),e.deleteProgram(o),i}if(e.attachShader(o,r),e.attachShader(o,s),e.linkProgram(o),e.deleteShader(r),e.deleteShader(s),!e.getProgramParameter(o,e.LINK_STATUS)){let i=e.getProgramInfoLog(o);throw e.deleteProgram(o),new Error("scripture-web link: "+i)}return o}function Yfe(e,t,n){let o=Object.create(null),r=Object.create(null);for(let s of n)o[s]=e.getUniformLocation(t,s),r[s]=new Float64Array(4).fill(NaN);return{f1(s,i){let l=r[s];l[0]!==i&&(l[0]=i,e.uniform1f(o[s],i))},f2(s,i,l){let c=r[s];c[0]===i&&c[1]===l||(c[0]=i,c[1]=l,e.uniform2f(o[s],i,l))},f4(s,i){let l=r[s];l[0]===i[0]&&l[1]===i[1]&&l[2]===i[2]&&l[3]===i[3]||(l[0]=i[0],l[1]=i[1],l[2]=i[2],l[3]=i[3],e.uniform4f(o[s],i[0],i[1],i[2],i[3]))},i1(s,i){let l=r[s];l[0]!==i&&(l[0]=i,e.uniform1i(o[s],i))}}}var G4e=`#version 300 es
 void main(){ gl_Position = vec4(float((gl_VertexID << 1) & 2)*2. - 1., float(gl_VertexID & 2)*2. - 1., 0., 1.); }`,q4e=`#version 300 es
