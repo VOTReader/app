@@ -66,6 +66,7 @@ export const LENT = [
   'utils/toast.js',
   'utils/wait-notice.js',
   'utils/whats-new.js',
+  'utils/written-refs.js',
 ];
 
 const slashes = (/** @type {string} */ p) => p.replace(/\\/g, '/');
