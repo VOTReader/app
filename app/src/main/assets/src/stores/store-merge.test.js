@@ -68,7 +68,8 @@ describe('putBackJournal / putBackNotes: a picked copy, and an entry written in 
   // review of batch 51: a part that comes more than once was taken for the first of its kind, and the days stood backwards
   it('days with a divider, an "Amen." or the same heading between them come back in their order, each with its own', () => {
     const day = (n) => 'December ' + n + '. I prayed.', rule = (id) => ({ id, type: 'divider' }), h = (id) => ({ id, type: 'h2', text: 'Prayer' });
-    const kinds = { divider: { make: rule, says: 'divider:undefined' }, amen: { make: (id) => p(id, 'Amen.'), says: 'Amen.' }, heading: { make: h, says: 'h2:Prayer' } };
+    const kinds = { divider: { make: rule, says: 'divider:undefined' }, amen: { make: (id) => p(id, 'Amen.'), says: 'Amen.' }, heading: { make: h, says: 'h2:Prayer' },
+      'long heading': { make: (id) => ({ id, type: 'h2', text: 'What I learned in prayer today' }), says: 'h2:What I learned in prayer today' } };   // review of batch 54: 20 letters and more came back once
     for (const [kind, { make, says }] of Object.entries(kinds)) {
       const copy = entry(5, [p('a', day(1)), make('r1'), p('b', day(2)), make('r2'), p('c', day(3)), make('r3'), p('d', day(4))]);
       const out = back(entry(9, [p('a', day(1)), make('r1'), p('z', day(24))]), copy);

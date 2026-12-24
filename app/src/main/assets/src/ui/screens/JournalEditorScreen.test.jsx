@@ -1224,6 +1224,52 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     } finally { vi.useRealTimers(); }
   });
 
+  it('a draft says how the page last saw the entry only where that is known to be on the disk: on a full phone the words typed are all there is', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
+    const draft = () => (JSON.parse(localStorage.getItem('vot-journal-draft') || '{"drafts":{}}').drafts)[entry.id];
+    const beat = async (/** @type {number} */ ms) => { await act(async () => { vi.advanceTimersByTime(ms); await Promise.resolve(); await Promise.resolve(); }); };
+    const type = (/** @type {string} */ value) => fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value } });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      JournalStore.whenSaved = () => Promise.resolve(true);
+      render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      await beat(0);
+      type('body, more'); await beat(400);
+      expect(draft().was.blocks[0].text).toBe('body');
+      await beat(1300);   // saved, and on the disk
+      type('body, more, and more'); await beat(400);
+      expect(draft().was.blocks[0].text).toBe('body, more');
+      JournalStore.whenSaved = () => Promise.resolve(false);
+      await beat(1300);   // saved, and not on the disk
+      type('body, more, and more, and the last'); await beat(400);
+      expect(draft().was).toBeUndefined();
+    } finally { vi.useRealTimers(); }
+  });
+
+  // review of batch 54: the draft of a save that failed was never marked once the store's own retry landed
+  it('a save that failed and landed by itself after he left: the entry deleted later stays deleted', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
+    const draft = () => (JSON.parse(localStorage.getItem('vot-journal-draft') || '{"drafts":{}}').drafts)[entry.id];
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const beat = async (/** @type {number} */ ms) => { await act(async () => { vi.advanceTimersByTime(ms); await Promise.resolve(); await Promise.resolve(); }); };
+    try {
+      JournalStore.whenSaved = () => Promise.resolve(false);
+      const { unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'written while the phone was full' } });
+      await beat(1500);
+      unmount();
+      await beat(5000);
+      expect(draft().durable).toBeUndefined();
+      /** @type {any} */ (JournalStore)._lastWrite = Promise.resolve();
+      JournalStore.whenSaved = () => Promise.resolve(true);
+      await beat(2100);
+      expect(draft().durable).toBe(true);
+      JournalStore.remove(entry.id);
+      restoreJournalDrafts();
+      expect(JournalStore.get(entry.id)).toBeFalsy();
+    } finally { vi.useRealTimers(); }
+  });
+
   it('left within a beat of a key: nothing is written down after that, and an entry deleted later stays deleted', async () => {
     const leaveAndDelete = async (/** @type {any} */ entry, /** @type {() => void} */ key) => {
       const { unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);

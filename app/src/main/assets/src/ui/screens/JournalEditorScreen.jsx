@@ -67,11 +67,20 @@ function _journalDraftRecoverable(draft, entry) {
   // One that reached the disk has nothing to give back: what differs since was written later, in another window too.
   return !!entry && !draft.durable && (draft.ts || 0) >= (entry.updated || 0) && _journalSig(draft) !== _journalSig(entry);
 }
+/** The words of a draft for its entry, with what another window saved there after the page that wrote it had last looked:
+ *  a crash just after a key put the old page over them (review of batch 54). */
+function _draftWords(eid, d) {
+  var words = { title: d.title, blocks: d.blocks, mood: d.mood }, merge = d.was && JournalStore.cameIn(eid, d.was);
+  return merge ? Object.assign(words, merge(words)) : words;
+}
 /** Writes this entry's draft; returns its token `n` ('' when nothing could be stored). The
- *  token, not the ts, names one write: two hides can share a millisecond (refuter r2). */
+ *  token, not the ts, names one write: two hides can share a millisecond (refuter r2).
+ *  @param {string} eid @param {string} title @param {any[]} blocks @param {any} mood
+ *  @param {{ title: string, blocks: any[] } | null} [was] the entry as the page last saw it, when that is known to be on the disk */
 var _journalDraftSeq = 0;
-function _writeJournalDraft(eid, title, blocks, mood) {
-  var mine = { title: title, blocks: blocks, mood: mood, ts: Date.now(),
+function _writeJournalDraft(eid, title, blocks, mood, was) {
+  /** @type {any} */
+  var mine = { title: title, blocks: blocks, mood: mood, was: was ? { title: was.title, blocks: was.blocks } : undefined, ts: Date.now(),
     n: Date.now().toString(36) + '.' + (++_journalDraftSeq) + '.' + Math.random().toString(36).slice(2, 8) };
   var drafts;
   try { drafts = _readJournalDrafts(); } catch (_e) { return ''; }
@@ -84,8 +93,9 @@ function _writeJournalDraft(eid, title, blocks, mood) {
   for (;;) {
     try { _storeJournalDrafts(drafts); return mine.n; }
     catch (_e) {
-      if (!others.length) return ''; // quota / unavailable — draft recovery is best-effort
-      delete drafts[others.shift()];
+      if (others.length) delete drafts[others.shift()];
+      else if (mine.was) delete mine.was;
+      else return ''; // quota / unavailable — draft recovery is best-effort
     }
   }
 }
@@ -110,10 +120,17 @@ function _markJournalDraftDurableWhenSaved(eid, n) {
   var settled = function() { return _journalStoreSettled(store); };
   if (!settled()) return;
   if (n == null) { var cur = _readJournalDrafts()[eid]; if (!cur || !cur.n) return; n = cur.n; }
+  var looks = 0;
   var wait = function() {
     var lastWrite = store._lastWrite;
+    // It failed (a full phone), and the store tries again by itself: the write that lands holds these words too. Left there,
+    // the entry deleted later was in the Journal again at the next start (review of batch 54).
+    var look = function() {
+      if (store._lastWrite !== lastWrite) wait(); else if (++looks < SAVED_RETRY_LOOKS) setTimeout(look, SAVED_RETRY_LOOK_MS);
+    };
     store.whenSaved().then(function(ok) {
-      if (!ok || !settled()) return;
+      if (!ok) { look(); return; }
+      if (!settled()) return;
       if (store._lastWrite !== lastWrite) { wait(); return; }
       try {
         var drafts = _readJournalDrafts();
@@ -134,7 +151,7 @@ export function restoreJournalDrafts() {
     if (!_journalStoreSettled()) return;
     var d = drafts[id], entry = JournalStore.get(id);
     if (d.durable || !d.n || !Array.isArray(d.blocks)) return;
-    var words = { title: d.title, blocks: d.blocks, mood: d.mood };
+    var words = _draftWords(id, d);
     if (_journalDraftRecoverable(d, entry)) JournalStore.update(id, words);
     else if (!entry && (d.title || _blocksHaveContent(d.blocks))) {
       JournalStore.add(Object.assign(words, { id: id, created: d.ts }));
@@ -282,7 +299,7 @@ export function JournalEditorScreen(props) {
     var draft = _readJournalDraft(entryId);
     if (!draft) return { initial: entry, draftAction: 'none' };
     if (_journalDraftRecoverable(draft, entry)) {
-      return { initial: Object.assign({}, entry, { title: draft.title, blocks: draft.blocks, mood: draft.mood }), draftAction: 'keep' };
+      return { initial: Object.assign({}, entry, _draftWords(entryId, draft)), draftAction: 'keep' };
     }
     return { initial: entry, draftAction: 'clear' };
   }, [entryId]);
@@ -646,6 +663,13 @@ export function JournalEditorScreen(props) {
   // to, before the page is saved over it.
   var seenRef = useRef(/** @type {any} */ (undefined));
   if (seenRef.current === undefined) seenRef.current = entryId ? JournalStore.get(entryId) : null;
+  // The same, once it is known to be on the disk: only by that can a draft be joined to what another window saves after.
+  var keptRef = useRef(/** @type {any} */ (null));
+  function keepSeen() {
+    var store = /** @type {any} */ (JournalStore), seen = seenRef.current, write = store._lastWrite;   // that store, though the wait lands late
+    if (seen && store.whenSaved) store.whenSaved().then(function(ok) { if (ok && store._lastWrite === write && _journalStoreSettled(store)) keptRef.current = seen; });
+  }
+  useEffect(keepSeen, []);
   function takeIn(eid) {
     var merge = JournalStore.cameIn(eid, seenRef.current);
     if (!merge) return;
@@ -659,12 +683,13 @@ export function JournalEditorScreen(props) {
     takeIn(eid);
     _saveIfChanged(eid, titleRef.current, blocksRef.current, moodRef.current);
     seenRef.current = JournalStore.get(eid);
+    keepSeen();
   }
 
   /** The words on the page into this entry's draft, now. @returns {string} its token */
   function writeDown() {
     clearTimeout(beatRef.current); beatRef.current = 0;
-    return _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current);
+    return _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, keptRef.current === seenRef.current ? seenRef.current : null);
   }
 
   function commitSave() {
@@ -702,7 +727,7 @@ export function JournalEditorScreen(props) {
         setSavedLabel(ok ? 'Saved' : 'Not saved');
         if (ok) takeIn(entryIdRef.current);
         // The draft holds the words from here, not only from the next hide on: a kill now loses nothing.
-        if (!ok) { _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current); awaitRetry(write, 0); }
+        if (!ok) { writeDown(); awaitRetry(write, 0); }
       });
     }
     function awaitRetry(failed, n) {

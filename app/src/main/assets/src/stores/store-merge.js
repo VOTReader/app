@@ -472,8 +472,10 @@ const _thing = (p) => (TEXTY.has(p.type) ? '' : p.mediaId || JSON.stringify({ ..
 function _putBack(ours, theirs, media) {
   const out = _arr(ours.blocks).filter(Boolean), stamp = '_' + Date.now().toString(36);
   const squeeze = (/** @type {any} */ p) => _words(p).join('').replace(/\s+/g, '');
-  const all = out.map(squeeze).join('');   // a paragraph split or joined since still stands
-  const own = _byId(theirs.blocks);
+  const run = (/** @type {any[]} */ parts) => parts.map(squeeze).join('');   // a paragraph split or joined since still stands
+  const often = (/** @type {string} */ all, /** @type {string} */ s) => all.split(s).length - 1;
+  const own = _byId(theirs.blocks), was = run(_arr(theirs.blocks).filter(Boolean));
+  let all = run(out);
   let title = ours.title, at = 0, more = false, prev = '', over = '';
   for (const t of _arr(theirs.blocks)) {
     if (!t || (t.mediaId && media && !media.has(t.mediaId))) continue;
@@ -490,17 +492,19 @@ function _putBack(ours, theirs, media) {
     const j = out.findIndex((p) => _thing(p) === _thing(put) && _words(p).join('\n') === _words(put).join('\n') && (p.id === t.id || !own.has(p.id) || !(_within(own.get(p.id), p) || _within(p, own.get(p.id)))));
     if (j >= 0) { at = j + 1; continue; }
     const s = squeeze(put);
-    // Joined to the one above it, or long enough not to stand in other words by chance.
-    if (TEXTY.has(put.type) && (!s || (s.length >= 20 && all.includes(s)) || (over && out.some((p) => squeeze(p).includes(over + prev))))) { if (same) at = i + 1; continue; }
+    // Joined to the one above it, or long enough not to stand in other words by chance, and there as often as in the copy:
+    // a heading or a prayer comes every day.
+    if (TEXTY.has(put.type) && (!s || (s.length >= 20 && often(all, s) >= often(was, s)) || (over && out.some((p) => squeeze(p).includes(over + prev))))) { if (same) at = i + 1; continue; }
     more = true;
-    if (grew) { out[i] = { ...o }; for (const f of WORDS) if (t[f]) out[i][f] = t[f]; at = i + 1; continue; }
+    if (grew) { out[i] = { ...o }; for (const f of WORDS) if (t[f]) out[i][f] = t[f]; all = run(out); at = i + 1; continue; }
+    all += '\n' + s;
     if (o) at = i + 1;
     out.splice(at++, 0, o ? { ...put, id: t.id + stamp } : put);
   }
-  const was = String(theirs.title || '').trim(), is = String(ours.title || '').trim();
-  if (was && !is.includes(was) && !out.some((p) => TEXTY.has(p.type) && _words(p)[0] === was)) {
+  const named = String(theirs.title || '').trim(), is = String(ours.title || '').trim();
+  if (named && !is.includes(named) && !out.some((p) => TEXTY.has(p.type) && _words(p)[0] === named)) {
     more = true;
-    if (was.includes(is)) title = theirs.title; else out.unshift({ id: ours.id + stamp, type: 'h2', text: was });
+    if (named.includes(is)) title = theirs.title; else out.unshift({ id: ours.id + stamp, type: 'h2', text: named });
   }
   const notebookIds = _books(ours, theirs);
   return more || notebookIds ? { ...ours, title, blocks: out, ...(notebookIds ? { notebookIds } : null), updated: _stamp(ours) + 1 } : ours;

@@ -5469,6 +5469,7 @@
     .navpick-tabs + .navpick-body { margin-top: 12px; }
     .rd-link-sheet .navpick-search-wrap { flex: none; margin-top: 12px; }
     .navpick-scope, .navpick-corpus { margin-top: 10px; }
+    .vot-large-text .navpick-scope-btn { max-width: 100%; height: auto; white-space: normal; }
     .rd-link-sheet .rd-note { margin: 12px 2px 0; }
     .rd-link-done-head { display: flex; align-items: center; gap: 10px; }
     .rd-link-done-head .ui-sheet-title { margin: 0; }

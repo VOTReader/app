@@ -50,6 +50,16 @@ describe('restoreJournalDrafts', () => {
     await vi.waitFor(() => expect(waiting()).toBe(0), 5000);
   });
 
+  // review of batch 54: written within a quarter second of a key, a draft put the page as it was over what another window had saved
+  it('what another window saved after the page last saw the entry stays, beside the words typed last', () => {
+    const two = (/** @type {string} */ a, /** @type {string} */ b) => [{ id: 'b1', type: 'p', text: a }, { id: 'b2', type: 'p', text: b }];
+    const e = JournalStore.add({ title: 'Diary', blocks: two('First line. Written in the first window.', 'Second line.') });
+    const was = { title: 'Diary', blocks: two('First line.', 'Second line.') };
+    put({ [e.id]: { title: 'Diary', blocks: two('First line.', 'Second line. And in the second'), was, mood: null, ts: Date.now() + 5, n: 'a' } });
+    restoreJournalDrafts();
+    expect(JournalStore.get(e.id).blocks.map((b) => b.text)).toEqual(['First line. Written in the first window.', 'Second line. And in the second']);
+  });
+
   it('a draft whose words were on disk is never put back (the entry was deleted since)', () => {
     put({ j_gone: { title: 'Gone', blocks: p('deleted on purpose'), mood: null, ts: Date.now(), n: '1', durable: true } });
     restoreJournalDrafts();
