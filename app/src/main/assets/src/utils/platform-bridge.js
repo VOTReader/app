@@ -843,6 +843,13 @@ function webNativeRecordStart() {
   _webRecorder.startTimeMs = Date.now();
   _webRecorder.accumulatedMs = 0;
   _webRecorder.state = 'recording';
+  // A call comes in, the phone locks: Safari takes the microphone away and says no more than this, and the time ran on
+  // over silence. The take waits instead, as it does on Android (sweep W14).
+  const mic = _webRecorder.mediaStream.getTracks()[0];
+  if (mic) mic.onmute = () => {
+    const cb = /** @type {any} */ (window).__onNativeRecordingPaused;
+    if (webNativeRecordPause() === 'ok' && cb) cb();
+  };
   return 'ok';
 }
 
@@ -867,6 +874,8 @@ function webNativeRecordResume() {
   } catch (e) {
     return 'error:' + ((/** @type {any} */ (e) && /** @type {any} */ (e).message) || e);
   }
+  const ctx = _webRecorder.audioContext;
+  if (ctx && ctx.resume && ctx.state !== 'running') ctx.resume().catch(() => {});   // Safari leaves it interrupted: a flat wave
   _webRecorder.startTimeMs = Date.now();
   _webRecorder.state = 'recording';
   return 'ok';

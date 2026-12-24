@@ -1119,6 +1119,21 @@ describe('PlatformBridge — Web recording (MediaRecorder + AnalyserNode)', () =
     expect(mockRecorder.pause).toHaveBeenCalledTimes(1);
   });
 
+  it('a microphone the phone takes away (a call, the lock) pauses the take and says so once', async () => {
+    const paused = vi.fn();
+    /** @type {any} */ (globalThis.window).__onNativeRecordingPaused = paused;
+    bridge.requestMicPermission();
+    await new Promise((r) => setTimeout(r, 0));
+    bridge.nativeRecordStart();
+    mockTracks[0].onmute();
+    expect(mockRecorder.pause).toHaveBeenCalledTimes(1);
+    expect(paused).toHaveBeenCalledTimes(1);
+    mockTracks[0].onmute();   // paused already, by the phone or by the reader
+    expect(paused).toHaveBeenCalledTimes(1);
+    expect(bridge.nativeRecordResume()).toBe('ok');
+    delete (/** @type {any} */ (globalThis.window)).__onNativeRecordingPaused;
+  });
+
   it('nativeRecordPause returns "error:not-recording" if not currently recording', () => {
     expect(bridge.nativeRecordPause()).toBe('error:not-recording');
   });

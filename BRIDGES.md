@@ -365,7 +365,7 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 
 ### `__onNativeRecordingPaused`
 - **Setter:** `src/ui/sheets/JournalRecordingSheet.jsx` — set while a memo records; the phone paused it as the app left the screen (sweep W14), so the sheet shows Paused and Resume carries on
-- **Called by:** NativeAudioRecorder / MainActivity via JsBridge.callOptional (JsEvent.NativeRecordingPaused)
+- **Called by:** NativeAudioRecorder / MainActivity via JsBridge.callOptional (JsEvent.NativeRecordingPaused); on the web `utils/platform-bridge.js`, when the browser mutes the microphone (a call, the lock)
 
 ### `__votOfflineAudio`
 - **Setter:** `src/utils/offline-audio.js` — `_install()`: one JSON event from OfflineAudioStore (queued, progress, done, failed, removed, sizes…), mirrored into the downloads store
