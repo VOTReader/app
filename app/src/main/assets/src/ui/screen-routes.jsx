@@ -802,7 +802,7 @@ export function buildScreenRoutes({
     setScreen('audio-library-offline');
   };
   /** The page on screen as a way back to it (goNavOrigin). @param {any} [more] */
-  const _hereOrigin = (more) => ({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, returnOrigin: navOrigin || null, ...more });
+  const _hereOrigin = (more) => ({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, ...(screen === 'garden-view' ? { gardenPage } : null), returnOrigin: navOrigin || null, ...more });
   // A link to one of the Garden's pictures, or to a plan (hooks/use-shared-songs-link.js). Back is the page he was on, and
   // what the link takes the place of comes back with it: his own page of the Garden, the plan he was putting together.
   if (!bgDraw) window.__openGarden = (/** @type {string} */ page) => {

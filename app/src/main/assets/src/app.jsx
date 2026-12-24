@@ -452,7 +452,7 @@ function App() {
     if (o) {setScreen(o.screen);if (o.bookId !== undefined) setBookId(o.bookId);if (o.chapterNum !== undefined) setChapterNum(o.chapterNum);if (o.letterId !== undefined) setLetterId(o.letterId);if (o.studyId !== undefined) setStudyId(o.studyId);if (o.studyChapterId !== undefined) setStudyChapterId(o.studyChapterId);if (o.journalEntryId) setJournalEntryId(o.journalEntryId);} else
     goHome();
     // What a friend's link took the place of (screen-routes' __openGarden, __openPlan).
-    if (o && o.gardenPage) { setGardenPage(o.gardenPage); GardenPosStore.set(o.gardenPage); }
+    if (o && o.gardenPage) { setGardenPage(o.gardenPage); if (o.garden) GardenPosStore.set(o.gardenPage); }
     if (o && 'plansAt' in o) putPlanNav(o.plansAt);
   };
 
