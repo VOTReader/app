@@ -2018,7 +2018,7 @@
       /* the sounds: two columns of small doors, each with a cover of its own */
       .songs-sounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .songs-sound { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 60px; padding: 7px 10px 7px 7px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card-fill); color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
-      @media (max-width: 379.98px) { .songs-sound { gap: 9px; padding-right: 6px; } .songs-sound .song-cover.song-cover { width: 40px; height: 40px; } .songs-word-rows .ui-row-title { font-size: var(--ts-body); } .songs-word-rows .ui-row-value { margin: 0 -5px; } }
+      @media (max-width: 379.98px) { .songs-sound { gap: 9px; padding-right: 6px; } .songs-sound .song-cover.song-cover { width: 40px; height: 40px; } .songs-word-rows .ui-row-title { font-size: var(--ts-body); } :root:not(.vot-large-text) .songs-word-rows .ui-row-value { margin: 0 -5px; } }
       .songs-word .ui-door-line, .songs-made { text-wrap: balance; }
       .songs-sound .song-cover { width: 46px; height: 46px; border: 0; border-radius: 9px; }
       .songs-sound-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
