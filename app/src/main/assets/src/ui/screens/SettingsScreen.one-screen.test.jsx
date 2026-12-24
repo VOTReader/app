@@ -16,7 +16,7 @@ function fakeTour() {
     subscribe: (cb) => { subs.add(cb); return () => subs.delete(cb); },
     getVersion: () => v,
     getState: () => ({ active: !!step, step }),
-    stopsWord: () => 'a few', minutesWord: () => 'a few', start: () => {},
+    minutesWord: () => 'a few', start: () => {},
     at(group) { step = group ? { settingsGroup: group } : null; v++; subs.forEach((cb) => cb()); },
   };
 }

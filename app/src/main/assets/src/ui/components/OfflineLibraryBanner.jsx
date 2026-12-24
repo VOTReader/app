@@ -16,7 +16,7 @@
 
    b5l (2026-09-23): variant B puts the strip IN the page, between the nav
    and the content. Fixed and unspaced, it covered the top 44 px of every
-   page and the chapter arrows. Like the player bar and TourPrompt it now
+   page and the chapter arrows. Like the player bar it now
    declares itself - body.offline-strip-open and its measured height in
    --offline-strip-h - and app.css opens that much room under the nav and
    moves the arrows below it.

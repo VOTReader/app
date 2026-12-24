@@ -1632,7 +1632,6 @@ export const LS_SKIP_LIST = Object.freeze([
   'vot-offline-told',             // utils/offline-library.js: when the strip last said the library is not all saved
   'vot-ios-pwa-welcomed',         // SafariFlows: the Home Screen app's welcome, shown once
   'vot-safari-7day',              // utils/storage-health.js: the reader's answer to "Keep what you save here"
-  'vot-tour-later-at',            // utils/tour-controller.js: "Later" on the tour, and when
   'vot-weekly-copy-fail',         // utils/data-safety.js WEEKLY_FAIL_KEY: the weekly copy's last failure
   'vot-scrollheal-1',             // use-saved-state: the one-time scroll heal ran (again = every saved place cleared)
   'vot-sw-spot',                  // ScriptureWebScreen: where the web was left (the Scripture Web lane's key)

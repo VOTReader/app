@@ -7,8 +7,8 @@
    getVersion / getState, read by React with useSyncExternalStore.
 
    WHO CALLS WHAT
-     TourPrompt (Home strip)  start('prompt') · dismissPrompt('later'|'never') · stopsWord()
-     SettingsScreen (Help)    start('settings') · reads step.settingsGroup · stopsWord()
+     About, on first run      start('prompt')
+     Settings, What's new     start('settings') · Settings reads step.settingsGroup
      TourOverlay              next() · back() · skip() · targetPressed() ·
                               clearHighlightDemo()
      App (hooks/use-tour.js)  attachNav({ goHome, goLibrary, goListen, openLetter, openBible,
@@ -26,30 +26,13 @@
    state, always true from start(), so the overlay's "One moment…" branch
    is only a guard.
 
-   Leaving — skip(), finish(), dismissPrompt('never') — records
-   TourDoneFlagStore, the one durable byte. dismissPrompt('later') snoozes
-   the Home offer for TOUR_LATER_MS (three days) across launches: it was
-   session-only, and for the PWA a reload IS a launch, so "Maybe later" came
-   back on the next reload (a UX walk of seven journeys, 2026-09-25, ranked
-   it the #3 friction). The snooze is a plain localStorage stamp, like the
-   tabs hint: not precious, and a lost stamp only means the offer returns.
+   Leaving, by skip() or finish(), records TourDoneFlagStore, the one
+   durable byte: the first-reading tip (ReadingTip, unasked.js) waits for it.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { TOUR_STEPS, TOUR_STOPS_WORD, TOUR_MINUTES_WORD, HIGHLIGHT_GESTURE_WORDS, FIRST_LETTER, nextIndex, prevIndex, findTarget } from './tour-steps.js';
-import { TourDoneFlagStore, AboutSeenFlagStore } from '../stores/app-flag-stores.js';
+import { TOUR_STEPS, TOUR_MINUTES_WORD, HIGHLIGHT_GESTURE_WORDS, FIRST_LETTER, nextIndex, prevIndex, findTarget } from './tour-steps.js';
+import { TourDoneFlagStore } from '../stores/app-flag-stores.js';
 import { modalRegistry } from '../hooks/use-modal-registry.js';
-
-/** How long "Maybe later" keeps the Home offer away, across launches. */
-export const TOUR_LATER_MS = 3 * 24 * 60 * 60 * 1000;
-const TOUR_LATER_KEY = 'vot-tour-later-at';
-
-/** True while a "Maybe later" stamp is younger than TOUR_LATER_MS (a stamp from the future does not count). */
-function laterSnoozed(now = Date.now()) {
-  try {
-    const at = Number(localStorage.getItem(TOUR_LATER_KEY));
-    return at > 0 && at <= now && now - at < TOUR_LATER_MS;
-  } catch (_e) { return false; }
-}
 
 const listeners = new Set();
 let version = 0;
@@ -60,7 +43,7 @@ let targetGone = false;
 let state = fresh();
 
 function fresh() {
-  return { active: false, index: 0, from: null, ready: true, promptDismissed: false, pressed: false };
+  return { active: false, index: 0, from: null, ready: true, pressed: false };
 }
 function bump() {
   version++;
@@ -241,15 +224,11 @@ function end(keepAudio) {
 export const TourController = {
   subscribe(cb) { listeners.add(cb); return () => listeners.delete(cb); },
   getVersion() { return version; },
-  /** @returns {{active:boolean,index:number,step:any,from:string|null,ready:boolean,promptDismissed:boolean,pressed:boolean}} */
+  /** @returns {{active:boolean,index:number,step:any,from:string|null,ready:boolean,pressed:boolean}} */
   getState() { return { ...state, step: TOUR_STEPS[state.index] }; },
 
   /** True only while next() is pressing the ringed control itself. */
   isPressing() { return pressing; },
-
-  /** The stop count as a word ("seven"), for the sentences in bundles d and e that count the stops
-      and can reach the steps only through here. tour-steps.js owns the number; nobody types it. */
-  stopsWord() { return TOUR_STOPS_WORD; },
 
   /** The gesture's words ("Hold your finger on any line…"), for the first-run hint pill in bundle d:
       the same string the highlight stop opens with, owned by tour-steps.js, reached only through here. */
@@ -258,7 +237,7 @@ export const TourController = {
   /** Volume One, Letter 1 ({ volKey, id, screen }), for first run's Begin Reading in bundle d (n114). */
   firstLetter() { return FIRST_LETTER; },
 
-  /** The minutes the same sentences promise ("about three minutes"), owned by tour-steps.js like the count. */
+  /** The minutes the tour takes ("three"), for the rows that offer it; owned by tour-steps.js. */
   minutesWord() { return TOUR_MINUTES_WORD; },
 
   /** The control a stop rings, if it is on screen (the overlay reaches findTarget through here). */
@@ -350,7 +329,7 @@ export const TourController = {
   },
 
   /** Skip (and Escape, Android Back, the welcome card's Not now): end, then go back where the tour began, Home
-      for the Home strip, Settings for Settings' Help (0610: a Skip from a reader stop used to leave you in the reader).
+      after first run, Settings for Settings' Help (0610: a Skip from a reader stop used to leave you in the reader).
       Done (next() on the closing card) stays where the tour ends. */
   skip() {
     if (!state.active) return;
@@ -360,28 +339,6 @@ export const TourController = {
     if (typeof back === 'function') { try { back(); } catch (_e) { /* the tour is over either way */ } }
   },
   finish() { if (state.active) end(); },
-
-  /** The Home strip: 'later' snoozes it for TOUR_LATER_MS across launches; 'never' records the flag. */
-  dismissPrompt(how) {
-    state = { ...state, promptDismissed: true };
-    if (how === 'never') { try { TourDoneFlagStore.set(); } catch (_e) { /* bare host */ } }
-    else { try { localStorage.setItem(TOUR_LATER_KEY, String(Date.now())); } catch (_e) { /* storage off: this launch only */ } }
-    bump();
-  },
-
-  /** Home only, after About, not once the flag is set, not while running, not within three days of Maybe later. */
-  /* Home only (the UI pass, U §4, 2026-11-11): the offer is an inline card at the end of the Read tab and never
-     floats over a reader, so the first letter (n114) no longer shows it. `letterId` is still accepted, and ignored. */
-  shouldPrompt(/** @type {{screen?: string, letterId?: string|null}} */ { screen } = {}) {
-    const here = screen === 'home';
-    if (!here || state.active || state.promptDismissed) return false;
-    if (laterSnoozed()) return false;
-    try {
-      if (!AboutSeenFlagStore.is()) return false;
-      if (TourDoneFlagStore.is()) return false;
-    } catch (_e) { return false; }
-    return true;
-  },
 
   _resetForTests() { clearTourHighlight(); if (cancelListen) cancelListen(); if (cancelSeek) cancelSeek(); state = fresh(); nav = {}; pressing = false; targetGone = false; listeners.clear(); version = 0; },
 };

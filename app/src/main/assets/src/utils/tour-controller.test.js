@@ -9,25 +9,21 @@
         already tapped the control); back() re-enters the previous stop;
         Next on the closing card finishes.
      C) skip() and finish() both end the tour and record the durable
-        flag; "Maybe later" on the prompt is session-only.
-     D) shouldPrompt(): Home only, after About, never once the flag is set,
-        never while the tour runs, and not again this session after Maybe
-        later.
-     E) subscribe/getVersion notify on every state change (React reads it
+        flag.
+     D) subscribe/getVersion notify on every state change (React reads it
         with useSyncExternalStore like every other store).
 */
 import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'IndexedDB is not available' write failures (console-clean)
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { TourController, TOUR_LATER_MS } from './tour-controller.js';
+import { TourController } from './tour-controller.js';
 import { modalRegistry } from '../hooks/use-modal-registry.js';
-import { TourDoneFlagStore, AboutSeenFlagStore } from '../stores/app-flag-stores.js';
+import { TourDoneFlagStore } from '../stores/app-flag-stores.js';
 
 const nav = () => ({ goHome: vi.fn(), goLibrary: vi.fn(), goListen: vi.fn(), openLetter: vi.fn(), openBible: vi.fn(), goJournalHub: vi.fn(), openSettingsData: vi.fn() });
 
 beforeEach(() => {
   localStorage.clear();
   TourDoneFlagStore._resetForTests({ forceLoaded: true });
-  AboutSeenFlagStore._resetForTests({ forceLoaded: true });
   TourController._resetForTests();
   document.body.innerHTML = '';
   delete /** @type {any} */ (window).__loadScreensE;
@@ -38,8 +34,7 @@ describe('TourController — the words bundles d and e reach only through here',
     const steps = await import('./tour-steps.js');
     expect(typeof TourController.highlightWords, 'TourController.highlightWords must exist').toBe('function');
     expect(TourController.highlightWords()).toBe(steps.HIGHLIGHT_GESTURE_WORDS);
-    expect(TourController.stopsWord()).toBe(steps.TOUR_STOPS_WORD);      // the sibling it mirrors
-    expect(TourController.minutesWord()).toBe(steps.TOUR_MINUTES_WORD);  // and the minutes beside it
+    expect(TourController.minutesWord()).toBe(steps.TOUR_MINUTES_WORD);  // and the minutes the tour takes
   });
 });
 
@@ -198,61 +193,6 @@ describe('TourController — leaving', () => {
     TourController.skip();
     expect(TourController.getState().active).toBe(false);
     expect(TourDoneFlagStore.is()).toBe(true);
-  });
-
-  it('dismissPrompt("later") is never the durable flag; dismissPrompt("never") is', () => {
-    TourController.dismissPrompt('later');
-    expect(TourDoneFlagStore.is()).toBe(false);
-    expect(TourController.getState().promptDismissed).toBe(true);
-    TourController._resetForTests();
-    TourController.dismissPrompt('never');
-    expect(TourDoneFlagStore.is()).toBe(true);
-  });
-
-  /* 2026-09-25: "Maybe later" was session-only, and a PWA reload is a new launch, so the offer
-     came straight back (a UX walk ranked it the #3 friction). It now snoozes for three days. */
-  it('"Maybe later" survives a relaunch for three days, then the offer returns', () => {
-    vi.useFakeTimers();
-    try {
-      vi.setSystemTime(new Date('2026-09-25T02:00:00Z'));
-      AboutSeenFlagStore.set();
-      TourController.dismissPrompt('later');
-      TourController._resetForTests();                       // the reload: a fresh launch, same storage
-      expect(TourController.shouldPrompt({ screen: 'home' }), 'a reload keeps the snooze').toBe(false);
-      vi.setSystemTime(new Date(Date.now() + TOUR_LATER_MS - 1000));
-      expect(TourController.shouldPrompt({ screen: 'home' })).toBe(false);
-      vi.setSystemTime(new Date(Date.now() + 2000));
-      expect(TourController.shouldPrompt({ screen: 'home' }), 'three days on, it offers again').toBe(true);
-    } finally { vi.useRealTimers(); }
-  });
-});
-
-describe('TourController — shouldPrompt', () => {
-  it('prompts on Home after About, and nowhere else', () => {
-    AboutSeenFlagStore.set();
-    expect(TourController.shouldPrompt({ screen: 'home' })).toBe(true);
-    expect(TourController.shouldPrompt({ screen: 'settings' })).toBe(false);
-  });
-  it('no longer prompts over the first letter (the UI pass, U §4: the offer is a card at the end of the Read tab)', () => {
-    AboutSeenFlagStore.set();
-    const first = TourController.firstLetter();
-    expect(first).toEqual({ volKey: 'one', id: 'chosen-by-god', screen: 'vot-one-letter' });
-    expect(TourController.shouldPrompt({ screen: first.screen, letterId: first.id })).toBe(false);
-    expect(TourController.shouldPrompt({ screen: first.screen, letterId: 'the-wide-path' })).toBe(false);
-    expect(TourController.shouldPrompt({ screen: 'wtlb-entry', letterId: first.id })).toBe(false);
-  });
-  it('never before About is seen, never after the flag, never while running, not after Maybe later', () => {
-    expect(TourController.shouldPrompt({ screen: 'home' })).toBe(false);
-    AboutSeenFlagStore.set();
-    TourController.dismissPrompt('later');
-    expect(TourController.shouldPrompt({ screen: 'home' })).toBe(false);
-    TourController._resetForTests();
-    TourDoneFlagStore.set();
-    expect(TourController.shouldPrompt({ screen: 'home' })).toBe(false);
-    TourDoneFlagStore.clear();
-    TourController.attachNav(nav());
-    TourController.start('prompt');
-    expect(TourController.shouldPrompt({ screen: 'home' })).toBe(false);
   });
 });
 
@@ -762,14 +702,6 @@ describe('TourController — tests-9 item 3: guards, bare hosts, and the waits',
     TourController.attachNav(/** @type {any} */ (null));
     TourController.next();   // the letters stop's enter finds no nav to call
     expect(TourController.getState().step.id).toBe('letters');
-  });
-
-  it('shouldPrompt() stays silent once the done flag is set, even with About seen and no snooze', () => {
-    AboutSeenFlagStore.set();
-    TourDoneFlagStore.set();
-    expect(TourController.shouldPrompt({ screen: 'home' })).toBe(false);
-    TourDoneFlagStore.clear();
-    expect(TourController.shouldPrompt({ screen: 'home' })).toBe(true);
   });
 
   it('skip() with no way back still ends the tour quietly', () => {

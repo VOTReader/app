@@ -47,8 +47,8 @@ describe('tour-steps — shape', () => {
   });
 
   /* THE COUNT IS WRITTEN ONCE (2026-09-10). Four sentences counted the stops by hand — every
-     eyebrow, the welcome card, the Home strip (TourPrompt) and the Settings Help note — and the
-     Home strip still said "six" after the highlight stop made it seven. The module now publishes
+     eyebrow, the welcome card, the strip Home had then and the Settings Help note — and the
+     strip still said "six" after the highlight stop made it seven. The module now publishes
      the count as a word and every sentence reads it. The table here is the test's OWN reading of
      the array, so a module that published the wrong word cannot satisfy this by agreeing with
      itself; the hand-written count above is the loud line that moves when a stop lands. */

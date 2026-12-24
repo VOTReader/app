@@ -1589,7 +1589,7 @@ describe('CachedStore W2.4 — clearLegacyLs (one-time LS cleanup)', () => {
     expect(LS_SKIP_LIST).toContain('vot-safari-7day');          // utils/storage-health.js: the answer to "Before you start saving" (newcomer)
     expect(LS_SKIP_LIST).toContain('vot-song-refresh-tried');   // utils/song-keep.js: a kept song's new copy that failed (lw-data-24b)
     expect(LS_SKIP_LIST).toContain('vot-sung-letters');         // utils/song-catalog.js: which letters are sung (558e663aa)
-    expect(LS_SKIP_LIST.length).toBe(38);   // 12-23 added vot-offline-told and vot-list-orders; 12-22 retired vot-tabs-hint-seen (the tabs hint went); ORDER-merge added vot-merge-result and vot-merge-undone; data-1 added vot-media-orphans-seen; plans2 retired vot-plan-ribbon-hidden (the ribbon lost its ×); 12-22 retired the three plan keys nothing writes any more; data-rest-n3 added vot-no-stats; newcomer added vot-safari-7day; lw-data-24b added vot-song-refresh-tried; 558e663aa added vot-sung-letters
+    expect(LS_SKIP_LIST.length).toBe(37);   // 12-23 added vot-offline-told and vot-list-orders, and retired vot-tour-later-at (Home's tour strip went); 12-22 retired vot-tabs-hint-seen (the tabs hint went); ORDER-merge added vot-merge-result and vot-merge-undone; data-1 added vot-media-orphans-seen; plans2 retired vot-plan-ribbon-hidden (the ribbon lost its ×); 12-22 retired the three plan keys nothing writes any more; data-rest-n3 added vot-no-stats; newcomer added vot-safari-7day; lw-data-24b added vot-song-refresh-tried; 558e663aa added vot-sung-letters
     expect(Object.isFrozen(LS_SKIP_LIST)).toBe(true);
   });
 
@@ -1804,9 +1804,9 @@ describe('CachedStore W2.4 — clearLegacyLs (one-time LS cleanup)', () => {
     await clearLegacyLs();                             // an install that ran it long ago
     expect(localStorage.getItem('vot-ls-cleanup-done')).toBe('1');
     delete idbMeta['migrated-v1'];                     // the wipe
-    localStorage.setItem('vot-tour-later-at', '1');
+    localStorage.setItem('vot-weekly-copy-off', '1');
     await clearLegacyLs();
-    expect(localStorage.getItem('vot-tour-later-at')).toBe('1');
+    expect(localStorage.getItem('vot-weekly-copy-off')).toBe('1');
   });
 });
 

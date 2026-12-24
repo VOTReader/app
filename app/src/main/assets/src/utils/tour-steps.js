@@ -91,7 +91,7 @@ const BANNED = ['tutorial', 'onboarding', 'coach mark', 'coachmark', 'modal', 'U
 
 /** THE GESTURE, IN ONE SENTENCE PAIR, OWNED HERE (journey F2.1, 2026-09-12). The highlight stop
     opens with these words and the first-run hint pill (AnnotationHint, bundle d) says exactly
-    them, read through TourController.highlightWords() the way the stop count travels — so the
+    them, read through TourController.highlightWords() — so the
     pill can never drift from the stop it echoes, as its own copy did ("highlight, note, or
     bookmark" against "Highlight, or Note"). The second sentence names what the bar really holds
     (SelectionToolbar: the colours, then Note, Link, Copy, Share; n88, A06.8): it said "Highlight, or
@@ -104,11 +104,10 @@ export const FIRST_LETTER = Object.freeze({ volKey: 'one', id: 'chosen-by-god', 
 
 /* THE COUNT IS WRITTEN ONCE (2026-09-10). A stop's `number` is its position in this array and
    its eyebrow's "N of M" is built from that; the word every sentence uses to count the stops
-   ("thirteen stops, about three minutes" on the welcome card, the tour strip and the Settings Help
-   note) is TOUR_STOPS_WORD below, and the minutes beside it are TOUR_MINUTES_WORD — typed here
-   and nowhere else (the Home strip and the Help note read both through TourController). Until
-   tonight all four were typed by hand, and the Home strip still said "six" after the highlight
-   stop made it seven. Adding a stop is inserting one object here; nothing else moves. */
+   ("thirteen stops, about three minutes" on the welcome card) is TOUR_STOPS_WORD below, and the
+   minutes beside it are TOUR_MINUTES_WORD — typed here and nowhere else (the rows that offer the
+   tour read the minutes through TourController). Until that night four sentences were typed by
+   hand, and one still said "six" after the highlight stop made it seven. Adding a stop is inserting one object here; nothing else moves. */
 const STOPS = [
   {
     id: 'welcome', screen: 'home', enter: 'goHome', target: null, act: null,
