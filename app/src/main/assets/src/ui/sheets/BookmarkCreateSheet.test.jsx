@@ -190,6 +190,28 @@ describe('BookmarkCreateSheet: a name typed is kept', () => {
     expect(update).toHaveBeenLastCalledWith('b1', { label: 'John 3' });
   });
 
+  /* review of batch 50: "Pr" typed, a pause, the field cleared, the sheet left: the bookmark was called "Pr" from then on. */
+  it('a new name begun and given up leaves the old one: the field cleared, or the bookmark deleted (its Undo)', () => {
+    vi.useFakeTimers();
+    try {
+      for (const how of ['left', 'a beat later', 'deleted']) {
+        const { update, page, type } = open();
+        type('Pr'); vi.advanceTimersByTime(1000);
+        expect(update).toHaveBeenLastCalledWith('b1', { label: 'Pr' });
+        if (how !== 'deleted') type('');
+        if (how === 'left') page.unmount();
+        if (how === 'a beat later') vi.advanceTimersByTime(1000);
+        if (how === 'deleted') {
+          fireEvent.click(screen.getByRole('button', { name: 'Delete bookmark' }));
+          fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+        }
+        expect(update, how).toHaveBeenLastCalledWith('b1', { label: 'John 3' });
+        page.unmount();
+        expect(update, how).toHaveBeenCalledTimes(2);
+      }
+    } finally { vi.useRealTimers(); }
+  });
+
   it('nothing is written for Cancel, Delete, Save, no change or an empty name', () => {
     for (const how of ['Cancel', 'Delete bookmark', 'Save changes', '', 'empty']) {
       const { update, page, type } = open();

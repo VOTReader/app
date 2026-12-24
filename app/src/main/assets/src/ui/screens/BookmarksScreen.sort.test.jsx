@@ -8,7 +8,7 @@
 */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, fireEvent, act } from '@testing-library/react';
+import { render, cleanup, fireEvent, act, waitFor } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { BookmarksScreen } from './BookmarksScreen.jsx';
 /* The screen reads the source label as a free global now that it is lazy and
@@ -84,6 +84,22 @@ it('a name typed in Rename is kept when the sheet goes beside it or with the pag
   rename('With the page');
   page.unmount();
   expect(written[1]).toEqual(['b3', 'With the page']);
+});
+
+/* review of batch 50: the letters he had begun with stayed as the bookmark's name when he gave the new one up. */
+it('Rename begun, paused, the field cleared and the sheet left: the bookmark has its old name', async () => {
+  const written = [];
+  globalThis.BookmarkStore.update = (id, patch) => written.push(patch.label);
+  show();
+  fireEvent.click(rowsOf()[0].querySelector('.ui-row-menu, [aria-haspopup]'));
+  fireEvent.click([...document.querySelectorAll('[role="dialog"] button')].find((b) => /^Rename/.test(b.textContent)));
+  const field = document.querySelector('input[aria-label="Bookmark name"]'), was = field.value;
+  fireEvent.change(field, { target: { value: 'Pr' } });
+  await waitFor(() => expect(written).toEqual(['Pr']), { timeout: 3000 });
+  fireEvent.change(field, { target: { value: '' } });
+  fireEvent.click(document.querySelector('.select-sheet-backdrop.open'));
+  expect(was).toBeTruthy();
+  expect(written).toEqual(['Pr', was]);
 });
 
 /* A reload lands here before the letters have (12-22): the rows kept the raw id for a name, the letters loaded or not. */

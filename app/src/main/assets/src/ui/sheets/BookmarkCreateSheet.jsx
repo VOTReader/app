@@ -79,7 +79,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
 
   function handleDelete() {
     if (!confirmingDelete) { setConfirmingDelete(true); return; }
-    answered();
+    answered(true);
     if (typeof onDelete === 'function') onDelete(pending.editId);
   }
 

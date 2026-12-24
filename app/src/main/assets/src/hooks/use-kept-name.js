@@ -8,15 +8,15 @@ const KEEP_MS = 700;
  * @param {string | null | undefined} id what is being named; none while the sheet is closed
  * @param {string} typed what stands in the field
  * @param {(id: string, name: string) => void} keep
- * @returns {(cancel?: boolean) => void} call it when the sheet is answered: Save and Delete see to the name themselves,
- *   and Cancel (true) puts back the name it had
+ * @returns {(cancel?: boolean) => void} call it when the sheet is answered: Save sees to the name itself; Cancel and
+ *   Delete (true) put back the name it had, so Delete's Undo brings that one
  */
 export function useKeptName(id, typed, keep) {
   const live = React.useRef({ typed, keep, was: typed, now: typed, done: false });
   live.current.typed = typed;
   live.current.keep = keep;
   const write = React.useCallback(() => {
-    const n = live.current, name = n.typed.trim();
+    const n = live.current, name = n.typed.trim() || n.was.trim();   // an emptied field: the name it had, not a scrap typed on the way
     if (!id || n.done || !name || name === n.now.trim()) return;
     n.now = name;
     n.keep(id, name);
