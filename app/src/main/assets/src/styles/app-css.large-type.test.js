@@ -1,0 +1,29 @@
+import { readFileSync } from 'node:fs';
+import { describe, it, expect } from 'vitest';
+
+const css = readFileSync('app/src/main/assets/app.css', 'utf8');
+const clampOf = (/** @type {string} */ name) => {
+  const m = new RegExp(name + ':\\s*clamp\\(([\\d.]+), calc\\(([\\d.]+) - \\(var\\(--font-scale, 1\\) - 1\\.3\\) \\* ([\\d.]+)\\), ([\\d.]+)\\)').exec(css);
+  if (!m) throw new Error(name + ' is not a clamp over --font-scale');
+  const [least, from, by, most] = m.slice(1).map(Number);
+  return (/** @type {number} */ scale) => +Math.min(most, Math.max(least, from - (scale - 1.3) * by)).toFixed(3);
+};
+
+/* Large type reads like a page (12-24): the rows close up as the letters grow, and nothing moves up to 130 %. */
+describe('app.css — the leading of the words read', () => {
+  it('is 1.85 up to 130 %, a line and a half from 200 % (WCAG 1.4.8)', () => {
+    const lh = clampOf('--lh-read');
+    expect([0.8, 1, 1.15, 1.3].map(lh)).toEqual([1.85, 1.85, 1.85, 1.85]);
+    expect([1.6, 2, 3].map(lh)).toEqual([1.7, 1.5, 1.5]);
+  });
+  it('a poem: one row is as tall as ever, the rows of one line close up past 130 %', () => {
+    const row = clampOf('--lh-row');
+    expect([1, 1.3].map(row)).toEqual([1.9, 1.9]);
+    expect([1.8, 3].map(row)).toEqual([1.45, 1.45]);
+    expect(css).toContain('padding:calc((1.9 - var(--lh-row)) * 0.5em) 0;');
+  });
+  it('no page spaces every letter at large text: only the spaced capitals are held to 1 px', () => {
+    expect(css).not.toMatch(/\.screen-scroll \*\s*\{[^}]*letter-spacing/);
+    expect(css).toContain('.vot-large-text { --track-label: min(0.04em, 1px); }');
+  });
+});

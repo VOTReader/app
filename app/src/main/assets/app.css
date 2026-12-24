@@ -860,6 +860,9 @@
          mirrors live changes. px font sizes do NOT scale — the journal +
          highlights injected CSS was converted to rem so they track the scale. */
       html { font-size: calc(100% * var(--font-scale, 1)); }
+      /* The leading of the words read. Up to 130 % it is 1.85; larger letters fill their rows, so it closes with them to a
+         line and a half at 200 % and past it (WCAG 1.4.8's least): a chapter at 200 % is a fifth shorter. */
+      :root { --lh-read: clamp(1.5, calc(1.85 - (var(--font-scale, 1) - 1.3) * 0.5), 1.85); }
       /* min-height 100dvh, not 100vh alone: on mobile Chrome 100vh is the viewport with the toolbar hidden, so with it
          showing the document outgrew the glass and every jump to a hit (a scrollIntoView) scrolled the document too,
          sliding the top bar under the toolbar (pf2, Corbin's S22 2026-10-22). app-css.test.js pins it. */
@@ -2240,7 +2243,7 @@
            at normal sizes and wherever 7vw is the larger (tablet, desktop). */
         max-width: 45rem; margin: 0 auto; padding: 2rem min(1.5rem, max(calc(16px + var(--tight)), calc(7vw - 8px + var(--tight)))) 6rem;   /* --tight: 8 px less on a narrow screen at large text (lw-ui-14b) */
       }
-      .chapter-body { font-size: var(--fs-18); line-height: 1.85; }
+      .chapter-body { font-size: var(--fs-18); line-height: var(--lh-read); }
       /* .section-block and .section-heading defined in Bible reader section below */
       .verses-block { color: var(--cream); }
       /* Standardized per-verse rendering for ALL scripture (Bible + Matthew
@@ -2254,7 +2257,7 @@
       }
       .verses-block .verse .verse-num {
         font-family: var(--font-ui); font-size: var(--fs-11); color: var(--gold);
-        position: absolute; inset-inline-start: 0; top: 0.2rem;
+        position: absolute; inset-inline-start: 0; top: calc(0.2rem - (1.85 - var(--lh-read)) * 0.5 * var(--fs-18));   /* with its row */
         letter-spacing: 0.05em; line-height: 1;
         vertical-align: baseline; margin-inline-end: 0;
       }
@@ -2414,7 +2417,7 @@
     body:not(.arrows-nav):not(.arrows-off) .letter-body { padding-top: 4rem; }
     /* PERF4: defer off-screen paragraph layout/paint on long letters (DOM-preserving —
        the imperative [data-hl-dom] annotation passes + scroll-to-highlight still work). */
-    .letter-para { font-size:var(--fs-18); line-height:1.8; color:var(--cream); margin-bottom:1.8rem; content-visibility:auto; contain-intrinsic-size:auto 140px; }
+    .letter-para { font-size:var(--fs-18); line-height:min(1.8, var(--lh-read)); color:var(--cream); margin-bottom:1.8rem; content-visibility:auto; contain-intrinsic-size:auto 140px; }
     /* A word wider than the reading column (a letter title in an attribution,
        at a large Text Size) wraps rather than pushing the page sideways — the
        .bottom-nav-card rule of 2026-09-05, for the body text too. */
@@ -2430,7 +2433,7 @@
        forced layout populates the `auto` remembered sizes, so re-engaging the
        optimization changes no geometry. */
     body.scroll-restoring .letter-para, body.scroll-restoring .section-block, body.scroll-restoring .songs-list > .songs-row { content-visibility: visible; }
-    .letter-intro { font-size:var(--fs-18); line-height:1.85; color:var(--cream); margin-bottom:1.8rem; }
+    .letter-intro { font-size:var(--fs-18); line-height:var(--lh-read); color:var(--cream); margin-bottom:1.8rem; }
     /* A study's headings: centred, set as the UI pass sets a section label (UI face, 600, caps, --track-label, accent). */
     .study-heading { font-family:var(--font-ui); font-size:var(--fs-15); font-weight:500; letter-spacing:var(--track-label); color: var(--label); text-transform:uppercase; text-align:center; margin:2.4rem 0 1rem; line-height:var(--lh-label); text-wrap:balance; }
     .study-heading-l3 { font-size:var(--fs-13); margin:2rem 0 0.85rem; }
@@ -2471,7 +2474,7 @@
     /* The words a section opens on (studies pass 3): set as an epigraph, a measured block beside a rule in the
        body's italic, where it was a screen of centred 18 px italics before the page began. */
     .section-intro-quote { margin:var(--sp-2) 0 var(--sp-8); text-align:left; } /* text-plain D03: no bar beside the intro, so no indent for one (Corbin 2026-11-26) */
-    .section-intro-text { font-family:var(--font-body); font-size:var(--fs-16); line-height:1.7; color:var(--text-1); font-style:italic; margin:0 0 0.9rem; }
+    .section-intro-text { font-family:var(--font-body); font-size:var(--fs-16); line-height:min(1.7, var(--lh-read)); color:var(--text-1); font-style:italic; margin:0 0 0.9rem; }
     .section-intro-text:last-child { margin-bottom:0; }
     .section-intro-text .letter-link-ref { font-style:italic; }
     .prophecy-group { margin:2rem 0 2.5rem; }
@@ -2497,7 +2500,7 @@
     .prophecy-card-body { padding:0 var(--card-pad) var(--card-pad); }
     .prophecy-card-body.collapsed { display:none; }
     .prophecy-card-sublabel { font-family:var(--font-ui); font-size:var(--ts-meta); font-weight:500; line-height:var(--lh-meta); color:var(--pc-sub); margin:-2px 0 0.8rem; }
-    .prophecy-card-body .letter-para { font-size:var(--fs-16); line-height:1.75; margin-bottom:1.2rem; }
+    .prophecy-card-body .letter-para { font-size:var(--fs-16); line-height:min(1.75, var(--lh-read)); margin-bottom:1.2rem; }
     .prophecy-card-body .letter-para:last-child { margin-bottom:0; }
 
     /* A block shrunk to its lines (width:fit-content) and centred by its auto
@@ -2513,7 +2516,9 @@
        An entry's lines part with <br>, where Chrome balances nothing, so they take pretty; a letter's are blocks of their own.
        A line wraps (centred, as a phone has always drawn it) only where it does not fit: nowrap above 480 px ran
        "A day of rest from pain and sorrow, ..." 125 px past the column at 180 % on its side and on tablets (lw-ui-17). */
-    .poetry-line { font-size:var(--fs-16); line-height:1.9; color:var(--cream); font-style:italic; display:block; white-space:normal; text-wrap:balance; }
+    /* At large text most lines wrap, and their rows stood as far apart as the lines do: the rows of one line close up and
+       the room goes above and below it, so a line of one row is as tall as ever. */
+    .poetry-line { --lh-row:clamp(1.45, calc(1.9 - (var(--font-scale, 1) - 1.3) * 0.9), 1.9); padding:calc((1.9 - var(--lh-row)) * 0.5em) 0; font-size:var(--fs-16); line-height:var(--lh-row); color:var(--cream); font-style:italic; display:block; white-space:normal; text-wrap:balance; }
     .stanza-break { height:0.9rem; display:block; }
     /* No line above a closing (Corbin 2026-11-26: nothing drawn inside the text but footnotes and references).
        It had a hairline with 2rem of padding under it; the space above stays, the line and its padding go. */
@@ -2704,6 +2709,7 @@
     .vot-large-text .note-acts:has(> :nth-child(4)) { display:grid; grid-template-columns:auto auto; }
     .vot-large-text .note-acts:has(> :nth-child(4)) .note-act { flex-direction:row; justify-content:flex-start; gap:8px; min-height:48px; padding:6px 10px; text-align:left; }
     .vot-large-text .footnote-list { --fold:5; }
+    .vot-large-text .footnote-list-top { flex-wrap:wrap; padding-bottom:8px; }
     .vot-large-text .footnote-list-item { grid-template-columns:1.6em minmax(0, 1fr) 24px; }
     .vot-large-text .footnote-list-item > .footnote-list-words { grid-area:2 / 1 / auto / -1; margin-top:4px; }
     @media print {
@@ -3247,7 +3253,7 @@
     .ui-door-icon { flex: none; width: 32px; height: 32px; color: var(--accent); stroke-width: 1.7; }
     .ui-door-text { flex: 1; min-width: 0; }
     .ui-door-text > * { display: block; }
-    .ui-door-name { margin-top: 3px; color: var(--door); font-size: var(--fs-19); font-weight: 500; line-height: 1.2; overflow-wrap: break-word; text-wrap: balance; }
+    .ui-door-name { margin-top: 3px; color: var(--door); font-size: min(var(--fs-19), 14.5vw); font-weight: 500; line-height: 1.2; overflow-wrap: break-word; text-wrap: balance; }
     .ui-door-name:first-child { margin-top: 0; }
     .ui-door-line { margin-top: 2px; color: var(--text-2); font-size: var(--ts-meta); font-style: italic; line-height: 1.3; overflow-wrap: break-word; text-wrap: balance; }
     .ui-door-chev { width: 20px; height: 20px; margin-left: -6px; color: var(--accent); stroke-width: 1.8; }
@@ -3266,9 +3272,9 @@
     .top-nav-root > .app-mark { margin: -4px auto 0 0; }
     .home-head { text-align: center; }
     .home-head > p { margin: 0; }
-    .home-head > .home-head-1 { color: var(--gold); font-size: var(--fs-26); line-height: 1.2; letter-spacing: 0.05em; }
-    .home-head > .home-head-amp { margin-top: 1px; color: var(--home-amp); font-size: var(--fs-24); font-style: italic; font-weight: 500; line-height: 1; }
-    .home-head > .home-head-2 { color: var(--text-1); font-size: var(--fs-20); font-style: italic; line-height: 1.3; letter-spacing: 0.02em; }
+    .home-head > .home-head-1 { color: var(--gold); font-size: min(var(--fs-26), 13vw); line-height: 1.2; letter-spacing: 0.05em; }
+    .home-head > .home-head-amp { margin-top: 1px; color: var(--home-amp); font-size: min(var(--fs-24), 12vw); font-style: italic; font-weight: 500; line-height: 1; }
+    .home-head > .home-head-2 { color: var(--text-1); font-size: min(var(--fs-20), 11vw); font-style: italic; line-height: 1.3; letter-spacing: 0.02em; }
     .ui-rule { display: flex; align-items: center; gap: var(--sp-3); margin: 10px 0 13px; }
     .ui-rule::before, .ui-rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, var(--home-rule)); }
     .ui-rule::after { transform: scaleX(-1); }
@@ -3943,7 +3949,7 @@
     .vl-gap { display:inline-block; height:2.1em; }
     .verse-title, .verse-prose { display:inline-block; width:calc(100% + var(--hang)); }
     /* A Psalm's title above verse 1; the number stands at the verse's first line, after it. */
-    .verse-title, .psalm-title { padding-bottom:0.5rem; color:var(--text-2); font-size:0.92em; font-style:italic; line-height:1.55; }
+    .verse-title, .psalm-title { padding-bottom:0.5rem; color:var(--text-2); font-size:0.92em; font-style:italic; line-height:min(1.55, var(--lh-read)); }
     .psalm-title { margin:0; padding-inline-start:1.8rem; }   /* the KJV's: outside the verse */
     .has-title > .verse-num { opacity:0; pointer-events:none; }
     .verse-num-at { display:inline-block; width:var(--gut); margin-inline-start:calc(-1 * (var(--gut) + var(--in, 0px))); margin-inline-end:var(--in, 0px); color:var(--gold); font-family:var(--font-ui); font-size:var(--fs-11); line-height:1; letter-spacing:0.05em; vertical-align:0.95em; }
@@ -7871,7 +7877,7 @@ a.ans-row .ans-row-sub{overflow-wrap:anywhere}
 .ans-contents-line .ans-more{color:var(--cream);white-space:nowrap}
 
 /* Reading */
-.ans-reading .letter-para{line-height:1.6;margin-bottom:1.1em}
+.ans-reading .letter-para{line-height:min(1.6, var(--lh-read));margin-bottom:1.1em}
 /* a closing ("Says The Lord.") with more of the passage after it: clear space, as in letters (mw-close) */
 .ans-reading .letter-closing-mid{margin-bottom:2.4em}
 .ans-reading .is-justify{text-align:left}
@@ -8515,9 +8521,10 @@ body.light .install-ask-go { color: #fff; }
 .vot-large-text .verses-block .has-title > .verse-num { position: absolute; }
 .vot-large-text .vl:not(.vl-next) + .verse-prose { display: inline; }   /* beside its number, not under it */
 .vot-large-text .verse-num-at { width: auto; margin-inline-end: calc(0.35em + var(--in, 0px)); vertical-align: 0.15em; }
-/* J-w3g1.1: spaced capitals (Cinzel eyebrows, headers) spread a fifth of an em per letter, which at 300% pushed
-   short labels onto three lines. In the reading area every letter gap is held to 1 px at large sizes. */
-.vot-large-text .screen-scroll * { letter-spacing: min(0.04em, 1px) !important; }
+/* J-w3g1.1: spaced capitals (eyebrows, headers) spread a fifth of an em per letter, which at 300% pushed short labels
+   onto three lines. Their gaps are held to 1 px at large sizes; every other word is set as its face has it. */
+.vot-large-text { --track-label: min(0.04em, 1px); }
+.vot-large-text :is(.home-head > *, .picker-letter-subtitle, .ans-num) { letter-spacing: min(0.04em, 1px) !important; }
 /* J-w3g1.1: card padding in rem tripled with the text (a 48 px inset each side at 300%); held to phone px. */
 .vot-large-text .bottom-nav-card { padding: 12px 14px; }
 .vot-large-text .bottom-nav { gap: 10px; }
