@@ -192,7 +192,7 @@ export function readUsfm(usfm, named = false) {
   return out.verses;
 }
 
-/** A module of MySword (the NET): <PF1> begins a line, <PF0> prose, <br> ends a Psalm's title. @returns book -> chapter -> verse */
+/** A module of MySword (the NET): <PF1> begins a line, <PF0> prose, in the Psalms <br> ends a title. @returns book -> chapter -> verse */
 export async function readModule(file) {
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(file, { readOnly: true });
@@ -204,7 +204,7 @@ export async function readModule(file) {
     for (const part of s.split(/(<TS>[\s\S]*?<Ts>|<[^>]*>)/)) {
       if (part.startsWith('<TS>')) book.out.space();
       else if (part === '<PF1>') book.out.line('A');
-      else if (part === '<PF0>') book.out.line(s.includes('<br>') ? 'T' : 'P');
+      else if (part === '<PF0>') book.out.line(Book === 19 && s.includes('<br>') ? 'T' : 'P');   // the Psalms alone have titles: Job 1:1 has a <br> too
       else if (part === '<br>') book.out.line('P');
       else if (!part.startsWith('<')) book.out.words(Chapter, Verse, part);
     }

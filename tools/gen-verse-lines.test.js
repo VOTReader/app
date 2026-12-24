@@ -34,6 +34,12 @@ describe('the lines files', () => {
     expect(linesOf('nkjv', 'isaiah', 53, 5)).toEqual(['But He was wounded for our transgressions,', 'He was bruised for our iniquities;', 'The chastisement for our peace was upon Him,', 'And by His stripes we are healed.']);
     expect(linesOf('nkjv', 'luke', 1, 46)).toEqual(['And Mary said:', '“My soul magnifies the Lord,']);
   }, 60000);
+
+  it('take no story for a title: in the NET, only the Psalms have titles (Job 1:1-3 stood small, grey and italic)', () => {
+    const { books } = JSON.parse(fs.readFileSync(fileOf('net'), 'utf8'));
+    const titled = Object.entries(books).filter(([, chapters]) => chapters.some((c) => /T/.test(c || ''))).map(([b]) => b);
+    expect(titled).toEqual(['psalms']);
+  });
 });
 
 describe('placing a published line in the app\'s string', () => {

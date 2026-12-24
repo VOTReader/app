@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-3184a47fef';
+const CACHE_VERSION = 'v1.0.2-409c8c8dd9';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '743bf8812c2f';
+const WORKER_FINGERPRINT = 'bd41da83b4b3';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -380,7 +380,7 @@ const ASSET_INTEGRITY = {
   './lines-bsb.json': '87ee0bbff0ce3e4a03f64ca0a0f6d13a12557e0c0370138a770945e30b18e8d8',
   './lines-hnv.json': '96f5a0014a189d0a42ebdcd8125f514a5ddde5c19f0771f2c7888e794ba424d4',
   './lines-kjv.json': '54290c040c06e567084ef4838a1a2e372dacda2c64efa751ad964c7d0f28e588',
-  './lines-net.json': '6aa5592214a19831c0ef9218a6244d667eb0283e960feb8b846e7340fe4eb040',
+  './lines-net.json': '842492738dde0fc424009810e6887754834390ae32b40105c4bd0eb1549f8f47',
   './lines-nkjv.json': 'd62e25612ccc2f8767a97b607d57ebf34a1896ed2ff506af0ac91d1aba38a07d',
   './lines-web.json': 'f92f2a3a6a7dd4332843088898e2edc5e9877ce94af07273f75d837747841b9a',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
