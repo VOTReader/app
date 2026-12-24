@@ -78,6 +78,9 @@ const used = new Set();
 const targets = [];
 const add = (t) => { targets.push({ id: 't' + String(targets.length + 1).padStart(3, '0'), ...t }); };
 
+/** A unit's sentence, whichever style draws it: a letter's opening is one target, as its first words or as a line. */
+const said = (uk, text) => 'said:' + uk + '#' + text;
+
 /** A sentence target in one block: 8-40 words, held by at most `maxUnits` units, not used before. */
 function sentenceTarget(pool, { minBlockWords = 10, maxUnits = 3, middle = false, only = false } = {}) {
   for (let tries = 0; tries < 4000; tries++) {
@@ -88,11 +91,11 @@ function sentenceTarget(pool, { minBlockWords = 10, maxUnits = 3, middle = false
     if (!ss.length) continue;
     const s = pick(ss);
     const key = b.uk + '#' + s.start;
-    if (used.has(key)) continue;
+    if (used.has(key) || used.has(said(b.uk, s.text))) continue;
     const n = unitsHolding(s.text);
     const cap = tries < 400 ? maxUnits : tries < 800 ? maxUnits * 2 : 12; // heavily reprinted collections relax
     if (n < 1 || n > cap || (only && n !== 1)) continue;
-    used.add(key);
+    used.add(key).add(said(b.uk, s.text));
     return { b, s, holders: n };
   }
   throw new Error('no sentence target found in ' + (pool[0] && pool[0].col));
@@ -182,7 +185,8 @@ function letterLike(group, col, style, pool) {
       if (!first || used.has('first:' + b.uk)) continue;
       const ss = opening(first);
       const s = ss[0];
-      used.add('first:' + b.uk);
+      if (used.has(said(b.uk, s.text))) continue;
+      used.add('first:' + b.uk).add(said(b.uk, s.text));
       return proseTarget(group, first.col, style, first, s, unitsHolding(s.text));
     }
   }
@@ -192,8 +196,8 @@ function letterLike(group, col, style, pool) {
       const b = pick(pool);
       if (words(b.text) < 40 || used.has('gist:' + b.uk + b.idx)) continue;
       const longest = sentences(b.text).filter((x) => !APPARATUS.test(x.text)).sort((x, y) => y.text.length - x.text.length)[0];
-      if (!longest || unitsHolding(longest.text) > 6) continue;
-      used.add('gist:' + b.uk + b.idx);
+      if (!longest || used.has(said(b.uk, longest.text)) || unitsHolding(longest.text) > 6) continue;
+      used.add('gist:' + b.uk + b.idx).add(said(b.uk, longest.text));
       return add({ group, col: b.col, collection: COL_LABEL[b.col], style, level: 'block', uk: b.uk, unit: b.unit, title: b.title, num: b.num ?? null,
         blockIdx: b.idx, blockText: b.text, sentence: longest.text });
     }
