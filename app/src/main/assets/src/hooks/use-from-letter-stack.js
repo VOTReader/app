@@ -254,7 +254,7 @@ export function useFromLetterStack({
     // An entry being edited: Save and Back both return to it.
     if (screen === 'journal-editor' && dest.screen === 'journal-viewer' && dest.journalEntryId === journalEntryId) return true;
     for (let o = navOrigin, n = 0; o && n < 8; o = o.returnOrigin, n++) {
-      if (_matchesAt(dest, o)) return true;
+      if (_matchesAt(dest, o.screen === 'journal-editor' ? { ...o, screen: 'journal-viewer' } : o)) return true;   // being written in, as above
     }
     return false;
   };

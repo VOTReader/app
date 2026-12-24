@@ -783,7 +783,10 @@ export function buildScreenRoutes({
   // is about (_writeInJournal) or the Journal list; any other to its read-only view.
   const _journalEditorBack = () => {
     const way = (fromLetterRef.current || []).slice(-1)[0], to = way && way.destSnapshot;
-    if (window.navHandoff.take('journalNewEntry') !== journalEntryId) goJournalViewer(journalEntryId);
+    let isNew = window.navHandoff.take('journalNewEntry') === journalEntryId;
+    // The app was loaded again meanwhile: an entry with nothing in it yet is still marked so on the phone.
+    try { isNew = isNew || localStorage.getItem('vot-journal-new-entry-stats') === journalEntryId; } catch (_e) { /* no storage */ }
+    if (!isNew) goJournalViewer(journalEntryId);
     else if (to && to.screen === 'journal-viewer' && to.journalEntryId === journalEntryId) tapThroughBack();
     else setScreen('journal-home');
   };
@@ -795,11 +798,11 @@ export function buildScreenRoutes({
   // Downloads & storage opens On this phone; Back returns to the page it came from, the pill naming it.
   if (!bgDraw) window.__openDownloads = (at, label) => {
     openDownloadsAt(at);
-    setNavOrigin({ screen, letterId, label: label || '', returnOrigin: navOrigin || null });
+    setNavOrigin(_hereOrigin({ label: label || '' }));
     setScreen('audio-library-offline');
   };
   /** The page on screen as a way back to it (goNavOrigin). @param {any} [more] */
-  const _hereOrigin = (more) => ({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, returnOrigin: navOrigin || null, ...more });
+  const _hereOrigin = (more) => ({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, returnOrigin: navOrigin || null, ...more });
   // A link to one of the Garden's pictures, or to a plan (hooks/use-shared-songs-link.js). Back is the page he was on, and
   // what the link takes the place of comes back with it: his own page of the Garden, the plan he was putting together.
   if (!bgDraw) window.__openGarden = (/** @type {string} */ page) => {
@@ -827,7 +830,7 @@ export function buildScreenRoutes({
       if (fresh.length) setAudioColKey(encodeSongsRoute(/** @type {any[]} */ (stack).concat(fresh)));
       return;
     }
-    _openSongs(frames, { screen, letterId, label: label || (screen === 'home' ? '' : _audioTextFrom(screen)) });
+    _openSongs(frames, _hereOrigin({ label: label || (screen === 'home' ? '' : _audioTextFrom(screen)) }));
   };
 
   // The doors into the Scripture Web (the navigation stream, w3): the reader's menus open the web at

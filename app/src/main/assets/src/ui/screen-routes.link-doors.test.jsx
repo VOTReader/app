@@ -73,6 +73,17 @@ describe('a link to one of the Garden\'s pictures', () => {
   });
 });
 
+describe('every door names the whole page it was opened from, or the way back that led there is dropped', () => {
+  it('songs, over a chapter and over an entry being written', () => {
+    const { props } = makeRoutes({ screen: 'bible-ch', bookId: 'john', chapterNum: 3 });
+    window.__openSongs([{ k: 'hub' }], '');
+    expect(props.setNavOrigin.mock.calls.pop()[0]).toMatchObject({ screen: 'bible-ch', bookId: 'john', chapterNum: 3 });
+    const e = makeRoutes({ screen: 'journal-editor', journalEntryId: 'e1' }).props;
+    window.__openSongs([{ k: 'hub' }], '');
+    expect(e.setNavOrigin.mock.calls.pop()[0]).toMatchObject({ screen: 'journal-editor', journalEntryId: 'e1' });
+  });
+});
+
 describe('a link to a plan', () => {
   it('from a letter: Back is that letter', () => {
     const { props } = makeRoutes(LETTER);

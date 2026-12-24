@@ -31,6 +31,18 @@ describe('Back from the journal editor', () => {
     expect(p.setScreen).toHaveBeenCalledWith('journal-home');
     expect(p.tapThroughBack).not.toHaveBeenCalled();
   });
+  it('a new entry with nothing in it, after the app was loaded again: where it was begun, not a page that says it is gone', () => {
+    localStorage.setItem('vot-journal-new-entry-stats', 'e1');   // begun, and not a word saved yet; the slot in memory is gone
+    try {
+      const p = make([viewer('e1')]);
+      window.__journalEditorBack();
+      expect(p.tapThroughBack).toHaveBeenCalledTimes(1);
+      const q = make([]);
+      window.__journalEditorBack();
+      expect(q.setScreen).toHaveBeenCalledWith('journal-home');
+      expect(q.goJournalViewer).not.toHaveBeenCalled();
+    } finally { localStorage.removeItem('vot-journal-new-entry-stats'); }
+  });
   it('an entry opened to be changed: to the entry', () => {
     const p = make([viewer('e1')]);
     window.__journalEditorBack();

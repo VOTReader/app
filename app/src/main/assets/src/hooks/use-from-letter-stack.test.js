@@ -305,6 +305,15 @@ describe('useFromLetterStack — the journal\'s own way back', () => {
     expect(h.setters.setJournalEntryId).toHaveBeenCalledWith('eA');
   });
 
+  it('outlives a friend\'s link opened while he writes in it', () => {
+    const h = opened();
+    h.rerender({ screen: 'journal-editor', journalEntryId: 'eB' });
+    h.rerender({ screen: 'garden-view', journalEntryId: 'eB', navOrigin: { screen: 'journal-editor', journalEntryId: 'eB' } });
+    h.rerender({ screen: 'journal-editor', journalEntryId: 'eB' });
+    h.rerender(at('eB'));
+    expect(h.result.current.backHint.title).toBe('Entry A');
+  });
+
   it('goes when he opens the entry from the Journal, or writes in another', () => {
     const h = opened();
     h.rerender({ screen: 'journal-home', journalEntryId: 'eB' }); h.rerender(at('eB'));
