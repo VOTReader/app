@@ -63,7 +63,7 @@ export function PlanStart({ draft, onDraft, now, isRead, onChoose, onStart }) {
   const from = resume ? readingName({ k: resume.k, w: 0, t: resume.t }) : null;
   return (<>
     <div className="root-screen pl-page">
-      <PlanHead name="A reading plan" line="A little each day, in order." />
+      <PlanHead name="A reading plan" />
       <div className="ui-group pl-picks" role="radiogroup" aria-label="What to read">
         {PLAN_KINDS.map((k) => (
           <PickRow key={k.id} on={draft.kind === k.id} name={k.name} line={(draft.kind === k.id && from && !draft.first ? 'From ' + from.from : k.line) + ' · ' + lengthText(draft.kind === k.id && facts ? facts.days : usual.get(k.id) || 1)}

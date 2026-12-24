@@ -92,8 +92,7 @@ describe('bookmark drill', () => {
     window.BookmarkStore = { all: () => [] };
     mountSheet();
     fireEvent.click(screen.getByText('Bookmark'));
-    // feat-audit 3: a bookmark is a place, made from the top bar
-    expect(screen.getByText(/^No bookmarks yet\. Tap the bookmark at the top of any letter or chapter to make one\.$/)).toBeTruthy();
+    expect(screen.getByText('No bookmarks yet.')).toBeTruthy();
   });
 
   it('choosing a bookmark emits a bookmark-card with its id', () => {
@@ -153,11 +152,11 @@ describe('note drill', () => {
   });
 
   // id-datasafe 253 + 129: the empty picker says how to make a note; a long list says it stops at 200.
-  it('an empty picker says how to make a note; past 200 it says how many it shows', () => {
+  it('an empty picker says so; past 200 it says how many it shows', () => {
     window.NoteStore = { list: () => [] };
     mountSheet();
     fireEvent.click(screen.getByText('Note'));
-    expect(screen.getByText(/No notes yet\. Select some words while you read, then tap Note\./)).toBeTruthy();
+    expect(screen.getByText('No notes yet.')).toBeTruthy();
     cleanup();
     window.NoteStore = { list: () => Array.from({ length: 230 }, (_, i) => ({ groupId: 'g' + i, body: 'note ' + i, updated: i })) };
     mountSheet();

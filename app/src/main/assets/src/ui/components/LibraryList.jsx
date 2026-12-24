@@ -24,7 +24,7 @@ export const SORT_OPTIONS = Object.freeze([
 ]);
 
 /** The orders of what he marked: when, or where. */
-export const MADE_SORTS = Object.freeze([...SORT_OPTIONS, { id: 'place', label: 'By place', desc: 'In reading order: the Bible, then the Volumes' }]);
+export const MADE_SORTS = Object.freeze([...SORT_OPTIONS, { id: 'place', label: 'By place', desc: 'The Bible, then the Volumes' }]);
 
 /** @param {string} id @param {ReadonlyArray<{ id: string, label: string }>} [options] @returns {string} */
 export const sortLabel = (id, options = SORT_OPTIONS) => (options.find((o) => o.id === id) || options[0]).label;

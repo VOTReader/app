@@ -199,7 +199,7 @@ export function HighlightsScreen(props) {
       <div className="hlx-screen lib-screen">
         {marks.length === 0 ? (
           <EmptyState icon="marker" title="No highlights yet"
-            text="Select some words while you read, then tap a color. Everything you highlight is listed here."
+            text="Select some words while you read, then tap a color."
             action={props.onStartReading ? { label: 'Start reading', onClick: props.onStartReading } : null} />
         ) : (
           <>

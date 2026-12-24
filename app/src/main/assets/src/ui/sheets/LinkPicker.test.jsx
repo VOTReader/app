@@ -517,25 +517,6 @@ describe('LinkPicker verse rows show the verse', () => {
 /* Address stage (Corbin's ruling 2026-12-15): a stored key is never written from a position
    fallback. A whole-entry target is keyed at its first block's id (nav-index navItemToEndpoint),
    which needs the entry; a Recent item can name one whose corpus has not landed yet. */
-describe('LinkPicker says there is a next step only where there is one', () => {
-  it('a verse is linked by its tap, so the line under the rows is for chapters and letters', async () => {
-    stubGlobals();
-    const verse = { kind: 'bible-chapter', bookId: 'isaiah', chapter: 53, verse: 4, label: 'Isaiah 53:4' };
-    const chapter = { kind: 'bible-chapter', bookId: 'isaiah', chapter: 53, label: 'Isaiah 53' };
-    /** @type {any[]} */
-    let rows = [verse];
-    window.searchNavIndex = () => rows.map((item) => ({ item }));
-    const { container } = render(<LinkPicker {...baseProps} />);
-    const box = container.querySelector('.navpick-search-input');
-    fireEvent.change(box, { target: { value: 'isa 53:4' } });
-    expect(screen.getByText('Isaiah 53:4')).toBeTruthy();
-    expect(screen.queryByText(/choose the exact words/)).toBeNull();
-    rows = [chapter];
-    fireEvent.change(box, { target: { value: 'isa 53' } });
-    expect(await screen.findByText(/choose the exact words/)).toBeTruthy();
-  });
-});
-
 describe('LinkPicker for a journal entry opens on what was just read', () => {
   const reads = { HistoryStore: { list: () => [{ type: 'chapter', bookId: 'john', chapterNum: 3 }] },
     StateStore: { get: () => ({ settings: {} }) }, COLLECTIONS: [], bookCategory: () => 'New Testament',

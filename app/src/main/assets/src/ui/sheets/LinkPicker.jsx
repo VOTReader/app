@@ -367,13 +367,12 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
       return (
         <div className="navpick-empty">
           <div className="navpick-empty-title">Nothing here yet</div>
-          <div className="navpick-empty-hint">Places you link to are listed here, so you can link to them again.</div>
         </div>
       );
     }
     return (
       <>
-        <div className="navpick-hintline">Tap either end of a link to use that place again.</div>
+        <div className="navpick-hintline">Tap either end to use it again.</div>
         {recentLinks.map((l) => (
           <div key={l.id} className="navpick-link-row">
             <button className="navpick-link-endpoint" onClick={() => reuseEndpoint(l.source)}>
@@ -416,7 +415,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
               <h2 className="ui-sheet-title" id="link-picker-title">Linked to {linkedTo}</h2>
             </div>
             <p className="rd-note navpick-success-text">
-              {(shortSource ? 'From “' + shortSource + '”' : 'From these words') + (sourceLabel ? ' in ' + sourceLabel : '') + '. A small link sign now stands beside those words.'}
+              {(shortSource ? 'From “' + shortSource + '”' : 'From these words') + (sourceLabel ? ' in ' + sourceLabel : '') + '.'}
             </p>
             <div className="rd-link-done-foot">
               <button type="button" className="ui-btn is-text navpick-undo" onClick={undoLastLink} aria-label="Undo this link">Undo</button>
@@ -527,8 +526,6 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
               <>
                 <div className="navpick-section-label">Titles and places</div>
                 <div className="ui-group">{results.map((item, i) => renderItemRow(item, 's' + i))}</div>
-                {/* a verse is linked by its tap; a chapter or a letter asks for the words next */}
-                {!mode && results.some((r) => !r.verse) && <p className="rd-note">Pick a place, then choose the exact words to link to.</p>}
               </>
             ) : (
               <div className="navpick-empty">
@@ -543,7 +540,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
                 <div className="navpick-hintline">Getting the search ready…</div>
               )}
               {contentHits === null && (
-                <div className="navpick-hintline">Type at least three letters to search the text.</div>
+                <div className="navpick-hintline">Type at least three letters.</div>
               )}
               {Array.isArray(contentHits) && contentHits.length > 0 && (
                 <>
@@ -558,7 +555,6 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
                   <div className="navpick-empty-title">
                     {corpusScope === 'all' ? 'Nothing in the text matches' : 'Nothing in the ' + corpusScopeLabel + ' matches'}
                   </div>
-                  <div className="navpick-empty-hint">For a title or a reference like “Eph 6:5”, choose Titles and references.</div>
                   {corpusScope !== 'all' && (
                     <button type="button" className="navpick-scope-jump" onClick={() => setCorpusScope('all')}>Search everywhere</button>
                   )}

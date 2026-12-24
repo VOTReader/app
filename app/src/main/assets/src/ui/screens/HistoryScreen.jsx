@@ -284,7 +284,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
         {history.length === 0 ? (
           /* n118 / rule 15: one sentence, one button; it opens the first letter when the route offers that. */
           <EmptyState icon="clock" title="No history yet"
-            text={'Every chapter, letter and study you open is listed here.' + (inPlans ? ' What you read in a plan is on the plan’s own page.' : '')}
+            text={'What you open to read is listed here.' + (inPlans ? ' What you read in a plan is on the plan’s own page.' : '')}
             action={onStartReading ? { label: 'Start with Volume One, Letter 1', onClick: onStartReading }
               : onHome ? { label: 'Start reading', onClick: () => onHome() } : undefined} />
         ) : (
@@ -347,7 +347,6 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
                 {`Show all ${matches.length} matches`}
               </button>
             )}
-            <p className="lib-foot">{deviceCopy("Every letter, chapter and study you open is listed here, on this phone only. You can clear it in the menu at the top.")}</p>
           </>
         )}
       </div>

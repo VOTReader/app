@@ -34,7 +34,7 @@ export function setCounts(run, anywhere) {
 /** What counts, as a sheet: the same two choices as on the start page. @param {{ run: PlanRun, open: boolean, onClose: () => void }} props */
 export function CountsSheet({ run, open, onClose }) {
   return (
-    <ActionSheet id="plan-counts" open={open} onClose={onClose} title="What counts" sub="Either way, what you read in the plan is marked read in the app too." confirm={{ only: true, stacked: true, label: 'Done', onConfirm: () => true }}>
+    <ActionSheet id="plan-counts" open={open} onClose={onClose} title="What counts" confirm={{ only: true, stacked: true, label: 'Done', onConfirm: () => true }}>
       <WhatCounts anywhere={countsAnywhere(run)} onChange={(v) => setCounts(run, v)} />
     </ActionSheet>
   );

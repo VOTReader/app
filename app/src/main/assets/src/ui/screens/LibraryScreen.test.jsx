@@ -1,6 +1,6 @@
 // @ts-nocheck — free-var globals stubbed per test (bundle-d screen contract)
 /* LibraryScreen — the YOURS tab's root (the UI pass, mock v2 library.html l-root): Reading plans and
-   Progress rows; "Notes and marks" rows with a real count from each store at the right, "None yet" while one is empty;
+   Progress rows; "Notes and marks" rows with a real count from each store at the right, only the name while one is empty;
    "History" with the three newest places (one row each) and See all. Scripture Web left for Read. */
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -44,7 +44,7 @@ const renderLibrary = (props = {}) => render(
 
 const tile = (title) => [...document.querySelectorAll('.lib-row')].find((t) => t.querySelector('.ui-row-title').textContent === title);
 // the count at the right, or (intuit-fix #59) an empty row's hint under its title
-const tileLine = (title) => (tile(title).querySelector('.ui-row-value') || tile(title).querySelector('.ui-row-meta')).textContent;
+const tileLine = (title) => (tile(title).querySelector('.ui-row-value') || tile(title).querySelector('.ui-row-meta') || { textContent: '' }).textContent;
 
 describe('LibraryScreen — the Library root', () => {
   it('is a root titled Yours, with Search and the gear', () => {
@@ -65,7 +65,7 @@ describe('LibraryScreen — the Library root', () => {
     fireEvent.click(screen.getByRole('button', { name: /Progress/ }));
     expect(onOpenPlans).toHaveBeenCalledTimes(1);
     expect(onOpenProgress).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: /Reading plans/ }).textContent).toContain('A little each day, in order');
+    expect(screen.getByRole('button', { name: /Reading plans/ }).textContent).toContain('A little each day');
   });
 
   it('Notes and marks: five rows in the mock order, each opening its list; no Scripture Web', () => {
@@ -78,7 +78,7 @@ describe('LibraryScreen — the Library root', () => {
     expect(screen.queryByText(/Scripture Web/)).toBeNull();
   });
 
-  it('a row gives its live count, and "None yet" (greyed) while it is empty', () => {
+  it('a row gives its live count, and none while it is empty', () => {
     setupGlobals({
       NoteStore: fakeStore({ count: () => 23 }),
       BookmarkStore: fakeStore({ count: () => 1 }),
@@ -90,23 +90,20 @@ describe('LibraryScreen — the Library root', () => {
     expect(tileLine('Highlights')).toBe('1');
     expect(tileLine('Bookmarks')).toBe('1');
     expect(tileLine('Journal')).toBe('4');
-    // intuit-fix #59: an empty row says what the list is for, in place of "None yet"
+    // an empty Links row says what a link is, in place of "None yet"
     expect(tile('Links').querySelector('.ui-row-value')).toBeNull();
-    expect(tile('Links').querySelector('.ui-row-meta').textContent).toBe('Two passages you join together');
+    expect(tile('Links').querySelector('.ui-row-meta').textContent).toBe('Two passages you join');
     expect(tile('Links').textContent).not.toMatch(/None yet/);
     expect(tile('Notes').querySelector('.ui-row-value').classList.contains('is-none')).toBe(false);
     expect(tile('Notes').querySelector('.ui-row-meta')).toBeNull();
   });
 
-  it('empty rows say what each list holds; Highlights wears a marker, not the pencil Edit uses (intuit-fix #59)', () => {
+  it('empty rows are only their names, but Links says what a link is; Highlights wears a marker, not the pencil Edit uses', () => {
     setupGlobals();
     renderLibrary();
     const hint = (t) => { const m = tile(t).querySelector('.ui-row-meta'); return m ? m.textContent : null; };
-    expect(hint('Notes')).toBe('Your thoughts on a passage');
-    expect(hint('Highlights')).toBe('Words you mark as you read');
-    expect(hint('Bookmarks')).toBe('Places to come back to');
-    expect(hint('Journal')).toBe('Your own pages, photos and voice notes');
-    expect(hint('Links')).toBe('Two passages you join together');
+    for (const t of ['Notes', 'Highlights', 'Bookmarks', 'Journal']) expect(hint(t), t).toBeNull();
+    expect(hint('Links')).toBe('Two passages you join');
     const ic = tile('Highlights').querySelector('svg[data-icon]');
     expect(ic.getAttribute('data-icon')).toBe('marker');
     expect(ic.querySelector('circle')).toBeNull();   // a drawn marker, not UiIcon's fallback (info)
@@ -206,8 +203,8 @@ describe('LibraryScreen — History', () => {
 });
 
 describe('LibraryScreen — the Progress line', () => {
-  it('says what is read and the streak in plain units, or what the screen is', () => {
-    expect(progressLine(0, 0)).toBe('Your reading at a glance');
+  it('says what is read and the streak in plain units, and nothing before there is any', () => {
+    expect(progressLine(0, 0)).toBe('');
     expect(progressLine(1, 1)).toBe('1 read · 1 day in a row');
     expect(progressLine(1200, 0)).toBe('1,200 read');
     expect(progressLine(0, 3)).toBe('3 days in a row');
@@ -249,7 +246,7 @@ describe('LibraryScreen — the streak on the day it is read (C2)', () => {
 
 describe('LibraryScreen — the plans line', () => {
   it('names what plans there are with none running, else the plan that runs', () => {
-    expect(plansLine([])).toBe('A little each day, in order');
+    expect(plansLine([])).toBe('A little each day');
     const run = { ...startPlan('psalms', new Date()), name: 'My plan' };
     expect(plansLine([run])).toBe('My plan · day 1 of 30');
     expect(plansLine([run, run])).toBe('My plan · day 1 of 30 · and 1 more');

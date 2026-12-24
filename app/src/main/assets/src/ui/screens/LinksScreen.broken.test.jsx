@@ -118,7 +118,7 @@ describe('LinksScreen broken-links callout (W49)', () => {
     expect(callout()).not.toBeNull();
     expect(callout().querySelector('.ui-notice-title').textContent).toBe('1 link no longer works');
     // n271: the hint names the visible row menu, not a hidden long-press.
-    expect(callout().textContent).toMatch(/You can delete it in its menu\.$/);
+    expect(callout().textContent).toMatch(/Delete it in its menu\.$/);
   });
 
   it('loads the Bible Studies when only they can decide, then re-checks', async () => {

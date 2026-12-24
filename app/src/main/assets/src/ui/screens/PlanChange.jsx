@@ -46,9 +46,9 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
         {run.remind && canRemind() ? <ListRow noLead title={'Daily reminder at ' + run.remind} meta="Once you turn it off, you can’t turn it on again" switchOn onClick={() => { const { remind: _off, ...rest } = run; saveRun({ ...rest, updated: Date.now() }); }} /> : null}
       </ListGroup>
       <ListGroup className="pl-rows">
-        <ListRow noLead title={paused ? 'Continue' : 'Pause'} chevron={false} meta={paused ? 'The days away don’t count as missed' : 'For a trip or a full week. No day counts as missed.'}
+        <ListRow noLead title={paused ? 'Continue' : 'Pause'} chevron={false} meta={paused ? 'The days away don’t count as missed' : 'No day counts as missed'}
           onClick={() => { saveRun(paused ? resumeRun(run, new Date()) : pauseRun(run, new Date())); onDone(); }} />
-        <ListRow noLead chevron={false} title="Stop this plan" meta="Under Earlier you can continue it or delete it" onClick={() => { saveRun(stopped(run, new Date())); onStopped(); }} />
+        <ListRow noLead chevron={false} title="Stop this plan" meta="It stays under Earlier" onClick={() => { saveRun(stopped(run, new Date())); onStopped(); }} />
       </ListGroup>
     </div>
   );

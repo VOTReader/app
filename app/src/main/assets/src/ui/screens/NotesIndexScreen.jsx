@@ -308,7 +308,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
 
   const emptyAll = (
     <EmptyState icon="note" title="No notes yet"
-      text="Select some words while you read, then tap Note. Everything you write is listed here."
+      text="Select some words while you read, then tap Note."
       action={onStartReading ? { label: 'Start reading', onClick: onStartReading } : null} />
   );
   /** The search, the line and the notes: of all, or of the notebook that is open. @param {string} placeholder */
@@ -356,12 +356,9 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
           <>
             {held.length === 0
               ? <EmptyState icon="journal" title="Nothing here yet"
-                  text={drilledNbId === 'uncategorized' ? 'Notes that are in no notebook are listed here.' : 'To put a note here, open its menu and tap Move to a notebook.'}
+                  text={drilledNbId === 'uncategorized' ? undefined : 'To put a note here, open its menu and tap Move to a notebook.'}
                   action={{ label: 'All notes', onClick: () => { popDrill(); setTab('all-notes'); } }} />
               : list('Search this notebook')}
-            {drilledNbId === 'uncategorized' && held.length > 0 && (
-              <p className="lib-foot">These notes are in no notebook yet. Each note’s menu can move it to one.</p>
-            )}
           </>
         )}
 

@@ -355,11 +355,11 @@ export function JournalHubScreen(props) {
           list.length > 0 ? (
             <ListNone noun={isPinnedTab ? 'pinned entries' : 'entries'} typed={query} made={made} onEverywhere={function() {}} />
           ) : isPinnedTab ? (
-            <EmptyState icon="pin" title="No pinned entries" text="To keep an entry here, open its menu and tap Pin to the top."
+            <EmptyState icon="pin" title="No pinned entries" text="Open an entry’s menu and tap Pin to the top."
               action={{ label: 'All entries', onClick: function() { setTab('all'); } }} />
           ) : (
             <EmptyState icon="journal" title="No entries yet"
-              text="Write what you are learning. An entry can hold letters, bookmarks, photos and voice notes."
+              text="Write what you are learning, with photos and voice notes."
               action={onCreateEntry ? { label: 'Write your first entry', icon: 'pen', onClick: function() { onCreateEntry(); } } : null} />
           )
         ) : (

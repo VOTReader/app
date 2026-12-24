@@ -116,7 +116,6 @@ export function NotebookPickerSheet({ groupId, onClose }) {
       <div className="nb-picker rd-form-sheet rd-nb-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="notebook-picker-title" onClick={e => e.stopPropagation()}>
         <div className="ui-sheet-head">
           <h2 className="ui-sheet-title" id="notebook-picker-title">Move to a notebook</h2>
-          <p className="ui-sheet-sub nb-picker-sub">A note can be in more than one.</p>
         </div>
         <div className="ui-group is-inset nb-picker-list">
           <button type="button" className={'ui-row is-one no-lead ui-row-press nb-picker-none' + (selected.size === 0 ? ' checked' : '')}
@@ -171,7 +170,6 @@ export function NotebookPickerSheet({ groupId, onClose }) {
           </div>
           <button type="button" className="ui-btn nb-picker-new-btn" onClick={createNotebook} disabled={!newName.trim()}>Create</button>
         </div>
-        {notebooks.length === 0 && <p className="rd-note">No notebooks yet. Type a name to make your first.</p>}
         {/* The HONEST Save: nothing above commits until it. A dismissal with unsaved changes swaps the foot
             for a discard ConfirmStrip. Save is off while there is nothing to save. */}
         {confirmingDiscard ? (

@@ -88,7 +88,7 @@ describe('BookmarksScreen — the sort sheet reaches every implemented order', (
   it('offers the four orders', () => {
     show();
     fireEvent.click(sortBtn());
-    expect([...document.querySelectorAll('[role="radio"]')].map((b) => b.textContent.replace('✓', ''))).toEqual(['Newest first', 'Oldest first', 'By placeIn reading order: the Bible, then the Volumes', 'Name A-Z']);
+    expect([...document.querySelectorAll('[role="radio"]')].map((b) => b.textContent.replace('✓', ''))).toEqual(['Newest first', 'Oldest first', 'By placeThe Bible, then the Volumes', 'Name A-Z']);
   });
 
   it('oldest-first', () => {

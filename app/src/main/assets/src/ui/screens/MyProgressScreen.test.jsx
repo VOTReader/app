@@ -118,7 +118,7 @@ const tile = (container, words) => {
 const summaryOf = (container) => {
   const s = container.querySelector('.prg-summary');
   if (s) return s.textContent;
-  return container.querySelector('.ui-empty-title').textContent + '. ' + container.querySelector('.ui-empty-text').textContent;
+  return container.querySelector('.ui-empty-title').textContent + '.';
 };
 
 describe('MyProgressScreen — summary + empty states (brand-new user)', () => {
@@ -128,7 +128,7 @@ describe('MyProgressScreen — summary + empty states (brand-new user)', () => {
     setupGlobals();
     const onStartReading = vi.fn();
     const { container, getByRole } = renderScreen({ onStartReading });
-    expect(summaryOf(container)).toBe('Nothing read yet. The chapters and letters you read are counted here.');
+    expect(summaryOf(container)).toBe('Nothing read yet.');
     expect(container.querySelectorAll('.prg-fact').length).toBe(0);
     expect(container.querySelector('.prg-section')).toBeNull();
     expect(container.textContent).not.toContain('Loading…');
@@ -144,10 +144,10 @@ describe('MyProgressScreen — summary + empty states (brand-new user)', () => {
 
   // product-settings-n2 (audit 11-23): the streak still records with Mark as read off, so the note says so.
   // product-5: a plan's own reading is still ticked with it off (screen-routes _markAsReadAt), so it says that too.
-  it('the off note says the streak and a plan\'s reading still count, not that nothing is recorded', () => {
+  it('the off note says a plan\'s reading still counts, not that nothing is recorded', () => {
     setupGlobals();
     const { container } = renderScreen({ settings: { markAsRead: false } });
-    expect(container.querySelector('.prg-note').textContent).toBe('Mark as read is off, so only a reading plan\u2019s chapters and letters get a check mark. Your reading streak still counts. You can turn it on in Settings.');
+    expect(container.querySelector('.prg-note').textContent).toBe('Mark as read is off. Only what you read in a plan gets a check mark. Turn it on in Settings, under Reading progress.');
     expect(container.textContent).not.toMatch(/isn’t being recorded/);
   });
 

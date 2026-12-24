@@ -53,7 +53,7 @@ function recentLine(entry, lab, now = new Date()) {
 
 /** The Reading plans row's line: the plan that runs and where it stands, or what a plan is. @param {any[]} runs @param {Date} [now] */
 export function plansLine(runs, now = new Date()) {
-  if (!runs.length) return 'A little each day, in order';
+  if (!runs.length) return 'A little each day';
   const v = planNow(runs[0], now), first = v.name + ' · ' + (v.state === 'paused' ? 'paused' : v.state === 'soon' ? 'starts ' + v.when : 'day ' + v.of + ' of ' + v.total);
   return runs.length > 1 ? first + ' · and ' + (runs.length - 1) + ' more' : first;
 }
@@ -74,7 +74,7 @@ export function streakOn(data, now = new Date()) {
 
 /**
  * The Progress row's line: what has been read and the reading streak, in plain units ("12 read · 3 days in a row"),
- * or what the screen holds while nothing is read yet.
+ * and no line before there is any.
  * POL5: the mock's words ("1 letter read") when every mark is a letter (or every one a chapter); a mix stays "12 read".
  * @param {number} read @param {number} streak @param {'letter' | 'chapter' | null} [kind] @returns {string}
  */
@@ -82,7 +82,7 @@ export function progressLine(read, streak, kind = null) {
   const parts = [];
   if (read > 0) parts.push(read.toLocaleString('en-US') + ' ' + readWords(read, kind, 'read', 'read'));
   if (streak > 0) parts.push(countOf(streak, 'day') + ' in a row');
-  return parts.length ? parts.join(' · ') : 'Your reading at a glance';
+  return parts.join(' · ');
 }
 
 /**
@@ -146,15 +146,14 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
   const newestWords = (it) => (it ? dotLine(['Newest: ' + it.name], readWhen(it.ts, now)) : null);
 
   const openList = useOpenList();
-  // "Notes and marks" (mock v2 l-root): five rows, the live count at the right. intuit-fix #59: an empty one says what the list
-  // holds (a reader new to the app met five "None yet"s and no word of what a Link or the Journal is); Highlights
-  // wears a marker, since the pen is Edit everywhere else.
+  // "Notes and marks" (mock v2 l-root): five rows, the live count at the right. An empty one is only its name, but Links says what
+  // a link is (the other four names say it themselves). Highlights wears a marker, since the pen is Edit everywhere else.
   const ROWS = [
-    { id: 'notes', icon: 'note', title: 'Notes', n: noteCount, hint: 'Your thoughts on a passage', onClick: openList('notes-index', onOpenNotes) },
-    { id: 'highlights', icon: 'marker', title: 'Highlights', n: highlightCount, hint: 'Words you mark as you read', onClick: openList('highlights-index', onOpenHighlights) },
-    { id: 'bookmarks', icon: 'mark', title: 'Bookmarks', n: bookmarkCount, hint: 'Places to come back to', onClick: openList('bookmarks-index', onOpenBookmarks) },
-    { id: 'journal', icon: 'journal', title: 'Journal', n: journalCount, hint: 'Your own pages, photos and voice notes', onClick: openList('journal-home', onOpenJournal) },
-    { id: 'links', icon: 'link', title: 'Links', n: linkCount, hint: 'Two passages you join together', onClick: openList('links-index', onOpenLinks) },
+    { id: 'notes', icon: 'note', title: 'Notes', n: noteCount, onClick: openList('notes-index', onOpenNotes) },
+    { id: 'highlights', icon: 'marker', title: 'Highlights', n: highlightCount, onClick: openList('highlights-index', onOpenHighlights) },
+    { id: 'bookmarks', icon: 'mark', title: 'Bookmarks', n: bookmarkCount, onClick: openList('bookmarks-index', onOpenBookmarks) },
+    { id: 'journal', icon: 'journal', title: 'Journal', n: journalCount, onClick: openList('journal-home', onOpenJournal) },
+    { id: 'links', icon: 'link', title: 'Links', n: linkCount, hint: 'Two passages you join', onClick: openList('links-index', onOpenLinks) },
   ];
 
   const recent = historyEnabled !== false && Array.isArray(history) ? recentPlaces(history) : [];

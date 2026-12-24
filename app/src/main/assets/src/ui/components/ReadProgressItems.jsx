@@ -132,7 +132,6 @@ export function ReadProgressItems({ bookId, readItems, progress, history, histor
         {readN.toLocaleString('en-US')} of {rows.length.toLocaleString('en-US')} read
         {reads > readN ? ' · ' + reads.toLocaleString('en-US') + ' reads in all' : ''}
         {partN ? ' · ' + partN + ' part read' : ''}
-        <span className="ws3-fact-note">A full read, or a recording heard to the end, counts once.</span>
       </p>
       <ul className="ws3-item-list">
         {facts.map(({ row, name, f }) => {

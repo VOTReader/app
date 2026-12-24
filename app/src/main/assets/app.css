@@ -3435,7 +3435,7 @@
     .ui-empty-icon { display: grid; place-items: center; margin-bottom: 14px; color: var(--accent); }
     .ui-empty-icon svg { width: 44px; height: 44px; }
     .ui-empty-title { margin: 0; color: var(--text-1); font-family: var(--font-ui); font-size: max(var(--ts-title), var(--ts-control)); font-weight: 500; line-height: 1.25; }   /* the bar's title stops growing at 22 px; the words under this one do not */
-    .ui-empty-text { max-width: 300px; margin: 6px 0 20px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-control); font-style: italic; line-height: 1.5; }
+    .ui-empty-text { max-width: 300px; margin: 6px 0 20px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-control); font-style: italic; line-height: 1.5; text-wrap: balance; }
     /* the one notice: a card, an icon, title and lines, its actions; danger and warn colour the line and the icon */
     .ui-notice { display: flex; align-items: flex-start; gap: var(--sp-3); padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--sheet); color: var(--text-1); font-family: var(--font-ui); text-align: left; }
     .ui-notice.is-inline { align-items: center; }
@@ -5233,7 +5233,7 @@
     /* the words a search found, in the row that holds them */
     .lib-found { padding: 0 1px; border-radius: 2px; background: var(--accent-soft); color: inherit; }
     .lib-none > p { margin: 0 0 var(--sp-2); }
-    .lib-none, .lib-foot { margin: var(--sp-4) 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
+    .lib-none { margin: var(--sp-4) 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .lib-new { margin-top: var(--sp-3); }
     .lib-nb-dot { width: 12px; height: 12px; border-radius: 50%; }
     .lib-name { margin-bottom: var(--sp-3); }
@@ -5621,7 +5621,6 @@
     .nb-picker-row-delete:active { color: var(--tone-danger); }
     /* intuit-fix #31: an unpicked choice wears an empty ring the tick's size, so each row says it can be picked */
     .nb-picker-list .ui-row-mark.is-off { box-sizing: border-box; border: 1.5px solid var(--text-3); background: transparent; }
-    .nb-picker-sub { margin-top: 2px; }
     .nb-picker-new { display: flex; flex-wrap: wrap; gap: 8px; }   /* intuit-fix-180: Create ran off the sheet at 180% */
     .nb-picker-new .ui-field { flex: 1 1 10em; min-width: 0; }
     .nb-picker-new-btn { flex: none; border-radius: var(--r-field); background: var(--surface-2); }
@@ -5963,7 +5962,6 @@
     .vot-large-text .ws3-fact { grid-template-columns:1fr; }
     .ws3-fact-k { color:var(--text-3, var(--text-2)); font-size:var(--ts-meta); }
     .ws3-fact-v { margin:0; min-width:0; color:var(--text-1); font-size:var(--ts-meta); overflow-wrap:break-word; }
-    .ws3-fact-note { display:block; margin-top:2px; color:var(--text-3, var(--text-2)); }
     .ws3-days { list-style:none; margin:0; padding:0; }
     .ws3-days-more { margin-top:var(--sp-2); }
     .ws3-item-acts { display:flex; flex-wrap:wrap; gap:var(--sp-2); margin-top:var(--sp-2); }

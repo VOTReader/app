@@ -5,7 +5,6 @@
 import { UiIcon } from '../components/UiIcon.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { excerptBlocks, formatBFootnotesMode, piecesQuote } from '../../utils/excerpt-pieces.js';
-import { byHand } from '../../utils/device-word.js';
 import { chosenWords } from './selection-word.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 
@@ -253,7 +252,7 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
   // How to choose stands here, as in the verse picker: a box above the text that changed with the chosen words moved
   // the text under the finger choosing them (Safari holds no page still for that).
   const contextLine = (!returnTargetInsteadOfLink && sourceLabel ? 'Linking from ' + sourceLabel + '. ' : '')
-    + byHand('Press and hold a word, then drag', 'Drag across the page') + ' to choose words from one paragraph, or '
+    + 'Choose words in one paragraph, or '
     + (returnTargetInsteadOfLink ? 'add' : 'link') + ' the whole ' + entryNoun + '.';
   // Footer primary — a selection links the excerpt; no selection links the
   // whole letter/entry (an explicit, honest label instead of the old hidden

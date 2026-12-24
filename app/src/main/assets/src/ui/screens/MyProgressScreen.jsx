@@ -36,7 +36,6 @@ import { runName } from '../../data/plan-catalog.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
-import { byHand } from '../../utils/device-word.js';
 
 /* Free globals, not imports: this screen ships in bundle-d (the lazy Personal
    Study bundle-g until lz1) and reads onIdle from the window slots
@@ -239,7 +238,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     // contradicted itself for a reader whose day counted but who finished nothing yet.
     if (readStreak >= 2 || (readStreak === 1 && totalRead === 0)) bits.push(_articleFor(readStreak) + ' ' + readStreak + '-day reading streak');
     if (journalCount > 0) bits.push(plural(journalCount, 'journal entry', 'journal entries'));
-    if (bits.length === 0) return 'Nothing read yet. The chapters and letters you read are counted here.';
+    if (bits.length === 0) return 'Nothing read yet.';
     const s = bits.length === 1 ? bits[0] : bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length - 1];
     return s.charAt(0).toUpperCase() + s.slice(1) + '.';
   })();
@@ -350,11 +349,11 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
      to Settings. Turning it off stays in Settings. */
   const offNote = (
     <div className="prg-note">
-      Mark as read is off, so only a reading plan’s chapters and letters get a check mark. Your reading streak still counts.
+      Mark as read is off. Only what you read in a plan gets a check mark.
       {onEnableMarkAsRead
         // its own line: a full tap height inline pushed the sentence's lines apart
         ? <button type="button" className="ui-link prg-retry prg-turn-on" onClick={onEnableMarkAsRead}>Turn on Mark as read</button>
-        : ' You can turn it on in Settings.'}
+        : ' Turn it on in Settings, under Reading progress.'}
     </div>
   );
   const weekWords = wordDays ? wordDays.slice(-7).reduce((n, d) => n + d.words, 0) : 0;
@@ -382,7 +381,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
       <div className="prg-screen lib-screen">
         {isEmpty ? (
           <>
-            <EmptyState icon="chart" title="Nothing read yet" text="The chapters and letters you read are counted here."
+            <EmptyState icon="chart" title="Nothing read yet"
               action={onStartReading ? { label: 'Start with Volume One, Letter 1', onClick: onStartReading } : undefined} />
             {!markAsReadOn ? offNote : null}
           </>
@@ -460,7 +459,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
         {section('prg-h-library', 'Notes and marks', facts(libraryFacts))}
 
         {section('prg-h-annotated', 'Most marked', topSources.length === 0 ? (
-          <div className="prg-note">Nothing marked yet. {byHand('Press and hold', 'Drag across')} any words as you read, then tap a color.</div>
+          <div className="prg-note">Nothing marked yet.</div>
         ) : (
           topSources.map((s) => {
             const ep = onOpenSource && typeof _bookmarkSourceEndpoint === 'function' ? _bookmarkSourceEndpoint(s.hlKey) : null;

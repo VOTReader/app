@@ -9,12 +9,12 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const src = (f) => readFileSync(resolve(here, f), 'utf8');
 
-describe('#22 Link to… hints name the chips the reader sees', () => {
+describe('#22 Link to… names the two scopes in full', () => {
   it('says Inside the text and Titles and references, never Full text or Titles & refs', () => {
-    const s = src('LinkPicker.jsx').split('\n').filter((l) => l.includes('navpick-empty-hint')).join('\n');
-    expect(s).not.toMatch(/Full text/);
-    expect(s).not.toMatch(/Titles &amp; refs|Titles & refs/);
-    expect(src('LinkPicker.jsx')).toMatch(/>Inside the text</);
+    const s = src('LinkPicker.jsx');
+    expect(s).not.toMatch(/>\s*Full text|'Full text'/);
+    expect(s).not.toMatch(/Titles &amp; refs|'Titles & refs'/);
+    expect(s).toMatch(/Inside the text/);
     expect(s).toMatch(/Titles and references/);
   });
 });

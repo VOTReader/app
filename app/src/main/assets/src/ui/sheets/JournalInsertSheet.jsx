@@ -157,7 +157,7 @@ export function JournalInsertSheet(props) {
         {searchPill()}
         <div className="jrn-picker-results">
           {filtered.length === 0
-            ? <div className="jrn-picker-empty">{bms.length === 0 ? 'No bookmarks yet. Tap the bookmark at the top of any letter or chapter to make one.' : 'No matches.'}</div>
+            ? <div className="jrn-picker-empty">{bms.length === 0 ? 'No bookmarks yet.' : 'No matches.'}</div>
             : filtered.map(function(b) {
                 return (
                   <button key={b.id} type="button" className="jrn-picker-item" onClick={function() { chooseBookmark(b); }}>
@@ -195,7 +195,7 @@ export function JournalInsertSheet(props) {
         {searchPill()}
         <div className="jrn-picker-results">
           {filtered.length === 0
-            ? <div className="jrn-picker-empty">{notes.length === 0 ? 'No notes yet. Select some words while you read, then tap Note.' : 'No matches.'}</div>
+            ? <div className="jrn-picker-empty">{notes.length === 0 ? 'No notes yet.' : 'No matches.'}</div>
             : filtered.slice(0, NOTE_PICKER_CAP).map(function(n) {
                 var anchor = normalizeExcerptDisplay(n.fullText).substring(0, 80);
                 var label = (n.body || '').substring(0, 60) || anchor || 'Note';

@@ -199,11 +199,10 @@ describe('NotesIndexScreen bar and notebooks', () => {
     expect(container.querySelector('.lib-qline-count').textContent).toBe('2 notes');
   });
 
-  it('calls the unfiled notes "Not in a notebook", with the line on how to file them', () => {
-    const { container, getByText } = render(<NotesIndexScreen {...props} />);
+  it('calls the unfiled notes "Not in a notebook"', () => {
+    const { container } = render(<NotesIndexScreen {...props} />);
     fireEvent.click(rowNamed(container, 'Not in a notebook'));
     expect(container.querySelector('.t-bar-title').textContent).toBe('Not in a notebook');
-    expect(getByText(/These notes are in no notebook yet/)).toBeTruthy();
   });
 
   it('New notebook: a name and a colour in one sheet, Create disabled until named', () => {
@@ -472,7 +471,7 @@ describe('NotesIndexScreen empty states', () => {
     const onStartReading = vi.fn();
     const { container, getByRole } = render(<NotesIndexScreen {...props} onStartReading={onStartReading} />);
     expect(container.querySelector('.ui-empty-title').textContent).toBe('No notes yet');
-    expect(container.querySelector('.ui-empty-text').textContent).toBe('Select some words while you read, then tap Note. Everything you write is listed here.');
+    expect(container.querySelector('.ui-empty-text').textContent).toBe('Select some words while you read, then tap Note.');
     expect(container.querySelector('input[type="search"]')).toBeNull();
     fireEvent.click(getByRole('button', { name: 'Start reading' }));
     expect(onStartReading).toHaveBeenCalledTimes(1);

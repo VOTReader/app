@@ -87,8 +87,8 @@ export function PickRow({ on, name, line, opens = false, onClick }) {
 export function WhatCounts({ anywhere, onChange }) {
   return (
     <div className="ui-group pl-picks" role="radiogroup" aria-label="What counts">
-      <PickRow on={!anywhere} name="Only what I read in this plan" line="My other reading stays separate" onClick={() => onChange(false)} />
-      <PickRow on={anywhere} name="Everything I read in the app" line="Read it anywhere and it is checked off here too" onClick={() => onChange(true)} />
+      <PickRow on={!anywhere} name="Only what I read in this plan" onClick={() => onChange(false)} />
+      <PickRow on={anywhere} name="Everything I read in the app" onClick={() => onChange(true)} />
     </div>
   );
 }

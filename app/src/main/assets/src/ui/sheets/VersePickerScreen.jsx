@@ -329,7 +329,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   // source passage.)
   const contextLine = returnTargetInsteadOfLink
     ? 'Choose verses to add'
-    : (sourceLabel ? 'Linking from ' + sourceLabel + '. Tap a verse number for the whole verse, or select the words you want.' : 'Choose verses to link');
+    : (sourceLabel ? 'Linking from ' + sourceLabel + '. Tap a verse number, or select words.' : 'Choose verses to link');
   // Footer primary — a scripture link always targets a specific verse/passage,
   // so it stays disabled until the user selects one (removes the old silent
   // dead-end where an empty header ✓ just cancelled).

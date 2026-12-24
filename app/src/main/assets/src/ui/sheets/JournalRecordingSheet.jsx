@@ -1023,7 +1023,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
           <div className={"jrn-rec-status" + (isPaused ? ' is-paused' : '')} role="status" aria-live="polite">{isPaused ? 'Paused' : 'Recording'}</div>
           <div className="jrn-rec-time">{fmtTime(seconds)}</div>
           {renderRecordingWave(waveLive)}
-          <div className="jrn-rec-cap">{'Stops by itself at ' + Math.round(MAX_RECORDING_SECONDS / 60) + ' minutes'}</div>
+          <div className="jrn-rec-cap">{'Up to ' + Math.round(MAX_RECORDING_SECONDS / 60) + ' minutes'}</div>
           {confirmingDiscard ? (
             <ConfirmStrip
               className="jrn-rec-discard-confirm"

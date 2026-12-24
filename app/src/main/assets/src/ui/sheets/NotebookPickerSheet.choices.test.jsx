@@ -46,10 +46,4 @@ describe('Move to a notebook: every row shows it can be picked (intuit-fix #31)'
     const none = document.querySelector('.nb-picker-none');
     expect(markOf(none).classList.contains('is-off')).toBe(true);
   });
-
-  it('says a note can be in more than one notebook', () => {
-    setupStores([]);
-    render(<NotebookPickerSheet groupId="g1" onClose={() => {}} />);
-    expect(document.querySelector('.nb-picker-sub').textContent).toBe('A note can be in more than one.');
-  });
 });

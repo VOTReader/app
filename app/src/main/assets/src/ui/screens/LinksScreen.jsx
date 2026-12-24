@@ -273,7 +273,7 @@ export function LinksScreen(props) {
         {allLinks.length === 0 ? (
           <>
             <EmptyState icon="link" title="No links yet"
-              text="Select some words while you read, tap Link, then choose the passage that belongs with them. Your links also draw My Web."
+              text="Select some words while you read, tap Link, then choose the other passage."
               action={props.onHome ? { label: 'Start reading', onClick: function() { (props.onStartReading || props.onHome)(); } } : null} />
             {onMyWeb ? <div className="links-empty-web"><UiButton kind="text" icon="web" onClick={onMyWeb}>Open My Web</UiButton></div> : null}
           </>
@@ -286,7 +286,7 @@ export function LinksScreen(props) {
                 title={brokenLinks.length === 1 ? '1 link no longer works' : brokenLinks.length + ' links no longer work'}
                 text={(brokenLinks.length === 1
                   ? 'What it linked to was deleted.'
-                  : 'What they linked to was deleted.') + ' You can delete it in its menu.'} />
+                  : 'What they linked to was deleted.') + ' Delete it in its menu.'} />
             )}
             <ListLine count={displayLinks.length} of={allLinks.length} noun="link" sort={sortMode} options={MADE_SORTS}
               onSort={function(id) { keepOrder('links', id); setView({ sortMode: id }); }} shelves={made.shelves} shelf={made.on} onShelf={function(id) { setView({ shelf: id }); }} />
