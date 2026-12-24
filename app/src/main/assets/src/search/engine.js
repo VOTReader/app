@@ -66,6 +66,7 @@ import {
 import { loadKept, saveKept, KEPT_INDEX, clearCached, dataSignature } from './cache.js';
 import { messagesIn } from './bytes.js';
 import { onIdle } from '../utils/on-idle.js';
+import { whenLineFree } from '../utils/opening.js';
 import { bulkDownloadsOk } from '../utils/download-gate.js';
 import { lemma, bestWindow } from './passage.js';
 import { configureSemantic, startSemantic, semanticStored, semanticDocs, semanticStatus, semanticReady, docUnitKey } from './semantic.js';
@@ -2431,15 +2432,23 @@ async function build(options) {
 /** The lazy loaders of every corpus the index reads (index.html, translations.js), each a window global. */
 const CORPUS_LOADERS = ['__loadBibleCorpus', '__loadMatthewCorpus', '__loadVotCorpus', '__loadAnswersCorpus', 'loadBibleStudies'];
 
-/** Load every corpus and the edition's own text. Resolves true when all of them loaded: a failed load
-    leaves its global out, which the signature records, so the index is built again once it loads. */
-function loadCorpora(/** @type {string} */ code) {
+/** Load every corpus and the edition's own text, then the word files. Resolves true when every corpus loaded: a failed load
+    leaves its global out, which the signature records, so the index is built again once it loads.
+    A background build takes one file at a time and lets a recording the reader asked for go first (12-24: all at once, a
+    first visit's letter spoke 59 to 95 s after his tap at 1.5 Mbit/s, 31 to 49 so). Search opened meanwhile calls init
+    itself, which waits for none of this. */
+function loadCorpora(/** @type {string} */ code, background = false) {
+  /** @type {Promise<any>} */ let turn = Promise.resolve();
+  const inTurn = (/** @type {() => any} */ load) => (background ? (turn = turn.then(() => new Promise((go) => whenLineFree(() => go(null)))).then(load)) : load());
   const w = /** @type {any} */ (globalThis);
-  const call = (/** @type {any} */ fn, /** @type {any[]} */ args) => Promise.resolve().then(() => fn(...args)).then((r) => r !== false, () => false);
+  const call = (/** @type {any} */ fn, /** @type {any[]} */ args) => inTurn(() => Promise.resolve().then(() => fn(...args)).then((r) => r !== false, () => false));
   const loads = CORPUS_LOADERS.filter((n) => typeof w[n] === 'function').map((n) => call(w[n], []));
   if (code !== 'nkjv' && typeof w.loadTranslation === 'function') {
     loads.push(call(w.loadTranslation, [code]).then((ok) => ok && !!w['BIBLE_' + code.toUpperCase()]));
   }
+  // the alignment's lexicon (B7), the KJV wording (kjv-twin.js), what readers type (search-data.js), which verses matter most
+  // (worth.js): a text search waits for them, not the build
+  for (const load of [() => (loadAlignLexicon(true) || {}).done, () => (loadKjvTwin(true) || {}).done, readerWords, worthReady]) void inTurn(load);
   return Promise.all(loads).then((oks) => oks.every(Boolean));
 }
 
@@ -2490,14 +2499,10 @@ function init(options) {
   const opts = { ...options, translation: code };
   // someone is waiting for this index now: a background build goes at full speed from here
   if (!opts.background && paceIdle) { paceIdle = false; if (hurryTurn) hurryTurn(); }
-  loadAlignLexicon(true); // beside the corpora (B7): a text search waits for it, not the build
-  loadKjvTwin(true); // the KJV wording too (kjv-twin.js), waited for the same way
-  void readerWords(); // and what readers type for what the texts say (search-data.js)
-  void worthReady(); // and which verses matter most (worth.js)
   // One build at a time (each swaps in its index): this call is looked at again when it ends.
   // A build for this edition that fails fails this call; one for another edition does not.
   if (building) return buildingFor === code ? building.then(() => init(opts)) : building.then(() => init(opts), () => init(opts));
-  return loadCorpora(code).then((all) => {
+  return loadCorpora(code, !!opts.background).then((all) => {
     if (building) return init(opts); // another call started one while the corpora loaded
     if (isCurrent(opts)) return true;
     buildingFor = code;
@@ -2518,7 +2523,7 @@ function init(options) {
 let meaningHeld = false;
 function startMeaningWhenIdle() {
   if (typeof document === 'undefined') return;
-  const whenIdle = () => { onIdle(() => { startSemantic(); }, { timeout: 20000, fallbackDelay: 5000 }); };
+  const whenIdle = () => { onIdle(() => whenLineFree(() => { startSemantic(); }), { timeout: 20000, fallbackDelay: 5000 }); };
   if (bulkDownloadsOk()) { whenIdle(); return; }
   meaningHeld = true;
   void semanticStored().then((kept) => { if (kept && meaningHeld) { meaningHeld = false; whenIdle(); } });

@@ -57,6 +57,18 @@ describe('warmSearchAtLaunch', () => {
     } finally { delete /** @type {any} */ (window).__votOpening; }
   });
 
+  it('asks again when its idle turn comes: something he asked for may be on its way by then (12-24)', async () => {
+    warmSearchAtLaunch({ engine: () => engine, translation: () => 'nkjv' });
+    await vi.advanceTimersByTimeAsync(WARM_DELAY_MS + 100);
+    const o = /** @type {any} */ (window).__votOpening = { el: document.createElement('div'), after: /** @type {any[]} */ ([]) };
+    try {
+      runIdle();
+      expect(engine.init).not.toHaveBeenCalled();
+      o.el = /** @type {any} */ (null); o.after.splice(0).forEach((f) => f());
+      expect(engine.init).toHaveBeenCalledTimes(1);
+    } finally { delete /** @type {any} */ (window).__votOpening; }
+  });
+
   it('a first visit: not before the letters are here, or will not come; cancelled meanwhile, never (12-23)', async () => {
     const w = /** @type {any} */ (window);
     try {
@@ -69,6 +81,7 @@ describe('warmSearchAtLaunch', () => {
         await vi.advanceTimersByTimeAsync(WARM_DELAY_MS * 5);
         expect([w.__loadVotCorpus.mock.calls.length, idle.length], answer).toEqual([1, 0]);
         if (cancelled) cancel();
+        w.__votCorpus[answer === 'resolve' ? 'loaded' : 'error'] = true;
         settle[answer](new Error('gone'));
         await vi.advanceTimersByTimeAsync(WARM_DELAY_MS + 100);
         runIdle();

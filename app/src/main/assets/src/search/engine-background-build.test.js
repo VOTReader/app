@@ -100,4 +100,28 @@ describe('a background build runs in idle time', () => {
     for (let i = 0; i < 20 && !done; i++) await settle();
     expect(done).toBe(true);
   });
+
+  // 12-24: everything at once kept a first visit's recording waiting beside it on a slow line
+  it('its files come one at a time, each when the line is free; someone who opens Search waits for none of that', async () => {
+    const g = /** @type {any} */ (globalThis);
+    /** @type {Function[]} */ const held = [];
+    vi.resetModules();
+    vi.doMock('../utils/opening.js', () => ({ whenLineFree: (/** @type {Function} */ fn) => { held.push(fn); } }));
+    const asked = /** @type {string[]} */ ([]);
+    const names = ['__loadBibleCorpus', '__loadMatthewCorpus', '__loadVotCorpus'];
+    for (const n of names) g[n] = async () => { asked.push(n); };
+    try {
+      E = (await import('./engine.js')).VotSearchMini;
+      void E.init({ background: true });
+      await settle();
+      expect(asked).toEqual([]);
+      /** @type {any} */ (held.shift())();
+      await settle();
+      expect(asked).toEqual(names.slice(0, 1));
+      expect(held.length).toBe(1);   // the second asks again
+      await E.init({});
+      expect(asked.slice(1).sort()).toEqual([...names].sort());
+      expect(E.getState().ready).toBe(true);
+    } finally { vi.doUnmock('../utils/opening.js'); for (const n of names) delete g[n]; }
+  });
 });

@@ -12,6 +12,7 @@
    (utils/opening.js, 12-22): on a slow line it loaded the whole library beside them.
    On a very first visit it waits until the letters are here, or will not come (12-23): the first
    letter took 25 s beside it at 700 kbps, and 6 s without. Search opened meanwhile builds at once.
+   It asks again as it starts, and before each file it loads (engine.js loadCorpora), for a recording he asked for (12-24).
    A failed build says nothing here: Search builds again, and reports, when it opens. */
 import { onIdle } from '../utils/on-idle.js';
 import { whenLineFree } from '../utils/opening.js';
@@ -45,7 +46,7 @@ export function warmSearchAtLaunch(deps) {
   };
   const afterPaint = () => {
     if (cancelled) return;
-    timer = setTimeout(() => { timer = null; if (!cancelled) cancelIdle = onIdle(start, { timeout: IDLE_TIMEOUT_MS, fallbackDelay: 2000 }); }, WARM_DELAY_MS);
+    timer = setTimeout(() => { timer = null; if (!cancelled) cancelIdle = onIdle(() => whenLineFree(start), { timeout: IDLE_TIMEOUT_MS, fallbackDelay: 2000 }); }, WARM_DELAY_MS);
   };
   whenLineFree(() => {
     const raf = /** @type {any} */ (globalThis).requestAnimationFrame;
