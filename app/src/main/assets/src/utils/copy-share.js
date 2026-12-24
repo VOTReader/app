@@ -198,12 +198,20 @@ export function canPrint() {
   return typeof window.print === 'function' && !(typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid === true);
 }
 
-/** Print the page on the screen; a PDF saved from there is named `name`. @param {string} name */
-export function printPage(name) {
+/** How long an iPhone gets to begin printing before the reader is told that it will not. */
+const PRINT_WAIT_MS = 2000;
+
+/** Print the page on the screen; a PDF saved from there is named `name`. From the Home Screen, iOS 27 prints nothing and
+ *  says nothing, no event either (WebKit bug 327504; iOS 26, and Safari itself, do print): `onNothing` is called then.
+ *  @param {string} name @param {() => void} onNothing */
+export function printPage(name, onNothing) {
   const was = document.title;
+  let began = /** @type {any} */ (navigator).standalone !== true;
+  window.addEventListener('beforeprint', () => { began = true; }, { once: true });
   window.addEventListener('afterprint', () => { document.title = was; }, { once: true });
   document.title = name;
   window.print();
+  setTimeout(() => { if (!began) { document.title = was; onNothing(); } }, PRINT_WAIT_MS);
 }
 
 /** What the reader calls each link (Settings > Sharing > Links open). */

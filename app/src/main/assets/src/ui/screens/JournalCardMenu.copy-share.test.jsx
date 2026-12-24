@@ -121,6 +121,27 @@ describe("a journal entry's menu: Copy as text and Share", () => {
     delete g.JournalMediaStore; delete /** @type {any} */ (navigator).canShare;
   });
 
+  it('an iPhone that prints nothing from the Home Screen (iOS 27) is said to; one that does print is not', () => {
+    vi.useFakeTimers();
+    const was = window.print, title = document.title;
+    const press = () => {
+      render(<JournalCardMenu entry={ENTRY} hideOpen onClose={() => {}} onOpen={() => {}} onEdit={() => {}} onTogglePin={() => {}} onDelete={() => {}} />);
+      fireEvent.click(screen.getByText('Print or save as PDF'));
+      vi.advanceTimersByTime(3000);
+      cleanup();
+    };
+    setNav('standalone', true);
+    try {
+      window.print = () => { window.dispatchEvent(new Event('beforeprint')); window.dispatchEvent(new Event('afterprint')); };
+      press();
+      expect(g.showToast).not.toHaveBeenCalled();
+      window.print = () => {};
+      press();
+      expect(g.showToast.mock.calls.map((c) => c[0].text)).toEqual(['Couldn’t print from the Home Screen app. Share it, and print it from there.']);
+      expect(document.title).toBe(title);
+    } finally { window.print = was; delete /** @type {any} */ (navigator).standalone; vi.useRealTimers(); }
+  });
+
   it('the entry on the screen can be printed, under its own name; from the list, and in the Android app, there is no such row', () => {
     vi.useFakeTimers();
     const was = window.print, title = document.title;
@@ -135,6 +156,8 @@ describe("a journal entry's menu: Copy as text and Share", () => {
       vi.advanceTimersByTime(200);
       expect(named).toBe('Morning Reflection');
       expect(document.title).toBe(title);
+      vi.advanceTimersByTime(3000);
+      expect(g.showToast).not.toHaveBeenCalled();
       cleanup();
       g.PlatformBridge = { isAndroid: true, shareText: () => true };
       open();

@@ -19,7 +19,8 @@ import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 function sayCopyShare(r) {
   var show = /** @type {any} */ (globalThis).showToast;
   var text = r === 'copied' ? 'Copied' : r === 'copied-instead' ? 'Copied. Paste it where you want to share it.'
-    : r === 'failed' ? 'Couldn’t copy' : r === 'share-failed' ? 'Couldn’t share' : '';
+    : r === 'failed' ? 'Couldn’t copy' : r === 'share-failed' ? 'Couldn’t share'
+    : r === 'no-print' ? 'Couldn’t print from the Home Screen app. Share it, and print it from there.' : '';
   if (text && typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: text });
 }
 
@@ -73,7 +74,7 @@ export function JournalCardMenu(props) {
       shareWithFiles(entryText(entry, 'share'), photos).then(function(r) { if (r === 'failed') sayCopyShare('share-failed'); });
     } } : null,
     // From the entry itself, for what is printed is the page on the screen; the menu has to be off it first.
-    props.hideOpen && canPrint() ? { id: 'print', icon: 'pdf', label: 'Print or save as PDF', onSelect: function() { setTimeout(function() { printPage(title); }, 80); } } : null,
+    props.hideOpen && canPrint() ? { id: 'print', icon: 'pdf', label: 'Print or save as PDF', onSelect: function() { setTimeout(function() { printPage(title, function() { sayCopyShare('no-print'); }); }, 80); } } : null,
     { id: 'pin', icon: 'pin', label: entry.pinned ? 'Unpin' : 'Pin to the top', onSelect: function() { props.onTogglePin(); } },
     { id: 'del', icon: 'trash', label: 'Delete entry', danger: true, keepOpen: true, onSelect: function() { setStep(1); } },
   ].filter(Boolean);
