@@ -1,85 +1,37 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   Cluster D entry — screens + sheets + components + utils + late stores + App
+   bundle-d: every screen, sheet and component, the player, the search, App
    ═══════════════════════════════════════════════════════════════════════
-   This file is the esbuild entry point for dist/bundle-d.js. It puts
-   on `window` the symbols something still reads by bare name (only those:
-   a module that wants one imports it), so the rest of the app (the boot script at the bottom of
-   index.html — ReactDOM.createRoot + render — plus the lexical-mirror
-   script that runs just before it, plus cross-cluster consumers in
-   A/B/C) can continue to call them by bare name.
+   The esbuild entry of dist/bundle-d.js, the last to load; index.html then
+   mounts App. A module that wants something imports it. On window go only the
+   names something still reads bare: a file of the other bundles, a screen whose
+   tests put their own there (tools/bridge-skip.json says which and why),
+   index.html, the Android shell (BRIDGES.md), a tool in the page.
 
-   Cluster D contents (the imports below are the live list; count them
-   there rather than here):
-   - screens (LetterView, WtlbEntryView, BibleChapterView, …)
-   - components (Segments, NoteCard, NavButtons, …)
-   - sheets (NoteSheet, SelectionToolbar, LinkPicker, …)
-   - utility modules (hl-keys, dates, garden, nav-index, …)
-   - screen-routes.jsx, the search engine (search/engine.js,
-     recent-searches.js, search-data.js), the page-turning engine (ui/pager/)
-     and use-autoscroll
-   - thumb-store + translations (late stores/data that load after the
-     stores cluster's stores — kept here historically because they're
-     called by App code only, never by the modules in B/C)
-   - App — the composition root (Q2.7-1). The function the boot script
-     mounts via ReactDOM.createRoot. Lives at src/app.jsx, alongside
-     ui/, hooks/, stores/, data/, etc.
-
-   Like Clusters B and C, this bundle is emitted as an esbuild IIFE — it
-   ships as a classic <script src="dist/bundle-d.js"> tag, NOT a
-   <script type="module">. The IIFE's free-variable references to symbols
-   from earlier clusters (COLLECTIONS, _allBooks, AnnotationStore, etc.)
-   resolve at call time from window — populated by the Object.assign'd
-   exports of bundles A/B/C, which load earlier in the document.
-
-   NO TRUE EVAL-TIME INTRA-D DEPENDENCIES exist. Every cross-D reference
-   in this cluster happens inside function bodies (React component
-   renderers, event handlers, utility helpers) — never at module top
-   level. So this entry file uses explicit named imports (plus one
-   side-effect import, search-data.js, for its window.VotSearchData) — no
-   workaround imports were needed for cycles or eager-init ordering.
-
-   Module-private state that USED to live in inline scripts in index.html
-   (THUMB_DB, _thumbDbPromise, _translationPromises, _translationLoaded,
-   _bibleStudiesPromise, GARDEN_TIERS, GARDEN_DEFAULT_TIER, GARDEN_TOTAL,
-   gardenImageCache, EXPAND_THRESHOLD, MIN_HIDDEN_WORDS, GARDEN_PRELOAD_AHEAD,
-   GARDEN_CRAWL_DELAY) was moved into its owning module as part of this
-   conversion — esbuild ES modules are strict-mode, so assignments like
-   `_thumbDbPromise = new Promise(…)` need an explicit module-scope
-   binding, not a free-variable. The old index.html declarations are gone
-   (none of those names appears in index.html as of 2026-11-26).
+   Nothing in here may read a bare name while it loads, only when it is called.
    ═══════════════════════════════════════════════════════════════════════ */
 
 // ── Utilities ───────────────────────────────────────────────────────────
-import { bibleHlKey, letterHlKey, wtlbHlKey, studyHlKey } from '../utils/hl-keys.js';
-import { relativeDate, timeAgo } from '../utils/dates.js';
-// Shared with the Personal Study screens, which resolve them as free globals at
-// call time (a habit from when they were lazy bundle-g, until lz1):
-// reduced-motion's scroll law (every
-// reading-path screen imports it here) and the reading-minute chip
-// (HistoryEntryCard / VolumeLetterIndex / ChapterIndex render it here).
-import { scrollBehavior } from '../utils/reduced-motion.js';
+import { relativeDate } from '../utils/dates.js';
 import { onIdle } from '../utils/on-idle.js';
 import { normalizeExcerptDisplay } from '../utils/excerpt-display.js';
 import {
-  GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled, getGardenTier, gardenUrl,
+  GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled, gardenUrl,
   gardenCacheKey, gardenPreload, gardenIsCached, gardenTierLimits, gardenClearCache,
 } from '../utils/garden.js';
-import { describeTab, tabContentKey, tabHasProgressBar, tabLabel, scrollKeyForTab } from '../utils/tabs.js';
+import { describeTab, tabContentKey, tabLabel } from '../utils/tabs.js';
 import { lastPlace, withPlacesOf } from '../utils/tab-places.js';
 import { createPressDrag } from '../utils/press-drag.js';
 import {
-  buildNavIndex, searchNavIndex, navItemPreview, navItemToEndpoint, buildSourceEndpoint,
+  searchNavIndex, navItemToEndpoint, buildSourceEndpoint,
   contentDocToNavItem, buildNavTree,
 } from '../utils/nav-index.js';
-import { _bookTitle, _verseRangeLabel, noteSourceLabel, noteSourceNav, noteSourceSegments } from '../utils/note-source.js';
+import { _bookTitle, noteSourceLabel, noteSourceNav, noteSourceSegments } from '../utils/note-source.js';
 import {
   READ_VERSION_ID, buildProgressGroups, countReadFor, tallyGroup, groupWordStats, bookItemsFor, mostAnnotatedSources,
 } from '../utils/progress-stats.js';
 import { bookCategory } from '../utils/book-category.js';
-import { firstVerseOfRef, parseRefRanges, parseRefRange, splitIntoVerses } from '../utils/scripture-parse.js';
-import { normalizeForHighlight, splitWithHighlight, highlightExcerptInDom } from '../utils/highlight.jsx';
-import { renderTextWithScripRefs } from '../utils/render-text.jsx';
-import { segmentRenderText, segmentsDomText } from '../utils/segment-dom-text.js';
+// These three for tools/e2e-readalong.mjs, which holds the page's words to them.
+import { segmentsDomText } from '../utils/segment-dom-text.js';
 import { formatBDomText, formatBOffsetMap } from '../utils/format-b-dom-text.js';
 import { srchGroupKey, srchSortCanonical, SRCH_CANONICAL_BOOK_INDEX } from '../utils/search.js';
 import { applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock, withImportLock } from '../utils/backup.js';
@@ -102,7 +54,7 @@ import { SongVotes } from '../utils/song-votes.js';
 // and the lazy Songs screens read them as globals. The route helpers keep the Songs stack in the tab's audioColKey.
 import {
   songClock, songCountLabel, currentSongId, playerIsActive, songLetterOf, familyIsPlaying, SongCover, SongEq,
-  SongPlayButton, SongListRow, useSongLyrics, findSongFamilies, songLyricsFoot,
+  SongPlayButton, SongListRow, findSongFamilies,
 } from './components/SongParts.jsx';
 // Keep on this phone (K1): ONE keep store beside the player that plays kept songs from it; the lazy Songs screens and
 // Settings read it and its controls as globals.
@@ -121,24 +73,17 @@ import {
   audioLibraryStore, hasTextDestination, renditionRemainingLabel, trackMeta, trackName, trackSearchText,
   useAudioPositions,
 } from './components/AudioShelf.jsx';
-// Read-along timing loaders (c41). Published under the window names the old
-// index.html block used, so smoke/e2e keep a handle and any classic-script
-// caller still works; the component imports the module directly.
-import {
-  loadAudioSync as __loadAudioSync, audioSyncStore as __audioSyncStore,
-  loadBibleSync as __loadBibleSync, bibleSyncStore as __bibleSyncStore,
-} from '../utils/sync-loaders.js';
+
+// The read-along timings' loaders, for tools/smoke.js and by hand in the page's console.
+import { loadAudioSync as __loadAudioSync, loadBibleSync as __loadBibleSync } from '../utils/sync-loaders.js';
 
 // ── Late stores + data ──────────────────────────────────────────────────
-import { openThumbDB, idbPut, idbDelete, idbReadAll } from '../stores/thumb-store.js';
 import { loadTranslation, loadBibleStudies, translateVerse, releaseTranslationsExcept } from '../data/translations.js';
 
 // ── Components ──────────────────────────────────────────────────────────
 import { Segments } from './components/Segments.jsx';
 import { ProphecyCard } from './components/ProphecyCard.jsx';
 import { ProphecyGroup } from './components/ProphecyGroup.jsx';
-import { VerseWithNumbers } from './components/VerseWithNumbers.jsx';
-import { NoteCard } from './components/NoteCard.jsx';
 import { SheetHandle } from './components/SheetHandle.jsx';
 import { ThemeBtn } from './components/ThemeBtn.jsx';
 import { ScreenLayout } from './components/ScreenLayout.jsx';
@@ -154,7 +99,6 @@ import { TabsNavBtn } from './components/TabsNavBtn.jsx';
 import { ReadingChromeProvider, clampEndDwell } from './components/ReadingChromeProvider.jsx';
 import { clampLpm } from '../hooks/use-autoscroll.js';
 import { LibraryNav } from './components/LibraryNav.jsx';
-import { FootnoteListSection } from './components/FootnoteListSection.jsx';
 import { ConfirmStrip } from './components/ConfirmStrip.jsx';
 import { SrchCard } from './components/SrchCard.jsx';
 import { SrchSnippet } from './components/SrchSnippet.jsx';
@@ -275,31 +219,21 @@ VotSearchMini.setReaderWordsSource('search-words.json');
 VotSearchMini.setWorthSource('search-worth.json');
 
 // ── Expose what is read by bare name on window ────────────────────────────────
-// Bridges the ES-module Cluster D to its classic-script consumers (the
-// inline App() block in index.html + the lexical-mirror script before
-// ReactDOM.render). When all clusters AND App() become modules in a
-// later phase, this Object.assign goes away.
 Object.assign(window, {
   // Utilities
-  bibleHlKey, letterHlKey, wtlbHlKey, studyHlKey,
-  relativeDate, timeAgo,
-  scrollBehavior, onIdle, normalizeExcerptDisplay,
+  relativeDate, onIdle, normalizeExcerptDisplay,
   GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled,
-  getGardenTier, gardenUrl, gardenCacheKey, gardenPreload, gardenIsCached, gardenTierLimits, gardenClearCache,
-  describeTab, tabContentKey, tabHasProgressBar, tabLabel, scrollKeyForTab, lastPlace, withPlacesOf,
+  gardenUrl, gardenCacheKey, gardenPreload, gardenIsCached, gardenTierLimits, gardenClearCache,
+  describeTab, tabContentKey, tabLabel, lastPlace, withPlacesOf,
   createPressDrag,
-  buildNavIndex, searchNavIndex, navItemPreview, navItemToEndpoint, buildSourceEndpoint,
+  searchNavIndex, navItemToEndpoint, buildSourceEndpoint,
   contentDocToNavItem, buildNavTree,
-  _bookTitle, _verseRangeLabel, noteSourceLabel, noteSourceNav, noteSourceSegments,
+  _bookTitle, noteSourceLabel, noteSourceNav, noteSourceSegments,
   READ_VERSION_ID, buildProgressGroups,
   countReadFor, tallyGroup, groupWordStats, bookItemsFor,
   mostAnnotatedSources,
   bookCategory,
-  firstVerseOfRef, parseRefRanges,
-  parseRefRange, splitIntoVerses,
-  normalizeForHighlight, splitWithHighlight, highlightExcerptInDom,
-  renderTextWithScripRefs,
-  segmentRenderText, segmentsDomText,
+  segmentsDomText,
   formatBDomText, formatBOffsetMap,
   srchGroupKey, srchSortCanonical,
   SRCH_CANONICAL_BOOK_INDEX,
@@ -311,7 +245,7 @@ Object.assign(window, {
   AudioPlayer, OfflineAudio, AudioLengths, SongCatalog, SongVotes,
   songClock, songCountLabel, currentSongId, playerIsActive, songLetterOf, familyIsPlaying,
   SongCover, SongEq, SongPlayButton, SongListRow,
-  useSongLyrics, findSongFamilies, songLyricsFoot,
+  findSongFamilies,
   SongKeep, formatSongBytes, NetStatus, SongKeepAction, useSongKeep, KeptIcon,
   // …and the shelf parts + audio tables the Listening Library reads as free globals.
   BIBLE_AUDIO_EDITIONS, bibleAudioOffered,
@@ -321,13 +255,12 @@ Object.assign(window, {
   audioLibraryStore, hasTextDestination,
   renditionRemainingLabel, trackMeta, trackName,
   trackSearchText, useAudioPositions,
-  __loadAudioSync, __audioSyncStore, __loadBibleSync, __bibleSyncStore,
+  __loadAudioSync, __loadBibleSync,
   // Late stores + data
-  openThumbDB, idbPut, idbDelete, idbReadAll,
   loadTranslation, loadBibleStudies, translateVerse, releaseTranslationsExcept,
   // Components
   Segments, ProphecyCard, ProphecyGroup,
-  VerseWithNumbers, NoteCard, SheetHandle,
+  SheetHandle,
   ThemeBtn, ScreenLayout,
   ModeToggle,
   InlineNotes, InlineEcho, StudyPanels,
@@ -335,7 +268,7 @@ Object.assign(window, {
   HomeBtn, TabsNavBtn, LibraryNav,
   ReadingChromeProvider, clampEndDwell,
   clampLpm,
-  FootnoteListSection, ConfirmStrip,
+  ConfirmStrip,
   SrchCard, SrchSnippet, SrchGroup,
   SettingsRow, SelectField, FontPickerRow, VolumeLetterIndex, HistoryEntryCard,
   NoteRow, LinkCard, LinkIcon, BookmarkIcon,

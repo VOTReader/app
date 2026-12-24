@@ -15,14 +15,13 @@ function stubGlobals() {
   window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: [{ n: 1, text: 'In the beginning God created the heavens and the earth.' }, { n: 2, text: 'And the earth was without form.' }] }] } });
   window._matthew = () => null;
   window.snapRangeToWords = (t, s, e) => ({ start: s, end: e });
-  window.bibleHlKey = (b, c, v) => 'bible:' + b + ':' + c + ':' + v;
   window.buildSourceEndpoint = () => ({ key: 's', label: 'src' });
   window.persistLink = vi.fn(() => ({ id: 'lnk1' }));
 }
 
 afterEach(() => {
   cleanup();
-  ['_allBooks', '_matthew', 'snapRangeToWords', 'bibleHlKey', 'buildSourceEndpoint', 'persistLink'].forEach(k => delete window[k]);
+  ['_allBooks', '_matthew', 'snapRangeToWords', 'buildSourceEndpoint', 'persistLink'].forEach(k => delete window[k]);
 });
 
 const refineRequest = {

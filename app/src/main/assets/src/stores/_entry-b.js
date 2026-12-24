@@ -1,43 +1,23 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   Cluster B entry — stores + components + hooks + journal + scripture
+   bundle-b: the stores, the hooks, what a cold start needs before any screen
    ═══════════════════════════════════════════════════════════════════════
-   This file is the esbuild entry point for dist/bundle-b.js. It puts on
-   `window` the symbols something still reads by bare name (only those: a
-   module that wants one imports it), so the rest of the app (still classic-script in clusters A
-   and D and the inline App() block) can call them by bare name.
+   The esbuild entry of dist/bundle-b.js. It runs first; bundle-c and bundle-d
+   load after it. A module that wants something from here imports it (what
+   bundle-d uses of it stands here alone: tools/esbuild-lent.mjs). On window go
+   only the names something still reads bare: a file of the other bundle, a
+   screen whose tests put their own there (tools/bridge-skip.json says which and
+   why), index.html, the Android shell (BRIDGES.md), a tool in the page.
 
-   The 29 Cluster B source files have been converted to ES modules with
-   explicit intra-cluster imports for true eval-time dependencies (every
-   store that calls CachedStore() at top level; notebook-store's
-   unguarded NoteStore.pruneNotebook reference; use-history's call to
-   useRefMirror inside its hook body). All other intra-cluster references
-   stay as bare names guarded by `typeof X !== 'undefined'` — esbuild
-   resolves them as globals, and they're populated by the
-   Object.assign(window, ...) below before any function in this bundle
-   is invoked.
-
-   journal-helpers.js ↔ journal-store.js have a TRUE circular dependency
-   in the classic-script world (journal-store calls JournalHelpers.* at
-   call time; journal-helpers calls JournalStore.get at call time). The
-   typeof guards on both sides keep the cycle harmless: neither module
-   touches the other at eval time, and `var` (not `const`) declarations
-   means no TDZ. We deliberately do NOT add explicit imports between
-   those two modules — the bare-name + window-bridge pattern is simpler
-   and preserves the existing semantics exactly.
-
-   journal-styles.js is a pure side-effect IIFE (injects <style> tag).
-   Imported here for its side effect only — no named exports.
-
-   When clusters A and D + the inline App() block also become ES modules
-   (later G.2 steps), the Object.assign(window) goes away and consumers
-   import the symbols directly. This is the bridge in the meantime.
+   journal-helpers.js and journal-store.js need each other. Neither touches the
+   other while it loads, so the bare names, filled in below, serve both; there
+   is no import between them on purpose.
    ═══════════════════════════════════════════════════════════════════════ */
 
 // Side-effect-only — injects journal CSS into <head> at load time.
 import '../styles/journal-styles.js';
 
 // ── Stores ──────────────────────────────────────────────────────────────
-import { CachedStore, hasAnyPendingStores, setStoreWriteFence, isStoreWriteFenced } from './cached-store.js';
+import { hasAnyPendingStores, setStoreWriteFence, isStoreWriteFenced } from './cached-store.js';
 import { showToast, hideToast } from '../utils/toast.js';
 // Build identity (2026-08-11) — Settings' "App version" row asks the service
 // worker which build is actually serving the page, and the server what the
@@ -74,7 +54,7 @@ import { JournalIndexStore } from './journal-index-store.js';
 import { JournalStore, JournalNotebookStore } from './journal-store.js';
 
 // ── Components ──────────────────────────────────────────────────────────
-import { ExpandableText, JrnExpandable } from '../components/ExpandableText.jsx';
+import { JrnExpandable } from '../components/ExpandableText.jsx';
 // The list behind Highlights, Notes, Bookmarks, Links and the Journal, and what a search over them finds: the screens are
 // in bundle-d and read both as globals (bundle-d's ceiling is frozen, and neither file imports anything d has).
 import { LongList } from '../ui/components/LongList.jsx';
@@ -97,7 +77,7 @@ import { PlatformBridge } from '../utils/platform-bridge.js';
 
 // ── Hooks ───────────────────────────────────────────────────────────────
 import { useMarkAsRead, useReadProgress } from '../hooks/useMarkAsRead.js';
-import { _validateTabState, useSavedState } from '../hooks/use-saved-state.js';
+import { useSavedState } from '../hooks/use-saved-state.js';
 import { useRefMirror } from '../hooks/use-ref-mirror.js';
 import { useHistory } from '../hooks/use-history.js';
 import { useScrollMemory } from '../hooks/use-scroll-memory.js';
@@ -154,7 +134,7 @@ import { JournalHelpers } from '../data/journal-helpers.js';
 import {
   COLLECTIONS, COL_BY_KEY, COL_BY_CARD, COL_BY_LETTER_SC, COL_BY_INDEX_SC, COL_BY_READ_KEY, _NAV_ICONS,
   READING_CHAIN, colLetters, colPreface, colLetterArr, LETTER_SCREEN_SET, _allBooks, _matthew, _studies, parseRefStr,
-  splitCompoundRef, findBook, parseScriptureRef, resolveVerseText, findEntryContext, lookupVersesFromBooks,
+  splitCompoundRef, findBook, resolveVerseText, findEntryContext, lookupVersesFromBooks,
 } from '../data/scripture-resolution.js';
 import { resolveVotLetter, isHiddenManna } from '../data/letter-linking.js';
 import { votNoteVolLabel } from '../data/vot-note-label.js';
@@ -172,10 +152,6 @@ import { votNoteVolLabel } from '../data/vot-note-label.js';
 
 // ── Renderer ────────────────────────────────────────────────────────────
 
-// Expose on window what classic-script consumers read by bare name
-// (Cluster A, Cluster D, the inline App() block).
-// Mirrors the implicit `function NAME(){}` → window.NAME classic-script
-// binding the modules had before this conversion.
 // No usage statistics (Corbin 2026-09-25: us1 is removed; the app sends nothing about its
 // use). A device that ran us1 may still hold its queue and flags: clear them, quietly.
 try { ['vot.usage.v1', 'vot.usage.enabled', 'vot.usage.noticed'].forEach((k) => localStorage.removeItem(k)); } catch (_e) { /* no storage: nothing to clear */ }
@@ -184,7 +160,7 @@ Object.assign(window, {
   // Platform bridge (W1.1)
   PlatformBridge,
   // Stores
-  CachedStore, hasAnyPendingStores,
+  hasAnyPendingStores,
   // v04-02: Clear All (bundle-d) fences every store write until it reloads.
   setStoreWriteFence,
   // mw13: the journal editor marks a draft durable only while writes are not fenced.
@@ -222,13 +198,13 @@ Object.assign(window, {
   JournalIndexStore,
   JournalStore, JournalNotebookStore,
   // Components
-  ExpandableText, JrnExpandable,
+  JrnExpandable,
   LongList, findInList, foundSpans, nearFound, typedWords, WrittenRefs, EntryDate,
   ErrorBoundary,
   HydrationGate,
   // Hooks
   useMarkAsRead, useReadProgress,
-  _validateTabState, useSavedState,
+  useSavedState,
   useRefMirror,
   useHistory,
   useScrollMemory,
@@ -286,7 +262,7 @@ Object.assign(window, {
   READING_CHAIN,
   colLetters, colPreface, colLetterArr,
   LETTER_SCREEN_SET, _allBooks, _matthew, _studies,
-  parseRefStr, splitCompoundRef, findBook, parseScriptureRef, resolveVerseText,
+  parseRefStr, splitCompoundRef, findBook, resolveVerseText,
   findEntryContext, lookupVersesFromBooks,
   resolveVotLetter, isHiddenManna,
   votNoteVolLabel,

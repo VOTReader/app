@@ -94,6 +94,5 @@ export function ExpandableText(props) {
    working without edits. */
 export var JrnExpandable = ExpandableText;
 if (typeof window !== 'undefined') {
-  window.ExpandableText = ExpandableText;
   window.JrnExpandable = ExpandableText;
 }

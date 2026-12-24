@@ -19,8 +19,8 @@ const SRC = 'app/src/main/assets/src/';
 // entry (relative to src/) → the least module count a live scan reads
 const ENTRIES = {
   'stores/_entry-b.js': 80,
-  // lz1 (2026-10-13): bundles e-h folded into d, so d's scan reads their screens too.
-  'ui/_entry-d.js': 130,
+  // lz1 (2026-10-13): bundles e-h folded into d, so d's scan reads their screens too. (129 since the names nobody read left.)
+  'ui/_entry-d.js': 120,
 };
 const SKIP = JSON.parse(readFileSync(join(ROOT, 'tools/bridge-skip.json'), 'utf8'));
 

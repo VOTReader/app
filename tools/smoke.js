@@ -61,40 +61,33 @@
   var EXPECTED_GLOBALS = {
     vendor: ['React', 'ReactDOM'],
     stores: [
-      'CachedStore', 'AnnotationStore', 'NoteStore', 'LinkStore',
+      'AnnotationStore', 'NoteStore', 'LinkStore',
       'BookmarkStore', 'NotebookStore', 'RecentNavStore',
       'JournalStore', 'JournalStatsStore', 'JournalIndexStore',
-      'JournalMediaStore', 'openThumbDB', 'idbPut', 'idbDelete', 'idbReadAll'
+      'JournalMediaStore'
     ],
     dataRegistry: ['COLLECTIONS', 'COL_BY_KEY', 'colLetterArr', 'colPreface'],
     scripture: [
       'parseRefStr', 'findBook', '_allBooks', '_matthew', '_studies',
-      'parseScriptureRef', 'lookupVersesFromBooks', 'findEntryContext',
-      // P5e helpers — load-order regressions show up here
-      'firstVerseOfRef', 'parseRefRanges', 'parseRefRange', 'splitIntoVerses',
-      'normalizeForHighlight', 'splitWithHighlight', 'highlightExcerptInDom',
-      'renderTextWithScripRefs', 'srchGroupKey', 'bookCategory',
+      'lookupVersesFromBooks', 'findEntryContext', 'srchGroupKey', 'bookCategory',
       'loadTranslation', 'loadBibleStudies', 'translateVerse',
       'resolveVotLetter', 'isHiddenManna'
     ],
     renderers: [
       'applyDOMHighlights', 'applyNoteIcons', 'applyActiveNoteState',
       'applyDOMLinks', 'applyDOMBookmarks', 'snapRangeToWords',
-      'findNoteIconInsertionPoint',
       'StaticSubtree'
     ],
     helpers: [
       // P5e bundles (utils/) — catches src/utils/* load-order regressions
-      'bibleHlKey', 'letterHlKey', 'wtlbHlKey', 'studyHlKey',
-      'relativeDate', 'timeAgo',
-      'getGardenTier', 'gardenUrl', 'gardenCacheKey', 'gardenPreload', 'gardenIsCached',
-      'describeTab', 'tabContentKey', 'tabHasProgressBar', 'scrollKeyForTab',
-      'buildNavIndex', 'searchNavIndex', 'navItemPreview',
+      'relativeDate',
+      'gardenUrl', 'gardenCacheKey', 'gardenPreload', 'gardenIsCached',
+      'describeTab', 'tabContentKey',
+      'searchNavIndex',
       'navItemToEndpoint', 'buildSourceEndpoint',
-      '_bookTitle', '_verseRangeLabel', 'noteSourceLabel', 'noteSourceNav',
+      '_bookTitle', 'noteSourceLabel', 'noteSourceNav',
       'useMarkAsRead',
-      // P6a: useSavedState hook + its colocated _validateTabState helper
-      'useSavedState', '_validateTabState',
+      'useSavedState',
       // P6b: useRefMirror — 15 sites in App() now route through it
       'useRefMirror',
       // P6c: useHistory — App-global reading-history state + mutators
@@ -110,7 +103,7 @@
     ],
     components: [
       'App', 'ErrorBoundary', 'ScreenLayout', 'NavButtons', 'LibraryNav',
-      'Segments', 'NoteCard', 'FootnoteListSection',
+      'Segments',
       'HighlightableText', 'LetterView', 'WtlbEntryView', 'BibleChapterView',
       'ChapterView', 'HomeScreen', 'LibraryScreen', 'NotesIndexScreen',
       'BookmarksScreen', 'HighlightsScreen', 'LinksScreen',
