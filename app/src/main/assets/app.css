@@ -2839,7 +2839,7 @@
        card or a footnote it hid, and a long-press selected hidden text.
        Hidden, it lets every touch through. It is chrome, not text, so it is in
        the no-selection list below (MiniTitleBand.jsx). */
-    .mini-title-anchor { position: sticky; top: var(--sel-under, 0px); z-index: 5; height: 0; }
+    .mini-title-anchor { position: sticky; top: 0; z-index: 5; height: 0; }   /* the room a held handle adds over the column (selection-drag.js) is padding, which sticky leaves out by itself */
     .mini-title {
       position: absolute; left: 0; right: 0; top: 100%;
       box-sizing: border-box; max-height: 70px; overflow: hidden;
