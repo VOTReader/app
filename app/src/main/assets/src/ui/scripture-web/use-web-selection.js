@@ -445,6 +445,7 @@ export function useWebSelection({
       : found.shelf ? { shelf: found.shelf }
       : found.kind === 'path' || found.kind === 'letter' ? { scene: 'path' }
       : { range: rangeOf(found) });
+    dropHover();   // and the chip a mouse's last move had still to put up
     setTip(null);
     setListOpen(false);
     setRow(-1);
@@ -453,7 +454,7 @@ export function useWebSelection({
     setAnnounce(summaryOf(found));
     if (o.frame !== false) frameFound(found);
     schedule();
-  }, [camRef, focusRef, schedule, setAnnounce, graph, density, frameFound, journey, mode]);
+  }, [camRef, focusRef, schedule, setAnnounce, graph, density, frameFound, journey, mode, dropHover]);
 
   /** A row's thread has to be on the web to be read there: with neither of its verses in the view (the
    * reader has panned away) the web comes back to both. One of them in it is enough: the other's name
