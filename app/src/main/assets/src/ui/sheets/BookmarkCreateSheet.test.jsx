@@ -191,11 +191,11 @@ describe('BookmarkCreateSheet: a name typed is kept', () => {
   });
 
   it('nothing is written for Cancel, Delete, Save, no change or an empty name', () => {
-    for (const how of ['Cancel', 'Delete', 'Save changes', '', 'empty']) {
+    for (const how of ['Cancel', 'Delete bookmark', 'Save changes', '', 'empty']) {
       const { update, page, type } = open();
       if (how) type(how === 'empty' ? '  ' : 'Of the wind');
       if (how && how !== 'empty') fireEvent.click(screen.getByRole('button', { name: how }));
-      if (how === 'Delete') fireEvent.click(screen.getByText('Yes, delete'));
+      if (how === 'Delete bookmark') fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
       page.unmount();
       expect(update, how).not.toHaveBeenCalled();
     }
