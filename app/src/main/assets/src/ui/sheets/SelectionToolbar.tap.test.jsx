@@ -153,6 +153,15 @@ describe('a finger held between two lines, where Chrome chooses no word', () => 
     expect(words()).toBe(V[1]);
   });
 
+  it('at that middle in the blank beside a short last line, too', () => {
+    render(<Reader />);
+    twoLines();
+    const box = (/** @type {number} */ top, /** @type {number} */ bottom, right = 100) => /** @type {any} */ ({ left: 0, right, top, bottom, width: right, height: bottom - top });
+    Range.prototype.getClientRects = function () { return /** @type {any} */ ([box(15, 35), box(45, 65, 30)]); };   // the finger is at 50, 50
+    hold(verse(2));
+    expect(words()).toBe(V[1]);
+  });
+
   it('on its number, the verse', () => {
     render(<Reader />);
     twoLines(3);

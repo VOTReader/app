@@ -72,8 +72,9 @@ function onVerse(words, x, y, beside = false) {
 }
 
 /** The verse a tap at (x, y) is on, or null: the page's edge, the gap between two verses, a heading, a control.
- *  @param {EventTarget | null} target @param {number} x @param {number} y @returns {HTMLElement | null} */
-export function verseAt(target, x, y) {
+ *  @param {EventTarget | null} target @param {number} x @param {number} y @param {boolean} [beside] see onVerse
+ *  @returns {HTMLElement | null} */
+export function verseAt(target, x, y, beside = false) {
   const el = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
   if (!el || el.closest(OWN_TAP)) return null;
   let on = verseBlock(el);
@@ -82,14 +83,15 @@ export function verseAt(target, x, y) {
     const caret = caretAt(document, x, y);
     on = caret && caret.node.nodeType === 3 ? verseBlock(caret.node.parentElement) : null;
   }
-  return on && onVerse(on, x, y) ? on : null;
+  return on && onVerse(on, x, y, beside) ? on : null;
 }
 
 /** The verse a press on its very middle means whole: that is TalkBack's (a double tap and hold; Chrome 133: to the pixel), and
- *  Chrome finds no word there for one verse in four. A finger anywhere else means a word.
+ *  Chrome finds no word there for one verse in four. Under a short last line the middle is in the blank beside it. A finger
+ *  anywhere else means a word.
  *  @param {EventTarget | null} target @param {number} x @param {number} y */
 function verseHeld(target, x, y) {
-  const verse = verseAt(target, x, y);
+  const verse = verseAt(target, x, y, true);
   return verse && [verse, verse.closest(VERSE)].some((el) => {
     const r = el && el.getBoundingClientRect();
     return !!r && Math.abs(x - (r.left + r.right) / 2) <= MIDDLE && Math.abs(y - (r.top + r.bottom) / 2) <= MIDDLE;
@@ -136,7 +138,7 @@ export function wordHeld(target, x, y) {
 /** A hold Chrome chose nothing for: the word there, or the verse (above, or on its number), by the page's own hand.
  *  @param {EventTarget | null} target @param {number} x @param {number} y @returns {boolean} whether words are chosen */
 export function holdBetweenLines(target, x, y) {
-  const held = wordHeld(target, x, y), verse = held ? null : verseAt(target, x, y), sel = window.getSelection();
+  const held = wordHeld(target, x, y), verse = held ? null : verseHeld(target, x, y) || verseAt(target, x, y), sel = window.getSelection();
   if (verse) { choosePassages([verse]); return true; }
   if (!held || !sel) return false;
   sel.removeAllRanges();
