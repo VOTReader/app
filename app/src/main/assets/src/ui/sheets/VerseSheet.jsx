@@ -6,7 +6,7 @@
    he is reading; the letters that quote it, each opening where it does; the
    verse in every other translation on this device; and its Hebrew or Greek,
    word by word. One sheet with four lists, since whoever looks at one often
-   wants the next. A verse or letter
+   wants the next. From a chapter's end and from a footnote it is the letters alone. A verse or letter
    opened from here has "Back to John 3:16" over it, and Back opens this
    sheet again on the same list, as far down as it was.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -21,6 +21,7 @@ import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { countOf } from '../../utils/download-tree.js';
 import { tongueOf } from '../../utils/book-category.js';
+import { pageOnScreen } from '../../utils/passage-copy.js';
 
 /** A related passage longer than this is written out this far, then "…". */
 const VERSES_SHOWN = 4;
@@ -60,9 +61,9 @@ function Related({ parts, label, edition, onOpen, onWeb }) {
   );
 }
 
-/** @param {{ parts: VersePart[], label: string, onOpen: (endpoint: any) => void }} props */
-function Letters({ parts, label, onOpen }) {
-  const { letters } = useLettersCiting(parts);
+/** @param {{ parts: VersePart[], label: string, but?: string, onOpen: (endpoint: any) => void }} props */
+function Letters({ parts, label, but, onOpen }) {
+  const { letters } = useLettersCiting(parts, but);
   if (!letters) return <p className="sc-compare-note">Loading…</p>;
   if (!letters.length) return <p className="sc-compare-note">{'No letter quotes ' + label + '.'}</p>;
   return letters.map((l) => (
@@ -72,19 +73,21 @@ function Letters({ parts, label, onOpen }) {
 }
 
 /**
- * @param {{ tab: string, label: string, parts: VersePart[], edition: string, offset?: number, web?: any, top?: number, onTab: (tab: string) => void, onClose: () => void,
- *   onNavigate: (endpoint: any, meta: any) => void, onWeb: (() => void) | null }} props  top: how far down its list stood when he left it
+ * @param {{ tab: string, label: string, parts: VersePart[], edition: string, offset?: number, web?: any, top?: number, but?: string, onTab: (tab: string) => void, onClose: () => void,
+ *   onNavigate: (endpoint: any, meta: any) => void, onWeb: (() => void) | null }} props  top: how far down its list stood when he left it;
+ *   but: given, it is the letters alone, without the one of this key, which he is reading ('' at a chapter's end)
  */
-export function VerseSheet({ tab, label, parts, edition, offset, web, top = 0, onTab, onClose, onNavigate, onWeb }) {
+export function VerseSheet({ tab, label, parts, edition, offset, web, top = 0, but, onTab, onClose, onNavigate, onWeb }) {
   const trapRef = useFocusTrap(true);
   useModalRegistry({ id: 'verse-sheet', dismiss: onClose });
   const listRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const downTo = React.useRef(top);
   React.useEffect(() => { if (listRef.current) listRef.current.scrollTop = downTo.current; downTo.current = 0; }, [tab]);
   const open = (/** @type {any} */ endpoint) => {
-    const sourceSheet = { tab, label, parts, edition, offset, web, top: listRef.current ? listRef.current.scrollTop : 0 };
+    const sourceSheet = { tab, label, parts, edition, offset, web, but, top: listRef.current ? listRef.current.scrollTop : 0 };
     onClose();
-    onNavigate(endpoint, { sourceLetterTitle: label, sourceSheet });
+    const page = but ? pageOnScreen() : null;   // from a footnote he goes back to the letter it stands in
+    onNavigate(endpoint, { sourceLetterTitle: (page && page.source && page.source.title) || label, sourceSheet });
   };
   // A long passage is compared, and read in Hebrew or Greek, by its first verses, and says which.
   const first = React.useMemo(() => parts.map((p) => ({ ...p, verseEnd: Math.min(p.verseEnd, p.verse + MAX_VERSES - 1) })), [parts]);
@@ -94,13 +97,13 @@ export function VerseSheet({ tab, label, parts, edition, offset, web, top = 0, o
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
       <div className="select-sheet verse-sheet" ref={trapRef} data-focus-self="" role="dialog" aria-modal="true" aria-labelledby="verse-sheet-title">
         <SheetHandle onClose={onClose} />
-        <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{tab === 'compare' || tab === 'words' ? compared : label}</h2></div>
-        <Segmented label="Show" value={tab} onChange={onTab}
-          options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueOf(parts[0].bookId) }]} />
+        <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{but !== undefined ? (but ? 'Other letters' : 'Letters') + ' that quote ' + label : tab === 'compare' || tab === 'words' ? compared : label}</h2></div>
+        {but !== undefined ? null : <Segmented label="Show" value={tab} onChange={onTab}
+          options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueOf(parts[0].bookId) }]} />}
         {tab === 'words' ? <OriginalWords parts={first} offset={offset} Empty={EmptyState} /> : (
           <div className="verse-sheet-list" ref={listRef}>
             {tab === 'related' ? <Related parts={parts} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
-            {tab === 'letters' ? <Letters parts={parts} label={label} onOpen={open} /> : null}
+            {tab === 'letters' ? <Letters parts={parts} label={label} but={but} onOpen={open} /> : null}
             {tab === 'compare' ? <EditionCompare cite={compared} nkjv /> : null}
           </div>
         )}

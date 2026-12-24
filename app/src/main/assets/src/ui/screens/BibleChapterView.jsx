@@ -10,6 +10,7 @@ import { FindInUnit } from '../components/FindInUnit.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { scrollLandingIntoView, markPlace } from '../../utils/landing-mark.js';
 import { EndNav, usePageEnds } from '../components/EndNav.jsx';
+import { ChapterLetters } from '../components/ChapterLetters.jsx';
 import { tapToggle } from '../../utils/tap-guard.js';
 import { bibleHlKey } from '../../utils/hl-keys.js';
 import { translateVerse, loadTranslation, translationLabel, translationLang, holdTranslation, isTranslationLoaded, isLentVerse } from '../../data/translations.js';
@@ -404,7 +405,7 @@ export function BibleChapterView(props) {
           <div className="reading-end" />
           <div className="reading-end-gap" aria-hidden="true" />
           <JournalHere {...journal} alone />
-          <EndNav />
+          <EndNav><ChapterLetters key={book.id + chapter.num} bookId={book.id} chapter={chapter.num} label={chapterName(book.title, chapter.num)} /></EndNav>
         </div>
       </div>
       {/* Find in this chapter (idea 160): the ⋯ menu's field and the find pill, over the chapter's verses only.

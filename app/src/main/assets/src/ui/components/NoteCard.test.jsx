@@ -4,7 +4,11 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, cleanup, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { NoteCard } from './NoteCard.jsx';
+import { setReadingHost } from '../../utils/reading-list.js';
 import { modalRegistry, useModalRegistry } from '../../hooks/use-modal-registry.js';
 import { splitCompoundRef } from '../../data/scripture-resolution.js';
 
@@ -12,6 +16,8 @@ const VERSES = {
   'John 14:15-17': '15. If you love Me, 16. keep 17. it.',
   'Joel 2:28, Acts 2:17': 'Joel 2:28 — And it shall come. | Acts 2:17 — In the last days.',
   'Acts 17:30': 'Truly, these times of ignorance God overlooked.',
+  'Matthew 24:30': 'Then the sign of the Son of Man will appear in heaven.',
+  'Genesis 5:12': 'Cainan lived seventy years.',
 };
 const NOTES = {
   1: { type: 'scripture', ref: 'John 14:15-17' },
@@ -20,7 +26,10 @@ const NOTES = {
   4: { type: 'link', text: 'See: "A Bruised Reed"', link: { collection: 'Volume Five', letterTitle: 'A Bruised Reed' } },
   5: { type: 'link', text: 'A page of the web.', url: 'https://example.org/x' },
   6: { type: 'scripture', ref: 'Jude 1:3' },
+  7: { type: 'scripture', ref: 'Matthew 24:30' },
+  8: { type: 'scripture', ref: 'Genesis 5:12' },
 };
+const CITES = new Function(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../data/verse-cites.js'), 'utf8') + ';return VERSE_CITES;')();
 const STUBS = { ReactDOM, useModalRegistry, splitCompoundRef, COLLECTIONS: [{ key: 'five', kind: 'letter', label: 'Volume Five', registryLabel: 'Volume Five' }], findBook: (b) => String(b).toLowerCase() };
 let before, prevData;
 beforeAll(async () => { prevData = window.VotSearchData; await import('../../../search-data.js'); });   // a classic script: the reference parser's book names
@@ -47,7 +56,7 @@ function Page({ onInAppLink = () => {}, onGoToRef = () => {}, start = null, onLi
   return (
     <div className="screen-scroll">
       <p onClick={onWords}>Words
-        {[1, 2, 3, 4, 5, 6].map((n) => <span key={n} className="fn-ref" data-fn-num={n} role="button" tabIndex={0} onClick={() => setItem({ num: String(n) })}>{n}</span>)}
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <span key={n} className="fn-ref" data-fn-num={n} role="button" tabIndex={0} onClick={() => setItem({ num: String(n) })}>{n}</span>)}
         <a href="#x" className="a-link" onClick={(e) => { e.preventDefault(); onLink(); }}>a link</a>
         <span className="inline-scrip-ref" onClick={() => setItem({ ref: 'Acts 17:30' })}>Acts 17:30</span>
       </p>
@@ -85,6 +94,28 @@ describe('what the card shows', () => {
     expect(acts()).toEqual(['Compare']);
     fireEvent.click(doors[1]);
     expect(onGoToRef).toHaveBeenCalledWith({ type: 'bible', bookId: 'acts', chapter: 2, verse: 17 });
+  });
+  it('the other letters that quote the verse, where the file is here as the card opens', async () => {
+    const asked = vi.fn();
+    window.addEventListener('vot:verse-sheet', asked);
+    setReadingHost({ tab: () => ({ screen: 'vot-letter', letterId: 'it-is-time' }), patch: () => {} });
+    try {
+      open(7);
+      expect(acts()).toEqual(['Read chapter', 'Compare']);
+      window.VERSE_CITES = CITES;
+      Element.prototype.scrollTo = vi.fn();
+      press('Compare');   // drawn again: nothing comes under the finger
+      expect(acts()).toEqual(['Read chapter', 'Compare']);
+      cleanup();
+      open(7);
+      expect(acts()).toEqual(['Read chapter', 'Compare', '12 letters']);
+      press('12 letters');
+      expect(card()).toBeNull();
+      expect(asked.mock.calls[0][0].detail).toEqual({ tab: 'letters', label: 'Matthew 24:30', but: 'two/it-is-time', parts: [{ bookId: 'matthew', chapter: 24, verse: 30, verseEnd: null }] });
+      cleanup();
+      open(8);   // no letter quotes it
+      expect(acts()).toEqual(['Read chapter', 'Compare']);
+    } finally { delete window.VERSE_CITES; delete Element.prototype.scrollTo; setReadingHost(null); window.removeEventListener('vot:verse-sheet', asked); }
   });
   it('several doors to the Scripture Web: the button asks which', () => {
     window.__openScriptureWeb = vi.fn(() => true);

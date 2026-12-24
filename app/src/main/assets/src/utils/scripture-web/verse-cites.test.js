@@ -9,12 +9,32 @@ import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 import { decodeGraph } from './decode.js';
 import { citationsForVerse } from './vot-citations.js';
-import { citesGraph, verseIdOf, lettersCiting, ensureVerseCites } from './verse-cites.js';
+import { citesGraph, verseIdOf, lettersCiting, lettersOf, ensureVerseCites } from './verse-cites.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../../data');
 const raw = runInNewContext(readFileSync(resolve(DATA, 'scripture-web-data.js'), 'utf8') + ';SCRIPTURE_WEB_DATA', {});
 const cites = runInNewContext(readFileSync(resolve(DATA, 'verse-cites.js'), 'utf8') + ';VERSE_CITES', {});
 const graph = decodeGraph(raw);
+
+describe('lettersOf', () => {
+  const keys = (/** @type {any[]} */ l) => l.map((x) => x.letterKey);
+  it('each letter once over several passages, and not the one being read', () => {
+    const a = keys(lettersCiting(cites, { bookId: 'matthew', chapter: 24, verse: 30 })), b = keys(lettersCiting(cites, { bookId: 'joel', chapter: 2 }));
+    const all = keys(lettersOf(cites, [{ bookId: 'matthew', chapter: 24, verse: 30 }, { bookId: 'joel', chapter: 2 }]));
+    expect(all.length).toBe(new Set([...a, ...b]).size);
+    expect(a).toContain('two/it-is-time');
+    expect(keys(lettersOf(cites, [{ bookId: 'matthew', chapter: 24, verse: 30 }], 'two/it-is-time'))).toEqual(a.filter((k) => k !== 'two/it-is-time'));
+  });
+  it('read in The Holy Days, a letter does not quote its own words from its volume', () => {
+    const [there, own] = /** @type {[string, string]} */ (Object.entries(cites.mirrors).find(([, k]) => k === 'three/unleavened'));
+    const row = cites.votCites.find((/** @type {any} */ r) => r.c + '/' + r.id === own);
+    let id = row.s[0][0], bi = 0, ch = 0;
+    while (id >= cites.verses[bi][ch]) { id -= cites.verses[bi][ch]; if (++ch === cites.verses[bi].length) { bi++; ch = 0; } }
+    const at = [{ bookId: cites.books[bi], chapter: ch + 1, verse: id + 1 }];
+    expect(keys(lettersOf(cites, at))).toContain(own);
+    expect(keys(lettersOf(cites, at, there))).not.toContain(own);
+  });
+});
 
 describe('verse-cites.js agrees with the Scripture Web graph', () => {
   it('carries the graph asset\'s own citation rows and mirrors', () => {

@@ -118,3 +118,14 @@ export function lettersCiting(data, ref, corpus) {
     .sort((x, y) => order(x.collection) - order(y.collection) || rank(x.letterKey) - rank(y.letterKey))
     .map(({ collection: _c, ...l }) => l);
 }
+
+/**
+ * The letters citing any of these passages, each once.
+ * @param {any} data VERSE_CITES @param {Parameters<typeof lettersCiting>[1][]} refs
+ * @param {string} [but] the key of the letter being read ("two/the-wide-path"): it is not one of them, nor are the same words in The Holy Days
+ * @param {any} [corpus]
+ */
+export function lettersOf(data, refs, but, corpus) {
+  const all = refs.flatMap((r) => lettersCiting(data, r, corpus));
+  return all.filter((l, i) => all.findIndex((x) => x.letterKey === l.letterKey) === i && (!but || (l.letterKey !== but && l.letterKey !== data.mirrors[but])));
+}

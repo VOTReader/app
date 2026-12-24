@@ -10,6 +10,9 @@ import { sheetReference } from '../../utils/passage-copy.js';
 import { refHeading, versePassages } from '../../utils/note-view.js';
 import { noteFace, linkedPassage, inAppLinkForTitle, openInAppPage } from '../../utils/note-links.js';
 import { webDoorsOf } from '../../utils/web-doors.js';
+import { ensureVerseCites, lettersOf } from '../../utils/scripture-web/verse-cites.js';
+import { countOf } from '../../utils/download-tree.js';
+import { readingHost, placeOfTab } from '../../utils/reading-list.js';
 import { useGoToRef, warmBible } from '../../hooks/use-go-to-ref.js';
 import { EditionCompare } from './EditionCompare.jsx';
 import { FootnoteNoteText } from './FootnoteNoteText.jsx';
@@ -18,6 +21,12 @@ import { UiIcon } from './UiIcon.jsx';
 
 /** The Bible is read into memory after the note has opened, not under its motion. */
 const WARM_AFTER_MS = 500;
+
+/** The letter being read, as the letters' citations name it: "two/the-wide-path", or '' on another page. */
+function letterHere() {
+  const host = readingHost(), at = host && placeOfTab(host.tab());
+  return !at ? '' : at.kind === 'letter' ? at.col + '/' + at.id : at.kind === 'study' ? 'study:' + at.studyId + '/' + at.chapterId : '';
+}
 
 /** @param {{ icon: string, label: string, name?: string, onClick?: (e: any) => void, open?: boolean, href?: string }} props */
 export function NoteAct({ icon, label, name, onClick, open, href }) {
@@ -40,8 +49,8 @@ function openWord(link) {
  * @param {{ fn: any, ref?: string, open?: boolean, lookup: (ref: string) => string | null, onRef: (ref: string) => void, onLeave?: () => void,
  *   onInAppLink?: ((link: any) => void) | null, onGoToRef?: ((endpoint: any) => void) | null }} props
  *   fn: the footnote; ref: a Bible reference shown instead of it; open: false for a note folded in the list, which
- *   has its words and nothing to press; onRef: a reference tapped inside the note's words; onLeave: the Scripture
- *   Web is about to open over the page
+ *   has its words and nothing to press; onRef: a reference tapped inside the note's words; onLeave: the card's
+ *   own: the Scripture Web or the letters are about to open over the page
  */
 export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, onLeave, onInAppLink = null, onGoToRef = null }) {
   const face = fn ? noteFace(fn) : noteFace(null);
@@ -57,11 +66,21 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
   React.useEffect(() => {
     if (!ref || (verse && !open)) return undefined;
     let live = true;
-    const t = setTimeout(() => { const loading = warmBible(); if (loading) loading.then(() => { if (live) reread(); }, () => { if (live) setNoBible(true); }); else setNoBible(true); }, verse ? WARM_AFTER_MS : 0);
+    const t = setTimeout(() => {
+      if (onLeave) ensureVerseCites().then((d) => { if (d) lettersOf(d, [{ bookId: 'genesis', chapter: 1 }]); });   // read, and its index made, for the next note
+      const loading = warmBible(); if (loading) loading.then(() => { if (live) reread(); }, () => { if (live) setNoBible(true); }); else setNoBible(true);
+    }, verse ? WARM_AFTER_MS : 0);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each reference shown; the words arriving is what it waits for
   }, [ref, open]);
 
+  // On the card, the other letters that quote it: what is known as it opens, so no button comes under the finger later.
+  const others = React.useMemo(() => {
+    const data = onLeave && ref ? /** @type {any} */ (window).VERSE_CITES : null;
+    if (!data) return null;
+    const parts = splitCompoundRef(ref).map(({ parsed: p }) => ({ bookId: findBook(p.rawBook), chapter: p.chapter, verse: p.verse, verseEnd: p.verseEnd })).filter((p) => p.bookId), but = letterHere();
+    return { parts, but, n: lettersOf(data, parts, but).length };
+  }, [ref]);   // eslint-disable-line react-hooks/exhaustive-deps -- once for each reference shown
   const heading = ref ? refHeading(ref) : null;
   const passages = ref && verse ? versePassages(verse, ref) : [];
   const many = passages.length > 1;
@@ -110,6 +129,10 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
     if (!many && pages.length && onGoToRef) parts.acts.push(<NoteAct key="read" icon="book" label="Read chapter" open={pages.length > 1 ? panel === 'read' : undefined} onClick={() => (pages.length > 1 ? toggle('read') : goToRef(pages[0]))} />);
     if (pages.length) parts.acts.push(<NoteAct key="compare" icon="list" label="Compare" name="Compare translations" open={panel === 'compare'} onClick={() => toggle('compare')} />);
     if (doors.length) parts.acts.push(<NoteAct key="web" icon="web" label="Scripture Web" open={doors.length > 1 ? panel === 'web' : undefined} onClick={() => (doors.length > 1 ? toggle('web') : openWeb(doors[0].start))} />);
+    if (onLeave && others && others.n) parts.acts.push(<NoteAct key="letters" icon="letters" label={countOf(others.n, 'letter')} name={countOf(others.n, 'letter') + ' with ' + parts.title} onClick={() => {
+      onLeave();
+      window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail: { tab: 'letters', label: parts.title, parts: others.parts, but: others.but } }));
+    }} />);
   } else {
     if (face.link && onInAppLink) parts.acts.push(<NoteAct key="open" icon="note" label={openWord(face.link)} onClick={openPage} />);
     if (face.url && !face.link) parts.acts.push(<NoteAct key="site" icon="out" label="Open the web page" href={face.url} />);

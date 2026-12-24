@@ -121,6 +121,25 @@ describe('the lists around a verse', () => {
     expect(/** @type {HTMLButtonElement} */ (tile(/^No letters$/)).disabled).toBe(true);
   });
 
+  it('from a chapter’s end or a footnote: the letters alone, without the one he is in, and Back opens them again', () => {
+    render(<SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} />);
+    const ask = (/** @type {any} */ detail) => act(() => { window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail })); });
+    const at = { tab: 'letters', label: 'John 3', parts: [{ bookId: 'john', chapter: 3 }] }, rows = () => document.querySelectorAll('.verse-sheet-row').length;
+    ask({ ...at, but: '' });
+    expect(screen.getByRole('dialog', { name: 'Letters that quote John 3' })).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
+    const n = rows();
+    expect(n).toBeGreaterThan(5);
+    ask({ ...at, but: 'three/born-again' });
+    expect(screen.getByRole('dialog', { name: 'Other letters that quote John 3' })).toBeTruthy();
+    expect(rows()).toBe(n - 1);
+    fireEvent.click(/** @type {HTMLElement} */ (document.querySelector('.verse-sheet-row')));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const { sourceSheet } = onNavigate.mock.calls[0][1];
+    act(() => { reopenFrom({ sourceSheet: JSON.parse(JSON.stringify(sourceSheet)) }); vi.advanceTimersByTime(1); });
+    expect(rows()).toBe(n - 1);
+  });
+
   it('Compare: the NKJV first, and from one list to another in the same sheet', async () => {
     tapped('bible:john:3:16', 'For God so loved the world');
     fireEvent.click(tile(/^Compare translations$/));

@@ -7,7 +7,7 @@
    graph. */
 
 import { loadBibleStudies } from '../data/translations.js';
-import { ensureVerseCites, lettersCiting } from '../utils/scripture-web/verse-cites.js';
+import { ensureVerseCites, lettersOf } from '../utils/scripture-web/verse-cites.js';
 import { windowCorpus } from '../utils/scripture-web/vot-citations.js';
 import { useStoreVersionByName } from './use-store-version.js';
 
@@ -16,8 +16,9 @@ import { useStoreVersionByName } from './use-store-version.js';
 /**
  * `letters` is null while the file loads and [] when no letter quotes the passage.
  * @param {CitedRef[] | null} refs the passage, a ref for each chapter it is in
+ * @param {string} [but] a letter to leave out (lettersOf)
  */
-export function useLettersCiting(refs) {
+export function useLettersCiting(refs, but) {
   const key = (refs || []).map((r) => [r.bookId, r.chapter, r.verse, r.verseEnd].join('|')).join(';');
   const w = /** @type {any} */ (typeof window !== 'undefined' ? window : {});
   const [data, setData] = React.useState(() => w.VERSE_CITES || null);
@@ -33,12 +34,9 @@ export function useLettersCiting(refs) {
   const votV = useStoreVersionByName('__votCorpus');
   const [studiesV, setStudiesV] = React.useState(0);
   const letters = React.useMemo(() => {
-    if (!key || !refs || !data) return null;
-    const corpus = windowCorpus();
-    const all = refs.flatMap((r) => lettersCiting(data, r, corpus));
-    return all.filter((l, i) => all.findIndex((x) => x.letterKey === l.letterKey) === i);
+    return key && refs && data ? lettersOf(data, refs, but, windowCorpus()) : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- key is refs by value.
-  }, [key, data, votV, studiesV]);
+  }, [key, but, data, votV, studiesV]);
   const needStudies = !!letters && typeof w.BIBLE_STUDIES === 'undefined' &&
     letters.some((l) => String(l.letterKey).indexOf('study:') === 0 && !l.first.excerpt);
   React.useEffect(() => {

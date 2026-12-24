@@ -1,7 +1,7 @@
 /* EndNav: the two cards that end a reading page, Previous on the left and Next on the right. One part for every kind of
    page; what stands on them, and where they go, is the page's own list (ui/pager/page-ends.js), and a tap turns the page as a
    swipe does. A side with nowhere to go draws nothing: the other card takes the row (the grid's auto-fit tracks collapse).
-   Under them, once, what this is, for somebody a link brought here (WhatThisIs). */
+   Under them a page's own row (children: the letters that quote a chapter), then, once, what this is, for somebody a link brought here (WhatThisIs). */
 import { PageContext } from '../pager/page-context.js';
 import { pageEnds } from '../pager/page-ends.js';
 import { readingHost, readingOf } from '../../utils/reading-list.js';
@@ -25,7 +25,8 @@ export function usePageEnds() {
   return pageEnds(host ? readingOf(host.tab()).page : null);
 }
 
-export function EndNav() {
+/** @param {{ children?: any }} props */
+export function EndNav({ children }) {
   const { prev, next } = usePageEnds();
   return (
     <>
@@ -33,6 +34,7 @@ export function EndNav() {
         {prev ? <EndNavCard side={prev} /> : null}
         {next ? <EndNavCard side={next} next /> : null}
       </div>
+      {children}
       <WhatThisIs />
     </>
   );

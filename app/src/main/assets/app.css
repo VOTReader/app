@@ -2325,6 +2325,7 @@
       .bottom-nav-card.next { text-align: right; }
       .bottom-nav-label { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); overflow-wrap: break-word; }
       .bottom-nav-title { font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; color: var(--text-1); line-height: 1.35; margin-top: 3px; }
+      .chapter-letters > .ui-group { margin-top: var(--grid-gap); }
       /* What this is, once, under the last thing on the page (WhatThisIs.jsx) */
       .what-this-is { margin-top: var(--sp-8); }
       .what-this-is .ui-row-meta { white-space: normal; }
@@ -2603,6 +2604,8 @@
     .note-act { display:flex; flex:1 1 auto; align-items:center; justify-content:center; gap:8px; min-width:0; min-height:48px; padding:6px 4px; border:0; border-radius:12px; background:none; color:var(--text-1); font-family:var(--font-ui); font-size:min(var(--ts-meta), 4.4vw); font-weight:500; line-height:1.2; text-align:center; text-decoration:none; cursor:pointer; }
     .note-act svg { flex:none; width:20px; height:20px; color:var(--accent); }
     .note-act::after { content:none; }
+    .note-acts:has(> :nth-child(5)) { flex-wrap:wrap; }
+    .note-acts:has(> :nth-child(5)) .note-act { flex-basis:30%; }
     .note-act:active, .note-act[aria-expanded="true"] { color:var(--accent); }
     .note-acts:has(> :nth-child(3)) .note-act { flex-direction:column; justify-content:flex-start; gap:4px; min-height:56px; padding:8px 2px; }
     @media (min-width: 600px) { :is(.note-card:not(.rail), .footnote-list-more) .note-acts:has(> :nth-child(3)) .note-act { flex-direction:row; justify-content:center; gap:8px; min-height:48px; padding:6px 4px; } }
