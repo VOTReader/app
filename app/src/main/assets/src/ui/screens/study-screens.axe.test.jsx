@@ -404,11 +404,10 @@ describe('axe — History', () => {
   ];
   const show = (history) => render(<HistoryScreen history={history} {...navProps} onSelect={noop} onPruneDay={noop} onHome={noop} />);
 
-  it('populated, an older year opened', async () => {
+  it('populated, an older month opened', async () => {
     setup();
     const { container } = show(HISTORY);
-    const year = container.querySelector('.history-year-header');
-    if (year) fireEvent.click(year);
+    fireEvent.click(container.querySelector('.history-head[data-place^="ym:"]'));
     expect(await seriousViolations(container)).toEqual([]);
     fireEvent.change(container.querySelector('.history-screen .lib-search input'), { target: { value: 'psalm' } });
     expect(await seriousViolations(container)).toEqual([]);

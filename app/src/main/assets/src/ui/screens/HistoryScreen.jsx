@@ -9,9 +9,8 @@
 import { BarMenu } from '../components/RootNav.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
-import { ListSearch, useListView } from '../components/LibraryList.jsx';
+import { ListSearch, monthOf, useListView } from '../components/LibraryList.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
-import { countOf } from '../../utils/download-tree.js';
 import { entryReadRef, headingOf, historyEntryWords } from '../components/HistoryEntryCard.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
@@ -60,13 +59,13 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
 
   // Search (2026-08-09). History was the ONE index screen with no search box
   // while every sibling had one — and it is the screen holding the most rows
-  // (2,000-entry cap), spread across collapsed day/week/month/year groups.
+  // (2,000-entry cap), spread across collapsed days and months.
   // Filtering happens BEFORE grouping, so a group with no match doesn't
   // render at all and the ones that remain are all matches.
   // folds: the groups the reader opened or closed himself; found: the same while he searches, and whether all matches are drawn.
   const [{ query, folds, found }, setView] = useListView('history', { query: '', folds: /** @type {Record<string, boolean>} */ ({}), found: NEW_SEARCH });
   const q = typedWords(query);
-  // A search has its own folds: a year he closed while browsing would swallow its matches, and one opened for a search would
+  // A search has its own folds: a month he closed while browsing would swallow its matches, and one opened for a search would
   // stay flung open after it. A new query starts from its own defaults, no group closed by hand and capped again.
   const search = found && found.q === q ? found : { ...NEW_SEARCH, q };
   // Each visit's search text once per history, not once per keystroke (sweep W69).
@@ -75,88 +74,43 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
   const capped = !!q && !search.all && matches.length > SEARCH_DRAW_CAP;
   const drawn = React.useMemo(() => (capped ? matches.slice(0, SEARCH_DRAW_CAP) : matches), [matches, capped]);
 
-  // Split history into:
-  //   currentDays: array of { day, entries } for entries within the CURRENT month/year (top, no wrapper)
-  //   tree: Year → Month → Week → Day for entries in PREVIOUS months/years
-  const { currentDays, tree } = React.useMemo(() => {
-    const curMs = new Map();   // dayNum → entries[]
-    const ys = new Map();       // year → Map(month → Map(weekKey → { weekStart, days: Map(day → entries[]) }))
+  // This month's days stand by themselves; every month before it is one heading over its own days.
+  const { days, months } = React.useMemo(() => {
+    const byDay = new Map();   // the day's midnight → { at, year, month, day, entries }
     // ONE ROW PER READING PER CALENDAR DAY (journey row 3, 2026-09-12). The store keeps every
     // visit; the view folds a day's repeats of one key into the NEWEST visit and counts them, so
-    // three "Chosen by God" rows at 4 m, 25 m and 31 m ago are one row saying "3 visits" — and
-    // nobody is asked to Deduplicate their own trail. Display-time, so a trail written before
-    // today folds too. History is newest-first, so the first seen is the newest; `key` is
-    // stamped by HistoryStore on every load (legacy rows included).
-    const pushFolded = (list, entry) => {
-      const prior = entry.key ? list.find((e) => e.key === entry.key) : null;
-      if (prior) { prior.visits += 1; return; }
-      list.push({ ...entry, visits: 1 });
-    };
+    // three "Chosen by God" rows at 4 m, 25 m and 31 m ago are one row — and nobody is asked to
+    // Deduplicate their own trail. Display-time, so a trail written before today folds too.
+    // History is newest-first, so the first seen is the newest; `key` is stamped by HistoryStore
+    // on every load (legacy rows included).
     for (const entry of drawn) {
-      const d = new Date(entry.ts);
-      const y = d.getFullYear(),m = d.getMonth(),day = d.getDate();
-      if (y === curY && m === curM) {
-        if (!curMs.has(day)) curMs.set(day, []);
-        pushFolded(curMs.get(day), entry);
-        continue;
-      }
-      // Compute Sunday-of-week key for older entries
-      const wkStart = new Date(y, m, day - d.getDay());
-      const wkKey = `${wkStart.getFullYear()}-${wkStart.getMonth()}-${wkStart.getDate()}`;
-      if (!ys.has(y)) ys.set(y, new Map());
-      const ms = ys.get(y);
-      if (!ms.has(m)) ms.set(m, new Map());
-      const ws = ms.get(m);
-      if (!ws.has(wkKey)) ws.set(wkKey, { weekStart: wkStart, days: new Map() });
-      const wd = ws.get(wkKey).days;
-      if (!wd.has(day)) wd.set(day, []);
-      pushFolded(wd.get(day), entry);
+      const d = new Date(entry.ts), year = d.getFullYear(), month = d.getMonth(), day = d.getDate();
+      const at = new Date(year, month, day).getTime();
+      if (!byDay.has(at)) byDay.set(at, { at, year, month, day, entries: [] });
+      const { entries } = byDay.get(at);
+      const prior = entry.key ? entries.find((/** @type {any} */ e) => e.key === entry.key) : null;
+      if (prior) prior.visits += 1;
+      else entries.push({ ...entry, visits: 1 });
     }
-    const sortDesc = (a, b) => b[0] - a[0];
-    const currentDays = [...curMs.entries()].sort(sortDesc).map(([day, entries]) => ({ day, entries }));
-    const treeArr = [...ys.entries()].sort(sortDesc).map(([y, ms]) => ({
-      year: y,
-      months: [...ms.entries()].sort(sortDesc).map(([m, ws]) => ({
-        month: m,
-        weeks: [...ws.entries()]
-          .sort((a, b) => b[1].weekStart - a[1].weekStart)
-          .map(([wkKey, wkData]) => ({
-            key: wkKey,
-            weekStart: wkData.weekStart,
-            days: [...wkData.days.entries()].sort(sortDesc).map(([d, entries]) => ({ day: d, entries }))
-          }))
-      }))
-    }));
-    return { currentDays, tree: treeArr };
+    const days = [], months = /** @type {any[]} */ ([]);
+    for (const dg of [...byDay.values()].sort((a, b) => b.at - a.at)) {
+      if (dg.year === curY && dg.month === curM) { days.push(dg); continue; }
+      const id = `ym:${dg.year}-${dg.month}`;
+      let mg = months[months.length - 1];
+      if (!mg || mg.id !== id) months.push(mg = { id, label: monthOf(dg.at), count: 0, days: [] });
+      mg.days.push(dg);
+      mg.count += dg.entries.length;
+    }
+    return { days, months };
   }, [drawn, curY, curM]);
 
-  // Most-recent year/month/week of each container default-open; everything else default-closed.
-  // Current-month days at top: today + yesterday default-open, others default-closed. On the 1st,
-  // yesterday is last month's (on January 1, last year's) and lives in the tree as a `ymd:` day,
-  // so it is default-open there too; its year/month/week are the tree's newest, so already open.
+  // Open: today, yesterday and the newest day there is (he may have been away), with the month that holds it. The rest is a tap away.
   const yest = new Date(curY, curM, curD - 1);
   const yestY = yest.getFullYear(), yestM = yest.getMonth(), yestD = yest.getDate();
-  const recentYearId = tree.length > 0 ? `y:${tree[0].year}` : null;
-  const recentMonthIds = new Set();
-  const recentWeekIds = new Set();
-  for (const yg of tree) {
-    if (yg.months.length > 0) {
-      const mg = yg.months[0];
-      recentMonthIds.add(`ym:${yg.year}-${mg.month}`);
-      if (mg.weeks.length > 0) {
-        recentWeekIds.add(`ymw:${yg.year}-${mg.month}-${mg.weeks[0].key}`);
-      }
-    }
-  }
-  const defaultOpen = (id) => {
-    if (id === `cd:${curY}-${curM}-${curD}`) return true;                    // Today
-    if (id === `cd:${yestY}-${yestM}-${yestD}`) return true;                  // Yesterday
-    if (id === `ymd:${yestY}-${yestM}-${yestD}`) return true;                 // Yesterday, on the 1st
-    if (id === recentYearId) return true;                                      // Most recent previous year
-    if (recentMonthIds.has(id)) return true;                                   // Most recent month of each year
-    if (recentWeekIds.has(id)) return true;                                    // Most recent week of each month
-    return false;
-  };
+  const dayId = (dg) => `${dg.year === curY && dg.month === curM ? 'cd' : 'ymd'}:${dg.year}-${dg.month}-${dg.day}`;
+  const newest = days[0] || (months[0] && months[0].days[0]);
+  const defaultOpen = (id) => id === `cd:${curY}-${curM}-${curD}` || id === `cd:${yestY}-${yestM}-${yestD}`
+    || id === `ymd:${yestY}-${yestM}-${yestD}` || id === `ym:${yestY}-${yestM}` || (!!newest && (id === dayId(newest) || (!days.length && id === months[0].id)));
   // While a query is active every surviving group HOLDS a match, so the
   // default flips to open — a match hidden inside a collapsed 2019 is the
   // same as no match at all. The chevrons still work: an explicit toggle
@@ -173,8 +127,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
 
   const dayLabel = (y, m, d) => {
     if (y === curY && m === curM && d === curD) return 'Today';
-    const yest = new Date(curY, curM, curD - 1);
-    if (y === yest.getFullYear() && m === yest.getMonth() && d === yest.getDate()) return 'Yesterday';
+    if (y === yestY && m === yestM && d === yestD) return 'Yesterday';
     const date = new Date(y, m, d);
     return `${WEEKDAY_NAMES[date.getDay()]} · ${MONTH_ABBR[m]} ${d}`;
   };
@@ -229,27 +182,21 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
     return text ? <span className="idx-min-chip in-progress">{text}</span> : null;
   };
 
-  // Render one day-section. Used both for current-month days (top of screen)
-  // and for tree-leaf days (inside Year > Month > Week). Mock v2 l-hist: the day is a section label with
-  // "1 place · 2 visits" at its right, the rows one card under it.
-  const renderDaySection = (year, month, dg, isCurrent) => {
-    const dId = isCurrent ? `cd:${year}-${month}-${dg.day}` : `ymd:${year}-${month}-${dg.day}`;
-    const dOpen = isOpen(dId);
-    const visits = dg.entries.reduce((n, e) => n + (e.visits || 1), 0);
+  // The one heading of this page, a day's or an earlier month's, as the other lists head their months: its name, the arrow
+  // that says it folds, and how many rows it holds.
+  const heading = (id, label, count) => (
+    <button className="history-head" data-place={id} aria-expanded={isOpen(id)} onClick={() => toggle(id)}>
+      <span className="ui-label">{label}</span>
+      <UiIcon name="chev" size="sm" className={`history-chevron${isOpen(id) ? ' is-open' : ''}`} />
+      <span className="ui-label-aside">{count}</span>
+    </button>
+  );
+  const renderDay = (dg) => {
+    const id = dayId(dg);
     return (
-      <div key={dId} className="history-day-section">
-        {/* C2-C [C8]: every accordion level announces its state. */}
-        <button className="history-day-header" data-place={dId} aria-expanded={dOpen} onClick={() => toggle(dId)}>
-          <span className="ui-label history-day-label">{dayLabel(year, month, dg.day)}</span>
-          {/* history-headers 12-01: the count and its arrow go together; at large text the pair drops under the label
-              only when the header has no room for it (app.css .history-head-end). */}
-          <span className="history-head-end">
-            <span className="ui-label-aside history-day-count">{countOf(dg.entries.length, 'place') + ' \xB7 ' + countOf(visits, 'visit')}</span>
-            {/* Fix list #27: a folded day read as a day with nothing in it; the arrow the year and month headers carry says it folds. */}
-            <UiIcon name="chev" size="sm" className={`history-chevron${dOpen ? ' is-open' : ''}`} />
-          </span>
-        </button>
-        {dOpen && (
+      <div key={id}>
+        {heading(id, dayLabel(dg.year, dg.month, dg.day), dg.entries.length)}
+        {isOpen(id) && (
           <div className="ui-group">
             {dg.entries.map((entry, i) => (
               <HistoryEntryCard key={entry.key + ':' + entry.ts + ':' + i} entry={entry} onSelect={onSelect} chip={entryChip(entry)}
@@ -289,59 +236,13 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
               : onHome ? { label: 'Start reading', onClick: () => onHome() } : undefined} />
         ) : (
           <>
-            {currentDays.length > 0 && (
-              <div className="history-current-section">
-                {currentDays.map((dg) => renderDaySection(curY, curM, dg, true))}
+            {days.map(renderDay)}
+            {months.map((mg) => (
+              <div key={mg.id}>
+                {heading(mg.id, mg.label, mg.count)}
+                {isOpen(mg.id) && mg.days.map(renderDay)}
               </div>
-            )}
-            {tree.map((yg) => {
-              const yId = `y:${yg.year}`;
-              const yOpen = isOpen(yId);
-              return (
-                <div key={yg.year} className="history-year-section">
-                  <button className="history-year-header" data-place={yId} aria-expanded={yOpen} onClick={() => toggle(yId)}>
-                    <span className="history-year-rule" />
-                    <span className="history-year-label">{yg.year}</span>
-                    <span className="history-year-rule r" />
-                    <UiIcon name="chev" size="sm" className={`history-chevron${yOpen ? ' is-open' : ''}`} />
-                  </button>
-                  {yOpen && yg.months.map((mg) => {
-                    const mId = `ym:${yg.year}-${mg.month}`;
-                    const mOpen = isOpen(mId);
-                    const monthTotal = mg.weeks.reduce((s, wk) => s + wk.days.reduce((s2, d) => s2 + d.entries.length, 0), 0);
-                    return (
-                      <div key={mg.month} className="history-month-section">
-                        <button className="history-month-header" data-place={mId} aria-expanded={mOpen} onClick={() => toggle(mId)}>
-                          <span className="history-month-label">{MONTH_NAMES[mg.month]}</span>
-                          <span className="history-head-end">
-                            <span className="history-month-count">{monthTotal}</span>
-                            <UiIcon name="chev" size="sm" className={`history-chevron${mOpen ? ' is-open' : ''}`} />
-                          </span>
-                        </button>
-                        {mOpen && mg.weeks.map((wg) => {
-                          const wId = `ymw:${yg.year}-${mg.month}-${wg.key}`;
-                          const wOpen = isOpen(wId);
-                          const weekTotal = wg.days.reduce((s, d) => s + d.entries.length, 0);
-                          const wsLabel = `Week of ${MONTH_ABBR[wg.weekStart.getMonth()]} ${wg.weekStart.getDate()}`;
-                          return (
-                            <div key={wg.key} className="history-week-section">
-                              <button className="history-week-header" data-place={wId} aria-expanded={wOpen} onClick={() => toggle(wId)}>
-                                <span className="history-week-label">{wsLabel}</span>
-                                <span className="history-head-end">
-                                  <span className="history-week-count">{weekTotal}</span>
-                                  <UiIcon name="chev" size="sm" className={`history-chevron${wOpen ? ' is-open' : ''}`} />
-                                </span>
-                              </button>
-                              {wOpen && wg.days.map((dg) => renderDaySection(yg.year, mg.month, dg, false))}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
+            ))}
             {capped && (
               <button type="button" className="history-show-all" onClick={() => setView({ found: { ...search, all: true } })}>
                 {`Show all ${matches.length} matches`}

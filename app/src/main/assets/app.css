@@ -3106,7 +3106,7 @@
     .vot-large-text .ui-label-row { flex-wrap: wrap; }   /* at 300 % "Shuffle all" ran off the side and the whole page slid with it */
     .vot-large-text .ui-label-row .ui-label { flex: 1 1 min-content; }
     .ui-label-row:has(> button) { align-items: center; margin-top: calc(var(--label-above) - 8px); margin-bottom: 8px; }   /* the control is 34 px tall, the words 17: the label keeps its place */
-    .ui-label-aside { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
+    .ui-label-aside { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 400; }
     /* THE SMALL WORDED CONTROL (See all, Change, A-Z, Try again ...). Gold words alone are what a label looks like too, so whatever is pressed
        has a thin line round it, as the translation's pill always had (Corbin 12-23: "similar small, hard to find/anticipate elements"). Every
        one of them has this shape, and a rule of its own only says where it stands. A link inside a sentence is underlined instead. */
@@ -3214,7 +3214,6 @@
     .ui-row-chev { flex: none; width: var(--icon-sm); height: var(--icon-sm); color: var(--accent); transition: transform 0.15s ease; }
     /* look-4: the kit's chevron where a typed › was. These classes sized a glyph by font-size and padded it; on the
        icon (border-box, sized by .ui-i-sm) padding would shrink the stroke, so the room moves to margin. */
-    svg.history-chevron { padding: 0; min-width: 0; margin: 0 0.2rem; }
     svg.jrn-emb-arrow { flex: none; color: var(--accent); }
     .ui-inline-chev { display: inline-block; vertical-align: -0.2em; margin-left: 0.15em; }
     .ui-row-chev.is-open, [aria-expanded="true"] > .ui-row-chev { transform: rotate(90deg); }
@@ -4235,115 +4234,12 @@
     .history-show-all:active { background:var(--gold-faint); }
     @media (hover:hover) { .history-show-all:hover { background:var(--gold-faint); color:var(--gold); } }
 
-    /* ── HISTORY tree hierarchy ─────────────────────────────────────── */
-    .history-year-section { margin-top:1.8rem; }
-    .history-year-section:first-of-type { margin-top:0.8rem; }
-    .history-year-header {
-      width:100%; display:flex; align-items:center; gap:0.9rem;
-      background:transparent; border:none; padding:1rem 0.3rem;
-      cursor:pointer; -webkit-tap-highlight-color:transparent; color:inherit;
-      min-height:48px;
-    }
-    .history-year-rule { flex:1; height:1px; background:linear-gradient(to right, transparent, var(--gold-border)); }
-    .history-year-rule.r { background:linear-gradient(to left, transparent, var(--gold-border)); }
-    .history-year-label {
-      font-family: var(--font-ui); font-size:var(--fs-20); letter-spacing: var(--track-label);
-      color: var(--label); text-transform:uppercase; flex-shrink:0;
-    }
-    .history-month-section { padding-left:0.3rem; margin-top:0.4rem; }
-    .history-month-header {
-      width:100%; display:flex; align-items:center; gap:0.7rem;
-      background:transparent; border:none; padding:0.9rem 1rem 0.7rem;
-      cursor:pointer; -webkit-tap-highlight-color:transparent; color:inherit;
-      min-height:48px;
-    }
-    .history-month-label {
-      font-family: var(--font-ui); font-size:var(--fs-16); letter-spacing: var(--track-label);
-      color: var(--label); text-transform:uppercase;
-    }
-    .history-month-count {
-      font-family: var(--font-ui); font-size:var(--fs-14); letter-spacing:0.1em;
-      color:var(--cream-dim); margin-left:auto; opacity:0.75;
-    }
-    .history-week-section { padding-left:0.6rem; margin-top:0.25rem; }
-    .history-week-header {
-      width:100%; display:flex; align-items:center; gap:0.55rem;
-      background:transparent; border:none; padding:0.7rem 1.1rem 0.5rem 1.4rem;
-      cursor:pointer; -webkit-tap-highlight-color:transparent; color:inherit;
-      min-height:42px;
-    }
-    .history-week-label {
-      font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label);
-      color: var(--label); text-transform:uppercase; opacity:0.85;
-    }
-    .history-week-count {
-      font-family: var(--font-ui); font-size:var(--fs-12); letter-spacing:0.08em;
-      color:var(--cream-dim); margin-left:auto; opacity:0.7;
-    }
-    .history-current-section { margin-top:0.6rem; }
-    .history-day-section { margin-top:0.3rem; }
-    .history-day-header { width:100%; display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); min-height:var(--tap); margin-top:var(--sp-2); padding:0; background:none; border:0; color:inherit; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
-    .history-day-header .ui-label { margin:0; }
-    .history-day-header .history-day-count { margin-left:auto; }   /* the count sits by the arrow (fix list #27) */
-    /* history-headers (12-01): a day, week or month header's count and arrow sit in one .history-head-end. Below large text
-       it has no box of its own (display: contents), so the header is the same one-line flex row as before. */
-    .history-head-end { display:contents; }
-    .history-chevron {
-      font-size:var(--fs-24); color:var(--gold-dim); line-height:1;
-      transition:transform 0.2s; flex-shrink:0;
-      display:inline-block; min-width:1.2em; text-align:center;
-      padding:0 0.2rem;
-    }
-    .history-chevron.is-open { transform:rotate(90deg); color:var(--gold); }
-    /* history-headers (12-01): at large text a header kept label, count and arrow on one line even when they did not fit,
-       so at 360 px / 300 % the day count stood four lines deep beside its label ('1 place / · 2 / visits'), the week label
-       went one word a line ('WEEK / OF / OCT / 18') and the month and year arrows ran past the screen's edge. Now the
-       header wraps: the count and its arrow (.history-head-end, one flex item) stay beside the label while the three fit
-       on one line, and drop together under it, at the right, only when they do not. A header that fits keeps its one row
-       (b988f29a3 moved every count under its label from 180 %, even where it fitted). The gap the label keeps from the
-       pair is only a minimum (the pair sits at the right by its auto margin), so it is a small fixed 8 px: main kept some
-       headers on one row by letting the arrow run a few px into the header's own padding (October, 412 px / 220 %), and
-       those still fit on one row here. Between the count and its arrow the header's own gap stays. */
-    .vot-large-text :is(.history-day-header, .history-week-header, .history-month-header) { flex-wrap:wrap; column-gap:var(--sp-2); row-gap:2px; }
-    .vot-large-text .history-day-label, .vot-large-text .history-week-label { min-width:0; overflow-wrap:break-word; }
-    /* A month's name is one word and never breaks inside it ('NOVEM / BER' at 360 px / 250 %): its label keeps its
-       min-content width, so when name, count and arrow do not fit the count and arrow drop under it instead. */
-    .vot-large-text .history-head-end { display:flex; align-items:center; margin-left:auto; min-width:0; }
-    .vot-large-text .history-day-header > .history-head-end { column-gap:var(--sp-3); }
-    .vot-large-text .history-day-header[aria-expanded="true"] { padding-bottom: 8px; }   /* the count wraps under the day: clear of the first card */
-    /* history-headers (12-02, after main's look-4 made the arrow the kit's 18 px icon in the header's padding): a month or
-       week header's count and arrow may use the header's end padding, as main's arrow does, before they drop under the
-       label. The group's basis is 0 and its minimum its content, so the line breaks only when label, gap, count and arrow
-       pass the header's border box (its outer size is reduced by the negative end margin). It then grows to fill the line
-       and keeps its pair at the end; an ::after spacer as wide as the padding holds the arrow where main draws it while
-       there is room and gives way first when there is not. Between count and arrow only the icon's own margin. */
-    .vot-large-text .history-month-header > .history-head-end { --hh-pad-end:1rem; }
-    .vot-large-text .history-week-header > .history-head-end { --hh-pad-end:1.1rem; }
-    .vot-large-text :is(.history-month-header, .history-week-header) > .history-head-end { flex:1 1 0; min-width:auto; margin-left:0; margin-right:calc(-1 * var(--hh-pad-end)); justify-content:flex-end; column-gap:0; }
-    .vot-large-text :is(.history-month-header, .history-week-header) > .history-head-end::after { content:''; flex:0 1 var(--hh-pad-end); min-width:0; }
-    .vot-large-text .history-head-end > :is(.history-day-count, .history-week-count, .history-month-count) { margin-left:0; min-width:0; }
-    /* Where the screen holds fewer than 8.5 of the reader's own rem (a 360 px phone from about 240 %, a 412 px one from about
-       280 %), the tree's indents, paddings and gaps go back to their 100 % size (rem / --font-scale) so the words get the
-       width: there 'October' broke mid-word, 'Week of Oct 18' went a word a line and the year's arrow ran past the screen.
-       8.5 rem (12-02, was 7.5): the widest month name, SEPTEMBER, is about 6.1 rem in its label and the full-size indents and
-       paddings take 2.3 rem, so below 8.5 rem it no longer fits whole beside them. A container query on the History screen
-       in rem (the root font-size carries --font-scale), so the indents change only there. */
-    .history-screen { container:vot-history / inline-size; }
-    @container vot-history (max-width: 8.5rem) {
-      .vot-large-text .history-month-header { padding-inline:calc(1rem / var(--font-scale, 1)); }
-      .vot-large-text .history-week-header { padding-inline:calc(1.4rem / var(--font-scale, 1)) calc(1.1rem / var(--font-scale, 1)); }
-      .vot-large-text .history-month-section { padding-left:calc(0.3rem / var(--font-scale, 1)); }
-      .vot-large-text .history-week-section { padding-left:calc(0.6rem / var(--font-scale, 1)); }
-      .vot-large-text .history-year-header { gap:calc(0.9rem / var(--font-scale, 1)); padding-inline:calc(0.3rem / var(--font-scale, 1)); }
-      .vot-large-text .history-month-header > .history-head-end { --hh-pad-end:calc(1rem / var(--font-scale, 1)); }
-      .vot-large-text .history-week-header > .history-head-end { --hh-pad-end:calc(1.1rem / var(--font-scale, 1)); }
-      /* lw-ui-13: even so, at 320 px / 300 % SEPTEMBER (286 px of Cinzel at 48 px; its tracking is already held to 1 px by
-         the large-text rule on .screen-scroll *) ran 27 px past its header and 7 px off the screen. Here the header's content
-         is the History screen's content box (100cqi, the screen less its 20 px gutters) less 37 px (the 5 px section indent and
-         16 px padding each side), and SEPTEMBER is about 5.8 times its font size plus 9 px of tracking, so the month name takes at most what fits that width, whole: 40 px at 320, 47 at
-         360 (it was 3 px into the padding there), and its full size from about 365 px up. */
-      .vot-large-text .history-month-label { font-size:min(var(--fs-16), calc((100cqi - 46px) / 5.8)); }
-    }
+    /* ── HISTORY: one heading, a day's or an earlier month's, drawn as the other lists' months are (.lib-head) ── */
+    .history-head { width: 100%; min-height: var(--tap); display: flex; align-items: center; gap: 4px; margin-top: var(--sp-2); padding: 0 2px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .history-head .ui-label { min-width: 0; margin: 0; }
+    .history-head .ui-label-aside { margin-left: auto; padding-left: var(--sp-2); }
+    .history-chevron { flex-shrink: 0; color: var(--gold-dim); transition: transform 0.2s; }
+    .history-chevron.is-open { transform: rotate(90deg); }
     .verse-sup { color:var(--gold); font-size:0.65em; margin-right:0.15em; font-family: var(--font-ui); }
     .fn-link { color:var(--gold); text-decoration:underline; }
     .inline-scrip-ref { color:var(--tap-ref); font-style:italic; text-decoration:none; border-bottom:1px dotted var(--tap-ref-sub); cursor:pointer; padding-bottom:0.02em; }
@@ -8919,7 +8815,7 @@ body.light .install-ask-go { color: #fff; }
       .tab-tile-open:hover ~ .tab-tile-pic { box-shadow: 0 0 0 1px var(--btn-line); }
       .pl-check:hover > span, .ui-row-lead.is-play:hover { border-color: var(--accent); }
       .hlx-color:not([aria-checked="true"]):hover > span, .note-sheet-color-hit:hover > :not(.active), :is(.sel-color-btn, .lib-colour):not(.active, [aria-checked="true"]):hover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--btn-line); }
-      :is(.history-day-header, .history-week-header, .history-month-header):hover :is(.ui-label, svg), :is(button.hero-eyebrow, .ans-bare):hover { color: var(--text-1); }
+      .history-head:hover :is(.ui-label, svg), :is(button.hero-eyebrow, .ans-bare):hover { color: var(--text-1); }
       .home-surprise:hover { color: var(--gold-bright); }
       :is(.ui-btn.is-primary, .audio-manager-play, .dl-footer-go, .np-custom-go):hover:not(:active, :disabled) { filter: brightness(1.08); }
       .np-tool:hover:not(:disabled) .np-tool-word { color: var(--gold-bright); }

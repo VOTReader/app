@@ -5,7 +5,7 @@
 
    (1) History was the ONE index screen with no search box while every
        sibling had one — and it holds the most rows of any of them (2,000
-       entries, folded into collapsed day/week/month/year groups). A match
+       entries, folded into collapsed days and months). A match
        buried inside a collapsed 2019 is the same as no match, so the
        filter runs BEFORE grouping and a query flips every surviving group
        open.
@@ -259,7 +259,7 @@ describe('HistoryScreen — search', () => {
 });
 
 describe('HistoryScreen — search reaches inside collapsed groups', () => {
-  // Two years back: its year/month/week/day groups are all default-CLOSED.
+  // Two years back: its month and its day are default-CLOSED.
   const OLD_TS = Date.now() - 730 * DAY;
   const HISTORY = [
     chapter('psalms', 'Psalms', 1, today(5)),
@@ -278,7 +278,7 @@ describe('HistoryScreen — search reaches inside collapsed groups', () => {
     type('shepherd');
     expect(cardTitles()).toEqual(['Psalm 23']);
     // Every ancestor group is open, not merely mounted.
-    for (const head of document.querySelectorAll('.history-year-header, .history-month-header, .history-week-header, .history-day-header')) {
+    for (const head of document.querySelectorAll('.history-head')) {
       expect(head.getAttribute('aria-expanded')).toBe('true');
     }
   });
@@ -287,19 +287,19 @@ describe('HistoryScreen — search reaches inside collapsed groups', () => {
     setupGlobals();
     renderScreen(HISTORY);
     type('shepherd');
-    // The current-month section held only the non-matching Psalm 1.
-    expect(document.querySelector('.history-current-section')).toBeNull();
+    // Today held only the non-matching Psalm 1: the old month and its day are what is left.
+    expect([...document.querySelectorAll('.history-head .ui-label')].map((l) => l.textContent)).toEqual(['October 2024', 'Tue · Oct 15']);
   });
 
-  // 12-22: a visit of long ago, opened from its day, came Back to that year shut again and the row out of sight.
+  // 12-22: a visit of long ago, opened from its day, came Back to that month shut again and the row out of sight.
   it('names every heading and visit, so his place is kept by the row and not by the pixel (utils/scroll-place.js)', () => {
     setupGlobals();
     renderScreen(HISTORY);
     type('ps');
     const names = [...document.querySelectorAll('.history-screen button[aria-expanded], .history-entry-card')].map((el) => el.getAttribute('data-place'));
-    expect(names).toHaveLength(7);                       // today and its visit; the year, month, week, day and the old visit
+    expect(names).toHaveLength(5);                       // today and its visit; the month, the day and the old visit
     expect(names.every(Boolean)).toBe(true);
-    expect(new Set(names).size).toBe(7);
+    expect(new Set(names).size).toBe(5);
     expect(names).toContain('visit ' + OLD_TS);
   });
 
@@ -308,9 +308,9 @@ describe('HistoryScreen — search reaches inside collapsed groups', () => {
     try {
       setupGlobals();
       renderScreen(HISTORY);
-      const yearHead = () => document.querySelector('.history-year-header');
+      const monthHead = () => document.querySelector('.history-head[data-place^="ym:"]');
       for (let i = 0; i < 6; i++) {
-        const shut = document.querySelector('.history-year-header[aria-expanded="false"], .history-month-header[aria-expanded="false"], .history-week-header[aria-expanded="false"], .history-day-header[aria-expanded="false"]');
+        const shut = document.querySelector('.history-head[aria-expanded="false"]');
         if (shut) fireEvent.click(shut);
       }
       expect(cardTitles()).toContain('Psalm 23');
@@ -318,11 +318,11 @@ describe('HistoryScreen — search reaches inside collapsed groups', () => {
       renderScreen(HISTORY);
       expect(cardTitles()).toContain('Psalm 23');
       type('shepherd');
-      fireEvent.click(yearHead());
+      fireEvent.click(monthHead());
       expect(cardTitles()).toEqual([]);
       cleanup();
       renderScreen(HISTORY);
-      expect(cardTitles()).toEqual([]);                  // the search, and the year he shut in it
+      expect(cardTitles()).toEqual([]);                  // the search, and the month he shut in it
       type('');
       expect(cardTitles()).toContain('Psalm 23');       // browsing has its own
     } finally { setReadingHost(null); _forgetViewsForTests(); }
@@ -341,7 +341,7 @@ describe('HistoryScreen — search reaches inside collapsed groups', () => {
     setupGlobals();
     renderScreen(HISTORY);
     type('shepherd');
-    fireEvent.click(document.querySelector('.history-year-header'));
+    fireEvent.click(document.querySelector('.history-head'));
     expect(cardTitles()).toEqual([]);
     // …and that collapse belongs to THIS query only.
     type('psalm');
@@ -481,8 +481,7 @@ describe('HistoryScreen — resume chips on letter rows', () => {
   });
 });
 
-/* C2-C [C8] — this screen is FOUR nested accordions (year > month > week >
-   day). The chevron rotates for a sighted reader; a screen reader heard
+/* C2-C [C8] — a day folds, and so does an earlier month over its days. The chevron rotates for a sighted reader; a screen reader heard
    "Today · 4, button" whether the group was open or shut, on every level. */
 describe('HistoryScreen — accordion state is announced', () => {
   const OLD_TS = Date.now() - 730 * DAY;
@@ -492,19 +491,15 @@ describe('HistoryScreen — accordion state is announced', () => {
   ];
 
   const headers = () => ({
-    year: document.querySelector('.history-year-header'),
-    month: document.querySelector('.history-month-header'),
-    week: document.querySelector('.history-week-header'),
-    day: document.querySelector('.history-day-header'),
+    day: document.querySelector('.history-head[data-place^="cd:"]'),
+    month: document.querySelector('.history-head[data-place^="ym:"]'),
   });
 
   it('marks every level with aria-expanded', () => {
     setupGlobals();
     renderScreen(HISTORY);
     const h = headers();
-    // Today's day group + the most recent year default open; its month/week
-    // follow, so all four levels carry a state and none of them is missing.
-    for (const key of ['year', 'month', 'week', 'day']) {
+    for (const key of ['day', 'month']) {
       expect(h[key], key).toBeTruthy();
       expect(h[key].getAttribute('aria-expanded'), key).toMatch(/^(true|false)$/);
     }
@@ -513,7 +508,7 @@ describe('HistoryScreen — accordion state is announced', () => {
   it('flips the announced state with the chevron, on every level', () => {
     setupGlobals();
     renderScreen(HISTORY);
-    for (const key of ['year', 'day']) {
+    for (const key of ['month', 'day']) {
       const before = headers()[key].getAttribute('aria-expanded');
       fireEvent.click(headers()[key]);
       const after = headers()[key].getAttribute('aria-expanded');
@@ -526,10 +521,10 @@ describe('HistoryScreen — accordion state is announced', () => {
   it('reports the search-time auto-expansion too', () => {
     setupGlobals();
     renderScreen(HISTORY);
-    expect(headers().year.getAttribute('aria-expanded')).toBe('true');
+    expect(headers().month.getAttribute('aria-expanded')).toBe('false');
     type('shepherd');
     // Every surviving group holds a match and is flung open — say so.
-    for (const head of document.querySelectorAll('.history-year-header, .history-month-header, .history-week-header, .history-day-header')) {
+    for (const head of document.querySelectorAll('.history-head')) {
       expect(head.getAttribute('aria-expanded')).toBe('true');
     }
   });
@@ -564,8 +559,8 @@ describe('HistoryScreen — repeats collapse into one row per reading per day', 
     expect(cardTitles()).toEqual(['Psalm 23', 'Psalm 1', 'Genesis 1']);
     expect(cardLabels()).toEqual(['The Lord Is My Shepherd']);
     expect(rowVisits()).toEqual(['', '', '']);   // half-baked 23: no visit count on a row
-    // The day header counts places, then visits (mock v2 l-hist: "1 place · 2 visits").
-    expect(document.querySelector('.history-day-count').textContent).toBe('3 places \xB7 5 visits');
+    // The heading counts the rows under it, as every list's headings do.
+    expect(document.querySelector('.history-head .ui-label-aside').textContent).toBe('3');
     expect(document.querySelector('.history-dedupe-btn'), 'the chore button is gone').toBeNull();
   });
 
@@ -580,10 +575,10 @@ describe('HistoryScreen — repeats collapse into one row per reading per day', 
     expect(onSelect.mock.calls[0][0]).toMatchObject({ key: 'ch:psalms:1', ts: now - 2000 });
   });
 
-  it('folds inside the year/month tree too: last month\'s repeats of one reading are one row (the older-month site is its own call)', () => {
+  it('folds inside an earlier month too: last month\'s repeats of one reading are one row (the older-month site is its own call)', () => {
     // verifier-2's H2 (2026-09-12): every other fixture is today/yesterday, so a fold dropped at the
     // tree site alone passed the file. The 10th of last month at noon is never today or yesterday
-    // and never straddles midnight; its year, month and week open by default, its day does not.
+    // and never straddles midnight; as the newest day there is, it stands open with its month.
     setupGlobals();
     const d = new Date();
     const noon = new Date(d.getFullYear(), d.getMonth() - 1, 10, 12).getTime();
@@ -591,11 +586,9 @@ describe('HistoryScreen — repeats collapse into one row per reading per day', 
       chapter('psalms', 'Psalms', 1, noon),
       chapter('psalms', 'Psalms', 1, noon - 5000),
     ]);
-    expect(cardTitles(), 'the day is shut until tapped').toEqual([]);
-    fireEvent.click(document.querySelector('.history-day-header'));
     expect(cardTitles()).toEqual(['Psalm 1']);
     expect(rowVisits()).toEqual(['']);
-    expect(document.querySelector('.history-day-count').textContent).toBe('1 place \xB7 2 visits');
+    expect([...document.querySelectorAll('.history-head .ui-label-aside')].map((n) => n.textContent)).toEqual(['1', '1']);
   });
 
   it('CONTROL (green on the base tree by design): the same reading on ANOTHER day is its own row — collapse is per calendar day', () => {
@@ -626,15 +619,15 @@ describe('HistoryScreen — repeats collapse into one row per reading per day', 
 });
 
 /* Yesterday on the 1st (2026-11-01). On the 1st, yesterday belongs to last month (on January 1, to
-   last year), so it renders inside the year/month/week tree as a `ymd:` day, and only the
-   current-month `cd:` id was default-open: the year, month and week opened, and the day under them
+   last year), so it renders inside its month as a `ymd:` day, and only the
+   current-month `cd:` id was default-open: the month opened, and the day under it
    read "Yesterday" but sat shut. Found the morning the CONTROL row above went red. The clock is
    pinned because on any other date this file never builds the case. */
 describe('HistoryScreen — yesterday stays open on the 1st, when it is last month\'s', () => {
   afterEach(() => { vi.useRealTimers(); });
 
-  const dayHeader = (label) => [...document.querySelectorAll('.history-day-header')]
-    .find((h) => h.querySelector('.history-day-label').textContent === label);
+  const dayHeader = (label) => [...document.querySelectorAll('.history-head')]
+    .find((h) => h.querySelector('.ui-label').textContent === label);
 
   it.each([
     ['on the 1st of a month, yesterday in last month', new Date(2026, 10, 1, 12), 'Fri · Oct 30'],
@@ -646,13 +639,13 @@ describe('HistoryScreen — yesterday stays open on the 1st, when it is last mon
     renderScreen([
       chapter('psalms', 'Psalms', 1, t - 3600000),   // today, 11:00
       chapter('psalms', 'Psalms', 2, t - DAY),       // yesterday, noon
-      chapter('psalms', 'Psalms', 3, t - 2 * DAY),   // the day before, same week
+      chapter('psalms', 'Psalms', 3, t - 2 * DAY),   // the day before
     ]);
     const yest = dayHeader('Yesterday');
     expect(yest, 'yesterday keeps its label').toBeTruthy();
     expect(yest.getAttribute('aria-expanded')).toBe('true');
     expect(cardTitles(), 'today\'s row, then yesterday\'s').toEqual(['Psalm 1', 'Psalm 2']);
-    // CONTROL: only yesterday opens; an older day in the same open week stays shut.
+    // CONTROL: only yesterday opens; an older day in the same open month stays shut.
     expect(dayHeader(dayBeforeLabel).getAttribute('aria-expanded')).toBe('false');
   });
 });
@@ -734,14 +727,14 @@ describe('HistoryScreen — remove one row (0610)', () => {
 });
 
 describe('History day headers show whether they are folded (fix list #27)', () => {
-  it('every day header carries the arrow the year and month headers have, turned when open', () => {
+  it('every heading carries the arrow, turned when open', () => {
     setupGlobals();
     renderScreen([
       chapter('psalms', 'Psalms', 23, today(5)),
       chapter('psalms', 'Psalms', 1, Date.now() - 2 * DAY),
       letter('the-wide-path', 'The Wide Path', 1, Date.now() - 3 * DAY),
     ]);
-    const days = [...document.querySelectorAll('.history-day-header')];
+    const days = [...document.querySelectorAll('.history-head')];
     expect(days.length).toBeGreaterThan(0);
     for (const d of days) {
       const chev = d.querySelector('.history-chevron');

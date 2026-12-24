@@ -135,7 +135,7 @@ export function keepOrder(list, id) { try { localStorage.setItem(ORDERS_KEY, JSO
 const MANY = 12;
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** "October", "October 2025" in another year. @param {number} ts */
-const monthOf = (ts) => { const d = new Date(ts); return ts ? MONTH[d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()) : 'No date'; };
+export const monthOf = (ts) => { const d = new Date(ts); return ts ? MONTH[d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()) : 'No date'; };
 
 /**
  * A list of what the reader made (Highlights, Notes, a notebook, Bookmarks, Links, the Journal) as it stands on the page: the rows his words
