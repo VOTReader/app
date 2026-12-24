@@ -170,6 +170,9 @@ commits change app source or the test setup, `vitest run tools/` when they chang
 Kotlin unit tests** (`gradlew :app:testDebugUnitTest :app:jacocoTestCoverageVerification`) when they change an input
 the Robolectric suite reads. It tests the working tree, so it refuses a push whose commit differs from the disk.
 
+Before the push, `npm run gates` runs every step of CI's gates job here (`tools/ci-gates.py` reads them out of
+`ci.yml`), and `npm run smoke:ci` the smoke walk: neither hook runs all of them.
+
 ### CI and Deploy
 
 - `.github/workflows/ci.yml` runs on every push: lint, the data validators, typecheck, vitest with coverage,
