@@ -30,6 +30,7 @@ import { getPreciseTime, _markPaused, _startAt } from './engine.js';
 import { _offlineNotice, _unreachable } from './offline.js';
 import { _watchSectionTitles } from './sections.js';
 import { _persist, _resumeAt, _setLastPersistSec } from './persist.js';
+import { setSleepAtQueueEnd, setSleepAtTrackEnd, setSleepTimer } from './sleep.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
 
@@ -413,7 +414,8 @@ export function _onBeforeUpdateReload() {
     _state.time = time;
     _setLastPersistSec(Math.floor(time));
     _persist();
-    sessionStorage.setItem(RESUME_AFTER_UPDATE_KEY, JSON.stringify({ url: track.url, time, at: Date.now() }));
+    sessionStorage.setItem(RESUME_AFTER_UPDATE_KEY, JSON.stringify({ url: track.url, time, at: Date.now(),
+      sleep: [_state.sleepEndsAt, _state.sleepMinutes, _state.sleepAtTrackEnd, _state.sleepAtQueueEnd] }));
   } catch (_e) { /* storage blocked — the periodic snapshot is what remains */ }
 }
 
@@ -495,6 +497,11 @@ export function _resumeAfterUpdate() {
   if (!(typeof rec.at === 'number' && Date.now() - rec.at < RESUME_AFTER_UPDATE_MAX_AGE_MS)) return;
   const time = Number(rec.time);
   if (Number.isFinite(time) && time >= 0) { _pendingRestore.time = time; _state.time = time; }
+  // It plays on by itself, so what was to stop it comes along: without, the letters read all night (12-23).
+  const [ends, minutes, atTrackEnd, atQueueEnd] = rec.sleep || [];
+  if (ends) setSleepTimer(minutes, ends);
+  else if (atTrackEnd) setSleepAtTrackEnd();
+  else if (atQueueEnd) setSleepAtQueueEnd();
   _resumeAfterUpdateArmed = true;
   void _rebuildRestoredQueue();
 }

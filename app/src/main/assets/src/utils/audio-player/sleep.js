@@ -214,9 +214,10 @@ export function _sleepTimerFire() {
  * long recording's position at bedtime.
  *
  * @param {number} minutes
+ * @param {number} [until] the end it has already, of a timer that goes over an update's reload
  * @returns {boolean}
  */
-export function setSleepTimer(minutes) {
+export function setSleepTimer(minutes, until) {
   const mins = Math.max(1, Math.min(120, Math.floor(Number(minutes) || 0)));
   if (_state.status === 'idle' || !_state.queue.length) return false;
   if (_sleepTimer) { clearTimeout(_sleepTimer); _sleepTimer = null; }
@@ -225,12 +226,12 @@ export function setSleepTimer(minutes) {
   _state.sleepAtTrackEnd = false;   // one sleep arming at a time
   _state.sleepAtQueueEnd = false;
   _letGoOfHeldRun(heldRun);
-  _state.sleepEndsAt = Date.now() + mins * 60000;
+  _state.sleepEndsAt = until || Date.now() + mins * 60000;
   // The PRESET, kept beside the deadline: the desk shows which chip is armed,
   // and the remaining seconds cannot answer that (a 30-minute timer with 15
   // minutes left is not the 15-minute chip).
   _state.sleepMinutes = mins;
-  _sleepTimer = setTimeout(_sleepTimerFire, mins * 60000);
+  _sleepTimer = setTimeout(_sleepTimerFire, _state.sleepEndsAt - Date.now());
   _syncSleepVolume();     // a re-arm in the middle of a fade: full voice until the new last stretch
   _notify();
   return true;

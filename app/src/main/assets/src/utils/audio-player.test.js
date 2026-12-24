@@ -4496,6 +4496,31 @@ describe('audio-player — resume across the update reload', () => {
     } finally { dropGlobals(); }
   });
 
+  /* An update comes in at nine in the evening, half an hour of sleep timer to go: the letters went on after the reload and
+     the timer was gone, so they read all night (12-23). */
+  it.each([
+    ['a sleep timer', () => AudioPlayer.setSleepTimer(30), { sleepMinutes: 30 }],
+    ['"when this recording ends"', () => AudioPlayer.setSleepAtTrackEnd(), { sleepAtTrackEnd: true, sleepEndsAt: 0 }],
+    ['"end of the queue"', () => AudioPlayer.setSleepAtQueueEnd(), { sleepAtQueueEnd: true, sleepEndsAt: 0 }],
+  ])('%s goes over the reload', async (_name, arm, want) => {
+    globalThis.Audio = Counting;
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' }, collectionLabel: 'Volume One' });
+    el().readyState = 4; el().duration = 60;
+    el().dispatchEvent(new Event('playing'));
+    arm();
+    const ends = AudioPlayer.getState().sleepEndsAt;
+    window.dispatchEvent(new Event('vot:before-update-reload'));
+    const at = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => at + 5000);
+    await load(); rebuildGlobals();
+    try {
+      await tick(); await tick();
+      expect(el().playCalls).toBe(1);
+      expect(AudioPlayer.getState()).toMatchObject(want);
+      expect(AudioPlayer.getState().sleepEndsAt, 'the same minute as before, not half an hour from now').toBe(ends);
+    } finally { clock.mockRestore(); dropGlobals(); }
+  });
+
   it('a play() the browser refuses (NotAllowedError) parks the bar PAUSED and offers ONE tap through the update toast; the tap plays', async () => {
     globalThis.Audio = Refusing;
     const offer = vi.fn(); window.__votUpdateToastResume = offer;
