@@ -5918,6 +5918,7 @@
     .ws4-fr-holds { margin:var(--sp-3) 0 0; color:var(--text-2); font-family:var(--font-serif); font-size:var(--ts-value); line-height:1.45; text-align:center; }
     .ws4-fr-points { margin:clamp(var(--sp-7), 9vh, 96px) 0 auto; padding-bottom:var(--sp-6); }
     .ws4-fr-point { display:flex; gap:14px; align-items:flex-start; padding:10px 0; }
+    .ws4-fr-point .ui-row-lead { height:1.45em; font-size:var(--ts-value); }   /* the icon stands on the first line */
     .ws4-fr-point p { flex:1; min-width:0; margin:0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); line-height:1.45; overflow-wrap:anywhere; }
     .ws4-fr-point b { color:var(--text-1); font-weight:600; }
     /* newcomer (2026-11-27): at large text both source points stay on the first screen, above the fold (the hub's
@@ -7735,8 +7736,7 @@
       body.light .tour-dim { background: rgba(20,14,4,0.5); }
       .tour-ring {
         position: fixed; z-index: 321; pointer-events: none;
-        border: 3px solid var(--gold); border-radius: 12px;
-        box-shadow: 0 0 0 4px rgba(0,0,0,0.35), 0 0 18px var(--gold-glow);
+        border: 2px solid var(--accent); border-radius: 16px;   /* round the 12 px corners it stands clear of */
       }
       .tour-arrow { position: fixed; z-index: 322; width: 0; height: 0; border: 10px solid transparent; pointer-events: none; }
       .tour-arrow.up { border-bottom-color: var(--gold-border); }
