@@ -197,9 +197,11 @@ export function showToast(opts) {
   if (!el) {
     el = document.createElement('div');
     el.id = id;
-    el.className = className;
     document.body.appendChild(el);
   }
+  // The look is this showing's own: an offer after a plain notice under the same id ("Play 15 more minutes" after the
+  // KJV line) kept the notice's class, and its button could not be pressed.
+  el.className = className + (el.classList.contains('show') ? ' show' : '');
   // n198: reapplied on every call, so a later showToast on the same id gets its own ariaLive
   // instead of keeping whatever the first call set.
   el.removeAttribute('aria-hidden'); // a faded toast left the tree (hideToast); this showing is in it again

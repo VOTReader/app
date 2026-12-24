@@ -187,6 +187,18 @@ describe('toast — a hidden toast is no target (W55)', () => {
 });
 
 /* n198: the ARIA attributes are reapplied on every showToast, so a later call's ariaLive wins. */
+describe('showToast — the look is each showing’s own', () => {
+  it('an offer after a plain notice of the same id can be pressed, and a plain one after it is plain', () => {
+    showToast({ id: 'vot-toast-a', className: 'vot-toast', text: 'Playing the KJV reading' });
+    const el = document.getElementById('vot-toast-a');
+    showToast({ id: 'vot-toast-a', className: 'vot-toast vot-toast-action', text: 'Sleep timer ended' });
+    expect(el.className).toBe('vot-toast vot-toast-action show');
+    hideToast('vot-toast-a');
+    showToast({ id: 'vot-toast-a', className: 'vot-toast', text: 'Plain' });
+    expect(el.className).toBe('vot-toast show');
+  });
+});
+
 describe('showToast — ARIA on every call (n198)', () => {
   it('a second call on the same id takes its own ariaLive', () => {
     vi.useFakeTimers();
