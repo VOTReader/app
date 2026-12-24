@@ -20,7 +20,7 @@ describe('song screens: accessibility (n3-11)', () => {
     const input = line(s, '<input type="search"');
     expect(input).toMatch(/aria-label="Find a song"/);
     // The results count is the Songs label's aside, a polite live region (AudioSongsScreen.test renders it).
-    expect(line(s, 'aside={songCountLabel(results.length)}')).toMatch(/asideLive/);
+    expect(line(s, 'aside={songCountLabel(named.length)}')).toMatch(/asideLive/);
   });
 
   it('the lyrics box is a region and follows along without smooth motion when asked', () => {

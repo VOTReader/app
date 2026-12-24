@@ -46,7 +46,9 @@ function installGlobals({ saved = [], recent = [] } = {}) {
     ['wtlb1', { label: 'Words to Live By, Part One', volKey: 'wtlb1' }],
     ['one', { label: 'Volume One', volKey: 'one' }],
   ]);
-  globalThis.colLetterArr = (col) => (col.volKey === 'wtlb1' ? [{ id: 'come-love-awaits-you', title: 'Come, Love Awaits You (the letter)' }] : [{ id: 'the-letter', title: 'The Letter' }]);
+  globalThis.colLetterArr = (col) => (col.volKey === 'wtlb1' ? [{ id: 'come-love-awaits-you', title: 'Come, Love Awaits You (the letter)' }] : [{ id: 'the-letter', title: 'The Letter',
+    blocks: [{ type: 'para', segments: [{ t: 'bold-italic', v: 'Thus says The Lord:' }, { t: 'text', v: ' Behold, the dry' }, { t: 'fn', v: '1' }, { t: 'text', v: ' grass is gathered,' }] },
+      { type: 'para', segments: [{ t: 'text', v: 'and the wind returns.' }] }] }]);
   library = {
     subscribe: () => () => {}, getVersion: () => 0,
     songSaved: () => saved, songRecent: () => recent, saved: () => [], recent: () => [],
@@ -157,6 +159,33 @@ describe('the sounds', () => {
     renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:words', st: 'reggae' }]);
     expect(titles()).toHaveLength(14);
     expect(chip('All').getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+describe('Find', () => {
+  it('a line half remembered finds the songs of the letter that says it, whatever its commas, under their own heading', () => {
+    renderScreen([{ k: 'hub', q: 'dry grass is gathered and the wind' }]);
+    expect(labels()).toEqual(['From a letter with these words']);
+    // The fourteen that sing the letter's own words and the one that sings part of it; the flock's own words are not in it.
+    expect(rowOf('Song 1')).toBeTruthy();
+    expect(rowOf('Song 17')).toBeNull();
+    fireEvent.click(rowOf('Song 1').querySelector('.ui-row-main'));
+    expect(player.playSongs.mock.calls.at(-1)[0]).toMatchObject({ startId: idOf(1) });
+    cleanup();
+    renderScreen([{ k: 'hub', q: 'grass dry' }]);
+    expect(screen.getByText('No song with those words')).toBeTruthy();
+  });
+
+  it('a song of just that name comes first, and a songwriter leads to their page', () => {
+    adoptSongCatalog({ ...CATALOG, version: 'sorted-pages.2', songs: SONGS.map((s) => (s.f === 'fam-17' ? { ...s, t: 'Letter' } : s)),
+      families: CATALOG.families.map((f) => (f.id === 'fam-17' ? { ...f, t: 'Letter' } : f)) });
+    renderScreen([{ k: 'hub', q: 'letter' }]);
+    expect(titles()[0]).toBe('Letter');
+    expect(titles().length).toBeGreaterThan(5);
+    cleanup();
+    const { props } = renderScreen([{ k: 'hub', q: 'sky' }]);
+    fireEvent.click([...document.querySelectorAll('.songs-sets .ui-row')].find((r) => r.textContent.startsWith('Sky')));
+    expect(props.onPush).toHaveBeenLastCalledWith({ k: 'list', v: 'set:maker:Sky' });
   });
 });
 

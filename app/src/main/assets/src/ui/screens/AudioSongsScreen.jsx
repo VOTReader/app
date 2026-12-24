@@ -32,6 +32,7 @@ import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-ve
 import { shareText } from '../../utils/copy-share.js';
 import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
 import { songsFrameOfKey } from '../../utils/songs-route.js';
+import { songNameIs } from '../components/SongParts.jsx';
 import { SongFiles } from '../../utils/song-files.js';
 import { isGenre } from '../../utils/song-sort.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
@@ -757,7 +758,12 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
   // A letter's title joins the words once the letters land: the screen re-renders on the corpus, and
   // findSongFamilies rebuilds its cache by the corpus version.
   // What it finds reads closest to the Word first, as every list does (Corbin 2026-12-02).
-  const results = filtering ? cat.rankFamilies(findSongFamilies(query, style)) : [];
+  /** @type {any[]} */
+  const sung = [];
+  const named = filtering ? cat.rankFamilies(findSongFamilies(query, style, sung).filter((f) => sung.indexOf(f) < 0)) : [];
+  // A song of just that name stands first: "I AM" came 71st among the songs of its letters.
+  const results = [...named.filter((f) => songNameIs(f.t, query)), ...named.filter((f) => !songNameIs(f.t, query)), ...cat.rankFamilies(sung)];
+  const writers = words.length && !style ? cat.songMakers().filter((m) => songNameIs(m.name, query, true)).slice(0, 3) : [];
   const leadOf = (fam) => (style ? cat.versionsOf(fam).find((s) => cat.songSounds(s, style)) : null) || cat.featuredOf(fam);
 
   const shuffleEverything = () => AudioPlayer.playSongs({ filter: {}, shuffle: true, onePerFamily: true, label: 'Songs of the Letters' });
@@ -860,16 +866,23 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
       ) : null}
       <SongFilesAllSheet open={allFiles && fileShelves.length > 0} onClose={() => setAllFiles(false)} shelves={fileShelves} />
 
+      {writers.length ? <ListGroup label="Songwriters" className="songs-sets">{writers.map((m) => (
+        <ListRow key={m.name} noLead title={m.name} value={songCountLabel(m.n)} onClick={() => open({ k: 'list', v: 'set:' + MAKER + m.name })} />
+      ))}</ListGroup> : null}
       {filtering ? (
         <section className="songs-section" aria-label={style && !words.length ? styleName : 'Songs'}>
-          {words.length ? <SectionLabel aside={songCountLabel(results.length)} asideLive>Songs</SectionLabel> : null}
+          {words.length && named.length ? <SectionLabel aside={songCountLabel(named.length)} asideLive>Songs</SectionLabel> : null}
           {groups.length ? groups.map((g) => (
             <React.Fragment key={g.label}>
               <SectionLabel aside={songCountLabel(g.fams.length)}>{g.label}</SectionLabel>
               <div className="ui-group songs-list">{g.fams.map(resultRow)}</div>
             </React.Fragment>
           )) : results.length ? (
-            <div className="ui-group songs-list">{results.map(resultRow)}</div>
+            <>
+              {named.length ? <div className="ui-group songs-list">{results.slice(0, named.length).map(resultRow)}</div> : null}
+              {sung.length ? <SectionLabel aside={songCountLabel(sung.length)} asideLive>From a letter with these words</SectionLabel> : null}
+              {sung.length ? <div className="ui-group songs-list">{results.slice(named.length).map(resultRow)}</div> : null}
+            </>
           ) : (
             <EmptyState icon="search" title="No song with those words" text="Try a word from the letter." />
           )}

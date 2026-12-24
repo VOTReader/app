@@ -73,9 +73,10 @@ export function playerIsActive(state) {
  * medium or high confidence (README §1.4; low is never shown): its key, its
  * title once the letters have loaded, and its collection's label.
  * @param {{ src?: { k?: string, id?: string, c?: string } } | null | undefined} item
+ * @param {(letter: any) => void} [take] handed the letter itself, once the letters have loaded
  * @returns {{ key: string, title: string, colLabel: string } | null}
  */
-export function songLetterOf(item) {
+export function songLetterOf(item, take) {
   const src = item && item.src;
   if (!src || src.k !== 'letter' || !src.id || (src.c !== 'h' && src.c !== 'm')) return null;
   const at = src.id.indexOf(':');
@@ -87,6 +88,7 @@ export function songLetterOf(item) {
   const arrFn = /** @type {any} */ (globalThis).colLetterArr;
   const letters = col && typeof arrFn === 'function' ? arrFn(col) : [];
   const letter = Array.isArray(letters) ? letters.find((l) => l && l.id === id) : null;
+  if (take) take(letter);
   return { key: src.id, title: (letter && letter.title) || '', colLabel: (col && col.label) || '' };
 }
 
@@ -410,15 +412,10 @@ export function lyricLineAt(lines, time) {
 
 /* ── finding a song (the hub's Find box and Search's shortcut row) ─────── */
 
-/** @type {{ key: string, map: Map<string, string> } | null} */
+/** `sung`: each family's letter as Find compares it, filled when a line is first looked for.
+ *  @type {{ key: string, map: Map<string, string>, sung: Map<string, string> | null } | null} */
 let _hay = null;
 
-/**
- * Everything a search looks through, per family: its title, each version's
- * label and maker, the letter it came from and that letter's collection.
- * Rebuilt only when the catalog or the (lazy) letters change.
- * @returns {Map<string, string>}
- */
 /**
  * n3-07: what Find compares - lowercase, every apostrophe the straight one
  * (the live catalog writes "God’s Glory"; a keyboard types '), accents gone.
@@ -429,10 +426,42 @@ function foldSongText(s) {
     .normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
+/** Words alone, a space on either side: a line is found whatever its commas and line breaks. @param {string} s */
+const wordsOf = (s) => ' ' + foldSongText(s).replace(/'/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+
+/** The words of the letter behind each family whose song sings nothing else. @param {{ sung: Map<string, string> | null }} hay */
+function sungWords(hay) {
+  if (hay.sung) return hay.sung;
+  /** @type {Map<string, string>} */
+  const byLetter = new Map();
+  hay.sung = new Map();
+  for (const fam of SongCatalog.families()) {
+    const lead = SongCatalog.featuredOf(fam);
+    if (!SongCatalog.isWordOnly(lead) && !SongCatalog.isVerbatimSong(lead)) continue;
+    /** @type {any} */
+    let text = null;
+    const from = songLetterOf(fam, (l) => { text = l; });
+    if (!from || !text) continue;
+    if (!byLetter.has(from.key)) {
+      byLetter.set(from.key, wordsOf([
+        ...(text.blocks || []).map((/** @type {any} */ b) => (b.segments || []).filter((/** @type {any} */ g) => g.t !== 'fn').map((/** @type {any} */ g) => g.v).join('')),
+        ...(text.paragraphs || []).map((/** @type {any} */ p) => p.text),
+      ].join(' ')));
+    }
+    hay.sung.set(fam.id, byLetter.get(from.key) || '');
+  }
+  return hay.sung;
+}
+
+/**
+ * Everything a search looks through, per family: its title, each version's
+ * label and maker, the letter it came from and that letter's collection.
+ * Rebuilt only when the catalog or the (lazy) letters change.
+ */
 function songHaystacks() {
   const corpus = /** @type {any} */ (globalThis).__votCorpus;
   const key = SongCatalog.getVersion() + ':' + (corpus && typeof corpus.getVersion === 'function' ? corpus.getVersion() : 0);
-  if (_hay && _hay.key === key) return _hay.map;
+  if (_hay && _hay.key === key) return _hay;
   const reg = /** @type {any} */ (globalThis).COL_BY_KEY;
   /** @type {Map<string, string>} */
   const map = new Map();
@@ -445,22 +474,38 @@ function songHaystacks() {
     if (col && col.label) parts.push(col.label);
     map.set(fam.id, foldSongText(parts.join(' ')));
   }
-  _hay = { key, map };
-  return map;
+  _hay = { key, map, sung: null };
+  return _hay;
 }
 
 /**
  * The song families a query finds (every word must appear somewhere in the
  * song's words: its title, a version, a maker, its letter), optionally within
- * one style. An in-memory filter over the loaded catalog; no index, nothing
- * fetched. [] before the catalog is in.
- * @param {unknown} query @param {string} [style] @returns {any[]}
+ * one style; then the songs of a letter's words alone whose letter has the line
+ * typed (two words or more). An in-memory filter over the loaded catalog; no
+ * index, nothing fetched. [] before the catalog is in.
+ * @param {unknown} query @param {string} [style] @param {any[]} [sung] filled with the ones found by a line
+ * @returns {any[]}
  */
-export function findSongFamilies(query, style) {
+export function findSongFamilies(query, style, sung = []) {
   if (!SongCatalog.loaded) return [];
   const words = foldSongText(String(query || '').trim()).split(/\s+/).filter(Boolean);
   const list = SongCatalog.familiesFor(style ? { style } : {});
   if (!words.length) return list;
   const hay = songHaystacks();
-  return list.filter((fam) => { const h = hay.get(fam.id) || ''; return words.every((w) => h.indexOf(w) >= 0); });
+  const line = words.length > 1 ? wordsOf(words.join(' ')).trimEnd() : '';
+  const lines = line.length > 8 ? sungWords(hay) : null;
+  const found = list.filter((fam) => {
+    const h = hay.map.get(fam.id) || '';
+    if (words.every((w) => h.indexOf(w) >= 0)) return true;
+    if (lines && (lines.get(fam.id) || '').indexOf(line) >= 0) sung.push(fam);
+    return false;
+  });
+  return found.concat(sung);
+}
+
+/** Whether a song or a songwriter goes by the name typed. @param {string} name @param {string} query @param {boolean} [part] */
+export function songNameIs(name, query, part = false) {
+  const n = wordsOf(name), q = wordsOf(query);
+  return part ? q.length > 4 && n.indexOf(q.trimEnd()) >= 0 : n === q;
 }
