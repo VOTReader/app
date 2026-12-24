@@ -1780,6 +1780,20 @@ describe('service-worker offline library — status and repair (B5)', () => {
     expect(refetched).toEqual(['./dist/bundle-a-bible.js', './dist/bundle-w.js']);
   });
 
+  it('HOLD_OFFLINE while an update installs: it begins no further file for three seconds, then installs whole (12-24)', async () => {
+    const sw = bootSW();
+    vi.useFakeTimers();
+    try {
+      const done = install(sw);
+      sw.handlers.message({ data: { type: 'HOLD_OFFLINE' }, ports: [] });
+      await vi.advanceTimersByTimeAsync(2400);
+      expect(sw.attempts.size, 'the four it had begun').toBeLessThanOrEqual(4);
+      await vi.advanceTimersByTimeAsync(1200);
+      await done;
+      expect(sw.attempts.size).toBeGreaterThan(30);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('HOLD_OFFLINE: the repair begins no further file for three seconds, then goes on to the end (12-24)', async () => {
     const fail = ['./dist/bundle-a-bible.js', './dist/bundle-w.js'];
     const sw = bootSW({ fail });

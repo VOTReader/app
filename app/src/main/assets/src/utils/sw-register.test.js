@@ -556,6 +556,33 @@ describe('registerServiceWorker — auto-update (no toast)', () => {
       expect(incoming.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
     });
 
+    it('a recording he asked for comes before the download: the build is told to hold while it is on its way, a minute at most (12-24)', async () => {
+      let coming = true;
+      vi.stubGlobal('AudioPlayer', { needsLine: () => coming });
+      vi.useFakeTimers();
+      try {
+        const incoming = fakeWorker();
+        const holds = () => incoming.postMessage.mock.calls.filter(([m]) => m.type === 'HOLD_OFFLINE').length;
+        await open({ installing: incoming });   // found before this page asked
+        expect(holds()).toBe(1);
+        vi.advanceTimersByTime(5000);
+        expect(holds()).toBe(6);
+        coming = false;
+        vi.advanceTimersByTime(5000);
+        expect(holds()).toBe(6);
+        coming = true;
+        vi.advanceTimersByTime(120000);
+        expect(holds()).toBe(60);
+        incoming.fireState('installed');
+        const next = fakeWorker();
+        const reg = await open({ installing: next });
+        next.fireState('installed');
+        reg._fire('updatefound');
+        vi.advanceTimersByTime(5000);
+        expect(next.postMessage.mock.calls.filter(([m]) => m.type === 'HOLD_OFFLINE')).toHaveLength(1);   // the one at the open
+      } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
+    });
+
     it('not before it has installed', async () => {
       const incoming = fakeWorker();
       const reg = await open({ installing: incoming });

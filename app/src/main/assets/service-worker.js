@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-0197af5c2b';
+const CACHE_VERSION = 'v1.0.2-fff4f20654';
 const CORPUS_VERSION = 'c85'; // c84->c85 (2026-12-24): Letters 63 to 66 of The Lord's Little Flock read aloud by Benjamin, with read-along timings. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'fcadb5f9ff53';
+const WORKER_FINGERPRINT = 'b708cdbc863b';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -368,9 +368,9 @@ const ASSET_INTEGRITY = {
   './': '18114a54e4deb6474aebb5776e53e2b416ff3f75e44195942eb1bb300b4b29f8',
   './dist/app.min.css': 'bb701db350b4ab8ae5dc13c0b51eb156bf7a1cd525fc6a2c6138419ba3161ad3',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '4cf58d64c79a6fd3b4b27691ca153ad64c2a23ab3160643d7f6444b8e00f9d38',
+  './dist/bundle-b.js': '52317baeb17561c41c2365fd2ba7b9b2a82711593124ff36f73c6eeeadab5045',
   './dist/bundle-c.js': 'd095d1060cdec6f2fc9631633c5923b6c9995d36412a9762818ce5c7c7e86fb1',
-  './dist/bundle-d.js': 'b9ce7742cdb247ebaf957f5d7576c20bdeaa8fff4410b7b68f7e22f31bd28157',
+  './dist/bundle-d.js': '89e462dc7014ff6b6d9cac2fb911d37acf15b17b3f089295939bfbec93e4a600',
   './dist/bundle-w.js': '11de11f0bf59ff1089857c5ca1d09a601fc45c00f8a04cf744515ff0b2932c72',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -887,15 +887,30 @@ async function shellCached() {
   return true;
 }
 
+/** The install's files a few at a time: its line is shared with the reader, and it begins no further file while a
+ *  recording he asked for needs it (HOLD_OFFLINE, sent for a minute at most: the browser ends an install after five).
+ *  @param {string[]} urls @param {(url: string) => Promise<any>} add @returns {Promise<PromiseSettledResult<any>[]>} */
+async function inTurn(urls, add) {
+  const done = /** @type {PromiseSettledResult<any>[]} */ (new Array(urls.length));
+  let next = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (next < urls.length) {
+      while (Date.now() < _holdUntil) await new Promise((r) => setTimeout(r, 500));
+      if (next >= urls.length) return;   // the others took the last while this one was held
+      const i = next++;
+      [done[i]] = await Promise.allSettled([add(urls[i])]);
+    }
+  }));
+  return done;
+}
+
 /** The install body, split out so the try/catch above stays a thin wrapper. */
 async function installCore() {
   const core = await caches.open(CORE_CACHE);
   // Critical shell — all-or-nothing; a miss here SHOULD fail install. Every critical file is let finish first
   // (lw-engine-22): what verified stays in this build's bucket for the next attempt, so a refusal over one file
   // does not cost the others' download again.
-  const critical = await Promise.allSettled(
-    CORE_ASSETS.filter((a) => CRITICAL_ASSETS.has(a)).map((u) => addCore(core, u))
-  );
+  const critical = await inTurn(CORE_ASSETS.filter((a) => CRITICAL_ASSETS.has(a)), (u) => addCore(core, u));
   const refused = critical.find((r) => r.status === 'rejected');
   if (refused) throw refused.reason;
   // THE FIRST INSTALL OF ALL KEEPS THE LETTERS AND GOES TO WORK (12-23). It used to wait for the whole library (~9 MB):
@@ -926,7 +941,7 @@ async function installCore() {
   // re-attempts it. That is the right trade for a non-boot asset, but it is a real
   // degradation and not a silent no-op — which is why it is warned, loudly.
   const bestEffort = CORE_ASSETS.filter((a) => !CRITICAL_ASSETS.has(a));
-  const results = await Promise.allSettled(bestEffort.map((u) => addCore(core, u)));
+  const results = await inTurn(bestEffort, (u) => addCore(core, u));
   const failed = results
     .map((r, i) => (r.status === 'rejected' ? bestEffort[i] : null))
     .filter(Boolean);
@@ -940,12 +955,11 @@ async function installCore() {
   // fail the install — corpusFirst still caches it on first use. Skip-
   // if-present so a re-install never re-fetches what's already there.
   const corpus = await caches.open(CORPUS_CACHE);
-  // Bounded concurrency (4 workers), not one flat allSettled: the list is
+  // A few at a time (inTurn), not one flat allSettled: the list is
   // ~60 URLs / ~9 MB, and firing them all at once saturates the link on
   // the very visit that installs the SW — racing the page's own bundle
   // fetches for first paint. 4 stays under the browser's per-host limit.
   const precacheQueue = CORPUS_PRECACHE.concat(READING_FONT_PRECACHE);
-  let precacheIdx = 0;
   // service-worker-4 (2026-09-04): this loop used to swallow every failure
   // with no counter, no console.warn, no client message — install still
   // resolved, the worker activated, and Settings reported the new
@@ -957,18 +971,15 @@ async function installCore() {
   // surface (unlike CORE, corpusFirst never revalidates a hit, so a miss
   // here can stay invisible for the CORPUS_VERSION's entire lifetime).
   const corpusFailed = [];
-  await Promise.allSettled(Array.from({ length: 4 }, async () => {
-    while (precacheIdx < precacheQueue.length) {
-      const url = precacheQueue[precacheIdx++];
-      try {
-        if (!(await corpus.match(url)) && !(await copyForward(corpus, url, 'vot-corpus-', CORPUS_CACHE))) {
-          await addVerified(corpus, url, ASSET_REVISIONS[url]);   // never another build's bytes (W27)
-        }
-      } catch (_e) {
-        corpusFailed.push(url); // best-effort — corpusFirst still caches on first use
+  await inTurn(precacheQueue, async (url) => {
+    try {
+      if (!(await corpus.match(url)) && !(await copyForward(corpus, url, 'vot-corpus-', CORPUS_CACHE))) {
+        await addVerified(corpus, url, ASSET_REVISIONS[url]);   // never another build's bytes (W27)
       }
+    } catch (_e) {
+      corpusFailed.push(url); // best-effort — corpusFirst still caches on first use
     }
-  }));
+  });
   // The files cached on use (alternate translations, timings) that a reader already had: carried over when
   // unchanged, so a corpus bump does not make them download again the next time they open. Never fetched here.
   const precached = new Set(precacheQueue);
@@ -997,7 +1008,7 @@ async function installCore() {
 //   CHECK_OFFLINE   -> OFFLINE_STATUS { total, missing: [url], complete }
 //   REPAIR_OFFLINE  -> fetches ONLY the missing files (same verified / fresh-request paths as
 //                      install), then answers OFFLINE_STATUS
-//   HOLD_OFFLINE    -> no answer: the repair begins no further file for three seconds, because a
+//   HOLD_OFFLINE    -> no answer: the repair, or an install, begins no further file for three seconds, because a
 //                      recording the reader asked for needs the line (said again while it does)
 //
 // The status is never a record of what an install believed it did: it is read back from the
@@ -1069,7 +1080,7 @@ async function checkOffline() {
   return status;
 }
 
-/** Until when the repair begins no further file (HOLD_OFFLINE). */
+/** Until when the repair or an install begins no further file (HOLD_OFFLINE). */
 let _holdUntil = 0;
 
 async function repairMissing() {

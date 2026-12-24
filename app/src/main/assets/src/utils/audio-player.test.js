@@ -4459,6 +4459,13 @@ describe('audio-player — resume across the update reload', () => {
     expect(JSON.parse(localStorage.getItem('vot-audio-pos')).time, 'the durable snapshot is refreshed at the same instant, exact — it stopped flooring on 2026-09-11 (a floor lost up to a second at the one moment the reader cannot tap: the close)').toBe(41.37);
   });
 
+  it('a recording he has just asked for, not sounding yet, goes on being asked for after the reload (12-24)', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' }, collectionLabel: 'Volume One' });
+    expect(AudioPlayer.getState().status).toBe('loading');
+    window.dispatchEvent(new Event('vot:before-update-reload'));
+    expect(JSON.parse(sessionStorage.getItem(REC_KEY) || 'null')).toMatchObject({ url: URL_OF('idC'), time: 0 });
+  });
+
   it('the reload event while idle or paused leaves NO record — a stale flag must not impersonate the reader\'s choice', () => {
     sessionStorage.setItem(REC_KEY, JSON.stringify({ url: URL_OF('idC'), time: 5, at: Date.now() }));
     window.dispatchEvent(new Event('vot:before-update-reload'));

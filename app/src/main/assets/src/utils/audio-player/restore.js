@@ -413,8 +413,9 @@ export function _onBeforeUpdateReload() {
   try {
     if (typeof sessionStorage === 'undefined') return;
     const track = _state.queue[_state.qi];
-    if (_state.status !== 'playing' || !_el || !track) { sessionStorage.removeItem(RESUME_AFTER_UPDATE_KEY); return; }
-    const time = _el.currentTime || 0;
+    // on its way counts too: a recording he has just asked for goes on being asked for after the reload
+    if ((_state.status !== 'playing' && _state.status !== 'loading') || !_el || !track) { sessionStorage.removeItem(RESUME_AFTER_UPDATE_KEY); return; }
+    const time = getPreciseTime();
     _state.time = time;
     _setLastPersistSec(Math.floor(time));
     _persist();

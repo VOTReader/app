@@ -45,7 +45,7 @@ import { onIdle } from './on-idle.js';
 import { bulkDownloadsOk } from './metered-link.js';
 import { updateHolds, whenUpdateUnheld } from './update-hold.js';
 import { registeredStores } from '../stores/cached-store.js';
-import { whenLineFree } from './opening.js';
+import { whenLineFree, lineTaken } from './opening.js';
 
 /** After the last hold lets go: long enough for the closing save's effects to issue their writes. */
 const HOLD_SETTLE_MS = 400;
@@ -217,9 +217,20 @@ function _register() {
     // the moment it has installed. One can still be found waiting (step 4): wherever this page sees it, it asks.
     const takeWaiting = () => { const w = reg.waiting; if (w) w.postMessage({ type: 'SKIP_WAITING' }); };
     takeWaiting();
+    /** A recording he asked for comes before the new build's download too: told to hold, it begins no further file
+     *  (service-worker.js, HOLD_OFFLINE). A minute of it at most: the browser ends an install after five.
+     *  @param {ServiceWorker | null} incoming */
+    const holdForRecording = (incoming, left = 60) => {
+      if (!incoming || incoming.state !== 'installing' || !left) return;
+      const taken = lineTaken();
+      if (taken) incoming.postMessage({ type: 'HOLD_OFFLINE' });
+      setTimeout(() => holdForRecording(incoming, taken ? left - 1 : left), 1000);
+    };
+    holdForRecording(reg.installing);   // found before this page asked
     reg.addEventListener('updatefound', () => {
       const incoming = reg.installing;
       if (!incoming) return;
+      holdForRecording(incoming);
       incoming.addEventListener('statechange', () => {
         if (incoming.state === 'installed') incoming.postMessage({ type: 'SKIP_WAITING' });
       });
