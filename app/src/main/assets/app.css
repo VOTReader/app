@@ -3305,6 +3305,9 @@
     .listen-saved-note, .select-sheet-note { margin: var(--sp-3) 4px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); }
     /* The Bible (au-bible): the Read-along / Listening only mark is a small outlined pill */
     .listen-edition .ui-row-mark { padding: 3px 9px; border-radius: var(--r-pill); background: var(--accent-soft); font-size: var(--ts-label); }
+    .vot-large-text .listen-edition { display: grid; grid-template: "text chev" "mark chev" / minmax(0, 1fr) auto; row-gap: 6px; }   /* beside the pill "Restoration" broke before its n */
+    .vot-large-text .listen-edition > .ui-row-text { grid-area: text; }
+    .vot-large-text .listen-edition > .ui-row-mark { grid-area: mark; justify-self: start; }
     .listen-edition .ui-row-meta { white-space: normal; }   /* 12-22: "The Word of Promise, dramati…" was cut beside the pill */
     /* an edition's books (au-books, au-chapters): the testament switch, a book's chevron points down, up once open */
     .listen-coll > .ui-seg { margin-bottom: var(--sp-3); }
