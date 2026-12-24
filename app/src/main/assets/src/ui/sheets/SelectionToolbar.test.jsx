@@ -134,7 +134,7 @@ describe('SelectionToolbar — W4.5 mouse-drag selection', () => {
   it('raises the toolbar after pointerup with a non-collapsed selection', async () => {
     const c = readingContainer('bible:test:1:1', 'The Revelation of Jesus Christ');
     mount();
-    stubSelection(rangeOver(c, 0, 13)); // "The Revelation"
+    stubSelection(rangeOver(c, 0, 14)); // "The Revelation"
     act(() => { fire(c, 'pointerdown', { clientX: 5, clientY: 5 }); });
     await act(async () => {
       fire(c, 'pointerup', { clientX: 80, clientY: 5 });
@@ -162,7 +162,7 @@ describe('SelectionToolbar — W4.5 mouse-drag selection', () => {
   it('applies a kind:"squiggle" annotation when the Squiggle style is selected', async () => {
     const c = readingContainer('bible:test:1:1', 'The Revelation of Jesus Christ');
     mount();
-    stubSelection(rangeOver(c, 0, 13)); // "The Revelation"
+    stubSelection(rangeOver(c, 0, 14)); // "The Revelation"
     act(() => { fire(c, 'pointerdown', { clientX: 5, clientY: 5 }); });
     await act(async () => {
       fire(c, 'pointerup', { clientX: 80, clientY: 5 });
@@ -776,7 +776,7 @@ describe('SelectionToolbar — P1-11a accessible names', () => {
   async function raiseToolbar() {
     const c = readingContainer('bible:test:1:1', 'The Revelation of Jesus Christ');
     mount();
-    stubSelection(rangeOver(c, 0, 13)); // "The Revelation"
+    stubSelection(rangeOver(c, 0, 14)); // "The Revelation"
     act(() => { fire(c, 'pointerdown', { clientX: 5, clientY: 5 }); });
     await act(async () => {
       fire(c, 'pointerup', { clientX: 80, clientY: 5 });
@@ -810,7 +810,7 @@ describe('SelectionToolbar — P1-11a accessible names', () => {
 
   it('color swatches announce their color and mark the live color pressed', async () => {
     // Existing green highlight over the selection → the green swatch is "current".
-    const ann = [{ start: 0, end: 13, groupId: 'g1', kind: 'highlight', color: 'green' }];
+    const ann = [{ start: 0, end: 14, groupId: 'g1', kind: 'highlight', color: 'green' }];
     /** @type {any} */ (globalThis).HighlightStore.get = () => ann;
     /** @type {any} */ (globalThis).AnnotationStore.get = () => ann;
     const tb = await raiseToolbar();

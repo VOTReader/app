@@ -20,12 +20,17 @@
      first word, an end on 17's number ends after 16;
    - a block the selection only touches (an end at its very edge, where a
      triple-click leaves one) is not covered;
-   - a selection of one verse number alone (a long-press on "16") is its verse.
+   - a selection of one verse number alone (a long-press on "16") is its verse;
+   - an end inside a word goes to the word's edge (12-23). A mark was always
+     kept in whole words, but Copy, Share and the journal took what lay between
+     the handles, and an iPhone's go letter by letter: "alm of David. The LORD
+     is my shepherd". A part of one single word stays that part.
    Nothing here changes the live selection: the callers act on the range this
    returns.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { ANNOTATION_CHROME } from '../renderer/anchor-view.js';
+import { isWordChar } from '../renderer/word-char.js';
 
 /** The pages beside the one being read (ui/pager/ReaderPager.jsx). */
 export const OFF_PAGE = '[inert]';
@@ -95,6 +100,18 @@ function verseOfLoneNumber(range) {
   return block && !block.closest(OFF_PAGE) ? block : null;
 }
 
+/** Both ends of `r` at the edge of the word they stand in. @param {Range} r */
+function toWholeWords(r) {
+  const s = r.startContainer, e = r.endContainer;
+  const a = s.nodeType === 3 ? /** @type {Text} */ (s).data : '', z = e.nodeType === 3 ? /** @type {Text} */ (e).data : '';
+  let from = r.startOffset, to = r.endOffset;
+  while (from > 0 && isWordChar(a[from - 1]) && isWordChar(a[from])) from--;
+  while (to > 0 && isWordChar(z[to - 1]) && isWordChar(z[to])) to++;
+  if (s === e && [...a.slice(from, to)].every(isWordChar)) return;
+  r.setStart(s, from);
+  r.setEnd(e, to);
+}
+
 /**
  * The reading text `range` covers: the range with an end outside the blocks
  * moved to the near edge of the first or last block it covers, and those
@@ -111,6 +128,7 @@ export function readingRange(range) {
     const r = range.cloneRange();
     if (!first.contains(range.startContainer)) r.setStart(first, 0);
     if (!last.contains(range.endContainer)) r.setEnd(last, last.childNodes.length);
+    toWholeWords(r);
     return { range: r, blocks };
   }
   const verse = verseOfLoneNumber(range);

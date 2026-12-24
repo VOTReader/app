@@ -425,16 +425,16 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     return page;
   }
 
-  it('a letter: its name, then its page quoting the first and last words; a cut word and a footnote mark are never quoted', () => {
+  it('a letter: its name, then its page quoting the first and last words; a cut word is whole, a footnote mark is never quoted', () => {
     const p = document.createElement('p');
     p.setAttribute('data-hl-key', 'letter:the-wide-path:4');
     p.innerHTML = 'Beloved, walk the narrow way.<span class="fn-ref">3</span> Few are they who find it.';
     document.body.appendChild(p);
     const out = /** @type {any} */ (passageCopy(range(/** @type {Node} */ (p.firstChild), 1, lastText(p), lastText(p).length)));
-    expect(out.body).toBe('eloved, walk the narrow way. Few are they who find it.');
+    expect(out.body).toBe('Beloved, walk the narrow way. Few are they who find it.');
     expect(out.reference).toBe('The Wide Path (Volume Two)');
-    // "eloved," is not a word the page has; "way. Few" runs across the site's "[3]".
-    expect(out.link).toBe(SITE + 'The_Wide_Path#:~:text=walk%20the%20narrow%20way.,they%20who%20find%20it%2E');
+    // "eloved," was copied until 12-23; "way. Few" runs across the site's "[3]".
+    expect(out.link).toBe(SITE + 'The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow,they%20who%20find%20it%2E');
     expect(out.text).toBe('"' + out.body + '"\n\n' + out.link);   // the whole address, so Discord links it (Corbin 12-21)
   });
 
@@ -675,15 +675,15 @@ describe('tests-9 item 13 — the uncovered branches', () => {
     expect(out.link).toBe('https://www.thevolumesoftruth.com/The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow%20way%2E');
   });
 
-  it('quoteLines: a word cut in two at the end is left out of the quote, not the body', () => {
+  it('quoteLines: a word cut in two at the end is whole in the words and in the quote', () => {
     const p = document.createElement('p');
     p.setAttribute('data-hl-key', 'letter:the-wide-path:4');
     p.textContent = 'Beloved, walk the narrow way.';
     document.body.appendChild(p);
     const t = /** @type {Text} */ (p.firstChild);
     const out = /** @type {any} */ (passageCopy(range(t, 0, t, 20), { quote: true }));
-    expect(out.body).toBe('Beloved, walk the na');
-    expect(out.link).toBe('https://www.thevolumesoftruth.com/The_Wide_Path#:~:text=Beloved%2C%20walk%20the');
+    expect(out.body).toBe('Beloved, walk the narrow');
+    expect(out.link).toBe('https://www.thevolumesoftruth.com/The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow');
   });
 
   it('plainText: an empty verse number adds nothing', () => {

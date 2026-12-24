@@ -24,10 +24,20 @@ afterEach(() => { wrap.remove(); });
 
 describe('readingRange', () => {
   it('a range inside one block is that block, unchanged', () => {
-    const r = range(words(16), 2, words(16), 9);
+    const r = range(words(16), 6, words(16), 14);
     const res = readingRange(r);
     expect(keys(res)).toEqual([KEY(16)]);
-    expect(res.range.toString()).toBe('rds of ');
+    expect(res.range.toString()).toBe('of verse');
+  });
+
+  it('an end inside a word goes to the word\'s edge, in one verse and over several', () => {
+    expect(readingRange(range(words(16), 2, words(16), 11)).range.toString()).toBe('Words of verse');
+    expect(readingRange(range(words(15), 10, words(17), 3)).range.toString()).toBe('verse 15. 16Words of verse 16. 17Words');
+    expect(readingRange(range(words(16), 5, words(16), 9)).range.toString()).toBe(' of ');   // at a word's edge already
+  });
+
+  it('a part of one single word stays that part', () => {
+    expect(readingRange(range(words(16), 1, words(16), 4)).range.toString()).toBe('ord');
   });
 
   it('a start on a number starts at its verse\'s first word; an end on a number ends after the verse before it', () => {
