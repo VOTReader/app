@@ -74,7 +74,7 @@ class AppInterfaceTest {
     fun `snapshot methods delegate to the view model's SnapshotStore`() {
         val snaps = mockk<SnapshotStore>()
         every { snaps.save("{}", any()) } returns true
-        every { snaps.listJson() } returns "[]"
+        every { snaps.listJson(any()) } returns "[]"
         every { snaps.read("snap-20261005-030000.json") } returns "{}"
         every { snaps.clear() } returns true
         val vm = mockk<MainViewModel>(relaxed = true)
@@ -90,7 +90,7 @@ class AppInterfaceTest {
     fun `weekly copy methods delegate to the view model's DownloadsCopy`() {
         val copies = mockk<DownloadsCopy>()
         every { copies.save("{}", any()) } returns true
-        every { copies.statusJson() } returns "{\"supported\":true,\"count\":1,\"newestAt\":5}"
+        every { copies.statusJson(any()) } returns "{\"supported\":true,\"count\":1,\"newestAt\":5}"
         every { copies.clear() } returns true
         val vm = mockk<MainViewModel>(relaxed = true)
         every { vm.weeklyCopies } returns copies
