@@ -7,7 +7,7 @@
    marks none); the KJV wording; and the page's turn stopping the run. Only the engine's store
    verbs are fakes; the phrase ranking and the passage window are real. */
 import { describe, it, expect, vi } from 'vitest';
-import { finishResults } from './stage-finish.js';
+import { finishResults, spreadStudies } from './stage-finish.js';
 import { kjvEncode } from './tokenize.js';
 import { lemma } from './passage.js';
 import { TWIN_SEP } from './warm-read.js';
@@ -412,5 +412,22 @@ describe('kjv wording', () => {
     Object.assign(ctx, { termMask: { 'v-1': 1, 'v-2': 3 }, maskOwn: () => 1 });
     await finishResults(ctx);
     expect(ctx.out.map((e) => !!e.kjvWording)).toEqual([false, true]);
+  });
+});
+
+describe('one study does not fill the page (Corbin 2026-12-24, "a man" in the Volumes)', () => {
+  const study = (/** @type {number} */ n, name = 'YAHUSHUA More Than a Man: The Fulfillment') => ({ doc: { kind: 'bible-study', studyChapterId: 's-ch' + n, title: name + ' \u2014 Chapter ' + n } });
+  const letter = (/** @type {number} */ n) => ({ doc: { kind: 'letter', letterId: 'l' + n, title: 'Letter ' + n } });
+  const verse = { doc: { kind: 'verse', title: '' } };
+  const named = (/** @type {any[]} */ of) => of.map((e) => e.doc.studyChapterId || e.doc.letterId || 'verse');
+  it('two of its chapters in every ten, the rest after; the verses among them stay', () => {
+    const out = [study(1), study(2), verse, study(3), study(4), letter(1), letter(2)];
+    spreadStudies(out, ['a', 'man']);
+    expect(named(out)).toEqual(['s-ch1', 's-ch2', 'verse', 'l1', 'l2', 's-ch3', 's-ch4']);
+  });
+  it('a study named by half its name or more is what is looked for', () => {
+    const out = [study(1), study(2), study(3), letter(1)];
+    spreadStudies(out, ['more', 'than', 'a', 'man']);
+    expect(named(out)).toEqual(['s-ch1', 's-ch2', 's-ch3', 'l1']);
   });
 });

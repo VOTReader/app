@@ -18,6 +18,39 @@ const RUN_LAND_REACH = 10;
 /** A close match holds this share of the query's content words in one passage, rare words weighing most (sr13). */
 const CLOSE_SHARE = 0.75;
 
+/* ONE STUDY DOES NOT FILL THE PAGE (Corbin 2026-12-24, "a man" in the Volumes). A study's name is in the title of each of
+   its chapters: "a man" listed thirteen of "YAHUSHUA More Than a Man", verses for the most part, before the letters. A
+   study has STUDY_SHARE places in every ten of the Volumes' texts and its other chapters come after them, unless half of
+   its name was typed ("more than a man", "purity"): then it is what is looked for. */
+const STUDY_SHARE = 2;
+/** @param {Array<{ doc: any }>} out re-ordered in place @param {string[]} typed the search's words (tokenize.js) */
+export function spreadStudies(out, typed) {
+  /** @type {Map<string, string>} */ const ids = new Map();   // by the study's name: '' for one asked for
+  const studyOf = (/** @type {any} */ d) => {
+    if (d.kind !== 'bible-study') return '';
+    const name = String(d.title || '').split(/ \u2014 |:| - /)[0];
+    let id = ids.get(name);
+    if (id === undefined) {
+      const words = kjvEncode(name);
+      ids.set(name, id = words.filter((w) => typed.includes(w)).length * 2 >= words.length ? '' : name);
+    }
+    return id;
+  };
+  const at = [];
+  for (let i = 0; i < out.length; i++) if (out[i].doc.kind !== 'verse') at.push(i);
+  if (!at.some((i) => studyOf(out[i].doc))) return;
+  const rest = at.map((i) => ({ e: out[i], s: studyOf(out[i].doc) }));
+  /** @type {string[]} */ const last = [];
+  for (const i of at) {
+    const full = (/** @type {string} */ s) => !!s && last.filter((x) => x === s).length >= STUDY_SHARE;
+    const k = Math.max(0, rest.findIndex((r) => !full(r.s)));
+    const [r] = rest.splice(k, 1);
+    out[i] = r.e;
+    last.push(r.s);
+    if (last.length > 9) last.shift();
+  }
+}
+
 /** Cut, land and mark the results. @param {any} ctx */
 export async function finishResults(ctx) {
   const { out, idOf, limit, p, phraseToks, filtered, run, typedTokens, typedContent, keyword, frame, STOP, S, runAt, nearOf, alignHeld, sem, named,
@@ -105,6 +138,7 @@ export async function finishResults(ctx) {
       for (const e of rest) out.push(e);
     }
   }
+  if (ctx.scopeVolumeId !== 'bible-studies') spreadStudies(out, typedTokens);
   /* HOW SURE THE MEANING IS OF A RESULT (search200 ideas F). The screen's topic card names an Answers topic only when
      the model is sure of it: each result the model ranked carries its cosine (`meaning`), however far down the words
      put it ("what happens when we die?" listed keyword verses first and the topics that answer it last, the hub walk
