@@ -26,6 +26,7 @@ class FakeAudio extends EventTarget {
   set src(v) {
     this._src = v; this.currentTime = 0; this.readyState = 0; this.duration = NaN; this.ended = false; this.paused = true; this.error = null;
     this.loads.push(v);
+    this.dispatchEvent(new Event('loadstart'));
     this.dispatchEvent(new Event('timeupdate'));   // the load algorithm's, at 0
     this.dispatchEvent(new Event('durationchange'));
   }
@@ -151,6 +152,50 @@ describe('audio-player — waiting for the connection', () => {
     expect(main().loads.length).toBe(before + 1);
     sounds();
     expect(main().currentTime).toBe(200);
+  });
+
+  /* A letter's recording has 4 MB of picture ahead of its sound, and the browser says nothing until it is through: 30 s
+     at 1.5 Mbit/s. Begun again every 20 s and at each try of the wait, "Under God" took 85 s to speak. */
+  it('a letter on a weak line: its load is left alone for a minute, and so is the one after it', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+    const before = main().loads.length;
+    vi.advanceTimersByTime(59999);
+    expect(main().loads.length).toBe(before);
+    expect(st()).toMatchObject({ status: 'loading', waiting: false });
+    vi.advanceTimersByTime(1);
+    expect(main().loads.length).toBe(before + 1);
+    vi.advanceTimersByTime(20000);
+    expect(st().waiting).toBe(true);              // the bar says so, and the load goes on under it
+    vi.advanceTimersByTime(39000);
+    expect(main().loads.length).toBe(before + 1);
+    sounds();
+    expect(st()).toMatchObject({ status: 'playing', waiting: false });
+  });
+
+  it('the connection back in the middle of such a load: begun again at once; the page shown again: not', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+    vi.advanceTimersByTime(80000);
+    expect(st().waiting).toBe(true);
+    const before = main().loads.length;
+    setVisible(true);
+    vi.advanceTimersByTime(500);
+    expect(main().loads.length).toBe(before);
+    window.dispatchEvent(new Event('online'));
+    vi.advanceTimersByTime(500);
+    expect(main().loads.length).toBe(before + 1);
+    vi.advanceTimersByTime(3000);
+    expect(main().loads.length).toBe(before + 1);   // and that one is left alone again
+  });
+
+  it('a chapter of the Bible, which has no picture, is begun again after 20 s as before', () => {
+    globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:jonah': [['brm1_jonah_001', '', 'Chapter 1']] };
+    globalThis.BIBLE_AUDIO_BOOKS = [['jonah', 'Jonah']];
+    try {
+      expect(AudioPlayer.playBibleBook({ volKey: 'bible-brm-kjv', bookId: 'jonah', label: 'KJV' })).toBe(true);
+      const before = main().loads.length;
+      vi.advanceTimersByTime(20000);
+      expect(main().loads.length).toBe(before + 1);
+    } finally { delete globalThis.BIBLE_AUDIO_MANIFEST; delete globalThis.BIBLE_AUDIO_BOOKS; }
   });
 
   it('pause ends the wait: nothing starts by itself afterwards', () => {

@@ -1,7 +1,7 @@
 /* audio-player/prefetch — the next queued recording, loaded ahead and held (n251).
    Pins every gate before a warm starts (native, offline, a 2g-class link), the kept-song
    skip, that ONE recording is held until its turn (its address at GitHub changes every few
-   minutes, so what is let go of is never found again), the handover, and the 45 s without
+   minutes, so what is let go of is never found again), the handover, and the two minutes without
    data that frees a wedged fetch while leaving its URL retryable. core.js and offline.js are mocked:
    the player's shared state is a plain object the cases set. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -244,12 +244,12 @@ describe('audio-player prefetch', () => {
     expect(w.src).toBe(track('b').url);           // a bad minute is not for ever
   });
 
-  it('45 s without data frees a wedged load and leaves its URL retryable; a slow one is left to finish', () => {
+  it('two minutes without data free a wedged load and leaves its URL retryable; a slow one is left to finish', () => {
     P._maybePrefetchNext();
     const w = warmer();
-    vi.advanceTimersByTime(40000);
+    vi.advanceTimersByTime(100000);
     w.fire('progress');                           // slow, but coming
-    vi.advanceTimersByTime(44999);
+    vi.advanceTimersByTime(119999);
     expect(w.src).toBe(track('b').url);
     vi.advanceTimersByTime(1);
     expect(w.src).toBe('');                       // released

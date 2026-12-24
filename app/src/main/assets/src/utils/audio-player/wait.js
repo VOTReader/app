@@ -21,6 +21,8 @@ const ONLINE_MS = 500;
 let _timer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 let _tries = 0;
 let _until = 0;
+/** The browser said 'online' since the last try. */
+let _back = false;
 
 /** @param {number} ms */
 function _arm(ms) {
@@ -42,12 +44,15 @@ function _tick() {
     if (document.visibilityState === 'hidden') return;
     _seamHold();
   }
-  late._retryWait();
+  late._retryWait(_back);
+  _back = false;
 }
 
-/** The browser says the connection is back, or the reader is back on the page: try now, and often again. */
-function _again() {
+/** The browser says the connection is back, or the reader is back on the page: try now, and often again.
+ *  @param {Event} [online] */
+function _again(online) {
   if (!_state.waiting) return;
+  _back = !!online || _back;
   _tries = 0;
   _arm(ONLINE_MS);
 }
@@ -61,6 +66,7 @@ export function _waitForConnection() {
   _state.waiting = true;
   _state.failed = null;
   _tries = 0;
+  _back = false;
   _until = Date.now() + WAIT_MAX_MS;
   window.addEventListener('online', _again);
   document.addEventListener('visibilitychange', _onShown);

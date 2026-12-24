@@ -42,8 +42,9 @@ const _known = new WeakSet();
 /** Elements a tap has reached (Safari). */
 const _tapped = new WeakSet();
 let _warmTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
-/** A load that gets nothing for this long is let go and tried again. A slow one is left to finish. */
-const WARM_QUIET_MS = 45000;
+/** A load that gets nothing for this long is let go and tried again. A slow one is left to finish: of a letter's, the
+ *  browser says nothing before its 4 MB of picture is through (engine.js PICTURE_MS), 70 s at 0.5 Mbit/s. */
+const WARM_QUIET_MS = 120000;
 /** How long a recording that answered with an error is left alone. The ticks that ask for a warm come about once a
  *  second, so without this a bad URL is re-requested every second for as long as the current track plays. */
 const WARM_RETRY_MS = 60000;
