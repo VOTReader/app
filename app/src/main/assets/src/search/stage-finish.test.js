@@ -10,6 +10,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { finishResults } from './stage-finish.js';
 import { kjvEncode } from './tokenize.js';
 import { lemma } from './passage.js';
+import { TWIN_SEP } from './warm-read.js';
 
 const STOP = new Set(('the a an and or but in on at to for of with by from that this these those is was are were be been being '
   + 'have has had do does did as if than then so yet him his her he she they their them we our ours you your yours it its '
@@ -74,7 +75,7 @@ function makeCtx(o = {}) {
       storeRunAt: (s, sid, _acc) => (s && s.at[sid] !== undefined ? s.at[sid] : -1),
       tokenPlace,
       meaningLanding: o.meaningLanding ?? vi.fn(),
-      docTokens: (id, d) => kjvEncode((d.text || '') + ' ' + (d.title || '')).map(lemma),
+      docTokens: (id, d) => kjvEncode((d.text || '') + ' ' + (d.title || '')).map(lemma).concat(d.kjv ? [TWIN_SEP, ...kjvEncode(d.kjv).map(lemma)] : []),
       reprintSecond: o.reprintSecond ?? vi.fn(() => false),
       isStopTerm,
       passageQuery: (words) => ({ query: words.map((w) => ({ lem: lemma(w), weight: 1, syn: [] })), span: 30 }),
@@ -83,6 +84,7 @@ function makeCtx(o = {}) {
       REPRINT_REACH: 200,
       BEST_SHOWN: 5,
       RUN_MIN: 3,
+      TWIN_SEP,
     },
   };
 }
@@ -371,20 +373,37 @@ describe('close marking', () => {
 });
 
 describe('kjv wording', () => {
+  const both = { termMask: {}, maskOwn: () => 0 };
   it('marks only verses the KJV wording stood for', async () => {
+    const other = { text: 'my shepherd will be the lord', kjv: 'the lord is my shepherd' };
     const ctx = makeCtx({
       readInKjv: true,
       ownShare: { 'v-1': 1 },
       out: [
-        entry(doc({ id: 'v-1', kind: 'verse', text: 'the lord is my shepherd' })),
-        entry(doc({ id: 'v-2', kind: 'verse', text: 'the lord is my shepherd' })),
-        entry(doc({ id: 'l-1', text: 'the lord is my shepherd' })),
+        entry(doc({ id: 'v-1', kind: 'verse', ...other })),
+        entry(doc({ id: 'v-2', kind: 'verse', ...other })),
+        entry(doc({ id: 'l-1', ...other })),
       ],
     });
-    await finishResults(ctx);
+    await finishResults(Object.assign(ctx, both));
     expect(ctx.out[0].kjvWording).toBe(true);
     expect(ctx.out[1].kjvWording).toBeUndefined();
     expect(ctx.out[2].kjvWording).toBeUndefined();
+  });
+
+  it('a line the verse says in its own words as well stays in the reader\'s edition, however the KJV scored', async () => {
+    const ctx = makeCtx({
+      readInKjv: true,
+      ownShare: { 'v-1': 0.9, 'v-2': 0.9, 'v-3': 0.9 },
+      out: [
+        entry(doc({ id: 'v-1', kind: 'verse', text: 'a psalm of david the lord is my shepherd', kjv: 'the lord is my shepherd' })),
+        entry(doc({ id: 'v-2', kind: 'verse', text: 'the lord is a shepherd', kjv: 'the lord is my shepherd' })),
+        entry(doc({ id: 'v-3', kind: 'verse', text: 'a psalm of david the lord is my shepherd', kjv: 'the lord is my shepherd' })),
+      ],
+    });
+    // the third: a typed word only its KJV wording holds
+    await finishResults(Object.assign(ctx, { termMask: { 'v-3': 3 }, maskOwn: () => 1 }));
+    expect(ctx.out.map((e) => !!e.kjvWording)).toEqual([false, true, true]);
   });
 
   it('for a word or two only where that wording says one the verse\'s own lacks', async () => {

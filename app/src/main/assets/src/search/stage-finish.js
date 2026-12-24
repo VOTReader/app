@@ -23,7 +23,7 @@ export async function finishResults(ctx) {
   const { out, idOf, limit, p, phraseToks, filtered, run, typedTokens, typedContent, keyword, frame, STOP, S, runAt, nearOf, alignHeld, sem, named,
     admittedDocs, landedByTitle, titleTop, byWords, allowed, fresh, readInKjv, ownShare, termMask, maskOwn, spent, pause } = ctx;
   const { runIds, storeSpan, storeRunAt, tokenPlace, meaningLanding, docTokens, reprintSecond, isStopTerm, passageQuery, docFreq, eachWording,
-    REPRINT_REACH, BEST_SHOWN, RUN_MIN } = ctx.eng;
+    REPRINT_REACH, BEST_SHOWN, RUN_MIN, TWIN_SEP } = ctx.eng;
   // And in all: an original originalsFirst brought in from outside the results (or the model's best text) was one
   // text past the limit (sweep low, REPORT.md:645). The last gives way, and the result says texts were left.
   let over = out.length > limit;
@@ -141,13 +141,17 @@ export async function finishResults(ctx) {
 
   /* A VERSE ITS KJV WORDING FOUND SAYS SO (search200 idea A, 2026-10-22): its card shows the KJV words it matched,
      and the reader opens it in the KJV for the visit. Only where that wording stood for it (ownShare: it scored better
-     than the verse's own), and for a word or two only where it says one the verse's own lacks: "shepherd" is in both
-     wordings of Psalm 23:1, and opened it in the KJV for being the shorter (2026-12-23). Never on a text that is not a
-     verse. Ranking reads nothing of it. */
+     than the verse's own) and says what was typed better than the verse's own does: a typed word the own lacks, or more
+     of a typed line in a row. "the Lord is my shepherd" is in both wordings of Psalm 23:1, and opened it in the KJV for
+     being the shorter (2026-12-23). Never on a text that is not a verse. Ranking reads nothing of it. */
   if (readInKjv) {
+    const nearer = (/** @type {string[]} */ t) => {
+      const cut = t.indexOf(TWIN_SEP);
+      return cut >= 0 && nearPhrase(t.slice(cut), typedTokens, STOP) > nearPhrase(t.slice(0, cut), typedTokens, STOP);
+    };
     for (const e of out) {
       const id = /** @type {string} */ (idOf.get(e));
-      if (e.doc.kind === 'verse' && id in ownShare && (!keyword || (termMask[id] & ~maskOwn(id)))) /** @type {any} */ (e).kjvWording = true;
+      if (e.doc.kind === 'verse' && id in ownShare && ((termMask[id] & ~maskOwn(id)) || (!keyword && nearer(docTokens(id, e.doc))))) /** @type {any} */ (e).kjvWording = true;
     }
   }
 
