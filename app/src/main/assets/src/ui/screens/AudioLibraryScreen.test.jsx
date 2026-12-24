@@ -193,7 +193,7 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     renderScreen();
     expect(screen.getByText('Continue listening'), 'au-root: always Continue listening').toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open the player: The Wide Path, Part 1, Volume One, 1 min left' })).toBeTruthy();
-    expect(document.querySelector('.ui-lead .ui-door-line').textContent).toBe('Volume One\u00a0· 1 min left');
+    expect(document.querySelector('.ui-lead .ui-door-line').textContent).toBe('Volume One\u00a0· 1\u00a0min left');
     expect(/** @type {HTMLElement} */ (document.querySelector('.ui-lead .ui-progress > span')).style.width).toBe('40%');
     expect(screen.queryByRole('progressbar'), 'its button already says how much is left').toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Pause: The Wide Path · Part 1' }));

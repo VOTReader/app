@@ -24,7 +24,6 @@ export const LENT = [
   'hooks/use-from-letter-stack.js',
   'hooks/use-modal-registry.js',
   'hooks/use-ref-mirror.js',
-  'renderer/anchor-view.js',
   'stores/app-flag-stores.js',
   'stores/idb-chunks.js',
   'stores/journal-media-store.js',

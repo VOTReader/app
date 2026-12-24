@@ -330,7 +330,7 @@ describe('MyProgressScreen — journaling section', () => {
     ] });
     const { container } = renderScreen();
     await flush();
-    expect(fact(container, 'Voice notes')).toBe('4 min');
+    expect(fact(container, 'Voice notes')).toBe('4\u00a0min');
   });
 
   it('omits the voice-memo row entirely at 0 minutes', async () => {

@@ -13,7 +13,7 @@ describe('the card that plays and the doors (12-22)', () => {
       open={{ label: 'Open the player: Rejection, Volume Three, 4 min left', onClick: open }} action={{ icon: 'play', label: 'Play: Rejection', onClick: play }} second={{ icon: 'shuffle', label: 'Shuffle', onClick: shuffle }} />);
     const card = container.querySelector('section.ui-door.ui-lead');
     expect(getByRole('heading', { level: 2 }).textContent).toBe('Continue listening');
-    expect(card.querySelector('.ui-door-line').textContent).toBe('Volume Three\u00a0· 4 min left');
+    expect(card.querySelector('.ui-door-line').textContent).toBe('Volume Three\u00a0· 4\u00a0min left');
     expect(card.querySelector('.how-far')).not.toBeNull();
     // the words are drawn, and said once: by the button that lies over them
     for (const s of ['.ui-door-name', '.ui-door-line']) expect(card.querySelector(s).getAttribute('aria-hidden'), s).toBe('true');
