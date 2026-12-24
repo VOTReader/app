@@ -5176,7 +5176,7 @@
        "Tap ⋯ → Edit" instruction. Dashed outline reads as "fill me in". */
     /* Discard ConfirmStrip swaps in for the footer when a dismissal
        arrives with unsaved note text (honest-Save, 2026-07-12). */
-    .note-sheet-discard-confirm { margin-top: 12px; width: 100%; }
+    .note-sheet-discard-confirm { margin-top: 12px; }
     /* ⋯ menu panel — slides in below the header */
     /* Destructive Delete gets a visible gap + stronger rule above it so it
        reads as its own zone below the routine menu items. */
