@@ -34,6 +34,19 @@ describe('the lines of a verse', () => {
     expect(container.querySelector('.verse-num-at').getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('have one number, whoever speaks in them, and marks leave no second one behind (HNV, Song of Solomon 1:4)', () => {
+    const text = 'Take me away with you. Friends We will be glad. Beloved They are right to love you.';
+    const { container } = render(<HighlightableText text={text} hlKey={KEY} lines={mod.linesFrom('A+T23A8+T17A8', 4, text)} />);
+    const all = () => container.querySelectorAll('.verse-num-at').length;
+    expect([...container.querySelectorAll('.verse-title')].map((t) => t.textContent)).toEqual(['Friends', 'Beloved']);
+    expect(all()).toBe(0);
+    act(() => AnnotationStore.add(KEY, { id: 'm', groupId: 'm', kind: 'highlight', color: 'gold', start: 31, end: 38, text: text.slice(31, 38), created: 1 }));
+    expect(container.querySelectorAll('mark').length).toBeGreaterThan(0);
+    act(() => AnnotationStore.replaceAll({}));
+    expect(all()).toBe(0);
+    expect(container.querySelector('[data-hl-key]').textContent).toBe(text);
+  });
+
   it('a line that would begin inside a word leaves the verse a paragraph', () => {
     expect(mod.linesFrom('TA19A24', 1, TEXT)).toBe(null);
     expect(mod.linesFrom('TA18A2500', 1, TEXT)).toBe(null);

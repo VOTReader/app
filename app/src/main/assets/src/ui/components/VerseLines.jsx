@@ -8,7 +8,8 @@
    lit word counts as before; the lines are inline too, so a drag over them chooses, and a screen reader reads, one run of
    words. `arrange` puts a span before a line, with the space that parts it from the line above: its ::after is the break,
    and pulls the new line out of the hanging room every wrapped row has (app.css .vl). A Psalm's title and words that run on as prose are a box of their own;
-   the number stands at the first line after a title, in an empty span too: a tap on it is a tap on the verse (verse-tap.js).
+   the number stands at the first line after a title that opens the verse, in an empty span too: a tap on it is a tap on the
+   verse (verse-tap.js). A speaker's name inside a verse (the HNV's Song of Solomon) has no number after it.
 
    The KJV marks no lines, and its text here lacks the titles its Psalms are printed with: its file holds those, and the
    page sets one above verse 1 (titleOf), outside every verse, so no mark moves.
@@ -101,7 +102,7 @@ export function linesFrom(code, n, text) {
   /** @param {[number, any][]} parts the verse's pieces, each with its place: a piece starts at every cut */
   const arrange = (parts) => {
     const out = [];
-    let space = null;
+    let space = null, numbered = first.kind !== 'T';
     for (let k = 0; k < parts.length;) {
       const start = parts[k][0], line = at.get(start), inside = [];
       if (!line) { space = parts[k++][1]; continue; }
@@ -110,7 +111,10 @@ export function linesFrom(code, n, text) {
       out.push(<span key={'l' + start} className={'vl vl-' + kind.toLowerCase() + (start ? ' vl-next' : '')}>{space}</span>);
       space = null;
       if (gap && start && after !== 'T') out.push(<span key={'g' + start} className="vl-gap" aria-hidden="true" />);
-      if (after === 'T') out.push(<span key="n" className="verse-num-at" data-n={n} aria-hidden="true" />);
+      if (after === 'T' && !numbered) {
+        numbered = true;
+        out.push(<span key="n" className="verse-num-at" data-n={n} aria-hidden="true" />);
+      }
       if (box) out.push(<span key={'w' + start} className={box} role="presentation">{inside}</span>); else out.push(...inside);
     }
     return out;
