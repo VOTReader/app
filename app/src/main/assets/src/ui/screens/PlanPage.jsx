@@ -18,6 +18,8 @@ import { toggleCheck, openReading } from '../../utils/plan-mode.js';
 import { countsAnywhere, startToday } from '../../data/plan-engine.js';
 import { countChoice } from '../../data/plan-catalog.js';
 import { useKept } from '../../utils/plan-nav.js';
+import { planLink } from '../../utils/plan-link.js';
+import { shareAndSay } from '../../utils/copy-share.js';
 
 /** @typedef {import('../../data/plan-engine.js').PlanRun} PlanRun */
 
@@ -72,6 +74,7 @@ export function PlanPage({ run, now, onAll, onStarted, onDeleted }) {
   const ahead = allOpen ? days.ahead : days.ahead.slice(0, 6);
   const past = days.past ? days.past.rows : [], recent = pastAll || past.length <= LONG_PAST ? past : past.slice(-RECENT);
   const before = past.slice(0, past.length - recent.length).reduce((n, r) => ('gap' in r ? n : r.day + 1), 0);
+  const link = planLink(run);
   const facts = v.state === 'finished' ? finishedFacts(run, now) : null;
   // A day done, a plan begun or gone on with: the card says something new and the control that did it is gone. The card has
   // the focus then, so "Day 1 is done" is the next thing a voice says.
@@ -117,6 +120,7 @@ export function PlanPage({ run, now, onAll, onStarted, onDeleted }) {
           {days.ahead.length > ahead.length ? <button type="button" className="pl-day-row pl-all" onClick={() => setAllOpen(true)}><span className="pl-day-what">{'All ' + v.total.toLocaleString('en-US') + ' days'}</span><UiIcon name="down" size="sm" className="pl-chev" /></button> : null}
         </div>
       ) : null}
+      {link ? <button type="button" className="ui-link pl-foot-link" onClick={() => shareAndSay(v.name + ' · Reading plan\n' + link)}>Share this plan</button> : null}
       <button type="button" className="ui-link pl-foot-link" onClick={onAll}>All reading plans</button>
       {v.state === 'stopped' || facts ? <button type="button" className="ui-link pl-foot-link" onClick={() => { deleteRun(run); onDeleted(); }}>Delete this plan</button> : null}
       <CountsSheet run={run} open={counts} onClose={() => setCountsOpen(false)} />

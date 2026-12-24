@@ -69,7 +69,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-52JKIYTQg4NLEVmU4tbkRABMYxxasi3xxOyubo+z9gc=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-OuskrHtxYY/4WBkbcaTM74yY038s8OioohHpsuTrEjw=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-Wg2xOsdGSE0+WZPj9EywMelm5q66l7j57Y8AR4nooAI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-w0YBt2aCTad3oAT3kdPz4wZJMysmAwGcW6cv+3ycTVU=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-fBtB9hWWFOdcCX4S4ow+dRg6bkwb1s3v92ikhyrEAPk=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-Wg2xOsdGSE0+WZPj9EywMelm5q66l7j57Y8AR4nooAI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -134,7 +134,7 @@
 (function () {
   /* a reload of a link that has opened (its history entry carries a state): back to where he was reading, not to the link's words again */
   try {
-    if (history.state && /[?&](p|songs)=/.test(location.search)) { var u = new URL(location.href); u.searchParams['delete']('p'); u.searchParams['delete']('songs'); u.searchParams['delete']('song'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+    if (history.state && /[?&](p|songs|garden|plan)=/.test(location.search)) { var u = new URL(location.href); ['p', 'songs', 'song', 'garden', 'plan'].forEach(function (k) { u.searchParams['delete'](k); }); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
   } catch (e) { /* no URL, or a page that may not rewrite its address */ }
   var m = /[?&]p=([^&#]+)/.exec(location.search), k = [];
   try { k = decodeURIComponent(m[1]).split(':'); } catch (e) { return; }
@@ -206,7 +206,7 @@
        HydrationGate.jsx; HydrationGate.boot-splash.test.jsx fails if it
        drifts. -->
   <div id="root"><div class="hydration-loading" role="status" aria-live="polite"><div class="hydration-loading-text">VOTReader</div></div></div>
-  <!-- A LINK SOMEBODY SENT (?p= a passage, ?songs= a set of songs): this page lies over the app from before the app has
+  <!-- A LINK SOMEBODY SENT (?p= a passage, ?songs= songs, ?garden= a picture, ?plan= a reading plan): this page lies over the app from before the app has
        loaded until the app stands on what the link names, so he never sees another page first (newcomer, 12-22;
        src/utils/opening.js is the app's side of it). A passage's own page is small (window.__votFirst, in the head), so
        its words stand here long before the app does: the app's markup under the app's stylesheet, at the block the
@@ -214,7 +214,7 @@
        cannot run at all, the words still show. tools/first-words.test.js, src/utils/opening.test.js. -->
   <script>
 (function () {
-  var m = /[?&](p|songs)=[^&#]/.exec(location.search);
+  var m = /[?&](p|songs|garden|plan)=[^&#]/.exec(location.search);
   if (!m) return;
   var root = document.getElementById('root'), el = document.createElement('div'), splash = root.innerHTML;
   el.id = 'opening';

@@ -3718,9 +3718,8 @@
     .garden-top-bar { position:absolute; top:0; left:0; right:0; z-index:10; display:flex; align-items:center; gap:var(--sp-2); min-height:var(--bar-h);
       padding:max(var(--sp-1), var(--inset-top, 0px)) max(var(--sp-2), var(--inset-side, 0px)) var(--sp-1); background:#000; }
     .garden-back-btn { flex:none; width:var(--tap); height:var(--tap); display:flex; align-items:center; justify-content:center; background:none; border:0; border-radius:var(--r-chip); color:var(--text-1); cursor:pointer; }
-    .garden-title { flex:1; min-width:0; margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    /* lw-ui-8: 'A Return to T…' at text 1.8; the title takes two lines there (the bar floats over the page's top margin) */
-    .vot-large-text .garden-title { white-space: normal; text-overflow: clip; font-size: min(var(--ts-headline), 10vw); line-height: 1.2; text-wrap: balance; }   /* 320 px at 200 %: a third line lay on the photograph */
+    /* Two lines where one cannot hold it (360 px, large text): it floats over the page's top margin. 7.5vw: 320 px at 200 % took a third, on the photograph. */
+    .garden-title { flex:1; min-width:0; margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:min(var(--ts-headline), 7.5vw); font-weight:500; line-height:1.2; text-wrap:balance; }
     .garden-bottom-bar { position:absolute; bottom:0; left:0; right:0; z-index:10; padding:0 0 max(var(--sp-1), var(--dock-sys)); background:linear-gradient(#000, #000) no-repeat 0 100% / 100% calc(max(var(--sp-1), var(--dock-sys)) + 1px); pointer-events:none; }
     /* Black, like the bar above: over a page made larger its words ran through the controls' (12-23). */
     .garden-bottom-bar button { pointer-events:auto; }

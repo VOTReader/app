@@ -16,12 +16,14 @@
  * files out: the Letters' own website is where they should lead.
  * Pure Node, a second or two. It must work for a link to work, so a failure stops the deploy.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadGlobals } from './gen-reading-index.mjs';
 import { COL_BY_KEY } from '../app/src/main/assets/src/data/scripture-resolution.js';
 import { readingOrder, placeName, MATTHEW_STUDY } from '../app/src/main/assets/src/utils/reading-order.js';
+import { PLAN_KINDS } from '../app/src/main/assets/src/data/plan-catalog.js';
+import { GARDEN_TOTAL, gardenLetterAt } from '../app/src/main/assets/src/utils/garden.js';
 import { entryHlBase } from '../app/src/main/assets/src/utils/hl-keys.js';
 import { formatAText, formatBText, cleanExcerpt } from '../app/src/main/assets/src/utils/scripture-web/vot-citations.js';
 import { passageLinkFor, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
@@ -104,6 +106,19 @@ export function songPages(cat) {
   return out;
 }
 
+/** Each page of the Garden, and each reading plan the app offers. @param {string} [site] where tools/garden-cards.mjs put the pictures @returns {LinkPage[]} */
+export function placePages(site = '') {
+  const garden = 'A Return to The Garden';
+  /** @type {any[]} */ const letters = JSON.parse(readFileSync(join(ASSETS, 'garden-pages.json'), 'utf8')).map((/** @type {any[]} */ [page, vol, , title]) => ({ page, vol, title }));
+  const pictures = Array.from({ length: GARDEN_TOTAL }, (_, i) => {
+    const page = i + 1, l = /** @type {any} */ (gardenLetterAt(letters, page)), own = 'garden-' + page + '.jpg', cut = existsSync(join(site, own));
+    return { path: 'garden-' + page, ask: '?garden=' + page, title: garden,
+      text: ['Page ' + page, ...(l ? [l.title, /** @type {any} */ (COL_BY_KEY.get(l.vol)).label] : [])].join(' · '),
+      image: cut ? own : 'garden-cover.jpg', size: cut ? [300, 384] : undefined };
+  });
+  return [...pictures, ...PLAN_KINDS.map((k) => ({ path: 'plan-' + k.id, ask: '?plan=' + k.id, title: k.name, text: 'Reading plan · ' + k.line }))];
+}
+
 /** @param {string} col @param {any} e the key its reader paints the first block with (utils/hl-keys.js) */
 function keyOfEntry(col, e) {
   if (col === 'holydays') return entryHlBase('holy-days', e.id) + ':0';
@@ -168,7 +183,7 @@ export function notFoundHtml() {
 
 async function main() {
   const i = process.argv.indexOf('--site'), site = resolve(i < 0 ? '_site' : process.argv[i + 1]);
-  const pages = readingPages();
+  const pages = [...readingPages(), ...placePages(site)];
   // The songs are another site's: without them a song's link still opens, through 404.html, and shows no card of its own.
   try {
     const res = await fetch(SONGS + 'catalog.json', { signal: AbortSignal.timeout(30000) });

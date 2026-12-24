@@ -3,9 +3,10 @@
    link may name. A crawler runs no script, so what stands in the file is all it knows; a reader is sent on at once. */
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readingPages, songPages, openingWords, pageHtml, pictureSize, notFoundHtml } from './link-pages.mjs';
+import { readingPages, songPages, placePages, openingWords, pageHtml, pictureSize, notFoundHtml } from './link-pages.mjs';
 import { everyPage } from './first-words.mjs';
 import { loadGlobals } from './gen-reading-index.mjs';
 import { passageLinkFor, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
@@ -104,6 +105,29 @@ describe('the songs', () => {
     expect(sent(html, 'song-come-home?songs=col:one&song=aaaaaaaaaaa1')).toBe(PUBLIC_APP_URL + '?songs=col:one&song=aaaaaaaaaaa1');
     expect(sent(html, 'song-come-home')).toBe(PUBLIC_APP_URL + '?songs=col:one&song=bbbbbbbbbbb1');
     expect(sent(pageHtml(made[0]), 'songs?songs=maker:Sky')).toBe(PUBLIC_APP_URL + '?songs=maker:Sky');
+  });
+});
+
+describe('the Garden and the reading plans', () => {
+  const made = placePages(), of = (p) => made.find((x) => x.path === p);
+  it('each picture says its page and the letter its words are from; each plan what it reads', () => {
+    expect(made.filter((p) => p.path.startsWith('garden-'))).toHaveLength(209);
+    expect(of('garden-9')).toMatchObject({ title: 'A Return to The Garden', text: 'Page 9 · God Eternal · Volume One', image: 'garden-cover.jpg' });
+    expect(of('garden-1').text).toBe('Page 1');
+    expect(of('plan-psalms')).toMatchObject({ title: 'Psalms', text: 'Reading plan · 150 psalms' });
+    expect(sent(pageHtml(of('garden-9')), 'garden-9?garden=9')).toBe(PUBLIC_APP_URL + '?garden=9');
+    expect(sent(pageHtml(of('plan-psalms')), 'plan-psalms?plan=psalms:60')).toBe(PUBLIC_APP_URL + '?plan=psalms:60');
+    const all = [...pages, ...made].map((p) => p.path);
+    expect(new Set(all).size, 'no two by one name').toBe(all.length);
+  });
+  it('shows the picture itself where the deploy has cut it out', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'garden-cards-'));
+    fs.writeFileSync(path.join(dir, 'garden-9.jpg'), '');
+    const [cut, not] = placePages(dir).slice(8, 10);
+    expect(meta(pageHtml(cut), 'og:image')).toBe(PUBLIC_APP_URL + 'garden-9.jpg');
+    expect(meta(pageHtml(cut), 'og:image:width')).toBe('300');
+    expect(not.image).toBe('garden-cover.jpg');
+    fs.unlinkSync(path.join(dir, 'garden-9.jpg')); fs.rmdirSync(dir);
   });
 });
 

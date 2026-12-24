@@ -802,10 +802,12 @@ interface Window {
   __openAudioText: any;
   __openBookmarkPopover: any;
   __openDownloads: any;
+  __openGarden: any;
   __openInPlace: any;
   __openLinkPickerForTarget: any;
   __openLinkSidebar: any;
   __openNote: any;
+  __openPlan: any;
   __openScriptureWeb: any;
   __openSongs: any;
   __persistPatches: any;

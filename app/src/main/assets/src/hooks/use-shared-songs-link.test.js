@@ -1,6 +1,6 @@
 /* A pasted playlist link (songs-sort slice 2): …/app/?songs=<key> opens Songs on that playlist once. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sharedSongsKey, openSharedSongs } from './use-shared-songs-link.js';
+import { sharedSongsKey, openSharedSongs, openSharedPlace } from './use-shared-songs-link.js';
 import { songsFrameOfKey } from '../utils/songs-route.js';
 
 function fakeWin(search, open) {
@@ -80,5 +80,29 @@ describe('?songs=', () => {
     const open = vi.fn();
     expect(openSharedSongs(fakeWin('?songs=bad%20key!', open))).toBe('');
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe('?garden= and ?plan=', () => {
+  it('each opens by its own door, once, and leaves the address plain', () => {
+    const win = { ...fakeWin('?garden=9&fbclid=x'), requestAnimationFrame: (f) => f(), __openGarden: vi.fn(() => true), __openPlan: vi.fn(() => true) };
+    openSharedPlace(win);
+    expect(win.__openGarden).toHaveBeenCalledWith('9');
+    expect(win.history.replaceState).toHaveBeenCalledWith({ s: 1 }, '', '/app/?fbclid=x');
+    win.location.search = '?plan=volumes:20m';
+    openSharedPlace(win);
+    expect(win.__openPlan).toHaveBeenCalledWith('volumes:20m');
+    expect(win.__openGarden).toHaveBeenCalledTimes(1);
+    win.location.search = '?songs=words';
+    openSharedPlace(win);
+    expect(win.history.replaceState).toHaveBeenCalledTimes(2);
+  });
+
+  it('what the app does not have is said, with a way into the app', () => {
+    const say = vi.fn(), close = vi.fn();
+    openSharedPlace({ ...fakeWin('?garden=900'), __openGarden: () => false, __votOpening: { el: {}, kind: 'garden', after: [], say, close } });
+    expect(say.mock.calls[0].slice(0, 2)).toEqual(['Couldn’t find what this link points to. Part of the link may be missing.', 'Open VOTReader']);
+    say.mock.calls[0][2]();
+    expect(close).toHaveBeenCalled();
   });
 });

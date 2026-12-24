@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-1709efd4e5';
+const CACHE_VERSION = 'v1.0.2-9a2f0e10b7';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '71f0339a9b95';
+const WORKER_FINGERPRINT = '93c0135c29ac';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -355,17 +355,17 @@ const LETTERS = './dist/bundle-a-vot.js';
  */
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
-  './': 'f9fee1d168890d58e20f2700cbfd7f452a62ccb6505aab76af06180b64d5e6bf',
-  './dist/app.min.css': '577cf6c29571a0244361adce5652b1ab2b627ec6d35e0d7d6686afb8469b9c22',
+  './': '8b354d908d4bc7b50489410392735b39fc2e1a762a74f79234fea70822e8920b',
+  './dist/app.min.css': '7e249eb4cbbff690e293a090dc0ce89c2748f541112e969ec0ca61c0b91cf3a3',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '2511ba1c9000f51d35f2d24a374e75a1a1e20d63c048422be420d3273f4ad86b',
+  './dist/bundle-b.js': '239190c084bda512b8f2e17f03ab907535ee052841ed4d2cbe20e8f1355ea55b',
   './dist/bundle-c.js': 'c83eb9f1cd9de28130626187fc0c9af9201a674ed953e2e4d6795c942baf6880',
-  './dist/bundle-d.js': '55bcf72f877905fbf8f3f34bc15cfa84c9d88651c7215dcd5a7c6f254dea3236',
+  './dist/bundle-d.js': '2328452e1669fe04269f92942d6a0062c7b63b1953a234c2fb6bcbe1f1971e8d',
   './dist/bundle-w.js': '0bae8c03bdbf14b94cad185d6dd518449f590ca6f107838926d8d0feb6ff655f',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',
-  './index.html': 'f9fee1d168890d58e20f2700cbfd7f452a62ccb6505aab76af06180b64d5e6bf',
+  './index.html': '8b354d908d4bc7b50489410392735b39fc2e1a762a74f79234fea70822e8920b',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': 'ab14c48ce301351256986283805b0d8113d528dbd531ef6bad711042bbe447d6',

@@ -26,6 +26,7 @@ object SharedLink {
             "|(?:letter|wtlb|blessed|holy-days):[A-Za-z0-9._-]{1,200}:\\d{1,4})$",
     )
     private val RANGE = Regex(":\\d+-\\d+$")
+    private val PLACE_ASK = Regex("^(?:songs|song|garden|plan)=[A-Za-z0-9%:._~!*'()-]{1,200}$")
 
     /**
      * W57 (sweep 2026-10-13): an address on this app's own path (https, [HOST], /app or /app/...). The manifest's
@@ -52,6 +53,16 @@ object SharedLink {
         val p = raw.split('&').firstOrNull { it.startsWith("p=") }?.substring(2) ?: return null
         val key = try { URLDecoder.decode(p, "UTF-8") } catch (_: Exception) { return null }.replace(RANGE, "")
         return if (PUBLIC_KEY.matches(key)) key else null
+    }
+
+    /**
+     * share (12-23): the page to load for a link to songs, one picture of the Garden or a reading plan, or null for any
+     * other address. The page reads these when it boots (use-shared-songs-link.js), so a running one is loaded again.
+     */
+    fun placeUrlOf(url: String?): String? {
+        val raw = appLinkUri(url)?.rawQuery ?: return null
+        val asks = raw.split('&').filter { PLACE_ASK.matches(it) }
+        return if (asks.isEmpty()) null else PAGE + "?" + asks.joinToString("&")
     }
 
     /** The page's boot address, carrying the key the way openSharedPassage reads it. */

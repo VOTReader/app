@@ -40,6 +40,9 @@ let _draft = null;
 /** The tab these pages are of. */
 let _tab = '';
 let _version = 0;
+let _opens = 0;
+/** Each opening from outside is a new visit: the screen's key, so one already on screen takes the pages and the plan it was opened with. */
+export const planNavOpens = () => _opens;
 const _subs = new Set();
 /** @param {PlanView[]} next @param {number} [same] how many pages from the bottom stay the pages they were */
 const _set = (next, same = 0) => { _stack = next; _kept = _kept.slice(0, same); _version++; _save(); for (const f of _subs) f(); };
@@ -76,8 +79,8 @@ export function plansLeft(tab) {
 /** The pages, bottom first. @returns {PlanView[]} */
 export const planNavStack = () => _stack;
 
-/** Open Reading plans at these pages, here or on its next mount. @param {PlanView[]} views */
-export function openPlanNav(views) { _tab = _idOf(_tabNow()); _draft = null; _set(views.length ? views.slice() : [{ v: 'home' }]); }
+/** Open Reading plans at these pages, here or on its next mount; with a plan to be started, a link's (utils/plan-link.js), that one is chosen. @param {PlanView[]} views @param {any} [draft] */
+export function openPlanNav(views, draft = null) { _tab = _idOf(_tabNow()); _draft = draft && { draft }; _opens++; _set(views.length ? views.slice() : [{ v: 'home' }]); }
 /**
  * The reader is leaving to read and comes back. The bottom page is whatever helps
  * most, and with the plan's last reading that is another page: so the plan he reads from is named, and he comes back to

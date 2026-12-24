@@ -46,7 +46,8 @@ import { BarAction } from './components/RootNav.jsx';
 import { VOLUME_YEARS } from '../utils/volume-facts.js';
 import { bookTitle } from '../data/plan-catalog.js';
 import { setPlanHost, notePlanPage, planGoesOnWith, planStore } from '../utils/plan-mode.js';
-import { openPlanNav } from '../utils/plan-nav.js';
+import { openPlanNav, planNavOpens } from '../utils/plan-nav.js';
+import { planOfLink } from '../utils/plan-link.js';
 import { readingHost, readingOf } from '../utils/reading-list.js';
 import { removeHistoryRow } from '../utils/history-undo.js';
 import { AudioPlayer } from '../utils/audio-player.js';
@@ -410,8 +411,8 @@ export function buildScreenRoutes({
   // which plays the readings it is given as one queue that stops with the last of them, each in its own recording (one with
   // none is passed over). A build for an off-screen draw (bgDraw) hands over nothing: it is not the screen the reader is on.
   // Back from a plan's page: Home when Home opened it; from inside a reading of it, where its page led before; else Library.
-  const _openPlansAt = (/** @type {any[]} */ views) => {
-    openPlanNav(views);
+  const _openPlansAt = (/** @type {any[]} */ views, /** @type {any} */ draft = null) => {
+    openPlanNav(views, draft);
     const host = readingHost(), inList = !!host && readingOf(host.tab()).inList;
     if (!(inList && navOrigin)) setNavOrigin({ screen: screen === 'home' ? 'home' : 'library', returnOrigin: null });
     setScreen('reading-plans');
@@ -796,6 +797,19 @@ export function buildScreenRoutes({
     openDownloadsAt(at);
     setNavOrigin({ screen, letterId, label: label || '', returnOrigin: navOrigin || null });
     setScreen('audio-library-offline');
+  };
+  // A link to one of the Garden's pictures, or to a plan (hooks/use-shared-songs-link.js).
+  if (!bgDraw) window.__openGarden = (/** @type {string} */ page) => {
+    if (!(+page >= 1 && +page <= GARDEN_TOTAL)) return false;
+    if (+page === 1) GardenPosStore.set(1);   // or it goes on to the page he left
+    setGardenPage(+page);
+    handleVolumeSelect('garden');
+    return true;
+  };
+  if (!bgDraw) window.__openPlan = (/** @type {string} */ value) => {
+    const draft = planOfLink(value);
+    if (draft) _openPlansAt([{ v: 'home' }, { v: 'start' }], draft);
+    return !!draft;
   };
   if (!bgDraw) window.__openSongs = (frames, label) => {
     if (screen === SONGS_SCREEN) {
@@ -1354,7 +1368,7 @@ export function buildScreenRoutes({
     ),
     // The reading plans: one screen, a stack of pages (utils/plan-nav.js); back returns to where it was opened.
     'reading-plans': () => (
-      <PlansScreen key={(readingHost() ? readingHost().tab().id : '') + '-plans'} onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} isRead={isRead} />
+      <PlansScreen key={(readingHost() ? readingHost().tab().id : '') + '-plans' + planNavOpens()} onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} isRead={isRead} />
     ),
     // The Personal Study screens.
     'my-progress': () => _kickVot(

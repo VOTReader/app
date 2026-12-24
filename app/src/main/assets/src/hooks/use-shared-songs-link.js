@@ -51,7 +51,25 @@ export function openSharedSongs(win) {
   return key;
 }
 
+/**
+ * ?garden=<page> (Share on a picture of the Garden) and ?plan=<plan> (Share on a reading plan, utils/plan-link.js): each
+ * has its own door in ui/screen-routes.jsx, which says no to what the app does not have. @param {any} win
+ */
+export function openSharedPlace(win) {
+  const m = /[?&](garden|plan)=([\w:-]+)/.exec(win.location.search);
+  if (!m) return;
+  settleAddress(win);
+  let tries = 0;
+  const go = () => {
+    const door = m[1] === 'plan' ? win.__openPlan : win.__openGarden;
+    if (typeof door !== 'function' && ++tries < TRIES) win.setTimeout(go, WAIT_MS);
+    else if (door && door(m[2])) win.requestAnimationFrame(() => win.requestAnimationFrame(() => closeOpening(win)));
+    else failOpening({ text: 'Couldn’t find what this link points to. Part of the link may be missing.', button: 'Open VOTReader', onTap: () => closeOpening(win) }, win);
+  };
+  go();
+}
+
 /** Once, at boot. @returns {void} */
 export function useSharedSongsLink() {
-  React.useEffect(() => { openSharedSongs(window); }, []);
+  React.useEffect(() => { openSharedSongs(window); openSharedPlace(window); }, []);
 }

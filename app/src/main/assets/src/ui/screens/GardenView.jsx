@@ -9,6 +9,8 @@ import { EmptyState } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { createPageEngine } from '../pager/page-engine.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
+import { shareAndSay } from '../../utils/copy-share.js';
+import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
 import { useFullscreenExit } from '../../hooks/use-fullscreen-exit.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 import { gardenLetterAt, gardenLetters, gardenMayCrawl, gardenSizes, gardenSizesNote, gardenSmall, getGardenTier } from '../../utils/garden.js';
@@ -625,6 +627,9 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
           <UiIcon name="back" />
         </button>
         <h1 className="garden-title">A Return to The Garden</h1>
+        <button className="garden-back-btn garden-full-btn" onClick={() => shareAndSay(`A Return to The Garden · ${named(inView(page, two))}\n${PUBLIC_APP_URL}garden-${page}?garden=${page}`)} title="Share" aria-label="Share this page">
+          <UiIcon name="share" />
+        </button>
         <button ref={fullRef} className="garden-back-btn garden-full-btn" onClick={() => setBare(true)} title="Full screen" aria-label="Full screen">
           <UiIcon name="full" />
         </button>

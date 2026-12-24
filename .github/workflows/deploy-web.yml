@@ -406,10 +406,17 @@ jobs:
           curl -fsS --max-time 20 https://votreader.github.io/app/whats-new.json -o "$RUNNER_TEMP/prev-whats-new.json" || echo '{}' > "$RUNNER_TEMP/prev-whats-new.json"
           BASE="$base" HEAD="$(git rev-parse HEAD)" node tools/whats-new.mjs --compare --prev "$RUNNER_TEMP/prev-whats-new.json" --out _site/whats-new.json
 
+      - name: Garden cards (the picture on the card of a link to one page of the Garden)
+        # share (2026-12-23): 209 small JPEGs, 4 MB, cut from the app's own sheets in headless Chrome. Without them the card
+        # shows the Garden's cover, so nothing here ever stops the deploy.
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node tools/garden-cards.mjs --site _site
+
       - name: Link pages (what a messenger shows for a shared link, one small file for every page a link may name)
         # share (2026-12-23): a link names its page (/app/the-wide-path?p=letter:the-wide-path:3); the file there holds its
-        # card and sends a reader on into the app. 3,444 files, 4.0 MB, two seconds, no browser (the songs from their own catalog). Without them such a link
-        # opens through 404.html or not at all, so a failure stops the deploy.
+        # card and sends a reader on into the app. 3,659 files, 4.3 MB, two seconds, no browser (the songs from their own
+        # catalog). Without them such a link opens through 404.html or not at all, so a failure stops the deploy.
         run: node tools/link-pages.mjs --site _site
 
       - name: First words (the page a shared link names, one small file each, for a phone still loading the app)

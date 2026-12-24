@@ -659,10 +659,10 @@ class MainActivity : AppCompatActivity(), BridgeHost {
             // n6-15: launched by a shared passage link, the page boots with its key (openSharedPassage reads ?p=).
             // Only a fresh launch carries one: a restore, or a relaunch from Recents, must not replay the link.
             val launchedFromHistory = (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
-            val sharedKey = if (savedInstanceState == null && !launchedFromHistory) SharedLink.keyOf(intent.dataString) else null
+            val link = if (savedInstanceState == null && !launchedFromHistory) intent.dataString else null
             // rp-s1: opened by a reading-plan reminder; the page takes the plan with planReminderOpened() once it boots.
             if (savedInstanceState == null && !launchedFromHistory) PlanReminder.noteOpened(this, intent)
-            webView.loadUrl(SharedLink.bootUrl(sharedKey))
+            webView.loadUrl(SharedLink.placeUrlOf(link) ?: SharedLink.bootUrl(SharedLink.keyOf(link)))
         }
 
         // #3: arm the absolute splash-release backstop once the load is kicked
@@ -991,7 +991,10 @@ class MainActivity : AppCompatActivity(), BridgeHost {
                 // showed nothing. A shared passage opens in this page; any other address of ours goes to a browser.
                 if (SharedLink.isAppLink(urlStr)) {
                     val key = SharedLink.keyOf(urlStr)
-                    if (key != null) {
+                    val place = SharedLink.placeUrlOf(urlStr)
+                    if (place != null) {
+                        webView.loadUrl(place)
+                    } else if (key != null) {
                         bridge.callWithResult(SharedLink.openInPageJs(key)) { result ->
                             if (result != "true") webView.loadUrl(SharedLink.bootUrl(key))
                         }
@@ -1557,8 +1560,9 @@ class MainActivity : AppCompatActivity(), BridgeHost {
             if (::webView.isInitialized) bridge.callOptional(JsEvent.PlanReminderOpen, plan)
             return
         }
-        val key = SharedLink.keyOf(intent.dataString) ?: return
         if (!::webView.isInitialized) return
+        SharedLink.placeUrlOf(intent.dataString)?.let { webView.loadUrl(it); return }
+        val key = SharedLink.keyOf(intent.dataString) ?: return
         bridge.callWithResult(SharedLink.openInPageJs(key)) { result ->
             if (result != "true") webView.loadUrl(SharedLink.bootUrl(key))
         }

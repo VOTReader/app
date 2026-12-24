@@ -74,9 +74,7 @@ export function whenLineFree(fn, win = _win()) {
 /** The address without the part that names a link's words. @param {any} [win] */
 export function plainAddress(win = _win()) {
   const u = new URL(win.location.href);
-  u.searchParams.delete('p');
-  u.searchParams.delete('songs');
-  u.searchParams.delete('song');
+  for (const k of ['p', 'songs', 'song', 'garden', 'plan']) u.searchParams.delete(k);
   return u.pathname + u.search + u.hash;
 }
 

@@ -442,6 +442,10 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 - **Setter:** `src/ui/screen-routes.jsx` — opens the Downloads tree at a collection or edition (downloads brief D3b); Back returns to the page it came from
 - **Consumers:** `src/ui/screens/AudioCollectionScreen.jsx`, `src/ui/screens/SettingsScreen.jsx`
 
+### `__openGarden`, `__openPlan`
+- **Setter:** `src/ui/screen-routes.jsx` — `(page) => boolean` opens A Return to The Garden at a page; `(value) => boolean` opens Start a reading plan with the plan and the pace of a link (`src/utils/plan-link.js` `planOfLink`). False: the app has no such page or plan
+- **Consumers:** `src/hooks/use-shared-songs-link.js` (`?garden=`, `?plan=`)
+
 ### `__votOpenYourData`
 - **Setter:** `src/utils/your-data-link.js` — a flag: show Settings with Your Data open on the next Settings mount; the value `'move'` opens "Move to a new phone" there too (the welcome page's "I have used VOTReader before")
 - **Consumers:** `src/utils/your-data-link.js` (`takeYourDataAsk`, read by SettingsScreen)

@@ -151,7 +151,7 @@ export function isHistoryPushSuppressed() {
 export function pushHistoryEntry() {
   try {
     // The entry a link opened keeps the link's address (settleAddress); every later one has the app's plain one.
-    history.pushState({}, '', /[?&](p|songs)=/.test(location.search) ? plainAddress() : '');
+    history.pushState({}, '', /[?&](p|songs|garden|plan)=/.test(location.search) ? plainAddress() : '');
   } catch (_e) {
     return false;
   }
