@@ -188,7 +188,7 @@ describe('HistoryScreen — search', () => {
     expect(cardTitles()).toHaveLength(3);
     type('shepherd');
     expect(cardTitles()).toEqual(['Psalm 23']);
-    expect(document.querySelector('.history-search-count').textContent).toBe('1 visit match');
+    expect(document.querySelector('.history-search-count').textContent).toBe('1 visit matches');
   });
 
   it('matches a book-and-number query the way it is displayed', () => {
