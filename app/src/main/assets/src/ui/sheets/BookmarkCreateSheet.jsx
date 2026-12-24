@@ -3,6 +3,7 @@
    The sheet Edit opens on a bookmark (its name, Delete). A new bookmark is made on the tap (ChapterBookmarkBtn).
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { _bookmarkSourcePlace, _bookmarkSourceNumber } from '../../utils/bookmark-source.js';
 import { useKeptName } from '../../hooks/use-kept-name.js';
@@ -106,6 +107,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
         aria-labelledby="bookmark-create-title"
         onClick={function(e) { e.stopPropagation(); }}
       >
+        <SheetGrab onClose={onCancel} />
         {/* r-bm (the UI pass, mock v2 readers): a title, where it is, a name field, a line on where it is
             kept, then Cancel | Save in words at the foot. */}
         {/* All but Cancel | Save scrolls: over the keyboard with large text the name's field stays, and Save with it. */}

@@ -2,7 +2,7 @@
 /* SheetHandle (U06.8, UX wave 3): the grab pill closes the sheet on a tap, a long enough drag down, or a flick. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
-import { SheetHandle, DRAG_CLOSE_PX } from './SheetHandle.jsx';
+import { SheetHandle, SheetGrab, DRAG_CLOSE_PX } from './SheetHandle.jsx';
 
 afterEach(cleanup);
 
@@ -51,6 +51,35 @@ describe('SheetHandle grab pill', () => {
     fireEvent.pointerMove(grab, at(130, 30));
     fireEvent.pointerUp(grab, at(130, 40));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SheetGrab, the bar alone', () => {
+  it('a tap or a pull closes the sheet it stands in, and the sheet goes with the finger; a short pull does not', () => {
+    const onClose = vi.fn();
+    const { container } = render(<div className="rd-sheet"><SheetGrab onClose={onClose} /><button type="button">Note</button></div>);
+    const grab = container.querySelector('.sheet-grab'), root = container.querySelector('.rd-sheet');
+    fireEvent.pointerDown(grab, at(100, 0));
+    fireEvent.pointerMove(grab, at(130, 600));
+    expect(root.style.transform).toBe('translateY(30px)');
+    fireEvent.pointerUp(grab, at(130, 700));
+    fireEvent.click(grab);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(root.style.transform).toBe('');
+    fireEvent.pointerDown(grab, at(100, 1000));
+    fireEvent.pointerMove(grab, at(100 + DRAG_CLOSE_PX, 1800));
+    fireEvent.pointerUp(grab, at(100 + DRAG_CLOSE_PX, 1900));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(grab, at(100, 3000));
+    fireEvent.pointerUp(grab, at(100, 3050));
+    fireEvent.click(grab);
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('is no stop of its own for a keyboard or a screen reader', () => {
+    const { container } = render(<div role="menu"><SheetGrab onClose={() => {}} /></div>);
+    expect(container.querySelector('.sheet-grab').getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelector('button, [tabindex]')).toBeNull();
   });
 });
 

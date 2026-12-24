@@ -32,6 +32,7 @@
    reuseEndpoint), so journal card/excerpt modes get them for free.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { navItemPreview, readLately } from '../../utils/nav-index.js';
 import { psalmName } from '../../utils/chapter-name.js';
@@ -408,6 +409,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   return (
     <div className="link-picker-overlay" onClick={onClose}>
       <div className="link-picker-sheet navpick-sheet rd-form-sheet rd-link-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="link-picker-title" onClick={e => e.stopPropagation()}>
+        <SheetGrab onClose={onClose} />
         {showDone ? (
           <div className="navpick-success" role="status">
             <div className="rd-link-done-head">

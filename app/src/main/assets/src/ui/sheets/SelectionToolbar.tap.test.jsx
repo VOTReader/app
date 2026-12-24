@@ -154,6 +154,15 @@ describe('a finger held between two lines, where Chrome chooses no word', () => 
     expect(words()).toBe(V[1]);
   });
 
+  it('a tap on the bar over it puts it away as the × does, the words let go', () => {
+    render(<Reader />);
+    tap(verse(2));
+    expect(name()).toBe('John 3:2');
+    fireEvent.click(/** @type {Element} */ (document.querySelector('.sel-toolbar .sheet-grab')));
+    expect(sheet()).toBeNull();
+    expect(String(window.getSelection())).toBe('');
+  });
+
   it('at that middle in the blank beside a short last line, too', () => {
     render(<Reader />);
     twoLines();

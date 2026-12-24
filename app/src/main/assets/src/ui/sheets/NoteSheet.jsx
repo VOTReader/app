@@ -8,6 +8,7 @@ import { noteCanKeepHighlight, deleteNoteWithUndo, sayNoteSaved } from '../../ut
 import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
 import { noteAnchor, shareNote } from '../../utils/share-note.js';
 import { relativeDate } from '../../utils/dates.js';
+import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
@@ -244,6 +245,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   return (
     <div className="note-sheet-overlay" onClick={requestClose}>
       <div className="note-sheet rd-form-sheet rd-note-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="note-sheet-title" onClick={e => e.stopPropagation()}>
+        <SheetGrab onClose={requestClose} />
         {mode === 'edit' ? (
           <>
             <div className="ui-sheet-head">

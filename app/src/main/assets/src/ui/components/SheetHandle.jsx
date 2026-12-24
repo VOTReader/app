@@ -55,6 +55,14 @@ export function useDragToClose(onClose, sheetOf) {
   return { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end, onClick };
 }
 
+/** The bar alone, over a sheet's own top padding, so nothing in the sheet moves for it: for a sheet with its own head and way
+ *  out (a verse's sheet, a note, the ⋯ menu). There it was a drawing, and neither a pull nor a tap did anything (12-24). Out of the
+ *  accessibility tree, as below. @param {{ onClose: () => void }} props */
+export function SheetGrab({ onClose }) {
+  const grab = useDragToClose(onClose, (bar) => bar.parentElement);
+  return <div className="sheet-grab" aria-hidden="true" {...grab}><span className="sheet-handle-bar" /></div>;
+}
+
 /** The default close glyph: the same 24-unit × path the Answers sheets draw (AnswersParts ANS_ICONS.close). */
 function CloseX() {
   return (

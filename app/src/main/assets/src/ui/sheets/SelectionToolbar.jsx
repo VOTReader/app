@@ -20,6 +20,7 @@ import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
 import { startSelectionDrag, selectionDragging, columnShifted, liveColumnOf, readingEdges, caretAt, appleTouch } from './selection-drag.js';
 import { chosenWords, hasWordChar, nearestWordRange } from './selection-word.js';
+import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
@@ -649,14 +650,15 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     if (!col || !el) return undefined;
     let gone = false;
     const cut = () => {
-      const px = gone || hasRoom() ? 0 : Math.floor(col.getBoundingClientRect().bottom - window.innerHeight + el.offsetHeight - SHEET_ROUND);
+      const px = gone || hasRoom() ? 0 : Math.floor(col.getBoundingClientRect().bottom - el.getBoundingClientRect().top - SHEET_ROUND);
       col.style.clipPath = px > 0 ? 'inset(0 0 ' + px + 'px 0)' : '';
     };
     const sized = typeof ResizeObserver === 'function' ? new ResizeObserver(cut) : null;
-    const follow = () => { if (gone) return; cut(); if (sized) sized.observe(el); };
+    const pulled = new MutationObserver(cut);   // down by its bar: the page is there again where the sheet was
+    const follow = () => { if (gone) return; cut(); if (sized) sized.observe(el); pulled.observe(el, { attributeFilter: ['style'] }); };
     const rising = el.getAnimations ? el.getAnimations() : [];
     if (rising.length) Promise.allSettled(rising.map((a) => a.finished)).then(follow); else follow();
-    return () => { gone = true; if (sized) sized.disconnect(); cut(); };
+    return () => { gone = true; if (sized) sized.disconnect(); pulled.disconnect(); cut(); };
   }, [visible, adjusting, selInfo]);
   // The second tap of a double tap (full screen) must reach the page, not the sheet the first one raised under it.
   React.useLayoutEffect(() => {
@@ -1578,6 +1580,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         document.addEventListener('pointercancel', end, true);
       }}
     >
+      <SheetGrab onClose={closeSheet} />
       {/* While confirming a remove, the whole sheet collapses to the
           ConfirmStrip so the user is focused on the single decision. */}
       {confirmingRemove ? (

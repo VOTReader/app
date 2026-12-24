@@ -11,6 +11,7 @@ import { snapshotGroups, offerUndoRemoved, changeMarks } from '../../utils/annot
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
+import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
 import { useNearWords } from '../components/near.js';
@@ -120,6 +121,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
         aria-label={`${kindLabel} actions`}
         onClick={(e) => e.stopPropagation()}
       >
+        <SheetGrab onClose={onClose} />
         {confirming ? (
           <ConfirmStrip
             // RC.11: a mark it covers comes back, so the question says so.

@@ -6,6 +6,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 
 export function LinkSidebar({ hlKey, onClose, onNavigate }) {
@@ -29,6 +30,7 @@ export function LinkSidebar({ hlKey, onClose, onNavigate }) {
   return (
     <div className="link-sidebar-overlay" onClick={onClose}>
       <div className="link-sidebar rd-form-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="link-sidebar-title" onClick={e => e.stopPropagation()}>
+        <SheetGrab onClose={onClose} />
         <div className="link-sidebar-header">
           <h2 className="ui-sheet-title link-sidebar-title" id="link-sidebar-title">Links here</h2>
           {/* Count only when there are links: the empty line below already says so. */}

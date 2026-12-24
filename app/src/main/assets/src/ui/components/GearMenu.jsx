@@ -26,6 +26,7 @@
 
 import { NavMenuContext } from './MoreMenu.jsx';
 import { useUnderButton } from './near.js';
+import { SheetGrab } from './SheetHandle.jsx';
 import { QuickSettingsRows, QuickSettingsLive } from './QuickSettings.jsx';
 
 const ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
@@ -121,6 +122,7 @@ export function GearMenuBtn({ className, onSettings = null }) {
           <div className="rd-menu-scrim" aria-hidden="true" />
           <div className="more-menu rd-menu-sheet quick-settings-sheet" style={place || undefined} role="menu" aria-label={QUICK_SETTINGS_LABEL}
             ref={menuRef} onKeyDown={onKeyDown}>
+            <SheetGrab onClose={() => close(true)} />
             <QuickSettingsRows ctx={ctx} go={go} onSettings={onSettings} />
           </div>
           <QuickSettingsLive fontScale={ctx.fontScale} />

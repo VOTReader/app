@@ -53,6 +53,7 @@ import { translationName, translationSheetOptions } from '../../data/translation
 import { pageMenu } from '../../utils/page-menu.js';
 import { useUnderButton } from './near.js';
 import { AnnotationHintItem } from './AnnotationHint.jsx';
+import { SheetGrab } from './SheetHandle.jsx';
 import { UiIcon } from './UiIcon.jsx';
 import { QuickSettingsRows, QuickSettingsLive, stepFontScale } from './QuickSettings.jsx';
 
@@ -249,6 +250,7 @@ export function MoreMenuBtn() {
           ref={menuRef}
           onKeyDown={onKeyDown}
         >
+          <SheetGrab onClose={() => close(true)} />
           {/* The first-run tip, as a row (W2d r-letter: it no longer floats over the text). */}
           <AnnotationHintItem onDone={() => close(true)} />
           <div className="rd-menu-group" role="group" aria-label="This page">

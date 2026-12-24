@@ -689,7 +689,12 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
       get() { return this.classList && this.classList.contains('sel-toolbar') ? 320 : 0; },
     });
     window.innerHeight = 915;
-    restore = () => { Object.defineProperty(HTMLElement.prototype, 'offsetHeight', oh); window.innerHeight = ih; };
+    const box = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {   // at the foot of the window, or as far below it as it is pulled
+      const el = /** @type {HTMLElement} */ (this);
+      return el.classList.contains('sel-toolbar') ? /** @type {any} */ ({ top: 915 - el.offsetHeight + (parseFloat(el.style.transform.slice(11)) || 0) }) : box.call(this);
+    };
+    restore = () => { Object.defineProperty(HTMLElement.prototype, 'offsetHeight', oh); Element.prototype.getBoundingClientRect = box; window.innerHeight = ih; };
   });
   afterEach(() => { restore(); });
 
@@ -736,7 +741,7 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
     expect(col.scrollTop).toBe(1060);        // 200 would clear the last line; the start is 60 px under the column's top
   });
 
-  it('under a finger the column is cut off at the sheet, where Android would draw a handle on its buttons, and whole again after', () => {
+  it('under a finger the column is cut off at the sheet, where Android would draw a handle on its buttons, and whole again after', async () => {
     const { col, block } = column(1000);
     col.getBoundingClientRect = () => /** @type {any} */ ({ left: 0, top: 0, right: 412, bottom: 915, width: 412, height: 915 });
     mount();
@@ -745,6 +750,13 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
     act(() => { block.dispatchEvent(down); fire(block, 'pointercancel'); });
     selectAt(block, 300, 320);
     expect(col.style.clipPath).toBe('inset(0 0 300px 0)');   // 320 of sheet, less its round corners
+    const bar = /** @type {Element} */ (document.querySelector('.sel-toolbar .sheet-grab'));
+    const pull = async (/** @type {string} */ type, /** @type {number} */ y) => { await act(async () => { fire(bar, type, { clientX: 200, clientY: y }); }); };
+    await pull('pointerdown', 600); await pull('pointermove', 650);
+    expect(col.style.clipPath).toBe('inset(0 0 250px 0)');   // pulled down by its bar, the page is there where the sheet was
+    vi.advanceTimersByTime(200);   // slowly: a flick would close it
+    await pull('pointerup', 650);
+    expect(col.style.clipPath).toBe('inset(0 0 300px 0)');
     act(() => { window.__hideSelectionToolbar && window.__hideSelectionToolbar(); });
     expect(col.style.clipPath).toBe('');
   });

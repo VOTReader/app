@@ -15,6 +15,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 import { sayNoteMoved } from '../../utils/annotation-undo.js';
@@ -114,6 +115,7 @@ export function NotebookPickerSheet({ groupId, onClose }) {
   return (
     <div className="nb-picker-overlay" onClick={requestClose}>
       <div className="nb-picker rd-form-sheet rd-nb-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="notebook-picker-title" onClick={e => e.stopPropagation()}>
+        <SheetGrab onClose={requestClose} />
         <div className="ui-sheet-head">
           <h2 className="ui-sheet-title" id="notebook-picker-title">Move to a notebook</h2>
         </div>

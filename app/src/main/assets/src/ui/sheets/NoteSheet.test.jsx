@@ -198,6 +198,23 @@ describe('NoteSheet honest-Save close semantics (2026-07-12)', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('its bar closes it, and asks first where words would go', () => {
+    setupStores({ body: '' });
+    const onClose = vi.fn();
+    const { container } = render(
+      <NoteSheet groupId="g1" startInEditMode={true} freshGroup={true} onClose={onClose} />
+    );
+    const bar = container.querySelector('.sheet-grab');
+    fireEvent.change(container.querySelector('.note-sheet-textarea'), { target: { value: 'half a thought' } });
+    fireEvent.click(bar);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(container.querySelector('.note-sheet-discard-confirm')).toBeTruthy();
+    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.change(container.querySelector('.note-sheet-textarea'), { target: { value: '' } });
+    fireEvent.click(bar);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('the confirm gate can be cancelled — editing resumes with the text intact', () => {
     setupStores({ body: '' });
     const onClose = vi.fn();
