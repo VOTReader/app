@@ -95,6 +95,7 @@ function shell(el) { const c = /** @type {Element} */ (el.cloneNode(false)); scr
 
 /** What the markup does not say, carried from the live element to its copy. @param {any} live @param {any} copy */
 function carry(live, copy) {
+  if (live.style && live.style.clipPath) copy.style.clipPath = '';   // a page cut off under a verse's sheet (SelectionToolbar), itself left out
   if (live.scrollTop) copy.setAttribute('data-pic-y', String(live.scrollTop));
   if (live.scrollLeft) copy.setAttribute('data-pic-x', String(live.scrollLeft));
   const tag = live.tagName;

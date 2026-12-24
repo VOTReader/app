@@ -32,6 +32,7 @@ import { verseAt, versesOfMark, holdBetweenLines, tapOpensVerse, ROLLING_MS, TAP
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { countOf } from '../../utils/download-tree.js';
+import { tabsOpen, subscribeTabsOpen } from '../../utils/tab-switcher-state.js';
 import { tongueOf } from '../../utils/book-category.js';
 import { offsetIn } from '../components/ReadAlongHighlight.jsx';
 
@@ -567,7 +568,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     const y = col.scrollTop, near = Math.abs(y - at) <= 2;
     return near || (performance.now() - t < GLIDE_MS && y > Math.min(from, at) - 2 && y < Math.max(from, at) + 2);
   };
-  const goHome = React.useCallback(() => {
+  const goHome = React.useCallback((/** @type {boolean} */ atOnce = false) => {
     const h = homeRef.current;
     if (!h && !padRef.current) return;
     const sel = window.getSelection();
@@ -576,9 +577,9 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     const still = !!h && h.block.isConnected && h.block.getAttribute('data-hl-key') === h.key && liveColumnOf(h.block) === h.col && unmoved(h);
     const back = still && !losesVoice(h);
     if (h && still) lendPlace(h.col, back ? h.top : undefined);
-    if (h && back) glide(h.col, h.top);
+    if (h && back) { if (atOnce) h.col.scrollTop = h.top; else glide(h.col, h.top); }
     clearTimeout(homeTimerRef.current);
-    if (back && scrollBehavior() === 'smooth' && h.col.scrollTo) homeTimerRef.current = setTimeout(unpad, GLIDE_MS);   // the room under the page goes once it is off the screen
+    if (back && !atOnce && scrollBehavior() === 'smooth' && h.col.scrollTo) homeTimerRef.current = setTimeout(unpad, GLIDE_MS);   // the room under the page goes once it is off the screen
     else unpad();
   }, [unpad]);
   const clearWords = React.useCallback(() => {
@@ -639,16 +640,23 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   }, [visible, selInfo, clearWords, goHome, unpad]);
   React.useEffect(() => () => { clearTimeout(homeTimerRef.current); unpad(); }, [unpad]);
   // Android draws a handle over everything, the sheet too: the end of a long choice that lies under it had its handle on
-  // the sheet's buttons. Where the column is cut off, no handle is drawn; the sheet covers the cut.
+  // the sheet's buttons. Where the column is cut off, no handle is drawn; the sheet covers the cut: only once it has risen
+  // or faded in, and at the height it has then (its question before Remove is a short one).
   React.useLayoutEffect(() => {
-    if (!visible || adjusting || handRef.current !== 'touch' || appleTouch(window) || hasRoom()) return undefined;
+    if (!visible || adjusting || handRef.current !== 'touch' || appleTouch(window)) return undefined;
     const el = /** @type {HTMLElement | null} */ (toolbarRef.current), sel = window.getSelection();
     const col = /** @type {HTMLElement | null} */ (liveColumnOf(sel && sel.focusNode));
     if (!col || !el) return undefined;
-    const cut = Math.floor(col.getBoundingClientRect().bottom - window.innerHeight + el.offsetHeight - SHEET_ROUND);
-    if (cut <= 0) return undefined;
-    col.style.clipPath = 'inset(0 0 ' + cut + 'px 0)';
-    return () => { col.style.clipPath = ''; };
+    let gone = false;
+    const cut = () => {
+      const px = gone || hasRoom() ? 0 : Math.floor(col.getBoundingClientRect().bottom - window.innerHeight + el.offsetHeight - SHEET_ROUND);
+      col.style.clipPath = px > 0 ? 'inset(0 0 ' + px + 'px 0)' : '';
+    };
+    const sized = typeof ResizeObserver === 'function' ? new ResizeObserver(cut) : null;
+    const follow = () => { if (gone) return; cut(); if (sized) sized.observe(el); };
+    const rising = el.getAnimations ? el.getAnimations() : [];
+    if (rising.length) Promise.allSettled(rising.map((a) => a.finished)).then(follow); else follow();
+    return () => { gone = true; if (sized) sized.disconnect(); cut(); };
   }, [visible, adjusting, selInfo]);
   // The second tap of a double tap (full screen) must reach the page, not the sheet the first one raised under it.
   React.useLayoutEffect(() => {
@@ -1173,6 +1181,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     document.addEventListener('contextmenu', onContextMenu);
     document.addEventListener('copy', onCopy);
     document.addEventListener(FULLSCREEN_GESTURE_EVENT, onFullscreenGesture);
+    // Tabs takes a picture of the page as it opens: the page is whole by then, and at the reader's own line.
+    const offTabs = subscribeTabsOpen(() => { if (tabsOpen()) { putAway(); visibleRef.current = false; goHome(true); } });
     document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
 
     return () => {
@@ -1186,6 +1196,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       document.removeEventListener('contextmenu', onContextMenu);
       document.removeEventListener('copy', onCopy);
       document.removeEventListener(FULLSCREEN_GESTURE_EVENT, onFullscreenGesture);
+      offTabs();
       if (nativeTimer) clearTimeout(nativeTimer);
       document.removeEventListener('scroll', onAnyScroll, true);
       if (stillTimer) clearTimeout(stillTimer);

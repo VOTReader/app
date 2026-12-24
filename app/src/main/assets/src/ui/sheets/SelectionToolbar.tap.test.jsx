@@ -7,6 +7,7 @@ import { render, cleanup, act, screen, fireEvent, within } from '@testing-librar
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
+import { setTabsOpen } from '../../utils/tab-switcher-state.js';
 
 const V = ['There was a man of the Pharisees named Nicodemus.', 'This man came to Jesus by night.', 'Jesus answered and said to him.', 'Nicodemus said to Him.'];
 const KEY = (/** @type {number} */ n) => 'bible:john:3:' + n;
@@ -311,6 +312,22 @@ describe('what a tap already does stays as it was', () => {
       expect(col.scrollTop).toBe(1000);
       expect(lent).toEqual([[1292, 1000], [1000, 1292]]);   // his kept place is told each time, before the page moves
     } finally { Object.defineProperty(HTMLElement.prototype, 'offsetHeight', oh); Range.prototype.getBoundingClientRect = had; }
+  });
+
+  it('Tabs opened with a verse chosen: its sheet is gone and the page at his line before the picture is taken', () => {
+    const oh = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'));
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('sel-toolbar') ? window.innerHeight - 300 : 0; } });
+    const had = Range.prototype.getBoundingClientRect;
+    Range.prototype.getBoundingClientRect = () => /** @type {any} */ ({ left: 40, top: 500, right: 300, bottom: 560, width: 260, height: 60 });
+    try {
+      render(<Reader />);
+      const col = /** @type {HTMLElement} */ (document.querySelector('.screen-scroll'));
+      col.scrollTop = 1000;
+      tap(verse(2), { wait: 440 });
+      expect(col.scrollTop).toBe(1292);
+      act(() => { setTabsOpen(true); expect(col.scrollTop).toBe(1000); });
+      expect(sheet()).toBeNull();
+    } finally { act(() => setTabsOpen(false)); Object.defineProperty(HTMLElement.prototype, 'offsetHeight', oh); Range.prototype.getBoundingClientRect = had; }
   });
 
   it('words held, then a button of the page: they are let go, and the sheet does not rise over what it opened', () => {

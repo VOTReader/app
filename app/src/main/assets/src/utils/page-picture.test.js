@@ -37,6 +37,14 @@ describe('takePicture of the reader', () => {
     expect(t.querySelector('.x img').getAttribute('src')).toBe('data:image/png;base64,iVBOR');
   });
 
+  it('shows the whole page where a verse\u2019s sheet has cut it off beneath itself', () => {
+    const r = reader(1), here = /** @type {HTMLElement} */ (document.querySelector('.here'));
+    here.style.clipPath = 'inset(0 0 371px 0)';
+    const p = /** @type {{ tree: Element }} */ (takePicture(r));
+    expect(/** @type {HTMLElement} */ (p.tree.querySelector('.here')).style.clipPath).toBe('');
+    expect(here.style.clipPath).not.toBe('');
+  });
+
   it('leaves out a placed box that is off the glass with everything in it', () => {
     const r = reader(1);
     at(/** @type {Element} */ (document.querySelector('.here')), 900, 0, 400, 800);

@@ -749,6 +749,28 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
     expect(col.style.clipPath).toBe('');
   });
 
+  it('the cut waits for the sheet to have risen, and keeps to its height (its question before Remove is short)', async () => {
+    const { col, block } = column(1000), had = /** @type {any} */ (globalThis).ResizeObserver;
+    col.getBoundingClientRect = () => /** @type {any} */ ({ left: 0, top: 0, right: 412, bottom: 915, width: 412, height: 915 });
+    /** @type {any} */ let sized, risen;
+    /** @type {any} */ (globalThis).ResizeObserver = class { constructor(cb) { this.cb = cb; } observe(el) { if (el.classList.contains('sel-toolbar')) sized = this.cb; } unobserve() {} disconnect() {} };
+    /** @type {any} */ (HTMLElement.prototype).getAnimations = () => [{ finished: new Promise((r) => { risen = r; }) }];
+    try {
+      mount();
+      const down = new MouseEvent('pointerdown', { bubbles: true });
+      Object.defineProperty(down, 'pointerType', { value: 'touch' });
+      act(() => { block.dispatchEvent(down); fire(block, 'pointercancel'); });
+      selectAt(block, 300, 320);
+      expect(document.querySelector('.sel-toolbar')).not.toBeNull();
+      expect(col.style.clipPath).toBe('');
+      risen(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+      expect(col.style.clipPath).toBe('inset(0 0 300px 0)');
+      Object.defineProperty(document.querySelector('.sel-toolbar'), 'offsetHeight', { value: 139, configurable: true });
+      sized();
+      expect(col.style.clipPath).toBe('inset(0 0 119px 0)');
+    } finally { /** @type {any} */ (globalThis).ResizeObserver = had; delete (/** @type {any} */ (HTMLElement.prototype)).getAnimations; }
+  });
+
   it('a long-press already above the sheet: the page does not move', () => {
     const { col, block } = column(1000);
     mount();
