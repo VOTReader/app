@@ -11,7 +11,7 @@
  * letter's paragraphs), which stays word for word. Before the walk it reads the head (title and meta tags),
  * manifest.json and the Android strings the same way.
  *
- * Stops: the three roots, Settings and its About, Volumes and Volume One, a letter, the Bible and Genesis 1,
+ * Stops: the welcome of a fresh profile, the page a shared link opens first; the three roots, Settings and its About, Volumes and Volume One, a letter, the Bible and Genesis 1,
  * Studies, Search; then Answers: the landing, A–Z, About this collection, Charts and videos (every list open),
  * Saved, an Answers search, the introduction with its Contents sheet and share card, and then every topic, by the
  * site's own "Next" chain from the introduction and, for any the chain does not reach, from A–Z. A topic the walk
@@ -111,9 +111,9 @@ try {
   };
 
   /** Read every drawn word and every spoken label on the page now; a hit outside ALLOW fails. */
-  const check = async (stop) => {
+  const check = async (stop, at = page) => {
     await sleep(400);
-    const found = await ev((ALLOW, src) => {
+    const found = await at.evaluate((ALLOW, src) => {
       const re = new RegExp(src, 'i');
       const out = [];
       const where = (el) => { const p = []; for (let e = el; e && e !== document.body && p.length < 4; e = e.parentElement) p.unshift(e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '')); return p.join(' > '); };
@@ -153,6 +153,22 @@ try {
     }
     throw new Error('topic did not open (after "' + prev + '")');
   };
+
+  /* ── what a newcomer meets: the welcome, and the lines under the first page a shared link opened ── */
+  await step('welcome', async () => {
+    if (!(await ev(() => !!document.querySelector('.ws4-fr-point')))) throw new Error('no welcome on a fresh profile');
+    await check('welcome');
+  });
+  await step('a shared link', async () => {
+    const own = await browser.createBrowserContext();
+    try {
+      const p = await own.newPage();
+      await p.setViewport({ width: 412, height: 915, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      await p.goto(BASE + (BASE.includes('?') ? '&' : '?') + 'p=bible%3Ajohn%3A3%3A16', { waitUntil: 'load' });
+      await p.waitForSelector('.what-this-is', { timeout: 40000 });
+      await check('a shared link: what this is', p);
+    } finally { await own.close(); }
+  });
 
   await throughFirstRun(page).catch((e) => unreached.push({ stop: 'first-run', why: e.message }));
   await sleep(800);

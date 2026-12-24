@@ -42,9 +42,9 @@ export function WhatThisIs() {
   if (told && !here) return null;
   return (
     <section className="what-this-is" aria-label="About VOTReader">
-      <p className="what-this-is-words" ref={ref}>This is VOTReader, made by a disciple for personal study. It is not the official site.</p>
+      <p className="what-this-is-words" ref={ref}>This is VOTReader, made by a disciple for personal study. It is not the canonical source.</p>
       <ListGroup ariaLabel="About VOTReader">
-        <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The official site" />
+        <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The source" />
         <ListRow noLead title="What else is here" meta="The Letters, the Bible, studies and songs" onClick={() => { if (window.__goHome) window.__goHome(); }} />
         <InstallRow Row={ListRow} />
       </ListGroup>

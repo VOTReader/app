@@ -24,6 +24,8 @@ it('opens with the changes by day, and an empty list says so', () => {
   expect(screen.getByText('Build your own reading plan.')).toBeTruthy();
   act(() => { window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { items: [] } })); });
   expect(screen.getByText('Nothing new yet')).toBeTruthy();
+  expect(screen.getByText('The source')).toBeTruthy();
+  expect(document.body.textContent, 'the app calls nothing official (Corbin 11-18, DECISIONS)').not.toMatch(/official/i);
 });
 
 it('a notes file that could not be read says so, not "Nothing new" (fix list #21)', () => {

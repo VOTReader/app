@@ -134,9 +134,9 @@ function AboutHome({ onBack, onYourData }) {
         {page === 'about' ? (
           <>
             <p className="ws3-about-lead">The Volumes of Truth are the Word of The Lord, given through His servant Timothy.</p>
-            <p className="ws3-about-line">This reader was made by a disciple for personal study. It is not the official site.</p>
+            <p className="ws3-about-line">This reader was made by a disciple for personal study. It is not the canonical source.</p>
             <div className="ui-group">
-              <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The official site" />
+              <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The source" />
               {typeof onYourData === 'function' ? (
                 <ListRow noLead title={deviceCopy('Your notes stay on this phone')} meta="Back them up in Your data" onClick={onYourData} />
               ) : null}
@@ -184,11 +184,12 @@ const breakBeforeCom = (t) => { const m = /\S+\.com\S*/.exec(t); if (!m) return 
   return <>{t.slice(0, m.index)}<span className="about-site">{m[0].slice(0, i)}<wbr />{m[0].slice(i)}</span>{t.slice(m.index + m[0].length)}</>; };
 
 /* The first run's points (fr-1). newcomer (2026-11-27, mock 3-first-run-B, cleared by the hub): the welcome is one
-   page, and the two points that keep the app from passing for the official site stay on it. */
+   page, and the two points that keep the app from passing for the official site stay on it, without that word: the app calls nothing
+   official, not even to say what it is not (Corbin 11-18 02:09, DECISIONS; e2e:official). */
 
 const WELCOME_POINTS = [
-  ['pen', 'Made for personal study', 'by a disciple. It is not the official site.'],
-  ['out', 'The official site', 'is thevolumesoftruth.com.'],
+  ['pen', 'Made for personal study', 'by a disciple. It is not the canonical source.'],
+  ['out', 'The source', 'is thevolumesoftruth.com.'],
 ];
 /* What the app holds, in one line. */
 const WELCOME_HOLDS = 'Every letter, the whole Bible and the studies, with the Letters and the Bible read aloud.';

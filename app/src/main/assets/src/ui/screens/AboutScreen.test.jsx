@@ -58,15 +58,26 @@ describe('AboutScreen — the one-page welcome', () => {
     expect(container.querySelector('.ws4-fr-holds').textContent).toBe('Every letter, the whole Bible and the studies, with the Letters and the Bible read aloud.');
   });
 
-  it('keeps the two points that say it is not the official site, and nothing else', () => {
+  it('keeps the two points that say whose it is and where the source is, and nothing else', () => {
     setupGlobals();
     const { container } = renderAbout();
     expect([...container.querySelectorAll('.ws4-fr-point p')].map((p) => p.textContent)).toEqual([
-      'Made for personal study by a disciple. It is not the official site.',
-      'The official site is thevolumesoftruth.com.',
+      'Made for personal study by a disciple. It is not the canonical source.',
+      'The source is thevolumesoftruth.com.',
     ]);
     expect(container.textContent).not.toMatch(/What you can do|Highlights, underlines|Search in every word/);
   });
+
+  /* Corbin 11-18 02:09 (DECISIONS): the app calls nothing official, so not itself by a slip either, nor what it is not. */
+  it.each([['the welcome', true, null], ['About', false, null], ['What you can do', false, 'What you can do'], ['Credits and privacy', false, 'Credits and privacy']])(
+    '%s neither draws nor says the word "official"', (_page, firstRun, press) => {
+      setupGlobals();
+      const { container } = renderAbout({ firstRun, onYourData: () => {}, onTour: () => {}, onMove: () => {} });
+      if (press) fireEvent.click(screen.getByRole('button', { name: press }));
+      expect(container.textContent.length).toBeGreaterThan(80);
+      expect(container.textContent).not.toMatch(/official/i);
+      for (const el of container.querySelectorAll('*')) for (const at of ['aria-label', 'title', 'alt']) expect(el.getAttribute(at) || '').not.toMatch(/official/i);
+    });
 
   /* 2026-12-22: a reader's new phone opens on this page too, and nothing on it said how his notes come over. */
   it('a reader who has used it before has a door: the steps of moving his things here', () => {

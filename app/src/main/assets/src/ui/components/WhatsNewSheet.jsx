@@ -50,7 +50,7 @@ export function WhatsNewSheet() {
               {typeof TourController !== 'undefined' ? (
                 <ListRow noLead title="Show me around" meta={tourLength()} onClick={() => { close(); TourController.start('settings'); }} />
               ) : null}
-              <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The official site" />
+              <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The source" />
             </div>
           </div>
         )}
