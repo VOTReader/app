@@ -158,7 +158,71 @@ const presses = await page.evaluate(async () => {
 });
 if (presses.bad.length || presses.tried < 20) failed++;
 console.log(`${presses.bad.length || presses.tried < 20 ? 'FAIL' : 'ok  '} ${presses.tried} presses round the footnote numbers, ${presses.bad.length} land elsewhere ${presses.bad.slice(0, 5).join(' | ')}`);
+// A finger that rests where Chrome on Android finds no word (right of the middle of a word's last letter, between two lines, on
+// a number's wide tap area): the word comes under it, and not one pixel changes (hold-aim.js). A Chrome without a phone
+// chooses nothing at a hold, so what is asked is what Chrome would find: the letter under the finger, while it rests.
+if (!process.env.SELECT_WEBKIT) {
+  const phone = await browser.newPage();
+  phone.on('pageerror', (/** @type {any} */ e) => errors.push(String((e && e.message) || e).slice(0, 200)));
+  await phone.setViewport({ width: 360, height: 740, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  await phone.evaluateOnNewDocument(`try { localStorage.setItem('vot-state', JSON.stringify({ theme: 'dark', hasSeenWelcome: true, settings: {} })); } catch (_e) { /* none */ }`);
+  const hand = await phone.createCDPSession();
+  /** The text on the screen (the icons of the bar over it are drawn anew now and then, by a shade), once it stands still. */
+  const shot = async () => Buffer.from(await phone.screenshot({ captureBeyondViewport: false, clip: { x: 0, y: 125, width: 360, height: 610 } }));
+  const picture = async () => {
+    let a = await shot();
+    for (let i = 0; i < 12; i++) { await sleep(150); const b = await shot(); if (a.equals(b)) break; a = b; }
+    return a;
+  };
+  const finds = (/** @type {number} */ x, /** @type {number} */ y) => {
+    const c = /** @type {any} */ (document).caretPositionFromPoint(x, y), on = document.elementFromPoint(x, y), n = c && c.offsetNode;
+    if (!n || n.nodeType !== 3 || !on || on.closest('.fn-ref') || !/\p{L}/u.test(n.data[c.offset] || '')) return false;
+    const r = document.createRange(); r.setStart(n, c.offset); r.setEnd(n, c.offset + 1);
+    const b = r.getClientRects()[0];
+    return !!b && y >= b.top && y <= b.bottom;
+  };
+  for (const [name, where] of [['a letter', 'letter:death-and-awakening:3'], ['the Bible', 'bible:john:3:16']]) {
+    await phone.goto(url + '?p=' + encodeURIComponent(where), { waitUntil: 'load' });
+    await phone.waitForSelector('.pager-page.is-active [data-hl-key]', { timeout: 60000 });
+    await sleep(3500);
+    await phone.evaluate(() => { /** @type {any} */ (document.querySelector('.pager-page.is-active .screen-scroll')).scrollTop = 1500; });
+    await sleep(1200);
+    const places = await phone.evaluate(() => {
+      const col = /** @type {Element} */ (document.querySelector('.pager-page.is-active .screen-scroll')), w = document.createTreeWalker(col, NodeFilter.SHOW_TEXT), r = document.createRange();
+      const ends = /** @type {any[]} */ ([]), gaps = /** @type {any[]} */ ([]), nums = /** @type {any[]} */ ([]); let t;
+      const shows = (/** @type {DOMRect} */ q) => q && q.width && q.top > 190 && q.bottom < innerHeight - 90;
+      while ((t = /** @type {Text} */ (w.nextNode()))) {
+        const el = /** @type {Element} */ (t.parentElement);
+        if (!el.closest('[data-hl-key]') || el.closest('.fn-ref, a, button, [role="button"], [inert]')) continue;
+        for (const m of t.data.matchAll(/[A-Za-z]{2,}(?= [A-Za-z])/g)) {
+          r.setStart(t, m.index + m[0].length - 1); r.setEnd(t, m.index + m[0].length);
+          const q = r.getClientRects()[0];
+          if (shows(q)) { ends.push({ x: q.left + q.width * 0.85, y: (q.top + q.bottom) / 2 }); gaps.push({ x: q.left - 2, y: q.bottom + 1.5 }); }
+        }
+      }
+      for (const n of col.querySelectorAll('.fn-ref')) { const q = n.getBoundingClientRect(); if (shows(q)) nums.push({ x: q.left - 9, y: q.top + q.height / 2 + 4 }); }
+      const some = (/** @type {any[]} */ a, /** @type {number} */ k) => a.filter((_, i) => i % Math.max(1, Math.floor(a.length / k)) === 0).slice(0, k);
+      return [...some(ends, 8), ...some(gaps, 4), ...some(nums, 3)];
+    });
+    const bad = /** @type {string[]} */ ([]); let without = 0;
+    for (const { x, y } of places) {
+      if (!await phone.evaluate(finds, x, y)) without++;
+      const before = await picture();
+      const held = hand.send('Input.synthesizeTapGesture', { x, y, duration: 1500, tapCount: 1, gestureSourceType: 'touch' });
+      await sleep(450);
+      const word = await phone.evaluate(finds, x, y), same = before.equals(await shot());
+      await held; await sleep(150);
+      const left = await phone.evaluate(() => !!document.getElementById('hold-aim'));
+      if (!word || left || !same) bad.push(`${Math.round(x)},${Math.round(y)}:${word ? '' : ' no word'}${left ? ' something is left behind' : ''}${same ? '' : ' the picture changed'}`);
+      await phone.evaluate(() => { const s = getSelection(); if (s) s.removeAllRanges(); });
+      await sleep(500);
+    }
+    const good = !bad.length && places.length >= 10 && without > 4;
+    if (!good) failed++;
+    console.log(`${good ? 'ok  ' : 'FAIL'} a finger resting in ${name}: ${places.length} places, ${without} without a word for Chrome, ${bad.length} of them left so or changed ${bad.slice(0, 6).join(' | ')}`);
+  }
+}
 if (errors.length) { failed++; console.log('FAIL page errors: ' + errors.join(' | ')); }
 await browser.close(); server.close();
-console.log(failed ? `e2e:select FAIL, ${failed} of ${CASES.length + HOLDS.length + 1}` : 'e2e:select PASS');
+console.log(failed ? `e2e:select FAIL, ${failed} of ${CASES.length + HOLDS.length + (process.env.SELECT_WEBKIT ? 1 : 3)}` : 'e2e:select PASS');
 process.exit(failed ? 1 : 0);

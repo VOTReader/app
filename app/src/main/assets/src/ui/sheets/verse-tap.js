@@ -29,6 +29,8 @@ const VERSE = '.verse, .verse-line';
 const VERSES = '.verses-block, .verses-inline';
 /** How far off the end of a line, and off the small number, a finger still means them (CSS px). */
 const EDGE = 10;
+/** ... and off the very middle of a verse, a press still is TalkBack's (verseHeld). A finger hardly ever meets it. */
+const MIDDLE = 1.5;
 
 /** The page moved this lately (ms): the finger that lands stops it, or set out to before it had stopped (S22, 12-22: Chrome
  *  sends no click for a finger on a fast roll, and one for the roll's last, slow second). */
@@ -52,16 +54,20 @@ function verseBlock(el) {
   return at.closest('.screen-scroll') && !at.closest(OFF_PAGE) ? /** @type {HTMLElement} */ (at) : null;
 }
 
+/** Where a range stands on the screen, line by line. @param {Range} r @returns {DOMRect[]} */
+const boxesOf = (r) => (typeof r.getClientRects === 'function' ? [...r.getClientRects()] : []);
+
 /** Whether (x, y) is on the verse's words or its number: on a line of them, or between two of its lines.
- *  @param {HTMLElement} words @param {number} x @param {number} y */
-function onVerse(words, x, y) {
+ *  @param {HTMLElement} words @param {number} x @param {number} y @param {boolean} [beside] the blank beside a line counts too */
+function onVerse(words, x, y, beside = false) {
   const all = document.createRange();
   all.selectNodeContents(words);
-  const lines = typeof all.getClientRects === 'function' ? [...all.getClientRects()] : [];
+  const lines = boxesOf(all);
   if (!lines.length) return true;   // no layout to ask
   const pitch = parseFloat(getComputedStyle(words).lineHeight) || 0;
   const box = words.closest(VERSE), num = box && box.querySelector('.verse-num');
-  const near = (/** @type {DOMRect} */ r, /** @type {number} */ dy) => x >= r.left - EDGE && x <= r.right + EDGE && y >= r.top - dy && y <= r.bottom + dy;
+  const whole = beside ? words.getBoundingClientRect() : null;
+  const near = (/** @type {DOMRect} */ r, /** @type {number} */ dy) => x >= (whole || r).left - EDGE && x <= (whole || r).right + EDGE && y >= r.top - dy && y <= r.bottom + dy;
   return lines.some((r) => near(r, Math.max(1, (pitch - r.height) / 2))) || (!!num && [...num.getClientRects()].some((r) => near(r, EDGE)));
 }
 
@@ -79,23 +85,62 @@ export function verseAt(target, x, y) {
   return on && onVerse(on, x, y) ? on : null;
 }
 
-/** A hold between two lines, where Chrome finds no word and chooses none. TalkBack presses a verse at its middle, which is
- *  such a gap for every second one (S22, 12-23: 17 of John 3's 36 verses said nothing to a hold). A verse is chosen whole, as
- *  by a tap: words a script chose have no handles to go on with. Elsewhere a block can be screens long: the word there.
+/** The verse a press on its very middle means whole: that is TalkBack's (a double tap and hold; Chrome 133: to the pixel), and
+ *  Chrome finds no word there for one verse in four. A finger anywhere else means a word.
+ *  @param {EventTarget | null} target @param {number} x @param {number} y */
+function verseHeld(target, x, y) {
+  const verse = verseAt(target, x, y);
+  return verse && [verse, verse.closest(VERSE)].some((el) => {
+    const r = el && el.getBoundingClientRect();
+    return !!r && Math.abs(x - (r.left + r.right) / 2) <= MIDDLE && Math.abs(y - (r.top + r.bottom) / 2) <= MIDDLE;
+  }) ? verse : null;
+}
+
+/** The word a hold at (x, y) means, on a line, between two, or in the blank beside one (its last word, as Chrome has it where
+ *  the line ends in no comma or stop). `aim`: a place in it where Chrome finds it, when it would not at (x, y) itself: Chrome
+ *  goes by the place between two letters nearest the finger, and chooses nothing where a word ends there, and now and then
+ *  between two lines (hold-aim.js).
+ *  @param {EventTarget | null} target @param {number} x @param {number} y
+ *  @returns {{ node: Text, range: Range, aim: { x: number, y: number } | null } | null} */
+export function wordHeld(target, x, y) {
+  const el = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
+  if (!el || el.closest(OWN_TAP) || !el.closest('.screen-scroll') || verseHeld(el, x, y)) return null;
+  const caret = caretAt(document, x, y);
+  if (!caret || caret.node.nodeType !== 3) return null;
+  const near = /** @type {Element} */ (caret.node.parentElement);
+  const block = /** @type {HTMLElement | null} */ (near.closest('.screen-scroll [data-hl-key]'));
+  if (!block || block.closest(OFF_PAGE) || !onVerse(block, x, y, true)) return null;
+  const at = document.createRange(), all = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  const word = (/** @type {Node | null} */ n, /** @type {number} */ offset) => {
+    if (!n || /** @type {Element} */ (n.parentElement).closest(OWN_TAP)) return null;
+    at.setStart(n, offset); at.collapse(true);
+    return nearestWordRange(at);
+  };
+  // Beside a footnote's number the nearest place is in the number, or in the dots after it: the word is the one before, or after.
+  const by = (/** @type {'previousNode' | 'nextNode'} */ way) => {
+    all.currentNode = caret.node;
+    for (let n = all[way](), k = 0; n && k < 3; n = all[way](), k++) { const w = word(n, way === 'nextNode' ? 0 : /** @type {Text} */ (n).data.length); if (w) return w; }
+    return null;
+  };
+  const range = word(caret.node, caret.offset) || by('previousNode') || by('nextNode');
+  if (!range) return null;
+  const node = /** @type {Text} */ (range.startContainer), offset = node === caret.node ? caret.offset : range.endOffset, on = /** @type {Element} */ (node.parentElement);
+  // The letter of it nearest the finger; one drawn over another (a Hebrew vowel) has no width of its own.
+  const inWord = offset >= range.startOffset && offset < range.endOffset;
+  let i = Math.min(Math.max(offset, range.startOffset), range.endOffset - 1), r = /** @type {DOMRect | undefined} */ (undefined);
+  for (; i >= range.startOffset && !(r && r.width); i--) { at.setStart(node, i); at.setEnd(node, i + 1); r = boxesOf(at)[0]; }
+  if (!r || !r.width || (inWord && y > r.top + 1 && y < r.bottom - 1)) return { node, range, aim: null };
+  return { node, range, aim: { x: r.left + r.width * (getComputedStyle(on).direction === 'rtl' ? 0.75 : 0.25), y: (r.top + r.bottom) / 2 } };
+}
+
+/** A hold Chrome chose nothing for: the word there, or the verse (above, or on its number), by the page's own hand.
  *  @param {EventTarget | null} target @param {number} x @param {number} y @returns {boolean} whether words are chosen */
 export function holdBetweenLines(target, x, y) {
-  const verse = verseAt(target, x, y);
+  const held = wordHeld(target, x, y), verse = held ? null : verseAt(target, x, y), sel = window.getSelection();
   if (verse) { choosePassages([verse]); return true; }
-  const block = target instanceof Element && !target.closest(OWN_TAP) ? /** @type {HTMLElement | null} */ (target.closest('.screen-scroll [data-hl-key]')) : null;
-  const caret = block && !block.closest(OFF_PAGE) && onVerse(block, x, y) ? caretAt(document, x, y) : null;
-  const sel = window.getSelection();
-  if (!block || !caret || !sel || caret.node.nodeType !== 3 || !block.contains(caret.node)) return false;
-  const r = document.createRange();
-  r.setStart(caret.node, caret.offset);
-  const word = nearestWordRange(r);
-  if (!word) return false;
+  if (!held || !sel) return false;
   sel.removeAllRanges();
-  sel.addRange(word);
+  sel.addRange(held.range);
   return true;
 }
 

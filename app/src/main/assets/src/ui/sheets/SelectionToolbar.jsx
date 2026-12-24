@@ -24,6 +24,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
+import { startHoldAim } from './hold-aim.js';
 import { verseAt, versesOfMark, holdBetweenLines, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
@@ -585,6 +586,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   // box of its own (one the browser had put on a hidden toast past the app) by the whole selection's box, so
   // that escape read as "at the top" and wound the page up. Started once: the toolbar is always mounted.
   React.useEffect(() => startSelectionDrag(), []);
+  // A hold the browser would find no word for gets one, with the browser's own handles (hold-aim.js).
+  React.useEffect(() => startHoldAim(), []);
 
   React.useEffect(() => {
     // Compute and show the toolbar from the current selection

@@ -130,13 +130,44 @@ describe('a finger held between two lines, where Chrome chooses no word', () => 
   const hold = (/** @type {Element} */ el, kind = 'touch') => {
     act(() => { pointer(el, 'pointerdown', kind); vi.advanceTimersByTime(600); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 50 })); vi.advanceTimersByTime(300); });
   };
-  afterEach(() => { delete /** @type {any} */ (document).caretPositionFromPoint; });
+  const rects = Range.prototype.getClientRects;
+  afterEach(() => { delete /** @type {any} */ (document).caretPositionFromPoint; Range.prototype.getClientRects = rects; });
+  /** Verse 2 in two lines, 20 high and 10 apart; the finger is at 50, 50. The middle of its words lies `off` px from there. */
+  const twoLines = (off = 0) => {
+    const box = (/** @type {number} */ top, /** @type {number} */ bottom, left = 0, right = 100) => /** @type {any} */ ({ left, right, top, bottom, width: right - left, height: bottom - top });
+    Range.prototype.getClientRects = function () { return /** @type {any} */ (this.endOffset - this.startOffset === 1 && this.startContainer.nodeType === 3 ? [box(25, 45, 48, 56)] : [box(25, 45), box(55, 75)]); };
+    verse(2).style.lineHeight = '30px';
+    vi.spyOn(verse(2), 'getBoundingClientRect').mockReturnValue(box(25 - off, 75 - off));
+    /** @type {any} */ (document).caretPositionFromPoint = () => ({ offsetNode: verse(2).firstChild, offset: 6 });
+  };
 
-  it('chooses the verse whole: TalkBack holds every verse at its middle', () => {
+  it('at the very middle of a verse, where TalkBack holds every one, chooses it whole: between two lines and on one', () => {
     render(<Reader />);
+    twoLines();
     hold(/** @type {Element} */ (verse(2).closest('.verse')));   // the gap is the verse's box, not its words
     expect(name()).toBe('John 3:2');
     expect(words()).toBe(V[1]);
+    fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Close' }));
+    act(() => { window.getSelection()?.removeAllRanges(); });
+    hold(verse(2));
+    expect(words()).toBe(V[1]);
+  });
+
+  it('on its number, the verse', () => {
+    render(<Reader />);
+    twoLines(3);
+    const num = /** @type {Element} */ (/** @type {Element} */ (verse(2).closest('.verse')).querySelector('.verse-num'));
+    /** @type {any} */ (document).caretPositionFromPoint = () => ({ offsetNode: num.firstChild, offset: 1 });
+    hold(num);
+    expect(words()).toBe(V[1]);
+  });
+
+  it('anywhere else in it, the word there', () => {
+    render(<Reader />);
+    twoLines(3);
+    hold(/** @type {Element} */ (verse(2).closest('.verse')));
+    expect(sheet()).toBeTruthy();
+    expect(words()).toBe('man');
   });
 
   it('in a letter, whose paragraph can be screens long, the word that stands there', () => {
