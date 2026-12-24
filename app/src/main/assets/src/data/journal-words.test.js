@@ -14,8 +14,9 @@ const voice = { id: 'a', type: 'audio', mediaId: 'm2', caption: '', duration: 42
 
 describe('journal helpers say photo and voice note (intuit-fix #70)', () => {
   it('an entry of only a photo or only a voice note previews as one', () => {
-    expect(JournalHelpers.previewText({ blocks: [img] }, 160)).toBe('[Photo]');
-    expect(JournalHelpers.previewText({ blocks: [voice] }, 160)).toBe('[Voice note]');
+    expect(JournalHelpers.previewText({ blocks: [img] }, 160)).toBe('Photo');
+    expect(JournalHelpers.entryDisplayTitle({ blocks: [img, { type: 'p', text: '' }] })).toBe('Photo');
+    expect(JournalHelpers.previewText({ blocks: [voice] }, 160)).toBe('Voice note');
   });
   it('the attachment line counts photos and voice notes', () => {
     const labels = JournalHelpers.attachmentSummary({ blocks: [img, img, voice] }).map((x) => x.label);

@@ -169,33 +169,33 @@ export var JournalHelpers = (function() {
         }
       }
     }
-    // No prose blocks — describe embeds
+    // No prose blocks: the first embed's own name, for this is also the title of an entry without one
     for (var j = 0; j < blocks.length; j++) {
       var b2 = blocks[j];
-      if (b2.type === 'image') return '[Photo]';   // intuit-fix #70: photo and voice note, everywhere
-      if (b2.type === 'audio') return '[Voice note]';
+      if (b2.type === 'image') return 'Photo';   // intuit-fix #70: photo and voice note, everywhere
+      if (b2.type === 'audio') return 'Voice note';
       if (b2.type === 'letter-card') {
         var ctx = (typeof findEntryContext === 'function') ? findEntryContext(b2.letterId, 'letter') : null;
-        return ctx && ctx.title ? '[Letter: ' + ctx.title + ']' : '[Letter]';
+        return (ctx && ctx.title) || 'Letter';
       }
       if (b2.type === 'chapter-card') {
         var title = (typeof _bookTitle === 'function') ? _bookTitle(b2.bookId) : b2.bookId;
-        return '[' + chapterName(title, b2.chapter) + ']';
+        return chapterName(title, b2.chapter);
       }
-      if (b2.type === 'verse-block') return '[' + (b2.ref || 'Scripture') + ']';
-      if (b2.type === 'bookmark-card') return '[Bookmark]';
-      if (b2.type === 'note-card') return '[Note]';
+      if (b2.type === 'verse-block') return b2.ref || 'Scripture';
+      if (b2.type === 'bookmark-card') return 'Bookmark';
+      if (b2.type === 'note-card') return 'Note';
       if (b2.type === 'journal-excerpt') {
         var ex = (b2.text || '').replace(/\s+/g, ' ').trim();
         if (ex) return ex.length > maxLen ? ex.substring(0, maxLen).trim() + '…' : ex;
-        return '[Linked excerpt]';
+        return 'Excerpt';
       }
       // Don't recurse into the linked entry — that risks an A→B→A loop and
       // is also visually noisy. A bare label is enough for the card preview.
-      if (b2.type === 'journal-card') return '[Linked journal entry]';
+      if (b2.type === 'journal-card') return 'Journal entry';
       if (b2.type === 'notebook-card') {
         var rnb = resolveNotebookCard(b2.notebookId);
-        return rnb ? '[Notebook: ' + rnb.title + ']' : '[Notebook]';
+        return rnb ? rnb.title : 'Notebook';
       }
       if (b2.type === 'divider') continue;
     }
@@ -591,7 +591,7 @@ export var JournalHelpers = (function() {
     var line = first ? plainInline(first.text.trim().split('\n')[0]) : '';
     if (line.length > 5) return cutAtWord(line, 50);
     var preview = previewText(entry, 50);
-    if (preview && preview.length > 5) return preview;
+    if (preview.length > 5 || !first) return preview;
     return '';
   }
 
