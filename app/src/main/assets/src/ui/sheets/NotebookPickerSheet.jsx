@@ -51,7 +51,7 @@ export function NotebookPickerSheet({ groupId, onClose }) {
   // the store. Deleted notebooks are pruned from both sides by deleteNb /
   // the store's own cleanup, so a stale id never fakes dirtiness.
   const storedIds = new Set(note.notebookIds || []);
-  const dirty = selected.size !== storedIds.size
+  const dirty = !!newName.trim() || selected.size !== storedIds.size
     || [...selected].some((id) => !storedIds.has(id));
 
   const createNotebook = () => {
@@ -80,19 +80,22 @@ export function NotebookPickerSheet({ groupId, onClose }) {
   };
 
   const commit = () => {
+    // A name still in the field is the notebook he means: Save makes it and files the note there.
+    const typed = newName.trim(), made = typed ? NotebookStore.add(typed) : null;
+    const picked = made ? new Set([...selected, made.id]) : selected;
     // Apply the buffer as a diff through the store's existing toggle API.
     // Only ids of notebooks that still exist are added (a notebook deleted
     // while the sheet was open must not resurrect as a dangling id).
     const list = NotebookStore.list();
     const valid = new Set(list.map((nb) => nb.id));
     const current = new Set(note.notebookIds || []);
-    selected.forEach((id) => {
+    picked.forEach((id) => {
       if (!current.has(id) && valid.has(id)) NoteStore.toggleNotebook(groupId, id);
     });
     current.forEach((id) => {
-      if (!selected.has(id)) NoteStore.toggleNotebook(groupId, id);
+      if (!picked.has(id)) NoteStore.toggleNotebook(groupId, id);
     });
-    sayNoteMoved(list.filter((nb) => selected.has(nb.id)).map((nb) => nb.name));
+    sayNoteMoved(list.filter((nb) => picked.has(nb.id)).map((nb) => nb.name));
     onClose();
   };
 

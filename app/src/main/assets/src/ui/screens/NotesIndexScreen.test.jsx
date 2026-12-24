@@ -235,6 +235,31 @@ describe('NotesIndexScreen bar and notebooks', () => {
     expect(rename).toHaveBeenCalledWith('nb1', 'Hope');
     expect(getByText('You already have a notebook called Hope.')).toBeTruthy();
   });
+
+  it('a tap beside keeps the name typed: Rename saves it, New notebook has it again, Cancel lets it go', () => {
+    const rename = vi.fn(() => true), add = vi.fn();
+    window.NotebookStore = { ...window.NotebookStore, rename, add };
+    const { container, getByRole } = render(<NotesIndexScreen {...props} />);
+    const field = () => /** @type {HTMLInputElement} */ (getByRole('textbox', { name: 'Notebook name' }));
+    const beside = () => fireEvent.click(/** @type {Element} */ (document.querySelector('.select-sheet-backdrop')));
+    const typed = (/** @type {string} */ value) => fireEvent.change(field(), { target: { value } });
+    fireEvent.click(getByRole('button', { name: 'New notebook' }));
+    typed('Hope'); beside();
+    expect(add).not.toHaveBeenCalled();
+    fireEvent.click(getByRole('button', { name: 'New notebook' }));
+    expect(field().value).toBe('Hope');
+    fireEvent.click(getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(getByRole('button', { name: 'New notebook' }));
+    expect(field().value).toBe('');
+    beside();
+    fireEvent.click(rowNamed(container, 'Faith'));
+    const openRename = () => { fireEvent.click(getByRole('button', { name: 'Notebook options' })); fireEvent.click(rowNamed(document.body, 'Rename')); };
+    openRename(); beside();
+    openRename(); typed('Trust'); fireEvent.click(getByRole('button', { name: 'Cancel' }));
+    expect(rename).not.toHaveBeenCalled();
+    openRename(); typed('Trust'); beside();
+    expect(rename).toHaveBeenCalledExactlyOnceWith('nb1', 'Trust');
+  });
 });
 
 describe('NotesIndexScreen search box', () => {

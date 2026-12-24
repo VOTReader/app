@@ -207,16 +207,26 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   const [nbColour, setNbColour] = React.useState(/** @type {string | null} */ (null));
   const [nameTaken, setNameTaken] = React.useState('');
   const closeNbSheet = React.useCallback(() => { setNbSheet(null); setNameTaken(''); }, []);
+  // A name typed, and a tap beside the sheet or Back: a notebook's new name is kept, as a bookmark's is; a new notebook's
+  // waits in the sheet for the next time (a tap beside makes no notebook). `answered`: Cancel, or its button, saw to it.
+  const answered = React.useRef(false), unmade = React.useRef({ name: '', colour: /** @type {string | null} */ (null) });
+  const leaveNaming = () => {
+    if (nbSheet === 'new') unmade.current = answered.current ? { name: '', colour: null } : { name: nbName, colour: nbColour };
+    else if (!answered.current && drilledNb && nbName.trim() && nbName.trim() !== drilledNb.name) NotebookStore.rename(drilledNb.id, nbName);
+    answered.current = false;
+    closeNbSheet();
+  };
   const closeNoteMenu = React.useCallback(() => setNoteMenu(null), []);
   const closeBarMenu = React.useCallback(() => setBarMenu(false), []);
   const closeDelete = React.useCallback(() => setNoteToDelete(null), []);
 
-  const openNewNotebook = () => { setNbName(''); setNbColour(null); setNameTaken(''); setNbSheet('new'); };
+  const openNewNotebook = () => { setNbName(unmade.current.name); setNbColour(unmade.current.colour); setNameTaken(''); setNbSheet('new'); };
   const createNotebook = () => {
     const trimmed = nbName.trim();
     if (!trimmed) return false;
     const nb = NotebookStore.add(trimmed);
     if (nb && nbColour) NotebookStore.setColor(nb.id, nbColour);
+    answered.current = true;
     return true;
   };
   const commitRename = () => {
@@ -224,6 +234,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
     if (!trimmed || !drilledNb) return false;
     // ds5 s11.3: a name another notebook has is refused; the sheet stays open and says so.
     if (NotebookStore.rename(drilledNb.id, trimmed) === false) { setNameTaken(trimmed); return false; }
+    answered.current = true;
     return true;
   };
   const deleteCurrent = () => {
@@ -394,7 +405,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
             onCancel={closeDelete} />
         ) : null}
       </ActionSheet>
-      <ActionSheet open={nbSheet === 'new' || nbSheet === 'rename'} onClose={closeNbSheet}
+      <ActionSheet open={nbSheet === 'new' || nbSheet === 'rename'} onClose={leaveNaming} onCancel={() => { answered.current = true; }}
         title={nbSheet === 'rename' ? 'Rename notebook' : 'New notebook'}
         confirm={{ label: nbSheet === 'rename' ? 'Save' : 'Create', onConfirm: nbSheet === 'rename' ? commitRename : createNotebook, disabled: !nbName.trim() }} portal>
         <label className="ui-field is-square lib-name">

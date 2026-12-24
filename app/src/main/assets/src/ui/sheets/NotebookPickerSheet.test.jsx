@@ -154,6 +154,21 @@ describe('NotebookPickerSheet — buffered toggles', () => {
     expect(window.NoteStore.toggleNotebook).toHaveBeenCalledWith('g1', 'nb-new');
   });
 
+  it('Save makes the notebook whose name still stands in the field; a tap beside asks before it goes', () => {
+    setupStores();
+    const onClose = vi.fn();
+    const { container } = render(<NotebookPickerSheet groupId="g1" onClose={onClose} />);
+    fireEvent.change(/** @type {Element} */ (container.querySelector('.nb-picker-new-input')), { target: { value: 'Fresh Notebook' } });
+    fireEvent.click(/** @type {Element} */ (container.querySelector('.nb-picker-cancel')));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(/** @type {Element} */ (container.querySelector('.nb-picker-discard-confirm button')));
+    if (!screen.queryByText('Save')) throw new Error('the question closed the sheet');
+    fireEvent.click(screen.getByText('Save'));
+    expect(window.NotebookStore.add).toHaveBeenCalledExactlyOnceWith('Fresh Notebook');
+    expect(window.NoteStore.toggleNotebook).toHaveBeenCalledExactlyOnceWith('g1', 'nb-new');
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it('the Escape/Android-back dispatcher routes through the same discard gate (registry-owned dismissal)', () => {
     setupStores();
     const onClose = vi.fn();
