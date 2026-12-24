@@ -1,9 +1,14 @@
 # The letters' subjects
 
-`subjects.json`: what readers look for in the letters. A row is a subject: its `name` (shown to the reader), the other names it is typed by
-(`forms`), up to six `texts` of the Volumes that speak to it, best first, each with the words the passage opens on, and `verses` for a
-name no reader voted on (OpenBible.info). `topic` marks a subject of teaching or the last days: a letter titled with its word leads there, and
-its other names give way to letters that say them. The rest are of the reader's own life.
+`subjects.json`: what readers look for in the letters. A row is a subject:
+- `name`, shown to the reader, and `forms`, the other names it is typed by;
+- `texts`, up to six of the Volumes that speak to it, best first, each with the words the passage opens on;
+- `verses`, best first, for a name no reader voted on (OpenBible.info) and for a sentence;
+- `says`, what one says of himself who looks for it ("my wife left me"). A sentence on the list, or one with up to three words more at an end, is
+  answered with the subject's letters and verses;
+- `topic`, for a subject of teaching or the last days: a letter titled with its word leads there, and its other names give way to letters that
+  say them. The rest are of the reader's own life.
+
 `tools/build-search-worth.mjs` puts it in `search-worth.json` (`subjects`), read by `src/search/worth.js` (`subjectOf`) and
 `engine.js` (`lettersFirst`).
 
@@ -13,6 +18,12 @@ How it was made (2026-12-23, offline; nothing of it runs in the app):
    words that do. A quote not found letter for letter was thrown away (67 of 5,770);
 3. for each subject a second model chose the best of what was found and named its verses. "wanting to die" has only texts of hope; the
    letters on one dead by his own hand are under "suicide".
+
+4. the sentences were written by three models from the subjects' names, and filed under a subject again by one that did not see which it was
+   written for. A sentence a text says, or nearly, was judged a line or a trouble, and the lines struck out: a remembered line is never to be
+   answered with a subject. Of the 1,942 remembered lines of the lists it was tried on two are ("i am afraid", "i am weary"), and
+   open with the verse that says them; of 540 more written for the purpose, none.
+   Before adding one, search it: if a text says it, leave it out.
 
 No person has read it through yet. One who knows the letters should.
 

@@ -126,6 +126,8 @@ const letterSays = (/** @type {string} */ name) => bodies.some((b) => b.includes
 const bible = verseTexts.map(flat);
 const verseSays = (/** @type {string} */ name) => bible.some((b) => b.includes(flat(name)));
 /** @type {Set<string>} */ const taken = new Set();
+/** @type {Set<string>} */ const said = new Set();
+const SAME = [['father', 'dad'], ['mother', 'mom'], ['children', 'kids'], ['child', 'kid']];
 /** @type {string[]} */ const own = [];
 /** @type {any[]} */ const rowsOf = JSON.parse(fs.readFileSync(path.join(HERE, 'letter-topics/subjects.json'), 'utf8'));
 const keyOf = (/** @type {string} */ f) => subjectKey(expandContractions(f));
@@ -136,9 +138,12 @@ const subjects = rowsOf.map((s) => {
   // a name no reader voted on has the subject's own verses ("numbness"), and is a word all the same
   for (const f of typed) { const k = topicKey(f); const coined = /^[a-z]{3,}$/.test(f) && !E.knows(f); if (verses && k && (coined || (k.includes(' ') && !verseSays(f))) && k.split(' ').length <= NAME_WORDS && !out[k]) { out[k] = verses; if (coined) own.push(f); } }
   const names = typed.map(keyOf).filter((/** @type {string} */ k) => k && (named.get(k) || s.name) === s.name && !taken.has(k) && taken.add(k));
+  // what one says of himself who looks for it, by any word for father, mother and child
+  const says = (s.says || []).flatMap((/** @type {string} */ x) => [x, ...SAME.flatMap(([a, b]) => [[a, b], [b, a]]).filter(([a]) => x.split(' ').includes(a)).map(([a, b]) => x.split(' ').map((w) => (w === a ? b : w)).join(' '))])
+    .map(keyOf).filter((/** @type {string} */ k) => k && !said.has(k) && said.add(k));
   if (!names.length) throw new Error('letter-topics "' + s.name + '" has no name of its own');
   for (const t of s.texts) if (!(textOf.get(t.unit) || '').includes(t.words)) throw new Error('letter-topics "' + s.name + '": ' + t.unit + ' does not hold "' + t.words + '"');
-  return [s.name, s.topic ? 1 : 0, names.join(','), ...s.texts.map((/** @type {any} */ t) => t.unit + '|' + t.words)];
+  return [s.name, s.topic ? 1 : 0, names.join(','), says.join(','), verses, ...s.texts.map((/** @type {any} */ t) => t.unit + '|' + t.words)];
 });
 const words = [...lists.keys()].filter((n) => /^[a-z]{3,}$/.test(n) && topics.has(topicKey(n)) && !E.knows(n)).concat(own).filter((n, i, all) => all.indexOf(n) === i).sort();
 

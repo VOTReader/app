@@ -37,7 +37,7 @@
 
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
-import { byWorth, isTopicWord, keepTopic, setWorth, setWorthSource, subjectOf, topicVerses, topicWords, worthOf, worthReady } from './worth.js';
+import { byWorth, isTopicWord, keepTopic, setWorth, setWorthSource, ofSelf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
 import { buildMiniSearchOptions, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
@@ -3026,6 +3026,9 @@ async function search(query, options) {
   }
   let ask = free ? readAsk(plain) : null;
   if (free) await Promise.all([readerWords(), worthReady()]);
+  const self = free && ofSelf(plain) ? subjectOf(plain) : undefined;
+  const own = self && (await ownWords(query, plain, self, options));
+  if (own) return own;
   // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on
   const plainly = free && !ask ? plainTopics(plain) : [];
   const known = plainly.find((t) => topicVerses(t.topic).length > 2);
@@ -3078,6 +3081,24 @@ async function search(query, options) {
   const fixed = free && r.corrections && r.corrections.length ? applyCorrections(plain, r.corrections) : '';
   if (fixed && fixed !== plain && everyday(fixed)) return { ...(await search(fixed, options)), corrections: r.corrections };
   return free && !r.aborted ? lettersFirst(r, known ? known.topic : subjectOf(plain) ? plain : fixed || plain, options) : r;
+}
+
+/**
+ * What a reader says of himself (worth.js subjectOf): its subject's letters and verses, after the two best known verses that say the very
+ * words ("whenever I am afraid"). Its words are not searched: "i want to give up" was the head of John the Baptist.
+ * @param {string} query @param {string} plain @param {import('./worth.js').Subject} row @param {any} options
+ */
+async function ownWords(query, plain, row, options) {
+  await ensureReady(options);
+  await warmOriginals();
+  if (!msIndex) return null;
+  const worth = (/** @type {any} */ e) => worthOf(e.doc.bookId, e.doc.chapterNum, e.doc.verseNum);
+  const say = [...(runHolders(joinApostropheS(kjvEncode(plain))) || new Map()).keys()].map((id) => resultAt(id, '', {})).filter((e) => e && e.doc.kind === 'verse' && worth(e)).sort((a, b) => worth(b) - worth(a)).slice(0, 2);
+  const texts = row.texts.map(([unit, words]) => resultAt(unitId(unit), words, { byTopic: true }));
+  const verses = versesOf(row.verses).map((k) => resultAt(verseIds().get(k), '', { byTopic: true }));
+  /** @type {Map<string, any>} */ const all = new Map();
+  for (const e of [...say, ...texts, ...verses]) if (e && !all.has(docKey(e.doc)) && (!options || !options.corpus || options.corpus === 'all' || sideOf(e.doc) === options.corpus)) all.set(docKey(e.doc), e);
+  return { parsed: { kind: 'text', text: query }, results: [...all.values()], parsedTerms: [], textQuery: null, capped: [], corrections: [], asked: { topic: row.name, side: null, from: String(query).trim() } };
 }
 
 /**

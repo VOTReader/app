@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-996817a9b5';
+const CACHE_VERSION = 'v1.0.2-b25b5420f6';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '32b1842e85a8';
+const WORKER_FINGERPRINT = '1ff565421b68';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -360,7 +360,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '63a2d558dea76adf7ab7032013c3a45580214ea1fd81c81ad65a2bf52dad4ebf',
   './dist/bundle-c.js': '8f4fd6a9127b6bf2303aeeae8e4b341321f51201a1982a5078b0d1da21297981',
-  './dist/bundle-d.js': '5e833bc0a461ac25518d4b189e88c6e175157fd860cb8ef353bd12f66ad66c51',
+  './dist/bundle-d.js': 'b6f4560dc586da9861523f9412959effe65a2f1f5eb2b24b399648232b053c0d',
   './dist/bundle-w.js': '0bae8c03bdbf14b94cad185d6dd518449f590ca6f107838926d8d0feb6ff655f',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -371,7 +371,7 @@ const ASSET_INTEGRITY = {
   './search-kjv-twin.json': 'ab14c48ce301351256986283805b0d8113d528dbd531ef6bad711042bbe447d6',
   './search-lexicon.json': '898c1e200003b7e9aed6b89e445354c6e0e4f444540b5b9c006bd2235c4a120a',
   './search-words.json': '2a22fe14db6a55c8aecd91e1b285e4d27b70579c78510b553c199e9e5feef1fb',
-  './search-worth.json': '4a96769cd1c7745ea05320cfa6a71a33b72feebd4b6dc4e49d02154e1f0ce53f',
+  './search-worth.json': '135ffd3ad622e33883a9e0548a6c38799512d67d4954f69b8541e79cf709d9c1',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
 

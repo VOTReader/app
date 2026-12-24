@@ -53,17 +53,19 @@ export function topicKey(s) {
 /** The topic's verses, best first, as 'book:chapter:verse'. @param {string} topic @returns {string[]} */
 export function topicVerses(topic) {
   const key = topicKey(topic);
-  const list = TABLE && Object.prototype.hasOwnProperty.call(TABLE.topics, key) ? TABLE.topics[key] : '';
-  if (!list || !TABLE) return [];
-  const books = Object.keys(TABLE.worth);
-  return list.split(' ').map((r) => { const [b, c, v] = r.split('.'); return books[parseInt(b, 36)] + ':' + c + ':' + v; });
+  return versesOf(TABLE && Object.prototype.hasOwnProperty.call(TABLE.topics, key) ? TABLE.topics[key] : '');
+}
+/** @param {string} list  as search-worth.json has them */
+export function versesOf(list) {
+  const books = Object.keys((TABLE && TABLE.worth) || {});
+  return !list ? [] : list.split(' ').map((r) => { const [b, c, v] = r.split('.'); return books[parseInt(b, 36)] + ':' + c + ':' + v; });
 }
 
 /* THE LETTERS HAVE THEIR SUBJECTS TOO (2026-12-23). Readers' votes put the right verses first for a word; the letters had only
    their words, so "lonely" was the letter on the shape of the earth ("the lone island"). search-worth.json `subjects`
    (tools/letter-topics): each subject by the names it is typed by, and the few letters that speak to it, best first, with the
    words each opens on. */
-/** @typedef {{ name: string, topic: number, texts: string[][] }} Subject  `topic`: 0 for one of the reader's own life; a text: its unit, the words it opens on */
+/** @typedef {{ name: string, topic: number, verses: string, texts: string[][] }} Subject  `topic`: 0 for one of the reader's own life; a text: its unit, the words it opens on */
 /* A name is matched whole: only words that say nothing are left off, for "my hope is you" and "they said to him" are lines, not
    the subjects hope and comfort. */
 const LIGHT = /^(?:i|me|my|we|our|us|an?|the|ha(?:ve|s|d)|so|very|really|just|too|still|always|again|now|anymore|lately|today|tonight|please|also|ever|like|that)$/;
@@ -80,16 +82,23 @@ export function subjectKey(q) {
 }
 /** Whether it is said of oneself. @param {string} q */
 export const ofSelf = (q) => /\b(?:i|im|ive|id|me|my|myself|mine|we|our|us)\b/i.test(q.replace(/['\u2018\u2019]/g, ''));
-/** The subject a word or a topic names, whole. @param {string} topic @returns {Subject|undefined} */
+/* WHAT A READER SAYS OF HIMSELF (2026-12-23) is looked up whole too: "im scared", "my wife left me". A sentence is on the list only when no
+   remembered line reads like it (tools/letter-topics), so any other is searched as ever. */
+/** The subject a word or a topic names, or a sentence about oneself. @param {string} topic @returns {Subject|undefined} */
 export function subjectOf(topic) {
   if (!SUBJECTS) {
     SUBJECTS = new Map();
-    for (const [name, topic, names, ...texts] of (TABLE && /** @type {any} */ (TABLE).subjects) || []) {
-      const row = { name, topic, texts: texts.map((/** @type {string} */ t) => t.split('|')) };
+    for (const [name, topic, names, says, verses, ...texts] of (TABLE && /** @type {any} */ (TABLE).subjects) || []) {
+      const row = { name, topic, verses, texts: texts.map((/** @type {string} */ t) => t.split('|')) };
       for (const k of names.split(',')) SUBJECTS.set(k, row);
+      if (says) for (const k of says.split(',')) SUBJECTS.set('I ' + k, row);
     }
   }
-  return ofSelf(topic) ? undefined : SUBJECTS.get(subjectKey(topic));
+  const of = ofSelf(topic) ? 'I ' : '', said = subjectKey(topic).split(' '), all = said.length;
+  let row = SUBJECTS.get(of + said.join(' '));
+  // a sentence on the list with a few words more at one end ("my husband left me and i am so tired")
+  for (let n = all - 1; of && !row && n > 2 && n > all - 4; n--) row = SUBJECTS.get(of + said.slice(0, n).join(' ')) || SUBJECTS.get(of + said.slice(-n).join(' '));
+  return row;
 }
 
 /** The topics' one-word names no text holds ("bragging", "adhd"). @returns {string[]} */
