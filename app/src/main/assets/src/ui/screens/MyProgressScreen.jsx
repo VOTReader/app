@@ -297,9 +297,9 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
   const finishedPlans = allPlans.filter((r) => r.status === 'finished' && r.finished)
     .sort((a, b) => (a.finished < b.finished ? 1 : a.finished > b.finished ? -1 : 0));
   const planCoverage = (() => {
-    const keys = new Set(), read = new Set();
-    for (const r of allPlans) {
-      if (r.status === 'stopped') continue;
+    const keys = new Set(), read = new Set(), going = allPlans.filter((r) => r.status !== 'stopped');
+    if (going.length < 2) return '';   // one plan: its own row says it
+    for (const r of going) {
       for (const t of r.tracks || []) for (const it of t.items || []) { keys.add(it.k); if (it.k in (r.ticks || {})) read.add(it.k); }
     }
     return keys.size ? read.size.toLocaleString('en-US') + ' of ' + keys.size.toLocaleString('en-US') + ' read' : '';

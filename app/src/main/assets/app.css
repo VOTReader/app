@@ -3101,6 +3101,7 @@
     .ui-label-row .ui-label { flex: 1; margin: 0; }
     .vot-large-text .ui-label-row { flex-wrap: wrap; }   /* at 300 % "Shuffle all" ran off the side and the whole page slid with it */
     .vot-large-text .ui-label-row .ui-label { flex: 1 1 min-content; }
+    .root-screen > :is(.ui-label, .ui-label-row, .ui-group):first-child { margin-top: var(--sp-1); }   /* a page's first line stands under the bar, not a section's gap below it */
     .ui-label-row:has(> button) { align-items: center; margin-top: calc(var(--label-above) - 8px); margin-bottom: 8px; }   /* the control is 34 px tall, the words 17: the label keeps its place */
     .ui-label-aside { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 400; }
     /* THE SMALL WORDED CONTROL (See all, Change, A-Z, Try again ...). Gold words alone are what a label looks like too, so whatever is pressed
