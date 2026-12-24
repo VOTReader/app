@@ -105,9 +105,8 @@ describe('the sets on the catalog\'s basis, Word first (Corbin 2026-12-02)', () 
     await install();
     renderScreen([{ k: 'hub' }]);
     const titles = (sel) => [...document.querySelectorAll(sel + ' .ui-row-title')].map((t) => t.textContent);
-    // Here the one spoken song is in the maker's own words (inspired), so Spoken word has nothing to offer; the Letters
-    // read with music keep a row of their own.
-    expect(titles('.songs-word-rows')).toEqual(['The Letters, sung', 'Letters read with music']);
+    // Here the one spoken song is in the maker's own words (inspired), so Spoken word has nothing to offer.
+    expect(titles('.songs-word-rows')).toEqual(['The Letters, sung']);
     expect(titles('.songs-set-row')).toEqual([]);
     expect(titles('.songs-sets')).toEqual(['About a Letter', 'Inspired by the Letters', 'By songwriter']);
     expect(leads('unsorted').length).toBeGreaterThan(0);

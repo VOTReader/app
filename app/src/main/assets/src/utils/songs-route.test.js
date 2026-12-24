@@ -33,6 +33,7 @@ describe('songs-route: the Songs stack in audioColKey', () => {
   });
 
   it('a stack opened on a list (a letter page) leaves from that list, not through a hub', () => {
+    expect(decodeSongsRoute('songs:' + JSON.stringify([{ k: 'list', v: 'shelf:bible' }]))).toEqual([{ k: 'list', v: 'set:bible' }]);   // an older tab's shelf
     const key = encodeSongsRoute([{ k: 'list', v: 'letter:wtlb1:come-love-awaits-you' }]);
     expect(popSongsFrame(key)).toBeNull();
   });

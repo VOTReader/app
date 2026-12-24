@@ -75,9 +75,6 @@ const colCard = (title) => [...within(screen.getByRole('group', { name: 'From th
   .find((b) => b.querySelector('.songs-col-title').textContent === title) || null;
 /** A sound's tile on the hub, by its name. */
 const soundTile = (title) => [...document.querySelectorAll('.songs-sound')].find((b) => b.querySelector('.songs-sound-name').textContent === title) || null;
-/** A ListGroup's row by its title: the row button and its value. */
-const groupRow = (group, title) => [...within(screen.getByRole('group', { name: group })).getAllByRole('button')]
-  .find((b) => b.querySelector('.ui-row-title') && b.querySelector('.ui-row-title').textContent === title) || null;
 
 beforeEach(() => {
   _resetSongCatalogForTests();
@@ -410,14 +407,6 @@ describe('AudioSongsScreen -- letters read with music (final-06)', () => {
     expect(player.playLetter).toHaveBeenCalledTimes(2);
     expect(window.__openAudioText).toHaveBeenCalledWith({ key: 'blessed:blessed-are-those-who-worship-me', title: 'Blessed Are Those Who Worship Me' });
     expect(player.playSongs).not.toHaveBeenCalled();                                   // a reading, never a song
-  });
-
-  it('the hub shelf counts the letters and opens the list', () => {
-    const { props } = renderScreen();
-    const shelf = groupRow('More to hear', 'Letters read with music');
-    expect(shelf.querySelector('.ui-row-value').textContent).toBe('2 letters');
-    fireEvent.click(shelf);
-    expect(props.onPush).toHaveBeenCalledWith({ k: 'readings' });
   });
 });
 

@@ -59,11 +59,6 @@ const TOP_TABS = [
   { v: 'loved', label: 'All-time loved', line: 'Songs listeners have loved most', play: 'All-time loved' },
   { v: 'new', label: 'New', line: 'Newest songs first', play: 'New from the flock' },
 ];
-const SHELVES = [
-  { v: 'shelf:inspired', title: 'Inspired by the Letters', cols: ['inspired'] },
-  { v: 'shelf:bible', title: 'Bible songs', cols: ['bible'] },
-  { v: 'shelf:originals', title: 'Flock originals and prayers', cols: ['originals', 'prayers'] },
-];
 /* Word first (Corbin 2026-12-02: "the most important (based strictly on the word, then the word with music, hybrids,
    etc) surfaced immediately and just regular flock songs later down"; Timothy's playlists, #music-and-videos 11-27/28:
    the songs that use the Letters' and the Bible's actual words, the spoken ones, and the hybrids he approved). The
@@ -286,9 +281,9 @@ function Mosaic({ covers, className = '' }) {
 /**
  * The Lord's Word only: the hub's first card, and under it the three ways His words are sung or read. The words open all
  * of them.
- * @param {{ sets: { set: any, n: number }[], n: number, onOpen: (name: string) => void, onPlay: (shuffle: boolean) => void, extra?: any }} props
+ * @param {{ sets: { set: any, n: number }[], n: number, onOpen: (name: string) => void, onPlay: (shuffle: boolean) => void }} props
  */
-function WordCard({ sets, n, onOpen, onPlay, extra = null }) {
+function WordCard({ sets, n, onOpen, onPlay }) {
   return (
     <div className="songs-word">
       <LeadCard label={'Nothing added\u00a0· ' + songCountLabel(n).replace(' ', '\u00a0')} name="The Lord’s Word only" facts="Every word is from a Letter or from Scripture"
@@ -297,7 +292,6 @@ function WordCard({ sets, n, onOpen, onPlay, extra = null }) {
         second={n > 1 ? { icon: 'shuffle', onClick: () => onPlay(true), label: 'Shuffle the songs of the Lord’s Word only' } : null} />
       <div className="ui-group songs-word-rows">
         {sets.map((x) => <ListRow key={x.set.name} noLead one title={x.set.title} value={songCountLabel(x.n)} onClick={() => onOpen(x.set.name)} />)}
-        {extra}
       </div>
     </div>
   );
@@ -471,13 +465,6 @@ function listContent(v, library, sp) {
   if (v === 'makers') return { eyebrow: 'Playlists', title: 'By songwriter', families: null, songs: null, empty: '' };
   const pl = v.indexOf('set:') === 0 ? playlistOf({ v }) : null;
   if (pl) return { eyebrow: pl.eyebrow, title: pl.title, about: pl.about, families: familiesOfSongs(cat.songsForKey(pl.key, false)), songs: null, empty: 'This playlist may have another name now.' };
-  const shelf = SHELVES.find((x) => x.v === v);
-  if (shelf) {
-    /** @type {any[]} */
-    let fams = [];
-    for (const col of shelf.cols) fams = fams.concat(cat.familiesFor({ col }));
-    return { eyebrow: 'Songs of the Letters', title: shelf.title, families: fams, songs: null, empty: 'No songs here yet.' };
-  }
   const col = v.indexOf('col:') === 0 ? v.slice(4) : '';
   // songs-sort: a volume's chip keeps the families with songs of that kind (SongCatalog.songsInVolume).
   const fams = col ? volumeFamilies(col, sp) : [];
@@ -784,7 +771,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
 
   // The shelves are sorts over the whole catalog: work them out again only when the catalog or the letters change.
   const corpusVersion = typeof window.__votCorpus !== 'undefined' ? window.__votCorpus.getVersion() : 0;
-  const { newest, readings, tiles, shelves, sets, makers, only } = React.useMemo(() => ({
+  const { newest, tiles, sets, makers, only } = React.useMemo(() => ({
     newest: newestSongs(NEW_TOTAL),
     // Only a set the catalog has songs for is offered, and never a hidden one; its count is its songs, one per
     // family, as its page says.
@@ -794,19 +781,12 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
     // The Lord's Word only: one of each song, as its page plays them.
     only: cat.songsForKey(ONLY, true),
     makers: cat.songMakers(),
-    readings: readingLetters(),
     // Every collection with songs, in reading order (songs-modern: a rail holds them all, so none hides behind
     // "Show all"); and how many songs, as its page counts them.
     tiles: OWN_LETTER_COLS.map((col) => {
       const fams = volumeFamilies(col);
       return { col, fams, n: fams.length, cover: coverOfVolume(col, fams) };
     }).filter((t) => t.fams.length),
-    shelves: SHELVES.map((shelf) => {
-      /** @type {any[]} */
-      let fams = [];
-      for (const col of shelf.cols) fams = fams.concat(cat.familiesFor({ col }));
-      return { shelf, fams: fams.length, n: fams.length ? songsIn(fams) : 0 };
-    }).filter((x) => x.fams > 0),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the catalog and corpus versions are what these read
   }), [version, corpusVersion]);
   // Rows are memoized: their taps call through these, so they act on the results and shelves as they are now.
@@ -821,15 +801,9 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
   const liked = likedSongs();
   const savedCount = library ? songsOfIds(library.songSaved()).length : 0;
   const keptCount = typeof SongKeep !== 'undefined' ? SongKeep.keptIds().length : 0;
-  // The catalog sorts its songs (bs) once a set beyond the two slice-1 ones has songs; a spoken set holds the readings.
-  // The catalog sorts its songs once it carries their basis (bs, songs-sort: catalog 2026-11-27.2157.2 on): then the
-  // sets hold them all and the collection shelves below give way. Spoken word holds the Letters read with music; with
-  // no spoken song of the Word to offer, they keep a row of their own in The Word.
-  const sorted = cat.songs().some((s) => !!s.bs);
-  const readingsOnly = sorted && readings.length > 0 && !sets.some((x) => x.set.name === 'spoken');
   const recentCount = library ? songsOfIds(library.songRecent()).length : 0;
   // Download everything: the sorted shelves in the hub's order (Not sorted yet has no file and is not offered).
-  const fileShelves = sorted ? sets.map((x) => ({ key: x.set.name, title: x.set.title })) : [];
+  const fileShelves = sets.map((x) => ({ key: x.set.name, title: x.set.title }));
   const total = cat.familiesFor({}).length;
   const hasMine = !!(liked.length || savedCount || recentCount || keptCount);
   const wordSets = sets.filter((x) => x.set.sec === 'only');
@@ -863,9 +837,6 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
   const openSet = (name) => open({ k: 'list', v: 'set:' + name });
   const setRow = ({ set, n }) => (
     <ListRow key={set.name} noLead title={set.title} meta={set.line} value={songCountLabel(n)} onClick={() => openSet(set.name)} />
-  );
-  const readingsRow = (
-    <ListRow noLead one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => open({ k: 'readings' })} />
   );
   const resultRow = (fam) => (
     <FamilyRow key={fam.id} fam={fam} song={leadOf(fam)} mark={!style} playingId={playingId} active={active} onPlay={playResultRow} onOpen={openFamily} />
@@ -905,8 +876,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
         <>
           {/* Word first (Corbin 2026-12-02): the songs of His words alone, the hybrids, then the sounds, the new songs and
               the Letters by volume, and the flock's own words further down. Your songs follow the Word. */}
-          {only.length ? <WordCard sets={wordSets} n={only.length} onOpen={openSet} onPlay={playOnly} extra={readingsOnly ? readingsRow : null} />
-            : readingsOnly ? <ListGroup className="songs-sets">{readingsRow}</ListGroup> : null}
+          {only.length ? <WordCard sets={wordSets} n={only.length} onOpen={openSet} onPlay={playOnly} /> : null}
           {partly ? <ListGroup className="songs-sets songs-partly">{setRow(partly)}</ListGroup> : null}
           {hasMine ? mine : null}
           {sounds.length ? (
@@ -958,19 +928,6 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
           {fileShelves.length ? <SongFilesAllRow shelves={fileShelves} onOpen={() => setAllFiles(true)} /> : null}
           {hasMine ? null : mine}
           <p className="songs-intro songs-made">{songCountLabel(total) + ', made with Suno by members of the flock.'}</p>
-
-          {/* The shelves by collection, and the readings, until the catalog sorts its songs (bs, songs-sort): then the
-              Playlists hold them all, and the readings sit on Spoken word. */}
-          {!sorted && (shelves.length || readings.length) ? (
-            <ListGroup label="More to hear" className="songs-cols">
-              {shelves.map(({ shelf, n }) => (
-                <ListRow key={shelf.v} noLead one title={shelf.title} value={songCountLabel(n)} onClick={() => open({ k: 'list', v: shelf.v })} />
-              ))}
-              {readings.length ? (
-                <ListRow noLead one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => open({ k: 'readings' })} />
-              ) : null}
-            </ListGroup>
-          ) : null}
         </>
       )}
     </>

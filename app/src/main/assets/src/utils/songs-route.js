@@ -13,11 +13,10 @@
 
    Frames:
      { k: 'hub', q?, st? }   the hub; q = the Find box, st = the style chip
-     { k: 'list', v }        a collection or shelf: 'col:<volKey>', 'shelf:inspired' | 'shelf:bible' |
-                             'shelf:originals', 'saved', 'recent', 'new', 'kept' (on this phone, K1), 'letter:<volKey:letterId>',
+     { k: 'list', v }        a list: 'col:<volKey>', 'saved', 'recent', 'new', 'kept' (on this phone, K1), 'letter:<volKey:letterId>',
                              'sung:<volKey:letterId>' (only its verbatim songs),
                              'set:<name>' | 'set:maker:<cr>' (the sorted sets, songs-sort; SongCatalog.songsInSet),
-                             'makers' (By maker); sp?: 'words' | 'about' on 'col:' (the volume's chip);
+                             'makers' (By maker); an older tab's 'shelf:<name>' opens the set of that name; sp?: 'words' | 'about' on 'col:' (the volume's chip);
                              st?: the sound picked on a set's or a maker's page (song-sort.js GENRES)
      { k: 'song', v }        one song (a family id) and its versions
      { k: 'readings' }       the letters read with music
@@ -51,7 +50,7 @@ function frameOf(raw) {
     return f;
   }
   if (r.k === 'readings') return { k: 'readings' };
-  const v = str(r.v);
+  const v = str(r.v).replace(/^shelf:/, 'set:');
   if (!v) return null;
   // songs-sort: a volume's chip (the Letter's words / about the Letter) rides its list frame, so Back returns to it.
   /** @type {SongsFrame} */
