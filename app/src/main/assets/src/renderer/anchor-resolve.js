@@ -46,8 +46,9 @@
      (i18n-text-n1): "the" never lands inside "there".
 
    No tier matches ⇒ return null: the wording genuinely differs (the YLT
-   case) and there is nothing honest to paint. The caller SKIPS that mark
-   rather than painting the wrong words. The stored record is never
+   case) and there is nothing honest to paint. The caller keeps
+   the mark on its verse, whole or as a dotted line (annotation-engine.jsx),
+   and never paints the wrong words. The stored record is never
    touched, so switching back restores the mark exactly.
 
    WHY RESOLVE AT RENDER AND NEVER WRITE BACK: the stored offsets are

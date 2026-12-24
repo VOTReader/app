@@ -27,6 +27,7 @@ import { mergeAnnotationsStore } from './store-merge.js';
  *   start: number,
  *   end: number,
  *   text: string,
+ *   whole?: number,
  *   created: number,
  *   updated: number
  * }} Annotation

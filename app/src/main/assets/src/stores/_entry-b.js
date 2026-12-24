@@ -125,6 +125,7 @@ import { StorageHealth } from '../utils/storage-health.js';
 import { measureUserData, recordUserDataSample } from '../utils/user-data-size.js';
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
 import { validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup } from '../utils/import-validators.js';
+import { marksWholeVerse } from '../utils/whole-verse.js';
 import { registerServiceWorker } from '../utils/sw-register.js';
 import { attachInstallCapture } from '../utils/install-offer.js';
 import { announceUpdateIfAny } from '../utils/update-toast.js';
@@ -249,6 +250,7 @@ Object.assign(window, {
   StorageHealth,
   measureUserData, recordUserDataSample,
   DiagnosticLog,
+  marksWholeVerse,
   validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup,
   // Data
   JournalHelpers,

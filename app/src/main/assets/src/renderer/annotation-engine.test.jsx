@@ -15,6 +15,7 @@
 import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'IndexedDB is not available' write failures (console-clean)
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent } from '@testing-library/react';
+import { marksWholeVerse } from '../utils/whole-verse.js';
 import {
   annVisible,
   annAbove,
@@ -1024,6 +1025,7 @@ describe('annotation-engine branch edges (tests-7 item 11)', () => {
   let store;
   beforeEach(() => {
     store = {};
+    /** @type {any} */ (window).marksWholeVerse = marksWholeVerse;
     window.AnnotationStore = {
       get: (k) => store[k] || [],
       subscribe: () => () => {},
@@ -1092,8 +1094,35 @@ describe('annotation-engine branch edges (tests-7 item 11)', () => {
     expect(container.querySelector('mark[data-hl-id="bare"]').getAttribute('data-kind')).toBe('highlight');
   });
 
-  it('React path: an unplaceable bare highlight is skipped (plain text, no marks)', () => {
-    store['k'] = [ann({ id: 'gone', color: 'yellow', start: 0, end: 5, created: 1, text: 'ZZZ nowhere' })];
+  // A mark kept in another translation (2026-12-24): the verse keeps it, its words are never painted over others.
+  const KJV = 'For God so loved the world, that he gave his only begotten Son.';
+  const marksOf = (/** @type {Element} */ c) => [...c.querySelectorAll('mark')].map((m) => [m.getAttribute('data-hl-id'), m.className.replace(/hl-mark |hl-cont-[lr]| hl-note| (first|last)-segment/g, '').trim(), m.textContent]);
+
+  it('React path: words this translation does not have: a dotted line under the verse, in the mark’s color, whatever its style', () => {
+    store['bible:john:3:16'] = [ann({ id: 'a', kind: 'highlight', color: 'green', start: 90, end: 109, created: 1, text: 'should not perish' })];
+    const { container, rerender } = render(<HighlightableText text={KJV} hlKey="bible:john:3:16" />);
+    expect(marksOf(container)).toEqual([['a', 'hl-underline hl-green hl-approx', KJV]]);
+    expect(store['bible:john:3:16'][0]).toMatchObject({ kind: 'highlight', start: 90, end: 109, text: 'should not perish' });   // as it was kept
+    rerender(<HighlightableText text="whoever believes should not perish" hlKey="bible:john:3:16" />);
+    expect(marksOf(container)).toEqual([['a', 'hl-green', 'should not perish']]);
+  });
+
+  it('React path: a verse marked whole is painted whole, in its own style', () => {
+    store['bible:john:3:16'] = [{ ...ann({ id: 'a', kind: 'squiggle', color: 'blue', start: 0, end: 20, created: 1, text: 'God loved the world.' }), whole: 1 }];
+    const { container } = render(<HighlightableText text={KJV} hlKey="bible:john:3:16" />);
+    expect(marksOf(container)).toEqual([['a', 'hl-squiggle hl-blue hl-whole', KJV]]);
+  });
+
+  it('React path: a dotted line hides no mark that stands on its own words, older or newer', () => {
+    const mine = { color: 'yellow', start: 0, end: 7, text: 'For God' };
+    store['bible:john:3:16'] = [ann({ ...mine, id: 'old', created: 1 }), ann({ id: 'gone', color: 'green', start: 90, end: 109, created: 2, text: 'should not perish' })];
+    const { container } = render(<HighlightableText text={KJV} hlKey="bible:john:3:16" />);
+    expect(/** @type {Element} */ (container.querySelector('mark[data-hl-id="old"]')).className).toContain('hl-yellow');
+    expect([...container.querySelectorAll('mark[data-hl-id="gone"]')].every((m) => /hl-green hl-approx/.test(m.className))).toBe(true);
+  });
+
+  it('React path: an unplaceable mark with no color and no note shows nothing', () => {
+    store['k'] = [ann({ id: 'gone', color: 'blank', start: 0, end: 5, created: 1, text: 'ZZZ nowhere' })];
     const { container } = render(<HighlightableText text="Hello world" hlKey="k" />);
     expect(container.querySelector('mark')).toBeNull();
     expect(container.textContent).toBe('Hello world');
@@ -1101,7 +1130,7 @@ describe('annotation-engine branch edges (tests-7 item 11)', () => {
 
   it('React path: an unplaceable NOTE stays reachable as a whole-verse approx blank', () => {
     window.NoteStore._notes['gone'] = { groupId: 'gone', text: 'memo' };
-    store['k'] = [ann({ id: 'gone', color: 'yellow', start: 0, end: 5, created: 1, text: 'ZZZ nowhere' })];
+    store['k'] = [ann({ id: 'gone', color: 'blank', start: 0, end: 5, created: 1, text: 'ZZZ nowhere' })];
     const { container } = render(<HighlightableText text="Hello world" hlKey="k" />);
     const m = container.querySelector('mark.hl-approx[data-hl-id="gone"]');
     expect(m).not.toBeNull();

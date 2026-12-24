@@ -8,9 +8,10 @@
 /* An annotation's effective VISIBILITY — does it paint anything? A blank
    highlight (or a legacy kind:'note', which aliases to blank) shows nothing, so
    it never suppresses a colored annotation beneath it in an overlap: blank is
-   transparent and lets the layer below show. */
+   transparent and lets the layer below show. So is the dotted line of a mark
+   whose words this translation does not have (_approx). */
 export function annVisible(ann) {
-  if (!ann || ann.kind === 'note') return false;
+  if (!ann || ann.kind === 'note' || ann._approx) return false;
   return !!(ann.color && ann.color !== 'blank');
 }
 

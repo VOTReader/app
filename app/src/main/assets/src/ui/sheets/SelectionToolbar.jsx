@@ -29,7 +29,7 @@ import { lendPlace } from '../../utils/scroll-place.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
 import { startHoldAim } from './hold-aim.js';
-import { verseAt, versesOfMark, holdBetweenLines, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
+import { allWords, marksOn, verseAt, versesOfMark, holdBetweenLines, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { countOf } from '../../utils/download-tree.js';
@@ -266,23 +266,24 @@ function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
     with its note emptied My Notes of it). An unnoted mark is replaced, on the
     blocks chosen only. A noted group whose marks ARE the new marks takes the new style and
     colour in place, as the mark's own recolour chip does (AnnotationActionChip),
-    so its id and note survive. A noted group that only partly matches (a wider
+    so its id and note survive. So does a mark kept in another translation (`apart`, marksOn): it
+    stays on the words it was made on. A group of these that only partly matches (a wider
     selection, or a note running past it) is left as it is: the new mark, made
     after it, paints over it and the note's icon stays.
-    @param {{ key: string, start: number, end: number, bare?: number }[]} planned  the new group's marks
+    @param {ReturnType<typeof marksFor>} planned  the new group's marks
     @param {'highlight' | 'underline' | 'squiggle' | 'note'} kind @param {string} color
-    @returns {boolean} true when a noted group took the style (make no new group) */
+    @returns {boolean} true when a group took the style as it stands (make no new group) */
 function recolourExactGroups(planned, kind, color) {
-  const same = (h, p) => h.start === p.start && (h.end === p.end || h.end === p.bare);
-  const noted = new Set();
+  const same = (h, p) => (h.apart ? p.whole : h.start === p.start && (h.end === p.end || h.end === p.bare));
+  const stay = new Set();
   let restyled = false;
-  planned.forEach((p) => AnnotationStore.get(p.key).filter((h) => same(h, p)).forEach((h) => {
-    if (typeof NoteStore !== 'undefined' && NoteStore.get(h.groupId)) noted.add(h.groupId);
-    else AnnotationStore.remove(p.key, h.id);
+  const here = planned.map((p) => marksOn(p.container, AnnotationStore.get(p.key)).filter((h) => same(h, p)));
+  here.forEach((marks, i) => marks.forEach((h) => {
+    if (h.apart || NoteStore.get(h.groupId)) stay.add(h.groupId);
+    else AnnotationStore.remove(planned[i].key, h.id);
   }));
-  noted.forEach(function(gid) {
-    const segs = AnnotationStore.getByGroup(gid);
-    if (segs.length !== planned.length || !segs.every((s) => planned.some((p) => s.key === p.key && same(s.ann, p)))) return;
+  stay.forEach(function(gid) {
+    if (AnnotationStore.getByGroup(gid).length !== planned.length || !here.every((marks) => marks.some((h) => h.groupId === gid))) return;
     AnnotationStore.convertGroup(gid, kind);
     AnnotationStore.recolorGroup(gid, color);
     NoteStore.update(gid, { color: color });
@@ -291,9 +292,16 @@ function recolourExactGroups(planned, kind, color) {
   return restyled;
 }
 
-/** A mark over all of these words. Marks kept before 12-23 end at a sentence's last word (`bare`), without its period.
-    @param {any} h @param {{ start: number, end: number, bare?: number }} r */
-const covers = (h, r) => h.start <= r.start && h.end >= Math.max(r.bare || r.end, r.start + 1);
+/** A mark over all of these words. Marks kept before 12-23 end at a sentence's last word (`bare`), without its period. A dotted
+    one (marksOn) is on some words of the verse, nobody here knows which: only the whole verse has it.
+    @param {any} h @param {{ start: number, end: number, bare?: number, whole?: boolean }} r */
+const covers = (h, r) => (!h.dotted || r.whole) && h.start <= r.start && h.end >= Math.max(r.bare || r.end, r.start + 1);
+
+/** The words chosen in a block, as a mark keeps them; `whole`: they are all it has. @param {Element | null} container @param {string} all its textContent @param {number} start @param {number} end */
+const wordsChosen = (container, all, start, end) => {
+  const r = chosenWords(container, all, start, end);
+  return { ...r, whole: allWords(all, r.start, r.end) };
+};
 
 /** The marks a selection makes: the words chosen in each of its blocks, by the offsets measured when the toolbar rose
     (sweep v32), never the live selection. None for a block where no word is. @param {any} selInfo */
@@ -301,8 +309,8 @@ function marksFor(selInfo) {
   const spans = selInfo.multiVerse ? selInfo.multiSpans || []
     : [{ ...selInfo, key: selInfo.hlKey, container: document.querySelector('[data-hl-key="' + selInfo.hlKey.replace(/"/g, '\\"') + '"]') }];
   return spans.map((/** @type {any} */ { container, key, start, end }) => {
-    const all = container ? container.textContent : selInfo.text, r = chosenWords(container, all, start, end);
-    return { key, ...r, text: hlDisplayText(container, all, r.start, r.end) };
+    const all = container ? container.textContent : selInfo.text, r = wordsChosen(container, all, start, end);
+    return { key, container, ...r, text: hlDisplayText(container, all, r.start, r.end) };
   }).filter((/** @type {any} */ p) => p.start < p.end);
 }
 
@@ -310,7 +318,8 @@ function marksFor(selInfo) {
     @returns {string} its groupId */
 function addMarks(planned, kind, color) {
   const groupId = hlId();
-  planned.forEach(({ key, start, end, text }) => AnnotationStore.add(key, { id: hlId(), groupId, kind, start, end, color, text, created: Date.now() }));
+  // A verse marked whole says so: in another translation it is still that verse (utils/whole-verse.js).
+  planned.forEach(({ key, start, end, text, whole }) => AnnotationStore.add(key, { id: hlId(), groupId, kind, start, end, color, text, created: Date.now(), ...(whole && isVerseKey(key) && { whole: 1 }) }));
   return groupId;
 }
 
@@ -818,7 +827,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         if (start >= end) { setVisible(false); return; }
         // By its words, as a mark is kept: a tap chooses the verse with its full stop, which is in no mark, so a
         // highlighted verse had no Remove and none of its colors lit.
-        const marks = HighlightStore.get(hlKey), words = marks.length ? chosenWords(container, container.textContent, start, end) : null;
+        const marks = marksOn(container, HighlightStore.get(hlKey)), words = marks.length ? wordsChosen(container, container.textContent, start, end) : null;
         const existing = words && marks.find(h => covers(h, words));
         if (existing && pickRef.current && !visibleRef.current) setActiveStyle(existing.kind || 'highlight');   // the mark's own style is the one lit
         setSelInfo({ hlKey, start, end, text, copyText: selCopyText, shareText: selShareText, share: selShare, existingHl: existing || null, multiVerse: false, listen });
@@ -1232,21 +1241,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   // offsets measured when the toolbar rose (sweep v32): the confirm is a second
   // tap, and the live selection may be gone by then.
   const selectionGroups = React.useCallback(() => {
-    /** @type {Set<string>} */
-    const groups = new Set();
-    if (!selInfo) return groups;
-    /** @type {{ key: string, start: number, end: number }[]} */
-    const spans = selInfo.multiVerse
-      ? (selInfo.multiSpans || [])
-      : [document.querySelector('[data-hl-key="' + (selInfo.hlKey || '').replace(/"/g, '\\"') + '"]')]
-          .filter(Boolean)
-          .map((container) => ({ key: container.getAttribute('data-hl-key') || '', start: selInfo.start, end: selInfo.end }));
-    spans.forEach(function(span) {
-      AnnotationStore.get(span.key).forEach(function(h) {
-        if (h.start < span.end && h.end > span.start && h.groupId) groups.add(h.groupId);
-      });
-    });
-    return groups;
+    return new Set((selInfo ? marksFor(selInfo) : []).flatMap((p) => marksOn(p.container, AnnotationStore.get(p.key))
+      .filter((h) => h.start < p.end && h.end > p.start && (!h.dotted || p.whole)).map((h) => h.groupId)));
   }, [selInfo]);
 
   const removeHighlight = React.useCallback(() => {
@@ -1321,8 +1317,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     // highlight in the middle verse took the whole passage's note, and the
     // note's quote and keys were that word. Otherwise create a new group over
     // the selection at the default.
-    groupId = planned.length && AnnotationStore.get(planned[0].key).map((h) => h.groupId)
-      .find((gid) => !!gid && !_hasNote(gid) && planned.every((p) => AnnotationStore.get(p.key).some((h) => h.groupId === gid && covers(h, p))));
+    const over = planned.map((p) => marksOn(p.container, AnnotationStore.get(p.key)).filter((h) => covers(h, p)).map((h) => h.groupId));
+    groupId = over.length && over[0].find((gid) => !!gid && !_hasNote(gid) && over.every((gids) => gids.includes(gid)));
     if (!groupId) {
       groupId = addMarks(planned, def.style, def.color);
       createdGroup = true;
@@ -1599,7 +1595,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       <PassageSteps info={selInfo} said={said} onStep={takeStep} />
       {verses && (
         <div className="sel-head">
-          <span className="sel-head-ref">{verses.label}</span>
+          <span className="sel-head-ref">{verses.label}{selInfo.existingHl && selInfo.existingHl.dotted && <small>“{selInfo.existingHl.text}”</small>}</span>
           <button type="button" className="sel-head-x" onClick={closeSheet} aria-label="Close"><UiIcon name="x" /></button>
         </div>
       )}

@@ -210,11 +210,11 @@ function annMarkClass(ann, isFirst, isLast, suppress) {
     else if (kind === 'squiggle') cls += ' hl-squiggle';
   }
   cls += (!suppress && color && color !== 'blank') ? (' hl-' + color) : ' hl-blank';
-  // An annotation whose exact words aren't in THIS translation, kept over the
-  // whole verse so the reader's note stays reachable (see HighlightableText).
-  // A dotted hairline says "your note is anchored somewhere in this verse"
-  // without pretending to be the highlight they actually drew.
+  // An annotation whose exact words aren't in THIS translation, kept on its
+  // verse (see HighlightableText): the dotted line, or a whole verse's mark.
+  // The sheets read from these where it stands (ui/sheets/verse-tap.js marksOn).
   if (ann._approx) cls += ' hl-approx';
+  if (ann._whole) cls += ' hl-whole';
   // RC.13: a highlight cut into pieces (a mark under part of it, the note icon's word) reads as one box, with its
   // padding and rounding only at the run's two ends (app.css .hl-cont-l / .hl-cont-r).
   if (!isFirst) cls += ' hl-cont-l';
@@ -332,28 +332,22 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
   // NKJV John 3:16 paints "him should not pe" under KJV and "who is
   // believing " under YLT. resolveAnchor finds the recorded text again
   // (verify → exact → punctuation-insensitive) and returns null when this
-  // rendering genuinely doesn't contain it, in which case the mark is SKIPPED
-  // rather than painted somewhere false. The stored record is never modified,
+  // rendering genuinely doesn't contain it. The stored record is never modified,
   // so switching back restores it exactly. See renderer/anchor-resolve.js.
   const valid = annotations
     .map(a => {
       const at = resolveAnchor(text, a);
       if (at) return { ann: a, s: Math.max(0, Math.min(at.start, text.length)), e: Math.max(0, Math.min(at.end, text.length)) };
-      // Not placeable in THIS rendering. A bare highlight has nothing to lose,
-      // so it is skipped rather than painted over words the reader never
-      // marked. A mark carrying the reader's own NOTE is different: dropping
-      // it would take the note icon with it and leave text the user wrote
-      // unreachable until they found the original translation again. Keep
-      // those anchored to the whole verse with the paint blanked — same
-      // primitive the overlap-suppression path uses — so the icon still
-      // renders and the note stays one tap away.
-      const hasNote = a.kind === 'note' ||
-        (typeof NoteStore !== 'undefined' && !!NoteStore.get(a.groupId));
-      if (!hasNote) return null;
-      // color:'blank' also keeps the overlap model coherent for free —
-      // annVisible() is false for blank, so this whole-verse band can never
-      // suppress a real annotation underneath it.
-      return { ann: { ...a, kind: 'highlight', color: 'blank', _approx: 1 }, s: 0, e: text.length };
+      // Its words are not in THIS rendering. The verse is, so the mark stays on
+      // it (2026-12-24; until then a verse marked in the NKJV was bare in the
+      // KJV): one made on the whole verse is drawn over the whole verse, as it
+      // is; one on some of its words is never painted over others, and becomes
+      // a dotted line under the verse in its own color. A mark without a color
+      // shows nothing but its note, whose icon stays one tap away.
+      if (marksWholeVerse(hlKey, a)) return { ann: { ...a, _whole: 1 }, s: 0, e: text.length };
+      const seen = annVisible(a);
+      if (!seen && a.kind !== 'note' && !NoteStore.get(a.groupId)) return null;
+      return { ann: { ...a, kind: seen ? 'underline' : 'highlight', color: seen ? a.color : 'blank', _approx: 1 }, s: 0, e: text.length };
     })
     .filter(v => v && v.s < v.e);
   if (valid.length === 0 && !lines) {

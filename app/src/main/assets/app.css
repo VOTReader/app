@@ -4417,13 +4417,11 @@
     .hl-squiggle.hl-brown   { text-decoration-color: var(--hl-brown); }
     .hl-squiggle.hl-gray    { text-decoration-color: var(--hl-gray); }
     .hl-squiggle.hl-cyan    { text-decoration-color: var(--hl-teal); }
-    /* An annotation carrying the reader's own NOTE whose exact words don't
-       exist in the translation now on screen. The mark is kept over the whole
-       verse (paint blanked) so the note icon still renders and the note stays
-       one tap away; this hairline makes that state visible instead of leaving
-       an invisible tap target. Sits on an .hl-blank mark, so there is no
-       background to fight and no !important needed. */
-    .hl-approx { text-decoration: underline dotted var(--gold-dim); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    /* A mark on some words of a verse, in a translation that has other words
+       there: a dotted line under the verse in the mark's own color
+       (.hl-underline.hl-<color>, above), or in gold where the mark has none
+       and only its note's icon shows. */
+    .hl-approx { text-decoration: underline dotted var(--gold-dim); text-decoration-thickness: max(2px, .09em); text-underline-offset: .28em; }
 
     /* ══════════════════════════════════════════════════════════════
        NOTE MARKER — .hl-note flags that a mark's group has an attached
@@ -4541,6 +4539,8 @@
     /* The verses the sheet is for (12-22): their name, and a way out beside it. */
     .sel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px -10px 6px 2px; }
     .sel-head-ref { min-width: 0; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    /* A dotted verse: the words he marked, in the Bible he marked them in. */
+    .sel-head-ref small { display: -webkit-box; overflow: hidden; color: var(--text-2); font-size: var(--ts-value); font-weight: 400; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .sel-head-x { display: flex; flex: none; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-2); cursor: pointer; }
     .sel-head-x:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     /* Choosing words without a finger (12-22, utils/passage-pick.js): the door over a reading page and the toolbar's

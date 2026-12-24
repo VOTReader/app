@@ -147,6 +147,26 @@ export function holdBetweenLines(target, x, y) {
 }
 
 const WORD = /[\p{L}\p{N}]/u;
+/** Whether these are all the words of a text. @param {string} text @param {number} start @param {number} end */
+export const allWords = (text, start, end) => !WORD.test(text.slice(0, start) + text.slice(end));
+
+/** The marks on a block, each where this page draws it: a record has its place in the Bible it was made in, and another has other
+ *  words there (annotation-engine.jsx). `apart`: its own words are not on this page, and it is drawn over the whole verse;
+ *  `dotted`: as a line under it, the mark being on some of the verse's words. Of several such lines the last one made shows, and answers.
+ *  @param {Element | null} block @param {any[]} marks */
+export function marksOn(block, marks) {
+  const line = block && marks.length ? [...block.querySelectorAll('.hl-approx')].pop() : null;
+  return marks.flatMap((h) => {
+    const drawn = block ? [...block.querySelectorAll('mark[data-hl-id="' + CSS.escape(h.id) + '"]')] : [];
+    if (!block || !drawn.length) return h;
+    const dotted = drawn[0].matches('.hl-approx'), r = document.createRange();
+    if (dotted && line && line.getAttribute('data-hl-id') !== h.id) return [];
+    r.setStart(block, 0); r.setEndBefore(drawn[0]);
+    const start = String(r).length;
+    r.setEndAfter(drawn[drawn.length - 1]);
+    return { ...h, start, end: String(r).length, dotted, apart: dotted || drawn[0].matches('.hl-whole') };
+  });
+}
 
 /** The verses a mark covers whole, first to last, when the mark is on nothing else; null for a mark on some of the words.
  *  A tap on such a mark is a tap on its verses: the sheet then says which, with the mark's colour and Remove.
@@ -156,8 +176,8 @@ export function versesOfMark(groupId) {
   const out = [];
   for (const { key, ann } of AnnotationStore.getByGroup(groupId) || []) {
     const el = isVerseKey(key) ? [...document.querySelectorAll('[data-hl-key="' + CSS.escape(key) + '"]')].find((e) => !e.closest(OFF_PAGE) && !e.matches('.hl-note-icon')) : null;
-    const text = el ? el.textContent || '' : '';
-    if (!el || WORD.test(text.slice(0, ann.start) + text.slice(ann.end))) return null;
+    const [h] = el ? marksOn(el, [ann]) : [];
+    if (!el || !h || !allWords(el.textContent || '', h.start, h.end)) return null;
     out.push(/** @type {HTMLElement} */ (el));
   }
   return out.length ? out.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)) : null;
