@@ -32,9 +32,27 @@ describe('memo-draft: the timer backs off as the take grows (lw-data-13b)', () =
   const grow = (bytes) => { size += bytes; };
   const wait = async (ms) => { await vi.advanceTimersByTimeAsync(ms); };
 
-  it('writes every 4 s while small, then waits by the size it last wrote', async () => {
+  it('the first write comes after one second: a kill three seconds in leaves what was said (break2)', async () => {
     d.start();
-    grow(0.5 * MB); await wait(4000);
+    grow(16000); await wait(1000);
+    expect(puts).toEqual([16000]);
+    grow(40000); await wait(3999);                        // then the usual beat, not every second
+    expect(puts.length).toBe(1);
+    await wait(1);
+    expect(puts).toEqual([16000, 56000]);
+  });
+
+  it('nothing handed over in the first second: it looks again a second later, and writes nothing empty', async () => {
+    d.start();
+    await wait(1000);
+    expect(puts).toEqual([]);
+    grow(16000); await wait(1000);
+    expect(puts).toEqual([16000]);
+  });
+
+  it('writes every 4 s while small, then waits by the size it last wrote', async () => {
+    grow(1000); d.start(); await wait(1000); puts.length = 0;   // past the first write
+    grow(0.5 * MB - 1000); await wait(4000);
     expect(puts).toEqual([0.5 * MB]);
     grow(4.5 * MB); await wait(4000);                     // still 4 s: the last write was small
     expect(puts.length).toBe(2);

@@ -22,6 +22,8 @@
 
 /** How often the take so far is written down while it is small. */
 export const MEMO_DRAFT_EVERY_MS = 4000;
+/** The first write comes sooner (some 16 KB by then): a take cut off after two or three seconds was gone whole. */
+const FIRST_MS = 1000;
 
 /**
  * The wait before the next timed write, by the size of the take so far (lw-data-13b). Each write
@@ -109,7 +111,7 @@ export function createMemoDraft(opts) {
   }
 
   function arm() {
-    timer = setTimeout(tick, fixedMs || draftEveryMs(seenSize));
+    timer = setTimeout(tick, fixedMs || (seenSize ? draftEveryMs(seenSize) : FIRST_MS));
   }
   function tick() {
     timer = 0;
