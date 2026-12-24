@@ -1,7 +1,7 @@
 /* up1: the "What's new" list is built from a release's commits, in plain words (tools/whats-new.mjs).
    audit 2026-12-07 (C2): a reader sees only what a commit says for him in a `What's new:` line; a subject never speaks. */
 import { describe, it, expect } from 'vitest';
-import { linesOf, releaseLinesOf, readerLine, buildItems, prevItemsOf, MAX_ITEMS, SOURCE } from './whats-new.mjs';
+import { linesOf, releaseLinesOf, releaseSinceOf, readerLine, buildItems, prevItemsOf, MAX_ITEMS, SOURCE } from './whats-new.mjs';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -66,6 +66,20 @@ describe("a release that says it as a whole: What's new (release)", () => {
   it("its lines are the range's whole list, in the order written, and what was published stays", () => {
     const items = buildItems(branch, [{ t: 10, text: 'Published before.' }]);
     expect(items.map((i) => i.text)).toEqual(['A new look throughout.', 'Settings you can find.', 'Published before.']);
+  });
+  it('one that names a day stands for what was published from that day on, and for the releases between', () => {
+    const day = (/** @type {string} */ s) => Date.parse(s + 'T12:00:00-07:00');
+    const prev = [{ t: day('2026-12-23'), text: 'A long story about one button.' }, { t: day('2026-12-20'), text: 'Another one.' }, { t: day('2026-12-19'), text: 'Published the day before.' }];
+    const commits = [
+      { t: day('2026-12-22'), message: "feat: x\n\nWhat's new (release): the list of the day before yesterday" },
+      { t: day('2026-12-24'), message: "docs: the list\n\nWhat's new (release since 2026-12-20): a new look\nWhat's new (release since 2026-12-20): tap a chapter's name" },
+      { t: day('2026-12-25'), message: "fix: y\n\nWhat's new: after it" },
+    ];
+    expect(releaseLinesOf(commits[1].message)).toEqual(['A new look.', "Tap a chapter's name."]);
+    expect(releaseSinceOf(commits[0].message)).toBeNull();
+    expect(buildItems(commits, prev).map((i) => i.text)).toEqual(['After it.', 'A new look.', "Tap a chapter's name.", 'Published the day before.']);
+    // the next deploy finds the short list published, and what is newer comes over it
+    expect(buildItems([{ t: day('2026-12-26'), message: "fix: z\n\nWhat's new: later" }], buildItems(commits, prev)).map((i) => i.text)).toEqual(['Later.', 'After it.', 'A new look.', "Tap a chapter's name.", 'Published the day before.']);
   });
   it("without one, only a commit's own line speaks", () => {
     expect(buildItems(branch.slice(0, 3)).map((i) => i.text)).toEqual(['A line of its own.']);

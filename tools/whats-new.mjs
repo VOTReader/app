@@ -12,7 +12,10 @@
  *     once, vot-ui 2026-11-16: 343 commits of work-in-progress subjects) makes those lines the release's whole list,
  *     in place of the lines of every commit before it (a feat or fix after the newest release commit still speaks for
  *     itself: the APK reads the newest 300 commits, and one release commit there froze its list from 11-17, audit
- *     2026-11-23 release-pipeline-n2). Items already published are kept as before;
+ *     2026-11-23 release-pipeline-n2). Items already published are kept as before, but for those of the days it names:
+ *     `What's new (release since 2026-12-20): <words>` stands for everything from that day on. (Corbin, 2026-12-23: "Make
+ *     sure you're not adding too much explanatory prose of your own into my app, only tight explanations." The list had
+ *     100 lines from three days.) A line is a few words, and only for what most readers will notice;
  *   - never in test or tool words (audit 2026-11-23 pipeline-3): a clause naming a walk (e2e-), a browser store or
  *     event, a contrast ratio, a kit class or a code name is dropped, and a line whose lead clause is one goes whole.
  *     Items already published are cleaned the same way at each deploy.
@@ -85,7 +88,13 @@ export function readerLine(s) {
  */
 export function releaseLinesOf(message) {
   const text = String(message || '').replace(/\r\n/g, '\n');
-  return [...text.matchAll(/^What's new \(release\):\s*(.+?)\s*$/gim)].map((m) => sentence(m[1])).filter(Boolean);
+  return [...text.matchAll(/^What's new \(release(?: since \d{4}-\d\d-\d\d)?\):\s*(.+?)\s*$/gim)].map((m) => sentence(m[1])).filter(Boolean);
+}
+
+/** The day from which a release's list stands for all before it (epoch ms), or null. @param {string} message */
+export function releaseSinceOf(message) {
+  const m = /^What's new \(release since (\d{4}-\d\d-\d\d)\):/im.exec(String(message || ''));
+  return m ? Date.parse(m[1] + 'T00:00:00-07:00') : null;   // Denver's day
 }
 
 /**
@@ -126,10 +135,12 @@ export function buildItems(commits, prev = []) {
     .map((i) => ({ t: i.t, text: readerLine(i.text) }))
     .filter((i) => i.text);
   const all = [...fresh, ...old].filter((i) => i && typeof i.text === 'string' && Number.isFinite(i.t));
+  const spans = release.map((c) => ({ from: releaseSinceOf(c.message), to: (Number(c.t) || 0) - releaseLinesOf(c.message).length })).filter((s) => s.from !== null);
   all.sort((a, b) => b.t - a.t);
   const seen = new Set();
   const out = [];
   for (const i of all) {
+    if (spans.some((s) => i.t >= /** @type {number} */ (s.from) && i.t <= s.to)) continue;   // a release says it now
     const k = i.text.toLowerCase();
     if (seen.has(k)) continue;
     seen.add(k);
