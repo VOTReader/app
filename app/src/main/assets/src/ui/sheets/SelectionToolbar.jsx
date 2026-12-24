@@ -1058,6 +1058,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         return;
       }
       if (stillTimer) clearTimeout(stillTimer);
+      // A button does not take the words away as a tap on the page does: raised again, the sheet lay over what it had opened.
+      if (!isCollapsed && tapTarget instanceof Element && tapTarget.closest('button, a, [role="button"]')) { putAway(); return; }
       stillTimer = setTimeout(() => showWhenStill(STILL_WAITS), 150);
     };
 

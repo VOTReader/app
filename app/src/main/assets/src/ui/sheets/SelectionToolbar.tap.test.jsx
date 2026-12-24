@@ -313,6 +313,17 @@ describe('what a tap already does stays as it was', () => {
     } finally { Object.defineProperty(HTMLElement.prototype, 'offsetHeight', oh); Range.prototype.getBoundingClientRect = had; }
   });
 
+  it('words held, then a button of the page: they are let go, and the sheet does not rise over what it opened', () => {
+    render(<><Reader /><button type="button">Open tabs</button></>);
+    const text = /** @type {Text} */ (verse(3).firstChild);
+    const r = document.createRange(); r.setStart(text, 0); r.setEnd(text, 5);
+    act(() => { /** @type {Selection} */ (window.getSelection()).addRange(r); document.dispatchEvent(new Event('selectionchange')); vi.advanceTimersByTime(2000); });
+    expect(document.querySelector('.sel-toolbar')).not.toBeNull();
+    tap(/** @type {HTMLElement} */ (screen.getByRole('button', { name: 'Open tabs' })), { wait: 2000 });
+    expect(words()).toBe('');
+    expect(document.querySelector('.sel-toolbar')).toBeNull();
+  });
+
   it('closed, the page does not go back from the verse the voice has gone on to', () => {
     const oh = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'));
     Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('sel-toolbar') ? window.innerHeight - 300 : 0; } });
