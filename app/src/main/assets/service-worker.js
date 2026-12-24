@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-6eb9dae3bd';
+const CACHE_VERSION = 'v1.0.2-7b1685fbf5';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'e8865d759041';
+const WORKER_FINGERPRINT = '709188167a6b';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -356,7 +356,7 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '18114a54e4deb6474aebb5776e53e2b416ff3f75e44195942eb1bb300b4b29f8',
-  './dist/app.min.css': '38d3764a82bdcb0376897de315296789f232abd72abc2be45ebe89dcb1eaf296',
+  './dist/app.min.css': '3f343752999faa0f1bfc5a7bfc661c49a963612f811e53326f709255f1b5eb4a',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '1baf494f8645017f750b3d6a1e39e25b0b8c90b6aef93ee355699e13d7679500',
   './dist/bundle-c.js': '8f4fd6a9127b6bf2303aeeae8e4b341321f51201a1982a5078b0d1da21297981',
