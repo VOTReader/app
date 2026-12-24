@@ -1039,8 +1039,12 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       fireEvent.click(container.querySelector('.sw-list .sw-choice-row'));
       await settle();
       expect(title()).toBe('Your link');
+      const scroller = () => /** @type {any} */ (container.querySelector('.sw-panel-body'));
+      scroller().scrollTop = 120;
+      fireEvent.scroll(scroller());
       fireEvent.click(screen.getByRole('button', { name: 'Go to this verse: Genesis 1:900' }));
       await settle(80);
+      expect(scroller().scrollTop, 'the verse, from its top').toBe(0);
       expect(on()).toContain('Scripture Web');
       expect(title()).toBe('Genesis 1:900');
       const back = container.querySelector('.sw-back-link');
@@ -1049,6 +1053,15 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       await settle(80);
       expect(on()).toContain('My Web');
       expect(title()).toBe('Your link');
+      expect(scroller().scrollTop, 'the card, where it was left').toBe(120);
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      await settle(20);
+      fireEvent.click(screen.getByRole('button', { name: 'List' }));
+      await settle(20);
+      fireEvent.click(container.querySelector('.sw-list .sw-choice-row'));
+      await settle();
+      expect(title()).toBe('Your link');
+      expect(scroller().scrollTop, 'closed and opened anew: from its top').toBe(0);
     });
 
     /* w4 interaction hunt: switchMode closed the cards and cleared the trail but left a running fly

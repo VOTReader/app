@@ -74,7 +74,7 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
       camera.camRef.current = { x: cam.x, ppv: cam.ppv, total: TOTAL, y: 0 };
     }
     const journey = useJourney({ flyTo: camera.flyTo, seekTo: camera.seekTo });
-    const resumeRef = React.useRef(null);
+    const resumeRef = React.useRef(null), wayRef = React.useRef([]);
     const personalRef = React.useRef(null);
     const elevatorRef = React.useRef(null);
     const overlayFrameRef = React.useRef(null);
@@ -102,7 +102,7 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
         <div className="sw-controls">{goTo.button}</div>
         {goTo.box}
         {sheet && (sel.detail || sel.listOpen) ? (
-          <WebPanel graph={g} mode="canonical" density="famous" listOpen={sel.listOpen} listItems={sel.listItems}
+          <WebPanel graph={g} mode="canonical" density="famous" listOpen={sel.listOpen} listItems={sel.listItems} way={wayRef.current}
             detail={sel.detail} journey={journey} lensOn={false} onClose={sel.closeCards}
             onChoose={sel.commitFound} openPanel={sel.openPanel} followThread={sel.followThread} followRow={sel.followRow}
             zoomTo={sel.zoomTo} onOpen={() => {}} lightThreads={sel.lightThreads} />

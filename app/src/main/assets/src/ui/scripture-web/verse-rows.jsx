@@ -27,6 +27,17 @@ export const ROWS_SHOWN = 60;
 /** The share of a row that has to stand in the panel for it to be in view. */
 const ROW_SEEN = 0.6;
 
+/** The card on show, as the panel keeps it on the way here (web-panel.jsx cardOnWay): where it was left, what was open in it. */
+export const CardPlace = React.createContext(/** @type {Record<string, any> | null} */ (null));
+
+/** A switch of the card's own (more of a list, its order, an opened section): the way back finds it as it was left.
+ * @param {string} name @param {any} first @returns {[any, (next: any) => void]} */
+export function useKept(name, first) {
+  const place = React.useContext(CardPlace);
+  const [value, set] = React.useState(place && name in place ? place[name] : first);
+  return [value, (next) => { if (place) place[name] = next; set(next); }];
+}
+
 /** The mark of a row that opens in place: down, and up when it is open. */
 export function RowChevron({ open }) {
   return (
@@ -138,8 +149,8 @@ function useSeen(ref, onSeen, rows, upTo) {
  *   verse, so each says its own, and an open row reads both
  */
 export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, onLight, onSeen, noteOf, from = false, empty }) {
-  const [inOrder, setInOrder] = React.useState(false);
-  const [shown, setShown] = React.useState(ROWS_SHOWN);
+  const [inOrder, setInOrder] = useKept('inOrder', false);
+  const [shown, setShown] = useKept('shown', ROWS_SHOWN);
   const list = React.useMemo(() => (inOrder
     ? [...rows].sort((x, y) => (from ? x.hereVerse - y.hereVerse : 0) || x.otherVerse - y.otherVerse) : rows), [rows, inOrder, from]);
   // the row a tap on the web opened is always there to see

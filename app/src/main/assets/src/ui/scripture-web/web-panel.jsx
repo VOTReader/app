@@ -55,7 +55,7 @@ import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { visitedOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
-import { VerseActs, VerseList, VerseRow } from './verse-rows.jsx';
+import { CardPlace, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 
@@ -137,6 +137,23 @@ export function subjectKey(mode, d) {
   return d.kind + ':' + d.index;
 }
 
+/**
+ * The card on show, on the way the reader came: { key, top, row } and what was open in it (useKept). The way back finds a card
+ * as it was left: a letter cites 17 verses, and who went on from the twelfth came back to the first. The one before is a way
+ * back (a line looked at in between does not count); any other card is new, and starts at its top.
+ * @param {any[]} way  changed in place @param {string} key
+ */
+export function cardOnWay(way, key) {
+  let i = way.length - 1;
+  if (i < 0 || way[i].key !== key) {
+    i--;
+    while (i > 0 && way[i].key !== key && way[i].key.startsWith('arc:')) i--;
+    if (i >= 0 && way[i].key === key) way.length = i + 1;
+    else way.push({ key, top: 0, row: -1 });
+  }
+  return way[way.length - 1];
+}
+
 function Chevron({ open }) {
   return (
     <svg className={'sw-chev' + (open ? ' is-open' : '')} viewBox="0 0 24 24" width="18" height="18" fill="none"
@@ -150,7 +167,7 @@ function Chevron({ open }) {
  * is named in the title's own case (w4 screen-reader hunt): the CSS capitals went into the
  * accessible name, and some readers spell an all-caps word letter by letter. */
 function Section({ title, collapsible = false, startOpen = true, children, className = '', label = '' }) {
-  const [open, setOpen] = React.useState(startOpen);
+  const [open, setOpen] = useKept('open', startOpen);
   const shown = !collapsible || open;
   const name = label || (typeof title === 'string' ? title : undefined);
   // A section opened at the panel's foot shows its rows (Corbin, 2026-10-22: "More from Nehemiah
@@ -260,7 +277,7 @@ function VerseCard({ block, onOpen, onGo, named = true }) {
  * stands in only where nothing is laid out.
  */
 function Quote({ text, title, children }) {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = useKept('quote ' + title, false);
   const ref = React.useRef(/** @type {HTMLParagraphElement | null} */ (null));
   const [cut, setCut] = React.useState(text.length > QUOTE_LONG);
   React.useLayoutEffect(() => {
@@ -296,7 +313,7 @@ function Quote({ text, title, children }) {
  * "Open letter ›" at the citing paragraph (B4). `showCites` names the passage each one cites;
  * `onRetry`, when the Bible Studies failed to load, loads them again (their quotes read them). */
 function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRetry = null }) {
-  const [all, setAll] = React.useState(false);
+  const [all, setAll] = useKept('all', false);
   if (!cited.length) return null;
   const keys = letterKeys(g);
   const shown = all ? cited : cited.slice(0, CITED_SHOWN);
@@ -349,19 +366,20 @@ function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRet
  * @param {{
  *   graph: any, mode: string, density: any, translation?: string, compact?: boolean,
  *   listOpen: boolean, listItems: any[], lensOn: boolean, detail: any,
- *   journey?: any, onClose: () => void, onChoose: (found: any, opts?: any) => void,
+ *   way: any[], journey?: any, onClose: () => void, onChoose: (found: any, opts?: any) => void,
  *   openPanel: (spec: any, opts?: any) => boolean, followThread: (info: any) => void,
  *   followRow: (row: any) => void, zoomTo: (chapterIndex: number) => void,
  *   onOpen: (endpoint: any) => void, lightThreads: (ids: ArrayLike<number> | null) => void,
  *   row?: number, onRow?: (index: number) => void, onHint?: (index: number) => void, onSeen?: (threads: number[]) => void,
  *   pathStop?: number, onStop?: (id: number) => void, onPath?: (id: number) => void,
  * }} props
+ *   way: the cards on the way here (cardOnWay), the screen's, since the panel goes while it crosses to the other web;
  *   row, onRow: the connected verse open under a list's head, by its thread (-1: none); onHint: the row
  *   the pointer is on; pathStop, onStop: the stop open in the path's list; onPath: take a path up again
  */
 export function WebPanel(props) {
   const {
-    graph: g, mode: webMode, density, translation, compact = false, listOpen, listItems, lensOn, detail,
+    graph: g, mode: webMode, density, translation, compact = false, listOpen, listItems, lensOn, detail, way,
     journey, onClose, onChoose, openPanel, followThread, followRow, zoomTo, onOpen, lightThreads,
     row = -1, onRow = () => {}, onHint, onSeen, pathStop = -1, onStop = () => {}, onPath = () => {},
   } = props;
@@ -382,20 +400,34 @@ export function WebPanel(props) {
   // own height: switched on whole, its solid top hid the trail a 3 px nudge had barely moved
   const [scrolled, setScrolled] = React.useState(false);
   const bandH = compact ? BAND_H_COMPACT : BAND_H;
+  const place = cardOnWay(way, key);
   const onBodyScroll = React.useCallback((/** @type {any} */ e) => {
     const top = e.currentTarget.scrollTop;
+    way[way.length - 1].top = top;
     const el = ref.current;
     if (el) el.style.setProperty('--sw-scrolled', String(Math.min(1, Math.max(0, top) / bandH)));
     const s = top > 1;
     setScrolled((was) => (was === s ? was : s));
-  }, [ref, bandH]);
+  }, [ref, bandH, way]);
+  // the row that is open, so the way back shows it even where its verse, closed again, left the list shorter
+  React.useEffect(() => {
+    const body = bodyRef.current;
+    place.row = body ? [...body.querySelectorAll('.sw-vr')].findIndex((r) => r.classList.contains('is-open')) : -1;
+  }, [place, row, pathStop]);
+  React.useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    body.scrollTop = place.top;
+    const r = place.row >= 0 ? body.querySelectorAll('.sw-vr')[place.row] : null;
+    if (r && typeof r.scrollIntoView === 'function') r.scrollIntoView({ block: 'nearest' });
+  }, [place]);
   const firstRef = React.useRef(true);
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (bodyRef.current) bodyRef.current.scrollTop = 0;
-    el.style.setProperty('--sw-scrolled', '0');
-    setScrolled(false);
+    const top = bodyRef.current ? bodyRef.current.scrollTop : 0;
+    el.style.setProperty('--sw-scrolled', String(Math.min(1, top / bandH)));
+    setScrolled(top > 1);
     const a = document.activeElement;
     if (firstRef.current || !a || a === document.body) {
       try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
@@ -404,6 +436,7 @@ export function WebPanel(props) {
     // the path opens on where the reader is, with the stops that led there above it
     const at = key === 'path' && bodyRef.current ? bodyRef.current.querySelector('.sw-vr.is-here') : null;
     if (at && typeof at.scrollIntoView === 'function') at.scrollIntoView({ block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new card is the trigger, not the band's height
   }, [key, ref]);
 
   const bibleV = useCorpusVersion('__bibleCorpus');
@@ -737,7 +770,7 @@ export function WebPanel(props) {
           panel exists to show read only in browse mode, which a document turns back on */}
       <div className="sw-panel-body" ref={bodyRef} onScroll={onBodyScroll} role="document">
         {parent ? <BackLink name={parentName} onBack={() => onChoose(parent, { frame: false })} className=" sw-back-link" /> : null}
-        <div className="sw-panel-content" key={key}>{body}</div>
+        <CardPlace.Provider value={place}><div className="sw-panel-content" key={key}>{body}</div></CardPlace.Provider>
       </div>
     </div>
   );

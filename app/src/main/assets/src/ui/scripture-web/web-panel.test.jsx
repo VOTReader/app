@@ -16,7 +16,7 @@ import { resolve, dirname } from 'node:path';
 import { decodeGraph } from '../../utils/scripture-web/decode.js';
 import * as ds from '../../utils/scripture-web/describe.js';
 import * as pm from '../../utils/scripture-web/panel-model.js';
-import { WebPanel, modeOfDetail, subjectKey, CITED_SHOWN } from './web-panel.jsx';
+import { WebPanel, cardOnWay, modeOfDetail, subjectKey, CITED_SHOWN } from './web-panel.jsx';
 import { PathPill, pathBarOver, pathText } from './path-view.jsx';
 import { ORDER_FROM, ROWS_SHOWN } from './verse-rows.jsx';
 import { arrive, moveTo, stopOf, chainTo, pathTree, EMPTY_TRAIL } from './use-journey.js';
@@ -79,7 +79,7 @@ function walked(...steps) {
 function mount(over = {}) {
   const props = {
     graph: g, mode: 'canonical', density: 'famous', translation: undefined, compact: false,
-    listOpen: false, listItems: [], lensOn: false, detail: null,
+    listOpen: false, listItems: [], lensOn: false, detail: null, way: [],
     journey: { stack: [], push() {}, clear() {}, back: () => null },
     onClose: vi.fn(), onChoose: vi.fn(), openPanel: vi.fn(() => true), followThread: vi.fn(),
     row: -1, onRow: vi.fn(), onHint: vi.fn(), onSeen: vi.fn(), pathStop: -1, onStop: vi.fn(), onPath: vi.fn(),
@@ -323,6 +323,40 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
       expect(band(), 'a new card starts at its top').toBe(0);
       cleanup();
     }
+  });
+
+  it('the way back finds a card where it was left, with what was open in it; a card gone on to starts at its top', () => {
+    const from = found({ kind: 'verse', verse: ISA_7_14 }), to = found({ kind: 'verse', verse: JOHN_3_16 });
+    const { panel, rerender, props } = mount({ detail: from });
+    const body = panel.querySelector('.sw-panel-body');
+    let y = 0;
+    Object.defineProperty(body, 'scrollTop', { configurable: true, get: () => y, set: (v) => { y = v; } });
+    const cited = () => panel.querySelector('.sw-sec-toggle').getAttribute('aria-expanded');
+    expect(cited()).toBe('false');
+    fireEvent.click(panel.querySelector('.sw-sec-toggle'));
+    y = 400;
+    fireEvent.scroll(body);
+    rerender(<WebPanel {...props} detail={to} />);
+    expect(y, 'the next verse').toBe(0);
+    rerender(<WebPanel {...props} detail={from} />);
+    expect(y, 'back').toBe(400);
+    expect(cited()).toBe('true');
+    expect(panel.getAttribute('data-scrolled')).toBe('1');
+  });
+
+  it('the way: one step back is a way back, over a line looked at in between too; any other card is new', () => {
+    /** @type {any[]} */
+    const way = [];
+    const at = (key, top) => { const c = cardOnWay(way, key); const was = c.top; if (top) c.top = top; return was; };
+    at('l:one', 300);
+    expect(at('l:one'), 'the same card, drawn again').toBe(300);
+    expect(at('verse:1', 90)).toBe(0);
+    expect(at('arc:7')).toBe(0);
+    expect(at('verse:1'), 'over a line').toBe(90);
+    expect(at('l:one')).toBe(300);
+    expect(at('verse:1'), 'gone on to again: from its top').toBe(0);
+    at('verse:2');
+    expect(at('l:one'), 'not a step back').toBe(0);
   });
 
   it('a card opened from another card shows its Back link', () => {

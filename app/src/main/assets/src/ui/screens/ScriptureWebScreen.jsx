@@ -556,6 +556,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // connected to is, so "Go to this verse" on My Web goes there; and the way back from it, in the panel
   // or the phone's, is the My Web card it was opened from
   const acrossRef = React.useRef(/** @type {null | { spec?: any, parent?: any, found?: any }} */ (null));
+  // the cards on the way here, each as it was left (web-panel.jsx cardOnWay): kept over to the other web, gone once closed
+  const wayRef = React.useRef(/** @type {any[]} */ ([]));
+  React.useEffect(() => { if (!panelOpen && !acrossRef.current) wayRef.current.length = 0; }, [panelOpen]);
   React.useEffect(() => {
     const to = acrossRef.current;
     acrossRef.current = null;
@@ -855,7 +858,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           over the open card, the precedence the state has */}
       {panelOpen && graph ? (
         <WebPanel graph={graph} mode={mode} density={density} translation={translation}
-          compact={!!(layout && layout.compact)}
+          compact={!!(layout && layout.compact)} way={wayRef.current}
           listOpen={listOpen} listItems={listItems}
           detail={detail} journey={journey}
           row={row} onRow={openRow} onHint={hintRow} onSeen={seeRows} pathStop={pathStop} onStop={openStop} onPath={takePath}
