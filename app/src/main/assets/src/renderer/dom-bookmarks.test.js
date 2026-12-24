@@ -100,14 +100,14 @@ describe('applyDOMBookmarks', () => {
     expect(icons(c).length).toBe(0);
   });
 
-  it('opens the edit sheet (atSource) for a single bookmark on tap', () => {
+  it('opens the edit sheet for a single bookmark on tap', () => {
     let edited = null;
-    window.__bookmarkEdit = (id, opts) => { edited = { id, opts }; };
+    window.__bookmarkEdit = (id) => { edited = id; };
     bookmarks = [{ id: 'b1', hlKey: 'k:0-5', created: 1 }];
     const c = setup('Hello world');
     applyDOMBookmarks();
     c.querySelector('.inline-bookmark-icon').dispatchEvent(new window.Event('click', { bubbles: true }));
-    expect(edited).toEqual({ id: 'b1', opts: { atSource: true } });
+    expect(edited).toBe('b1');
   });
 
   it('opens the disambiguation popover for a multi-bookmark icon on tap', () => {

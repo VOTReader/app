@@ -162,7 +162,7 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
                  { id: 'del', icon: 'trash', label: 'Delete note', danger: true, onSelect: askDelete }]} />
    ──────────────────────────────────────────────────────────────────────── */
 /** @param {{ id?: string, open: boolean, onClose: () => void, title: any, sub?: any, lead?: any,
-     actions?: Array<{ id: string, label: any, sub?: any, icon?: string, value?: any, danger?: boolean, onSelect: () => void, keepOpen?: boolean }>,
+     actions?: Array<{ id: string, label: any, sub?: any, icon?: string, lead?: any, value?: any, danger?: boolean, onSelect: () => void, keepOpen?: boolean }>,
      confirm?: { label: string, onConfirm: () => (void | boolean), danger?: boolean, disabled?: boolean,
        alt?: { label: string, onClick: () => (void | boolean) } | null, only?: boolean, stacked?: boolean } | null, cancelLabel?: string, onCancel?: () => void,
      children?: any, portal?: boolean, className?: string }} props */
@@ -211,7 +211,7 @@ export function ActionSheet({ id, open, onClose, title, sub, lead = null, action
         {actions.length ? (
           <div className="ui-sheet-actions" role="group" aria-labelledby={titleId}>
             {actions.map((a) => (
-              <ListRow key={a.id} icon={a.icon} noLead={!a.icon} one={!a.sub} title={a.label} meta={a.sub} value={a.value} chevron={a.value != null ? true : false}
+              <ListRow key={a.id} icon={a.icon} lead={a.lead} noLead={!a.icon && !a.lead} one={!a.sub} title={a.label} meta={a.sub} value={a.value} chevron={a.value != null ? true : false}
                 className={'ui-sheet-action' + (a.danger ? ' is-danger' : '')}
                 onClick={() => { a.onSelect(); if (!a.keepOpen) onClose(); }} />
             ))}

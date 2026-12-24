@@ -57,7 +57,7 @@ describe('BookmarkCreateSheet — thought field removed', () => {
     );
     const input = container.querySelector('.bkm-create-label-input');
     fireEvent.change(input, { target: { value: 'Renamed verse' } });
-    fireEvent.click(container.querySelector('.navpick-confirm-green'));
+    fireEvent.click(container.querySelector('.ui-btn.is-primary'));
     expect(onConfirm).toHaveBeenCalledWith({
       editId: 'b1',
       label: 'Renamed verse',
@@ -73,7 +73,7 @@ describe('BookmarkCreateSheet — thought field removed', () => {
     const { container } = render(<BookmarkCreateSheet pending={pending} onConfirm={onConfirm} onCancel={() => {}} />);
     const input = container.querySelector('.bkm-create-label-input');
     fireEvent.change(input, { target: { value: 'Mine' } });
-    const save = container.querySelector('.navpick-confirm-green');
+    const save = container.querySelector('.ui-btn.is-primary');
     expect(screen.getAllByRole('button', { name: 'Save changes' })).toEqual([save]);
     fireEvent.click(save);
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -89,7 +89,7 @@ describe('BookmarkCreateSheet — thought field removed', () => {
         onConfirm={() => {}} onCancel={() => {}}
       />
     );
-    const save = /** @type {HTMLButtonElement} */ (container.querySelector('.navpick-confirm-green'));
+    const save = /** @type {HTMLButtonElement} */ (container.querySelector('.ui-btn.is-primary'));
     expect(save.disabled).toBe(true);
     fireEvent.change(container.querySelector('.bkm-create-label-input'), { target: { value: 'Different' } });
     expect(save.disabled).toBe(false);
@@ -105,7 +105,7 @@ describe('BookmarkCreateSheet — thought field removed', () => {
         onConfirm={onConfirm} onCancel={() => {}}
       />
     );
-    const save = /** @type {HTMLButtonElement} */ (container.querySelector('.navpick-confirm-green'));
+    const save = /** @type {HTMLButtonElement} */ (container.querySelector('.ui-btn.is-primary'));
     const input = container.querySelector('.bkm-create-label-input');
     fireEvent.change(input, { target: { value: '' } });
     expect(save.disabled).toBe(true);
@@ -140,8 +140,8 @@ describe('BookmarkPopover accessibility', () => {
       get: () => ({ id: 'b1', label: 'A bookmark', created: 1 }),
       remove: vi.fn(),
     };
-    render(<BookmarkPopover bkmIds={['b1']} x={100} y={100} onClose={() => {}} onDeleteDone={() => {}} />);
-    const dialog = screen.getByRole('dialog', { name: 'Bookmark actions' });
+    render(<BookmarkPopover bkmIds={['b1']} onClose={() => {}} />);
+    const dialog = screen.getByRole('dialog', { name: 'A bookmark' });
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.contains(document.activeElement)).toBe(true);
   });

@@ -1,120 +1,71 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   BookmarkPopover — the tap-an-existing-bookmark menu, Cluster D (bundle-d.js)
+   BookmarkPopover: the menu of a bookmark that is on this page, Cluster D (bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   AppShellSheets mounts this in the ALWAYS-PRESENT app shell: any bookmark
-   glyph in a chapter, a letter or the margin opens it through
-   window.__openBookmarkPopover, on screens that have nothing to do with My
-   Bookmarks.
+   AppShellSheets mounts this in the ALWAYS-PRESENT app shell: the top bar's
+   bookmark on a bookmarked page, and a margin icon that carries more than
+   one, open it through window.__openBookmarkPopover. It is the app's sheet
+   (ActionSheet), as the Bookmarks list's own menu is; it was a small box of
+   its own beside the icon (12-24).
 
-   Free globals (filled before bundle-d's screens render): React,
-   BookmarkStore, useFocusTrap, ConfirmStrip (relativeDate is imported).
+   Free globals (filled before bundle-d's screens render): React, BookmarkStore.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { relativeDate } from '../../utils/dates.js';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 import { showUndoToast } from '../../utils/toast.js';
 import { opensAtLine, paragraphOf } from '../components/bookmark-place.js';
+import { ActionSheet } from '../components/SelectField.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
+
+const nameOf = (/** @type {any} */ b) => psalmName(b.label) || 'Bookmark';
+/** Where it opens, below a page's top, and when it was made. @param {any} b */
+const factsOf = (b) => [opensAtLine(b), relativeDate(b.created)].filter(Boolean).join(' · ');
 
 /* feat-audit 2 (hub ruling 11-28): `here` is the place in view, handed over by the top bar's bookmark
    ({ key, words }; bookmark-place.js). Each bookmark shows where it opens; Move here, shown only where the place
    in view is not the bookmark's own paragraph, moves it there (key and words) with Undo. A margin icon hands
-   over no place, so no Move here. */
-/** @param {{ bkmIds: string[], x: number, y: number, onClose: () => void, onDeleteDone?: () => void, onNavigate?: any,
- *   here?: { key: string, words: string } | null }} props */
-export function BookmarkPopover({ bkmIds, x, y, onClose, onDeleteDone, here }) {
-  var useState = React.useState;
-  var _ci = useState(null); var confirmingId = _ci[0]; var setConfirmingId = _ci[1];
-
-  var bookmarks = (bkmIds || []).map(function(id) { return BookmarkStore.get(id); }).filter(Boolean);
-  var popoverOpen = !!(bkmIds && bkmIds.length && bookmarks.length);
-  var trapRef = useFocusTrap(popoverOpen);
-  React.useEffect(function() {
-    if (bkmIds && bkmIds.length && bookmarks.length === 0) onClose();
-  }, [bkmIds, bookmarks.length, onClose]);
-  // n6-13: a bookmark near the bottom opened its popover off the screen. Once
-  // drawn, it is measured; one that would not fit below the tap opens above it.
-  var _ft = useState(null); var fitTop = _ft[0]; var setFitTop = _ft[1];
-  React.useLayoutEffect(function() {
-    var el = trapRef.current;
-    if (!popoverOpen || !el) return;
-    var h = el.getBoundingClientRect().height;
-    var room = window.innerHeight - 8;
-    var next = Math.max(8, y) + h > room ? Math.max(8, Math.min(y - h - 8, room - h)) : null;
-    if (next !== fitTop) setFitTop(next);
-  }, [popoverOpen, y, bookmarks.length, confirmingId, fitTop, setFitTop, trapRef]);
-  if (!popoverOpen) return null;
-
-  function doDelete(bkm) {
-    removeBookmarkWithUndo(bkm.id);
-    onDeleteDone && onDeleteDone();
-    if (bookmarks.length <= 1) onClose();
-    else setConfirmingId(null);
+   over no place, so no Move here. Several on one place: the sheet names them, and a tap goes on to that one's menu. */
+/** @param {{ bkmIds: string[], onClose: () => void, here?: { key: string, words: string } | null }} props */
+export function BookmarkPopover({ bkmIds, onClose, here }) {
+  const [picked, setPicked] = React.useState('');
+  const [asking, setAsking] = React.useState(false);
+  const bookmarks = (bkmIds || []).map((id) => BookmarkStore.get(id)).filter(Boolean);
+  const gone = !!(bkmIds && bkmIds.length) && !bookmarks.length;
+  React.useEffect(() => { if (gone) onClose(); }, [gone, onClose]);
+  if (!bookmarks.length) return null;
+  const bkm = bookmarks.length === 1 ? bookmarks[0] : bookmarks.find((b) => b.id === picked);
+  if (!bkm) {
+    return (
+      <ActionSheet key="which" open onClose={onClose} title={bookmarks.length + ' bookmarks here'} portal
+        actions={bookmarks.map((b) => ({ id: b.id, icon: 'mark', label: nameOf(b), sub: factsOf(b), keepOpen: true, onSelect: () => setPicked(b.id) }))} />
+    );
   }
-
-  function moveHere(bkm) {
-    var before = { hlKey: bkm.hlKey, text: bkm.text };
+  if (asking) {
+    return (
+      <ActionSheet key="ask" open onClose={onClose} title="Delete this bookmark?" portal
+        confirm={{ label: 'Delete', danger: true, onConfirm: () => { removeBookmarkWithUndo(bkm.id); } }}>
+        {nameOf(bkm) + ' is removed from your bookmarks.'}
+      </ActionSheet>
+    );
+  }
+  const moveHere = () => {
+    if (!here) return;
+    const before = { hlKey: bkm.hlKey, text: bkm.text };
     BookmarkStore.update(bkm.id, { hlKey: here.key, text: here.words || undefined });
-    onClose();
-    showUndoToast('vot-toast-bookmark-moved', 'Bookmark moved here.', function() { BookmarkStore.update(bkm.id, before); });
-  }
-
-  var popX = Math.max(8, Math.min(x - 80, window.innerWidth - 320));
-  var popY = fitTop != null ? fitTop : Math.max(8, y);
-
+    showUndoToast('vot-toast-bookmark-moved', 'Bookmark moved here.', () => { BookmarkStore.update(bkm.id, before); });
+  };
+  const thought = String(bkm.thought || '').trim();
   return (
-    <>
-      <div style={{ position: 'fixed', inset: 0, zIndex: 8800 }} aria-hidden="true" onClick={onClose} />
-      <div
-        className="bkm-popover"
-        ref={trapRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Bookmark actions"
-        style={{ left: popX, top: popY, zIndex: 8801 }}
-        onClick={function(e) { e.stopPropagation(); }}
-      >
-        {bookmarks.map(function(bkm) {
-          var isConfirming = confirmingId === bkm.id;
-          var dateStr = relativeDate(bkm.created);
-          var hasThought = !!(bkm.thought && bkm.thought.trim().length);
-          var opens = opensAtLine(bkm);
-          var name = psalmName(bkm.label) || 'no name';   // the first of them is what the voice lands on
-          var canMove = !!(here && here.key && here.key !== paragraphOf(bkm.hlKey));
-
-          return (
-            <div key={bkm.id} className="bkm-popover-item">
-              {!isConfirming && (
-                <>
-                  <div className="bkm-popover-label">{psalmName(bkm.label) || '(no name)'}</div>
-                  {opens && <div className="bkm-popover-opens">{opens}</div>}
-                  {dateStr && <div className="bkm-popover-date">{dateStr}</div>}
-                  {/* Legacy records may still carry a saved thought — keep
-                      DISPLAYING user data; only the add/edit affordance was
-                      removed (owner call, 2026-07-12). */}
-                  {hasThought && <div className="bkm-popover-thought">{bkm.thought}</div>}
-                  <div className="bkm-popover-actions">
-                    {/* intuit-fix #58: the popover opens only where its bookmarks are (the top bar's bookmark on a
-                        bookmarked chapter, a verse icon carrying more than one), so Open went to the page the reader
-                        was on. Edit opens the edit sheet a single bookmark's icon opens, told the reader is there. */}
-                    <button className="bkm-popover-btn" aria-label={'Edit bookmark: ' + name} onClick={function() { onClose(); if (window.__bookmarkEdit) window.__bookmarkEdit(bkm.id, { atSource: true }); }}>Edit</button>
-                    {canMove && <button className="bkm-popover-btn" aria-label={'Move here: ' + name} onClick={function() { moveHere(bkm); }}>Move here</button>}
-                    <button className="bkm-popover-btn bkm-popover-btn-danger" aria-label={'Delete bookmark: ' + name} onClick={function() { setConfirmingId(bkm.id); }}>Delete</button>
-                  </div>
-                </>
-              )}
-              {isConfirming && (
-                <ConfirmStrip
-                  style={{ padding: '8px 10px' }}
-                  question="Delete this bookmark?"
-                  onCancel={function() { setConfirmingId(null); }}
-                  onConfirm={function() { doDelete(bkm); }}
-                />
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </>
+    <ActionSheet key={bkm.id} open onClose={onClose} title={nameOf(bkm)} sub={factsOf(bkm) || undefined} portal
+      actions={[
+        /* intuit-fix #58: it opens only where its bookmarks are, so there is no Open. Edit opens the edit sheet a single
+           bookmark's icon opens, told the reader is there. */
+        { id: 'edit', icon: 'pen', label: 'Edit', onSelect: () => { if (window.__bookmarkEdit) window.__bookmarkEdit(bkm.id); } },
+        ...(here && here.key && here.key !== paragraphOf(bkm.hlKey) ? [{ id: 'move', icon: 'mark', label: 'Move here', onSelect: moveHere }] : []),
+        { id: 'delete', icon: 'trash', label: 'Delete bookmark', danger: true, keepOpen: true, onSelect: () => setAsking(true) },
+      ]}>
+      {/* a record from before 2026-07 may carry a thought: it still shows */}
+      {thought ? <p className="bkm-thought">{thought}</p> : null}
+    </ActionSheet>
   );
 }

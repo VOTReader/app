@@ -437,7 +437,7 @@ Tapping a row navigates to the source chapter via `navigateToLink(…)` and stas
 - `applyHighlight` (highlight/underline create path) still removes overlapping groups (recolor semantics).
 - `handleNote` (note-create path): only converts an OVERLAPPING NON-NOTE group (highlight/underline → note). When the overlap is itself a note, it creates a NEW stacked note alongside.
 - `applyNoteIcons` MERGES icons that share an insertion point. When multiple groups share an anchor it renders a single `.hl-note-icon.hl-note-icon-badge` with `data-count="N"` and `data-group-ids="g1,g2,…"`. The CSS `.hl-note-icon-badge::after` adds a small gold count badge.
-- `MultiNotePopover` (overlay + popover, anchored at the tap point) lists each note: color swatch, body preview, relative date, notebook tags. Tap a row → opens that note's sheet.
+- `MultiNotePopover` (the app's sheet, ActionSheet) lists each note: color dot, body preview, relative date, notebook names. Tap a row → opens that note's sheet.
 - Tap routing in SelectionToolbar:
   - Tap on a `.hl-note-icon` reads `data-group-ids`. >1 → call `__showMultiNote(groupIds, x, y)`. 1 → `__openNote(groupId)`.
   - Tap on a `mark.hl-note` queries `document.elementsFromPoint(x, y)` to find ALL note marks at the tap point. >1 distinct groupIds → popover. Otherwise direct open.

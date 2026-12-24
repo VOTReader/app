@@ -16,9 +16,9 @@ function whereLine(pending) {
 }
 
 /**
- * @param {{ pending: any, onConfirm: any, onCancel: any, onDelete?: any, onOpen?: any }} props
+ * @param {{ pending: any, onConfirm: any, onCancel: any, onDelete?: any }} props
  */
-export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, onOpen }) {
+export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) {
   var useState = React.useState;
   var useEffect = React.useEffect;
   var useRef = React.useRef;
@@ -83,10 +83,6 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
     if (typeof onDelete === 'function') onDelete(pending.editId);
   }
 
-  function handleOpen() {
-    if (typeof onOpen === 'function') onOpen(pending.editId);
-  }
-
   return (
     <div className="link-picker-overlay" onClick={onCancel}>
       <div
@@ -125,60 +121,24 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
                 onClick={function() { setLabel(''); if (labelRef.current) labelRef.current.focus(); }}><UiIcon name="x" size="sm" /></button>
             )}
           </div>
-
-          {/* Open + Delete (tap-confirm). `pending.atSource`: the reader is already on the bookmarked passage (the
-              inline icon in dom-bookmarks.js), where Open would do nothing, so it is not drawn. */}
-          <div className="bkm-create-edit-actions">
-            {!pending.atSource && (
-              <button
-                className="bkm-create-edit-btn"
-                onClick={handleOpen}
-                title="Open this passage"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                  <polyline points="15 3 21 3 21 9" />
-                  <line x1="10" y1="14" x2="21" y2="3" />
-                </svg>
-                <span>Open</span>
-              </button>
-            )}
-            {!confirmingDelete && (
-              <button
-                className="bkm-create-edit-btn bkm-create-edit-btn-danger"
-                onClick={handleDelete}
-                title="Delete this bookmark"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                  <path d="M10 11v6" />
-                  <path d="M14 11v6" />
-                </svg>
-                <span>Delete</span>
-              </button>
-            )}
-            {confirmingDelete && (
-              <ConfirmStrip
-                className="bkm-create-edit-confirm"
-                question="Delete this bookmark?"
-                onCancel={function() { setConfirmingDelete(false); }}
-                onConfirm={handleDelete}
-              />
-            )}
+        </div>
+        {/* 12-24: Delete, then Cancel | Save; asked, the question and its own pair stand in their place, so there is one Cancel. */}
+        {confirmingDelete ? (
+          <ConfirmStrip question="Delete this bookmark?" yesLabel="Delete" onCancel={function() { setConfirmingDelete(false); }} onConfirm={handleDelete} />
+        ) : (
+          <div className="ui-btn-row rd-foot">
+            <button type="button" className="ui-btn is-danger" onClick={handleDelete}><UiIcon name="trash" size="sm" /> Delete bookmark</button>
+            <button type="button" className="ui-btn" onClick={cancel} aria-label="Cancel">Cancel</button>
+            <button
+              type="button"
+              className="ui-btn is-primary"
+              onClick={canSave ? commit : undefined}
+              disabled={!canSave}
+              aria-label="Save changes"
+              title={canSave ? 'Save changes' : 'No changes to save'}
+            >Save</button>
           </div>
-        </div>
-        <div className="ui-btn-row rd-foot">
-          <button type="button" className="ui-btn" onClick={cancel} aria-label="Cancel">Cancel</button>
-          <button
-            type="button"
-            className="ui-btn is-primary navpick-confirm-green"
-            onClick={canSave ? commit : undefined}
-            disabled={!canSave}
-            aria-label="Save changes"
-            title={canSave ? 'Save changes' : 'No changes to save'}
-          >Save</button>
-        </div>
+        )}
       </div>
     </div>
   );

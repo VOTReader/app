@@ -265,16 +265,8 @@ export function AppShellSheets({
       )}
       {bookmarkPopoverPayload && (
         <BookmarkPopover
-          // BookmarkPopover's signature is ({ bkmIds, x, y, onClose,
-          // onDeleteDone }) — pass the unpacked payload, not a `payload` prop.
-          // (Pre-2026-05-20 this render passed `payload`, which the component
-          // never read, so the popover silently returned null.) It has no Open
-          // since intuit-fix #58: it opens only on the place its bookmarks mark.
           bkmIds={bookmarkPopoverPayload.bkmIds}
-          x={bookmarkPopoverPayload.x}
-          y={bookmarkPopoverPayload.y}
           here={bookmarkPopoverPayload.here || null}
-          onDeleteDone={() => {}}
           onClose={() => setBookmarkPopoverPayload(null)}
         />
       )}
@@ -291,15 +283,6 @@ export function AppShellSheets({
           onDelete={(editId) => {
             if (editId) removeBookmarkWithUndo(editId);
             setBookmarkCreatePending(null);
-          }}
-          onOpen={(editId) => {
-            if (!editId) return;
-            const bkm = BookmarkStore.get(editId);
-            if (!bkm) { setBookmarkCreatePending(null); return; }
-            // Navigate to the bookmark's source. Mirror BookmarkPopover's nav path.
-            const endpoint = _bookmarkSourceEndpoint(bkm.hlKey);
-            setBookmarkCreatePending(null);
-            if (endpoint) navigateToLink(Object.assign({}, endpoint, { text: bkm.text || '' }), { sourceLetterTitle: 'Bookmark' });
           }}
         />
       )}

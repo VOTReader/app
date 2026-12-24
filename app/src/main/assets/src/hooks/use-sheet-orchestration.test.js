@@ -84,9 +84,9 @@ describe('window bridges', () => {
 
   it('__bookmarkEdit looks up the record and builds the edit-mode pending shape', () => {
     const { result } = setup();
-    act(() => window.__bookmarkEdit('bk1', { atSource: true }));
+    act(() => window.__bookmarkEdit('bk1'));
     expect(result.current.bookmarkCreatePending).toMatchObject({
-      editId: 'bk1', hlKey: 'bible:genesis:1:1', currentLabel: 'L', currentThought: 'T', atSource: true, opensAt: '',
+      editId: 'bk1', hlKey: 'bible:genesis:1:1', currentLabel: 'L', currentThought: 'T', opensAt: '',
     });
   });
 
@@ -156,7 +156,7 @@ describe('falsy / missing-value branches', () => {
     delete window._bookmarkSourceLabel;
     act(() => window.__bookmarkEdit('bk1'));
     expect(result.current.bookmarkCreatePending).toMatchObject({
-      editId: 'bk1', hlKey: 'bible:genesis:1:1', sourceLabel: '', atSource: false,
+      editId: 'bk1', hlKey: 'bible:genesis:1:1', sourceLabel: '',
     });
   });
 
@@ -165,7 +165,7 @@ describe('falsy / missing-value branches', () => {
     act(() => window.__bookmarkEdit('bk2'));
     expect(result.current.bookmarkCreatePending).toMatchObject({
       editId: 'bk2', hlKey: 'bible:exodus:2:2',
-      currentLabel: '', currentThought: '', atSource: false,
+      currentLabel: '', currentThought: '',
     });
   });
 });

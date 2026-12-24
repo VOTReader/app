@@ -77,7 +77,7 @@ describe('W65: the DOM-built icons (letters, WTLB, journal)', () => {
     expectNamedButton(icon, 'Open bookmark');
     window.__bookmarkEdit = vi.fn();
     key(icon, 'Enter');
-    expect(window.__bookmarkEdit).toHaveBeenCalledWith('b1', { atSource: true });
+    expect(window.__bookmarkEdit).toHaveBeenCalledWith('b1');
   });
 
   it('two bookmarks at one place: "Open 2 bookmarks", and Space opens the chooser under the icon', () => {
@@ -142,7 +142,7 @@ describe('W65: the React-rendered icons (Bible, Matthew Study, chapters)', () =>
     expectNamedButton(icon, 'Open bookmark');
     window.__bookmarkEdit = vi.fn();
     key(icon, 'Enter');
-    expect(window.__bookmarkEdit).toHaveBeenCalledWith('b1', { atSource: true });
+    expect(window.__bookmarkEdit).toHaveBeenCalledWith('b1');
   });
 
   it('LinkIcon is a named button; Space opens the links', () => {

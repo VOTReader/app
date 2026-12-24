@@ -782,7 +782,7 @@
       /* LIGHT1: one scrim on parchment. These sheets drew the dark theme's near-black wash in light too (a dirty
          grey over cream); --scrim is the warm one the reader menu already uses. */
       body.light :is(.sh-modal-backdrop, .audio-manager-backdrop, .fn-sheet-backdrop, .select-sheet-backdrop,
-        .link-picker-overlay, .note-sheet-overlay, .nb-picker-overlay, .multinote-overlay, .install-steps-backdrop) { background: var(--scrim); }
+        .link-picker-overlay, .note-sheet-overlay, .nb-picker-overlay, .install-steps-backdrop) { background: var(--scrim); }
       body.light .coverage-badge-no-recording, body.light .idx-min-chip { opacity: 1; }   /* the dark gold faded read 3.2-3.7:1 */
       /* words drawn in the tertiary ink: --text-3 is a 3:1 ink on parchment; text takes --text-2 */
       body.light .ws3-about-build { color: var(--text-2); }
@@ -2973,7 +2973,7 @@
     button.hero-eyebrow::before { content: ''; position: absolute; inset: -14px; }   /* 44 px under a finger */
     button.hero-eyebrow > .ui-inline-chev { flex: none; color: var(--accent); }
     button.hero-eyebrow:active { color: var(--text-1); }
-    .hero-title { font-family: var(--font-serif); font-weight: 500; font-size: min(var(--ts-display), 10vw); line-height: 1.17; color: var(--text-1); margin: 0; overflow-wrap: break-word; hyphens: auto; }
+    .hero-title { font-family: var(--font-serif); font-weight: 500; font-size: min(var(--ts-display), 10vw); line-height: 1.17; color: var(--text-1); margin: 0; overflow-wrap: break-word; hyphens: auto; text-wrap: balance; }
     .hero .hero-play-row, .sty-hero .hero-play-row { margin-top: 14px; }
     /* MERGE3: at large text on a narrow phone "Listen · 1 min" ran past both screen edges (nowrap, 334 px in a
        275 px row at text 3, 320 px): the pills keep inside their row and wrap their words there. */
@@ -4590,10 +4590,10 @@
     .sel-link-choice { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
     .sel-link-choice-cancel { flex: 0 0 auto; min-height: var(--tap); padding: 0 14px; border: 0; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); cursor: pointer; }
     /* the sheet that asks after Remove: the question over two halves, as every other "Delete this ...?" sheet */
-    .rd-sheet .ui-confirm { display: block; padding: 4px 0; }
-    .rd-sheet .ui-confirm-text { margin: 0 2px 14px; }
-    .rd-sheet .ui-confirm-actions { gap: 10px; margin: 0; }
-    .rd-sheet .ui-confirm-actions > .ui-btn { flex: 1 1 0; min-height: var(--btn-h); font-size: var(--ts-control); }
+    :is(.rd-sheet, .bkm-create-sheet) .ui-confirm { display: block; padding: 4px 0; }
+    :is(.rd-sheet, .bkm-create-sheet) .ui-confirm-text { margin: 0 2px 14px; }
+    :is(.rd-sheet, .bkm-create-sheet) .ui-confirm-actions { gap: 10px; margin: 0; }
+    :is(.rd-sheet, .bkm-create-sheet) .ui-confirm-actions > .ui-btn { flex: 1 1 0; min-height: var(--btn-h); font-size: var(--ts-control); }
     /* ── end W2e readers (r-sel, r-mark) ── */
 
     /* ── the style buttons and colour dots (NoteSheet shares them) ── */
@@ -4778,19 +4778,6 @@
 
     /* ── Navigation picker (full picker UI, replaces old simple picker) ── */
     .navpick-sheet { padding: 0; }
-    .navpick-confirm-green {
-      background: none; border: none; padding: 0 6px;
-      cursor: pointer; -webkit-tap-highlight-color: transparent;
-      color: var(--ok);
-      transition: opacity 0.15s ease;
-    }
-    /* Disabled state — gates the BookmarkCreateSheet's Save button when no
-       edit has been made (EDIT mode) or the label is empty (CREATE mode). */
-    .navpick-confirm-green[disabled] {
-      opacity: 0.32;
-      cursor: not-allowed;
-      color: var(--cream-dim);
-    }
     .navpick-body {
       flex: 1; overflow-y: auto; margin-top: 10px;
       padding: 0 0 20px;
@@ -5123,6 +5110,8 @@
     .note-row-source-line > .note-row-swatch { margin-top: calc(0.36 * var(--ts-value)); }
     .note-row-swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; }
     .note-row-anchor.is-marked { border-left-color: var(--note-mark, var(--surface-3)); border-left-width: 3px; }   /* intuit-fix #72 */
+    /* a note's first two lines, where a place carries several: enough to know it by */
+    .multinote-sheet .ui-row-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .note-row-swatch.is-blank { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-3); }   /* a note saved with No color (half-baked 17) */
     .note-row-source { flex: 1; min-width: 0; overflow-wrap: break-word; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; }
     .note-row-source-seg { font: inherit; line-height: inherit; text-align: left; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
@@ -5200,66 +5189,6 @@
 
     /* ── NoteSheet inline notebook chips (in read mode header area) ── */
 
-    /* ── Multi-note disambiguation popover ── */
-    .multinote-overlay {
-      position: fixed; inset: 0; z-index: 8400;
-      background: rgba(0,0,0,0.45);
-      animation: selectSheetBackdropIn 0.18s ease;
-    }
-    .multinote-popover {
-      position: fixed;
-      max-width: 360px; min-width: 260px;
-      background: var(--bg3);
-      border: 1px solid var(--gold-border);
-      border-radius: 12px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.65);
-      z-index: 8401;
-      overflow: hidden;
-      animation: annChipIn 0.18s ease;
-    }
-    body.light .multinote-popover { box-shadow: 0 10px 28px rgba(0,0,0,0.22); }
-    .multinote-header {
-      font-family: var(--font-ui); font-size: var(--ts-label);
-      letter-spacing: var(--track-label); text-transform: uppercase;
-      color: var(--label);
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--gold-border);
-    }
-    .multinote-row {
-      display: flex; gap: 10px;
-      padding: 10px 14px;
-      cursor: pointer; -webkit-tap-highlight-color: transparent;
-      transition: background 0.12s;
-      border: none; background: transparent;
-      width: 100%; text-align: left;
-    }
-    .multinote-row + .multinote-row { border-top: 1px solid rgba(214,179,95,0.10); }
-    .multinote-row:active { background: var(--gold-faint); }
-    @media (hover: hover) { .multinote-row:hover { background: var(--gold-faint); } }
-    .multinote-row-swatch {
-      flex-shrink: 0; width: 10px; height: 10px;
-      border-radius: 50%; margin-top: 0.32rem;
-      border: 1.5px solid rgba(255,255,255,0.10);
-    }
-    body.light .multinote-row-swatch { border-color: rgba(0,0,0,0.10); }
-    /* A "No color (icon only)" note: an empty ring, like the blank colour button. */
-    .multinote-row-swatch.is-blank, body.light .multinote-row-swatch.is-blank { background: transparent; border-color: var(--cream-dim); }
-    .multinote-row-body {
-      flex: 1; min-width: 0;
-      display: flex; flex-direction: column; gap: 2px;
-    }
-    .multinote-row-preview {
-      font-family: var(--font-ui); font-size: var(--fs-15);
-      color: var(--cream);
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-      overflow: hidden;
-      line-height: 1.4;
-    }
-    .multinote-row-meta {
-      font-family: var(--font-ui); font-size: var(--ts-label);
-      letter-spacing: var(--track-label); text-transform: uppercase;
-      color: var(--cream-muted);
-    }
     /* ── THE SHEETS (W1, the UI pass; mock/v2 base.css .sheet, U rule 13). surface-1, 20 px top corners, a grab handle,
        the title in the serif (an optional gold label above it), actions as worded rows in an inset group, and a confirm
        sheet's foot as two words: Cancel | the action. Dim behind at 60%, no blur. SelectSheet, ActionSheet
@@ -5302,7 +5231,7 @@
     .ans-sheet .sheet-handle-back { position: static; margin: 0; }
     .sheet-handle-grab:active .sheet-handle-bar { background: var(--text-3); }
     @media (hover:hover) { .sheet-handle-back:hover { color: var(--text-1); } .sheet-handle-grab:hover .sheet-handle-bar { background: var(--text-3); } }
-    .select-sheet-title, .ui-sheet-title { margin: 0 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-sheet); font-weight: 500; letter-spacing: 0; text-align: left; line-height: 1.25; }
+    .select-sheet-title, .ui-sheet-title { margin: 0 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-sheet); font-weight: 500; letter-spacing: 0; text-align: left; line-height: 1.25; text-wrap: balance; }
     .ui-sheet-sub { margin: 2px 2px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .ui-sheet-head { margin-bottom: 14px; }
     .ui-row-over { display: block; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
@@ -5439,7 +5368,8 @@
     .rd-field { cursor: text; }
     .rd-field-clear { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-right: -12px; border: 0; background: none; color: var(--text-2); cursor: pointer; }
     .rd-note { margin: 12px 2px 16px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: 1.45; }
-    .bkm-create-body { overflow-y: auto; }
+    .bkm-create-body { margin-bottom: 14px; overflow-y: auto; }
+    .bkm-create-sheet .rd-foot > .is-danger { grid-column: 1 / -1; }
     .rd-foot { margin-top: 4px; }
     .rd-foot .ui-btn:disabled { opacity: 0.45; cursor: default; }
     /* ── end W2e readers (r-bm) ── */
@@ -5950,36 +5880,6 @@
     /* 360-wide phone at 180% (hub 18:05): the name, the site's address and "Show me around first · 3 min" ran 38px past the screen; they shrink, break and wrap. */
     .ws4-fr-foot .ui-btn.is-text { white-space:normal; height:auto; min-height:var(--btn-h); }
     /* ── end WS4 settings ── */
-    /* Edit-mode action row at the bottom of the body: Open Source + Delete.
-       Buttons share the same chrome as the existing link-action-btn family
-       so the visual language stays consistent across sheets. */
-    .bkm-create-edit-actions {
-      display: flex; gap: 0.6rem; margin-top: 18px;
-      padding-top: 14px;
-      border-top: 1px solid var(--gold-border);
-    }
-    .bkm-create-edit-btn {
-      flex: 1; display: flex; align-items: center; justify-content: center;
-      gap: 0.45rem; padding: 10px 12px;
-      background: none; color: var(--btn-text);
-      border: 1px solid var(--btn-line); border-radius: var(--r-pill);
-      font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500;
-      cursor: pointer; -webkit-tap-highlight-color: transparent;
-      transition: background 0.12s, border-color 0.12s, color 0.12s;
-    }
-    .bkm-create-edit-btn:hover, .bkm-create-edit-btn:active {
-      background: var(--gold-faint); border-color: var(--gold); color: var(--gold);
-    }
-    .bkm-create-edit-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
-    .bkm-create-edit-btn-danger { color: var(--danger); }
-    .bkm-create-edit-btn-danger:hover, .bkm-create-edit-btn-danger:active {
-      background: rgba(244,143,177,0.12); border-color: var(--accent-pink);
-      color: var(--accent-pink);
-    }
-    .bkm-create-edit-confirm {
-      flex: 1; padding: 8px 12px;
-      display: flex; align-items: center; gap: 0.5rem;
-    }
     /* Top-nav "bookmark this chapter" button. Sits alongside the standard
        settings/history/search/theme cluster on reading screens. Dim flag by
        default; gold filled when the current chapter is already bookmarked. */
@@ -6016,47 +5916,7 @@
       100% { color: var(--gold-dim);    transform: scale(1);    filter: none; }
     }
 
-    /* ── Bookmark inline popover ── */
-    .bkm-popover {
-      position: fixed; z-index: 8801;
-      background: var(--bg3);
-      border: 1px solid var(--gold-border);
-      border-radius: 10px;
-      min-width: 180px; max-width: 280px;
-      box-shadow: 0 8px 28px rgba(0,0,0,0.55);
-      overflow: hidden;
-      animation: selectSheetSlideUp 0.18s cubic-bezier(0.32,0.72,0,1);
-    }
-    .bkm-popover-item {
-      border-bottom: 1px solid rgba(214,179,95,0.08);
-    }
-    .bkm-popover-item:last-child { border-bottom: none; }
-    .bkm-popover-label {
-      font-family: var(--font-ui); font-style: italic;
-      font-size: var(--fs-15); color: var(--cream-dim);
-      padding: 10px 12px 6px; line-height: 1.3;
-    }
-    .bkm-popover-actions {
-      display: flex; gap: 0; padding: 0 8px 8px;
-      flex-wrap: wrap;   /* feat-audit 2: three buttons at large text wrap whole */
-    }
-    .bkm-popover-btn {
-      flex: 1 0 auto; padding: 6px 8px; white-space: nowrap;
-      background: none; border: none; cursor: pointer;
-      font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500;
-      color: var(--accent);
-      -webkit-tap-highlight-color: transparent;
-      border-radius: var(--r-chip);
-      transition: background 0.12s, color 0.12s;
-    }
-    .bkm-popover-btn:active, .bkm-popover-btn:hover { background: var(--gold-faint); color: var(--gold); }
-    .bkm-popover-btn-danger { color: var(--danger); }
-    .bkm-popover-btn-danger:active, .bkm-popover-btn-danger:hover { background: rgba(244,143,177,0.12); color: var(--accent-pink); }
-    /* feat-audit 2: where a bookmark below a page's top opens, under its name (popover, rename sheet, list row). */
-    .bkm-popover-opens {
-      font-family: var(--font-ui); font-size: var(--ts-meta, var(--fs-13)); color: var(--text-2);
-      padding: 0 12px 4px; line-height: 1.35; overflow-wrap: break-word;
-    }
+    /* feat-audit 2: where a bookmark below a page's top opens, under its name (rename sheet, list row). */
     .bkm-create-opens { overflow-wrap: break-word; }
     /* 12-22: a bookmark says its whole name and place at every size ('The Parable of The Great L…', 'Letters from Timothy · Le…'):
        a list of what a reader kept is read to find one of them. */
@@ -6066,23 +5926,6 @@
     .bkm-row-opens { display: block; min-width: 0; white-space: normal; overflow-wrap: break-word; }
     /* what he wrote on it, under its name */
     .bkm-row-thought { display: block; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; }
-    /* Relative date below the bookmark label, subtle Cinzel caps. */
-    .bkm-popover-date {
-      font-family: var(--font-ui); font-size: var(--ts-label);
-      letter-spacing: var(--track-label); text-transform: uppercase;
-      color: var(--label); padding: 0 12px 6px;
-    }
-    /* User's optional reflection on why they bookmarked the passage.
-       Italic Garamond, dim, gold-bordered left rail to distinguish from
-       the auto-derived label above. */
-    .bkm-popover-thought {
-      font-family: var(--font-ui); font-style: italic;
-      font-size: var(--fs-14); color: var(--cream-muted);
-      padding: 4px 12px 8px 14px; margin: 0 8px 6px;
-      border-left: 2px solid var(--gold-faint);
-      line-height: 1.35;
-    }
-
     /* Invisible word-joiner injected at mark boundaries that fall MID-WORD
        so the browser cannot break a word across the mark/text seam. The
        pseudo-content is not part of any text node, so TreeWalker and
@@ -6145,11 +5988,6 @@
       background: var(--bg);
     }
     body.light .picker-footer { background: var(--bg); }
-
-    /* MultiNotePopover — slim scrollbar for the clamped/scrolling case */
-    .multinote-popover::-webkit-scrollbar { width: 6px; }
-    .multinote-popover::-webkit-scrollbar-thumb { background: var(--gold-border); border-radius: 3px; }
-    .multinote-popover::-webkit-scrollbar-track { background: transparent; }
 
     /* ── AUTO-SCROLL transport pill (AutoScrollControl) ──
        Portaled to <body>, so the strip of pages never carries it off. width:max-content defeats the left:50% shrink-to-fit

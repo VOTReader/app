@@ -26,6 +26,16 @@ function NoteWords({ text, typed, className, more }) {
   return Exp && text.length > SHORT ? <Exp text={text} threshold={SHORT} className={className + ' ' + more} tapToToggle={true} /> : <span className={className}>{text}</span>;
 }
 
+/** The color a note's words are marked in, null for one saved with "No color" (stored as 'blank'). @param {any} note */
+export const noteColor = (note) => (note.color === 'blank' ? null : ({
+  yellow: '#ffd700', green: '#76ff03', pink: '#ff4081', red: '#f44336',
+  orange: '#ff9100', blue: '#2196f3', purple: '#ba68c8', teal: '#00bcd4',
+  brown: '#8d6e63', gray: '#9e9e9e', cyan: '#00bcd4'
+})[note.color] || '#ffd700');
+
+/** The dot in that color, an empty ring for none. @param {{ color: string | null }} props */
+export const NoteDot = ({ color }) => <span className={'note-row-swatch' + (color ? '' : ' is-blank')} style={color ? { background: color } : undefined} />;
+
 /**
  * One note as a card (UI pass, mock v2 library.html l-notes): the colour dot, the place in gold and when, the row's
  * ONE menu (rule 12), then the note itself and the words it is anchored to.
@@ -52,13 +62,7 @@ export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null
   const noteNbs = (note.notebookIds || [])
     .filter(id => id !== hideNotebookId)
     .map(id => NotebookStore.get(id)).filter(Boolean);
-  // Half-baked 17: a note saved with "No color" (stored as 'blank') shows no coloured dot, never the yellow fallback.
-  const blank = note.color === 'blank';
-  const swatchBg = blank ? null : ({
-    yellow: '#ffd700', green: '#76ff03', pink: '#ff4081', red: '#f44336',
-    orange: '#ff9100', blue: '#2196f3', purple: '#ba68c8', teal: '#00bcd4',
-    brown: '#8d6e63', gray: '#9e9e9e', cyan: '#00bcd4'
-  })[note.color] || '#ffd700';
+  const swatchBg = noteColor(note);
   const bodyText = note.body || '';
   const anchorText = normalizeExcerptDisplay(note.fullText);
   // intuit-fix #72: the bar beside the quoted words wears the colour they are marked in (none for No color), set on
@@ -80,7 +84,7 @@ export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null
       <span className="note-row-body">
         <span className="note-row-source-line">
           {/* intuit-fix #72: the colour draws the bar by the marked words below; the dot stays only with no words quoted */}
-          {anchorText ? null : <span className={'note-row-swatch' + (blank ? ' is-blank' : '')} style={swatchBg ? { background: swatchBg } : undefined} />}
+          {anchorText ? null : <NoteDot color={swatchBg} />}
           {segments.length > 0 ? (
             <span className="note-row-source">
               {segments.map((seg, i) => (

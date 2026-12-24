@@ -159,11 +159,11 @@ describe('axe — AnnotationActionChip', () => {
 describe('axe — BookmarkCreateSheet', () => {
   it('a labelled field, then the delete confirm', async () => {
     render(<BookmarkCreateSheet pending={{ hlKey: 'bible:john:3:16', editId: 'b1', currentLabel: 'Love', sourceLabel: 'John 3' }}
-      onConfirm={noop} onCancel={noop} onDelete={noop} onOpen={noop} />);
+      onConfirm={noop} onCancel={noop} onDelete={noop} />);
     expectModal('Edit bookmark');
     expect(screen.getByRole('textbox', { name: 'Bookmark name' })).toBeTruthy();
     expect(await seriousViolations(document)).toEqual([]);
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByText('Delete bookmark'));
     expect(await seriousViolations(document)).toEqual([]);
   });
 });
@@ -171,10 +171,14 @@ describe('axe — BookmarkCreateSheet', () => {
 describe('axe — BookmarkPopover', () => {
   it('two bookmarks on one place, then a delete confirm', async () => {
     stub({ BookmarkStore: { get: (id) => ({ id, label: id === 'b1' ? 'Genesis 1:1' : 'Creation', created: Date.now() - 86400000, thought: id === 'b2' ? 'An old thought' : '' }), remove: vi.fn() } });
-    render(<BookmarkPopover bkmIds={['b1', 'b2']} x={100} y={120} onClose={noop} />);
-    expectModal('Bookmark actions');
+    render(<BookmarkPopover bkmIds={['b1', 'b2']} onClose={noop} />);
+    expectModal('2 bookmarks here');
     expect(await seriousViolations(document)).toEqual([]);
-    fireEvent.click(screen.getAllByText('Delete')[0]);
+    fireEvent.click(screen.getByText('Creation'));
+    expectModal('Creation');
+    expect(await seriousViolations(document)).toEqual([]);
+    fireEvent.click(screen.getByText('Delete bookmark'));
+    expectModal('Delete this bookmark?');
     expect(await seriousViolations(document)).toEqual([]);
   });
 });

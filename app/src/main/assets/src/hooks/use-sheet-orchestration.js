@@ -137,12 +137,11 @@ export function useSheetOrchestration({
   React.useEffect(() => { window.__showMultiNote = (groupIds, x, y) => setMultiNotePayload({ groupIds, x, y }); return () => { delete window.__showMultiNote; }; }, []);
   React.useEffect(() => { window.__openBookmarkPopover = (bkmIds, x, y, hlKey, here) => setBookmarkPopoverPayload({ bkmIds, x, y, hlKey, here: here || null }); return () => { delete window.__openBookmarkPopover; }; }, []);
   // Bridge for the inline bookmark icon (single-bookmark tap) and the
-  // BookmarksScreen row's edit-from-action-sheet path to open
-  // BookmarkCreateSheet. Looks up the existing record and
+  // bookmark menu's Edit to open BookmarkCreateSheet. Looks up the existing record and
   // builds the `pending` shape with editId + currentLabel/currentThought
   // populated so the sheet renders preloaded.
   React.useEffect(() => {
-    window.__bookmarkEdit = (bkmId, opts) => {
+    window.__bookmarkEdit = (bkmId) => {
       if (!bkmId) return;
       const bkm = BookmarkStore.get(bkmId);
       if (!bkm) return;
@@ -150,19 +149,12 @@ export function useSheetOrchestration({
       const sourceLabel = (typeof _bookmarkSourceLabel === 'function')
         ? _bookmarkSourceLabel(bkm.hlKey)
         : '';
-      // `atSource` lets callers signal that the user is already on the
-      // bookmarked passage (set by the inline-icon tap in
-      // dom-bookmarks.js). The sheet uses it to hide the "Open Source"
-      // button, which would otherwise be a redundant no-op. Future
-      // callers from a list surface (e.g. BookmarksScreen row's action
-      // sheet) can omit it and the Open button is shown by default.
       setBookmarkCreatePending({
         editId: bkm.id,
         hlKey: bkm.hlKey,
         sourceLabel: sourceLabel,
         currentLabel: bkm.label || '',
         currentThought: bkm.thought || '',
-        atSource: !!(opts && opts.atSource),
         // feat-audit 2: where a bookmark below a page's top opens, shown under its place in the rename sheet
         opensAt: opensAtLine(bkm)
       });

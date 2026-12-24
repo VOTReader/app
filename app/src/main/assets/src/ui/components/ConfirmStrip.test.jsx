@@ -16,8 +16,7 @@
      C) The wrapping div carries the .ui-confirm class (the kit's one
         confirm, app.css) and forwards className + style
         (so site-specific overrides like padding: 14px 12px on the
-        BookmarkRowActionSheet, or bkm-create-edit-confirm on the edit
-        sheet, keep working).
+        BookmarkRowActionSheet keep working).
 */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';

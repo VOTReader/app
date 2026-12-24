@@ -16,11 +16,9 @@ export function BookmarkIcon({ hlKey }) {
   const open = (e) => {
     e.stopPropagation();
     e.preventDefault();
-    // Single bookmark — open the create/edit sheet directly. atSource:true
-    // suppresses the sheet's "Open Source" button (the user is already on
-    // the bookmarked passage). Mirrors _buildBookmarkIcon's tap handler.
+    // One bookmark here: its edit sheet. Mirrors _buildBookmarkIcon's tap handler.
     if (ids.length === 1 && window.__bookmarkEdit) {
-      window.__bookmarkEdit(ids[0], { atSource: true });
+      window.__bookmarkEdit(ids[0]);
       return;
     }
     // Multiple bookmarks — the popover disambiguates.
