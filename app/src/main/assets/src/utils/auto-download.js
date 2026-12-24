@@ -5,9 +5,8 @@
      run.autoAudio === false turns it off).
    - Up next: "Keep the next 3 ready" (Settings > Listening, off by default) keeps the 3 recordings after the one
      playing on the phone.
-   - Starred: "Keep what I star on this phone" (Downloads > By themselves, W3-listen 2026-11-11, off by default) keeps
-     every saved recording on the phone. Songs keep their own shelf (Songs kept on this phone), so a pass takes
-     letters and chapters only, as it always has.
+   - Starred: "Download what I star" (Downloads > By themselves, W3-listen 2026-11-11, off by default) keeps every
+     saved recording on the phone, and every saved song, one at a time through the songs' own downloads (_songPass).
    They go into the same download queue as a tap on Download, marked wifi: the phone app's queue and the browser's
    start them only on an unmetered network (with the app closed too), letting the listener's own go first. They are
    queued only on Wi-Fi, and on mobile data the ones still waiting are taken back out and come back on Wi-Fi (the
@@ -21,6 +20,8 @@ import { networkType } from './download-gate.js';
 import { OfflineAudio } from './offline-audio.js';
 import { itemRef } from './plan-mode.js';
 import { planNow } from './plan-now.js';
+import { SongCatalog } from './song-catalog.js';
+import { SongKeep } from './song-keep.js';
 
 /** Days of a plan kept ahead, today's included. */
 export const PLAN_DAYS_AHEAD = 7;
@@ -162,6 +163,28 @@ export function autoDownloadPass({ off, tracks, unmetered }) {
   return out;
 }
 
+/** The starred song this asked for last. */
+let _song = '';
+
+/**
+ * Starred songs, the next one not on the phone, one at a time. One that was here once and was removed, or was stopped
+ * on its way, is not downloaded again by itself.
+ * @param {any} library
+ */
+async function _songPass(library) {
+  const saved = library && typeof library.songSaved === 'function' ? library.songSaved() : [];
+  if (!saved.length || SongKeep.availability() !== 'ok') return;
+  await SongKeep.ready();
+  const gone = _read(GONE_KEY);
+  const had = gone.size;
+  for (const id of saved) if (SongKeep.isKept(id) || (id === _song && SongKeep.statusOf(id) === 'none')) gone.add('song:' + id);
+  if (gone.size > had) _write(GONE_KEY, gone, MAX_GONE);
+  const next = saved.find((/** @type {string} */ id) => SongKeep.statusOf(id) === 'none' && !gone.has('song:' + id));
+  if (!next || !unmeteredNow() || SongKeep.progressOf(saved).busy) return;
+  if (!SongCatalog.loaded) await SongCatalog.load();
+  if (SongCatalog.loaded && (await SongKeep.keep([next])).ok) _song = next;
+}
+
 /** A pass waits this long after a change, so a burst (download progress, a queue built) makes one. */
 const SETTLE_MS = 2000;
 /** The plan store, from the stores bundle (as plan-mode reads it: one store, never a second copy). */
@@ -177,6 +200,8 @@ let _keepNext = false;
 let _keepStarred = false;
 /** @type {null | (() => void)} */
 let _offLibrary = null;
+/** @type {null | (() => void)} */
+let _offSongs = null;
 const _library = () => { const s = /** @type {any} */ (globalThis).AudioLibraryStore; return s && typeof s.saved === 'function' ? s : null; };
 let _started = false;
 /** @type {ReturnType<typeof setTimeout> | null} */
@@ -213,6 +238,10 @@ function _run() {
     if (library && !_offLibrary && typeof library.subscribe === 'function') _offLibrary = library.subscribe(() => { if (_keepStarred) _soon(); });
     if (_keepStarred) tracks.push(...starredTracks(library));
     autoDownloadPass({ off: OfflineAudio, tracks, unmetered: unmeteredNow() });
+    if (_keepStarred) {
+      if (!_offSongs) _offSongs = SongKeep.subscribe(() => { if (_keepStarred) _soon(); });
+      _songPass(library).catch(() => { /* the next pass asks again */ });
+    }
   } catch (_e) { /* a pass that cannot run waits for the next */ }
 }
 

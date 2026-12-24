@@ -60,6 +60,19 @@ const watcherMocks = vi.hoisted(() => {
 });
 vi.mock('./offline-audio.js', () => ({ OfflineAudio: watcherMocks.OfflineAudio }));
 vi.mock('./audio-player.js', () => ({ AudioPlayer: watcherMocks.AudioPlayer }));
+/** The songs' own downloads: statusOf from a map, keep recorded. */
+const songMocks = vi.hoisted(() => {
+  const s = { status: /** @type {Record<string, string>} */ ({}), asked: /** @type {string[]} */ ([]), ok: true, changed: () => {} };
+  const statusOf = (id) => s.status[id] || 'none';
+  return { s, SongKeep: {
+    availability: () => 'ok', ready: async () => {}, statusOf, isKept: (id) => statusOf(id) === 'kept',
+    subscribe: (cb) => { s.changed = cb; return () => {}; },
+    progressOf: (ids) => ({ busy: ids.filter((id) => statusOf(id) === 'keeping').length }),
+    keep: async (ids) => { s.asked.push(...ids); if (s.ok) for (const id of ids) s.status[id] = 'keeping'; return { ok: s.ok, text: '' }; },
+  } };
+});
+vi.mock('./song-keep.js', () => ({ SongKeep: songMocks.SongKeep }));
+vi.mock('./song-catalog.js', () => ({ SongCatalog: { loaded: true, load: async () => true } }));
 
 
 describe('auto-download - what is wanted (dl-d5)', () => {
@@ -210,8 +223,8 @@ describe('auto-download - a pass (dl-d5)', () => {
   });
 });
 
-/* W3-listen (Downloads > By themselves): "Download what I star" wants every saved recording; songs keep
-   their own shelf, so they are left to it. */
+/* W3-listen (Downloads > By themselves): "Download what I star" wants every saved recording; saved songs come through
+   the songs' own downloads (the watcher, below). */
 describe('starredTracks', () => {
   it('is the saved shelf’s recordings, songs and broken entries left out, nothing without a store', () => {
     const lib = { saved: () => [{ url: 'https://x/audio-v1/a.mp3', key: 'one:a' }, { url: 'https://x/songs-v1/s.mp3', key: 'song:s' }, null, { key: 'no-url' }] };
@@ -398,6 +411,37 @@ describe('auto-download - the watcher (dl-d5)', () => {
     flush();
     libSubs[0]();   // a new star, but Keep-starred is off: nothing scheduled
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('starred songs come one at a time; one removed or stopped does not come back by itself', async () => {
+    const { s } = songMocks;
+    Object.assign(s, { status: { here: 'kept' }, asked: [], ok: true });
+    /** @type {any} */ (globalThis).AudioLibraryStore = { saved: () => [], songSaved: () => ['here', 'one', 'two', 'three'], subscribe: () => () => {} };
+    const pass = async (then) => { then(); s.changed(); await vi.advanceTimersByTimeAsync(2000); return s.asked; };
+    setAutoDownloadsHere(tracksOf, false, true);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(s.asked).toEqual(['one']);
+    expect(await pass(() => {})).toEqual(['one']);                                        // still on its way
+    expect(await pass(() => { s.status.one = 'kept'; })).toEqual(['one', 'two']);
+    // Two is stopped on its way and Here, downloaded by hand, is removed: neither is asked for again.
+    expect(await pass(() => { delete s.status.two; delete s.status.here; })).toEqual(['one', 'two', 'three']);
+    expect(await pass(() => { s.status.three = 'kept'; })).toEqual(['one', 'two', 'three']);
+  });
+
+  it('starred songs wait for Wi-Fi, and one that found no room is asked for again', async () => {
+    const { s } = songMocks;
+    Object.assign(s, { status: {}, asked: [], ok: false });
+    window.AndroidBridge = { offlineAudioUnmetered: () => false };
+    /** @type {any} */ (globalThis).AudioLibraryStore = { saved: () => [], songSaved: () => ['one'], subscribe: () => () => {} };
+    setAutoDownloadsHere(tracksOf, false, true);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(s.asked).toEqual([]);
+    window.AndroidBridge = { offlineAudioUnmetered: () => true };
+    s.changed();
+    await vi.advanceTimersByTimeAsync(2000);
+    s.changed();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(s.asked).toEqual(['one', 'one']);
   });
 
   it('a plan store without all() and a library without saved() are ignored', () => {
