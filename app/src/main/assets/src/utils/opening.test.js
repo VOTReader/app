@@ -88,6 +88,23 @@ describe('utils/opening.js: the app\'s side', () => {
     expect(early.__loadVotCorpus).toHaveBeenCalledTimes(1);
   });
 
+  it('what fetches a lot waits for a recording he asked for, worker or not (12-24)', () => {
+    vi.useFakeTimers();
+    try {
+      for (const sw of [{ controller: {} }, { controller: null }]) {
+        let coming = true;
+        const win = { navigator: { serviceWorker: sw }, document: { readyState: 'complete' }, __votCorpus: { loaded: true }, AudioPlayer: { needsLine: () => coming } };
+        const fn = vi.fn();
+        whenLineFree(fn, win);
+        vi.advanceTimersByTime(60000);
+        expect(fn).not.toHaveBeenCalled();
+        coming = false;
+        vi.advanceTimersByTime(500);
+        expect(fn).toHaveBeenCalledTimes(1);
+      }
+    } finally { vi.useRealTimers(); }
+  });
+
   it('goes when the app has announced its landing, and not before; who waited for it is told once', async () => {
     open('?p=bible%3Ajohn%3A3%3A16');
     const fn = vi.fn();

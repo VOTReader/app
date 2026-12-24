@@ -293,6 +293,7 @@ export async function warmMeaningFiles() {
       const url = new URL(f, base);
       // stored already: the worker answers it from there, and reading it through re-read ~55 MB every boot
       if (store && await store.match(String(url)).catch(() => undefined)) continue;
+      await new Promise((ok) => whenLineFree(() => ok(0)));   // a recording he asked for comes first
       const res = await fetch(url);
       if (res.ok) {
         // Stream through without holding ~34 MB ONNX blobs in page RAM; fall back when body stream is unavailable (e.g. test stubs).

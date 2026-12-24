@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 
 const METHODS = [
-  'subscribe', 'getVersion', 'getShape', 'getState', 'getPreciseTime',
+  'subscribe', 'getVersion', 'getShape', 'getState', 'getPreciseTime', 'needsLine',
   'hasAudio', 'prewarm', 'collectionHasAudio', 'sectionsFor', 'sectionTracks',
   'readerLabel', 'renditionsFor', 'setPreferredReader', 'playbackTracks', 'playableNow', 'listenResume', 'listenHere', 'goesOnWith',
   'playLetter', 'playCollection', 'playSection', 'playBibleBook', 'playPortion', 'portionTracks', 'playSongs',

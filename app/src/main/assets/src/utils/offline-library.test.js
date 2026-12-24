@@ -161,6 +161,27 @@ describe('OfflineLibrary.fill', () => {
     expect(await OfflineLibrary.fill(5)).toBe('incomplete');
     expect(w.asked.filter((t) => t === 'REPAIR_OFFLINE')).toHaveLength(4);
   });
+  it('while a recording he asked for is on its way the worker is told to hold, once a second, and no longer (12-24)', async () => {
+    let coming = true;
+    vi.stubGlobal('AudioPlayer', { needsLine: () => coming });
+    let answer;
+    const w = { asked: [], postMessage(msg, ports) { this.asked.push(msg.type); if (msg.type === 'CHECK_OFFLINE') ports[0].postMessage(status(['a'])); else if (ports) answer = () => ports[0].postMessage(status([])); } };
+    await OfflineLibrary.check(() => w, 1000);
+    vi.useFakeTimers();
+    try {
+      const filled = OfflineLibrary.fill();
+      expect(w.asked).toEqual(['CHECK_OFFLINE', 'HOLD_OFFLINE', 'REPAIR_OFFLINE']);   // before the worker begins
+      const holds = () => w.asked.filter((t) => t === 'HOLD_OFFLINE').length;
+      vi.advanceTimersByTime(5000);
+      expect(holds()).toBe(6);
+      coming = false;
+      vi.advanceTimersByTime(5000);
+      expect(holds()).toBe(6);
+      vi.useRealTimers();
+      answer();
+      expect(await filled).toBe('complete');
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('a tap on Try again while it runs is answered by the tap', async () => {
     const waiting = [];
     const w = { postMessage(msg, ports) { if (msg.type === 'CHECK_OFFLINE') ports[0].postMessage(status(['a'])); else waiting.push(ports[0]); } };

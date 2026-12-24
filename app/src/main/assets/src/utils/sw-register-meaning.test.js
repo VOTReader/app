@@ -37,6 +37,21 @@ describe('warmMeaningFiles', () => {
     await warmMeaningFiles();
     expect(got).toEqual(['manifest.json', 'vocab.txt', 'model.onnx', 'units-1.bin']);
   });
+  it('begins no further file while a recording he asked for is on its way (12-24)', async () => {
+    stubWorker(true);
+    const got = [];
+    stubFetch(got);
+    let coming = true;
+    vi.stubGlobal('AudioPlayer', { needsLine: () => coming });
+    vi.useFakeTimers();
+    const done = warmMeaningFiles();
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(got).toEqual(['manifest.json']);
+    coming = false;
+    await vi.advanceTimersByTimeAsync(500);
+    await done;
+    expect(got).toHaveLength(4);
+  });
   it('offline: asks for nothing', async () => {
     stubWorker(true);
     const fetchSpy = vi.fn();

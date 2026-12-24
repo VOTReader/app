@@ -1780,6 +1780,23 @@ describe('service-worker offline library — status and repair (B5)', () => {
     expect(refetched).toEqual(['./dist/bundle-a-bible.js', './dist/bundle-w.js']);
   });
 
+  it('HOLD_OFFLINE: the repair begins no further file for three seconds, then goes on to the end (12-24)', async () => {
+    const fail = ['./dist/bundle-a-bible.js', './dist/bundle-w.js'];
+    const sw = bootSW({ fail });
+    await install(sw);
+    const before = sw.attempts.get('./dist/bundle-a-bible.js') || 0;
+    fail.length = 0;
+    vi.useFakeTimers();
+    try {
+      sw.handlers.message({ data: { type: 'HOLD_OFFLINE' }, ports: [] });
+      const status = ask(sw, 'REPAIR_OFFLINE');
+      await vi.advanceTimersByTimeAsync(2400);
+      expect(sw.attempts.get('./dist/bundle-a-bible.js') || 0).toBe(before);
+      await vi.advanceTimersByTimeAsync(1200);
+      expect((await status).complete).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+
   /* 12-23: a first install waited for the whole library, so the app did not open on a plane until all of it was in. */
   describe('the first install of all: the shell and the letters, and the rest behind the reader', () => {
     const LETTERS = './dist/bundle-a-vot.js';

@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-2da726ea06';
+const CACHE_VERSION = 'v1.0.2-f17715eb7f';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '16b35346edc5';
+const WORKER_FINGERPRINT = 'c24100773bc8';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -368,9 +368,9 @@ const ASSET_INTEGRITY = {
   './': '18114a54e4deb6474aebb5776e53e2b416ff3f75e44195942eb1bb300b4b29f8',
   './dist/app.min.css': '9fc4bda00c00c2ae63ab25acf5d71b2aa403e6ec8e1c9228331c1dc1c18a838a',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': 'bf92f050843d9a737d318d96dd2d88833eb89d3671c8c64d2e3ca3d0d2baec30',
+  './dist/bundle-b.js': 'dbd39f370aacddc6d03986be5c085016e3a2fbe2a2914971617d55a65a1e8d91',
   './dist/bundle-c.js': '5b8c3063522d3ba24dc6d82ea5d039ec65f8bf209f17fd0e66805f9c14ac4aa2',
-  './dist/bundle-d.js': '90c60b10dbb3c0a9e6eca2c6364b683c749f68c1a1eb596d76e8e9e260ce3157',
+  './dist/bundle-d.js': 'f48b2ccfae6d8b94db77622a0784cab49ed5169fb7afb49c635fa11af065b5c4',
   './dist/bundle-w.js': '11de11f0bf59ff1089857c5ca1d09a601fc45c00f8a04cf744515ff0b2932c72',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -997,6 +997,8 @@ async function installCore() {
 //   CHECK_OFFLINE   -> OFFLINE_STATUS { total, missing: [url], complete }
 //   REPAIR_OFFLINE  -> fetches ONLY the missing files (same verified / fresh-request paths as
 //                      install), then answers OFFLINE_STATUS
+//   HOLD_OFFLINE    -> no answer: the repair begins no further file for three seconds, because a
+//                      recording the reader asked for needs the line (said again while it does)
 //
 // The status is never a record of what an install believed it did: it is read back from the
 // caches every time, so "complete" means every file is in its cache right now (an eviction
@@ -1067,12 +1069,17 @@ async function checkOffline() {
   return status;
 }
 
+/** Until when the repair begins no further file (HOLD_OFFLINE). */
+let _holdUntil = 0;
+
 async function repairMissing() {
   const missing = (await offlineMissing()).sort((a, b) => turnOf(a) - turnOf(b));
   let idx = 0;
   await Promise.allSettled(Array.from({ length: 2 }, async () => {
     while (idx < missing.length) {
+      while (Date.now() < _holdUntil) await new Promise((r) => setTimeout(r, 500));
       const item = missing[idx++];
+      if (!item) break;   // the other one took the last while this one was held
       try {
         const cache = await caches.open(item.bucket);
         const prefix = item.bucket === CORE_CACHE ? 'vot-core-' : 'vot-corpus-';
@@ -1280,6 +1287,7 @@ self.addEventListener('message', (event) => {
   // above). Answered on the caller's MessageChannel port, like GET_VERSION.
   // waitUntil keeps the worker alive through a repair's downloads; a failure to
   // read the caches answers "not complete", never "complete".
+  if (event.data && event.data.type === 'HOLD_OFFLINE') _holdUntil = Date.now() + 3000;
   if (event.data && (event.data.type === 'CHECK_OFFLINE' || event.data.type === 'REPAIR_OFFLINE')) {
     const work = (event.data.type === 'REPAIR_OFFLINE' ? repairOffline() : checkOffline())
       .catch((err) => ({

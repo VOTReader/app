@@ -11,7 +11,9 @@
      openingUp        it is there (a landing then scrolls at once, and pushes no history entry: Back goes back to
                       the chat the link came from)
      whenOpened       run this when it has gone (at once where there is none)
-     whenLineFree     run this when nothing he came for is still on its way: what fetches a lot behind him starts here
+     whenLineFree     run this when nothing he came for is still on its way: what fetches a lot behind him starts here,
+                      and one that fetches many files asks again before each
+     lineTaken        a recording he asked for is on its way
      landOpening      the app is on its way to the words: when it stands on them, bring it to the line he is reading
                       and take the page away
      failOpening      it says what went wrong, with one button: in its place, or under the words where they show
@@ -25,6 +27,8 @@
 /** The longest wait for a landing that never announces itself (a link to a block a later edition no longer has). */
 const LAND_MS = 2500;
 const LOOK_MS = 30;
+/** How often a download that waits for the line looks again. */
+const LINE_LOOK_MS = 500;
 /** Words he is reading are changed for the app's only while they stand still: no finger on them, no scroll for this long. */
 const STILL_MS = 260;
 
@@ -58,9 +62,24 @@ export function whenOpened(fn, win = _win()) {
  * seconds: the offline copy of the whole library, pictures and all, was coming by the line his first letter needed. So
  * once the app itself is in, a page with no worker behind it asks for the letters (what he reads next, and the worker
  * keeps that same copy), and what fetches a lot waits until they are here or will not come. With a worker, or in the
- * phone app, the library is on the phone and nothing waits. @param {() => void} fn @param {any} [win]
+ * phone app, the library is on the phone and nothing waits.
+ * A RECORDING HE ASKED FOR COMES FIRST TOO (12-24), worker or not: with the library, the search and the worker's own
+ * copy beside it, a letter spoke 99 to 134 s after his tap on a 1.5 Mbit/s line, against 33 s by itself.
+ * @param {() => void} fn @param {any} [win]
  */
 export function whenLineFree(fn, win = _win()) {
+  const go = () => { if (lineTaken(win)) setTimeout(go, LINE_LOOK_MS); else fn(); };
+  whenLettersHere(go, win);
+}
+
+/** @param {any} [win] @returns {boolean} a recording he asked for is on its way and needs the line (AudioPlayer.needsLine) */
+export function lineTaken(win = _win()) {
+  const player = win && win.AudioPlayer;
+  return !!(player && player.needsLine && player.needsLine());
+}
+
+/** @param {() => void} fn @param {any} win */
+function whenLettersHere(fn, win) {
   whenOpened(() => {
     const sw = win.navigator.serviceWorker;
     const letters = win.__votCorpus;

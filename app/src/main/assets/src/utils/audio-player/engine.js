@@ -535,6 +535,21 @@ function _streamed(track) {
   return !!track && typeof track.url === 'string' && !OfflineAudio.isSaved(track.url) && !_songKept(track);
 }
 
+/** Seconds of sound ahead with which a recording gets along beside other downloads. */
+const ENOUGH_AHEAD = 20;
+
+/**
+ * The recording the listener asked for is on its way and needs the line to itself: nothing of it sounds yet, or too
+ * little of it is ahead. What the app fetches behind him waits meanwhile (utils/opening.js whenLineFree).
+ * @returns {boolean}
+ */
+export function needsLine() {
+  if (_native || !_el || _el.networkState !== 2 || !_streamed(_state.queue[_state.qi])) return false;
+  const b = _el.buffered;
+  return _state.status === 'loading'
+    || (_state.status === 'playing' && !(b.length && b.end(b.length - 1) >= _el.currentTime + ENOUGH_AHEAD));
+}
+
 /**
  * Offline, `track` (the bar's) is not on the phone and queue[ahead] is: play that one. A song passed over says so on
  * the bar first.

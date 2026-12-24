@@ -188,6 +188,23 @@ describe('audio-player — waiting for the connection', () => {
     expect(main().loads.length).toBe(before + 1);   // and that one is left alone again
   });
 
+  it('it has the line to itself until it sounds with enough ahead, and what the app fetches behind it waits', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+    main().networkState = 2;
+    expect(AudioPlayer.needsLine()).toBe(true);
+    sounds();
+    const ahead = (s) => { main().buffered = { length: 1, start: () => 0, end: () => s }; return AudioPlayer.needsLine(); };
+    expect(ahead(5)).toBe(true);
+    expect(ahead(40)).toBe(false);
+    at(30);
+    expect(ahead(40)).toBe(true);                  // the line fell behind
+    main().networkState = 1;
+    expect(AudioPlayer.needsLine()).toBe(false);   // the browser asks for nothing more of it
+    main().networkState = 2;
+    AudioPlayer.toggle();
+    expect(AudioPlayer.needsLine()).toBe(false);   // paused
+  });
+
   it('a chapter of the Bible, which has no picture, is begun again after 20 s as before', () => {
     globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:jonah': [['brm1_jonah_001', '', 'Chapter 1']] };
     globalThis.BIBLE_AUDIO_BOOKS = [['jonah', 'Jonah']];

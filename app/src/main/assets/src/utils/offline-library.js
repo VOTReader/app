@@ -28,11 +28,15 @@
    refused with the connection there (a full phone, a file the server does
    not have): never in the first session, and once a week, since Settings
    says it standing. retry() is the reader's own tap, and answers him.
+   While a recording he asked for is on its way (12-24) the worker begins
+   no further file of a fill: HOLD_OFFLINE holds it for three seconds, and
+   is said again every second as long as that lasts.
 
    phase: unknown | complete | filling | incomplete | retrying | fixed | still
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { isFirstRunSession } from './unasked.js';
+import { lineTaken } from './opening.js';
 
 export const START_DELAY_MS = 9000;
 export const FIXED_SHOW_MS = 4000;
@@ -41,6 +45,7 @@ const REPAIR_TIMEOUT_MS = 180000;
 /** A browser ends a worker's job after five minutes: on a very slow line the rest is asked for again, this often. */
 const FILL_TIMEOUT_MS = 330000;
 const FILL_TURNS = 4;
+const HOLD_EVERY_MS = 1000;
 /** localStorage: when the strip last came unasked (in cached-store's LS_SKIP_LIST). */
 const TOLD_KEY = 'vot-offline-told';
 const TELL_EVERY_MS = 7 * 86400000;
@@ -152,7 +157,11 @@ export const OfflineLibrary = {
   fill(timeoutMs, turns = FILL_TURNS) {
     const before = _state.missing;
     _set({ phase: 'filling', missing: before });
+    const hold = () => { if (lineTaken()) _getWorker()?.postMessage({ type: 'HOLD_OFFLINE' }); };
+    hold();
+    const holding = setInterval(hold, HOLD_EVERY_MS);
     return askWorker(_getWorker(), 'REPAIR_OFFLINE', timeoutMs || FILL_TIMEOUT_MS).then((status) => {
+      clearInterval(holding);
       if (_state.phase !== 'filling') return _state.phase;   // the reader tapped Try again meanwhile: that one answers him
       const online = navigator.onLine !== false;
       if (!status && online && turns > 1) return OfflineLibrary.fill(timeoutMs, turns - 1);

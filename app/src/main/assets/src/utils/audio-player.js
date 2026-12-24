@@ -67,7 +67,7 @@ import {
 } from './audio-player/catalog.js';
 import { _g, getShapeVersion, getState, getVersion, subscribe } from './audio-player/core.js';
 import { playableNow } from './audio-player/offline.js';
-import { getPreciseTime, prewarm } from './audio-player/engine.js';
+import { getPreciseTime, needsLine, prewarm } from './audio-player/engine.js';
 import { _onVisible, syncKeepAlive } from './audio-player/media-session.js';
 import { _adoptDurableSnapshot, _restoreFromSaved } from './audio-player/persist.js';
 import {
@@ -208,6 +208,7 @@ export const AudioPlayer = {
   getShape,
   getState,
   getPreciseTime,
+  needsLine,
   hasAudio,
   prewarm,
   collectionHasAudio,
