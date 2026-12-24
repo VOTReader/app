@@ -1098,11 +1098,15 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     const el = _scrollerOf(mainRef);
     if (!el) return undefined;
     const mark = () => { userScrollAt.current = Date.now(); owed.current = false; _cancelGlide(glide); };
+    // Listen and Continue ask for the voice: that press is no scroll, nor is the way up to the button.
+    const press = (/** @type {any} */ e) => { if (e.target.closest('.hero-play-pill')) userScrollAt.current = 0; };
     const opts = { capture: true, passive: true };
+    el.addEventListener('click', press, opts);
     el.addEventListener('wheel', mark, opts);
     el.addEventListener('touchmove', mark, opts);
     el.addEventListener('pointerdown', mark, opts);
     return () => {
+      el.removeEventListener('click', press, true);
       el.removeEventListener('wheel', mark, true);
       el.removeEventListener('touchmove', mark, true);
       el.removeEventListener('pointerdown', mark, true);
@@ -1289,11 +1293,13 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   // the ref remembers the key it has served, so the wash running on past the
   // block does not get dragged back on the next render; the frags dep is only
   // there for the lazy table landing a beat after the screen did. Untimed text
-  // (no fragment in that block) stays silent, exactly like the tap.
+  // (no fragment in that block) stays silent, exactly like the tap. A bar brought back at start-up and not played yet
+  // keeps its place: there the landing is the last visit's, made again, and it threw the listener back to it.
   const seekServed = React.useRef(/** @type {string | null} */ (null));
   React.useEffect(() => {
     if (!seekTo) { seekServed.current = null; return; }
     if (!frags || seekServed.current === seekTo) return;
+    if (AudioPlayer.getState().restoring) { seekServed.current = seekTo; return; }
     // The clause that holds the landing text: the last fragment of the block
     // whose start is at or before seekOffset (rows are by start time, which for
     // one block is text order), else the block's first. Offsets are compared in

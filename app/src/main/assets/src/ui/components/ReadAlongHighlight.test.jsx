@@ -677,6 +677,22 @@ describe('ReadAlongHighlight — a hand on the page suspends follow-scroll', () 
     });
   }
 
+  it('a press on Listen or Continue is no scroll: the page goes to the voice at once', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    mount();
+    const pill = document.createElement('button');
+    pill.className = 'hero-play-pill';
+    const label = pill.appendChild(document.createElement('span'));
+    scroller.appendChild(pill);
+    fireEvent(scroller, new Event('touchmove', { bubbles: true }));   // the way up to the button
+    fireEvent(label, new Event('pointerdown', { bubbles: true }));
+    fireEvent.click(label);
+    play();
+    clockTo(6);
+    runGlide();
+    expect(scroller.scrollTop).toBeCloseTo(EXPECTED_SCROLL, 5);
+  });
+
   it('cancels a glide already in flight when the reader grabs the page', () => {
     mount();
     play();

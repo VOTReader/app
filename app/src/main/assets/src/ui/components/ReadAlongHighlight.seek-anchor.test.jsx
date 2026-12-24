@@ -115,6 +115,20 @@ describe('seekTo — a landing seeks the loaded recording to the landing place',
     expect(FakeAudio.last.currentTime).toBe(WOP.genesis[1][2] / 100);
   });
 
+  /* The app opened again (12-24): the page lands where the reader left it, on the verse the last visit had landed on,
+     and that landing moved the restored recording too. The first Play then began 20 s before the place left. */
+  it('a bar brought back at start-up and not yet played keeps its place, and the landing is served', () => {
+    playChapter('genesis', 1); clockTo(100);
+    act(() => { AudioPlayer.undoStop(AudioPlayer.stopWithUndo()); });
+    act(() => { AudioPlayer.toggle(); });
+    act(() => { AudioPlayer.undoStop(AudioPlayer.stopWithUndo()); });
+    expect(AudioPlayer.getState().restoring).toBe(true);
+    const out = render(<BibleHost bookId="genesis" chapter={1} verses={VERSES} seekTo="bible:genesis:1:3" />);
+    expect(AudioPlayer.getState().time).toBe(100);
+    act(() => { out.rerender(<BibleHost bookId="genesis" chapter={1} verses={VERSES} seekTo="bible:genesis:1:3" />); });
+    expect(AudioPlayer.getState().time).toBe(100);
+  });
+
   it('a landing on a chapter that is NOT the loaded track moves no clock', () => {
     const out = render(<BibleHost bookId="genesis" chapter={2} verses={VERSES} seekTo={null} />);
     playChapter('genesis', 1); clockTo(5);
