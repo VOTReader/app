@@ -59,11 +59,11 @@ describe("Answers: the commandment sheet's step buttons show the whole name", ()
 });
 
 describe("Garden: the bar's title is never cut", () => {
-  // 'A Return to T…' at text 1.8: the title wraps under the large-text class instead.
-  it('wraps at large text', () => {
-    const b = ruleBlock(CSS, '.vot-large-text .garden-title {');
-    expect(b).toMatch(/white-space:\s*normal/);
-    expect(b).toMatch(/text-overflow:\s*clip/);
+  // 'A Return to T…' at text 1.8, and with Share beside it at 360 px: the title wraps instead, at any size.
+  it('wraps where one line cannot hold it', () => {
+    const b = ruleBlock(CSS, '    .garden-title {');
+    expect(b).toMatch(/text-wrap:\s*balance/);
+    expect(b).not.toMatch(/nowrap|ellipsis/);
   });
 });
 

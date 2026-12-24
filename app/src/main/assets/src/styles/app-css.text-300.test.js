@@ -70,7 +70,7 @@ describe('300 % leftovers (lw-ui-13)', () => {
   });
   it('on a phone on its side a sheet keeps room for its words, and the Garden title keeps to two lines', () => {
     expect(RAW).toMatch(/@media \(orientation: landscape\) and \(max-height: 500px\) and \(min-width: 600px\) \{\s*\.vot-large-text \.ui-sheet-foot:not\(\.is-stacked\) \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\); \}\s*\.vot-large-text \.ui-sheet-foot > \.ui-btn \{ font-size: min\(var\(--ts-[a-z]+\), 7vh\); \}/);
-    expect(rule('.vot-large-text .garden-title')).toMatch(/font-size:\s*min\(var\(--ts-headline\),\s*10vw\)/);
+    expect(rule('.garden-title')).toMatch(/font-size:\s*min\(var\(--ts-headline\),\s*7\.5vw\)/);
   });
   it('a name in Up next is never cut at large text', () => {
     expect(rule('.vot-large-text .audio-manager-queue-main strong')).toMatch(/-webkit-line-clamp:\s*unset/);

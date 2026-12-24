@@ -39,7 +39,8 @@ const PUBLIC_KEY = /^(?:bible:[a-z0-9-]{2,40}:\d{1,3}:\d{1,3}|study:[a-z0-9-]{2,
  */
 export function publicPassageKey(key) {
   if (typeof key !== 'string') return null;
-  const k = key.replace(/:\d+-\d+$/, '');
+  // Matthew in the Bible is "matthew-plain"; a link somebody wrote by hand says "matthew", as John's says "john".
+  const k = key.replace(/:\d+-\d+$/, '').replace(/^bible:matthew:/, 'bible:matthew-plain:');
   return PUBLIC_KEY.test(k) ? k : null;
 }
 
@@ -50,7 +51,7 @@ export function publicPassageKey(key) {
 export function passageLinkFor(key) {
   const k = publicPassageKey(key);
   // Letters and chapters go by their bare name; ten names are both a letter's and a Word To Live By's, so the rest say which.
-  return k ? PUBLIC_APP_URL + k.replace(/:[^:]*$/, '').replace(/^(bible|letter):/, '').replace(/:/g, '-') + '?p=' + k : null;   // PUBLIC_KEY holds nothing an address must escape, so "John 3:16" reads as itself in it
+  return k ? PUBLIC_APP_URL + k.replace(/:[^:]*$/, '').replace(/^(bible|letter):/, '').replace(/:/g, '-').replace('matthew-plain', 'matthew') + '?p=' + k : null;   // PUBLIC_KEY holds nothing an address must escape, so "John 3:16" reads as itself in it
 }
 
 /**

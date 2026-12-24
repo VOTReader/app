@@ -26,6 +26,13 @@ describe('passage-link: which keys may travel', () => {
     expect(publicPassageKey('letter:the-wide-path:3:10-42')).toBe('letter:the-wide-path:3');
   });
 
+  it('takes Matthew by the name anybody would write', () => {
+    expect(publicPassageKey('bible:matthew:5:3')).toBe('bible:matthew-plain:5:3');
+    expect(sharedPassageKey('?p=bible:matthew:5:3')).toBe('bible:matthew-plain:5:3');
+    expect(passageLinkFor('bible:matthew-plain:5:3')).toBe(PUBLIC_APP_URL + 'matthew-5?p=bible:matthew-plain:5:3');
+    expect(publicPassageKey('study:matthew-5:3')).toBe('study:matthew-5:3');
+  });
+
   it('refuses the reader’s own writing and anything malformed or hostile', () => {
     for (const k of ['journal:abc123:0', 'note:x', 'bible:john:x:1', 'bible:john:3', 'bible:JOHN:3:16', 'javascript:alert(1)',
       'letter:../../etc:1', 'letter:a b:1', 'bible:john:3:16\nhttps://evil', '', null, undefined, 42]) {
