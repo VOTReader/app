@@ -78,13 +78,9 @@
   R('.jrn-grow.is-drawn::after { display: none; }');
   R('.jrn-grow.is-drawn > textarea { opacity: 0; }');
   R('.jrn-drawn { grid-area: 1 / 1 / 2 / 2; position: relative; z-index: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: break-word; color: var(--text-1); cursor: text; }');
-  R('.jrn-grow-h2 > .jrn-drawn { color: var(--label); }');
   R('.jrn-grow-p { font-family: var(--font-body); font-size: calc(var(--fs-16) * 1.1875); line-height: 1.53; margin: 4px 0; }');
-  R('.jrn-grow-h2 { font-family: var(--font-ui); font-size: var(--fs-18); font-weight: 500; text-transform: uppercase; letter-spacing: var(--track-label); margin: 18px 0 4px; }');
-  R('.jrn-grow-quote { font-family: var(--font-body); font-style: italic; font-size: var(--fs-16); line-height: 1.6; }');
+  R('.jrn-grow-h2 { font-family: var(--font-serif); font-size: calc(var(--fs-16) * 1.375); font-weight: 500; line-height: 1.3; color: var(--text-1); margin: 10px 0 0; }');
   R('.jrn-grow-title { font-family: var(--font-serif); font-size: var(--ts-display); line-height: 1.2; font-weight: 500; }');  R('.jrn-block-textarea { background: none; color: var(--text-1); outline: none; }');
-  R('.jrn-block-textarea.h2 { color: var(--label); }');
-  R('.jrn-block-quote { border-left: 3px solid var(--gold); padding: 10px 0 10px 18px; margin: 4px 0; }');
   R('.jrn-block-quote textarea { background: none; color: var(--cream); outline: none; }');
   R('.jrn-block-quote-cite { width: 100%; background: none; border: none; outline: none; font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); margin-top: 8px; }');
   // id-datasafe2 161: B / I / Scripture, in the bottom bar's place while words are selected.
@@ -95,50 +91,32 @@
   R('.jrn-fmt-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }');
   R('.jrn-divider { text-align: center; padding: 16px 0; color: var(--gold); letter-spacing: 1em; font-size: var(--fs-14); user-select: none; }');
 
-  // Embed cards
-  R('.jrn-embed-letter, .jrn-embed-chapter, .jrn-embed-bookmark, .jrn-embed-note, .jrn-embed-journal { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); padding: 14px 38px 14px 16px; cursor: pointer; position: relative; transition: background 0.15s, border-color 0.15s; }');
-  R('.jrn-embed-letter:hover, .jrn-embed-chapter:hover, .jrn-embed-bookmark:hover, .jrn-embed-note:hover, .jrn-embed-journal:hover { border-color: var(--gold); }');
-  // id-datasafe 127: a deleted entry's card is no link: plain cursor, dim title, no hover.
-  R('.jrn-embed-journal.is-deleted, .jrn-embed-journal.is-deleted:hover { cursor: default; border-color: var(--gold-border); }');
-  R('.jrn-embed-journal.is-deleted .jrn-emb-title { color: var(--cream-dim); font-style: italic; }');
-  // Notebook embed — compact row: icon, name, chevron. Tapping opens the
-  // notebook's screen in the Notes hub.
-  R('.jrn-embed-notebook { display: flex; align-items: center; gap: 12px; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }');
-  R('.jrn-embed-notebook:hover { border-color: var(--gold); background: var(--surface-1); }');
-  R('.jrn-emb-notebook-icon { width: 34px; height: 34px; border-radius: var(--r-card); background: var(--gold-faint); display: flex; align-items: center; justify-content: center; color: var(--gold); flex-shrink: 0; }');
-  R('.jrn-emb-notebook-icon svg { width: 18px; height: 18px; }');
-  R('.jrn-emb-notebook-text { flex: 1; min-width: 0; }');
-  R('.jrn-emb-notebook-text .jrn-emb-eyebrow { margin-bottom: 2px; }');
-  R('.jrn-emb-notebook-text .jrn-emb-title { margin: 0; }');
-  R('.jrn-emb-notebook-arrow { color: var(--gold-dim); font-size: var(--fs-20); flex-shrink: 0; }');
-  // Shared "this links out" chevron for the stacked cards (letter/chapter/
-  // verse/bookmark/note/journal). Vertically centred at the right edge; the
-  // cards reserve 38px of right padding so title/body never run under it.
-  R('.jrn-emb-arrow { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--gold-dim); font-size: var(--fs-20); line-height: 1; pointer-events: none; }');
-  R('.jrn-embed-letter:hover .jrn-emb-arrow, .jrn-embed-chapter:hover .jrn-emb-arrow, .jrn-embed-bookmark:hover .jrn-emb-arrow, .jrn-embed-note:hover .jrn-emb-arrow, .jrn-embed-journal:hover .jrn-emb-arrow, .jrn-embed-verse:hover .jrn-emb-arrow { color: var(--gold); }');
-  R('.jrn-emb-eyebrow { font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); margin-bottom: 4px; }');
-  R('.jrn-emb-title { font-family: var(--font-ui); color: var(--cream); font-size: var(--fs-16); font-weight: 500; margin: 0 0 6px; text-transform: uppercase; letter-spacing: var(--track-label); }');
-  R('.jrn-emb-body { font-family: var(--font-ui); color: var(--cream-dim); font-size: var(--fs-14); line-height: 1.5; font-style: italic; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }');
-  // When .jrn-emb-body is a JrnExpandable container (it adds is-collapsed/
-  // is-expanded), JS owns truncation (head + … + Show more). The 2-line
-  // clamp + overflow:hidden above would otherwise clip the text AND the
-  // "Show more" button — so reset wrapping for the expandable case.
-  R('.jrn-emb-body.is-collapsed, .jrn-emb-body.is-expanded { display: block; -webkit-line-clamp: unset; overflow: visible; }');
-  R('.jrn-emb-date { position: absolute; top: 12px; right: 14px; font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); }');
-  R('.jrn-embed-verse { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); padding: 14px 38px 14px 16px; position: relative; transition: border-color 0.15s; }');
-  R('.jrn-embed-verse[role="button"]:hover { border-color: var(--gold); }');
-  R('.jrn-embed-verse .jrn-emb-cite { font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); margin-bottom: 6px; }');
-  R('.jrn-embed-verse .jrn-emb-text { font-family: var(--font-body); color: var(--cream); font-size: var(--fs-16); line-height: 1.6; }');
-  // Excerpt-styled body — italicized + opening-quote ornament so picked
-  // text reads visually distinct from the title/eyebrow.
-  R('.jrn-emb-excerpt { font-style: italic; color: var(--cream); position: relative; padding-left: 12px; }');
-  R('.jrn-emb-excerpt::before { content: "\\201C"; position: absolute; left: 0; top: -2px; color: var(--gold); font-family: var(--font-ui); font-size: var(--fs-20); line-height: 1; }');
+  // A passage: words from the Bible, a letter or another entry, set as they are set in their own place, and a quote
+  // the reader typed. One thin gold line, the words at the size of his own, the place under them.
+  R('.jrn-passage, .jrn-block-quote { margin: 8px 0; padding: 0 0 0 16px; border-left: 2px solid var(--gold); }');
+  R('.jrn-passage-text, .jrn-block-quote-body, .jrn-grow-quote { font-family: var(--font-body); font-size: calc(var(--fs-16) * 1.1875); line-height: 1.53; color: var(--text-1); overflow-wrap: break-word; }');
+  R('.jrn-passage-text { white-space: pre-line; }');
+  R('.jrn-passage .jrn-expand-body.is-clamped { -webkit-line-clamp: 14; }');
+  R('.jrn-source { display: inline-flex; align-items: center; gap: 4px; position: relative; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); text-align: left; overflow-wrap: anywhere; }');
+  R('button.jrn-source { cursor: pointer; }');
+  R('button.jrn-source::after { content: ""; position: absolute; inset: -12px -10px; }');
+  R('button.jrn-source:active { color: var(--accent); }');
 
-  // Quote body in the viewer — italic + matching size, used both for short
-  // quotes and the JrnExpandable wrapper of long ones.
+  // What the entry links to: one card for a letter, a chapter, a bookmark, a note, another entry and a notebook.
+  R('.jrn-embed { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); }');
+  R('.jrn-embed[role="button"] { cursor: pointer; }');
+  R('.jrn-embed[role="button"]:active { background: var(--pressed); }');
+  R('.jrn-embed-words { flex: 1; min-width: 0; }');
+  R('.jrn-emb-title { margin: 0; font-family: var(--font-ui); font-size: var(--fs-16); font-weight: 500; line-height: 1.35; color: var(--text-1); overflow-wrap: break-word; }');
+  R('.jrn-embed.is-deleted .jrn-emb-title { color: var(--text-2); }');
+  R('.jrn-emb-meta { margin-top: 2px; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }');
+  R('.jrn-emb-body { margin-top: 8px; font-family: var(--font-body); font-size: var(--fs-16); line-height: 1.5; color: var(--text-1); white-space: pre-line; overflow-wrap: break-word; }');
+  R('.jrn-emb-body.is-teaser { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--text-2); }');
+  // In the editor the part's delete cross stands in its corner.
+  R('.jrn-block-edit > .jrn-passage, .jrn-block-edit > .jrn-embed { padding-right: 38px; }');
+
   // A line the reader began with Enter is a line of its own when read, as it was when written.
   R('.jrn-viewer-blocks .jrn-p, .jrn-viewer-blocks .jrn-h2, .jrn-block-quote-body { white-space: pre-line; }');
-  R('.jrn-block-quote-body { font-style: italic; color: var(--cream); font-family: var(--font-body); font-size: var(--fs-16); line-height: 1.6; }');
 
   // Collapse/expand toggle — appears at the end of long quote bodies +
   // card excerpts. Tap toggles between truncated and full text. Stops
@@ -194,10 +172,10 @@
   R('.jrn-viewer-blocks { padding: 8px 22px 24px; display: flex; flex-direction: column; gap: 12px; }');
   // POL5: the mock's reading text (base.css .read: serif 19/29, --t1), not a 16 px dim line.
   R('.jrn-viewer-blocks .jrn-p { font-family: var(--font-body); font-size: calc(var(--fs-16) * 1.1875); line-height: 1.53; color: var(--text-1); margin: 4px 0; }');
-  R('.jrn-viewer-blocks .jrn-h2 { font-family: var(--font-ui); color: var(--label); font-size: var(--fs-18); font-weight: 500; text-transform: uppercase; letter-spacing: var(--track-label); margin: 18px 0 4px; }');
+  R('.jrn-viewer-blocks .jrn-h2 { font-family: var(--font-serif); font-size: calc(var(--fs-16) * 1.375); font-weight: 500; line-height: 1.3; color: var(--text-1); margin: 10px 0 0; }');
   R('.jrn-inline-letter, .jrn-inline-bookmark, .jrn-inline-journal { color: var(--gold); border-bottom: 1px dotted var(--gold-border); cursor: pointer; padding-bottom: 1px; }');
   R('.jrn-inline-letter:hover, .jrn-inline-bookmark:hover, .jrn-inline-journal:hover { color: var(--gold); border-bottom-color: var(--gold); }');
-  R('.jrn-inline-ref { color: var(--label); font-family: var(--font-ui); font-size: 0.92em; text-transform: uppercase; letter-spacing: var(--track-label); cursor: pointer; padding: 1px 4px; background: var(--gold-faint); border-radius: 3px; margin: 0 1px; }');
+  R('.jrn-inline-ref { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }');   // a reference looks the same however it was put in (.written-ref)
 
   // Library / Note / Journal pickers (sheet shell + LinkPicker-style search)
   R('.jrn-picker-results { padding: 10px 0 24px; display: flex; flex-direction: column; gap: var(--sp-2); max-height: 50vh; overflow-y: auto; }');
@@ -216,21 +194,6 @@
   R('.jrn-blockpick-title { font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: 500; color: var(--text-1); flex: 1; min-width: 0; overflow-wrap: break-word; }');
   R('.jrn-blockpick-date { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); }');
 
-  // Linked-from-journal badge — shown on image/audio blocks that were
-  // embedded from another entry, both in editor + viewer surface.
-  R('.jrn-linked-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; background: var(--gold-faint); border: 1px solid var(--line); border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); white-space: nowrap; margin-bottom: 8px; }');
-  R('.jrn-linked-wrap.is-linked { padding-top: 4px; }');
-  R('.jrn-linked-wrap.is-linked > .jrn-excerpt-source { margin-bottom: 6px; padding: 4px 10px; background: var(--gold-faint); border: 1px solid var(--line); border-radius: var(--r-pill); display: inline-block; cursor: pointer; font-size: var(--ts-label); }');
-  R('.jrn-linked-wrap.is-linked > .jrn-excerpt-source:hover { background: var(--gold-border); }');
-
-  // Journal-excerpt block — text from another entry, rendered as a card
-  R('.jrn-embed-journal-excerpt { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 16px; position: relative; }');
-  R('.jrn-embed-journal-excerpt .jrn-excerpt-source { display: inline-block; cursor: pointer; padding: 2px 0 4px; font-size: var(--ts-label); color: var(--gold); }');
-  R('.jrn-embed-journal-excerpt .jrn-excerpt-source:hover { color: var(--gold-bright); text-decoration: underline; }');
-  R('.jrn-emb-excerpt-body { font-family: var(--font-body); color: var(--cream); font-size: var(--fs-16); line-height: 1.6; font-style: italic; }');
-  R('.jrn-emb-excerpt-body.is-quote::before { content: "\\201C"; color: var(--gold); font-family: var(--font-ui); font-size: var(--fs-20); line-height: 1; margin-right: 4px; vertical-align: -4px; }');
-  R('.jrn-embed-journal-excerpt.is-heading .jrn-emb-excerpt-body { font-family: var(--font-ui); font-style: normal; text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); font-size: var(--fs-16); }');
-
   // Unified block delete (×) + inline confirm in the editor
   R('.jrn-block-edit { display: flex; flex-direction: column; }');
   // the space over a photo or card with no text above it: a tap there writes a line in it (gapUI)
@@ -246,8 +209,6 @@
   // A photo or a card wears its × in its own corner (no gutter, so it stands where it stands when read); the arrow
   // that says "opens" goes while writing, for a tap opens nothing here.
   R('.jrn-block-edit:has(> .jrn-embed-image) > .jrn-block-del-btn { background: var(--bg); border-color: var(--line); color: var(--text-1); opacity: 0.9; }');
-  R('.jrn-block-edit :is(.jrn-emb-arrow, .jrn-emb-notebook-arrow) { display: none; }');
-  R('.jrn-block-edit .jrn-emb-date { right: 40px; }');
   // Arranging (the bar's ⋯, Move or delete parts): handles in a left gutter, × in a right one, long words cut to
   // three lines so a part is a thing to move. touch-action:none = grabbing a handle never scrolls.
   R('.jrn-blocks.is-arranging { padding-left: 52px; padding-right: 46px; cursor: default; }');

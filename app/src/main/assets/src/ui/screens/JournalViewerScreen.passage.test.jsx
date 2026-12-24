@@ -1,0 +1,113 @@
+/* What an entry holds from elsewhere, read back: a passage stands whole with its verses numbered and its place under it,
+   in every shape a verse block was ever stored in; what it links to is one card. */
+
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, fireEvent, cleanup, act } from '@testing-library/react';
+import { JournalBlockView } from './JournalViewerScreen.jsx';
+import '../../components/ExpandableText.jsx';   // installs window.JrnExpandable, as bundle-b does
+
+const g = /** @type {any} */ (globalThis);
+const V4 = 'Abide in Me, and I in you.', V5 = 'I am the vine, you are the branches.';
+const BOOKS = { john: { chapters: [{ num: 15, sections: [{ verses: [{ n: 4, text: V4 }, { n: 5, text: V5 }] }] }] } };
+let books = /** @type {any} */ ({});
+
+beforeEach(() => {
+  books = BOOKS;
+  g._allBooks = () => books;
+  g._matthew = () => null;
+  g.JournalHelpers = {
+    resolveVerseBlock: (ref, text) => (text && text.trim() ? { cite: ref, text, isExcerpt: true } : { cite: ref, text: books.john ? '4. ' + V4 + ' 5. ' + V5 : '' }),
+    resolveLetterCard: (_v, _id, excerpt) => ({ title: 'Chosen by God', eyebrow: 'Volume One', date: '8/31/04', body: excerpt || '', isExcerpt: !!excerpt }),
+    resolveNoteCard: (id) => (id === 'n1' ? { title: 'John 15:5', eyebrow: 'My Note', body: 'Stay.\nOnly stay.' } : null),
+    resolveNotebookCard: () => ({ title: 'Prayers', eyebrow: 'Notebook', deleted: false }),
+    entryDisplayTitle: (e) => e.title, previewText: () => 'The lake lay still', shortDate: () => 'Jul 12',
+  };
+  g.JournalStore = { get: (id) => (id === 'e2' ? { id: 'e2', title: 'By the lake', created: 1 } : null), isReady: () => true };
+});
+afterEach(() => {
+  cleanup();
+  for (const k of ['_allBooks', '_matthew', 'JournalHelpers', 'JournalStore', '__loadBibleCorpus', '__bibleCorpus']) delete g[k];
+});
+
+const at = { bookId: 'john', chapter: 15, verse: 4, verseEnd: 5 };
+const show = (block, callbacks = {}) => render(<JournalBlockView block={{ id: 'b', ...block }} callbacks={callbacks} entryId="e1" blockIndex={0} />).container;
+const numbers = (c) => [...c.querySelectorAll('.verse-sup')].map((s) => s.textContent);
+
+describe('a passage of Scripture in an entry', () => {
+  it('two verses stand with their numbers, whole and in no quotation dress, and the place under them opens it', () => {
+    const onChapterCard = vi.fn();
+    const c = show({ type: 'verse-block', ref: 'John 15:4-5', text: V4 + ' ' + V5, ...at }, { onChapterCard });
+    expect(numbers(c)).toEqual(['4', '5']);
+    expect(c.querySelector('.jrn-passage-text').textContent).toBe('4' + V4 + ' 5' + V5);
+    expect(c.textContent).not.toContain('Excerpt');
+    fireEvent.click(c.querySelector('button.jrn-source'));
+    expect(onChapterCard).toHaveBeenCalledWith('john', 15, undefined, 4, 5);
+  });
+  it('an old block that kept only its place gets its words from the Bible', () => {
+    const onScriptureRef = vi.fn();
+    const c = show({ type: 'verse-block', ref: 'John 15:4-5' }, { onChapterCard() {}, onScriptureRef });
+    expect(numbers(c)).toEqual(['4', '5']);
+    expect(c.textContent).toContain(V5);
+    fireEvent.click(c.querySelector('button.jrn-source'));
+    expect(onScriptureRef).toHaveBeenCalledWith('John 15:4-5');
+  });
+  it('the Bible not loaded yet: it is asked for, his words stand meanwhile, and a block without words says it is on its way', async () => {
+    books = {};
+    g.__loadBibleCorpus = vi.fn(() => Promise.reject(new Error('offline')));
+    const c = show({ type: 'verse-block', ref: 'John 15:4-5', text: V4 + ' ' + V5, ...at });
+    expect(c.textContent).toContain(V4 + ' ' + V5);
+    expect(g.__loadBibleCorpus).toHaveBeenCalledTimes(1);
+    cleanup();
+    const bare = show({ type: 'verse-block', ref: 'John 15:4-5', ...at });
+    expect(bare.textContent).toContain('Loading');
+    await act(async () => { await Promise.resolve(); });
+    expect(bare.textContent).toContain('These verses open once you are online.');
+  });
+  it('one verse needs neither numbers nor the Bible', () => {
+    books = {};
+    g.__loadBibleCorpus = vi.fn();
+    expect(numbers(show({ type: 'verse-block', ref: 'John 15:5', text: V5, bookId: 'john', chapter: 15, verse: 5, verseEnd: null }))).toEqual([]);
+    expect(g.__loadBibleCorpus).not.toHaveBeenCalled();
+  });
+});
+
+describe('a part of a letter or of another entry', () => {
+  it('a letter: the words, the letter under them, and it opens at those words', () => {
+    const onLetterCard = vi.fn();
+    const block = { id: 'b', type: 'letter-card', volKey: 'one', letterId: 'chosen', excerpt: 'I have chosen you', blockKey: '3', start: 0, end: 17 };
+    const c = show(block, { onLetterCard });
+    expect(c.querySelector('.jrn-passage-text').textContent).toBe('I have chosen you');
+    fireEvent.click(c.querySelector('button.jrn-source'));
+    expect(onLetterCard).toHaveBeenCalledWith('one', 'chosen', block);
+  });
+  it('an entry: its marks are drawn, not printed; its name is the one it has now', () => {
+    const c = show({ type: 'journal-excerpt', originType: 'p', text: 'The lake was **still**.', sourceJournalId: 'e2', sourceJournalTitle: 'Lake' }, { onJournalCard: () => {} });
+    expect(c.querySelector('strong').textContent).toBe('still');
+    expect(c.querySelector('button.jrn-source').textContent).toBe('From By the lake');
+  });
+  it('from an entry since deleted: the name it had, and nothing to open', () => {
+    const c = show({ type: 'journal-excerpt', text: 'Still.', sourceJournalId: 'gone', sourceJournalTitle: 'Lake' }, { onJournalCard: () => {} });
+    expect(c.querySelector('.jrn-source').textContent).toBe('From Lake');
+    expect(c.querySelector('button')).toBeNull();
+  });
+});
+
+describe('what an entry links to', () => {
+  it('a letter, a note, an entry and a notebook are the same card', () => {
+    for (const [block, words] of /** @type {[any, string][]} */ ([
+      [{ type: 'letter-card', volKey: 'one', letterId: 'chosen' }, 'Chosen by GodVolume One \xB7 8/31/04'],
+      [{ type: 'note-card', noteGroupId: 'n1' }, 'John 15:5My NoteStay.\nOnly stay.'],
+      [{ type: 'journal-card', entryId: 'e2' }, 'By the lakeJournal entry \xB7 Jul\xA012The lake lay still'],
+      [{ type: 'notebook-card', notebookId: 'nb' }, 'PrayersNotebook'],
+    ])) {
+      const c = show(block, { onLetterCard() {}, onNoteCard() {}, onJournalCard() {}, onNotebookCard() {} });
+      expect(c.querySelector('.jrn-embed[role="button"]').textContent).toBe(words);
+      cleanup();
+    }
+  });
+  it('a note that is gone says so and opens nothing', () => {
+    const c = show({ type: 'note-card', noteGroupId: 'gone' }, { onNoteCard() {} });
+    expect(c.textContent).toBe('This note was deleted');
+    expect(c.querySelector('[role="button"]')).toBeNull();
+  });
+});

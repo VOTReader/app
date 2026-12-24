@@ -32,7 +32,7 @@
 import { normalizeExcerptDisplay } from '../utils/excerpt-display.js';
 import { foldLower } from '../utils/fold-accents.js';
 import { BookmarkStore } from '../stores/bookmark-store.js';
-import { COL_BY_KEY, findEntryContext } from './scripture-resolution.js';
+import { COL_BY_KEY, findEntryContext, lookupVersesFromBooks } from './scripture-resolution.js';
 import { NoteStore } from '../stores/note-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { NOT_IN_A_NOTEBOOK } from './notebook-label.js';
@@ -529,17 +529,14 @@ export var JournalHelpers = (function() {
   /* Resolve a verse-block ref to verse text. When `overrideText` is
      provided (Excerpt picker captured a user-selected span), it wins —
      the verse-block renders the exact text the user picked even if it
-     starts mid-verse or spans multiple verses. Otherwise we fall back
-     to the centralized resolveVerseText lookup. */
+     starts mid-verse or spans multiple verses. A block that kept only its
+     place gets the words from the Bible, numbered when there are several
+     verses; '' until the Bible has loaded. */
   function resolveVerseBlock(ref, overrideText) {
     if (overrideText && typeof overrideText === 'string' && overrideText.trim().length) {
       return { cite: ref, text: overrideText, isExcerpt: true };
     }
-    var text = '';
-    if (typeof window.resolveVerseText === 'function') {
-      try { text = window.resolveVerseText(ref) || ''; } catch (e) {}
-    }
-    return { cite: ref, text: text };
+    return { cite: ref, text: lookupVersesFromBooks(ref) || '' };
   }
 
   /* Convert a refKey from JournalIndexStore back to the navigation

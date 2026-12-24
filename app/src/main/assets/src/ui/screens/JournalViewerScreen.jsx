@@ -2,7 +2,10 @@
    JournalViewerScreen — Cluster B (esbuild bundle-b.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { versePieces } from '../../utils/passage-verses.js';
+import { entryHlBase, letterHlPrefix } from '../../utils/hl-keys.js';
+import { VerseWithNumbers } from '../components/VerseWithNumbers.jsx';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
@@ -143,6 +146,84 @@ export function jrnRenderInline(text, callbacks) {
 /**
  * @param {{ key?: any, block: any, callbacks: any, entryId: any, blockIndex: any }} props
  */
+/** A passage longer than this folds away behind Show more; anything shorter stands whole, as it would in a book. */
+var LONG_PASSAGE = 1400;
+
+/** Where words or a picture in the entry come from; it opens the place when there is one to open.
+ *  @param {{ name: string, onOpen?: (() => void) | null | false }} props */
+function Source({ name, onOpen }) {
+  if (!name) return null;
+  if (!onOpen) return <div className="jrn-source">{name}</div>;
+  return <button type="button" className="jrn-source" onClick={onOpen}>{name}<UiIcon name="chev" size="sm" className="jrn-emb-arrow" /></button>;
+}
+
+/** Words that stand in the entry as they stand in their own place, with the place named under them.
+ *  @param {{ text: string, draw?: (text: string) => any, name: string, onOpen?: (() => void) | null | false }} props */
+function Passage({ text, draw, name, onOpen }) {
+  return (
+    <div className="jrn-passage">
+      <JrnExpandable text={text} threshold={LONG_PASSAGE} className="jrn-passage-text" renderText={draw || function(t) { return t; }} />
+      <Source name={name} onOpen={onOpen} />
+    </div>
+  );
+}
+
+/** A passage of Scripture, each verse with its number when there is more than one (utils/passage-verses.js). The words
+ *  are the block's own; an old block that kept only its place gets them from the Bible.
+ *  @param {{ block: any, onOpen?: (() => void) | null | false }} props */
+function VersePassage({ block, onOpen }) {
+  var b = block;
+  var study = !!b.isStudy;
+  useStoreVersionByName(study ? '__matthewCorpus' : '__bibleCorpus');
+  const [failed, setFailed] = React.useState(false);
+  var book = study ? _matthew() : _allBooks()[b.bookId];
+  var chapter = book && (book.chapters || []).find(function(c) { return c.num === b.chapter; });
+  var vb = JournalHelpers.resolveVerseBlock(b.ref, b.text);
+  var wanted = !book && (!vb.text || b.verseEnd > b.verse);
+  React.useEffect(function() {
+    var load = wanted ? /** @type {any} */ (window)[study ? '__loadMatthewCorpus' : '__loadBibleCorpus'] : null;
+    if (load) Promise.resolve(load()).catch(function() { setFailed(true); });
+  }, [wanted, study, setFailed]);
+  if (!vb.text) {
+    return (
+      <div className="jrn-passage">
+        {wanted ? <div className="jrn-source">{failed ? 'These verses open once you are online.' : 'Loading\u2026'}</div> : null}
+        <Source name={vb.cite} onOpen={onOpen} />
+      </div>
+    );
+  }
+  var draw = function(/** @type {string} */ t) {
+    if (!vb.isExcerpt) return <VerseWithNumbers text={t} refStr={b.ref} />;
+    var verses = chapter ? (chapter.verses || (chapter.sections || []).flatMap(function(s) { return s.verses || []; })) : [];
+    return versePieces(t, verses.filter(function(v) { return v.n >= (b.verse || 1); })).map(function(p, i) {
+      return <React.Fragment key={i}>{i ? ' ' : null}{p.n != null ? <sup className="verse-sup">{p.n}</sup> : null}{p.text}</React.Fragment>;
+    });
+  };
+  return <Passage text={vb.text} draw={draw} name={vb.cite} onOpen={onOpen} />;
+}
+
+/** What the entry links to: its name, what it is, and the words that go with it.
+ *  @param {{ title: string, meta?: string, onOpen?: (() => void) | null | false, gone?: boolean, children?: any }} props */
+function LinkCard({ title, meta, onOpen, gone = false, children }) {
+  return (
+    <div className={'jrn-embed' + (gone ? ' is-deleted' : '')} aria-disabled={gone || undefined} {...(onOpen && !gone ? jrnInteractiveProps(onOpen) : {})}>
+      <div className="jrn-embed-words">
+        <h4 className="jrn-emb-title">{title}</h4>
+        {meta ? <div className="jrn-emb-meta">{meta}</div> : null}
+        {children}
+      </div>
+      {onOpen && !gone ? <UiIcon name="chev" size="sm" className="jrn-emb-arrow" /> : null}
+    </div>
+  );
+}
+
+/** The entry a part was taken from: its name as it stands now, or as it was if that entry is gone. @param {any} b @param {any} callbacks */
+function entrySource(b, callbacks) {
+  var from = b.sourceJournalId ? JournalStore.get(b.sourceJournalId) : null;
+  var name = from ? JournalHelpers.entryDisplayTitle(from) || 'Untitled' : b.sourceJournalTitle;
+  return { name: name ? 'From ' + name : '', onOpen: from && callbacks.onJournalCard && function() { callbacks.onJournalCard(b.sourceJournalId); } };
+}
+
 export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
   if (!block) return null;
   callbacks = callbacks || {};
@@ -163,19 +244,9 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
     return <h2 className="jrn-h2" {...hlProps}>{jrnRenderInline(b.text || '', callbacks)}</h2>;
   }
   if (b.type === 'quote') {
-    var qText = b.text || '';
-    var qLong = qText.length > 240;
-    // A long quote folds away behind Show more, but it is drawn by the same
-    // inline renderer inside the same annotation container as a short one:
-    // without both it printed raw **bold** / {{ref:}} markers and its marks
-    // never painted (v047). ExpandableText's whole-text mode keeps the full
-    // quote in that container and clamps it visually.
     return (
       <div className="jrn-block-quote">
-        {qLong
-          ? <JrnExpandable text={qText} threshold={240} className="jrn-block-quote-body"
-              bodyProps={hlProps} renderText={function(t) { return jrnRenderInline(t, callbacks); }} />
-          : <div className="jrn-block-quote-body" {...hlProps}>{jrnRenderInline(qText, callbacks)}</div>}
+        <div className="jrn-block-quote-body" {...hlProps}>{jrnRenderInline(b.text || '', callbacks)}</div>
         {b.cite && <div className="jrn-block-quote-cite">{b.cite}</div>}
       </div>
     );
@@ -185,182 +256,61 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
   }
   if (b.type === 'letter-card') {
     var lc = JournalHelpers.resolveLetterCard(b.volKey, b.letterId, b.excerpt);
-    if (!lc) return (
-      <div className="jrn-embed-letter" {...jrnInteractiveProps(function() { callbacks.onLetterCard && callbacks.onLetterCard(b.volKey, b.letterId); })}>
-        <div className="jrn-emb-eyebrow">Letter</div>
-        <h4 className="jrn-emb-title">{b.letterId}</h4>
-        <UiIcon name="chev" size="sm" className="jrn-emb-arrow" />
-      </div>
-    );
-    return (
-      <div className={'jrn-embed-letter' + (lc.isExcerpt ? ' is-excerpt' : '')} {...jrnInteractiveProps(function() { callbacks.onLetterCard && callbacks.onLetterCard(b.volKey, b.letterId); })}>
-        {lc.date && <div className="jrn-emb-date">{lc.date}</div>}
-        <div className="jrn-emb-eyebrow">{lc.isExcerpt ? lc.eyebrow + ' · Excerpt' : lc.eyebrow}</div>
-        <h4 className="jrn-emb-title">{lc.title}</h4>
-        {lc.body && <JrnExpandable text={lc.body} threshold={lc.isExcerpt ? 240 : 180} className={'jrn-emb-body' + (lc.isExcerpt ? ' jrn-emb-excerpt' : '')} />}
-        <UiIcon name="chev" size="sm" className="jrn-emb-arrow" />
-      </div>
-    );
+    var openLetter = callbacks.onLetterCard && function() { callbacks.onLetterCard(b.volKey, b.letterId, b); };
+    if (!lc) return <LinkCard title={b.letterId} meta="Letter" onOpen={openLetter} />;
+    if (lc.isExcerpt) return <Passage text={lc.body} name={lc.title + ' \xB7 ' + lc.eyebrow} onOpen={openLetter} />;
+    return <LinkCard title={lc.title} meta={[lc.eyebrow, lc.date].filter(Boolean).join(' \xB7 ')} onOpen={openLetter} />;
   }
   if (b.type === 'chapter-card') {
     var cc = JournalHelpers.resolveChapterCard(b.bookId, b.chapter);
-    return (
-      <div className="jrn-embed-chapter" {...jrnInteractiveProps(function() { callbacks.onChapterCard && callbacks.onChapterCard(b.bookId, b.chapter, b.isStudy); })}>
-        <div className="jrn-emb-eyebrow">{cc ? cc.eyebrow : 'Bible'}</div>
-        <h4 className="jrn-emb-title">{cc ? cc.title : (b.bookId + ' ' + b.chapter)}</h4>
-        <UiIcon name="chev" size="sm" className="jrn-emb-arrow" />
-      </div>
-    );
+    return <LinkCard title={cc ? cc.title : b.bookId + ' ' + b.chapter} onOpen={callbacks.onChapterCard && function() { callbacks.onChapterCard(b.bookId, b.chapter, b.isStudy); }} />;
   }
   if (b.type === 'verse-block') {
-    var vb = JournalHelpers.resolveVerseBlock(b.ref, b.text);
-    var isExcerpt = !!b.partial || !!vb.isExcerpt;
-    var verseText = vb.text || '';
-    return (
-      <div
-        className={'jrn-embed-verse' + (isExcerpt ? ' is-excerpt' : '')}
-        {...(callbacks.onChapterCard && b.bookId != null ? jrnInteractiveProps(function() {
-          if (!callbacks.onChapterCard || b.bookId == null || b.chapter == null) return;
-          callbacks.onChapterCard(b.bookId, b.chapter, b.isStudy, b.verse, b.verseEnd);
-        }) : {})}
-        style={callbacks.onChapterCard && b.bookId != null ? { cursor: 'pointer' } : null}
-      >
-        <div className="jrn-emb-cite">{isExcerpt ? vb.cite + ' · Excerpt' : vb.cite}</div>
-        {verseText
-          ? <JrnExpandable text={verseText} threshold={240} className={'jrn-emb-text' + (isExcerpt ? ' jrn-emb-excerpt' : '')} />
-          : <div className="jrn-emb-text"><em style={{ color: 'var(--gold-dim)' }}>These verses open once you are online.</em></div>}
-        {b.bookId != null && <UiIcon name="chev" size="sm" className="jrn-emb-arrow" />}
-      </div>
-    );
+    // A block that kept only its place ("John 3:16") opens as a written reference does.
+    return <VersePassage block={b} onOpen={b.bookId != null && b.chapter != null
+      ? callbacks.onChapterCard && function() { callbacks.onChapterCard(b.bookId, b.chapter, b.isStudy, b.verse, b.verseEnd); }
+      : callbacks.onScriptureRef && function() { callbacks.onScriptureRef(b.ref); }} />;
   }
-  if (b.type === 'bookmark-card') {
-    var bc = JournalHelpers.resolveBookmarkCard(b.bookmarkId);
+  if (b.type === 'bookmark-card' || b.type === 'note-card') {
+    var isNote = b.type === 'note-card';
+    var rc = isNote ? JournalHelpers.resolveNoteCard(b.noteGroupId) : JournalHelpers.resolveBookmarkCard(b.bookmarkId);
+    var openRc = isNote ? callbacks.onNoteCard && function() { callbacks.onNoteCard(b.noteGroupId); }
+      : callbacks.onBookmarkCard && function() { callbacks.onBookmarkCard(b.bookmarkId); };
+    if (!rc) return <LinkCard title={isNote ? 'This note was deleted' : 'This bookmark was deleted'} gone />;
     return (
-      <div className="jrn-embed-bookmark" {...jrnInteractiveProps(function() { callbacks.onBookmarkCard && callbacks.onBookmarkCard(b.bookmarkId); })}>
-        <div className="jrn-emb-eyebrow">{bc ? bc.eyebrow : 'Bookmark'}</div>
-        <h4 className="jrn-emb-title">{bc ? bc.title : 'Bookmark'}</h4>
-        {bc && bc.body && <JrnExpandable text={bc.body} threshold={200} className="jrn-emb-body" />}
-        <UiIcon name="chev" size="sm" className="jrn-emb-arrow" />
-      </div>
-    );
-  }
-  if (b.type === 'note-card') {
-    var nc = JournalHelpers.resolveNoteCard(b.noteGroupId);
-    return (
-      <div className="jrn-embed-note" {...jrnInteractiveProps(function() { callbacks.onNoteCard && callbacks.onNoteCard(b.noteGroupId); })}>
-        <div className="jrn-emb-eyebrow">{nc ? nc.eyebrow : 'Note'}</div>
-        <h4 className="jrn-emb-title">{nc ? nc.title : 'Note'}</h4>
-        {nc && nc.body && <JrnExpandable text={nc.body} threshold={200} className="jrn-emb-body" tapToToggle />}
-        <UiIcon name="chev" size="sm" className="jrn-emb-arrow" />
-      </div>
+      <LinkCard title={rc.title} meta={rc.eyebrow === rc.title ? '' : rc.eyebrow} onOpen={openRc}>
+        {rc.body ? <JrnExpandable text={rc.body} threshold={LONG_PASSAGE} className="jrn-emb-body" renderText={function(t) { return t; }} /> : null}
+      </LinkCard>
     );
   }
   if (b.type === 'journal-card') {
     var je = JournalStore.get(b.entryId);
-    var jcPreview = je ? JournalHelpers.previewText(je, 180) : '';
     // id-datasafe 127: a deleted entry's card is inert and says so (a tap opened 'This entry is gone').
     // Not before the store has loaded: then the entry may only be on its way.
-    var jcGone = !je && !(typeof JournalStore.isReady === 'function' && !JournalStore.isReady());
-    if (jcGone) {
-      return (
-        <div className="jrn-embed-journal is-deleted" aria-disabled="true">
-          <div className="jrn-emb-eyebrow">Linked entry</div>
-          <h4 className="jrn-emb-title">This entry was deleted</h4>
-        </div>
-      );
-    }
+    if (!je && !(typeof JournalStore.isReady === 'function' && !JournalStore.isReady())) return <LinkCard title="This entry was deleted" gone />;
+    var teaser = je && String(je.title || '').trim() ? JournalHelpers.previewText(je, 180) : '';   // an entry without a title is named by those words already
     return (
-      <div className="jrn-embed-journal" {...jrnInteractiveProps(function() { callbacks.onJournalCard && callbacks.onJournalCard(b.entryId); })}>
-        <div className="jrn-emb-eyebrow">Linked entry</div>
-        <h4 className="jrn-emb-title">{je ? (JournalHelpers.entryDisplayTitle(je) || 'Untitled') : 'Loading…'}</h4>
-        {/* A link card shows a 2-line teaser (CSS-clamped), not an expandable
-            body — tapping the card opens the full entry. No "Show more". */}
-        {jcPreview && <div className="jrn-emb-body">{jcPreview}</div>}
-        <UiIcon name="chev" size="sm" className="jrn-emb-arrow" />
-      </div>
+      <LinkCard title={je ? JournalHelpers.entryDisplayTitle(je) || 'Untitled' : 'Loading\u2026'} meta={je ? 'Journal entry \xB7 ' + JournalHelpers.shortDate(je.created || je.updated).replace(/ /g, '\xA0') : ''}
+        onOpen={callbacks.onJournalCard && function() { callbacks.onJournalCard(b.entryId); }}>
+        {teaser ? <div className="jrn-emb-body is-teaser">{teaser}</div> : null}
+      </LinkCard>
     );
   }
   if (b.type === 'notebook-card') {
     var nbc = JournalHelpers.resolveNotebookCard(b.notebookId);
-    return (
-      <div
-        className="jrn-embed-notebook"
-        {...jrnInteractiveProps(function() { callbacks.onNotebookCard && callbacks.onNotebookCard(b.notebookId); })}
-      >
-        <div className="jrn-emb-notebook-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 4h11l5 5v11a1 1 0 0 1-1 1H4z" />
-            <polyline points="15 4 15 9 20 9" />
-            <line x1="8" y1="14" x2="15" y2="14" />
-          </svg>
-        </div>
-        <div className="jrn-emb-notebook-text">
-          <div className="jrn-emb-eyebrow">{nbc ? nbc.eyebrow : 'Notebook'}</div>
-          <h4 className="jrn-emb-title">{nbc ? nbc.title : 'Notebook'}</h4>
-        </div>
-        <UiIcon name="chev" size="sm" className="jrn-emb-notebook-arrow" />
-      </div>
-    );
+    if (nbc && nbc.deleted) return <LinkCard title="This notebook was deleted" gone />;
+    return <LinkCard title={nbc ? nbc.title : 'Notebook'} meta="Notebook" onOpen={callbacks.onNotebookCard && function() { callbacks.onNotebookCard(b.notebookId); }} />;
   }
   if (b.type === 'journal-excerpt') {
-    var srcTitle = b.sourceJournalTitle || '';
-    if (!srcTitle && b.sourceJournalId) {
-      var src = JournalStore.get(b.sourceJournalId);
-      if (src) srcTitle = JournalHelpers.entryDisplayTitle(src) || 'Untitled';
-    }
-    var openSource = function(e) {
-      if (e) e.stopPropagation();
-      if (b.sourceJournalId && callbacks.onJournalCard) callbacks.onJournalCard(b.sourceJournalId);
-    };
-    return (
-      <div className={'jrn-embed-journal-excerpt' + (b.originType === 'h2' ? ' is-heading' : '')}>
-        {srcTitle && <div className="jrn-emb-eyebrow jrn-excerpt-source" {...jrnInteractiveProps(openSource, 'link')}>{'From: ' + srcTitle}</div>}
-        <JrnExpandable
-          text={b.text || ''}
-          threshold={240}
-          className={'jrn-emb-excerpt-body' + (b.originType === 'quote' ? ' is-quote' : '')}
-        />
-        {b.cite && <div className="jrn-emb-cite">{b.cite}</div>}
-      </div>
-    );
+    var from = entrySource(b, callbacks);
+    return <Passage text={b.text || ''} draw={function(t) { return jrnRenderInline(t, callbacks); }} name={[b.cite, from.name].filter(Boolean).join(' \xB7 ')} onOpen={from.onOpen} />;
   }
-  if (b.type === 'image') {
-    var srcImg = b.sourceJournalTitle || '';
-    if (!srcImg && b.sourceJournalId) {
-      var srcEnt = JournalStore.get(b.sourceJournalId);
-      if (srcEnt) srcImg = JournalHelpers.entryDisplayTitle(srcEnt) || 'Untitled';
-    }
+  if (b.type === 'image' || b.type === 'audio') {
     return (
-      <div className={'jrn-linked-wrap' + (b.sourceJournalId ? ' is-linked' : '')}>
-        {b.sourceJournalId && srcImg && (
-          <div
-            className="jrn-emb-eyebrow jrn-excerpt-source"
-            {...jrnInteractiveProps(function() { if (callbacks.onJournalCard) callbacks.onJournalCard(b.sourceJournalId); }, 'link')}
-          >
-            {'From: ' + srcImg}
-          </div>
-        )}
-        <JournalImageBlock mediaId={b.mediaId} caption={b.caption} />
-      </div>
-    );
-  }
-  if (b.type === 'audio') {
-    var srcAud = b.sourceJournalTitle || '';
-    if (!srcAud && b.sourceJournalId) {
-      var srcEnt2 = JournalStore.get(b.sourceJournalId);
-      if (srcEnt2) srcAud = JournalHelpers.entryDisplayTitle(srcEnt2) || 'Untitled';
-    }
-    return (
-      <div className={'jrn-linked-wrap' + (b.sourceJournalId ? ' is-linked' : '')}>
-        {b.sourceJournalId && srcAud && (
-          <div
-            className="jrn-emb-eyebrow jrn-excerpt-source"
-            {...jrnInteractiveProps(function() { if (callbacks.onJournalCard) callbacks.onJournalCard(b.sourceJournalId); }, 'link')}
-          >
-            {'From: ' + srcAud}
-          </div>
-        )}
-        <JournalAudioBlock mediaId={b.mediaId} duration={b.duration} caption={b.caption} samples={b.samples} />
+      <div>
+        {b.type === 'image' ? <JournalImageBlock mediaId={b.mediaId} caption={b.caption} />
+          : <JournalAudioBlock mediaId={b.mediaId} duration={b.duration} caption={b.caption} samples={b.samples} />}
+        <Source {...entrySource(b, callbacks)} />
       </div>
     );
   }
@@ -795,8 +745,12 @@ export function JournalViewerScreen(props) {
   var sourceMeta = { sourceLetterTitle: 'Journal · ' + (JournalHelpers.entryDisplayTitle(entry) || 'Entry') };
 
   var callbacks = {
-    onLetterCard: function(volKey, letterId) {
+    onLetterCard: function(volKey, letterId, part) {
       var ep = JournalHelpers.refKeyToEndpoint('letter:' + volKey + '/' + letterId);
+      // A part of a letter opens the letter where those words stand.
+      if (ep && part && part.excerpt && part.blockKey != null) {
+        ep = Object.assign({}, ep, { key: (ep.type === 'letter' ? letterHlPrefix(letterId) : entryHlBase(ep.type, letterId) + ':') + part.blockKey, text: part.excerpt });
+      }
       if (ep && onNavigateToLink) onNavigateToLink(ep, sourceMeta);
     },
     onChapterCard: function(bookId, chapter, isStudy, verse, verseEnd) {

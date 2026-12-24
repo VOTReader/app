@@ -222,8 +222,9 @@ describe('journal-styles — delete and drag', () => {
     expect(decl(after, 'inset')).toBe('-9px');
   });
 
-  it('a quote carries its gold left border, written or read', () => {
-    expect(decl(rulesFor(rules, '.jrn-block-quote')[0].body, 'border-left')).toBe('3px solid var(--gold)');
+  it('a quote carries its gold left border, written or read, and so does a passage', () => {
+    const lined = rulesFor(rules, '.jrn-passage, .jrn-block-quote');
+    expect(decl(lined[0].body, 'border-left')).toBe('2px solid var(--gold)');
     expect(rulesFor(rules, '.jrn-block-edit .jrn-block-quote')).toHaveLength(0);
   });
 

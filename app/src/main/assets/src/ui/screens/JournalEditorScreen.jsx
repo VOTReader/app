@@ -1630,7 +1630,7 @@ export function JournalEditorScreen(props) {
           {gapUI(idx)}
           <div className="jrn-embed-image">
             {/* Linked-from-journal embed surfaces the source attribution */}
-            {b.sourceJournalId && b.sourceJournalTitle && <div className="jrn-linked-badge">{'From: ' + b.sourceJournalTitle}</div>}
+            {b.sourceJournalId && b.sourceJournalTitle && <div className="jrn-source">{'From ' + b.sourceJournalTitle}</div>}
             <JournalImageBlock mediaId={b.mediaId} />
             <input
               type="text"
@@ -1652,7 +1652,7 @@ export function JournalEditorScreen(props) {
       return (
         <div {...common}>
           {gapUI(idx)}
-          {b.sourceJournalId && b.sourceJournalTitle && <div className="jrn-linked-badge">{'From: ' + b.sourceJournalTitle}</div>}
+          {b.sourceJournalId && b.sourceJournalTitle && <div className="jrn-source">{'From ' + b.sourceJournalTitle}</div>}
           <JournalAudioBlock
             mediaId={b.mediaId} duration={b.duration} caption={b.caption} samples={b.samples}
             editable={true}

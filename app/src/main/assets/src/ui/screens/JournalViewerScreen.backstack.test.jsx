@@ -53,7 +53,7 @@ describe('JournalViewerScreen — the way back between entries', () => {
   it('a card for another entry opens it as a link from this one', () => {
     const onNavigateToLink = vi.fn();
     const { container } = render(<JournalViewerScreen entryId="eA" onBack={() => {}} onNavigateToLink={onNavigateToLink} />);
-    fireEvent.click(container.querySelector('.jrn-embed-journal'));
+    fireEvent.click(container.querySelector('.jrn-embed'));
     expect(onNavigateToLink).toHaveBeenCalledWith({ type: 'journal', entryId: 'eB' }, { sourceLetterTitle: 'Entry A' });
   });
 

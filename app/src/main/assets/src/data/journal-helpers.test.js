@@ -148,6 +148,19 @@ describe('resolveNotebookCard — the unfiled bucket', () => {
   });
 });
 
+/* A verse block that kept only its place always said "These verses open once you are online.": the lookup it asked takes
+   an endpoint, not a reference. */
+describe('resolveVerseBlock', () => {
+  afterEach(() => { delete g.__ALL_BOOKS; });
+  it('gets the words of an old block from the Bible, and leaves picked words as they are', () => {
+    expect(JournalHelpers.resolveVerseBlock('John 3:16').text).toBe('');
+    g.__ALL_BOOKS = { john: { title: 'John', chapters: [{ num: 3, sections: [{ verses: [{ n: 16, text: 'For God so loved' }, { n: 17, text: 'For God did not send' }] }] }] } };
+    expect(JournalHelpers.resolveVerseBlock('John 3:16').text).toBe('For God so loved');
+    expect(JournalHelpers.resolveVerseBlock('John 3:16-17').text).toBe('16. For God so loved 17. For God did not send');
+    expect(JournalHelpers.resolveVerseBlock('John 3:16', 'so loved')).toEqual({ cite: 'John 3:16', text: 'so loved', isExcerpt: true });
+  });
+});
+
 /* lw-data-3 (feature list #6): Copy as text and Share on an entry's menu send this text. Seeded entry only. */
 describe('entryAsText', () => {
   afterEach(() => { delete g.resolveVerseText; });

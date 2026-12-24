@@ -3221,7 +3221,7 @@
     /* look-4: the kit's chevron where a typed › was. These classes sized a glyph by font-size and padded it; on the
        icon (border-box, sized by .ui-i-sm) padding would shrink the stroke, so the room moves to margin. */
     svg.history-chevron { padding: 0; min-width: 0; margin: 0 0.2rem; }
-    svg.jrn-emb-arrow, svg.jrn-emb-notebook-arrow { flex: none; color: var(--accent); }
+    svg.jrn-emb-arrow { flex: none; color: var(--accent); }
     .ui-inline-chev { display: inline-block; vertical-align: -0.2em; margin-left: 0.15em; }
     .ui-row-chev.is-open, [aria-expanded="true"] > .ui-row-chev { transform: rotate(90deg); }
     /* intuit-fix #64: an expander is drawn ⌄ already, so open turns it up, not a quarter */

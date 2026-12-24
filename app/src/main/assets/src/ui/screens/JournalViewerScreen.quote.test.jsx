@@ -7,33 +7,18 @@
    tapped, and with no data-hl-key a highlight or note on the quote never
    painted (or one made while it was short vanished once it grew).
 
-   The long quote now draws through the same inline renderer inside the same
-   annotation container. Its collapse is visual (a line clamp), so the
-   container always holds the whole quote and Show more / Show less never
-   rewrites the text the annotation layer has wrapped in marks. */
+   A quote of any length now draws through the same inline renderer inside the
+   same annotation container, and stands whole (2026-12-23). */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import { JournalBlockView } from './JournalViewerScreen.jsx';
 import { blockPlainText, inlineLinkLabel } from '../../stores/journal-mark-rekey.js';
-import '../../components/ExpandableText.jsx';   // installs window.JrnExpandable, as bundle-b does
 
 const LONG = 'For **God** so loved the world, as {{ref:John 3:16}} says, that the words run on and on '
   + 'well past the point where the viewer folds a long quote away behind its Show more control, '
   + 'and on further still, so that the quote is plainly longer than two hundred and forty characters.';
 const QUOTE = { id: 'b_q', type: 'quote', text: LONG, cite: 'A reader' };
-
-/** jsdom has no layout: make the body report that the clamp hides text. */
-function withClampedLayout(fn) {
-  const sh = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
-  const ch = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
-  Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get() { return 200; } });
-  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get() { return 120; } });
-  try { return fn(); } finally {
-    if (sh) Object.defineProperty(HTMLElement.prototype, 'scrollHeight', sh); else Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight');
-    if (ch) Object.defineProperty(HTMLElement.prototype, 'clientHeight', ch); else Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight');
-  }
-}
 
 afterEach(() => {
   cleanup();
@@ -64,23 +49,10 @@ describe('JournalBlockView — a quote over 240 characters (v047)', () => {
     expect(hl.querySelector('button')).toBeNull();   // the toggle is no part of the marked text
   });
 
-  it('Show more / Show less never rewrites the marked text', () => {
-    withClampedLayout(() => {
-      const { container } = render(<JournalBlockView block={QUOTE} callbacks={{}} entryId="j_1" blockIndex={0} />);
-      const hl = container.querySelector('[data-hl-key="journal:j_1:b_q"]');
-      const firstText = hl.firstChild;
-      const before = hl.textContent;
-      const btn = container.querySelector('.jrn-expand-toggle');
-      expect(btn.getAttribute('aria-expanded')).toBe('false');
-      fireEvent.click(btn);
-      expect(btn.getAttribute('aria-expanded')).toBe('true');
-      expect(container.querySelector('[data-hl-key="journal:j_1:b_q"]')).toBe(hl);
-      expect(hl.firstChild).toBe(firstText);
-      expect(hl.textContent).toBe(before);
-      fireEvent.click(btn);
-      expect(btn.getAttribute('aria-expanded')).toBe('false');
-      expect(hl.textContent).toBe(before);
-    });
+  it('stands whole: his own quote is never folded away', () => {
+    const { container } = render(<JournalBlockView block={{ ...QUOTE, text: LONG.repeat(12) }} callbacks={{}} entryId="j_1" blockIndex={0} />);
+    expect(container.querySelector('.jrn-expand-toggle')).toBeNull();
+    expect(container.querySelector('.is-clamped')).toBeNull();
   });
 
   it('a short quote is unchanged: inline markup in the annotation container', () => {

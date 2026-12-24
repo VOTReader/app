@@ -10,7 +10,7 @@ const CARD = { id: 'b1', type: 'journal-card', entryId: 'gone' };
 
 function withStore(ready) {
   /** @type {any} */ (globalThis).JournalStore = { get: () => null, isReady: () => ready };
-  /** @type {any} */ (globalThis).JournalHelpers = { previewText: () => '', entryDisplayTitle: (e) => e.title };
+  /** @type {any} */ (globalThis).JournalHelpers = { previewText: () => '', entryDisplayTitle: (e) => e.title, shortDate: () => 'Jul 12' };
 }
 
 afterEach(() => {
@@ -24,7 +24,7 @@ describe('a linked-entry card for a deleted entry', () => {
     withStore(true);
     const onJournalCard = vi.fn();
     const { container, getByText } = render(<JournalBlockView block={CARD} callbacks={{ onJournalCard }} entryId="e1" blockIndex={0} />);
-    const card = /** @type {HTMLElement} */ (container.querySelector('.jrn-embed-journal'));
+    const card = /** @type {HTMLElement} */ (container.querySelector('.jrn-embed'));
     expect(getByText('This entry was deleted')).toBeTruthy();
     expect(card.getAttribute('role')).toBeNull();
     expect(card.getAttribute('tabindex')).toBeNull();
@@ -37,7 +37,7 @@ describe('a linked-entry card for a deleted entry', () => {
     withStore(false);
     const onJournalCard = vi.fn();
     const { container } = render(<JournalBlockView block={CARD} callbacks={{ onJournalCard }} entryId="e1" blockIndex={0} />);
-    const card = /** @type {HTMLElement} */ (container.querySelector('.jrn-embed-journal'));
+    const card = /** @type {HTMLElement} */ (container.querySelector('.jrn-embed'));
     expect(card.textContent).not.toContain('deleted');
     fireEvent.click(card);
     expect(onJournalCard).toHaveBeenCalledWith('gone');
