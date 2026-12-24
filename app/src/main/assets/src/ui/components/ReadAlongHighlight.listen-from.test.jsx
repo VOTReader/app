@@ -145,6 +145,71 @@ describe('window.__votListenFrom: play the unit on screen from a chosen clause',
     expect(AudioPlayer.getState().status).toBe('playing');
   });
 
+  // A plan's "Listen from here to the end of the day" (utils/plan-mode.js): the day starts at the page's reading, and
+  // the voice at the first line in view.
+  describe('with no key: from the first block on screen, through what starts it', () => {
+    const show = (...bottoms) => document.querySelectorAll('[data-hl-key]').forEach((el, i) => {
+      el.getBoundingClientRect = () => ({ top: bottoms[i] - 40, bottom: bottoms[i], height: 40, left: 0, right: 300, width: 300 });
+    });
+    const day = () => AudioPlayer.playLetter({ volKey: 'one', letter: { id: ID, title: 'A Long Letter' }, collectionLabel: 'Volume One' });
+
+    it('starts what it was given, not the page\'s own Listen, at the first block still in view', () => {
+      const spy = vi.fn();
+      render(<Host onListenSpy={spy} />);
+      show(10, 300);                                   // the first paragraph's last line is all but gone
+      act(() => { expect(startListenFrom({ hlKey: null, offset: null }, day)).toBe(true); });
+      expect(spy).not.toHaveBeenCalled();
+      expect(AudioPlayer.getState().time).toBe(30);
+    });
+
+    it('starts it even while this very recording plays: the queue is the day\'s from here on', () => {
+      render(<Host />);
+      act(() => { day(); });
+      tick(13);
+      show(-200, 300);
+      const play = vi.fn(day);
+      act(() => { startListenFrom({ hlKey: null, offset: null }, play); });
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(AudioPlayer.getState().time).toBe(30);
+    });
+
+    it('a long paragraph begun above the screen: from the sentence its first line in view holds', () => {
+      const real = Range.prototype.getBoundingClientRect;
+      // thirty letters to a line of 20 px: the third line is the first in view
+      Range.prototype.getBoundingClientRect = function () { const n = Math.ceil(this.toString().length / 30); return { top: -36, bottom: -36 + n * 20, height: n * 20, left: 0, right: 300, width: 300 }; };
+      try {
+        render(<Host />);
+        show(-60, 64);
+        document.querySelectorAll('[data-hl-key]')[1].getBoundingClientRect = () => ({ top: -36, bottom: 64, height: 100, left: 0, right: 300, width: 300 });
+        act(() => { startListenFrom({ hlKey: null, offset: null }, day); });
+        expect(AudioPlayer.getState().time).toBe(36.5);
+      } finally { Range.prototype.getBoundingClientRect = real; }
+    });
+
+    it('at the top of the page the reading starts at its own beginning, not at a place kept from last time', () => {
+      render(<Host />);
+      show(80, 300);
+      act(() => { startListenFrom({ hlKey: null, offset: null }, () => { day(); AudioPlayer.seek(200); }); });
+      expect(AudioPlayer.getState().time).toBe(0);
+    });
+
+    it('a start that is refused leaves nothing waiting for the next Listen', () => {
+      render(<Host />);
+      show(-200, 300);
+      act(() => { startListenFrom({ hlKey: null, offset: null }, () => false); });
+      act(() => { day(); });
+      expect(AudioPlayer.getState().time).toBe(0);
+    });
+
+    it('nothing on screen to start at: says so, and the plan starts its day as before', () => {
+      render(<Host />);
+      show(-400, -200);
+      const play = vi.fn();
+      expect(startListenFrom({ hlKey: null, offset: null }, play)).toBe(false);
+      expect(play).not.toHaveBeenCalled();
+    });
+  });
+
   it('a block with no timed clause falls forward to the next timed one', () => {
     globalThis.AUDIO_SYNC = { ['one:' + ID]: [[30.0, 1, 0, 31, 0], [36.5, 1, 32, 64, 0]] };   // paragraph 1 untimed
     render(<Host />);

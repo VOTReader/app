@@ -180,10 +180,12 @@ BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
 ### `__votListenFrom`
 - **Setter:** `src/ui/components/ReadAlongHighlight.jsx` (the "LISTEN FROM HERE" effect) — the live
   (non-inert) read-along pane, while its host offers a recording (`onListen`), sets
-  `{ has(hlKey), start(hlKey, offset) }` (Listen from here 2026-09-22).
+  `{ has(hlKey), start(hlKey, offset, play) }` (Listen from here 2026-09-22). No `hlKey`: from the first block on
+  screen; `play` starts the recording in place of the host's Listen, and `false` from it means it was refused.
 - **Cleanup:** identity-guarded: nulled on unmount only if it is still this pane's entry.
 - **Consumers:** `src/utils/listen-from.js` (`pane()`), which `src/ui/sheets/SelectionToolbar.jsx` uses
-  for the selection toolbar's "Listen from here" button.
+  for the selection toolbar's "Listen from here" button and `src/ui/components/PlanMode.jsx` for "Listen from here to
+  the end of the day".
 
 (`__onDwellCommit` — DELETED 2026-08-03. It had no callers since the 07-19
 position-is-immediate change; use-reading-dwell.test.js carries a tombstone

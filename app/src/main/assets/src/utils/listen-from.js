@@ -21,7 +21,7 @@
 
 import { readingRange } from './reading-range.js';
 
-/** @returns {{ has: (hlKey: string) => boolean, start: (hlKey: string, offset: number | null) => boolean } | null} */
+/** @returns {{ has: (hlKey: string) => boolean, start: (hlKey: string | null, offset: number | null, play?: () => any) => boolean } | null} */
 function pane() {
   const lf = typeof window !== 'undefined' ? /** @type {any} */ (window).__votListenFrom : null;
   return lf && typeof lf.has === 'function' && typeof lf.start === 'function' ? lf : null;
@@ -69,10 +69,11 @@ export function listenFromTarget(selection) {
  * at the chosen clause. The toolbar keeps the target it offered, so the tap
  * does not depend on the selection surviving the press.
  *
- * @param {{ hlKey: string, offset: number | null } | null | undefined} target
+ * @param {{ hlKey: string | null, offset: number | null } | null | undefined} target  no key: the first block on screen
+ * @param {(() => any)[]} play one at most: starts the recording in place of the page's own Listen (a plan's day from here)
  * @returns {boolean} false when there was nothing to start
  */
-export function startListenFrom(target) {
+export function startListenFrom(target, ...play) {
   const lf = pane();
-  return !!(target && lf && lf.start(target.hlKey, target.offset));
+  return !!(target && lf && lf.start(target.hlKey, target.offset, ...play));
 }

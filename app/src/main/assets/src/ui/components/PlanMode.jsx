@@ -32,6 +32,7 @@ import { planNow, dayOf, finishedFacts, planDaysView } from '../../utils/plan-no
 import { planHost, planStore, planOnScreen, planOfList, planListId, planDayList, toggleCheck, openReading, checkOff, canListenInPlan, listenInPlan } from '../../utils/plan-mode.js';
 import { useNow, usePlanVersion, usePlanLine, saveRun } from '../../utils/plan-runs.js';
 import { usePageMenu } from '../../utils/page-menu.js';
+import { startListenFrom } from '../../utils/listen-from.js';
 import { registerReadingList } from '../../utils/reading-list.js';
 import { registerPageKind, turnPage } from '../../utils/page-turn.js';
 import { openPlanNav, planNavKept } from '../../utils/plan-nav.js';
@@ -87,7 +88,7 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
   }, [framed]);
   usePageMenu(React.useMemo(() => drawn ? null : /** @type {any[]} */ ([
     mark ? { key: 'plan-mark', label: mark.isBookmarked ? 'Bookmark options' : 'Bookmark this place', icon: 'mark', onSelect: () => press.current(bar.current && bar.current.querySelector('.nav-more-btn')) } : null,
-    audible ? { key: 'plan-listen', label: 'Listen from here to the end of the day', icon: 'head', onSelect: () => { listenInPlan(); } } : null,
+    audible ? { key: 'plan-listen', label: 'Listen from here to the end of the day', icon: 'head', onSelect: () => { if (!startListenFrom({ hlKey: null, offset: null }, listenInPlan)) listenInPlan(); } } : null,
     host && host.search ? { key: 'plan-search', label: 'Search', icon: 'search', onSelect: () => { const h = planHost(); if (h && h.search) h.search(); } } : null,
   ].filter(Boolean)), [drawn, place && placeKey(place), mark && mark.isBookmarked, audible, !!(host && host.search)]));   // eslint-disable-line react-hooks/exhaustive-deps -- the page and what it offers, by content
   if (!run || !parts) return null;

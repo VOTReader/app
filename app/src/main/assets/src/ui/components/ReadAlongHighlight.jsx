@@ -1325,6 +1325,8 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   //                       the host's own Listen when it is not the loaded track
   //                       (the landing then waits for its timings, below), a
   //                       straight seek when it is, resumed if it was paused.
+  //                       No key: from the first block on screen. `play`: that starts it, not the host's Listen
+  //                       (a plan's day from here, utils/plan-mode.js).
   // The follow-scroll stands down meanwhile: the reader is looking at the place.
   // One live pane at a time (the !inert contract), and the cleanup only clears
   // the slot if it is still this pane's.
@@ -1344,6 +1346,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
    *  not hold the part (a start past it), or a move through the host's Listen already happened and missed;
    *  'none' when nothing at or after the place is timed. */
   const _land = (/** @type {any} */ c, /** @type {{ hlKey: string, offset: number | null, at: number, hops?: number }} */ p) => {
+    if (p.offset != null && p.offset < 0 && !c.part) { AudioPlayer.seek(0); return 'seeked'; }
     const multi = !c.perAsset && !!c.rows && c.rows.some((/** @type {any[]} */ f) => (f[4] || 0) !== c.part);
     if (!multi) {
       const i = c.frags ? listenTargetAt(c.frags, p.hlKey, p.offset, letterId, hlKeyFn, offsetMapFn, mainRef.current) : -1;
@@ -1371,12 +1374,28 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     };
     const entry = {
       has,
-      start: (/** @type {string} */ hlKey, /** @type {number | null} */ offset) => {
+      start: (/** @type {string | null} */ hlKey, /** @type {number | null} */ offset, /** @type {(() => any) | undefined} */ play) => {
+        if (!hlKey) {
+          const top = _scrollerOf(mainRef).getBoundingClientRect().top + 24;   // a last line half gone is not "here"
+          const all = /** @type {HTMLElement[]} */ ([...mainRef.current.querySelectorAll('[data-hl-key]')]);
+          const b = all.find((x) => x.getBoundingClientRect().bottom > top);
+          if (!b) return false;
+          const r = b.getBoundingClientRect();
+          hlKey = b.dataset.hlKey || '';
+          if (r.top < top) {   // begun above: its first line in view
+            let lo = 0, hi = (b.textContent || '').length - 1;
+            while (lo < hi) {
+              const m = (lo + hi) >> 1, g = rangeIn(b, 0, m + 1);
+              if (g && g.getBoundingClientRect().bottom > top) hi = m; else lo = m + 1;
+            }
+            offset = Math.max(0, lo);
+          } else if (b === all[0]) offset = -1;   // the page's top: the reading's own, its title and all
+        }
         if (!has(hlKey)) return false;
         const off = offset == null || !Number.isFinite(Number(offset)) ? null : Number(offset);
         userScrollAt.current = Date.now();
         const c = listenCtx.current;
-        if (c.loaded && (c.frags || (c.rows && c.rows.length))) {
+        if (!play && c.loaded && (c.frags || (c.rows && c.rows.length))) {
           const r = landRef.current(c, { hlKey, offset: off, at: Date.now() });
           if (r === 'moved') return true;   // the part it moved to plays from the place
           if (r !== 'unreachable') {
@@ -1386,8 +1405,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
           // The part is not in this queue: the host's Listen queues the whole letter, then the landing moves once.
           pendingListen.current = { hlKey, offset: off, at: Date.now(), hops: 1 };
         } else pendingListen.current = { hlKey, offset: off, at: Date.now() };
-        const go = onListenRef.current;
-        if (typeof go === 'function') go();
+        if (/** @type {() => any} */ (play || onListenRef.current)() === false) pendingListen.current = null;   // refused: nothing to land
         return true;
       },
     };
