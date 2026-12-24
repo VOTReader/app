@@ -33,10 +33,14 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = 'app/src/main/assets/src/data/';
 const OUT = 'app/src/main/assets/src/stores/mark-shifts.js';
 
-/** The key prefix a data file's entries are marked under (LetterView: letter:, WtlbEntryView: wtlb:). */
+/** The key prefix a data file's entries are marked under (LetterView: letter:, WtlbEntryView: wtlb:, StudyPanels: study:). */
 export function kindOf(file) {
+  if (/\/matthew\.js$/.test(file)) return 'study';
   return /\/(wtlb-(one|two|scriptures)|the-blessed|holy-days|answers)\.js$/.test(file) ? 'wtlb' : 'letter';
 }
+
+/** What comes before the number in an entry's keys: letter:<id>:<n>, study:matthew-11:panel-s<n>. @param {string} kind @param {string} id */
+const prefixOf = (kind, id) => kind + ':' + id + (kind === 'study' ? '' : ':');
 
 /**
  * Every keyed list of a data file's source: each block's content and the id its key ends in
@@ -49,7 +53,8 @@ export function keyedListsOf(src) {
   /** @type {Map<string, { content: string[], ids: number[] }>} */ const out = new Map();
   try {
     for (const [p, items] of listsOf(src)) out.set(p, { content: items.map((x) => x.content), ids: items.map((x, i) => (x.bid != null ? x.bid : i)) });
-  } catch (_e) {
+  } catch (_e) { out.clear(); }
+  if (!out.size) {
     for (const [p, list] of entriesOf(src)) out.set(p, { content: list, ids: list.map((_x, i) => i) });
   }
   return out;
@@ -100,7 +105,7 @@ export function buildShifts() {
     const kind = kindOf(file);
     const head = keyedListsOf(readFileSync(resolve(root, file), 'utf8'));
     for (const id of head.keys()) {
-      const p = kind + ':' + id + ':';
+      const p = prefixOf(kind, id);
       if (!owners.has(p)) owners.set(p, new Set());
       /** @type {Set<string>} */ (owners.get(p)).add(file);
     }
@@ -120,7 +125,7 @@ export function buildShifts() {
         if (!newL) continue;
         const moves = movesOf(oldL.content, newL.content, oldL.ids, newL.ids);
         if (!moves.length) continue;
-        const p = kind + ':' + id + ':';
+        const p = prefixOf(kind, id);
         if (!pairs.has(p)) pairs.set(p, new Set());
         moves.forEach(([a, b]) => /** @type {Set<string>} */ (pairs.get(p)).add(a + ',' + b));
       }

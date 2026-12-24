@@ -49,11 +49,22 @@ describe('check-mark-anchors', () => {
     expect(shiftedEntries(before, entriesOf(letters([p('top'), group([p('a'), p('B fixed'), p('c')])])))).toEqual([]);
   });
 
+  // ov3-keep: c73 put "Malachi 4:4-6" above two notes under Matthew 11 that hold readers' marks; the gate did not look.
+  it('a scripture note put above others in the Matthew study is a shift, in the chapter\'s list and in the verse\'s own', () => {
+    const book = (cites) => 'var MATTHEW = ' + JSON.stringify({ id: 'matthew', chapters: [{ num: 11, verses: [], scriptures: cites.map(([ref, cite]) => ({ ref, cite })) }] });
+    const before = entriesOf(book([['11:5', 'a'], ['11:13-14', 'b'], ['11:23', 'c']]));
+    const after = entriesOf(book([['11:5', 'a'], ['11:13-14', 'new'], ['11:13-14', 'b'], ['11:23', 'c']]));
+    expect(shiftedEntries(before, after)).toEqual([
+      { id: 'matthew-11:panel-s', moved: 2, from: 1, to: 2 },
+      { id: 'matthew-11:14-s', moved: 1, from: 0, to: 1 },
+    ]);
+  });
+
   it('covers the keyed collections and leaves the Bible translations out', () => {
-    for (const f of ['volume-one', 'lords-rebuke', 'letters-flock', 'wtlb-two', 'the-blessed', 'holy-days', 'answers', 'bible-studies']) {
+    for (const f of ['volume-one', 'lords-rebuke', 'letters-flock', 'wtlb-two', 'the-blessed', 'holy-days', 'answers', 'bible-studies', 'matthew']) {
       expect(KEYED.test('app/src/main/assets/src/data/' + f + '.js'), f).toBe(true);
     }
-    for (const f of ['bible-kjv', 'matthew', 'audio-sync', 'books']) {
+    for (const f of ['bible-kjv', 'audio-sync', 'books']) {
       expect(KEYED.test('app/src/main/assets/src/data/' + f + '.js'), f).toBe(false);
     }
   });

@@ -12,6 +12,9 @@
  *
  * Each Bible Study prophecy card's paragraphs are an entry of their own
  * (<id>:<group block>:<intro|ot|nt|vot>), keyed in the card (ProphecyCard).
+ * So are the Matthew Study Bible's scripture notes: a chapter's list under it
+ * (matthew-11:panel-s) and a verse's own beside it (matthew-11:14-s), keyed
+ * study:<entry><n> (StudyPanels, InlineNotes): c73 put one above two others.
  *
  * It compares each staged keyed data file with HEAD's copy, entry by entry: an
  * unchanged block (same content, found once in each version) at a new index
@@ -30,6 +33,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lastVerseOfFirstRange } from '../app/src/main/assets/src/utils/scripture-parse.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -38,7 +42,7 @@ const contentOf = (b) => JSON.stringify(b, (k, x) => (k === 'bid' ? undefined : 
 const DATA = 'app/src/main/assets/src/data/';
 
 /** The data files whose entries readers mark by block position. */
-export const KEYED = /^app\/src\/main\/assets\/src\/data\/(volume-[a-z]+|lords-rebuke|letters-[a-z]+|wtlb-(one|two|scriptures)|the-blessed|holy-days|answers|bible-studies)\.js$/;
+export const KEYED = /^app\/src\/main\/assets\/src\/data\/(volume-[a-z]+|lords-rebuke|letters-[a-z]+|wtlb-(one|two|scriptures)|the-blessed|holy-days|answers|bible-studies|matthew)\.js$/;
 
 /**
  * Every entry a data file's source defines: an object with a string id and a
@@ -56,6 +60,18 @@ export function entriesOf(src) {
   const walk = (v, depth) => {
     if (!v || typeof v !== 'object' || seen.has(v) || depth > 6) return;
     seen.add(v);
+    if (typeof v.id === 'string' && Array.isArray(v.chapters)) {
+      for (const c of v.chapters) {
+        if (!c || typeof c.num !== 'number') continue;
+        for (const s of c.scriptures || []) {
+          for (const at of ['panel', lastVerseOfFirstRange(s.ref)]) {
+            const id = v.id + '-' + c.num + ':' + at + '-s';
+            if (!out.has(id)) out.set(id, []);
+            /** @type {string[]} */ (out.get(id)).push(contentOf(s));
+          }
+        }
+      }
+    }
     if (typeof v.id === 'string') {
       const list = Array.isArray(v.blocks) ? v.blocks : Array.isArray(v.paragraphs) ? v.paragraphs : null;
       if (list && !out.has(v.id)) {

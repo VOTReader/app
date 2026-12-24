@@ -45,6 +45,7 @@ describe('gen-mark-shifts', () => {
   });
 
   it('keys by the view that renders the file', () => {
+    expect(kindOf('app/src/main/assets/src/data/matthew.js')).toBe('study');
     expect(kindOf('app/src/main/assets/src/data/answers.js')).toBe('wtlb');
     expect(kindOf('app/src/main/assets/src/data/the-blessed.js')).toBe('wtlb');
     expect(kindOf('app/src/main/assets/src/data/holy-days.js')).toBe('wtlb');

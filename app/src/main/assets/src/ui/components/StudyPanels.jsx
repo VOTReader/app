@@ -22,7 +22,7 @@ export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLette
       {hasScriptures && (
         <div className="study-panel-group">
           <div className="study-panel-group-title ui-label">Scripture references</div>
-          <div className="scripture-refs ui-group">
+          <div className="scripture-refs ui-group" data-mark-entry={hlKeyBase && hlKeyBase + '-s'} data-mark-blocks={scriptures.length}>
             {scriptures.map((s, i) => {
               const hasVerse = !!MATTHEW_NKJV[s.cite];
               return hasVerse ? (

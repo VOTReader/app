@@ -17,7 +17,8 @@
    entry and position are not in that list is never touched.
 
    WHETHER IT GOES is the reader's own words, on screen. LetterView and
-   WtlbEntryView tag their body with data-mark-entry (the key prefix) and
+   WtlbEntryView (and the Matthew study's scripture notes: StudyPanels,
+   InlineNotes) tag their body with data-mark-entry (the key prefix) and
    data-mark-blocks (the block count), and after
    every paint (useDomAnnotationSync) each mark of a listed entry is read
    against the words of its block in the form it was recorded in (anchor-view.js

@@ -20,7 +20,7 @@ export function InlineNotes({ scriptures, votNotes, onScriptureClick, onVotLette
   if (!scriptures.length && !votNotes.length) return null;
   const ann = (suffix) => hlKeyBase ? { 'data-hl-key': hlKeyBase + '-' + suffix, 'data-hl-dom': true } : {};
   return (
-    <div className="inline-notes ui-group">
+    <div className="inline-notes ui-group" data-mark-entry={hlKeyBase && hlKeyBase + '-s'} data-mark-blocks={scriptures.length}>
       {scriptures.map((s, i) => {
         const hasVerse = !!MATTHEW_NKJV[s.cite];
         return hasVerse ? (
