@@ -65,6 +65,35 @@ describe('putBackJournal / putBackNotes: a picked copy, and an entry written in 
     expect(show(back(entry(9, [p('a', 'x')]), gone, new Set(['red'])))).toEqual(['x', 'red']);
   });
 
+  // review of batch 51: a part that comes more than once was taken for the first of its kind, and the days stood backwards
+  it('days with a divider, an "Amen." or the same heading between them come back in their order, each with its own', () => {
+    const day = (n) => 'December ' + n + '. I prayed.', rule = (id) => ({ id, type: 'divider' }), h = (id) => ({ id, type: 'h2', text: 'Prayer' });
+    const kinds = { divider: { make: rule, says: 'divider:undefined' }, amen: { make: (id) => p(id, 'Amen.'), says: 'Amen.' }, heading: { make: h, says: 'h2:Prayer' } };
+    for (const [kind, { make, says }] of Object.entries(kinds)) {
+      const copy = entry(5, [p('a', day(1)), make('r1'), p('b', day(2)), make('r2'), p('c', day(3)), make('r3'), p('d', day(4))]);
+      const out = back(entry(9, [p('a', day(1)), make('r1'), p('z', day(24))]), copy);
+      expect(show(out), kind).toEqual([day(1), says, day(2), says, day(3), says, day(4), day(24)]);
+    }
+  });
+
+  it('an entry or a note typed as one paragraph: the lines both begin with are there once', () => {
+    const live = 'December 1. For Mom.\nDecember 24. Thank You.', copy = 'December 1. For Mom.\nDecember 2. For Dad.\nDecember 3. For Sue.', rest = 'December 2. For Dad.\nDecember 3. For Sue.';
+    expect(show(back(entry(9, [p('a', live)]), entry(5, [p('a', copy)])))).toEqual([live, rest]);
+    const n = (body, updated) => ({ g: { groupId: 'g', body, updated } }), once = putBackNotes(n(live, 9), n(copy, 5));
+    expect(once.g.body).toBe(live + '\n\n' + rest);
+    expect(putBackNotes(once, n(copy, 5)).g).toBe(once.g);
+  });
+
+  it('it is in the notebooks of both, also when no word is missing', () => {
+    const live = entry(9, [p('a', 'x')], { notebookIds: ['mine'] });
+    const out = back(live, entry(5, [p('a', 'x')], { notebookIds: ['Healing', 'mine'] }));
+    expect(out.list[0]).toMatchObject({ notebookIds: ['mine', 'Healing'], blocks: [p('a', 'x')] });
+    expect(back(live, entry(5, [p('a', 'x')], { notebookIds: ['mine'] })).list[0]).toBe(live.list[0]);
+    const n = (books, updated) => ({ g: { groupId: 'g', body: 'x', updated, notebookIds: books } }), once = putBackNotes(n([], 9), n(['Psalms'], 5));
+    expect(once.g).toMatchObject({ body: 'x', notebookIds: ['Psalms'] });
+    expect(putBackNotes(once, n(['Psalms'], 5)).g).toBe(once.g);
+  });
+
   it('another title stands above the words; the longer of two takes the place', () => {
     const live = entry(9, [p('a', 'x')], { title: 'Old' });
     const out = back(live, entry(5, [p('a', 'x')], { title: 'For Mom' }));

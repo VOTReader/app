@@ -473,6 +473,7 @@ function _putBack(ours, theirs, media) {
   const out = _arr(ours.blocks).filter(Boolean), stamp = '_' + Date.now().toString(36);
   const squeeze = (/** @type {any} */ p) => _words(p).join('').replace(/\s+/g, '');
   const all = out.map(squeeze).join('');   // a paragraph split or joined since still stands
+  const own = _byId(theirs.blocks);
   let title = ours.title, at = 0, more = false, prev = '', over = '';
   for (const t of _arr(theirs.blocks)) {
     if (!t || (t.mediaId && media && !media.has(t.mediaId))) continue;
@@ -481,13 +482,16 @@ function _putBack(ours, theirs, media) {
     const same = !!o && (_thing(o) === _thing(t) || (!TEXTY.has(t.type) && !t.mediaId && o.type === t.type));
     if (same && _within(t, o)) { at = i + 1; continue; }
     const grew = same && _within(o, t);
-    // A photo is there once: another caption stands under it.
-    const put = same && !grew && t.mediaId ? { id: t.id, type: 'p', text: t.caption } : t;
-    const j = out.findIndex((p) => _thing(p) === _thing(put) && _words(p).join('\n') === _words(put).join('\n'));
+    // A photo is there once: another caption stands under it. Enter stays in the paragraph, so one paragraph is often the
+    // whole entry: the lines both begin with are there once.
+    const put = same && !grew && t.mediaId ? { id: t.id, type: 'p', text: t.caption }
+      : same && !grew && t.type === 'p' ? { ...t, text: _rest(o.text, t.text) } : t;
+    // One that stands for a part of its own in the copy is not this one: a divider or an "Amen." comes more than once.
+    const j = out.findIndex((p) => _thing(p) === _thing(put) && _words(p).join('\n') === _words(put).join('\n') && (p.id === t.id || !own.has(p.id) || !(_within(own.get(p.id), p) || _within(p, own.get(p.id)))));
     if (j >= 0) { at = j + 1; continue; }
     const s = squeeze(put);
     // Joined to the one above it, or long enough not to stand in other words by chance.
-    if (TEXTY.has(put.type) && (!s || (s.length >= 20 && all.includes(s)) || (over && out.some((p) => squeeze(p).includes(over + s))))) continue;
+    if (TEXTY.has(put.type) && (!s || (s.length >= 20 && all.includes(s)) || (over && out.some((p) => squeeze(p).includes(over + prev))))) { if (same) at = i + 1; continue; }
     more = true;
     if (grew) { out[i] = { ...o }; for (const f of WORDS) if (t[f]) out[i][f] = t[f]; at = i + 1; continue; }
     if (o) at = i + 1;
@@ -498,8 +502,14 @@ function _putBack(ours, theirs, media) {
     more = true;
     if (was.includes(is)) title = theirs.title; else out.unshift({ id: ours.id + stamp, type: 'h2', text: was });
   }
-  return more ? { ...ours, title, blocks: out, updated: _stamp(ours) + 1 } : ours;
+  const notebookIds = _books(ours, theirs);
+  return more || notebookIds ? { ...ours, title, blocks: out, ...(notebookIds ? { notebookIds } : null), updated: _stamp(ours) + 1 } : ours;
 }
+
+/** The notebooks of both, or null when ours has them all. @param {any} o @param {any} t */
+const _books = (o, t) => { const is = _arr(o.notebookIds), all = [...new Set([...is, ..._arr(t.notebookIds)])]; return all.length > is.length ? all : null; };
+/** What `was` says after the lines it begins with as `is` does. @param {any} is @param {any} was */
+const _rest = (is, was) => { const I = String(is || '').split('\n'), W = String(was || '').split('\n'); let n = 0; while (n < W.length && n < I.length && W[n].trim() === I[n].trim()) n++; return W.slice(n).join('\n').trim(); };
 
 /** The journal with a picked copy: as mergeListStore, and an entry written in since gets back the words it lacks.
  *  @param {any} ours @param {any} theirs @param {Set<string> | null} [media] */
@@ -515,8 +525,10 @@ export function putBackJournal(ours, theirs, media) {
 export function putBackNotes(ours, theirs) {
   return mergeMapByKey(null, ours, theirs, (_b, o, t) => {
     const r = _resolve(null, o, t), is = String((o && o.body) || '').trim(), was = String((t && t.body) || '').trim();
-    if (r !== o || !was || is.includes(was)) return r;
-    return { ...o, body: was.includes(is) ? t.body : o.body + '\n\n' + t.body, updated: _stamp(o) + 1 };
+    if (r !== o) return r;
+    const notebookIds = _books(o, t), rest = _rest(is, was), add = is.includes(was) || ('\n' + is + '\n').includes('\n' + rest + '\n') ? '' : rest;
+    if (!add && !notebookIds) return r;
+    return { ...o, ...(notebookIds ? { notebookIds } : null), body: !add ? o.body : was.includes(is) ? t.body : o.body + '\n\n' + add, updated: _stamp(o) + 1 };
   });
 }
 
