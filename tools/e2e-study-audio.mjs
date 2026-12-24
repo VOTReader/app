@@ -10,7 +10,7 @@
      3. Home, then the desk's "Open the reading — …" — lands back on the same study
         chapter with playback still running (the opener is pure navigation).
      4. Home, reload (the lazy study corpus is NOT resident in the new document —
-        asserted), Listening Library › the chapter's row › "Open text for …" —
+        asserted), then the player's "Open the chapter — …" again:
         the screen changes at once (Loading… is the route's own surface) and the
         chapter arrives, with no "Back to Listening Library" pill (Corbin 2026-10-05: the Library
         is not a true screen; Back does the job). This is the
@@ -203,25 +203,22 @@ try {
     await shot('3-desk-open-text');
   }
 
-  // ── 4. a new document: the corpus is not resident; the Library's "Open text" must not wait for it ──
+  // ── 4. a new document: the corpus is not resident; the player's "Open the chapter" must not wait for it ──
   await goHome();
   await page.reload({ waitUntil: 'load' });
   await booted(); await sleep(900);
   const resident = await page.evaluate(() => typeof BIBLE_STUDIES !== 'undefined');
   note(`4: after reload the study corpus is ${resident ? 'RESIDENT (the walk cannot see the no-await path)' : 'not resident'}`);
   if (resident) fail('4: precondition — BIBLE_STUDIES is already loaded on Home after a reload; the no-await arm cannot be measured here');
-  // The Listening Library is the Listen tab now: the recording being heard is its Continue card, whose second button
-  // is "Read: <its name>"; the study recordings sit under its Studies row.
-  const OPENS = ['Open text for', 'Read: '];
-  if (await tab('Listen')) { await sleep(900); if (!(await controls()).some((c) => OPENS.some((o) => c.startsWith(o)))) await click('Studies', { contains: true, settle: 900 }); }
-  else await click('Listening Library', { contains: true, settle: 900 });
-  const rowOpener = (await controls()).find((c) => OPENS.some((o) => c.startsWith(o)));
-  note(`4: library row opener ${JSON.stringify(rowOpener || null)}`);
-  if (!rowOpener) fail('4: the Listening Library row has no "Open text for …" control for the study recording');
+  // No list on Listen opens a recording's words any more: the player, which comes back with the page, does.
+  await click('Open listening controls', { settle: 800, contains: true });
+  const rowOpener = (await controls()).find((c) => OPENER.test(c));
+  note(`4: the player's opener ${JSON.stringify(rowOpener || null)}`);
+  if (!rowOpener) fail('4: after a reload the player has no "Open the chapter — …" control for the study recording');
   else {
-    await shot('4-library');
+    await shot('4-player');
     const t0 = Date.now();
-    await click(OPENS.find((o) => rowOpener.startsWith(o)), { settle: 0 });
+    await click(rowOpener.split(' — ')[0], { settle: 0 });
     // Poll fast: the route's own Loading… surface is what a reader sees while 4.4 MB parses.
     let sawLoading = false, arrived = null;
     while (Date.now() - t0 < 30000) {
@@ -234,9 +231,9 @@ try {
     const pill4 = await page.$('.hero-play-row button');
     const back = await page.evaluate(() => { const e = document.querySelector('.back-hint-title'); return e ? e.textContent.trim() : null; });
     note(`4: chapter ${JSON.stringify(arrived)} after ${dt} ms; Loading… surface ${sawLoading ? 'seen' : 'not seen (the corpus arrived within one poll)'}; back pill ${JSON.stringify(back)}; pill ${pill4 ? 'present' : 'ABSENT'}`);
-    if (arrived !== title1) fail(`4: the Library opener landed on ${JSON.stringify(arrived)}, not the chapter ${JSON.stringify(title1)}`);
+    if (arrived !== title1) fail(`4: the opener landed on ${JSON.stringify(arrived)}, not the chapter ${JSON.stringify(title1)}`);
     if (back === 'Listening Library') fail('4: the "Back to Listening Library" pill is back (Corbin 2026-10-05 removed it)');
-    if (!pill4) fail('4: no Listen pill on the chapter reached from the Library');
+    if (!pill4) fail('4: no Listen pill on the chapter reached from the player');
     await shot('4-from-library');
   }
 
