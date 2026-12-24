@@ -54,7 +54,6 @@ describe('READING_FONTS registry', () => {
       expect(f.family).toBeTruthy();
       expect(f.css).toContain(`'${f.family}'`);
       expect(f.css).toMatch(/, (serif|sans-serif)$/);
-      expect(f.sub.length).toBeGreaterThan(0);
       // Exactly one regular face minimum; every face is this font's file.
       expect(f.faces.some((file) => file.includes('-normal'))).toBe(true);
       for (const file of f.faces) {

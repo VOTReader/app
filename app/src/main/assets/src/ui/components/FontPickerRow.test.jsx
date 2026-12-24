@@ -71,7 +71,8 @@ describe('FontPickerRow (SelectField dropdown, all fonts vendored)', () => {
       const name = o.querySelector('.select-sheet-option-label');
       expect(name.textContent.trim()).toBe(def.label);
       expect(name.style.fontFamily).toContain(def.family || 'serif');
-      expect(o.querySelector('.select-sheet-option-desc').textContent).toBe(def.sub);
+      const desc = o.querySelector('.select-sheet-option-desc');
+      expect(desc ? desc.textContent : undefined).toBe(def.sub);
     });
   });
 
@@ -130,7 +131,7 @@ describe('FontPickerRow — Easy to read, and one sample preview', () => {
     const sample = previews[0].querySelector('.ws2-font-sample');
     expect(sample.textContent).toBe('In the beginning was the Word');
     expect(sample.style.fontFamily).toBe(option('Cardo').querySelector('.select-sheet-option-label').style.fontFamily);
-    expect(previews[0].querySelector('.ws2-font-name').textContent).toMatch(/^Cardo · /);
+    expect(previews[0].querySelector('.ws2-font-name').textContent).toBe('Cardo');
     for (const o of options()) expect(o.querySelector('.select-sheet-option-sample')).toBeNull();
   });
 });

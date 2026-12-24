@@ -370,7 +370,7 @@ describe('AnswersHome — the sheets (f03, f01b, f12)', () => {
     expect(d.textContent).toContain('Copied on\u00a0' + answersCopiedOn(SITE.capturedAt));   // intuit-fix #67 (was "Captured 2026-10-19")
     expect(d.textContent).toContain('The words, headings and order are the site’s.');
     // 0125 C: the self-explanations the screens carried, said once here
-    expect(d.textContent).toContain('the short names are ours. The site’s “Other Topics” is called The Lord and His Word here.');
+    expect(d.textContent).toContain('The site’s “Other Topics” is called The Lord and His Word here.');
     expect(d.textContent).toContain('A–Z files each topic under its first main word');
     for (const a of d.querySelectorAll('a[href^="http"]')) expect(a.getAttribute('target')).toBe('_blank');
   });
@@ -675,7 +675,7 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
     fireEvent.click(document.querySelector('.ans-thumb'));
     const viewer = screen.getByRole('dialog');
     expect(viewer.querySelector('img').getAttribute('src')).toBe('answers-chart-chronology.jpg');
-    expect(viewer.textContent).toContain('Pinch, double-tap or scroll to zoom');
+    expect(viewer.textContent).toContain('Pinch or double-tap to zoom');
     // keys and the wheel zoom too (idea audit 10-23, s28.5)
     const stage = viewer.querySelector('.ans-zoom');
     const img = viewer.querySelector('img');

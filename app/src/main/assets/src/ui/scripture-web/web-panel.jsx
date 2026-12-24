@@ -602,7 +602,6 @@ export function WebPanel(props) {
         <React.Fragment>
           <div className="sw-panel-head sw-inview-head">
             <h2 className="sw-panel-title">Links</h2>
-            <div className="sw-sheet-meta sw-panel-meta">Tap one to see it and open both ends</div>
           </div>
           <div className="sw-seg sw-list-tabs" role="radiogroup" aria-label="Whose links">
             {tab('yours', 'Yours · ' + yours.length)}

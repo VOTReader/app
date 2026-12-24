@@ -83,7 +83,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
     }}>
       <div className="sty">
         {/* intuit-fix #65: plain words, no slashes or "VOT" */}
-        <ContentsHero label="In-Depth Bible Studies" title="Studies" line="Studies of the Bible and the Letters, and the Matthew Study Bible" />
+        <ContentsHero label="In-Depth Bible Studies" title="Studies" />
         <PlaceContinue place="studies" history={history} onOpen={onContinue} />
         {list.length === 0 && studiesLoading && (
           <div className="sty-note" role="status">Loading the studies…</div>

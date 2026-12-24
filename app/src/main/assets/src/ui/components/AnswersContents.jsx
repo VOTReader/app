@@ -24,7 +24,7 @@ import { Toggle } from './SettingsRow.jsx';
 export function FoldRow({ on, onChange }) {
   return (
     <label className="ans-row is-2">
-      <span className="ans-row-body" aria-hidden="true"><span className="ans-row-title">Fold sections</span><span className="ans-row-sub" id="ans-fold-sub">Show headings only. Find and search still open them.</span></span>
+      <span className="ans-row-body" aria-hidden="true"><span className="ans-row-title">Fold sections</span><span className="ans-row-sub" id="ans-fold-sub">Show headings only</span></span>
       <Toggle label="Fold sections" on={on} descId="ans-fold-sub" onChange={(/** @type {any} */ e) => onChange(e.target.checked)} />
     </label>
   );

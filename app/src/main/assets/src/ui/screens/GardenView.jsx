@@ -7,7 +7,6 @@ import { GardenPages } from '../components/GardenPages.jsx';
 import { SelectSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { deviceCopy } from '../../utils/device-word.js';
 import { createPageEngine } from '../pager/page-engine.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { useFullscreenExit } from '../../hooks/use-fullscreen-exit.js';
@@ -89,7 +88,7 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, t
           {on && failed.length ? (
             // WS6 (mock g-fail): the one failed-page state, an empty state with Try again; the bars stay.
             <EmptyState icon="img" title={`${named(failed)} didn’t load`}
-              text={PlatformBridge.isAndroid ? deviceCopy("Check your connection, then try again. The pages you have seen stay on this phone.") : 'The photographs come from the internet. Check your connection, then try again.'}
+              text="Check your connection, then try again."
               action={{ label: "Try again", onClick: retry }} />
           ) : (
             <div className="garden-loading-text">{`Loading ${named(said).toLowerCase()}…`}</div>

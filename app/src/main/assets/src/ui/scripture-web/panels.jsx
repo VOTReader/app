@@ -142,11 +142,10 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="book" /></span><span><b>The Volumes</b> run along the top, the Bible along the bottom. Drag or pinch either one.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="link" /></span><span><b>Gold is {words.yours}</b>: select words anywhere in the app and tap Link. The rest are {words.timothy}.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Tap a thread</b> to read both ends.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="reset" /></span><span><b>Reset Volumes</b> and <b>Reset Bible</b> bring each one back to where it began.</span></li>
           </ul>
         ) : (
           <ul className="sw-guide-list">
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Each thread joins two verses.</b> The farther apart they sit in the Bible, the taller the arch.</span></li>
+            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Each thread joins two verses.</b> The farther apart, the taller the arch.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="link" /></span><span><b>Tap a thread</b> to read its two verses. Go to one, and the web lights what is connected to it.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="book" /></span><span><b>Tap a connected verse</b> to read it in place. <b>Your path</b> keeps every verse you go to, and the way back.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="plus" /></span><span><b>Zoom with + and &minus;</b>, or pinch; then drag down to look higher. Tap a number to fan out its threads.</span></li>

@@ -494,12 +494,12 @@ function Sheets({ sheet, setSheet, tabs, actions, twice, loose, close, note }) {
   const rename = () => { actions.renameTab(i, name); };
   /** @type {any[]} */
   const all = [
-    twice > 0 && { id: 'twice', icon: 'copy', label: twice === 1 ? 'Close the duplicate' : `Close ${twice} duplicates`, sub: 'One tab for each page', onSelect: () => { note(); actions.deduplicateTabs(); } },
+    twice > 0 && { id: 'twice', icon: 'copy', label: twice === 1 ? 'Close the duplicate' : `Close ${twice} duplicates`, onSelect: () => { note(); actions.deduplicateTabs(); } },
     loose > 0 && { id: 'all', icon: 'trash', label: loose === tabs.length ? 'Close all tabs' : `Close ${loose} ${loose === 1 ? 'tab' : 'tabs'}`, sub: pinned, onSelect: () => { note(); actions.closeAllTabs(); } },
   ].filter(Boolean);
   /** @type {any[]} */
   const one = [
-    { id: 'pin', icon: 'pin', label: t && t.pinned ? 'Unpin' : 'Pin', sub: t && t.pinned ? undefined : 'First in the list, and stays when you close all', onSelect: () => { note(); actions.togglePinTab(i); } },
+    { id: 'pin', icon: 'pin', label: t && t.pinned ? 'Unpin' : 'Pin', sub: t && t.pinned ? undefined : 'Stays when you close all', onSelect: () => { note(); actions.togglePinTab(i); } },
     { id: 'name', icon: 'pen', label: t && t.customTitle ? 'Change its name' : 'Give it a name', keepOpen: true, onSelect: () => { setName((t && t.customTitle) || ''); setSheet({ kind: 'name', id: sheet.id }); } },   // in the tap itself: an iPhone brings its keyboard up for no other focus
     i > 0 && { id: 'up', icon: 'back', label: 'Move earlier', keepOpen: true, onSelect: () => shift(-1) },
     i >= 0 && i < tabs.length - 1 && { id: 'down', icon: 'chev', label: 'Move later', keepOpen: true, onSelect: () => shift(1) },
@@ -517,7 +517,6 @@ function Sheets({ sheet, setSheet, tabs, actions, twice, loose, close, note }) {
           <input type="text" value={name} maxLength={60} placeholder={t ? tabLabel({ ...t, customTitle: '' }).title : ''} aria-label="Name" autoFocus
             onChange={(ev) => setName(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') { rename(); done(); } }} />
         </label>
-        <p className="ui-sheet-note">Leave it empty for the page’s own name.</p>
       </ActionSheet>
     </>
   );

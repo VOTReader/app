@@ -132,9 +132,9 @@ describe('How to read this web: four short points about controls that exist', ()
    Timothy's notes (the legend's words), a tap on a line, and the rails' own Reset buttons. */
 describe('the guide in My Web speaks of My Web', () => {
   const mine = () => lines(guide({ mode: 'personal' }));
-  it('four short lines: the two rails, the two families of lines, a tap, the Reset buttons', () => {
+  it('three short lines: the two rails, the two families of lines, a tap', () => {
     const text = mine();
-    expect(text).toHaveLength(4);
+    expect(text).toHaveLength(3);
     for (const s of text) {
       expect(s.length, s).toBeLessThan(110);
       expect((s.match(/[.!?](\s|$)/g) || []).length, s).toBeLessThanOrEqual(2);
@@ -144,8 +144,6 @@ describe('the guide in My Web speaks of My Web', () => {
     expect(all).toContain('your links');
     expect(all).toContain('Timothy’s notes');
     expect(all).toMatch(/\bTap a thread\b/);
-    expect(all).toMatch(/Reset Volumes/);
-    expect(all).toMatch(/Reset Bible/);
   });
   it('names nothing My Web lacks: no votes, no gold ticks, no Go to, no arch heights', () => {
     const all = mine().join(' ');

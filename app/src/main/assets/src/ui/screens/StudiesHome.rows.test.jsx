@@ -42,11 +42,10 @@ describe('a row of the Studies page', () => {
   });
 });
 
-describe('StudiesHome -- the hero says what is on the shelf in plain words (intuit-fix #65)', () => {
+describe('StudiesHome -- the hero is its names, in plain words (intuit-fix #65)', () => {
   it('names the shelf without slashes or "VOT"', () => {
     const { container } = home();
-    const sub = container.querySelector('.sty-hero p').textContent;
-    expect(sub).toBe('Studies of the Bible and the Letters, and the Matthew Study Bible');
-    expect(sub).not.toMatch(/\/|VOT/);
+    expect(container.querySelector('.sty-hero p')).toBeNull();
+    expect(container.querySelector('.sty-hero').textContent).not.toMatch(/\/|VOT/);
   });
 });

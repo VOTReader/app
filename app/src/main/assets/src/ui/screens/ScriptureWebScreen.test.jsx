@@ -1652,7 +1652,7 @@ describe('landscape on a phone — a portrait phone is rotated, and nothing asks
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     const line = container.querySelector('.sw-turn-line');
     expect(line, 'the line is up').toBeTruthy();
-    expect(line.textContent).toBe('The Scripture Web is wide. Turn your phone sideways.');
+    expect(line.textContent).toBe('Turn your phone sideways.');
     expect(line.closest('.sw-root'), 'not inside the rotated root').toBeNull();
     expect(updateSetting).toHaveBeenCalledWith('swTurnSeen', true);
   });
@@ -1787,12 +1787,12 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
   });
 
   // w4 quality hunt: My Web's ? opened the canon's card (votes, gold ticks); it opens My Web's own
-  it('the ? card in My Web speaks of My Web: its rails and their Reset buttons, no votes', async () => {
+  it('the ? card in My Web speaks of My Web: its two rails, no votes', async () => {
     const { container } = await openMyWeb();
     fireEvent.click(screen.getByRole('button', { name: /^how to read this web/i }));
     await act(async () => { await pause(20); });
     const text = container.querySelector('.sw-guide').textContent;
-    expect(text).toMatch(/Reset Volumes/);
+    expect(text).toMatch(/The Volumes run along the top/);
     expect(text).not.toMatch(/votes/);
   });
 

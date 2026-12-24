@@ -54,6 +54,5 @@ describe('AboutSheet words (intuit-fix #67)', () => {
     const text = document.body.textContent;
     expect(text).not.toMatch(/Captured|captured|2026-10-19/);
     expect(text).toContain('Copied on\u00a0Oct 19, 2026.');
-    expect(text).toContain('copied from answersonlygodcangive.com on\u00a0Oct 19, 2026.');
   });
 });

@@ -28,7 +28,7 @@ export function FontPickerRow({ value, onSelect }) {
   const toOption = (def, group) => ({
     id: def.id,
     label: def.label,
-    desc: deviceCopy(def.sub),
+    desc: def.sub && deviceCopy(def.sub),   // only what the face itself cannot show
     group,
     // 'classic' has no family — the system serif IS its own preview.
     labelStyle: { fontFamily: def.css || 'serif', fontSize: 'var(--fs-18)', letterSpacing: 0 },
@@ -47,7 +47,7 @@ export function FontPickerRow({ value, onSelect }) {
       sheetTop={(
         <div className="ws2-font-preview">
           <p className="ws2-font-sample" style={{ fontFamily: current.css || 'serif' }}>{FONT_SAMPLE}</p>
-          <p className="ws2-font-name">{current.label + ' · ' + deviceCopy(current.sub || '')}</p>
+          <p className="ws2-font-name">{[current.label, deviceCopy(current.sub || '')].filter(Boolean).join(' · ')}</p>
         </div>
       )}
       value={current.id}

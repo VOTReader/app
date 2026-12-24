@@ -8685,7 +8685,7 @@ button.ans-runhead.is-under::after{content:none}
 .ans-card-copy{width:100%;min-height:var(--btn-h);margin-top:var(--sp-2);font-size:var(--ts-control)}
 /* a-about: the page's title, one line on what this is, then two cards */
 .ans-about-t{margin:6px 0 0;font-family:var(--font-serif);font-size:var(--ts-headline);font-weight:500;color:var(--text-1)}
-.ans-about-lede{margin:6px 0 14px;font-family:var(--font-ui);font-size:var(--ts-value);line-height:1.5;color:var(--text-2)}
+.ans-about-lede{margin:6px 0 14px;overflow-wrap:anywhere;font-family:var(--font-ui);font-size:var(--ts-value);line-height:1.5;color:var(--text-2)}
 .ans-sheet .ans-foot-h3{font-family:var(--font-ui);font-size:var(--ts-label);font-weight:500;letter-spacing:var(--track-label);text-transform:uppercase;font-style:normal;color: var(--label)}
 /* a-media, a-saved: the title in the bar, eyebrow heads, rows in cards */
 :is(.ans-media-page,.ans-saved-page,.ans-foot) .ans-sechead{margin:24px 0 10px}
