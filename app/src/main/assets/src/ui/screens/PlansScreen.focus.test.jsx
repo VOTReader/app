@@ -86,6 +86,23 @@ describe('focus follows the reader through Reading plans', () => {
     expect([...days].indexOf(document.activeElement)).toBe(6);
   });
 
+  it('the last plan deleted from the list: the start page is the bottom page again, not one under an empty list', async () => {
+    render(<App />);
+    await settle();
+    await press(button('Reading plans'));
+    await press(button(/^Start/));
+    await press(button('Change plan'));
+    await press(button(/^Stop this plan/));
+    await press(button('Back'));
+    await press(button('Your plans'));
+    await press(button(/^The Bible/));
+    await press(button('Delete this plan'));
+    expect(document.querySelector('h1').textContent).toBe('A reading plan');
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    await press(button(/^Back to Yours|^Yours/));
+    expect(document.activeElement).toBe(button('Reading plans'));
+  });
+
   it('how much a day is a slider with a name, and its value is said once', async () => {
     render(<App />);
     await press(button('Reading plans'));

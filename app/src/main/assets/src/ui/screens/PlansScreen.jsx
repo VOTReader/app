@@ -108,7 +108,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
     body = <PlanChange run={run} now={now} onContents={() => { setPicks(null); pushPlanView({ v: 'contents', id: run.id }); }} onDone={popPlanView} onStopped={() => started(run.id)} />;
   } else if (view.v === 'plan' && run) {
     if (run.status === 'running' || run.status === 'paused') actions.push(<BarTextAction label="Change plan" onClick={() => pushPlanView({ v: 'change', id: run.id })} />);
-    body = <PlanPage run={run} now={now} onAll={() => pushPlanView({ v: 'list' })} onStarted={started} onDeleted={popPlanView} />;
+    body = <PlanPage run={run} now={now} onAll={() => pushPlanView({ v: 'list' })} onStarted={started} onDeleted={() => { if (running.length + earlier.length > 1) popPlanView(); else resetPlanViews([{ v: 'home' }]); }} />;
   } else {
     title = 'Reading plans';
     body = <PlansList running={running} earlier={earlier} now={now} />;
