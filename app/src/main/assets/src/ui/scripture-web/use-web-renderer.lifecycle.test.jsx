@@ -21,7 +21,7 @@ const BUILDS = [];
 let nextBuild = null;
 
 const fakeRenderer = () => ({
-  gl: {}, contextLost: false, stats: { instances: 0, draws: 0 },
+  gl: {}, stats: { instances: 0, draws: 0 },
   draw: vi.fn(() => ({ instances: 0, draws: 0 })),
   clear: vi.fn(),
   dispose: vi.fn(),

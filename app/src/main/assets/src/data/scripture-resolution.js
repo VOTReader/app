@@ -2,8 +2,7 @@
    SCRIPTURE / COLLECTION RESOLUTION — single source of truth for
    the collection registry (COLLECTIONS + COL_BY_* derived maps) AND
    the scripture-reference primitives (parseRefStr / findBook /
-   parseScriptureRef / lookupVersesFromBooks / resolveVerseText /
-   findEntryContext).
+   lookupVersesFromBooks / resolveVerseText / findEntryContext).
    ═══════════════════════════════════════════════════════════════════════
    Global-scope module. Concatenates with index.html via <script src> —
    every name below is a global the rest of the app calls by bare name
@@ -24,7 +23,7 @@
      READING_CHAIN, _isWtlbFamily, _boundaryShort
      colLetters, colPreface, colLetterArr, LETTER_SCREEN_SET
      _allBooks, _matthew, _studies
-     parseRefStr, splitCompoundRef, findBook, parseScriptureRef
+     parseRefStr, splitCompoundRef, findBook
      resolveVerseText, findEntryContext, lookupVersesFromBooks
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -103,7 +102,7 @@ export const LETTER_SCREEN_SET = new Set(COLLECTIONS.map(c => c.letterScreen).co
 
 /* ═══════════════════════════════════════════════════════════════
    SCRIPTURE REFERENCE PRIMITIVES
-   Shared by parseScriptureRef, lookupVersesFromBooks, searchNavIndex.
+   Shared by lookupVersesFromBooks and searchNavIndex.
 ═══════════════════════════════════════════════════════════════ */
 
 export function _allBooks() { return window.__ALL_BOOKS || (typeof BOOKS !== 'undefined' ? BOOKS : {}); }
@@ -362,26 +361,6 @@ export function findBook(rawName) {
     if (t.startsWith(q)) return k;
   }
   return null;
-}
-
-/**
- * Parse + resolve a reference to a book key, display label, and verse text.
- * "John 3:16" -> { bookId:"john", bookTitle:"John", chapter:3, verse:16, verseEnd:null, label:"John 3:16", text:"..." }
- * @param {string} str
- * @returns {{ bookId: string, bookTitle: string, chapter: number, verse: number, verseEnd: number|null, label: string, text: string } | null}
- */
-export function parseScriptureRef(str) {
-  const p = parseRefStr(str);
-  if (!p || p.verse == null) return null;
-  const bookKey = findBook(p.rawBook);
-  if (!bookKey) return null;
-  const books = _allBooks();
-  const book = books[bookKey];
-  const ch = book.chapters && book.chapters.find(c => c.num === p.chapter);
-  if (!ch) return null;
-  const v = ch.sections && ch.sections.flatMap(s => s.verses).find(v => v.n === p.verse);
-  const label = book.title + ' ' + p.chapter + ':' + p.verse + (p.verseEnd ? '-' + p.verseEnd : '');
-  return { bookId: bookKey, bookTitle: book.title, chapter: p.chapter, verse: p.verse, verseEnd: p.verseEnd, label, text: v ? v.text : '' };
 }
 
 /**

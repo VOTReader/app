@@ -161,7 +161,7 @@ export function buildNavIndex() {
         label: entry.title, category: category, title: entry.title, aliases
       };
       if (isLetter) { item.letterId = entry.id; item.letterNum = entry.num; }
-      else { item.entryId = entry.id; item.entryNum = entry.num; }
+      else { item.entryId = entry.id; }
       items.push(item);
     });
   }

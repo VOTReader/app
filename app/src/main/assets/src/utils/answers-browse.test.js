@@ -6,7 +6,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import {
-  NBSP, SEP, pl, answersLeadSplit, isDateHead, dateOfHead, answersMinutes, answersMediaKinds, answersSizeWords,
+  NBSP, SEP, pl, answersLeadSplit, isDateHead, answersMinutes, answersMediaKinds, answersSizeWords,
   answersRowSub, answersPlaceOf, answersBrowseShelves, answersShelfByKey, ANSWERS_QUESTIONS, answersAZGroups,
   answersSourceParts, answersInlinePieces, answersWordCount, answersSisterRow, answersMinWords,
   answersOpenablePool, answersCopiedOn, answersPathState, answersMediaIndex, ANSWERS_TAGLINE, answersDomain, answersMediaTitle, answersMediaLines,
@@ -47,8 +47,6 @@ describe('copy rules', () => {
     expect(isDateHead('_12/31/2011_ x')).toBe(true);
     expect(isDateHead('_From The Lord_')).toBe(false);
     expect(isDateHead('_7/5_ x')).toBe(false);
-    expect(dateOfHead('_3/29/06_ x')).toBe('3/29/06');
-    expect(dateOfHead('text')).toBe('');
   });
   it('minutes at 200 words a minute, never under 1; media words in one order', () => {
     expect(answersMinutes({ words: 50 })).toBe(1);

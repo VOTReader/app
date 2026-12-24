@@ -9,7 +9,6 @@ import {
   gardenImageCache,
   gardenCrawled,
   gardenIsCached,
-  GARDEN_CACHE_MAX,
   gardenTierLimits,
   gardenClearCache,
 } from './garden.js';
@@ -72,8 +71,7 @@ describe('gardenCacheKey', () => {
 describe('gardenPreload LRU + crawled set (PF5)', () => {
   it('bounds the live decoded-image cache to the per-tier cap (PERF-2)', () => {
     const stdCap = gardenTierLimits('standard').cap;
-    expect(stdCap).toBeLessThan(GARDEN_CACHE_MAX); // standard now holds fewer than the old fixed 12
-    const N = GARDEN_CACHE_MAX + 6;
+    const N = 18;
     for (let p = 1; p <= N; p++) gardenPreload(p, 'standard');
     // resident decoded bitmaps never exceed the STANDARD cap (the ~700 MB unbounded-crawl fix)
     expect(Object.keys(gardenImageCache).length).toBeLessThanOrEqual(stdCap);
@@ -85,13 +83,13 @@ describe('gardenPreload LRU + crawled set (PF5)', () => {
     for (const t of ['mobile', 'standard', 'native', 'ultra']) {
       const { cap, ahead } = gardenTierLimits(t);
       expect(cap).toBeGreaterThanOrEqual(ahead + 2);     // priority window never evicts the current page
-      expect(cap).toBeLessThanOrEqual(GARDEN_CACHE_MAX);
+      expect(cap).toBeLessThanOrEqual(12);
     }
     expect(gardenTierLimits('ultra').cap).toBeLessThan(gardenTierLimits('native').cap);
     expect(gardenTierLimits('native').cap).toBeLessThan(gardenTierLimits('standard').cap);
   });
   it('records EVERY fetched page in gardenCrawled even after its bitmap is evicted', () => {
-    const N = GARDEN_CACHE_MAX + 6;
+    const N = 18;
     for (let p = 1; p <= N; p++) gardenPreload(p, 'standard');
     for (let p = 1; p <= N; p++) {
       expect(gardenCrawled.has(gardenCacheKey(p, 'standard'))).toBe(true); // crawl won't re-fetch

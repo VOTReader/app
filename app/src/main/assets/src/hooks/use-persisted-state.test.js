@@ -37,7 +37,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { usePersistedState, RESUME_STATE_KEY, RESUME_STATE_MAX_AGE_MS, takeResumeState, markSavedStateRead } from './use-persisted-state.js';
+import { usePersistedState, RESUME_STATE_KEY, RESUME_STATE_MAX_AGE_MS, takeResumeRecord, markSavedStateRead } from './use-persisted-state.js';
 import { useSavedState } from './use-saved-state.js';
 import { StateStore } from '../stores/state-store.js';
 import { IDBAdapter } from '../stores/idb-adapter.js';
@@ -369,7 +369,7 @@ describe('usePersistedState — window.__flushPersistState(patch)', () => {
    restore that depends on the browser finishing it during unload is a manufactured
    survivor (Orchestrator's ruling, 2026-09-11). So the reload's flush ALSO writes the union to
    sessionStorage, synchronously, and the next boot takes that record first
-   (useSavedState → takeResumeState), applies it, and clears it. IDB stays the durable
+   (useSavedState → takeResumeRecord), applies it, and clears it. IDB stays the durable
    path for every other write; the record is a same-tab, two-minute bridge. */
 describe('usePersistedState — the reload record (sessionStorage)', () => {
   beforeEach(() => { sessionStorage.clear(); });
@@ -485,31 +485,31 @@ describe('usePersistedState — the reload record (sessionStorage)', () => {
     expect(sessionStorage.getItem(RESUME_STATE_KEY)).toBeNull();
   });
 
-  it('takeResumeState() hands the state back once and clears the record', () => {
+  it('takeResumeRecord() hands the state back once and clears the record', () => {
     sessionStorage.setItem(RESUME_STATE_KEY, JSON.stringify({ at: Date.now(), state: { tabs: [{ id: 'z' }], activeTabIdx: 0 } }));
-    const s = takeResumeState();
-    expect(s && s.tabs[0].id).toBe('z');
+    const rec = takeResumeRecord();
+    expect(rec && rec.state.tabs[0].id).toBe('z');
     expect(sessionStorage.getItem(RESUME_STATE_KEY), 'consumed: a second boot never replays it').toBeNull();
-    expect(takeResumeState()).toBeNull();
+    expect(takeResumeRecord()).toBeNull();
   });
 
   it('a record older than the max age is dropped, not applied', () => {
     sessionStorage.setItem(RESUME_STATE_KEY, JSON.stringify({ at: Date.now() - RESUME_STATE_MAX_AGE_MS - 1, state: { tabs: [] } }));
-    expect(takeResumeState()).toBeNull();
+    expect(takeResumeRecord()).toBeNull();
     expect(sessionStorage.getItem(RESUME_STATE_KEY)).toBeNull();
   });
 
   it('a malformed record, or one whose state is not an object, is dropped — null never impersonates a state', () => {
     sessionStorage.setItem(RESUME_STATE_KEY, '{not json');
-    expect(takeResumeState()).toBeNull();
+    expect(takeResumeRecord()).toBeNull();
     expect(sessionStorage.getItem(RESUME_STATE_KEY)).toBeNull();
     sessionStorage.setItem(RESUME_STATE_KEY, JSON.stringify({ at: Date.now(), state: null }));
-    expect(takeResumeState()).toBeNull();
+    expect(takeResumeRecord()).toBeNull();
     sessionStorage.setItem(RESUME_STATE_KEY, JSON.stringify({ at: Date.now(), state: 'tabs' }));
-    expect(takeResumeState()).toBeNull();
+    expect(takeResumeRecord()).toBeNull();
     sessionStorage.setItem(RESUME_STATE_KEY, JSON.stringify({ state: { tabs: [] } }));   // no timestamp: age unknown → not applied
-    expect(takeResumeState()).toBeNull();
-    expect(takeResumeState(), 'nothing stored → null (JSON.parse(null) is null too; the guard is explicit, not incidental)').toBeNull();
+    expect(takeResumeRecord()).toBeNull();
+    expect(takeResumeRecord(), 'nothing stored → null (JSON.parse(null) is null too; the guard is explicit, not incidental)').toBeNull();
   });
 
   /* Contract 8 (2026-09-24): a reader who changed screens and reloaded inside the

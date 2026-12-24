@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 
 const METHODS = [
   'subscribe', 'getVersion', 'getShape', 'getState', 'getPreciseTime',
-  'hasAudio', 'prewarm', 'firstReaderCode', 'collectionHasAudio', 'sectionsFor', 'sectionTracks',
+  'hasAudio', 'prewarm', 'collectionHasAudio', 'sectionsFor', 'sectionTracks',
   'readerLabel', 'renditionsFor', 'setPreferredReader', 'playbackTracks', 'playableNow', 'listenResume', 'listenHere', 'goesOnWith',
   'playLetter', 'playCollection', 'playSection', 'playBibleBook', 'playPortion', 'portionTracks', 'playSongs',
   'setShuffle', 'switchSongVersion', 'setRepeat',

@@ -98,17 +98,12 @@ export const GARDEN_DEFAULT_TIER = "standard";
  *  @type {Record<string, HTMLImageElement>} */
 export const gardenImageCache = {};
 
-/** PF5 — LRU bound on the DECODED-image cache. The viewer shows ONE page at a
- *  time, so a handful of decoded bitmaps around the current page is plenty for
- *  instant prev/next while bounding RAM: an Ultra-tier page decodes to tens of MB,
- *  and without a bound the 209-page background crawl trended ~700 MB of resident
- *  bitmaps that were never evicted. */
-export const GARDEN_CACHE_MAX = 12;
-/** PERF-2 — the LRU bound + priority-preload look-ahead, PER TIER. A decoded bitmap's
- *  RAM scales with resolution², so a FIXED count let Ultra (4600px ≈ 112 MB each) reach
- *  ~1.3 GB resident at 12. Scale the count DOWN as resolution climbs so the resident
- *  total stays ~0.3-0.45 GB on a budget device. INVARIANT: `cap` >= `ahead` + 2, so the
- *  priority window (current + ahead) plus one prev page never evicts the page in view. */
+/** The LRU bound on the decoded images + the priority-preload look-ahead, PER TIER (PF5, PERF-2).
+ *  The viewer shows ONE page at a time, and with no bound the 209-page background crawl held
+ *  ~700 MB of bitmaps. A decoded bitmap's RAM scales with resolution², so one count for all
+ *  let Ultra (4600px ≈ 112 MB each) reach ~1.3 GB at 12: the count goes DOWN as resolution
+ *  climbs, and the total stays ~0.3-0.45 GB on a budget device. INVARIANT: `cap` >= `ahead` + 2,
+ *  so the priority window (current + ahead) plus one prev page never evicts the page in view. */
 const GARDEN_TIER_LIMITS = {
   mobile:   { cap: 12, ahead: 5 }, // ~2160px ≈ 25 MB  → ~300 MB resident
   standard: { cap: 8,  ahead: 5 }, // ~2880px ≈ 44 MB  → ~350 MB

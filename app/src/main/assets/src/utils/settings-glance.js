@@ -12,6 +12,14 @@
    here). Pure: the screen passes the few labels it already computes.
    ═══════════════════════════════════════════════════════════════════════ */
 
+/** "today", "yesterday", or "N days ago" for a past time, by calendar day.
+ *  @param {number} at @param {number} [now] */
+export function daysAgo(at, now) {
+  const day = (/** @type {number} */ t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const n = Math.round((day(now == null ? Date.now() : now) - day(at)) / 86400000);
+  return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago';
+}
+
 /**
  * @param {{
  *   settings?: Record<string, any>,
@@ -27,14 +35,6 @@
  * }} o
  * @returns {Record<string, string>}
  */
-/** "today", "yesterday", or "N days ago" for a past time, by calendar day.
- *  @param {number} at @param {number} [now] */
-export function daysAgo(at, now) {
-  const day = (/** @type {number} */ t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-  const n = Math.round((day(now == null ? Date.now() : now) - day(at)) / 86400000);
-  return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago';
-}
-
 export function settingsGlance(o) {
   const s = (o && o.settings) || {};
   const onOff = (v) => (v ? 'on' : 'off');
@@ -67,7 +67,6 @@ export function settingsGlance(o) {
       'Read-along ' + onOff(s.readAlongHighlight !== false),
     ].join(' · '),
     autoscroll: lpm + ' lines a minute · Button ' + onOff(!!s.autoScroll),
-    topnav: 'Bookmark on reading pages ' + onOff(s.showBookmarkNav !== false),
     features: !offs.length ? 'All on' : offs.length === feats.length ? 'All off' : sentence(names(offs)) + ' off',
     garden: (o && o.gardenLabel) || 'Image size',
     progress: s.markAsRead ? 'Marks what you have read' : 'Off',

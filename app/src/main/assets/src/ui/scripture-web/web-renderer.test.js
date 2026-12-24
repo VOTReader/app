@@ -380,7 +380,6 @@ describe('chrome tokens are one palette, but the text size is still the reader\'
     document.body.classList.add('light');
     const underLight = readChromeTokens();
     document.body.classList.remove('light');
-    expect(underLight.isLight).toBe(false);
     expect(underLight).toEqual(dark);
   });
 

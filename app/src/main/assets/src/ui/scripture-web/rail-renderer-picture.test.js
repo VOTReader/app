@@ -35,7 +35,7 @@ const W = 1000, H = 600;
 const base = {
   width: W, height: H, DPR: 1, base: 500, votRail: rail, verseTotal: 100,
   verseX: (v) => v * 10, votX: (p) => (p / 20) * W,
-  chrome: { isLight: false, fsLabel: 11 }, showUnderlay: true, hoverIndex: -1, focusIndex: -1,
+  chrome: { bg: '#000000', fsRuler: 10 }, showUnderlay: true, hoverIndex: -1, focusIndex: -1,
 };
 
 /** A 2D context recording each stroke's style and width, and each text. @returns {any} */

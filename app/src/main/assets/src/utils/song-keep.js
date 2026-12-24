@@ -840,11 +840,6 @@ function noteFor(key) {
   return _notes.get(key) || '';
 }
 
-/** @param {string} key */
-function clearNote(key) {
-  if (_notes.delete(key)) _notify();
-}
-
 export const SongKeep = {
   keepGrowingSets,
   roomLeft,
@@ -870,7 +865,6 @@ export const SongKeep = {
   objectUrlFor,
   releaseObjectUrl,
   noteFor,
-  clearNote,
   waiting,
   /** Resolves once the web's kept songs are read (tests, the boot restore). */
   ready: () => _ensureLoaded(),

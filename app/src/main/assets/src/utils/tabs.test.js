@@ -3,15 +3,14 @@
    These were load-bearing but 0% covered: tabContentKey drives tab dedup
    (deduplicateTabs) and scrollKeyForTab drives per-tab scroll-memory
    save/restore — a silent break mis-restores scroll or cross-contaminates
-   tab content. The bare-name globals the helpers read (READING_SCREENS,
-   COL_BY_LETTER_SC, colLetterArr, …) are stubbed on globalThis. */
+   tab content. The bare-name globals the helpers read (COL_BY_LETTER_SC,
+   colLetterArr, …) are stubbed on globalThis. */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { describeTab, tabContentKey, tabHasProgressBar, scrollKeyForTab, navOriginLabel } from './tabs.js';
+import { describeTab, tabContentKey, scrollKeyForTab, navOriginLabel } from './tabs.js';
 import { encodeSongsRoute } from './songs-route.js';
 
 beforeEach(() => {
-  /** @type {any} */ (globalThis).READING_SCREENS = new Set(['bible-ch', 'matthew-ch', 'vot-letter', 'bible-study-chapter']);
   /** @type {any} */ (globalThis).COL_BY_LETTER_SC = new Map([
     ['vot-letter', { kind: 'letter', label: 'Volume Two' }],
     ['blessed-entry', { kind: 'blessed', label: 'The Blessed' }],
@@ -20,7 +19,6 @@ beforeEach(() => {
   /** @type {any} */ (globalThis).COL_BY_INDEX_SC = new Map();
 });
 afterEach(() => {
-  delete (/** @type {any} */ (globalThis)).READING_SCREENS;
   delete (/** @type {any} */ (globalThis)).COL_BY_LETTER_SC;
   delete (/** @type {any} */ (globalThis)).COL_BY_INDEX_SC;
   delete (/** @type {any} */ (globalThis)).colLetterArr;
@@ -116,15 +114,6 @@ describe('scrollKeyForTab', () => {
     expect(scrollKeyForTab({ screen: 'hm-letter', letterId: 'woe' })).toBe('entry-woe');
     expect(scrollKeyForTab({ screen: 'settings' })).toBe('settings');
     expect(scrollKeyForTab({})).toBe('home');
-  });
-});
-
-describe('tabHasProgressBar', () => {
-  it('true on reading screens, false elsewhere', () => {
-    expect(tabHasProgressBar({ screen: 'bible-ch' })).toBe(true);
-    expect(tabHasProgressBar({ screen: 'bible-study-chapter' })).toBe(true);
-    expect(tabHasProgressBar({ screen: 'settings' })).toBe(false);
-    expect(tabHasProgressBar({ screen: 'home' })).toBe(false);
   });
 });
 

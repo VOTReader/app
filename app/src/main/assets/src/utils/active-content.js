@@ -18,7 +18,7 @@ export function resolveActiveContent({ screen, bookId, chapterNum, letterId }) {
     ...(_MATTHEW ? { matthew: _MATTHEW } : {}),
     ...(typeof BOOKS !== 'undefined' ? BOOKS : {})
   };
-  window.__ALL_BOOKS = ALL_BOOKS; // expose for parseScriptureRef()
+  window.__ALL_BOOKS = ALL_BOOKS; // scripture-resolution.js reads it (_allBooks)
   const book = bookId ? ALL_BOOKS[bookId] : null;
   const chapter = book && chapterNum != null ? book.chapters.find((/** @type {any} */ c) => c.num === chapterNum) : null;
   /** @param {string} volKey */

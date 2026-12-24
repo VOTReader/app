@@ -1,11 +1,10 @@
 /* ===================================================================
-   Tab metadata helpers — content key, progress flag, scroll key, describe
+   Tab metadata helpers — content key, scroll key, describe
    ===================================================================
    Global-scope module. Bundled into bundle-b via _entry-b.js.
    Bundled helpers (P5e):
    - describeTab
    - tabContentKey
-   - tabHasProgressBar
    - scrollKeyForTab
    =================================================================== */
 
@@ -223,18 +222,6 @@ export function tabContentKey(tab) {
   const base = `${screen}|${tab.bookId || ''}|${tab.chapterNum ?? ''}|${tab.letterId || ''}|${tab.studyId || ''}|${tab.studyChapterId || ''}|${tab.genreId || ''}|${tab.gardenPage ?? ''}`;
   const part = screenContentPart(tab, screen).replace(/[\r\n]+/g, ' ') + (tab.listId ? tab.listId : '');
   return part ? `${base}|${part}` : base;
-}
-
-/**
- * True iff this tab is on a screen where the dwell-based read-tracking
- * progress bar should render. Driven by the READING_SCREENS module global
- * (declared in index.html / globals.d.ts).
- *
- * @param {TabState} tab
- * @returns {boolean}
- */
-export function tabHasProgressBar(tab) {
-  return READING_SCREENS.has(tab.screen);
 }
 
 /** The scroll-position key for a tab: useScrollMemory's own (utils/scroll-key.js), so a card reads the place where

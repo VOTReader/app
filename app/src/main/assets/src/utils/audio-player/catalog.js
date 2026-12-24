@@ -102,21 +102,6 @@ export function hasAudio(volKey, letterId) {
 }
 
 /**
- * Reader code of a letter's FIRST track — what the hero button badges
- * ("Read by Benjamin" etc.) key off. Null when the manifest is absent or has
- * no entry for the letter.
- *
- * @param {string} volKey
- * @param {string} letterId
- * @returns {string | null}
- */
-export function firstReaderCode(volKey, letterId) {
-  const m = _mapFor(volKey);
-  const parts = m && m[volKey + ':' + letterId];
-  return (parts && parts[0] && parts[0][1]) || null;
-}
-
-/**
  * Does ANY letter in this collection have a recording? (Drives the
  * collection-level play button.) Cached per volKey after the first real
  * answer — the manifest never changes within a session.

@@ -154,17 +154,8 @@ describe('audio-player — manifest guards', () => {
     delete globalThis.AUDIO_SECTIONS;
     await load();
     expect(AudioPlayer.hasAudio('vol1', 'letter-a')).toBe(false);
-    expect(AudioPlayer.firstReaderCode('vol1', 'letter-a')).toBe(null);
     expect(AudioPlayer.collectionHasAudio('vol1')).toBe(false);
     expect(AudioPlayer.sectionsFor('wtlb1')).toBe(null);
-  });
-
-  it('firstReaderCode returns the first track’s reader, null when there is no entry', () => {
-    expect(AudioPlayer.firstReaderCode('vol1', 'letter-a')).toBe('B'); // multi-part → part 1's reader
-    expect(AudioPlayer.firstReaderCode('vol1', 'letter-c')).toBe('T');
-    expect(AudioPlayer.firstReaderCode('vol2', 'solo')).toBe('M');
-    expect(AudioPlayer.firstReaderCode('vol1', 'letter-b')).toBe(null);
-    expect(AudioPlayer.firstReaderCode('vol9', 'nope')).toBe(null);
   });
 
   it('hasAudio matches on the "volKey:letterId" key', () => {

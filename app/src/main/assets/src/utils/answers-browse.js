@@ -62,11 +62,6 @@ export function answersLeadSplit(title) {
 
 export { isDateHead };
 
-/** The date a dated header carries ("7/5/10"), or ''. */
-export function dateOfHead(text) {
-  return isDateHead(text) ? text.slice(1, text.indexOf('_', 1)) : '';
-}
-
 let _pace = { at: -1e9, wpm: /** @type {number | null} */ (null) };
 /** The reader's measured pace (ReadingStatsStore, the reading chip's), read once a few seconds: a list asks per row. */
 function measuredPace() {

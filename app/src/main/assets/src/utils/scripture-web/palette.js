@@ -135,16 +135,10 @@ vec3 distanceRamp(float t){
 }
 
 /**
- * Read the app's chrome tokens so the view matches the rest of the app in
- * both themes. Canvas-drawn text escapes the CSS gates, so it reads the same
- * custom properties every other screen uses rather than inventing hexes —
- * including the type-scale steps.
- *
- * RESOLVE AGAINST <body>, NOT <html>. The dark palette is declared on :root
- * but the light palette is a full token swap on `body.light`, so resolving at
- * the document element returns the DARK values even in light mode — and since
- * the GL surface paints that colour over the CSS background, the whole view
- * would stay black on parchment.
+ * What the canvases take from the app: the ruler's type size, which follows the reader's text size.
+ * The ground is a constant beside it, because this screen has one palette while the app's shared
+ * tokens flip under `body.light`: read live, `--bg` would put parchment on the canvas. The rest of
+ * the ink is sw-ink.js's.
  *
  * @param {Element} [el] element to resolve against (defaults to <body>)
  */
@@ -157,28 +151,13 @@ export function readChromeTokens(el) {
     const v = cs.getPropertyValue(name);
     return (v && v.trim()) || fallback;
   };
-  /* ONLY THE FONT SIZES ARE READ LIVE. They follow the reader's text-size
-     setting, which is not a theme; every colour below is a constant, because
-     this screen has one palette and the app's shared tokens flip under
-     `body.light`. Reading them would put parchment on the canvas no matter what
-     `isLight` claimed -- the two are separate mechanisms and deleting only the
-     flag would have produced a screen reporting dark while painting light. */
-  return {
-    ...SW_PALETTE,
-    fsRuler: parseFloat(get('--fsc-10', '10')) || 10,
-    fsLabel: parseFloat(get('--fsc-11', '11')) || 11,
-  };
+  return { bg: GROUND, fsRuler: parseFloat(get('--fsc-10', '10')) || 10 };
 }
 
-/* THE Scripture Web palette. One copy: the fallback below is this object, so a
-   retune cannot move the live palette and leave the fallback behind. */
-const SW_PALETTE = {
-  isLight: false, bg: '#000000', ink: '#f2ede5', muted: '#ccc4b4',
-  gold: '#e8c050', goldDim: '#d0a838', goldBright: '#f5d86a',
-  border: 'rgba(200,164,86,0.16)',
-};
+/** The web's ground: always night. */
+const GROUND = '#000000';
 
-const FALLBACK_CHROME = { ...SW_PALETTE, fsRuler: 10, fsLabel: 11 };
+const FALLBACK_CHROME = { bg: GROUND, fsRuler: 10 };
 
 /** '#rrggbb' or 'rgb(...)' → [r,g,b] in 0..1, for clearColor. */
 export function cssColorToRGB(css) {

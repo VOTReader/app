@@ -101,7 +101,7 @@ function frame(widthCss, DPR, heightCss = 600) {
     opts: {
       width: W, height: H, H, DPR, base: H - Math.min(80, heightCss / 4) * DPR, votRail: rail, verseTotal: VERSES,
       verseX: (verse) => (verse / VERSES) * W,                     // the fit camera: the canon spans the frame
-      chrome: { isLight: false, fsLabel: 11 }, showUnderlay: false, hoverIndex: -1, focusIndex: -1,
+      chrome: { bg: '#000000', fsRuler: 10 }, showUnderlay: false, hoverIndex: -1, focusIndex: -1,
     },
   };
 }

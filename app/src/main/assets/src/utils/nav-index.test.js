@@ -255,7 +255,7 @@ describe('buildNavIndex — the rest of the corpus shapes', () => {
     g.colLetterArr = () => [{ id: 'e1', num: 2, title: 'Entry Two' }];
     const items = buildNavIndex();
     const wtlb = items.find((i) => i.collection === 'WTLB One');
-    expect(wtlb).toMatchObject({ kind: 'wtlb-entry', entryId: 'e1', entryNum: 2 });
+    expect(wtlb).toMatchObject({ kind: 'wtlb-entry', entryId: 'e1' });
     expect(wtlb.aliases).toContain('wtlb1 #2');
     expect(wtlb.aliases).toContain('wtlb1 2');
     expect(items.find((i) => i.collection === 'The Blessed')).toMatchObject({ kind: 'blessed-entry', entryId: 'e1' });

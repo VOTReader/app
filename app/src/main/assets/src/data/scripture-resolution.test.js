@@ -2,7 +2,7 @@
 /* scripture-resolution — the COLLECTIONS registry + verse-reference engine.
    ─────────────────────────────────────────────────────────────────────────
    This is the single source of truth for every content collection AND the
-   scripture-reference primitives (parseRefStr / findBook / parseScriptureRef /
+   scripture-reference primitives (parseRefStr / findBook /
    lookupVersesFromBooks / resolveVerseText / findEntryContext). It drives all
    navigation, back-routing, search, last-read tracking, and verse rendering —
    yet had ZERO direct tests (it sat outside the coverage gate). U15 brings it
@@ -18,7 +18,7 @@ import {
   READING_CHAIN, _NAV_ICONS, LETTER_SCREEN_SET,
   _isWtlbFamily, _boundaryShort,
   colLetters, colPreface, colLetterArr,
-  parseRefStr, splitCompoundRef, findBook, parseScriptureRef, resolveVerseText,
+  parseRefStr, splitCompoundRef, findBook, resolveVerseText,
   findEntryContext, lookupVersesFromBooks,
 } from './scripture-resolution.js';
 
@@ -379,27 +379,6 @@ describe('findBook', () => {
   });
   it('still falls to the prefix pass for an unaliased prefix (Jo→John)', () => {
     expect(findBook('Jo')).toBe('john'); // "jo" is intentionally NOT aliased (ambiguous)
-  });
-});
-
-/* ── parseScriptureRef ────────────────────────────────────────── */
-describe('parseScriptureRef', () => {
-  it('resolves a ref to book + verse text', () => {
-    expect(parseScriptureRef('John 3:16')).toEqual({
-      bookId: 'john', bookTitle: 'John', chapter: 3, verse: 16, verseEnd: null,
-      label: 'John 3:16', text: 'For God so loved the world',
-    });
-  });
-  it('builds a range label but returns the start-verse text', () => {
-    const r = parseScriptureRef('John 3:16-18');
-    expect(r.label).toBe('John 3:16-18');
-    expect(r.verseEnd).toBe(18);
-    expect(r.text).toBe('For God so loved the world');
-  });
-  it('returns null when there is no verse, no book, or no chapter', () => {
-    expect(parseScriptureRef('John 3')).toBeNull();     // no verse
-    expect(parseScriptureRef('Xyz 3:1')).toBeNull();    // no book
-    expect(parseScriptureRef('John 99:1')).toBeNull();  // no chapter
   });
 });
 

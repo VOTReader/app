@@ -39,7 +39,6 @@ const TABLE = {
   chapterBar: { hex: '#7A7264', alpha: 0.8 },                    // chapter-length bars, +12..+42 / +9..+25
   bookLabel: { hex: '#B9B1A1', alpha: 1 },                       // 13 / 11.5 px caps, tracked .10em
   bookLabelMajor: { hex: '#E4DDD0', alpha: 1 },                  // GEN, PSALMS, ISAIAH, MATT, JOHN, REV, the bigger books
-  labelRule: { hex: '#3A301A', alpha: 1, width: 1 },             // label cell separators, 14 px tall
 
   // ── the Volumes in the flagship view (Q1 a: always on) ──────────────────
   cited: { hex: '#D6B35F', alpha: 0.70 },                        // cited-in-the-Volumes ticks: 1 DEVICE px wide (min), 5 / 4 px tall, baseline +4..+9

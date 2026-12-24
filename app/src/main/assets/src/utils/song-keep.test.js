@@ -788,20 +788,6 @@ describe('song-keep — the edges: sizes, refusals and bad input', () => {
     expect(SongKeep.isKept(A1)).toBe(true);
   });
 
-  it('clearNote: a shown note clears with a notify; clearing nothing notifies nobody', async () => {
-    Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
-    await SongKeep.keep([A1], 'k');
-    expect(SongKeep.noteFor('k')).toBe('You’re offline. Go online to download songs.');
-    let notes = 0;
-    SongKeep.subscribe(() => { notes++; });
-    SongKeep.clearNote('k');
-    expect(SongKeep.noteFor('k')).toBe('');
-    expect(notes).toBe(1);
-    SongKeep.clearNote('k');
-    SongKeep.clearNote('never');
-    expect(notes).toBe(1);
-  });
-
   it('releaseObjectUrl with nothing live is a no-op', () => {
     expect(() => SongKeep.releaseObjectUrl()).not.toThrow();
   });

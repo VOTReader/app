@@ -761,7 +761,6 @@ export function createRenderer(canvas, graph, opts = {}) {
 
   return {
     gl,
-    get contextLost() { return lost; },
     /** The main pass's last frame (the debug stat, E1): {instances, vertices, draws}. */
     get stats() { return stats; },
     /** The top pass's last frame: {instances, vertices, draws}. */

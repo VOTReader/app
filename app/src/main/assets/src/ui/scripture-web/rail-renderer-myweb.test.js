@@ -35,7 +35,7 @@ const rail = buildVotRail([
 const opts = {
   width: 1000, height: 600, H: 600, DPR: 1, base: 500, votRail: rail,
   verseTotal: 100, verseX: (verse) => verse * 10,
-  chrome: { isLight: false, fsLabel: 11 },
+  chrome: { bg: '#000000', fsRuler: 10 },
   showUnderlay: true, hoverIndex: -1, focusIndex: -1,
 };
 

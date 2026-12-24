@@ -49,7 +49,7 @@ vi.mock('./web-renderer.js', async (importOriginal) => {
     ...real,
     createRenderer: vi.fn((canvas, graph, opts) => {
       const r = {
-        gl: {}, contextLost: false, stats: { instances: 0, draws: 0 },
+        gl: {}, stats: { instances: 0, draws: 0 },
         draw: vi.fn(() => ({ instances: 0, draws: 0 })),
         clear: vi.fn(), dispose: vi.fn(),
       };

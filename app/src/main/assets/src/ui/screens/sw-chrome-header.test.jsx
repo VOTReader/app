@@ -33,7 +33,7 @@ vi.mock('../scripture-web/web-renderer.js', async (importOriginal) => {
   return {
     ...real,
     createRenderer: vi.fn(() => ({
-      gl: {}, contextLost: false, stats: { instances: 0, draws: 0 },
+      gl: {}, stats: { instances: 0, draws: 0 },
       draw: (opts) => { DRAWN.push({ density: opts && opts.density }); return { instances: 0, draws: 0 }; },
       dispose: vi.fn(),
     })),

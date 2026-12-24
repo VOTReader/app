@@ -102,7 +102,7 @@ describe('no light palette can reach the Scripture Web', () => {
     /* The precondition first: if the class does not stick, a dark answer below
        means nothing, because nothing asked for light in the first place. */
     expect(document.body.classList.contains('light')).toBe(true);
-    expect(readChromeTokens().isLight).toBe(false);
+    expect(readChromeTokens().bg).toBe('#000000');
   });
 
   it('paints the dark ground in light mode, not the parchment one', () => {
@@ -112,8 +112,6 @@ describe('no light palette can reach the Scripture Web', () => {
        defaults — which is exactly where the light branch lives, and exactly
        what has to go. #f7f2e8 is the light `--bg`. */
     expect(chrome.bg).not.toBe('#f7f2e8');
-    expect(chrome.ink).not.toBe('#150a04');
-    expect(chrome.gold).not.toBe('#7a5c10');
   });
 
   it('gives the same palette in light mode as in dark — not merely a dark-ish one', () => {

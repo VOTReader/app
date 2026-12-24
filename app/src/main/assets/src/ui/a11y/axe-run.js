@@ -28,9 +28,3 @@ export async function seriousViolations(root = document, rules = {}) {
     .filter((v) => GATED.has(v.impact))
     .flatMap((v) => v.nodes.map((n) => v.impact + ' ' + v.id + ': ' + n.target.join(' ') + ' — ' + n.html.slice(0, 120)));
 }
-
-/** Every violation at any impact, for an audit print (not gated). */
-export async function allViolations(root = document, rules = {}) {
-  const r = await axe.run(root, { resultTypes: ['violations'], rules: { ...LAYOUT_BLIND, ...rules } });
-  return r.violations.flatMap((v) => v.nodes.map((n) => v.impact + ' ' + v.id + ': ' + n.target.join(' ') + ' — ' + n.html.slice(0, 120)));
-}

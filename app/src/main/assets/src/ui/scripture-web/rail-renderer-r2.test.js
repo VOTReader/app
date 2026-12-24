@@ -35,7 +35,7 @@ const W = 1000, H = 600, DPR = 1, BASE = 500;
 const opts = {
   width: W, height: H, DPR, base: BASE, votRail: rail,
   verseTotal: 100, verseX: (verse) => verse * 10,
-  chrome: { isLight: false, fsLabel: 11 },
+  chrome: { bg: '#000000', fsRuler: 10 },
   showUnderlay: true, hoverIndex: -1, focusIndex: -1,
 };
 const rails = railFrame({ H, DPR }, BASE);

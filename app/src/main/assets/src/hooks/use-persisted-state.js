@@ -82,7 +82,7 @@
         about one machine, which is exactly why nothing is built on it.
         So the reload flush ALSO writes the union to sessionStorage
         (RESUME_STATE_KEY, synchronous, same tab only) and the next boot
-        takes that record FIRST — useSavedState → takeResumeState() —
+        takes that record FIRST — useSavedState → takeResumeRecord() —
         applies it through the same validation as the store, and clears
         it, so a second boot never replays it; the mount write (item 4)
         then makes it durable. IDB stays the path for every other write;
@@ -210,7 +210,7 @@ function withRegisteredPatches(union) {
 /**
  * The leave record (header items 6 and 8): `{ at, state }` in sessionStorage,
  * written by flush(patch, { reload: true }) — the update reload, and every
- * pagehide / beforeunload — and consumed once by takeResumeState(). The key keeps
+ * pagehide / beforeunload — and consumed once by takeResumeRecord(). The key keeps
  * its first name, from when only the update reload wrote it.
  * Same tab only, by sessionStorage's nature — which is the tab that reloads.
  */
@@ -219,23 +219,13 @@ export const RESUME_STATE_KEY = 'vot-state-resume-after-update';
 export const RESUME_STATE_MAX_AGE_MS = 120000;
 
 /**
- * Take the update reload's record: the state it carries, or null when there is
- * none, it is malformed, undated, stale, or not an object. Whatever the answer,
- * the key is cleared — a record is read by exactly one boot. `getItem` returning
- * null is tested for explicitly: JSON.parse(null) is null too, and a null must
- * never be able to impersonate a state.
- * @returns {Record<string, any> | null}
- */
-export function takeResumeState() {
-  const rec = takeResumeRecord();
-  return rec ? rec.state : null;
-}
-
-/**
- * takeResumeState's record whole: the state, and the base it carries (n4-05) -
- * the union this tab last saw land in the store, null when it has none (an
- * older build's record, or no write had landed yet). Same rules, same
- * read-once clearing.
+ * Take the leave record: the state it carries, and its base (n4-05) - the
+ * union this tab last saw land in the store, null when it has none (an older
+ * build's record, or no write had landed yet). Null when there is no record,
+ * or it is malformed, undated, stale, or its state is not an object. Whatever
+ * the answer, the key is cleared — a record is read by exactly one boot.
+ * `getItem` returning null is tested for explicitly: JSON.parse(null) is null
+ * too, and a null must never be able to impersonate a state.
  * @param {{ keep?: boolean }} [opts] keep: read without clearing (header item 9)
  * @returns {{ state: Record<string, any>, base: Record<string, any> | null } | null}
  */

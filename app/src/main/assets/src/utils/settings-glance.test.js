@@ -10,7 +10,6 @@ describe('settingsGlance', () => {
     expect(g.reading).toBe('NKJV · Headings on');
     expect(g.listening).toBe('Automatic voice · Read-along on');
     expect(g.autoscroll).toBe('16 lines a minute · Button off');   // the switch is the play button on reading pages
-    expect(g.topnav).toBe('Bookmark on reading pages on');
     expect(g.features).toBe('Tabs off');   // tabsEnabled is unset in this bare object
   });
   it('says what the reader changed', () => {
@@ -23,7 +22,6 @@ describe('settingsGlance', () => {
     expect(g.reading).toBe('KJV · Headings off · Auto-scroll button on');
     expect(g.listening).toBe('Benjamin · Read-along off');
     expect(g.autoscroll).toBe('22 lines a minute · Button on');
-    expect(g.topnav).toBe('Bookmark on reading pages off');
     expect(g.features).toBe('Bookmark off');
     expect(g.garden).toBe('Native images');
     expect(g.progress).toBe('Marks what you have read');
