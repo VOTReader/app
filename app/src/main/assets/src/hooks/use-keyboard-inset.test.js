@@ -145,17 +145,61 @@ describe('useKeyboardInset', () => {
       vv.height = 76; vv._fire('resize');
       expect(page()).toBe('');
     });
-    it('not where the browser has slid the page up already, until the next keyboard', () => {
-      const vv = mockVV(649); window.innerHeight = 649;
-      renderHook(() => useKeyboardInset());
-      field(ENTRY, 'textarea');
-      vv.height = 355; vv.offsetTop = 120; vv._fire('resize');
-      expect(page()).toBe('');
-      vv.offsetTop = 0; vv._fire('scroll');
-      expect(page(), 'never back and forth while writing').toBe('');
-      vv.height = 649; vv._fire('resize');
-      vv.height = 355; vv._fire('resize');
-      expect(page()).toBe('294px');
+    describe('where the browser slides the page up for the line (Safari)', () => {
+      const COLUMN = () => /** @type {any} */ (document.querySelector('.screen-scroll'));
+      let to;
+      beforeEach(() => { vi.useFakeTimers(); });
+      afterEach(() => { vi.useRealTimers(); to.mockRestore(); });
+      const slide = (takesBack) => {
+        const vv = mockVV(649); window.innerHeight = 649;
+        to = vi.spyOn(window, 'scrollTo').mockImplementation(() => { if (takesBack()) vv.offsetTop = 0; });
+        renderHook(() => useKeyboardInset());
+        field(ENTRY, 'textarea');
+        COLUMN().scrollTop = 40;
+        vv.height = 355; vv.offsetTop = 120; vv._fire('resize');
+        return vv;
+      };
+      it('its slide goes to the column, and the bar is there again', () => {
+        const vv = slide(() => true);
+        expect(page()).toBe('294px');
+        expect(COLUMN().scrollTop, 'the line stands where it stood').toBe(160);
+        vi.advanceTimersByTime(200);
+        expect(page()).toBe('294px');
+        expect(kh()).toBe('294px');
+        vv.offsetTop = 60; vv._fire('scroll'); vi.advanceTimersByTime(200);
+        expect(COLUMN().scrollTop, 'and again for a line further down').toBe(220);
+      });
+      it('one that is still sliding is asked again', () => {
+        let n = 0;
+        slide(() => ++n > 1);
+        vi.advanceTimersByTime(400);
+        expect(page()).toBe('294px');
+        expect(COLUMN().scrollTop).toBe(160);
+      });
+      it('one that keeps its slide keeps the page’s height too, and is not asked at every keyboard', () => {
+        const vv = slide(() => false);
+        vi.advanceTimersByTime(1000);
+        expect(page()).toBe('');
+        expect(COLUMN().scrollTop).toBe(40);
+        vv.offsetTop = 0; vv._fire('scroll');
+        expect(page(), 'never back and forth while writing').toBe('');
+        vv.height = 649; vv._fire('resize');
+        const asked = to.mock.calls.length;
+        vv.height = 355; vv.offsetTop = 120; vv._fire('resize'); vi.advanceTimersByTime(1000);
+        expect(to.mock.calls.length).toBe(asked);
+        vv.height = 649; vv.offsetTop = 0; vv._fire('resize');
+        vv.height = 355; vv._fire('resize');
+        expect(page(), 'a line in the upper half').toBe('294px');
+      });
+      it('not under a finger, which is moving the page itself', () => {
+        const vv = slide(() => true); vi.advanceTimersByTime(200);
+        const touch = (type, touches) => document.dispatchEvent(Object.assign(new Event(type), { touches }));
+        touch('touchstart', [{}]);
+        vv.offsetTop = 50; vv._fire('scroll'); vi.advanceTimersByTime(200);
+        expect(vv.offsetTop).toBe(50);
+        touch('touchend', []); vi.advanceTimersByTime(200);
+        expect(vv.offsetTop).toBe(0);
+      });
     });
   });
 

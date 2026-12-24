@@ -21,7 +21,8 @@
    And it keeps the top bar on the screen (the cut top, 2026-12-22). Two ways it went:
    - while writing in the page (a journal entry), the column ran on under the keyboard, so Chrome showed the line
      being written by sliding the whole page up, bar and Done button with it. `--kb-page` ends the page at the
-     keyboard (app.css, html.kb-up .screen-layout) and the column scrolls instead.
+     keyboard (app.css, html.kb-up .screen-layout) and the column scrolls instead. Safari slides it all the same for a
+     line in the lower half, before anyone is told: takeBack gives that slide to the column (iphone2, 12-24).
    - a browser that moved the document itself and left it there: utils/page-top.js puts it back.
 
    Mount-only effect; no params, no return. Extracted verbatim from App().
@@ -41,7 +42,29 @@ export function useKeyboardInset() {
     const vv = window.visualViewport;
     const root = document.documentElement;
     let open = false;
-    let panned = false;
+    let panned = false;   // the browser would not take its slide back: left to it until the keyboard goes
+    let taking = false;
+    let tries = 0;
+    let finger = false;
+    const slid = () => Math.max(vv.offsetTop || 0, window.scrollY || 0);
+    // The page ends at the keyboard, the column goes up by what the page was slid, and the page comes down again: the line
+    // stands where it stood, with the bar over it (and clear of the entry's own bar under it, the column's scroll padding).
+    const takeBack = (/** @type {Element} */ field, /** @type {number} */ diff) => {
+      const by = slid(), column = field.closest('.screen-scroll');
+      const pad = (column && parseFloat(getComputedStyle(column).scrollPaddingBottom)) || 0;
+      const under = field.getBoundingClientRect().bottom - (vv.offsetTop || 0) - (window.innerHeight - diff - pad);
+      const was = column ? column.scrollTop : 0;
+      taking = true;
+      root.style.setProperty('--kb-page', Math.round(diff) + 'px');
+      if (column) column.scrollTop = was + by + Math.max(0, Math.min(pad, under));
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      setTimeout(() => {
+        taking = false;
+        tries = open && slid() > 1 ? tries + 1 : 0;   // still sliding, or it keeps its slide
+        if (tries && column) column.scrollTop = was;
+        update();
+      }, 120);
+    };
     const mark = () => {
       const inset = parseFloat(root.style.getPropertyValue('--inset-bottom')) || 0;
       // A pinch-zoom shrinks the visual viewport too: that is not a keyboard.
@@ -64,18 +87,28 @@ export function useKeyboardInset() {
       const kh = open ? Math.max(0, Math.round(diff - (vv.offsetTop || 0))) : 0;
       root.style.setProperty('--keyboard-height', kh + 'px');
       mark();
-      // A field of the page itself (a sheet's field lifts its own sheet). Where the browser has slid the page up
-      // already (Safari), the page keeps its height until the keyboard goes: shorter, it would leave a gap instead.
-      panned = open && (panned || vv.offsetTop > 1 || window.scrollY > 1);
+      // A field of the page itself (a sheet's field lifts its own sheet). Where the browser keeps the page slid up, the
+      // page keeps its height until the keyboard goes: shorter, it would leave a gap instead.
+      if (taking && open) return;
       const field = document.activeElement;
-      const fit = open && !panned && vv.height >= PAGE_MIN_PX && root.classList.contains('kb-up') &&
+      let fit = open && vv.height >= PAGE_MIN_PX && root.classList.contains('kb-up') &&
         !!field && !!field.closest('.screen-layout .screen-scroll, .screen-layout .top-nav');
+      if (fit && !panned && slid() > 1) {
+        if (finger) return;
+        if (tries < 3) { takeBack(field, diff); return; }
+        panned = true;
+      }
+      panned = open && (panned || slid() > 1);
+      fit = fit && !panned;
       // Taken off, never set to 0: a value on the root that goes or comes has the browser restyle every element of
       // the page, and the next page opened would take the 0 off again (use-scroll-memory), 50 ms on an S22.
       if (fit) root.style.setProperty('--kb-page', Math.round(diff) + 'px'); else root.style.removeProperty('--kb-page');
       pageToTop(was && !open);
     };
     const settle = () => pageToTop();
+    const onTouch = (/** @type {TouchEvent} */ e) => { finger = e.touches.length > 0; if (!finger && open && slid() > 1) update(); };
+    const TOUCHES = ['touchstart', 'touchend', 'touchcancel'];
+    TOUCHES.forEach((t) => document.addEventListener(t, onTouch, { passive: true, capture: true }));
     const onScroll = (/** @type {Event} */ e) => { if (e.target === document) pageToTop(); };
     // The APK writes --inset-bottom onto the root's style whenever the insets change (JsBridge.setCssProperties).
     const watch = typeof MutationObserver === 'function' ? new MutationObserver(mark) : null;
@@ -90,6 +123,7 @@ export function useKeyboardInset() {
       vv.removeEventListener('resize', update);
       vv.removeEventListener('scroll', update);
       document.removeEventListener('scroll', onScroll);
+      TOUCHES.forEach((t) => document.removeEventListener(t, onTouch, { capture: true }));
       window.removeEventListener('resize', settle);
       window.removeEventListener('pageshow', settle);
       if (watch) watch.disconnect();
