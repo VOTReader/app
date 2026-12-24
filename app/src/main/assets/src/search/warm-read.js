@@ -6,16 +6,12 @@
    2026-11-04) unchanged, so the search worker (worker-ops.js 'warm') reads them with the same code as the page:
    nothing here reads the engine's state; the KJV wording a verse is read with is passed in (`V`, kjv-twin.js). */
 import { kjvEncode } from './tokenize.js';
-import { twinTokens, twinSentences } from './kjv-twin.js';
+import { twinTokens, twinSentences, TWIN_SEP, TWIN_GAP } from './kjv-twin.js';
+export { TWIN_SEP, TWIN_GAP };
 
-/** A token no query holds, between a verse's two wordings. */
-export const TWIN_SEP = '|';
-/** Between a verse's two wordings: no typed run reaches across it, and a window or an alignment reads each alone
-    (eachWording, wordingsOf). */
-export const TWIN_GAP = new Array(12).fill(TWIN_SEP);
 /** A text's tokens with its KJV wording after them (a verse worded otherwise in the KJV, in `V`); `own` as it is else. */
-export function withKjvView(/** @type {import('./kjv-twin.js').KjvView|null} */ V, /** @type {any} */ ms, /** @type {number|undefined} */ sid, /** @type {string[]} */ own) {
-  const kjv = V && V.ms === ms ? twinTokens(V, sid) : null;
+export function withKjvView(/** @type {import('./kjv-twin.js').KjvView|null} */ V, /** @type {any} */ ms, /** @type {number|undefined} */ sid, /** @type {string[]} */ own, all = false) {
+  const kjv = V && V.ms === ms ? twinTokens(V, sid, all) : null;
   if (!kjv) return own;
   if (kjv.length === own.length) {
     let i = 0;
@@ -111,7 +107,7 @@ export function storeBuilder(/** @type {any} */ ms, /** @type {import('./kjv-twi
   return {
     add(/** @type {number} */ shortId, /** @type {any} */ f) {
       if (!f) return;
-      const raw = withKjvView(V, ms, shortId, kjvEncode((f.text || '') + ' ' + (f.title || '')));
+      const raw = withKjvView(V, ms, shortId, kjvEncode((f.text || '') + ' ' + (f.title || '')), true);
       if (n + raw.length > toks.length) {
         const t = new Uint32Array(Math.max(Math.ceil(toks.length * 1.5), n + raw.length));
         t.set(toks.subarray(0, n));

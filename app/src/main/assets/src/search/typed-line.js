@@ -6,7 +6,9 @@
    every text that does not. Two things moved it. A word half typed is in no text, so the run was held by none and a slip or
    the meaning led until it was whole: typed letter by letter, 297 of 2,825 searches for a line had another text first. And
    the run only added to a text's score, which a short text thick with its words could pass.
-   Read in the token store (engine.js STORE), every text once. */
+   Read in the token store (engine.js STORE), every text once. A verse's modern wording (kjv-twin.js), which no card shows, holds
+   the line only when no text says it otherwise. */
+import { TWIN_GAP } from './kjv-twin.js';
 
 /** Typed words, at least, to be a line; and to lead whatever they say ("mark of the beast" is a name, its best verses first). */
 export const LINE_MIN = 3;
@@ -26,11 +28,13 @@ export function lineHolders(S, head, last, sep, next) {
   /** @type {Uint8Array} 1 a word the last may be the start of, 2 the word itself */ const ends = new Uint8Array(S.words.length);
   S.words.forEach((w, i) => { if (w.startsWith(last)) ends[i] = w === last ? 2 : 1; });
   const is = (/** @type {number} */ t, /** @type {number} */ j) => (j < n ? t === head[j][0] || t === head[j][1] : ends[t] > 0);
-  const out = new Map();
+  const out = new Map(), modern = new Map();
   const [f0, f1] = head[0];
   for (let sid = 0; sid < S.from.length; sid++) {
     const a = S.from[sid], z = S.to[sid];
+    let gaps = 0;
     for (let i = a; i < z; i++) {
+      if (T[i] === sep) gaps++;
       if (T[i] !== f0 && T[i] !== f1) continue;
       let j = 1, k = i + 1, end = z, at = sid, on = false;
       for (;;) {
@@ -42,10 +46,10 @@ export function lineHolders(S, head, last, sep, next) {
       }
       if (j <= n) continue;
       const whole = ends[T[k - 1]] === 2;
-      const had = out.get(sid);
-      if (!had || (whole && !had.whole)) out.set(sid, { at: i - a, whole, on });
+      const list = gaps > TWIN_GAP.length ? modern : out, had = list.get(sid);
+      if (!had || (whole && !had.whole)) list.set(sid, { at: i - a, whole, on });
       if (whole) break;
     }
   }
-  return out;
+  return out.size ? out : modern;
 }

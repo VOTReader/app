@@ -7706,7 +7706,8 @@
    "sentence": "But my righteousness will last forever, my salvation through all generations.”",
    "q": "but my righteousness will endure forever my deliverance through all generations",
    "from": "but my righteousness will last forever my salvation through all generations",
-   "held": false
+   "held": false,
+   "errata": { "date": "2026-12-24", "near": ["bible/isaiah:51:8"], "log": "the sentence is Isaiah 51:8 in a modern translation, and the study cites it there" }
   },
   {
    "id": "m306",

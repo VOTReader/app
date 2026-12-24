@@ -130,3 +130,12 @@ are the engine's misses to fix with general rules.
   parallel, Luke 3:16, is second in the Bible's section and sixth of the whole list, since the Matthew Study's copy of the
   verse, which used to stand for it, no longer takes a place of its own. The reader sees both verses, so the rule now
   asks whether the reprint is among the search's first five or among the five the page shows.
+
+## 2026-12-24: verses in a modern Bible's words
+
+- **tri m302**, near: Isaiah 51:8. The study's sentence ("But my righteousness will last forever, my salvation through all
+  generations") is that verse in a modern translation, cited there. The search now knows the best-known verses in modern
+  words too (`src/search/kjv-twin.js`), so the verse itself leads, before the study that quotes it.
+- **hunt sli-80**, near: John 1:5. "the darkness has not overcome it" is the verse in a modern Bible, word for word; the letter
+  wanted says "shall not overcome it".
+- **hunt w3-rt-08**, near: Matthew 8:26. "why are you so afraid" is what it says, as Mark 4:40, the verse wanted, does: a parallel.

@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseKjvTwin } from './kjv-twin.js';
+import { parseKjvTwin, TWIN_GAP } from './kjv-twin.js';
 import { kjvEncode } from './tokenize.js';
 import { tokensKey, keyNumber } from './warm-read.js';
 
@@ -28,10 +28,20 @@ describe('the shipped KJV wording (search-kjv-twin.json)', () => {
   });
 
   it('reads its verses as kjvEncode reads them, Matthew by the plain chapter’s name', () => {
-    expect(verse('genesis:1:1')).toEqual(kjvEncode('In the beginning God created the heaven and the earth.'));
-    expect(verse('john:11:35')).toEqual(kjvEncode('Jesus wept.'));
+    expect(verse('genesis:1:3')).toEqual(kjvEncode('And God said, Let there be light: and there was light.').concat(TWIN_GAP, kjvEncode('And God said, “Let there be light,” and there was light.')));
+    expect(verse('genesis:10:3')).toEqual(kjvEncode('And the sons of Gomer; Ashkenaz, and Riphath, and Togarmah.'));
     expect(verse('matthew-plain:1:2')).toContain('begat');
     expect(T.chapters.has('matthew:1')).toBe(false);
+  });
+
+  it('holds a modern wording of the best-known verses, found but never scored', () => {
+    expect(verse('proverbs:3:6').join(' ')).toMatch(/ direct your paths (\| ){12}in all your ways acknowledge him and he will make your paths straight$/);
+    const w = T.words.indexOf('straight');
+    const at = T.chapters.get('proverbs:3')[0] + 5;
+    const p = Array.from(T.pDoc.subarray(T.pFrom[w], T.pFrom[w + 1])).indexOf(at) + T.pFrom[w];
+    expect(T.pDoc[p]).toBe(at);
+    expect(T.pTf[p]).toBe(0);
+    expect(T.len[at]).toBe(new Set(kjvEncode('In all thy ways acknowledge him, and he shall direct thy paths.')).size);
   });
 
   /* The keys the originals are looked up by travel as numbers (warm-read.js packKeys): two sentences under one number

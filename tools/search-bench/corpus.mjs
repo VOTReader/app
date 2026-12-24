@@ -42,6 +42,13 @@ export function kjvVerses() {
   return g.BIBLE_KJV;
 }
 
+/** The Berean Standard Bible, as kjvVerses(); null for a tree without it. */
+export function bsbVerses() {
+  loadCorpus();
+  if (!g.BIBLE_BSB && fs.existsSync(path.join(DATA, 'bible-bsb.js'))) run(path.join(DATA, 'bible-bsb.js'));
+  return g.BIBLE_BSB || null;
+}
+
 export async function docs(translation = 'nkjv') {
   loadCorpus();
   const { buildDocs } = await import(pathToFileURL(path.join(ASSETS, 'src/search/index-builder.js')).href);

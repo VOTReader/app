@@ -14068,7 +14068,8 @@
    "sentence": "The Light shines in the darkness, And the darkness shall not overcome it",
    "q": "the light shines in the darkness and the darkness has not overcome it",
    "from": "the light shines in the darkness and the darkness shall not overcome it",
-   "held": false
+   "held": false,
+   "errata": { "date": "2026-12-24", "near": ["bible/john:1:5"], "log": "typed as John 1:5 reads in a modern Bible; the letter says it in its own words" }
   },
   {
    "id": "tit-01",
@@ -31732,7 +31733,8 @@
    "chapter": 4,
    "verse": 40,
    "sentence": "But He said to them, “Why are you so fearful? How is it that you have no faith?”",
-   "held": false
+   "held": false,
+   "errata": { "date": "2026-12-24", "near": ["bible/matthew-plain:8:26"], "log": "Matthew 8:26 says it in the same words in a modern Bible: a parallel" }
   },
   {
    "id": "w3-rt-09",

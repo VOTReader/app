@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-e33b6ae9d8';
+const CACHE_VERSION = 'v1.0.2-3f4dede5b0';
 const CORPUS_VERSION = 'c84'; // c83->c84 (2026-12-23): the Hebrew and Greek of every verse, word by word, with Strong's dictionary, lazy like the translations. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'e95a2287d2b9';
+const WORKER_FINGERPRINT = '85a6de689793';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -75,7 +75,7 @@ const CORE_ASSETS = [
   // gzipped): fetched beside the index, verified against ASSET_INTEGRITY like the code. Not CRITICAL:
   // without it a quote with a word traded for another is aligned as before, the rest of search alike.
   './search-lexicon.json',
-  // Every verse's KJV wording, for the search (search200 fix1 "ed", engine.js setKjvTwinSource; ~1.3 MB, ~810 KB
+  // Every verse's KJV wording, for the search (search200 fix1 "ed", engine.js setKjvTwinSource; ~1.6 MB, ~955 KB
   // gzipped): fetched beside the index, verified against ASSET_INTEGRITY. Not CRITICAL: without it a verse is
   // searched in the reader's edition alone, the rest of search alike.
   './search-kjv-twin.json',
@@ -360,17 +360,17 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '63a2d558dea76adf7ab7032013c3a45580214ea1fd81c81ad65a2bf52dad4ebf',
   './dist/bundle-c.js': '8f4fd6a9127b6bf2303aeeae8e4b341321f51201a1982a5078b0d1da21297981',
-  './dist/bundle-d.js': '2a603eb9c580b8dc9d9db7e246b5a5ca80f0bed6e95edf0acc52050772a8e4e9',
-  './dist/bundle-w.js': '0bae8c03bdbf14b94cad185d6dd518449f590ca6f107838926d8d0feb6ff655f',
+  './dist/bundle-d.js': 'c52f8408268d561cac199fd3d7487b2aa821222ec7c5914be932b21580105f70',
+  './dist/bundle-w.js': '4cf5855b3d3f35f40a7b33b5f2538ee98d8dd9d58f215dcf642dd1887c514f9a',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',
   './index.html': '18114a54e4deb6474aebb5776e53e2b416ff3f75e44195942eb1bb300b4b29f8',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
-  './search-kjv-twin.json': 'ab14c48ce301351256986283805b0d8113d528dbd531ef6bad711042bbe447d6',
+  './search-kjv-twin.json': 'ea050e3855942d9c99a6a7e20925d19646f5964b61d527c71fe5e4a6b9dfe0e5',
   './search-lexicon.json': '898c1e200003b7e9aed6b89e445354c6e0e4f444540b5b9c006bd2235c4a120a',
-  './search-words.json': '2a22fe14db6a55c8aecd91e1b285e4d27b70579c78510b553c199e9e5feef1fb',
+  './search-words.json': 'eee18a33f645f990ae5ff363a06ea2b1e1245d44c4257e371372f5dfee4e5d66',
   './search-worth.json': 'f8ada5908c5f325a0a431427d4b9ab3772a4694443b42508434391f511326378',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──

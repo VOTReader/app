@@ -22,6 +22,8 @@ const ALIGN_MASS = 0.5;
 const ALIGN_CANDIDATES = 300;
 /** How much of the quote (align.js cov) a text holds, slips allowed for, to lead every text holding less (tier B). */
 export const ALIGN_HELD = 0.75;
+/** A line held in a verse's modern wording (kjv-twin.js), which its card does not show, counts this share of it. */
+const MODERN_HELD = 0.95;
 /** How much of the quote a text holds to be held with no text holding ALIGN_HELD, when it holds it far better than the rest (search() below). */
 const ALIGN_CLEAR = 0.6;
 /** Texts at most holding a clear best alike (a text and its copy) for it to be held so. */
@@ -170,7 +172,7 @@ export async function alignQuote(ctx) {
     const sep = AS.ids.get(TWIN_SEP);
     const alone = (/** @type {string} */ id, /** @type {any} */ t) => {
       let c = single.get(id);
-      if (c === undefined) { c = 0; for (const q of wordingsOf(t, sep)) c = Math.max(c, alignScore(q, typedTokens, w, cls).cov); single.set(id, c); }
+      if (c === undefined) { c = 0; wordingsOf(t, sep).forEach((q, e) => { c = Math.max(c, alignScore(q, typedTokens, w, cls).cov * (e > 1 ? MODERN_HELD : 1)); }); single.set(id, c); }
       return c;
     };
     alignCovOf = (id) => { const t = single.has(id) ? null : toksOf(id); return single.has(id) || t ? alone(id, t) : 0; };
@@ -187,6 +189,7 @@ export async function alignQuote(ctx) {
       let at = [ws[0], a.start, a.end];
       for (let e = 1; e < ws.length; e++) {
         const x = alignScore(ws[e], typedTokens, w, cls);
+        if (e > 1) x.cov *= MODERN_HELD;
         if (x.cov > a.cov) { a = x; at = [ws[e], x.start, x.end]; }
       }
       single.set(id, a.cov);
@@ -200,7 +203,9 @@ export async function alignQuote(ctx) {
           const ot = o ? toksOf(o) : null;
           if (!ot || alone(o, ot) >= ALIGN_HELD) continue;
           // ...in one wording at a time: the first verse's KJV wording runs into the second's
-          const [xs, ys] = by < 0 ? [wordingsOf(ot, sep), ws] : [ws, wordingsOf(ot, sep)];
+          // (a modern wording is read alone: kjv-twin.js)
+          const os = wordingsOf(ot, sep).slice(0, 2), us = ws.slice(0, 2);
+          const [xs, ys] = by < 0 ? [os, us] : [us, os];
           /** @type {any} */ let b = null;
           let both = t;
           let x = t;

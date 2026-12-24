@@ -112,6 +112,13 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
 - **One study has two places in every ten of the Volumes' texts** (stage-finish.js `spreadStudies`), unless half its name is typed: a
   study's name is in the title of each of its chapters, and "a man" listed thirteen of "YAHUSHUA More Than a Man".
 
+## A verse in a modern Bible's words (12-24)
+
+`node tools/build-kjv-twin.mjs` puts the 6,000 most read verses (`search-worth.json`) of the Berean Standard Bible
+(`src/data/bible-bsb.js`), which reads much as the NIV and ESV do, in `search-kjv-twin.json` after each one's KJV words. They are read for a line typed and nothing else (header of `src/search/kjv-twin.js`), and never shown: the card
+is in the reader's own edition. Of 250 such lines, 98 found their verse first before, 228 after; of 156 of the most quoted lines of the
+NIV, ESV and NLT, 136 before, 151 after (nine of them by hand, `search-words.json` `passages`).
+
 ## The reader's words (`app/src/main/assets/search-words.json`), kept by hand
 
 - `synonyms`: words searched for one another, both ways.

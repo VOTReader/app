@@ -2,7 +2,9 @@
 import { describe, it, expect } from 'vitest';
 import { lineHolders } from './typed-line.js';
 
-const TEXTS = ['the lord is my shepherd i shall not want', 'he makes me to lie down', 'the lord is my strength', 'my s is a shepherdess', 'the lord is my shep only | the lord is my shield'];
+const TEXTS = ['the lord is my shepherd i shall not want', 'he makes me to lie down', 'the lord is my strength', 'my s is a shepherdess', 'the lord is my shep only | the lord is my shield',
+  // a verse's own words, its KJV wording, its modern one
+  ...['live by faith', 'live by faith in hope'].map((x) => ['we walk', ...Array(12).fill('|'), 'we go', ...Array(12).fill('|'), 'we ' + x].join(' ')), 'and we live by faith alone'];
 const words = [...new Set(TEXTS.join(' ').split(' '))];
 const num = (/** @type {string} */ w) => words.indexOf(w);
 /** @type {number[]} */ const toks = [], from = [], to = [];
@@ -23,6 +25,10 @@ describe('lineHolders', () => {
   });
   it('a place where the last word is whole before one where it only begins so', () => {
     expect(held('the lord is my shep')).toEqual({ 0: [0, false, false], 4: [0, true, false] });
+  });
+  it('a modern wording holds the line only when no text says it otherwise', () => {
+    expect(Object.keys(held('we live by fai'))).toEqual(['7']);
+    expect(Object.keys(held('we live by faith i'))).toEqual(['6']);
   });
   it('a verse said to its end goes on in the next', () => {
     expect(held('i shall not want he makes m')).toEqual({ 0: [5, false, true] });

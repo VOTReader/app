@@ -23,10 +23,22 @@
    each token as its number in one to three characters of a 92-character
    alphabet. It is fetched beside the index (setKjvTwinSource, as the
    substitution lexicon is); setKjvTwin sets one directly (the benchmark, tests).
+   A MODERN WORDING OF THE BEST-KNOWN VERSES (2026-12-24). A line remembered from a Bible that is not the reader's ("he will make
+   your paths straight") is in neither wording: of 250 lines of the 1,000 most read verses in modern words, 98 found their verse
+   first and 139 in the first five. The 6,000 most read verses carry the Berean Standard Bible's (data/bible-bsb.js, public
+   domain) after their KJV wording in the token store, TWIN_GAP between: 228 and 243. It is read for a line typed alone (three words
+   in a row, storeRunAt; the alignment, a verse by itself; typed-line.js), so loose words and titles find what they found: its
+   words are looked up (pDoc) but score nothing (pTf 0) and are not in the verse's length, nor in docTokens or docLemmas.
    Pure but for the load; chrome108-safe.
    ═══════════════════════════════════════════════════════════════════════ */
 import { kjvEncode } from './tokenize.js';
 import { atOnce, inShares } from './shares.js';
+
+/** A token no query holds, between a verse's wordings. */
+export const TWIN_SEP = '|';
+/** Between a verse's wordings: no typed run reaches across it, and a window or an alignment reads each alone
+    (engine.js eachWording, wordingsOf). */
+export const TWIN_GAP = new Array(12).fill(TWIN_SEP);
 
 /** A step of reading the file is this many verses, less one. */
 const STEP = 255;
@@ -68,8 +80,9 @@ function sentences(/** @type {string} */ text) {
  * from 1 in order). Throws on a gap in the numbering, or a verse whose sentences' tokens are not its own.
  * @param {Record<string, Record<string, Array<{n: number, text: string}>>>} bible
  * @param {string} about  the file's note on where it came from
+ * @param {Record<string, string>} [modern]  'book:chapter:verse' -> a verse's modern wording
  */
-export function encodeKjvTwin(bible, about) {
+export function encodeKjvTwin(bible, about, modern = {}) {
   const books = Object.keys(bible);
   /** @type {number[][]} */ const chapters = [];
   /** @type {string[][][]} */ const all = [];
@@ -84,7 +97,9 @@ export function encodeKjvTwin(bible, about) {
         const whole = kjvEncode(v.text || '');
         const sents = sentences(v.text || '').map((s) => kjvEncode(s)).filter((t) => t.length);
         if ([].concat(...sents).join(' ') !== whole.join(' ')) throw new Error(`kjv twin: ${b} ${c}:${v.n} reads otherwise in sentences`);
-        for (const t of whole) freq.set(t, (freq.get(t) || 0) + 1);
+        const more = sentences(modern[b + ':' + c + ':' + v.n] || '').map((s) => kjvEncode(s)).filter((t) => t.length);
+        if (more.length) sents.push(TWIN_GAP.slice(), ...more);
+        for (const t of sents.flat()) freq.set(t, (freq.get(t) || 0) + 1);
         all.push(sents);
       }
       return vs.length;
@@ -112,7 +127,7 @@ export function encodeKjvTwin(bible, about) {
  * }} KjvTwin
  *   chapters 'book:chapter' -> its first verse's number and how many it has; a verse's tokens are tok[vFrom[v]..vFrom[v+1]), its sentences
  *   end at sEnd[vSent[v]..vSent[v+1]); len its distinct words (the text's field length, as MiniSearch counts it);
- *   each word's verses pDoc[pFrom[w]..pFrom[w+1]), each with the word's count there (pTf).
+ *   each word's verses pDoc[pFrom[w]..pFrom[w+1]), each with the word's count there (pTf; 0 in a modern wording alone).
  */
 /**
  * The file, read. Throws when it is no twin file of this shape.
@@ -165,10 +180,12 @@ function* kjvTwinSteps(j) {
   // each verse's distinct words, and each word's verses with its count there
   const nW = words.length;
   const len = new Uint16Array(nV);
+  const gap = words.indexOf(TWIN_SEP);   // (what follows it is a modern wording)
   const last = new Int32Array(nW).fill(-1);
   const pFrom = new Uint32Array(nW + 1);
   for (let x = 0; x < nV; x++) {
-    for (let k = vFrom[x]; k < vFrom[x + 1]; k++) { const t = tok[k]; if (last[t] !== x) { last[t] = x; len[x]++; pFrom[t + 1]++; } }
+    let own = 1;
+    for (let k = vFrom[x]; k < vFrom[x + 1]; k++) { const t = tok[k]; if (t === gap) own = 0; else if (last[t] !== x) { last[t] = x; len[x] += own; pFrom[t + 1]++; } }
     if ((x & STEP) === 0) yield;
   }
   for (let t = 0; t < nW; t++) pFrom[t + 1] += pFrom[t];
@@ -178,10 +195,12 @@ function* kjvTwinSteps(j) {
   const at = new Uint32Array(nW);
   last.fill(-1);
   for (let x = 0; x < nV; x++) {
+    let own = 1;
     for (let k = vFrom[x]; k < vFrom[x + 1]; k++) {
       const t = tok[k];
+      if (t === gap) { own = 0; continue; }
       if (last[t] !== x) { last[t] = x; at[t] = fill[t]++; pDoc[at[t]] = x; }
-      if (pTf[at[t]] < 255) pTf[at[t]]++;
+      if (pTf[at[t]] < 255) pTf[at[t]] += own;
     }
     if ((x & STEP) === 0) yield;
   }
@@ -316,7 +335,7 @@ function scoreUnit(V, term, opts, bm25) {
     const first = j === 0 || !and;
     for (let p = D.pFrom[w]; p < D.pFrom[w + 1]; p++) {
       const v = D.pDoc[p];
-      if (V.sidA[v] < 0) continue;
+      if (V.sidA[v] < 0 || !D.pTf[p]) continue;
       const fresh = A.at[v] !== stamp;
       // AND: a verse stays only while every word so far holds it
       if (!first && (fresh || A.seen[v] !== j)) continue;
@@ -393,14 +412,15 @@ export function kjvReading(V, body, term, opts, bm25, fieldsOf) {
   return body;
 }
 
-/** A verse's KJV tokens (kjvEncode's), by its short id; null when it has none here. */
-export function twinTokens(/** @type {KjvView} */ V, /** @type {number} */ sid) {
+/** A verse's KJV tokens (kjvEncode's), by its short id, `all`: its modern wording's after them; null when it has none here. */
+export function twinTokens(/** @type {KjvView} */ V, /** @type {number} */ sid, all = false) {
   const v = sid < V.verseOf.length ? V.verseOf[sid] : -1;
   if (v < 0) return null;
   const D = V.data;
   const out = new Array(D.vFrom[v + 1] - D.vFrom[v]);
   for (let k = 0; k < out.length; k++) out[k] = D.words[D.tok[D.vFrom[v] + k]];
-  return out;
+  const end = all ? -1 : out.indexOf(TWIN_SEP);
+  return end < 0 ? out : out.slice(0, end);
 }
 
 /** A verse's KJV sentences, each as its tokens, by its short id; [] when it has none here. */
@@ -414,7 +434,7 @@ export function twinSentences(/** @type {KjvView} */ V, /** @type {number} */ si
     const e = D.sEnd[s];
     const t = new Array(e - a);
     for (let k = 0; k < t.length; k++) t[k] = D.words[D.tok[a + k]];
-    out.push(t);
+    if (t[0] !== TWIN_SEP) out.push(t);
     a = e;
   }
   return out;

@@ -69,7 +69,7 @@ import { onIdle } from '../utils/on-idle.js';
 import { bulkDownloadsOk } from '../utils/download-gate.js';
 import { lemma, bestWindow } from './passage.js';
 import { configureSemantic, startSemantic, semanticStored, semanticDocs, semanticStatus, semanticReady, docUnitKey } from './semantic.js';
-import { TWIN_SEP, sentenceSpans, nameAsPrinted, sentenceKey, keyNumber, eachShingle, HEADING, addOriginal, withKjvView, storeBuilder as storeBuilderFor, unpackStore, packedKeys, originalDocs, citeIndex, citedIn, excerptToks } from './warm-read.js';
+import { TWIN_SEP, TWIN_GAP, sentenceSpans, nameAsPrinted, sentenceKey, keyNumber, eachShingle, HEADING, addOriginal, withKjvView, storeBuilder as storeBuilderFor, unpackStore, packedKeys, originalDocs, citeIndex, citedIn, excerptToks } from './warm-read.js';
 import { kjvTwin, kjvTwinUrl, twinView, kjvReading, twinOnly, twinHolders, loadKjvTwin, kjvTwinReady, kjvTwinStatus, onKjvTwin, setKjvTwin, setKjvTwinSource } from './kjv-twin.js';
 import { searchWorker } from './worker-client.js';
 import { indexAssembler, indexParts } from './index-transfer.js';
@@ -787,9 +787,10 @@ function docTokens(id, doc) {
   const S = storeNow();
   const sid = storeSpan(S, id);
   if (S && sid !== null) {
-    const a = S.from[sid];
-    const out = new Array(S.to[sid] - a);
-    for (let k = 0; k < out.length; k++) out[k] = S.words[S.toks[a + k]];
+    const out = [], sep = S.ids.get(TWIN_SEP);
+    let gaps = 0;
+    // (its own wording and the KJV's: a modern one is read as a line alone, kjv-twin.js)
+    for (let k = S.from[sid]; k < S.to[sid] && (S.toks[k] !== sep || ++gaps <= TWIN_GAP.length); k++) out.push(S.words[S.toks[k]]);
     return out;
   }
   return joinApostropheS(withKjv(msIndex, msIndex && msIndex._idToShortId.get(id), kjvEncode((doc.text || '') + ' ' + (doc.title || ''))));
@@ -816,9 +817,11 @@ function storeRunAt(/** @type {TokenStore} */ S, /** @type {number} */ sid, /** 
   const a = S.from[sid];
   const n = acc.length;
   if (!n) return 0;
-  const [f0, f1] = acc[0];
+  const [f0, f1] = acc[0], sep = S.ids.get(TWIN_SEP);
+  let gaps = 0;
   for (let i = a; i + n <= S.to[sid]; i++) {
     const t = T[i];
+    if (t === sep && ++gaps > TWIN_GAP.length && n < RUN_MIN) break;   // (two words are no line of a modern wording)
     if (t !== f0 && t !== f1) continue;
     let j = 1;
     while (j < n && (T[i + j] === acc[j][0] || T[i + j] === acc[j][1])) j++;
