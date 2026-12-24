@@ -1,11 +1,12 @@
 /* ═══════════════════════════════════════════════════════════════════════
    WriteScreen — the page of Send feedback
    ═══════════════════════════════════════════════════════════════════════
-   "Send feedback" (Corbin 2026-12-23): one box, a picture or four, Send.
-   It goes to him, the disciple who made this app, not to Timothy and not to
-   the ministry, and the first line says so. Under "Goes with it" stands all
-   that goes beside the words, as he will read it, each line with a switch.
-   Keeping, drawing pictures again and sending are utils/mailbox.js's.
+   "Send feedback" (Corbin 2026-12-23): one box, a screenshot or four, Send.
+   It goes to him, not to Timothy and not to the ministry, and the first line
+   says so, in his words. Under "Want to add…" stands what can go beside the
+   words, as he will read it, each line with a switch; the problem log goes by
+   itself. Keeping, drawing pictures again and sending are utils/mailbox.js's.
+   His rule for the page: no explaining beyond a line.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -13,6 +14,7 @@ import { deviceCopy } from '../../utils/device-word.js';
 import { Mailbox, MAIL_WORDS_MAX } from '../../utils/mailbox.js';
 import { ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { continueLabel } from './HomeScreen.jsx';
 
 const NOT_ADDED = { full: 'Four pictures is the most.', unread: 'Couldn’t open that picture.' };
 
@@ -28,6 +30,12 @@ function Picture({ blob, n }) {
   );
 }
 
+/** The text opened last, by name ("Leviticus 1"); '' with History off. @param {any} settings */
+function lastOpened(settings) {
+  const name = continueLabel(settings.historyEnabled === false ? null : HistoryStore.list()[0]);
+  return name ? [name.title, name.place].filter(Boolean).join(' · ') : '';
+}
+
 /** @param {{ onBack: () => void, backLabel: string, origin: any, settings: any }} props */
 export function WriteScreen({ onBack, backLabel, origin, settings }) {
   useStoreVersion(Mailbox);
@@ -38,7 +46,7 @@ export function WriteScreen({ onBack, backLabel, origin, settings }) {
   const [note, setNote] = React.useState('');
   const file = React.useRef(/** @type {any} */ (null));
   React.useEffect(() => {
-    void Mailbox.load().then(() => Mailbox.facts(origin, settings)).then(setFacts);
+    void Mailbox.load().then(() => Mailbox.facts(origin, settings, lastOpened(settings))).then(setFacts);
   // Once, as the page opens: where the reader came from does not change while he writes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -67,13 +75,13 @@ export function WriteScreen({ onBack, backLabel, origin, settings }) {
           </div>
         ) : (
           <>
-            <p className="ws3-about-line">It goes to the disciple who made this app, not to Timothy or the ministry. No name goes with it.</p>
+            <p className="ws3-about-line">Want to send an anonymous message to the dev? (It&nbsp;doesn’t go to Timothy or the ministry.)</p>
             <textarea className="note-sheet-textarea wm-words" rows={6} maxLength={MAIL_WORDS_MAX} value={words} aria-label="Your message"
               placeholder="What’s wrong, or what would be better?" onChange={(e) => Mailbox.edit({ words: e.target.value })}
               onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); add(e.clipboardData.files); } }} />
             {pics.length ? <div className="wm-pics">{pics.map((/** @type {Blob} */ b, /** @type {number} */ i) => <Picture key={i + '-' + b.size} blob={b} n={i + 1} />)}</div> : null}
             <div className="wm-acts">
-              <UiButton icon="img" onClick={() => file.current.click()}>Add a picture</UiButton>
+              <UiButton icon="img" onClick={() => file.current.click()}>Attach a screenshot (optional)</UiButton>
               <UiButton kind="primary" disabled={!words.trim() && !pics.length} onClick={send}>Send</UiButton>
               <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
             </div>
@@ -87,7 +95,7 @@ export function WriteScreen({ onBack, backLabel, origin, settings }) {
                 </div>
               </div>
             ))}
-            <SectionLabel>Goes with it</SectionLabel>
+            <SectionLabel>Want to add…</SectionLabel>
             <div className="ui-group">
               {facts.map((f) => <ListRow key={f.key} noLead title={f.label} meta={f.value} switchOn={!off.includes(f.key)}
                 onClick={() => Mailbox.edit({ off: off.includes(f.key) ? off.filter((/** @type {string} */ k) => k !== f.key) : off.concat(f.key) })} />)}
@@ -95,7 +103,6 @@ export function WriteScreen({ onBack, backLabel, origin, settings }) {
             <SectionLabel>If you want an answer</SectionLabel>
             <label className="ui-field"><input value={answer} maxLength={200} aria-label="Where to answer you" placeholder="Email or phone"
               onChange={(e) => Mailbox.edit({ answer: e.target.value })} /></label>
-            <p className="ws3-about-line">{deviceCopy('Nothing else goes. A picture loses its hidden data, such as the place and the camera, before it leaves this phone.')}</p>
           </>
         )}
       </div>

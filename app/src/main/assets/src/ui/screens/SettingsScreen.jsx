@@ -1856,7 +1856,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <SettingsSection label="If something goes wrong">
             {/* NK5c: the diagnostic log, always shown now (st-data2), with its count or "Empty". */}
             <DataRow label="Problem log" find="log errors error crash crashed bug broken wrong not working report problem diagnostic warnings"
-              desc={'What went wrong and when, to help find a fault. It goes into your next backup.'
+              desc={'It goes with your feedback and into your next backup.'
                 + (diagnosticLog.length ? ' Last entry ' + _daysAgo(diagnosticLog[diagnosticLog.length - 1].t) + '.' : '')}
               value={diagnosticLog.length ? (diagnosticLog.length === 1 ? '1 entry' : diagnosticLog.length + ' entries') : 'Empty'} />
             <DataRow label="Running on" desc="Where you are using the app" value={_platformLabel(StorageHealth.getPlatform())} find="platform browser android" />

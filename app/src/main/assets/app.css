@@ -6038,7 +6038,7 @@
     .wm-pic button { position:absolute; top:0; right:0; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; background:none; color:var(--accent); cursor:pointer; }
     .wm-pic button svg { box-sizing:content-box; padding:4px; border:1px solid var(--line); border-radius:var(--r-pill); background:var(--bg); }
     .wm-acts { display:flex; flex-wrap:wrap; gap:var(--sp-3); margin-top:var(--sp-3); }
-    .wm-acts .ui-btn { flex:1 1 auto; }
+    .wm-acts .ui-btn { flex:1 1 auto; max-width:100%; padding-block:var(--sp-2); white-space:normal; }
     .wm .ui-empty-text { overflow-wrap:anywhere; }
     .wm .ws3-about-line:first-child { margin-top:0; }
     .wm .ws3-about-line:empty { display:none; }

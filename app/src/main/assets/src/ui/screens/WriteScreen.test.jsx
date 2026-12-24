@@ -5,18 +5,20 @@ import { render, cleanup, fireEvent, screen, act } from '@testing-library/react'
 import { WriteScreen } from './WriteScreen.jsx';
 import { Mailbox } from '../../utils/mailbox.js';
 
-const FACTS = [{ key: 'page', label: 'Where you were', value: 'Genesis 3 · KJV' }, { key: 'app', label: 'Version', value: 'v1.0.2' }];
-let offline;
+const FACTS = [{ key: 'page', label: 'Page you were on', value: 'Genesis 3 · KJV' }, { key: 'app', label: 'App version', value: 'v1.0.2' }];
+let offline, visits;
 beforeEach(() => {
+  visits = [];
   Mailbox._reset();
   offline = false;
   globalThis.ScreenLayout = ({ children, utility }) => <div><h1>{utility.title}</h1><button onClick={utility.onBack}>{utility.backLabel}</button>{children}</div>;
+  globalThis.HistoryStore = { list: () => visits };
   globalThis.NetStatus = { subscribe: () => () => {}, getVersion: () => 0, isOffline: () => offline };
   vi.spyOn(Mailbox, 'load').mockResolvedValue(undefined);
   vi.spyOn(Mailbox, 'facts').mockResolvedValue(FACTS);
   vi.spyOn(console, 'warn').mockImplementation(() => {});   // no IndexedDB here
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); delete globalThis.ScreenLayout; delete globalThis.NetStatus; });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); delete globalThis.ScreenLayout; delete globalThis.NetStatus; delete globalThis.HistoryStore; });
 
 const draw = async (props) => { const r = render(<WriteScreen onBack={() => {}} backLabel="Back" origin={null} settings={{}} {...props} />); await act(async () => {}); return r; };
 const type = (words) => fireEvent.change(screen.getByLabelText('Your message'), { target: { value: words } });
@@ -25,7 +27,9 @@ const button = (name) => screen.getByRole('button', { name });
 describe('WriteScreen', () => {
   it('says first who it goes to, and asks for nothing but words', async () => {
     const { container } = await draw();
-    expect(container.querySelector('.wm p').textContent).toBe('It goes to the disciple who made this app, not to Timothy or the ministry. No name goes with it.');
+    expect(container.querySelector('.wm p').textContent.replace(/\u00a0/g, ' ')).toBe('Want to send an anonymous message to the dev? (It doesn’t go to Timothy or the ministry.)');
+    expect(button('Attach a screenshot (optional)')).toBeTruthy();
+    expect([...container.querySelectorAll('.section-label, .ui-label')].map((x) => x.textContent)).toEqual(['Want to add…', 'If you want an answer']);
     expect(button('Send').disabled).toBe(true);
     type('The page jumps.');
     expect(button('Send').disabled).toBe(false);
@@ -35,13 +39,22 @@ describe('WriteScreen', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 204 })));
     await draw();
     type('The page jumps.');
-    fireEvent.click(screen.getByRole('switch', { name: /Where you were/ }));
+    fireEvent.click(screen.getByRole('switch', { name: /Page you were on/ }));
     fireEvent.click(button('Send'));
     await vi.waitFor(() => screen.getByRole('heading', { name: 'Sent' }));
-    expect(JSON.parse(fetch.mock.calls[0][1].body.get('m'))).toMatchObject({ words: 'The page jumps.', helps: [['Version', 'v1.0.2']], answer: '' });
+    expect(JSON.parse(fetch.mock.calls[0][1].body.get('m'))).toMatchObject({ words: 'The page jumps.', helps: [['App version', 'v1.0.2']], answer: '' });
     expect(screen.getByRole('status').textContent).toContain('No one can see who wrote it, so no answer comes.');
     fireEvent.click(button('Write another'));
     expect(screen.getByLabelText('Your message').value).toBe('');
+  });
+
+  it('hands on the text opened last, by name; nothing of it with History off', async () => {
+    visits = [{ type: 'chapter', bookId: 'leviticus', bookTitle: 'Leviticus', chapterNum: 1 }, { type: 'chapter', bookId: 'john', bookTitle: 'John', chapterNum: 3 }];
+    await draw();
+    expect(Mailbox.facts.mock.calls[0][2]).toBe('Leviticus 1');
+    cleanup();
+    await draw({ settings: { historyEnabled: false } });
+    expect(Mailbox.facts.mock.calls[1][2]).toBe('');
   });
 
   it('offline it says when it goes, and one that waits can be taken back', async () => {

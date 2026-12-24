@@ -56,7 +56,9 @@ describe('privacy.html: feedback', () => {
   });
   it('names every line that can go with it', () => {
     const labels = [...read('./mailbox.js').matchAll(/key: '\w+', label: '([^']+)'/g)].map((m) => m[1]);
-    expect(labels).toEqual(['What went wrong', 'Where you were', 'Version', 'Browser and screen']);
-    expect(mail).toMatch(/where you were in the app, its version, your browser and screen, and after a crash the error/);
+    expect(labels).toEqual(['What went wrong', 'Page you were on', 'App version', 'Device type']);
+    expect(mail).toMatch(/the page you were on, the app version, your device type, and after a crash the error/);
+    expect(read('./mailbox.js')).toMatch(/lines\.push\(\['Problem log', /);
+    expect(mail).toMatch(/What the app's problem log holds goes too, without anything you wrote/);
   });
 });

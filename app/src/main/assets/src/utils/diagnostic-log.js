@@ -15,7 +15,8 @@
 
    Parity with BoundedLogTree (deliberate, so the two merge cleanly):
      - Capacity: 200 entries, FIFO eviction (oldest dropped on overflow).
-     - In-memory, never sent over the network, cleared on page refresh -
+     - In-memory; it leaves the device only in a backup the reader makes and
+       with a message of Send feedback (mailbox.js); cleared on page refresh -
        EXCEPT the storage-health tags (PERSIST_TAGS: hydration, store,
        state-guard, data-health). A slow start that degrades a store and
        then recovers left its only trace in a buffer the next reload

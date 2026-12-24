@@ -6,6 +6,8 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll, vi } 
 import { Blob as NodeBlob, File as NodeFile } from 'node:buffer';
 import { JournalMediaStore } from '../stores/journal-media-store.js';
 import { Mailbox, MAIL_DB, MAIL_URL, MAIL_CRASH_KEY, browserWords } from './mailbox.js';
+import { DiagnosticLog } from './diagnostic-log.js';
+import { letter } from '../../../../../../mail/src/mail.js';
 
 // jsdom's Blob does not survive fake-indexeddb's copy, and its FormData refuses Node's (journal-media-store.test.js).
 const jsdoms = { Blob: globalThis.Blob, File: globalThis.File, FormData: globalThis.FormData };
@@ -32,6 +34,7 @@ beforeEach(async () => {
   Mailbox._reset();
   await dropBox();
   sessionStorage.clear();
+  DiagnosticLog.clear();
   posts = []; status = 204;
   vi.stubGlobal('fetch', vi.fn(async (url, init) => {
     if (status === 0) throw new TypeError('Failed to fetch');
@@ -172,9 +175,18 @@ describe('what goes with it', () => {
   const page = async (origin, settings) => ((await Mailbox.facts(origin, settings)).find((f) => f.key === 'page') || {}).value;
 
   it('names the place behind Settings and About', async () => {
-    window.describeTab = (o) => ({ title: o.bookId + ' ' + o.chapterNum, subtitle: '', resolved: true });
+    window.describeTab = (o) => ({ title: o.bookId + ' ' + o.chapterNum, subtitle: 'Old Testament', resolved: true });
     const origin = { screen: 'about', returnOrigin: { screen: 'settings', returnOrigin: { screen: 'bible-ch', bookId: 'Genesis', chapterNum: 3 } } };
     expect(await page(origin, { translation: 'kjv' })).toBe('Genesis 3 · KJV');
+  });
+
+  it('a first page says little by itself: the text opened last goes with it', async () => {
+    const gear = { screen: 'settings', returnOrigin: { screen: 'home' } };
+    expect((await Mailbox.facts(gear, {}, 'Leviticus 1')).find((f) => f.key === 'page').value).toBe('The Read page · last open: Leviticus 1');
+    expect(await page(gear, {})).toBe('The Read page');
+    for (const [screen, name] of [['audio-library', 'The Listen page'], ['library', 'The Yours page']]) {
+      expect((await Mailbox.facts({ screen: 'settings', returnOrigin: { screen } }, {}, 'Leviticus 1')).find((f) => f.key === 'page').value).toBe(name + ' · last open: Leviticus 1');
+    }
   });
 
   it('never the words of a search', async () => {
@@ -199,6 +211,44 @@ describe('what goes with it', () => {
     Mailbox.edit({ words: 'It broke' });
     await Mailbox.send([]);
     expect((await Mailbox.facts(null, {})).map((f) => f.key)).not.toContain('crash');
+  });
+
+  describe('the problem log goes by itself', () => {
+    const sent = async (helps = []) => { Mailbox.edit({ words: 'It jumps' }); return (await Mailbox.send(helps)).helps.filter(([l]) => l === 'Problem log').map(([, v]) => v); };
+
+    it('nothing of it when nothing went wrong: how long a thing took is no problem', async () => {
+      DiagnosticLog.timing('corpus', 'bundle-a-vot', 312);
+      expect(await sent([['App version', 'v1']])).toEqual([]);
+      expect(posts[0].m.helps).toEqual([['App version', 'v1']]);
+    });
+
+    it('the newest first, the same thing once with how often', async () => {
+      DiagnosticLog.warn('sw', 'registration failed: timeout');
+      DiagnosticLog.warn('store', 'IDB write failed: notes — QuotaExceededError');
+      DiagnosticLog.warn('store', 'IDB write failed: notes — QuotaExceededError');
+      expect(await sent()).toEqual(['just now, store: IDB write failed: notes — QuotaExceededError (2 times); just now, sw: registration failed: timeout']);
+      expect(posts[0].m.helps.map(([l]) => l)).toEqual(['Problem log']);
+    });
+
+    it('no word of the reader\'s: what an error quotes stays out, a name out of the code stays', async () => {
+      for (const m of ['SyntaxError: Unexpected token \'M\', "My prayer f"... is not valid JSON', 'JSON Parse error: Unexpected identifier "Hallelujah"', 'no entry called “Letter to Anna” for anna@example.com',
+        'TypeError: Cannot read properties of undefined (reading \'length\')', "couldn't open it, the disk doesn't answer"]) DiagnosticLog.error('uncaught', m);
+      const log = (await sent()).join(' ');
+      expect(log).not.toMatch(/prayer|Hallelujah|Anna|anna@/);
+      expect(log).toContain("(reading 'length')");
+      expect(log).toContain("couldn't open it, the disk doesn't answer");
+    });
+
+    it('as much of it as his channel shows beside the rest: the way to answer always stands', async () => {
+      for (let i = 0; i < 40; i++) DiagnosticLog.error('render', 'TypeError number ' + i + ' ' + 'x'.repeat(i * 9));
+      Mailbox.edit({ answer: 'someone.with.a.long.name@example.com' });
+      const helps = [['What went wrong', 'TypeError: ' + 'y'.repeat(180)], ['Page you were on', 'The Read page · last open: Leviticus 1 · KJV'], ['App version', 'v1.0.2-84df57240f · c84'], ['Device type', 'Chrome 159 on Windows · 1920 × 862 · text 110% · dark']];
+      expect((await sent(helps)).join('')).toContain('TypeError number 39');
+      const { m } = posts[0];
+      expect(m.helps.length).toBeLessThanOrEqual(6);
+      expect(m.helps.every(([l, v]) => l.length <= 40 && v.length <= 300)).toBe(true);
+      expect(letter({ id: m.id, words: m.words, helps: JSON.stringify(m.helps), answer: m.answer }).content).toContain('Answer to: someone.with.a.long.name@example.com');
+    });
   });
 
   it('the browser by name and number, not the phone', () => {

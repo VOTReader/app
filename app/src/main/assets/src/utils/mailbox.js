@@ -1,6 +1,6 @@
 // @ts-check
 /* ═══════════════════════════════════════════════════════════════════════
-   mailbox — a message to the maker of this app: the draft, the pictures, the outbox
+   mailbox — a message to the dev of this app: the draft, the pictures, the outbox
    ═══════════════════════════════════════════════════════════════════════
    Corbin 2026-12-23: "a feature so anyone using the app can anonymously message
    me with complaints, suggestions, anything, and the option to attach
@@ -12,10 +12,11 @@
      204 it has it · 400, 413, 415 never as it is · 410 he closed it · else later.
 
    Anonymous: `id` is made anew for each message, so that one sent twice is one;
-   it says nothing about who or which phone. What the page shows under "Goes with
-   it" (mailFacts) is all that goes beside the words, and each line can be left
-   out. A picture is drawn again (redraw), so what a camera writes into a file
-   (the place, the phone) stays here.
+   it says nothing about who or which phone. What the page shows under "Want to
+   add…" (facts) goes beside the words, and each line can be left out; what the
+   problem log holds goes by itself (problems), without a word of the reader's.
+   A picture is drawn again (redraw), so what a camera writes into a file (the
+   place, the phone) stays here.
 
    Nothing typed is lost: every letter is kept as it is typed, in a small
    database of its own ('votreader-mail', one store, `box`): 'draft', 'pics' and
@@ -32,6 +33,7 @@ import { JournalMediaStore } from '../stores/journal-media-store.js';
 import { getBuildVersion, fetchServerBuildVersion } from './build-version.js';
 import { PlatformBridge } from './platform-bridge.js';
 import { isIpad } from './ipad.js';
+import { timeAgo } from './dates.js';
 
 export const MAIL_URL = 'https://mail.votreader.workers.dev/v1/message';
 export const MAIL_DB = 'votreader-mail';
@@ -42,11 +44,13 @@ export const MAIL_PICTURES_MAX = 4;
 const PICTURE_BYTES = 880 * 1024;
 const SEND_TIMEOUT_MS = 90000;
 const STORE = 'box';
+/** The Worker takes 6 lines of 300 letters beside the words, and his channel shows 900 letters of them, the way to answer last. */
+const LINE_MAX = 300, LINES_SHOWN = 860, LOG_LINES = 2;
 /** Left by the crash panel's Send feedback (ErrorBoundary.jsx): what went wrong. */
 export const MAIL_CRASH_KEY = 'vot-mail-crash';
 
 /** @typedef {{ words: string, answer: string, off: string[], from?: string[] }} MailDraft  off: the lines switched off under
- *  "Goes with it"; from: the place it was begun at and its name, for a start of the app that has not loaded that text */
+ *  "Want to add…"; from: the place it was begun at and its name, for a start of the app that has not loaded that text */
 /** @typedef {'waiting' | 'closed' | 'refused' | 'sent'} MailState */
 /** @typedef {{ id: string, words: string, helps: [string, string][], answer: string, pics: Blob[], at: number, state: MailState, trying?: boolean }} MailItem */
 
@@ -224,13 +228,47 @@ function flush() {
 /** Whether a message goes by itself with the app closed: Background Sync, and a service worker that runs this page. */
 const goesClosed = () => 'SyncManager' in window && !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 
+/** An error can quote what it was reading: quoted words stay out (a name out of the code may stay), and any address. @param {string} s */
+const _bare = (s) => s.replace(/(?<![\p{L}\p{N}])["'`“‘](.+?)["'`”’](?![\p{L}\p{N}])/gu, (all, words) => (/json/i.test(s) || !/^[\w$.()[\]-]{1,40}$/.test(words) ? '“…”' : all))
+  .replace(/\S+@\S+/g, '(address)');
+
+/** What the problem log holds, as it goes with a message without being asked for (Corbin 2026-12-23): the newest first, the
+ *  same thing once with how often, in as many letters as are left. @param {number} room @returns {[string, string][]} */
+function problems(room) {
+  /** @type {any} */
+  let log = [];
+  try { log = JSON.parse(PlatformBridge.getCrashLog()); } catch (_e) { /* none */ }
+  /** @type {Map<string, { t: number, n: number }>} */
+  const seen = new Map();
+  for (const e of Array.isArray(log) ? log.reverse() : []) {
+    if (!e || e.lvl === 'I') continue;   // how long something took, no problem
+    const what = _bare(e.tag + ': ' + e.msg).replace(/\s+/g, ' ').slice(0, 160);
+    const had = seen.get(what);
+    if (had) had.n++; else seen.set(what, { t: e.t, n: 1 });
+  }
+  /** @type {[string, string][]} */
+  const lines = [];
+  for (const [what, { t, n }] of seen) {
+    const one = timeAgo(t) + ', ' + what + (n > 1 ? ' (' + n + ' times)' : '');
+    const last = lines[lines.length - 1];
+    room -= one.length + 2;
+    if (room < 0) break;
+    if (last && last[1].length + one.length + 2 <= LINE_MAX) last[1] += '; ' + one;
+    else if (lines.length < LOG_LINES) { lines.push(['Problem log', one]); room -= 16; }
+    else break;
+  }
+  return lines;
+}
+
 /**
  * The draft becomes a message on its way, in one step, and is sent now if it can be.
  * @param {[string, string][]} helps the lines left on @returns {Promise<MailItem>} it, and how it went
  */
 async function send(helps) {
+  const answer = _draft.answer.trim();
+  const log = problems(LINES_SHOWN - answer.length - helps.reduce((n, h) => n + h[0].length + h[1].length + 6, 0));
   /** @type {MailItem} */
-  const item = { id: _newId(), words: _draft.words.trim(), helps, answer: _draft.answer.trim(), pics: _pics, at: Date.now(), state: 'waiting' };
+  const item = { id: _newId(), words: _draft.words.trim(), helps: helps.concat(log), answer, pics: _pics, at: Date.now(), state: 'waiting' };
   _out = _out.concat(item);
   _draft = { ...empty(), off: _draft.off };
   _pics = [];
@@ -267,17 +305,21 @@ function start() {
 }
 
 /** The place a reader wrote from, past Settings and About, in words that show nothing of theirs: a search's words, the
- *  name they gave a tab and a journal entry's title stay out. @param {any} origin @param {any} settings */
-function _place(origin, settings) {
+ *  name they gave a tab and a journal entry's title stay out. The three first pages, where the gear is, say little by themselves
+ *  ("a user can have many reading tabs", Corbin 2026-12-23): the text opened last goes with them.
+ *  @param {any} origin @param {any} settings @param {string} [last] */
+function _place(origin, settings, last) {
   let o = origin;
   while (o && ['settings', 'about', 'write'].includes(o.screen)) o = o.returnOrigin;
   if (!o) return '';
   if (o.screen === 'search') return 'Search';
-  if (o.screen === 'home') return 'The Read tab';
+  const first = o.screen === 'home' ? 'Read' : o.screen === 'audio-library' ? 'Listen' : o.screen === 'library' ? 'Yours' : '';
+  if (first) return 'The ' + first + ' page' + (last ? ' · last open: ' + last : '');
   const d = /** @type {any} */ (window).describeTab(o);   // bundle-d's
   const key = [o.screen, o.bookId, o.chapterNum, o.letterId, o.studyChapterId].join(), was = _draft.from;
   if (!d.resolved && was && was[0] === key) return was[1];
-  const name = [d.title, d.subtitle, o.screen === 'bible-ch' && settings.translation ? String(settings.translation).toUpperCase() : ''].filter(Boolean).join(' · ');
+  // a chapter by its translation, not its Testament
+  const name = [d.title, o.screen === 'bible-ch' && settings.translation ? String(settings.translation).toUpperCase() : d.subtitle].filter(Boolean).join(' · ');
   if (d.resolved) _draft = { ..._draft, from: [key, name] };
   return name;
 }
@@ -295,9 +337,10 @@ export function browserWords(ua, ipad = isIpad()) {
 
 /**
  * What can go beside the words, as the page shows it and as he reads it. @param {any} origin where Back leads @param {any} settings
+ * @param {string} [last] the text opened last, by name
  * @returns {Promise<{ key: string, label: string, value: string }[]>}
  */
-async function facts(origin, settings) {
+async function facts(origin, settings, last) {
   const s = settings || {};
   const build = await getBuildVersion().catch(() => null) || (PlatformBridge.isAndroid ? await fetchServerBuildVersion().catch(() => null) : null);
   const scale = Math.round((parseFloat(String(s.fontScale || '1')) || 1) * 100);
@@ -307,9 +350,9 @@ async function facts(origin, settings) {
   try { crash = sessionStorage.getItem(MAIL_CRASH_KEY) || ''; } catch (_e) { /* no storage */ }
   return [
     { key: 'crash', label: 'What went wrong', value: crash },
-    { key: 'page', label: 'Where you were', value: _place(origin, s) },
-    { key: 'app', label: 'Version', value: build ? [build.cacheVersion, build.corpusVersion].filter(Boolean).join(' · ') : '' },
-    { key: 'device', label: 'Browser and screen', value: `${browserWords(navigator.userAgent)}${installed} · ${window.innerWidth} × ${window.innerHeight} · text ${scale}% · ${theme}` },
+    { key: 'page', label: 'Page you were on', value: _place(origin, s, last) },
+    { key: 'app', label: 'App version', value: build ? [build.cacheVersion, build.corpusVersion].filter(Boolean).join(' · ') : '' },
+    { key: 'device', label: 'Device type', value: `${browserWords(navigator.userAgent)}${installed} · ${window.innerWidth} × ${window.innerHeight} · text ${scale}% · ${theme}` },
   ].filter((f) => f.value);
 }
 

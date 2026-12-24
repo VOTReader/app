@@ -19,6 +19,8 @@ again every 10 minutes.
 - **Anonymous.** No address, no hash of one, no id of a phone or an install is stored; `id` is made anew for each message, so
   that one sent twice is one. A network's address is counted in the memory of one Durable Object (`Gate`), which never
   writes to its storage, and is gone when that object sleeps. No logs of its own (`[observability] enabled = false`).
+- **The problem log goes by itself** (Corbin 2026-12-23), as one or two lines of `helps` named "Problem log": the latest problems, each once,
+  no more of them than the channel shows beside the rest. The app leaves out whatever an error quotes (`problems` in `mailbox.js`).
 - **A picture is read part by part** and kept without its Exif, XMP, IPTC, color profile, comments and anything after its end
   (`cleanJpeg`). What is not a whole JPEG is refused. The app has already drawn it again on the phone.
 - **A flood.** 10 messages an hour and 40 a day from one network (an IPv4 address, an IPv6 /64), 120 an hour from everybody,
