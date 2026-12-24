@@ -1975,12 +1975,12 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <>
               {/* WS3 settings (st-prog): the total is the label's aside (no longer "All Scriptures"); sections open to their books. */}
               <SectionLabel aside={totalRead.toLocaleString('en-US') + ' of ' + totalItems.toLocaleString('en-US')}>Read so far</SectionLabel>
-              <div className="settings-card ws3-prog">
+              <div className="ws3-progs">
                 {PROGRESS_GROUPS.map((grp) => {
                   const isOpen = openSections.has(grp.id);
                   const sRead = sectionRead(grp);
                   return (
-                    <React.Fragment key={grp.id}>
+                    <div key={grp.id} className="settings-card ws3-prog">
                       <ProgressRow label={grp.label} read={sRead} total={sectionTotal(grp)} words={wordStats && wordStats[grp.id]} open={isOpen} onToggle={() => toggleSection(grp.id)}
                         canClear={sRead > 0 || sectionBooks(grp).some((b) => hasFrontierFor(b.id))}
                         question={`Clear the read marks and saved places in “${grp.label}”?`}
@@ -2014,7 +2014,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                           ))}
                         </div>
                       ) : null}
-                    </React.Fragment>
+                    </div>
                   );
                 })}
               </div>

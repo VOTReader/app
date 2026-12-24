@@ -3228,7 +3228,7 @@
     .ui-row.is-split > :is(.ui-row-lead, .ui-row-star, .ui-row-menu) { position: relative; z-index: 1; }
     .root-sublist { background: none; }
     /* the boxes and tiles that rest on a sheet or in a card: a thin line round each */
-    .navpick-context, .link-card-box, .ws2-font-preview, .ws4-rn-rules, .ws3-prog-books, .rd-field { border: 1px solid var(--hairline); }
+    .navpick-context, .link-card-box, .ws2-font-preview, .ws4-rn-rules, .rd-field { border: 1px solid var(--hairline); }
     :where(.np-chips button), :where(.np-grid button), :where(.np-custom), :where(.np-upnext-earlier), :where(.reading-along), :where(.vot-note-hm), :where(.inline-vot-hm), :where(.rd-seg), :where(.rd-tile), :where(.rd-pair-btn), :where(.sel-link-choice-btn), :where(.note-row-nb), :where(.more-menu-seg button), :where(.more-menu-step button), :where(.nb-picker-new-btn), :where(.rd-link-another), :where(.link-card-web), :where(.link-card-remove), :where(.ws3-pill), :where(.ws3-clear), :where(.tour-card .tour-btn:not(.primary)), :where(.ans-seg), :where(.ans-disc) { box-shadow: inset 0 0 0 1px var(--hairline); }
     /* a card on the page */
     .ui-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
@@ -3473,7 +3473,7 @@
     .pl-orn > i { width: 7px; height: 7px; background: var(--gold-dim); transform: rotate(45deg); }
     .pl-chev { flex: none; color: var(--accent); }
     /* choices, as a sheet's options are: the name, a quiet line, and the circle at the right */
-    .pl-pick { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 56px; margin: 0; padding: 8px 14px 9px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .pl-pick { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 56px; margin: 0; padding: 8px var(--card-pad) 9px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .pl-pick[aria-checked="true"] { background: var(--pl-warm); border-color: var(--accent-ring); }
     .pl-radio { flex: none; width: 22px; height: 22px; border-radius: var(--r-round); box-shadow: inset 0 0 0 2px var(--text-3); }
     .pl-pick[aria-checked="true"] > .pl-radio { box-shadow: inset 0 0 0 2px var(--accent); background: radial-gradient(circle, var(--accent) 0 5px, transparent 5.5px); }
@@ -3494,7 +3494,7 @@
     :is(.pl-range, .txtsize-slider)::-moz-range-thumb { width: 18px; height: 18px; border: 4px solid var(--surface-1); border-radius: var(--r-round); background: var(--accent); box-shadow: 0 0 0 1.3px var(--accent); }
     :is(.pl-range, .txtsize-slider):focus-visible { outline: none; }
     :is(.pl-range, .txtsize-slider):focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1.3px var(--accent), 0 0 0 5px var(--accent-ring); }
-    .pl-finish { position: relative; display: flex; align-items: center; gap: 10px; min-height: 50px; margin: 0 calc(-1 * var(--card-pad)); padding: 0 var(--card-pad); border-top: 1px solid var(--hairline); color: var(--accent); cursor: pointer; }
+    .pl-finish { position: relative; display: flex; align-items: center; gap: 10px; min-height: 50px; margin: 0 calc(-1 * var(--card-pad)); padding: 6px var(--card-pad); box-sizing: border-box; border-top: 1px solid var(--hairline); color: var(--accent); cursor: pointer; }
     .pl-finish-text { flex: 1; min-width: 0; color: var(--text-1); font-size: var(--fs-17); line-height: 1.25; }
     .date-pick { position: relative; display: inline-flex; align-items: center; gap: 2px; cursor: pointer; }
     .date-pick .ui-i { color: var(--accent); }
@@ -3521,17 +3521,17 @@
     /* the plan's page: the days read, today, the days ahead */
     .pl-days + .pl-today, .pl-today + .pl-days { margin-top: var(--apart); }
     .pl-day-list, .pl-reads { margin: 0; padding: 0; list-style: none; }
-    .pl-day-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 6px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .pl-day-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 6px var(--card-pad); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .pl-days > .pl-day-list.pl-day-list { display: grid; gap: var(--apart); border: 0; border-radius: 0; background: none; }
     .pl-day { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; content-visibility: auto; contain-intrinsic-size: auto 50px; }
     .pl-day-when { flex: none; width: 5.4rem; color: var(--text-2); font-size: var(--fs-15); line-height: 1.25; }
     .pl-day-what { flex: 1; min-width: 0; color: var(--text-1); font-size: var(--fs-17); line-height: 1.25; overflow-wrap: break-word; text-wrap: balance; }
     .pl-day-ok { flex: none; color: var(--accent); }
     .pl-all .pl-day-what { color: var(--accent); font-weight: 500; }
-    .pl-gap { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; box-sizing: border-box; }
+    .pl-gap { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px var(--card-pad); box-sizing: border-box; }
     .pl-gap .pl-day-what { color: var(--text-2); font-size: var(--fs-16); }
     .pl-day.is-open { background: var(--pl-warm); }
-    .pl-day.is-open > .pl-reads { padding: 0 14px 8px; }
+    .pl-day.is-open > .pl-reads { padding: 0 var(--card-pad) 8px; }
     .pl-day.is-open .pl-read-name { font-size: var(--fs-17); font-weight: 400; }
     .pl-today { padding-top: 14px; }
     .pl-today-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 4px; }
@@ -5688,6 +5688,8 @@
     .ws2-radios { display:grid; gap:var(--apart); }
     .ws1-settings .settings-card:has(> .ws2-radios) { border:0; border-radius:0; background:none; overflow:visible; }
     .ws1-settings .ws2-radios + .settings-row { margin:var(--apart) 0 0; border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
+    .ws2-radio[aria-checked="true"] { border-color:var(--accent-ring); }
+    .ws2-radio[aria-checked="true"] .settings-row-label { color:var(--accent); }
     .ws2-radio .settings-row-text { flex:1; min-width:0; }
     .ws2-radio-dot { flex:none; width:22px; height:22px; border:2px solid var(--text-3); border-radius:50%; }
     .ws2-radio-dot.is-on { border-color:var(--accent); background:var(--accent); box-shadow:inset 0 0 0 4px var(--surface-1); }
@@ -5801,8 +5803,9 @@
     .ws3-count.is-head .ws3-count-n { color:var(--text-2); font-size:var(--ts-meta); }
     .ws3-verify-acts { display:grid; margin-top:0; }   /* #11: Backup check's Restore it, alone and full width (it lost Done) */
     .ws3-verify-acts > .ui-btn { min-width:0; height:auto; white-space:normal; text-align:center; text-wrap:balance; padding:6px 12px; }
-    .ws3-prog { overflow:hidden; }
-    .ws3-prog .progress-row { flex-wrap:nowrap; gap:var(--sp-3); padding:var(--sp-2) var(--card-pad); border-bottom:1px solid var(--hairline); background:none; }
+    .ws3-progs { display:grid; gap:var(--apart); margin-bottom:var(--sp-3); }
+    .ws1-settings .ws3-prog { margin:0; }
+    .ws3-prog .progress-row { flex-wrap:nowrap; gap:var(--sp-3); padding:var(--sp-2) var(--card-pad); border-bottom:0; background:none; }
     .ws3-prog .progress-section-toggle { display:flex; flex:1; align-items:center; gap:var(--sp-3); min-width:0; min-height:var(--tap); padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
     .ws3-prog-name { display:flex; flex:1; flex-direction:column; min-width:0; }
     .ws3-prog .progress-row-label { color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); letter-spacing:0; }
@@ -5813,7 +5816,7 @@
     .vot-large-text .ws3-prog .progress-row { flex-wrap:wrap; }
     .vot-large-text .ws3-prog .progress-section-toggle { flex-wrap:wrap; min-width:60%; }
     .vot-large-text .ws3-prog .ws3-prog-name { min-width:55%; }
-    .vot-large-text .ws3-prog .progress-row-tally { margin-left:auto; }
+    .vot-large-text .ws3-prog .progress-row-tally { flex-basis:100%; padding-left:calc(var(--icon-sm) + var(--sp-3)); text-align:left; }   /* under the name */
     .ws3-prog-bar.ui-progress { max-width:140px; margin:var(--sp-2) 0 0; }
     .ws3-prog-chev { display:inline-flex; flex:none; color:var(--accent); }
     .ws3-prog .ws3-clear.settings-clear-btn { flex:none; min-height:36px; padding:0 var(--sp-3); border:0; border-radius:var(--r-pill); background:var(--surface-2); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-meta); letter-spacing:0; text-transform:none; }
@@ -5822,9 +5825,9 @@
     /* FIXC: the Clear pill is drawn 36 tall and tapped 44 (REVIEW-css 3). */
     .ws3-prog .ws3-clear.settings-clear-btn { position:relative; }
     .ws3-prog .ws3-clear.settings-clear-btn::after { content:''; position:absolute; left:0; right:0; top:-4px; bottom:-4px; }
-    .ws3-prog-books { margin:0 var(--sp-3) var(--sp-2); border-radius:var(--r-chip); background:var(--surface-2); }
-    .ws3-prog-genre { padding:var(--sp-3) var(--sp-3) var(--sp-1); }
-    .ws3-prog .progress-row.is-sub { padding:var(--sp-1) var(--sp-3); border-bottom:0; }
+    .ws3-prog-books { padding-bottom:var(--sp-2); border-top:1px solid var(--hairline); }
+    .ws3-prog-genre { padding:var(--sp-3) var(--card-pad) var(--sp-1); }
+    .ws3-prog .progress-row.is-sub { padding:var(--sp-1) var(--card-pad); }
     /* 11-29: a book's items under its row, each opening to what is kept about it (ReadProgressItems.jsx). */
     .ws3-items { margin:0 var(--sp-2) var(--sp-2); border-radius:var(--r-chip); background:var(--surface-1, var(--bg)); font-family:var(--font-ui); }
     .ws3-items-sum { margin:0; padding:var(--sp-2) var(--sp-3); color:var(--text-2); font-size:var(--ts-meta); line-height:var(--lh-meta, 1.4); }
