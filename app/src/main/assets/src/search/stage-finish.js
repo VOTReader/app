@@ -151,6 +151,8 @@ export async function finishResults(ctx) {
     }
   }
 
+  // (a title typed keeps its lead over a line: engine.js lineFirst)
+  if (out.length && out[0].doc.title && (named(out[0].doc) || admittedDocs.has(out[0].doc) || titleTop.has(out[0]))) /** @type {any} */ (out[0]).titled = true;
   // which results say the typed words in a row, for the lists to keep to them (2026-12-23)
   if (says) for (const e of out) if (says(idOf.get(e) || '')) /** @type {any} */ (e).says = true;
 

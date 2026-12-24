@@ -38,6 +38,7 @@
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
 import { byWorth, isTopicWord, keepTopic, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
+import { lineHolders, LINE_MIN, LINE_LEADS } from './typed-line.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
 import { buildMiniSearchOptions, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
@@ -60,7 +61,7 @@ import { kjvEncode, kjvEncodeAt, negationOf, PRONOUN_BARE, PRONOUN_PIECE } from 
 import { snippet, snippetAt, snippetAround, landingSpot, highlightSpans, matchExcerpt, morePlaces, findPlaces, whyMatched } from './snippet.js';
 import {
   coverageMultiplier, popcount,
-  BM25_PARAMS, KEYWORD_BM25, KEYWORD_CONTENT_WORDS, KEYWORD_WORDS, joinApostropheS, NEAR_PHRASE_MIN,
+  BM25_PARAMS, KEYWORD_BM25, KEYWORD_CONTENT_WORDS, KEYWORD_WORDS, joinApostropheS, nearPhrase, NEAR_PHRASE_MIN,
 } from './ranking.js';
 import { loadKept, saveKept, KEPT_INDEX, clearCached, dataSignature } from './cache.js';
 import { messagesIn } from './bytes.js';
@@ -3003,6 +3004,95 @@ function searchDate(query, when) {
  * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string }, dated?: { label: string, exact: boolean, n: number }, added?: boolean }>}
  */
 async function search(query, options) {
+  const line = await typedLine(query, options);
+  if (!line) return searchTopic(query, options);
+  // a word half typed is no word yet: those before it are searched, and what holds the line so far leads what they find
+  const r = /** @type {any} */ (await searchTopic(line.half || query, line.half ? { ...options, asTyped: true } : options));
+  return r.aborted ? r : lineFirst(r, line);
+}
+
+/**
+ * The typed words as a line, and the texts that hold it (typed-line.js): null for a reference, a command, a date, a line no text
+ * holds, and words too few to be more than a name.
+ * @param {string} query @param {any} options
+ * @returns {Promise<{ held: Map<string, { id: string, at: number, on: boolean }>, run: string[], half: string }|null>}
+ */
+async function typedLine(query, options) {
+  const plain = expandContractions(query).trim(), o = options || {};
+  // (a lone "s" is a word begun, "My s", unless an apostrophe is before it)
+  const toks = kjvEncode(plain), own = / s$/i.test(plain) ? toks.pop() : '';
+  const run = joinApostropheS(toks), last = own || run.pop();
+  if (!last || run.length < LINE_MIN - 1) return null;
+  if (/^(?:ref-|command)/.test((readReference(query, o) || {}).kind || '') || (!o.asTyped && readDate(plain))) return null;
+  await ensureReady(o);
+  await warmOriginals();
+  const S = storeNow(), head = S && runIds(S, run);
+  if (!S || !head || (o.signal && o.signal.aborted)) return null;
+  const ids = S.ms._documentIds, fields = S.ms._storedFields, places = verseIds();
+  const next = (/** @type {number} */ sid) => {
+    const f = fields.get(sid);
+    if (!f || f.kind !== 'verse') return undefined;
+    const b = f.bookId === 'matthew-plain' ? 'matthew' : f.bookId;
+    const id = places.get(b + ':' + f.chapterNum + ':' + (f.verseNum + 1)) || places.get(b + ':' + (f.chapterNum + 1) + ':1');
+    return id === undefined ? undefined : S.ms._idToShortId.get(id);
+  };
+  const all = lineHolders(S, head, last, S.ids.get(TWIN_SEP), next);
+  const long = run.length + 1 >= LINE_LEADS || (isStopTerm(last) && run.every(isStopTerm));   // (small words alone name nothing)
+  // the last word is typed whole when a text says the line with it, or it is a word of some length. A line that is a name, said
+  // whole, is ranked as one; a last word of a letter or two may go on yet ("The water i")
+  const size = (/[^\s\u2014-]+$/.exec(plain) || [''])[0].length;   // (as typed: "three" is read as 3)
+  const said = [...all.values()].some((h) => h.whole), whole = said || (size > 3 && termExists(last));
+  if (!all.size || (said && !long && size > 2)) return null;
+  const corpus = o.corpus && o.corpus !== 'all' ? o.corpus : '', at = o.scope || {}, [from, to] = at.chapters || [0, Infinity];
+  /** @type {Map<string, any>} */ const held = new Map();
+  for (const [sid, h] of all) {
+    const f = fields.get(sid), id = ids.get(sid);
+    if (!f || (corpus && f.corpus !== corpus) || (at.volumeId && f.volumeId !== at.volumeId) || (at.bookId && (f.bookId !== at.bookId || (from && (f.chapterNum < from || f.chapterNum > to))))) continue;
+    held.set(docKey(f), { id, at: h.at, on: h.on });
+  }
+  // (a word whole in some text is searched as it stands)
+  return held.size ? { held, run: run.concat(last), half: whole ? '' : plain.replace(/[^\s\u2014-]+$/, '').trim() } : null;
+}
+
+/** Texts a line brings that its words did not find ("For I ha": its whole words are in every text). */
+const LINE_BRINGS = 60;
+/**
+ * The texts holding the line first, in the search's own order; a verse that goes on into the next before what reprints them. An
+ * original that words it nearly so keeps its lead over a reprint of it, a title over a line, and a verse its place after another.
+ * @param {any} r @param {NonNullable<Awaited<ReturnType<typeof typedLine>>>} line
+ */
+function lineFirst(r, { held, run, half }) {
+  if (r.asked && r.asked.from) return r;   // (what a reader says of himself has its own answer: ownWords)
+  const holds = (/** @type {any} */ e) => held.get(docKey(e.doc));
+  const tier = (/** @type {any} */ e) => ORIGINAL_TIER[/** @type {'verse'} */ (e.doc.kind)] ?? 5;
+  // (three words that say something, at least, for a text to say nearly the same)
+  const some = run.slice(0, half ? -1 : undefined).filter((w) => !isStopTerm(w)).length > 2;
+  const nearly = (/** @type {string} */ t) => some && nearPhrase(joinApostropheS(kjvEncode(t)), run, searchData().STOP_WORDS_TRIMMED) >= NEAR_PHRASE_MIN;
+  const verse = r.results[0] && r.results[0].doc.kind === 'verse';
+  const keeps = (/** @type {any} */ e, /** @type {number} */ i) => {
+    const h = i < 10 && r.results.slice(i).find(holds);
+    return !!h && ((tier(e) < tier(h) && nearly(e.doc.text)) || (verse && i && e.doc.kind === 'verse' && h.doc.kind !== 'verse' && nearly(e.doc.text)) || (!i && !half && e.titled));
+  };
+  const first = new Set(r.results.filter((/** @type {any} */ e, /** @type {number} */ i) => holds(e) || keeps(e, i)));
+  /** @type {any[]} */ let lead = [...first];
+  const worth = (/** @type {any} */ e) => (e.doc.kind === 'verse' ? worthOf(e.doc.bookId, e.doc.chapterNum, e.doc.verseNum) : 0);
+  const has = new Set(lead.map((e) => docKey(e.doc)));
+  const more = [...held].filter(([k, h]) => !has.has(k) && (h.on || !lead.length)).map(([, h]) => resultAt(h.id, '', {})).filter(Boolean)
+    .sort((a, b) => tier(a) - tier(b) || worth(b) - worth(a)).slice(0, LINE_BRINGS);
+  lead = lead.concat(more);
+  const on = lead.filter((e) => (holds(e) || {}).on);
+  if (on.length && tier(lead[0]) > 1) lead = on.concat(lead.filter((e) => !on.includes(e)));
+  // (a whole line's landing is the search's own: the section headed so, before its first mention)
+  for (const e of lead.slice(0, 10)) {
+    const h = e.doc.kind === 'verse' || !(half || more.includes(e)) ? null : holds(e), c = h ? tokenPlace(e.doc.text, h.at) : -1;
+    if (c >= 0) e.placeStart = c;
+  }
+  return { ...r, asked: undefined, stopWordsOnly: false, parsed: r.parsed || { kind: 'text', text: '' }, parsedTerms: r.parsedTerms || [],
+    results: lead.concat(r.results.filter((/** @type {any} */ e) => !first.has(e))), passage: r.passage && { ...r.passage, place: Math.max(1, r.passage.place) } };
+}
+
+/** A search as what it asks for: a topic, a date, a feeling, or its words. @param {string} query @param {any} [options] @returns {Promise<any>} */
+async function searchTopic(query, options) {
   const plain = expandContractions(query);
   // a reference and a command are answered at once: they wait for no table (but the one that says which Corinthians is meant)
   const at = readReference(query, options || {}) || {};
@@ -3018,7 +3108,7 @@ async function search(query, options) {
   const inWords = free ? roundNumbers(plain) : plain;
   if (inWords !== plain) {
     // as its words, after the texts that print the digits as typed ("1000 year reign")
-    const r = await search(inWords, options);
+    const r = await searchTopic(inWords, options);
     const held = await searchWords('"' + plain.replace(/"/g, '') + '"', options);
     if (held.aborted || held.unquoted) return r;
     const has = new Set(held.results.map((e) => docKey(e.doc)));
@@ -3079,7 +3169,7 @@ async function search(query, options) {
   const r = await searchNamed(query, about ? { ...options, _topic: true, _typed: about } : options);
   // a slip of an everyday word is searched as that word is ("horiscope")
   const fixed = free && r.corrections && r.corrections.length ? applyCorrections(plain, r.corrections) : '';
-  if (fixed && fixed !== plain && everyday(fixed)) return { ...(await search(fixed, options)), corrections: r.corrections };
+  if (fixed && fixed !== plain && everyday(fixed)) return { ...(await searchTopic(fixed, options)), corrections: r.corrections };
   return free && !r.aborted ? lettersFirst(r, known ? known.topic : subjectOf(plain) ? plain : fixed || plain, options) : r;
 }
 
@@ -3236,8 +3326,8 @@ function frontPageFirst(/** @type {string} */ query, /** @type {any} */ options,
   if (!best) return null;
   const same = (/** @type {any} */ d) => d.kind === best.kind && d.volumeId === best.volumeId && d.letterId === best.letterId && (d.studyChapterId || '') === (best.studyChapterId || '');
   const at = plain.results.findIndex((/** @type {any} */ e) => same(e.doc));
-  if (at === 0) return plain;
-  const entry = at > 0 ? plain.results[at] : { score: plain.results.length ? plain.results[0].score : 0, doc: reshapeDoc(best), terms: [] };
+  if (at === 0) { /** @type {any} */ (plain.results[0]).titled = true; return plain; }
+  const entry = at > 0 ? { ...plain.results[at], titled: true } : { titled: true, score: plain.results.length ? plain.results[0].score : 0, doc: reshapeDoc(best), terms: [] };
   const results = [entry, ...plain.results.filter((/** @type {any} */ e) => !same(e.doc))];
   // A front page brought in from outside the list adds one: keep the list to the size the search was cut to.
   const cap = plain.truncated ? plain.results.length : (o.limit || 200);

@@ -57,6 +57,10 @@
     { "q": "I am The Lord and I do not change", "close": ["Malachi 3:6", "Volume One · Letter 14", "Volume Seven · Letter 64"], "loose": ["Genesis 4:9", "Isaiah 45:5", "Exodus 6:7"], "why": "sr13, the S22 10-14: Book order opened on Genesis 4:9 (a few of its words); it lists the close matches first" },
     { "q": "\"love one another\" brethren", "top": 1, "ref": "1 Peter 1:22", "why": "sweep 10-14 v001: the bare word beside the quoted phrase was ignored (25 texts, none with brethren)" },
     { "q": "\"and it was so\"", "top": 1, "ref": "Genesis 1:7", "why": "sweep 10-14 v016: a quoted phrase of small words found nothing ('stop words only')" },
-    { "q": "rebuke one", "parse": { "kind": "ref-letter", "volumeId": "rebuke", "letterNum": 1 }, "top": 1, "ref": "Proverbs 19:25", "why": "sweep 10-14 v102: read as a letter only, the verse holding the words was never searched" }
+    { "q": "rebuke one", "parse": { "kind": "ref-letter", "volumeId": "rebuke", "letterNum": 1 }, "top": 1, "ref": "Proverbs 19:25", "why": "sweep 10-14 v102: read as a letter only, the verse holding the words was never searched" },
+    { "q": "Yet the servant who tr", "top": 1, "title": "Faith", "why": "Corbin 12-24: a line typed as the text has it lost its text mid-word (The Devoted Servant led)" },
+    { "q": "The LORD delighted on", "top": 1, "ref": "Deuteronomy 10:15", "why": "Corbin 12-24: \"what it initially had correct, changes to something incorrect\" (a letter on delight led)" },
+    { "q": "No more shall I a", "corpus": "volumes", "top": 1, "title": "Lost Sheep", "why": "Corbin 12-24: \"sometimes it's a character or two\"" },
+    { "q": "a man", "corpus": "volumes", "top": 1, "title": "A Man of God", "why": "Corbin 12-24: the Volumes tab for two plain words" }
   ]
 }

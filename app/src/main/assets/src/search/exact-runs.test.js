@@ -136,8 +136,9 @@ describe('the typed run is read in every text holding it, and landed on (B3)', (
     expect(r.stopWordsOnly).toBeFalsy();
     expect(r.results.map((x) => x.doc.ref)).toEqual(['Proverbs 31:1']);
     expect(r.textQuery && r.textQuery.run).toBe('and it was so');
-    // three are not a run that names anything
-    expect((await E.search('and it was')).stopWordsOnly).toBe(true);
+    // three are a line begun (typed-line.js): the texts that say it
+    expect((await E.search('and it was')).results.map((x) => x.doc.ref)).toEqual(['Proverbs 31:1', 'Proverbs 31:2']);
+    expect((await E.search('and it')).stopWordsOnly).toBe(true);
   });
 
   it('a reprint holding the typed run whole leads an original that holds only part of it', async () => {
