@@ -392,6 +392,9 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   };
 
   const isEmptyQuery = !input.trim();
+  // For a screen reader: the rows come in under the field while the focus stays in it, so the first of them is said.
+  const found = view !== 'search' || isEmptyQuery ? [] : searchScope === 'titles' ? results : Array.isArray(contentHits) ? contentHits.map((h) => h.item) : [];
+  const said = found.length ? (searchScope === 'titles' ? 'Titles and places' : 'In the text') + ': ' + found[0].label : '';
   const corpusScopeLabel = (NAVPICK_CORPUS_SCOPES.find((c) => c.id === corpusScope) || NAVPICK_CORPUS_SCOPES[0]).label;
   const VIEW_TABS = [
     { id: 'search', label: 'Search' },
@@ -509,6 +512,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
           </div>
         )}
         {/* Body */}
+        <span className="sr-only" role="status">{said}</span>
         <div className="navpick-body">
           {view === 'browse' ? renderBrowse() :
           view === 'recent' ? renderRecentLinks() :
@@ -530,7 +534,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
                 <div className="ui-group">{results.map((item, i) => renderItemRow(item, 's' + i))}</div>
               </>
             ) : (
-              <div className="navpick-empty">
+              <div className="navpick-empty" role="status">
                 <div className="navpick-empty-title">No titles match</div>
                 <div className="navpick-empty-hint">Try “Genesis 1”, “Eph 6:5” or “The Wide Path”.</div>
                 <button type="button" className="navpick-scope-jump" onClick={() => setSearchScope('text')}>Search inside the text</button>
@@ -551,7 +555,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
                 </>
               )}
               {Array.isArray(contentHits) && contentHits.length === 0 && (
-                <div className="navpick-empty">
+                <div className="navpick-empty" role="status">
                   {/* Name the CORPUS that came up empty — otherwise a narrowed
                       scope reads as "the phrase isn't in the app at all". */}
                   <div className="navpick-empty-title">

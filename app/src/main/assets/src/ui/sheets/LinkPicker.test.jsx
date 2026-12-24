@@ -253,7 +253,7 @@ describe('LinkPicker search scope toggle (Titles & refs / Full text)', () => {
     const { container } = render(<LinkPicker {...baseProps} />);
     try {
       fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
-      expect(screen.getByText('No titles match')).toBeTruthy();
+      expect(/** @type {Element} */ (screen.getByText('No titles match').closest('[role="status"]'))).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Search inside the text' }));
       expect([...container.querySelectorAll('.navpick-scope-btn')][1].getAttribute('aria-checked')).toBe('true');
       await act(async () => { vi.advanceTimersByTime(300); });
@@ -275,6 +275,7 @@ describe('LinkPicker search scope toggle (Titles & refs / Full text)', () => {
       await act(async () => { vi.advanceTimersByTime(300); });
       await act(async () => { await Promise.resolve(); });
       expect(screen.getByText('In the text')).toBeTruthy();
+      expect(/** @type {Element} */ (container.querySelector('.sr-only[role="status"]')).textContent, 'the first row is said').toBe('In the text: John 3:16');
       const hitRow = [...container.querySelectorAll('.navpick-row')]
         .find(r => r.querySelector('.ui-row-title')?.textContent === 'John 3:16');
       expect(hitRow).toBeTruthy();
