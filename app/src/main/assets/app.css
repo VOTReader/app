@@ -5879,10 +5879,10 @@
     .note-sheet.ws3-dialog { width:100%; max-width:420px; border: 1px solid var(--line); border-radius:var(--r-sheet); padding:var(--sp-6) var(--gutter) var(--gutter); background: var(--sheet); display:flex; flex-direction:column; overflow:hidden; }
     /* lw-ui-19: the words scroll alone (the body spans the dialog's width so a focus ring at its edge is not cut); the
        DELETE field and the two buttons stay in a foot under them at any text size, keyboard up or not. */
-    .ws3-dialog-body { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; margin:0 calc(-1 * var(--gutter)); padding:0 var(--gutter); }
+    .ws3-dialog-body { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; margin:0 calc(-1 * var(--gutter)); padding:0 var(--gutter) 6px; }   /* 6 px: the ring round Back up first */
     .ws3-dialog-foot { flex:none; }
     /* Large text on a short phone: the long sentence scrolls under Back up first, which stays in sight. */
-    .ws3-dialog-body > .ws3-dialog-backup { position:sticky; bottom:0; background:var(--sheet); }
+    .ws3-dialog-body > .ws3-dialog-backup { position:sticky; bottom:6px; background:var(--sheet); box-shadow:0 6px 0 var(--sheet); }
     html.kb-up .ws3-dialog-body > .ws3-dialog-backup { position:static; }   /* half the height left: the words have it */
     .ws3-dialog-title { margin:0 0 var(--sp-3); color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-sheet); font-weight:500; }
     .ws3-dialog-text, .ws3-sheet-text { margin:0 0 var(--sp-4); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
@@ -5896,7 +5896,7 @@
     .merge-result-actions { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: 14px; }
     .merge-result-actions > .ui-btn { white-space: normal; text-align: center; }
     .ws3-dialog-text strong, .ws3-sheet-text strong { color:var(--text-1); }
-    .ws3-dialog-field { display:block; width:100%; box-sizing:border-box; height:var(--field-h); margin:var(--sp-3) 0 var(--sp-4); padding:0 var(--sp-4); border:1px solid var(--accent); border-radius:var(--r-field); background:var(--bg); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); outline:none; }
+    .ws3-dialog-field { display:block; width:100%; box-sizing:border-box; height:var(--field-h); margin:calc(var(--sp-3) - 6px) 0 var(--sp-4); padding:0 var(--sp-4); border:1px solid var(--accent); border-radius:var(--r-field); background:var(--bg); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); outline:none; }
     .ws3-counts { margin:0 0 var(--sp-4); border-radius:var(--r-card); overflow:hidden; }
     .ws3-count { display:flex; justify-content:space-between; align-items:center; min-height:var(--row-h-1); padding:0 var(--card-pad); border-bottom:1px solid var(--hairline); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); }
     .ws3-count:last-child { border-bottom:0; }
