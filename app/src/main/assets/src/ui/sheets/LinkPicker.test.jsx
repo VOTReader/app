@@ -133,9 +133,9 @@ describe('LinkPicker Browse mode', () => {
     const { container } = render(<LinkPicker {...baseProps} onRequestRefine={onRequestRefine} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
     // Roots: the app's own sections
-    expect(screen.getByText('The Holy Bible')).toBeTruthy();
+    expect(screen.getByText('The Bible')).toBeTruthy();
     expect(screen.getByText('Volume One')).toBeTruthy();
-    fireEvent.click(screen.getByText('The Holy Bible'));
+    fireEvent.click(screen.getByText('The Bible'));
     expect(screen.getByText('Genesis')).toBeTruthy();
     fireEvent.click(screen.getByText('Genesis'));
     const grid = container.querySelector('.navpick-ch-grid');
@@ -148,7 +148,7 @@ describe('LinkPicker Browse mode', () => {
     expect(screen.getByText('Genesis')).toBeTruthy();
   });
 
-  it('counts in the right number, and under an open collection a row is the name alone', () => {
+  it('lists the collections and studies by name alone, and a letter without the name over the list', () => {
     stubGlobals();
     const hd = { kind: 'holy-days-entry', entryId: 'passover', label: 'Passover', category: 'Holy Days', collection: 'Regarding The Holy Days' };
     const studyCh = (id, label, study) => ({ kind: 'study-letter-chapter', studyChapterId: id, label, category: 'Bible Studies', collection: study });
@@ -166,18 +166,10 @@ describe('LinkPicker Browse mode', () => {
     });
     const { container } = render(<LinkPicker {...baseProps} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
-    const rows = [...container.querySelectorAll('.navpick-row')].map((r) => ({
-      label: r.querySelector('.ui-row-title').textContent,
-      count: r.querySelector('.ui-row-meta').textContent,
-    }));
-    expect(rows).toEqual([
-      { label: 'Volume One', count: '1 entry' },
-      { label: 'Holy Days', count: '2 entries' },
-      { label: 'Odds Chart', count: '1 chapter' },
-      { label: 'Purity', count: '2 chapters' },
-    ]);
+    const rows = () => [...container.querySelectorAll('.navpick-row')].map((r) => r.textContent);
+    expect(rows()).toEqual(['Volume One', 'Holy Days', 'Odds Chart', 'Purity']);
     fireEvent.click(screen.getByText('Holy Days'));
-    expect([...container.querySelectorAll('.navpick-row')].map((el) => el.textContent)).toEqual(['Passover', 'Tabernacles']);
+    expect(rows()).toEqual(['Passover', 'Tabernacles']);
   });
 });
 

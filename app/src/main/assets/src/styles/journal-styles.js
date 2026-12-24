@@ -200,26 +200,21 @@
   R('.jrn-inline-ref { color: var(--label); font-family: var(--font-ui); font-size: 0.92em; text-transform: uppercase; letter-spacing: var(--track-label); cursor: pointer; padding: 1px 4px; background: var(--gold-faint); border-radius: 3px; margin: 0 1px; }');
 
   // Library / Note / Journal pickers (sheet shell + LinkPicker-style search)
-  R('.jrn-picker-search-row { padding: 8px 14px 6px; }');
-  R('.jrn-picker-search { width: 100%; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 8px 14px; color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-14); outline: none; transition: border-color 0.15s; box-sizing: border-box; }');
-  R('.jrn-picker-search:focus { border-color: var(--gold); }');
-  R('.jrn-picker-search::placeholder { color: var(--gold-dim); font-style: italic; }');
-  R('.jrn-picker-results { padding: 6px 14px 24px; display: flex; flex-direction: column; gap: var(--sp-2); max-height: 50vh; overflow-y: auto; }');
+  R('.jrn-picker-results { padding: 10px 0 24px; display: flex; flex-direction: column; gap: var(--sp-2); max-height: 50vh; overflow-y: auto; }');
   R('.jrn-picker-item { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 9px 12px; border-radius: var(--r-card); cursor: pointer; background: var(--surface-1); border: 1px solid var(--line); width: 100%; text-align: left; transition: background 0.12s; }');
   R('.jrn-picker-item:hover { background: var(--pressed); }');
   R('.jrn-picker-text { flex: 1; min-width: 0; }');
   R('.jrn-picker-label { font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; line-height: 1.3; color: var(--text-1); display: block; overflow-wrap: break-word; }');
   R('.jrn-picker-cat { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin-top: 1px; display: block; overflow-wrap: break-word; }');
-  R('.jrn-picker-empty { padding: 28px 16px; text-align: center; font-family: var(--font-ui); font-style: italic; color: var(--gold-dim); font-size: var(--fs-14); }');
+  R('.jrn-picker-empty { padding: 28px 16px; text-align: center; font-family: var(--font-ui); color: var(--text-2); font-size: var(--ts-control); line-height: var(--lh-meta); }');
 
   // Insert sheet shell — tall enough that pickers do not overflow on phones.
   R('.jrn-insert-sheet { max-height: 80vh; display: flex; flex-direction: column; }');
 
   // Journal block-picker (drilled into a specific entry)
-  R('.jrn-blockpick-header { padding: 8px 18px 4px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }');
+  R('.jrn-blockpick-header { padding: 0 2px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }');
   R('.jrn-blockpick-title { font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: 500; color: var(--text-1); flex: 1; min-width: 0; overflow-wrap: break-word; }');
   R('.jrn-blockpick-date { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); }');
-  R('.jrn-blockpick-divider { padding: 14px 18px 6px; font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); }');
 
   // Linked-from-journal badge — shown on image/audio blocks that were
   // embedded from another entry, both in editor + viewer surface.
@@ -342,15 +337,15 @@
   R('.jrn-rec-sheet::before { content: ""; display: block; width: 36px; height: 4px; margin: 0 auto 4px; border-radius: 2px; background: var(--surface-3); }');
   R('.jrn-rec-sheet .note-sheet-header { display: flex; align-items: center; min-height: 48px; margin: 0 0 4px; padding: 0 2px; }');
   R('.jrn-rec-waveform .bar.is-rest { width: 3px; height: 3px; min-height: 3px; border-radius: 50%; background: var(--surface-3); }');
-  R('.jrn-insert-sheet .sheet-handle-row { margin: 0 0 var(--sp-1); }');
-  R('.jrn-ins-label { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin: 14px 2px 8px; }');
+  R('.jrn-ins-label { font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; line-height: var(--lh-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--label); margin: 18px 2px 8px; }');
   R('.jrn-ins-label:first-child { margin-top: 0; }');
   R('.jrn-ins-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }');
   R('.vot-large-text .jrn-ins-tiles { grid-template-columns: minmax(0, 1fr); }');   // text 2.0: a tile never runs off the sheet
   R('.jrn-ins-tile { min-height: 52px; border-radius: var(--r-card); background: var(--surface-1); border: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; color: var(--text-1); text-align: left; cursor: pointer; }');
   R('.jrn-ins-tile:active { background: var(--pressed); }');
   R('.jrn-ins-tile .ui-i { color: var(--accent); flex: 0 0 auto; }');
-  R('.jrn-ins-close .ui-i { width: var(--icon); height: var(--icon); }');
+  R(':is(.jrn-ins-close, .jrn-ins-back) .ui-i { width: var(--icon); height: var(--icon); }');
+  R('.note-sheet-menu-btn.jrn-ins-back { margin-left: -12px; color: var(--accent); }');
   // Voice recording: the status in red, the time large, the wave, the cap, three worded buttons.
   R('.jrn-rec-status { display: block; font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 500; color: var(--tone-danger); }');
   R('.jrn-rec-time { font-family: var(--font-serif); font-size: var(--ts-display); font-weight: 500; line-height: 1.1; color: var(--text-1); margin: 8px 0 0; transform: scale(1.45); transform-origin: center top; padding-bottom: 14px; }');

@@ -319,7 +319,7 @@ describe('app.css — large-type caps on rem-scaled chrome', () => {
   it('the tour card\'s eyebrow, title, text, tip, buttons and never-link stop growing at a px ceiling', () => {
     const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
     const capped = (sel, token) => new RegExp('[\\n\\r]\\s*' + sel + '[^{]*\\{[^}]*font-size:\\s*min\\(var\\(--' + token + '\\),\\s*\\d+px\\)');
-    expect(bare).toMatch(capped('\\.tour-eyebrow', 'fs-11'));
+    expect(bare).toMatch(capped('\\.tour-eyebrow', 'ts-label'));
     expect(bare).toMatch(capped('\\.tour-title', 'fs-20'));
     expect(bare).toMatch(capped('\\.tour-text', 'fs-18'));
     expect(bare).toMatch(capped('\\.tour-tip', 'fs-16'));
@@ -609,12 +609,12 @@ describe('app.css — labels in spaced capitals are 12 px or more', () => {
     expect(through(/font-size:\s*([^;]+)/.exec(b)[1])).toBe('var(--fs-12)');
     expect(through(/letter-spacing:\s*([^;]+)/.exec(b)[1])).toBe('0.13em');
   });
-  // Below 334 px, 3.6vw alone fell under the 12 px floor for spaced capitals (the Browse review, 10-22).
-  // The floor is the FIXED 12 px (--fsc-12): --fs-12 follows Text Size, so at Text Size 3 it made every
-  // label 36 px (the Topic stage's f07-ts3 capture; the design caps it at 3.6vw, 12.96 px at 360).
-  it('the Answers label never drops under 12 px nor grows with Text Size: clamp(--fsc-12, 3.6vw, --fs-13)', () => {
+  // One label, one size: held at 3.6vw it stood at 13 px over the search box while every other label of the page
+  // (.ui-label) had grown with Text Size.
+  it('the Answers label is the app\'s own: --ts-label, 500', () => {
     const block = ruleBlock(CSS, '.ans-label{');
-    expect(block).toMatch(/font-size:\s*clamp\(var\(--fsc-12\),\s*3\.6vw,\s*var\(--fs-13\)\)/);
+    expect(block).toMatch(/font-size:\s*var\(--ts-label\)/);
+    expect(block).toMatch(/font-weight:\s*500/);
     expect(block).toMatch(/letter-spacing:\s*var\(--track-label\)/);
   });
   it('the letter hero eyebrow never drops under 12 px on a phone', () => {

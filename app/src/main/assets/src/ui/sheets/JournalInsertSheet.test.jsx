@@ -112,7 +112,7 @@ describe('bookmark drill', () => {
     ] };
     mountSheet();
     fireEvent.click(screen.getByText('Bookmark'));
-    fireEvent.change(screen.getByPlaceholderText('Search bookmarks…'), { target: { value: 'isaiah' } });
+    fireEvent.change(screen.getByPlaceholderText('Search bookmarks'), { target: { value: 'isaiah' } });
     expect(screen.queryByText('Psalm 23')).toBeNull();
     expect(screen.getByText('Isaiah 40')).toBeTruthy();
   });
@@ -123,7 +123,7 @@ describe('bookmark drill', () => {
     ] };
     mountSheet();
     fireEvent.click(screen.getByText('Bookmark'));
-    fireEvent.change(screen.getByPlaceholderText('Search bookmarks…'), { target: { value: 'genesis' } });
+    fireEvent.change(screen.getByPlaceholderText('Search bookmarks'), { target: { value: 'genesis' } });
     expect(screen.queryByText('Salmo 23')).toBeNull();
     expect(screen.getByText('Génesis 1')).toBeTruthy();
   });
@@ -276,7 +276,7 @@ describe('notebook drill', () => {
     window.NoteStore = { list: () => [] };
     mountSheet();
     fireEvent.click(screen.getByText('Notebook'));
-    expect(screen.getByPlaceholderText('Search notebooks…')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Search notebooks')).toBeTruthy();
   });
 
   // r3 review: a search that matches nothing said "No notebooks yet." even with notebooks there, and "uncat" (the
@@ -287,7 +287,7 @@ describe('notebook drill', () => {
       window.NotebookStore = { list: () => list };
       mountSheet();
       fireEvent.click(screen.getByText('Notebook'));
-      const box = screen.getByPlaceholderText('Search notebooks…');
+      const box = screen.getByPlaceholderText('Search notebooks');
       fireEvent.change(box, { target: { value: 'zzz' } });
       expect(screen.getByText('No notebooks match.')).toBeTruthy();
       expect(screen.queryByText('No notebooks yet.')).toBeNull();

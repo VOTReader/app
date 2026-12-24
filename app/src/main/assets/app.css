@@ -1677,7 +1677,7 @@
       .dl-row-copy { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px; }
       .dl-row-copy strong { color:var(--text-1); font-family:var(--font-serif); font-weight:500; font-size:var(--ts-body); line-height:1.25; overflow-wrap:anywhere; }
       .dl-row-copy small { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
-      .dl-chevron { flex:0 0 auto; width:var(--icon-sm); height:var(--icon-sm); fill:none; stroke:var(--accent); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; transition:transform .2s ease; }
+      .dl-chevron { flex:0 0 auto; width:var(--icon-sm); height:var(--icon-sm); fill:none; stroke:var(--accent); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; transition:transform .2s ease; }
       .dl-chevron.is-open { transform:rotate(180deg); }
       .dl-box { flex:0 0 var(--tap); width:var(--tap); height:var(--tap); display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; background:none; cursor:pointer; }
       .dl-box.is-remove .ui-check { box-shadow:inset 0 0 0 1.5px var(--dl-brick); }
@@ -2889,7 +2889,7 @@
     .hero-title-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-chip); }
     /* FINAL1 (r-study): a plain row in the page's own type, sentence case, no pill */
     .back-hint-pill {
-      display:inline-flex; align-items:center; gap:0.35rem; max-width:100%; min-height:44px; padding:0;
+      display:inline-flex; align-items:center; gap:0.25em; max-width:100%; min-height:44px; padding:0;   /* a word's space */
       background:none; border:0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--fs-14);
       cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
       /* "Back to" never wraps; the title ellipsizes beside it, or takes a second line at a large Text Size */
@@ -4926,15 +4926,15 @@
       color: var(--cream-dim);
     }
     .navpick-body {
-      flex: 1; overflow-y: auto;
+      flex: 1; overflow-y: auto; margin-top: 10px;
       padding: 0 0 20px;
       -webkit-overflow-scrolling: touch;
     }
-    /* POL7: the mock's plain group line (r-link1 "Titles and places"), not the old blue Cinzel. */
+    /* the group label every sheet wears */
     .navpick-section-label {
-      font-family: var(--font-ui); font-size: var(--ts-meta);
-      color: var(--text-2);
-      padding: 12px 4px 6px;
+      font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; line-height: var(--lh-label); letter-spacing: var(--track-label); text-transform: uppercase;
+      color: var(--label);
+      padding: 14px 4px 8px;
     }
     .navpick-empty {
       padding: 40px 12px; text-align: center;
@@ -4963,19 +4963,17 @@
     .navpick-scope-jump:active { background: var(--accent-soft); }
     /* ── Browse breadcrumb (back one level + current group) ── */
     .navpick-crumb {
-      display: flex; align-items: center; gap: 10px;
-      margin: 12px 0 8px;
+      display: flex; align-items: center; gap: 2px;
+      margin: 6px 0 0;
     }
     .navpick-crumb-back {
-      width: 38px; height: 38px; flex-shrink: 0;
-      background: var(--gold-faint); border: 1px solid var(--gold-border);
-      border-radius: 999px; color: var(--gold-bright);
-      font-size: var(--fs-20); line-height: 1; cursor: pointer;
+      display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-left: -12px; padding: 0; flex-shrink: 0;
+      background: none; border: 0; border-radius: 50%; color: var(--accent); cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
     .navpick-crumb-label {
-      font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name);
-      color: var(--cream);
+      font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500;
+      color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     /* ── Chapter grid (a Bible book / Matthew Study Bible) ── */
     .navpick-ch-grid {
@@ -4983,29 +4981,28 @@
       gap: 8px; padding: 4px 0;
     }
     .navpick-ch-btn {
-      min-height: 44px; border-radius: 8px;
-      background: var(--gold-faint); border: 1px solid var(--gold-border);
-      color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-16);
+      min-height: 44px; border-radius: var(--r-chip);
+      background: var(--surface-1); border: 1px solid var(--line);
+      color: var(--text-1); font-family: var(--font-ui); font-size: var(--fs-16);
       cursor: pointer; -webkit-tap-highlight-color: transparent;
       transition: background 0.12s ease;
     }
     .navpick-ch-btn:active { background: var(--accent-soft); }
     .navpick-hintline {
-      font-family: var(--font-ui); font-size: var(--fs-14); font-style: italic;
-      color: var(--cream-muted); padding: 12px 4px 8px; line-height: 1.4;
+      font-family: var(--font-ui); font-size: var(--ts-meta);
+      color: var(--text-2); padding: 12px 2px 8px; line-height: var(--lh-meta);
     }
     /* ── Recent links — the link network (From ⇄ To endpoint chips) ── */
     .navpick-link-row {
       display: flex; align-items: stretch; gap: 8px;
-      padding: 8px 0;
-      border-bottom: 1px solid rgba(110,98,76,0.12);
+      padding: 4px 0;
     }
     .navpick-link-endpoint {
       flex: 1; min-width: 0; min-height: 52px;
       display: flex; flex-direction: column; justify-content: center; gap: 2px;
       padding: 8px 10px; text-align: left;
-      background: var(--gold-faint); border: 1px solid var(--gold-border);
-      border-radius: 8px; cursor: pointer;
+      background: var(--surface-1); border: 1px solid var(--line);
+      border-radius: var(--r-card); cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition: background 0.12s ease;
     }
@@ -5602,7 +5599,7 @@
     .note-sheet-grow::after, .note-sheet-textarea { grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid var(--accent-ring); font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
     .note-sheet-textarea { overflow: hidden; resize: none; border-radius: var(--r-field); background: var(--surface-2); color: var(--text-1); }
     .note-sheet-textarea:focus { outline: none; border-color: var(--accent); }
-    .rd-label { margin: 16px 2px 8px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
+    .rd-label { margin: 18px 2px 8px; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; line-height: var(--lh-label); letter-spacing: var(--track-label); text-transform: uppercase; }
     .rd-note-sheet .rd-colors { margin: 12px 1px 14px; }
     .rd-note-nb, .nb-picker-list { margin: 0 0 14px; }
     /* The Notebook row: "Notebook" is one short word and keeps its letters; the names beside it shrink with the row (.ui-row-value
@@ -5838,7 +5835,7 @@
     /* ── end WS2 settings ── */
     /* ── WS3 settings (st-data, st-data2, st-restore, st-verify, st-wipe, st-prog) ── */
     .ws3-backup { padding:var(--card-pad); }
-    .ws3-backup-label, .ws3-prog-genre { color: var(--label); font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); letter-spacing:var(--track-label); text-transform:uppercase; }
+    .ws3-backup-label, .ws3-prog-genre { color: var(--label); font-family:var(--font-ui); font-size:var(--ts-label); font-weight:500; line-height:var(--lh-label); letter-spacing:var(--track-label); text-transform:uppercase; }
     .ws3-backup-title { margin:var(--sp-1) 0 0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); line-height:var(--lh-headline); font-weight:500; }
     .ws3-backup-line { margin:var(--sp-2) 0 var(--sp-4); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     /* intuit-fix #28: the where-it-goes line sits under the button, the card's last thing */
@@ -7835,7 +7832,7 @@
     .sw-filter-clear:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; border-radius: 8px; }
     .sw-root .sw-filter-close { width: 44px; min-width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--sw-text-meta); }
     .sw-filter-body { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 0 calc(16px + var(--sw-safe-right)) calc(14px + var(--sw-safe-bottom)) 16px; }
-    .sw-filter-name { display: block; margin: 10px 0 5px; font-size: calc(var(--fsc-12) * var(--font-scale, 1)); font-weight: 600; line-height: 1.17; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sw-gold); }
+    .sw-filter-name { display: block; margin: 10px 0 5px; font-size: calc(var(--fsc-12) * var(--font-scale, 1)); font-weight: 600; line-height: 1.17; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sw-gold); }
     /* the filters' rows and My Web's Yours | Timothy's notes: a tray with the chosen part lifted and ringed */
     /* Fix list #35: the unpicked choices were bare words on the tray ('Old to Old  Old to New  New to New' read as one
        line of text); each now has a faint fill and edge, with a gap, so the row reads as separate buttons. */
@@ -7943,7 +7940,7 @@
          each line can be and still fit a stop's words on a phone at first view; the reader's Text
          Size still scales everything up to them. */
       .tour-eyebrow {
-        font-family: var(--font-ui); font-size: min(var(--fs-11), 15px);
+        font-family: var(--font-ui); font-size: min(var(--ts-label), 15px);
         letter-spacing: var(--track-label); text-transform: uppercase; color: var(--label); margin-bottom: 6px;
       }
       .tour-title {
@@ -8004,7 +8001,7 @@
         padding: 12px var(--card-pad) 12px; font-family: var(--font-ui); box-shadow: var(--shadow-float); }
       .tour-head { display: flex; align-items: center; gap: var(--sp-2); }
       .tour-head .tour-eyebrow { flex: 1; min-width: 0; }
-      .tour-card .tour-eyebrow { margin: 4px 0; font-family: var(--font-ui); font-weight: 500; letter-spacing: var(--track-label); color: var(--accent); }
+      .tour-card .tour-eyebrow { margin: 4px 0; font-family: var(--font-ui); font-weight: 500; }
       .tour-card .tour-btn.tour-skip { position: relative; flex: 0 0 auto; min-height: 36px; margin: 0; padding: 0 12px; background: none;
         color: var(--text-2); font-size: min(var(--fs-13), 16px); font-weight: 400; }
       .tour-card .tour-btn.tour-skip::after { content: ''; position: absolute; inset: -4px 0; }   /* 44 high to the finger, 36 to the eye */
@@ -8064,7 +8061,7 @@
 .ans-h2,.ans-az-letter{font-weight:400;font-size:min(var(--fs-24),8vw);line-height:1.25;color:var(--cream);margin:0;text-wrap:balance}
 .ans-row-title,.ans-tab,.ans-btn,.ans-num,.ans-search-input {font-size:min(var(--fs-18),7vw);line-height:1.35}
 .ans-row-sub,.ans-meta,.ans-metarow,.ans-chip,.ans-count,.ans-note,.ans-src,.ans-contents-line,.ans-hit-src,.ans-credit,.ans-figcap,.ans-thumb-t,.ans-rail .ans-row-title{font-size:min(var(--fs-15),5.6vw);line-height:1.45}
-.ans-label{font-family: var(--font-ui);font-weight:400;font-size:clamp(var(--fsc-12),3.6vw,var(--fs-13));line-height:1.4;letter-spacing: var(--track-label);text-transform:uppercase;color: var(--label);margin:0}
+.ans-label{font-family: var(--font-ui);font-weight:500;font-size:var(--ts-label);line-height:var(--lh-label);letter-spacing: var(--track-label);text-transform:uppercase;color: var(--label);margin:0}
 .ans-lead,.ans-meta,.ans-metarow,.ans-row-sub,.ans-count,.ans-note,.ans-hit-src,.ans-credit,.ans-figcap,.ans-src {color:var(--cream-muted)}
 .ans-num,.ans-chev,.ans-ico,.ans-search-btn,.ans-disc,.ans-btn{color:var(--gold)}
 .ans-search-btn,.ans-disc,.ans-btn,.ans-zoom{display:grid;place-items:center} /* the icon boxes, the button, the chart stage */
@@ -8589,7 +8586,7 @@ nav:has(.ans-bar-field) .tabs-nav-btn{display:none}
 .ans-res .ans-hit-src{margin-top:6px;font-family:var(--font-ui);font-size:var(--ts-label);font-style:normal;color:var(--text-2)}
 .ans-more-btn{width:100%;margin-top:12px}
 /* WA1 answers, the topic (AnswersTopic.jsx: a-topic, a-topic2): the sections strip, the hero on the tokens, the running head in the bar */
-.ans-hero .ans-label{font-family:var(--font-ui);font-size:var(--ts-label);font-weight:500;letter-spacing:var(--track-label);color:var(--accent)}
+.ans-hero .ans-label{color:var(--accent)}
 .ans-hero .ans-display{font-weight:500}
 .ans-hero .ans-meta{font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}
 /* the section being read, in the bar between its buttons: a small control that opens a choice wears a thin outline, as the translation's

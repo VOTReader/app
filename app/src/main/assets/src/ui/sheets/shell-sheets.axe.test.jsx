@@ -238,7 +238,7 @@ describe('axe — LinkPicker', () => {
     render(<LinkPicker {...linkProps} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
     expect(await seriousViolations(document)).toEqual([]);
-    fireEvent.click(screen.getByText('The Holy Bible'));
+    fireEvent.click(screen.getByText('The Bible'));
     fireEvent.click(screen.getByText('Genesis'));
     expect(await seriousViolations(document)).toEqual([]);
   });

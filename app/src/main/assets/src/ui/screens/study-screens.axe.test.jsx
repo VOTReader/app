@@ -578,7 +578,7 @@ describe('axe — JournalInsertSheet pickers', () => {
     render(<JournalInsertSheet onClose={noop} onInsertBlock={noop} />);
     fireEvent.click(screen.getByText('Bookmark'));
     expect(await seriousViolations(document.body)).toEqual([]);
-    expect(screen.getByRole('textbox', { name: 'Search bookmarks' })).toBeTruthy();
+    expect(screen.getByRole('searchbox', { name: 'Search bookmarks' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(screen.getByText('Notebook'));
     expect(await seriousViolations(document.body)).toEqual([]);

@@ -120,9 +120,9 @@ describe('COLLECTIONS registry', () => {
     expect(READING_CHAIN).toEqual(COLLECTIONS.map((c) => c.volKey).filter((k) => k !== 'answers' && k !== 'hm'));
     expect(READING_CHAIN).not.toContain('hm');
   });
-  it('_NAV_ICONS maps every collection to a 2-char badge', () => {
+  it('_NAV_ICONS gives every collection a 2-char badge', () => {
     expect(_NAV_ICONS.one).toBe('V1');
-    expect(_NAV_ICONS.hm).toBe('HM');
+    COLLECTIONS.forEach((c) => expect(_NAV_ICONS[c.volKey]).toMatch(/^[A-Z][A-Z0-9]$/));
   });
   it('LETTER_SCREEN_SET includes every letterScreen + bible-study-chapter', () => {
     expect(LETTER_SCREEN_SET.has('vot-one-letter')).toBe(true);

@@ -605,7 +605,7 @@ async function runTheme(theme) {
     await tap('^bible translation'); await stop('st-translation'); await tap('^about the restored name'); await stop('st-restored'); await esc();
     await tap('^previous and next arrows'); await stop('st-arrows'); await esc();
     await tap('^auto-scroll'); await stop('st-auto'); await tap('^back to reading'); await back();
-    await tap('^a return to the garden'); await stop('st-garden-quality'); await esc();
+    await tap('^the garden'); await stop('st-garden-quality'); await esc();
     await tap('^listening'); await stop('st-listening'); await back();
     await tap('^search, tabs and history'); await stop('st-tools'); await back();
     await tap('^sharing'); await stop('st-sharing'); await back();

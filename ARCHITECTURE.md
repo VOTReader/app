@@ -782,6 +782,8 @@ These solve different UX problems: content search vs. destination lookup. Using 
 
 **buildNavIndex derives from COLLECTIONS**: loops `COLLECTIONS` with per-kind alias generation via `NAV_ALIAS_BASES` lookup. Bible chapters, Bible Studies, and Matthew Study remain as separate loops (not in COLLECTIONS).
 
+**`_NAV_ICONS`** (module scope, by `volKey`): the two-letter badge under a collection's name on Scripture Web's own-notes picture (`LR`, `HD`, `TB` …).
+
 **Key functions:**
 - `buildNavIndex()`: builds flat navigable-item list, cached on `window.__NAV_INDEX`
 - `searchNavIndex(query, limit)`: scored alias matching + Bible ref parsing

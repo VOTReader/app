@@ -7,6 +7,7 @@ import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
 import { psalmName } from '../../utils/chapter-name.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { ListSearch } from '../components/LibraryList.jsx';
 import { SheetHandle } from '../components/SheetHandle.jsx';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
@@ -130,27 +131,12 @@ export function JournalInsertSheet(props) {
     );
   }
 
-  // ── Pickers with search (LinkPicker-style for journal pick) ─
+  // ── Pickers with search (the lists' own field) ─
   function searchPill() {
-    return (
-      <div className="jrn-picker-search-row">
-        <input
-          className="jrn-picker-search"
-          type="text"
-          autoFocus
-          placeholder={mode === 'pick-journal' ? 'Search journal entries…'
-            : mode === 'pick-bookmark' ? 'Search bookmarks…'
-            : mode === 'pick-notebook' ? 'Search notebooks…'
-            : 'Search notes…'}
-          aria-label={mode === 'pick-journal' ? 'Search journal entries'
-            : mode === 'pick-bookmark' ? 'Search bookmarks'
-            : mode === 'pick-notebook' ? 'Search notebooks'
-            : 'Search notes'}
-          value={query}
-          onChange={function(e) { setQuery(e.target.value); }}
-        />
-      </div>
-    );
+    return <ListSearch value={query} onChange={setQuery} placeholder={mode === 'pick-journal' ? 'Search journal'
+      : mode === 'pick-bookmark' ? 'Search bookmarks'
+      : mode === 'pick-notebook' ? 'Search notebooks'
+      : 'Search notes'} />;
   }
 
   function filterByText(items, getText) {
@@ -303,7 +289,7 @@ export function JournalInsertSheet(props) {
             </span>
           </button>
         </div>
-        <div className="jrn-blockpick-divider">or one part of it</div>
+        <div className="jrn-ins-label">Or one part of it</div>
         <div className="jrn-picker-results">
           {blocks.length === 0
             ? <div className="jrn-picker-empty">This entry has nothing in it yet.</div>
@@ -405,7 +391,7 @@ export function JournalInsertSheet(props) {
         <SheetHandle onClose={close} />
         <div className="note-sheet-header">
           {mode !== 'menu' && (
-            <button className="note-sheet-menu-btn" onClick={back} aria-label="Back" style={{ fontSize: 'var(--fsc-18)' }}>‹</button>
+            <button type="button" className="note-sheet-menu-btn jrn-ins-back" onClick={back} aria-label="Back"><UiIcon name="back" /></button>
           )}
           <span className="note-sheet-title" id="journal-insert-title" style={{ flex: 1 }}>{titleStr()}</span>
           <button type="button" className="note-sheet-menu-btn jrn-ins-close" onClick={close} aria-label="Close"><UiIcon name="x" /></button>

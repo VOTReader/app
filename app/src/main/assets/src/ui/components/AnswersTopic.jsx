@@ -821,7 +821,7 @@ function NoteSheet({ entry, meta, state, onTap, onClose, onBack, onShow }) {
   const label = answersNoteLabel(N.marker);
   const nodes = answersInline(raw, answersParaMeta(meta, N.note), { from: r.from, to: r.to, noSmall: true });
   return (
-    <AnsSheet label={label} onClose={onClose} head={<p className="ans-label">{label}</p>}>
+    <AnsSheet label={label} onClose={onClose} head={<h2 className="ans-sh-t">{label}</h2>}>
       <div className="ans-note-sheet" onClick={(e) => onTap(e, N.note)} onKeyDown={(e) => onTap(e, N.note)}>
         {state.back ? <button type="button" className="ui-link ans-textbtn ans-note-back" onClick={onBack}><Chev dir="left" />{'Back to ' + answersNoteLabel(state.back.N.marker).toLowerCase()}</button> : null}
         <p className="ans-quote ans-note-text">{renderNodes(nodes, N.note, 's')}</p>

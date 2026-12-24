@@ -311,31 +311,18 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   const pushBrowse = (node) => setBrowsePath((p) => [...p, node]);
   const popBrowse = () => setBrowsePath((p) => p.slice(0, -1));
 
-  /** "1 chapter", "6 chapters": a count whose noun agrees with it. */
-  const countLabel = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
   const renderBrowse = () => {
     if (!tree) return null;
     // Level 0 — the app's own top-level sections, in home-menu order.
     if (!browseTop) {
       const rows = [];
-      if (tree.bibleBooks.length) {
-        rows.push(renderRow('bible', 'The Holy Bible', countLabel(tree.bibleBooks.length, 'book', 'books'),
-          () => pushBrowse({ type: 'bible', label: 'The Holy Bible' })));
-      }
+      if (tree.bibleBooks.length) rows.push(renderRow('bible', 'The Bible', '', () => pushBrowse({ type: 'bible', label: 'The Bible' })));
       if (tree.matthewChapters.length) {
-        rows.push(renderRow('msb', 'Matthew Study Bible', countLabel(tree.matthewChapters.length, 'chapter', 'chapters'),
-          () => pushBrowse({ type: 'chapters', label: 'Matthew Study Bible', chapters: tree.matthewChapters })));
+        rows.push(renderRow('msb', 'Matthew Study Bible', '', () => pushBrowse({ type: 'chapters', label: 'Matthew Study Bible', chapters: tree.matthewChapters })));
       }
-      tree.collections.forEach((c) => {
-        rows.push(renderRow('col:' + c.label, c.label,
-          countLabel(c.entries.length, 'entry', 'entries'),
-          () => pushBrowse({ type: 'entries', label: c.label, entries: c.entries })));
-      });
-      tree.studies.forEach((s) => {
-        rows.push(renderRow('study:' + s.label, s.label, countLabel(s.chapters.length, 'chapter', 'chapters'),
-          () => pushBrowse({ type: 'entries', label: s.label, entries: s.chapters })));
-      });
+      tree.collections.forEach((c) => rows.push(renderRow('col:' + c.label, c.label, '', () => pushBrowse({ type: 'entries', label: c.label, entries: c.entries }))));
+      tree.studies.forEach((s) => rows.push(renderRow('study:' + s.label, s.label, '', () => pushBrowse({ type: 'entries', label: s.label, entries: s.chapters }))));
       if (!rows.length) {
         return (
           <div className="navpick-empty">
@@ -345,12 +332,11 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
       }
       return <div className="ui-group">{rows}</div>;
     }
-    // Level 1 under The Holy Bible — book list.
+    // Level 1 under The Bible: its books.
     if (browseTop.type === 'bible') {
       return (
         <div className="ui-group">
-          {tree.bibleBooks.map((b) => renderRow(b.bookId, b.title, countLabel(b.chapters.length, 'chapter', 'chapters'),
-            () => pushBrowse({ type: 'chapters', label: b.title, chapters: b.chapters })))}
+          {tree.bibleBooks.map((b) => renderRow(b.bookId, b.title, '', () => pushBrowse({ type: 'chapters', label: b.title, chapters: b.chapters })))}
         </div>
       );
     }
@@ -517,7 +503,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
         {/* Browse breadcrumb — back one level + where you are */}
         {view === 'browse' && browsePath.length > 0 && (
           <div className="navpick-crumb">
-            <button className="navpick-crumb-back" onClick={popBrowse} aria-label="Back one level">{"‹"}</button>
+            <button className="navpick-crumb-back" onClick={popBrowse} aria-label="Back one level"><UiIcon name="back" /></button>
             <span className="navpick-crumb-label">{browsePath[browsePath.length - 1].label}</span>
           </div>
         )}
