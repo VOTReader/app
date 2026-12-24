@@ -367,6 +367,15 @@ describe('HistoryScreen — resume chips on chapter rows', () => {
     expect(document.querySelector('.history-entry-card').textContent).toMatch(/Read.*(ago|now)/i);   // the progress, then when
   });
 
+  it('a visit of today says when in its own line; one of yesterday does not say again what its heading says', () => {
+    setupGlobals();
+    renderScreen([chapter('psalms', 'Psalms', 1, today(5)), chapter('psalms', 'Psalms', 2, today(5) - 86400000)]);
+    const [now, before] = [...document.querySelectorAll('.history-entry-card')];
+    expect(now.querySelector('.ui-row-meta').textContent).toMatch(/5.min ago$/);
+    expect(document.querySelector('.history-entry-card .ui-row-value')).toBeNull();
+    expect(before.textContent).not.toMatch(/ago|yesterday/i);
+  });
+
   it('shows percent read (no minutes left) for a chapter left part-way', () => {
     setupGlobals({
       progress: { [`${READ_VERSION_ID}:psalms:1`]: { b: 10, c: [1, 2, 3, 4, 5, 6], tw: 500, w: 300 } },

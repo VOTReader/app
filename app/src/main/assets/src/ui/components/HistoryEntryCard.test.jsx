@@ -106,7 +106,7 @@ describe('HistoryEntryCard — chapter and study rows', () => {
   });
 
   it('a chapter with no title of its own is "John 3", once, on one line', () => {
-    show({ type: 'chapter', key: 'ch', bookId: 'john', bookTitle: 'John', chapterNum: 3, chapterTitle: null, ts: Date.now() });
+    show({ type: 'chapter', key: 'ch', bookId: 'john', bookTitle: 'John', chapterNum: 3, chapterTitle: null, ts: Date.now() - 3 * 86400000 });
     expect(title()).toBe('John 3');
     expect(document.querySelector('.ui-row-meta'), 'the book is not said a second time').toBeNull();
   });

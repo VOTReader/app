@@ -8,7 +8,7 @@ export const studyBibleOf = (entry) => (entry.type === 'chapter' && entry.bookId
 /* `chip` is the shared reading chip (components/ReadingMinChip.jsx), passed
    in rather than derived here: the corpus lookup it needs belongs to the
    screen, which can resolve one book per render instead of one per row. */
-import { timeAgo } from '../../utils/dates.js';
+import { calendarDaysAgo, timeAgo } from '../../utils/dates.js';
 import { ListRow, whole } from './UiParts.jsx';
 import { itemNumber } from '../../utils/item-noun.js';
 import { placeName } from '../../utils/reading-order.js';
@@ -80,8 +80,9 @@ export function HistoryEntryCard({ entry, onSelect, chip = null, onRemove = null
   const fallback = words.fallback;
   // An untitled row whose stand-in holds its collection's name does not print that name twice.
   const cardLabel = title || !fallback.startsWith(words.label) ? words.label : '';
-  /* Mock v2 l-hist: one row per place (rule 12): the title, then one meta line "Volume One · Letter 1 · 40% read",
-     the time at the right. An untitled row already says "John 3" as its title, so it names no number twice; an
+  /* Mock v2 l-hist: one row per place (rule 12): the title, then one meta line "Volume One · Letter 1 · 40% read ·
+     5 min ago". The time stood at the right and took a third of the row from the title, which wrapped to three lines
+     (2026-12-23); a day that is past says itself in the heading over its rows, so they do not repeat it. An untitled row already says "John 3" as its title, so it names no number twice; an
      unresolvable collection drops out of the line instead of printing '' (or 'undefined'). A day's repeats of a
      reading are one row (HistoryScreen folds them). Half-baked 23 (main 66daf0de7): no visit count, no time estimate;
      the chip is the tracker's "N% read" / "Read". */
@@ -90,11 +91,12 @@ export function HistoryEntryCard({ entry, onSelect, chip = null, onRemove = null
     cardLabel ? <span key="l" className="history-entry-label">{cardLabel}</span> : null,
     numLabel ? <span key="n" className="history-entry-num">{whole(numLabel)}</span> : null,
     chip ? <React.Fragment key="c">{chip}</React.Fragment> : null,
+    calendarDaysAgo(entry.ts, Date.now()) < 1 ? whole(timeAgo(entry.ts)) : null,
   ].filter(Boolean);
   const meta = parts.length ? parts.flatMap((p, i) => (i ? ['\u00a0\xB7 ', p] : [p])) : null;
   return (
     <ListRow noLead className="history-entry-card" place={'visit ' + entry.ts} title={title || fallback} meta={meta}
-      value={timeAgo(entry.ts)} onClick={() => onSelect(entry)} chevron={false}
+      onClick={() => onSelect(entry)} chevron={false}
       remove={onRemove ? { label: 'Remove ' + (title || fallback) + ' from history', onClick: () => onRemove(title || fallback) } : null} />
   );
 }
