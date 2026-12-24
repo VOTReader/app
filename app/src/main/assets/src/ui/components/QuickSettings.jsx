@@ -14,6 +14,15 @@
    History, Reading plans on the plans screen, Settings on Settings) is left
    out, not shown dead.
 
+   THE PAGE WHILE THE WORDS GROW (2026-12-23). The old menu was a small box
+   and the letter stood in sight as A+ was tapped; the sheet covered it. The
+   first tap on a size button marks the group (`is-sizing`), and app.css takes
+   away all of the sheet but Text size and Theme, pinned where they stood
+   (`--pin`, their distance from the bottom edge): in a sheet that fills the
+   screen each step moved A+ out from under the thumb. A press anywhere else
+   closes it, as ever. A keyboard's press (detail 0) keeps the whole menu, as
+   its arrow keys walk all of it.
+
    The block's controls are role=menuitem / menuitemradio, for the host's
    role=menu (arrows, Home/End, Tab). The text size's spoken readout must sit
    OUTSIDE a role=menu (axe aria-required-children): each host draws
@@ -68,18 +77,21 @@ export function QuickSettingsRows({ ctx, go, lookLead = null, onSettings = null,
   const theme = ctx.theme === 'light' ? 'light' : 'dark';
   const here = HERE[/** @type {keyof typeof HERE} */ (ctx.screen || '')] || '';
   const toSettings = onSettings || ctx.onSettings;
+  const [pin, setPin] = React.useState(/** @type {number | null} */ (null));
+  const step = (/** @type {1 | -1} */ dir, /** @type {boolean} */ atEnd) => (/** @type {any} */ e) => {
+    if (e.detail && pin == null) setPin(window.innerHeight - e.currentTarget.closest('.rd-menu-group').getBoundingClientRect().bottom);
+    if (!atEnd) ctx.onFontScale(stepFontScale(ctx.fontScale, dir));
+  };
   return (
     <>
-      <div className="rd-menu-group" role="group" aria-label="Look">
+      <div className={'rd-menu-group' + (pin == null ? '' : ' is-sizing')} style={pin == null ? undefined : /** @type {any} */ ({ '--pin': pin + 'px' })} role="group" aria-label="Look">
         {lookLead}
         <div className="more-menu-row" role="group" aria-label="Text size">
           <span className="more-menu-row-label">Text size</span>
           <span className="more-menu-step">
-            <button type="button" role="menuitem" aria-label="Smaller text" aria-disabled={atMin}
-              onClick={() => { if (!atMin) ctx.onFontScale(stepFontScale(ctx.fontScale, -1)); }}>A−</button>
+            <button type="button" role="menuitem" aria-label="Smaller text" aria-disabled={atMin} onClick={step(-1, atMin)}>A−</button>
             <span className="more-menu-step-value">{textSizeWord(ctx.fontScale)}</span>
-            <button type="button" role="menuitem" aria-label="Larger text" aria-disabled={atMax}
-              onClick={() => { if (!atMax) ctx.onFontScale(stepFontScale(ctx.fontScale, 1)); }}>A+</button>
+            <button type="button" role="menuitem" aria-label="Larger text" aria-disabled={atMax} onClick={step(1, atMax)}>A+</button>
           </span>
         </div>
         <div className="more-menu-row" role="group" aria-label="Theme">

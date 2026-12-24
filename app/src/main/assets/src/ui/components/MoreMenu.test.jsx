@@ -105,6 +105,17 @@ describe('MoreMenuBtn — the compact bar', () => {
     expect(s.menu(), 'text size keeps it open').not.toBeNull();
   });
 
+  it('a finger on A+ leaves only the look on screen, pinned where it stood; a key keeps the whole menu', () => {
+    const s = setup({ fontScale: '1' });
+    s.open();
+    act(() => { fireEvent.click(s.item('Larger text'), { detail: 0 }); });
+    expect(document.querySelector('.is-sizing')).toBeNull();
+    act(() => { fireEvent.click(s.item('Larger text'), { detail: 1 }); });
+    const look = document.querySelector('.is-sizing');
+    expect(look.getAttribute('aria-label')).toBe('Look');
+    expect(look.style.getPropertyValue('--pin')).toBe(window.innerHeight + 'px');
+  });
+
   it('text size steps by 10 % in place, shows Standard at 100 %, and stops at the slider limits', () => {
     const s = setup({ fontScale: '1' });
     s.open();

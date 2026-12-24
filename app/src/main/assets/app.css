@@ -5724,6 +5724,14 @@
     .rd-menu-sheet .more-menu-seg button, .rd-menu-sheet .more-menu-step button { position: relative; min-height: 38px; border-radius: var(--r-chip); background: var(--surface-1); }
     .rd-menu-sheet .more-menu-seg button::before, .rd-menu-sheet .more-menu-step button::before { content: ''; position: absolute; inset: -5px 0; }
     .rd-menu-sheet .more-menu-seg button { background: none; }
+    /* While the words grow the page is in sight: of the sheet only Text size and Theme stay, where they were
+       (QuickSettings.jsx). A window with room has the small menu beside the page and needs none of this. */
+    @media (max-width: 767.98px), (max-height: 499.98px) {
+      .rd-menu-scrim:has(+ .rd-menu-sheet .is-sizing) { background: none; }
+      .rd-menu-sheet:has(.is-sizing) { visibility: hidden; background: none; border-color: transparent; box-shadow: none; pointer-events: none; }
+      .rd-menu-sheet .is-sizing { position: fixed; bottom: var(--pin, 0px); left: max(13px, 50% - 287px); right: max(13px, 50% - 287px); }
+      .rd-menu-sheet .is-sizing .more-menu-row { visibility: visible; background: var(--sheet); box-shadow: 0 0 0 8px var(--sheet); pointer-events: auto; }
+    }
     /* ── end W2g readers (r-foot, r-menu) ── */
     /* ── WS1 settings (st-root, st-find, st-look, st-read): each group its own screen ── */
     .ws1-sr-only { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
