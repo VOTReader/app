@@ -37,7 +37,9 @@ A place in Settings is written "in Settings, under Your data" (no arrows). "Tap"
 
 ## Search
 - **All, Bible, Volumes**: the tabs, and the page the reader came from by its own name. Over their texts: **The Bible**, **The Volumes**. "All 144" opens the rest.
-- What was searched when it is not what was typed: "Showing **new age** for “horoscope”." and "Search “horoscope” itself"; a question, "Showing **forgiveness**." and "Search all the words".
+- What was searched when it is not what was typed: "Showing **new age** for “horoscope”." and "Search “horoscope” itself"; a question, "Showing **forgiveness**." and "Search all the words". What one says of himself, "Showing **fear** for “im scared”.": a subject's name is kind to the one who reads it ("hope" for “i want to die”).
+- The letters of a date: "The 80 letters of **2010**." "No letter is from **September 3, 2011**. These are the nearest." A translation the app has not: "NKJV · the NIV is not in the app".
+- **Exact words**: the texts that say the typed words in a row, a kind of text beside Letters and Words To Live By.
 - What is not there: "No verse has the word “rapture”." "Nothing in the Volumes has the word “zacchaeus”." "No text has the word “…”." Then what is shown instead: "These verses are about it." "Showing results for the other words." Never "0 results", "no matches found".
 - Why a text is there when it does not say the word: "on this topic", "protection → protect", "opened yesterday". Never a score or how sure the search is.
 

@@ -28,6 +28,12 @@ What was added on 2026-12-23, each in one file with its numbers in the header:
 |---|---|---|
 | a word or a topic ("anxiety", "money") | the verses that matter most lead the verses | `worth.js`, `search-worth.json` |
 | a question about a topic ("what does the bible say about forgiveness", "how do i pray") | the topic is searched, and the page says so | `ask.js` |
+| a subject the letters speak to ("lonely", "divorce", "rapture") | the letters that speak to it lead the Volumes, opened on the words that do; one titled with the word, or among the few that say a phrase, stays first | `worth.js` `subjectOf`, `engine.js` `lettersFirst`, `tools/letter-topics` |
+| what one says of himself ("im scared", "my wife left me") | the subject's letters and verses, and the page says so | the same, `says`; `engine.js` `ownWords` |
+| a letter by its subject ("which letter talks about hell") | the subject, letters first | `ask.js` |
+| a date ("8/31/04", "letters from 2010") | the letters of it, or the nearest | `letter-dates.js` |
+| a round number in digits ("300 men") | the texts that print it in words, after any that print the digits | `numbers.js` |
+| a reference with a translation ("rev 22:12 kjv") | quoted and opened in it | `search-model.js` `editionAsked` |
 | a Bible story ("prodigal son", "david and goliath") | the whole passage, one card | `passages.js`, `search-words.json` |
 | a word the letters have another word for ("horoscope", "covid") | the letters' own word, and the page says so | `search-words.json` `everyday` |
 | a word one side says only in another form ("protection": the letters say protect) | that form too, for that side | `search-lexicon.json` `words`, `stage-match.js` |
@@ -87,6 +93,9 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
 - Which verses matter most, and each topic's verses (`search-worth.json`): `node tools/build-search-worth.mjs`
   (`--check` says whether it is current). It reads the letters' cites, the Scripture Web's cross references and
   `tools/vendor/openbible-topic-votes/`.
+- The letters' subjects and what readers say of themselves: `tools/letter-topics` (README there), into `search-worth.json` by the same tool. It
+  stops when a letter no longer holds the words its passage opens on. **A remembered line is never answered with a subject**: search a sentence
+  before adding it, and leave it out if a text says it or nearly. A new letter is in no subject until somebody adds it.
 - Any corpus edit also needs a `CORPUS_VERSION` bump (CLAUDE.md).
 
 ## The reader's words (`app/src/main/assets/search-words.json`), kept by hand
@@ -131,6 +140,10 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
   - No variant passed: mixing only body passages, weights 0.5 to 0.8, or one mix per document. The pseudo-query bank
     and its scripts are kept with the search lane.
   - Next form to try: a separate signal used only to find the document, not mixed into the passage vector.
+- **A reader's own words by nearness (12-23).** Each subject had some sixteen sentences, and what was typed went to the nearest by the rarity
+  of the words they share. It understood more, and took remembered lines for troubles: "my enemies surround me" was "enemies and conflict", not
+  Psalm 17:9. A sentence is now looked up whole. Matching a subject's name with the small words left off did the same: "my hope is you" is not
+  the subject hope.
 - **What a verse is worth, for a passage or a quote.** It helps a word or a topic, where the words cannot say which verse
   is meant. On stories it put famous verses over the story's own.
 
