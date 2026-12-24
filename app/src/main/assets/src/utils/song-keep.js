@@ -34,10 +34,13 @@
    are there and the bytes are not: missing() names them, and the Kept list
    and Settings offer "Download your N songs again".
 
+   A kept song keeps its words too (web): the service worker holds what it has
+   fetched under /songs/lyrics/, so each file is asked for once (_keepWords).
+
    Downloads run one at a time, while the app is open.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { songById, songAssetUrl, SongCatalog, songsForKey, joinedSince } from './song-catalog.js';
+import { songById, songAssetUrl, SONGS_HOST, SongCatalog, songsForKey, joinedSince } from './song-catalog.js';
 import { isSongId, isSongUrl } from './audio-track.js';
 import { OfflineAudio } from './offline-audio.js';
 import { downloadsWait, onGateChange } from './download-gate.js';
@@ -428,6 +431,7 @@ function _noteRefreshFailed(id) {
  */
 function _refreshChanged() {
   if (_native() || !_loaded || !SongCatalog.loaded || availability() !== 'ok') return;
+  void _keepWords();
   let n = 0;
   const failed = _refreshFailed();
   for (const [id, rec] of _kept) {
@@ -440,6 +444,24 @@ function _refreshChanged() {
     n++;
   }
   if (n) void _pump();
+}
+
+/** Kept songs whose words are on the phone, or were asked for this run. */
+const _worded = new Set();
+
+/**
+ * The words of the kept songs, a few KB each, those kept before this was built among them: one at a time, what the
+ * worker holds already is not asked for again. No answer (no signal) ends it until the catalog comes again.
+ */
+async function _keepWords() {
+  if (!navigator.serviceWorker || !navigator.serviceWorker.controller || downloadsWait()) return;
+  for (const id of _kept.keys()) {
+    const s = songById(id);
+    if (!s || s.hid || !(s.lyr > 0) || _worded.has(id)) continue;
+    _worded.add(id);
+    const url = SONGS_HOST.origin + '/songs/lyrics/' + id + '.json';
+    try { if (!await caches.match(url)) await fetch(url, { credentials: 'omit' }); } catch (_e) { _worded.delete(id); return; }
+  }
 }
 
 /**
@@ -640,6 +662,7 @@ async function _storeChecked(id, key, url, expected, st, stop) {
     _kept.set(id, { blob: /** @type {any} */ (back).blob, bytes: expected, keptAt });
     const lib = _library();
     if (!again && lib && typeof lib.setSongsKept === 'function') lib.setSongsKept([id], true);
+    void _keepWords();
     return;
   }
 }
@@ -873,7 +896,7 @@ export const SongKeep = {
   /** Tests only. */
   _reset() {
     _listeners.clear();
-    _kept.clear(); _failed.clear(); _refreshTried.clear(); _notes.clear(); _askedBy.clear(); _retried.clear(); _listed.clear(); _dropping.clear(); _redo.clear();
+    _kept.clear(); _failed.clear(); _refreshTried.clear(); _worded.clear(); _notes.clear(); _askedBy.clear(); _retried.clear(); _listed.clear(); _dropping.clear(); _redo.clear();
     _queue = []; _active = null; _abort = null; _live = null; _held = false;
     if (_unhookGate) _unhookGate();
     _unhookGate = null;

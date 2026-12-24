@@ -982,6 +982,47 @@ describe('song-keep on the web: a download that stalls', () => {
   });
 });
 
+describe('song-keep on the web: a kept song keeps its words', () => {
+  const WORDS = (id) => 'https://votreader.github.io/songs/lyrics/' + id + '.json';
+  let held;
+  const asked = () => fetchMock.mock.calls.map((c) => String(c[0])).filter((u) => u.includes('/lyrics/'));
+  /** Every song has words but B1. */
+  const withWords = () => { const c = smallCatalog(); return { ...c, songs: c.songs.map((s) => ({ ...s, lyr: s.id === B1 ? 0 : 1 })) }; };
+  beforeEach(() => {
+    held = new Set();
+    globalThis.caches = { match: vi.fn(async (u) => (held.has(u) ? {} : undefined)) };
+    Object.defineProperty(window.navigator, 'serviceWorker', { configurable: true, value: { controller: {} } });
+    Songs.adoptSongCatalog(withWords());
+  });
+  afterEach(() => { delete globalThis.caches; delete window.navigator.serviceWorker; });
+
+  it('a song kept now asks for its words once, through the worker that holds them; one without words does not', async () => {
+    await SongKeep.keep([A1, B1]);
+    await settled();
+    await vi.waitFor(() => expect(asked()).toEqual([WORDS(A1)]));
+    Songs.adoptSongCatalog(withWords());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(asked()).toEqual([WORDS(A1)]);
+  });
+
+  it('songs kept before: the words that are not on the phone yet are fetched at the next start, the others left', async () => {
+    for (const id of [A1, A2]) store.map.set(id, { id, blob: new Blob([bytes(1000)]), bytes: 1000, sha256: '', keptAt: 1 });
+    held.add(WORDS(A1));
+    await SongKeep.ready();
+    await vi.waitFor(() => expect(asked()).toEqual([WORDS(A2)]));
+  });
+
+  it('no signal: asked again when the catalog comes again', async () => {
+    store.map.set(A1, { id: A1, blob: new Blob([bytes(1000)]), bytes: 1000, sha256: '', keptAt: 1 });
+    fetchMock.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+    await SongKeep.ready();
+    await vi.waitFor(() => expect(asked()).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 20));
+    Songs.adoptSongCatalog(withWords());
+    await vi.waitFor(() => expect(asked()).toEqual([WORDS(A1), WORDS(A1)]));
+  });
+});
+
 // lw-data-24.9 (audio review LOW 9): a kept song on the web never noticed the file was uploaded again (re-tagged: a
 // new size in the catalog). The phone app removes and fetches it again; the web now fetches it again quietly, and the
 // old copy stays and plays until the new one is stored and checked.
