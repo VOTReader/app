@@ -122,6 +122,7 @@ try {
       const got = await page.evaluate(() => ({ store: String((window.StateStore.get().settings || {}).fontScale), css: getComputedStyle(document.documentElement).getPropertyValue('--font-scale').trim() }));
       if (slid !== 'ok' || got.store !== String(SCALE) || got.css !== String(SCALE)) { fail(`text size ${SCALE} did not take (${slid}; store ${got.store}, --font-scale ${got.css || 'unset'})`); await ctx.close(); continue; }
       ok(`text size ${SCALE}x through the slider (--font-scale ${got.css} read at the site)`);
+      await clickLabel('Back');   // Appearance is a page of its own; Show me around is on the one before it
     }
     await clickLabel('Show me around');
     await page.waitForFunction(() => document.querySelector('.tour-card'), { timeout: 20000 });
