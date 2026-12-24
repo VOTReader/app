@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { newHistory, recordEdit, stepEdit, placeOfStep, noteCutParts, takeCutParts } from './edit-history.js';
 
 const p = (id, text) => ({ id, type: 'p', text });
@@ -88,14 +88,21 @@ describe('edit-history', () => {
   });
 
   it('parts deleted when the app went to the background are told once, entry by entry', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
     const told = [];
     const purge = (eid, id) => told.push(eid + ':' + id);
     noteCutParts('e1', [{ id: 'a' }, { id: 'b' }]);
     noteCutParts('e2', [{ id: 'c' }]);
     noteCutParts('e1', [{ id: 'b' }]);
     takeCutParts(purge);
+    expect(told, 'a second window opened now: the page with the Undo may still be open in the first').toEqual([]);
+    vi.setSystemTime(Date.now() + 86400000);
+    noteCutParts('e3', [{ id: 'd' }]);
     takeCutParts(purge);
-    expect(told.sort()).toEqual(['e1:b', 'e2:c']);
+    takeCutParts(purge);
+    expect(told.sort(), 'a day later, once; what was deleted just now waits').toEqual(['e1:b', 'e2:c']);
+    noteCutParts('e3', []);
+    vi.useRealTimers();
     noteCutParts('e1', [{ id: 'a' }]);
     noteCutParts('e1', []);
     expect(localStorage.getItem('vot-journal-cut')).toBeNull();

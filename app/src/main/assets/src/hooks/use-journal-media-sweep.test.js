@@ -126,7 +126,7 @@ describe('useJournalMediaSweep — pre-existing orphan sweep (regression guard)'
 
   it('a part deleted before the app was killed in the background takes its marks at the next start, once', async () => {
     const purgeBlockMarks = vi.fn();
-    localStorage.setItem('vot-journal-cut', JSON.stringify({ b1: 'e1' }));
+    localStorage.setItem('vot-journal-cut', JSON.stringify({ b1: ['e1', 1] }));
     /** @type {any} */ (globalThis).JournalMediaStore = fakeMediaStore();
     /** @type {any} */ (globalThis).JournalStore = { isReady: () => true, getState: () => 'loaded', collectAllMediaIds: () => [], purgeBlockMarks };
 

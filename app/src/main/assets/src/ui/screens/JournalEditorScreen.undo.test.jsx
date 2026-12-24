@@ -512,7 +512,7 @@ describe('JournalEditorScreen: Undo and Redo', () => {
     act(() => { window.dispatchEvent(new Event('pagehide')); });
     expect(purge).not.toHaveBeenCalled();
     expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
-    expect(JSON.parse(localStorage.getItem('vot-journal-cut'))).toEqual({ [img.id]: entry.id });
+    expect(JSON.parse(localStorage.getItem('vot-journal-cut'))).toEqual({ [img.id]: [entry.id, expect.any(Number)] });
     press('Undo');
     cleanup();
     expect(JournalStore.get(entry.id).blocks.map((b) => b.type)).toEqual(['image', 'p']);
