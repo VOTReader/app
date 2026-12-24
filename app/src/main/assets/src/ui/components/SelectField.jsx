@@ -30,7 +30,7 @@ export function SelectField({ title = '', label, desc, value, options, onChange,
   // valueLabel: the closed row may say more than the option's own label (U09.2: "WEB · NKJV until it downloads").
   const shown = valueLabel || selected.label;
   // WS2 settings (st-find): the row is found by its name, its line, its options' names and its synonyms.
-  const f = useSettingsFind([label, desc || '', find, ...options.map((o) => o.label)].join(' '));
+  const f = useSettingsFind([label, desc || '', find, ...options.map((o) => (o.code || '') + ' ' + o.label)].join(' '));
   if (!f.show) return null;
   // `sheetAs`: a sheet built on SelectSheet that takes its props (Letter voice opens VoicePicker's one voice sheet).
   const Sheet = sheetAs || SelectSheet;

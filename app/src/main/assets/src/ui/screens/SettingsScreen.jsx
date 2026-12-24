@@ -3,6 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { settingsGlance, daysAgo } from '../../utils/settings-glance.js';
+import { translationSheetOptions } from '../../data/translations.js';
 import { letterVoiceOptions } from './AudioLibraryScreen.jsx';
 import { VoicePickSheet, LETTER_VOICE_NOTE } from '../components/VoicePicker.jsx';
 import { createBackupFlow, canSendBackup } from '../../utils/backup-flow.js';
@@ -1358,7 +1359,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               find="version edition restored name yahushua language spanish español king james kjv nkjv new"
               value={settings.translation || "nkjv"}
               valueLabel={editionShownLabel(settings.translation || "nkjv")}
-              options={TRANSLATION_OPTIONS.map((/** @type {any} */ o) => ({ ...o, desc: String(o.desc || '').replace(/\s—\s/g, ', ') }))}
+              options={translationSheetOptions()}
               onChange={(v) => onSetting("translation", v)}
             />
             <OfflineEditionsRow translation={settings.translation || "nkjv"} />

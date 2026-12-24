@@ -5442,6 +5442,9 @@
     .ui-sheet-head-text { flex: 1; min-width: 0; }
     .ui-sheet-head .ui-sheet-lead { width: 44px; height: 44px; border-radius: 9px; }
     .select-sheet-title { margin-bottom: 14px; }
+    /* a long picker's name and x stay while its rows go by */
+    .select-sheet > .sheet-handle-row:has(+ .select-sheet-title) { position: sticky; top: -8px; z-index: 2; }
+    .select-sheet > .sheet-handle-row + .select-sheet-title { position: sticky; top: -8px; z-index: 1; margin: -44px calc(-1 * var(--gutter)) 6px; padding: 28px calc(34px + var(--gutter)) 8px calc(var(--gutter) + 2px); background: var(--sheet); }
     /* a picker's options: one inset group of rows; the chosen one carries the radio */
     /* a sheet's rows stand apart too, a little closer than a page's (Corbin 12-22) */
     .select-sheet-options, .ui-sheet-actions, .rd-menu-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
@@ -6374,7 +6377,7 @@
     .rd-trans-name { min-width: 0; white-space: normal; overflow-wrap: break-word; }
     /* POL5: the mock's translation rows: the code is gold on every row (13 px 600, a 54 px column) and the chosen
        one is marked by its tick alone (its name stays white). */
-    .select-sheet-option.has-code { display: grid; grid-template-columns: 54px 1fr; column-gap: var(--sp-2); align-items: center; }
+    .select-sheet-option.has-code { display: grid; grid-template-columns: 60px 1fr; column-gap: var(--sp-2); align-items: center; }
     .select-sheet-option.has-code > :not(.select-sheet-option-code) { grid-column: 2; }
     .select-sheet-option-code { grid-row: 1 / span 2; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 500; letter-spacing: 0; }
     /* lw-ui-8: at large text the code sits over the name ('NKJV-' / 'R' split at its hyphen in the 54 px column at 1.8 / 320 px) */
