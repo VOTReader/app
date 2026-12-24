@@ -32,6 +32,7 @@ import { _countPlay, _setSongRecordPending } from './credit.js';
 import {
   _clearOfflineSkip,
   _clearStallWatchdog,
+  _dropArmedSeek,
   _errorTime,
   _forgetLastGood,
   _lastTick,
@@ -288,6 +289,7 @@ export function seek(seconds) {
     return;
   }
   const t = Math.max(0, Math.min(seconds || 0, max || 0));
+  if (!t) _dropArmedSeek();
   try { _el.currentTime = t; } catch (_e) { /* not seekable yet — state still reflects intent */ }
   _state.time = t;
   // A bar paused on a load error retries from _errorTime (toggle): a place moved there since (a tapped verse, the

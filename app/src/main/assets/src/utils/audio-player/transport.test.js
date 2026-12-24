@@ -101,6 +101,7 @@ vi.mock('./engine.js', () => ({
   get _lastTick() { return h.lastTick; },
   _clearOfflineSkip: h.clearOfflineSkip,
   _clearStallWatchdog: h.clearStallWatchdog,
+  _dropArmedSeek: vi.fn(),
   _forgetLastGood: h.forgetLastGood,
   _markPaused: h.markPaused,
   _reloadCurrent: h.reloadCurrent,

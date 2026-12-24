@@ -18,6 +18,7 @@ import {
   _el,
   _g,
   _isBibleVol,
+  _isSong,
   late,
   _manifest,
   _notify,
@@ -303,7 +304,7 @@ function _queueOf(r) {
   // A place left, not one chosen: a few words back after a while, and from the start of the verse or clause, as Play
   // after a pause goes (engine.js _pickUp).
   let resumeAt = r.time || 0;
-  if (r.at && r.mode !== 'songs') resumeAt = sayingStart(_state.queue[0], Math.max(0, resumeAt - rewindAfter(Date.now() - r.at)));
+  if (r.at && !_isSong(_state.queue[0])) resumeAt = sayingStart(_state.queue[0], Math.max(0, resumeAt - rewindAfter(Date.now() - r.at)));
   const fellBack = !queue.length;
   if (fellBack) {
     // Corpus/manifest unavailable (or the letter vanished) — play the

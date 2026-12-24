@@ -154,6 +154,38 @@ describe('audio-player — waiting for the connection', () => {
     expect(main().currentTime).toBe(200);
   });
 
+  /* Continue: its length came, the place to go on from never did. Not hung (it has a length) and not dry (it never sounded),
+     so nothing watched it: "Loading" for good, and the search and the offline library waited behind it (review of 12-24). */
+  it('begun at a place that never comes: it waits and loads afresh, as one that runs dry does', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+    AudioPlayer.seek(200);
+    const a = main(), before = a.loads.length;
+    a.duration = 600; a.readyState = 1;
+    a.dispatchEvent(new Event('progress'));
+    a.dispatchEvent(new Event('loadedmetadata'));
+    expect(a.currentTime).toBe(200);
+    vi.advanceTimersByTime(39999);
+    expect(st()).toMatchObject({ status: 'loading', waiting: false });
+    expect(a.loads.length).toBe(before);
+    vi.advanceTimersByTime(1);
+    expect(st()).toMatchObject({ status: 'loading', waiting: true, time: 200 });
+    expect(a.loads.length).toBe(before + 1);
+    sounds();
+    expect(st()).toMatchObject({ status: 'playing', waiting: false });
+    expect(a.currentTime).toBe(200);
+  });
+
+  it('slow is not silent: with a little coming all the time it is left alone', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+    AudioPlayer.seek(200);
+    const a = main(), before = a.loads.length;
+    a.duration = 600; a.readyState = 1;
+    a.dispatchEvent(new Event('loadedmetadata'));
+    for (let i = 0; i < 12; i++) { vi.advanceTimersByTime(10000); a.dispatchEvent(new Event('progress')); }
+    expect(st()).toMatchObject({ status: 'loading', waiting: false });
+    expect(a.loads.length).toBe(before);
+  });
+
   /* A letter's recording has 4 MB of picture ahead of its sound, and the browser says nothing until it is through: 30 s
      at 1.5 Mbit/s. Begun again every 20 s and at each try of the wait, "Under God" took 85 s to speak. */
   it('a letter on a weak line: begun again once after 20 s, as a hung start needs, and then left alone', () => {

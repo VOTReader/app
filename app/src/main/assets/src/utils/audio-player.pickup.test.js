@@ -206,6 +206,15 @@ describe('audio-player — where Play picks up', () => {
     expect(main().currentTime).toBe(420);
   });
 
+  // "Listen from here" at the top of a page: the start had armed the place it was left at last time, and that came after
+  it.each([[0, 0], [30, 30]])('a place chosen while it loads (%s s) is where it starts, not the one it was headed for', (to, from) => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+    AudioPlayer.seek(200);
+    AudioPlayer.seek(to);
+    sounds();
+    expect(main().currentTime).toBe(from);
+  });
+
   it('never before the beginning', () => {
     at(3);
     AudioPlayer.toggle();
@@ -227,6 +236,23 @@ describe('audio-player — where Play picks up', () => {
     AudioPlayer.toggle();
     sounds();
     expect(main().currentTime).toBe(300);
+  });
+
+  it('a song in a queue of his own goes on exactly where it was after a restart, as it does after a pause', async () => {
+    const song = 'https://votreader.github.io/songs-1/aaaaaaaaaaa1.mp3';
+    AudioPlayer.playTrack({ key: 'song:aaaaaaaaaaa1', title: 'A song', url: song });
+    expect(AudioPlayer.addToQueue({ key: 'vol1:letter-c', volKey: 'vol1', id: 'letter-c', title: 'Letter C', url: URL_OF('idC') })).toBe(true);
+    sounds();
+    at(101.4);
+    AudioPlayer.toggle();
+    expect(JSON.parse(localStorage.getItem('vot-audio-pos'))).toMatchObject({ mode: 'custom' });
+    await boot();
+    later(2 * 60 * MIN);
+    AudioPlayer.toggle();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(main().src).toBe(song);
+    sounds();
+    expect(main().currentTime).toBe(101.4);
   });
 
   it('the bar a restart left does the same, unless a place was chosen on it', async () => {

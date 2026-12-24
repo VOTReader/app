@@ -216,9 +216,23 @@ describe('window.__votListenFrom: play the unit on screen from a chosen clause',
       expect(AudioPlayer.getState().time).toBe(0);
     });
 
-    it('nothing on screen to start at: says so, and the plan starts its day as before', () => {
+    // At a letter's foot (its notes, Next) it read the letter he had just read again from its beginning (review of 12-24).
+    it('below the last words: the last sentence of them, and the day goes on', () => {
+      const real = Range.prototype.getBoundingClientRect;
+      Range.prototype.getBoundingClientRect = () => ({ top: -240, bottom: -200, height: 40, left: 0, right: 300, width: 300 });
+      try {
+        render(<Host />);
+        show(-400, -200);
+        const play = vi.fn(day);
+        act(() => { expect(startListenFrom({ hlKey: null, offset: null }, play)).toBe(true); });
+        expect(play).toHaveBeenCalledTimes(1);
+        expect(AudioPlayer.getState().time).toBe(36.5);
+      } finally { Range.prototype.getBoundingClientRect = real; }
+    });
+
+    it('a page with no words to start at: says so, and the plan starts its day', () => {
       render(<Host />);
-      show(-400, -200);
+      document.querySelectorAll('[data-hl-key]').forEach((el) => el.removeAttribute('data-hl-key'));
       const play = vi.fn();
       expect(startListenFrom({ hlKey: null, offset: null }, play)).toBe(false);
       expect(play).not.toHaveBeenCalled();

@@ -81,6 +81,8 @@ let _offlineSkipTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (nul
 /* Bumped by every start. A `loadedmetadata` seek captures it when armed and
    refuses to fire once it has moved — see _seekOnMetadata. */
 let _seekGen = 0;
+/** A place still waiting for metadata is off: the listener went to the very start (transport.js seek). */
+export function _dropArmedSeek() { _seekGen++; }
 /** The place _start handed the native element for the track it started (seconds), -1 for none: _startAt's seek is
  *  then the clock's intent only. Read off the record, not native's running clock, which a slow bridge call moves on
  *  (refuter round 3: the same seek went out twice). */
@@ -520,7 +522,7 @@ export function _reloadCurrent(at) {
  * for the connection as it does after an error, which loads it afresh. Native times its own loads out.
  */
 function _watchDry() {
-  if (_native || !_el || _state.waiting || _stallTimer || !(_el.currentTime > 0)) return;
+  if (_native || !_el || _state.waiting || _stallTimer || !(_el.readyState > 0)) return;
   const at = _el.currentTime;
   const check = () => {
     _stallTimer = null;
@@ -747,13 +749,14 @@ export function _start(placeOf) {
   const hung = () => _state.status === 'loading' && !_state.waiting && !!_el && !((_el.currentTime || 0) > 0 || _el.readyState > 0);
   _stallTimer = setTimeout(() => {
     _stallTimer = null;
-    if (!hung() || !_el) return;
+    // Its first bytes came and then nothing (Continue: they are here, the place to go on from is not): dry, not hung.
+    if (!hung() || !_el) { if (_state.status === 'loading') _watchDry(); return; }
     _el.src = src;
     const p2 = _el.play();
     if (p2 && typeof p2.catch === 'function') p2.catch(() => {});
     _stallTimer = setTimeout(() => {
       _stallTimer = null;
-      if (hung() && !_native && _streamed(track)) _waitOn();
+      if (hung()) { if (!_native && _streamed(track)) _waitOn(); } else if (_state.status === 'loading') _watchDry();
     }, _pictured(track) ? PICTURE_MS : STALL_MS);
   }, STALL_MS);
 }

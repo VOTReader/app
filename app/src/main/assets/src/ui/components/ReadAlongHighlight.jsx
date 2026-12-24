@@ -1379,7 +1379,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
         if (!hlKey) {
           const top = _scrollerOf(mainRef).getBoundingClientRect().top + 24;   // a last line half gone is not "here"
           const all = /** @type {HTMLElement[]} */ ([...mainRef.current.querySelectorAll('[data-hl-key]')]);
-          const b = all.find((x) => x.getBoundingClientRect().bottom > top);
+          const b = all.find((x) => x.getBoundingClientRect().bottom > top) || all[all.length - 1];   // below the words: the last of them, then the next reading
           if (!b) return false;
           const r = b.getBoundingClientRect();
           hlKey = b.dataset.hlKey || '';
