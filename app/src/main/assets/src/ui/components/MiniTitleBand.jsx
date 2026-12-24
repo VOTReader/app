@@ -22,7 +22,7 @@
      band's own bottom (past the "Back to" row, which covers the hero first): it
      shows once what is left of the hero would sit behind it. It writes no scrollTop.
    - It steps aside while the page is read down (12-22: with the bar it kept 132 px of a phone covered for as long as
-     one read; before the band there was only the bar). A landing shows it, and so does a small move back up. What
+     one read; before the band there was only the bar). A landing shows it, and so does a move back up of a third of the screen. What
      moves the page when its content above grows (a letter's song pill comes in late) is not reading, and nor is the
      app's own way to a landing (`vot:landing`: a shared link, a search hit), smooth or at once, until it stands still or
      the reader takes over. It took that for reading, so every such landing named no page.
@@ -30,9 +30,11 @@
 
 import { UiIcon } from './UiIcon.jsx';
 
-/** How far the page moves down before the band steps aside, and back up before it returns: past a resting finger's drift. */
+/** How far the page moves down before the band steps aside: past a resting finger's drift. */
 export const READ_DOWN = 12;
-export const LOOK_BACK = 24;
+/** And back up before it returns, as a part of the column's height: a line or two read again is still reading (at 24 px
+ *  the band came and went 39 times in twenty such looks). */
+export const LOOK_BACK = 1 / 3;
 /** A landing's scroll is over when the column has stood still this long. */
 export const LANDED = 200;
 /** The reader's own hand on the page. */
@@ -72,7 +74,7 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '',
       if (!by || grew) return;   // grown: the browser held the text still under the reader
       run = by > 0 === run > 0 ? run + by : by;
       if (run > READ_DOWN) setReading(true);
-      else if (run < -LOOK_BACK) setReading(false);
+      else if (run < -LOOK_BACK * root.clientHeight) setReading(false);
     };
     const place = () => {
       at = root.scrollTop;

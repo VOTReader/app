@@ -66,6 +66,7 @@ describe('MiniTitleBand', () => {
   it('steps aside while the page is read down, and comes back on a landing or a move back up', () => {
     render(<Page />);
     const col = document.querySelector('.screen-scroll');
+    Object.defineProperty(col, 'clientHeight', { value: 600 });
     const to = (y) => act(() => { col.scrollTop = y; col.dispatchEvent(new Event('scroll')); });
     const isShown = () => band().classList.contains('shown');
     act(() => FakeIO.all[0].fire({ isIntersecting: false, boundingClientRect: { top: -150, bottom: 60 } }));
@@ -75,9 +76,9 @@ describe('MiniTitleBand', () => {
     to(60);
     expect(isShown()).toBe(false);
     to(900);
-    to(890);                                // a small correction upward is still reading
+    to(750);                                // a few lines read again are still reading
     expect(isShown()).toBe(false);
-    to(860);
+    to(690);                                // a third of the screen, in two moves
     expect(isShown()).toBe(true);
     to(1000);
     expect(isShown()).toBe(false);

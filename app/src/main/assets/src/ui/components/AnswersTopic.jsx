@@ -479,7 +479,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
         at = st; tall = sc.scrollHeight;
         if (by && !grew) {
           run = by > 0 === run > 0 ? run + by : by;
-          if (run > READ_DOWN) reading = true; else if (run < -LOOK_BACK) reading = false;
+          if (run > READ_DOWN) reading = true; else if (run < -LOOK_BACK * sc.clientHeight) reading = false;
         }
         // WA1 (a-topic2): it names the section whenever the hero is out of view
         head();
