@@ -929,7 +929,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     let pressedAt = 0;
     const onPointerDown = (e) => {
       if (toolbarRef.current && toolbarRef.current.contains(e.target)) return;
-      if (e.target instanceof Element && e.target.closest('[role="dialog"]') && sheetOverThis()) return;
+      if (e.target instanceof Element && e.target.closest('[role=dialog]') && sheetOverThis()) return;
       handRef.current = e.pointerType || '';
       pressedAt = performance.now();
       noTap = e.isPrimary === false || Date.now() - lastScroll.at < ROLLING_MS;
