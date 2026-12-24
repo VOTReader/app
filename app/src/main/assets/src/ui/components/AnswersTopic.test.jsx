@@ -249,6 +249,16 @@ describe('AnswersTopic — the running head has room for its words', () => {
     expect(rh.classList.contains('is-hidden')).toBe(false);
     expect(rh.classList.contains('is-under')).toBe(true);
   });
+  it('and for a reader who goes back in short drags, whose finger slips the other way as it lifts', () => {
+    const rh = open(360);
+    Object.defineProperty(document.querySelector('.screen-scroll'), 'clientHeight', { configurable: true, value: 600 });
+    const away = () => rh.classList.contains('is-hidden');
+    scrollTo(3000);
+    for (const y of [2880, 2883]) scrollTo(y);
+    expect(away()).toBe(true);
+    for (const y of [2760, 2763]) scrollTo(y);
+    expect(away()).toBe(false);
+  });
   it('names the topic when the app itself brings the page to a search hit, until the reader reads on', () => {
     const rh = open(360);
     const sc = document.querySelector('.screen-scroll');

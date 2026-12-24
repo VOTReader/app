@@ -20,6 +20,12 @@ vi.mock('../utils/platform-bridge.js', () => ({
   },
 }));
 import { PlatformBridge } from '../utils/platform-bridge.js';
+/** What had changed by the time the line was measured again. */
+const held = vi.hoisted(() => /** @type {any[]} */ ([]));
+vi.mock('../utils/keep-line.js', async (real) => ({ .../** @type {any} */ (await real()), keepReadersLine: (/** @type {() => void} */ change) => {
+  change();
+  held.push([document.documentElement.style.getPropertyValue('--font-scale'), document.documentElement.classList.contains('vot-large-text')]);
+} }));
 
 // The hook reads GARDEN_DEFAULT_TIER as a bare window global (bundle-d).
 /** @type {any} */ (globalThis).GARDEN_DEFAULT_TIER = 2;
@@ -281,6 +287,15 @@ describe('useSettings — SEC-3 font-scale clamp (hostile .votbak values)', () =
       mount({ savedSettings: { fontScale: input } });
       expect(document.documentElement.classList.contains('vot-large-text')).toBe(on);
     });
+});
+
+// review of 12-24: over 180 % the page moved by one and a half to four screens; every other step kept the line
+it('a new text size and the class of the large ones are one change, inside which the line read is kept', () => {
+  const { result } = mount({ savedSettings: { fontScale: '1.7' } });
+  held.length = 0;
+  act(() => result.current.updateSetting('fontScale', '1.8'));
+  act(() => result.current.updateSetting('fontScale', '1.7'));
+  expect(held).toEqual([['1.8', true], ['1.7', false]]);
 });
 
 describe('useSettings — reading-font routing', () => {

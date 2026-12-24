@@ -59,12 +59,12 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '',
     const root = band && band.closest('.screen-scroll');
     if (!band || !root) return undefined;
     let at = root.scrollTop;
-    let run = 0;   // how far the column has moved one way, down above zero
+    let down = 0, back = 0;   // how far the column has moved each way: a drift of the finger (READ_DOWN) ends no move back
     let tall = root.scrollHeight;
     /** @type {any} */ let landing = null;   // the app is on its way to a landing
     const landed = () => { clearTimeout(landing); landing = null; };
     const stillLanding = () => { clearTimeout(landing); landing = setTimeout(landed, LANDED); };
-    const land = () => { run = 0; setReading(false); stillLanding(); };
+    const land = () => { down = back = 0; setReading(false); stillLanding(); };
     const moved = () => {
       const by = root.scrollTop - at;
       const grew = root.scrollHeight !== tall;
@@ -72,14 +72,13 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '',
       tall = root.scrollHeight;
       if (landing != null) { stillLanding(); return; }
       if (!by || grew) return;   // grown: the browser held the text still under the reader
-      run = by > 0 === run > 0 ? run + by : by;
-      if (run > READ_DOWN) setReading(true);
-      else if (run < -LOOK_BACK * root.clientHeight) setReading(false);
+      if (by > 0) { down += by; if (down > READ_DOWN) { back = 0; setReading(true); } }
+      else { down = 0; back -= by; if (back > LOOK_BACK * root.clientHeight) setReading(false); }
     };
     const place = () => {
       at = root.scrollTop;
       tall = root.scrollHeight;
-      run = 0;
+      down = back = 0;
       setReading(false);
       const hero = heroRef && heroRef.current;
       const hr = hero ? hero.getBoundingClientRect() : null;

@@ -110,7 +110,10 @@ export function scrollLandingIntoView(el, range, behavior) {
   const words = r && r.height ? r : box;
   if (sc && words.height && typeof sc.scrollTo === 'function'
     && sc.scrollTop + words.bottom - sc.getBoundingClientRect().top <= sc.clientHeight - FOOT) { sc.scrollTo({ top: 0, behavior }); return; }
-  if (sc && !r && fillsPage(el) && typeof sc.scrollTo === 'function') {
+  const over = /** @type {HTMLElement | null} */ (sc && sc.querySelector('.mini-title'));
+  // Centred, a block all but as tall as the page has its first line under the band.
+  const covered = !!sc && !!over && box.height > sc.clientHeight - 2 * over.offsetHeight;
+  if (sc && !r && (covered || fillsPage(el)) && typeof sc.scrollTo === 'function') {
     // A whole Blessed entry is one block, many screens tall: a link to it opened in its middle. Its beginning, under
     // the page's title, or the page itself where it begins on the first screen.
     const from = sc.scrollTop + box.top - sc.getBoundingClientRect().top;

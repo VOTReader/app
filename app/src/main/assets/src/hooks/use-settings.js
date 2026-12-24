@@ -379,11 +379,14 @@ export function useSettings({ savedSettings, theme }) {
     const _fsSafe = Number.isFinite(_fs) ? Math.min(3, Math.max(0.8, _fs)) : 1;
     // U10.1: a new size keeps the line being read where it was on screen (the same scrollTop threw it ~290 px).
     const _fsNow = document.documentElement.style.getPropertyValue("--font-scale") || "1";
-    if (_fsNow !== String(_fsSafe)) keepReadersLine(() => document.documentElement.style.setProperty("--font-scale", String(_fsSafe)));
-    else document.documentElement.style.setProperty("--font-scale", String(_fsSafe));
     // Wave 3 (J-w3g1.1): one root class for the large sizes (1.8 and up), where gutters, letter-spacing and long
-    // one-line labels stop fitting a phone; app.css keys its large-text rules on it.
-    document.documentElement.classList.toggle("vot-large-text", _fsSafe >= LARGE_TEXT_SCALE);
+    // one-line labels stop fitting a phone; app.css keys its large-text rules on it. Set with the size: after it, the
+    // step over 180 % moved the page by screens.
+    const _setSize = () => {
+      document.documentElement.style.setProperty("--font-scale", String(_fsSafe));
+      document.documentElement.classList.toggle("vot-large-text", _fsSafe >= LARGE_TEXT_SCALE);
+    };
+    if (_fsNow !== String(_fsSafe)) keepReadersLine(_setSize); else _setSize();
     // Platform mirror — bridge owns the platform branch. Android passes
     // through to native window flags; web is a CSS-only no-op for the
     // status bar + navigator.wakeLock fire-and-forget for the screen-on

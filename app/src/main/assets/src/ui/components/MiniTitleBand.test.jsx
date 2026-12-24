@@ -91,6 +91,26 @@ describe('MiniTitleBand', () => {
     expect(isShown()).toBe(true);
   });
 
+  it('comes back for a reader who goes back in short drags, whose finger slips the other way as it lifts', () => {
+    render(<Page />);
+    const col = document.querySelector('.screen-scroll');
+    Object.defineProperty(col, 'clientHeight', { value: 600 });
+    const to = (y) => act(() => { col.scrollTop = y; col.dispatchEvent(new Event('scroll')); });
+    const isShown = () => band().classList.contains('shown');
+    act(() => FakeIO.all[0].fire({ isIntersecting: false, boundingClientRect: { top: -150, bottom: 60 } }));
+    to(3000);
+    expect(isShown()).toBe(false);
+    to(2880); to(2883);
+    expect(isShown()).toBe(false);
+    to(2760); to(2763);
+    expect(isShown()).toBe(true);
+    // Small looks back while he reads on are no way back, however many.
+    let y = 3400;
+    to(y);
+    for (let i = 0; i < 10; i++) { to(y -= 80); expect(isShown()).toBe(false); to(y += 200); }
+    expect(isShown()).toBe(false);
+  });
+
   it('names the page after the app\'s own way to a landing, smooth or at once, until the reader reads on', () => {
     vi.useFakeTimers();
     try {

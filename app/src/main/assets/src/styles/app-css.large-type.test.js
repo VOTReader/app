@@ -11,15 +11,15 @@ const clampOf = (/** @type {string} */ name) => {
 
 /* Large type reads like a page (12-24): the rows close up as the letters grow, and nothing moves up to 130 %. */
 describe('app.css — the leading of the words read', () => {
-  it('is 1.85 up to 130 %, a line and a half from 200 % (WCAG 1.4.8)', () => {
+  it('is 1.85 up to 130 %, 1.56 from 190 % (a highlight\'s rows never overlap)', () => {
     const lh = clampOf('--lh-read');
     expect([0.8, 1, 1.15, 1.3].map(lh)).toEqual([1.85, 1.85, 1.85, 1.85]);
-    expect([1.6, 2, 3].map(lh)).toEqual([1.7, 1.5, 1.5]);
+    expect([1.6, 2, 3].map(lh)).toEqual([1.7, 1.56, 1.56]);
   });
   it('a poem: one row is as tall as ever, the rows of one line close up past 130 %', () => {
     const row = clampOf('--lh-row');
     expect([1, 1.3].map(row)).toEqual([1.9, 1.9]);
-    expect([1.8, 3].map(row)).toEqual([1.45, 1.45]);
+    expect([1.8, 3].map(row)).toEqual([1.56, 1.56]);
     expect(css).toContain('padding:calc((1.9 - var(--lh-row)) * 0.5em) 0;');
   });
   it('no page spaces every letter at large text: only the spaced capitals are held to 1 px', () => {

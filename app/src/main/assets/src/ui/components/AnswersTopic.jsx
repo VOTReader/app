@@ -433,9 +433,9 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     if (!sc) return undefined;
     setLayoutEl(sc.closest('.screen-layout'));
     let heroVis = true, raf = 0;
-    let at = sc.scrollTop, tall = sc.scrollHeight, run = 0, reading = false;   // run: how far the page has moved one way, down above zero
+    let at = sc.scrollTop, tall = sc.scrollHeight, down = 0, back = 0, reading = false;   // how far the page has moved each way, as MiniTitleBand counts it
     const head = () => setShown(!heroVis && !(reading && underRef.current));
-    const placed = () => { at = sc.scrollTop; tall = sc.scrollHeight; run = 0; reading = false; };
+    const placed = () => { at = sc.scrollTop; tall = sc.scrollHeight; down = back = 0; reading = false; };
     const land = () => { landRef.current = Date.now() + 900; placed(); };
     const hand = () => { landRef.current = 0; };
     const IO = typeof IntersectionObserver !== 'undefined' ? IntersectionObserver : null;
@@ -478,8 +478,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
         const by = st - at, grew = sc.scrollHeight !== tall;
         at = st; tall = sc.scrollHeight;
         if (by && !grew) {
-          run = by > 0 === run > 0 ? run + by : by;
-          if (run > READ_DOWN) reading = true; else if (run < -LOOK_BACK * sc.clientHeight) reading = false;
+          if (by > 0) { down += by; if (down > READ_DOWN) { back = 0; reading = true; } }
+          else { down = 0; back -= by; if (back > LOOK_BACK * sc.clientHeight) reading = false; }
         }
         // WA1 (a-topic2): it names the section whenever the hero is out of view
         head();

@@ -35,6 +35,20 @@ describe('scrollLandingIntoView: the words a link or a search hit points to', ()
 });
 
 describe('a block taller than the page (a whole Blessed entry is one block)', () => {
+  // review of 12-24: centred, its first line stood under the band
+  it.each([[760, true], [701, true], [699, false], [300, false]])('one of %i px in a page of 800, under a band of 50: from its beginning (%s)', (height, fromTop) => {
+    document.body.innerHTML = '<div class="screen-scroll"><div class="mini-title"></div><p id="w">words</p></div>';
+    const sc = /** @type {any} */ (document.querySelector('.screen-scroll')), el = /** @type {any} */ (document.getElementById('w'));
+    Object.defineProperty(sc, 'clientHeight', { value: 800 });
+    Object.defineProperty(document.querySelector('.mini-title'), 'offsetHeight', { value: 50 });
+    sc.getBoundingClientRect = () => ({ top: 66, bottom: 866, height: 800 });
+    el.getBoundingClientRect = () => ({ top: 1266, bottom: 1266 + height, height });
+    sc.scrollTo = vi.fn(); el.scrollIntoView = vi.fn();
+    scrollLandingIntoView(el, null, 'instant');
+    expect(sc.scrollTo.mock.calls).toEqual(fromTop ? [[{ top: 1200 - 50 - 16, behavior: 'instant' }]] : []);
+    expect(el.scrollIntoView).toHaveBeenCalledTimes(fromTop ? 0 : 1);
+  });
+
   const tall = (top) => {
     document.body.innerHTML = '<div class="screen-scroll"><div class="mini-title"></div><p id="w">words</p></div>';
     const sc = /** @type {any} */ (document.querySelector('.screen-scroll'));

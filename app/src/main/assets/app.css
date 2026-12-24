@@ -28,7 +28,7 @@
       .hydration-loading-text {
         font-family: var(--font-ui);
         color: var(--gold);
-        font-size: var(--fs-26);
+        font-size: min(var(--fs-26), 13vw);
         letter-spacing: 0.05em;
         opacity: 0.85;
         /* U09.1 (UX wave 3): on a slow network the first open showed a still word for about 55 s. It breathes, and
@@ -860,9 +860,10 @@
          mirrors live changes. px font sizes do NOT scale — the journal +
          highlights injected CSS was converted to rem so they track the scale. */
       html { font-size: calc(100% * var(--font-scale, 1)); }
-      /* The leading of the words read. Up to 130 % it is 1.85; larger letters fill their rows, so it closes with them to a
-         line and a half at 200 % and past it (WCAG 1.4.8's least): a chapter at 200 % is a fifth shorter. */
-      :root { --lh-read: clamp(1.5, calc(1.85 - (var(--font-scale, 1) - 1.3) * 0.5), 1.85); }
+      /* The leading of the words read. Up to 130 % it is 1.85; larger letters fill their rows, so it closes with them to
+         1.56 at 190 % and past it (WCAG 1.4.8 asks 1.5; a highlight in Source Serif 4 is 1.556 high, and in closer rows
+         its colour lay twice where two rows met). */
+      :root { --lh-read: clamp(1.56, calc(1.85 - (var(--font-scale, 1) - 1.3) * 0.5), 1.85); }
       /* min-height 100dvh, not 100vh alone: on mobile Chrome 100vh is the viewport with the toolbar hidden, so with it
          showing the document outgrew the glass and every jump to a hit (a scrollIntoView) scrolled the document too,
          sliding the top bar under the toolbar (pf2, Corbin's S22 2026-10-22). app-css.test.js pins it. */
@@ -2521,7 +2522,7 @@
        "A day of rest from pain and sorrow, ..." 125 px past the column at 180 % on its side and on tablets (lw-ui-17). */
     /* At large text most lines wrap, and their rows stood as far apart as the lines do: the rows of one line close up and
        the room goes above and below it, so a line of one row is as tall as ever. */
-    .poetry-line { --lh-row:clamp(1.45, calc(1.9 - (var(--font-scale, 1) - 1.3) * 0.9), 1.9); padding:calc((1.9 - var(--lh-row)) * 0.5em) 0; font-size:var(--fs-16); line-height:var(--lh-row); color:var(--cream); font-style:italic; display:block; white-space:normal; text-wrap:balance; }
+    .poetry-line { --lh-row:clamp(1.56, calc(1.9 - (var(--font-scale, 1) - 1.3) * 0.9), 1.9); padding:calc((1.9 - var(--lh-row)) * 0.5em) 0; font-size:var(--fs-16); line-height:var(--lh-row); color:var(--cream); font-style:italic; display:block; white-space:normal; text-wrap:balance; }
     .stanza-break { height:0.9rem; display:block; }
     /* No line above a closing (Corbin 2026-11-26: nothing drawn inside the text but footnotes and references).
        It had a hairline with 2rem of padding under it; the space above stays, the line and its padding go. */
