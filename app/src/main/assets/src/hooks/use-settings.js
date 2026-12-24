@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useSettings — app settings state + mutators + body-class/AndroidBridge effect
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    OWNS:
      - settings state  (React.useState with migration initializer; initial

@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useBibleStudies — Bible Studies domain (P7d)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    ## TDZ-BLOCKER PRIORITY ##
 

@@ -1,18 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   BookmarksScreen — Cluster G (bundle-d since lz1; lazy bundle-g before)
+   BookmarksScreen — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   My Bookmarks is a screen a reader opens on purpose, never on boot, so it
-   travelled with the other Personal Study screens in lazy bundle-g rather
-   than costing every launch its parse (lanes/myweb/out/perf-report-2026-09-22.md
-   §6) until lz1 (2026-10-13) folded bundle-g into bundle-d. Two pieces of
-   this file could not come along then and live in the app shell's own
-   files, where the always-present shell can always reach them:
-   BookmarkPopover (ui/sheets/BookmarkPopover.jsx) and the two hlKey
-   derivations (utils/bookmark-source.js).
-
-   Which is why the screen still asks for those derivations the way every
-   lazy bundle once asked bundle-d for a shared law — as a free global at
-   call time, through the two guards below. BookmarkRow and its action sheet have no
+   Two pieces that began here are the whole app's: BookmarkPopover
+   (ui/sheets/BookmarkPopover.jsx) and the two hlKey derivations
+   (utils/bookmark-source.js). The screen asks for the derivations as free
+   globals at call time, through the two guards below. BookmarkRow and its action sheet have no
    reader outside this file, so they ride with the screen.
    ═══════════════════════════════════════════════════════════════════════ */
 

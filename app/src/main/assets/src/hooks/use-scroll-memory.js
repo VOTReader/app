@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useScrollMemory — per-tab, per-screen scroll-position capture + restore
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    OWNS:
      - scrollKeyRef             (hook-internal; NOT returned)

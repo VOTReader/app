@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useSavedState — load + validate vot-state on mount
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
    First mechanical hook extraction of P6 (App() decomposition).
 
    Reads the saved state (StateStore, IDB-backed since W2.3b; localStorage

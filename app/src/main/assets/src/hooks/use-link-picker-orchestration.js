@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useLinkPickerOrchestration — the link-picker / link-sidebar sub-domain
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    D-bucket follow-up (the narrow half of D8): the link-picker cluster was the
    one genuinely separable sub-domain inside useSheetOrchestration — 6 of its

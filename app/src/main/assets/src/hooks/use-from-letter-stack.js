@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useFromLetterStack — multi-level tap-through back-stack + "Back to …" pill
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    OWNS:
      - fromLetterStack state    Array<{ sourceScreen, sourceBookId,

@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    JOURNAL STATS STORE — entry count + streaks
    ═══════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore (defined earlier in main script block).
 
    Tracks:

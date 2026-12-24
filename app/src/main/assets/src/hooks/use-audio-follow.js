@@ -2,7 +2,7 @@
 /* ═════════════════════════════════════════════════
    useAudioFollow — "Turn the Page with the Audio" (w-audio-continue, 2026-09-11)
    ═════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js (stores/_entry-b.js).
+   Bundled into dist/bundle-b.js (stores/_entry-b.js).
 
    A reader who pressed Listen once never touches the phone again: the player
    continues in site order by itself (utils/audio-player.js, _extendQueue), and

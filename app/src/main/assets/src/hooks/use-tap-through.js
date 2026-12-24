@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useTapThrough — inbound content-link openers (P7f)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    The two "open a letter from inside content" tap-through entry points:
 

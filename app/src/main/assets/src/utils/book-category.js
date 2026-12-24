@@ -1,7 +1,7 @@
 /* ===================================================================
    bookCategory — classifies a bookId into OT/NT/Other (Matthew study) categories
    ===================================================================
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Bundled helpers (P5e):
    - bookCategory
    - tongueOf
@@ -10,10 +10,9 @@
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 
 /**
- * Classify a Bible book by canon. Reads from the module-global `OT_BOOK_IDS`
- * Set (declared in data/), with `_OT_BOOKS_INLINE` as a defensive fallback
- * for the (theoretical) case where this file is loaded before the OT
- * registry. Unknown bookIds fall through to "New Testament".
+ * Classify a Bible book by canon. Reads index.html's `OT_BOOK_IDS`, with its
+ * `_OT_BOOKS_INLINE` for a caller that runs before that is declared. Unknown
+ * bookIds fall through to "New Testament".
  *
  * @param {string} bookId  e.g. 'genesis', 'matthew', 'revelation'
  * @returns {'Old Testament' | 'New Testament'}

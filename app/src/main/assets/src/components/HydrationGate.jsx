@@ -21,8 +21,7 @@
    This component lives in src/components/ alongside ErrorBoundary
    because it has the same role: a thin wrapper around <App> at the
    root render. Bundled into bundle-b via _entry-b.js so the
-   index.html lexical-mirror script can expose it to the createRoot
-   call.
+   index.html can hand it to createRoot.
 
    THE LATE-LOAD REMOUNT (datasafe 2026-10-05): a store slower than its
    hydration timeout (3 s) settles 'degraded', and App renders on defaults

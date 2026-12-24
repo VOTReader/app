@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    BOOKMARK STORE — saved passage anchors
    ═══════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore (defined earlier in the main script block).
 
    Data model:

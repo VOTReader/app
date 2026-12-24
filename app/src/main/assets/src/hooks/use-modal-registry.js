@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useModalRegistry — centralized "any modal open?" signal + dispatcher
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    THE PROBLEM W1.5(c) NEEDS THIS TO SOLVE — single-source Escape:
      The desktop PWA's Escape key must close the topmost modal when one

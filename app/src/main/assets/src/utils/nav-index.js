@@ -1,7 +1,7 @@
 /* ===================================================================
    Cross-app navigation index — flat searchable list of every navigable destination (Bible chapter, Volume letter, WTLB entry, etc). Powers LinkPicker scoped search + RecentNavStore.
    ===================================================================
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Bundled helpers (P5e):
    - buildNavIndex
    - searchNavIndex

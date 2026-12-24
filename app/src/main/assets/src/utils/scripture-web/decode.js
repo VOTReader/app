@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/decode — Cluster F (bundle-d since lz1; lazy bundle-f before)
+   scripture-web/decode — Cluster D (esbuild bundle-d.js)
 
    Turns the shipped SCRIPTURE_WEB_DATA global into typed arrays the renderer
    can hand straight to WebGL.

@@ -1,7 +1,7 @@
 /* ===================================================================
    hlKey builders — uniform localStorage key format for annotation/link/bookmark storage
    ===================================================================
-   Global-scope module. Concatenates with index.html via <script src>.
+   Bundled into bundle-b via _entry-b.js.
    Bundled helpers (P5e):
    - bibleHlKey
    - letterHlKey

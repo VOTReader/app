@@ -27,7 +27,7 @@
    Both ride index.html's __makeLazyLoader, the factory behind the corpus
    bundles: one cached in-flight download per file, a script tag with
    async=false, and a corpus object whose subscribe()/getVersion() notify on
-   load. The files land as classic-script GLOBALS; the stores exported here
+   load. The files land as GLOBALS; the stores exported here
    are how a render learns they landed. ReadAlongHighlight reads the globals
    at render time and subscribes to these versions, so the arrival is a
    render input and the first letter a reader listens to paints (the c36

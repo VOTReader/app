@@ -22,6 +22,8 @@
      schedule() lists every day, sections() the road (books or
      collections). streak() and monthCells() say what each past date was:
      no screen shows them, the tests of stored and merged plans read them.
+   - markDay, markOn, creditRead, catchUp and spreadOut have no button any
+     more. The tests make with them the runs a reader may still have kept.
 
    The decisions the screens read, in one place:
      - is day d done?            isDayDone(run, d)

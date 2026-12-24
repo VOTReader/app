@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useHistory — app-global reading-history state + mutators
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    OWNS:
      - readHistory state (persisted to localStorage['vot-history'])

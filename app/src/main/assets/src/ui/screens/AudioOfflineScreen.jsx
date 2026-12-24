@@ -13,8 +13,7 @@
    ×) and what has Finished (E). Choose's Letter voice is Settings > Letter Voice itself (B).
 */
 
-/* Cluster H (the Listening Library) - bundle-d since lz1 (2026-10-13), lazy bundle-h before. OfflineAudio and AudioPlayer
-   live in bundle-d too and are read as free globals at call time - one store, one player (see _entry-d.js). */
+/* OfflineAudio and AudioPlayer are read as free globals at call time (tests put stand-ins there): one store, one player. */
 
 import { EmptyState, ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';

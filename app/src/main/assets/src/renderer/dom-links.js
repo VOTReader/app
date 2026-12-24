@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    DOM LINK ICONS — inline chain icon injection for [data-hl-dom] containers
    ═══════════════════════════════════════════════════════════════
-   Global-scope module. Concatenates with index.html; no import/export.
+   Bundled into bundle-c.
    Depends on: LinkStore (defined in src/stores/link-store.js).
 
    applyDOMLinks() is called from the post-render useEffect in

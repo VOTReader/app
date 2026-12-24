@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useSearch — search domain (P7c)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    OWNS the full search domain App() used to define inline: state +
    refs + helpers + dispatcher handlers + the window.__goSearch bridge.

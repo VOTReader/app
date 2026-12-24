@@ -18,13 +18,8 @@ import { ListGroup, ListRow } from '../components/UiParts.jsx';
 import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
-/* Cluster H (the Listening Library) - bundle-d since lz1 (2026-10-13); it
-   rode lazy bundle-h from 2026-09-22, landing 24, and the player itself did
-   NOT come along: AudioPlayer, the AudioShelf rows, icons
-   and position hook, AudioSeekSlider, CoverageBadge and the audio tables stay
-   in bundle-d, where AudioPlayerBar and AudioManagerSheet reach them on every
-   screen. This file reads them as free globals at call time — one player, one
-   shelf, one copy of each table. */
+/* AudioPlayer, the AudioShelf rows and position hook, CoverageBadge and the audio tables are read as free
+   globals at call time (tests put stand-ins there): one player, one shelf, one copy of each table. */
 
 /** The VOT audio manifest rides the lazy corpus — until it lands, no
  *  collection can honestly claim to have (or lack) recordings. */

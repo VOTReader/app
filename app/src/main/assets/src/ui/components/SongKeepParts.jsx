@@ -15,8 +15,8 @@
    phone", never "Save" (the listener's favourites) nor "Download" (the
    recordings' own words).
 
-   Cluster D beside the bar and the letter card; the Songs screens
-   (lazy bundle-h until lz1) read these as globals.
+   Cluster D beside the bar and the letter card; the Songs screens read
+   these as globals.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { deviceCopy } from '../../utils/device-word.js';

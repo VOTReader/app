@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useReadTracker — the multi-vector "did they actually read it" detector
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js; called from
+   Bundled into bundle-b via _entry-b.js; called from
    ScreenLayout (Cluster D) as a bare global, once per screen instance.
 
    REPLACES the old ScreenLayout trigger (scroll ≥90% toward the sentinel

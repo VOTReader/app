@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    scroll-place — where a saved reading place puts a column (TABS2, 2026-11-11)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module, bundled where it is imported (use-scroll-memory, ReaderPager, use-inner-place).
+   Bundled where it is imported (use-scroll-memory, ReaderPager, use-inner-place).
 
    ONE rule for the two things that put a page at its saved place: the live restore (use-scroll-memory startRestore)
    and the page beside, before it slides in (ui/pager/ReaderPager.jsx).

@@ -59,14 +59,10 @@ import {
 // Keep on this phone (K1): ONE keep store beside the player that plays kept songs from it; the lazy Songs screens and
 // Settings read it and its controls as globals.
 import { SongKeep, formatSongBytes } from '../utils/song-keep.js';
-// Is the network there (2026-10-05): ONE store beside the player; the lazy screens read the NetStatus global.
+// Is the network there (2026-10-05): ONE store beside the player; screens read the NetStatus global.
 import { NetStatus } from '../utils/net-status.js';
 import { SongKeepAction, useSongKeep, KeptIcon } from './components/SongKeepParts.jsx';
-/* The Listening Library screens went lazy (bundle-h, landing 24, until lz1) while all of
-   this stayed here, because AudioPlayerBar and AudioManagerSheet are mounted in
-   the always-present shell and play on every screen. The library reads these
-   across the bundle boundary: a second bundled copy of audio-player.js would be
-   TWO players, and a second AudioShelf two module states of one row. */
+/* The Listening Library's screens read these as globals: their tests put stand-ins there. */
 import { BIBLE_AUDIO_EDITIONS, bibleAudioOffered } from '../utils/audio-track.js';
 import { bibleEditionCoverage, studyCoverage, studyCoverageDetail } from '../utils/audio-coverage.js';
 import {
@@ -149,10 +145,9 @@ import { SelectionToolbar } from './sheets/SelectionToolbar.jsx';
 import { AnnotationActionChip } from './sheets/AnnotationActionChip.jsx';
 import { BookmarkCreateSheet } from './sheets/BookmarkCreateSheet.jsx';
 
-// ── The screens you go TO (were bundles e-h until lz1, 2026-10-13) ─────
-// Settings, Search, Garden, the tour overlay, the Scripture Web, the personal
-// study screens, the journal, the Studies and the Listening Library were
-// code-split into four lazy bundles from 2026-07 to 2026-10. That bought
+// ── The screens you go TO ──────────────────────────────────────────────
+// Do not split these off again: from 2026-07 to 2026-10 they were four lazy
+// bundles (e-h; "lz1" folded them in, 2026-10-13). That bought
 // about 0.06 s per Android cold start and cost a shipped "Loading..." bug, two
 // mixed-build races and an 8 s stylesheet hang
 // ($REPORTS/lazy-loading-2026-10-13/REPORT.md), so the code

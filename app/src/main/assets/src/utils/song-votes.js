@@ -30,8 +30,8 @@
    (no like or play counts): only the order of the All-time loved shelf (its
    popular list is published but unread since Corbin 10-30 removed Popular).
 
-   Bundle-d beside song-catalog.js; bundle-h screens read the `SongVotes`
-   global (ui/_entry-d.js), never by import.
+   In bundle-d beside song-catalog.js; screens read the `SongVotes` global
+   (ui/_entry-d.js), never by import.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { isSongId } from './audio-track.js';
@@ -508,7 +508,7 @@ export function _resetSongVotesForTests() {
   if (_unlisten) { _unlisten(); _unlisten = null; }
 }
 
-/** The one vote store. Bundle-h reads it as the `SongVotes` global. */
+/** The one vote store, on window as `SongVotes`. */
 export const SongVotes = {
   /** @param {() => void} cb @returns {() => void} */
   subscribe(cb) { _listeners.add(cb); return () => { _listeners.delete(cb); }; },

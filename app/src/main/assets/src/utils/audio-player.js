@@ -23,7 +23,7 @@
         and jsdom tests never see a media element they didn't ask for.
 
    The manifest globals are read via globalThis rather than as bare names:
-   they are classic-script `var`s (real globals) at runtime, but they are
+   they are `var`s of data files (real globals) at runtime, but they are
    NOT in tools/globals.generated.d.ts, so a bare `AUDIO_MANIFEST` fails
    `npm run typecheck` until someone re-runs `npm run lint:globals`. The
    globalThis read is identical at runtime and immune to that ordering.

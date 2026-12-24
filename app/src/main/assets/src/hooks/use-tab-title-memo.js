@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useTabTitleMemo — remember the active tab's resolved card label
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    The Tabs overview labels each card via describeTab(), which resolves the
    title from the lazy-loaded corpora (BOOKS / MATTHEW / the VOT collections /

@@ -1570,7 +1570,7 @@ export function _resetStoreRegistry() {
    SKIP_LIST: keys that stay in LS permanently — they are LIVE storage,
    not pre-W2.4 leftovers, so "legacy cleanup" must never see them:
      'vot-state'             — reduced theme+fontStyle shim for the sync
-                               boot-script read at index.html:73. Cannot
+                               boot-script read in index.html. Cannot
                                wait on async IDB.
      'vot-audio-pos'         — the audio player's resume snapshot
                                (utils/audio-player.js PERSIST_KEY): current

@@ -2,7 +2,7 @@
    useSheetOrchestration — modal/sheet/overlay open-state + window bridges
    + auto-dismiss-on-navigation
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    OWNS:
      - annChip state             { x, y, hlKey, groupId } | null

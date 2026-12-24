@@ -21,10 +21,8 @@
    the overlay telling us the reader tapped the control themselves: move on,
    act nothing — the app already did what the tap does.
 
-   The overlay ships in bundle-d (it rode lazy bundle-e until lz1,
-   2026-10-13, when start() waited for that bundle); `ready` stays in the
-   state, always true from start(), so the overlay's "One moment…" branch
-   is only a guard.
+   `ready` is true from start() on: the overlay's "One moment…" branch is
+   only a guard.
 
    Leaving, by skip() or finish(), records TourDoneFlagStore, the one
    durable byte: the first-reading tip (ReadingTip, unasked.js) waits for it.

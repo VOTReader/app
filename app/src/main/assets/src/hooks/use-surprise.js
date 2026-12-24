@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useSurprise — discovery domain (P7j)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    Single-helper hook owning handleSurprise — the "random pick across
    everything" entry point. Builds a pool from MATTHEW chapters +

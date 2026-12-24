@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useReadingPositionNav — reading-cursor coordination (P7h)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    OWNS the App-local reading-cursor helpers that thread last-read state
    through the various reading-position writes:

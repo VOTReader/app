@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    JOURNAL STORE — entries CRUD + auto-index updates
    ═══════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore, JournalIndexStore, JournalHelpers
      (collectRefs, defaultBlocks).
 

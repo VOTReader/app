@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useAndroidBack — the Android hardware/gesture back-navigation handler
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js. The LAST P6 hook.
+   Bundled into dist/bundle-b.js. The LAST P6 hook.
 
    Wires window.handleAndroidBack — the function Kotlin's MainActivity
    calls via evaluateJavascript() on every hardware-back / predictive-back

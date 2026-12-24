@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════════
    AnnotationStore (+ HighlightStore alias)
    ══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore (loaded first).
 
    (The pre-W2 vot-highlights → vot-annotations/vot-notes bootstrap migration

@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    AnnotationDomSync — effects-only leaf owning the annotation DOM re-apply (U5)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-d.js; globalized via _entry-d.
+   Bundled into dist/bundle-d.js; globalized via _entry-d.
 
    Renders null. It calls useDomAnnotationSync, which subscribes to the four
    annotation stores (Annotation/Note/Link/Bookmark) via useSyncExternalStore.

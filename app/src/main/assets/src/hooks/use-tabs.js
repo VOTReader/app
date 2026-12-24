@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useTabs — the per-tab reading-state machine (P6k, Commit A: the core)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    Each tab owns its own reading state (screen, book/chapter, focus mode,
    search return-state, …). The active tab's fields are surfaced through

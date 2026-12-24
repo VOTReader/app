@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useMarkAsRead + useReadProgress — mark-as-read domain
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js. Two exports, same
+   Bundled into dist/bundle-b.js. Two exports, same
    domain, distinct responsibilities:
 
      - useMarkAsRead(enabled, onMarkRead)   per-reading-view bridge.

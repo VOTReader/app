@@ -2,9 +2,8 @@
 /* SettingsScreen test harness — NOT a test file (no *.test.jsx suffix, so
    vitest does not collect it; import it from one that is).
    ═══════════════════════════════════════════════════════════════════════
-   SettingsScreen imports only its own Cluster E helpers: every other dependency is a
-   free-var global resolved at runtime through the classic-script lexical
-   environment — 73 of them. That cost is why the screen had no test at all,
+   SettingsScreen reads most of what it needs as free globals, 73 of them when this
+   was written. That cost is why the screen had no test at all,
    and why its render gates were verified only by hand in a browser.
 
    This module pays that cost ONCE. `setupSettingsGlobals()` installs the

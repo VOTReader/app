@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   BibleStudyIndex — Cluster G (bundle-d since lz1; lazy bundle-g before)
+   BibleStudyIndex — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
    The study's contents in the UI pass's parts (second studies pass,
    2026-11-12; the first only re-dressed the old index rows, and the page

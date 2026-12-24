@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useDomAnnotationSync — re-apply the imperative annotation DOM layer (P11)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    The annotation layers (highlights, links, bookmarks, note icons, the
    active-note tint) are painted onto the rendered DOM imperatively AFTER

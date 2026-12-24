@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useTabActions — what can be done with tabs: open, switch, close, undo, move
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    The verbs on the tab list; useTabs owns the list itself. A LATE hook: it
    must be called after useReadingDwell (it needs cancelDwell).

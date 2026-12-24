@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    word-count — corpus word counting for display + estimates
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-d.js via _entry-d.js.
+   Bundled into dist/bundle-d.js via _entry-d.js.
 
    ONE definition of "how many words is this item" for every consumer:
    index-card minute estimates, My Progress words-based collection

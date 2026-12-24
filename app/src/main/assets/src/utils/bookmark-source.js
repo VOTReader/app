@@ -2,14 +2,11 @@
    Bookmark source-label + source-endpoint resolution — converts a bookmark
    hlKey into a human label and a navigation endpoint
    ===================================================================
-   Global-scope module. Bundled into bundle-d via _entry-d.js.
+   Bundled into bundle-d via _entry-d.js.
 
-   These two derivations lived inside BookmarksScreen.jsx until the screen
-   left the cold-boot path for the lazy bundle-g (until lz1, 2026-10-13). They could not travel with it:
-   the app shell (AppShellSheets), SelectionToolbar, JournalInsertSheet,
-   journal-helpers and HighlightsScreen all read them as free globals, on
-   screens a reader reaches without ever opening My Bookmarks. They are the
-   bookmark twin of utils/note-source.js, and they stay where the shell is.
+   The app shell (AppShellSheets), SelectionToolbar, JournalInsertSheet,
+   journal-helpers, BookmarksScreen and HighlightsScreen all read them as free
+   globals. They are the bookmark twin of utils/note-source.js.
 
    Bundled helpers:
    - _bookmarkSourceLabel

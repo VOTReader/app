@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    DOM BOOKMARK ICONS — inline flag icon injection for [data-hl-dom] containers
    ═══════════════════════════════════════════════════════════════
-   Global-scope module. Concatenates with index.html; no import/export.
+   Bundled into bundle-c.
    Depends on: BookmarkStore (defined in src/stores/bookmark-store.js).
 
    applyDOMBookmarks() is called from the post-render useEffect in

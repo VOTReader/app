@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useDocumentTitle — keep the tab/window title in sync with the screen (W4.6)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    The app is a single-URL SPA, so document.title was always just "VOTReader"
    — unhelpful for browser tabs, history, and PWA window identification on

@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════════
    NoteStore — note bodies as first-class records (keyed by groupId)
    ══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore (loaded first).
    ═══════════════════════════════════════════════════════════════════════ */
 

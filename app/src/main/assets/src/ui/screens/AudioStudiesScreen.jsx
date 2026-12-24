@@ -10,10 +10,8 @@
    each opening the recordings screen a collection opens ('study:<id>').
 */
 
-/* Cluster H (the Listening Library) - bundle-d since lz1 (2026-10-13); it
-   rode lazy bundle-h before. AudioPlayer, CoverageBadge, ArrowIcon and the
-   COVERAGE_* states live in bundle-d too and are read here as free globals at
-   call time — one player, one shelf (see _entry-d.js). */
+/* AudioPlayer, CoverageBadge, ArrowIcon and the COVERAGE_* states are read as free globals at call time (tests put
+   stand-ins there): one player, one shelf. */
 
 import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';

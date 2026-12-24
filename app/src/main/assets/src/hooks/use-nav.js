@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useNav — App-shell navigation surface (P7b)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    OWNS the 20 simple nav-chrome helpers App() used to define inline.
    These are the "go to screen X" callbacks that the home grid, the

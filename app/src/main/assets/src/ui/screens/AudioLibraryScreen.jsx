@@ -14,13 +14,8 @@
    The AudioPlayer remains the single source of truth for transport and queues; screen-routes for text destinations.
 */
 
-/* Cluster H (the Listening Library) - bundle-d since lz1 (2026-10-13); it
-   rode lazy bundle-h from 2026-09-22, landing 24, and the player itself did
-   NOT come along: AudioPlayer, the AudioShelf rows, icons
-   and position hook, AudioSeekSlider, CoverageBadge and the audio tables stay
-   in bundle-d, where AudioPlayerBar and AudioManagerSheet reach them on every
-   screen. This file reads them as free globals at call time — one player, one
-   shelf, one copy of each table. */
+/* AudioPlayer, the AudioShelf rows and position hook, CoverageBadge and the audio tables are read as free
+   globals at call time (tests put stand-ins there): one player, one shelf, one copy of each table. */
 
 import { studiesSummary } from './AudioStudiesScreen.jsx';
 import { useOfflineAudio, formatBytes, OfflineNote, useOnline } from '../components/OfflineAudioControls.jsx';

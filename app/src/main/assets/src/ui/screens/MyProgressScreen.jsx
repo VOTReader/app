@@ -37,9 +37,7 @@ import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
 
-/* Free globals, not imports: this screen ships in bundle-d (the lazy Personal
-   Study bundle-g until lz1) and reads onIdle from the window slots
-   bundle-d fills — one copy of each law, and no second module state. */
+/* onIdle is read as a free global (tests put a stand-in there), not imported. */
 
 /**
  * Compact count for the hero cells: exact with separators below 10k

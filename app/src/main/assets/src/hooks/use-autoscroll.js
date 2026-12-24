@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useAutoScroll — hands-free reading transport
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-d.js (imported by
+   Bundled into dist/bundle-d.js (imported by
    AutoScrollControl, which ScreenLayout renders on reading screens only).
 
    WHAT THIS IS: not an animation — a TRANSPORT. It owns the reading

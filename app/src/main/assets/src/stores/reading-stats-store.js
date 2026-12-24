@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    READING STATS STORE — words read, pace, and in-progress frontiers
    ═══════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore/extendStore + _jrnDateStr (journal-stats).
 
    The measurement half of the read detector (use-read-tracker.js):

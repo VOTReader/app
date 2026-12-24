@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════════
    NotebookStore — named buckets for grouping notes
    ══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore (loaded first), NoteStore (used at CALL
    time only — remove() cascades via NoteStore.pruneNotebook).
    ═══════════════════════════════════════════════════════════════════════ */

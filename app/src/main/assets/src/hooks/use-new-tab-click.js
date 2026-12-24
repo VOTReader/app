@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useNewTabClick — Ctrl-click, ⌘-click or the wheel's button opens a place in a new tab, behind this one
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-d.js (app.jsx).
+   Bundled into dist/bundle-d.js (app.jsx).
 
    What every browser does with a link. The app's places are buttons, and what each opens is known only to its own
    handler, so nothing here guesses it: the click runs as it always does, and if the tab on screen went somewhere by it,

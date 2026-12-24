@@ -2,9 +2,7 @@
    HighlightsScreen — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* Free globals, not imports: this screen ships in bundle-d (the lazy Personal
-   Study bundle-g until lz1) and reads normalizeExcerptDisplay from the window slots
-   bundle-d fills — one copy of each law, and no second module state.
+/* normalizeExcerptDisplay is read as a free global (tests put a stand-in there), not imported.
    mark-kinds.js is the exception: pure, stateless, a few lines (v05-04). */
 import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { isCountedMark } from '../../utils/mark-kinds.js';

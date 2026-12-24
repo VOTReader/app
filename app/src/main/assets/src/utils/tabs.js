@@ -1,7 +1,7 @@
 /* ===================================================================
    Tab metadata helpers — content key, scroll key, describe
    ===================================================================
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Bundled helpers (P5e):
    - describeTab
    - tabContentKey

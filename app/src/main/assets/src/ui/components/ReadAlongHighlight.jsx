@@ -4,11 +4,10 @@
    Karaoke-style read-along: while THIS letter's track is playing, the
    sentence currently being read gets a soft gold wash and the view
    follows it. Timing data comes from AUDIO_SYNC (generated offline by
-   tools/batch-align.py), a classic-script global like AUDIO_MANIFEST — but
-   since c41 it is its OWN lazy file, src/data/audio-sync.js, fetched through
+   tools/batch-align.py), a global like AUDIO_MANIFEST that is
+   its OWN lazy file, src/data/audio-sync.js, fetched through
    utils/sync-loaders.js the first time THIS letter's track is loaded with
-   the wash on (see the loader effects in the component), never as a member
-   of bundle-a-vot:
+   the wash on (see the loader effects in the component):
 
      AUDIO_SYNC["volKey:letterId"] = [[startSec, blockIndex, charStart,
                                        charEnd, partIndex], …] (by startSec)

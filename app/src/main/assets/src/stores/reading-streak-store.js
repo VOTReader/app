@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    READING STREAK STORE — consecutive days of reading
    ═══════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore.
 
    Tracks the "days reading" streak shown on the My Progress

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/palette — Cluster F (bundle-d since lz1; lazy bundle-f before)
+   scripture-web/palette — Cluster D (esbuild bundle-d.js)
 
    Colour in this view always ENCODES something. The canon web has one law,
    distance: how far apart in the canon the two ends sit. This is the

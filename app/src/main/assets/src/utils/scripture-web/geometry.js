@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/geometry — Cluster F (bundle-d since lz1; lazy bundle-f before)
+   scripture-web/geometry — Cluster D (esbuild bundle-d.js)
 
    THE height law and the camera, in one place.
 

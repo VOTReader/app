@@ -21,7 +21,7 @@ import { recordedBookId, resolveBibleAudio } from './audio-track.js';
  *  property, so it is read by bare name (as data/translations.js does).
  *  @returns {Array<{id: string, base?: string}>} */
 function _options() {
-  // @ts-ignore -- classic-script global from index.html
+  // @ts-ignore -- a global of index.html
   return (typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS)) ? TRANSLATION_OPTIONS : [];
 }
 

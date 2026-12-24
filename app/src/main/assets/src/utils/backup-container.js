@@ -35,8 +35,7 @@
 
    WEB-ONLY: this codec runs in the PWA (a modern browser). The Android APK does
    the identical framing in native Kotlin over the SAF stream — it does NOT use
-   this module. Global-scope module; concatenated into bundle-d; no import/export
-   of app globals (only the explicit exports below).
+   this module. Bundled into bundle-d.
 */
 
 // 8-byte ASCII signature. A legacy v1/v2 backup is JSON and starts with '{'

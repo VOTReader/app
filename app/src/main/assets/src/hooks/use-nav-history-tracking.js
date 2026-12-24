@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useNavHistoryTracking — auto-record reading history on nav change
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    OWNS:
      - The single useEffect that decides WHEN to call addToHistory based on

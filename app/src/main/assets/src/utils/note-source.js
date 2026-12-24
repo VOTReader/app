@@ -1,7 +1,7 @@
 /* ===================================================================
    Note source-label + source-nav resolution for the Notes index — converts an annotation hlKey into a human label and a navigation endpoint
    ===================================================================
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Bundled helpers (P5e):
    - _bookTitle
    - _verseRangeLabel

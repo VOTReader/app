@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════════
    RecentNavStore — LinkPicker history
    ══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore (loaded before this).
    ═══════════════════════════════════════════════════════════════════════ */
 

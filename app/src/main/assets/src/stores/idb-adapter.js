@@ -124,7 +124,7 @@ export const IDBAdapter = (function () {
    *
    * vot-state is included even though it ALSO keeps a reduced
    * localStorage shim — the LS shim is for the synchronous boot-script
-   * theme read at index.html:73; full state lives in IDB for durability
+   * theme read in index.html; full state lives in IDB for durability
    * and GB-scale tab payloads. The dual-residency policy is enforced
    * by CachedStore (W2.2), not by this adapter.
    */

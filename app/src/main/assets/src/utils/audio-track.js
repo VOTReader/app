@@ -291,7 +291,7 @@ export function bibleSyncEditionFor(volKey) {
 }
 
 /**
- * The classic-script global a shipped timings file declares for this volKey's
+ * The global a shipped timings file declares for this volKey's
  * edition — `BIBLE_SYNC_<ID>`, the edition id upper-cased with its hyphens as
  * underscores, exactly as tools/batch-align-bible.py writes it. Null for a
  * volKey no edition claims, which a caller must read as "paint nothing"

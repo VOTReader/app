@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    JOURNAL INDEX STORE — reverse-link index
    ═══════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore (defined earlier in main script block).
 
    For each external resource a journal entry references, this index

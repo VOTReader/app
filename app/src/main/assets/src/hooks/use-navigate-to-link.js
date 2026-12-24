@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useNavigateToLink — the cross-app deep-linking router
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    This is the single entry point for "jump to an arbitrary endpoint":
    LinkSidebar card taps, every Library row tap (Highlights / Journal /

@@ -9,7 +9,7 @@
    @font-face'd in app.css (2026-07-31 owner call: predownloaded, no
    download step), so selection applies instantly and works offline.
 
-   Free-var globals (classic-script seam, same as SettingsScreen):
+   Free globals (same as SettingsScreen):
    React, READING_FONTS, readingFontById, SelectField.
    ═══════════════════════════════════════════════════════════════════════ */
 

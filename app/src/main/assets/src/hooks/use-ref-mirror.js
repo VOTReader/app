@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useRefMirror — give event handlers a synchronous read window on state
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
    Trivial wrapper over the `const xRef = useRef(initial); xRef.current = x`
    pattern used ~15× across App() (and now inside other hooks) to bridge
    React state into imperative handlers — window bridges, the Android-back

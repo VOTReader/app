@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useReadingDwell — reading-position cursor + the streak dwell timer
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    SEMANTICS (changed 2026-07-19, owner-reported): the reading POSITION
    (activeReadKey + the caller's commitFn cursor write) commits

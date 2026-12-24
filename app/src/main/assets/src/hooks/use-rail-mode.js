@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useRailMode — "is there a real right-hand gutter to dock a panel in?"
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
 
    The desktop companion rail (Sol review #4, adjudicated the highest-value
    desktop item): on a wide viewport the note card (and What's New) docks

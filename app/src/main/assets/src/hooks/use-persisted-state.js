@@ -2,7 +2,7 @@
    usePersistedState — the vot-state persistence sink (P6k+1), now with
    write COALESCING at the composition level.
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    One effect: serialize the 8-value app-persistence union to
    StateStore (IDB-backed; the lsShim mirrors theme + fontStyle +
@@ -43,7 +43,7 @@
         No union that reached this hook is ever dropped on tab
         background/close or App teardown. Flush clears the pending
         timer, so no duplicate trailing write follows.
-     3. BOOT-CRITICAL IMMEDIACY: index.html:73 reads the LS shim
+     3. BOOT-CRITICAL IMMEDIACY: index.html's first script reads the LS shim
         SYNCHRONOUSLY pre-mount (theme class, @font-face toggle,
         --font-scale var). A change to theme / settings.fontStyle /
         settings.fontScale therefore BYPASSES the debounce and writes
@@ -249,7 +249,7 @@ export function takeResumeRecord(opts) {
 }
 
 /**
- * Extract the fields the boot script (index.html:73) reads synchronously
+ * Extract the fields the boot script (index.html's first) reads synchronously
  * from the LS shim pre-mount. Changes to these must NEVER sit in the
  * debounce window — see contract item 3 in the header.
  * @param {any} s
@@ -455,7 +455,7 @@ export function usePersistedState({
       // W2.3b: persistence routes through StateStore (IDB-backed). The
       // store's lsShim hook continues to write the reduced theme +
       // fontStyle + fontScale copy to localStorage for the boot-script
-      // sync read at index.html:73 — no boot FOUC.
+      // sync read — no boot FOUC.
       writeUnion(union);
     };
     flushRef.current = flush;

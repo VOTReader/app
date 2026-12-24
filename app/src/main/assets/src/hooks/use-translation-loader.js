@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useTranslationLoader — the active edition's lazy load, and the sweep of the ones left behind
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    Lazy-loads the reader's translation. NKJV is always available (baked into
    BOOKS.chapters[].sections[].verses[].text); all others are ~4.5MB JS

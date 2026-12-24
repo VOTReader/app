@@ -9,7 +9,7 @@
    voice, so read-along paints and the queue carries on through the collection
    like any letter; READ-ALONG plays it and opens the letter to read with it.
 
-   Bundle-h; the player, the catalog and the song pieces are bundle-d globals.
+   The player, the catalog and the song pieces are read as free globals.
 */
 
 import { READING_CHAIN } from '../../data/scripture-resolution.js';

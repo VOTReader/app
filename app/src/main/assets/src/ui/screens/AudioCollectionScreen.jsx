@@ -38,13 +38,8 @@ import { useSyncedSections } from '../components/AudioPlayButton.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 import { chapterName } from '../../utils/chapter-name.js';
 
-/* Cluster H (the Listening Library) - bundle-d since lz1 (2026-10-13); it
-   rode lazy bundle-h from 2026-09-22, landing 24, and the player itself did
-   NOT come along: AudioPlayer, the AudioShelf rows, icons
-   and position hook, AudioSeekSlider, CoverageBadge and the audio tables stay
-   in bundle-d, where AudioPlayerBar and AudioManagerSheet reach them on every
-   screen. This file reads them as free globals at call time — one player, one
-   shelf, one copy of each table. */
+/* AudioPlayer, the AudioShelf rows and position hook, CoverageBadge and the audio tables are read as free
+   globals at call time (tests put stand-ins there): one player, one shelf, one copy of each table. */
 
 /** 'bible-*' volKeys are recorded Bible editions, not letter collections. */
 /** Chapters a book shows before "Show all N chapters". */

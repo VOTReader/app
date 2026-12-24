@@ -4,19 +4,17 @@
    the scripture-reference primitives (parseRefStr / findBook /
    lookupVersesFromBooks / resolveVerseText / findEntryContext).
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Concatenates with index.html via <script src> —
-   every name below is a global the rest of the app calls by bare name
-   (same pattern as dom-links.js, dom-bookmarks.js, annotation-engine.js).
+   Bundled into bundle-b via _entry-b.js, which puts the names below on
+   window: bundle-d and index.html call them by bare name.
 
-   Loaded right after the journal modules and BEFORE the inline <script>
-   block that consumes these. Nothing here executes at module-load time
+   Nothing here executes at module-load time
    except the COLLECTIONS.forEach() that attaches `short` / `shortFromOutside`
    properties to its own array entries — that uses only this module's own
    data (no external globals). All other functions are pure or read data
    globals (BOOKS / MATTHEW / LETTERS_* / BIBLE_STUDIES / window.BIBLE_*) at
    CALL time, by which point every data <script src> has already loaded.
 
-   Exposed globals (all reachable by bare name across script blocks):
+   On window:
      COLLECTIONS  + COL_BY_KEY / _CARD / _LETTER_SC / _INDEX_SC /
                     _SEARCH_ID / _READ_KEY
      _NAV_ICONS, _BOUNDARY_SHORT, _BOUNDARY_SHORT_OUTSIDE

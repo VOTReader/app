@@ -1,9 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   StudiesHome — Cluster G (bundle-d since lz1; lazy bundle-g before)
+   StudiesHome — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   studyCoverage and studyCoverageDetail are bundle-d globals, read at call
-   time rather than imported (in lazy bundle-g a bundled copy would have
-   shipped twice).
+   studyCoverage and studyCoverageDetail are free globals, read at call time
+   rather than imported (tests put stand-ins there).
 
    The list in the UI pass's parts (second studies pass, 2026-11-12): a
    centred hero as Answers has, then one grouped list as The Scriptures of

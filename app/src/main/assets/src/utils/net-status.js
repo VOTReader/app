@@ -4,8 +4,7 @@
    features when offline, listen, ai songs, etc")
    ═══════════════════════════════════════════════════════════════════════
    ONE store for the whole app, in bundle-d beside the player that consults
-   it; the lazy bundles read it as the NetStatus global (a second bundled copy
-   would be a second answer). Two signals:
+   it; screens read it as the NetStatus global. Two signals:
 
      navigator.onLine === false   certainly offline (airplane mode, no signal)
      a request that just failed   navigator.onLine stays true on a dead Wi-Fi

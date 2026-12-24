@@ -140,15 +140,10 @@ import { resolveVotLetter, isHiddenManna } from '../data/letter-linking.js';
 import { votNoteVolLabel } from '../data/vot-note-label.js';
 
 // ── Journal UI (screens) ────────────────────────────────────────────────
-// The hub, the viewer and the editor left this cluster for the lazy bundle-g
-// on 2026-09-22 (landing 28, -76 KB off every launch; bundle-d since lz1): they are screens a
-// reader opens ON PURPOSE, the same shape as My Progress, Notes, Links,
-// Highlights, Bookmarks and History before them. Their private
-// helpers (JournalCardMenu, jrnRenderInline, JournalBlockView, the image and
-// audio blocks, jrnPinIcon) are read by nothing outside those three files, so
-// they travelled too. What did NOT travel is the machinery underneath: the
-// journal STYLES, JournalHelpers, and every journal store — they register
-// with CachedStore and HydrationGate waits on them at boot.
+// The hub, the viewer and the editor are bundle-d's, with the parts only they
+// draw. What stands here is the machinery underneath: the journal STYLES,
+// JournalHelpers, and every journal store — they register with CachedStore and
+// HydrationGate waits on them at boot.
 
 // ── Renderer ────────────────────────────────────────────────────────────
 

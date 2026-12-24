@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    JOURNAL MEDIA STORE — IndexedDB wrapper for images + audio blobs
    ═══════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    No dependencies — uses only browser IndexedDB.
 
    Why IndexedDB: a single audio recording is ~200-400 KB and an image

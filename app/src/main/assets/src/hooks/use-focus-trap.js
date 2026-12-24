@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useFocusTrap — keyboard focus containment for modal dialogs (W10 / [13])
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    Sheets and dialogs registered with useModalRegistry already own Escape
    (the W1.5(c) dispatcher) — but Tab still walked OUT of an open dialog

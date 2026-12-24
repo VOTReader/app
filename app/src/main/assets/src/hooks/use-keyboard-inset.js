@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useKeyboardInset — expose soft-keyboard height as --keyboard-height (P11)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    Tracks the soft-keyboard height via the visualViewport API and exposes it
    to CSS as `--keyboard-height`. Overlays that own inputs/textareas

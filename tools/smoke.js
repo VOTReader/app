@@ -16,7 +16,7 @@
    but NOT runtime regressions in the assembled app. The dominant
    class of regression the build can't see is:
      1. A symbol that builds clean but isn't on `window` when the
-        inline App() block (still classic-script) reaches for it.
+        app or index.html's own script reaches for it.
      2. A screen that renders blank because a refactor moved a helper
         out from under it -- React swallows the error inside the
         ErrorBoundary's gold panel; smoke catches the empty screen.
@@ -578,8 +578,6 @@
       return passed;
     });
     await step('Library hub', async function () {
-      // "Personal Study" (the card's eyebrow) — a bare /Library/ would match
-      // the Listening Library card that now sits before it on Home.
       openTab('Yours'); await sleep(320);
       // The Library tab's root (2026-11-10): Reading plans, Progress, and the Yours tiles.
       var t = document.body.textContent || '';

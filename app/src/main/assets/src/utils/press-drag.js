@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    createPressDrag — the shared press→hold→drag pointer-gesture lifecycle
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-d.js.
+   Bundled into dist/bundle-d.js.
 
    Extracted VERBATIM from the TabsOverview drag v2 redesign (2026-07-13,
    device-validated by the owner) so HomeScreen / LibraryScreen /

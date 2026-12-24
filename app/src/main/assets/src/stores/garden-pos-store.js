@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    GARDEN POSITION STORE — durable "last Garden page" memory
    ═══════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into bundle-b via _entry-b.js.
+   Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore.
 
    Why this exists (owner-reported 2026-07-18): the Garden page lived

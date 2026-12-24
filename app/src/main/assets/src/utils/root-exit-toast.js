@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    root-exit-toast — "Press back again to exit" UX for PWA root nav
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module. Bundled into dist/bundle-b.js.
+   Bundled into dist/bundle-b.js.
 
    WHY THIS EXISTS (per [[root-of-history-pwa]]):
      PWAs have no "minimize" equivalent. When the user presses browser

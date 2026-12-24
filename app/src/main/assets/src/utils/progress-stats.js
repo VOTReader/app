@@ -2,7 +2,7 @@
    progress-stats — reading-progress + annotation aggregation shared by
    SettingsScreen (Mark as Read table) and MyProgressScreen (dashboard)
    ===================================================================
-   Global-scope module. Bundled into bundle-d via _entry-d.js and
+   Bundled into bundle-d via _entry-d.js and
    window-exposed so SettingsScreen (bundle-d too since lz1) reaches it
    as a free global.
 

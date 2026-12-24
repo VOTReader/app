@@ -2,7 +2,7 @@
    Search helpers — srchGroupKey (result bucketing) + the FABLE5 [8]
    canonical-sort pure half
    ===================================================================
-   Global-scope module. Concatenates with index.html via <script src>.
+   Bundled into bundle-b via _entry-b.js.
    Bundled helpers (P5e):
    - srchGroupKey
    - srchSortCanonical
