@@ -1869,7 +1869,7 @@
       .song-page-actions { width:100%; margin-top:18px; }
       .song-page-actions > .ui-btn { flex:1 1 0; }
       .song-page-save.is-saved { background:var(--accent-soft); color:var(--accent); }
-      .song-page-about, .song-page-lyrics, .song-page .songs-section { width:100%; margin-top:8px; text-align:left; }
+      .song-page-about, .song-page .songs-section { width:100%; margin-top:8px; text-align:left; }
       .song-page-lyrics { padding:16px; border: 1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
       .song-page-lyrics p { margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-body); line-height:1.5; }
       .song-page-lyrics p.is-break { height:.75em; }

@@ -347,6 +347,8 @@ describe('AudioSongsScreen -- the song page (final-03)', () => {
     expect(screen.queryByRole('region', { name: 'Lyrics of Come, Love Awaits You' })).toBeNull();
     fireEvent.click(lyricsRow);
     expect(within(screen.getByRole('region', { name: 'Lyrics of Come, Love Awaits You' })).getByText('Come, love awaits you')).toBeTruthy();
+    // They stand right under their row, not below everything else the page says.
+    expect(screen.getByRole('button', { name: 'Hide the lyrics of Come, Love Awaits You' }).closest('.ui-row').nextElementSibling.className).toContain('song-page-lyrics');
     fireEvent.click(screen.getByRole('button', { name: 'Hide the lyrics of Come, Love Awaits You' }));
     expect(screen.queryByRole('region', { name: 'Lyrics of Come, Love Awaits You' })).toBeNull();
   });

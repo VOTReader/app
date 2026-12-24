@@ -152,19 +152,20 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
             <ListRow noLead over={cat.songLetterOver(lead)} title={letter.title || 'Open the letter'} meta={letter.colLabel || null} onClick={openLetter} />
           ) : null}
           {instrumental ? <ListRow noLead title="Lyrics" meta="Instrumental" /> : lines.length ? (
-            <ListRow noLead title="Lyrics" meta={cat.isWordOnly(worded) ? 'Word for word · lyrics transcribed' : songLyricsFoot(wordsVerbatim, letter)}
+            <ListRow noLead title="Lyrics" expanded={lyricsOpen} meta={cat.isWordOnly(worded) ? 'Word for word · lyrics transcribed' : songLyricsFoot(wordsVerbatim, letter)}
               ariaLabel={(lyricsOpen ? 'Hide the lyrics of ' : 'Show the lyrics of ') + fam.t} onClick={() => show({ lyrics: !lyricsOpen })} />
+          ) : null}
+          {/* The words open right under their row: below the rows that follow they opened off the screen. */}
+          {lyricsOpen && lines.length ? (
+            <div className="song-page-lyrics" role="region" aria-label={'Lyrics of ' + fam.t}>
+              {/* a stanza break is an empty line: it keeps its space (U 8.6 bug list) */}
+              {lines.map((l, i) => (String(l.t || '').trim() ? <p key={i} dir="auto">{l.t}</p> : <p key={i} className="is-break" aria-hidden="true" />))}
+            </div>
           ) : null}
           {sounds.length ? <ListRow noLead over="Sound" title={sounds.join(' · ')} onClick={() => onPush({ k: 'hub', st: lead.g })} /> : null}
           {keep ? <ListRow noLead title={keep.label} meta={keep.sub} chevron={false} onClick={keep.onSelect} /> : null}
           {canFile ? <SongFileRow song={lead} /> : null}
         </ListGroup>
-      ) : null}
-      {lyricsOpen && lines.length ? (
-        <div className="song-page-lyrics" role="region" aria-label={'Lyrics of ' + fam.t}>
-          {/* a stanza break is an empty line: it keeps its space (U 8.6 bug list) */}
-          {lines.map((l, i) => (String(l.t || '').trim() ? <p key={i} dir="auto">{l.t}</p> : <p key={i} className="is-break" aria-hidden="true" />))}
-        </div>
       ) : null}
 
       {versions.length > 1 ? (
