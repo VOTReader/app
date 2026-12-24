@@ -66,8 +66,8 @@ var RANGE = /:(\d+)-(\d+)$/;
 /** The block types a mark can be painted on (JournalBlockView's hlProps). */
 var MARKABLE = { p: 1, h2: 1, quote: 1 };
 
-/** The inline markup jrnRenderInline draws: bold, italic, a scripture chip, an inline link. */
-var INLINE = /\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
+/** The inline markup jrnRenderInline draws: bold, italic, a scripture chip, an inline link; a web address stays as it is. */
+var INLINE = /https?:\/\/\S+|\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
 
 /**
  * The key every mark on a journal block carries.
@@ -121,6 +121,7 @@ export function blockPlainText(block, labelOf) {
     if (bold != null) return bold;
     if (ital != null) return ital;
     if (ref != null) return ref.trim();
+    if (kind == null) return _m;
     var label = titleOf ? titleOf(kind, String(data).trim()) : null;
     return label == null ? '\u0000' : label;
   });

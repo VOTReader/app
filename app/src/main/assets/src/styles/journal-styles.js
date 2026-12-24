@@ -116,7 +116,7 @@
   R('.jrn-block-edit > .jrn-passage, .jrn-block-edit > .jrn-embed { padding-right: 38px; }');
 
   // A line the reader began with Enter is a line of its own when read, as it was when written.
-  R('.jrn-viewer-blocks .jrn-p, .jrn-viewer-blocks .jrn-h2, .jrn-block-quote-body { white-space: pre-line; }');
+  R('.jrn-viewer-blocks .jrn-p, .jrn-viewer-blocks .jrn-h2, .jrn-block-quote-body { white-space: pre-line; overflow-wrap: break-word; }');
 
   // Collapse/expand toggle — appears at the end of long quote bodies +
   // card excerpts. Tap toggles between truncated and full text. Stops

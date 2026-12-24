@@ -27,8 +27,9 @@ function jrnInteractiveProps(activate, role) {
   };
 }
 
-/** The marks an entry's text can carry: **bold**, _italic_, {{ref:John 3:16}} and [[letter:...]]. */
-export const JRN_MARKS = /\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
+/** The marks an entry's text can carry: **bold**, _italic_, {{ref:John 3:16}} and [[letter:...]]. A web address is taken
+ *  whole, first, so the _ in it stay (the link a copied passage ends in has several). */
+export const JRN_MARKS = /https?:\/\/\S+|\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
 
 /** Where a place in the drawn words stands in the text itself, the signs of the marks before it counted in.
  *  @param {string} text @param {number} drawn */
@@ -37,7 +38,7 @@ export function jrnRawCaret(text, drawn) {
   for (var m of text.matchAll(JRN_MARKS)) {
     if (drawn <= m.index - last) break;
     drawn -= m.index - last;
-    var said = m[1] || m[2] || (m[3] || m[5]).trim();
+    var said = m[1] || m[2] || (m[3] || m[5] || m[0]).trim();
     last = m.index + m[0].length;
     if (drawn <= said.length) return m.index + m[0].indexOf(said) + drawn;
     drawn -= said.length;
@@ -137,7 +138,7 @@ export function jrnRenderInline(text, callbacks) {
           {label}
         </span>
       );
-    }
+    } else nodes.push(words(m[0]));
     last = m.index + m[0].length;
   }
   if (last < text.length) nodes.push(words(text.substring(last)));

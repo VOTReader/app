@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, act, cleanup } from '@testing-library/react';
 import { JournalEditorScreen } from './JournalEditorScreen.jsx';
 import { jrnRawCaret } from './JournalViewerScreen.jsx';
+import { blockPlainText } from '../../stores/journal-mark-rekey.js';
 import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
@@ -147,5 +148,14 @@ describe('JournalEditorScreen: marks are drawn until the part is written in', ()
       expect(TEXT.slice(at - 1).startsWith(w), w).toBe(true);
     }
     expect(jrnRawCaret(TEXT, 999)).toBe(TEXT.length);
+  });
+
+  it('a web address keeps its _, as text and for the caret; an italic word beside it is one', () => {
+    const LINK = 'https://www.thevolumesoftruth.com/Honor_Not_the_Day_of_the_Dead..._Honor_God', text = LINK + ' and _this_ too';
+    openEntry(text);
+    expect(drawn().textContent).toBe(LINK + ' and this too');
+    expect([...drawn().querySelectorAll('em')].map((e) => e.textContent)).toEqual(['this']);
+    expect(jrnRawCaret(text, LINK.length + 6)).toBe(LINK.length + 7);
+    expect(blockPlainText({ type: 'p', text })).toBe(LINK + ' and this too');
   });
 });
