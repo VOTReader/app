@@ -32,6 +32,7 @@ export function openingWords(el, n = OPENS_AT_WORDS) {
   if (!el) return '';
   const c = /** @type {Element} */ (el.cloneNode(true));
   c.querySelectorAll(ANNOTATION_CHROME).forEach((x) => x.remove());
+  c.querySelectorAll('div,p,br').forEach((x) => x.before(' '));   // a new line is no character of its own
   const words = String(c.textContent || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
   return words.slice(0, n).join(' ');
 }

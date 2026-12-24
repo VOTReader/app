@@ -74,6 +74,12 @@ describe('openingWords and paragraphOf', () => {
     const el = document.createElement('p'); el.innerHTML = 'Thus says<sup class="fn-ref">4</sup>  the Lord to all who hear';
     expect(openingWords(el, 4)).toBe('Thus says the Lord');
   });
+  it('lines of a poem, and lines parted by a break, keep a space between them', () => {
+    const el = document.createElement('div');
+    el.innerHTML = '<div>You have heard it said:</div><div>To be absent<sup class="fn-ref">4</sup><br>from the body</div>';
+    expect(openingWords(el)).toBe('You have heard it said: To be absent');
+    expect(openingWords(el, 20)).toBe('You have heard it said: To be absent from the body');
+  });
   it('a ranged key belongs to its paragraph', () => {
     expect(paragraphOf('letter:x:3:10-40')).toBe('letter:x:3');
     expect(paragraphOf('bible:john:3:16')).toBe('bible:john:3:16');
