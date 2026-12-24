@@ -374,7 +374,7 @@ export function buildScreenRoutes({
   /** What a list named `name` does with a row's link: it opens, and the way back says the list's name. */
   const _openFor = (/** @type {string} */ name) => (/** @type {any} */ endpoint, /** @type {any} */ meta) => { if (endpoint) _listOpen(endpoint, meta || { sourceLetterTitle: name }); };
   /** A chapter chosen from the one he is in (its title, ChapterPicker): "Back to John 3" stands over it. */
-  const _pickChapter = (/** @type {string} */ bookId, /** @type {number} */ chapter, /** @type {string} */ from) => _listOpen({ type: 'bible', bookId, chapter }, { sourceLetterTitle: from });
+  const _pickChapter = (/** @type {string} */ bookId, /** @type {number} */ chapter, /** @type {string} */ from) => _listOpen({ type: 'bible', bookId, chapter }, { sourceLetterTitle: from, picked: true });
   const _planCol = (bid) => COLLECTIONS.find((c) => c.readKey === bid) || null;
   /** Volume One, Letter 1 from an empty Home, Progress or History ("Start here"; n117, n131/n352): Back returns there. */
   const _openFirstLetter = (/** @type {string} */ from) => {
@@ -735,7 +735,7 @@ export function buildScreenRoutes({
   // the closure always carries the CURRENT screen for the back pill.
   // Send feedback, from Settings, About and the ⋯ menu. goAbout keeps the way back; the last setScreen is the one that counts.
   if (!bgDraw) setWriteDoor(() => { goAbout(); setScreen('write'); });
-  if (!bgDraw) window.__openAudioText = (track) => _openAudioText(track, screen, true);
+  if (!bgDraw) window.__openAudioText = (track, picked = false) => _openAudioText(track, screen, !picked);
   // Same bridge shape for the desk's Voice chips: switching Bible edition
   // there has to move settings.bibleAudio too, or every Listen pill elsewhere
   // would keep offering the edition the listener just left. Guarded on the

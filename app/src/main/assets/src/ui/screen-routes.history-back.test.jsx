@@ -420,6 +420,13 @@ describe('screen-routes — the Listening Library returns to its actual origin',
     expect(props.setLetterId).not.toHaveBeenCalled();
   });
 
+  it('a letter picked in "Letters read with music" is one to read, not a look (review of batch 51)', () => {
+    const { props } = makeRoutes({ screen: 'audio-library' });
+    window.__openAudioText({ key: 'one:wide-path' }, true);
+    expect(props.pushFromLetter).toHaveBeenCalledTimes(1);
+    expect(props.pushFromLetter.mock.calls[0][0]).not.toHaveProperty('midway');
+  });
+
   it('an unlabeled Bible part lands on chapter 1', () => {
     const { props } = makeRoutes({ screen: 'audio-library' });
     window.__openAudioText({ key: 'bible-wop-nkjv:matthew', partLabel: null });

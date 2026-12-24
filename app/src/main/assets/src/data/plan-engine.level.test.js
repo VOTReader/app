@@ -9,6 +9,7 @@ import { newRun, planDays, dayItems, itemsWords, totalDays, levelCuts, changePac
 import { PLAN_KINDS, LETTER_CHAIN, startPlan, collectionItems } from './plan-catalog.js';
 import { picksTracks, OLD_TESTAMENT, NEW_TESTAMENT } from './plan-builder.js';
 import { changeContents, withNewLetters } from '../utils/plan-edit.js';
+import { startAgain } from '../utils/plan-runs.js';
 import * as base from './__fixtures__/plan-engine-03d0ea090.js';
 
 const NOW = new Date(2026, 11, 24, 9);
@@ -67,6 +68,20 @@ describe('level days', () => {
     expect(left.slice(4).flat().filter((k) => k.startsWith('genesis:'))).toEqual([]);
     expect(left.slice(4).filter((d) => d.some(nt) && !d.every(nt)).length).toBeGreaterThan(240);
     expect(look(next).empty).toBe(0);
+  });
+
+  it('changed on the way, then started again from day 1: each testament is still in its own order (review of batch 51)', () => {
+    let run = startPlan('testaments', NOW);
+    for (let d = 0; d < 10; d++) run = markDay(run, d, true, NOW);
+    const nt = (/** @type {any} */ it) => NEW_TESTAMENT.includes(it.k.split(':')[0]), order = run.tracks.map((t) => t.items.map((it) => it.k));
+    const without = OLD_TESTAMENT.filter((b) => b !== 'leviticus');
+    for (const picks of [books([...without, ...NEW_TESTAMENT]), [...vols(['one']), ...books([...OLD_TESTAMENT, ...NEW_TESTAMENT])]]) {
+      const next = startAgain(changeContents(run, { tracks: picksTracks(picks) }, NOW), NOW), bible = next.tracks.filter((t) => t.kind === 'bible');
+      expect(bible.map((t) => t.items.filter(nt).length)).toEqual([0, order[1].length]);
+      expect(bible[0].items.map((it) => it.k)).toEqual(order[0].filter((k) => picks.some((p) => p.id === k.split(':')[0])));
+      expect(bible[1].items.map((it) => it.k)).toEqual(order[1]);
+      expect(keys(next).flat().filter((k) => order[1].includes(k)), 'over the days, too').toEqual(order[1]);
+    }
   });
 
   it('days nearly as many as readings, and more than there are', () => {

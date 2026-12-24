@@ -106,6 +106,8 @@ export function toggle() {
   // holding ANOTHER recording (a seam that paused offline, item 8) must load
   // the one the bar names.
   const src = _srcFor(track);
+  // Paused before anything of it had come: a start of its own, with its watch. The request under way goes on, but it may be a dead one.
+  if (!_native && !_el.error && _el.src === src && !_el.readyState) { const to = _state.time || _errorTime; _startAt(() => to); return; }
   const afresh = _el.error || _el.src !== src;
   const left = afresh && !_holdsOtherForm(track) ? _errorTime : _state.time;
   const at = _el.ended ? left : _pickUp(left);   // heard to its very end: Play starts it over

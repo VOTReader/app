@@ -30,8 +30,12 @@ import { indexOfPlace, placeOfKey } from './reading-order.js';
  */
 export function withTail(run, day, tail, days, now) {
   const tracks = tail.map((t) => ({ ...t, items: /** @type {PlanItem[]} */ ([]) }));
-  // A kept day's readings go to the track of their kind; with only one track left, everything goes there.
-  const home = run.tracks.map((t) => Math.max(0, tail.length === 1 ? 0 : tail.findIndex((x) => x.kind === t.kind)));
+  // A kept day's readings go to the track of their kind: the second of the Bible's (the New Testament beside the Old) to the
+  // second, while there are two. With only one track left, everything goes there.
+  const home = run.tracks.map((t, i) => {
+    const same = tail.flatMap((x, k) => (x.kind === t.kind ? [k] : [])), nth = run.tracks.slice(0, i).filter((x) => x.kind === t.kind).length;
+    return same[Math.min(nth, same.length - 1)] || 0;
+  });
   /** @type {import('../data/plan-engine.js').PlanSeg[]} */ const segs = [];
   const cut = planDays(run), last = run.segs[run.segs.length - 1];
   for (let d = 0; d < day; d++) {

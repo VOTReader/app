@@ -406,7 +406,7 @@ describe('AudioSongsScreen -- letters read with music (final-06)', () => {
     expect(player.playLetter).toHaveBeenCalledWith({ volKey: 'wtlb1', letter: { id: 'come-love-awaits-you', title: 'Come, Love Awaits You (the letter)' }, collectionLabel: 'Words to Live By, Part One', reader: 'M' });
     fireEvent.click(within(rows[1]).getByRole('button', { name: /Read along with/ }));
     expect(player.playLetter).toHaveBeenCalledTimes(2);
-    expect(window.__openAudioText).toHaveBeenCalledWith({ key: 'blessed:blessed-are-those-who-worship-me', title: 'Blessed Are Those Who Worship Me' });
+    expect(window.__openAudioText).toHaveBeenCalledWith({ key: 'blessed:blessed-are-those-who-worship-me', title: 'Blessed Are Those Who Worship Me' }, true);   // picked to read
     expect(player.playSongs).not.toHaveBeenCalled();                                   // a reading, never a song
   });
 });

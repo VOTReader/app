@@ -448,6 +448,13 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     });
   });
 
+  it('says of a chapter picked in the title\u2019s list that it was picked', () => {
+    const p = makeParams();
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink({ type: 'journal', entryId: 'e1' }, { sourceLetterTitle: 'John 2', picked: true }); });
+    expect(p.pushFromLetter.mock.calls[0][0]).toMatchObject({ sourceLetterTitle: 'John 2', picked: true });
+  });
+
   it('without meta the back-stack entry has null titles and is not silent', () => {
     const p = makeParams();
     const { result } = renderHook(() => useNavigateToLink(p));

@@ -135,6 +135,21 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
     col.innerHTML = '';
   });
 
+  it('a chapter picked in the title\u2019s list at the end of a page only looked at is his next to read; in its middle, a look (review of batch 51)', () => {
+    /** @type {any} */ (globalThis).__scrollEl = col;
+    const romans8 = { screen: 'bible-ch', bookId: 'romans', chapterNum: 8 }, romans12 = { ...romans8, chapterNum: 12 };
+    for (const end of [true, false]) {
+      const h = setup(john);
+      act(() => { h.result.current.pushFromLetter(entry({ destSnapshot: romans8 })); h.rerender(romans8); });
+      expect(h.result.current.aside).toBe(true);
+      col.innerHTML = end ? '<div class="reading-end"></div>' : '';
+      act(() => { h.result.current.pushFromLetter(entry({ destSnapshot: romans12, picked: true })); h.rerender(romans12); });
+      expect(h.result.current.aside).toBe(!end);
+      expect(h.result.current.fromLetterStack.some((e) => 'picked' in e), 'only says how it was opened, is not kept').toBe(false);
+      col.innerHTML = '';
+    }
+  });
+
   it('a look that lasts three minutes on the screen is reading, and time in the background is not', () => {
     vi.useFakeTimers();
     const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');

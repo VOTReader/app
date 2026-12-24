@@ -266,6 +266,7 @@ export function useNavigateToLink({
       // are the one pill-less path (agent design; see useFromLetterStack).
       silent: !!(meta && meta.silent),
       ...(meta && meta.midway ? { midway: true } : null),   // a look, wherever it was opened (use-from-letter-stack, aside)
+      ...(meta && meta.picked ? { picked: true } : null),   // a chapter picked in the title's list
       sourceSheet: (meta && meta.sourceSheet) || null,   // the verse's sheet it was opened from: Back opens it again
       destSnapshot: destSnapshot
     };

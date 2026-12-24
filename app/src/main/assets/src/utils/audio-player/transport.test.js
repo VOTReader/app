@@ -285,6 +285,31 @@ describe('audio-player transport', () => {
     expect(h.el.play).toHaveBeenCalled();
   });
 
+  it('paused before anything of it had come, Play is a start of its own, with its watch, at the place it was headed for (review of batch 51)', () => {
+    for (const [time, errorTime, at] of [[30, 0, 30], [0, 42, 42], [0, 0, 0]]) {
+      h.startAt.mockClear();
+      h.el = new FakeAudio();
+      h.el.src = track('a').url;
+      h.el.readyState = 0;
+      h.errorTime = errorTime;
+      h.state = { ...h.state, status: 'paused', queue: [track('a')], qi: 0, time };
+      T.toggle();
+      expect(h.startAt).toHaveBeenCalledTimes(1);
+      expect(h.startAt.mock.calls[0][0]()).toBe(at);
+      expect(h.el.play).not.toHaveBeenCalled();
+    }
+  });
+
+  it('there, the phone app\u2019s player goes on by itself', () => {
+    h.native = true;
+    h.el.src = track('a').url;
+    h.el.readyState = 0;
+    h.state = { ...h.state, status: 'paused', queue: [track('a')], qi: 0, time: 30 };
+    T.toggle();
+    expect(h.startAt).not.toHaveBeenCalled();
+    expect(h.el.play).toHaveBeenCalled();
+  });
+
   it('an element holding another recording reloads from the state clock', () => {
     h.state = { ...h.state, status: 'paused', queue: [track('a')], qi: 0, time: 30 };
     h.errorTime = 42;

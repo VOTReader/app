@@ -84,7 +84,7 @@ export function ReadWithMusic({ state }) {
   };
   const readAlong = (row) => {
     if (!(cur && cur.key === row.key && cur.readerCode === 'M' && active)) play(row);
-    if (typeof window.__openAudioText === 'function') window.__openAudioText({ key: row.key, title: row.title });
+    if (typeof window.__openAudioText === 'function') window.__openAudioText({ key: row.key, title: row.title }, true);   // picked here to read
   };
   return (
     <>
