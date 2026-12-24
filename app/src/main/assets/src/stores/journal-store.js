@@ -41,7 +41,7 @@
 import { CachedStore, extendStore, isStoreWriteFenced } from './cached-store.js';
 import { IDBAdapter } from './idb-adapter.js';
 import { JournalMediaStore } from './journal-media-store.js';
-import { mergeListStore } from './store-merge.js';
+import { mergeListStore, mergeJournalStore, mergeWords } from './store-merge.js';
 import { rekeyJournalMarks, JOURNAL_REKEY_STAMP } from './journal-mark-rekey.js';
 import { AnnotationStore } from './annotation-store.js';
 import { BookmarkStore } from './bookmark-store.js';
@@ -147,7 +147,7 @@ export function jrnId() {
 }
 
 export var JournalStore = extendStore(
-  CachedStore('vot-journal', /** @type {JournalStoreData} */ ({ list: [] }), { idb: true, crossTabMerge: mergeListStore }),
+  CachedStore('vot-journal', /** @type {JournalStoreData} */ ({ list: [] }), { idb: true, crossTabMerge: mergeJournalStore }),
   {
     /**
      * All entries, newest first by `updated` (falling back to `created`).
@@ -260,6 +260,17 @@ export var JournalStore = extendStore(
       this._bump();
       if (patch.blocks && !this._applyingPending) this._reindex(list[idx]);
       return list[idx];
+    },
+
+    /**
+     * What an open page would save, with what another window wrote into the entry since the page last saw it.
+     * @param {string} id @param {{ title: string, blocks: any[] }} had as the page last saw it here
+     * @returns {((words: { title: string, blocks: any[] }) => { title: string, blocks: any[] }) | null} null: nothing came in
+     */
+    cameIn(id, had) {
+      var is = this.get(id);
+      if (!is || !had || ((is.title || '') === (had.title || '') && JSON.stringify(is.blocks) === JSON.stringify(had.blocks))) return null;
+      return function(words) { return mergeWords(had, words, is); };
     },
 
     /**

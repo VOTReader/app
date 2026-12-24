@@ -371,6 +371,83 @@ export function mergeListStore(base, ours, theirs) {
   return { list: mergeRecordsById(_obj(base).list, _obj(ours).list, _obj(theirs).list) };
 }
 
+/** One text changed in two windows: both changes in it, or null where they touch the same words. @param {string} was @param {string} ours @param {string} theirs */
+function _mergeText(was, ours, theirs) {
+  const cut = (/** @type {string} */ x) => {
+    const most = Math.min(was.length, x.length);
+    let head = 0, tail = 0;
+    while (head < most && was[head] === x[head]) head++;
+    while (tail < most - head && was[was.length - 1 - tail] === x[x.length - 1 - tail]) tail++;
+    return { from: head, to: was.length - tail, put: x.slice(head, x.length - tail) };
+  };
+  let a = cut(ours), z = cut(theirs);
+  if (z.to <= a.from && z.from < a.from) [a, z] = [z, a];
+  if (a.from === z.from && a.to === z.to) {   // the same place: what both wrote there is there once
+    const put = z.put.includes(a.put) ? z.put : a.put.includes(z.put) ? a.put : a.from === a.to ? a.put + z.put : null;
+    return put === null ? null : was.slice(0, a.from) + put + was.slice(a.to);
+  }
+  return a.to <= z.from ? was.slice(0, a.from) + a.put + was.slice(a.to, z.from) + z.put + was.slice(z.to) : null;
+}
+
+/** One part changed in two windows, or null where they changed the same words. @param {any} was @param {any} ours @param {any} theirs */
+function _mergePart(was, ours, theirs) {
+  const out = { ...ours };
+  for (const f of ['text', 'cite', 'caption']) {
+    const b = (was && was[f]) || '', o = ours[f] || '', t = theirs[f] || '';
+    if (t === b || o === t) continue;
+    const both = _mergeText(b, o, t);
+    if (both === null && !o.includes(t) && !t.includes(o)) return null;
+    out[f] = both !== null ? both : o.includes(t) ? o : t;
+  }
+  return out;
+}
+
+/**
+ * A journal entry's parts, written in two windows (break2, 2026-12-24): each part goes to the side that changed it, what
+ * either wrote new stays where it was written, and one part changed in both holds both changes; where they changed the
+ * same words, theirs stands below ours.
+ * Nothing new from theirs: `ours` itself.
+ * @param {any} base @param {any} ours @param {any} theirs
+ * @returns {any[]}
+ */
+export function mergeParts(base, ours, theirs) {
+  const B = _byId(base), O = _byId(ours), T = _byId(theirs), str = JSON.stringify;
+  const kept = (/** @type {any} */ id, /** @type {any} */ cur) => B.has(id) && str(B.get(id)) === str(cur);   // as it was
+  /** @type {any[]} */ const out = [];
+  for (const o of _arr(ours)) {
+    const t = T.get(o.id);
+    if (!t) { if (!kept(o.id, o)) out.push(o); }
+    else if (str(o) === str(t) || kept(o.id, t)) out.push(o);
+    else if (kept(o.id, o)) out.push(t);
+    else {
+      const both = _mergePart(B.get(o.id), o, t);
+      if (both) out.push(both); else out.push(o, { ...t, id: t.id + '_' + Date.now().toString(36) });
+    }
+  }
+  _arr(theirs).forEach((t, i, all) => {
+    if (O.has(t.id) || kept(t.id, t)) return;
+    const over = i ? out.findIndex((p) => p.id === all[i - 1].id) : -1;
+    out.splice(i && over < 0 ? out.length : over + 1, 0, t);
+  });
+  return str(out) === str(ours) ? ours : out;
+}
+
+/** The words of an entry, { title, blocks }, as mergeParts merges them. @param {any} base @param {any} ours @param {any} theirs */
+export function mergeWords(base, ours, theirs) {
+  return { title: (ours.title || '') === (base.title || '') ? theirs.title : ours.title, blocks: mergeParts(base.blocks, ours.blocks, theirs.blocks) };
+}
+
+/** The journal: `{ list: entry[] }`, where an entry changed in two windows keeps what was written in each. */
+export function mergeJournalStore(base, ours, theirs) {
+  const B = _byId(_obj(base).list), O = _byId(_obj(ours).list), T = _byId(_obj(theirs).list);
+  return { list: mergeListStore(base, ours, theirs).list.map((/** @type {any} */ r) => {
+    const b = B.get(r.id), o = O.get(r.id), t = T.get(r.id);
+    if (!b || !o || !t || !_changed(b, o) || !_changed(b, t)) return r;
+    // Newer than either: a window that holds one of the two has to see that this is another.
+    return { ...r, ...mergeWords(b, o, t), updated: Math.max(_stamp(o), _stamp(t)) + 1 };
+  }) };
+}
+
 /** Keyed record maps with `updated`: notes. */
 export function mergeMapStore(base, ours, theirs) {
   return mergeMapByKey(base, ours, theirs);

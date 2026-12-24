@@ -60,7 +60,8 @@ function _journalSig(o) {
 /** A draft is recovered only when it is at least as recent as the entry's last save AND
  *  its content differs (the open-time rule). */
 function _journalDraftRecoverable(draft, entry) {
-  return !!entry && (draft.ts || 0) >= (entry.updated || 0) && _journalSig(draft) !== _journalSig(entry);
+  // One that reached the disk has nothing to give back: what differs since was written later, in another window too.
+  return !!entry && !draft.durable && (draft.ts || 0) >= (entry.updated || 0) && _journalSig(draft) !== _journalSig(entry);
 }
 /** Writes this entry's draft; returns its token `n` ('' when nothing could be stored). The
  *  token, not the ts, names one write: two hides can share a millisecond (refuter r2). */
@@ -505,20 +506,15 @@ export function JournalEditorScreen(props) {
       // in the window can't lose the block (and orphan its already-durable blob).
       immediateSaveRef.current = false;
       unsavedSinceRef.current = 0;
-      _saveIfChanged(entryId, title, blocks, mood);
-      _maybeRecordNewEntryStats(entryId, title, blocks);
-      showSavedWhenDurable();
-      linkPendingMedia();
+      commitSave();
       return;
     }
     var t = setTimeout(function() {
       unsavedSinceRef.current = 0;
-      _saveIfChanged(entryId, title, blocks, mood);
-      _maybeRecordNewEntryStats(entryId, title, blocks);
-      showSavedWhenDurable();
-      linkPendingMedia();
+      commitSave();
     }, Math.max(0, Math.min(1200, unsavedSinceRef.current + SAVE_BEHIND_MS - now)));
     return function() { clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- commitSave and saveWords read the always-fresh refs: the latest words whichever render they are called from
   }, [entryId, title, blocks, mood]);
 
   // Final flush on real unmount. Reads from refs so the latest state
@@ -564,12 +560,13 @@ export function JournalEditorScreen(props) {
         letPartsGo();
         return;
       }
-      _saveIfChanged(eid, t, bs, moodRef.current);
+      saveWords(eid);
       letPartsGo();
       // Everything this entry holds is in that save: its draft goes once it is on disk.
       _markJournalDraftDurableWhenSaved(eid);
       linkPendingMedia();   // and the markers of media it holds (a recovered draft's too, refuter r2)
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- commitSave and saveWords read the always-fresh refs: the latest words whichever render they are called from
   }, []);
 
   // Flush pending edits when the page is BACKGROUNDED / hidden. On Android the
@@ -637,13 +634,33 @@ export function JournalEditorScreen(props) {
     } catch (_e) { /* never break a save */ }
   }
 
+  // The entry as this page last saw it in the store. What differs there now was written in another window, and a save's
+  // merge brought it here (store-merge.js mergeJournalStore): it comes into the page, and into the steps Undo goes back
+  // to, before the page is saved over it.
+  var seenRef = useRef(/** @type {any} */ (undefined));
+  if (seenRef.current === undefined) seenRef.current = entryId ? JournalStore.get(entryId) : null;
+  function takeIn(eid) {
+    var merge = JournalStore.cameIn(eid, seenRef.current);
+    if (!merge) return;
+    var h = historyRef.current, is = merge({ title: titleRef.current, blocks: blocksRef.current });
+    seenRef.current = JournalStore.get(eid);
+    h.past = h.past.map(merge); h.future = h.future.map(merge); h.now = is; h.run = null;
+    titleRef.current = is.title; blocksRef.current = is.blocks;
+    if (mountedRef.current) { setTitle(is.title); setBlocks(is.blocks); }
+  }
+  function saveWords(eid) {
+    takeIn(eid);
+    _saveIfChanged(eid, titleRef.current, blocksRef.current, moodRef.current);
+    seenRef.current = JournalStore.get(eid);
+  }
+
   function commitSave() {
     // Synchronous immediate save — Done nav, textarea blur, or page background.
     // Reads from refs so it's correct even when invoked from a long-lived
     // (mount-time) listener whose closure would otherwise be stale.
     var eid = entryIdRef.current;
     if (!eid) return;
-    _saveIfChanged(eid, titleRef.current, blocksRef.current, moodRef.current);
+    saveWords(eid);
     _maybeRecordNewEntryStats(eid, titleRef.current, blocksRef.current);
     showSavedWhenDurable();
     linkPendingMedia();
@@ -668,6 +685,7 @@ export function JournalEditorScreen(props) {
         if (!_journalStoreSettled()) { setSavedLabel('Saving…'); awaitSettled(); return; }
         if (ok && JournalStore._lastWrite !== write) { ask(); return; }
         setSavedLabel(ok ? 'Saved' : 'Not saved');
+        if (ok) takeIn(entryIdRef.current);
         // The draft holds the words from here, not only from the next hide on: a kill now loses nothing.
         if (!ok) { _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current); awaitRetry(write, 0); }
       });

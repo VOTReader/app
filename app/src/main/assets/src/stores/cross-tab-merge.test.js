@@ -17,7 +17,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { CachedStore, extendStore, _resetStoreRegistry, setStoreWriteFence } from './cached-store.js';
 import { IDBAdapter } from './idb-adapter.js';
-import { mergeListStore, mergeStateStore } from './store-merge.js';
+import { mergeListStore, mergeJournalStore, mergeParts, mergeStateStore } from './store-merge.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 // With no stub set, the real logger: storage-health (reached through cached-store) imports it too.
@@ -512,5 +512,55 @@ describe('v04-02 — a merged flush queued before the Clear-All fence never reac
     await s.whenSaved();
     expect(/** @type {any} */ (IDBAdapter.get).mock.calls.length, 'no read: it would reopen the deleted database').toBe(getCalls);
     expect(idsIn('vot-test-fence-merge'), 'no write: the wipe stays a wipe').toEqual([]);
+  });
+});
+
+/* break2, 2026-12-24: one entry open in two windows. The newer save took the whole entry, and what was written in the
+   other window was gone. */
+describe('one journal entry written in two windows', () => {
+  const p = (id, text) => ({ id, type: 'p', text });
+  const base = [p('a', 'One.'), p('b', 'Two.')];
+  const words = (parts) => parts.map((x) => x.text);
+
+  it('a part written in each is in it, where it was written', () => {
+    expect(words(mergeParts(base, [p('a', 'One, longer.'), p('b', 'Two.')], [p('a', 'One.'), p('n', 'Between.'), p('b', 'Two.'), p('m', 'Last.')])))
+      .toEqual(['One, longer.', 'Between.', 'Two.', 'Last.']);
+  });
+  it('a part deleted in one stays deleted, unless the other wrote in it', () => {
+    expect(words(mergeParts(base, [p('a', 'One.')], base))).toEqual(['One.']);
+    expect(words(mergeParts(base, base, [p('b', 'Two.')]))).toEqual(['Two.']);
+    expect(words(mergeParts(base, [p('a', 'One.')], [p('a', 'One.'), p('b', 'Two, and more.')]))).toEqual(['One.', 'Two, and more.']);
+  });
+  it('the same words changed in both: both stand, theirs below', () => {
+    const got = mergeParts(base, [p('a', 'Uno.'), base[1]], [p('a', 'Ein.'), base[1]]);
+    expect(words(got)).toEqual(['Uno.', 'Ein.', 'Two.']);
+    expect(new Set(got.map((x) => x.id)).size).toBe(3);
+    expect(words(mergeParts(base, [p('a', 'One.'), p('b', 'Two. Three.')], [p('a', 'One.'), p('b', 'Two. Three. Four.')]))).toEqual(['One.', 'Two. Three. Four.']);
+  });
+  it('one part written on in both holds both, however often they take turns', () => {
+    const one = (was, ours, theirs) => mergeParts([p('a', was)], [p('a', ours)], [p('a', theirs)]).map((x) => x.text);
+    expect(one('One.', 'One. Mine.', 'One. Theirs.')).toEqual(['One. Mine. Theirs.']);
+    expect(one('One. Theirs.', 'One. Theirs. On.', 'One. Mine. Theirs.')).toEqual(['One. Mine. Theirs. On.']);
+    expect(one('One. Mine.', 'One.', 'One. Mine. Theirs.'), 'Undo of mine leaves theirs').toEqual(['One. Theirs.']);
+    expect(one('A lamp to my feet.', 'My lamp to my feet.', 'A lamp to my path.')).toEqual(['My lamp to my path.']);
+    expect(one('A lamp.', 'A lamp and a light.', 'The lamp.')).toEqual(['The lamp and a light.']);
+    expect(mergeParts([{ id: 'i', type: 'image', caption: '' }], [{ id: 'i', type: 'image', caption: 'Dawn' }], [{ id: 'i', type: 'image', caption: '', size: 's' }])).toEqual([{ id: 'i', type: 'image', caption: 'Dawn' }]);
+  });
+  it('nothing new from the other window: the very same list', () => {
+    const ours = [p('a', 'One, longer.'), base[1]];
+    expect(mergeParts(base, ours, base)).toBe(ours);
+  });
+
+  it('through the stores: both windows have it all, and the next save of either keeps it', async () => {
+    const win = () => makeJournalLikeStore('vot-journal', mergeJournalStore);
+    idb['vot-journal'] = { v: { list: [{ id: 'e', title: '', blocks: base, created: 1, updated: 10 }] } };
+    const A = win(), B = win();
+    await A._hydrate(); await B._hydrate();
+    const put = async (w, blocks, updated) => { w._load().list[0] = { ...w._load().list[0], blocks, updated }; w._save(); await w.whenSaved(); };
+    await put(B, [...base, p('n', 'From B.')], 30);
+    await put(A, [p('a', 'From A.'), base[1]], 20);   // the older stamp, saved later
+    expect(words(idb['vot-journal'].v.list[0].blocks)).toEqual(['From A.', 'Two.', 'From B.']);
+    await put(B, [...base, p('n', 'From B, more.')], 40);
+    expect(words(idb['vot-journal'].v.list[0].blocks)).toEqual(['From A.', 'Two.', 'From B, more.']);
   });
 });

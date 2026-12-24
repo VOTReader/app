@@ -177,6 +177,38 @@ describe('JournalEditorScreen — background-kill data safety', () => {
     expect(document.querySelector('.jrn-block-textarea').value).toBe('recovered body');
   });
 
+  it('a draft already on disk never comes back over what was written since, in another window', () => {
+    const entry = JournalStore.add({ title: '', blocks: [JournalHelpers.newBlock('p', { text: 'written since' })] });
+    localStorage.setItem('vot-journal-draft', JSON.stringify({ v: 2, drafts: { [entry.id]: {
+      title: '', blocks: [JournalHelpers.newBlock('p', { text: 'as it was' })], mood: null, ts: entry.updated + 5000, n: 'x', durable: true } } }));
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    expect(document.querySelector('.jrn-block-textarea').value).toBe('written since');
+  });
+
+  it('what another window wrote into the entry comes into the open page, and stays through the next save and Undo', () => {
+    vi.useFakeTimers();
+    try {
+      const entry = JournalStore.add({ title: '', blocks: [JournalHelpers.newBlock('p', { text: 'Mine.' })] });
+      render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      const texts = () => [...document.querySelectorAll('.jrn-block-textarea')].map((t) => t.value);
+      const stored = () => JournalStore.get(entry.id).blocks.map((b) => b.text);
+      // a save's merge brought it into this window's store
+      const data = JournalStore._load();
+      data.list = data.list.map((e) => ({ ...e, title: 'Named there', blocks: [...e.blocks, JournalHelpers.newBlock('p', { text: 'Theirs.' })] }));
+      fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'Mine, more.' } });
+      act(() => { vi.advanceTimersByTime(1300); });
+      expect(stored()).toEqual(['Mine, more.', 'Theirs.']);
+      expect(texts()).toEqual(['Mine, more.', 'Theirs.']);
+      expect(document.querySelector('.jrn-editor-title').value).toBe('Named there');
+      fireEvent.click(document.querySelector('button[aria-label="Undo"]'));
+      act(() => { vi.advanceTimersByTime(1300); });
+      expect(texts()).toEqual(['Mine.', 'Theirs.']);
+      expect(stored()).toEqual(['Mine.', 'Theirs.']);
+      fireEvent.click(document.querySelector('button[aria-label="Redo"]'));
+      expect(texts()).toEqual(['Mine, more.', 'Theirs.']);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('JRNL-1 — discards a STALE draft (older than the last save) and keeps the stored content', () => {
     const entry = JournalStore.add({ title: 'current title', blocks: [JournalHelpers.newBlock('p', { text: 'current body' })] });
     // OLDER than the entry's last durable save → the store was saved more recently; ignore + consume.
