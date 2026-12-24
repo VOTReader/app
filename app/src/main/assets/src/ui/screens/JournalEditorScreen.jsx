@@ -1091,7 +1091,8 @@ export function JournalEditorScreen(props) {
   // paragraph is appended so there is always somewhere to write below it.
   // Who had finished the paragraph (the caret at its end) goes on writing in
   // that empty one, under what was put in; who was in the middle of it stays
-  // at that letter.
+  // at that letter. `writing`: he has gone on writing while a photo was
+  // saved, and is left alone where he is.
   //
   // sweep v4/v24: the insert is a setBlocks UPDATER over the live list, never
   // a copy of this render's `blocks`. onFileChosen inserts only after the
@@ -1102,7 +1103,8 @@ export function JournalEditorScreen(props) {
   // and minted out here, so a re-run computes the same list and focus.
   // It goes below the paragraph the caret is in, and below what was put in there before it, so three photos stand in
   // the order they were added. An empty paragraph is where the writing goes on: that one stays below it.
-  function insertBlockBelow(block) {
+  /** @param {any} block @param {boolean} [writing] */
+  function insertBlockBelow(block, writing) {
     var writesHere = block.type === 'p';   // a new paragraph is where the caret goes next
     var tailId = JournalHelpers.blockId();
     setBlocks(function(arr) {
@@ -1148,7 +1150,7 @@ export function JournalEditorScreen(props) {
         }
       }
       // Read by the post-render focus effect, which runs after this updater.
-      pendingFocusRef.current = focusTarget;
+      if (!writing) pendingFocusRef.current = focusTarget;
       return next;
     });
     scheduleSave();
@@ -1256,7 +1258,8 @@ export function JournalEditorScreen(props) {
 
   /** @param {any} file @returns {Promise<void>} never rejects */
   function addPhoto(file) {
-    var landed = false;
+    var landed = false, field = /** @type {any} */ (document.activeElement), words = field && field.value;
+    var writing = function() { var on = /** @type {any} */ (document.activeElement); return !!on && on.tagName === 'TEXTAREA' && (on !== field || on.value !== words); };
     var settle = function() { if (!landed) { landed = true; photosInFlightRef.current -= 1; } };
     return JournalMediaStore.compressImage(file, { maxDim: 1600, quality: 0.8 }).then(function(out) {
       return JournalMediaStore.put({
@@ -1272,7 +1275,7 @@ export function JournalEditorScreen(props) {
       pendingLinkRef.current.add(mid);
       if (!mountedRef.current) { addPhotoAfterExit(mid); return; }
       immediateSaveRef.current = true;  // persist the new image block at once (skip the 1.2s debounce)
-      insertBlockBelow(JournalHelpers.newBlock('image', { mediaId: mid, caption: '' }));
+      insertBlockBelow(JournalHelpers.newBlock('image', { mediaId: mid, caption: '' }), writing());
     }).catch(function(err) {
       settle();
       if (!mountedRef.current && !photosInFlightRef.current) dropIfLeftBlank();

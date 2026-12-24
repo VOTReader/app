@@ -530,6 +530,35 @@ describe('JournalEditorScreen — an image insert keeps edits made while it save
     expect(document.querySelectorAll('.jrn-block-textarea')[0].value).toBe('first, and a sentence typed meanwhile');
   });
 
+  it('who writes on while the photo saves is left where he is: at the end of the words, and in the title', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'first' })] });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    const ta = document.querySelector('.jrn-block-textarea'), title = document.querySelector('.jrn-editor-title');
+    const at = () => [document.activeElement, document.activeElement.selectionStart];
+    act(() => { ta.focus(); ta.setSelectionRange(5, 5); fireEvent.select(ta); });
+    let land = pickPhotoAndHold();
+    fireEvent.change(ta, { target: { value: 'first, and mo' } });
+    act(() => { ta.setSelectionRange(13, 13); });
+    await land();
+    expect(at()).toEqual([ta, 13]);
+    expect(JournalStore.get(entry.id).blocks.map((b) => b.type)).toEqual(['p', 'image', 'p']);
+
+    globalThis.JournalMediaStore.compressImage.mockClear();
+    land = pickPhotoAndHold();
+    act(() => { title.focus(); });
+    fireEvent.change(title, { target: { value: 'the la' } });
+    await land();
+    expect(at()[0]).toBe(title);
+    cleanup();
+
+    globalThis.JournalMediaStore.compressImage.mockClear();   // nothing written meanwhile: on, under the photo
+    render(<JournalEditorScreen entryId={JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'first' })] }).id} onBack={() => {}} />);
+    const again = document.querySelector('.jrn-block-textarea');
+    act(() => { again.focus(); again.setSelectionRange(5, 5); fireEvent.select(again); });
+    await pickPhotoAndHold()();
+    expect(at()[0]).toBe(document.querySelectorAll('.jrn-block-textarea')[1]);
+  });
+
   it('a block moved while the photo saved keeps its new place after the insert', async () => {
     const entry = JournalStore.add({
       title: 't',
