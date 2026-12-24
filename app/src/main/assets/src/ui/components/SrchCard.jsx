@@ -4,6 +4,7 @@
 
 import { translationLabel, translateVerse, loadTranslation, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
 import { kjvVisitEdition } from '../../utils/kjv-visit.js';
+import { chapterName, psalmName } from '../../utils/chapter-name.js';
 import { recall, remember, docKey } from './srch-memory.js';
 import { formsToMark } from '../../utils/marked-forms.js';
 import { snippetText, markSpans } from './SrchSnippet.jsx';
@@ -97,7 +98,7 @@ function cardBody(doc) {
  * when it isn't the name. @param {any} doc
  */
 export function cardHeads(doc) {
-  const refLine = doc.ref || (doc.title || '') + (doc.chapterNum ? ' ' + doc.chapterNum : '');
+  const refLine = psalmName(doc.ref || (doc.title || '') + (doc.chapterNum ? ' ' + doc.chapterNum : ''));
   const named = doc.kind !== 'verse' && doc.kind !== 'heading' && doc.kind !== 'chapter-title' && !!doc.title;
   let headline = named ? doc.title : refLine;
   let locLine = (named && refLine && refLine !== doc.title) ? refLine : '';
@@ -261,7 +262,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
     const r = entry.ref || null;
     const atVerse = !!(r && r.verseStart && r.bookTitle && !r.chapterEnd);
     const kindLabel = r && r.kind === 'ref-book' ? 'Book' : r && r.kind === 'ref-letter' ? 'Letter' : 'Passage';
-    const openLabel = atVerse ? 'Open ' + r.bookTitle + ' ' + r.chapter : 'Open ' + (entry.__label || '');
+    const openLabel = 'Open ' + (atVerse ? chapterName(r.bookTitle, r.chapter) : entry.__label || '');
     /* WA4 (s-ref): Listen plays the passage's chapter, shown only where a recording of it exists
        (listenRef.can, screen-routes planPortion); "Also" offers the Scripture Web at the passage, shown
        only where the web has a door for it (__openScriptureWeb check). */
@@ -287,7 +288,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
             <button type="button" className="ui-btn is-primary is-small srch-direct-open" onClick={() => onSelect(entry)}>{openLabel}</button>
             {canListen ? (
               <button type="button" className="ui-btn is-small srch-direct-listen"
-                onClick={() => listenRef.play(chap, (r.bookTitle || '') + ' ' + r.chapter)}>
+                onClick={() => listenRef.play(chap, chapterName(r.bookTitle || '', r.chapter))}>
                 <UiIcon name="head" size="sm" />Listen
               </button>
             ) : null}

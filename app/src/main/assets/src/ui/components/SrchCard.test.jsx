@@ -392,6 +392,8 @@ describe('a direct reference card says where it opens (audit 6)', () => {
     const r = { __direct: true, __label: 'John 3:16-18', __sub: 'For God…', ref: { kind: 'ref-bible', bookTitle: 'John', chapter: 3, verseStart: 16, verseEnd: 18 } };
     expect(head(r)).toBe('John 3:16-18');
     expect(card(r).open).toBe('Open John 3');
+    const ps = { ...v, __label: 'Psalm 23:1', ref: { ...v.ref, bookTitle: 'Psalms', chapter: 23, verseStart: 1 } };
+    expect(card(ps)).toMatchObject({ ref: 'Psalm 23:1', open: 'Open Psalm 23' });
   });
   it('a chapter and a letter keep their label', () => {
     const ch = { __direct: true, __label: 'John 3', __sub: 'Open chapter', ref: { kind: 'ref-bible', chapter: 3 } };
@@ -486,7 +488,7 @@ describe('a card on the page', () => {
   });
   it('says what the reader knows of it, after where it is', () => {
     const { container } = render(<SrchCard entry={{ ...entry(null), known: 'opened yesterday' }} terms={['shepherd']} onSelect={() => {}} isDirect={false} />);
-    expect(head(container)).toEqual(['Psalms 23:1', 'opened yesterday']);
+    expect(head(container), 'one of the Psalms is a psalm').toEqual(['Psalm 23:1', 'opened yesterday']);
   });
   it('one of the first few carries no list of its text\'s other places', () => {
     /** @type {any} */ (globalThis).VotSearchMini = { snippet, snippetAt, highlightSpans, morePlaces };

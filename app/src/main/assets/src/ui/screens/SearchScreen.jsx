@@ -28,6 +28,7 @@ import { translationLabel } from '../../data/translations.js';
 import { formsToMark } from '../../utils/marked-forms.js';
 import { stepResult } from '../../utils/result-keys.js';
 import { deviceWord } from '../../utils/device-word.js';
+import { chapterName, psalmName } from '../../utils/chapter-name.js';
 import { pageSides } from '../../search/page-order.js';
 import { seenTexts, seenOf, liftSeen } from '../../search/seen.js';
 import { passageKey } from '../../search/ref-parser.js';
@@ -107,7 +108,7 @@ function knownTexts(settings) {
   });
 }
 /** A result's collection by its short name, beside a suggestion. @param {any} d */
-const collectionName = (d) => (d.kind === 'verse' ? d.ref : shortPlace(srchGroupKey(d), SRCH_GROUP_META));
+const collectionName = (d) => (d.kind === 'verse' ? psalmName(d.ref) : shortPlace(srchGroupKey(d), SRCH_GROUP_META));
 
 /** A list, ten at a time; how far it was opened is kept with the search (srch-memory). @param {{ entries: any[], memo: string, slot: string, card: (e: any, i: number) => any }} props */
 function PagedList({ entries, memo, slot, card }) {
@@ -526,7 +527,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     const out = [];
     if (p.kind === 'ref-bible' || p.kind === 'named-passage') {
       // A range across chapters names both ends, "John 14:1-16:33" (sweep W32); a chapter range is "Matthew 5-7".
-      const lbl = p.bookTitle + ' ' + (p.chapterEnd && p.verseStart
+      const lbl = chapterName(p.bookTitle, p.chapterEnd && p.verseStart
         ? p.chapter + ':' + p.verseStart + '-' + p.chapterEnd + (p.verseEnd ? ':' + p.verseEnd : '')
         : p.chapter + (p.chapterEnd ? '-' + p.chapterEnd : '') + (p.verseStart ? ':' + p.verseStart + (p.verseEnd ? '-' + p.verseEnd : '') : ''));
       const quote = refQuote(p, settings.translation || 'nkjv');
@@ -723,7 +724,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     const d = hit.doc;
     const noun = d.kind === 'verse' ? 'chapter' : /letter/.test(d.kind) ? 'letter' : 'entry';
     const h = cardHeads(d);
-    const where = d.kind === 'verse' ? (d.bookTitle || (searchContext && searchContext.label) || '') + ' ' + d.chapterNum
+    const where = d.kind === 'verse' ? chapterName(d.bookTitle || (searchContext && searchContext.label) || '', d.chapterNum)
       : [h.headline, h.locLine || (searchContext && searchContext.label)].filter(Boolean).join(' · ');
     return { entry: hit, noun, where };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `at` is part of searchContext.

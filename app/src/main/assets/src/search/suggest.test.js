@@ -30,6 +30,7 @@ const TABLES = {
   NAMED_PASSAGES: [
     { keys: ['sermon on the mount'], bookId: 'matthew', chapter: 5, chapterEnd: 7 }, { keys: ['noahs ark', "noah's ark"], bookId: 'genesis', chapter: 6, verseStart: 9 },
     { keys: ['ten commandments'], bookId: 'exodus', chapter: 20, verseStart: 1, verseEnd: 17 }, { keys: ['psalm 23'], bookId: 'psalms', chapter: 23 },
+    { keys: ['green pastures'], bookId: 'psalms', chapter: 23, verseStart: 2 },
   ],
   BOOK_ABBREVS: { gen: 'genesis', genesis: 'genesis', exodus: 'exodus', ex: 'exodus' }, BOOK_DISPLAY: { genesis: 'Genesis', exodus: 'Exodus', matthew: 'Matthew', psalms: 'Psalms' },
 };
@@ -74,9 +75,15 @@ describe('suggest', () => {
     expect(said('sermon on')).toEqual(['passage: Sermon on the Mount | Matthew 5-7']);
     expect(said("noah's")).toEqual(["passage: Noah's Ark | Genesis 6:9"]);
     expect(said('psalm 2')).toEqual([]);
+    expect(said('green pas'), 'one of the Psalms is a psalm').toEqual(['passage: Green Pastures | Psalm 23:2']);
     expect(said('gen')[0]).toBe('book: Genesis | Book');
     expect(offer('volume 3')[0]).toMatchObject({ kind: 'place', label: 'Volume Three', go: 'vot-three-index' });
     expect(offer('bookm')[0]).toMatchObject({ kind: 'place', go: 'bookmarks-index' });
+  });
+  it('a verse and a heading say where they are in the page\'s words', () => {
+    const where = (/** @type {any} */ d) => 'at ' + d.ref;
+    expect(offer('the lord is my', { where })[0].hint).toBe('at Psalms 23:1');
+    expect(offer('the lord the shep', { where }).find((s) => s.kind === 'heading')?.hint).toBe('at Psalms 23:1');
   });
   it('a line of a verse, from where one of its clauses starts, shown from there', () => {
     expect(said('the lord is my')[0]).toBe('verse: The LORD is my shepherd | Psalms 23:1');

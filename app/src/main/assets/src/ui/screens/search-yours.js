@@ -10,6 +10,8 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { foldLower } from '../../utils/fold-accents.js';
+import { typedWords } from '../../utils/list-find.js';
+import { psalmName } from '../../utils/chapter-name.js';
 import { _bookmarkSourceLabel, _bookmarkSourcePlace, _bookmarkSourceNumber, _bookmarkSourceEndpoint } from '../../utils/bookmark-source.js';
 
 /** Rows the card shows before "Show all N". */
@@ -74,8 +76,8 @@ export function findYours(query, kept) {
   /** @type {YoursRow[]} */
   const rows = [];
   for (const b of kept.bookmarks || []) {
-    if (!b || !b.hlKey || fold(b.label).indexOf(q) < 0) continue;
-    const label = String(b.label).trim();
+    if (!b || !b.hlKey || !typedWords(b.label || '').includes(typedWords(q))) continue;
+    const label = psalmName(b.label).trim();
     const src = _bookmarkSourceLabel(b.hlKey) || '';
     const place = placeOf(b.hlKey);
     const where = [src && fold(src) !== fold(label) ? src : '', place === src ? '' : place].filter(Boolean).join(' · ');

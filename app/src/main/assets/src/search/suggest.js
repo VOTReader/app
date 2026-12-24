@@ -12,6 +12,7 @@
 import { searchData } from './search-data.js';
 import { worthOf, topicVerses } from './worth.js';
 import { atOnce } from './shares.js';
+import { chapterName } from '../utils/chapter-name.js';
 
 /** Rows offered, and the most of a kind among them. */
 const ROWS = 5;
@@ -149,7 +150,7 @@ export function suggest(query, { ms = null, names = null, places = [], seen = ()
     if (best) {
       const key = np.keys.find((/** @type {string} */ k, /** @type {number} */ j) => keys[j] === keys[i] && k.includes("'")) || np.keys[i];   // "noahs ark" is Noah's Ark
       const at = np.chapter + (np.verseStart ? ':' + np.verseStart + (np.verseEnd ? '-' + np.verseEnd : '') : np.chapterEnd ? '-' + np.chapterEnd : '');
-      put(best, { kind: 'passage', at: placeOf(np.bookId, np.chapter, np.verseStart), label: named(key, np), hint: (D.BOOK_DISPLAY[np.bookId] || np.bookId) + ' ' + at, query: key });
+      put(best, { kind: 'passage', at: placeOf(np.bookId, np.chapter, np.verseStart), label: named(key, np), hint: chapterName(D.BOOK_DISPLAY[np.bookId] || np.bookId, at), query: key });
     }
   }
   const books = new Set();
@@ -163,7 +164,7 @@ export function suggest(query, { ms = null, names = null, places = [], seen = ()
   if (names) {
     const his = typed.replace(/ (?:jesus|yeshua|yahshua)(?= |$)/, ' yahushua');   // His name as the letters write it
     for (const n of names.titles) { const a = answers(n, typed, words) || (his !== typed && answers(n, his, his.trim().split(' '))); if (a) put(a + 0.2 * seen(n.doc), { kind: 'title', label: n.label, hint: where(n.doc), doc: n.doc }); }
-    for (const n of names.headings) { const a = answers(n, typed, words); if (a) put(a, { kind: 'heading', at: placeOf(n.doc.bookId, n.doc.chapterNum, n.doc.verseNum), label: n.label, hint: n.doc.ref, doc: n.doc }); }
+    for (const n of names.headings) { const a = answers(n, typed, words); if (a) put(a, { kind: 'heading', at: placeOf(n.doc.bookId, n.doc.chapterNum, n.doc.verseNum), label: n.label, hint: where(n.doc), doc: n.doc }); }
     for (let i = 0, at = names.all.indexOf(typed), end = 0; at >= 0; at = names.all.indexOf(typed, end)) {
       while (end <= at) end += names.verses[i++].t.length + 1;
       const n = names.verses[i - 1];
@@ -172,7 +173,7 @@ export function suggest(query, { ms = null, names = null, places = [], seen = ()
       const read = n.t.includes(' ' + word) ? topic.get(place) : undefined;
       const starts = n.t.startsWith(typed) || n.u.includes('|' + typed);
       // one word names no verse unless a line starts with it, or it is the first that says it of those read for that topic
-      if (read !== undefined || starts || words.length > 1) put(read !== undefined ? 1.1 - 0.01 * read : (starts ? 0.75 : 0.65) + known, { kind: 'verse', at: place, label: n.label, hint: n.doc.ref, doc: n.doc });
+      if (read !== undefined || starts || words.length > 1) put(read !== undefined ? 1.1 - 0.01 * read : (starts ? 0.75 : 0.65) + known, { kind: 'verse', at: place, label: n.label, hint: where(n.doc), doc: n.doc });
     }
   }
   found.sort((a, b) => b.score - a.score || a.label.length - b.label.length);
