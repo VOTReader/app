@@ -19,6 +19,7 @@ import { songIdOfKey } from '../../utils/audio-track.js';
 import { PlayIcon, PauseIcon, audioLibraryStore } from './AudioShelf.jsx';
 import { SheetHandle } from './SheetHandle.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
+import { shareSongs, songLink } from '../../utils/song-link.js';
 import { NetStatus, isNetworkError } from '../../utils/net-status.js';
 import { KeepIcon, songDownload, useSongsOnline } from './SongKeepParts.jsx';
 import { useSongVote } from './SongVoteParts.jsx';
@@ -236,9 +237,14 @@ function songLibrary() {
   return typeof audioLibraryStore === 'function' ? audioLibraryStore() : null;
 }
 
+/** Share, under Play on a playlist's page and a song's. @param {{ onClick: () => void }} props */
+export function SongsShare({ onClick }) {
+  return <button type="button" className="songs-tool songs-share-btn" onClick={onClick}><UiIcon name="share" /><span className="songs-tool-name">Share</span></button>;
+}
+
 /**
  * The song menu (listen.html au-songmenu): the song and its line, I like it | Not for me, then Play next, Add to the
- * end of Up next, Song page and lyrics, Open the letter, More by its songwriter, Download. One menu, the same order on every song row. Save is the row's
+ * end of Up next, Song page and lyrics, Open the letter, More by its songwriter, Share, Download. One menu, the same order on every song row. Save is the row's
  * star, not a menu line (listen item 3).
  * `by`: the songwriter whose page it opens over: that page is not offered again.
  * @param {{ song: any, title: string, by?: string, line?: string, onOpenPage?: () => void, onClose: () => void }} props
@@ -264,6 +270,7 @@ export function SongMenuSheet({ song, title, by = '', line = '', onOpenPage, onC
       ? [{ id: 'letter', icon: 'book', label: 'Open the letter', sub: letter.title, onSelect: () => window.__openAudioText({ key: letter.key, title: letter.title }) }] : []),
     ...(writer && typeof window.__openSongs === 'function'
       ? [{ id: 'writer', icon: 'pen', label: 'More by ' + writer, onSelect: () => window.__openSongs([{ k: 'list', v: 'set:maker:' + writer }], '') }] : []),
+    ...(song.f ? [{ id: 'share', icon: 'share', label: 'Share', onSelect: () => shareSongs(title, songLink(song)) }] : []),
     ...(keep ? [keep] : []),
   ];
   const tap = (/** @type {1 | -1} */ v) => { SongVotes.tap(id, v); };

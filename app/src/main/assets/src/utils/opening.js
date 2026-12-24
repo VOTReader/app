@@ -76,6 +76,7 @@ export function plainAddress(win = _win()) {
   const u = new URL(win.location.href);
   u.searchParams.delete('p');
   u.searchParams.delete('songs');
+  u.searchParams.delete('song');
   return u.pathname + u.search + u.hash;
 }
 

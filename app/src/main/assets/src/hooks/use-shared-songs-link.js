@@ -6,7 +6,8 @@
    …/app/?songs=<key> (Share on a playlist: a sorted set, a maker, a volume or its
    chip; utils/songs-route.js songsFrameOfKey) opens Songs of the Letters on that
    playlist once, at boot, over whatever route the app restored, the hub beneath
-   it so Back goes there. A reload does not open it again (settleAddress). The songs screen's opener (window.__openSongs) is set when the
+   it so Back goes there. With &song=<id> after it (Share on a song, 12-23) it
+   opens that song's page instead (utils/song-link.js). A reload does not open it again (settleAddress). The songs screen's opener (window.__openSongs) is set when the
    routes first draw; until then this waits a little, then gives up quietly.
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -31,6 +32,7 @@ export function sharedSongsKey(search) {
 export function openSharedSongs(win) {
   const key = sharedSongsKey(win.location && win.location.search);
   if (!key && !openingUp(win, 'songs')) return '';
+  const song = /[?&]song=([0-9a-f]{12})(&|$)/.exec(win.location.search);
   settleAddress(win);
   const opened = () => {   // the page over the app goes once the songs are drawn (utils/opening.js)
     if (openingUp(win)) win.requestAnimationFrame(() => win.requestAnimationFrame(() => closeOpening(win)));
@@ -44,7 +46,7 @@ export function openSharedSongs(win) {
     };
     go();
   };
-  if (key) open([{ k: 'hub' }, songsFrameOfKey(key)]);
+  if (key) open([{ k: 'hub' }, song ? { k: 'song', v: song[1] } : songsFrameOfKey(key)]);
   else failOpening({ text: 'Couldn’t find the songs this link points to. Part of the link may be missing.', button: 'Open Songs', onTap: () => open([{ k: 'hub' }]) }, win);
   return key;
 }

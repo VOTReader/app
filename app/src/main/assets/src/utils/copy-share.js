@@ -228,6 +228,15 @@ export function offerOtherLink(which, outcome, useOther) {
   if (btn) btn.addEventListener('click', () => { if (typeof hideToast === 'function') hideToast(OTHER_LINK_TOAST); useOther(); }, { once: true });
 }
 
+/** Share `text`, and say what became of it where the phone's own sheet did not. @param {string} text @returns {Promise<ShareOutcome>} */
+export function shareAndSay(text) {
+  return shareText(text).then((r) => {
+    const said = r === 'copied-instead' ? 'Copied. Paste it where you want to share it.' : r === 'failed' ? 'Couldn’t share' : '';
+    if (said && typeof showToast === 'function') showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: said });
+    return r;
+  });
+}
+
 /** @typedef {'shared' | 'cancelled' | 'saved' | 'failed'} ImageShareOutcome */
 
 /**

@@ -15,7 +15,7 @@ const { player } = vi.hoisted(() => ({
 }));
 vi.mock('../../utils/audio-player.js', () => ({ AudioPlayer: player }));
 const { shareSpy } = vi.hoisted(() => ({ shareSpy: vi.fn(async () => 'copied-instead') }));
-vi.mock('../../utils/copy-share.js', async (orig) => ({ ...(await orig()), shareText: shareSpy }));
+vi.mock('../../utils/copy-share.js', async (orig) => ({ ...(await orig()), shareAndSay: shareSpy }));
 
 import { AudioSongsScreen } from './AudioSongsScreen.jsx';
 import * as Shelf from '../components/AudioShelf.jsx';
@@ -204,7 +204,29 @@ describe('the keep sheet and kept playlists', () => {
     await install();
     renderScreen([{ k: 'list', v: 'set:maker:Sky' }]);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Share' })); });
-    expect(shareSpy).toHaveBeenCalledWith(expect.stringContaining('https://votreader.github.io/app/?songs=maker%3ASky'));
-    expect(screen.getByText('Link copied')).toBeTruthy();
+    expect(shareSpy).toHaveBeenLastCalledWith(expect.stringMatching(/ · Songs of the Letters\nhttps:\/\/votreader\.github\.io\/app\/songs\?songs=maker:Sky$/));
+  });
+
+  it('a song is shared from its page and from its menu; the link opens that very version, first on its page (12-23)', async () => {
+    await install();
+    const fam = SONG_FIXTURE.families.find((f) => SongCatalog.versionsOf(SongCatalog.familyById(f.id)).length > 1);
+    const [first, second] = SongCatalog.versionsOf(SongCatalog.familyById(fam.id));
+    const link = (s) => fam.t + ' · Songs of the Letters\nhttps://votreader.github.io/app/song-' + fam.id + '?songs=col:' + fam.col + '&song=' + s.id;
+    const share = async () => { await act(async () => { fireEvent.click(document.querySelector('.song-page .songs-share-btn')); }); };
+    renderScreen([{ k: 'hub' }, { k: 'song', v: fam.id }]);
+    await share();
+    expect(shareSpy).toHaveBeenLastCalledWith(link(first));
+    cleanup();
+    renderScreen([{ k: 'hub' }, { k: 'song', v: second.id }]);
+    expect(document.querySelector('.song-page h1').textContent).toBe(fam.t);
+    await share();
+    expect(shareSpy).toHaveBeenLastCalledWith(link(second));
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(player.playSongs).toHaveBeenLastCalledWith(expect.objectContaining({ startId: second.id }));
+    cleanup();
+    globalThis.ReactDOM = await import('react-dom');
+    render(<Parts.SongMenuSheet song={second} title={fam.t} onClose={() => {}} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Share' })); });
+    expect(shareSpy).toHaveBeenLastCalledWith(link(second));
   });
 });

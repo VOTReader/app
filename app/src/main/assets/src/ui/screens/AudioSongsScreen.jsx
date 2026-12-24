@@ -29,10 +29,9 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { SongFilesAction, SongFilesSheet, SongFilesAllRow, SongFilesAllSheet } from '../components/SongFilesParts.jsx';
 import { OWN_LETTER_COLS } from '../../data/scripture-resolution.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
-import { shareText } from '../../utils/copy-share.js';
-import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
+import { playlistLink, shareSongs, songFamily } from '../../utils/song-link.js';
 import { songsFrameOfKey } from '../../utils/songs-route.js';
-import { songNameIs } from '../components/SongParts.jsx';
+import { songNameIs, SongsShare } from '../components/SongParts.jsx';
 import { SongFiles } from '../../utils/song-files.js';
 import { isGenre } from '../../utils/song-sort.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
@@ -148,11 +147,6 @@ function keyTitle(key) {
 /** The playlists kept on this phone (audio library songSets), or none. @param {any} library @returns {any[]} */
 function keptSets(library) {
   return library && typeof library.songSets === 'function' ? library.songSets() : [];
-}
-
-/** The link that opens the app on a playlist (?songs=), for Share. @param {string} key */
-function playlistLink(key) {
-  return PUBLIC_APP_URL + '?songs=' + encodeURIComponent(key);
 }
 
 /** @returns {any} the catalog store, or null before bundle-d published it */
@@ -481,7 +475,7 @@ export function songsFrameTitle(frame, library) {
   const cat = catalog();
   if (!frame || frame.k === 'hub') return (frame && frame.st && cat && cat.loaded && cat.styles()[frame.st]) || 'Songs of the Letters';
   if (frame.k === 'readings') return 'Letters read with music';
-  if (frame.k === 'song') { const fam = cat && cat.loaded ? cat.familyById(frame.v) : null; return (fam && fam.t) || 'Song'; }
+  if (frame.k === 'song') { const fam = cat && cat.loaded ? songFamily(frame.v) : null; return (fam && fam.t) || 'Song'; }
   return cat && cat.loaded ? listContent(frame.v, library, frame.sp).title : 'Songs';
 }
 
@@ -1041,22 +1035,13 @@ function PlaylistTools({ pkey, title, one, every, library }) {
   const songs = React.useMemo(() => (cat ? one.map((id) => cat.songById(id)).filter(Boolean) : []), [cat, one]);
   // Not sorted yet has no ready-made file (songs-sort 11-28): it is a waiting room, not a playlist to hand on.
   const canFiles = pkey !== 'unsorted' && !!SongFiles.wayFor(pkey);
-  const [said, setSaid] = React.useState('');
   const kept = keptSets(library).find((x) => x.k === pkey) || null;
   const ids = kept && kept.all ? every : one;
-  const share = () => {
-    void shareText(title + ' · Songs of the Letters\n' + playlistLink(pkey)).then((r) => {
-      setSaid(r === 'copied-instead' ? 'Link copied' : r === 'failed' ? 'Couldn’t share' : '');
-    });
-  };
   return (
     <div className="songs-set-tools">
       <SongKeepAction compact ids={ids} noteKey={'keep-set-' + pkey} label={'Download all ' + songCountLabel(ids.length)} onAsk={() => setSheet('keep')} />
       {canFiles ? <SongFilesAction pkey={pkey} title={title} songs={songs} onAsk={() => setSheet('files')} /> : null}
-      <button type="button" className="songs-tool songs-share-btn" onClick={share} aria-label="Share">
-        <UiIcon name="share" /><span className="songs-tool-name">Share</span>
-      </button>
-      {said ? <p className="song-keep-note" role="status">{said}</p> : null}
+      <SongsShare onClick={() => shareSongs(title, playlistLink(pkey))} />
       <KeepSheet open={sheet === 'keep'} onClose={() => setSheet('')} pkey={pkey} title={title} one={one} every={every} library={library}
         onFiles={canFiles ? () => setSheet('files') : null} />
       <SongFilesSheet open={canFiles && sheet === 'files'} onClose={() => setSheet('')} pkey={pkey} title={title} songs={songs}

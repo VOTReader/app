@@ -408,7 +408,7 @@ jobs:
 
       - name: Link pages (what a messenger shows for a shared link, one small file for every page a link may name)
         # share (2026-12-23): a link names its page (/app/the-wide-path?p=letter:the-wide-path:3); the file there holds its
-        # card and sends a reader on into the app. 2,133 files, 2.6 MB, two seconds, no browser. Without them such a link
+        # card and sends a reader on into the app. 3,444 files, 4.0 MB, two seconds, no browser (the songs from their own catalog). Without them such a link
         # opens through 404.html or not at all, so a failure stops the deploy.
         run: node tools/link-pages.mjs --site _site
 

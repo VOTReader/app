@@ -30,8 +30,8 @@ const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../app/src/main
 /** The opening words: whole sentences until there are this many letters. A messenger shows 80 to 350 of them. */
 const ENOUGH = 140;
 
-/** @typedef {{ path: string, ask: string, title: string, text: string, image?: string }} LinkPage
- *   path: its name after /app/ · ask: what a link that lost its own asks for, the page's top · image: a file of the app */
+/** @typedef {{ path: string, ask: string, title: string, text: string, image?: string, size?: number[] }} LinkPage
+ *   path: its name after /app/ · ask: what a link that lost its own asks for, the page's top · image: a file of the app, or a whole address and its size */
 
 /** The date and the lines under it that stand over a letter, where the corpus keeps them in the text (Answers). */
 const HEAD_LINES = /^\d+\/\d+\/\d+\s[^.!?]*$/;
@@ -86,6 +86,24 @@ export function readingPages() {
   return [...out.values()];
 }
 
+const SONGS = 'https://votreader.github.io/songs/';
+/** Each song by its own name and cover, and one page for every playlist, from the songs' catalog. @param {any} cat @returns {LinkPage[]} */
+export function songPages(cat) {
+  const from = 'Songs of the Letters', shown = new Map();
+  for (const s of cat.songs) if (!s.hid && s.sh) shown.set(s.f, [...(shown.get(s.f) || []), s]);
+  /** @type {LinkPage[]} */ const out = [{ path: 'songs', ask: '?songs=words', title: from, text: shown.size.toLocaleString('en-US') + ' songs' }];
+  for (const f of cat.families) {
+    const all = shown.get(f.id);
+    if (!all || !/^[a-z0-9-]+$/.test(f.id)) continue;
+    const lead = all.find((/** @type {any} */ s) => s.id === f.feat) || all[0];
+    const makers = [...new Set(all.map((/** @type {any} */ s) => s.cr).filter(Boolean))];
+    out.push({ path: 'song-' + f.id, ask: '?songs=col:' + f.col + '&song=' + lead.id, title: f.t,
+      text: [from, makers.length > 2 ? makers.slice(0, 2).join(', ') + ' and others' : makers.join(', ')].filter(Boolean).join(' · '),
+      image: SONGS + 'thumbs/512/' + lead.id + '.webp', size: [512, 512] });
+  }
+  return out;
+}
+
 /** @param {string} col @param {any} e the key its reader paints the first block with (utils/hl-keys.js) */
 function keyOfEntry(col, e) {
   if (col === 'holydays') return entryHlBase('holy-days', e.id) + ':0';
@@ -117,7 +135,7 @@ const GO = (/** @type {string} */ to) => `<script>/bot|externalhit/i.test(naviga
 
 /** One page's file. @param {LinkPage} p @returns {string} */
 export function pageHtml(p) {
-  const image = p.image || 'icons/icon-512.png', [w, h] = sizeOf(image);
+  const image = p.image || 'icons/icon-512.png', [w, h] = p.size || sizeOf(image);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${attr(p.title)} · VOTReader</title>
@@ -127,11 +145,11 @@ export function pageHtml(p) {
 <meta property="og:type" content="article">
 <meta property="og:title" content="${attr(p.title)}">
 <meta property="og:description" content="${attr(p.text)}">
-<meta property="og:image" content="${PUBLIC_APP_URL + image}">
+<meta property="og:image" content="${new URL(image, PUBLIC_APP_URL).href}">
 <meta property="og:image:width" content="${w}"><meta property="og:image:height" content="${h}">
 <meta name="twitter:card" content="summary">
 <style>html{background:#000}a{color:#f5ecdb}</style>
-${GO(`'./'+(${ASKS}?location.search:'${p.ask}')`)}
+${GO(`'./'+(${ASKS}?location.search:${JSON.stringify(p.ask)})`)}
 </head><body><noscript><a href="./${attr(p.ask)}">${attr(p.title)}</a></noscript></body></html>
 `;
 }
@@ -148,9 +166,15 @@ export function notFoundHtml() {
 `;
 }
 
-function main() {
+async function main() {
   const i = process.argv.indexOf('--site'), site = resolve(i < 0 ? '_site' : process.argv[i + 1]);
   const pages = readingPages();
+  // The songs are another site's: without them a song's link still opens, through 404.html, and shows no card of its own.
+  try {
+    const res = await fetch(SONGS + 'catalog.json', { signal: AbortSignal.timeout(30000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    pages.push(...songPages(await res.json()));
+  } catch (e) { console.log('::warning::[link-pages] no cards for the songs: ' + (e instanceof Error ? e.message : e)); }
   let bytes = 0;
   for (const p of pages) {
     const html = pageHtml(p);
@@ -161,4 +185,4 @@ function main() {
   console.log('[link-pages] ' + pages.length + ' pages, ' + (bytes / 1048576).toFixed(1) + ' MB');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

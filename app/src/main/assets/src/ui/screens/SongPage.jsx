@@ -1,8 +1,8 @@
 /*
    SongPage -- one song and its versions (README §3.4, L3; picture final-03).
 
-   A frame of the Songs screen ({ k: 'song', v: <family id> }), drawn by
-   AudioSongsScreen. A centred cover; what its words are ("The Lord's Word
+   A frame of the Songs screen ({ k: 'song', v: <family id>, or the id of the
+   version a link was sent for, which then leads }), drawn by AudioSongsScreen. A centred cover; what its words are ("The Lord's Word
    only", "Partly the Letter's words", "Inspired by the letters"); the title;
    its sound, length and maker; "From the letter: … ›" only for a medium or
    high link whose lead version sings the letter's own words (the verbatim
@@ -20,7 +20,8 @@ import { ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
 import { SongFileRow } from '../components/SongFilesParts.jsx';
 import { useListView } from '../components/LibraryList.jsx';
 import { SongFiles } from '../../utils/song-files.js';
-import { songCountLabel, songLyricsFoot, useSongLyrics } from '../components/SongParts.jsx';
+import { songCountLabel, songLyricsFoot, SongsShare, useSongLyrics } from '../components/SongParts.jsx';
+import { shareSongs, songFamily, songLink } from '../../utils/song-link.js';
 import { songDownload, useSongKeep } from '../components/SongKeepParts.jsx';
 
 /** Version rows before "Show all N versions". */
@@ -71,16 +72,16 @@ function makersLine(versions) {
 export function SongPage({ familyId, library, playingId, active, onPush, FamilyRow }) {
   const online = useOnline();
   const cat = SongCatalog;
-  const fam = cat.familyById(familyId);
+  const fam = songFamily(familyId);
   const versions = fam ? cat.versionsOf(fam) : [];
   // Kept with the tab: the letter a song is from, and back, or a reload in the middle of the lyrics, finds them open.
   const [kept, setKept] = useListView('song', { of: '', versions: false, lyrics: false });
   const { versions: allVersions, lyrics: lyricsOpen } = kept.of === familyId ? kept : { versions: false, lyrics: false };
   /** @param {{ versions?: boolean, lyrics?: boolean }} patch */
   const show = (patch) => setKept({ of: familyId, versions: allVersions, lyrics: lyricsOpen, ...patch });
-  const lead = versions[0] || null;
+  const lead = versions.find((s) => s.id === familyId) || versions[0] || null;
   // The lyrics preview reads the first version that has words.
-  const worded = versions.find((s) => s.lyr > 0) || null;
+  const worded = [lead, ...versions].find((s) => s && s.lyr > 0) || null;
   const lyrics = useSongLyrics(worded);
   useSongKeep();
   if (!fam || !lead) return <p className="songs-empty">This song is no longer shared.</p>;
@@ -96,11 +97,11 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
   const savedIds = library && typeof library.isSongSaved === 'function'
     ? versions.filter((v) => library.isSongSaved(v.id)).map((v) => v.id) : [];
   const saved = savedIds.length > 0;
+  // What Save keeps and Share sends: the version playing, else the one the page leads with.
+  const heard = (isCurrent && versions.find((v) => v.id === playingId)) || lead;
   const toggleSave = () => {
     if (!library || typeof library.toggleSongSaved !== 'function') return;
-    if (saved) { savedIds.forEach((id) => library.toggleSongSaved(id)); return; }
-    const playingHere = isCurrent && versions.some((v) => v.id === playingId);
-    library.toggleSongSaved(playingHere ? playingId : lead.id);
+    if (saved) savedIds.forEach((id) => library.toggleSongSaved(id)); else library.toggleSongSaved(heard.id);
   };
   const play = (song) => {
     if (playingId === song.id) { AudioPlayer.toggle(); return; }
@@ -146,6 +147,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
         </UiButton>
         <UiButton icon="star" className={'song-page-save' + (saved ? ' is-saved' : '')} onClick={toggleSave}>{saved ? 'Saved' : 'Save'}</UiButton>
       </div>
+      <div className="songs-set-tools"><SongsShare onClick={() => shareSongs(fam.t, songLink(heard))} /></div>
       {versions.length === 1 ? <SongVoteAsk song={lead} title={fam.t} /> : null}
       {/* Download (into the app) and Download the MP3 (songs-sort 11-28) end the group; it shows for them alone too. */}
       {letter || instrumental || lines.length || makers.length || sounds.length || keep || canFile ? (

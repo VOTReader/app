@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readingPages, openingWords, pageHtml, pictureSize, notFoundHtml } from './link-pages.mjs';
+import { readingPages, songPages, openingWords, pageHtml, pictureSize, notFoundHtml } from './link-pages.mjs';
 import { everyPage } from './first-words.mjs';
 import { loadGlobals } from './gen-reading-index.mjs';
 import { passageLinkFor, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
@@ -87,6 +87,23 @@ describe('a page’s file', () => {
     expect(sent(html, 'john-3?fbclid=IwAR0_x')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:1');
     expect(sent(html, 'john-3?p=bible:john:3:16', 'Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0')).toBeNull();
     expect(html).toContain('<noscript><a href="./?p=bible:john:3:1">');
+  });
+});
+
+describe('the songs', () => {
+  const song = (id, f, more) => ({ id, f, sh: 1, cr: 'Sky', ...more });
+  const made = songPages({ families: [{ id: 'come-home', t: 'Come "Home"', col: 'one', feat: 'bbbbbbbbbbb1' }, { id: 'gone', t: 'Gone', col: 'one', feat: 'cccccccccccc' }],
+    songs: [song('aaaaaaaaaaa1', 'come-home', { cr: 'Eliana' }), song('bbbbbbbbbbb1', 'come-home'), song('cccccccccccc', 'gone', { hid: true })] });
+  it('each has its name, its makers and its cover; one no longer shared has no page; the playlists have one between them', () => {
+    expect(made.map((p) => p.path)).toEqual(['songs', 'song-come-home']);
+    const html = pageHtml(made[1]);
+    expect(meta(html, 'og:title')).toBe('Come &quot;Home&quot;');
+    expect(meta(html, 'og:description')).toBe('Songs of the Letters · Eliana, Sky');
+    expect(meta(html, 'og:image')).toBe('https://votreader.github.io/songs/thumbs/512/bbbbbbbbbbb1.webp');
+    expect(meta(html, 'og:image:width')).toBe('512');
+    expect(sent(html, 'song-come-home?songs=col:one&song=aaaaaaaaaaa1')).toBe(PUBLIC_APP_URL + '?songs=col:one&song=aaaaaaaaaaa1');
+    expect(sent(html, 'song-come-home')).toBe(PUBLIC_APP_URL + '?songs=col:one&song=bbbbbbbbbbb1');
+    expect(sent(pageHtml(made[0]), 'songs?songs=maker:Sky')).toBe(PUBLIC_APP_URL + '?songs=maker:Sky');
   });
 });
 
