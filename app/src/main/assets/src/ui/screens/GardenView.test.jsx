@@ -297,6 +297,26 @@ describe('GardenView — image failure retry (Wave 0)', () => {
     expect(screen.getByText('Loading page 5…')).toBeTruthy();
   });
 
+  it('asks again by itself when the network is back, three times at most', () => {
+    vi.useFakeTimers();
+    try {
+      setupGardenGlobals(mkPos());
+      renderGarden({ page: 5 });
+      failCurrentPage();
+      act(() => { vi.advanceTimersByTime(9000); });
+      expect(screen.getByText(/didn’t load/)).toBeTruthy();   // offline it waits
+      act(() => { window.dispatchEvent(new Event('online')); });
+      for (let i = 0; i < 2; i++) {
+        expect(screen.getByText('Loading page 5…')).toBeTruthy();
+        failCurrentPage();
+        act(() => { vi.advanceTimersByTime(1500); });
+      }
+      failCurrentPage();
+      act(() => { vi.advanceTimersByTime(9000); });
+      expect(screen.getByText(/didn’t load/)).toBeTruthy();   // then Try again stands there as before
+    } finally { vi.useRealTimers(); }
+  });
+
   it('a failure AFTER a retry re-surfaces the retry affordance (no one-shot)', () => {
     setupGardenGlobals(mkPos());
     renderGarden({ page: 5 });

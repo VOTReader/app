@@ -68,6 +68,15 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, t
     if (on && !was.current && failed.length) retry();
     was.current = on;
   }, [on]); // eslint-disable-line react-hooks/exhaustive-deps -- arriving is what asks again, not failing
+  // And when the network is back, twice more if need be: a phone says "online" before the first name resolves.
+  const more = React.useRef(0);
+  React.useEffect(() => {
+    if (!failed.length) return undefined;
+    const back = () => { more.current = 2; retry(); };
+    const t = more.current ? setTimeout(() => { more.current--; retry(); }, 1500) : 0;
+    window.addEventListener('online', back);
+    return () => { clearTimeout(t); window.removeEventListener('online', back); };
+  }, [failed.length]); // eslint-disable-line react-hooks/exhaustive-deps -- asked for as it stood when it failed
   const how = none ? 'failed' : state.includes('loading') ? 'loading' : 'shown';
   React.useEffect(() => { if (on) onCame(page, how); }, [on, page, how, onCame]);
   const said = on && failed.length ? failed : pages.filter((_, i) => state[i] !== 'shown');
