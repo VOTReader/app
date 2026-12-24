@@ -53,15 +53,13 @@ export function useKeyboardInset() {
     let finger = false;
     const slid = () => Math.max(vv.offsetTop || 0, window.scrollY || 0);
     // The page ends at the keyboard, the column goes up by what the page was slid, and the page comes down again: the line
-    // stands where it stood, with the bar over it (and clear of the entry's own bar under it, the column's scroll padding).
+    // stands where it stood, with the bar over it (JournalEditorScreen then brings it clear of the entry's own bar under it).
     const takeBack = (/** @type {Element} */ field, /** @type {number} */ diff) => {
       const by = slid(), column = field.closest('.screen-scroll');
-      const pad = (column && parseFloat(getComputedStyle(column).scrollPaddingBottom)) || 0;
-      const under = field.getBoundingClientRect().bottom - (vv.offsetTop || 0) - (window.innerHeight - diff - pad);
       const was = column ? column.scrollTop : 0;
       taking = true;
       if (field.closest(PAGE)) root.style.setProperty('--kb-page', Math.round(diff) + 'px');
-      if (column) column.scrollTop = was + by + Math.max(0, Math.min(pad, under));
+      if (column) column.scrollTop = was + by;
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       setTimeout(() => {
         taking = false;

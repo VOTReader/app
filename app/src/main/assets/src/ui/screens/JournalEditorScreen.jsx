@@ -1180,6 +1180,22 @@ export function JournalEditorScreen(props) {
     }
   }, [entryId]);
 
+  // A keyboard that comes up over the line just tapped: Safari brings a line up from behind the keyboard, not from under the
+  // bar that stands on it. Only as it comes: later the page is the reader's to scroll.
+  useEffect(function() {
+    var vv = window.visualViewport, tall = vv ? vv.height : 0, until = 0;
+    if (!vv) return undefined;
+    /** @param {any} e */
+    function show(e) {
+      var t = /** @type {any} */ (document.activeElement);
+      if (e.type === 'resize') { if (vv.height < tall - 1) until = Date.now() + 700; tall = vv.height; }
+      if (Date.now() < until && t && t.tagName === 'TEXTAREA' && t.closest('.jrn-grow')) _showCaret(t, t.selectionEnd);
+    }
+    vv.addEventListener('resize', show);
+    vv.addEventListener('scroll', show);
+    return function() { vv.removeEventListener('resize', show); vv.removeEventListener('scroll', show); };
+  }, []);
+
   // After every render, if pendingFocusRef is set, focus that block's
   // textarea and put the caret back where the insert flow left it.
   useEffect(function() {

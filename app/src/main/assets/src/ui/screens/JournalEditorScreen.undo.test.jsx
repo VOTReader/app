@@ -441,6 +441,26 @@ describe('JournalEditorScreen: Undo and Redo', () => {
     expect(document.querySelectorAll('.jrn-grow').length, 'the box it was measured in is gone').toBe(document.querySelectorAll('.jrn-grow textarea').length);
   });
 
+  it('a keyboard that comes up shows the line tapped over the bar; later the page is left where the reader scrolls it', () => {
+    const vv = Object.assign(new EventTarget(), { height: 800, offsetTop: 0 });
+    const had = Object.getOwnPropertyDescriptor(window, 'visualViewport');
+    Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+    try {
+      openEntry([JournalHelpers.newBlock('p', { text: 'one' })]);
+      const ta = document.querySelector('.jrn-block-textarea'), column = ta.closest('.screen-scroll') || document.querySelector('.jrn-editor').parentNode;
+      column.classList.add('screen-scroll');
+      ta.getBoundingClientRect = () => ({ top: 640, bottom: 700 });
+      column.getBoundingClientRect = () => ({ top: 56, bottom: 500 });
+      column.scrollTop = 0;
+      act(() => { ta.focus(); });
+      vv.height = 460; act(() => { vv.dispatchEvent(new Event('resize')); });
+      expect(column.scrollTop).toBe(140);
+      column.scrollTop = 0; flushTimers(2000);
+      act(() => { vv.dispatchEvent(new Event('scroll')); });
+      expect(column.scrollTop).toBe(0);
+    } finally { if (had) Object.defineProperty(window, 'visualViewport', had); else delete window.visualViewport; }
+  });
+
   it('Ctrl+Z and Ctrl+Shift+Z do the same, across parts and the title', () => {
     openEntry([JournalHelpers.newBlock('p', { text: 'one' }), JournalHelpers.newBlock('p', { text: 'two' })]);
     fireEvent.change(document.querySelectorAll('.jrn-block-textarea')[1], { target: { value: 'two and' } });
