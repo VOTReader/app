@@ -387,8 +387,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
                 className="picker-verse-num"
                 role="button"
                 tabIndex={0}
-                aria-label={"Select verse " + v.n}
-                aria-pressed={chosen}
+                aria-label={chosen ? "Verse " + v.n + ", selected" : "Select verse " + v.n}
                 onClick={function(e) { e.stopPropagation(); handleVerseTap(v.n); }}
                 onKeyDown={function(e) {
                   if (e.key !== 'Enter' && e.key !== ' ') return;

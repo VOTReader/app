@@ -486,7 +486,7 @@ describe('VersePickerScreen: a second verse number makes a range (n172)', () => 
     expect(ringed(container)).toEqual([4]);
     expect(container.querySelector('.picker-footer-btn').textContent).toBe('Insert Genesis 1:4');
     expect(document.activeElement).toBe(container.querySelector('.picker-footer-btn'));   // for a voice and a keyboard too
-    expect(nums(container).map((n) => n.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'true', 'false']);
+    expect(nums(container).slice(2, 4).map((n) => n.getAttribute('aria-label'))).toEqual(['Select verse 3', 'Verse 4, selected']);
     fireEvent.click(container.querySelector('.picker-footer-btn'));
     expect(onClose.mock.calls[0][0]).toMatchObject({ verse: 4, label: 'Genesis 1:4', key: 'bible:genesis:1:4', text: 'Verse 4 text.' });
     fireEvent.click(nums(container)[2]);   // another number widens it
