@@ -240,7 +240,7 @@
   R('.jrn-rec-status.is-paused { color: var(--gold-dim); }');
   R('.jrn-rec-status.is-paused::before { background: var(--gold-dim); animation: none; }');
   R('@keyframes jrnPulseRec { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }');
-  R('.jrn-rec-time-total { display: inline-block; color: var(--gold-dim); font-size: var(--fs-20); font-weight: 400; }');   // lw-ui-8: drops under the time as one piece
+  R('.jrn-rec-time-total { display: inline-block; color: var(--gold-dim); font-size: .67em; font-weight: 400; }');   // lw-ui-8: drops under the time as one piece
   R('.jrn-rec-waveform .bar.is-played { background: var(--gold); }');
   R('.jrn-rec-waveform.is-scrubbable { cursor: pointer; padding: 0 6px; }');
   R('.jrn-rec-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; align-items: center; }');   // lw-ui-8: wraps at 180 % (nothing moves while the three fit)
@@ -315,18 +315,19 @@
   R('.note-sheet-menu-btn.jrn-ins-back { margin-left: -12px; color: var(--accent); }');
   // Voice recording: the status in red, the time large, the wave, the cap, three worded buttons.
   R('.jrn-rec-status { display: block; font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 500; color: var(--tone-danger); }');
-  R('.jrn-rec-time { font-family: var(--font-serif); font-size: var(--ts-display); font-weight: 500; line-height: 1.1; color: var(--text-1); margin: 8px 0 0; transform: scale(1.45); transform-origin: center top; padding-bottom: 14px; }');
+  R('.jrn-rec-time { font-family: var(--font-serif); font-size: calc(var(--ts-display) * 1.45); font-weight: 500; line-height: 1.1; color: var(--text-1); margin: 8px 0 0; }');
   R('.jrn-rec-waveform { display: flex; align-items: center; justify-content: center; height: 64px; gap: 3px; margin: 6px 0 4px; }');
   R('.jrn-rec-waveform .bar { width: 3px; background: var(--accent); border-radius: 2px; transition: height 0.15s, background 0.1s; min-height: 6px; }');
   R('.jrn-rec-cap { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); margin-bottom: var(--sp-2); }');
-  R('.jrn-rec-actions .ui-btn { flex: 1 1 0; gap: 8px; }');
+  R('.jrn-rec-actions .ui-btn { flex: 1 1 0; gap: 8px; padding-left: 10px; padding-right: 10px; }');   // the three fit one row at 360 px
+  R('.jrn-rec-actions .jrn-rec-pause-btn { min-width: calc(4.4em + var(--icon-sm) + 30px); }');   // Pause has the room of Continue, so nothing moves as it turns into it
   R('.jrn-rec-actions .ui-btn:not(.is-primary) { background: var(--surface-2); }');
   R('.jrn-rec-actions .ui-btn svg { width: var(--icon-sm); height: var(--icon-sm); }');
   R('.jrn-rec-actions .jrn-rec-stop-btn, .jrn-rec-actions .jrn-rec-confirm-btn { flex-grow: 1.3; }');
   R('.jrn-insert-sheet .note-sheet-title, .jrn-rec-sheet .note-sheet-title { font-family: var(--font-serif); font-size: var(--ts-sheet); font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--text-1); }');
   // lw-ui-8 (text 180 %, 360 px): Cancel / Resume / Finish ran off both sides, and the review timer (scaled 1.45 on top of
   // the text size) was wider than the sheet, which then scrolled sideways and pushed the title off the left edge.
-  R('.vot-large-text .jrn-rec-time { transform: none; padding-bottom: 0; }');   // the text size already makes it big
+  R('.vot-large-text .jrn-rec-time { font-size: var(--ts-display); }');   // the text size already makes it big
   R('.jrn-rec-error { font-family: var(--font-ui); font-size: var(--ts-value); line-height: var(--lh-meta); color: var(--tone-danger); padding: 14px 8px; }');
   // ── end W2c ──────────────────────────────────────────────────────────────────
 

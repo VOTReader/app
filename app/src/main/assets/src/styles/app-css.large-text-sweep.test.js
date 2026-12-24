@@ -114,7 +114,7 @@ describe('Journal: the voice-note sheet keeps its buttons and timer on screen', 
     expect(jsx).toMatch(/\{' '\}.*\r?\n\s*<span className="jrn-rec-time-total">\{'\/ ' \+/);
   });
   it('at large text the timer is not scaled on top of the text size', () => {
-    expect(JRN).toMatch(/R\('\.vot-large-text \.jrn-rec-time \{ transform: none;/);
+    expect(JRN).toMatch(/R\('\.vot-large-text \.jrn-rec-time \{ font-size: var\(--ts-display\);/);
   });
 });
 
