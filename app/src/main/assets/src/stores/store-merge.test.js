@@ -17,11 +17,79 @@ import {
   mergeArrayStore, mergeListStore, mergeMapStore,
   mergeAnnotationsStore, mergeJournalIndexStore,
   mergeRecentNavStore, mergeHistoryStore, mergeReadingStatsStore, mergeReadingStreakStore, mergeJournalStatsStore,
-  mergeAudioLibraryStore, mergeAudioPositionsStore,
+  mergeAudioLibraryStore, mergeAudioPositionsStore, putBackJournal, putBackNotes,
 } from './store-merge.js';
 
 const rec = (id, updated, extra) => ({ id, updated, created: updated, ...(extra || {}) });
 const ids = (arr) => arr.map((r) => r.id);
+
+/* review of batch 50: "What you had is also kept for a week", and words of an entry written in since the restore stayed in
+   that copy: the later-changed entry won whole. */
+describe('putBackJournal / putBackNotes: a picked copy, and an entry written in since', () => {
+  const p = (id, text) => ({ id, type: 'p', text });
+  const entry = (updated, blocks, more) => ({ list: [{ id: 'e', title: 'Prayers', created: 1, updated, blocks, ...more }] });
+  const show = (j) => j.list[0].blocks.map((b) => b.mediaId ? b.mediaId + (b.caption ? '(' + b.caption + ')' : '') : b.type === 'p' ? b.text : b.type + ':' + (b.text || b.ref));
+  /** Picked once, then once more: the second time nothing is added. */
+  const back = (live, copy, media) => {
+    const once = putBackJournal(live, copy, media), twice = putBackJournal(once, copy, media);
+    expect(twice.list[0], 'picked twice').toBe(once.list[0]);
+    expect(new Set(once.list[0].blocks.map((b) => b.id)).size, 'one id each').toBe(once.list[0].blocks.length);
+    return once;
+  };
+  const photo = (caption) => ({ id: 'i', type: 'image', mediaId: 'red', caption });
+
+  it('what he had stands below the old words, what is the same is there once, and his new line stays', () => {
+    const live = entry(9, [p('a', 'old words'), photo(''), p('z', 'one more line')]);
+    const out = back(live, entry(5, [p('a', 'NEW words, a page long'), photo(''), p('b', 'only in the copy'), p('z', '')]));
+    expect(show(out)).toEqual(['old words', 'NEW words, a page long', 'red', 'only in the copy', 'one more line']);
+    expect(out.list[0]).toMatchObject({ id: 'e', title: 'Prayers', created: 1 });
+    expect(out.list[0].updated).toBeGreaterThan(9);
+  });
+
+  it('a paragraph gone on with holds both; one split, joined or moved since is not doubled; a short one is not taken for part of a word', () => {
+    expect(show(back(entry(9, [p('a', 'Mom, Dad')]), entry(5, [p('a', 'Mom')])))).toEqual(['Mom, Dad']);
+    expect(show(back(entry(9, [p('a', 'Mom'), p('n', 'new')]), entry(5, [p('a', 'Mom, Dad')])))).toEqual(['Mom, Dad', 'new']);
+    const long = 'The Lord is my shepherd.', more = 'I shall not want, ever.';
+    expect(show(back(entry(9, [p('a', long + more)]), entry(5, [p('a', long), p('b', more)])))).toEqual([long + more]);
+    expect(show(back(entry(9, [p('a', long), p('c', more)]), entry(5, [p('a', long + ' ' + more)])))).toEqual([long, more]);
+    expect(show(back(entry(9, [p('a', 'Alpha words.Beta words.')]), entry(5, [p('a', 'Alpha words.'), p('b', 'Beta words.')])))).toEqual(['Alpha words.Beta words.']);
+    expect(show(back(entry(9, [p('b', 'two'), p('a', 'one')]), entry(5, [p('a', 'one'), p('b', 'two')])))).toEqual(['two', 'one']);
+    expect(show(back(entry(9, [p('a', 'Moments of quiet')]), entry(5, [p('a', 'Moments of quiet'), p('b', 'Mom')])))).toEqual(['Moments of quiet', 'Mom']);
+  });
+
+  it('a photo is there once, with both captions; one deleted since does not come back as missing', () => {
+    expect(show(back(entry(9, [photo('at the lake')]), entry(5, [photo('June')])))).toEqual(['red(at the lake)', 'June']);
+    expect(show(back(entry(9, [photo('')]), entry(5, [photo('June')])))).toEqual(['red(June)']);
+    const gone = entry(5, [p('a', 'x'), photo('')]);
+    expect(show(back(entry(9, [p('a', 'x')]), gone, new Set()))).toEqual(['x']);
+    expect(show(back(entry(9, [p('a', 'x')]), gone, new Set(['red'])))).toEqual(['x', 'red']);
+  });
+
+  it('another title stands above the words; the longer of two takes the place', () => {
+    const live = entry(9, [p('a', 'x')], { title: 'Old' });
+    const out = back(live, entry(5, [p('a', 'x')], { title: 'For Mom' }));
+    expect([out.list[0].title, show(out)]).toEqual(['Old', ['h2:For Mom', 'x']]);
+    expect(back(live, entry(5, [p('a', 'x')], { title: 'Old and new' })).list[0]).toMatchObject({ title: 'Old and new', blocks: [p('a', 'x')] });
+  });
+
+  it('not written in since: the copy\'s entry as it was; the same words: the entry itself; one gone: back', () => {
+    const copy = entry(5, [p('a', 'NEW')]);
+    expect(putBackJournal(entry(2, [p('a', 'old')]), copy).list[0]).toBe(copy.list[0]);
+    const live = entry(9, [p('a', 'NEW'), p('b', 'more')]);
+    expect(putBackJournal(live, copy).list[0]).toBe(live.list[0]);
+    expect(putBackJournal({ list: [] }, copy).list).toEqual(copy.list);
+    for (const bad of [null, undefined, {}, { list: [null, {}] }, { list: [{ id: 'e', updated: 9 }] }]) expect(() => { putBackJournal(bad, copy); putBackJournal(copy, bad); putBackNotes(bad, bad); }).not.toThrow();
+  });
+
+  it('a note written in since holds the words of both, once', () => {
+    const n = (body, updated) => ({ g: { groupId: 'g', body, updated, notebookIds: ['mine'], keys: ['k'] } });
+    const once = putBackNotes(n('old, and a line', 9), n('NEW words', 5));
+    expect(once.g).toMatchObject({ body: 'old, and a line\n\nNEW words', notebookIds: ['mine'], keys: ['k'], updated: 10 });
+    expect(putBackNotes(once, n('NEW words', 5)).g).toBe(once.g);
+    expect(putBackNotes(n('old', 9), n('old, and more', 5)).g.body).toBe('old, and more');
+    expect(putBackNotes(n('old', 2), n('NEW', 5)).g.body).toBe('NEW');
+  });
+});
 
 describe('mergeRecordsById — conflict matrix', () => {
   it('add / add: both siblings\' new records survive (the STORE-1 clobber)', () => {

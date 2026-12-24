@@ -112,7 +112,7 @@ describe('a Replace\'s result', () => {
     await saveMergeUndo({ token: 'r1', at: Date.now(), names: [], pre: {}, mediaBefore: [], votes: null, kind: 'replace' });
     localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ ...R, kept: true }));
     render(<MergeResultSheet />);
-    expect(await screen.findByText('Undo puts everything back as it was. For a week, Automatic copies can bring back what is missing.')).toBeTruthy();
+    expect(await screen.findByText('Undo puts everything back as it was. What you had is also kept for a week, under Automatic copies.')).toBeTruthy();
   });
   // lw-data-26 (main CI red 5334dc773): the sheet showed at mount and its Undo only after the boot's lock and copy
   // reads, so for a moment it read 'Done' alone (a cut-off try: "The copy to undo it with is gone"). It shows once checked.

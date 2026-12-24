@@ -72,7 +72,7 @@
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { storesNotLoaded, storesUnreadable, registeredStores, setStoreWriteFence, isStoreWriteFenced } from '../stores/cached-store.js';
 import {
-  mergeAnnotationsStore, mergeMapStore, mergeArrayStore, mergePlanStore, mergeListStore, mergeJournalIndexStore, mergeStateStore,
+  mergeAnnotationsStore, mergeMapStore, mergeArrayStore, mergePlanStore, mergeListStore, mergeJournalIndexStore, mergeStateStore, putBackJournal, putBackNotes,
 } from '../stores/store-merge.js';
 import { DiagnosticLog } from './diagnostic-log.js';
 import { StorageHealth } from './storage-health.js';
@@ -760,13 +760,16 @@ function _mergeStreak(live, snap, wiped) {
  * One store's restore: the live record (ours) merged with the snapshot's
  * (theirs), base-less, so a record either side has survives. `wiped`: the live
  * library came back with nothing in it, so its setup is the wipe's defaults and
- * the snapshot's setup wins (header, 6).
- * @param {string} name @param {any} live @param {any} snap @param {{ wiped?: boolean }} [opts]
+ * the snapshot's setup wins (header, 6). `before`: the library from before a restore, which the reader picked: an entry or
+ * note written in since gets back the words it lacks (`media`: the ids of the photos and recordings there are).
+ * @param {string} name @param {any} live @param {any} snap @param {{ wiped?: boolean, before?: boolean, media?: Set<string> | null }} [opts]
  */
 export function mergeForRestore(name, live, snap, opts) {
   if (live === undefined || live === null) return snap;
   if (snap === undefined || snap === null) return live;
   const wiped = !!(opts && opts.wiped);
+  if (opts && opts.before && name === 'vot-journal') return putBackJournal(live, snap, opts.media);
+  if (opts && opts.before && name === 'vot-notes') return putBackNotes(live, snap);
   switch (name) {
     case 'vot-annotations': return mergeAnnotationsStore(null, live, snap);
     case 'vot-notes': return mergeMapStore(null, live, snap);
@@ -823,7 +826,7 @@ function _syncShim(name, value) {
  * the flagged snapshot into the live data and reload. Resolves false (and
  * changes nothing) when there is nothing to restore.
  * `pick`: the copy the reader chose from the list in Your Data; else the one the finding names.
- * @param {{ reload?: () => void, sink?: any, auto?: boolean, pick?: { name: string, at: number } }} [opts]
+ * @param {{ reload?: () => void, sink?: any, auto?: boolean, pick?: { name: string, at: number, before?: boolean } }} [opts]
  * @returns {Promise<boolean>}
  */
 export async function restoreMissing(opts) {
@@ -884,7 +887,7 @@ export function partialRestoreWords(written) {
 /**
  * restoreMissing's writes, under the backup lock.
  * @param {any} sink @param {any} missing @param {any} snap
- * @param {{ reload?: () => void, auto?: boolean }} [opts]
+ * @param {{ reload?: () => void, auto?: boolean, pick?: { before?: boolean } }} [opts]
  * @returns {Promise<boolean>}
  */
 async function _restoreLocked(sink, missing, snap, opts) {
@@ -904,13 +907,15 @@ async function _restoreLocked(sink, missing, snap, opts) {
     const live = await collectStores();
     const wiped = isWiped(summarize(live));
     const unreadable = _unreadableNames();
+    const before = !!(opts && opts.pick && opts.pick.before);
+    const media = before && w.JournalMediaStore ? await w.JournalMediaStore.allIds().then((/** @type {string[]} */ ids) => new Set(ids), () => null) : null;
     // data-rest-n2: a part this build does not know (a snapshot a newer build wrote) has no place to go here: its write
     // threw and took the whole restore with it. It is left alone; the parts this build knows come back.
     const known = new Set(registeredStores().map((s) => s._idbStoreName).filter(Boolean));
     for (const name of Object.keys(snap.stores)) {
       // data-3: a store whose record is broken is left as it is (putting a copy over it is the reader's call).
       if (SKIP_STORES.has(name) || unreadable.has(name) || !known.has(name)) continue;
-      const merged = mergeForRestore(name, live[name], snap.stores[name], { wiped });
+      const merged = mergeForRestore(name, live[name], snap.stores[name], { wiped, before, media });
       if (merged !== live[name]) { await IDBAdapter.put(name, 'v', merged); wrote = true; written.push(name); _syncShim(name, merged); }
     }
     // data-rest-n1: Liked Songs come back too, merged (a vote is never taken away).

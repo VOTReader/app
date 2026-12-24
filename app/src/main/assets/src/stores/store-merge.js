@@ -453,6 +453,73 @@ export function mergeMapStore(base, ours, theirs) {
   return mergeMapByKey(base, ours, theirs);
 }
 
+/* A COPY THE READER PICKED (Your data, "Before a restore"; review of batch 50). After a mistaken Replace he goes on writing
+   in an old version of an entry; that one is the newer, so the words he had before the restore stayed in the copy. There
+   is no ancestor to merge by: what stands in the entry stays as it is, and only words it does not hold are put in. */
+const WORDS = ['text', 'cite', 'caption'];
+const TEXTY = new Set(['p', 'h2', 'quote']);
+/** @param {any} p */
+const _words = (p) => WORDS.map((f) => String(p[f] || '').trim());
+/** Every word of `a` stands in `b`. @param {any} a @param {any} b */
+const _within = (a, b) => { const B = _words(b); return _words(a).every((w, i) => B[i].includes(w)); };
+/** What a part is besides its words: the photo, the card. @param {any} p @returns {string} */
+const _thing = (p) => (TEXTY.has(p.type) ? '' : p.mediaId || JSON.stringify({ ...p, id: '', text: '', cite: '', caption: '' }));
+
+/**
+ * One entry with the words of its picked copy put back: `ours` itself when it holds them all.
+ * @param {any} ours @param {any} theirs @param {Set<string> | null} [media] the photos and recordings there are
+ */
+function _putBack(ours, theirs, media) {
+  const out = _arr(ours.blocks).filter(Boolean), stamp = '_' + Date.now().toString(36);
+  const squeeze = (/** @type {any} */ p) => _words(p).join('').replace(/\s+/g, '');
+  const all = out.map(squeeze).join('');   // a paragraph split or joined since still stands
+  let title = ours.title, at = 0, more = false, prev = '', over = '';
+  for (const t of _arr(theirs.blocks)) {
+    if (!t || (t.mediaId && media && !media.has(t.mediaId))) continue;
+    over = prev; prev = squeeze(t);
+    const i = out.findIndex((p) => p.id === t.id), o = out[i];
+    const same = !!o && (_thing(o) === _thing(t) || (!TEXTY.has(t.type) && !t.mediaId && o.type === t.type));
+    if (same && _within(t, o)) { at = i + 1; continue; }
+    const grew = same && _within(o, t);
+    // A photo is there once: another caption stands under it.
+    const put = same && !grew && t.mediaId ? { id: t.id, type: 'p', text: t.caption } : t;
+    const j = out.findIndex((p) => _thing(p) === _thing(put) && _words(p).join('\n') === _words(put).join('\n'));
+    if (j >= 0) { at = j + 1; continue; }
+    const s = squeeze(put);
+    // Joined to the one above it, or long enough not to stand in other words by chance.
+    if (TEXTY.has(put.type) && (!s || (s.length >= 20 && all.includes(s)) || (over && out.some((p) => squeeze(p).includes(over + s))))) continue;
+    more = true;
+    if (grew) { out[i] = { ...o }; for (const f of WORDS) if (t[f]) out[i][f] = t[f]; at = i + 1; continue; }
+    if (o) at = i + 1;
+    out.splice(at++, 0, o ? { ...put, id: t.id + stamp } : put);
+  }
+  const was = String(theirs.title || '').trim(), is = String(ours.title || '').trim();
+  if (was && !is.includes(was) && !out.some((p) => TEXTY.has(p.type) && _words(p)[0] === was)) {
+    more = true;
+    if (was.includes(is)) title = theirs.title; else out.unshift({ id: ours.id + stamp, type: 'h2', text: was });
+  }
+  return more ? { ...ours, title, blocks: out, updated: _stamp(ours) + 1 } : ours;
+}
+
+/** The journal with a picked copy: as mergeListStore, and an entry written in since gets back the words it lacks.
+ *  @param {any} ours @param {any} theirs @param {Set<string> | null} [media] */
+export function putBackJournal(ours, theirs, media) {
+  const O = _byId(_obj(ours).list), T = _byId(_obj(theirs).list);
+  return { list: mergeListStore(null, ours, theirs).list.map((/** @type {any} */ r) => {
+    const t = T.get(r.id);
+    return t && t !== r && O.get(r.id) === r ? _putBack(r, t, media) : r;
+  }) };
+}
+
+/** The notes with a picked copy: a note written in since holds the words of both. @param {any} ours @param {any} theirs */
+export function putBackNotes(ours, theirs) {
+  return mergeMapByKey(null, ours, theirs, (_b, o, t) => {
+    const r = _resolve(null, o, t), is = String((o && o.body) || '').trim(), was = String((t && t.body) || '').trim();
+    if (r !== o || !was || is.includes(was)) return r;
+    return { ...o, body: was.includes(is) ? t.body : o.body + '\n\n' + t.body, updated: _stamp(o) + 1 };
+  });
+}
+
 /** Notes: as above, and a note whose words changed in two windows keeps the words of both. */
 export function mergeNotesStore(base, ours, theirs) {
   return mergeMapByKey(base, ours, theirs, (b, o, t) => {

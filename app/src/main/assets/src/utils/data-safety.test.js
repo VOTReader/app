@@ -199,6 +199,25 @@ describe('restoreMissing(): a merge, never a replace', () => {
     expect(Object.keys(await IDBAdapter.get('vot-notes', 'v')).sort()).toEqual(['a1', 'a2', 'november']);
   });
 
+  it('from the library before a restore, words of a note or an entry written in since come back too; from a daily copy each stays as it is now', async () => {
+    const note = (updated, body) => ({ g: { groupId: 'g', body, updated } });
+    await seed({ 'vot-annotations': ANN, 'vot-notes': note(5, 'NEW words'), 'vot-links': LINKS, 'vot-state': STATE });
+    const sink = memorySink();
+    await DataSafety.run({ sink, force: true });
+    const copy = (await DataSafety.status({ sink })).copies[0];
+    const body = async () => (await IDBAdapter.get('vot-notes', 'v')).g.body;
+    await IDBAdapter.put('vot-notes', 'v', note(9, 'old words, and a line'));
+    expect(await DataSafety.restoreMissing({ sink, reload: vi.fn(), pick: copy })).toBe(true);
+    expect(await body()).toBe('old words, and a line');
+    expect(await DataSafety.restoreMissing({ sink, reload: vi.fn(), pick: { ...copy, before: true } })).toBe(true);
+    expect(await body()).toBe('old words, and a line\n\nNEW words');
+
+    const entry = (updated, text) => ({ list: [{ id: 'e', title: 'T', created: 1, updated, blocks: [{ id: 'a', type: 'p', text }] }] });
+    const texts = (opts) => mergeForRestore('vot-journal', entry(9, 'old words, and a line'), entry(5, 'NEW words'), opts).list.map((e) => e.blocks.map((b) => b.text));
+    expect(texts()).toEqual([['old words, and a line']]);
+    expect(texts({ before: true })).toEqual([['old words, and a line', 'NEW words']]);
+  });
+
   it('merge-2: Restore tapped while this page holds the backup lock for 300 ms (the media sweep) waits and lands', async () => {
     await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
     const sink = memorySink();
