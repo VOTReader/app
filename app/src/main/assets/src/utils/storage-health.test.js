@@ -706,6 +706,16 @@ describe('write-path integration', () => {
     expect(vi.mocked(showToast).mock.calls[0][0].ariaLive).toBe('assertive');
   });
 
+  it('a writer that says it itself (the recorder) gets no toast over its words; the state is the same', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    await StorageHealth.assess();
+    StorageHealth.onWriteFailure(new DOMException('full', 'QuotaExceededError'), '', true);
+    expect(showToast).not.toHaveBeenCalled();
+    expect(StorageHealth.getReport().writeFailKind).toBe('full');
+    StorageHealth.onWriteFailure(new DOMException('full', 'QuotaExceededError'), 'vot-notes');   // another change lost meanwhile is said
+    expect(showToast).toHaveBeenCalledTimes(1);
+  });
+
   /* id-datasafe2 171 — the toast opens Your Data in one tap. */
   it('the write-fail toast carries an Open Your data button that asks for Your Data', () => {
     vi.mocked(showToast).mockImplementationOnce((opts) => {

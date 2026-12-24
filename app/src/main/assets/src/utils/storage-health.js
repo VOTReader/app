@@ -35,7 +35,7 @@
      StorageHealth.getVersion()              → number
      StorageHealth.getPlatform()             → string
      StorageHealth.checkBeforeWrite(bytes)   → { ok, reason? }
-     StorageHealth.onWriteFailure(err, writer?) → void
+     StorageHealth.onWriteFailure(err, writer?, told?) → void
      StorageHealth.onWriteSuccess(writer?)   → void
      StorageHealth.requestPersistence()      → Promise<boolean>
      StorageHealth.checkFirstDataCreation()  → { shouldBlock, reason? }
@@ -674,6 +674,7 @@ function _notifyWriteFailureToast(kind) {
  * @param {string} [writer] the store whose write failed (its storage key). A failure with no
  *   name (a journal photo or memo: the reader was told, nothing waits in memory) is cleared by
  *   any landed save, as before W11.
+ * @param {boolean} [told] the writer says it itself, where the reader is looking (the recorder): no toast over its words
  */
 /**
  * lw-data-9: the cause of a refused write, in the three kinds the reader is told apart.
@@ -723,13 +724,13 @@ export function diskNearlyFull() {
   } catch (_e) { return false; }
 }
 
-function _onWriteFailure(err, writer) {
+function _onWriteFailure(err, writer, told) {
   _failedWriters.add(writer || '');
   _writeFailedThisSession = true;
   _writeFailKind = _failKind(err);
   if (err && /** @type {any} */ (err).name === 'UnknownError' && !(/** @type {any} */ (globalThis).AndroidBridge)) _unknownWriteFailure = true;
   // v04-03: a newer app's database is not full storage; its own banner explains it.
-  if (!(err && /** @type {any} */ (err).name === 'VersionError')) _notifyWriteFailureToast(_writeFailKind);
+  if (!told && !(err && /** @type {any} */ (err).name === 'VersionError')) _notifyWriteFailureToast(_writeFailKind);
   if (_report) {
     var risks = _report.risks.includes(RISK.WRITE_FAILED)
       ? _report.risks

@@ -423,7 +423,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
           if (cancelled) { if (discardedRef.current) dropDiscarded(record.id); else saveWhenRoom(record); return; }
           // Storage-full now surfaces HERE rather than at save time, which is
           // better: the user learns before composing an entry around it.
-          if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
+          if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err, '', true);
           unsavedRef.current = record;
           retryFetchRef.current = function() { commit(record, audioBlob, d); };
           var full = typeof StorageHealth !== 'undefined' && StorageHealth.getReport().writeFailKind === 'full';
