@@ -482,7 +482,7 @@ export function useGoTo(web) {
         <svg className="sw-goto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20.5 20.5" />
         </svg>
-        <input ref={inputRef} className="sw-goto-input" type="text" value={query}
+        <input ref={inputRef} className="sw-goto-input" type="search" value={query}
           placeholder="Book, chapter or verse" aria-label="Go to a book, chapter or verse"
           role="combobox" aria-expanded={rows.length > 0} aria-controls="sw-goto-list" aria-autocomplete="list"
           aria-activedescendant={selAt >= 0 ? optId(selAt) : undefined}

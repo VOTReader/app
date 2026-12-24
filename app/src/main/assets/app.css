@@ -6858,6 +6858,11 @@
       display: flex; flex-direction: column;
       max-height: calc(100% - var(--sw-chrome-top) - 8px - max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)));
     }
+    /* a keyboard on a phone held sideways leaves some 110 px: the places stand beside the field, not one under it */
+    html.kb-up .sw-root:not(.sw-rotated) .sw-goto.is-compact .sw-goto-head { display: none; }
+    html.kb-up .sw-root:not(.sw-rotated, .sw-panel-open) .sw-goto.is-compact { flex-direction: row; }
+    html.kb-up .sw-root:not(.sw-rotated, .sw-panel-open) .sw-goto.is-compact .sw-goto-field { width: 46%; }
+    html.kb-up .sw-root:not(.sw-rotated, .sw-panel-open) .sw-goto.is-compact .sw-goto-scroll { flex: 1; }
     /* turned (a portrait phone, .sw-rotated): the keyboard rises from the glass's bottom, which is
        the turned root's right end, so there it takes width, not height */
     .sw-root.sw-rotated .sw-goto.is-compact {
@@ -6876,6 +6881,7 @@
       flex: 1; min-width: 0; height: 100%; padding: 0; background: transparent; border: 0; outline: none;
       color: var(--sw-title); font-family: var(--sw-font); font-size: min(calc(var(--fsc-20) * var(--font-scale, 1)), 30px); caret-color: var(--sw-gold);   /* the field is 48 px */
     }
+    .sw-goto-input::-webkit-search-cancel-button { display: none; }
     .sw-goto-input::placeholder { color: var(--sw-text-muted); }
     /* the box is the field (r3-04): the global [role="combobox"] ring would draw a box inside the
        box, so the box itself shows where the keyboard is */
