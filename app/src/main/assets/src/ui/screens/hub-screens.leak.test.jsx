@@ -108,7 +108,6 @@ describe('leaks — Volumes, Scriptures, a genre, Studies', () => {
   const bible = () => {
     put('SCRIPTURE_GENRES', GENRES);
     put('BOOKS', { genesis: { chapters: new Array(50) }, exodus: { chapters: new Array(40) }, matthew: { chapters: new Array(28) } });
-    put('CANON_SUBTITLES', { genesis: 'In the Beginning' });
     put('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version' }, { id: 'kjv', label: 'KJV', desc: 'King James Version' }]);
     window.__bibleCorpus = corpus();
     window.__loadBibleCorpus = () => Promise.resolve();

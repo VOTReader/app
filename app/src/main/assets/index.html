@@ -69,7 +69,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-Fmuj0BqE2ZMle/XRlQnTEIrPc6eZuXipkz7nkGv/w0s=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-fBtB9hWWFOdcCX4S4ow+dRg6bkwb1s3v92ikhyrEAPk=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-Wg2xOsdGSE0+WZPj9EywMelm5q66l7j57Y8AR4nooAI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-Fmuj0BqE2ZMle/XRlQnTEIrPc6eZuXipkz7nkGv/w0s=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-fBtB9hWWFOdcCX4S4ow+dRg6bkwb1s3v92ikhyrEAPk=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-DYeYU2o7Jufe2moINNW+sSQA+b9PyslB7qZ4g052uXw=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -528,124 +528,95 @@ var _OT_BOOKS_INLINE = new Set(['genesis','exodus','leviticus','numbers','deuter
   <script>
 let __scrollEl = null;
 const TabsContext = React.createContext(null);
-const CANON_SUBTITLES = {
-  genesis: "The First Book of Moses", exodus: "The Second Book of Moses", leviticus: "The Third Book of Moses",
-  numbers: "The Fourth Book of Moses", deuteronomy: "The Fifth Book of Moses", joshua: "The Book of Joshua",
-  judges: "The Book of Judges", ruth: "The Book of Ruth", "1samuel": "The First Book of Samuel",
-  "2samuel": "The Second Book of Samuel", "1kings": "The First Book of Kings", "2kings": "The Second Book of Kings",
-  "1chronicles": "The First Book of Chronicles", "2chronicles": "The Second Book of Chronicles",
-  ezra: "The Book of Ezra", nehemiah: "The Book of Nehemiah", esther: "The Book of Esther",
-  job: "The Book of Job", psalms: "The Book of Psalms", proverbs: "The Proverbs of Solomon",
-  ecclesiastes: "The Words of the Preacher", songofsolomon: "The Song of Songs",
-  isaiah: "The Prophet Isaiah", jeremiah: "The Prophet Jeremiah", lamentations: "The Lamentations of Jeremiah",
-  ezekiel: "The Prophet Ezekiel", daniel: "The Prophet Daniel", hosea: "The Prophet Hosea",
-  joel: "The Prophet Joel", amos: "The Prophet Amos", obadiah: "The Prophet Obadiah",
-  jonah: "The Prophet Jonah", micah: "The Prophet Micah", nahum: "The Prophet Nahum",
-  habakkuk: "The Prophet Habakkuk", zephaniah: "The Prophet Zephaniah", haggai: "The Prophet Haggai",
-  zechariah: "The Prophet Zechariah", malachi: "The Prophet Malachi",
-  "matthew-plain": "The Gospel According to Matthew", mark: "The Gospel According to Mark",
-  luke: "The Gospel According to Luke", john: "The Gospel According to John",
-  acts: "The Acts of the Apostles", romans: "The Epistle to the Romans",
-  "1corinthians": "The First Epistle to the Corinthians", "2corinthians": "The Second Epistle to the Corinthians",
-  galatians: "The Epistle to the Galatians", ephesians: "The Epistle to the Ephesians",
-  philippians: "The Epistle to the Philippians", colossians: "The Epistle to the Colossians",
-  "1thessalonians": "The First Epistle to the Thessalonians", "2thessalonians": "The Second Epistle to the Thessalonians",
-  "1timothy": "The First Epistle to Timothy", "2timothy": "The Second Epistle to Timothy",
-  titus: "The Epistle to Titus", philemon: "The Epistle to Philemon", hebrews: "The Epistle to the Hebrews",
-  james: "The Epistle of James", "1peter": "The First Epistle of Peter", "2peter": "The Second Epistle of Peter",
-  "1john": "The First Epistle of John", "2john": "The Second Epistle of John", "3john": "The Third Epistle of John",
-  jude: "The Epistle of Jude", revelation: "The Revelation of Jesus Christ"
-};
-
 const SCRIPTURE_GENRES = {
   ot: [
-  { id: "law", label: "The Law", detail: "5 Books", books: [
-    { id: "genesis", title: "Genesis", detail: "50 Chapters" },
-    { id: "exodus", title: "Exodus", detail: "40 Chapters" },
-    { id: "leviticus", title: "Leviticus", detail: "27 Chapters" },
-    { id: "numbers", title: "Numbers", detail: "36 Chapters" },
-    { id: "deuteronomy", title: "Deuteronomy", detail: "34 Chapters" }]
+  { id: "law", label: "The Law", books: [
+    { id: "genesis", title: "Genesis" },
+    { id: "exodus", title: "Exodus" },
+    { id: "leviticus", title: "Leviticus" },
+    { id: "numbers", title: "Numbers" },
+    { id: "deuteronomy", title: "Deuteronomy" }]
   },
-  { id: "history", label: "History", detail: "12 Books", books: [
-    { id: "joshua", title: "Joshua", detail: "24 Chapters" },
-    { id: "judges", title: "Judges", detail: "21 Chapters" },
-    { id: "ruth", title: "Ruth", detail: "4 Chapters" },
-    { id: "1samuel", title: "1 Samuel", detail: "31 Chapters" },
-    { id: "2samuel", title: "2 Samuel", detail: "24 Chapters" },
-    { id: "1kings", title: "1 Kings", detail: "22 Chapters" },
-    { id: "2kings", title: "2 Kings", detail: "25 Chapters" },
-    { id: "1chronicles", title: "1 Chronicles", detail: "29 Chapters" },
-    { id: "2chronicles", title: "2 Chronicles", detail: "36 Chapters" },
-    { id: "ezra", title: "Ezra", detail: "10 Chapters" },
-    { id: "nehemiah", title: "Nehemiah", detail: "13 Chapters" },
-    { id: "esther", title: "Esther", detail: "10 Chapters" }]
+  { id: "history", label: "History", books: [
+    { id: "joshua", title: "Joshua" },
+    { id: "judges", title: "Judges" },
+    { id: "ruth", title: "Ruth" },
+    { id: "1samuel", title: "1 Samuel" },
+    { id: "2samuel", title: "2 Samuel" },
+    { id: "1kings", title: "1 Kings" },
+    { id: "2kings", title: "2 Kings" },
+    { id: "1chronicles", title: "1 Chronicles" },
+    { id: "2chronicles", title: "2 Chronicles" },
+    { id: "ezra", title: "Ezra" },
+    { id: "nehemiah", title: "Nehemiah" },
+    { id: "esther", title: "Esther" }]
   },
-  { id: "poetry", label: "Poetry & Wisdom", detail: "5 Books", books: [
-    { id: "job", title: "Job", detail: "42 Chapters" },
-    { id: "psalms", title: "Psalms", detail: "150 Chapters" },
-    { id: "proverbs", title: "Proverbs", detail: "31 Chapters" },
-    { id: "ecclesiastes", title: "Ecclesiastes", detail: "12 Chapters" },
-    { id: "songofsolomon", title: "Song of Solomon", detail: "8 Chapters" }]
+  { id: "poetry", label: "Poetry & Wisdom", books: [
+    { id: "job", title: "Job" },
+    { id: "psalms", title: "Psalms" },
+    { id: "proverbs", title: "Proverbs" },
+    { id: "ecclesiastes", title: "Ecclesiastes" },
+    { id: "songofsolomon", title: "Song of Solomon" }]
   },
-  { id: "major-prophets", label: "Major Prophets", detail: "5 Books", books: [
-    { id: "isaiah", title: "Isaiah", detail: "66 Chapters" },
-    { id: "jeremiah", title: "Jeremiah", detail: "52 Chapters" },
-    { id: "lamentations", title: "Lamentations", detail: "5 Chapters" },
-    { id: "ezekiel", title: "Ezekiel", detail: "48 Chapters" },
-    { id: "daniel", title: "Daniel", detail: "12 Chapters" }]
+  { id: "major-prophets", label: "Major Prophets", books: [
+    { id: "isaiah", title: "Isaiah" },
+    { id: "jeremiah", title: "Jeremiah" },
+    { id: "lamentations", title: "Lamentations" },
+    { id: "ezekiel", title: "Ezekiel" },
+    { id: "daniel", title: "Daniel" }]
   },
-  { id: "minor-prophets", label: "Minor Prophets", detail: "12 Books", books: [
-    { id: "hosea", title: "Hosea", detail: "14 Chapters" },
-    { id: "joel", title: "Joel", detail: "3 Chapters" },
-    { id: "amos", title: "Amos", detail: "9 Chapters" },
-    { id: "obadiah", title: "Obadiah", detail: "1 Chapter" },
-    { id: "jonah", title: "Jonah", detail: "4 Chapters" },
-    { id: "micah", title: "Micah", detail: "7 Chapters" },
-    { id: "nahum", title: "Nahum", detail: "3 Chapters" },
-    { id: "habakkuk", title: "Habakkuk", detail: "3 Chapters" },
-    { id: "zephaniah", title: "Zephaniah", detail: "3 Chapters" },
-    { id: "haggai", title: "Haggai", detail: "2 Chapters" },
-    { id: "zechariah", title: "Zechariah", detail: "14 Chapters" },
-    { id: "malachi", title: "Malachi", detail: "4 Chapters" }]
+  { id: "minor-prophets", label: "Minor Prophets", books: [
+    { id: "hosea", title: "Hosea" },
+    { id: "joel", title: "Joel" },
+    { id: "amos", title: "Amos" },
+    { id: "obadiah", title: "Obadiah" },
+    { id: "jonah", title: "Jonah" },
+    { id: "micah", title: "Micah" },
+    { id: "nahum", title: "Nahum" },
+    { id: "habakkuk", title: "Habakkuk" },
+    { id: "zephaniah", title: "Zephaniah" },
+    { id: "haggai", title: "Haggai" },
+    { id: "zechariah", title: "Zechariah" },
+    { id: "malachi", title: "Malachi" }]
   }],
 
   nt: [
-  { id: "gospels", label: "Gospels", detail: "4 Books", books: [
-    { id: "matthew-plain", title: "Matthew", detail: "28 Chapters" },
-    { id: "mark", title: "Mark", detail: "16 Chapters" },
-    { id: "luke", title: "Luke", detail: "24 Chapters" },
-    { id: "john", title: "John", detail: "21 Chapters" }]
+  { id: "gospels", label: "Gospels", books: [
+    { id: "matthew-plain", title: "Matthew" },
+    { id: "mark", title: "Mark" },
+    { id: "luke", title: "Luke" },
+    { id: "john", title: "John" }]
   },
-  { id: "acts", label: "Acts", detail: "28 Chapters", single: true, books: [
-    { id: "acts", title: "Acts", detail: "28 Chapters" }]
+  { id: "acts", label: "Acts", books: [
+    { id: "acts", title: "Acts" }]
   },
-  { id: "pauls-epistles", label: "Paul's Epistles", detail: "14 Books", books: [
-    { id: "romans", title: "Romans", detail: "16 Chapters" },
-    { id: "1corinthians", title: "1 Corinthians", detail: "16 Chapters" },
-    { id: "2corinthians", title: "2 Corinthians", detail: "13 Chapters" },
-    { id: "galatians", title: "Galatians", detail: "6 Chapters" },
-    { id: "ephesians", title: "Ephesians", detail: "6 Chapters" },
-    { id: "philippians", title: "Philippians", detail: "4 Chapters" },
-    { id: "colossians", title: "Colossians", detail: "4 Chapters" },
-    { id: "1thessalonians", title: "1 Thessalonians", detail: "5 Chapters" },
-    { id: "2thessalonians", title: "2 Thessalonians", detail: "3 Chapters" },
-    { id: "1timothy", title: "1 Timothy", detail: "6 Chapters" },
-    { id: "2timothy", title: "2 Timothy", detail: "4 Chapters" },
-    { id: "titus", title: "Titus", detail: "3 Chapters" },
-    { id: "philemon", title: "Philemon", detail: "1 Chapter" },
-    { id: "hebrews", title: "Hebrews", detail: "13 Chapters" }]
+  { id: "pauls-epistles", label: "Paul's Epistles", books: [
+    { id: "romans", title: "Romans" },
+    { id: "1corinthians", title: "1 Corinthians" },
+    { id: "2corinthians", title: "2 Corinthians" },
+    { id: "galatians", title: "Galatians" },
+    { id: "ephesians", title: "Ephesians" },
+    { id: "philippians", title: "Philippians" },
+    { id: "colossians", title: "Colossians" },
+    { id: "1thessalonians", title: "1 Thessalonians" },
+    { id: "2thessalonians", title: "2 Thessalonians" },
+    { id: "1timothy", title: "1 Timothy" },
+    { id: "2timothy", title: "2 Timothy" },
+    { id: "titus", title: "Titus" },
+    { id: "philemon", title: "Philemon" },
+    { id: "hebrews", title: "Hebrews" }]
   },
-  { id: "general-epistles", label: "General Epistles", detail: "7 Books", books: [
-    { id: "james", title: "James", detail: "5 Chapters" },
-    { id: "1peter", title: "1 Peter", detail: "5 Chapters" },
-    { id: "2peter", title: "2 Peter", detail: "3 Chapters" },
-    { id: "1john", title: "1 John", detail: "5 Chapters" },
-    { id: "2john", title: "2 John", detail: "1 Chapter" },
-    { id: "3john", title: "3 John", detail: "1 Chapter" },
-    { id: "jude", title: "Jude", detail: "1 Chapter" }]
+  { id: "general-epistles", label: "General Epistles", books: [
+    { id: "james", title: "James" },
+    { id: "1peter", title: "1 Peter" },
+    { id: "2peter", title: "2 Peter" },
+    { id: "1john", title: "1 John" },
+    { id: "2john", title: "2 John" },
+    { id: "3john", title: "3 John" },
+    { id: "jude", title: "Jude" }]
   },
-  { id: "revelation", label: "Revelation", detail: "22 Chapters", single: true, books: [
-    { id: "revelation", title: "Revelation", detail: "22 Chapters" }]
+  { id: "revelation", label: "Revelation", books: [
+    { id: "revelation", title: "Revelation" }]
   }]
 
 };

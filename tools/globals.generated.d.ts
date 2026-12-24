@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 478 distinct identifiers.
+// Total: 477 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -78,7 +78,6 @@ declare const BookmarkCreateSheet: any;
 declare const BookmarkIcon: any;
 declare const BookmarkPopover: any;
 declare const BookmarksScreen: any;
-declare const CANON_SUBTITLES: any;
 declare const COLLECTIONS: any;
 declare const COL_BY_CARD: any;
 declare const COL_BY_INDEX_SC: any;
@@ -516,7 +515,6 @@ interface Window {
   BookmarkPopover: any;
   BookmarkStore: any;
   BookmarksScreen: any;
-  CANON_SUBTITLES: any;
   COLLECTIONS: any;
   COL_BY_CARD: any;
   COL_BY_INDEX_SC: any;
@@ -790,7 +788,6 @@ interface Window {
   __votMediaCommand: any;
   __votNativeAudio: any;
   __votNativeMemoRecovery: any;
-  __votNotificationsResult: any;
   __votOfflineAudio: any;
   __votOpenSharedPassage: any;
   __votOpenYourData: any;
