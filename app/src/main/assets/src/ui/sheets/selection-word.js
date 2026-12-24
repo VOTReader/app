@@ -54,3 +54,25 @@ export function nearestWordRange(range) {
   grown.setEnd(node, e);
   return grown;
 }
+
+/**
+ * The words of a selection as a mark keeps them: whole words, and with the end of a sentence its close, the period and
+ * the quotation mark or bracket beside it when the one that opens it is chosen too. Not where only the last part of the
+ * sentence is chosen, nor where it goes on ("His ways... are"). A quotation, and a line of a poem, is whole as a sentence
+ * is. `bare` is the last word's end, where marks kept before 12-23 end.
+ * @param {Element | null} container @param {string} text its textContent @param {number} start @param {number} end
+ * @returns {{ start: number, end: number, bare: number }}
+ */
+export function chosenWords(container, text, start, end) {
+  const r = snapSelectionRange(container, text, start, end), seams = [...(r.seams || [])], bare = r.end;
+  const from = Math.max(text.slice(0, bare).search(/[^.!?:…"“‘([]*$/), ...seams.filter((b) => b < bare));
+  const close = r.start < bare && !/\p{L}/u.test(text.slice(from, r.start))
+    && /^["”’)\]]*[.!?…]+(?![.!?…]*\s*\p{Ll})["”’)\]]*/u.exec(text.slice(bare, seams.find((b) => b >= bare)));
+  let to = bare;
+  for (const c of close ? close[0] : '') {
+    const i = '”’)]"'.indexOf(c), n = text.slice(r.start, to).split('“‘(["'[i]).length;   // n - 1 of them opened
+    if (i >= 0 && (c === '"' ? n % 2 : n < 2)) break;
+    to++;
+  }
+  return { start: r.start, end: to, bare };
+}

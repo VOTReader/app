@@ -136,11 +136,12 @@ export function blockBoundaryOffsets(container) {
    can't drag the highlight onto the next line (the "jumps tracks" bug). `text`
    is the container's flattened textContent (the same coordinate space computeOffset
    and applyDOMHighlights use); a null container (unmounted DOM) degrades to the
-   plain string snap. This is the single entry point every SelectionToolbar snap
-   call site uses so none can regress the seam handling independently. */
+   plain string snap. What is chosen on a page comes here through one door,
+   chosenWords (ui/sheets/selection-word.js), which adds a sentence's close by the
+   `seams` returned. */
 export function snapSelectionRange(container, text, start, end) {
-  const boundaries = container ? blockBoundaryOffsets(container) : null;
-  return snapRangeToWords(text, start, end, boundaries);
+  const seams = container ? blockBoundaryOffsets(container) : null;
+  return { ...snapRangeToWords(text, start, end, seams), seams };
 }
 
 /* annVisible (does a mark paint anything?) and annAbove (the newest mark wins an

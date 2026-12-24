@@ -6,6 +6,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { excerptBlocks, formatBFootnotesMode, piecesQuote } from '../../utils/excerpt-pieces.js';
 import { byHand } from '../../utils/device-word.js';
+import { chosenWords } from './selection-word.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 
 /** The nth place `q` (lower case) stands in a block, footnote numbers left out. @param {Element} el @param {string} q @param {number} nth @returns {Range | null} */
@@ -90,7 +91,7 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
     const rawStart = preRange.toString().length;
     // Whole words, and never across a poetry line or a soft break: the snap
     // the reader's own selection toolbar applies.
-    const { start, end } = snapSelectionRange(blockEl, fullText, rawStart, rawStart + range.toString().length);
+    const { start, end } = chosenWords(blockEl, fullText, rawStart, rawStart + range.toString().length);
     const block = blocks.find((b) => b.key === blockKey);
     const text = block ? piecesQuote(block.pieces, start, end) : fullText.slice(start, end);
     if (end <= start || !text.trim()) return null;

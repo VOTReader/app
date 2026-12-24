@@ -480,7 +480,7 @@ if (prev && prev.nodeType === 3 && / $/.test(prev.nodeValue)) {
 }
 ```
 
-**Fix 2 (word-boundary snap at the data layer)** — `snapRangeToWords(text, start, end)` expands a selection range outward until both endpoints land on word boundaries. Applied at every annotation creation site. This matches the convention of every major reader app (Kindle, Apple Books, LDS Gospel Library).
+**Fix 2 (word-boundary snap at the data layer)** — `snapRangeToWords(text, start, end)` expands a selection range outward until both endpoints land on word boundaries. Applied at every annotation creation site, through `chosenWords` (`ui/sheets/selection-word.js`), which keeps a whole sentence's close with it: the period, and the quotation mark or bracket beside it when the opening one is chosen too. Marks kept before 2026-12-23 end at the last word (its `bare`), and are matched by it. This matches the convention of every major reader app (Kindle, Apple Books, LDS Gospel Library).
 
 ```js
 function snapRangeToWords(text, start, end) {

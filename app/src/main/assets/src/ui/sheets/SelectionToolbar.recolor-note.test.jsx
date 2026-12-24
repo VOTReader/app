@@ -24,6 +24,7 @@ import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { AnnotationStore } from '../../stores/annotation-store.js';
 import { NoteStore } from '../../stores/note-store.js';
 import { IDBAdapter } from '../../stores/idb-adapter.js';
+import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 
 const V15 = 'That whosoever believeth in him should not perish, but have eternal life.';
 const V16 = 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.';
@@ -61,7 +62,7 @@ function selectBlocks(fromKey, toKey) {
   return r;
 }
 
-/** Raise the toolbar on the current selection, then tap a style (optional) and a colour. */
+/** Raise the toolbar on the current selection, then tap a style (optional) and a colour (null: only raise it). */
 async function tapColour(color, style) {
   const target = block(K16);
   act(() => { target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })); });
@@ -74,6 +75,7 @@ async function tapColour(color, style) {
     expect(s).not.toBeNull();
     act(() => { s.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
   }
+  if (!color) return;
   const btn = document.querySelector('.sel-color-btn[data-color="' + color + '"]');
   expect(btn).not.toBeNull();
   act(() => { btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
@@ -202,5 +204,58 @@ describe('SelectionToolbar — a recolour keeps the note (sr14)', () => {
     expect(NoteStore.get('g_note').body).toBe('kept');
     expect(groupsOn(K16)).toEqual(['g_note']);
     expect(AnnotationStore.getByGroup('g_note')[0].ann.color).toBe('yellow');
+  });
+});
+
+describe('SelectionToolbar: marks kept before a sentence kept its period', () => {
+  const bare = (/** @type {string} */ v) => v.length - 1;
+  /** @param {string} gid @param {[string, string][]} verses @param {string} color */
+  const oldMark = (gid, verses, color) => verses.forEach(([key, v], i) => AnnotationStore.add(key, {
+    id: gid + i, groupId: gid, kind: 'highlight', color, start: 0, end: bare(v), text: v.slice(0, -1), created: 1000,
+  }));
+  const ends = (/** @type {string} */ key) => AnnotationStore.get(key).map((h) => [h.color, h.end]);
+  beforeEach(() => { g.snapSelectionRange = snapSelectionRange; });
+
+  it('a verse marked again: one mark, with the period, in the new color', async () => {
+    oldMark('g_old', [[K16, V16]], 'yellow');
+    selectBlocks(K16, K16);
+    await tapColour('green');
+    expect(ends(K16)).toEqual([['green', V16.length]]);
+    expect(AnnotationStore.get(K16)[0].text).toBe(V16);
+  });
+
+  it('several verses marked again: one mark on them all', async () => {
+    oldMark('g_two', [[K15, V15], [K16, V16]], 'yellow');
+    oldMark('g_one', [[K17, V17]], 'blue');
+    selectBlocks(K15, K17);
+    await tapColour('pink');
+    [[K15, V15], [K16, V16], [K17, V17]].forEach(([k, v]) => expect(ends(k)).toEqual([['pink', v.length]]));
+    expect(new Set([K15, K16, K17].flatMap(groupsOn)).size).toBe(1);
+  });
+
+  it('an old mark with a note takes the color where it is, and keeps its note', async () => {
+    noteOn('g_note', [[K16, 0, bare(V16), V16.slice(0, -1)]], 'kept', { color: 'yellow' });
+    selectBlocks(K16, K16);
+    await tapColour('green');
+    expect(ends(K16)).toEqual([['green', bare(V16)]]);
+    expect(NoteStore.get('g_note').body).toBe('kept');
+  });
+
+  it('a note on a verse with an old mark goes on that mark', async () => {
+    oldMark('g_old', [[K16, V16]], 'yellow');
+    selectBlocks(K16, K16);
+    await tapColour(null);
+    const btn = [...document.querySelectorAll('.sel-toolbar button')].find((b) => /^Note$/.test((b.textContent || '').trim()));
+    act(() => { btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
+    expect(groupsOn(K16)).toEqual(['g_old']);
+    expect(NoteStore.get('g_old')).not.toBeNull();
+  });
+
+  it('one verse of a mark on two in another color: the other verse keeps its own', async () => {
+    oldMark('g_two', [[K16, V16], [K17, V17]], 'yellow');
+    selectBlocks(K16, K16);
+    await tapColour('pink');
+    expect(ends(K17)).toEqual([['yellow', bare(V17)]]);
+    expect(ends(K16)).toEqual([['pink', V16.length]]);
   });
 });

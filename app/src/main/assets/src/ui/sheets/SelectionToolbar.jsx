@@ -19,7 +19,7 @@ import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
 import { startSelectionDrag, selectionDragging, columnShifted, liveColumnOf, caretAt, appleTouch } from './selection-drag.js';
-import { hasWordChar, nearestWordRange } from './selection-word.js';
+import { chosenWords, hasWordChar, nearestWordRange } from './selection-word.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
@@ -258,37 +258,58 @@ function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
 }
 
 
-/** The recolour step of applyHighlight: what happens to the groups whose range
-    exactly matches the new selection. A recolour never deletes a note (sr14,
+/** The recolour step of applyHighlight: what happens to the marks whose range
+    exactly matches the new selection, with a sentence's close or without it (`bare`). A recolour never deletes a note (sr14,
     sweep batch 2026-10-14 #0: notes are keyed by groupId, and removing the group
-    with its note emptied My Notes of it). An unnoted group is replaced, as
-    before. A noted group whose marks ARE the new marks takes the new style and
+    with its note emptied My Notes of it). An unnoted mark is replaced, on the
+    blocks chosen only. A noted group whose marks ARE the new marks takes the new style and
     colour in place, as the mark's own recolour chip does (AnnotationActionChip),
     so its id and note survive. A noted group that only partly matches (a wider
     selection, or a note running past it) is left as it is: the new mark, made
     after it, paints over it and the note's icon stays.
-    @param {Set<string>} groupIds  exact-range matches, read before any change
-    @param {{ key: string, start: number, end: number }[]} planned  the new group's marks
+    @param {{ key: string, start: number, end: number, bare?: number }[]} planned  the new group's marks
     @param {'highlight' | 'underline' | 'squiggle' | 'note'} kind @param {string} color
     @returns {boolean} true when a noted group took the style (make no new group) */
-function recolourExactGroups(groupIds, planned, kind, color) {
+function recolourExactGroups(planned, kind, color) {
+  const same = (h, p) => h.start === p.start && (h.end === p.end || h.end === p.bare);
+  const noted = new Set();
   let restyled = false;
-  groupIds.forEach(function(gid) {
-    if (!(typeof NoteStore !== 'undefined' && NoteStore.get(gid))) {
-      AnnotationStore.removeGroup(gid);
-      return;
-    }
+  planned.forEach((p) => AnnotationStore.get(p.key).filter((h) => same(h, p)).forEach((h) => {
+    if (typeof NoteStore !== 'undefined' && NoteStore.get(h.groupId)) noted.add(h.groupId);
+    else AnnotationStore.remove(p.key, h.id);
+  }));
+  noted.forEach(function(gid) {
     const segs = AnnotationStore.getByGroup(gid);
-    const same = planned.length > 0 && segs.length === planned.length && planned.every(function(p) {
-      return segs.some(function(s) { return s.key === p.key && s.ann.start === p.start && s.ann.end === p.end; });
-    });
-    if (!same) return;
+    if (segs.length !== planned.length || !segs.every((s) => planned.some((p) => s.key === p.key && same(s.ann, p)))) return;
     AnnotationStore.convertGroup(gid, kind);
     AnnotationStore.recolorGroup(gid, color);
     NoteStore.update(gid, { color: color });
     restyled = true;
   });
   return restyled;
+}
+
+/** A mark over all of these words. Marks kept before 12-23 end at a sentence's last word (`bare`), without its period.
+    @param {any} h @param {{ start: number, end: number, bare?: number }} r */
+const covers = (h, r) => h.start <= r.start && h.end >= Math.max(r.bare || r.end, r.start + 1);
+
+/** The marks a selection makes: the words chosen in each of its blocks, by the offsets measured when the toolbar rose
+    (sweep v32), never the live selection. None for a block where no word is. @param {any} selInfo */
+function marksFor(selInfo) {
+  const spans = selInfo.multiVerse ? selInfo.multiSpans || []
+    : [{ ...selInfo, key: selInfo.hlKey, container: document.querySelector('[data-hl-key="' + selInfo.hlKey.replace(/"/g, '\\"') + '"]') }];
+  return spans.map((/** @type {any} */ { container, key, start, end }) => {
+    const all = container ? container.textContent : selInfo.text, r = chosenWords(container, all, start, end);
+    return { key, ...r, text: hlDisplayText(container, all, r.start, r.end) };
+  }).filter((/** @type {any} */ p) => p.start < p.end);
+}
+
+/** Keep them as one mark. @param {any[]} planned @param {'highlight' | 'underline' | 'squiggle' | 'note'} kind @param {string} color
+    @returns {string} its groupId */
+function addMarks(planned, kind, color) {
+  const groupId = hlId();
+  planned.forEach(({ key, start, end, text }) => AnnotationStore.add(key, { id: hlId(), groupId, kind, start, end, color, text, created: Date.now() }));
+  return groupId;
 }
 
 /** `onNavigate` opens a place named by an endpoint (use-navigate-to-link.js); without it a verse has no lists around it.
@@ -726,8 +747,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         if (start >= end) { setVisible(false); return; }
         // By its words, as a mark is kept: a tap chooses the verse with its full stop, which is in no mark, so a
         // highlighted verse had no Remove and none of its colors lit.
-        const marks = HighlightStore.get(hlKey), words = marks.length ? snapSelectionRange(container, container.textContent, start, end) : null;
-        const existing = words && marks.find(h => h.start <= words.start && h.end >= Math.max(words.end, words.start + 1));
+        const marks = HighlightStore.get(hlKey), words = marks.length ? chosenWords(container, container.textContent, start, end) : null;
+        const existing = words && marks.find(h => covers(h, words));
         if (existing && pickRef.current && !visibleRef.current) setActiveStyle(existing.kind || 'highlight');   // the mark's own style is the one lit
         setSelInfo({ hlKey, start, end, text, copyText: selCopyText, shareText: selShareText, share: selShare, existingHl: existing || null, multiVerse: false, listen });
       }
@@ -1112,77 +1133,10 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     suppressRef.current = true;
     const kind = activeStyle === 'underline' ? 'underline'
       : activeStyle === 'squiggle' ? 'squiggle' : 'highlight';
-    if (selInfo.multiVerse) {
-      // Multi-container: all spans share ONE groupId so they act as one
-      // annotation. Each block's offsets are the ones measured when the
-      // toolbar rose (selInfo.multiSpans, sweep v32), never the live selection.
-      const groupId = hlId();
-      // Recolor semantics: only groups whose range EXACTLY matches the new
-      // selection in this container are recoloured — partial overlap is
-      // preserved so users can layer highlights/underlines/notes. Each
-      // container's range snaps to word boundaries for the new group's marks.
-      const groupsToRemove = new Set();
-      /** @type {{ key: string, start: number, end: number, text: string }[]} */
-      const planned = [];
-      (selInfo.multiSpans || []).forEach(function(span) {
-        var container = span.container;
-        var hlKey = span.key;
-        var containerText = container.textContent;
-        var rawStart = span.start;
-        var rawEnd = span.end;
-        AnnotationStore.get(hlKey).forEach(function(h) {
-          if (h.start === rawStart && h.end === rawEnd && h.groupId) groupsToRemove.add(h.groupId);
-        });
-        var snap = snapSelectionRange(container, containerText, rawStart, rawEnd);
-        if (snap.start >= snap.end) return;
-        planned.push({ key: hlKey, start: snap.start, end: snap.end,
-          text: hlDisplayText(container, containerText, snap.start, snap.end) });
-      });
-      if (!recolourExactGroups(groupsToRemove, planned, kind, color)) {
-        planned.forEach(function(p) {
-          AnnotationStore.add(p.key, {
-            id: hlId(), groupId: groupId, kind: kind,
-            start: p.start, end: p.end, color: color,
-            text: p.text,
-            created: Date.now()
-          });
-        });
-        if (planned.length) offerUndoAdded(groupId, markedLabel(kind));   // U06.2
-      }
-    } else {
-      // Single container — only remove EXACT-RANGE matches (recolor flow).
-      // Partial overlap stacks: the user can layer multiple highlights,
-      // underlines, and notes on the same passage. Range snaps to whole-word
-      // boundaries first so the visual mark never lands mid-word.
-      const container = document.querySelector('[data-hl-key="' + selInfo.hlKey.replace(/"/g, '\\"') + '"]');
-      const containerText = container ? container.textContent : selInfo.text;
-      const snap = snapSelectionRange(container, containerText, selInfo.start, selInfo.end);
-      // Empty / whitespace-only / punctuation-only selection — bail before we
-      // create a zero-width annotation (would render as nothing but persist
-      // forever). Same guard handleNote's single-container branch already
-      // has; applyHighlight also sets suppressRef above, so the bail must
-      // still schedule its reset or every later selection stays suppressed.
-      if (snap.start >= snap.end) {
-        window.getSelection().removeAllRanges();
-        setVisible(false);
-        setTimeout(() => { suppressRef.current = false; }, 300);
-        return;
-      }
-      const existing = AnnotationStore.get(selInfo.hlKey);
-      const groupsToRemove = new Set();
-      existing.forEach(h => {
-        if (h.start === snap.start && h.end === snap.end && h.groupId) groupsToRemove.add(h.groupId);
-      });
-      if (!recolourExactGroups(groupsToRemove, [{ key: selInfo.hlKey, start: snap.start, end: snap.end }], kind, color)) {
-        const id = hlId();
-        AnnotationStore.add(selInfo.hlKey, {
-          id: id, groupId: id, kind: kind,
-          start: snap.start, end: snap.end,
-          color: color, text: hlDisplayText(container, containerText, snap.start, snap.end),
-          created: Date.now()
-        });
-        offerUndoAdded(id, markedLabel(kind));   // U06.2: a near miss on the wrong colour comes off in one tap
-      }
+    // Only a mark on exactly these words is recoloured; one that overlaps them stays, so highlights, underlines and notes layer.
+    const planned = marksFor(selInfo);
+    if (planned.length && !recolourExactGroups(planned, kind, color)) {
+      offerUndoAdded(addMarks(planned, kind, color), markedLabel(kind));   // U06.2: a near miss on the wrong colour comes off in one tap
     }
     window.getSelection().removeAllRanges();
     setVisible(false);
@@ -1277,75 +1231,18 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     // to an existing mark). The NoteSheet needs it so discarding a never-saved
     // note removes exactly what this flow created — never a pre-existing mark.
     let createdGroup = false;
-    if (selInfo.multiVerse) {
-      // Each block's offsets as measured when the toolbar rose (sweep v32).
-      /** @type {{ container: HTMLElement, key: string, start: number, end: number }[]} */
-      const spans = selInfo.multiSpans || [];
-      // Each block's part snapped to whole words, as the new group's marks.
-      /** @type {{ container: HTMLElement, key: string, text: string, start: number, end: number }[]} */
-      const planned = [];
-      spans.forEach(function(span) {
-        var containerText = span.container.textContent;
-        var snap = snapSelectionRange(span.container, containerText, span.start, span.end);
-        if (snap.start >= snap.end) return;
-        planned.push({ container: span.container, key: span.key, text: containerText, start: snap.start, end: snap.end });
-      });
-      // Attach to a group that doesn't already have a note (keeping its style
-      // and colour) only when it COVERS the selection: one group with a mark
-      // over every block's snapped part, the single-block rule below. sweep
-      // v31: merely overlapping, a one-word highlight in the middle verse took
-      // the whole passage's note, and the note's quote and keys were that word.
-      // Otherwise create a new group over the selection at the default.
-      /** @param {string} gid @param {{ key: string, start: number, end: number }} p */
-      const covers = (gid, p) => AnnotationStore.get(p.key).some((h) =>
-        h.groupId === gid && h.start <= p.start && h.end >= p.end);
-      const attachTarget = planned.length === 0 ? null : (AnnotationStore.get(planned[0].key)
-        .map((h) => h.groupId)
-        .find((gid) => !!gid && !_hasNote(gid) && planned.every((p) => covers(gid, p))) || null);
-      if (attachTarget) {
-        groupId = attachTarget;
-      } else {
-        groupId = hlId();
-        createdGroup = true;
-        planned.forEach(function(p) {
-          AnnotationStore.add(p.key, {
-            id: hlId(), groupId: groupId, kind: def.style,
-            start: p.start, end: p.end, color: def.color,
-            text: hlDisplayText(p.container, p.text, p.start, p.end),
-            created: Date.now()
-          });
-        });
-      }
-    } else {
-      // Single-container: snap to word boundaries, then attach to any
-      // OVERLAPPING covering group that lacks a note; otherwise create new
-      // at the default (allowing stacking with existing notes on the range).
-      const container = document.querySelector('[data-hl-key="' + selInfo.hlKey.replace(/"/g, '\\"') + '"]');
-      const containerText = container ? container.textContent : selInfo.text;
-      const snap = snapSelectionRange(container, containerText, selInfo.start, selInfo.end);
-      // Empty / whitespace-only / collapsed selection — bail before we create
-      // a zero-width annotation (would render as nothing but persist forever).
-      if (snap.start >= snap.end) {
-        window.getSelection().removeAllRanges();
-        setVisible(false);
-        return;
-      }
-      const existing = AnnotationStore.get(selInfo.hlKey).find(h =>
-        h.start <= snap.start && h.end >= snap.end && h.groupId && !_hasNote(h.groupId)
-      );
-      if (existing) {
-        groupId = existing.groupId;
-      } else {
-        const id = hlId();
-        groupId = id;
-        createdGroup = true;
-        AnnotationStore.add(selInfo.hlKey, {
-          id: id, groupId: id, kind: def.style,
-          start: snap.start, end: snap.end,
-          color: def.color, text: hlDisplayText(container, containerText, snap.start, snap.end),
-          created: Date.now()
-        });
-      }
+    const planned = marksFor(selInfo);
+    // Attach to a group that doesn't already have a note (keeping its style
+    // and colour) only when it COVERS the selection: one group with a mark
+    // over every block's words. sweep v31: merely overlapping, a one-word
+    // highlight in the middle verse took the whole passage's note, and the
+    // note's quote and keys were that word. Otherwise create a new group over
+    // the selection at the default.
+    groupId = planned.length && AnnotationStore.get(planned[0].key).map((h) => h.groupId)
+      .find((gid) => !!gid && !_hasNote(gid) && planned.every((p) => AnnotationStore.get(p.key).some((h) => h.groupId === gid && covers(h, p))));
+    if (!groupId) {
+      groupId = addMarks(planned, def.style, def.color);
+      createdGroup = true;
     }
     // Build/refresh the NoteStore record — but only if at least one
     // segment actually exists for this groupId.
