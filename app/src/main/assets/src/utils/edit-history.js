@@ -35,8 +35,19 @@ function oneText(a, b) {
   return f.length === 1 ? { at: b.blocks[i].id + ':' + f[0], was: a.blocks[i][f[0]] || '', is: b.blocks[i][f[0]] || '' } : null;
 }
 
-/** The entry changed. @param {EditHistory} h @param {EntryState} next @param {number} at a clock, in ms */
-export function recordEdit(h, next, at) {
+/** A state with the part `next` holds at `i`, below the part it stands below there; last of all, with the line under it.
+ *  @param {EntryState} state @param {EntryState} next @param {number} i @returns {EntryState} */
+function withPart(state, next, i) {
+  const has = (/** @type {any} */ b) => state.blocks.some((x) => x.id === b.id);
+  const above = next.blocks.slice(0, i).reverse().find(has), at = above ? state.blocks.findIndex((x) => x.id === above.id) + 1 : 0;
+  const put = next.blocks.slice(i, at === state.blocks.length ? i + 2 : i + 1).filter((b) => !has(b));
+  return { title: state.title, blocks: [...state.blocks.slice(0, at), ...put, ...state.blocks.slice(at)] };
+}
+
+/** The entry changed. `late`: the id of a photo picked a while ago and saved only now. The reader may have pressed Undo
+ *  meanwhile; what he took back can still come back, with the photo in it.
+ *  @param {EditHistory} h @param {EntryState} next @param {number} at a clock, in ms @param {string | null} [late] */
+export function recordEdit(h, next, at, late) {
   if (next.title === h.now.title && next.blocks === h.now.blocks) return;
   const t = oneText(h.now, next), run = h.run;
   h.run = null;
@@ -51,7 +62,8 @@ export function recordEdit(h, next, at) {
   }
   if (!goesOn) { h.past.push(h.now); if (h.past.length > STEPS) h.past.shift(); }
   h.now = next;
-  h.future = [];
+  const i = late ? next.blocks.findIndex((b) => b.id === late) : -1;
+  h.future = i < 0 ? [] : h.future.map((s) => withPart(s, next, i));
 }
 
 /** One step back (-1) or forward (1): the entry as it stood then, or null when there is none. @param {EditHistory} h @param {-1 | 1} dir */

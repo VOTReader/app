@@ -400,6 +400,7 @@ export function JournalEditorScreen(props) {
   // h1104-16: photos picked and still compressing or saving. One on its way is
   // content to the exit prune: it lands in the stored entry (onFileChosen).
   var photosInFlightRef = useRef(0);
+  var latePhotoRef = useRef(/** @type {string | null} */ (null));   // the photo now going in (recordEdit keeps what Redo holds)
 
   // Unmount mid-gesture: one call tears down listeners, timers, ghost, and
   // landing. The reorder itself commits SYNCHRONOUSLY at release now, so
@@ -718,7 +719,8 @@ export function JournalEditorScreen(props) {
   // Everything done to the page since it was opened can be taken back: words typed, pasted or rubbed out, parts put in,
   // deleted, joined or moved.
   React.useLayoutEffect(function() {
-    recordEdit(historyRef.current, { title: title, blocks: blocks }, performance.now());
+    recordEdit(historyRef.current, { title: title, blocks: blocks }, performance.now(), latePhotoRef.current);
+    latePhotoRef.current = null;
     setSteps(_stepsLeft(historyRef.current));
   }, [title, blocks]);
   /** @param {-1 | 1} dir */
@@ -1338,7 +1340,9 @@ export function JournalEditorScreen(props) {
       pendingLinkRef.current.add(mid);
       if (!mountedRef.current) { addPhotoAfterExit(mid); return; }
       immediateSaveRef.current = true;  // persist the new image block at once (skip the 1.2s debounce)
-      insertBlockBelow(JournalHelpers.newBlock('image', { mediaId: mid, caption: '' }), writing());
+      var photo = JournalHelpers.newBlock('image', { mediaId: mid, caption: '' });
+      latePhotoRef.current = photo.id;
+      insertBlockBelow(photo, writing());
     }).catch(function(err) {
       settle();
       if (!mountedRef.current && !photosInFlightRef.current) dropIfLeftBlank();

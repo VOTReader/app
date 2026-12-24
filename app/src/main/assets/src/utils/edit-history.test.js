@@ -25,6 +25,20 @@ describe('edit-history', () => {
     expect(stepEdit(h, 1)).toBeNull();
   });
 
+  it('a photo picked before an Undo and saved after it leaves the steps ahead, and stands in them', () => {
+    const photo = { id: 'ph', type: 'image' }, tail = p('t', '');
+    const h = newHistory(at('', p('a', 'one')));
+    recordEdit(h, at('', p('a', 'one two')), 5000);
+    recordEdit(h, at('', p('a', 'one two'), p('b', 'three')), 10000);
+    stepEdit(h, -1); stepEdit(h, -1);
+    recordEdit(h, at('', p('a', 'one'), photo, tail), 12000, 'ph');
+    expect(stepEdit(h, 1).blocks.map((b) => b.text || b.id)).toEqual(['one two', 'ph', 't']);
+    expect(stepEdit(h, 1).blocks.map((b) => b.text || b.id), 'no empty line between it and what follows').toEqual(['one two', 'ph', 'three']);
+    expect(stepEdit(h, 1)).toBeNull();
+    for (let i = 0; i < 3; i++) stepEdit(h, -1);
+    expect(h.now.blocks.map((b) => b.text || b.id), 'and Undo takes the photo out as a step of its own').toEqual(['one']);
+  });
+
   it('who writes without a pause gets steps of about a line, never cut inside a word', () => {
     const words = 'He was there before I was awake and He will be there when I sleep again '.repeat(4);
     const h = newHistory(at('', p('a', ''))), clock = { t: 0 };

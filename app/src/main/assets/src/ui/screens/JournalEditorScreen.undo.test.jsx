@@ -461,6 +461,26 @@ describe('JournalEditorScreen: Undo and Redo', () => {
     } finally { if (had) Object.defineProperty(window, 'visualViewport', had); else delete window.visualViewport; }
   });
 
+  /* break2 12-24: a photo takes a second or three to save. Undo pressed meanwhile, then the photo in: Redo had nothing, and
+     the words taken back were gone. */
+  it('words taken back while a photo saves can still be brought back once it is in', async () => {
+    let finish;
+    globalThis.JournalMediaStore.compressImage.mockImplementation(() => Promise.resolve({ blob: new Blob(['y'], { type: 'image/jpeg' }), width: 10, height: 10 }));
+    globalThis.JournalMediaStore.put.mockImplementation(() => new Promise((res) => { finish = res; }));
+    const entry = openEntry([JournalHelpers.newBlock('p', { text: 'First.' })]);
+    const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+    fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'First. Second, dear to him.' } });
+    fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })] } });
+    await act(flush);
+    press('Undo');
+    expect(words()).toEqual(['First.']);
+    await act(async () => { finish('m_held'); await flush(); });
+    press('Redo');
+    expect(words()[0]).toBe('First. Second, dear to him.');
+    cleanup();
+    expect(JournalStore.get(entry.id).blocks.some((b) => b.mediaId === 'm_held'), 'and the photo stays').toBe(true);
+  });
+
   it('Ctrl+Z and Ctrl+Shift+Z do the same, across parts and the title', () => {
     openEntry([JournalHelpers.newBlock('p', { text: 'one' }), JournalHelpers.newBlock('p', { text: 'two' })]);
     fireEvent.change(document.querySelectorAll('.jrn-block-textarea')[1], { target: { value: 'two and' } });
