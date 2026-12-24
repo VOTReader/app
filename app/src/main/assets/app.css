@@ -1496,6 +1496,9 @@
       /* A wide window: a right-side panel over the page (inferred, brief 3b). */
       @media (min-width: 900px) {
         .audio-manager-sheet.now-playing { left: auto; width: 440px; border-left: 1px solid var(--gold-border); box-shadow: -18px 0 42px rgba(0, 0, 0, 0.4); }
+        /* The page beside it stays as it was, as beside a menu; a click on it closes the panel. The bar says nothing the panel does not. */
+        .audio-manager-backdrop { background: none; }
+        body:has(> .audio-manager-sheet) .audio-bar { visibility: hidden; }
       }
       /* Large text (200 %+): the body gives way first; the dock never scrolls (picture 06). */
       @media (max-height: 760px) { .audio-manager-play { width: 68px; height: 68px; } }
@@ -9029,4 +9032,8 @@ body.light .install-ask-go { color: #fff; }
       :is(.srch-more-link, .note-row-source-seg, .note-card-link, button.note-card-passage, .pl-more):hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
       :is(.srch-also-toggle, .srch-places-toggle):hover { color: var(--gold-bright); }
       .ans-q:hover { text-decoration-color: var(--accent); }
+      /* Scripture Web's own: its glass has no border to light, so a button takes the ground it takes while pressed */
+      .sw-root :is(.sw-topbar .sw-btn-icon, .sw-more-btn, .sw-wbot .sw-wpills .sw-btn, .sw-wbot .sw-wbot-end .sw-btn, .sw-mrow, .sw-filter-clear, .sw-filter-close, .sw-filter-toggles .sw-toggle):hover:not(:disabled, .is-on) { background: var(--sw-active-fill); }
+      .sw-root .sw-seg-btn:hover:not(.is-on), .sw-root .sw-first-close:hover { color: var(--sw-title); }
+      .sw-first-more:hover { text-decoration: underline; text-underline-offset: 3px; }
     }
