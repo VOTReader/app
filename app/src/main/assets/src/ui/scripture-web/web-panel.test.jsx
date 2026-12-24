@@ -624,6 +624,15 @@ describe('the path: its bar, its list, the way back to it', () => {
     expect(plain.byText(/^Copy this path$/), 'no share sheet here').toHaveLength(1);
   });
 
+  it('a stop that is a passage is read whole in the path, and sent whole', () => {
+    let t = arrive(EMPTY_TRAIL, { verse: ISA_7_14, label: 'Isaiah 7:14-15', open: { mode: 'verse', verse: ISA_7_14, verseEnd: ISA_7_14 + 1 } });
+    t = arrive(t, { verse: MATT, label: 'Matthew 1:23', open: { mode: 'verse', verse: MATT }, via: { arc: ARC } });
+    const whole = '14 TEXT isaiah 7:14 15 TEXT isaiah 7:15';
+    const { panel } = mount({ detail: { kind: 'path' }, journey: journeyOf(t), pathStop: pathTree(t).rows[0].stop.id });
+    expect(panel.querySelector('.sw-vr.is-open .sw-vr-full').textContent).toBe(whole);
+    expect(pathText(g, pathTree(t), 'nkjv', 'share').split('\n\n')[0]).toBe('Isaiah 7:14-15\n' + whole);
+  });
+
   it('a path kept by an earlier version, a book and the whole web among its stops, is listed as it was', () => {
     let t = arrive(EMPTY_TRAIL, { verse: 0, label: 'Romans', open: null, span: [0, 100] }, { verse: 15551, label: 'the whole web', open: null, span: [0, g.total] });
     t = arrive(t, { verse: ISA_7_14, label: 'Isaiah 7:14', open: { mode: 'verse', verse: ISA_7_14 } });

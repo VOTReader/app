@@ -19,7 +19,7 @@
    at any other time. */
 
 import { refOfVerse } from '../../utils/scripture-web/pick.js';
-import { verseText } from '../../utils/scripture-web/panel-model.js';
+import { passageText } from '../../utils/scripture-web/panel-model.js';
 import { backToLabel, plural, stopName, verseEndpoint } from '../../utils/scripture-web/describe.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { namedPassage } from '../../utils/share-ending.js';
@@ -27,6 +27,9 @@ import { canShareText, copyText, shareText } from '../../utils/copy-share.js';
 import { isVerseStop, stopOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { VerseRow, VerseActs, RowChevron } from './verse-rows.jsx';
+
+/** The last verse of a stop: a passage ("Matthew 5:34-35") is read, and sent, whole. @param {any} s */
+const endOf = (s) => (s.open && s.open.verseEnd) || s.verse;
 
 /** A side path names this many of its stops before "and n more". */
 const SIDE_NAMED = 3;
@@ -138,9 +141,9 @@ export function PathPill({ journey, put, onPut, onPath }) {
 export function pathText(g, tree, translation, action) {
   return tree.rows.map((/** @type {any} */ r) => r.stop).filter((/** @type {any} */ s) => s.open || s.via).map((/** @type {any} */ s) => {
     if (!isVerseStop(s) || !(s.verse >= 0 && s.verse < g.total)) return stopName(s);
-    const ref = refOfVerse(g, s.verse), words = verseText(ref, translation);
-    const src = passageSourceFor([verseEndpoint(ref).key]);
-    return src ? namedPassage(src, action, [words]) : ref.label + '\n' + words;
+    const words = passageText(g, s.verse, endOf(s), translation);
+    const src = passageSourceFor([s.verse, endOf(s)].map((v) => verseEndpoint(refOfVerse(g, v)).key));
+    return src ? namedPassage(src, action, [words]) : stopName(s) + '\n' + words;
   }).join('\n\n');
 }
 
@@ -187,7 +190,7 @@ export function PathView({ g, journey, translation, openId, onStop, onOpen, onPa
     const verse = s.verse >= 0 && s.verse < g.total && isVerseStop(s) ? s.verse : -1;
     const ref = verse >= 0 ? refOfVerse(g, verse) : null;
     return (
-      <VerseRow key={s.id} title={stopName(s)} note={note} text={ref ? verseText(ref, translation) : ''} open={s.id === openId}
+      <VerseRow key={s.id} title={stopName(s)} note={note} text={ref ? passageText(g, verse, endOf(s), translation) : ''} open={s.id === openId}
         onToggle={() => onStop(s.id === openId ? -1 : s.id)} mark={mark} after={after} className={className}>
         <VerseActs label={stopName(s)} words={s.id === hereId ? 'Go on from here' : 'Go back here'} onGo={() => { if (s.id === hereId) journey.back(); else journey.go(s.id); }}
           onOpen={ref ? () => onOpen(verseEndpoint(ref)) : null} />
