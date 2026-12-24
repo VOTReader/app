@@ -188,7 +188,14 @@ async function main() {
     let indexed = false;
     for (let i = 0; i < 120 && !indexed; i++) { indexed = await hasIndex(); if (!indexed) await sleep(500); }
     need(indexed, 'G1 the search index was never stored, so its giving way cannot be seen');
-    const used = (await cdp.send('Storage.getUsageAndQuota', { origin })).usage;
+    // what the search keeps beside its index is still landing: measured too soon, it filled the room itself (CI, 12-24)
+    let used = 0;
+    for (let i = 0, still = 0; i < 90 && still < 8; i++) {
+      const now = (await cdp.send('Storage.getUsageAndQuota', { origin })).usage;
+      still = now === used ? still + 1 : 0;
+      used = now;
+      await sleep(1000);
+    }
     await launch(used + 20 * 1024 * 1024);   // the boot's caches grow by a varying few MB; the filler takes the rest
     await openLetter();
     const filled = await fill();
