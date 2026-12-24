@@ -6,7 +6,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { CachedStore, extendStore } from './cached-store.js';
-import { mergeMapStore } from './store-merge.js';
+import { mergeNotesStore } from './store-merge.js';
 // note-draft is a leaf (no imports, no module state: localStorage only), so a copy in this bundle is the same one.
 import { clearNoteDraft } from '../utils/note-draft.js';
 
@@ -30,7 +30,7 @@ import { clearNoteDraft } from '../utils/note-draft.js';
 /* NoteStore — note bodies as first-class records keyed by groupId.
    A note exists iff its group's kind === 'note'. */
 export const NoteStore = extendStore(
-  CachedStore('vot-notes', /** @type {Record<string, Note>} */ ({}), { idb: true, crossTabMerge: mergeMapStore }),
+  CachedStore('vot-notes', /** @type {Record<string, Note>} */ ({}), { idb: true, crossTabMerge: mergeNotesStore }),
   {
     /**
      * APP1: bump only the per-hlKey versions a note anchors to (note.keys), so a

@@ -17,7 +17,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { CachedStore, extendStore, _resetStoreRegistry, setStoreWriteFence } from './cached-store.js';
 import { IDBAdapter } from './idb-adapter.js';
-import { mergeListStore, mergeJournalStore, mergeParts, mergeStateStore } from './store-merge.js';
+import { mergeListStore, mergeJournalStore, mergeNotesStore, mergeParts, mergeStateStore } from './store-merge.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 // With no stub set, the real logger: storage-health (reached through cached-store) imports it too.
@@ -562,5 +562,19 @@ describe('one journal entry written in two windows', () => {
     expect(words(idb['vot-journal'].v.list[0].blocks)).toEqual(['From A.', 'Two.', 'From B.']);
     await put(B, [...base, p('n', 'From B, more.')], 40);
     expect(words(idb['vot-journal'].v.list[0].blocks)).toEqual(['From A.', 'Two.', 'From B, more.']);
+  });
+});
+
+describe('one note written in two windows', () => {
+  const n = (body, updated, more) => ({ g: { groupId: 'g', body, color: 'yellow', updated, ...more } });
+  it('keeps the words of both, and the rest of the newer one', () => {
+    const got = mergeNotesStore(n('Grace.', 10), n('Grace. Mine.', 20, { color: 'blue' }), n('Grace. Theirs.', 30)).g;
+    expect(got).toMatchObject({ body: 'Grace. Mine. Theirs.', color: 'yellow', updated: 31 });
+    expect(mergeNotesStore(n('Grace.', 10), n('Mercy.', 20), n('Truth.', 30)).g.body, 'the same words changed').toBe('Truth.\n\nMercy.');
+  });
+  it('changed in one only: that one, as it is', () => {
+    const theirs = n('Grace. Theirs.', 30);
+    expect(mergeNotesStore(n('Grace.', 10), n('Grace.', 10), theirs).g).toBe(theirs.g);
+    expect(mergeNotesStore(n('Grace.', 10), n('Grace.', 11, { color: 'blue' }), theirs).g).toMatchObject({ body: 'Grace. Theirs.' });
   });
 });

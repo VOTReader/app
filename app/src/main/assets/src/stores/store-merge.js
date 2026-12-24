@@ -453,6 +453,16 @@ export function mergeMapStore(base, ours, theirs) {
   return mergeMapByKey(base, ours, theirs);
 }
 
+/** Notes: as above, and a note whose words changed in two windows keeps the words of both. */
+export function mergeNotesStore(base, ours, theirs) {
+  return mergeMapByKey(base, ours, theirs, (b, o, t) => {
+    const r = _resolve(b, o, t);
+    if (!b || !_changed(b, o) || !_changed(b, t) || o.body === t.body) return r;
+    const was = b.body || '', a = o.body || '', c = t.body || '', body = _mergeText(was, a, c);
+    return { ...r, body: body === null ? r.body + '\n\n' + (r === o ? c : a) : body, updated: Math.max(_stamp(o), _stamp(t)) + 1 };
+  });
+}
+
 /** Annotations: `{ hlKey: Annotation[] }` — merge buckets by segment id.
     subMerge=true (STOR1): a bucket the local tab emptied (deleting its last
     segment → the hlKey is removed) merges member-wise against base instead of
