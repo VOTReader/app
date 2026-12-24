@@ -45,7 +45,7 @@ import { h } from './jsx-h.js';
 import { BarAction } from './components/RootNav.jsx';
 import { VOLUME_YEARS } from '../utils/volume-facts.js';
 import { bookTitle } from '../data/plan-catalog.js';
-import { setPlanHost, notePlanPage, planStore } from '../utils/plan-mode.js';
+import { setPlanHost, notePlanPage, planGoesOnWith, planStore } from '../utils/plan-mode.js';
 import { openPlanNav } from '../utils/plan-nav.js';
 import { readingHost, readingOf } from '../utils/reading-list.js';
 import { removeHistoryRow } from '../utils/history-undo.js';
@@ -1539,6 +1539,7 @@ export function buildScreenRoutes({
         onOpenOffline={() => _enterAudioSub('audio-library-offline')}
         onOpenSongs={() => { setAudioColKey(encodeSongsRoute([{ k: 'hub' }])); _enterAudioSub(SONGS_SCREEN); }}
         startHere={{ name: 'Chosen by God', facts: 'Volume One · Letter 1', onPlay: _playFirstLetter }}
+        inPlan={(/** @type {any} */ track) => planGoesOnWith((ref) => planTracks([ref]).some((t) => t.url === track.url))}
         onSearch={searchDoor}
         onSettings={goSettings}
       />

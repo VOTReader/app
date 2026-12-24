@@ -131,6 +131,15 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     expect(player.playTrack).toHaveBeenLastCalledWith(after);
   });
 
+  it('the next reading of a plan is played in the plan, and the card says which (12-23)', () => {
+    const play = vi.fn(), inPlan = vi.fn(() => ({ facts: 'New Testament · Day 2', play }));
+    player.playTrack.mockClear();
+    renderScreen({ inPlan });
+    expect(document.querySelector('.ui-lead').textContent).toMatch(/New Testament · Day\s2/);
+    fireEvent.click(screen.getByRole('button', { name: 'Play: The Narrow Path' }));
+    expect([inPlan.mock.calls[0][0], play.mock.calls.length, player.playTrack.mock.calls.length]).toEqual([recentTrack, 1, 0]);
+  });
+
   // PL-LISTEN (REVIEW-listen 7): the row says "Recordings and songs you starred" and counted recordings only.
   it('the Saved row counts starred songs too', () => {
     globalThis.AudioLibraryStore.songSaved = () => ['s1', 's2', 's3'];

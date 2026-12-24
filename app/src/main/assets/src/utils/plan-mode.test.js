@@ -3,7 +3,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
-import { planDayList, planOfList, planListId, checkOff, uncheck, toggleCheck, openReading, canListenInPlan, listenInPlan, notePlanPage, planOnScreen, setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
+import { planDayList, planOfList, planListId, checkOff, uncheck, toggleCheck, openReading, canListenInPlan, listenInPlan, planGoesOnWith, notePlanPage, planOnScreen, setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
 import { setReadingHost, registerReadingList, openPatch, stepFrom } from './reading-list.js';
 import { openInPlace } from './page-turn.js';
 import { placeOfKey, placeKey } from './reading-order.js';
@@ -62,6 +62,18 @@ describe('the day as a list', () => {
     expect([voice(3), tab.chapterNum, tab.listId, tab.listAt]).toEqual([true, 3, 'plan:r1:0', 'genesis:3']);
     expect([voice(1), tab.chapterNum, tab.listId]).toEqual([true, 1, 'plan:r1:0']);
     expect([voice(4), tab.chapterNum, tab.listId], 'tomorrow is not opened by a voice').toEqual([false, 1, 'plan:r1:0']);
+  });
+
+  it('goes on with its next reading, in the plan, when that is what the Listen tab would play next', () => {
+    plan({ ticks: { 'genesis:1': '2026-12-22', 'genesis:2': '2026-12-22' } });
+    const genesis = (/** @type {number} */ n) => planGoesOnWith((ref) => ref.bid === 'genesis' && ref.cid === n);
+    expect([genesis(2), genesis(4)], 'read already, and not next').toEqual([null, null]);
+    const on = /** @type {any} */ (genesis(3));
+    expect(on.facts).toBe('Genesis · Day 2');
+    on.play();
+    expect(host.listen).toHaveBeenCalledWith([{ bid: 'genesis', cid: 3 }, { bid: 'genesis', cid: 4 }], 'Day 2', 'r1');
+    ReadingPlanStore.put({ ...store(), status: 'paused' });
+    expect(genesis(3), 'a paused plan asks for nothing').toBe(null);
   });
 
   it('keeps its place when the days are laid out anew, and ends when the plan is gone', () => {

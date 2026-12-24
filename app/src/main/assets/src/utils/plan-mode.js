@@ -28,7 +28,7 @@
    Bundle-d only (one copy of the state).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { dayItems, totalDays, isDayDone, tickItem, untickItem, dayNum, todayKey } from '../data/plan-engine.js';
+import { dayItems, totalDays, isDayDone, tickItem, untickItem, dayNum, todayKey, runStatus } from '../data/plan-engine.js';
 import { placeKey, placeOfKey } from './reading-order.js';
 import { readingHost, readingOf, openReadingList, turnPatch } from './reading-list.js';
 import { keepPlanNav, openPlanNav, planNavKept } from './plan-nav.js';
@@ -220,6 +220,19 @@ export function openReading(runId, day, k) {
   if (at) { host.patch((/** @type {any} */ t) => turnPatch(t, { place, list: id })); return; }
   if (host.tab().screen === 'reading-plans') keepPlanNav(runId);
   openReadingList(id, place, runName(run));
+}
+
+/**
+ * The plan whose next reading this is: what Continue listening plays then is the plan's own day, so it counts there.
+ * @param {(ref: { bid: string, cid: string | number }) => boolean} is @returns {{ facts: string, play: () => void } | null}
+ */
+export function planGoesOnWith(is) {
+  const store = planStore();
+  for (const run of store ? store.active() : []) {
+    const { day, todayItems } = runStatus(run, new Date()), next = todayItems.find((/** @type {any} */ it) => !(it.k in (run.ticks || {})));
+    if (run.status === 'running' && next && is(itemRef(next.k))) return { facts: runName(run) + ' · Day ' + (day + 1), play: () => { const l = planDayList(planListId(run.id, day)); if (l) l.listen(placeOfKey(next.k)); } };
+  }
+  return null;
 }
 
 /** Whether anything from this page to the end of its plan day can be heard. */

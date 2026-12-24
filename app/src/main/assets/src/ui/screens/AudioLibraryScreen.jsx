@@ -152,11 +152,12 @@ function ContinueProgress() {
  *   onOpenOffline?: () => void,
  *   onOpenSongs?: () => void,
  *   startHere?: { name: string, facts: string, onPlay: () => void } | null,
+ *   inPlan?: (track: any) => { facts: string, play: () => void } | null,
  *   onSearch: () => void,
  *   onSettings: () => void,
  * }} props
  */
-export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, onOpenBible, onOpenOffline, onOpenSongs, startHere = null, onSearch, onSettings }) {
+export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, onOpenBible, onOpenOffline, onOpenSongs, startHere = null, inPlan, onSearch, onSettings }) {
   const library = audioLibraryStore();
   useStoreVersion(library);
   // Not the 1 Hz clock: only the card's progress line draws it, and it subscribes on its own (s18.3).
@@ -221,9 +222,10 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
 
   let lead = null;
   if (resume) {
-    const title = continueTitle(resume), facts = failLine || (songIdOfKey(resume.key) ? songwriterOf(resume) || 'Songs of the Letters' : resume.sub || trackMeta(resume));
+    const plan = !current && inPlan ? inPlan(resume) : null;
+    const title = continueTitle(resume), facts = failLine || (plan && plan.facts) || (songIdOfKey(resume.key) ? songwriterOf(resume) || 'Songs of the Letters' : resume.sub || trackMeta(resume));
     const says = [title, facts, failLine ? '' : left].filter(Boolean).join(', ').replace(/ · /g, ', ').replace(/\.$/, '');
-    const play = () => (current ? AudioPlayer.toggle() : AudioPlayer.playTrack(resume));
+    const play = () => (current ? AudioPlayer.toggle() : plan ? plan.play() : AudioPlayer.playTrack(resume));
     lead = (
       <LeadCard icon="head" label="Continue listening" name={title} facts={facts} failed={!!failLine} aside={failLine ? null : left}
         progress={current ? <ContinueProgress /> : kept ? <PlayedLine t={kept.t} d={kept.d} /> : null}
