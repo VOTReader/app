@@ -2888,7 +2888,7 @@ describe('audio-player — native media card (setAudioNowPlaying + __votMediaCom
     try {
       AudioPlayer.playBibleBook({ volKey: 'bible-wop-nkjv', bookId: 'jonah', label: 'NKJV · The Word of Promise (Dramatized)' });
       expect(bridge.setAudioNowPlaying).toHaveBeenLastCalledWith(
-        'Jonah 1 — Chapter 1', 'NKJV · Dramatized', true,
+        'Jonah 1', 'NKJV · Dramatized', true,
         expect.any(Number), expect.any(Number), expect.any(Number)
       );
     } finally {

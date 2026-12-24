@@ -151,7 +151,10 @@ describe('audio-player — Play picks up at the start of the verse or clause', (
       AudioPlayer.playLetter({ volKey: 'vol1', letter });
       sounds();
       expect(main().currentTime).toBe(291);
-    } finally { delete globalThis.AudioPositionsStore; }
+      AudioPlayer.stop();
+      globalThis.AudioLibraryStore = { getPlaybackRate: () => 1.5, subscribe: () => () => {}, recordPlayed: () => {} };
+      expect(AudioPlayer.listenResume({ volKey: 'vol1', letter })).toEqual({ at: 291, left: 406 });
+    } finally { delete globalThis.AudioPositionsStore; delete globalThis.AudioLibraryStore; }
   });
 
   it('a Bible chapter begins at its verse; one with no proven time is passed over', () => {

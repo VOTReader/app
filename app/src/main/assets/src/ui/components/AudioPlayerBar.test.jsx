@@ -257,6 +257,9 @@ describe('AudioPlayerBar — visibility + the reading-surface body class', () =>
     act(() => { AudioPlayer.stop(); localStorage.setItem('vot-audio-pos', JSON.stringify(saved)); _restoreFromSaved(); });
     rerender(<AudioPlayerBar />);
     expect(line2()).toBe('8 min left · Volume One');
+    act(() => { AudioPlayer.setPlaybackRate(1.6); });
+    expect(line2()).toBe('5 min left · Volume One');     // at the speed it will play
+    act(() => { AudioPlayer.setPlaybackRate(1); });
     act(() => { AudioPlayer.stop(); localStorage.setItem('vot-audio-pos', JSON.stringify({ ...saved, d: undefined })); _restoreFromSaved(); });
     expect(line2()).toBe('Continue · 2:10');
     act(() => { AudioPlayer.stop(); localStorage.setItem('vot-audio-pos', JSON.stringify({ ...saved, time: 0, d: undefined })); _restoreFromSaved(); });

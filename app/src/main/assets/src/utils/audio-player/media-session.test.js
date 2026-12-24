@@ -68,6 +68,7 @@ vi.mock('../song-catalog.js', () => ({
 }));
 
 vi.mock('./catalog.js', () => ({
+  _chapterOfTrack: (/** @type {any} */ t) => Number(((t && t.partLabel) || '').split('Chapter ')[1]) || 0,
   readerLabel: (/** @type {unknown} */ code) => {
     const names = /** @type {any} */ ({
       B: 'Read by Benjamin',

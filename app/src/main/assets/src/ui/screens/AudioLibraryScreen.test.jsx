@@ -205,6 +205,10 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     expect(document.querySelector('.ui-lead .ui-door-line').textContent).toBe('Volume One\u00a0· 1\u00a0min left');
     expect(/** @type {HTMLElement} */ (document.querySelector('.ui-lead .ui-progress > span')).style.width).toBe('40%');
     expect(screen.queryByRole('progressbar'), 'its button already says how much is left').toBeNull();
+    cleanup();
+    setPlayerState({ queue: [savedTrack], qi: 0, status: 'playing', time: 0, duration: 360, rate: 2 });
+    renderScreen();
+    expect(document.querySelector('.ui-lead .ui-door-line').textContent, 'at the speed it plays').toBe('Volume One\u00a0· 3\u00a0min left');
     fireEvent.click(screen.getByRole('button', { name: 'Pause: The Wide Path · Part 1' }));
     expect(player.toggle).toHaveBeenCalledTimes(1);
   });

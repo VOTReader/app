@@ -2,7 +2,7 @@
 /* audio-player/queue — building queues: the play* entry points, the forward-only horizon, the site
    order a spent unit continues into (w-audio-continue), and the listener's queue edits. */
 
-import { AUDIO_RESUME_END_FRACTION, normalizeAudioTrack, songIdOfKey } from '../audio-track.js';
+import { AUDIO_RESUME_END_FRACTION, normalizeAudioRate, normalizeAudioTrack, songIdOfKey } from '../audio-track.js';
 import { songById } from '../song-catalog.js';
 import {
   bibleChapterStart,
@@ -96,8 +96,8 @@ export function playBibleBook(opts) {
 
 /**
  * What a Listen tap on this letter or Bible chapter would pick up (ra4, Corbin 2026-10-14: the pill becomes
- * "Resume · N min left"): the place it resumes at and the seconds left from there (0 when the recording's
- * length was never learned), or null when Listen starts from the top. It reads the same first track
+ * "Resume · N min left"): the place it resumes at and the seconds it takes from there at the reading speed (0 when
+ * the recording's length was never learned), or null when Listen starts from the top. It reads the same first track
  * playLetter / playBibleBook queue (playbackTracks: the default reader's reading where it exists) and the
  * same _resumeAt they start with, so the pill can never promise a resume the tap does not make. A recording
  * already playing is no pick-up: null.
@@ -129,7 +129,9 @@ export function listenResume(opts) {
   const store = _positions();
   const saved = store && typeof store.getPosition === 'function' ? store.getPosition(track.url) : null;
   const d = saved ? Number(saved.d) || 0 : 0;
-  return { at, left: d > at ? d - at : 0 };
+  const library = _library();
+  const rate = library && typeof library.getPlaybackRate === 'function' ? normalizeAudioRate(library.getPlaybackRate()) : 1;
+  return { at, left: d > at ? (d - at) / rate : 0 };
 }
 
 /**

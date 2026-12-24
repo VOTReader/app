@@ -401,6 +401,9 @@ describe('AudioManagerSheet — transport', () => {
     expect(AudioPlayer.getState().time).toBe(200);
     expect(slider.getAttribute('aria-valuetext')).toBe('3:20 of 5:00');
     expect(timeSpans()).toEqual(['3:20', '−1:40']);
+    act(() => { AudioPlayer.setPlaybackRate(1.25); });
+    expect(timeSpans()).toEqual(['3:20', '−1:20']);     // what is left, at the speed it plays
+    act(() => { AudioPlayer.setPlaybackRate(1); });
   });
 
   it('jumps ∓10 seconds through the store, clamped to the recording', () => {
@@ -947,6 +950,9 @@ describe('AudioManagerSheet — Up next editing (L3)', () => {
     expect(subs[1]).toContain('9:05');
     // 5:00 playing (nothing heard yet) + 6:12 + 9:05 + 60:00 = 80 min 17 s
     expect(upNextSub()).toBe('3 left · 1 h 20 min');
+    act(() => { AudioPlayer.setPlaybackRate(2); });
+    expect(upNextSub(), 'at the speed they play').toBe('3 left · 40 min');
+    act(() => { AudioPlayer.setPlaybackRate(1); });
   });
 
   it('a Bible chapter row names its chapter', () => {

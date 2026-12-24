@@ -134,9 +134,9 @@ const FLICK_PX = 24;
 /** A click this soon after a swipe ends is the swipe's own, never a tap. */
 const SWIPE_CLICK_MS = 400;
 
-/** "12 min left", or "0:42 left" under a minute. */
-function timeLeft(time, dur) {
-  const left = Math.max(0, dur - (Number(time) || 0));
+/** "12 min left", or "0:42 left" under a minute, at the speed it plays. */
+function timeLeft(time, dur, rate) {
+  const left = Math.max(0, dur - (Number(time) || 0)) / (rate || 1);
   return left < 60 ? fmt(left) + ' left' : Math.round(left / 60) + ' min left';
 }
 
@@ -397,7 +397,7 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   // it is on the phone either, or it was the last one.
   const failed = st.status === 'paused' ? st.failed : null;
   const failLine = playerFailLine(st);
-  const left = dur && !starting ? timeLeft(st.time, dur) : null;
+  const left = dur && !starting ? timeLeft(st.time, dur, st.rate) : null;
   // Sleep and speed chips (brief 3a: a small moon "15m" when sleep is set, "1.5×" when speed isn't 1×).
   const sleepSec = st.sleepEndsAt ? AudioPlayer.getSleepRemainingSeconds() : 0;
   const sleepChip = st.sleepAtTrackEnd || st.sleepAtQueueEnd ? 'End' : sleepSec > 0 ? Math.max(1, Math.ceil(sleepSec / 60)) + 'm' : null;

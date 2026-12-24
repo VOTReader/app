@@ -26,7 +26,7 @@ import { ActionSheet } from './SelectField.jsx';
 import { VoicePickSheet, voiceKind, voiceRank } from './VoicePicker.jsx';
 import { SheetHandle } from './SheetHandle.jsx';
 import { TrackOnPhone } from './OfflineAudioControls.jsx';
-import { PlayIcon, PauseIcon, chapterTitleOf } from './AudioShelf.jsx';
+import { PlayIcon, PauseIcon, chapterTitleOf, readingPace } from './AudioShelf.jsx';
 
 export { chapterTitleOf };
 import { formatClock } from './AudioSeekSlider.jsx';
@@ -476,11 +476,13 @@ export function UpNextSheet({ state, onClose }) {
   const upcoming = queue.length - (qi + 1);
   const place = placeWord(current, queue, qi);
   const playing = state.status === 'playing' || state.status === 'loading';
-  // Time left in the queue: the playing one's rest and every upcoming row's length, when all of them are known.
-  let left = Math.max(0, (Number(state.duration) || trackSeconds(current) || 0) - (Number(state.time) || 0));
-  for (let i = qi + 1; i < queue.length && left >= 0; i++) { const s = trackSeconds(queue[i]); left = s ? left + s : -1; }
+  // Time left in the queue, at the speed each plays: the playing one's rest and every upcoming row's length, when all
+  // of them are known.
+  const pace = readingPace();
+  let left = Math.max(0, (Number(state.duration) || trackSeconds(current) || 0) - (Number(state.time) || 0)) / (state.rate || 1);
+  for (let i = qi + 1; i < queue.length && left >= 0; i++) { const s = trackSeconds(queue[i]); left = s ? left + s / (songIdOfKey(queue[i].key) ? 1 : pace) : -1; }
   const sub = !known ? '' : [upcoming > 0 ? upNextWord(queue, qi) : 'Nothing after this one', upcoming > 0 && left > 0 ? queueTime(left) : ''].filter(Boolean).join(' · ');
-  const curLeft = Math.max(0, (Number(state.duration) || 0) - (Number(state.time) || 0));
+  const curLeft = Math.max(0, (Number(state.duration) || 0) - (Number(state.time) || 0)) / (state.rate || 1);
   const windowed = queue.length > QUEUE_WINDOW_MIN;
   const to = windowed ? Math.min(queue.length, qi + 1 + QUEUE_PAGE + laterPages * QUEUE_PAGE) : queue.length;
   const playedFrom = windowed ? Math.max(0, qi - QUEUE_PAGE - earlierPages * QUEUE_PAGE) : 0;

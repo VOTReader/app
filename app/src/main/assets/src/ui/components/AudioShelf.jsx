@@ -17,6 +17,11 @@ import { psalmName } from '../../utils/chapter-name.js';
 
 /** AudioLibraryStore lives in bundle-b; resolved at call time, never imported. */
 export function audioLibraryStore() { return /** @type {any} */ (globalThis).AudioLibraryStore || null; }
+/** The speed readings play at, so a time left is the time it takes; a song's is always 1. @returns {number} */
+export function readingPace() {
+  const library = audioLibraryStore();
+  return (library && typeof library.getPlaybackRate === 'function' && Number(library.getPlaybackRate())) || 1;
+}
 
 /** AudioPositionsStore — same bundle, same call-time bridge. */
 export function audioPositionsStore() { return /** @type {any} */ (globalThis).AudioPositionsStore || null; }
@@ -52,7 +57,7 @@ export function remainingLabel(track) {
   // Same threshold the player refuses to resume past — a row must not promise
   // "0:04 left" for a tap that will restart the recording from the top.
   if (saved.t >= saved.d * AUDIO_RESUME_END_FRACTION) return 'Finished';
-  return formatClock(saved.d - saved.t) + ' left';
+  return formatClock((saved.d - saved.t) / readingPace()) + ' left';
 }
 
 /**

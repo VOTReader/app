@@ -25,7 +25,7 @@ import { rootNavStart, RootGear } from '../components/RootNav.jsx';
 import { voiceOptions, AUTOMATIC_VOICE } from '../components/VoicePicker.jsx';
 import { DoorCard, LeadCard, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
-import { audioPositionsStore, remainingLabel, relativePlayedAt } from '../components/AudioShelf.jsx';
+import { audioPositionsStore, readingPace, remainingLabel, relativePlayedAt } from '../components/AudioShelf.jsx';
 import { requestFullPlayer, playerFailLine } from '../components/player-open.js';
 import { songwriterOf, songCountLabel } from '../components/SongParts.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
@@ -114,10 +114,10 @@ export function continueTitle(track) {
   return name + ' · ' + part;
 }
 
-/** "12 min left" of a recording at `t` of `d` seconds, or '' while its length is unknown. @param {any} t @param {any} d */
-function minutesLeft(t, d) {
+/** "12 min left" of a recording at `t` of `d` seconds, at the speed it plays, or '' while its length is unknown. @param {any} t @param {any} d @param {number} rate */
+function minutesLeft(t, d, rate) {
   if (!d) return '';
-  const left = Math.max(0, Math.round((d - (t || 0)) / 60));
+  const left = Math.max(0, Math.round((d - (t || 0)) / (rate || 1) / 60));
   return left < 1 ? 'under a minute left' : left + ' min left';
 }
 
@@ -208,7 +208,7 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
   // A recording heard to its end goes on with the one after it in its volume (AudioPlayer.goesOnWith).
   const resume = current || (recent[0] && AudioPlayer.goesOnWith(recent[0])) || recent[0] || null;
   const kept = !current && resume && audioPositionsStore() ? audioPositionsStore().getPosition(resume) : null;
-  const left = current ? minutesLeft(state.time, state.duration) : kept ? minutesLeft(kept.t, kept.d) : '';
+  const left = current ? minutesLeft(state.time, state.duration, state.rate) : kept ? minutesLeft(kept.t, kept.d, readingPace()) : '';
   const failLine = current ? playerFailLine(state) : null;
   // The card already holds the newest one: the trail under it starts with what came before.
   const trail = resume ? recent.filter((track) => track.url !== resume.url) : recent;

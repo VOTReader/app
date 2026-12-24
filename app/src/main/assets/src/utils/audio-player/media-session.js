@@ -7,7 +7,7 @@ import { deviceCopy } from '../device-word.js';
 import { BIBLE_AUDIO_EDITIONS, songIdOfKey } from '../audio-track.js';
 import { songById, songThumbUrl } from '../song-catalog.js';
 import { songCredit } from '../song-credit.js';
-import { readerLabel } from './catalog.js';
+import { _chapterOfTrack, readerLabel } from './catalog.js';
 import { coverArt } from './cover-art.js';
 import {
   _el,
@@ -287,13 +287,14 @@ export function _cardArtist(track) {
 /**
  * The title line of a media card: inside a compilation, the letter being read
  * (the follower's _secKey — re-sent at each letter boundary by
- * _refreshCardMetadata); otherwise the track's own title and part.
+ * _refreshCardMetadata); otherwise the track's own title and part. A Bible
+ * chapter's title names its chapter already ("John 3").
  * @param {Track} track @returns {string}
  */
 export function _cardTitle(track) {
   if (_isSong(track)) return track.title;   // the version is the artist line's
   const live = track.key == null && _secKey && _state.queue[_state.qi] === track ? _letterTitleOf(_secKey) : null;
-  return live || track.title + (track.partLabel ? ' — ' + track.partLabel : '');
+  return live || track.title + (track.partLabel && !_chapterOfTrack(track) ? ' — ' + track.partLabel : '');
 }
 
 /**

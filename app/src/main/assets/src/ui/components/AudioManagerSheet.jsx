@@ -243,7 +243,7 @@ function Tool({ label, word, value = '', onClick, children, on = false, disabled
 }
 
 /**
- * The scrubber with elapsed and remaining time; a compilation's letters are ticks along it.
+ * The scrubber with elapsed time and the time it still takes at the speed it plays; a compilation's letters are ticks along it.
  * @param {{ state: any, marks: Array<{ key: string, start: number, title: string | null }> | null }} props
  */
 function Scrubber({ state, marks }) {
@@ -261,7 +261,7 @@ function Scrubber({ state, marks }) {
       <AudioSeekSlider className="audio-manager-seek" ariaLabel="Playback position" time={state.time} duration={state.duration} playing={state.status === 'playing'} />
       <div className="audio-manager-time np-times" aria-hidden="true">{/* the slider says them */}
         <span>{known ? formatTime(time) : ''}</span>
-        <span>{known ? '−' + formatTime(Math.max(0, duration - time)) : ''}</span>
+        <span>{known ? '−' + formatTime(Math.max(0, duration - time) / (state.rate || 1)) : ''}</span>
       </div>
     </div>
   );

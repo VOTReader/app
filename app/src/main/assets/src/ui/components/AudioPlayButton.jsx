@@ -109,7 +109,7 @@ export function pausedHere(st) {
   const t = Number(st && st.time) || 0;
   const d = Number(st && st.duration) || 0;
   if (!st || st.status !== 'paused' || t < AUDIO_RESUME_MIN_SEC || (d > 0 && t >= d * AUDIO_RESUME_END_FRACTION)) return null;
-  return { at: t, left: d > t ? d - t : 0 };
+  return { at: t, left: d > t ? (d - t) / (st.rate || 1) : 0 };
 }
 
 /**

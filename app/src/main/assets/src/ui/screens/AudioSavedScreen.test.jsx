@@ -134,6 +134,10 @@ describe('AudioSavedScreen (listen.html au-saved, au-saved0)', () => {
     renderScreen();
     // The row the store knows nothing about is untouched: no invented figure.
     expect(screen.getAllByText(/8:30 left/)).toHaveLength(1);
+    cleanup();
+    globalThis.AudioLibraryStore.getPlaybackRate = () => 1.5;
+    renderScreen();
+    expect(screen.getAllByText(/5:40 left/), 'at the speed it plays').toHaveLength(1);
   });
 
   it('marks a recording the reader reached the end of as finished', () => {
