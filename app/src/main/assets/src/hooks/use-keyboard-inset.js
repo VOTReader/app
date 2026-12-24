@@ -111,7 +111,7 @@ export function useKeyboardInset() {
       pageToTop(was && !open);
     };
     const settle = () => pageToTop();
-    const onTouch = (/** @type {TouchEvent} */ e) => { finger = e.touches.length > 0; if (!finger && open && slid() > 1) update(); };
+    const onTouch = (/** @type {TouchEvent} */ e) => { finger = !!e.touches && e.touches.length > 0; if (!finger && open && slid() > 1) update(); };
     const TOUCHES = ['touchstart', 'touchend', 'touchcancel'];
     TOUCHES.forEach((t) => document.addEventListener(t, onTouch, { passive: true, capture: true }));
     const onScroll = (/** @type {Event} */ e) => { if (e.target === document) pageToTop(); };
