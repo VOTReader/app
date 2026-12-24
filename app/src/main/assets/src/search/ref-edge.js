@@ -34,9 +34,10 @@ const EDGE_TOKENS = 10;
 /** The edition tags typed beside a reference, and the words naming the Bible or a verse: they frame a reference. */
 const EDITION_TAGS = new Set(['kjv', 'nkjv', 'niv', 'esv']);
 const FRAME_WORDS = new Set(['bible', 'bibles', 'verse', 'verses']);
-/* Book abbreviations that are English words, or a word's start typed alone ("is" Isaiah, "am" Amos, "act" Acts):
-   a verse makes them a reference ("is 53 5"), a chapter alone does not ("is 1 thing"). */
-const WORDISH = new Set(['is', 'am', 'ex', 'de', 'le', 'ne', 'es', 'la', 'da', 'ho', 'na', 'mi', 'mr', 'so', 'ob', 'act', 'pro', 'mat', 'est', 'num', 'gen', 'lam', 'dan', 'jon', 'tit']);
+/* Book abbreviations that are English words, or a word's start typed alone ("is" Isaiah, "am" Amos, "so" the Song):
+   a verse makes them a reference ("is 53 5"), a chapter alone does not ("is 1 thing"). ("gen 1 light", "dan 3 furnace"
+   and the like are, since 12-23: no one types those with a number and means another word.) */
+const WORDISH = new Set(['is', 'am', 'de', 'le', 'ne', 'es', 'la', 'da', 'ho', 'na', 'mi', 'mr', 'so', 'ob']);
 
 /** The index keys Matthew's plain chapters as 'matthew' (engine.js VERSE_IDS). */
 const bookKey = (/** @type {string} */ id) => (id === 'matthew-plain' ? 'matthew' : id);
@@ -353,17 +354,18 @@ function passageInside(query, opts, facts) {
     label: query, alsoText: true, text,
   });
   if (!rest) return card(np, query);
+  const name = raw.slice(ia, ib + 1).join(' ');   // beside a chapter or a book, the words looked for in it ("acts 2 pentecost")
   const tellings = tellingsOf(np);
   const ref = bibleRef(rest, opts, facts);
   if (ref) {
     const x = tellings.find((t) => overlaps(ref, t));
     if (!x) return null;   // another passage typed: the edge reading reads it as typed
-    return inside(ref, x) && ref.verseStart != null ? DEFER : card(x, query);
+    return inside(ref, x) && ref.verseStart != null ? DEFER : card(x, name);
   }
   const book = parseReference(rest, opts);
   if (book && book.kind === 'ref-book') {
     const x = tellings.find((t) => bookKey(t.bookId) === bookKey(book.bookId));
-    return x ? card(x, query) : null;
+    return x ? card(x, name) : null;
   }
   if (byKey.get(passageKey(rest)) === np) return card(np, query);
   const run = kjvEncode(rest);

@@ -482,7 +482,8 @@ function refFacts() {
     textsHold: termExists,
     bibleHolds: (w) => {
       let held = bible.get(w);
-      if (held === undefined) { const f = kjvForm(w); held = inVerses(w) || (!!f && inVerses(f)); bible.set(w, held); }
+      // (in its KJV wording too: "1 cor 13 charity")
+      if (held === undefined) { const f = kjvForm(w); held = inVerses(w) || (!!f && inVerses(f)) || !!(TWIN_READ && TWIN_READ.wordId.has(w)); bible.set(w, held); }
       return held;
     },
     verseWords: (book, c, v) => {
@@ -526,6 +527,7 @@ function adoptTwin() {
   if (t === TWIN_READ) return;
   TWIN_READ = t;
   TWIN_VIEW = null;
+  REF_FACTS = null;
   STORE = null;
   ORIGINALS = null;
   ORIGINALS_BUILD = null;
@@ -2606,7 +2608,7 @@ const ENGINE = {
  * `lost`: each typed word no text holds, no real word the search knows and near none it holds.
  * `lacks`: the typed words no verse says, and those no text of the Volumes says.
  * `instead`: for an absent word that may be a slip of a held one ({ from, to }), that word, for the screen to offer.
- * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, _topic?:boolean, _story?:boolean, _side?:string|null, _what?:boolean, _typed?:string, signal?:{aborted:boolean}}} [options]
+ * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string,chapters?:[number,number]}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, _topic?:boolean, _story?:boolean, _side?:string|null, _what?:boolean, _typed?:string, signal?:{aborted:boolean}}} [options]
  * `signal`: when it is aborted the search stops at its next turn and returns `aborted: true`, no results (sr7).
  * `corrections` lists each typed word that found nothing of its own and was
  * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
@@ -2810,6 +2812,7 @@ async function searchWords(query, options) {
   const scope = options.scope || null;
   const scopeBookId = scope && scope.bookId ? scope.bookId : null;
   const scopeVolumeId = scope && scope.volumeId ? scope.volumeId : null;
+  const [fromCh, toCh] = (scope && scope.chapters) || [0, Infinity];
   const corpusFilter = corpus === 'all' ? null : corpus;
   const perVolume = options.perVolume || 0;
   const volCount = Object.create(null);
@@ -2822,7 +2825,7 @@ async function searchWords(query, options) {
      document a search shows passes `allowed` (the reader's collection and scope, and the quoted, +
      and - words), and shows once; what the meaning and originalsFirst add counts in its collection's cap. */
   const inScope = (/** @type {any} */ d) => (!corpusFilter || d.corpus === corpusFilter) &&
-    (!scopeBookId || d.bookId === scopeBookId) && (!scopeVolumeId || d.volumeId === scopeVolumeId);
+    (!scopeBookId || (d.bookId === scopeBookId && (!fromCh || (d.chapterNum >= fromCh && d.chapterNum <= toCh)))) && (!scopeVolumeId || d.volumeId === scopeVolumeId);
   /* ...read in the token store (search200 B3): kjvEncode'ing every text the loop below passes over, a quoted phrase
      of common words read thousands of texts anew per search. The store holds text and title; a heading and a ref
      (a collection's name, "John 3:16") are read apart, with the title, where the store has not the run. */
@@ -3039,7 +3042,7 @@ async function search(query, options) {
  */
 async function searchNamed(query, options) {
   const plain = await searchWords(query, options);
-  const front = frontPageFirst(query, options, plain);
+  const front = frontPageFirst(query, options, plain) || (await chapterFirst(plain, options));
   if (front) return front;
   const o = options || {};
   const lead = plain.results && plain.results[0];
@@ -3082,6 +3085,24 @@ async function searchNamed(query, options) {
   const rest = (/** @type {any[]} */ of) => of.filter((e) => !lifted.has(docKey(e.doc)));
   const results = rest(plain.results.slice(0, at)).concat(lift, rest(plain.results.slice(at))).slice(0, Math.max(plain.results.length, lift.length));
   return { ...plain, results };
+}
+
+/* A CHAPTER TYPED WITH A WORD OF IT (2026-12-23). "genesis 1 light", "isaiah 53 wounds", "acts 2 pentecost": one who remembers
+   where it stands and a word of it means that verse. Its card is the chapter's, and the word was looked for under it in every
+   text, five of them shown: of 300 such searches 128 never showed the verse. The chapter's verses saying the words come first. */
+/** The most of them. */
+const CHAPTER_LIFT = 20;
+/** @param {any} plain  the search as typed @param {any} options @returns {Promise<any>} null when no chapter was typed with words */
+async function chapterFirst(plain, options) {
+  const o = options || {}, p = plain.parsed || {};
+  // (a verse typed is its card's; a passage's name alone is no chapter typed)
+  if (!p.alsoText || !p.chapter || (p.kind === 'ref-bible' ? p.verseStart : p.text === p.label) || o.scope || plain.aborted || !msIndex) return null;
+  const scope = { bookId: p.bookId === 'matthew' ? 'matthew-plain' : p.bookId, chapters: /** @type {[number, number]} */ ([p.chapter, p.chapterEnd || p.chapter]) };
+  const r = await searchWords(p.text, { ...o, scope, limit: CHAPTER_LIFT, _what: true });
+  if (r.aborted) return r;
+  const own = (r.results || []).filter((/** @type {any} */ e) => (e.terms || []).some((/** @type {string} */ t) => !isStopTerm(t)));
+  const mine = new Set(own.map((/** @type {any} */ e) => docKey(e.doc)));
+  return own.length ? { ...plain, results: own.concat(plain.results.filter((/** @type {any} */ e) => !mine.has(docKey(e.doc)))) } : null;
 }
 
 /* A COLLECTION'S NAME TYPED ALONE OPENS IT (search200 wave 3, U02.5, 2026-10-23). "letters from timothy" led with a

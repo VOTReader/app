@@ -125,6 +125,32 @@ describe('a Bible reference at the start or end of the words', () => {
   });
 });
 
+describe('a chapter typed with a word of it (2026-12-23)', () => {
+  /** The first texts of a search, a verse as its place. @param {string} q @param {any} [o] */
+  const first = async (q, o) => (await VotSearchMini.search(q, o)).results.map((e) => (e.doc.kind === 'verse' ? e.doc.bookId + ' ' + e.doc.chapterNum + ':' + e.doc.verseNum : e.doc.title));
+  it('its verses saying the word come first, the other texts after them, none twice', async () => {
+    const r = await first('john 3 harbor');
+    expect(new Set(r.slice(0, 3))).toEqual(new Set(['john 3:1', 'john 3:2', 'john 3:4']));
+    expect(r.slice(3)).toContain('Songs at the Harbor');
+    expect(new Set(r).size).toBe(r.length);
+    expect((await first('harbor john 1'))[0]).toBe('john 1:2');
+    expect((await first('john 1 through 3 lanterns')).slice(0, 3)).toEqual(expect.arrayContaining(['john 1:1', 'john 3:1', 'john 3:4']));
+  });
+  it('a passage named beside its chapter, too', async () => {
+    expect((await first('john 3 harbor vigil'))[0]).toMatch(/^john 3:/);
+  });
+  it('a verse typed, a word the chapter does not say, small words alone, and a search kept to a book are as they were', async () => {
+    const at = async (/** @type {string} */ q) => (await first(q))[0];
+    expect(await at('john 3 2 lanterns')).toBe(await at('lanterns'));
+    expect(await at('isaiah 3 lanterns')).toBe(await at('lanterns'));
+    expect(await at('the dusk john 1')).toBe(await at('the dusk'));
+    expect(await first('john 3 harbor', { scope: { bookId: 'isaiah' } })).toEqual(['isaiah 3:1']);
+  });
+  it('a volume\u2019s tab has no such verses', async () => {
+    expect((await first('john 3 harbor', { corpus: 'volumes' })).join()).not.toMatch(/john 3:/);
+  });
+});
+
 describe('a whole reference in a shape the parser did not read', () => {
   const card = async (/** @type {string} */ q) => (await VotSearchMini.search(q)).parsed;
   it('numbers in words, a verse list, a range in words', async () => {
@@ -160,8 +186,9 @@ describe('a named passage inside a longer query', () => {
   /** @param {string} q @param {any} [o] */
   const card = async (q, o) => (await VotSearchMini.search(q, o)).parsed;
   it('its card when the rest is a reference over it, its book, or words one of its verses holds in a row', async () => {
-    expect(await card('the harbor vigil john 3')).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3, text: 'the harbor vigil john 3' });
-    expect(await card('harbor vigil in john')).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3 });
+    // beside its chapter or its book, the name is what is looked for there
+    expect(await card('the harbor vigil john 3')).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3, text: 'the harbor vigil' });
+    expect(await card('harbor vigil in john')).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3, text: 'harbor vigil in' });
     expect(await card('harbor vigil the gulls rested upon the long stone wall')).toMatchObject({ kind: 'named-passage', chapter: 3, text: 'harbor vigil the gulls rested upon the long stone wall' });
   });
 
@@ -243,7 +270,7 @@ describe('tests-9 item 6: the uncovered branches', () => {
     expect(await card('the harbor vigil')).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3 });
     // 'from' is trimmed by passageInside but not by passageKey, so this reaches the rest-empty card (unlike 'of the', which parseReference reads whole)
     expect(await card('the harbor vigil from')).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3, text: 'the harbor vigil from' });
-    expect(await card('harbor vigil john 1 through 3')).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3, text: 'harbor vigil john 1 through 3' });
+    expect(await card('harbor vigil john 1 through 3')).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3, text: 'harbor vigil' });
     // the passage declines it (the chapter overlaps no telling), and the edge reading then reads the end reference itself — 'vigil' is no outside word here
     expect(await card('harbor vigil john 1')).toMatchObject({ kind: 'ref-bible', chapter: 1, text: 'harbor vigil' });
     expect((await card('harbor vigil isaiah')).kind).toBe('text');
