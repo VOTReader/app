@@ -416,8 +416,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   });
   // "Highlighted · Undo" speaks of the words before these. It would stand right above this sheet, which is where the words
   // just chosen are, with their handles (seen on a phone, 12-23): it goes when the next words are chosen.
-  const chosen = !!selInfo;
-  React.useEffect(() => { if (chosen) hideMarkToasts(); }, [chosen]);
+  React.useEffect(() => { if (visible) hideMarkToasts(); }, [visible]);
   const suppressRef = React.useRef(false);
   // What a tap chose (verse-tap.js): its verse, its words, and when. While that sheet is up a tap on another verse moves it there, and
   // the page scrolls under the sheet. Any other selection ends it (computeAndShow). `back`: the page's place before it

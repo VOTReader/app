@@ -207,6 +207,21 @@ describe('SelectionToolbar — a recolour keeps the note (sr14)', () => {
   });
 });
 
+describe('SelectionToolbar: "Highlighted · Undo" and the next words', () => {
+  const said = () => { const t = document.getElementById('vot-toast-mark-added'); return !!t && t.classList.contains('show'); };
+  it('stands after each mark, and goes each time other words are chosen, not only the first time', async () => {
+    for (const color of ['yellow', 'green', 'pink']) {
+      selectBlocks(K16, K16);
+      await tapColour(null);
+      expect(said()).toBe(false);
+      AnnotationStore._resetForTests({ forceLoaded: true });
+      await tapColour(color);
+      expect(said()).toBe(true);
+      await act(async () => { await new Promise((r) => setTimeout(r, 320)); });   // the toolbar rests 300 ms after a colour
+    }
+  });
+});
+
 describe('SelectionToolbar: marks kept before a sentence kept its period', () => {
   const bare = (/** @type {string} */ v) => v.length - 1;
   /** @param {string} gid @param {[string, string][]} verses @param {string} color */
