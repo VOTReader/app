@@ -41,6 +41,16 @@ describe('WhatThisIs', () => {
     expect(next.container.innerHTML).toBe('');
   });
 
+  it('it is drawn as told here before the flag is set: the page never stands without it for a frame (review of batch 51)', () => {
+    const log = /** @type {string[]} */ ([]);
+    const off = AboutSeenFlagStore.subscribe(() => log.push('told'));
+    render(<React.Profiler id="here" onRender={() => log.push('drawn')}><WhatThisIs /></React.Profiler>);
+    log.length = 0;
+    look(true); pass(1000);
+    off();
+    expect(log.slice(0, 2)).toEqual(['drawn', 'told']);
+  });
+
   it('whoever met the Welcome page never sees it, and his session is his own', () => {
     AboutSeenFlagStore.set();
     const { container } = render(<WhatThisIs />);

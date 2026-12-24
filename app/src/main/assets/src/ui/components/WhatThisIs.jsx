@@ -34,11 +34,13 @@ export function WhatThisIs() {
     let t = 0;
     const io = new IntersectionObserver((es) => {
       clearTimeout(t);
-      if (es[es.length - 1].isIntersecting) t = setTimeout(() => { setHere(true); AboutSeenFlagStore.set(); }, SEEN_MS);
+      if (es[es.length - 1].isIntersecting) t = setTimeout(() => setHere(true), SEEN_MS);
     }, { threshold: 1 });
     io.observe(el);
     return () => { clearTimeout(t); io.disconnect(); };
   }, [told]);
+  // Told once `here` is drawn. The two at once left the page without this part for a frame, and Safari pulled its end down with it.
+  React.useEffect(() => { if (here) AboutSeenFlagStore.set(); }, [here]);
   if (told && !here) return null;
   return (
     <section className="what-this-is" aria-label="About VOTReader">
