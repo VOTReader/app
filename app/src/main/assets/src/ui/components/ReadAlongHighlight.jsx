@@ -1253,7 +1253,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       // SelectionToolbar's routeAnnotationTap on the document, after this
       // listener. `mark.hl-mark` is the selector that router matches.
       if (e.target && e.target.closest
-          && e.target.closest('a, button, [role="button"], [role="link"], .fn-ref, .letter-link-ref, .inline-scrip-ref, .verse-link-icon, .inline-bookmark-icon, .hl-note-icon, mark.hl-mark')) return;
+          && e.target.closest('a, button, [role="button"], [role="link"], .fn-ref, .letter-link-ref, .inline-scrip-ref, .verse-link-icon, .inline-bookmark-icon, .hl-note-icon, mark.hl-mark:not(.hl-approx)')) return;
       // Paused, the voice reads nothing: a tap on a verse chooses it (verse-tap.js), and Listen from here is on its sheet.
       if (AudioPlayer.getState().status === 'paused' && verseAt(e.target, e.clientX, e.clientY)) return;
       const i = fragmentAtPoint(frags, el, letterId, hlKeyFn, e.clientX, e.clientY, offsetMapFn);

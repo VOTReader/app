@@ -155,6 +155,72 @@ describe('a verse with a mark from another Bible', () => {
     expect(others()).toEqual(['w16 green', 'w18 green']);
   });
 
+  /* From the middle of 16 to the middle of 18, marked in the NKJV: here 17 is painted and 16 and 18 have the dotted line. A tap on
+     any of the three took them for whole verses, and the color chosen was painted over all of all three (review of 12-24). */
+  describe('a passage from the middle of one verse to the middle of another', () => {
+    const chip = vi.fn();
+    beforeEach(() => { chip.mockClear(); g.__showAnnChip = chip; });
+    afterEach(() => { delete g.__showAnnChip; });
+    const PASS = [[KEY, { id: 'p16', start: 60, end: 107, text: 'whoever believes in Him should not perish' }], ['bible:john:3:17', { id: 'p17', start: 0, end: 40, text: 'For God did not send His Son into it all.', whole: 1 }], ['bible:john:3:18', { id: 'p18', start: 0, end: 30, text: 'He who believes in Him is not' }]];
+    const passage = () => act(() => PASS.forEach(([k, a]) => AnnotationStore.add(/** @type {string} */ (k), { groupId: 'pass', kind: 'highlight', color: 'yellow', created: 1, .../** @type {any} */ (a) })));
+    const colors = () => ['16', '17', '18'].map((v) => kept('bible:john:3:' + v).map((a) => a[2]).join('+')).join(' ');
+
+    it.each(['16', '18'])('a tap on a verse with its dotted line (%s) is that verse alone, and so is the color', (v) => {
+      passage();
+      render(<Page />);
+      const key = 'bible:john:3:' + v;
+      tap(/** @type {Element} */ (block(key).querySelector('mark.hl-approx')));
+      expect(/** @type {Element} */ (sheet().querySelector('.sel-head-ref')).textContent).toMatch('John 3:' + v);
+      press('radio', 'green highlight');
+      expect(colors()).toBe(v === '16' ? 'yellow+green yellow yellow' : 'yellow yellow yellow+green');
+      expect(chip).not.toHaveBeenCalled();
+    });
+
+    it('a tap on the verse painted whole is the mark’s own small sheet, as in the Bible it was made in', () => {
+      passage();
+      render(<Page />);
+      tap(/** @type {Element} */ (block('bible:john:3:17').querySelector('mark.hl-whole')));
+      expect(chip).toHaveBeenCalledWith(50, 50, 'bible:john:3:17', 'pass');
+      expect(screen.queryByRole('toolbar')).toBeNull();
+      expect(colors()).toBe('yellow yellow yellow');
+    });
+  });
+
+  it('a verse of a noted passage given another color: the sheet has the one that shows', () => {
+    act(() => {
+      [16, 17, 18].forEach((v) => AnnotationStore.add('bible:john:3:' + v, { ...WHOLE, id: 'w' + v, groupId: 'three', color: 'yellow', kind: 'highlight', created: 1 }));
+      NoteStore.set('three', { body: 'a note', fullText: '', keys: [] });
+    });
+    render(<Page />);
+    const n17 = () => /** @type {Element} */ (block('bible:john:3:17').closest('.verse')?.querySelector('.verse-num'));
+    tap(n17());
+    expect(lit()).toEqual(['Highlight', 'yellow highlight']);
+    press('radio', 'green highlight');
+    tap(n17());
+    expect(lit()).toEqual(['Highlight', 'green highlight']);
+  });
+
+  /* While a chapter is read aloud a tap on a verse takes the voice there (ReadAlongHighlight, whose click comes first and is prevented). */
+  describe('while the voice reads', () => {
+    const chip = vi.fn();
+    beforeEach(() => { chip.mockClear(); g.__showAnnChip = chip; g.AudioPlayer = { getState: () => ({ status: 'playing' }) }; });
+    afterEach(() => { delete g.__showAnnChip; delete g.AudioPlayer; });
+    it.each([['on', true], ['off', false]])('a tap on the dotted line is the voice’s, with "Tap a verse to open it" %s', (_s, tapVerse) => {
+      g.StateStore = { get: () => ({ settings: { tapVerse } }), subscribe: () => () => {} };
+      add(SOME);
+      render(<Page />);
+      const took = (/** @type {Event} */ e) => e.preventDefault();
+      block().addEventListener('click', took);
+      tap(/** @type {Element} */ (block().querySelector('mark')));
+      expect(chip).not.toHaveBeenCalled();
+      expect(screen.queryByRole('toolbar')).toBeNull();
+      // It reads another chapter: the tap is the mark's or the verse's.
+      block().removeEventListener('click', took);
+      tap(/** @type {Element} */ (block().querySelector('mark')));
+      if (tapVerse) expect(sheet()).toBeTruthy(); else expect(chip).toHaveBeenCalledWith(50, 50, KEY, 'some');
+    });
+  });
+
   it('a word held in it is not that mark’s: no Remove, and a color marks the word beside it', () => {
     add(SOME);
     render(<Page />);

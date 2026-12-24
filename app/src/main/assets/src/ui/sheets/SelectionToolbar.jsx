@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
-import { uncoveredLine } from '../../renderer/mark-overlap.js';
+import { annAbove, annVisible, uncoveredLine } from '../../renderer/mark-overlap.js';
 import { copyNow, shareText, shareLinkSetting, LINK_NAME, offerOtherLink } from '../../utils/copy-share.js';
 import { CopyFallbackSheet } from './CopyFallbackSheet.jsx';
 import { AnswersCardSheet } from './AnswersCardSheet.jsx';
@@ -833,7 +833,9 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         // By its words, as a mark is kept: a tap chooses the verse with its full stop, which is in no mark, so a
         // highlighted verse had no Remove and none of its colors lit.
         const marks = marksOn(container, HighlightStore.get(hlKey)), words = marks.length ? wordsChosen(container, container.textContent, start, end) : null;
-        const existing = words && marks.find(h => covers(h, words));
+        const over = words ? marks.filter(h => covers(h, words)) : [], seen = over.filter(h => !h.dotted && annVisible(h));
+        // The one that shows (mark-overlap.js): a verse of a noted passage colored anew lies over the passage's color.
+        const existing = seen.length ? seen.reduce((a, b) => (annAbove(b, a) ? b : a)) : over[0];
         if (existing && pickRef.current && !visibleRef.current) setActiveStyle(existing.kind || 'highlight');   // the mark's own style is the one lit
         setSelInfo({ hlKey, start, end, text, copyText: selCopyText, shareText: selShareText, share: selShare, existingHl: existing || null, multiVerse: false, listen });
       }
@@ -922,7 +924,9 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     // (-> the Remove/Color/Note action chip). Returns true if it handled the
     // target. Used by the brief-tap (pointerup) and click (onClick / Android
     // native bridge) paths.
-    const routeAnnotationTap = (rawTarget, x, y) => {
+    // `voice`: the voice reading here has this tap, or may have it (its click says so): it goes to words under a dotted line
+    // as to unmarked ones (ReadAlongHighlight.jsx).
+    const routeAnnotationTap = (rawTarget, x, y, voice = typeof AudioPlayer !== 'undefined' && AudioPlayer.getState().status === 'playing') => {
       const el = rawTarget && rawTarget.nodeType === 3 ? rawTarget.parentElement : rawTarget;
       if (!el || !el.closest) return false;
       // Note icon at end of a note span (or merged badge -> multi-note popover).
@@ -933,7 +937,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         if (gids.length === 1 && window.__openNote) { window.__openNote(gids[0]); return true; }
       }
       const markEl = el.closest('mark.hl-mark');
-      if (!markEl) return false;
+      const dotted = !!markEl && markEl.matches('.hl-approx');
+      if (!markEl || (dotted && voice)) return false;
       const groupId = markEl.getAttribute('data-group-id') || markEl.getAttribute('data-hl-id');
       const containerEl = markEl.closest('[data-hl-key]');
       const hlKey = containerEl ? containerEl.getAttribute('data-hl-key') : null;
@@ -957,7 +962,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         if (window.__openNote) { window.__openNote(groupId); return true; }
       }
       // A mark on whole verses is chosen as its verses are (onVerseTap, below).
-      if (tapOpensVerse() && versesOfMark(groupId)) return false;
+      // So is a verse with a dotted line under it: that verse alone.
+      if (tapOpensVerse() && (dotted || versesOfMark(groupId))) return false;
       // Chip opens at its default position (the tap / long-press point). A tap
       // creates no native selection handles, and the long-press path collapses
       // the selection before this fires, so no downward offset is needed.
@@ -1127,7 +1133,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       if (!choosing()) {
         const sel = window.getSelection();
         if (sel && !sel.isCollapsed) return;  // mid-selection -> leave it to the toolbar
-        if (routeAnnotationTap(e.target, x, y)) return;
+        if (routeAnnotationTap(e.target, x, y, e.defaultPrevented)) return;
       }
       if (e.defaultPrevented || (e.detail > 1 && handRef.current === 'mouse')) return;   // the voice jumped there; a double click takes a word
       onVerseTap(e.target, x, y);

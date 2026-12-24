@@ -178,10 +178,12 @@ export function marksOn(block, marks) {
 export function versesOfMark(groupId) {
   /** @type {HTMLElement[]} */
   const out = [];
-  for (const { key, ann } of AnnotationStore.getByGroup(groupId) || []) {
+  const parts = AnnotationStore.getByGroup(groupId) || [];
+  for (const { key, ann } of parts) {
     const el = isVerseKey(key) ? [...document.querySelectorAll('[data-hl-key="' + CSS.escape(key) + '"]')].find((e) => !e.closest(OFF_PAGE) && !e.matches('.hl-note-icon')) : null;
     const [h] = el ? marksOn(el, [ann]) : [];
-    if (!el || !h || !allWords(el.textContent || '', h.start, h.end)) return null;
+    // A passage that is on some words of a verse (a dotted line here) is not a mark on whole verses.
+    if (!el || !h || (h.dotted && parts.length > 1) || !allWords(el.textContent || '', h.start, h.end)) return null;
     out.push(/** @type {HTMLElement} */ (el));
   }
   return out.length ? out.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)) : null;

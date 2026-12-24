@@ -1031,6 +1031,20 @@ describe('tap-to-seek', () => {
     },
   );
 
+  // A dotted line stands under the whole verse for words marked in another Bible: the words here are not the mark's.
+  it('a tap on a dotted line goes there, as on unmarked words', () => {
+    mount(); play(); clockTo(2);
+    const block = document.querySelectorAll('[data-hl-key]')[0];
+    const clause = block.firstChild.splitText(14);
+    const mark = document.createElement('mark');
+    mark.className = 'hl-mark hl-underline hl-yellow hl-approx';
+    clause.replaceWith(mark);
+    mark.appendChild(clause);
+    document.caretRangeFromPoint = () => ({ startContainer: clause, startOffset: 6 });
+    tapBody(mark);
+    expect(AudioPlayer.getState().time).not.toBe(2);
+  });
+
   it('a tap in another block seeks to that block clause', () => {
     mount(); play(); clockTo(2);
     caretAtChar(1, 3);
