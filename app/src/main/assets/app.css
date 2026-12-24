@@ -1859,7 +1859,8 @@
       .song-page-line { text-wrap:balance; margin:6px 0 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); line-height:var(--lh-meta); }
       .song-page-actions { width:100%; margin-top:18px; }
       .song-page-actions > .ui-btn { flex:1 1 0; }
-      .song-page-save.is-saved { background:var(--accent-soft); color:var(--accent); }
+      .song-page-save.is-saved { color:var(--accent); }
+      .song-page-save.is-saved svg { fill:currentColor; }   /* the filled star every row wears */
       .song-page-about, .song-page .songs-section { width:100%; margin-top:8px; text-align:left; }
       .song-page-lyrics { padding:16px; border: 1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
       .song-page-lyrics p { margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-body); line-height:1.5; }
@@ -1950,7 +1951,7 @@
          playlist's keep and Share line, a volume's chips with counts, the keep sheet. */
       .songs-set-row .ui-row-lead.songs-set-cover { display: grid; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 12px; }
       .songs-set-what { margin: 0 0 var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-      .songs-set-tools { display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px; margin-top: 8px; }
+      .songs-set-tools { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: var(--apart); margin-top: var(--apart); }
       .songs-set-tools .song-files-action { display: grid; gap: .35rem; }
       .song-files-action p.song-keep-line > span:last-child, .song-files-action .song-keep-line-label > span:last-child { flex: 1 1 0; min-width: 0; }
       .songs-set-tools > .song-keep-note { order: 3; flex-basis: 100%; margin: 0; }
@@ -2083,8 +2084,9 @@
       .songs-list-actions > :only-child { grid-column: 1 / -1; }
       /* a playlist's tools: Keep, Download and Share, one quiet line under Play all; a keep or a download under way is a line under them */
       .songs-set-tools > .song-keep-action, .songs-set-tools > .song-files-action { order: 2; flex: 1 1 100%; min-width: 0; margin: 0; }
-      .songs-set-tools > .is-tile, .songs-set-tools > .songs-tool { order: 0; flex: 1 1 0; }
-      .songs-tool { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-width: 0; min-height: var(--tap); padding: 4px; border: 0; border-radius: var(--r-card); background: none; color: var(--btn-text); font-family: var(--font-ui); text-align: center; cursor: pointer; }
+      .songs-set-tools > .is-tile, .songs-set-tools > .songs-tool { order: 0; flex: 1 1 auto; width: auto; }
+      .songs-tool { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-width: 0; min-height: var(--tap); padding: 4px 5px; border: 1px solid var(--line); border-radius: var(--r-pill); background: none; color: var(--btn-text); font-family: var(--font-ui); text-align: center; cursor: pointer; }
+      .songs-share-btn:only-child { padding: 4px 18px; }
       .songs-tool svg { flex: none; width: 19px; height: 19px; color: var(--accent); }
       .songs-tool-name { font-size: var(--ts-value); font-weight: 500; line-height: 1.25; }
       .songs-tool.is-on .songs-tool-name { color: var(--accent); }
@@ -2094,7 +2096,7 @@
       /* lw-data-10: the Keep tile's own note (no room, a failed keep, no connection) is a line under the tiles, as Share's
          is: inside the tile's column it ran six words deep and stretched Download and Share beside it. */
       .songs-set-tools > .song-keep-action.is-tile { display: contents; }
-      .songs-set-tools > .song-keep-action.is-tile > .songs-tool { order: 0; flex: 1 1 0; }
+      .songs-set-tools > .song-keep-action.is-tile > .songs-tool { order: 0; flex: 1 1 auto; width: auto; }
       .vot-large-text .songs-set-tools > .song-keep-action.is-tile > .songs-tool { flex: 1 1 100%; }
       .songs-set-tools > .song-keep-action.is-tile > .song-keep-note { order: 3; flex-basis: 100%; margin: 0; }
       .vot-large-text .songs-tool { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 2px 10px; min-height: var(--tap); padding: 10px 14px; text-align: left; }
@@ -3290,6 +3292,7 @@
     /* -- W3c listen: Recently played on the root, Saved, the Letter voice sheet (listen.html au-root, au-saved,
        au-saved0, au-voicepref, 2026-11-11) */
     .listen-recent-more { display: flex; width: fit-content; margin: var(--sp-3) auto 0; }
+    .listen-saved { padding-top: var(--sp-1); }
     .listen-saved-note, .select-sheet-note { margin: var(--sp-3) 4px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); }
     /* The Bible (au-bible): the Read-along / Listening only mark is a small outlined pill */
     .listen-edition .ui-row-mark { padding: 3px 9px; border-radius: var(--r-pill); background: var(--accent-soft); font-size: var(--ts-label); }

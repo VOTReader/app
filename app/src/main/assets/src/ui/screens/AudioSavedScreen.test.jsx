@@ -175,15 +175,17 @@ describe('AudioSavedScreen (listen.html au-saved, au-saved0)', () => {
     globalThis.SongCatalog = {
       loaded: true, subscribe: () => () => {}, getVersion: () => 0, load: vi.fn(),
       songById: (id) => (id === 's1' ? { id: 's1', t: 'A Test Song', cr: 'The flock', d: 125 } : null),
-      songAlbumLabel: () => '',
+      isWordOnly: () => false, songMixLabel: () => '', songShelfLabel: () => '', familyById: () => null, songMakers: () => [],
     };
     globalThis.AudioLibraryStore.songSaved = () => ['s1', 'gone'];
+    globalThis.AudioLibraryStore.isSongSaved = () => true;
     globalThis.AudioLibraryStore.toggleSongSaved = vi.fn();
     player.playSongs = vi.fn();
     try {
       renderScreen();
       expect(screen.getByText('3 saved')).toBeTruthy();
-      expect(screen.getByText('Song · The flock · 2:05')).toBeTruthy();
+      expect(document.querySelector('.songs-row .ui-row-meta').textContent.replace(/\u00a0/g, ' ')).toBe('The flock · 2:05');
+      expect(screen.getByRole('button', { name: 'More for A Test Song' })).toBeTruthy();   // the row a song has everywhere, its menu too
       fireEvent.click(screen.getByRole('button', { name: 'Play A Test Song' }));
       expect(player.playSongs).toHaveBeenCalledWith({ ids: ['s1'], startId: 's1', label: 'Saved' });
       fireEvent.click(screen.getByRole('button', { name: 'Remove A Test Song from Saved' }));
@@ -201,7 +203,7 @@ describe('AudioSavedScreen (listen.html au-saved, au-saved0)', () => {
     globalThis.SongCatalog = {
       loaded: true, subscribe: () => () => {}, getVersion: () => 0, load: vi.fn(),
       songById: (id) => (id === 's1' ? { id: 's1', t: 'A Test Song', cr: 'The flock', d: 125 } : null),
-      songAlbumLabel: () => '',
+      isWordOnly: () => false, songMixLabel: () => '', songShelfLabel: () => '', familyById: () => null, songMakers: () => [],
     };
     globalThis.AudioLibraryStore.songSaved = () => ['s1'];
     try {

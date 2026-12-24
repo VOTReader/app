@@ -14,7 +14,7 @@ import { ListNone, ListSearch } from '../components/LibraryList.jsx';
 import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { queueMenuItems } from '../components/queue-menu.js';
-import { songClock, currentSongId } from '../components/SongParts.jsx';
+import { SongListRow, songClock, currentSongId } from '../components/SongParts.jsx';
 import { remainingLabel } from '../components/AudioShelf.jsx';
 import { formatClock } from '../components/AudioSeekSlider.jsx';
 import { secondsOf } from '../../utils/audio-lengths.js';
@@ -128,16 +128,11 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
     );
   }
 
-  const songRows = shownSongs.map((song) => {
-    const playing = songNow === song.id && active;
-    const line = song.cr || (cat && typeof cat.songShelfLabel === 'function' ? cat.songShelfLabel(song) : '');
-    return (
-      <ListRow key={'song:' + song.id} current={songNow === song.id}
-        lead={<RowPlay label={(playing ? 'Pause ' : 'Play ') + song.t} playing={playing} onClick={() => playSong(song)} />}
-        title={song.t} meta={['Song', line, song.d ? songClock(song.d) : ''].filter(Boolean).join(' · ')}
-        star={{ on: true, label: 'Remove ' + song.t + ' from Saved', onClick: () => library.toggleSongSaved(song.id) }} />
-    );
-  });
+  // The row a song has on every list: its cover, its star, its menu.
+  const songRows = shownSongs.map((song) => (
+    <SongListRow key={'song:' + song.id} song={song} title={song.t} mark line={song.cr || (cat ? cat.songShelfLabel(song) : '')} len={song.d ? songClock(song.d) : ''}
+      current={songNow === song.id} playing={songNow === song.id && active} onPlay={() => playSong(song)} />
+  ));
   return (
     <ScreenLayout utility={utility}>
       <div className="root-screen listen-saved">
@@ -145,7 +140,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
 
         {/* Fix list 30: songs carry no saved time, so they cannot merge into the recordings' order; each kind is its own
             group, newest first, and with both the songs have their own heading. */}
-        <ListGroup label={savedLabel(shown, total)} aside={shownTracks.length && shownSongs.length ? 'Recordings, newest first' : 'Newest first'}>
+        <ListGroup label={savedLabel(shown, total)} aside={shownTracks.length && shownSongs.length ? 'Recordings, newest first' : 'Newest first'} className={shownTracks.length ? '' : 'songs-list'}>
           {shownTracks.map((track) => {
             const name = trackName(track);
             const playing = !!(current && current.url === track.url && active);
@@ -165,7 +160,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
           })}
           {shownTracks.length ? null : songRows}
         </ListGroup>
-        {shownTracks.length && shownSongs.length ? <ListGroup label="Songs" aside="Newest first">{songRows}</ListGroup> : null}
+        {shownTracks.length && shownSongs.length ? <ListGroup label="Songs" aside="Newest first" className="songs-list">{songRows}</ListGroup> : null}
         {!shown ? <ListNone noun="saved recordings or songs" typed={query} /> : null}
       </div>
       {menuTrack ? (
