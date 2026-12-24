@@ -10,7 +10,9 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useRefMirror } from '../../hooks/use-ref-mirror.js';
 import { foldReprints } from '../components/srch-reprints.js';
-import { cardHeads, cardPassage } from '../components/SrchCard.jsx';
+import { cardHeads, cardPassage, CitingLetters, citedPlace } from '../components/SrchCard.jsx';
+import { useLettersCiting } from '../../hooks/use-letters-citing.js';
+import { countOf } from '../../utils/download-tree.js';
 import { SrchYours } from '../components/SrchYours.jsx';
 import { SrchPicks, SrchStart } from '../components/SrchStart.jsx';
 import { SrchSuggest, slashListing } from '../components/SrchSuggest.jsx';
@@ -70,8 +72,10 @@ export const SEARCH_LIMIT = 400;
 export const SEARCH_TOTAL_LIMIT = 6000;
 /** Texts a list shows at first, and more at a time. */
 const PAGE = 10;
-/** Of the other side, under a tab that has nothing of its own. */
-const OTHER_SHOWN = 2;
+/** A reference by its name: a range across chapters names both ends, "John 14:1-16:33" (sweep W32); of chapters, "Matthew 5-7". @param {any} p */
+const placeLabel = (p) => chapterName(p.bookTitle, p.chapterEnd && p.verseStart
+  ? p.chapter + ':' + p.verseStart + '-' + p.chapterEnd + (p.verseEnd ? ':' + p.verseEnd : '')
+  : p.chapter + (p.chapterEnd ? '-' + p.chapterEnd : '') + (p.verseStart ? ':' + p.verseStart + (p.verseEnd ? '-' + p.verseEnd : '') : ''));
 /** The longest typing the box offers things for: past it the results say it. */
 const SUGGEST_UP_TO = 40;
 
@@ -300,7 +304,13 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // The option the arrow keys are on (search200 B3), -1 for none: the box keeps the focus, and names it.
   const [activeSug, setActiveSug] = React.useState(-1);
   React.useEffect(() => { setActiveSug(-1); }, [query]);
-  const places = React.useMemo(() => SEARCH_PLACES.filter((p) => p.go !== 'history' || settings.historyEnabled !== false), [settings.historyEnabled]);
+  /* THE TABS. A side's texts, and the place Search was opened from (searchContext): the tab he was on when he asked.
+     A TAB HOLDS ITS OWN SIDE ALONE (Corbin 2026-12-24: "No cross contamination, except for searching in 'all'"): `side` is
+     the one the tab is on, '' under All, and all the page offers, lists or says is of it: suggestions, cards, nearest texts. */
+  const here = React.useMemo(() => hereTab(searchContext || searchScope), [searchContext, searchScope]);
+  const tab = searchScope && here ? 'here' : settings.searchCorpus || 'all';
+  const side = /** @type {''|'scriptures'|'volumes'} */ (tab === 'all' ? '' : tab === 'here' && here ? here.side : tab);
+  const places = React.useMemo(() => SEARCH_PLACES.filter((p) => (p.go !== 'history' || settings.historyEnabled !== false) && (!side || !p.side || p.side === side)), [settings.historyEnabled, side]);
   /* The names come a moment after the index (engine.js whenNamed), asked for once nothing is being searched, and the
      list is made again with them. */
   const [names, setNames] = React.useState(/** @type {object|null} */ (null));
@@ -318,10 +328,10 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     /* One that would search the box's own words offers nothing (search200 UX D4): a passage's name typed whole already
        has its card under the list. */
     const same = (/** @type {any} */ s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    const list = E.suggest(qTrim, { places, seen: (/** @type {any} */ d) => (seenOf(seen, d) || { n: 0 }).n, where: collectionName }).filter((/** @type {any} */ s) => same(s.query) !== same(qTrim));
+    const list = E.suggest(qTrim, { places, side, seen: (/** @type {any} */ d) => (seenOf(seen, d) || { n: 0 }).n, where: collectionName }).filter((/** @type {any} */ s) => same(s.query) !== same(qTrim));
     return qTrim[0] === '/' ? slashListing(list, qTrim) : list;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready, names: what E.suggest offers is the index's.
-  }, [qTrim, places, seen, buildInfo.ready, names]);
+  }, [qTrim, places, side, seen, buildInfo.ready, names]);
   const suggestOpen = suggestions.length > 0 && closedFor !== query;
   const closeSuggest = () => { setActiveSug(-1); setClosedFor(query); };
   useImeHideBlur(inputRef, closeSuggest);
@@ -444,9 +454,6 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const answered = typeof state.q === 'string' ? state.q : qTrim;
   const isDone = !!qTrim && buildInfo.ready && state.phase === 'done';
 
-  /* THE TABS. A side's texts, and the place Search was opened from (searchContext): the tab he was on when he asked. */
-  const here = React.useMemo(() => hereTab(searchContext || searchScope), [searchContext, searchScope]);
-  const tab = searchScope && here ? 'here' : settings.searchCorpus || 'all';
   const tabs = React.useMemo(() => tabsOf(state.results, state.passage, here), [state.results, state.passage, here]);
   /** Whether a tab may hold more than it shows: the engine cut its collection, or the whole, short. */
   const cut = (/** @type {string} */ k) => state.truncated || state.capped.some((/** @type {string} */ v) => (k === 'here' ? !!here && v === here.vol : (v === 'bible') === (k === 'scriptures')));
@@ -540,14 +547,11 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const shown = visit && isTranslationLoaded(visit) ? visit : translation || 'nkjv';
   const directEntries = React.useMemo(() => {
     const p = named;
-    if (!p) return [];
+    if (!p || (side && side !== (p.kind === 'ref-letter' ? 'volumes' : 'scriptures'))) return [];
     const curCorpus = settings.searchCorpus || 'all';
     const out = [];
     if (p.kind === 'ref-bible' || p.kind === 'named-passage') {
-      // A range across chapters names both ends, "John 14:1-16:33" (sweep W32); a chapter range is "Matthew 5-7".
-      const lbl = chapterName(p.bookTitle, p.chapterEnd && p.verseStart
-        ? p.chapter + ':' + p.verseStart + '-' + p.chapterEnd + (p.verseEnd ? ':' + p.verseEnd : '')
-        : p.chapter + (p.chapterEnd ? '-' + p.chapterEnd : '') + (p.verseStart ? ':' + p.verseStart + (p.verseEnd ? '-' + p.verseEnd : '') : ''));
+      const lbl = placeLabel(p);
       const quote = refQuote(p, shown);
       out.push({ __direct: true, __corpus: curCorpus, __label: lbl, __sub: quote || placeLine(p), __quote: !!quote,
         __trans: [quote || shown === visit ? translationLabel(shown) : '', typedIn && !typedIn.id ? typedIn.name + ' is not in the app' : ''].filter(Boolean).join(' · '),
@@ -560,15 +564,15 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the collections' letters load with the index, and the cards read them off window.
-  }, [named, settings.searchCorpus, settings.translation, buildInfo.ready, typedIn, shown]);
+  }, [named, side, settings.searchCorpus, settings.translation, buildInfo.ready, typedIn, shown]);
 
   // A letter reference to a letter that is not there says so, instead of a card that does nothing.
   const letterRefMissing = React.useMemo(() => {
     const p = named;
-    if (!p || p.kind !== 'ref-letter') return null;
+    if (!p || p.kind !== 'ref-letter' || side === 'scriptures') return null;
     return letterRefCards(p, /** @type {any} */ (window).VotSearchData, window).missing;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: as above, the letters load with the index.
-  }, [named, buildInfo.ready]);
+  }, [named, side, buildInfo.ready]);
 
   /* A PAGE OF THE APP NAMED WHOLE ("volume 3", "bookmarks") is offered over the results once the list that offers it as it
      is typed has closed. */
@@ -616,19 +620,17 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
   /* WHAT ALL SHOWS (search/page-order.js), one card a text: a Holy Days entry reprints its letter word for word, and both
      took a place among the first. A reprint of another standing whose shown passage is the card's, or a copy of its text,
-     folds under it, "Also in …" (srch-reprints.js, search200 UX B10 2). Under a tab that lacks a typed word the other
-     side's first texts follow. */
+     folds under it, "Also in …" (srch-reprints.js, search200 UX B10 2). */
   const fold = (/** @type {any[]} */ entries, /** @type {number} */ take) => foldReprints(entries, (e) => cardPassage(e, state.terms, state.stopTyped), state.terms,
     { take, reach: 30, keeps: (e) => !!e.doc.title && passageKey(e.doc.title) === passageKey(answered) });
   const lacked = /** @type {string[]} */ ((tab !== 'here' && !(tab === 'scriptures' && searchKind === 'named-passage') && state.lacks && state.lacks[tab]) || []);
   const sides = React.useMemo(() => {
-    if (!state.results.length || (tab !== 'all' && mine.length && !lacked.length)) return [];
-    return pageSides(state, 'all').filter((s) => s.side !== tab).map((s) => {
-      const shown = tab === 'all' ? s.shown : Math.min(OTHER_SHOWN, s.shown);
-      if (s.side !== 'volumes') return { ...s, cards: s.entries.slice(0, shown).map((entry) => ({ entry, also: /** @type {any[]} */ ([]) })) };
-      return { ...s, cards: fold(s.entries, shown) };
+    if (!state.results.length || tab !== 'all') return [];
+    return pageSides(state, 'all').map((s) => {
+      if (s.side !== 'volumes') return { ...s, cards: s.entries.slice(0, s.shown).map((entry) => ({ entry, also: /** @type {any[]} */ ([]) })) };
+      return { ...s, cards: fold(s.entries, s.shown) };
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `mine` and `lacked` are the state's, by the tab.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `fold` reads the state.
   }, [state, tab]);
   /* The texts a late model added (`late`, above), without those already shown: under the sections, so no card moves. */
   const late = React.useMemo(() => {
@@ -830,10 +832,14 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const onTopic = !!got.near.length || lacked.length >= (state.said || 1);   // no text of the tab says a typed word
   const about = !texts.length ? '' : onTopic
     ? (ofBible ? ' These verses are about it.' : ' These are about it.') : ' Showing results for the other words.';
-  const sideLine = !words || looking || tab === 'all' || !state.results.length || (list.length && !lacked.length) ? ''
+  // a reference or a passage's name typed under the other side's tab ("john 3:16" in the Volumes: the letters that cite it)
+  const elsewhere = isDone && !pending && !state.error && !!named && !letterRefMissing && !directEntries.length && !list.length;
+  const cited = useLettersCiting(elsewhere && tab === 'volumes' ? citedPlace(named) : null);
+  const citing = cited.letters || [];
+  const sideLine = (cited.key && (!cited.letters || citing.length)) || looking || tab === 'all' || (elsewhere ? false : !words || !state.results.length || (list.length && !lacked.length)) ? ''
     : lacked.length ? (tab === 'scriptures' ? 'No verse has ' : 'Nothing in the Volumes has ') + quoted(lacked) + '.' + about
     : 'Nothing for “' + answered + '” in ' + (tab === 'here' && here ? here.label : SIDE[tab]) + '.' + about;
-  const nothing = words && !state.results.length && !directEntries.length;
+  const nothing = words && !state.results.length && !named;
   const noneLine = /** @type {Line} */ (!nothing ? [] : [absent.length && absent.length === state.said ? 'No text has ' + quoted(absent) + '. ' : 'Nothing for “' + answered + '”. ',
     ...(bookMeant ? ['Did you mean ', toTap(bookMeant), '?'] : instead ? ['Search ', toTap(instead), ' instead.'] : near ? ['Did you mean ', toTap(near), '?']
       : got.fewer ? ['Try fewer words: ', toTap(got.fewer)] : ['Try another word for it, or a place such as John 3:16.'])]);
@@ -850,7 +856,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   else if (isDone && state.error) liveText = 'Search didn’t work: ' + state.error;
   else if (isDone) {
     const found = (/** @type {string} */ k) => (tabs[/** @type {'here'} */ (k)].length ? count(k) + ' in ' + SIDE[k] : '');
-    liveText = directEntries.map((d) => d.__label + '.').concat(lineText(line), sideLine, lineText(noneLine),
+    liveText = directEntries.map((d) => d.__label + '.').concat(citing.length ? countOf(citing.length, 'letter') + '.' : '', lineText(line), sideLine, lineText(noneLine),
       tab !== 'all' ? (list.length ? listCount + '.' : '') : [found('scriptures'), found('volumes')].filter(Boolean).join(', ') + (state.results.length ? '.' : '')).filter(Boolean).join(' ');
   }
 
@@ -863,7 +869,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     return (
       <React.Fragment key={s.side}>
         <SectionLabel aside={all ? <>All {count(s.side)}<UiIcon name="chev" size="sm" /></> : undefined} onAside={() => pickTab(s.side)}
-          asideLabel={'All ' + count(s.side) + ' in ' + SIDE[s.side]}>{tab === 'all' ? SIDE_LABEL[s.side] : 'In ' + SIDE[s.side]}</SectionLabel>
+          asideLabel={'All ' + count(s.side) + ' in ' + SIDE[s.side]}>{SIDE_LABEL[s.side]}</SectionLabel>
         <div className="srch-cards is-few">{s.cards.map((c, i) => card(tab + '|' + s.side, { lite: true, also: c.also.length ? c.also : undefined, ...quiet })(c.entry, i))}</div>
       </React.Fragment>
     );
@@ -982,9 +988,16 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           </div>
         )}
 
+        {citing.length ? (
+          <>
+            <SectionLabel>{'Letters that cite ' + placeLabel(named)}</SectionLabel>
+            <div className="srch-cards"><CitingLetters letters={citing} onOpenCite={onOpenCite} /></div>
+          </>
+        ) : null}
+
         {yoursRows.length > 0 ? <SrchYours key={'yours|' + listMemo} rows={yoursRows} onOpen={openYours} /> : null}
 
-        {tab === 'all' ? sides.map(section) : null}
+        {sides.map(section)}
         {late.length ? (
           <>
             <SectionLabel>More, by meaning</SectionLabel>
@@ -1040,7 +1053,6 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             <div className="srch-cards">{got.near.map(card('near', { terms: [], why: '' }))}</div>
           </>
         ) : null}
-        {tab === 'all' || looking || (got.list.length && !lacked.length) ? null : sides.map(section)}
 
         {/* What else holds the words: the letter or chapter he came from, and under All the songs and the study notes and
             headings (the tab of one volume holds that volume alone). */}

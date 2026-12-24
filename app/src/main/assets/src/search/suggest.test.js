@@ -104,3 +104,15 @@ describe('suggest', () => {
     expect(suggest('ten com', {})[0].label).toBe('Ten Commandments');
   });
 });
+
+describe('one side alone (Corbin 2026-12-24)', () => {
+  const sides = (/** @type {string} */ q, /** @type {'scriptures'|'volumes'} */ side) => offer(q, { side }).map((s) => s.kind);
+  it('the Volumes offer no verse, story, passage or book, the Bible no title', () => {
+    expect(new Set(offer('sabbath').map((s) => s.kind))).toEqual(new Set(['title', 'verse']));
+    expect(new Set(sides('sabbath', 'volumes'))).toEqual(new Set(['title']));
+    expect(sides('sabbath', 'scriptures')).toEqual(['verse']);
+    expect(sides('ten commandments', 'volumes')).toEqual([]);
+    expect(sides('gen', 'volumes')).toEqual([]);
+    expect(sides('gen', 'scriptures')).toContain('book');
+  });
+});

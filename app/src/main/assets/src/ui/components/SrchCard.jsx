@@ -186,6 +186,26 @@ function useKjvWording(entry) {
   return text && text !== doc.text ? { edition, text } : null;
 }
 
+/** The letters that cite a reference, each opening at the citation. @param {{ letters: any[], onOpenCite: any }} props */
+export function CitingLetters({ letters, onOpenCite }) {
+  return (
+    <>
+      {letters.map((l) => (
+        <button key={l.letterKey} type="button" className="srch-card srch-cite"
+          onClick={() => { const to = endpointFor(l.first); if (to && onOpenCite) onOpenCite(to); }}>
+          <div className="srch-card-top"><span className="srch-card-ref">{l.title}</span></div>
+          <div className="srch-card-loc">{l.collectionName + (l.places > 1 ? ' · ' + countOf(l.places, 'place') : '')}</div>
+          <div className="srch-card-snippet">{l.first.excerpt || 'Paragraph ' + (l.first.paragraph + 1)}</div>
+        </button>
+      ))}
+    </>
+  );
+}
+
+/** What useLettersCiting is asked for a reference; null for one across chapters. @param {any} r */
+export const citedPlace = (r) => (r && r.kind === 'ref-bible' && r.bookId && r.chapter && !r.chapterEnd
+  ? [{ bookId: String(r.bookId), chapter: Number(r.chapter), verse: r.verseStart || null, verseEnd: r.verseEnd || null }] : null);
+
 /* `also`: the reprints Best Matches folded under this card (search200 UX B10 2), offered in an
    "Also in N places" row after the snippet, each its own tap. `why`: '' for a row whose own line says how all of it
    matched ("Nearest by meaning"), so no card repeats it; left out, a card the typed words did not find as typed says so
@@ -196,9 +216,7 @@ function useKjvWording(entry) {
 export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = '', place = undefined, stopTyped = undefined, also = undefined, why = undefined, listenRef = null, onOpenCite = null, lite = false }) {
   const doc = (!isDirect && entry && entry.doc) || null;
   // FEAT1 (s-ref): the letters citing this reference (a verse, a range in one chapter, or a whole chapter)
-  const r0 = isDirect && entry ? entry.ref : null;
-  const citing = useLettersCiting(r0 && r0.kind === 'ref-bible' && r0.bookId && r0.chapter && !r0.chapterEnd
-    ? [{ bookId: String(r0.bookId), chapter: Number(r0.chapter), verse: r0.verseStart || null, verseEnd: r0.verseEnd || null }] : null);
+  const citing = useLettersCiting(citedPlace(isDirect && entry ? entry.ref : null));
   const citesKey = citing.key ? 'cites|' + citing.key : '';
   /* The direct card is one component across edits of the box ("John 3:16" to "John 3:17"), so the open state is
      held with the reference it was chosen for: another reference reads its own remembered choice (closed, new). */
@@ -308,18 +326,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
             {hasWeb ? <ListRow noLead one title="See it in the Scripture Web" onClick={() => openWeb(webStart)} /> : null}
           </ListGroup>
         ) : null}
-        {nCites && citesOpen ? (
-          <>
-            {citing.letters.map((l) => (
-              <button key={l.letterKey} type="button" className="srch-card srch-cite"
-                onClick={() => { const to = endpointFor(l.first); if (to && onOpenCite) onOpenCite(to); }}>
-                <div className="srch-card-top"><span className="srch-card-ref">{l.title}</span></div>
-                <div className="srch-card-loc">{l.collectionName + (l.places > 1 ? ' · ' + countOf(l.places, 'place') : '')}</div>
-                <div className="srch-card-snippet">{l.first.excerpt || 'Paragraph ' + (l.first.paragraph + 1)}</div>
-              </button>
-            ))}
-          </>
-        ) : null}
+        {nCites && citesOpen ? <CitingLetters letters={citing.letters} onOpenCite={onOpenCite} /> : null}
       </>
     );
 

@@ -3279,7 +3279,8 @@ async function nearest(query, options) {
   for (const s of sem) {
     if (out.length >= limit) break;
     const f = msIndex.getStoredFields(s.id);
-    if (!f || (corpusFilter && f.corpus !== corpusFilter) || (bookId && f.bookId !== bookId) || (volumeId && f.volumeId !== volumeId)) continue;
+    // (a verse of the Study Bible's Matthew is no text of the Volumes here: page-order.js sideOf)
+    if (!f || (corpusFilter && (f.corpus !== corpusFilter || (corpusFilter === 'volumes' && f.kind === 'verse'))) || (bookId && f.bookId !== bookId) || (volumeId && f.volumeId !== volumeId)) continue;
     // The whole text: letters that only open alike ("This question was asked of The Lord, ...") are not reprints.
     const key = String(f.text || '');
     if (seen.has(key)) continue;
@@ -3348,7 +3349,7 @@ function whenNamed() {
 /**
  * What the box offers for the letters typed so far: a command after a "/", else the thing itself (search/suggest.js).
  * @param {string} query
- * @param {Pick<NonNullable<Parameters<typeof offered>[1]>, 'places'|'seen'|'where'>} [options]
+ * @param {Pick<NonNullable<Parameters<typeof offered>[1]>, 'places'|'side'|'seen'|'where'>} [options]
  * @returns {Array<{ kind: string, label: string, hint: string, query?: string, doc?: any, go?: string }>}
  */
 function suggest(query, options) {

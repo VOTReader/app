@@ -8,7 +8,7 @@
 
 import { COLLECTIONS } from '../../data/scripture-resolution.js';
 
-/** @typedef {{ label: string, names: string, go: string }} Place  (names: the others it goes by) */
+/** @typedef {{ label: string, names: string, go: string, side?: string }} Place  (names: the others it goes by; side: the texts it holds, if one side's) */
 
 const NUMBER = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 /** What a collection is called besides its label. @type {Record<string, string>} */
@@ -31,21 +31,22 @@ const PAGES = [
   { label: 'Listen', names: 'audio,audio bible,recordings', go: 'audio-library' },
   { label: 'Downloads', names: 'offline', go: 'audio-library-offline' },
   { label: 'Songs of the Letters', names: 'songs,music,hymns', go: 'audio-library-songs' },
-  { label: 'The Bible', names: 'bible,scriptures', go: 'scriptures-home' },
-  { label: 'The Volumes of Truth', names: 'volumes,volumes of truth,letters', go: 'volumes-home' },
-  { label: 'Answers', names: 'answers only god can give', go: 'answers-home' },
-  { label: 'Studies', names: 'bible studies', go: 'studies-home' },
+  { label: 'The Bible', names: 'bible,scriptures', go: 'scriptures-home', side: 'scriptures' },
+  { label: 'The Volumes of Truth', names: 'volumes,volumes of truth,letters', go: 'volumes-home', side: 'volumes' },
+  { label: 'Answers', names: 'answers only god can give', go: 'answers-home', side: 'volumes' },
+  { label: 'Studies', names: 'bible studies', go: 'studies-home', side: 'volumes' },
   { label: 'The Scripture Web', names: 'scripture web', go: 'scripture-web' },
   { label: 'The Garden', names: 'garden,a return to the garden', go: 'garden' },
   { label: 'About', names: 'about votreader,about this app', go: 'about' },
   { label: 'Send feedback', names: 'feedback,contact,report a problem,report a mistake', go: 'write' },
 ];
 
+const volumeNames = (/** @type {string} */ k) => { const n = NUMBER.indexOf(k) + 1; return n ? ['volume ' + n, 'vol ' + n, 'vol ' + k, 'v' + n].join(',') : ALSO[k] || ''; };
+
 /** Every place, the collections first ("volume 3" is Volume Three). @type {Place[]} */
-export const SEARCH_PLACES = COLLECTIONS.filter((c) => c.indexScreen && c.volKey !== 'answers').map((c) => {
-  const n = NUMBER.indexOf(c.volKey) + 1;
-  return { label: c.label, names: n ? ['volume ' + n, 'vol ' + n, 'vol ' + c.volKey, 'v' + n].join(',') : ALSO[c.volKey] || '', go: /** @type {string} */ (c.indexScreen) };
-}).concat(PAGES);
+export const SEARCH_PLACES = COLLECTIONS.filter((c) => c.indexScreen && c.volKey !== 'answers').map((c) => /** @type {Place} */ ({
+  label: c.label, names: volumeNames(c.volKey), go: /** @type {string} */ (c.indexScreen), side: 'volumes',
+})).concat(PAGES);
 
 const plain = (/** @type {string} */ s) => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 

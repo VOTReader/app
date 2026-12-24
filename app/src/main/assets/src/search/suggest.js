@@ -122,11 +122,11 @@ function wordOf(ms, w) {
 /**
  * What the box offers for the letters typed so far, best first.
  * @param {string} query
- * @param {{ ms?: any, names?: Names|null, places?: Array<{ label: string, names: string, go: string }>, seen?: (doc: any) => number, where?: (doc: any) => string }} o
- *   places: the app's own screens, each with the other names it goes by; seen: how well the reader knows a text (seen.js)
+ * @param {{ ms?: any, names?: Names|null, side?: ''|'scriptures'|'volumes', places?: Array<{ label: string, names: string, go: string }>, seen?: (doc: any) => number, where?: (doc: any) => string }} o
+ *   side: the one side whose texts are offered ('' for both); places: the app's own screens, each with the other names it goes by; seen: how well the reader knows a text (seen.js)
  * @returns {Suggestion[]}
  */
-export function suggest(query, { ms = null, names = null, places = [], seen = () => 0, where = (d) => d.ref } = {}) {
+export function suggest(query, { ms = null, names = null, side = '', places = [], seen = () => 0, where = (d) => d.ref } = {}) {
   const D = searchData();
   const typed = plain(query).slice(0, -1);
   const words = typed.trim().split(' ');
@@ -142,7 +142,8 @@ export function suggest(query, { ms = null, names = null, places = [], seen = ()
     const n = plains(p, [p.label, ...p.names.split(',')]).map((t) => (t.startsWith(typed) ? 0.75 + 0.25 * Math.min(1, typed.length / t.length) : 0));
     put(Math.max(...n), { kind: 'place', label: p.label, hint: 'Open', go: p.go });
   }
-  for (const np of D.NAMED_PASSAGES) {
+  const bible = side !== 'volumes';
+  if (bible) for (const np of D.NAMED_PASSAGES) {
     const keys = plains(np, np.keys);
     let i = -1;
     let best = 0;
@@ -154,7 +155,7 @@ export function suggest(query, { ms = null, names = null, places = [], seen = ()
     }
   }
   const books = new Set();
-  for (const k of Object.keys(D.BOOK_ABBREVS)) {
+  if (bible) for (const k of Object.keys(D.BOOK_ABBREVS)) {
     const id = D.BOOK_ABBREVS[k];
     // ("corinth" is both books of that name)
     if (k.length < 2 || books.has(id) || !((' ' + k).startsWith(typed) || k.slice(1).startsWith(typed))) continue;
@@ -164,9 +165,9 @@ export function suggest(query, { ms = null, names = null, places = [], seen = ()
   }
   if (names) {
     const his = typed.replace(/ (?:jesus|yeshua|yahshua)(?= |$)/, ' yahushua');   // His name as the letters write it
-    for (const n of names.titles) { const a = answers(n, typed, words) || (his !== typed && answers(n, his, his.trim().split(' '))); if (a) put(a + 0.2 * seen(n.doc), { kind: 'title', label: n.label, hint: where(n.doc), doc: n.doc }); }
-    for (const n of names.headings) { const a = answers(n, typed, words); if (a) put(a, { kind: 'heading', at: placeOf(n.doc.bookId, n.doc.chapterNum, n.doc.verseNum), label: n.label, hint: where(n.doc), doc: n.doc }); }
-    for (let i = 0, at = names.all.indexOf(typed), end = 0; at >= 0; at = names.all.indexOf(typed, end)) {
+    if (side !== 'scriptures') for (const n of names.titles) { const a = answers(n, typed, words) || (his !== typed && answers(n, his, his.trim().split(' '))); if (a) put(a + 0.2 * seen(n.doc), { kind: 'title', label: n.label, hint: where(n.doc), doc: n.doc }); }
+    if (bible) for (const n of names.headings) { const a = answers(n, typed, words); if (a) put(a, { kind: 'heading', at: placeOf(n.doc.bookId, n.doc.chapterNum, n.doc.verseNum), label: n.label, hint: where(n.doc), doc: n.doc }); }
+    if (bible) for (let i = 0, at = names.all.indexOf(typed), end = 0; at >= 0; at = names.all.indexOf(typed, end)) {
       while (end <= at) end += names.verses[i++].t.length + 1;
       const n = names.verses[i - 1];
       const known = 0.03 * Math.min(7, n.worth || 0) + 0.1 * Math.min(1, typed.length / 24) + 0.1 * seen(n.doc);

@@ -604,16 +604,15 @@ describe('a tab of its own', () => {
 describe('a side that does not say the word', () => {
   const RAPTURE = { said: 1, lacks: { scriptures: ['rapture'], volumes: [] }, parsedTerms: ['rapture'] };
 
-  it('says so over the verses about it, which need no word on why; the other side follows', async () => {
+  it('says so over the verses about it, which need no word on why, and shows nothing of the other side', async () => {
     finds({ ...RAPTURE, results: verses(3).concat(letters('answers', 3)) });
     const p = props({ settings: { searchCorpus: 'scriptures' }, onSettingsChange: vi.fn() });
     const r = await typeIn(p, 'rapture');
     expect(lines()).toEqual(['No verse has the word “rapture”. These verses are about it.']);
     expect(status()).toBe('No verse has the word “rapture”. These verses are about it. 3 verses.');
     expect(document.querySelector('.stub-card').getAttribute('data-why')).toBe('');
-    expect(sections()).toEqual([['In the Volumes', 'All 3', 'answers-0', 'answers-1']]);
-    click('.ui-link', 'All 3');
-    expect(p.onSettingsChange).toHaveBeenLastCalledWith('searchCorpus', 'volumes');
+    expect(sections()).toEqual([]);
+    expect(cards().some((c) => /answers/.test(c))).toBe(false);
     r.rerender(<SearchScreen {...p} settings={{ searchCorpus: 'volumes' }} query="rapture" />);
     expect(lines(), 'the Volumes say it').toEqual([]);
     expect(document.querySelector('.stub-card').getAttribute('data-why')).toBe('undefined');
@@ -632,19 +631,19 @@ describe('a side that does not say the word', () => {
     const p = props({ settings: { searchCorpus: 'volumes' } });
     const r = await typeIn(p, 'zacchaeus');
     expect(lines()).toEqual(['Nothing in the Volumes has the word “zacchaeus”.']);
-    expect(sections().map((s) => s[0])).toEqual(['In the Bible']);
+    expect(texts('.stub-direct, .stub-card'), 'no card or verse of the Bible').toEqual([]);
     r.rerender(<SearchScreen {...p} settings={{ searchCorpus: 'scriptures' }} query="zacchaeus" />);
     expect(lines()).toEqual([]);
   });
 
-  it('with nothing at all it shows the nearest, then the other side', async () => {
+  it('with nothing at all it shows the nearest of its own side', async () => {
     const near = { score: 0, meaning: 0.8, doc: { ...verses(1, 'james')[0].doc } };
     Object.assign(engine(), { nearest: vi.fn(() => Promise.resolve([near])), whenMeaningReady: () => Promise.resolve(true) });
     finds({ results: letters('v2', 2), parsedTerms: ['tithing'] });
     await typeIn(props({ settings: { searchCorpus: 'scriptures' } }), 'tithing');
     expect(engine().nearest).toHaveBeenCalledWith('tithing', expect.objectContaining({ corpus: 'scriptures', scope: null }));
     expect(lines()).toEqual(['Nothing for “tithing” in the Bible. These verses are about it.']);
-    expect(cards()).toEqual(['james 1:1', 'v2-0', 'v2-1']);
+    expect(cards()).toEqual(['james 1:1']);
   });
 
   it('the place he came from says its name, and asks for the nearest in it', async () => {
@@ -653,7 +652,7 @@ describe('a side that does not say the word', () => {
     await typeIn(props({ searchContext: ONE, searchScope: ONE }), 'zeal');
     expect(engine().nearest).toHaveBeenCalledWith('zeal', expect.objectContaining({ corpus: 'all', scope: ONE }));
     expect(lines()).toEqual(['Nothing for “zeal” in Volume One.']);
-    expect(sections().map((s) => s[0])).toEqual(['In the Volumes']);
+    expect(cards()).toEqual([]);
   });
 });
 
@@ -786,10 +785,45 @@ describe('a place typed', () => {
     } finally { delete window.resolveVerseText; delete window.translateVerse; delete g.TRANSLATION_OPTIONS; delete g.BIBLE_KJV; }
   });
 
-  it('its card leads on every tab, over the texts that say the words', async () => {
-    finds({ parsed: { kind: 'named-passage', bookId: 'matthew', bookTitle: 'Matthew', chapter: 28, label: 'resurrection' }, results: letters('v1', 2) });
-    await typeIn(props({ settings: { searchCorpus: 'volumes' } }), 'the resurrection');
-    expect(texts('.stub-direct, .stub-card')).toEqual(['Matthew 28 | ', 'v1-0', 'v1-1']);
+  /* Corbin 2026-12-24: "No cross contamination, except for searching in 'all'". */
+  it('its card leads under All and its own tab alone, over the texts that say the words', async () => {
+    const shown = async (/** @type {string} */ tab) => {
+      finds({ parsed: { kind: 'named-passage', bookId: 'matthew', bookTitle: 'Matthew', chapter: 28, label: 'resurrection' }, results: letters('v1', 2).concat(verses(1)) });
+      const r = await typeIn(props({ settings: { searchCorpus: tab } }), 'the resurrection');
+      const out = texts('.stub-direct, .stub-card'); r.unmount(); return out;
+    };
+    const verse = verses(1)[0].doc.ref;
+    expect(await shown('volumes')).toEqual(['v1-0', 'v1-1']);
+    expect(await shown('scriptures')).toEqual(['Matthew 28 | ', verse]);
+    expect((await shown('all')).sort()).toEqual(['Matthew 28 | ', verse, 'v1-0', 'v1-1'].sort());
+  });
+
+  it('a verse typed under the Volumes shows the letters that cite it, or that none does; a letter typed under the Bible is not there', async () => {
+    const JOHN = { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3, verseStart: 16 };
+    window.VERSE_CITES = {};
+    try {
+      finds({ parsed: JOHN });
+      const r = await typeIn(props({ settings: { searchCorpus: 'volumes' } }), 'john 3:16');
+      expect(direct()).toEqual([]);
+      expect(lines()).toEqual(['Nothing for “john 3:16” in the Volumes.']);
+      r.unmount();
+      finds({ parsed: { kind: 'ref-letter', volumeId: 'v7', letterNum: 1, label: 'Volume Seven · Letter 1' } });
+      await typeIn(props({ settings: { searchCorpus: 'scriptures' } }), 'volume 7 letter 1');
+      expect(direct()).toEqual([]);
+      expect(lines()).toEqual(['Nothing for “volume 7 letter 1” in the Bible.']);
+    } finally { delete window.VERSE_CITES; }
+  });
+
+  it('what the box offers is asked for of the tab\u2019s own side', async () => {
+    const asked = async (/** @type {string} */ tab) => {
+      engine().suggest = vi.fn(() => []);
+      const r = await typeIn(props({ settings: { searchCorpus: tab } }), 'a man');
+      const o = engine().suggest.mock.calls.at(-1)[1]; r.unmount();
+      return [o.side, o.places.some((/** @type {any} */ x) => x.label === 'Volume Three'), o.places.some((/** @type {any} */ x) => x.label === 'The Bible'), o.places.some((/** @type {any} */ x) => x.label === 'Bookmarks')];
+    };
+    expect(await asked('all')).toEqual(['', true, true, true]);
+    expect(await asked('volumes')).toEqual(['volumes', true, false, true]);
+    expect(await asked('scriptures')).toEqual(['scriptures', false, true, true]);
   });
 
   it('a letter that is not there is said, with no card', async () => {
