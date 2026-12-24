@@ -134,7 +134,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
   const E = React.useRef(/** @type {any} */ (null));
   if (!E.current) {
     const queue = frameQueue();
-    /** @type {Map<string, any>} */ const drawn = new Map();   // tab id -> the picture its card shows
+    /** @type {Map<string, null | { p: any, host: HTMLElement }>} */ const drawn = new Map();   // tab id -> the picture its card shows, and where
     /** @type {Set<string>} */ const near = new Set();          // tab ids whose card is on or near the screen
     const all = typeof IntersectionObserver === 'undefined';
     /** @param {string} id @returns {HTMLElement | null} */
@@ -144,21 +144,26 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
     /** The picture a card shows. One from an older build's stylesheet is not shown when TabStage can draw the page anew. @param {any} t */
     const shown = (t) => { const p = pictureOf(t); return p && (sameStyles(p) || !canDrawInBackground(t)) ? p : null; };
     const bars = () => (now.current.active && now.current.active.screen === 'audio-library' ? [] : appBars());
+    const size = (/** @type {HTMLElement} */ host, /** @type {number} */ scale) => host.style.setProperty('--pic-scale', String(scale));
     const draw = (/** @type {HTMLElement} */ host, /** @type {any} */ p, /** @type {number} */ scale) => {
-      host.style.setProperty('--pic-scale', String(scale));
+      size(host, scale);
       drawPicture(host, p, { bars: bars(), count: now.current.tabs.length });
     };
     const paint = () => {
       const kept = [...drawn.keys()].filter((id) => drawn.get(id) && !near.has(id)).slice(-KEPT);
       for (const t of now.current.tabs) {
         const want = all || near.has(t.id) || kept.includes(t.id) ? shown(t) : null;
-        if ((drawn.get(t.id) || null) === want) continue;
+        const had = drawn.get(t.id) || null;
+        if (!had && !want) continue;
         const box = pic(t.id); const host = /** @type {HTMLElement | null} */ (box && box.querySelector('.page-picture'));
         if (!box || !host) continue;
-        drawn.set(t.id, want);
+        // Undo brings a card back as a new one, still empty; and a card alone is wider than one of two.
+        if (had && had.p === want && had.host === host) { size(host, (box.clientWidth || 1) / want.w); continue; }
+        const mine = want ? { p: want, host } : null;
+        drawn.set(t.id, mine);
         box.classList.toggle('has-picture', !!want);
         if (!want) { if (host.shadowRoot) host.shadowRoot.replaceChildren(); continue; }
-        queue.add(() => { if (drawn.get(t.id) === want && box.isConnected) draw(host, want, (box.clientWidth || 1) / want.w); });
+        queue.add(() => { if (drawn.get(t.id) === mine && box.isConnected) draw(host, want, (box.clientWidth || 1) / want.w); });
       }
     };
     E.current = { queue, drawn, near, all, card, pic, shown, draw, paint, busy: false, hero: null, io: null };

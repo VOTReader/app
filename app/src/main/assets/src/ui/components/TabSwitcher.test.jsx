@@ -69,6 +69,25 @@ it('a card that leaves the screen keeps its picture; past a dozen of them the on
   on('abcd'); expect(drawn()).toBe(ids);
 });
 
+it('a closed card that Undo brings back has its picture, and the pictures follow the width of their cards', async () => {
+  ['y', 'z'].forEach((id) => keepPicture({ id, screen: 'letter', letterId: id }, { w: 400, h: 900, html: '<p>words</p>' }, ''));
+  /** @type {any} */ (ShadowRoot.prototype).adoptedStyleSheets = [{}];   // jsdom has none
+  const wide = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => (document.querySelector('.tab-grid.is-one') ? 200 : 100));
+  const shows = () => [...document.querySelectorAll('.tab-tile')].map((c) => {
+    const host = /** @type {HTMLElement} */ (c.querySelector('.page-picture'));
+    return [/** @type {HTMLElement} */ (c).dataset.tab, !!(host.shadowRoot && host.shadowRoot.textContent), host.style.getPropertyValue('--pic-scale')].join(' ');
+  });
+  try {
+    render(<Tabs ids="yz" />); act(() => setTabsOpen(true)); await settled(); await frame(); await frame();
+    expect(shows()).toEqual(['y true 0.25', 'z true 0.25']);
+    fireEvent.click(screen.getByRole('button', { name: 'Close Page z' }));
+    await frame(goes); await frame(); await frame();
+    expect(shows()).toEqual(['y true 0.5']);
+    fireEvent.click(screen.getByText('Undo')); await frame(); await frame();
+    expect(shows()).toEqual(['y true 0.25', 'z true 0.25']);
+  } finally { wide.mockRestore(); delete (/** @type {any} */ (ShadowRoot.prototype)).adoptedStyleSheets; }
+});
+
 it('two tabs on the same page: their buttons say which', async () => {
   render(<Tabs ids="aAb" />); act(() => setTabsOpen(true)); await settled();
   expect(screen.getAllByRole('button', { name: /^Close Page/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Close Page a, tab 1', 'Close Page a, tab 2', 'Close Page b']);
