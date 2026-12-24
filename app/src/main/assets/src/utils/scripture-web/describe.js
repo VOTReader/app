@@ -23,7 +23,7 @@ import { railUnit } from './personal-graph.js';
 import { endpointFor, collectionName, letterKeyOf, letterCiteSites, COLLECTION_NAMES } from './vot-citations.js';
 import { letterShelf, shelfLinks, describeShelf } from './shelves.js';
 import { chapterEndpoint, endpointLabel, rangeLabel } from './places.js';
-import { chapterName } from '../chapter-name.js';
+import { chapterName, psalmName } from '../chapter-name.js';
 
 /** What the live region says when + does nothing because it can do nothing. */
 export const ZOOM_MAX_MESSAGE = 'Zoomed all the way in';
@@ -102,9 +102,9 @@ export function followAnnouncement(label) {
 
 /* THE WORDS OF A VERSE AND OF THE PATH (verse-rows.jsx, path-view.jsx). */
 
-/** The head over the verses joined to this one: "Connected verses, 27". @param {number} n */
+/** The head over the verses joined to this one: "Connected verses · 27". @param {number} n */
 export function connectedWords(n) {
-  return n ? 'Connected verses, ' + Number(n).toLocaleString() : 'Connected verses';
+  return n ? 'Connected verses · ' + Number(n).toLocaleString() : 'Connected verses';
 }
 
 /** A way to a verse, named with it: "Go to this verse: Psalms 103:3" begins with the button's own
@@ -250,11 +250,10 @@ export function endsOf(info) {
 
 /** A described hit's row title in a list (and the panel's title). */
 export function connectionTitle(info) {
-  if (info.kind === 'arc') { const [x, y] = endsOf(info); return x.label + ' ↔ ' + y.label; }
+  if (info.kind === 'arc') { const [x, y] = endsOf(info); return psalmName(x.label + ' ↔ ' + y.label); }
   if (info.kind === 'chapter') return chapterName(info.book.title, info.chapter);
   if (info.kind === 'shelf') return info.title;
-  if (info.kind === 'underlay') return info.source.label + ' ↔ ' + endpointLabel(info.target);
-  return endpointLabel(info.source) + ' ↔ ' + endpointLabel(info.target);
+  return psalmName((info.kind === 'underlay' ? info.source.label : endpointLabel(info.source)) + ' ↔ ' + endpointLabel(info.target));
 }
 
 /** A described hit's row meta line in a list. A thread's length is seen on the web, so its row has none (12-23). */

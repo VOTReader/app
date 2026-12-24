@@ -231,7 +231,7 @@ export function FilterSheet({ web, graph, density, chooseDensity, total }) {
         <button type="button" className="sw-filter-clear" disabled={!web.on && density === 'famous'} onClick={clearAll}>Clear all</button>
         <button type="button" className="sw-btn sw-btn-icon sw-filter-close" aria-label="Close the filters"
           onClick={() => web.setSheetOpen(false)}>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>

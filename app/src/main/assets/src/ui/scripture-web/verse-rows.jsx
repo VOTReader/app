@@ -112,7 +112,7 @@ export function VerseActs({ label, words = 'Go to this verse', onGo = null, onOp
   return (
     <div className="sw-vr-acts">
       {onGo ? <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel(words, label)}>{words}</button> : null}
-      {onOpen ? <button type="button" className="sw-link sw-link-quiet" onClick={onOpen} aria-label={openInReaderLabel(label)}>Open in reader</button> : null}
+      {onOpen ? <button type="button" className="sw-act" onClick={onOpen} aria-label={openInReaderLabel(label)}>Open in reader</button> : null}
     </div>
   );
 }

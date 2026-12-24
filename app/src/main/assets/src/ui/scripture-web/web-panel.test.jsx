@@ -381,7 +381,7 @@ describe('verse mode: John 3:16', () => {
     expect(panel.querySelector('.sw-verse-text').textContent).toBe('TEXT john 3:16');
     expect(panel.querySelector('.sw-sec-cited .sw-sec-toggle').getAttribute('aria-label')).toBe('Cited in the Volumes · 5');
     expect(panel.querySelector('.sw-cite'), 'closed').toBeNull();
-    expect(panel.querySelector('.sw-vlist-title').textContent).toBe('Connected verses, 48');
+    expect(panel.querySelector('.sw-vlist-title').textContent).toBe('Connected verses · 48');
     const rows = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows;
     expect(heads(panel).map((h) => h.querySelector('.sw-vr-ref').textContent)).toEqual(rows.map((r) => r.other.label));
     expect(rows.map((r) => r.votes)).toEqual(rows.map((r) => r.votes).sort((a, b) => b - a));
@@ -699,7 +699,7 @@ describe('group mode: a chapter', () => {
     const d = found({ kind: 'chapter', chapterIndex: ci });
     const all = pm.threadsFrom(g, d.lo, d.hi, 'famous').rows;
     expect(props.lightThreads.mock.calls.at(-1)[0]).toHaveLength(all.length);
-    expect(panel.querySelector('.sw-vlist-title').textContent).toBe('Connected verses, ' + all.length);
+    expect(panel.querySelector('.sw-vlist-title').textContent).toBe('Connected verses · ' + all.length);
     const li = [...panel.querySelectorAll('.sw-vlist .sw-vr')];
     expect(li).toHaveLength(Math.min(all.length, ROWS_SHOWN));
     expect(li[0].querySelector('.sw-vr-ref').textContent).toBe('Matthew 1:23');

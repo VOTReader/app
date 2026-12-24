@@ -56,13 +56,6 @@ import { threadEnds, threadFocus } from '../../utils/scripture-web/focus-state.j
 /** The hint under the rows (spec 4.5). */
 export const GOTO_HINT = 'Type a book, a chapter or a verse';
 
-/** The go-to's mark on a whole chapter or book row (WA5, w-goto): an open book. */
-const BOOK_ICON = (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6"
-    strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 6.5C10.3 5.2 7.9 4.8 4 5v13c3.9-.2 6.3.2 8 1.5 1.7-1.3 4.1-1.7 8-1.5V5c-3.9-.2-6.3.2-8 1.5z" /><path d="M12 6.5v13" />
-  </svg>
-);
 /** At most this many rows: PC, and the phone (its keyboard takes the rest). */
 export const GOTO_ROWS = 5;
 export const GOTO_ROWS_COMPACT = 3;
@@ -501,13 +494,12 @@ export function useGoTo(web) {
         <ul id="sw-goto-list" className={'sw-goto-list' + (moved ? ' is-moved' : '')} role="listbox" aria-label="Places">
           {rows.map((row, k) => [
             row.head ? <li key={row.head} role="presentation" className="sw-goto-head">{row.head}</li> : null,
-            // WA5 (w-goto): two lines, a book mark on a whole chapter or book, the verse's words in
-            // italics under its reference, a chevron; the option's name keeps the words apart
+            // WA5 (w-goto): two lines, the verse's words in italics under its reference, a chevron, every
+            // name at one edge; the option's name keeps the words apart
             <li key={row.key} id={optId(k)} role="option" aria-selected={k === selAt}
               aria-label={row.label + (row.sub ? ', ' + row.sub : '') + (row.text ? ', ' + row.text : '')}
-              className={'sw-goto-row' + (k === selAt ? ' is-sel' : '') + (row.sub ? ' is-whole' : '')}
+              className={'sw-goto-row' + (k === selAt ? ' is-sel' : '')}
               onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => { setSel(k); setMoved(true); }} onClick={() => choose(row)}>
-              {row.sub ? <span className="sw-goto-mark" aria-hidden="true">{BOOK_ICON}</span> : null}
               <span className="sw-goto-lines">
                 <span className="sw-goto-ref">{row.label}</span>
                 {row.sub ? <span className="sw-goto-sub">{row.sub.charAt(0).toUpperCase() + row.sub.slice(1)}</span> : null}

@@ -267,7 +267,7 @@ describe('the go-to box (spec 4.5)', () => {
     expect(Array.from(get().cam.focusRef.current.lit).sort(), 'the range: 1 starts at its last verse').toEqual([0, 1, 2]);
     expect(setAnnounce).toHaveBeenLastCalledWith('Genesis 1:101-201, 3 connections');
     expect(container.querySelector('.sw-panel-title').textContent).toBe('Genesis 1:101-201');
-    expect(container.querySelector('.sw-vlist-title').textContent).toBe('Connected verses, 3');
+    expect(container.querySelector('.sw-vlist-title').textContent).toBe('Connected verses · 3');
     expect(get().sel.panel.spec).toEqual({ mode: 'verse', verse: 100, verseEnd: 200 });
   });
 

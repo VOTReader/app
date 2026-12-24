@@ -179,7 +179,7 @@ describe('verse mode: John 3:16', () => {
 
 describe('the words of a verse and of the path', () => {
   it('the head over the connected verses, the ways to one, and a stop kept before 12-23', () => {
-    expect(ds.connectedWords(1234)).toBe('Connected verses, 1,234');
+    expect(ds.connectedWords(1234)).toBe('Connected verses · 1,234');
     expect(ds.connectedWords(0)).toBe('Connected verses');
     expect(ds.goToVerseLabel('Go to this verse', 'Luke 1:31')).toBe('Go to this verse: Luke 1:31');
     expect(ds.backToLabel('Isaiah 7:14')).toBe('Back to Isaiah 7:14');

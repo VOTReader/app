@@ -262,7 +262,7 @@ function VerseCard({ block, onOpen, onGo, named = true }) {
       {block.text || !inVolumes ? <p className={'sw-verse-text' + (block.text ? '' : ' is-pending')}>{block.text || 'The verse is still loading.'}</p> : null}
       <div className="sw-vr-acts">
         {inVolumes ? null : <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel('Go to this verse', block.ref.label)}>Go to this verse</button>}
-        <button type="button" className="sw-link sw-link-quiet" onClick={() => onOpen(block.endpoint)}
+        <button type="button" className="sw-act" onClick={() => onOpen(block.endpoint)}
           aria-label={openInReaderLabel(block.ref.label)}>Open in reader</button>
       </div>
     </div>
@@ -648,8 +648,10 @@ export function WebPanel(props) {
         <PanelHead over={null} title={detail.label || model.ref.label} meta={null} />
         <div className="sw-sec sw-verses">
           <p className={'sw-verse-text' + (model.text ? '' : ' is-pending')}>{model.text || 'The verse is still loading.'}</p>
-          <button type="button" className="sw-link sw-link-quiet" onClick={() => onOpen(model.endpoint)}
-            aria-label={openInReaderLabel(model.ref.label)}>Open in reader</button>
+          <div className="sw-vr-acts">
+            <button type="button" className="sw-act" onClick={() => onOpen(model.endpoint)}
+              aria-label={openInReaderLabel(model.ref.label)}>Open in reader</button>
+          </div>
         </div>
         <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== model.ref.label} startOpen={false}
           onOpen={onOpen} openPanel={openPanel} onRetry={retryStudies} />
@@ -664,10 +666,10 @@ export function WebPanel(props) {
         <PanelHead over={null} title={title} meta={null} />
         <div className="sw-sec sw-verses">
           <div className="sw-vr-acts">
-            <button type="button" className="sw-link sw-link-quiet" onClick={() => onOpen(detail.endpoint)}
+            <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
               aria-label={openInReaderLabel(title)}>Open in reader</button>
             {lensOn ? null : (
-              <button type="button" className="sw-link sw-link-quiet" onClick={() => zoomTo(detail.chapterIndex)}
+              <button type="button" className="sw-act" onClick={() => zoomTo(detail.chapterIndex)}
                 aria-label={'Zoom in on ' + title}>Zoom in</button>
             )}
           </div>
@@ -682,13 +684,13 @@ export function WebPanel(props) {
         <PanelHead over="In the Volumes" title={detail.title} meta={detail.collectionName} />
         {detail.endpoint ? (
           <div className="sw-sec sw-verses">
-            <button type="button" className="sw-link sw-link-quiet" onClick={() => onOpen(detail.endpoint)}
+            <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
               aria-label={'Open ' + detail.title}>Open letter</button>
           </div>
         ) : null}
         {ownLinks}
         <section className="sw-sec sw-vlist">
-          <div className="sw-vlist-head"><h3 className="sw-vlist-title">Verses it cites, {model.rows.length.toLocaleString()}</h3></div>
+          <div className="sw-vlist-head"><h3 className="sw-vlist-title">Verses it cites · {model.rows.length.toLocaleString()}</h3></div>
           <ul className="sw-vrs">
             {model.rows.map((/** @type {any} */ r, /** @type {number} */ i) => (
               <VerseRow key={i} title={r.label} text={r.text} open={i === pathStop} note={noteOf({ otherVerse: r.verse })}
@@ -713,7 +715,7 @@ export function WebPanel(props) {
         <PanelHead over={null} title={psalmName(detail.title)} meta={null} />
         {detail.endpoint ? (
           <div className="sw-sec sw-verses">
-            <button type="button" className="sw-link sw-link-quiet" onClick={() => onOpen(detail.endpoint)}
+            <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
               aria-label={openInReaderLabel(detail.title)}>Open in reader</button>
           </div>
         ) : null}
@@ -752,7 +754,7 @@ export function WebPanel(props) {
   // the verse the reader stands on is the bar's own way back
   const parent = parentOf(journey, webMode, detail, listOpen);
   const parentName = parent ? (parent.kind === 'letter' ? parent.title : parent.kind === 'verse' ? parent.label || parent.ref.label
-    : parent.kind === 'path' ? sheetEyebrow(parent) : psalmName(connectionTitle(parent))) : '';
+    : parent.kind === 'path' ? sheetEyebrow(parent) : connectionTitle(parent)) : '';
 
   return (
     <div className={containerClass} ref={ref} tabIndex={-1} role="dialog" aria-modal="false"

@@ -159,7 +159,7 @@ function SharePath({ g, tree, translation }) {
   const share = canShareText();
   const send = () => (share ? shareText(pathText(g, tree, translation, 'share')) : copyText(pathText(g, tree, translation, 'copy')))
     .then((r) => setSaid(r === 'copied' || r === 'copied-instead' ? 'Copied' : r === 'failed' ? (share ? 'Couldn’t share it' : 'Couldn’t copy it') : ''));
-  return <button type="button" className="sw-link" aria-live="polite" onClick={send}>{said || (share ? 'Share this path' : 'Copy this path')}</button>;
+  return <button type="button" className="sw-act" aria-live="polite" onClick={send}>{said || (share ? 'Share this path' : 'Copy this path')}</button>;
 }
 
 /**
@@ -235,7 +235,7 @@ export function PathView({ g, journey, translation, openId, onStop, onOpen, onPa
       ) : null}
       <div className="sw-path-acts">
         {tree.rows.length > 1 ? <SharePath g={g} tree={tree} translation={translation} /> : null}
-        <button type="button" className="sw-link sw-link-quiet" onClick={() => { onClose(); journey.leave(); }}>Start a new path</button>
+        <button type="button" className="sw-act" onClick={() => { onClose(); journey.leave(); }}>Start a new path</button>
       </div>
       {earlier.length ? (
         <section className="sw-sec sw-earlier">
@@ -258,7 +258,7 @@ export function PathView({ g, journey, translation, openId, onStop, onOpen, onPa
         </section>
       ) : null}
       <div className="sw-path-foot">
-        <button type="button" className={'sw-link sw-link-quiet' + (arming ? ' is-arming' : '')}
+        <button type="button" className={'sw-act' + (arming ? ' is-arming' : '')}
           onClick={() => { if (arming) { onClose(); journey.clear(); } else setArming(true); }}>
           {arming ? 'Tap again to clear' : trail.stops.length > tree.rows.length ? 'Clear every path' : 'Clear this path'}
         </button>
