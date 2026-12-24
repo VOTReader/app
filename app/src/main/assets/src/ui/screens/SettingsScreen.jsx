@@ -989,22 +989,15 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const storageInfo = useStorageInfo();
 
   // datasafe 10-05: the automatic snapshots' line in Your Data (DataSafety lives in bundle-b).
-  const [safety, setSafety] = React.useState(/** @type {{ where: string | null, count: number, newestAt: number, tooBig?: number } | null} */ (null));
+  const [safety, setSafety] = React.useState(/** @type {{ where: string | null, count: number, newestAt: number, tooBig?: number, copies?: { name: string, at: number, size?: number }[] } | null} */ (null));
+  const [copyPick, setCopyPick] = React.useState(false);
   // dl-weekly: the weekly copy in Downloads (phone app, Android 10+).
   const [weekly, setWeekly] = React.useState(/** @type {{ supported: boolean, on: boolean, count: number, newestAt: number } | null} */ (null));
   React.useEffect(() => {
-    if (typeof DataSafety !== 'undefined' && typeof DataSafety.weeklyStatus === 'function') setWeekly(DataSafety.weeklyStatus());
-  }, []);
-  const toggleWeekly = React.useCallback(() => {
-    if (typeof DataSafety === 'undefined' || !weekly) return;
-    DataSafety.setWeeklyOn(!weekly.on);
-    setWeekly(DataSafety.weeklyStatus());
-  }, [weekly]);
-  React.useEffect(() => {
     let alive = true;
-    if (typeof DataSafety !== 'undefined' && typeof DataSafety.status === 'function') {
-      DataSafety.status().then((st) => { if (alive) setSafety(st); }, () => {});
-    }
+    const ds = /** @type {any} */ (window).DataSafety;
+    if (ds?.weeklyStatus) setWeekly(ds.weeklyStatus());
+    ds?.status?.().then((/** @type {any} */ st) => { if (alive) setSafety(st); }, () => {});
     return () => { alive = false; };
   }, []);
   // WS3 settings (st-data): Protection is a line and a pill; "Protect now" stays the button where the browser can be asked.
@@ -1755,13 +1748,21 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </div>
           <SettingsSection label="Done for you">
             {safety && safety.where ? (
-              <DataRow label="Automatic copies" find="copies snapshot automatic goes missing brings back phone browser" pill
+              <DataRow label="Automatic copies" find="copies snapshot automatic goes missing brings back older restore phone browser" pill
                 desc={_snapshotText(safety)}
-                value={safety.tooBig ? 'Paused' : safety.count ? (safety.count === 1 ? '1 copy' : safety.count + ' copies') : 'None yet'} />
+                value={safety.tooBig ? 'Paused' : safety.count ? (safety.count === 1 ? '1 copy' : safety.count + ' copies') : 'None yet'}>
+                {safety.count ? <UiButton small className="ws2-pill-btn" onClick={() => setCopyPick(true)}>Restore</UiButton> : null}
+              </DataRow>
+            ) : null}
+            {safety && safety.copies ? (
+              <SelectSheet open={copyPick} onClose={() => setCopyPick(false)} title="Restore an automatic copy" value=""
+                sub="What is in it and missing here comes back. Nothing you have now is lost."
+                options={safety.copies.map((c) => ({ id: c.name, label: new Date(c.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), meta: c.size ? formatBytes(c.size) : null }))}
+                onChange={(name) => { DataSafety.restoreMissing({ pick: safety.copies.find((c) => c.name === name) }); }} />
             ) : null}
             {weekly && weekly.supported ? (
               <DataRow label="Weekly copy" desc={_weeklyText(weekly)} find="downloads weekly copy">
-                <UiButton small className="ws2-pill-btn" onClick={() => { toggleWeekly(); }}>{weekly.on ? 'Turn off' : 'Turn on'}</UiButton>
+                <UiButton small className="ws2-pill-btn" onClick={() => { DataSafety.setWeeklyOn(!weekly.on); setWeekly(DataSafety.weeklyStatus()); }}>{weekly.on ? 'Turn off' : 'Turn on'}</UiButton>
               </DataRow>
             ) : null}
             <DataRow label="Protection" desc={protection.line} value={protection.pill} pill find="browser clear kept notes nobody else persist persistence storage cleanup protect privacy private safe secure account login log sign password pin lock cookies tracking who sees">

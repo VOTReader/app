@@ -2036,6 +2036,20 @@ describe('Your Data: the last backup and the automatic snapshots (datasafe 10-05
     await waitFor(() => expect(document.body.textContent).toContain('Newest today.'));
   });
 
+  it('an automatic copy can be picked by its date and time', async () => {
+    const copies = [{ name: 'b', at: new Date(2026, 11, 23, 8, 5).getTime() }, { name: 'a', at: new Date(2026, 11, 20, 21, 0).getTime(), size: 2097152 }];
+    const restoreMissing = vi.fn(async () => true);
+    /** @type {any} */ (globalThis).DataSafety = { status: async () => ({ where: 'phone', count: 2, newestAt: copies[0].at, copies }), restoreMissing };
+    renderSettings();
+    await waitFor(() => expect(document.body.textContent).toContain('2 copies'));
+    fireEvent.click([...document.querySelectorAll('button')].find((b) => b.textContent === 'Restore'));
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog.textContent).toContain('Nothing you have now is lost.');
+    expect(dialog.textContent).toContain('2097152 B');
+    fireEvent.click([...dialog.querySelectorAll('[role="radio"]')].find((b) => /20/.test(b.textContent) && !/23/.test(b.textContent)));
+    expect(restoreMissing).toHaveBeenCalledWith({ pick: copies[1] });
+  });
+
   it('shows the weekly copy in Downloads with a calm off switch (dl-weekly)', async () => {
     let on = true;
     /** @type {any} */ (globalThis).DataSafety = {

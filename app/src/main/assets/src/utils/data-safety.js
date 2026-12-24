@@ -822,12 +822,13 @@ function _syncShim(name, value) {
  * The banner's Restore, and the boot's own after a total wipe (`auto`): merge
  * the flagged snapshot into the live data and reload. Resolves false (and
  * changes nothing) when there is nothing to restore.
- * @param {{ reload?: () => void, sink?: any, auto?: boolean }} [opts]
+ * `pick`: the copy the reader chose from the list in Your Data; else the one the finding names.
+ * @param {{ reload?: () => void, sink?: any, auto?: boolean, pick?: { name: string, at: number } }} [opts]
  * @returns {Promise<boolean>}
  */
 export async function restoreMissing(opts) {
   const sink = (opts && opts.sink) || snapshotSink();
-  const missing = StorageHealth.getReport().dataMissing;
+  const missing = (opts && opts.pick) || StorageHealth.getReport().dataMissing;
   // ds5 s16.1: the banner's tap is answered on every path that does nothing (the boot's own stays quiet).
   /** @param {string} text */
   const said = (text) => {
@@ -939,15 +940,15 @@ async function _restoreLocked(sink, missing, snap, opts) {
 }
 
 /**
- * Your Data's "Automatic snapshots" line: where they live, how many, the newest's time.
+ * Your Data's "Automatic copies" line: where they live, how many, the newest's time, and each one to choose from.
  * @param {{ sink?: any }} [opts]
- * @returns {Promise<{ where: 'phone' | 'browser' | null, count: number, newestAt: number, tooBig: number }>}  tooBig: the size of a snapshot refused for the cap this session (ds5 s34.1), else 0
+ * @returns {Promise<{ where: 'phone' | 'browser' | null, count: number, newestAt: number, tooBig: number, copies?: { name: string, at: number, size?: number }[] }>}  tooBig: the size of a snapshot refused for the cap this session (ds5 s34.1), else 0
  */
 export async function status(opts) {
   const sink = (opts && opts.sink) || snapshotSink();
   if (!sink) return { where: null, count: 0, newestAt: 0, tooBig: _tooBigBytes };
-  const list = await sink.list();
-  return { where: sink.kind === 'android' ? 'phone' : 'browser', count: list.length, newestAt: list.length ? (list[0].at || snapshotTime(list[0].name)) : 0, tooBig: _tooBigBytes };
+  const copies = (await sink.list()).map((s) => ({ ...s, at: s.at || snapshotTime(s.name) }));
+  return { where: sink.kind === 'android' ? 'phone' : 'browser', count: copies.length, newestAt: copies.length ? copies[0].at : 0, tooBig: _tooBigBytes, copies };
 }
 
 /**

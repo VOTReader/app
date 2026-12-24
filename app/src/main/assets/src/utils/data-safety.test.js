@@ -164,6 +164,19 @@ describe('restoreMissing(): a merge, never a replace', () => {
     expect(await DataSafety.restoreMissing({ sink: memorySink(), reload: vi.fn() })).toBe(false);
   });
 
+  it('a copy the reader picks comes back with no finding at all, and nothing made since goes', async () => {
+    await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
+    const sink = memorySink();
+    await DataSafety.run({ sink });
+    const { copies } = await DataSafety.status({ sink });
+    expect(copies).toHaveLength(1);
+    await IDBAdapter.put('vot-notes', 'v', { mine: { id: 'mine', text: 'since', updated: 9 } });
+    const reload = vi.fn();
+    expect(await DataSafety.restoreMissing({ sink, reload, pick: copies[0] })).toBe(true);
+    expect(reload).toHaveBeenCalled();
+    expect(Object.keys(await IDBAdapter.get('vot-notes', 'v')).sort()).toEqual(['a1', 'a2', 'mine']);
+  });
+
   it('merge-2: Restore tapped while this page holds the backup lock for 300 ms (the media sweep) waits and lands', async () => {
     await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
     const sink = memorySink();
