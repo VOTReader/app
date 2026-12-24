@@ -69,7 +69,8 @@
    indices (document order) flow throttled into
    ReadingStatsStore.recordProgress under window.__readTrackerMeta.key
    (set by useMarkAsRead; snapshotted locally so cleanup ordering can't
-   lose the final flush). That data feeds the reading record (and, later,
+   lose the final flush), as many as the active time allows at the same
+   600 wpm. That data feeds the reading record (and, later,
    the held per-letter skim indicator). It does NOT move the viewport:
    resume is use-scroll-memory's saved position, full stop — the
    frontier-jump resume was retired 2026-08-04 (owner call) because a
@@ -183,9 +184,12 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       if (!trackKeySnapshot || completedFired || byKey.size === 0) return;
       /** @type {number[]} */
       var credited = [];
+      // No more words than the time on the page allows: a short letter stands whole on the screen, and a second's
+      // look at it was kept as all of it read (Home then went on with the letter after it).
+      var room = activeMs / MS_PER_WORD;
       for (var i = 0; i < cands.length; i++) {
         var s = byKey.get(cands[i].key);
-        if (s && s.credited) credited.push(i);
+        if (s && s.credited && (room -= s.words) >= 0) credited.push(i);
       }
       if (credited.length === 0 || credited.length === reportedCount) return;
       var now = Date.now();

@@ -228,7 +228,7 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     const els = paras(root);
     els.slice(2).forEach(hide);            // read only the first two paragraphs
     const h = mount(root);
-    vi.advanceTimersByTime(2000);          // both credit
+    vi.advanceTimersByTime(12000);         // both credit, and 100 words have had their time
     window.__readTrackerMeta = null;       // the view's cleanup ran first (review lock #6)
     h.unmount();
     expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50]);
@@ -244,9 +244,23 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     root.children[0].appendChild(icon);
     hide(root.children[1]);
     const h = mount(root);
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(7000);
     h.unmount();
     expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 2, [0], [50, 50]);
+  });
+
+  it('A GLANCE at a short letter that stands whole on the screen keeps nothing; a while keeps what the while allows', () => {
+    const recordProgress = vi.fn();
+    /** @type {any} */ (globalThis).ReadingStatsStore = { recordProgress };
+    root = buildContent(3, 50);
+    let h = mount(root);
+    vi.advanceTimersByTime(3000);
+    h.unmount();
+    expect(recordProgress).not.toHaveBeenCalled();
+    h = mount(root);
+    vi.advanceTimersByTime(7000);          // 60 words' time: the first paragraph
+    h.unmount();
+    expect(recordProgress.mock.calls).toEqual([['v1:test:item', 3, [0], [50, 50, 50]]]);
   });
 
   it('reports the end-of-visit pace sample for a COMPLETED read — not the completion instant', () => {
@@ -354,7 +368,7 @@ describe('useReadTracker — data-read-seg (rendered prose that is not annotatab
     root = buildContent(1, 20);
     root.insertBefore(makeSeg('seg0', 20), root.firstChild);  // same raw id as body key 'seg0'
     const h = renderHook(() => useReadTracker({ current: root }, false, 'k'));
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(6000);
     h.unmount();
     // 2 distinct segments credited — not 1 collapsed by a key collision.
     const call = recordProgress.mock.calls[recordProgress.mock.calls.length - 1];
