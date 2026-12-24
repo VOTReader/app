@@ -1137,10 +1137,10 @@ describe('useAndroidBack + useHistorySync — W38 browser Back never runs out on
   // (a sheet, the tabs overview, a notebook level, a songs frame) used up an entry that
   // belonged to a screen. So Back left the app while the reader was still screens deep.
   const _orig = history.pushState;
-  let pushes = 0;
+  let pushes = 0, at = 0;   // at: the number of the entry the page stands on
   beforeEach(() => {
-    pushes = 0;
-    history.pushState = function (state, title, url) { pushes++; return _orig.call(history, state, title, url); };
+    pushes = at = 0;
+    history.pushState = function (state, title, url) { pushes++; at = state.n; return _orig.call(history, state, title, url); };
     PlatformBridge.isAndroid = false;
     delete window.__historyReady;
     clearSuppressNextHistoryPush();
@@ -1156,7 +1156,8 @@ describe('useAndroidBack + useHistorySync — W38 browser Back never runs out on
     screen, bookId: null, chapterNum: null, letterId: null,
     studyId: null, studyChapterId: null, genreId: null, gardenPage: null,
   });
-  const pop = () => window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+  /** Back over `n` entries: the page stands on an earlier one, whose state the browser hands over. */
+  const pop = (n = 1) => { at = Math.max(0, at - n); window.dispatchEvent(new PopStateEvent('popstate', { state: at ? { n: at } : null })); };
 
   it('booting onto a restored screen seeds one entry; booting on Home seeds none', () => {
     const a = renderHook(({ k }) => useHistorySync(k), { initialProps: { k: navKey('home') } });
@@ -1203,6 +1204,47 @@ describe('useAndroidBack + useHistorySync — W38 browser Back never runs out on
     pop();
     sync.rerender({ k: navKey('bible-idx') });
     expect(pushes).toBe(2);
+  });
+
+  it('a Back over two entries at once (the list behind a long press on Back) uses two: the next one stays in the app', () => {
+    const sync = renderHook(({ k }) => useHistorySync(k), { initialProps: { k: navKey('home') } });
+    sync.rerender({ k: navKey('bible-idx') });
+    sync.rerender({ k: navKey('bible-ch') });
+    renderHook((p) => useAndroidBack(p), { initialProps: baseProps({ screen: 'bible-ch', bookId: 'genesis' }) });
+    pop(2);   // the app goes one page back, and both entries are used
+    sync.rerender({ k: navKey('bible-idx') });
+    expect(pushes).toBe(3);
+  });
+
+  it('the browser\'s Forward changes nothing, and Back goes on from the page he is on', () => {
+    const go = (/** @type {any} */ state) => window.dispatchEvent(new PopStateEvent('popstate', { state }));
+    const sync = renderHook(({ k }) => useHistorySync(k), { initialProps: { k: navKey('home') } });
+    const states = ['library', 'bible-idx', 'bible-ch'].map((s) => { sync.rerender({ k: navKey(s) }); return history.state; });
+    const props = baseProps({ screen: 'bible-ch', bookId: 'genesis' });
+    const back = renderHook((p) => useAndroidBack(p), { initialProps: props });
+    go(states[1]);
+    expect(props.setScreen).toHaveBeenLastCalledWith('bible-idx');
+    sync.rerender({ k: navKey('bible-idx') });
+    back.rerender({ ...props, screen: 'bible-idx' });
+
+    go(states[2]);
+    expect(props.goScripturesHome).not.toHaveBeenCalled();
+    expect(props.setScreen).toHaveBeenCalledTimes(1);
+    go(states[1]);
+    expect(props.goScripturesHome).toHaveBeenCalledTimes(1);
+    expect(pushes, 'nothing was added on the way').toBe(3);
+  });
+
+  it('Forward after the page was loaded again is still Forward', () => {
+    const go = (/** @type {any} */ state) => window.dispatchEvent(new PopStateEvent('popstate', { state }));
+    history.pushState({ n: 4 }, '');   // where the reload left it, two pages back from the last
+    renderHook(({ k }) => useHistorySync(k), { initialProps: { k: navKey('home') } });
+    const props = baseProps({ screen: 'settings' });
+    renderHook(() => useAndroidBack(props));
+    go({ n: 6 });
+    expect(props.goNavOrigin).not.toHaveBeenCalled();
+    go({ n: 5 });
+    expect(props.goNavOrigin).toHaveBeenCalledTimes(1);
   });
 
   it('a Back that only closes a sheet gives the screen back the entry it used', () => {

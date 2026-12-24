@@ -17,13 +17,15 @@
      "events to consume" log that popstate dispatches against.
 
    OPTION B PUSHSTATE (locked in PLAN.txt + [[root-of-history-pwa]]):
-     The state object passed to pushState is empty ({}). popstate
-     handlers in W1.5(d) do NOT try to restore state from event.state
-     — they call handleAndroidBack and let the app's internal nav stack
-     do the work. Trade-off: browser forward-button is dead (no state
-     to forward into). Matches Android behavior (no forward button on
-     phones either). Avoids a second source of truth that could
-     disagree with the in-memory tab state.
+     The state object passed to pushState holds the entry's number and
+     nothing else ({ n }). popstate handlers in W1.5(d) do NOT try to
+     restore state from event.state — they call handleAndroidBack and let
+     the app's internal nav stack do the work. Trade-off: browser
+     forward-button is dead (no state to forward into). Matches Android
+     behavior (no forward button on phones either). Avoids a second source
+     of truth that could disagree with the in-memory tab state. The number
+     only tells Forward from Back (12-24): both arrive as a popstate, and
+     Forward used to go one page further BACK. Now it does nothing.
 
    OWNS:
      - A useRef-backed init/idempotency check so the FIRST mount (or
@@ -69,7 +71,7 @@
        screens fast = 10 history entries = 10 back-presses to return.
        Acceptable for W1.5; future polish could replaceState for
        sub-screen state and pushState for meaningful jumps.
-     - Forward button is dead under Option B (empty state objects).
+     - Forward button is dead under Option B (it changes nothing).
        Matches Android. Polish phase could land Option A if anyone
        misses it.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -92,6 +94,11 @@ let _suppressNextPush = false;
 // it at 0 with entries behind: a surplus costs presses at Home, never an exit.
 let _ownEntries = 0;
 let _bootSeeded = false;
+
+// The number of the entry the page stands on. The page's own first entry, and any an earlier version pushed, has none: 0.
+let _at = 0;
+/** @param {any} state @returns {number} */
+const _numberOf = (state) => (state && state.n) || 0;
 
 /**
  * Suppress the NEXT pushState that would otherwise fire from the
@@ -143,7 +150,7 @@ export function isHistoryPushSuppressed() {
 }
 
 /**
- * Push one empty in-app entry (Option B) and count it. False when the host
+ * Push one in-app entry (Option B), numbered, and count it. False when the host
  * blocks pushState (iframe sandbox): the app works on, without browser Back.
  *
  * @returns {boolean}
@@ -151,23 +158,27 @@ export function isHistoryPushSuppressed() {
 export function pushHistoryEntry() {
   try {
     // The entry a link opened keeps the link's address (settleAddress); every later one has the app's plain one.
-    history.pushState({}, '', /[?&](p|songs|garden|plan)=/.test(location.search) ? plainAddress() : '');
+    history.pushState({ n: _at + 1 }, '', /[?&](p|songs|garden|plan)=/.test(location.search) ? plainAddress() : '');
   } catch (_e) {
     return false;
   }
+  _at++;
   _ownEntries++;
   return true;
 }
 
 /**
- * A popstate used one of the page's entries (W38 count). Forward-button pops
- * count too (the app treats them as Back): the count can only run low, which
- * adds an entry, never runs out early.
+ * A popstate moved the page to another of its entries (W38 count): back over
+ * one it had used, or forward onto one a Back had left.
  *
- * @returns {void}
+ * @param {any} state  the entry's own (event.state)
+ * @returns {boolean} true: it was the browser's Forward, which is not the app's to answer
  */
-export function noteHistoryPop() {
-  if (_ownEntries > 0) _ownEntries--;
+export function noteHistoryPop(state) {
+  const n = _numberOf(state), on = n - _at;
+  _at = n;
+  _ownEntries = Math.max(0, _ownEntries + (on || -1));   // no number: an earlier version's entry
+  return on > 0;
 }
 
 /**
@@ -190,16 +201,16 @@ function appIsBehind() {
   return !!(nav && nav.currentEntry && nav.currentEntry.index > 0);
 }
 
-/** Test seam: forget the page's entry count, boot seed and flag. @returns {void} */
+/** Test seam: forget the page's entry count and number, boot seed and flag. @returns {void} */
 export function _resetHistoryEntries() {
   _suppressNextPush = false;
-  _ownEntries = 0;
+  _ownEntries = _at = 0;
   _bootSeeded = false;
 }
 
 /**
- * Sync the per-active-tab nav state into browser history. Pushes an
- * empty-state entry every time the nav-key tuple changes (with the
+ * Sync the per-active-tab nav state into browser history. Pushes one
+ * numbered entry every time the nav-key tuple changes (with the
  * suppression carve-out above for back-induced navigations).
  *
  * Skips on Android (PlatformBridge.isAndroid). Skips on the very
@@ -207,8 +218,8 @@ export function _resetHistoryEntries() {
  * entry. Sets window.__historyReady after first-mount-skip for the
  * Firefox popstate-on-load guard in W1.5(d).
  *
- * Per [[root-of-history-pwa]] Option B: state object is always {}.
- * popstate handlers do not try to restore from event.state.
+ * Per [[root-of-history-pwa]] Option B: popstate handlers do not try to
+ * restore from event.state; its number only tells Forward from Back.
  *
  * @param {{
  *   screen: any,
@@ -249,6 +260,7 @@ export function useHistorySync({
       // W1.5(d)'s popstate listener can ignore Firefox's spurious
       // popstate-on-load (older HTML5 spec interpretation).
       lastKeyRef.current = key;
+      _at = _numberOf(history.state);   // loaded again in the middle of its entries
       window.__historyReady = true;
       // W38: booted onto a restored screen (not Home), the page's own entry
       // was the only one, so the first Back left the app. Seed one, once per

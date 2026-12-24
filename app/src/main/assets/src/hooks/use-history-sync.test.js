@@ -142,13 +142,14 @@ describe('useHistorySync — nav-key changes', () => {
     expect(_pushCalls).toEqual([]);
   });
 
-  it('pushes empty state object (Option B from PLAN.txt + [[root-of-history-pwa]])', () => {
+  it('an entry holds its number and nothing else (Option B from PLAN.txt + [[root-of-history-pwa]])', () => {
     const { rerender } = renderHook(({ k }) => useHistorySync(k), {
       initialProps: { k: nav({ screen: 'home' }) },
     });
     rerender({ k: nav({ screen: 'library' }) });
-    expect(_pushCalls.length).toBe(1);
-    expect(_pushCalls[0].state).toEqual({});
+    rerender({ k: nav({ screen: 'settings' }) });
+    const first = _pushCalls[0].state.n;
+    expect(_pushCalls.map((c) => c.state)).toEqual([{ n: first }, { n: first + 1 }]);
   });
 
   it('accumulates pushes across multiple sequential nav changes', () => {

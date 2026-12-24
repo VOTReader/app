@@ -560,7 +560,7 @@ export function useAndroidBack({
      at the root of the stack we run the "press back again to exit"
      double-tap pattern per [[root-of-history-pwa]].
 
-     Three gates, in order:
+     Four gates, in order:
        1. Web-only (skipped on Android via PlatformBridge.isAndroid — Android uses the
           system back button, never browser navigation).
        2. Firefox popstate-on-load — older HTML5 spec interpretation
@@ -568,7 +568,9 @@ export function useAndroidBack({
           window.__historyReady is set by useHistorySync after the
           first nav-key commit; we ignore any popstate that arrives
           before that flag goes true.
-       3. handleAndroidBack returns "true" → navigation handled. We
+       3. The browser's Forward is a popstate too (noteHistoryPop knows it
+          by the entry's number): it changes nothing.
+       4. handleAndroidBack returns "true" → navigation handled. We
           set suppressNextHistoryPush BEFORE handleAndroidBack so the
           state-change-triggered useHistorySync effect skips its push
           (otherwise back would require N+1 presses per nav step).
@@ -602,7 +604,8 @@ export function useAndroidBack({
     if (PlatformBridge.isAndroid) return;  // U14: via the bridge, not a direct AndroidBridge probe.
     if (typeof window.addEventListener !== 'function') return;
 
-    function onPopState() {
+    /** @param {PopStateEvent} e */
+    function onPopState(e) {
       // Firefox popstate-on-load guard. Chrome doesn't fire popstate
       // at page load; Firefox does (older HTML5 spec interpretation).
       // useHistorySync sets __historyReady after the first effect-run;
@@ -611,7 +614,7 @@ export function useAndroidBack({
       // to home / library / wherever before the app finished mounting.
       if (!window.__historyReady) return;
 
-      noteHistoryPop();
+      if (noteHistoryPop(e.state)) return;   // Forward: the page stays
       suppressNextHistoryPush();
       // handleAndroidBack returns the STRING "true" / "false" (not
       // boolean) — it's an @JavascriptInterface return value originally
