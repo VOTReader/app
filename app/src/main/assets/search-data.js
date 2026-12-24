@@ -34,157 +34,76 @@ var STOP_WORDS_TRIMMED = new Set([
 
 // ─── Book abbreviations (exhaustive — every common form) ───
 // Each key → canonical book id (lowercase, no space, as used in BOOKS global).
-var BOOK_ABBREVS = {
-  // Genesis
-  'gen':'genesis','ge':'genesis','gn':'genesis','genesis':'genesis',
-  // Exodus
-  'exod':'exodus','ex':'exodus','exo':'exodus','exodus':'exodus',
-  // Leviticus
-  'lev':'leviticus','le':'leviticus','lv':'leviticus','leviticus':'leviticus',
-  // Numbers
-  'num':'numbers','nu':'numbers','nm':'numbers','nb':'numbers','numbers':'numbers',
-  // Deuteronomy
-  'deut':'deuteronomy','de':'deuteronomy','dt':'deuteronomy','deu':'deuteronomy','deuteronomy':'deuteronomy','deutoronomy':'deuteronomy',
-  // Joshua
-  'josh':'joshua','jos':'joshua','jsh':'joshua','joshua':'joshua',
-  // Judges
-  'judg':'judges','jdg':'judges','jg':'judges','jdgs':'judges','judges':'judges',
-  // Ruth
-  'ruth':'ruth','ru':'ruth','rth':'ruth',
-  // 1 Samuel
-  '1sam':'1samuel','1sa':'1samuel','1s':'1samuel','1 samuel':'1samuel','1samuel':'1samuel',
-  'isam':'1samuel','i samuel':'1samuel','1st samuel':'1samuel','first samuel':'1samuel',
-  // 2 Samuel
-  '2sam':'2samuel','2sa':'2samuel','2s':'2samuel','2 samuel':'2samuel','2samuel':'2samuel',
-  'iisam':'2samuel','ii samuel':'2samuel','2nd samuel':'2samuel','second samuel':'2samuel',
-  // 1 Kings
-  '1ki':'1kings','1kgs':'1kings','1k':'1kings','1 kings':'1kings','1kings':'1kings',
-  'iki':'1kings','i kings':'1kings','1st kings':'1kings','first kings':'1kings',
-  // 2 Kings
-  '2ki':'2kings','2kgs':'2kings','2k':'2kings','2 kings':'2kings','2kings':'2kings',
-  'iiki':'2kings','ii kings':'2kings','2nd kings':'2kings','second kings':'2kings',
-  // 1 Chronicles
-  '1chr':'1chronicles','1ch':'1chronicles','1chron':'1chronicles','1 chronicles':'1chronicles','1chronicles':'1chronicles',
-  'ichr':'1chronicles','i chronicles':'1chronicles','1st chronicles':'1chronicles','first chronicles':'1chronicles',
-  // 2 Chronicles
-  '2chr':'2chronicles','2ch':'2chronicles','2chron':'2chronicles','2 chronicles':'2chronicles','2chronicles':'2chronicles',
-  'iichr':'2chronicles','ii chronicles':'2chronicles','2nd chronicles':'2chronicles','second chronicles':'2chronicles',
-  // Ezra
-  'ezr':'ezra','ez':'ezra','ezra':'ezra',
-  // Nehemiah
-  'neh':'nehemiah','ne':'nehemiah','nehemiah':'nehemiah','nehemia':'nehemiah',
-  // Esther
-  'est':'esther','esth':'esther','es':'esther','esther':'esther',
-  // Job
-  'job':'job','jb':'job',
-  // Psalms
-  'ps':'psalms','psa':'psalms','psm':'psalms','pss':'psalms','psal':'psalms','psalm':'psalms','psalms':'psalms','pslam':'psalms','pslams':'psalms',
-  // Proverbs
-  'prov':'proverbs','pr':'proverbs','pro':'proverbs','prv':'proverbs','proverbs':'proverbs','prob':'proverbs',
-  // Ecclesiastes
-  'eccl':'ecclesiastes','ecc':'ecclesiastes','ec':'ecclesiastes','qoh':'ecclesiastes','qoheleth':'ecclesiastes','ecclesiastes':'ecclesiastes','ecclesiates':'ecclesiastes',
-  // Song of Solomon
-  'song':'songofsolomon','sos':'songofsolomon','ss':'songofsolomon','cant':'songofsolomon','song of songs':'songofsolomon','song of solomon':'songofsolomon','songofsolomon':'songofsolomon','canticles':'songofsolomon',
-  // Isaiah
-  'isa':'isaiah','is':'isaiah','isaiah':'isaiah','isiah':'isaiah',
-  // Jeremiah
-  'jer':'jeremiah','je':'jeremiah','jr':'jeremiah','jeremiah':'jeremiah','jeremia':'jeremiah',
-  // Lamentations
-  'lam':'lamentations','la':'lamentations','lamentations':'lamentations',
-  // Ezekiel
-  'ezek':'ezekiel','eze':'ezekiel','ezk':'ezekiel','ezekiel':'ezekiel','ezekial':'ezekiel',
-  // Daniel
-  'dan':'daniel','da':'daniel','dn':'daniel','daniel':'daniel',
-  // Hosea
-  'hos':'hosea','ho':'hosea','hosea':'hosea',
-  // Joel
-  'joel':'joel','jl':'joel',
-  // Amos
-  'amos':'amos','am':'amos','amo':'amos',
-  // Obadiah
-  'obad':'obadiah','ob':'obadiah','obadiah':'obadiah','obd':'obadiah',
-  // Jonah
-  'jon':'jonah','jnh':'jonah','jonah':'jonah',
-  // Micah
-  'mic':'micah','mi':'micah','mc':'micah','micah':'micah',
-  // Nahum
-  'nah':'nahum','na':'nahum','nahum':'nahum',
-  // Habakkuk
-  'hab':'habakkuk','hb':'habakkuk','habakkuk':'habakkuk','habakuk':'habakkuk',
-  // Zephaniah
-  'zeph':'zephaniah','zep':'zephaniah','zp':'zephaniah','zephaniah':'zephaniah',
-  // Haggai
-  'hag':'haggai','hg':'haggai','haggai':'haggai',
-  // Zechariah
-  'zech':'zechariah','zec':'zechariah','zc':'zechariah','zechariah':'zechariah','zecharia':'zechariah',
-  // Malachi
-  'mal':'malachi','ml':'malachi','malachi':'malachi','malichi':'malachi',
-  // Matthew
-  'matt':'matthew','mt':'matthew','mat':'matthew','matthew':'matthew','mathew':'matthew',
-  // Mark
-  'mark':'mark','mk':'mark','mrk':'mark','mr':'mark',
-  // Luke
-  'luke':'luke','lk':'luke','luk':'luke','lu':'luke',
-  // John
-  'john':'john','jn':'john','joh':'john','jhn':'john',
-  // Acts
-  'acts':'acts','act':'acts','ac':'acts',
-  // Romans
-  'rom':'romans','ro':'romans','rm':'romans','romans':'romans','roman':'romans',
-  // 1 Corinthians
-  '1cor':'1corinthians','1co':'1corinthians','1c':'1corinthians','1 corinthians':'1corinthians','1corinthians':'1corinthians',
-  'icor':'1corinthians','i corinthians':'1corinthians','1st corinthians':'1corinthians','first corinthians':'1corinthians',
-  // 2 Corinthians
-  '2cor':'2corinthians','2co':'2corinthians','2c':'2corinthians','2 corinthians':'2corinthians','2corinthians':'2corinthians',
-  'iicor':'2corinthians','ii corinthians':'2corinthians','2nd corinthians':'2corinthians','second corinthians':'2corinthians',
-  // Galatians
-  'gal':'galatians','ga':'galatians','galatians':'galatians',
-  // Ephesians
-  'eph':'ephesians','ephes':'ephesians','ephesians':'ephesians',
-  // Philippians
-  'phil':'philippians','php':'philippians','pp':'philippians','philippians':'philippians','phillipians':'philippians','phillippians':'philippians','phlppns':'philippians',
-  // Colossians
-  'col':'colossians','co':'colossians','colossians':'colossians',
-  // 1 Thessalonians
-  '1thess':'1thessalonians','1th':'1thessalonians','1ts':'1thessalonians','1 thessalonians':'1thessalonians','1thessalonians':'1thessalonians',
-  'ithess':'1thessalonians','i thessalonians':'1thessalonians','1st thessalonians':'1thessalonians','first thessalonians':'1thessalonians',
-  // 2 Thessalonians
-  '2thess':'2thessalonians','2th':'2thessalonians','2ts':'2thessalonians','2 thessalonians':'2thessalonians','2thessalonians':'2thessalonians',
-  'iithess':'2thessalonians','ii thessalonians':'2thessalonians','2nd thessalonians':'2thessalonians','second thessalonians':'2thessalonians',
-  // 1 Timothy
-  '1tim':'1timothy','1ti':'1timothy','1t':'1timothy','1 timothy':'1timothy','1timothy':'1timothy',
-  'itim':'1timothy','i timothy':'1timothy','1st timothy':'1timothy','first timothy':'1timothy',
-  // 2 Timothy
-  '2tim':'2timothy','2ti':'2timothy','2t':'2timothy','2 timothy':'2timothy','2timothy':'2timothy',
-  'iitim':'2timothy','ii timothy':'2timothy','2nd timothy':'2timothy','second timothy':'2timothy',
-  // Titus
-  'tit':'titus','ti':'titus','titus':'titus',
-  // Philemon
-  'phlm':'philemon','phm':'philemon','pm':'philemon','philemon':'philemon',
-  // Hebrews
-  'heb':'hebrews','he':'hebrews','hebrews':'hebrews','hebrew':'hebrews',
-  // James
-  'jas':'james','jms':'james','jm':'james','james':'james',
-  // 1 Peter
-  '1pet':'1peter','1pe':'1peter','1pt':'1peter','1p':'1peter','1 peter':'1peter','1peter':'1peter',
-  'ipet':'1peter','i peter':'1peter','1st peter':'1peter','first peter':'1peter',
-  // 2 Peter
-  '2pet':'2peter','2pe':'2peter','2pt':'2peter','2p':'2peter','2 peter':'2peter','2peter':'2peter',
-  'iipet':'2peter','ii peter':'2peter','2nd peter':'2peter','second peter':'2peter',
-  // 1 John
-  '1jn':'1john','1jo':'1john','1joh':'1john','1 john':'1john','1john':'1john',
-  'ijn':'1john','i john':'1john','1st john':'1john','first john':'1john',
-  // 2 John
-  '2jn':'2john','2jo':'2john','2joh':'2john','2 john':'2john','2john':'2john',
-  'iijn':'2john','ii john':'2john','2nd john':'2john','second john':'2john',
-  // 3 John
-  '3jn':'3john','3jo':'3john','3joh':'3john','3 john':'3john','3john':'3john',
-  'iiijn':'3john','iii john':'3john','3rd john':'3john','third john':'3john',
-  // Jude
-  'jude':'jude','jud':'jude','jd':'jude',
-  // Revelation
-  'rev':'revelation','re':'revelation','rv':'revelation','revelation':'revelation','revelations':'revelation','apoc':'revelation','apocalypse':'revelation'
-};
+// (each row a book, then what it is typed as)
+/** @type {Record<string, string>} */ var BOOK_ABBREVS = {};
+[
+  'genesis:gen,ge,gn,genesis',
+  'exodus:exod,ex,exo,exodus',
+  'leviticus:lev,le,lv,leviticus',
+  'numbers:num,nu,nm,nb,numbers',
+  'deuteronomy:deut,de,dt,deu,deuteronomy,deutoronomy',
+  'joshua:josh,jos,jsh,joshua',
+  'judges:judg,jdg,jg,jdgs,judges',
+  'ruth:ruth,ru,rth',
+  '1samuel:1sam,1sa,1s,1 samuel,1samuel,isam,i samuel,1st samuel,first samuel',
+  '2samuel:2sam,2sa,2s,2 samuel,2samuel,iisam,ii samuel,2nd samuel,second samuel',
+  '1kings:1ki,1kgs,1k,1 kings,1kings,iki,i kings,1st kings,first kings',
+  '2kings:2ki,2kgs,2k,2 kings,2kings,iiki,ii kings,2nd kings,second kings',
+  '1chronicles:1chr,1ch,1chron,1 chronicles,1chronicles,ichr,i chronicles,1st chronicles,first chronicles',
+  '2chronicles:2chr,2ch,2chron,2 chronicles,2chronicles,iichr,ii chronicles,2nd chronicles,second chronicles',
+  'ezra:ezr,ez,ezra',
+  'nehemiah:neh,ne,nehemiah,nehemia',
+  'esther:est,esth,es,esther',
+  'job:job,jb',
+  'psalms:ps,psa,psm,pss,psal,psalm,psalms,pslam,pslams',
+  'proverbs:prov,pr,pro,prv,proverbs,prob',
+  'ecclesiastes:eccl,ecc,ec,qoh,qoheleth,ecclesiastes,ecclesiates',
+  'songofsolomon:song,sos,ss,cant,song of songs,song of solomon,songofsolomon,canticles',
+  'isaiah:isa,is,isaiah,isiah',
+  'jeremiah:jer,je,jr,jeremiah,jeremia',
+  'lamentations:lam,la,lamentations',
+  'ezekiel:ezek,eze,ezk,ezekiel,ezekial',
+  'daniel:dan,da,dn,daniel',
+  'hosea:hos,ho,hosea',
+  'joel:joel,jl',
+  'amos:amos,am,amo',
+  'obadiah:obad,ob,obadiah,obd',
+  'jonah:jon,jnh,jonah',
+  'micah:mic,mi,mc,micah',
+  'nahum:nah,na,nahum',
+  'habakkuk:hab,hb,habakkuk,habakuk',
+  'zephaniah:zeph,zep,zp,zephaniah',
+  'haggai:hag,hg,haggai',
+  'zechariah:zech,zec,zc,zechariah,zecharia',
+  'malachi:mal,ml,malachi,malichi',
+  'matthew:matt,mt,mat,matthew,mathew',
+  'mark:mark,mk,mrk,mr',
+  'luke:luke,lk,luk,lu',
+  'john:john,jn,joh,jhn',
+  'acts:acts,act,ac',
+  'romans:rom,ro,rm,romans,roman',
+  '1corinthians:1cor,1co,1c,1 corinthians,1corinthians,icor,i corinthians,1st corinthians,first corinthians',
+  '2corinthians:2cor,2co,2c,2 corinthians,2corinthians,iicor,ii corinthians,2nd corinthians,second corinthians',
+  'galatians:gal,ga,galatians',
+  'ephesians:eph,ephes,ephesians',
+  'philippians:phil,php,pp,philippians,phillipians,phillippians,phlppns',
+  'colossians:col,co,colossians',
+  '1thessalonians:1thess,1th,1ts,1 thessalonians,1thessalonians,ithess,i thessalonians,1st thessalonians,first thessalonians',
+  '2thessalonians:2thess,2th,2ts,2 thessalonians,2thessalonians,iithess,ii thessalonians,2nd thessalonians,second thessalonians',
+  '1timothy:1tim,1ti,1t,1 timothy,1timothy,itim,i timothy,1st timothy,first timothy',
+  '2timothy:2tim,2ti,2t,2 timothy,2timothy,iitim,ii timothy,2nd timothy,second timothy',
+  'titus:tit,ti,titus',
+  'philemon:phlm,phm,pm,philemon',
+  'hebrews:heb,he,hebrews,hebrew',
+  'james:jas,jms,jm,james',
+  '1peter:1pet,1pe,1pt,1p,1 peter,1peter,ipet,i peter,1st peter,first peter',
+  '2peter:2pet,2pe,2pt,2p,2 peter,2peter,iipet,ii peter,2nd peter,second peter',
+  '1john:1jn,1jo,1joh,1 john,1john,ijn,i john,1st john,first john',
+  '2john:2jn,2jo,2joh,2 john,2john,iijn,ii john,2nd john,second john',
+  '3john:3jn,3jo,3joh,3 john,3john,iiijn,iii john,3rd john,third john',
+  'jude:jude,jud,jd',
+  'revelation:rev,re,rv,revelation,revelations,apoc,apocalypse',
+].forEach(function (row) { var at = row.split(':'); at[1].split(',').forEach(function (k) { BOOK_ABBREVS[k] = at[0]; }); });
 
 // ─── Spanish book names (Reina-Valera 1960, es1) ───
 // So "Juan 3:16" finds John 3:16. Kept apart from BOOK_ABBREVS on purpose: these
