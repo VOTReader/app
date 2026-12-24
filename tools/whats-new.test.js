@@ -58,6 +58,10 @@ describe("a release that says it as a whole: What's new (release)", () => {
     { t: 3000, message: "Merge main into the branch\n\nWhat's new: a line of its own" },
     { t: 4000, message: "feat(app): the release list\n\nWhat's new (release): a new look throughout\nWhat's new (release): settings you can find\n" },
   ];
+  it('iPhone and iPad keep their small i, in what is out already too', () => {
+    expect(releaseLinesOf("docs(news): x\n\nWhat's new (release): iPhone: Done stays in sight\nWhat's new (release): iPad: upright\n")).toEqual(['iPhone: Done stays in sight.', 'iPad: upright.']);
+    expect(prevItemsOf({ from: SOURCE, items: [{ t: 1, text: 'IPhone: Done stays in sight.' }, { t: 2, text: 'In a list.' }] }).map((i) => i.text)).toEqual(['iPhone: Done stays in sight.', 'In a list.']);
+  });
   it('reads the release lines in plain sentences', () => {
     expect(releaseLinesOf(branch[3].message)).toEqual(['A new look throughout.', 'Settings you can find.']);
     expect(releaseLinesOf(branch[0].message)).toEqual([]);

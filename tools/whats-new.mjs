@@ -103,14 +103,15 @@ export function releaseSinceOf(message) {
  * @returns {{ t: number, text: string }[]}
  */
 export function prevItemsOf(doc) {
-  return doc && doc.from === SOURCE && Array.isArray(doc.items) ? doc.items : [];
+  if (!doc || doc.from !== SOURCE || !Array.isArray(doc.items)) return [];
+  return doc.items.map((/** @type {any} */ i) => (i && /^IP(hone|ad)/.test(i.text) ? { ...i, text: 'i' + i.text.slice(1) } : i));   // published with a capital I on 2026-12-24
 }
 
 /** Capitalised, one line, ending in a full stop (a question or an exclamation keeps its own mark). @param {string} s */
 function sentence(s) {
   const t = String(s || '').replace(/\s+/g, ' ').trim().replace(/[.;:,\s]+$/, '');
   if (!t) return '';
-  return t[0].toUpperCase() + t.slice(1) + (/[?!]$/.test(t) ? '' : '.');
+  return (/^i[A-Z]/.test(t) ? t : t[0].toUpperCase() + t.slice(1)) + (/[?!]$/.test(t) ? '' : '.');   // iPhone and iPad keep their own small i
 }
 
 /**
