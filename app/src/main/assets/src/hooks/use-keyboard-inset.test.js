@@ -191,6 +191,17 @@ describe('useKeyboardInset', () => {
         vv.height = 355; vv._fire('resize');
         expect(page(), 'a line in the upper half').toBe('294px');
       });
+      it('the Scripture Web on its side takes it back too, and leaves the page under it alone', () => {
+        const vv = mockVV(649); window.innerHeight = 649;
+        to = vi.spyOn(window, 'scrollTo').mockImplementation(() => { vv.offsetTop = 0; vv._fire('scroll'); });
+        renderHook(() => useKeyboardInset());
+        field('<div class="sw-root sw-rotated"><input></div>', 'input');
+        vv.height = 355; vv.offsetTop = 120; vv._fire('resize');
+        vi.advanceTimersByTime(200);
+        expect(vv.offsetTop).toBe(0);
+        expect(kh(), 'the go-to ends at the keyboard').toBe('294px');
+        expect(page()).toBe('');
+      });
       it('not under a finger, which is moving the page itself', () => {
         const vv = slide(() => true); vi.advanceTimersByTime(200);
         const touch = (type, touches) => document.dispatchEvent(Object.assign(new Event(type), { touches }));

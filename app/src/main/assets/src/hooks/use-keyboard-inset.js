@@ -35,6 +35,11 @@ const IME_INSET_PX = 120;
 /** The page ends at the keyboard only where that leaves the bar and a few lines: a phone on its side keeps 76 px. */
 const PAGE_MIN_PX = 200;
 
+/** Where a field of the page itself is. */
+const PAGE = '.screen-layout .screen-scroll, .screen-layout .top-nav';
+/** The Scripture Web turned on its side: its go-to ends at the keyboard too, and the slide took the first letters off the screen. */
+const TURNED = '.sw-rotated';
+
 /** @returns {void} */
 export function useKeyboardInset() {
   React.useEffect(() => {
@@ -55,7 +60,7 @@ export function useKeyboardInset() {
       const under = field.getBoundingClientRect().bottom - (vv.offsetTop || 0) - (window.innerHeight - diff - pad);
       const was = column ? column.scrollTop : 0;
       taking = true;
-      root.style.setProperty('--kb-page', Math.round(diff) + 'px');
+      if (field.closest(PAGE)) root.style.setProperty('--kb-page', Math.round(diff) + 'px');
       if (column) column.scrollTop = was + by + Math.max(0, Math.min(pad, under));
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       setTimeout(() => {
@@ -91,9 +96,9 @@ export function useKeyboardInset() {
       // page keeps its height until the keyboard goes: shorter, it would leave a gap instead.
       if (taking && open) return;
       const field = document.activeElement;
-      let fit = open && vv.height >= PAGE_MIN_PX && root.classList.contains('kb-up') &&
-        !!field && !!field.closest('.screen-layout .screen-scroll, .screen-layout .top-nav');
-      if (fit && !panned && slid() > 1) {
+      const room = open && vv.height >= PAGE_MIN_PX && root.classList.contains('kb-up') && !!field;
+      let fit = room && !!field.closest(PAGE);
+      if ((fit || (room && field.closest(TURNED))) && !panned && slid() > 1) {
         if (finger) return;
         if (tries < 3) { takeBack(field, diff); return; }
         panned = true;
