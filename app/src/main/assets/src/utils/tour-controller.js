@@ -21,9 +21,6 @@
    the overlay telling us the reader tapped the control themselves: move on,
    act nothing — the app already did what the tap does.
 
-   `ready` is true from start() on: the overlay's "One moment…" branch is
-   only a guard.
-
    Leaving, by skip() or finish(), records TourDoneFlagStore, the one
    durable byte: the first-reading tip (ReadingTip, unasked.js) waits for it.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -41,7 +38,7 @@ let targetGone = false;
 let state = fresh();
 
 function fresh() {
-  return { active: false, index: 0, from: null, ready: true, pressed: false };
+  return { active: false, index: 0, from: null, pressed: false };
 }
 function bump() {
   version++;
@@ -222,7 +219,7 @@ function end(keepAudio) {
 export const TourController = {
   subscribe(cb) { listeners.add(cb); return () => listeners.delete(cb); },
   getVersion() { return version; },
-  /** @returns {{active:boolean,index:number,step:any,from:string|null,ready:boolean,pressed:boolean}} */
+  /** @returns {{active:boolean,index:number,step:any,from:string|null,pressed:boolean}} */
   getState() { return { ...state, step: TOUR_STEPS[state.index] }; },
 
   /** True only while next() is pressing the ringed control itself. */
@@ -255,7 +252,7 @@ export const TourController = {
   /** Begin at the welcome card. `from` is where the reader started it ('prompt' | 'settings'), for the closing words and the tests. */
   start(from) {
     targetGone = false;
-    state = { ...state, active: true, index: 0, from: from || null, ready: true };
+    state = { ...state, active: true, index: 0, from: from || null };
     runEnter(TOUR_STEPS[0]);
     bump();
   },

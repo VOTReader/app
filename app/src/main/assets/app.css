@@ -3883,7 +3883,6 @@
     /* A09.4: a heading over a run of options, and a sample line in the option's own face (the Reading Font sheet). */
     .select-sheet-group { align-items:center; gap:0.6rem; }
     .select-sheet-group::after { flex:1; height:1px; background:var(--gold-border); }
-    .select-sheet-option-sample { font-size:var(--fs-16); color:var(--cream); margin-top:0.35rem; line-height:1.4; overflow-wrap:break-word; }
     /* U05.7: at large text the sheet keeps px gutters and a long font name wraps inside its card ("Atkinson Hyperlegible"
        ran past the card edge at 300%). */
     .vot-large-text .select-sheet:not(.ans-sheet) { padding-left:12px; padding-right:12px; }
@@ -7934,11 +7933,6 @@
       /* font-size below is the fallback for a WebView before Chromium 79, which drops the later min() cap (hub 11-15: keep fallback pairs) */
       .tour-inline .tour-btn { flex: 0 0 auto; min-height: var(--btn-h-sm); padding: 0 16px; border: 0; border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; letter-spacing: 0; text-transform: none; }
       .tour-inline .tour-btn.quiet { padding: 0 10px; background: none; color: var(--text-2); }
-      .tour-wait {
-        position: fixed; left: 12px; right: 12px; bottom: var(--dock-message, 16px); z-index: 322; text-align: center;
-        font-family: var(--font-ui); font-size: var(--fs-16); color: var(--cream-muted);
-        background: var(--bg3); border: 1px solid var(--gold-border); border-radius: 16px; padding: 12px;
-      }
       /* ── WS5 tour (mock settings.html tr-offer, tr-welcome, tr-stop, tr-after, tr-end) ──────────────
          The card is a surface card in the UI face: the gold label with Skip tour at its right, a bar of the
          stops, a serif title, the words, then Back | Next as pills (Not now | Start on the welcome card).

@@ -1,7 +1,7 @@
 /* tour-controller — the one object that runs the tour.
    ──────────────────────────────────────────────────────
    RED first (review-tutorial, 2026-09-04). Locks down:
-     A) start() makes the tour active at the welcome card, ready at once
+     A) start() makes the tour active at the welcome card
         (the overlay ships in bundle-d since lz1), and runs the stop's
         `enter` through the nav the app attached.
      B) next() performs the stop's act (press the target / navigate) and
@@ -55,12 +55,12 @@ describe('TourController — start', () => {
     expect(cb).toHaveBeenCalled();
   });
 
-  it('is ready at once and asks no loader: the overlay ships in bundle-d (lz1)', () => {
+  it('asks no loader: the overlay ships in bundle-d (lz1)', () => {
     const w = /** @type {any} */ (window);   // the retired loader's name, which tsc refuses uncast
     w.__loadScreensE = vi.fn(() => new Promise(() => {}));
     TourController.attachNav(nav());
     TourController.start('settings');
-    expect(TourController.getState().ready).toBe(true);
+    expect(TourController.getState().active).toBe(true);
     expect(w.__loadScreensE).not.toHaveBeenCalled();
   });
 

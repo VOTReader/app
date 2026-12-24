@@ -323,7 +323,7 @@ describe('app.css — large-type caps on rem-scaled chrome', () => {
     expect(bare).toMatch(capped('\\.tour-card \\.tour-btn', 'fs-14'));
     // CONTROL: the matcher sees a cap that is there and not one that is not.
     expect(bare).toMatch(capped('\\.tour-inline \\.tour-btn', 'fs-14'));
-    expect(bare).not.toMatch(capped('\\.tour-wait', 'fs-16'));
+    expect(bare).not.toMatch(capped('\\.poetry-line', 'fs-16'));
   });
   it('the tour card\'s button row wraps between whole buttons, and the card takes the width a short frame has', () => {
     const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');

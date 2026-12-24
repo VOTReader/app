@@ -209,7 +209,7 @@ export function TourOverlay({ waitMs = TARGET_WAIT_MS } = {}) {
   const st = ctl ? ctl.getState() : { active: false };
   const step = st.step;
   const active = !!(ctl && st.active);
-  const trapRef = useFocusTrap(active && st.ready);
+  const trapRef = useFocusTrap(active);
   useModalRegistry({ id: 'tour', dismiss: () => { if (ctl) ctl.skip(); }, active });
 
   // The card element (its measured height feeds the placement below and the scroll choice above).
@@ -241,7 +241,7 @@ export function TourOverlay({ waitMs = TARGET_WAIT_MS } = {}) {
   const roomRef = React.useRef(0);
   const descId = 'tour-desc';
   React.useEffect(() => {
-    if (!active || !st.ready) return undefined;
+    if (!active) return undefined;
     setRect(null); setMissing(false);
     let raf = 0, stopped = false, scrolled = false, lastScroll = 0, seenTop = null;
     const started = Date.now();
@@ -381,7 +381,7 @@ export function TourOverlay({ waitMs = TARGET_WAIT_MS } = {}) {
        the path they cannot see — the SCREEN changing under a stop, and the overlay unmounting. */
     return () => { stopped = true; cancelAnimationFrame(raf); detach(); if (ctl) ctl.clearHighlightDemo(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, st.ready, st.index, waitMs]);
+  }, [active, st.index, waitMs]);
 
   // The card's real height, so the clamp below can keep all of it (Skip and Next) on screen.
   const [cardH, setCardH] = React.useState(0);
@@ -413,7 +413,7 @@ export function TourOverlay({ waitMs = TARGET_WAIT_MS } = {}) {
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [active, st.ready, st.index, st.pressed, checkMore]);
+  }, [active, st.index, st.pressed, checkMore]);
   const setCardEl = React.useCallback((el) => { cardRef.current = el; if (trapRef) trapRef.current = el; }, [trapRef]);
 
   // While a card is docked, the reading column's scroller carries the card's height as
@@ -439,19 +439,18 @@ export function TourOverlay({ waitMs = TARGET_WAIT_MS } = {}) {
   // Half-baked 22 (back, PL-SETTINGS 3): while the card is up, a toast sits beside it, never over its Back and
   // Next. body.tour-open moves the toast lane (app.css) to the room above the card, or below it when the card
   // sits at the top of the screen; the card's measured edges feed it on every render (the card moves between stops).
-  const cardUp = active && st.ready;
   React.useLayoutEffect(() => {
-    if (!cardUp) return undefined;
+    if (!active) return undefined;
     document.body.classList.add('tour-open');
     return () => {
       document.body.classList.remove('tour-open');
       document.documentElement.style.removeProperty('--tour-toast-bottom');
       document.documentElement.style.removeProperty('--tour-toast-top');
     };
-  }, [cardUp]);
+  }, [active]);
   React.useLayoutEffect(() => {
     const el = cardRef.current;
-    if (!cardUp || !el) return;
+    if (!active || !el) return;
     const r = el.getBoundingClientRect();
     const root = document.documentElement.style;
     if (r.top >= 110) {            // room above the card: the toast's bottom edge rests just over its top
@@ -464,7 +463,6 @@ export function TourOverlay({ waitMs = TARGET_WAIT_MS } = {}) {
   });
 
   if (!active) return null;
-  if (!st.ready) return <div className="tour-wait" role="status">One moment…</div>;
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 360;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;

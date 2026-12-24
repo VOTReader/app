@@ -12,8 +12,7 @@ import { UiIcon } from './UiIcon.jsx';
    - labelStyle: inline style for the option's label span (the font picker
      renders each font's NAME in that font via its preview family);
    - meta: small right-aligned status text ("Built in" / "~77 KB" / …).
-   - group: a heading drawn above the first option of each run (A09.4);
-   - sample / sampleStyle: a sample line under the description, in its own style (A09.4).
+   - group: a heading drawn above the first option of each run (A09.4).
    `valueStyle` does the same for the closed row's current-value span.
    `heard` (lw-check-a11y): the row's name for a screen reader when its shown label repeats on the same page (Sharing's
    When I copy / When I share rows); the words shown stay `label`. `sheetNote` is the sheet's muted line under the options. */
@@ -129,8 +128,6 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
                   {isSelected ? <span className="select-sheet-option-check" aria-hidden="true" /> : null}
                 </div>
                 {opt.desc ? <div className="select-sheet-option-desc">{opt.desc}</div> : null}
-                {/* a sample set in the option's own face: shown, not read out on every card */}
-                {opt.sample ? <div className="select-sheet-option-sample" style={opt.sampleStyle} aria-hidden="true">{opt.sample}</div> : null}
               </button>
               </React.Fragment>
             );

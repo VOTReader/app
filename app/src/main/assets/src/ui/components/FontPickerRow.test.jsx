@@ -132,6 +132,5 @@ describe('FontPickerRow — Easy to read, and one sample preview', () => {
     expect(sample.textContent).toBe('In the beginning was the Word');
     expect(sample.style.fontFamily).toBe(option('Cardo').querySelector('.select-sheet-option-label').style.fontFamily);
     expect(previews[0].querySelector('.ws2-font-name').textContent).toBe('Cardo');
-    for (const o of options()) expect(o.querySelector('.select-sheet-option-sample')).toBeNull();
   });
 });

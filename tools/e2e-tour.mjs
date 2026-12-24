@@ -164,7 +164,7 @@ async function run(browser, { width, height, label, light }) {
     const st = window.TourController ? window.TourController.getState() : null;
     const target = st && st.step && st.step.target && window.TourController.findTarget(st.step);
     return {
-      active: !!(st && st.active), step: st && st.step ? st.step.id : null, ready: st && st.ready,
+      active: !!(st && st.active), step: st && st.step ? st.step.id : null,
       screen: (document.querySelector('[data-screen]') || {}).dataset ? document.querySelector('[data-screen]').dataset.screen : null,
       title: document.title,
       dialog: !!(card && card.getAttribute('role') === 'dialog' && card.getAttribute('aria-modal') === 'true'),

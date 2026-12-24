@@ -256,7 +256,6 @@ export function renderSettings(settings = {}, props = {}, { expandGroups = true,
       onToggle={() => {}}
       onSetting={() => {}}
       onBack={() => {}}
-      onSearch={() => {}}
       onHistory={() => {}}
       theme="dark"
       onThemeChange={() => {}}
