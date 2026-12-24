@@ -3102,6 +3102,7 @@
     .ui-field svg { flex: none; width: 22px; height: 22px; color: var(--accent); }
     .ui-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; outline: none; }
     .ui-field input::placeholder { color: var(--text-2); }
+    .ui-field input::-webkit-search-cancel-button { display: none; }
     .vot-large-text .ui-field { height: auto; min-height: var(--field-h); }   /* its words are taller than the field from about 260 %: g and y lost their tails */
     .vot-large-text .ui-field input { height: auto; min-height: calc(var(--field-h) - 2px); }
     .ui-field:focus-within { outline: none; border-color: var(--accent); box-shadow: inset 0 0 0 0.5px var(--accent); color: var(--text-1); }
@@ -5634,9 +5635,10 @@
     .navpick-context { padding: 12px 14px; border-radius: var(--r-card); background: var(--surface-2); }
     .navpick-context-source { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .navpick-context .rd-quote { margin: 6px 0 0; font-size: var(--ts-value); -webkit-line-clamp: 1; }
+    html.kb-up .navpick-context { display: none; }   /* with the keyboard up, its place goes to what is found */
     .navpick-tabs { margin-top: 12px; }
     .navpick-tabs + .navpick-body { margin-top: 12px; }
-    .rd-link-sheet .navpick-search-wrap { margin-top: 12px; }
+    .rd-link-sheet .navpick-search-wrap { flex: none; margin-top: 12px; }
     .navpick-scope, .navpick-corpus { margin-top: 10px; }
     .rd-link-sheet .ui-chip:not(.is-on) { background: var(--surface-2); }
     .rd-link-sheet .rd-note { margin: 12px 2px 0; }

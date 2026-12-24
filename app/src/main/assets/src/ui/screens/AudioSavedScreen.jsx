@@ -143,7 +143,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
       <div className="root-screen listen-saved">
         <label className="ui-field listen-saved-find">
           <UiIcon name="search" size="sm" />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search what you saved"
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search what you saved"
             aria-label="Search what you saved" />
           {query ? <button type="button" className="ui-link" onClick={() => setQuery('')} aria-label="Clear the search">Clear</button> : null}
         </label>

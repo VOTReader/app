@@ -117,7 +117,7 @@ describe('leaks — LinkPicker', () => {
       contentDocToNavItem: () => null,
     });
     await leakFree('LinkPicker', () => render(<LinkPicker {...linkProps} />), () => {
-      fireEvent.change(screen.getByRole('textbox', { name: 'Search titles and references' }), { target: { value: 'John' } });
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search titles and references' }), { target: { value: 'John' } });
       fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
     });
   });

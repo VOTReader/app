@@ -457,7 +457,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
               <UiIcon name="search" size="sm" />
               <input
                 ref={inputRef}
-                className="navpick-search-input"
+                className="navpick-search-input" type="search"
                 placeholder={searchScope === 'text' ? "Search the text…" : "Search titles…"}
                 aria-label={searchScope === 'text' ? "Search any phrase in the text" : "Search titles and references"}
                 value={input}

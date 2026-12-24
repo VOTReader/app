@@ -218,9 +218,9 @@ describe('axe — LinkPicker', () => {
     linkPickerGlobals({ recent: [{ kind: 'bible-chapter', category: 'Old Testament', label: 'Genesis 1' }] });
     render(<LinkPicker {...linkProps} />);
     expectModal('Link to…');
-    expect(screen.getByRole('textbox', { name: 'Search titles and references' })).toBeTruthy();
+    expect(screen.getByRole('searchbox', { name: 'Search titles and references' })).toBeTruthy();
     expect(await seriousViolations(document)).toEqual([]);
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'John' } });
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'John' } });
     expect(await seriousViolations(document)).toEqual([]);
     fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
     expect(await seriousViolations(document)).toEqual([]);

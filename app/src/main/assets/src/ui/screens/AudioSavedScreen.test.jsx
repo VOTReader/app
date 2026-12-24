@@ -110,12 +110,12 @@ describe('AudioSavedScreen (listen.html au-saved, au-saved0)', () => {
 
   it('search filters the list and says the narrowed count', () => {
     renderScreen();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search what you saved' }), { target: { value: 'narrow' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search what you saved' }), { target: { value: 'narrow' } });
     expect(screen.queryByText('The Wide Path')).toBeNull();
     expect(screen.getByText('The Narrow Path')).toBeTruthy();
     expect(screen.getByText('1 of 2 saved')).toBeTruthy();
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search what you saved' }), { target: { value: 'zzz' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search what you saved' }), { target: { value: 'zzz' } });
     expect(screen.getByText(/Nothing you saved matches/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear the search' }));
     expect(screen.getByText('The Wide Path')).toBeTruthy();
