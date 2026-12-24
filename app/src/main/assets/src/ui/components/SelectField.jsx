@@ -207,7 +207,7 @@ export function ActionSheet({ id, open, onClose, title, sub, lead = null, action
             {sub ? <div className="ui-sheet-sub" id={subId}>{whole(sub)}</div> : null}
           </div>
         )}
-        {children != null ? <div className="ui-sheet-body" id={bodyId} onKeyDown={enterConfirms}>{children}</div> : null}
+        {children != null ? <div className={'ui-sheet-body' + (typeof children === 'string' ? ' is-words' : '')} id={bodyId} onKeyDown={enterConfirms}>{children}</div> : null}
         {actions.length ? (
           <div className="ui-sheet-actions" role="group" aria-labelledby={titleId}>
             {actions.map((a) => (

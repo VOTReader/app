@@ -22,7 +22,7 @@ import { gardenSizes, gardenSizesNote } from '../../utils/garden.js';
 import { SCRIPTURE_CHOICES, LETTER_CHOICES, endingChoice, endingKey, sharedText } from '../../utils/share-ending.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { ListRow, Segmented, SectionLabel, UiButton } from '../components/UiParts.jsx';
+import { ListRow, Segmented, SectionLabel, UiButton, whole } from '../components/UiParts.jsx';
 import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
 import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, RadioRows, Toggle } from '../components/SettingsRow.jsx';
 import { settingsFindContext, SettingsSection, Findable, findMatches, typedWords, useSettingsFind } from '../components/settings-find.jsx';
@@ -240,7 +240,7 @@ function SettingsGroup({ sectionId = 'settings', label, sub, open, onToggle, hid
         {root ? <span className="ui-row-lead" aria-hidden="true"><UiIcon name={GROUP_ICONS[sectionId] || 'gear'} /></span> : null}
         <span className={root ? 'ui-row-text' : 'settings-group-titles'}>
           <span className={(root ? 'ui-row-title ' : '') + 'settings-section-label'}>{label}</span>
-          {sub && <span className={(root ? 'ui-row-meta ' : '') + 'settings-group-sub'}>{sub}</span>}
+          {sub && <span className={(root ? 'ui-row-meta ' : '') + 'settings-group-sub'}>{whole(sub)}</span>}
         </span>
         {root && tag ? <span className="ui-row-mark ws1-tag">{tag}</span> : null}
         {root ? <UiIcon name="chev" className="ui-row-chev" /> : (

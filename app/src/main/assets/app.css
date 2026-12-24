@@ -3453,6 +3453,8 @@
     .ui-confirm-actions > .ui-btn { flex: 1 0 auto; max-width: 100%; }
     /* held4 #32: a note's delete offers two answers and Cancel, stacked the full width under the words (gold first). */
     .note-delete-choice { display: block; }
+    .note-delete-sheet .note-delete-choice { padding: 0; }   /* a sheet that asks keeps one edge: title, words, buttons */
+    .note-delete-sheet .ui-confirm-line { margin: 0 2px 2px; color: var(--text-1); font-size: var(--ts-control); }
     .note-delete-actions { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: 10px; }
     .note-delete-actions > .ui-btn { white-space: normal; text-align: center; }
     /* x2.0 at 360: 'Cancel downloads' alone is wider than its card; it wraps inside the card instead of running past it. */
@@ -4587,7 +4589,11 @@
     /* cp2: Share held offers the links and the title and date, two to a row above the tiles. */
     .sel-link-choice { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
     .sel-link-choice-cancel { flex: 0 0 auto; min-height: var(--tap); padding: 0 14px; border: 0; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); cursor: pointer; }
-    .rd-sheet .ui-confirm { padding: 4px 0; }
+    /* the sheet that asks after Remove: the question over two halves, as every other "Delete this ...?" sheet */
+    .rd-sheet .ui-confirm { display: block; padding: 4px 0; }
+    .rd-sheet .ui-confirm-text { margin: 0 2px 14px; }
+    .rd-sheet .ui-confirm-actions { gap: 10px; margin: 0; }
+    .rd-sheet .ui-confirm-actions > .ui-btn { flex: 1 1 0; min-height: var(--btn-h); font-size: var(--ts-control); }
     /* ── end W2e readers (r-sel, r-mark) ── */
 
     /* ── the style buttons and colour dots (NoteSheet shares them) ── */
@@ -5342,6 +5348,7 @@
     .ui-sheet-action .ui-row-meta { white-space: normal; text-wrap: pretty; }   /* a tab's Pin: "First in the list, and stays when you…" lost its end at 360 px */
     .ui-sheet-action.is-danger .ui-row-title, .ui-sheet-action.is-danger .ui-row-lead { color: var(--tone-danger); }
     .ui-sheet-body { margin-bottom: 14px; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-control); line-height: 1.5; }
+    .ui-sheet-body.is-words { padding: 0 2px; }   /* on the title's edge */
     .ui-sheet-body:empty { display: none; }
     .ui-sheet-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 14px; }
     /* Below the large-text class (180 %) a nowrap label could still set its column's minimum: from 130 % "Download
