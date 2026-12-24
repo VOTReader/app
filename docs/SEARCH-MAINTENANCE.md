@@ -92,6 +92,8 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
 ## The reader's words (`app/src/main/assets/search-words.json`), kept by hand
 
 - `synonyms`: words searched for one another, both ways.
+- `titles`: words a title is remembered by for its own ("The Strength of the Meek" as "the power of the meek"). They
+  match titles alone, never the texts.
 - `passages`: a passage and every name it goes by. A name typed whole opens the passage.
 - `everyday`: a word or title the letters use, then what readers type for it, then (when the typed words are no topic of
   their own) the topic whose verses stand beside it. **Read the letters before adding one**, since the page tells the

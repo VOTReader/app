@@ -7,10 +7,11 @@
    Fixture texts only (no benchmark query). */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { VotSearchMini as E } from './engine.js';
+import { TITLE_WORDS } from './search-tables.fixture.js';
 
 const STOP = new Set(['the', 'a', 'an', 'of', 'and', 'is', 'my', 'to', 'in', 'he', 'that', 'his', 'for', 'i', 'you', 'it', 'not', 'are', 'be', 'with', 'all', 'on', 'who', 'by', 'was', 'at', 'so', 'your', 'from', 'me', 'or', 'they', 'them', 'this', 'him', 'their', 'regarding']);
 const VOT_DATA = {
-  STOP_WORDS_TRIMMED: STOP, SYNONYM_MAP: {},
+  STOP_WORDS_TRIMMED: STOP, SYNONYM_MAP: {}, TITLE_WORDS,
   BOOK_ABBREVS: { proverbs: 'proverbs' }, BOOK_DISPLAY: { proverbs: 'Proverbs' },
   NAMED_PASSAGES: [], NAMED_PASSAGE_INDEX: {}, COMMANDS: [], COMMAND_MAP: {},
   VOLUME_TOKEN_MAP: {},

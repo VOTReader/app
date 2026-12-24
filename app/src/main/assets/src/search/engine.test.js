@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { VotSearchMini, dedupKey } from './engine.js';
+import { titleIndex } from './titles.js';
 
 // ── Fixture corpus (window globals + VotSearchData), installed for the suite ──
 const VOT_DATA = {
@@ -180,6 +181,19 @@ describe('VotSearchMini engine', () => {
     expect(typeof e.score).toBe('number');
     expect(e.doc).toMatchObject({ kind: 'verse', bookId: 'psalms', chapterNum: 23, verseNum: 1, corpus: 'scriptures' });
     expect(e.doc.ref).toBe('Psalms 23:1');
+  });
+
+  /* 12-23: the titles were read once an index, so a word file that came after them never reached them. */
+  it('the titles are read again once the word file is in, and not again after that', async () => {
+    await VotSearchMini.search('compassion');
+    const without = titleIndex();
+    window.VotSearchData.TITLE_WORDS = [['tender', 'gentle']];
+    await VotSearchMini.search('compassion');
+    const with_ = titleIndex();
+    expect([without, with_].map((ix) => ix.members.some((m) => m.includes('gentle')))).toEqual([false, true]);
+    await VotSearchMini.search('compassion');
+    expect(titleIndex()).toBe(with_);
+    delete window.VotSearchData.TITLE_WORDS;
   });
 
   it('exposes facade helpers (suggest / parse / snippet / fuzzyBookSuggest)', () => {

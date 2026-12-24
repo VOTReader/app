@@ -21,6 +21,7 @@ import { dataFile } from './data-file.js';
  * @property {Set<string>} STOP_WORDS
  * @property {Set<string>} STOP_WORDS_TRIMMED
  * @property {Object<string,string[]>} SYNONYM_MAP
+ * @property {string[][]} [TITLE_WORDS]  near-synonyms of the words titles are made of, for matching titles alone (search-words.json `titles`)
  * @property {Object<string,string>} BOOK_ABBREVS
  * @property {Object<string,string>} [BOOK_NAMES_ES]  Spanish book names, exact lookup only (es1)
  * @property {Object<string,string>} [BOOK_ABBREVS_ES]  Reina-Valera abbreviations, exact and before a chapter only (i18n-text-n3)
@@ -103,7 +104,7 @@ function passageAt(at) {
   if (to) { if (verses) p.verseEnd = to; else p.chapterEnd = to; }
   return p;
 }
-/** Put the file's words into the shared tables. @param {{ synonyms?: string[], everyday?: string[][], passages?: string[][] }} file  a row: what it is, its names */
+/** Put the file's words into the shared tables. @param {{ synonyms?: string[], titles?: string[], everyday?: string[][], passages?: string[][] }} file  a row: what it is, its names */
 export function takeReaderWords(file) {
   const D = typeof window !== 'undefined' && window.VotSearchData;
   if (!D) return;
@@ -122,6 +123,7 @@ export function takeReaderWords(file) {
     for (const k of p.keys) index[k] = p;
   }
   D.SYNONYM_MAP = map;
+  D.TITLE_WORDS = (file.titles || []).map(list);
   D.EVERYDAY = everyday;
   D.NAMED_PASSAGES = passages;
   D.NAMED_PASSAGE_INDEX = index;

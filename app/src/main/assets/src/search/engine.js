@@ -1024,15 +1024,18 @@ function titleToks(d) {
 }
 /* EVERY TITLE AND ANSWERS HEADING, SCORED ON ITS OWN (search200 B5, 2026-10-18): titles.js, built once per index from
    its stored fields (and the Answers entries' headings, read in ANSWERS), 25 ms on a desktop; emptied with the index. */
-/** @type {{ms: any, answers: any, ix: any}|null} */ let TITLES = null;
+/** @typedef {{ ms: any, answers: any[]|null, words: any }} TitlesFrom  what the titles are read from: the index, the Answers entries, the word file's list */
+/** @type {(TitlesFrom & { ix: any })|null} */ let TITLES = null;
 /** Titles scored per query: a name's reprints and a numbered series are admitted together. */
 const TITLE_HITS = 12;
+/** @returns {TitlesFrom} */
+const titlesFrom = () => { const A = /** @type {any} */ (globalThis).ANSWERS; return { ms: msIndex, answers: Array.isArray(A) ? A : null, words: searchData().TITLE_WORDS }; };
+const titlesHeld = (/** @type {TitlesFrom} */ f) => !!TITLES && TITLES.ms === f.ms && TITLES.answers === f.answers && TITLES.words === f.words;
 /** The title index of the index in use, built if it is not (null where it cannot be). */
 function titlesNow() {
   if (!msIndex) return null;
-  const A = /** @type {any} */ (globalThis).ANSWERS;
-  const answers = Array.isArray(A) ? A : null;
-  if (TITLES && TITLES.ms === msIndex && TITLES.answers === answers) return TITLES.ix;
+  const from = titlesFrom();
+  if (titlesHeld(from)) return /** @type {any} */ (TITLES).ix;
   const ids = msIndex._documentIds;
   const docs = [];
   for (const [sid, f] of msIndex._storedFields) {
@@ -1040,8 +1043,8 @@ function titlesNow() {
     docs.push({ id: ids.get(sid), kind: f.kind, title: f.title, volumeId: f.volumeId, letterId: f.letterId, studyChapterId: f.studyChapterId, text: f.text || '' });
   }
   let ix = null;
-  try { ix = buildTitles(docs, { answers: answers || [] }); } catch { ix = null; }
-  TITLES = { ms: msIndex, answers, ix };
+  try { ix = buildTitles(docs, { answers: from.answers || [] }); } catch { ix = null; }
+  TITLES = { ...from, ix };
   return ix;
 }
 /** Kinds an Answers heading's original may be: the prose it labels (a verse is no heading's text). */
@@ -1524,8 +1527,8 @@ function warmRead() {
   }
   if (ORIGINALS_BUILD && ORIGINALS_BUILD.ms === msIndex) return ORIGINALS_BUILD.done;
   const ms = msIndex;
-  // the titles last, in one task of their own (a search that comes first builds them itself)
-  const done = readWarmOnWorker(ms).then((onWorker) => (onWorker ? undefined : readOriginals(ms).then(() => readStore(ms)))).then(() => yieldToPage()).then(() => { if (msIndex === ms) titlesNow(); })
+  // the titles last, with the word file, in one task of their own (a search that comes first builds them itself)
+  const done = readWarmOnWorker(ms).then((onWorker) => (onWorker ? undefined : readOriginals(ms).then(() => readStore(ms)))).then(() => yieldToPage()).then(readerWords).then(() => { if (msIndex === ms) titlesNow(); })
     .catch(() => { if (ORIGINALS_BUILD && ORIGINALS_BUILD.done === done) ORIGINALS_BUILD = null; });
   ORIGINALS_BUILD = { ms, done };
   return done;

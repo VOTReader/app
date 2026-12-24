@@ -18,6 +18,14 @@ describe('takeReaderWords: the file in the tables the search reads', () => {
     expect(searchData().SYNONYM_MAP['holy ghost']).toEqual(['holy spirit', 'holy ghost']);
     expect(searchData().SYNONYM_MAP.constructor).toBeUndefined();   // a table of its own keys (sweep W24)
   });
+  it('the words a title is remembered by, a row a list', () => {
+    takeReaderWords({ titles: ['Power, strength, might', 'way, path'] });
+    expect(searchData().TITLE_WORDS).toEqual([['power', 'strength', 'might'], ['way', 'path']]);
+    takeReaderWords(WORDS);
+    const rows = searchData().TITLE_WORDS || [];
+    expect(rows.length).toBeGreaterThan(130);
+    expect(rows.filter((r) => r.length < 2 || new Set(r).size < r.length || r.some((w) => !/^[a-z]+$/.test(w)))).toEqual([]);
+  });
   it('a passage by each shape of reference, and by each of its names; a line that is no reference is left out', () => {
     takeReaderWords(FILE);
     const by = searchData().NAMED_PASSAGE_INDEX;

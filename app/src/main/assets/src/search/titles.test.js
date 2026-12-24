@@ -2,10 +2,11 @@
    titles only; each test builds its own index, so the file passes in any order. */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { buildTitles, scoreTitles, admitTitles, setTitleCoverage, titleCoverage, titleWords, stripCollections, TITLE_ADMIT } from './titles.js';
+import { TITLE_WORDS } from './search-tables.fixture.js';
 
 const STOP = new Set(('the a an and or but in on at to for of with by from that this these those is was are were be been being have has had '
   + 'do does did as if than then so yet him his her he she they their them we our ours you your yours it its i me my mine us said').split(' '));
-const VOT_DATA = { STOP_WORDS_TRIMMED: STOP, SYNONYM_MAP: { bread: ['bread', 'loaf'], loaf: ['bread', 'loaf'] } };
+const VOT_DATA = { STOP_WORDS_TRIMMED: STOP, TITLE_WORDS, SYNONYM_MAP: { bread: ['bread', 'loaf'], loaf: ['bread', 'loaf'] } };
 
 let n = 0;
 const doc = (kind, volumeId, letterId, title, text) => ({ id: 'd' + (n++), kind, volumeId, letterId, title, text: text || title + ' is spoken of here.' });

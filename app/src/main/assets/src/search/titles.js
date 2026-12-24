@@ -121,45 +121,6 @@ const isNum = (/** @type {string} */ w) => w.charCodeAt(0) === 35; // '#'
 const stripLead = (/** @type {string[]} */ w) => { let i = 0; while (i < w.length - 1 && LEAD.has(w[i])) i++; return i ? w.slice(i) : w; };
 const lem = (/** @type {string} */ w) => (isNum(w) ? w : lemma(w));
 
-/* ── near-synonyms of title words (title matching only; SYNONYM_MAP joins them at build) ──
-   General English near-synonyms of the words titles are made of, so a title remembered
-   with one word changed still meets itself. Words meet by lemma (passage.js). */
-const TITLE_SYNONYMS = [
-  'power strength might mighty powerful strong', 'true real genuine authentic sincere',
-  'steadfast unwavering unshakable unshaken firm constant immovable resolute', 'always forever ever evermore eternally perpetually continually',
-  'remain stay abide dwell tarry wait linger', 'hope promise expectation assurance', 'due just rightful deserved fitting fair',
-  'discipline correction correct chastening chastisement chasten chastise reproof reprove', 'rod staff cane stick scepter',
-  'wake waking awake awaken awakening awoke', 'rise arise risen rising raised', 'bread loaf manna',
-  'chosen elect called appointed selected', 'given granted bestowed', 'teach instruct train educate', 'teaching doctrine dogma',
-  'love charity affection', 'forgive pardon absolve forgiveness', 'mercy compassion pity kindness', 'wrath anger fury rage indignation',
-  'world earth', 'people folk', 'nation country', 'church congregation assembly', 'sin iniquity transgression trespass',
-  'wicked evil ungodly unrighteous', 'holy sacred hallowed sanctified', 'great big large grand', 'end finish', 'last final latter',
-  'new renewed fresh', 'old ancient former', 'light brightness radiance', 'dark darkness gloom shadow', 'way path road',
-  'speak say tell talk declare proclaim', 'come coming approach arrive', 'near close nigh', 'fear dread terror afraid',
-  'joy gladness happiness delight glad', 'peace rest calm tranquility quiet', 'humble meek lowly modest humility meekness',
-  'pride arrogance haughtiness conceit proud arrogant haughty', 'answer reply response', 'servant slave bondservant',
-  'king ruler monarch sovereign', 'kingdom reign dominion', 'glory splendor majesty', 'honor respect esteem reverence',
-  'warning caution admonition warn alarm', 'lie lying falsehood deceit deception deceive', 'false fake counterfeit', 'prophet seer',
-  'sacrifice offering', 'reward recompense wages payment', 'punishment penalty retribution', 'vengeance revenge',
-  'destroy destruction ruin', 'desolate desolation barren', 'faithful loyal devoted trustworthy', 'trust rely reliance confidence',
-  'child kid offspring', 'bridegroom groom', 'marriage wedding matrimony', 'death dead die dying demise', 'life living alive',
-  'heaven paradise', 'hell hades sheol gehenna', 'torment torture suffering anguish agony', 'sorrow grief mourning sadness lament',
-  'spirit ghost', 'salvation redemption deliverance rescue', 'savior redeemer deliverer', 'hidden secret concealed',
-  'revealed uncovered disclosed exposed unveiled', 'forsake abandon desert', 'obey heed follow', 'commandment command law statute decree',
-  'watch watchful vigilant alert guard', 'fight battle war struggle combat', 'enemy foe adversary', 'stone rock', 'fire flame blaze',
-  'sword blade', 'wise wisdom prudent', 'integrity honesty uprightness', 'perfect flawless complete perfection',
-  'pure clean spotless undefiled unblemished purity', 'idle lazy slothful', 'envy jealousy covetousness greed',
-  'adultery fornication infidelity', 'murder kill killing slay', 'abomination detestable abhorrent', 'tradition custom',
-  'feast festival celebration', 'beginning start origin', 'alone only solely', 'little small', 'gather assemble collect',
-  'harvest reaping reap', 'shepherd pastor', 'narrow strait', 'exalted uplifted lifted', 'weep cry wail', 'doubt unbelief disbelief',
-  'healing cure heal', 'restore revive renew refresh restored revived', 'united unity union', 'separate apart divide division',
-  'barrier wall', 'footstep step', 'evident plain clear obvious', 'banner flag', 'trumpet horn shofar', 'veil curtain covering',
-  'fountain spring well', 'preface introduction intro foreword prologue', 'sundown sunset evening', 'morning dawn daybreak sunrise', 'embrace accept receive welcome',
-  'choose select pick', 'mystery riddle', 'gift present', 'defend protect shield', 'beautiful lovely pretty', 'lord god',
-  'silence silent quiet hush', 'error mistake', 'accord agreement harmony', 'vision view sight', 'hunger famine starvation',
-  'cord rope bond chain', 'unique special singular', 'song hymn psalm', 'judge condemn', 'messenger envoy',
-];
-
 /* ── collection words: the COLLECTIONS registry's names (data/scripture-resolution.js label / registryLabel) as typed ── */
 const COLLECTION_PHRASES = (function () {
   /** @type {Array<[string, string[]]>} phrase -> the volumeIds it names */
@@ -390,7 +351,7 @@ export function buildTitles(docs, opts) {
       if (!a) groups.set(l, [id]); else if (a.indexOf(id) < 0) a.push(id);
     }
   };
-  TITLE_SYNONYMS.forEach((g) => addGroup(g.split(' ')));
+  (D.TITLE_WORDS || []).forEach(addGroup);   // near-synonyms of the words titles are made of: one changed still finds the title
   const SYN = D.SYNONYM_MAP || {};
   for (const k of Object.keys(SYN)) if (Array.isArray(SYN[k])) addGroup([k].concat(SYN[k]));
   // the vocabulary: every content word, its lemma, groups and titles
@@ -431,7 +392,7 @@ let current = null;
 /** The index scoreTitles uses by default (the last built). */
 export function titleIndex() { return current; }
 
-/** The near-synonyms a typed word meets a title word by (CREDIT.synonym: TITLE_SYNONYMS and SYNONYM_MAP's groups). */
+/** The near-synonyms a typed word meets a title word by (CREDIT.synonym: TITLE_WORDS and SYNONYM_MAP's groups). */
 export function nearWords(/** @type {string} */ tok) {
   const gs = current && current.groups.get(lem(tok));
   if (!gs) return [];

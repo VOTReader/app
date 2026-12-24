@@ -6,3 +6,5 @@ import WORDS from '../../search-words.json';
 import { takeReaderWords } from './search-data.js';
 
 takeReaderWords(WORDS);
+/** The words a title is remembered by for its own, for a test with small tables of its own. */
+export const TITLE_WORDS = window.VotSearchData.TITLE_WORDS;

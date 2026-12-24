@@ -5,6 +5,7 @@
    says the study's words as often. Fixture titles only. */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { buildTitles, scoreTitles } from './titles.js';
+import { TITLE_WORDS } from './search-tables.fixture.js';
 
 const STOP = new Set('the a an and or of in on to for with by from is was are'.split(' '));
 let n = 0;
@@ -15,7 +16,7 @@ const DOCS = [
   study('lamb-ch2', 'YahuShua The Messiah, The Lamb of God — Anointing and Entry into Jerusalem'),
 ];
 let prev;
-beforeAll(() => { prev = window.VotSearchData; window.VotSearchData = { STOP_WORDS_TRIMMED: STOP, SYNONYM_MAP: {} }; });
+beforeAll(() => { prev = window.VotSearchData; window.VotSearchData = { STOP_WORDS_TRIMMED: STOP, SYNONYM_MAP: {}, TITLE_WORDS }; });
 afterAll(() => { window.VotSearchData = prev; });
 const first = (q) => (scoreTitles(q, { index: buildTitles(DOCS, {}) })[0] || {}).uk;
 
