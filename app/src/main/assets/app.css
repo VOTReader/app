@@ -7546,7 +7546,7 @@
     .sw-root .sw-filter-toggles .sw-toggle.is-on { background: var(--sw-active-fill); color: var(--sw-gold); border-color: var(--sw-active-border); }
     .sw-filter-and { flex: none; color: var(--sw-text-muted); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); }
     .sw-filter-book { flex: 1 1 0; min-width: 0; }
-    .sw-filter-book .sw-select { width: 100%; min-height: 38px; padding: 0 34px 0 14px; border: 1px solid var(--sw-control-border); border-radius: 10px; text-overflow: ellipsis; background: var(--sw-panel) no-repeat right 12px center / 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d6b35f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); color: var(--sw-title); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); }
+    .sw-filter-book .sw-select { width: 100%; min-height: 38px; padding: 0 28px 0 12px; border: 1px solid var(--sw-control-border); border-radius: 10px; text-overflow: ellipsis; background: var(--sw-panel) no-repeat right 8px center / 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d6b35f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); color: var(--sw-title); font: 500 calc(var(--fsc-14) * var(--font-scale, 1)) var(--font-ui); }
     /* My Web's list: "Links" and its line, Yours | Timothy's notes, then one card of rows */
     .sw-root .sw-list-tabs { margin-top: 12px; }
     .sw-list-tabs + .sw-choice-list { margin-top: 10px; }
