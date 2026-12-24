@@ -7635,6 +7635,8 @@
     .sw-root.sw-cues-2 .sw-wbot .sw-legend-line > :nth-child(n + 3) { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
     /* hidden controls: the key stays, the bar's buttons go; "Show controls" keeps the corner */
     .sw-root.sw-chrome-hidden .sw-wbot > :not(.sw-legend) { visibility: hidden; }
+    .sw-root.sw-chrome-hidden .sw-wpills { display: none; }
+    .sw-root.sw-chrome-hidden .sw-wbot-end { min-width: 156px; }   /* the width of "Show controls", which the key ran under */
     .sw-root .sw-hide-all { right: 12px; bottom: calc(7px + var(--sw-safe-bottom)); background: var(--sw-glass); border: 0; box-shadow: var(--sw-glass-shadow); font-family: var(--font-ui); font-size: var(--fsc-14); }
     /* How to read this web: four points, each with its icon; the way back to it named at the foot */
     .sw-root .sw-guide .sw-guide-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

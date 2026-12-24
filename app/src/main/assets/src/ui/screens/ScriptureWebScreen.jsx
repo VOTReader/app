@@ -623,12 +623,13 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // what the bar holds and on any resize of it or the key (a font arriving): the key stays in the bar where
   // pills + key + zoom fit, takes its own row above it on a tablet, and keeps the cues that fit on a phone on its side.
   const wbotRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  const [legendAt, setLegendAt] = React.useState(/** @type {import('../scripture-web/legend-fit.js').LegendPlace} */ ('bar'));
+  const [legendAt, setLegendAt] = React.useState(/** @type {import('../scripture-web/legend-fit.js').LegendPlace} */ ('cues-off'));
   const compactNow = !!(layout && layout.compact);
   const layoutW = layout ? layout.w : 0;
   React.useLayoutEffect(() => {
     const bar = wbotRef.current;
-    if (!bar) return undefined;
+    // until the web is laid out nothing says it is a phone: its key stood on the book names for a moment, as a tablet's does
+    if (!bar || !layoutW) return undefined;
     const read = () => setLegendAt(measureLegend(wbotRef.current, compactNow));
     read();
     if (typeof ResizeObserver !== 'function') return undefined;
