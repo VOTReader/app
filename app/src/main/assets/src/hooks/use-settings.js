@@ -116,6 +116,7 @@ export const RETIRED_SETTINGS = Object.freeze([
   'backupReminder', 'lastExportAt', 'lastBackupRemindedAt',  // the boot backup toast, retired 2026-08-04
   'compactTopBar', 'showThemeBtn', 'historyInNav', 'showSettingsGear', // the old icon-row switches (W2d, X-hidden 116):
                                                             // the three tabs drew one bar whatever they said
+  'scriptureLayout',                                         // the Bible page's list of 66 or groups: one page now, nothing read it
 ]);
 
 /**
@@ -225,7 +226,7 @@ export function useSettings({ savedSettings, theme }) {
       // (backupReminder + its lastExportAt/lastBackupRemindedAt stamps removed
       //  2026-08-04 — the boot backup-freshness toast is retired. RETIRED_SETTINGS
       //  drops the stale keys from old vot-state blobs, since 2026-11-04.)
-      scriptureLayout: "genre", gardenTier: GARDEN_DEFAULT_TIER,
+      gardenTier: GARDEN_DEFAULT_TIER,
       translation: "nkjv", restoredNames: true, fontStyle: DEFAULT_READING_FONT,
       // Recorded Bible edition for the whole-book Listen pill ('off' hides it).
       // Values are BIBLE_AUDIO_EDITIONS keys (utils/audio-track.js); an unknown

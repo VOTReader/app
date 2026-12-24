@@ -5,7 +5,7 @@
    chapter the reader left open, then every book of one testament under its
    group's name: any book is one tap, two across the testaments. Until 12-22
    this was a switch between groups (a tap more to every book) and one long
-   list of 66; settings.scriptureLayout chose, and is no longer read.
+   list of 66.
 
    The testament on show is the one of the chapter last read, until the
    reader picks the other; it holds while the app runs, and in the tab over a

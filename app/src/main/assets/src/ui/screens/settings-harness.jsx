@@ -216,7 +216,7 @@ export function teardownSettingsGlobals() {
   if (HL_ON_CSS && globalThis.CSS) { delete globalThis.CSS.highlights; HL_ON_CSS = false; }
 }
 
-const DEFAULTS = { translation: 'nkjv', fontScale: '1', arrowLayout: 'split', scriptureLayout: 'genre' };
+const DEFAULTS = { translation: 'nkjv', fontScale: '1', arrowLayout: 'split' };
 
 /** Every accordion group header currently rendered. */
 export const groupHeads = () => [...document.querySelectorAll('.settings-group-head')];

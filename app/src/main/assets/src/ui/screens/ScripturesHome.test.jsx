@@ -1,5 +1,5 @@
 /* ScripturesHome — the Bible's own page (12-22): one testament's books under their groups, the other a tap away, and the
-   chapter the reader left open. The groups' own screen and settings.scriptureLayout went with it. */
+   chapter the reader left open. */
 
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
