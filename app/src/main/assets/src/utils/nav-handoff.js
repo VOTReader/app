@@ -64,8 +64,11 @@
         writer: TabBar (the Read tab) / HomeBtn, just before they go Home
         reader: use-scroll-memory (take on every change of screen: that screen opens at its top, not at its place)
      journalNewEntry    string (the entry's id) | null
-        writer: use-journal-mutations (New entry, U03.6)
+        writer: use-journal-mutations (New entry, U03.6) / screen-routes (an entry gone on with from its page)
         reader: screen-routes' journal-editor route (take on Back: the list it was made from, not its read-only view)
+     journalWriteOn     string (the entry's id) | null
+        writer: screen-routes ("Write in your journal" on a page that has an entry begun there today)
+        reader: JournalEditorScreen (take on mount: the caret stands after its last words)
 
    (Removed in D2: `pendingLinkExcerpt` — it was write-only dead code, set by
    use-navigate-to-link with no reader anywhere.)

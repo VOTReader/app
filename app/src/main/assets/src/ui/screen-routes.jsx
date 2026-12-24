@@ -593,10 +593,14 @@ export function buildScreenRoutes({
   const _readerMarkAsRead = _markAsReadAt(screen === 'bible-ch' || screen === 'matthew-ch'
     ? { bookId: screen === 'matthew-ch' ? 'matthew' : bookId, chapterNum } : { volKey: activeVolKey, letterId }, _searchLook);
   // "Write in your journal" on a page: the entry stands on the way back as if he had opened it there, and he is in its editor.
-  const _writeInJournal = (/** @type {any} */ card, /** @type {any} */ from) => beginJournalWith(card, (id) => {
-    navigateToLink({ type: 'journal', entryId: id }, from);
-    setScreen('journal-editor');
-  });
+  // `goOn`: the entry begun there earlier today; it opens with the caret after its last words, and Back is the page too.
+  const _writeInJournal = (/** @type {any} */ card, /** @type {any} */ from, /** @type {string} */ goOn = '') => {
+    const open = (/** @type {string} */ id) => { navigateToLink({ type: 'journal', entryId: id }, from); setScreen('journal-editor'); };
+    if (!goOn) { beginJournalWith(card, open); return; }
+    window.navHandoff.set('journalNewEntry', goOn);
+    window.navHandoff.set('journalWriteOn', goOn);
+    open(goOn);
+  };
   const sharedViewProps = {
     onSearch: searchDoor, onSettings: goSettings, onHistory: goHistory,
     theme, onThemeChange: setTheme, surpriseAnchor,

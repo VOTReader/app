@@ -2,7 +2,7 @@
 /* ov3-write: what he wrote in his journal about a page is listed at its end. An entry is about a chapter or a letter when it
    holds it (a card, a passage, a note or bookmark made there) or names it in his own words. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { entriesAt, journalRead, pageOfCard, readJournal } from './journal-here.js';
+import { begunToday, entriesAt, journalRead, pageOfCard, readJournal } from './journal-here.js';
 import { JournalHelpers } from '../data/journal-helpers.js';
 
 const g = globalThis;
@@ -45,6 +45,19 @@ describe('journal-here', () => {
     list.push(e('note', [{ type: 'note-card', noteGroupId: 'n1' }]));
     list.push(e('elsewhere', [{ type: 'letter-card', volKey: 'two', letterId: 'christmas' }]));
     expect(at(pageOfCard({ type: 'letter-card', volKey: 'one', letterId: 'christmas' }))).toEqual(['note', 'link', 'card']);
+  });
+  it('the entry begun on a page today: the newest whose first card is that page; not one from another day, nor one that only names it', () => {
+    const card = { type: 'chapter-card', bookId: 'john', chapter: 15 }, now = Date.now(), midnight = new Date().setHours(0, 0, 0, 0);
+    expect(begunToday(card)).toBeUndefined();
+    list.push(e('yesterday', [card], { created: midnight - 1 }));
+    list.push(e('named', [{ type: 'p', text: 'John 15 again.' }], { created: now }));
+    list.push(e('another', [{ type: 'letter-card', volKey: 'one', letterId: 'christmas' }, card], { created: now }));
+    expect(begunToday(card)).toBeUndefined();
+    list.push(e('first', [card, { type: 'p', text: 'Abide.' }], { created: midnight }));
+    expect(begunToday(card)).toBe('first');
+    list.push(e('second', [{ type: 'p', text: 'Above the card.' }, card], { created: Math.max(now, midnight + 1) }));
+    expect(begunToday(card)).toBe('second');
+    expect(begunToday({ type: 'letter-card', volKey: 'one', letterId: 'christmas' })).toBe('another');
   });
   it('an entry rewritten is read again', () => {
     list.push(e('a', [{ type: 'p', text: 'Psalm 23' }]));

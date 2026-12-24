@@ -18,6 +18,17 @@ const chapter = (/** @type {any} */ id, /** @type {any} */ n) => 'chapter:' + bo
 /** The page a card stands for: "letter:one/chosen-by-god", "chapter:john:15". @param {any} card a letter-card or chapter-card @returns {string} */
 export const pageOfCard = (card) => (card.type === 'letter-card' ? 'letter:' + card.volKey + '/' + card.letterId : chapter(card.bookId, card.chapter));
 
+/** The entry begun on a page earlier today, which "Write in your journal" goes on with: the first card in it is that page's. The newest,
+ * where "New entry" began a second. @param {any} card @returns {string | undefined} its id */
+export function begunToday(card) {
+  const page = pageOfCard(card), day = (/** @type {any} */ t) => new Date(t).toDateString(), today = day(Date.now());
+  const his = JournalStore.all().filter((/** @type {any} */ e) => {
+    const first = day(e.created) === today && (e.blocks || []).find((/** @type {any} */ b) => /^(letter|chapter)-card$/.test(b.type));
+    return first && pageOfCard(first) === page;
+  }).sort((/** @type {any} */ a, /** @type {any} */ b) => b.created - a.created);
+  return his[0] && his[0].id;
+}
+
 /** An entry is a new object whenever it changes, so what was read from it holds as long as it does.
  * @type {WeakMap<object, { pages: Set<string>, made: string[] }>} */
 const read = new WeakMap();

@@ -826,6 +826,19 @@ describe('JournalEditorScreen — P1-7: blank entries prune on exit', () => {
       expect(JournalStore.get(entry.id).blocks.map((b) => b.type)).toEqual(['chapter-card', 'p']);
       expect(JournalStore.get(entry.id).blocks[1].text).toBe('Abide.');
     });
+    it('gone on with from the same page: the caret stands after its last words, once', () => {
+      const entry = JournalStore.add({ blocks: [JournalHelpers.newBlock('chapter-card', { bookId: 'john', chapter: 15 }), JournalHelpers.newBlock('p', { text: 'Abide.' }), JournalHelpers.newBlock('p', { text: 'And bear fruit.' })] });
+      window.navHandoff = navHandoff;
+      navHandoff.set('journalNewEntry', entry.id);
+      navHandoff.set('journalWriteOn', entry.id);
+      const { container, unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      expect(document.activeElement).toBe([...container.querySelectorAll('.jrn-block-textarea')].pop());
+      expect(document.activeElement.selectionStart).toBe('And bear fruit.'.length);
+      unmount();
+      expect(JournalStore.get(entry.id).updated).toBe(entry.updated);
+      render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      expect(document.activeElement).toBe(document.body);
+    });
     it('a card he put in an entry himself is his: opened and left, it stays', () => {
       const entry = JournalStore.add({ blocks: [JournalHelpers.newBlock('chapter-card', { bookId: 'john', chapter: 15 })] });
       render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />).unmount();

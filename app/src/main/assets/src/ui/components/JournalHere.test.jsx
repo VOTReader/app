@@ -42,6 +42,18 @@ describe('In your journal', () => {
     cleanup(); fill(4);
     expect(rows(render(<JournalHere card={{ ...card }} from={from} onNavigateToLink={() => {}} />).container)).toHaveLength(4);
   });
+  it('the menu goes on with the entry begun here today; New entry begins one all the same', () => {
+    fill(1);
+    const write = vi.fn();
+    render(<PageContext.Provider value={{ active: true }}><JournalHere card={card} from={from} onNavigateToLink={() => {}} onWriteInJournal={write} /><JournalHereMenu card={card} from={from} onWriteInJournal={write} /></PageContext.Provider>);
+    pageMenu()[0].onSelect();
+    expect(write).toHaveBeenLastCalledWith(card, from, undefined);
+    list = [{ ...list[0], id: 'today', created: Date.now() }];
+    pageMenu()[0].onSelect();
+    expect(write).toHaveBeenLastCalledWith(card, from, 'today');
+    fireEvent.click(screen.getByText('New entry'));
+    expect(write).toHaveBeenLastCalledWith(card, from);
+  });
   it('a page without a card (Hidden Manna) has neither the list nor the menu row; a page beside has no menu row', () => {
     fill(2);
     const both = (c, active) => render(<PageContext.Provider value={{ active }}><JournalHere card={c} from={from} onNavigateToLink={() => {}} /><JournalHereMenu card={c} from={from} onWriteInJournal={() => {}} /></PageContext.Provider>).container;

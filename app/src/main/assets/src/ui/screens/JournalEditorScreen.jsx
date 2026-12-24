@@ -1207,7 +1207,10 @@ export function JournalEditorScreen(props) {
   }
 
   // An entry just begun opens ready to write: the caret stands in its first, empty paragraph (under the card of the page it was begun on).
+  // One gone on with from that page ("Write in your journal" again the same day): after its last words.
   useEffect(function() {
+    var last = window.navHandoff && window.navHandoff.take('journalWriteOn') === entryId && blocksRef.current.filter(function(b) { return b.type === 'p' || b.type === 'h2'; }).pop();
+    if (last) { pendingFocusRef.current = { id: last.id, caret: (last.text || '').length }; return; }
     var first = blocksRef.current.find(function(b) { return b.type === 'p'; });
     if (window.navHandoff && window.navHandoff.peek('journalNewEntry') === entryId && first && !_holdsHisOwn(blocksRef.current, begunWithRef.current)) {
       pendingFocusRef.current = { id: first.id, caret: 0 };
