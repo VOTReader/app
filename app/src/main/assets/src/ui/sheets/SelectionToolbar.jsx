@@ -29,7 +29,7 @@ import { lendPlace } from '../../utils/scroll-place.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
 import { startHoldAim } from './hold-aim.js';
-import { allWords, marksOn, verseAt, versesOfMark, holdBetweenLines, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
+import { allWords, marksOn, verseAt, versesOfMark, wordHeld, holdBetweenLines, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { countOf } from '../../utils/download-tree.js';
@@ -366,12 +366,13 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   const [choosingLink, setChoosingLink] = React.useState(false);
   const shareHoldRef = React.useRef(/** @type {ReturnType<typeof setTimeout> | null} */ (null));
   const shareHeldRef = React.useRef(false);
-  // A new selection drops a pending Share hold too, so its row never opens over the next passage (cl1 review).
+  // A new selection drops a pending Share hold too, so its row never opens over the next passage (cl1 review). So does a sheet
+  // that goes: a question before Remove left unanswered stood in the next one for a frame, and on an iPhone it took the words.
   React.useEffect(() => {
     setConfirmingRemove(false); setChoosingLink(false);
     if (shareHoldRef.current) { clearTimeout(shareHoldRef.current); shareHoldRef.current = null; }
     shareHeldRef.current = false;
-  }, [selInfo]);
+  }, [selInfo, visible]);
   // The row closing forgets the hold: Android may send no click after a long-press, and a later
   // keyboard or TalkBack Share (a click with no pointerdown) must not be swallowed (cl1 review).
   React.useEffect(() => { if (!choosingLink) shareHeldRef.current = false; }, [choosingLink]);
@@ -462,9 +463,9 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   // just chosen are, with their handles (seen on a phone, 12-23): it goes when the next words are chosen.
   React.useEffect(() => { if (visible) hideMarkToasts(); }, [visible]);
   const suppressRef = React.useRef(false);
-  // What a tap chose (verse-tap.js): its verse, its words, and when. While that sheet is up a tap on another verse moves it there, and
+  // What a tap chose (verse-tap.js): its verse, its words, and when; `on`: the verse tapped in a mark over several. While that sheet is up a tap on another verse moves it there, and
   // the page scrolls under the sheet. Any other selection ends it (computeAndShow).
-  const pickRef = React.useRef(/** @type {{ first: Node, words: string, at: number } | null} */ (null));
+  const pickRef = React.useRef(/** @type {{ on?: HTMLElement | null, first: Node, words: string, at: number } | null} */ (null));
   const steppedRef = React.useRef('');   // the words of the passage a step chose: whole ones, as a tap's are
   const pressedAtRef = React.useRef(0);
   const selInfoRef = React.useRef(/** @type {any} */ (null));
@@ -606,7 +607,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       if (!col) return;
       const words = String(sel), home = homeRef.current, stays = !!home && home.col === col && unmoved(home);
       if (home && stays && home.words === words) return;   // the page moves once for them
-      const rect = range.getBoundingClientRect();
+      const rect = (pick && pick.on || range).getBoundingClientRect();   // a mark can be screens long: the verse he tapped stays in sight, not its first
       if (!rect || (!rect.width && !rect.height)) return;
       const vh = window.innerHeight;
       const block = findHlContainer(range.endContainer);
@@ -643,7 +644,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   React.useLayoutEffect(() => {
     if (!visible || !selInfo || hasRoom()) { if (!visible) goHome(); else unpad(); return undefined; }   // with room the sheet stands clear of the words itself
     clearTimeout(homeTimerRef.current);
-    const pick = pickRef.current, left = pick && handRef.current !== 'mouse' ? DOUBLE_TAP_MS - (performance.now() - pick.at) : 0;
+    const pick = pickRef.current, left = pick ? DOUBLE_TAP_MS - (performance.now() - pick.at) : 0;
     if (left <= 0) { clearWords(); return undefined; }
     const t = setTimeout(clearWords, left);
     return () => clearTimeout(t);
@@ -672,7 +673,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   // The second tap of a double tap (full screen) must reach the page, not the sheet the first one raised under it.
   React.useLayoutEffect(() => {
     const el = /** @type {HTMLElement | null} */ (toolbarRef.current);
-    const left = visible && el && pickRef.current && handRef.current !== 'mouse' ? DOUBLE_TAP_MS - (performance.now() - pickRef.current.at) : 0;
+    const left = visible && el && pickRef.current ? DOUBLE_TAP_MS - (performance.now() - pickRef.current.at) : 0;
     if (!el || left <= 0) return undefined;
     el.style.pointerEvents = 'none';
     const t = setTimeout(() => { el.style.pointerEvents = ''; }, left);
@@ -1020,7 +1021,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       else if (!verse || !tapPassage(verse, up ? selInfoRef.current : null)) { if (up) putAway(); return; }
       const sel = window.getSelection();
       if (!sel || !sel.rangeCount) return;
-      pickRef.current = { first: sel.getRangeAt(0).startContainer, words: String(sel), at: performance.now() };
+      pickRef.current = { on: marked && verse, first: sel.getRangeAt(0).startContainer, words: String(sel), at: performance.now() };
       if (!up && handRef.current !== 'mouse') takeFocusRef.current = 'sheet';
       if (stillTimer) { clearTimeout(stillTimer); stillTimer = null; }
       if (up) computeAndShow();
@@ -1033,7 +1034,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       const d = e.detail || {};
       spentTap = { until: performance.now() + DOUBLE_TAP_MS, x: Number(d.x) || 0, y: Number(d.y) || 0 };
       if (!p) return;
-      putAway();
+      putAway(); visibleRef.current = false; goHome(true);   // at once: the page laid out anew would cut a glide short, and he would stay where the sheet had put him
     };
 
     // Pointer/touch lifecycle: track drag state and commit on release
@@ -1113,6 +1114,12 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       const spent = spentTap;
       spentTap = null;
       if (spent && lastClick <= spent.until && Math.hypot(x - spent.x, y - spent.y) <= MAX_TAP_DISTANCE_PX) return;
+      // A mouse's double click takes the word: its first click chose the verse, and over a standing choice Chrome chooses nothing.
+      if (e.detail === 2 && handRef.current === 'mouse' && pickRef.current) {
+        const held = wordHeld(e.target, x, y), s = window.getSelection();
+        if (held && s) { pickRef.current = null; s.removeAllRanges(); s.addRange(held.range); computeAndShow(); }
+        return;
+      }
       if (!choosing()) {
         const sel = window.getSelection();
         if (sel && !sel.isCollapsed) return;  // mid-selection -> leave it to the toolbar

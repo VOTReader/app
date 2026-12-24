@@ -5,6 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, screen, fireEvent, within } from '@testing-library/react';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
+import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { setTabsOpen } from '../../utils/tab-switcher-state.js';
@@ -55,6 +56,7 @@ beforeEach(() => {
   g.HL_COLORS = ['yellow', 'green'];
   g.HighlightStore = { get: () => [] };
   g.snapSelectionRange = snapSelectionRange;
+  g.ConfirmStrip = ConfirmStrip;
   g.AnnotationStore = { get: () => [], getByGroup: () => [], subscribe: () => () => {} };
   g.NoteStore = { get: () => null };
   window.__showAnnChip = vi.fn();
@@ -63,7 +65,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   const s = window.getSelection(); if (s) s.removeAllRanges();
-  for (const k of ['StateStore', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'modalRegistry', 'snapSelectionRange']) delete g[k];
+  for (const k of ['StateStore', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'modalRegistry', 'snapSelectionRange', 'ConfirmStrip']) delete g[k];
   window.__showAnnChip = null;
   vi.restoreAllMocks();
   vi.useRealTimers();
@@ -199,6 +201,22 @@ describe('a finger held between two lines, where Chrome chooses no word', () => 
     expect(words()).toBe('letter’s');
   });
 
+  it('a mouse\u2019s double click takes the word under it, though its first click chose the verse (review of batch 51)', () => {
+    render(<Reader />);
+    twoLines(3);
+    const click = (/** @type {number} */ detail) => act(() => {
+      pointer(verse(2), 'pointerdown', 'mouse'); pointer(verse(2), 'pointerup', 'mouse');
+      verse(2).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail, clientX: 50, clientY: 50 }));
+      vi.advanceTimersByTime(160);
+    });
+    click(1);
+    expect(words()).toBe(V[1]);
+    expect(/** @type {HTMLElement} */ (sheet()).style.pointerEvents, 'the second click goes through the sheet, to the word').toBe('none');
+    click(2);
+    expect(words()).toBe('man');
+    expect(sheet()).toBeTruthy();
+  });
+
   it('nothing on a link or beside the words, nor for a mouse’s right button', () => {
     render(<Reader />);
     hold(screen.getByText('a link'));
@@ -324,6 +342,42 @@ describe('what a tap already does stays as it was', () => {
     } finally { Object.defineProperty(HTMLElement.prototype, 'offsetHeight', oh); Range.prototype.getBoundingClientRect = had; }
   });
 
+  /** The sheet leaves 300 px over it; `rect` is where the chosen words stand. */
+  const room = (/** @type {{ top: number, bottom: number }} */ rect, /** @type {(col: HTMLElement) => void} */ run) => {
+    const oh = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')), had = Range.prototype.getBoundingClientRect;
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('sel-toolbar') ? window.innerHeight - 300 : 0; } });
+    Range.prototype.getBoundingClientRect = () => /** @type {any} */ ({ left: 40, right: 300, width: 260, height: rect.bottom - rect.top, ...rect });
+    try {
+      render(<Reader />);
+      const col = /** @type {HTMLElement} */ (document.querySelector('.screen-scroll'));
+      col.scrollTop = 1000;
+      run(col);
+    } finally { Object.defineProperty(HTMLElement.prototype, 'offsetHeight', oh); Range.prototype.getBoundingClientRect = had; }
+  };
+
+  it('in a mark over many verses the one he tapped stays in sight, not the first (review of batch 51)', () => {
+    room({ top: -900, bottom: 560 }, (col) => {   // the mark began screens above
+      for (const n of [2, 3, 4]) verse(n).innerHTML = '<mark class="hl-mark" data-group-id="g">' + V[n - 1] + '</mark>';
+      g.AnnotationStore.getByGroup = () => [2, 3, 4].map((n) => ({ key: KEY(n), ann: { start: 0, end: V[n - 1].length } }));
+      verse(4).getBoundingClientRect = () => /** @type {any} */ ({ left: 40, top: 500, right: 300, bottom: 560, width: 260, height: 60 });
+      tap(/** @type {Element} */ (verse(4).querySelector('mark')), { wait: 440 });
+      expect(name()).toBe('John 3:2-4');
+      expect(col.scrollTop).toBe(1292);   // as for that verse alone
+    });
+  });
+
+  it('two taps for full screen on another verse, the page moved for the first: it is at his line at once (review of batch 51)', () => {
+    room({ top: 500, bottom: 560 }, (col) => {
+      tap(verse(2), { wait: 440 });
+      expect(col.scrollTop).toBe(1292);
+      /** @type {any} */ (col).scrollTo = () => {};   // a glide the page laid out anew cuts short
+      tap(verse(3), { wait: 0 });
+      act(() => { document.dispatchEvent(new CustomEvent(FULLSCREEN_GESTURE_EVENT, { detail: { x: 50, y: 50 } })); });
+      expect(sheet()).toBeNull();
+      expect(col.scrollTop).toBe(1000);
+    });
+  });
+
   it('Tabs opened with a verse chosen: its sheet is gone and the page at his line before the picture is taken', () => {
     const oh = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'));
     Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('sel-toolbar') ? window.innerHeight - 300 : 0; } });
@@ -429,6 +483,22 @@ describe('what a tap already does stays as it was', () => {
     tap(/** @type {Element} */ (verse(3).querySelector('mark')));
     expect(window.__showAnnChip).toHaveBeenCalledTimes(1);
     expect(name()).toBe('John 3:3-4');
+  });
+
+  it('a question before Remove left unanswered goes with its sheet: the next one is not drawn with it (review of batch 51)', () => {
+    g.HighlightStore.get = (/** @type {string} */ k) => (k === KEY(2) ? [{ start: 0, end: V[1].length - 1, groupId: 'g', kind: 'highlight', color: 'green' }] : []);
+    render(<Reader />);
+    /** The question takes the focus as it is drawn, and Safari then lets the chosen words go. */
+    const asked = () => /** @type {any} */ (HTMLElement.prototype.focus).mock.contexts.filter((/** @type {Element} */ e) => e.textContent === 'Cancel').length;
+    tap(verse(2));
+    fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Remove highlight' }));
+    expect(asked()).toBe(1);
+    tap(/** @type {Element} */ (document.querySelector('.heading')));
+    expect(sheet()).toBeNull();
+    act(() => { vi.advanceTimersByTime(1000); });
+    tap(verse(3));
+    expect(name()).toBe('John 3:3');
+    expect(asked()).toBe(1);
   });
 
   it('a verse all in one color: its sheet has Remove, and the color it has is lit', () => {
