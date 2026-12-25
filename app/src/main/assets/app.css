@@ -1561,15 +1561,11 @@
       .sp-people::-webkit-scrollbar, .sp-chips::-webkit-scrollbar { display: none; }
       .sp-tile { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--text-1); text-align: center; cursor: pointer; }
       .sp-people .sp-tile { flex: 0 0 auto; width: max-content; min-width: 66px; max-width: 84px; }
-      .sp-tile-pic { position: relative; display: block; width: 56px; height: 56px; }
-      .sp-tile .sp-cover { position: relative; z-index: 2; width: 100%; height: 100%; border-radius: 9px; }
-      /* more of theirs behind it */
-      .sp-people .has-more .sp-tile-pic::before, .sp-people .has-more .sp-tile-pic::after { content: ''; position: absolute; z-index: 1; top: 3px; bottom: 3px; right: -4px; width: 40%; border-radius: 8px; background: var(--text-3); opacity: 0.6; }
-      .sp-people .has-more .sp-tile-pic::after { z-index: 0; top: 6px; bottom: 6px; right: -8px; opacity: 0.35; }
-      .sp-tile.is-on .sp-cover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
+      .sp-tile-pic { width: 56px; }
+      .sp-tile.is-on .sp-tile-pic > .song-cover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
       .sp-tile-name { margin-top: 8px; color: var(--text-2); font-size: min(var(--fs-13), 19px); line-height: 1.24; overflow-wrap: anywhere; }
       .sp-tile.is-on .sp-tile-name { color: var(--accent); }
-      .sp-n { font-variant-numeric: tabular-nums; }
+      .sp-n { margin-left: -1px; color: var(--text-3); font-size: 0.87em; font-variant-numeric: tabular-nums; }
       .sp-chips { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 5px var(--side); scrollbar-width: none; }
       .sp-chip { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 3px 12px 3px 5px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--text-2); font-size: min(var(--fs-15), 20px); white-space: nowrap; cursor: pointer; }
       .sp-chip .sp-cover { width: 34px; height: 34px; border-radius: 7px; }
@@ -1600,7 +1596,10 @@
       .is-song .np-flat.is-on { background: none; color: var(--accent); }
       .is-song .np-times { margin-top: -10px; color: var(--text-2); }
       /* every version, by who made it */
-      .sp-sung { min-height: 1.4em; margin: 0; color: var(--accent); font-size: var(--fs-17); line-height: 1.4; }
+      .select-sheet.sp-versions { max-height: min(88dvh, 60rem); }
+      .sp-versions > .ui-sheet-head { margin-bottom: 3px; }
+      .sp-sung { min-height: 1.4em; margin: 0 2px 12px; color: var(--accent); font-size: var(--fs-17); line-height: 1.4; }
+      .sp-sung.is-still { color: var(--text-2); }
       .sp-walls { display: flex; flex-wrap: wrap; gap: 0 12px; padding-bottom: 12px; }
       .sp-walls > section { width: calc(50% - 6px); display: flex; flex-direction: column; justify-content: space-between; }
       .sp-walls > .is-full, .vot-large-text .sp-walls > section { width: 100%; }
@@ -1609,9 +1608,10 @@
       .sp-walls > :not(.is-full) .sp-wall { grid-template-columns: repeat(auto-fill, 84px); }
       .vot-large-text .sp-walls .sp-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .sp-wall .sp-tile { align-items: stretch; text-align: left; }
-      .sp-wall .sp-tile-pic { width: 100%; height: auto; aspect-ratio: 1; }
+      .sp-wall .sp-tile-pic { width: 100%; }
       .sp-wall .sp-tile-name { color: var(--text-1); font-size: var(--ts-meta); overflow-wrap: break-word; }
-      .sp-tile-more { margin-top: 1px; color: var(--text-2); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
+      .sp-tile-more { margin-top: 1px; color: var(--text-2); font-size: min(var(--fs-13), 19px); line-height: 1.24; font-variant-numeric: tabular-nums; }
+      .sp-wall .sp-tile-more { font-size: var(--fs-13); }
       .sp button:focus-visible, .sp-versions .sp-tile:focus-visible, .sp-who:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       .sp-people .sp-tile:focus-visible, .sp-card-hit:focus-visible { outline-offset: -2px; }
       /* a phone on its side: the song at the left, its words and the controls at the right */
@@ -1936,28 +1936,6 @@
       .song-keep-restore .song-keep-action { margin-top: .6rem; }
       /* W2-02: a kept song's row leads its second line with a quiet ⤓ (its words are for screen readers). */
       .songs-row-kept { flex: none; display: inline-flex; align-items: center; margin-right: 4px; vertical-align: -3px; color: var(--gold); }
-      /* sy4-3 song votes (Corbin 2026-10-22; pictures calls/song-voting-mockups 05-08, spec lanes/design/out/sv-mock/README.md
-         "Components"): bare 1.75 px line thumbs, 22 px in 48 px targets, 4 px apart, no circle or box. None = taupe outlines,
-         Liked = thumb-up solid gold, Not for me = thumb-down solid taupe (never red). No numbers anywhere. */
-      body { --vote-taupe: #a89f8c; }
-      body.light { --vote-taupe: #6b6253; }
-      .song-vote-pair { flex: none; display: inline-flex; align-items: center; gap: 4px; }
-      .song-vote { width: 48px; height: 48px; flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--vote-taupe); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-      .song-vote-svg { width: clamp(22px, 1.1rem, 30px); height: clamp(22px, 1.1rem, 30px); }
-      .song-vote-up.is-on { color: var(--gold); }
-      .song-vote:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; }
-      @media (hover: hover) { .song-vote:hover { color: var(--gold-bright); } }
-      /* The song page's question: a centred line above the seek bar, not a transport control (07). */
-      .song-vote-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .35rem; margin: .35rem 0 .25rem; }
-      .song-vote-ask-q { color: var(--vote-taupe); font-family: var(--font-ui); font-size: var(--ts-meta); text-align: center; }
-      .song-vote-pair.is-large .song-vote-svg { width: clamp(30px, 1.6rem, 36px); height: clamp(30px, 1.6rem, 36px); }
-      /* The first thumbs-down (08): once per install, anchored to the thumb-down; OK or a tap elsewhere closes it. */
-      .song-vote-note { position: fixed; z-index: 1000; display: flex; align-items: center; gap: .6rem; max-width: min(20rem, calc(100vw - 16px)); padding: .45rem .35rem .45rem .85rem; border: 1px solid var(--line); border-radius: var(--r-field); background: var(--sheet); color: var(--text-1); box-shadow: var(--shadow-float); }
-      .song-vote-note p { margin: 0; font-size: var(--fs-15); line-height: 1.3; }
-      .song-vote-note-ok { flex: none; min-width: 48px; min-height: 44px; padding: 0 .5rem; border: 0; border-left: 1px solid var(--hairline); background: none; color: var(--accent); font: inherit; font-size: var(--fs-15); font-weight: 500; cursor: pointer; }
-      .song-vote-note-ok:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-      .song-vote-note::after { content: ''; position: absolute; left: var(--caret-x, 50%); bottom: -6px; width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: inherit; }
-      .song-vote-note.is-below::after { top: -6px; bottom: auto; border: 0; border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
       .songs-row-kept .song-keep-svg { width: 15px; height: 15px; stroke-width: 2.1; }
       .letter-songs-card .song-keep-action { margin-top: .5rem; }
       .song-keep-cancel:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -5287,13 +5265,13 @@
     .select-sheet-option.selected .select-sheet-option-label { color: var(--accent); }
     /* the chosen option's radio (listen.html / settings.html .rad.on); the others draw the empty ring (.rad) */
     .select-sheet-option-check { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--accent); background: radial-gradient(circle, var(--accent) 0 5px, transparent 5.5px); }
-    :is(.select-sheet-options[role="radiogroup"], .song-choice-sheet .select-sheet-options) > .select-sheet-option:not(.selected) .select-sheet-option-main::after { content: ''; flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--text-3); }
+    .select-sheet-options[role="radiogroup"] > .select-sheet-option:not(.selected) .select-sheet-option-main::after { content: ''; flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--text-3); }
     /* MERGE5: the radio sits on the row's centre (the mocks' .rad), not on the label's line, so a row with a line under
        its name (desc, sample) carries it in the middle; the row keeps its right side clear for it. */
-    :is(.select-sheet-options[role="radiogroup"], .song-choice-sheet .select-sheet-options) > .select-sheet-option,
+    .select-sheet-options[role="radiogroup"] > .select-sheet-option,
     .select-sheet-option:has(.select-sheet-option-check) { padding-right: calc(var(--card-pad) + 22px + var(--sp-3)); }
     .select-sheet-option-check,
-    :is(.select-sheet-options[role="radiogroup"], .song-choice-sheet .select-sheet-options) > .select-sheet-option:not(.selected) .select-sheet-option-main::after { position: absolute; top: 50%; right: var(--card-pad); margin-top: -11px; }
+    .select-sheet-options[role="radiogroup"] > .select-sheet-option:not(.selected) .select-sheet-option-main::after { position: absolute; top: 50%; right: var(--card-pad); margin-top: -11px; }
     .select-sheet-option-meta { flex-shrink: 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); letter-spacing: 0; text-transform: none; white-space: nowrap; }
     .select-sheet-option-desc { margin-top: 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: 1.45; }
     .select-sheet-group { position: relative; display: block; margin: 0; padding: 14px var(--card-pad) 4px; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; }

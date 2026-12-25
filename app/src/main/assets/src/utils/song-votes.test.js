@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   SONG_VOTE_URL, SONG_VOTE_KEYS,
-  loadSongVotes, voteOf, setSongVote, tapSongVote, voteToSend, downVotedIds, downNoteSeen, markDownNoteSeen,
+  loadSongVotes, voteOf, setSongVote, tapSongVote, voteToSend, downVotedIds,
   flushSongVotes, pendingSongVotes, postSongVote,
   likedSongIds, SongVotes, _resetSongVotesForTests,
 } from './song-votes.js';
@@ -320,23 +320,7 @@ describe('the outbox', () => {
   });
 });
 
-describe('the first-👎 note shows once per install', () => {
-  it('is unseen until marked, and stays seen after a relaunch', async () => {
-    await loadSongVotes();
-    expect(downNoteSeen()).toBe(false);
-    markDownNoteSeen();
-    expect(downNoteSeen()).toBe(true);
-    await settle();
-    _resetSongVotesForTests();
-    globalThis.IDBAdapter = idb;
-    await loadSongVotes();
-    expect(downNoteSeen()).toBe(true);
-  });
-});
 
-// lw-data-24.5 (audio review LOW 5): a vote cast before the votes were read wrote a votes record holding only itself
-// over every stored vote, and its send went out before the load (a stand-in install id, an outbox put without the
-// stored ones). An IDB get is answered from the data as it was when asked (its transaction came first).
 describe('a vote cast before the votes are read', () => {
   /** gets answer later, with the data as it was when asked */
   const slowReads = () => {

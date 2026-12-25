@@ -27,6 +27,8 @@ import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-versio
 import { useFollowWords, useLiveIndex } from '../../hooks/use-live-words.js';
 import { SongCover, loadSongLyrics, useSongLyrics, lyricLineAt, songClock } from './SongParts.jsx';
 import { songDownload, useSongsOnline } from './SongKeepParts.jsx';
+import { songFile } from './SongFilesParts.jsx';
+import { CoverStack, Name } from './SongRows.jsx';
 import { useSongVote } from './SongVoteParts.jsx';
 import { audioLibraryStore, PlayIcon } from './AudioShelf.jsx';
 import { unitOfKey, unitParas } from './PlayerWords.jsx';
@@ -204,17 +206,15 @@ function Covers({ versions, at, size, width, held, isOff, onGo, onNear, onPlay }
   );
 }
 
-/** A name in one word may break where its words meet: "EscrituraModerna". @param {string} name */
-const breakable = (name) => name.split(/(?<=\p{Ll})(?=\p{Lu})/u).map((part, i) => (i ? <React.Fragment key={i}><wbr />{part}</React.Fragment> : part));
-
 /* ── one version's cover, wherever they stand side by side ──────────────── */
 
-/** @param {{ song: Song, name: string, more?: string | number, count?: number, on: boolean, off: boolean, label: string, onClick: () => void }} props */
-function VersionTile({ song, name, more = '', count = 0, on, off, label, onClick }) {
+/** One version, or the one of a person's that a tap plays. `others`: the edges behind it, that person's other versions.
+ *  @param {{ song: Song, name: string, more?: string, others?: Song[], on: boolean, off: boolean, label: string, onClick: () => void }} props */
+function VersionTile({ song, name, more = '', others = [], on, off, label, onClick }) {
   return (
-    <button type="button" className={'sp-tile' + (on ? ' is-on' : '') + (off ? ' is-off' : '') + (count > 1 ? ' has-more' : '')} role="radio" aria-checked={on} aria-label={label} onClick={onClick}>
-      <span className="sp-tile-pic"><SongCover song={song} className="sp-cover" /></span>
-      <span className="sp-tile-name">{breakable(name)}{count > 1 ? <span className="sp-n">{'\u00a0' + count}</span> : null}</span>
+    <button type="button" className={'sp-tile' + (on ? ' is-on' : '') + (off ? ' is-off' : '')} role="radio" aria-checked={on} aria-label={label} onClick={onClick}>
+      <CoverStack song={song} others={others} className="sp-tile-pic" />
+      <span className="sp-tile-name"><Name>{name}</Name></span>
       {more ? <span className="sp-tile-more">{more}</span> : null}
     </button>
   );
@@ -421,8 +421,10 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const nearPerson = near ? near.cr || '' : '';
   /** One cover for each who made it, theirs that plays or was heard last; for one person's versions, each of them. */
   const row = !rowed ? [] : byPerson
-    ? people.map((p) => ({ key: p.name, song: (near && nearPerson === p.name && near) || last.current[p.name] || p.songs[0], name: personName(p), count: p.songs.length, on: nearPerson === p.name }))
-    : versions.map((s) => ({ key: s.id, song: s, name: versionWord(s) || songClock(s.d), count: 0, on: !!near && near.id === s.id }));
+    ? people.map((p) => ({ key: p.name, song: (near && nearPerson === p.name && near) || last.current[p.name] || p.songs[0], name: personName(p), songs: p.songs, on: nearPerson === p.name }))
+    : versions.map((s) => ({ key: s.id, song: s, name: versionWord(s) || songClock(s.d), songs: [s], on: !!near && near.id === s.id }));
+  const versionsOf = (/** @type {{ songs: Song[] }} */ c) => (c.songs.length > 1 ? c.songs.length + ' versions' : '');
+  const rowLabel = (/** @type {{ name: string, songs: Song[] }} */ c) => [c.name, versionsOf(c)].filter(Boolean).join(', ');
   const strip = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const onKey = (row.find((c) => c.on) || {}).key;
   React.useLayoutEffect(() => {
@@ -489,8 +491,8 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
           {failLine ? <p className="sp-status" role="status">{failLine}</p> : null}
           {row.length && !tight ? (
             <div className="sp-people" ref={reading ? undefined : strip} role="radiogroup" aria-label={byPerson ? 'Who made it' : 'Versions'}>
-              {row.map((c) => <VersionTile key={c.key} song={c.song} name={c.name} count={c.count} on={c.on} off={isOff(c.song)}
-                label={c.name + (c.count > 1 ? ', ' + c.count + ' versions' : '')} onClick={() => { if (!c.on) go(c.song); }} />)}
+              {row.map((c) => <VersionTile key={c.key} song={c.song} name={c.name} more={versionsOf(c)} others={c.songs.filter((s) => s !== c.song).slice(0, 2)} on={c.on} off={isOff(c.song)}
+                label={rowLabel(c)} onClick={() => { if (!c.on) go(c.song); }} />)}
             </div>
           ) : null}
         </div>
@@ -498,8 +500,8 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
       {row.length && (reading || tight) ? (
         <div className="sp-chips" ref={strip} role="radiogroup" aria-label={byPerson ? 'Who made it' : 'Versions'}>
           {row.map((c) => (
-            <button key={c.key} type="button" className={'sp-chip' + (c.on ? ' is-on' : '') + (isOff(c.song) ? ' is-off' : '')} role="radio" aria-checked={c.on} onClick={() => { if (!c.on) go(c.song); }}>
-              <SongCover song={c.song} className="sp-cover" />{c.name}{c.count > 1 ? <span className="sp-n">{c.count}</span> : null}
+            <button key={c.key} type="button" className={'sp-chip' + (c.on ? ' is-on' : '') + (isOff(c.song) ? ' is-off' : '')} role="radio" aria-checked={c.on} aria-label={rowLabel(c)} onClick={() => { if (!c.on) go(c.song); }}>
+              <SongCover song={c.song} className="sp-cover" />{c.name}{c.songs.length > 1 ? <span className="sp-n">{c.songs.length}</span> : null}
             </button>
           ))}
         </div>
@@ -520,7 +522,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
 
       {sheet === 'versions' && song ? (
         <VersionsSheet title={title} people={people} versions={versions} now={want || id} isOff={isOff} onGo={go} openPerson={openPerson} onClose={close}
-          line={words && now >= 0 ? words.clauses[now] : ''} live={!!(words && words.at.length)} />
+          line={words && now >= 0 ? words.clauses[now] : ''} first={words && words.at.length ? words.clauses[words.at[0].c] : ''} />
       ) : null}
       {sheet === 'menu' && song ? <SongMenu song={song} title={title} onSheet={onSheet} sleepValue={sleepValue} upValue={upValue} onClose={close} /> : null}
     </div>
@@ -531,10 +533,13 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
 
 /**
  * All versions, by who made them, the sung line over them. A tap plays one at that line and the sheet stays, to try the next.
- * @param {{ title: string, people: any[], versions: Song[], now: string, line: string, live: boolean, isOff: (s: Song) => boolean, onGo: (s: Song) => boolean,
+ * @param {{ title: string, people: any[], versions: Song[], now: string, line: string, first: string, isOff: (s: Song) => boolean, onGo: (s: Song) => boolean,
  *   openPerson: (name: string) => (() => void) | null, onClose: () => void }} props
  */
-function VersionsSheet({ title, people, versions, now, line, live, isOff, onGo, openPerson, onClose }) {
+function VersionsSheet({ title, people, versions, now, line, first, isOff, onGo, openPerson, onClose }) {
+  // Between two lines the last one stands on, in quiet ink; before anything is sung, the first.
+  const sung = React.useRef('');
+  if (line) sung.current = line;
   const ids = versions.map((s) => s.id);
   const left = versions.filter((s) => !SongKeep.isKept(s.id));
   const can = SongKeep.availability() === 'ok' && !left.some(isOff) && left.length > 0;
@@ -546,13 +551,13 @@ function VersionsSheet({ title, people, versions, now, line, live, isOff, onGo, 
         sub: formatSongBytes(left.reduce((n, s) => n + s.b, 0)) + ' · plays here offline',
         onSelect: () => { void SongKeep.keep(left.map((s) => s.id)).then((r) => sayDone(r.text || 'Downloading: ' + title)); } }] : []),
     ]}>
-      {live ? <p className="sp-sung" aria-hidden="true">{line}</p> : null}
+      {first ? <p className={'sp-sung' + (line ? '' : ' is-still')} aria-hidden="true">{line || sung.current || first}</p> : null}
       <div className="sp-walls">
         {people.map((p) => {
           const open = openPerson(p.name);
           return (
             <section key={p.name} className={p.songs.length > 1 ? 'is-full' : ''}>
-              {open ? <button type="button" className="sp-who" onClick={open}><span>{breakable(personName(p))}<UiIcon name="chev" size="sm" /></span></button> : <h3 className="sp-who">{personName(p)}</h3>}
+              {open ? <button type="button" className="sp-who" onClick={open}><span><Name>{personName(p)}</Name><UiIcon name="chev" size="sm" /></span></button> : <h3 className="sp-who">{personName(p)}</h3>}
               <div className="sp-wall" role="radiogroup" aria-label={personName(p)}>
                 {p.songs.map((/** @type {Song} */ s) => (
                   <VersionTile key={s.id} song={s} name={versionWord(s) || songClock(s.d)} more={versionWord(s) ? songClock(s.d) : ''} on={s.id === now} off={isOff(s)} label={said(s)} onClick={() => { onGo(s); }} />
@@ -569,13 +574,14 @@ function VersionsSheet({ title, people, versions, now, line, live, isOff, onGo, 
 /** @param {{ song: Song, title: string, sleepValue: string, upValue: string, onSheet: (name: 'sleep' | 'upnext') => void, onClose: () => void }} props */
 function SongMenu({ song, title, sleepValue, upValue, onSheet, onClose }) {
   const vote = useSongVote(song.id);
-  const keep = songDownload(song, title);
+  const keep = songDownload(song, title), file = songFile(song);
   const tap = (/** @type {1 | -1} */ v) => { SongVotes.tap(song.id, v); };
   return (
     <ActionSheet open portal title={title} sub={said(song, ' · ')} lead={<SongCover song={song} className="ui-sheet-lead" />} className="song-menu-sheet" onClose={onClose} actions={[
       { id: 'upnext', icon: 'list', label: 'Up next', value: upValue, onSelect: () => onSheet('upnext') },
       { id: 'sleep', icon: 'moon', label: 'Sleep timer', value: sleepValue, onSelect: () => onSheet('sleep') },
       ...(keep ? [keep] : []),
+      ...(file ? [file] : []),
       { id: 'share', icon: 'share', label: 'Share', onSelect: () => shareSongs(title, songLink(song)) },
     ]}>
       <div className="ui-btn-row song-menu-votes" role="group" aria-label={'Your vote on ' + title}>

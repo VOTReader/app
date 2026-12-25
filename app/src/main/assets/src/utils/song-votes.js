@@ -38,7 +38,7 @@ export const SONG_VOTE_KEYS = Object.freeze({
   votes: 'song-votes',
   outbox: 'song-votes-outbox',
   install: 'song-votes-install',
-  downNote: 'song-votes-down-note',
+  downNote: 'song-votes-down-note',   // older builds': written by them, read by nothing now
 });
 const INSTALL_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const FETCH_TIMEOUT_MS = 15000;
@@ -64,7 +64,6 @@ let _votes = new Map();
 /** @type {Record<string, VoteBody>} */
 let _outbox = {};
 let _install = '';
-let _downNoteSeen = false;
 let _version = 0;
 /** @type {Promise<void> | null} */
 let _loadPromise = null;
@@ -170,8 +169,8 @@ export function loadSongVotes() {
   if (_loadPromise) return _loadPromise;
   const gen = _gen;
   _loadPromise = (async () => {
-    const [votes, outbox, install, note] = await Promise.all([
-      _read(SONG_VOTE_KEYS.votes), _read(SONG_VOTE_KEYS.outbox), _read(SONG_VOTE_KEYS.install), _read(SONG_VOTE_KEYS.downNote),
+    const [votes, outbox, install] = await Promise.all([
+      _read(SONG_VOTE_KEYS.votes), _read(SONG_VOTE_KEYS.outbox), _read(SONG_VOTE_KEYS.install),
     ]);
     if (gen !== _gen) return;
     // Not read (lw-data-24.5): what is stored is not known, so nothing may be written over it. The votes cast meanwhile
@@ -184,7 +183,6 @@ export function loadSongVotes() {
     for (const [id, e] of _votes) stored.set(id, e);
     _votes = stored;
     _outbox = Object.assign(_cleanOutbox(outbox), _outbox);
-    _downNoteSeen = _downNoteSeen || note === true;
     _install = _bridgeInstall() || (typeof install === 'string' && INSTALL_RE.test(install) ? install : '') || _install;
     if (!_install) { _install = _randomId(); void _put(SONG_VOTE_KEYS.install, _install); }
     // A vote cast before the load finished may carry a stand-in id: every waiting vote speaks as this install.
@@ -280,16 +278,6 @@ export function likedSongIds() {
   const out = [];
   for (const [id, e] of _votes) if (e.v === 1) out.push([id, e.at]);
   return out.sort((a, b) => b[1] - a[1]).map((x) => x[0]);
-}
-
-/** Has the one-time "Only you see this" note been shown on this install? */
-export function downNoteSeen() { return _downNoteSeen; }
-
-export function markDownNoteSeen() {
-  if (_downNoteSeen) return;
-  _downNoteSeen = true;
-  void _put(SONG_VOTE_KEYS.downNote, true);
-  _bump();
 }
 
 /* ── the outbox ───────────────────────────────────────────────────────── */
@@ -393,7 +381,6 @@ export function _resetSongVotesForTests() {
   _votes = new Map();
   _outbox = {};
   _install = '';
-  _downNoteSeen = false;
   _version = 0;
   _loadPromise = null;
   _loaded = false;
@@ -417,8 +404,6 @@ export const SongVotes = {
   tap: tapSongVote,
   downVotedIds,
   likedIds: likedSongIds,
-  downNoteSeen,
-  markDownNoteSeen,
   flush: flushSongVotes,
   pending: pendingSongVotes,
 };

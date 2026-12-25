@@ -16,7 +16,6 @@
 import { songThumbUrl, songById, SONGS_HOST, SongCatalog, songTrack } from '../../utils/song-catalog.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
 import { PlayIcon, PauseIcon, audioLibraryStore } from './AudioShelf.jsx';
-import { SheetHandle } from './SheetHandle.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
 import { shareSongs, songLink } from '../../utils/song-link.js';
 import { NetStatus, isNetworkError } from '../../utils/net-status.js';
@@ -27,7 +26,6 @@ import { SongVotes } from '../../utils/song-votes.js';
 import { queueMenuItems } from './queue-menu.js';
 import { ActionSheet } from './SelectField.jsx';
 import { UiIcon } from './UiIcon.jsx';
-import { whole } from './UiParts.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 
 /**
@@ -91,17 +89,6 @@ export function songLetterOf(item, take) {
   const letter = Array.isArray(letters) ? letters.find((l) => l && l.id === id) : null;
   if (take) take(letter);
   return { key: src.id, title: (letter && letter.title) || '', colLabel: (col && col.label) || '' };
-}
-
-/**
- * The line under a song's lyrics. Only a song that sings the letter's own words
- * (the verbatim gate, Corbin 2026-09-25) names the letter as their source; an
- * interpretation's words are the song's own.
- * @param {boolean} verbatim @param {{ title: string } | null | undefined} letter @returns {string}
- */
-export function songLyricsFoot(verbatim, letter) {
-  if (!verbatim) return 'Lyrics transcribed from the song';
-  return letter && letter.title ? 'Words from the letter “' + letter.title + '” · lyrics transcribed' : 'Lyrics transcribed';
 }
 
 /**
@@ -223,38 +210,6 @@ export function NextIcon() {
 
 export function PrevIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18 5.2v13.6L8.4 12 18 5.2z" /><path d="M5.4 5.2h2.2v13.6H5.4z" /></svg>;
-}
-
-/**
- * A choice sheet in the app's select-sheet grammar (the Settings pickers):
- * every version of a song in the desk. `onChange` gets the chosen id; the sheet closes itself.
- * @param {{ title: string, sub?: string, options: { id: string, label: string, meta?: string }[], value?: string, onChange: (id: string) => void, onClose: () => void }} props
- */
-export function ChoiceSheet({ title, sub, options, value, onChange, onClose }) {
-  const sheetId = 'song-choice-' + React.useId();
-  useModalRegistry({ id: sheetId, dismiss: onClose, active: true });
-  const trapRef = useFocusTrap(true);
-  return (
-    <>
-      <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
-      <div id={sheetId} className="select-sheet song-choice-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={sheetId + '-t'} onClick={(event) => event.stopPropagation()}>
-        <SheetHandle onClose={onClose} />
-        <div className="select-sheet-title" id={sheetId + '-t'}>{title}</div>
-        {sub ? <div className="ui-sheet-sub ws2-sheet-sub">{whole(sub)}</div> : null}
-        <div className="select-sheet-options" role="radiogroup" aria-labelledby={sheetId + '-t'}>
-          {options.map((opt) => (
-            <button key={opt.id} type="button" role="radio" className={'select-sheet-option' + (opt.id === value ? ' selected' : '')} aria-checked={opt.id === value} onClick={() => { onChange(opt.id); onClose(); }}>
-              <div className="select-sheet-option-main">
-                <span className="select-sheet-option-label">{opt.label}</span>
-                {opt.meta ? <span className="select-sheet-option-meta">{opt.meta}</span> : null}
-                {opt.id === value ? <span className="select-sheet-option-check" aria-hidden="true" /> : null}
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
-    </>
-  );
 }
 
 /* ── lyrics (catalog-schema.md: lyrics/<id>.json, only when lyr > 0) ─────── */
