@@ -1301,6 +1301,23 @@ describe('AudioManagerSheet — Voice: Bible editions', () => {
     openVoice();
     expect(voiceNames()).toContain('Matthew · TSOT');
     expect(voiceNames()).toEqual(['KJV · Biblical Restoration', 'NKJV · Dramatized', 'Matthew · TSOT']);
+    const keep = vi.fn();
+    window.__setBibleAudioEdition = keep;
+    fireEvent.click(screen.getByText('Matthew · TSOT'));
+    expect(AudioPlayer.getState().queue[0].key).toBe('bible-tsot-matthew:matthew');
+    expect(keep, 'one book, not the voice of the other 65').not.toHaveBeenCalled();
+    delete window.__setBibleAudioEdition;
+  });
+
+  it('the Study Bible has one voice, its own: Voice names it and offers no other (Timothy, 2026-12-24)', () => {
+    globalThis.BIBLE_AUDIO_BOOKS = [['matthew', 'Matthew']];
+    globalThis.BIBLE_AUDIO_MANIFEST = {
+      'bible-brm-kjv:matthew': [['brm2_matthew_001', '', 'Chapter 1']],
+      'bible-tsot-matthew:matthew': [['1AbCdEfGhIjKlMnOpQrStUvWxYz01234', '', 'Chapter 1']],
+    };
+    drive(() => AudioPlayer.playBibleBook({ volKey: 'bible-tsot-matthew', bookId: 'matthew', label: 'Matthew' }));
+    openSheet();
+    expect(/** @type {HTMLButtonElement} */ (screen.getByRole('button', { name: /^Voice/ })).disabled).toBe(true);
   });
 });
 

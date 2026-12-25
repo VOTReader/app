@@ -100,11 +100,19 @@ describe('resolveBibleAudio — the Listen pill offers the edition the reader ch
 
   it('CONTROL: an offered selection on a book it carries is unchanged, and off is still off', () => {
     globalThis.BIBLE_AUDIO_MANIFEST = MANIFEST;
-    expect(resolveBibleAudio({ settings: { bibleAudio: 'wop-nkjv' }, bookId: 'matthew' }).offer)
+    expect(resolveBibleAudio({ settings: { bibleAudio: 'wop-nkjv' }, bookId: 'mark' }).offer)
       .toBe(BIBLE_AUDIO_EDITIONS['wop-nkjv']);
     expect(resolveBibleAudio({ settings: { bibleAudio: 'web-ebible' }, bookId: 'genesis' }).offer)
       .toBe(BIBLE_AUDIO_EDITIONS['web-ebible']);
     expect(resolveBibleAudio({ settings: { bibleAudio: 'off' }, bookId: 'matthew' }).offer).toBeNull();
+  });
+
+  it('the Study Bible is heard in its own recording, whichever Bible voice is chosen, and in no other (Timothy, 2026-12-24)', () => {
+    const study = (/** @type {string} */ bibleAudio) => resolveBibleAudio({ settings: { bibleAudio }, bookId: 'matthew' }).offer;
+    globalThis.BIBLE_AUDIO_MANIFEST = MANIFEST;
+    for (const voice of ['brm-kjv', 'wop-nkjv', 'web-ebible', 'tsot-matthew']) expect(study(voice), voice).toBe(BIBLE_AUDIO_EDITIONS['tsot-matthew']);
+    globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:matthew': MANIFEST['bible-brm-kjv:matthew'] };
+    expect(study('brm-kjv'), 'an audiobook reads another text: none rather than that').toBeNull();
   });
 
   it("the Bible's own Matthew is offered the Bible's recordings of it, and the default for a reader who chose the Study Bible's", () => {

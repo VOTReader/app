@@ -94,7 +94,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
-import { bibleSyncGlobalFor, resolveBibleAudio } from '../../utils/audio-track.js';
+import { STUDY_BIBLE_VOL, bibleSyncGlobalFor, resolveBibleAudio } from '../../utils/audio-track.js';
 import { loadAudioSync, audioSyncStore, loadBibleSync, bibleSyncStore, audioSyncSectionsStore } from '../../utils/sync-loaders.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { showToast } from '../../utils/toast.js';
@@ -910,7 +910,8 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   // (the call kicks the lazy fetch; sectionsVersion below re-renders on arrival).
   const sectionKey = (!chapter && track && track.key == null) ? AudioPlayer.sectionLetterKeyAt(track, st.time) : null;
   const loaded = !!track && (chapter
-    ? (!!paintVolKey && track.key === paintVolKey + ':' + letterId)
+    // The Study Bible's page and the Bible's Matthew read different texts: each lights up for its own recordings alone.
+    ? (!!paintVolKey && track.key === paintVolKey + ':' + letterId && (paintVolKey === STUDY_BIBLE_VOL) === (volKey === STUDY_BIBLE_VOL))
     : (track.key === key || (!!sectionKey && sectionKey === key)));
   const active = loaded && (st.status === 'playing' || st.status === 'loading');
   const time = st.time;

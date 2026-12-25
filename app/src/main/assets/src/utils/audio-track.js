@@ -490,6 +490,12 @@ function _assetIdOfTrack(track) {
 export const recordedBookId = (bookId) => (bookId === 'matthew-plain' ? 'matthew' : bookId);
 
 /**
+ * The Study Bible's own recording (The Scriptures of Truth, by Timothy). It reads the study's text, and no other recording
+ * does: the study is heard in it or not at all, never in an audiobook of the Bible (Timothy and Corbin, 2026-12-24).
+ */
+export const STUDY_BIBLE_VOL = 'bible-tsot-matthew';
+
+/**
  * The two different questions a Bible surface asks about editions, answered
  * from DIFFERENT inputs and never confused for one another.
  *
@@ -516,10 +522,10 @@ export function resolveBibleAudio(opts) {
   const o = opts || {};
   const selected = bibleAudioEdition(o.settings && o.settings.bibleAudio);
   const manifest = /** @type {any} */ (globalThis).BIBLE_AUDIO_MANIFEST || null;
-  // The Study Bible's own recording (The Scriptures of Truth) reads another text than the Bible's Matthew.
+  // The Study Bible's own recording reads another text than the Bible's Matthew.
   const carries = (ed) => !!(ed && manifest && o.bookId
     && manifest[ed.volKey + ':' + recordedBookId(o.bookId)]
-    && !(o.bookId === 'matthew-plain' && ed.translation === 'vot-matthew'));
+    && !(o.bookId === 'matthew-plain' && ed.volKey === STUDY_BIBLE_VOL));
   // A selection whose assets are not on the release stands in as the default
   // — not as 'off', which would blank every book for a reader who chose it,
   // and not as itself, which is a 404 on every chapter. The persisted choice is
@@ -531,6 +537,12 @@ export function resolveBibleAudio(opts) {
   if (offer && o.bookId && !carries(offer)) {
     const fallback = BIBLE_AUDIO_EDITIONS[BIBLE_AUDIO_DEFAULT];
     offer = carries(fallback) ? fallback : null;
+  }
+  // The Study Bible ('matthew'): its own recording, whichever Bible voice is chosen.
+  if (selected && o.bookId === 'matthew') {
+    const own = bibleSyncEditionFor(STUDY_BIBLE_VOL);
+    const ed = own ? BIBLE_AUDIO_EDITIONS[own] : null;
+    offer = bibleAudioOffered(ed) && carries(ed) ? ed : null;
   }
   // Paint reads the KEY, not the asset name. The player builds every track's
   // key as `volKey + ':' + letterId`, so the edition is already on the object;

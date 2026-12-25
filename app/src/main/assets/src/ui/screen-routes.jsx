@@ -53,7 +53,7 @@ import { removeHistoryRow } from '../utils/history-undo.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { setWifiOnly } from '../utils/download-gate.js';
 import { setAutoDownloads } from '../utils/auto-download.js';
-import { bibleAudioEdition, bibleAudioOffered, recordedBookId, resolveBibleAudio } from '../utils/audio-track.js';
+import { STUDY_BIBLE_VOL, bibleAudioEdition, bibleAudioOffered, recordedBookId, resolveBibleAudio } from '../utils/audio-track.js';
 import { textKeyOf } from './components/AudioShelf.jsx';
 import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop } from '../utils/songs-route.js';
 import { MATTHEW_NOTE_RATIO } from '../utils/matthew-note-weight.js';
@@ -687,9 +687,8 @@ export function buildScreenRoutes({
       // navigateToLink raises the standard "‹ Back to …" pill and kicks the
       // lazy bible corpus — same door the {{nav:book:ch}} chips use.
       const m = typeof track.partLabel === 'string' ? track.partLabel.match(/^Chapter (\d+)$/) : null;
-      // A Bible edition's Matthew opens the Bible's Matthew; The Scriptures of Truth, or any while the Study Bible's page of
-      // it is on screen, the Study Bible's.
-      const plain = id === 'matthew' && volKey !== 'bible-tsot-matthew' && screen !== 'matthew-ch';
+      // A Bible edition's Matthew opens the Bible's Matthew; the Study Bible's own recording, the Study Bible's.
+      const plain = id === 'matthew' && volKey !== STUDY_BIBLE_VOL;
       navigateToLink(
         { type: 'bible', bookId: plain ? 'matthew-plain' : id, chapter: m ? Number(m[1]) : 1 },
         linkMeta

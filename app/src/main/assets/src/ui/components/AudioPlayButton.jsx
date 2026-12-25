@@ -19,7 +19,7 @@
 
 import { listenInPlan } from '../../utils/plan-mode.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
-import { AUDIO_RESUME_END_FRACTION, AUDIO_RESUME_MIN_SEC } from '../../utils/audio-track.js';
+import { AUDIO_RESUME_END_FRACTION, AUDIO_RESUME_MIN_SEC, STUDY_BIBLE_VOL } from '../../utils/audio-track.js';
 import { useAudioPositions } from './AudioShelf.jsx';
 import { useSongsOnline } from './SongKeepParts.jsx';
 import { NotOnPhone, useListenMinutes } from './OfflineAudioControls.jsx';
@@ -242,9 +242,10 @@ export function bibleHero(bibleAudio, book, chapterNum) {
     tracks: () => (chapterNum ? chapterOf(bibleAudio.volKey) : []),
     name: (book.title || book.id) + (chapterNum ? ' · Chapter ' + chapterNum : ''),
     alt: () => {
-      if (!chapterNum) return null;
+      // The Study Bible is read by its own recording alone, and that one reads no other page (STUDY_BIBLE_VOL).
+      if (!chapterNum || bibleAudio.volKey === STUDY_BIBLE_VOL) return null;
       const eds = typeof BIBLE_AUDIO_EDITIONS !== 'undefined' ? Object.values(BIBLE_AUDIO_EDITIONS) : [];
-      const ed = eds.find((e) => e && e.volKey !== bibleAudio.volKey && !e.unreleased && AudioPlayer.hasAudio(e.volKey, book.id)
+      const ed = eds.find((e) => e && e.volKey !== bibleAudio.volKey && e.volKey !== STUDY_BIBLE_VOL && !e.unreleased && AudioPlayer.hasAudio(e.volKey, book.id)
         && AudioPlayer.playableNow(e.volKey, book.id, chapterNum) && chapterOf(e.volKey).length > 0);
       return ed ? { short: ed.short || ed.label, onClick: () => AudioPlayer.playBibleBook({ volKey: ed.volKey, bookId: book.id, label: ed.label, chapterNum }) } : null;
     },

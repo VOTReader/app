@@ -95,15 +95,15 @@ describe('the follower moves the live pane with the audio — and nothing else',
     expect(m2.open.mock.calls).toEqual([[{ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 6 }]]);
   });
 
-  it("a Bible edition's Matthew is read on the Bible's page of it, and on the Study Bible's once the reader is there", () => {
+  it("a Bible edition's Matthew is read on the Bible's page of it, and leaves a reader on the Study Bible's where he is", () => {
     const MATT = (n) => ({ ...CHAPTER('matthew', n) });
     for (const [pane, to] of [
-      [{ screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 9 }, { screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 10 }],
-      [{ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 9 }, { screen: 'matthew-ch', bookId: 'matthew', chapterNum: 10 }],
+      [{ screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 9 }, [{ screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 10 }]],
+      [{ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 9 }, null],   // another text than the recording's
     ]) {
       const player = fakePlayer([MATT(9), MATT(10)]), m = mount(player, { letterId: null, ...pane });
       act(() => player.advance());
-      expect(m.open.mock.calls).toEqual([[to]]);
+      expect(m.open.mock.calls).toEqual(to ? [to] : []);
     }
     const player = fakePlayer([CHAPTER('malachi', 4), MATT(1)]), m = mount(player, { screen: 'bible-ch', letterId: null, bookId: 'malachi', chapterNum: 4 });
     act(() => player.advance());

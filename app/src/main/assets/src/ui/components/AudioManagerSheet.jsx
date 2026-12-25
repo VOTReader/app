@@ -25,7 +25,7 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from './UiIcon.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
-import { BIBLE_AUDIO_EDITIONS, bibleAudioOffered, displayPartLabel, songIdOfKey, upNextWord } from '../../utils/audio-track.js';
+import { BIBLE_AUDIO_EDITIONS, STUDY_BIBLE_VOL, bibleAudioOffered, displayPartLabel, songIdOfKey, upNextWord } from '../../utils/audio-track.js';
 import { songById, familyById, versionsOf, songLetterOver } from '../../utils/song-catalog.js';
 import { SongCover, ChoiceSheet, ShuffleIcon, RepeatIcon, NextIcon, PrevIcon, songClock, songLetterOf } from './SongParts.jsx';
 import { SongLyricsCard } from './SongDeskParts.jsx';
@@ -109,6 +109,7 @@ function voiceChoices(current) {
   const split = splitTrackKey(current);
   if (!split) return null;
 
+  if (split.volKey === STUDY_BIBLE_VOL) return null;   // the Study Bible's text has this one recording
   if (split.volKey.lastIndexOf('bible-', 0) === 0) {
     // Only editions the registry OFFERS that actually ship this book — a chip
     // for a recording that does not exist would tap through to silence, and one
@@ -118,6 +119,11 @@ function voiceChoices(current) {
     if (editions.length < 2) return null;
     const active = editions.find(([, edition]) => edition.volKey === split.volKey);
     const chapterNum = chapterOfTrack(current);
+    // The Study Bible's recording holds one book: taken once, it is no voice for the others, and the reader's own stays.
+    const keep = (/** @type {string} */ id, /** @type {any} */ edition) => {
+      const setting = typeof window !== 'undefined' ? /** @type {any} */ (window).__setBibleAudioEdition : null;
+      if (typeof setting === 'function' && edition.volKey !== STUDY_BIBLE_VOL) setting(id);
+    };
     return {
       kind: 'edition',
       activeLabel: active ? (active[1].short || active[1].label) : 'This voice',
@@ -133,18 +139,14 @@ function voiceChoices(current) {
           // Every other Listen pill in the app reads settings.bibleAudio, so a
           // voice chosen here has to become THE voice — otherwise the next
           // chapter tapped in the reader would snap back to the old edition.
-          const setting = typeof window !== 'undefined' ? /** @type {any} */ (window).__setBibleAudioEdition : null;
-          if (typeof setting === 'function') setting(id);
+          keep(id, edition);
           return true;
         },
         swap: () => {
           const switched = AudioPlayer.switchVoiceInPlace({ volKey: edition.volKey, label: edition.label });
           // 'refused' (offline, the phone does not have this edition): the notice has shown and nothing changed, so
           // the choice is not saved. Only a switch that was made saves it. The result passes through unchanged.
-          if (switched === true) {
-            const setting = typeof window !== 'undefined' ? /** @type {any} */ (window).__setBibleAudioEdition : null;
-            if (typeof setting === 'function') setting(id);
-          }
+          if (switched === true) keep(id, edition);
           return switched;
         },
       })),
