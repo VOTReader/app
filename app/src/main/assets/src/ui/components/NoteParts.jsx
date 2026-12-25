@@ -74,6 +74,10 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each reference shown; the words arriving is what it waits for
   }, [ref, open]);
 
+  // A study not on the page yet: once it is, the card says which part of it the note names.
+  const waits = open && !!face.link && face.link.study && typeof BIBLE_STUDIES === 'undefined' && typeof loadBibleStudies === 'function';
+  React.useEffect(() => { if (waits) loadBibleStudies().then(reread); }, [waits]);
+
   // On the card, the other letters that quote it: what is known as it opens, so no button comes under the finger later.
   const others = React.useMemo(() => {
     const data = onLeave && ref ? /** @type {any} */ (window).VERSE_CITES : null;

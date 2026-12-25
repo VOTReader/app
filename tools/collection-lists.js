@@ -49,7 +49,7 @@ export const ON_PURPOSE = {
   'src/search/warm-read.js CITE_VOLUME': ['one two three four five six seven holydays', 'a Volume is read by its number, and Answers never quotes The Holy Days'],
   'src/ui/screen-routes.jsx INDEX_ROUTES': ['holydays', 'its contents page has a door to the Scripture Web under the list, so it is drawn by itself'],
   'src/ui/screen-routes.jsx LETTER_VIEW_ROUTES': [ENTRIES, 'their pages are entries, drawn by WtlbEntryView'],
-  'src/ui/screens/VolumesHome.jsx WHAT': ['one two three four five six seven flock timothy', 'a few words beside the count where the site has them; a collection without them shows its count'],
+  'src/ui/screens/VolumesHome.jsx WHAT': ['one two three four five six seven holydays', 'the words of the website\'s Main Page beside the count; a collection it says nothing of shows its count'],
   'src/ui/screens/search-model.js NUMBERED_LETTERS': [ENTRIES, 'their pieces are entries, so "letter 55" does not mean them'],
   'src/ui/screens/search-model.js SHORT': ['one two three four five six seven rebuke blessed', 'only the names too long beside a suggestion; the others are said whole'],
   'src/ui/screens/search-places.js ALSO': ['one two three four five six seven', 'the Volumes are found by their number, and any other by its own name without a row here'],

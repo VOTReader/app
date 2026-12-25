@@ -76,15 +76,15 @@ describe('_bookmarkSourceLabel: every key kind', () => {
     expect(calls).toEqual([['abc', kind]]);
   });
 
-  it('an entry with no resolvable title falls back to its id', () => {
+  it('an entry with no resolvable title is named by the words of its id', () => {
     G.findEntryContext = () => null;
-    expect(_bookmarkSourceLabel('wtlb:w-12')).toBe('w-12');
+    expect(_bookmarkSourceLabel('wtlb:w-12')).toBe('W 12');
     G.findEntryContext = () => ({ title: '' });
-    expect(_bookmarkSourceLabel('blessed:b-3')).toBe('b-3');
+    expect(_bookmarkSourceLabel('blessed:b-3')).toBe('B 3');
   });
 
-  it('an entry key reads its id when findEntryContext is not loaded', () => {
-    expect(_bookmarkSourceLabel('letter:v2-l7')).toBe('v2-l7');
+  it('an entry the app does not hold is named by the words of its id, never the id', () => {
+    expect(_bookmarkSourceLabel('letter:the-wide-path')).toBe('The Wide Path');
   });
 
   it('a journal key uses JournalHelpers.entryDisplayTitle when present', () => {

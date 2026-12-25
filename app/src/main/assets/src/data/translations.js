@@ -78,7 +78,8 @@ export function loadBibleStudies() {
   if (typeof BIBLE_STUDIES !== 'undefined') return Promise.resolve(true);
   if (_bibleStudiesPromise) return _bibleStudiesPromise;
   _bibleStudiesPromise = new Promise((resolve) => {
-    addScript('src/data/bible-studies.js', () => resolve(true), () => {
+    // its studies are pages a link finds from now on (index.html's link table)
+    addScript('src/data/bible-studies.js', () => { window.__finishVotInit?.(); resolve(true); }, () => {
       // ERR1: do NOT cache the failed promise — null it so a retry (or the next
       // Studies open) re-attempts the load, instead of stranding the user on a
       // permanent "Letter Studies coming soon." dead-end. Resolve FALSE so the

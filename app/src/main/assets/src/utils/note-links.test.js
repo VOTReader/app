@@ -1,7 +1,8 @@
 // @ts-nocheck: globals stubbed per test
 /* note-links.test.js: what a footnote is and where it leads, the same on the card and in the list. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { noteFace, footnoteInAppLink, inAppLinkForTitle, openInAppPage } from './note-links.js';
+import { noteFace, footnoteInAppLink, inAppLinkForTitle, openInAppPage, whenKnown } from './note-links.js';
+import { setReadingHost } from './reading-list.js';
 
 const g = globalThis;
 const STUDY = 'The State of the Dead';
@@ -79,5 +80,55 @@ describe('openInAppPage', () => {
     openInAppPage(page, 'https://a.test/x', go);
     await vi.waitFor(() => expect(web).toHaveBeenCalledWith('https://a.test/x', '_blank', 'noopener'));
     expect(go).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a study before its file is on the page', () => {
+  const NOTE = { type: 'note', text: 'See the study', link: { collection: STUDY, letterTitle: STUDY }, url: PART };
+  const known = g.VOT_LETTER_REGISTRY;
+  let studies, table;
+  beforeEach(() => { studies = g.BIBLE_STUDIES; table = g.VOT_LETTER_REGISTRY; delete g.BIBLE_STUDIES; g.VOT_LETTER_REGISTRY = new Map(); document.body.innerHTML = ''; });
+  afterEach(() => { delete g.loadBibleStudies; setReadingHost(null); g.VOT_LETTER_REGISTRY = known; });
+  const lands = (ok = true) => { g.loadBibleStudies = vi.fn(async () => { if (ok) { g.BIBLE_STUDIES = studies; g.VOT_LETTER_REGISTRY = table; } return ok; }); };
+  const said = () => document.body.textContent;
+
+  it('is a study on the card at once, its name said once', () => {
+    expect(noteFace(NOTE)).toMatchObject({ title: STUDY, tag: 'Bible Study', link: { study: true } });
+  });
+  it('a tap waits for the file, then opens the part the note names', async () => {
+    lands();
+    const go = vi.fn();
+    whenKnown(footnoteInAppLink(NOTE), go);
+    expect(go).not.toHaveBeenCalled();
+    expect(said()).toContain('Loading the study…');
+    await vi.waitFor(() => expect(go).toHaveBeenCalledTimes(1));
+    expect(go.mock.calls[0][0]).toMatchObject({ study: true, studyChapterId: 'sotd-3' });
+  });
+  it('says so when the file does not come', async () => {
+    lands(false);
+    const go = vi.fn();
+    whenKnown(footnoteInAppLink(NOTE), go);
+    await vi.waitFor(() => expect(said()).toContain('Couldn’t load the study.'));
+    expect(go).not.toHaveBeenCalled();
+  });
+  it('a reader who has gone on is left where he is', async () => {
+    lands();
+    let tab = { screen: 'vot-three-letter', letterId: 'death' };
+    setReadingHost({ tab: () => tab, patch: () => {} });
+    const go = vi.fn();
+    whenKnown(footnoteInAppLink(NOTE), go);
+    tab = { screen: 'bible-ch', bookId: 'john', chapterNum: 3 };
+    await g.loadBibleStudies.mock.results[0].value;
+    await Promise.resolve();
+    expect(go).not.toHaveBeenCalled();
+  });
+  it('any other link, and a study that is there, opens at once', () => {
+    lands();
+    const go = vi.fn(), letter = { collection: 'Volume Three', letterTitle: 'Death and Deliverance' };
+    whenKnown(letter, go);
+    g.VOT_LETTER_REGISTRY = table;
+    whenKnown({ collection: STUDY, letterTitle: STUDY }, go);
+    expect(go).toHaveBeenCalledTimes(2);
+    expect(g.loadBibleStudies).not.toHaveBeenCalled();
   });
 });

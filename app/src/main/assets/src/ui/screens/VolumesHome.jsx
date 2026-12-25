@@ -16,13 +16,11 @@ import { itemNoun } from '../../utils/item-noun.js';
 import { VOLUME_YEARS } from '../../utils/volume-facts.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 
-/** What a collection is, in the site's words, beside its count. */
+/** What a collection is, beside its count, in the words of the website's Main Page; one it says nothing of has its count alone. */
 const WHAT = {
-  rebuke: 'Correction & Warning', wtlb1: 'Words of Wisdom', wtlb2: 'More Words of Wisdom', blessed: 'Blessings & Promises',
-  holydays: 'Appointed Times',
+  rebuke: 'A Testament Against The World', wtlb1: 'Words of Wisdom', wtlb2: 'More Words of Wisdom', blessed: 'More Declarations of Blessedness',
+  timothy: 'To GOD be all the glory!', flock: 'AND For All Those Who Have Ears to Hear',
 };
-/** The two whose count says enough, until it is in. */
-const UNTIL_COUNTED = { flock: 'Personal Instruction', timothy: "A Servant's Pen" };
 
 /**
  * @param {{ onSelect: (id: string) => void, onBack: () => void, onSearch?: () => void, history?: any[] | null, onContinue?: (entry: any) => void,
@@ -49,7 +47,7 @@ export function VolumesHome({ onSelect, onBack, onSearch, history = null, onCont
   /** Its facts: how many it holds, then what it is; before the corpus lands, only what it is. */
   const facts = (c) => {
     const years = VOLUME_YEARS[c.volKey];
-    const n = _cnt(c.volKey), what = WHAT[c.volKey] || (n ? '' : UNTIL_COUNTED[c.volKey]);
+    const n = _cnt(c.volKey), what = WHAT[c.volKey];
     const count = n > 0 ? countOf(n, itemNoun(c, 1)) : '';
     // the years go to the next line whole in a narrow cell, the dot staying behind
     if (years) return <>{count ? count + '\u00a0· ' : null}<span className="ui-nowrap">{years}</span></>;

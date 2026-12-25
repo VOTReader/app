@@ -44,6 +44,7 @@
 import { h } from './jsx-h.js';
 import { BarAction } from './components/RootNav.jsx';
 import { VOLUME_YEARS } from '../utils/volume-facts.js';
+import { whenKnown } from '../utils/note-links.js';
 import { bookTitle } from '../data/plan-catalog.js';
 import { setPlanHost, notePlanPage, planGoesOnWith, planStore } from '../utils/plan-mode.js';
 import { openPlanNav, planNavNow, planNavOpens } from '../utils/plan-nav.js';
@@ -242,7 +243,7 @@ export const INDEX_ROUTES = Object.freeze([
   ['vot-rebuke-index', 'rebuke', "The Lord's Rebuke", 'A Testament Against The World'],
   ['wtlb-one-index', 'wtlb1', 'Words To Live By', 'Part One \xB7 Words of Wisdom', 'entry'],
   ['wtlb-two-index', 'wtlb2', 'Words To Live By', 'Part Two \xB7 More Words of Wisdom', 'entry'],
-  ['blessed-index', 'blessed', 'The Blessed', 'Blessings & Promises', 'entry'],
+  ['blessed-index', 'blessed', 'The Blessed', 'More Declarations of Blessedness', 'entry'],
 ].map((r) => Object.freeze(r)));
 
 /** heart-6 (audit 2026-11-23): the reading routes that draw LetterView and WtlbEntryView, each named once as
@@ -604,7 +605,7 @@ export function buildScreenRoutes({
   const sharedViewProps = {
     onSearch: searchDoor, onSettings: goSettings, onHistory: goHistory,
     theme, onThemeChange: setTheme, surpriseAnchor,
-    onInAppLink: openInAppLetter, backHint: _readerBackHint, navBack: _navBack,
+    onInAppLink: (/** @type {any} */ link, /** @type {any} */ from) => whenKnown(link, (l) => openInAppLetter(l, from)), backHint: _readerBackHint, navBack: _navBack,
     onNavigateToLink: navigateToLink, onWriteInJournal: _writeInJournal,
     onLinkOpen: openLinkSidebar,
     onBack: _resultsBack ? _resultsBack.onBack : () => window.handleAndroidBack && window.handleAndroidBack(),
@@ -1836,7 +1837,7 @@ export function buildScreenRoutes({
 
     'holy-days-index': () => _wrapVot((
       <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Regarding The Holy Days" eyebrow="The Appointed Times" letters={colLetterArr(COL_BY_KEY.get('holydays')).map((e) => ({ ...e, date: e.date || e.sourceLabel || '' }))} {...colIdxProps('holydays')} after={<HolyDaysWebLinks />} />
+        <VolumeLetterIndex volumeTitle="Regarding The Holy Days" eyebrow="The Volumes of Truth" letters={colLetterArr(COL_BY_KEY.get('holydays')).map((e) => ({ ...e, date: e.date || e.sourceLabel || '' }))} {...colIdxProps('holydays')} after={<HolyDaysWebLinks />} />
       </ScreenLayout>
     )),
 

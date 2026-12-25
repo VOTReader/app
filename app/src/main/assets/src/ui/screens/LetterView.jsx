@@ -24,6 +24,7 @@ import { studyTitleParts, chapterTitleParts, isFigureRow, headingRepeatsName } f
 import { prophecyCardsOf, ProphecyPlace } from '../components/ProphecyGroup.jsx';
 import { StudyFigure, studyFigureKind } from '../components/StudyFigure.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
+import { footnoteInAppLink } from '../../utils/note-links.js';
 import { useNoteReopen } from '../../hooks/use-note-place.js';
 import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
 import { useListView } from '../components/LibraryList.jsx';
@@ -546,7 +547,7 @@ export function LetterView(props) {
               {letter.bibleStudies?.length > 0 ? (
                 <ListGroup label="Bible Study">
                   {letter.bibleStudies.map((s, i) => {
-                    const go = s.link && wrappedInAppLink ? () => wrappedInAppLink(s.link) : null;
+                    const go = s.link && wrappedInAppLink ? () => wrappedInAppLink(footnoteInAppLink(s)) : null;   // with the part its address names
                     return go ? <ListLink key={i} title={s.label} className="related-link" onClick={go} />
                       : <ListLink key={i} title={s.label} className="related-link" href={s.url} />;
                   })}

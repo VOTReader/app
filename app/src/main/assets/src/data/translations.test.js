@@ -2,7 +2,7 @@
 /* translateVerse — resolves a verse to its alt-translation text (NKJV fallback). Pins
    PERF-3: the single-entry { n -> text } index must give the SAME results as the old
    linear scan AND rebuild on a chapter/translation change (no stale cross-chapter leak). */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -404,5 +404,19 @@ describe('translationLang (es1)', () => {
   it('tells the Hebrew from the Greek by the verse itself', () => {
     expect(translationLang('orig', 'בְּרֵאשִׁית בָּרָא אֱלֹהִים')).toBe('he');
     expect(translationLang('orig', 'Ἐν ἀρχῇ ἦν ὁ λόγος')).toBe('el');
+  });
+});
+
+describe('loadBibleStudies', () => {
+  it('names the studies in the link table (index.html __finishVotInit) before it answers: a letter\'s "Bible Study" row went nowhere', async () => {
+    vi.resetModules();
+    const order = [];
+    globalThis.__finishVotInit = () => order.push('named');
+    const put = vi.spyOn(document.head, 'appendChild').mockImplementation((el) => { if (/bible-studies/.test(el.src || '')) queueMicrotask(() => el.onload()); return el; });
+    try {
+      const { loadBibleStudies } = await import('./translations.js');
+      await loadBibleStudies().then((ok) => order.push(ok));
+      expect(order).toEqual(['named', true]);
+    } finally { put.mockRestore(); delete globalThis.__finishVotInit; }
   });
 });

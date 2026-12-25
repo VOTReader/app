@@ -29,8 +29,11 @@ import { BIBLE_BOOKS } from '../data/canon-books.js';
  */
 export function _bookTitle(bookId) {
   const book = BIBLE_BOOKS.find((b) => b[0] === bookId);
-  return book ? book[1] : bookId.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
+  return book ? book[1] : _named(bookId);
 }
+
+/** 'the-wide-path' → 'The Wide Path': an id of no book or letter the app holds, for a reader. @param {string} id */
+const _named = (id) => id.split('-').map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
 
 /* ── Source label for a bookmark ─────────────────────────────── */
 export function _bookmarkSourceLabel(hlKey) {
@@ -66,7 +69,7 @@ export function _bookmarkSourceLabel(hlKey) {
       var ctx = findEntryContext(id, kind === 'letter' ? 'letter' : kind);
       if (ctx && ctx.title) return ctx.title;
     }
-    return id;
+    return _named(id || '');   // a letter that left the app: a reader is never shown its id
   }
   if (kind === 'journal') {
     var eid = parts[1];

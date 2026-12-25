@@ -10,6 +10,9 @@
 
 import { inAppTitleForUrl, findTitleIn, studyPartFor, titleKey } from './footnote-note.js';
 import { refHeading, loneReference, isPointer, textFragment, passageOf } from './note-view.js';
+import { noteLoading, noteDone, noteGaveUp } from './wait-notice.js';
+import { readingHost, placeOfTab } from './reading-list.js';
+import { placeKey } from './reading-order.js';
 
 /** The registry, or null before the corpora are on the page. @returns {Map<string, any> | null} */
 function registry() {
@@ -46,9 +49,13 @@ export function footnoteInAppLink(fn) {
   return withStudyPart(fn.link, page ? page.part : undefined);
 }
 
+/** Does the link name a Bible study? A study stands in the registry under its own title twice. @param {any} link */
+const toStudy = (link) => !!link && link.collection === link.letterTitle;
+
 /** @param {{ collection: string, letterTitle: string }} hit @param {string} [part] */
 function withStudyPart(hit, part) {
   const dest = destOf(hit);
+  if (!dest && toStudy(hit)) return { ...hit, study: true, part };   // its file is not on the page yet: whenKnown finds the part
   if (!dest || !dest.isStudy) return hit;
   const all = typeof BIBLE_STUDIES !== 'undefined' && Array.isArray(BIBLE_STUDIES) ? BIBLE_STUDIES : [];
   const study = all.find((s) => s && (s.slug === dest.studyId || s.id === dest.studyId)) || null;
@@ -72,6 +79,25 @@ export function openInAppPage(page, url, onInAppLink) {
     const found = inAppLinkForTitle(page.title, page.answers, page.part);
     if (found) onInAppLink(found); else web();
   }, web);
+}
+
+/** The page the reader is on, to know after a wait whether he has gone on. */
+const here = () => { const host = readingHost(), at = host && placeOfTab(host.tab()); return at ? placeKey(at) : ''; };
+
+/**
+ * Follow a link once the page it names is known. The studies' file (4 MB) comes when something asks for it, and a tap on
+ * a study before that went nowhere and said nothing (41 links of the letters, until 2026-12-25).
+ * @param {any} link @param {(link: any) => void} go
+ */
+export function whenKnown(link, go) {
+  if (!toStudy(link) || destOf(link) || typeof loadBibleStudies !== 'function') { go(link); return; }
+  const from = here();
+  noteLoading('Loading the study…');
+  loadBibleStudies().then((/** @type {boolean} */ ok) => {
+    if (!ok) { noteGaveUp('Couldn’t load the study. Check your connection, then tap again.'); return; }
+    noteDone();
+    if (here() === from) go(withStudyPart(link, link.part));
+  });
 }
 
 /** A collection by the name a reader knows it by ("The Lord's Rebuke"). @param {any} link */

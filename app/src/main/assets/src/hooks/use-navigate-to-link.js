@@ -200,7 +200,7 @@ export function useNavigateToLink({
       Promise.resolve(load()).then(function () {
         if (_movesRef.current.count !== movesAtTap || _navLinkTabActions !== tabActionsAtTap) { noteDone(); return; }
         const ctx = findEntryContext(id, endpoint.type);
-        if (!ctx || !ctx.screen) { noteGaveUp('Couldn’t open that link.'); return; }
+        if (!ctx || !ctx.screen) { noteGaveUp('That place is no longer in the app.'); return; }
         noteDone();
         navigateToLink(Object.assign({}, endpoint, { screen: ctx.screen }), meta);
       }).catch(function () {

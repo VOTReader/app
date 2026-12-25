@@ -47,7 +47,7 @@ describe('VolumesHome — a Coming Soon tile is disabled, not a silent no-op', (
     for (const t of locked) {
       expect(t.tagName, `${titleOf(t)} is not a button`).not.toBe('BUTTON');
     }
-    expect(locked.map((t) => t.querySelector('.ui-row-meta').textContent)).toEqual(['2010\u00a0–\u00a02011', "A Servant's Pen"]);   // the years keep no-break spaces round the dash
+    expect(locked.map((t) => t.querySelector('.ui-row-meta').textContent)).toEqual(['2007\u00a0–\u00a02010', 'To GOD be all the glory!']);   // the years keep no-break spaces round the dash
   });
 
   it('a keyboard user cannot land on a locked tile', () => {

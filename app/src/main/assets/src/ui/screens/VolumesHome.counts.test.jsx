@@ -1,7 +1,7 @@
 // @ts-nocheck — free-var globals installed on window, same shape as ScripturesHome.test.jsx
 /* Every Volumes tile says how much it holds (catalogue row 17 / §2, 2026-09-12).
    ═══════════════════════════════════════════════════════════════════════
-   "Every tile but one shows a count. The Lord's Rebuke · Correction & Warning has
+   "Every tile but one shows a count. The Lord's Rebuke · A Testament Against The World has
    none; it holds 31 pieces." The count is never typed here — it is the
    collection's own letter list, read through colLetterArr — so the fixture gives
    every collection a different, non-zero length and asks each tile for its own.
@@ -36,7 +36,7 @@ describe('VolumesHome — every collection tile shows its count', () => {
     render(<VolumesHome onSelect={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />);
     const rebuke = tiles().find((t) => t.title === "The Lord's Rebuke");
     expect(rebuke, 'the tile is on screen').toBeTruthy();
-    expect(rebuke.sub).toBe('31 letters\u00a0· Correction & Warning');
+    expect(rebuke.sub).toBe('31 letters\u00a0· A Testament Against The World');
   });
 
   it('DERIVED: with letters in every collection, every collection tile carries a number — and each its own', () => {
@@ -58,6 +58,6 @@ describe('VolumesHome — every collection tile shows its count', () => {
   it('CONTROL: with no letters loaded yet, the Rebuke keeps its subtitle and no number', () => {
     render(<VolumesHome onSelect={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />);
     const rebuke = tiles().find((t) => t.title === "The Lord's Rebuke");
-    expect(rebuke.sub).toBe('Correction & Warning');
+    expect(rebuke.sub).toBe('A Testament Against The World');
   });
 });
