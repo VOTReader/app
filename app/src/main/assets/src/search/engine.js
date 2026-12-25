@@ -129,7 +129,7 @@ const ASKED_OPEN = /^\s*(?:(?:whats|hows|whys|whos)\s+\S|(?:what|how|why|who|who
 const READER_VOICE = /\b(?:i|im|ive|id|we|us|our|ourselves|god|gods|lord|lords|jesus|christ)\b/i;
 const DESCRIBED_ONE = /^\s*(?:the|that|this)\s+(?:\S+\s+){0,2}?one\s+(?:about|where|with|that|which|saying|says|on|when|of)\s+\S/i;
 /** A reader's question or a "the … one about …" description (no quote typed; see the block above). */
-const askedNotQuoted = (/** @type {string} */ q) => (ASKED_OPEN.test(q) && READER_VOICE.test(q.replace(/['’]/g, ''))) || DESCRIBED_ONE.test(q);
+const askedNotQuoted = (/** @type {string} */ q) => (ASKED_OPEN.test(q) && !TOLD_NOT.test(q) && READER_VOICE.test(q.replace(/['’]/g, ''))) || DESCRIBED_ONE.test(q);
 /** A query with its describing opening left off (DESCRIBED), unless what follows tells a subject (SUBJECT_TOLD) or is
     small words alone. */
 const undescribed = (/** @type {string} */ q) => {
@@ -237,6 +237,8 @@ function withoutPossessive(term) {
    (FRAME_WORDS: the question words, auxiliaries, subject pronouns and the "is it wrong to", "what happens when"
    idioms) are its frame, the words after them its subject. The gates read the subject; the words are scored as typed
    and the model reads the question whole. */
+/** "Do not worry about tomorrow" is a command, and a line the texts say: no question, though "do" opens one. */
+const TOLD_NOT = /^\s*(?:do\s+not|don['\u2019]?t)\b(?!\s+(?:i|we|you|they)\b)/i;
 /** A question's frame is read in this many typed words or fewer. */
 const FRAME_MAX_WORDS = 8;
 /** The words a question opens with. */
@@ -253,7 +255,7 @@ const FRAME_WORDS = new Set([...FRAME_OPENERS, 'i', 'we', 'you', 'it', 'they', '
  */
 function questionFrame(q) {
   const words = String(q).trim().split(/\s+/);
-  if (words.length < 2 || words.length > FRAME_MAX_WORDS) return null;
+  if (words.length < 2 || words.length > FRAME_MAX_WORDS || TOLD_NOT.test(q)) return null;
   const bare = (/** @type {string} */ w) => w.toLowerCase().replace(/['’]s$/, '').replace(/[^a-z]/g, '');
   if (!FRAME_OPENERS.has(bare(words[0]))) return null;
   let k = 1;

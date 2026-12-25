@@ -86,6 +86,13 @@ describe('a question\'s frame is not its subject (search200 sweep)', () => {
     expect(ids(await E.search('samhain evil'))[0]).toBe('lanterns');
   });
 
+  it('"do not ..." is a command, no question: a keyword search as without it', async () => {
+    said.near = { meant: 1 };
+    expect(ids(await E.search('do samhain evil'))[0]).toBe('meant');
+    expect(ids(await E.search('do not samhain evil'))[0]).toBe('lanterns');
+    expect(ids(await E.search('don\u2019t samhain evil'))[0]).toBe('lanterns');
+  });
+
   it('a question some text holds word for word is that quote', async () => {
     said.near = { men: 1 };
     expect(ids(await E.search('who do men say that i am'))[0]).toBe('quote');
