@@ -515,11 +515,14 @@ if (!STUDY_CHAPTERS.length) { console.error('FATAL: bible-studies.js loaded no c
 /** Study-folder recordings that are NOT one chapter — named, never merely counted. */
 const studyUnresolved = [];
 const studyClashes = [];
+const CUT_PLAN = JSON.parse(readFileSync(CUTS, 'utf8'));
+/** The recordings that are cut (below): the Lamb of God's file is named as the study is, and so is the study's last part. */
+const CUT_FILES = new Set(Object.values(CUT_PLAN).map((/** @type {any} */ p) => p && p.sourceId).filter(Boolean));
 let studyMapped = 0;
 for (const f of listing) {
   if (!STUDY_ROOT.test(f.path) || !/\.mp3$/i.test(f.path)) continue;
   const name = f.path.split('/').pop();
-  const chId = studyChapterFor(f.path, STUDY_CHAPTERS);
+  const chId = CUT_FILES.has(f.id) ? null : studyChapterFor(f.path, STUDY_CHAPTERS);
   if (!chId) { studyUnresolved.push(name); continue; }
   const key = 'study:' + chId;
   // Two recordings claiming one chapter is not a thing to resolve quietly: the
@@ -533,7 +536,6 @@ for (const f of listing) {
 // from one forced alignment of the whole file and live in study-cut-plan.json;
 // a chapter with no startSec yet emits NOTHING, so the mechanism can ship now
 // and stay inert rather than offering asset ids that resolve to nothing.
-const CUT_PLAN = JSON.parse(readFileSync(CUTS, 'utf8'));
 let studyCut = 0, studyPending = 0;
 for (const [study, plan] of Object.entries(CUT_PLAN)) {
   if (study === 'note' || !plan || !Array.isArray(plan.chapters)) continue;

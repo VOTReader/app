@@ -376,6 +376,13 @@ describe('gen-audio-manifest', () => {
     expect(out.manifest['blessed:blessed-one']).toEqual([['drv-half-1', 'V', 'Part 1'], ['drv-half-2', 'V', 'Part 2']]);   // two halves stay two
   });
 
+  it('the recording that is cut is not taken for the chapter that has its name (the Lamb of God\'s part 15, 12-25)', () => {
+    const out = runManifest(buildMirror([...LISTING, { id: 'SRCID', path: '17. Bible-Letter Studies/Test Study: Gamma Chapter Title (read by Timothy).mp3' }]));
+    expect(out.status).toBe(0);
+    expect(out.manifest['study:gamma-ch']).toBeUndefined();
+    expect(out.manifest['study:beta-ch']).toEqual([['SRCID_ch00', 'T']]);
+  });
+
   it('fails loudly when a cut chapter also has its own recording', () => {
     const listing = [
       ...LISTING,

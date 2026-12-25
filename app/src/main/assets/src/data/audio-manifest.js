@@ -843,5 +843,7 @@ var AUDIO_REPLACED = {
 "1DR04Dv02rb1PmM_5wzRqpYueud7wO0uh":"1hHQKZc5pSgggNCV33uEKhMH60asSijSU",
 "1fO5dV2S_-6URBF1_sODNET_xXldbwkBv":"13lauiR229b1-ODlll7mR1RFbj2u16LpT",
 "1gKRpnza7qAL81M8zk0rO2hKrk9ru0o-n":"1kH-JlJUnwzT8VTVpL3D_Va4JZpX7CoHH",
+"1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch03":"1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch03_d11e10",
+"1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch04":"1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch04_26f752",
 "1nK-i3NsyrIc9jmJGH7zjWErsj9ezLgnZ":"1pih7vJpNd-_jaHjeRrts-9QBy5gFN3Lw"
 };
