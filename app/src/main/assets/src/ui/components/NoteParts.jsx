@@ -10,8 +10,7 @@ import { sheetReference } from '../../utils/passage-copy.js';
 import { refHeading, passagesOf, STUDY_TEXT } from '../../utils/note-view.js';
 import { noteFace, linkedPassage, inAppLinkForTitle, openInAppPage } from '../../utils/note-links.js';
 import { webDoorsOf } from '../../utils/web-doors.js';
-import { ensureVerseCites, lettersOf } from '../../utils/scripture-web/verse-cites.js';
-import { countOf } from '../../utils/download-tree.js';
+import { ensureVerseCites, lettersOf, citedBy } from '../../utils/scripture-web/verse-cites.js';
 import { itemNoun } from '../../utils/item-noun.js';
 import { readingHost, placeOfTab } from '../../utils/reading-list.js';
 import { useGoToRef, warmBible } from '../../hooks/use-go-to-ref.js';
@@ -85,7 +84,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
     const data = onLeave && ref ? /** @type {any} */ (window).VERSE_CITES : null;
     if (!data) return null;
     const parts = splitCompoundRef(ref).map(({ parsed: p }) => ({ bookId: findBook(p.rawBook), chapter: p.chapter, verse: p.verse, verseEnd: p.verseEnd })).filter((p) => p.bookId), but = letterHere();
-    return { parts, but, n: lettersOf(data, parts, but).length };
+    return { parts, but, by: citedBy(lettersOf(data, parts, but)).said };
   }, [ref]);   // eslint-disable-line react-hooks/exhaustive-deps -- once for each reference shown
   const heading = ref ? refHeading(ref) : null;
   const passages = ref && verse ? passagesOf(verse, ref, typeof splitCompoundRef === 'function' ? splitCompoundRef(ref) : [], lookup) : [];
@@ -137,7 +136,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
     if (!many && pages.length && onGoToRef) parts.acts.push(<NoteAct key="read" icon="book" label="Read chapter" open={pages.length > 1 ? panel === 'read' : undefined} onClick={() => (pages.length > 1 ? toggle('read') : goToRef(pages[0]))} />);
     if (pages.length) parts.acts.push(<NoteAct key="compare" icon="list" label="Compare" name="Compare translations" open={panel === 'compare'} onClick={() => toggle('compare')} />);
     if (doors.length) parts.acts.push(<NoteAct key="web" icon="web" label="Scripture Web" open={doors.length > 1 ? panel === 'web' : undefined} onClick={() => (doors.length > 1 ? toggle('web') : openWeb(doors[0].start))} />);
-    if (onLeave && others && others.n) parts.acts.push(<NoteAct key="letters" icon="letters" label={countOf(others.n, 'letter')} name={countOf(others.n, 'letter') + ' with ' + parts.title} onClick={() => {
+    if (onLeave && others && others.by) parts.acts.push(<NoteAct key="letters" icon="letters" label={others.by} name={others.by + ' with ' + parts.title} onClick={() => {
       onLeave();
       window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail: { tab: 'letters', label: parts.title, parts: others.parts, but: others.but } }));
     }} />);

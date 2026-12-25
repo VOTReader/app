@@ -8,12 +8,13 @@
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
-import { AUDIO_RESUME_END_FRACTION, isSongKey, songIdOfKey } from '../../utils/audio-track.js';
+import { AUDIO_RESUME_END_FRACTION, STUDY_BIBLE_VOL, isSongKey, songIdOfKey } from '../../utils/audio-track.js';
 import { songById } from '../../utils/song-catalog.js';
 import { formatClock } from './AudioSeekSlider.jsx';
 import { relativeDate } from '../../utils/dates.js';
 import { readerName } from '../../utils/download-tree.js';
 import { psalmName } from '../../utils/chapter-name.js';
+import { chapterHeading } from '../../utils/chapter-heading.js';
 
 /** AudioLibraryStore lives in bundle-b; resolved at call time, never imported. */
 export function audioLibraryStore() { return /** @type {any} */ (globalThis).AudioLibraryStore || null; }
@@ -81,17 +82,16 @@ export function renditionRemainingLabel(tracks) {
 export function trackName(track) { return psalmName(track && track.title) || 'Untitled recording'; }
 
 /**
- * A Bible chapter's title from the book's chrome ("The Fall"), or ''. U04.6.
+ * A Bible chapter's heading ("The Fall"), or ''. The recordings have one Matthew and the app two: Timothy's reads the
+ * Study Bible's, every other the Bible's ('matthew-plain'), as use-audio-follow.js opens them.
  * @param {any} track @returns {string}
  */
 export function chapterTitleOf(track) {
   const key = track && typeof track.key === 'string' ? track.key : '';
   const m = track && typeof track.partLabel === 'string' ? track.partLabel.match(/^Chapter (\d+)$/) : null;
   if (!m || key.lastIndexOf('bible-', 0) !== 0) return '';
-  const books = /** @type {any} */ (globalThis).BOOKS;
-  const book = books ? books[key.slice(key.indexOf(':') + 1)] : null;
-  const ch = book && Array.isArray(book.chapters) ? book.chapters.find((/** @type {any} */ c) => c && c.num === Number(m[1])) : null;
-  return ch && typeof ch.title === 'string' ? ch.title : '';
+  const book = key.slice(key.indexOf(':') + 1);
+  return chapterHeading(book === 'matthew' && !key.startsWith(STUDY_BIBLE_VOL) ? 'matthew-plain' : book, m[1]);
 }
 
 /** "KJV · BRM · Chapter 3 · The Fall" (U04.6: a chapter carries its title in audio lists too). @param {any} track @returns {string} */
@@ -175,5 +175,14 @@ export function PlayIcon() {
 
 export function PauseIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6.6 4.5h4.2v15H6.6zM13.2 4.5h4.2v15h-4.2z" /></svg>;
+}
+
+/** On the play button while a recording is on its way, in the bar and in the full player. */
+export function SpinnerIcon() {
+  return (
+    <svg className="audio-bar-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <path d="M12 4.5a7.5 7.5 0 1 1-7.1 5.1" />
+    </svg>
+  );
 }
 

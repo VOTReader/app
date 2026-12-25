@@ -34,6 +34,7 @@ import { WAITING_LINE } from '../components/player-open.js';
 import { secondsOf, lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
 import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
 import { itemNoun, itemNumber } from '../../utils/item-noun.js';
+import { studyUnit } from '../../utils/reading-order.js';
 import { useSyncedSections } from '../components/AudioPlayButton.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 import { chapterName } from '../../utils/chapter-name.js';
@@ -80,7 +81,7 @@ function resolveSource(volKey) {
   if (studyId) {
     const studies = typeof BIBLE_STUDIES !== 'undefined' && Array.isArray(BIBLE_STUDIES) ? BIBLE_STUDIES : [];
     const study = studies.find((entry) => entry && (entry.id === studyId || entry.slug === studyId)) || null;
-    return { label: study ? study.title || '' : '', items: study && Array.isArray(study.chapters) ? study.chapters : [], col: { kind: 'chapter' } };
+    return { label: study ? study.title || '' : '', items: study && Array.isArray(study.chapters) ? study.chapters : [], col: { kind: studyUnit(studyId) } };
   }
   if (isBibleVol(volKey)) {
     const edition = Object.values(BIBLE_AUDIO_EDITIONS).find((entry) => entry && entry.volKey === volKey) || null;
@@ -98,7 +99,7 @@ function resolveSource(volKey) {
   return { label: col.label || '', items: preface ? [preface, ...letters] : letters, col, preface };
 }
 
-/** Letters, a study's chapters, or entries (utils/item-noun.js, shared with History and Continue). */
+/** Letters, a study's chapters or parts, or entries (utils/item-noun.js, shared with History and Continue). */
 export { itemNoun };
 
 /** A reading's whole length from the lengths baked into the build (U04.1), or 0 while any part is unknown.
@@ -219,7 +220,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   // listen.html au-coll: "29 recordings · 2 h 5 min" (the hero's long sentence went with the hero).
   const countLine = bible
     ? (playable.length === 1 ? 'One book' : playable.length + ' books')
-    : study ? 'Bible/Letter Study · ' + playable.length + (playable.length === 1 ? ' chapter' : ' chapters')
+    : study ? 'Bible/Letter Study · ' + playable.length + ' ' + itemNoun(col, playable.length)
       : playable.length + (playable.length === 1 ? ' recording' : ' recordings');
 
   // The reading each row's own Play plays: what a download saves (AudioPlayer.playbackTracks, item 8).

@@ -536,6 +536,10 @@ describe('the outside audio links of a letter', () => {
     act(() => { NetStatus.reportOk(); });
     expect(screen.queryByRole('link', { name: 'SoundCloud' })).not.toBeNull();
   });
+  it('a name with a word half a row cannot hold stands on a row of its own; capitals are wider (12-25)', () => {
+    const wide = (/** @type {string} */ label) => { const { container, unmount } = render(<LetterWebLinks letter={{ videos: [{ label, url: 'https://x.y' }] }} />); const is = !!container.querySelector('.is-wide'); unmount(); return is; };
+    expect([wide('ETERNAL PUNISHMENT'), wide('Everlasting Righteousness'), wide('With music'), wide('Eternal Punishment')]).toEqual([true, true, false, false]);
+  });
   it('a letter with neither link renders nothing', () => {
     const { container } = render(<LetterWebLinks letter={{}} />);
     expect(container.textContent).toBe('');

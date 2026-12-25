@@ -328,7 +328,7 @@ catalogued yet, rather than silently incomplete:
 - `__historyReady` — `use-history-sync.js:171` (back-nav gate)
 - `__scrollEl`, `__scrollLiftPending` — `ScreenLayout.jsx` (the column of the screen on show; a finger lifting from a scroll)
 - `__nativeTapAnnotation` — `SelectionToolbar.jsx` (Android native-tap routing: a mark's chip, a verse chosen)
-- `__votAudioListened` — `useMarkAsRead.js:243` (audio completion → read credit; a 4th argument names the plan whose Listen it was heard in)
+- `__votAudioListened` — `useMarkAsRead.js:243` (audio completion → read credit; a 4th argument names the plan whose Listen it was heard in); `hooks/use-one-read-mark.js` puts itself in front of it, so a letter that stands twice counts in both places
 - `__votMediaCommand` — `audio-player.js:416` (system transport taps back in)
 - `__votUpdateToastResume` — `audio-player.js:2774`, `update-toast.js` (SW-update prompt resume ordering)
 - `__onTrimMemory` — `stores/_entry-b.js:307` (Android memory-pressure signal)

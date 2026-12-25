@@ -118,7 +118,7 @@ describe('playSongs — a songs queue on the one engine', () => {
       AudioPlayer.toggle();
       await load(bigSongCatalog(6));      // a new session
       AudioPlayer.toggle();
-      await vi.waitFor(() => expect(AudioPlayer.getState().sourceMode).toBe('songs'));
+      await vi.waitFor(() => expect(AudioPlayer.getState().restoring).toBe(false));
       expect(playingKey()).toBe('song:' + all[3]);
       AudioPlayer.prev();
       expect(playingKey()).toBe('song:' + all[2]);
@@ -302,7 +302,7 @@ describe('the boot snapshot of a songs queue', () => {
     expect(restored.repeat).toBe('all');
     expect(restored.sourceLabel).toBe('Pop');      // the player's top line, before and after the rebuild
     AudioPlayer.toggle();                          // the first tap rebuilds
-    await vi.waitFor(() => expect(AudioPlayer.getState().sourceMode).toBe('songs'));
+    await vi.waitFor(() => expect(AudioPlayer.getState().restoring).toBe(false));
     const s = AudioPlayer.getState();
     expect(s.restoring).toBe(false);
     expect(s.sourceMode).toBe('songs');
@@ -342,7 +342,7 @@ describe('the boot snapshot of a songs queue', () => {
     await load(bigSongCatalog(3));
     expect(AudioPlayer.getState().restoring).toBe(true);
     AudioPlayer.next();
-    await vi.waitFor(() => expect(AudioPlayer.getState().sourceMode).toBe('songs'));
+    await vi.waitFor(() => expect(AudioPlayer.getState().restoring).toBe(false));
     await new Promise((r) => setTimeout(r, 20));
     const s = AudioPlayer.getState();
     expect(s.status).not.toBe('idle');
@@ -848,7 +848,7 @@ describe('a thumbs-down plays less in this device\'s shuffle (sy4-3 slice 5, Cor
     Votes = await import('./song-votes.js');
     expect(Votes.downVotedIds()).toEqual([]);
     AudioPlayer.toggle();
-    await vi.waitFor(() => expect(AudioPlayer.getState().sourceMode).toBe('songs'));
+    await vi.waitFor(() => expect(AudioPlayer.getState().restoring).toBe(false));
     expect(AudioPlayer.getState().queue.map((t) => t.url)).toEqual(original);
     expect(AudioPlayer.getState().qi).toBe(2);
   });

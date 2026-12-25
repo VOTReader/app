@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 import { decodeGraph } from './decode.js';
 import { citationsForVerse } from './vot-citations.js';
-import { citesGraph, verseIdOf, lettersCiting, lettersOf, ensureVerseCites } from './verse-cites.js';
+import { citesGraph, verseIdOf, lettersCiting, lettersOf, ensureVerseCites, citedBy } from './verse-cites.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../../data');
 const raw = runInNewContext(readFileSync(resolve(DATA, 'scripture-web-data.js'), 'utf8') + ';SCRIPTURE_WEB_DATA', {});
@@ -33,6 +33,16 @@ describe('lettersOf', () => {
     const at = [{ bookId: cites.books[bi], chapter: ch + 1, verse: id + 1 }];
     expect(keys(lettersOf(cites, at))).toContain(own);
     expect(keys(lettersOf(cites, at, there))).not.toContain(own);
+  });
+});
+
+describe('citedBy: a study is no letter (12-25)', () => {
+  const by = (/** @type {string[]} */ ...keys) => citedBy(keys.map((letterKey) => ({ letterKey })));
+  it('counts letters, and a study once however many of its pages cite', () => {
+    expect(by('four/a', 'study:man/1', 'study:man/2', 'study:lamb/1')).toEqual({ n: 3, said: '1 letter, 2 studies', kinds: 'Letters and studies' });
+    expect(by('study:man/1', 'study:man/2')).toEqual({ n: 1, said: '1 study', kinds: 'Studies' });
+    expect(by('four/a', 'two/b')).toEqual({ n: 2, said: '2 letters', kinds: 'Letters' });
+    expect(by()).toEqual({ n: 0, said: '', kinds: 'Letters' });
   });
 });
 

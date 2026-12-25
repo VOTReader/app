@@ -16,17 +16,16 @@
 import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
 import { useStoreVersionByName, usePlayerShape } from '../../hooks/use-store-version.js';
-import { MATTHEW_STUDY, readingSections } from '../../utils/reading-order.js';
+import { inReadingOrder, MATTHEW_STUDY, readingSections, studyUnit } from '../../utils/reading-order.js';
 import { STUDY_BIBLE_VOL } from '../../utils/audio-track.js';
+import { countOf } from '../../utils/download-tree.js';
 
 /** @returns {Array<any>} the loaded studies in the order the Studies page has them, [] until bible-studies.js lands. The
  *  Matthew Study Bible is among them once its recording, a Bible edition's, is known. */
 function studiesList() {
   if (typeof BIBLE_STUDIES === 'undefined' || !Array.isArray(BIBLE_STUDIES)) return [];
-  const sections = readingSections(), order = sections.map((s) => s.id);
-  const at = (/** @type {any} */ s) => { const i = order.indexOf(s.id); return i < 0 ? order.length : i; };
-  const matthew = AudioPlayer.hasAudio(STUDY_BIBLE_VOL, 'matthew') ? sections.filter((s) => s.id === MATTHEW_STUDY) : [];
-  return BIBLE_STUDIES.concat(matthew.map((s) => ({ id: s.id, title: s.label, chapters: Array(s.count) }))).sort((a, b) => at(a) - at(b));
+  const matthew = AudioPlayer.hasAudio(STUDY_BIBLE_VOL, 'matthew') ? readingSections().filter((s) => s.id === MATTHEW_STUDY) : [];
+  return inReadingOrder(BIBLE_STUDIES.concat(matthew.map((s) => ({ id: s.id, title: s.label, chapters: Array(s.count) }))));
 }
 
 /**
@@ -53,7 +52,7 @@ export function studiesSummary() {
 }
 
 /**
- * "16 chapters · 14 recorded", "6 chapters · all recorded", or, for a study
+ * "16 parts · 14 recorded", "6 parts · all recorded", or, for a study
  * with no recording yet, just "31 chapters": its Read study badge already
  * says there is nothing to hear (Codex critique 5, 2026-09-23), and nobody
  * has promised when there will be.
@@ -63,9 +62,9 @@ export function studiesSummary() {
 function studyCountLine(study) {
   const total = study && Array.isArray(study.chapters) ? study.chapters.length : 0;
   const recorded = studyRecordedCount(study);
-  const noun = total === 1 ? ' chapter' : ' chapters';
-  if (recorded === 0) return total + noun;
-  return total + noun + ' · ' + (recorded === total ? 'all recorded' : recorded + ' recorded');
+  const size = countOf(total, studyUnit(study.id));
+  if (recorded === 0) return size;
+  return size + ' · ' + (recorded === total ? 'all recorded' : recorded + ' recorded');
 }
 
 /**
@@ -118,7 +117,7 @@ export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onOpe
   const live = state.status === 'playing' || state.status === 'loading';
   const studiesWord = (/** @type {number} */ n) => n + (n === 1 ? ' study' : ' studies');
 
-  // listen.html au-studies: "With audio" first (play, title, "16 chapters · 14 recorded", opens the study's
+  // listen.html au-studies: "With audio" first (play, title, "16 parts · 14 recorded", opens the study's
   // recordings), then "To read" (a book chip; opens the study in the reader).
   return (
     <ScreenLayout utility={{ title: 'Studies', onBack, backLabel }}>

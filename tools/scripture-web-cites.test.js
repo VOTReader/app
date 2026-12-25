@@ -223,6 +223,12 @@ function fixture() {
     ],
     footnotes: { 1: { type: 'scripture', ref: 'Matthew 5:16' } },
   };
+  // Its first note names two verses in passing; the second footnote quotes one of them.
+  const delta = {
+    id: 'delta', title: 'Delta',
+    blocks: [para(text('I alone search the hearts.'), fnm('1')), para(text('I shall restore a pure language.'), fnm('2'))],
+    footnotes: { 1: { type: 'note', text: 'Also See: Zephaniah 3:9; Acts 17:30' }, 2: { type: 'scripture', ref: 'Zephaniah 3:9' } },
+  };
   const gamma = { id: 'gamma', title: 'Gamma', blocks: [para(text('Blessed are the poor in spirit, says The Lord.'))] };
   const secret = { id: 'secret', title: 'Secret', blocks: [para(text('Hidden words.'), fnm('1'))], footnotes: { 1: { type: 'scripture', ref: 'Psalm 23:1' } } };
   const devotion = {
@@ -269,7 +275,7 @@ function fixture() {
     }],
   };
   const collections = new Map([
-    ['two', { letters: [alpha, beta] }],
+    ['two', { letters: [alpha, beta, delta] }],
     ['seven', { letters: [gamma] }],
     ['wtlb1', { letters: [devotion] }],
     ['hm', { letters: [secret] }],
@@ -309,6 +315,13 @@ describe('extractCites: one site per place a verse is cited', () => {
     expect(out.problems).toContainEqual({ kind: 'footnote-orphan', where: 'two/alpha fn 4', what: 'Genesis 1:1' });
     expect(out.problems).toContainEqual({ kind: 'footnote-ref', where: 'two/alpha fn 5', what: 'Nowhere 9:9' });
     expect(at('two/alpha', (s) => s.fn === '6')).toEqual([]);
+  });
+
+  it('a verse a note names is cited there, but not where the letter quotes it itself (Zephaniah 3:9, 12-25)', () => {
+    expect(at('two/delta', () => true)).toMatchObject([
+      { v: vid('acts', 17, 30), p: 0, fn: '1' },
+      { v: vid('zephaniah', 3, 9), p: 1, fn: '2' },
+    ]);
   });
 
   it('a Study Bible note anchors on the words it quotes', () => {

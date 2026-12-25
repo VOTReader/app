@@ -112,8 +112,9 @@ export const ReadingPlanStore = extendStore(
      * counts it (a paused one counts nothing), and note its date in one that counts only its own reading. Dated by the
      * reader's local date.
      * @param {string} bid @param {string | number} cid @param {Date} [now]
-     * @param {{ run?: string }} [opts] run: heard to its end in that plan's own Listen (the player's queue names it, so it
-     *   holds over a reload and past midnight)
+     * @param {{ run?: string, twin?: string }} [opts] run: heard to its end in that plan's own Listen (the player's queue names it,
+     *   so it holds over a reload and past midnight); twin: the key it was read under, for the letter's other copy
+     *   (hooks/use-one-read-mark.js): a plan that ticked that one has nothing of its own to say of this
      */
     noteRead(bid, cid, now, opts) {
       if (!bid || cid == null || cid === '') return;
@@ -128,7 +129,7 @@ export const ReadingPlanStore = extendStore(
         const count = _countable(r, keys, opts && opts.run);
         let out = r;
         for (const k of count) out = tickItem(out, k, key, when.getTime());
-        if (!count.length) for (const k of keys) {
+        if (!count.length && !(opts && opts.twin && opts.twin in (r.ticks || {}))) for (const k of keys) {
           if (!(k in (r.ticks || {})) && (r.own || {})[k] !== key && holds(r, k)) out = { ...out, own: { ...(out.own || {}), [k]: key }, updated: when.getTime() };
         }
         if (out !== r) changed = true;

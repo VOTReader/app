@@ -9,6 +9,7 @@ import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
 import { noteAnchor, shareNote } from '../../utils/share-note.js';
 import { noteSourceLabel } from '../../utils/note-source.js';
 import { relativeDate } from '../../utils/dates.js';
+import { cutAtWord } from '../../utils/cut-at-word.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
@@ -121,7 +122,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   }
   const color = note.color || 'yellow';
   const anchor = noteAnchor(note, segs);
-  const truncatedAnchor = anchor.length > 220 ? anchor.slice(0, 220) + '…' : anchor;
+  const truncatedAnchor = anchor.length > 220 ? cutAtWord(anchor, 220) + '…' : anchor;
 
   // A "fresh" note = opened straight into edit mode with no saved body yet.
   // Discarding one removes the NoteStore record; if this flow also CREATED

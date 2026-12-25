@@ -1424,7 +1424,7 @@
       .np-words-p { margin: 0 0 0.75em; padding: 0 2px; white-space: pre-line; overflow-wrap: break-word; }
       .np-words-p.is-head { font-style: italic; }
       .np-words-p.is-title { font-weight: 600; }
-      .np-words-n { margin-right: 0.45em; color: var(--accent); font-size: 0.72em; font-variant-numeric: tabular-nums; }
+      .np-words-n { margin-right: 0.1em; color: var(--accent); font-size: 0.72em; font-variant-numeric: tabular-nums; }
       .np-status { margin: 0; color: var(--cream-dim); font-size: var(--fs-15); }
       .np-body .song-lyrics-card { width: 100%; max-width: 560px; margin: 0; text-align: left; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
       .np-body .song-lyrics-head > span { font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); }   /* ODDS1 (au-lyrics): the mock's label */
@@ -2313,18 +2313,13 @@
       .study-further { margin-top: var(--sp-8); }
       /* ── BOTTOM NAV ── */
       .bottom-nav {
-        /* minmax(0, 1fr), not 1fr: 1fr's auto minimum let the caps label's min-content push the two
-           tracks to 197 + 165 px in a 274 px row at Text Size 1.8, and the Next card ran 74 px past the
-           screen behind overflow-x: hidden on every letter and chapter (2026-09-05). */
-        display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); margin-top: 1.5rem;
+        /* Side by side where both fit, one under the other where a word needs the room ("Misinterpretatio / n" at 390 px,
+           12-25) or a card would be narrower than 7rem, never below 140 px ("Regarding Judas Iscariot" stood one letter
+           per line at 300 % on a 360 px phone). A card is as wide as its longest word, never wider than the row: past
+           that the word breaks (at Text Size 1.8 the Next card once ran 74 px past the screen, 2026-09-05). */
+        display: flex; flex-wrap: wrap; margin-top: 1.5rem;
       }
-      /* At a large Text Size two cards leave a few characters a line ("Regarding
-         Judas Iscariot" stood one letter per line at 300 % on a 360 px phone):
-         once a card would be narrower than 7rem (never below 140 px), they stack. */
-      @supports (width: min(1px, 2px)) {
-        .bottom-nav { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(140px, 7rem)), 1fr)); }
-      }
-      .bottom-nav-card { display: flex; flex-direction: column; justify-content: flex-start; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; text-align: left; color: inherit; cursor: pointer; min-width: 0; overflow-wrap: break-word; }
+      .bottom-nav-card { display: flex; flex-direction: column; justify-content: flex-start; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; text-align: left; color: inherit; cursor: pointer; flex: 1 1 max(140px, 7rem, calc(50% - var(--grid-gap) / 2)); min-width: auto; max-width: 100%; box-sizing: border-box; overflow-wrap: break-word; }
       @media (hover: hover) { .bottom-nav-card:hover { background: var(--pressed); } }
       .bottom-nav-card.next { text-align: right; }
       .bottom-nav-label { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); overflow-wrap: break-word; }
@@ -2658,6 +2653,7 @@
     .verse-sheet > * { flex:none; }
     .verse-sheet > .verse-sheet-list { flex:1; min-height:0; margin:8px calc(-1 * var(--gutter)) 0; padding:0 var(--gutter) calc(var(--dock-sys) + var(--sp-6)); overflow-y:auto; overscroll-behavior:contain; }
     .verse-sheet > .ui-sheet-body { flex:1; min-height:0; margin:0 calc(-1 * var(--gutter)); padding-bottom:var(--dock-sys); overflow-y:auto; overscroll-behavior:contain; }
+    .verse-sheet-list > .ui-label:first-child { margin-top:var(--sp-1); }
     .verse-sheet .sc-compare { margin-top:0; }
     .verse-sheet .sc-compare-row:first-child { box-shadow:none; }
     .verse-sheet .ui-seg-item { flex:1 1 auto; }
@@ -3381,9 +3377,9 @@
     .np-tools .np-tool-box, .np-tools .np-tool.is-on .np-tool-box { width: auto; height: 26px; border: 0; background: none; }
     .np-tools .np-tool-box svg { width: var(--icon); height: var(--icon); }
     .np-tools .np-tool-word { color: var(--text-1); font-family: var(--font-ui); font-size: min(var(--ts-meta), 19px); line-height: var(--lh-meta); }   /* a quarter of 360 px holds "Up next" to 19 px */
-    /* lw-ui-19: the value breaks at its spaces and hyphens onto three centred lines at most ("Text-to-" / "speech"; in a
-       360 px tile at 180 % "Text-" / "to-" / "spee...", "speech" alone being wider than the tile; Up next is three lines there too); one line cut with an ellipsis read "Text-to-spe..." at 130 % on a 1024 px tablet and 180 % on a 600 px one. */
-    .np-tool-value { max-width: 100%; overflow: hidden; color: var(--text-2); font-family: var(--font-ui); font-size: min(var(--ts-label), 17px); line-height: var(--lh-label); text-align: center; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+    /* lw-ui-19: the value breaks at its spaces and hyphens onto four centred lines at most ("Text-to-" / "speech"; in a
+       360 px tile at 180 % "Text-" / "to-" / "spee...", "speech" alone being wider than the tile; Up next is three lines there too, and four for "then Letters from Timothy" at 360 px); one line cut with an ellipsis read "Text-to-spe..." at 130 % on a 1024 px tablet and 180 % on a 600 px one. */
+    .np-tool-value { max-width: 100%; overflow: hidden; color: var(--text-2); font-family: var(--font-ui); font-size: min(var(--ts-label), 17px); line-height: var(--lh-label); text-align: center; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
     /* 360 px at a large size: "Up next" and "Benjamin" keep to one line in their quarter of the row. */
     .vot-large-text .np-tools .np-tool { padding-left: 1px; padding-right: 1px; }
     .vot-large-text .np-tool-value { font-size: min(var(--ts-label), 17px, 4.2vw); }
@@ -3690,7 +3686,7 @@
     .pm-strip > button:focus-visible { outline: none; }
     .pm-strip > button:focus-visible > span { outline: 2px solid var(--pl-frame-gold); outline-offset: -1px; }
     /* the two floating arrows, for a reader who has them, stand on the page under it, not on the names */
-    .screen-layout[data-list="plan"]:not([data-side]) .chapter-nav-sticky { margin-top: 41px; }
+    .screen-layout[data-list="plan"]:not([data-side]) .chapter-nav-sticky, .screen-layout[data-list="plan"]:not([data-side]) .passage-door:focus-visible { margin-top: 41px; }
     /* it is the page's title too, so the band that names a scrolled page has nothing to add */
     .screen-layout[data-list="plan"]:not([data-side]) .mini-title { display: none; }
     /* A plan checks its own readings, and its bar is the only one: no button for the first, no second name over the second. */
@@ -5535,7 +5531,7 @@
     .navpick-x { margin-right: -12px; }
     .navpick-context { padding: 12px 14px; border-radius: var(--r-card); background: var(--surface-2); }
     .navpick-context-source { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-    .navpick-context .rd-quote { margin: 6px 0 0; font-size: var(--ts-value); -webkit-line-clamp: 1; }
+    .navpick-context .rd-quote { margin: 6px 0 0; font-size: var(--ts-value); }
     html.kb-up :is(.navpick-context, .navpick-section-label) { display: none; }   /* with the keyboard up, its place goes to what is found */
     .navpick-tabs { margin-top: 12px; }
     .navpick-tabs + .navpick-body { margin-top: 12px; }

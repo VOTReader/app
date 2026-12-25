@@ -16,7 +16,6 @@
    is now three short sections (LibraryOrderStore keeps what it holds).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { planNow } from '../../utils/plan-now.js';
 import { countMarks } from '../../utils/mark-kinds.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
@@ -28,7 +27,7 @@ import { latestMade } from '../../utils/latest-made.js';
 import { countOf } from '../../utils/download-tree.js';
 import { readWords } from '../../utils/read-kind.js';
 import { continueLabel, continueWhere } from './HomeScreen.jsx';
-import { useNow } from '../../utils/plan-runs.js';
+import { useNow, usePlans, leadPlan } from '../../utils/plan-runs.js';
 
 // The stores behind the Notes, Links, Bookmarks, Journal, Highlights and plan lines.
 const LIBRARY_COUNT_STORES = Object.freeze(['NoteStore', 'LinkStore', 'BookmarkStore', 'JournalStore', 'AnnotationStore', 'ReadingPlanStore', 'ReadingStreakStore']);
@@ -51,10 +50,10 @@ function recentLine(entry, lab, now = new Date()) {
   return [continueWhere(entry, lab), readWhen(entry.ts, now)].filter(Boolean).join(' · ');   // "Volume One · Letter 1 · today"
 }
 
-/** The Reading plans row's line: the plan that runs and where it stands, or what a plan is. @param {any[]} runs @param {Date} [now] */
+/** The Reading plans row's line: the plan that Read offers too and where it stands, or what a plan is. @param {any[]} runs usePlans' @param {Date} [now] */
 export function plansLine(runs, now = new Date()) {
   if (!runs.length) return 'A little each day';
-  const v = planNow(runs[0], now), first = v.name + ' · ' + (v.state === 'paused' ? 'paused' : v.state === 'soon' ? 'starts ' + v.when : 'day ' + v.of + ' of ' + v.total);
+  const { v } = leadPlan(runs, now), first = v.name + ' · ' + (v.state === 'paused' ? 'paused' : v.state === 'soon' ? 'starts ' + v.when : 'day ' + v.of + ' of ' + v.total);
   return runs.length > 1 ? first + ' · and ' + (runs.length - 1) + ' more' : first;
 }
 
@@ -105,9 +104,7 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
   const storeVersions = LIBRARY_COUNT_STORES.map(useStoreVersionByName);
   const annVer = storeVersions[LIBRARY_COUNT_STORES.indexOf('AnnotationStore')];
   const g = /** @type {any} */ (globalThis);
-  const planStore = g.ReadingPlanStore;
-  /** @type {any[]} */
-  const runningPlans = planStore && typeof planStore.active === 'function' ? planStore.active() : [];
+  const { running: runningPlans } = usePlans();
 
   const noteCount = typeof g.NoteStore !== 'undefined' ? g.NoteStore.count() : 0;
   const linkCount = typeof g.LinkStore !== 'undefined' ? g.LinkStore.all().length : 0;

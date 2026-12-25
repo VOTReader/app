@@ -53,20 +53,20 @@ describe('VolumeLetterIndex — "N min" reading-time chip', () => {
   it('renders the chip from the letter word count at the default pace', () => {
     setupCounters();
     renderIndex();
-    expect(document.querySelector('.idx-min-chip').textContent).toBe('2 min');
+    expect(document.querySelector('.idx-min-chip').textContent).toBe('2 min read');
   });
 
   it('counts Format B paragraph entries through the same shared counter', () => {
     setupCounters();
     renderIndex({ letters: [ENTRY_B, LETTER_A].map((l) => ({ ...l, date: '' })) });
-    expect(document.querySelector('.idx-min-chip').textContent).toBe('1 min');
+    expect(document.querySelector('.idx-min-chip').textContent).toBe('1 min read');
   });
 
   it('uses the measured pace when ReadingStatsStore has one', () => {
     setupCounters();
     globalThis.ReadingStatsStore = { measuredWpm: () => 100 };
     renderIndex();
-    expect(document.querySelector('.idx-min-chip').textContent).toBe('5 min');
+    expect(document.querySelector('.idx-min-chip').textContent).toBe('5 min read');
   });
 
   it('renders no chip when the word counters are absent (guard path)', () => {
@@ -81,8 +81,8 @@ describe('VolumeLetterIndex — "N min" reading-time chip', () => {
     const long = { ...ENTRY_B, id: 'long', num: 20, paragraphs: [{ align: 'justify', text: words(690) }] };
     globalThis.ReadingStatsStore = { measuredWpm: () => null, getProgress: (k) => (k === 'k:e3' ? { b: 4, c: [0, 1], w: 100, tw: 230, t: 1 } : null) };
     const { container } = renderIndex({ letters: [...many, long], noun: 'entry', progressKeyFor: (id) => 'k:' + id });
-    expect(container.querySelector('.ui-label-aside').textContent).toBe('20 entries · about 1 min each');
-    expect([...container.querySelectorAll('.sty-row .ui-row-value')].map((v) => v.textContent)).toEqual(['43% read · 1 min left', '3 min']);
+    expect(container.querySelector('.ui-label-aside').textContent).toBe('20 entries · about 1 min read\u00a0each');
+    expect([...container.querySelectorAll('.sty-row .ui-row-value')].map((v) => v.textContent)).toEqual(['43% read · 1 min left', '3 min read']);
   });
 
   it('where the times differ, each entry row keeps its own, at its end', () => {
@@ -94,7 +94,7 @@ describe('VolumeLetterIndex — "N min" reading-time chip', () => {
     expect(row.querySelector('.ui-row-num').textContent).toBe('Entry 11');
     // no dates in this list: the time stands at the row's end, and the row is one line
     expect(row.querySelector('.ui-row-meta')).toBeNull();
-    expect(row.querySelector('.ui-row-value').textContent).toBe('1 min');
+    expect(row.querySelector('.ui-row-value').textContent).toBe('1 min read');
   });
 });
 
@@ -196,7 +196,7 @@ describe('VolumeLetterIndex — smart-resume progress chip ([26])', () => {
       const { container } = renderIndex({ progressKeyFor: (id) => 'k:' + id });
       const chip = container.querySelector('.idx-min-chip');
       expect(chip.classList.contains('in-progress')).toBe(false);
-      expect(chip.textContent).toMatch(/^\d+ min$/);
+      expect(chip.textContent).toMatch(/^\d+ min read$/);
     } finally { delete /** @type {any} */ (globalThis).ReadingStatsStore; }
   });
 });

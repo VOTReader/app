@@ -79,11 +79,11 @@ describe("a release that says it as a whole: What's new (release)", () => {
       { t: day('2026-12-24'), message: "docs: the list\n\nWhat's new (release since 2026-12-20): a new look\nWhat's new (release since 2026-12-20): tap a chapter's name" },
       { t: day('2026-12-25'), message: "fix: y\n\nWhat's new: after it" },
     ];
-    expect(releaseLinesOf(commits[1].message)).toEqual(['A new look.', "Tap a chapter's name."]);
+    expect(releaseLinesOf(commits[1].message)).toEqual(['A new look.', 'Tap a chapter’s name.']);
     expect(releaseSinceOf(commits[0].message)).toBeNull();
-    expect(buildItems(commits, prev).map((i) => i.text)).toEqual(['After it.', 'A new look.', "Tap a chapter's name.", 'Published the day before.']);
+    expect(buildItems(commits, prev).map((i) => i.text)).toEqual(['After it.', 'A new look.', 'Tap a chapter’s name.', 'Published the day before.']);
     // the next deploy finds the short list published, and what is newer comes over it
-    expect(buildItems([{ t: day('2026-12-26'), message: "fix: z\n\nWhat's new: later" }], buildItems(commits, prev)).map((i) => i.text)).toEqual(['Later.', 'After it.', 'A new look.', "Tap a chapter's name.", 'Published the day before.']);
+    expect(buildItems([{ t: day('2026-12-26'), message: "fix: z\n\nWhat's new: later" }], buildItems(commits, prev)).map((i) => i.text)).toEqual(['Later.', 'After it.', 'A new look.', 'Tap a chapter’s name.', 'Published the day before.']);
   });
   it("without one, only a commit's own line speaks", () => {
     expect(buildItems(branch.slice(0, 3)).map((i) => i.text)).toEqual(['A line of its own.']);

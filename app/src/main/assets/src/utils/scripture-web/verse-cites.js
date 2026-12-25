@@ -16,6 +16,7 @@
 
 import { addScript } from '../add-script.js';
 import { expandCites, citationsForVerse, COLLECTION_ORDER } from './vot-citations.js';
+import { countOf } from '../download-tree.js';
 
 /** @type {Promise<any> | null} */
 let _loading = null;
@@ -117,6 +118,25 @@ export function lettersCiting(data, ref, corpus) {
   return [...byLetter.values()]
     .sort((x, y) => order(x.collection) - order(y.collection) || rank(x.letterKey) - rank(y.letterKey))
     .map(({ collection: _c, ...l }) => l);
+}
+
+/** Is this a page of a study, not a letter? @param {{ letterKey: string }} l */
+export const ofStudy = (l) => l.letterKey.startsWith('study:');
+
+/**
+ * What cites a passage, by its right name: "8 letters" stood for one letter and seven pages of two studies (12-25). A study
+ * counts once, however many of its pages do.
+ *   n: 3; said: "1 letter, 2 studies"; kinds: "Letters and studies", "Studies" or "Letters"
+ * @param {{ letterKey: string }[]} list lettersOf's @returns {{ n: number, said: string, kinds: string }}
+ */
+export function citedBy(list) {
+  const letters = list.filter((l) => !ofStudy(l)).length;
+  const studies = new Set(list.filter(ofStudy).map((l) => l.letterKey.split('/')[0])).size;
+  return {
+    n: letters + studies,
+    said: [letters && countOf(letters, 'letter'), studies && countOf(studies, 'study')].filter(Boolean).join(', '),
+    kinds: !studies ? 'Letters' : letters ? 'Letters and studies' : 'Studies',
+  };
 }
 
 /**

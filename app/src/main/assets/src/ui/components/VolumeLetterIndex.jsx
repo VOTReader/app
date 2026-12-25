@@ -55,7 +55,7 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
     const facts = [item.sourceLabel, item === preface ? '' : letterDate(item.date), minChip(item)].filter(Boolean);
     return facts.length ? facts.map((f, i) => <React.Fragment key={i}>{i ? '\u00a0· ' : null}{f}</React.Fragment>) : null;
   };
-  /** The next card's line: "Letter 12 · April 18, 2005 · ~7 min". */
+  /** The next card's line: "Letter 12 · April 18, 2005 · 7 min read". */
   const nextFacts = (item) => {
     const o = overOf(item), f = factsOf(item);
     return o || f ? <>{o}{o && f ? '\u00a0· ' : null}{f}</> : null;
@@ -75,7 +75,7 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
         <NextCard step={next.k} title={next.ch.title}
           meta={nextFacts(next.ch)} onClick={() => open(next.ch)} />
       ) : null}
-      <ListGroup label="Contents" aside={<>{countOf(letters.length, noun)}{usual ? <span className="pill-left">{' \u00b7 about ' + usual + ' min each'}</span> : null}</>} numbers={letters.length}>
+      <ListGroup label="Contents" aside={<>{countOf(letters.length, noun)}{usual ? <span className="pill-left">{' \u00b7 about ' + usual + ' min read\u00a0each'}</span> : null}</>} numbers={letters.length}>
         {order.map((item) => (
           <ListRow key={item.id} noLead one={!dated} className="sty-row" title={item.title}
             num={item === preface || item.num == null ? '' : item.num} numLabel={cap(noun)}

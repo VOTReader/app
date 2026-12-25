@@ -269,24 +269,24 @@ describe('audio-player — playLetter', () => {
   });
 
   /* ra1 (2026-09-21): the site order runs on PAST a study's last chapter, the
-     way a book runs into the next book. The next study in BIBLE_STUDIES order
-     that has any recording is the next unit; a study with no recordings is
+     way a book runs into the next book. The next study in the order every page
+     lists them (12-25; the data file has another) that has any recording is the next unit; a study with no recordings is
      passed over; the last study ends the order. */
-  it('a study runs on into the next recorded study in site order (Lamb of God -> Purity)', () => {
+  it('a study runs on into the next recorded study in the order they are listed (Purity -> Lamb of God)', () => {
     globalThis.BIBLE_STUDIES = [
-      { id: 'lamb', title: 'The Lamb of God', chapters: [{ id: 'lamb-ch1', title: 'One' }, { id: 'lamb-ch2', title: 'Two' }] },
-      { id: 'trinity', title: 'Trinity Exposed', chapters: [{ id: 'trinity-ch1', title: 'T1 (no recording)' }] },
+      { id: 'lamb-of-god', title: 'The Lamb of God', chapters: [{ id: 'lamb-ch1', title: 'One' }, { id: 'lamb-ch2', title: 'Two' }] },
+      { id: 'state-of-the-dead', title: 'State of the Dead', chapters: [{ id: 'state-ch1', title: 'S1 (no recording)' }] },
       { id: 'purity', title: 'Purity', chapters: [{ id: 'purity-ch1', title: 'P1' }] },
     ];
     try {
-      AudioPlayer.playLetter({ volKey: 'study', letter: { id: 'lamb-ch1', title: 'One' }, collectionLabel: 'The Lamb of God' });
-      AudioPlayer.next();                                   // the study's LAST chapter starts: the order is appended now
+      AudioPlayer.playLetter({ volKey: 'study', letter: { id: 'purity-ch1', title: 'P1' }, collectionLabel: 'Purity' });   // its last: the order is appended now
       const s = AudioPlayer.getState();
-      expect(s.queue.map((t) => t.key)).toEqual(['study:lamb-ch1', 'study:lamb-ch2', 'study:purity-ch1']);
-      expect(s.queue[2].sub).toBe('Purity');                // the next study's own name, not the Lamb's
+      expect(s.queue.map((t) => t.key)).toEqual(['study:purity-ch1', 'study:lamb-ch1', 'study:lamb-ch2']);
+      expect(s.queue[1].sub).toBe('The Lamb of God');       // the next study's own name, not Purity's
       AudioPlayer.next();
-      expect(el().src).toBe(URL_OF('idPurity1'));
+      expect(el().src).toBe(URL_OF('idLamb1'));
       expect(AudioPlayer.getState().status).not.toBe('idle');
+      AudioPlayer.next();
       AudioPlayer.next();                                   // the last study ends the order
       expect(AudioPlayer.getState().status).toBe('idle');
     } finally {

@@ -174,11 +174,11 @@ export function buildProgressGroups() {
   {
     id: "studies", label: "Studies",
     genres: [
-    { label: "VOT Study Bible", books: [
+    { label: "Matthew Study Bible", books: [
       { id: "matthew", label: "Matthew Study Bible", total: (_matthew()?.chapters?.length || 0) }]
     },
     ...(_studies().filter((s) => !s.locked && s.chapters && s.chapters.length > 0).length > 0 ? [{
-      label: "Bible Letter Studies",
+      label: "Bible/Letter Studies",
       books: _studies().filter((s) => !s.locked && s.chapters && s.chapters.length > 0).map((s) => ({
         id: `bible-study-${s.slug}`,
         label: s.title,
@@ -202,13 +202,14 @@ export function countReadFor(readItems, bookId) {
 }
 
 /**
- * Flatten a group's genres into one book list.
+ * A group's books as a sum counts them: The Holy Days gathers letters that stand in the others, so it has its row and its
+ * own count there, and a letter is counted once (12-25; the marks are one: hooks/use-one-read-mark.js).
  *
  * @param {ProgressGroup} group
  * @returns {ProgressBook[]}
  */
 export function groupBooks(group) {
-  return group.genres.flatMap((gr) => gr.books);
+  return group.genres.flatMap((gr) => gr.books).filter((b) => b.id !== 'holy-days');
 }
 
 /**
@@ -396,7 +397,6 @@ export function mostAnnotatedSources(annData, limit = 5) {
       const per1k = words > 0 ? Math.round((g.ids.size / words) * 10000) / 10 : 0;
       return { key, label: g.label, collection: g.collection, hlKey: g.hlKey, count: g.ids.size, words, per1k };
     })
-    .sort((a, b) => (b.per1k - a.per1k) || (b.count - a.count) || a.label.localeCompare(b.label))
-    .slice(0, limit)
-    .sort((a, b) => b.count - a.count);   // the rows show their count: 4, 4, 3, 4 read as a mistake
+    .sort((a, b) => (b.count - a.count) || (b.per1k - a.per1k) || a.label.localeCompare(b.label))   // the rows show their count, so by it
+    .slice(0, limit);
 }

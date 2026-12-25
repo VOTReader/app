@@ -5,6 +5,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import React from 'react';
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as ReactDOM from 'react-dom';
 import { InstallRow, InstallPopup, ownBrowserUrl, _resetInstallCardSession, _resetInstallPopupSession as _resetPopupOnly } from './InstallCard.jsx';
 import { _resetUnasked, markFirstRunSession } from '../../utils/unasked.js';
@@ -55,16 +58,21 @@ afterEach(() => {
    deleted, newcomer 2026-11-27; these three tests moved with the sheet, unchanged in what they check). */
 describe('InstallSteps: the numbered steps', () => {
   const openRow = () => { const v = render(<InstallRow />); act(() => { fireEvent.click(v.getByRole('button', { name: /Install VOTReader/ })); }); return v; };
-  it('iPhone: four numbered steps with pictures; Done closes them', () => {
+  it('iPhone: four numbered steps, a picture only where it is of this app; Done closes them', () => {
     openRow();
     const sheet = document.querySelector('.install-steps');
     expect(sheet.getAttribute('role')).toBe('dialog');
-    expect([...sheet.querySelectorAll('.install-step img')].map((i) => i.getAttribute('src')))
-      .toEqual(['install/ios-1.jpg', 'install/ios-2.jpg', 'install/ios-3.jpg', 'install/ios-4.jpg']);
+    expect(sheet.querySelectorAll('.install-step img')).toHaveLength(0);
     expect([...sheet.querySelectorAll('.install-step-title')].map((x) => x.textContent))
       .toEqual(['Tap the ••• button', 'Tap Share', 'Tap Add to Home Screen', 'Tap Add']);
     act(() => { fireEvent.click(sheet.querySelector('.install-steps-done')); });
     expect(document.querySelector('.install-steps')).toBeNull();
+  });
+
+  it('the pictures it names are in the app, and no others', () => {
+    const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'InstallCard.jsx'), 'utf8');
+    const named = [...new Set(src.match(/install\/[a-z]+-\d\.jpg/g))].sort();
+    expect(readdirSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../install')).map((f) => 'install/' + f).sort()).toEqual(named);
   });
 
   it('an iPad, which says it is a Mac, is sent to the Share button at its top, not to an iPhone\'s bottom bar', () => {
@@ -95,13 +103,13 @@ describe('InstallSteps: the numbered steps', () => {
   it('Samsung Internet and Android Chrome without the install event get their own steps', () => {
     ua = UA.samsung;
     openRow();
-    expect(document.querySelectorAll('.install-step img')[0].getAttribute('src')).toBe('install/samsung-1.jpg');
+    expect([...document.querySelectorAll('.install-step img')].map((i) => i.getAttribute('src'))).toEqual(['install/samsung-2.jpg', 'install/samsung-3.jpg']);
     cleanup();
     ua = UA.android;
     openRow();
     // Walked on a real Chrome (2026-11-20): four taps, and the last one is the phone's own box.
     expect([...document.querySelectorAll('.install-step img')].map((i) => i.getAttribute('src')))
-      .toEqual(['install/android-1.jpg', 'install/android-2.jpg', 'install/android-3.jpg', 'install/android-4.jpg']);
+      .toEqual(['install/android-2.jpg', 'install/android-3.jpg', 'install/android-4.jpg']);
     expect([...document.querySelectorAll('.install-step-title')].map((x) => x.textContent))
       .toEqual(['Tap the menu', 'Tap Add to Home screen', 'Tap Install', 'Tap Add to home screen']);
   });

@@ -36,7 +36,7 @@ import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx
 const GLOBALS = ['ScreenLayout', 'LibraryNav', 'HistoryEntryCard', 'ConfirmStrip',
   'timeAgo', 'WEEKDAY_NAMES', 'MONTH_NAMES', 'MONTH_ABBR', 'COL_BY_INDEX_SC',
   'countItemWords', 'readingMinutes', 'bookItemsFor', 'READ_VERSION_ID',
-  'ReadingStatsStore', 'BOOKS', 'LETTERS_V1', 'studyAbbrev',
+  'ReadingStatsStore', 'BOOKS', 'LETTERS_V1',
   'readingChipWpm', 'readingMinChip'];
 
 /** A 3-chapter book whose chapters have real, countable verse text. */
@@ -44,7 +44,7 @@ const BOOK = {
   id: 'psalms', title: 'Psalms',
   chapters: [1, 2, 3].map((num) => ({
     num,
-    title: 'Psalm ' + num,
+    title: '',
     sections: [{ verses: Array.from({ length: 40 }, (_u, i) => ({ n: i + 1, text: 'a word of the psalm sung in the assembly of the upright ' + i })) }],
   })),
 };
@@ -83,8 +83,6 @@ function setupGlobals(over = {}) {
   globalThis.readingMinChip = readingMinChip;
   globalThis.BOOKS = { psalms: BOOK };
   globalThis.LETTERS_V1 = V1_LETTERS;
-  // index.html's one-liner: the abbrev table, else a shortened title.
-  globalThis.studyAbbrev = (_slug, fallback) => fallback || '';
   if (over.progress) {
     globalThis.ReadingStatsStore = {
       subscribe: () => () => {}, getVersion: () => 0,

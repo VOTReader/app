@@ -55,11 +55,11 @@ describe('readingChipWpm — resolved once per screen, not once per row', () => 
 
 describe('readingMinChip — the COLD chip', () => {
   it('reads "N min" at the reader\'s own measured pace', () => {
-    expect(chipOf(ITEM, null, 300).text).toBe('3 min');   // 900 / 300
+    expect(chipOf(ITEM, null, 300).text).toBe('3 min read');   // 900 / 300
   });
 
   it('uses the counter\'s default pace when no wpm is handed in', () => {
-    expect(chipOf(ITEM).text).toBe('4 min');              // 900 / 230, rounded
+    expect(chipOf(ITEM).text).toBe('4 min read');              // 900 / 230, rounded
   });
 
   it('carries the plain chip class — no in-progress modifier', () => {
@@ -95,19 +95,19 @@ describe('readingMinChip — the IN-PROGRESS chip', () => {
 
   it('falls back to the COLD chip when the frontier says untouched or complete', () => {
     withProgress({ b: 10, c: [], tw: 0, w: 0 });                       // nothing read yet
-    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('3 min');
+    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('3 min read');
     withProgress({ b: 10, c: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], tw: 0, w: 0 });  // all read
-    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('3 min');
+    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('3 min read');
   });
 
   it('ignores the progress lookup entirely when no key is handed in', () => {
     withProgress({ b: 10, c: [1, 2, 3], tw: 0, w: 0 });
-    expect(chipOf(ITEM, null, 300).text).toBe('3 min');
+    expect(chipOf(ITEM, null, 300).text).toBe('3 min read');
   });
 
   it('degrades to the cold chip when the stats store THROWS', () => {
     globalThis.ReadingStatsStore.getProgress = () => { throw new Error('degraded'); };
-    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('3 min');
+    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('3 min read');
   });
 });
 

@@ -227,7 +227,7 @@ export function _setSource(next) {
 export function _setPendingRestore(next) {
   _pendingRestore = next || null;
   _state.restoring = !!_pendingRestore;
-  if (next) _state.sourceLabel = _songsLabel(next);
+  if (next) { _state.sourceLabel = _songsLabel(next); _state.sourceMode = next.mode; }
 }
 /* A paused restore puts the desk up before any track loads, and _load is where
    the rate is pulled from the library — so the readout said 1× over a store

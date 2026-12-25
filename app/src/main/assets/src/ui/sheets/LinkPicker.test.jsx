@@ -47,6 +47,11 @@ describe('LinkPicker dialog semantics', () => {
 });
 
 describe('LinkPicker source context', () => {
+  it('the quote fits its one line, cut between two words ("and Go\u2026", 12-25)', () => {
+    stubGlobals();
+    const { container } = render(<LinkPicker {...baseProps} sourceText="And God saw the light, that it was good; and God divided the light from the darkness." sourceLabel="Genesis 1:4" />);
+    expect(container.querySelector('.navpick-context-excerpt').textContent).toBe('And God saw the light, that it was good\u2026');
+  });
   it('link mode shows the "Linking from" source strip', () => {
     stubGlobals();
     const { container } = render(<LinkPicker {...baseProps} />);
@@ -80,6 +85,11 @@ describe('LinkPicker success strip + Undo', () => {
     stubGlobals();
     render(<LinkPicker {...baseProps} lastCreatedLink={{ id: 'lnk1', target: { label: 'Genesis 1:1' } }} />);
     expect(screen.getByText(/Linked to Genesis 1:1/)).toBeTruthy();
+  });
+  it('quotes the words it was made from, cut between two of them ("that it was goo\u2026", 12-25)', () => {
+    stubGlobals();
+    render(<LinkPicker {...baseProps} sourceText="And God saw the light, that it was good; and God divided" sourceLabel="Genesis 1:4" lastCreatedLink={{ id: 'lnk1', target: { label: 'John 1:5' } }} />);
+    expect(document.querySelector('.navpick-success-text').textContent).toBe('From \u201cAnd God saw the light, that it was good\u2026\u201d in Genesis 1:4.');
   });
 
   it('Undo removes the link + clears state but does NOT close the picker', () => {

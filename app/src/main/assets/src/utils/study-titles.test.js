@@ -56,7 +56,7 @@ describe('chapterTitleParts', () => {
     for (const t of ['Preface', 'Do We Then Nullify The Law Through Faith?:', 'Let Us Hear the CONCLUSION of the Whole Matter:',
       'In Conclusion - "That, Which is Not of Me, is Against Me, and Comes From the Evil One, Says The Lord"',
       'The Entire Human Race Was on Death Row, But Capital Punishment is Annulled: In YahuShua']) {
-      expect(chapterTitleParts(t)).toEqual({ over: '', name: t });
+      expect(chapterTitleParts(t)).toEqual({ over: '', name: t.replace('"That', '“That').replace('Lord"', 'Lord”') });
     }
   });
 });

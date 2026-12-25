@@ -6,7 +6,7 @@
    Answers topics, and the marks a reader may still have on the one letter of Hidden Manna, which left the app on 2026-12-25
    (v1:answers:*, v1:hidden-manna:*; SettingsScreen, sweep v075). The Library's
    Progress line and the Progress screen count the same marks, so one number is said everywhere. */
-const UNCOUNTED_READ_BIDS = ['answers', 'hidden-manna'];
+const UNCOUNTED_READ_BIDS = ['answers', 'hidden-manna', 'holy-days'];   // a Holy Days letter is counted where it comes from
 /** @param {Record<string, any> | null | undefined} readItems @returns {Record<string, any>} */
 export function countedReads(readItems) {
   /** @type {Record<string, any>} */

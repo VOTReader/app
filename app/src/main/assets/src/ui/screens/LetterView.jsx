@@ -20,7 +20,7 @@ import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand, stickyCover } from '../components/MiniTitleBand.jsx';
 import { AnswersContentsSheet } from '../components/AnswersContents.jsx';
 import { countOf } from '../../utils/download-tree.js';
-import { studyTitleParts, chapterTitleParts, isFigureRow, headingRepeatsName, prefaceWord } from '../../utils/study-titles.js';
+import { studyTitleParts, chapterTitleParts, isFigureRow, headingRepeatsName, prefaceWord, setQuotes } from '../../utils/study-titles.js';
 import { prophecyCardsOf, ProphecyPlace } from '../components/ProphecyGroup.jsx';
 import { StudyFigure, studyFigureKind } from '../components/StudyFigure.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
@@ -134,12 +134,12 @@ export function LetterView(props) {
   const unit = studyMode ? (letter.unitWord || 'Chapter') : 'Letter';
   const position = letter.num === 0 ? (studyMode ? prefaceWord(letter.title) : "Preface") : `${unit} ${letter.num}`;
   // The band's one line cut a long study title before its position: a study names itself short there.
-  const bandLabel = volumeLabel && studyMode && typeof studyShortTitle === 'function' ? studyShortTitle(volumeLabel) : volumeLabel;
+  const studyParts = studyMode && volumeLabel ? studyTitleParts(volumeLabel) : null;
+  const bandLabel = studyParts ? studyParts.head : volumeLabel;
   /* Studies pass 3 (hub, 2026-11-18): a study's page names itself in the three levels its contents page uses. The study
      by its short name and the chapter's own label ("Section One", "Part One") sit above; the heading is the chapter's
      name alone. Before, the eyebrow was the study's 108-character title cut with an ellipsis, and the heading said
      "Section One: ..." under an eyebrow that already said "Chapter 1". No word of the title is dropped. */
-  const studyParts = studyMode && volumeLabel ? studyTitleParts(volumeLabel) : null;
   /* A one-page study (the Odds Chart) is its own only chapter, titled as the study is: the name goes above and the
      rest of the title is the heading, with no "Part 1" of one. */
   const onePage = !!studyParts && letter.title === volumeLabel && !!studyParts.tail;
@@ -356,7 +356,7 @@ export function LetterView(props) {
               ellipsis; the position after it always shows (studies pass, 2026-11-12). */}
           <HeroPlace onOpen={heroCol ? onHome : null} opens="Contents" className={studyMode ? 'is-study' : ''} col={heroCol} pos={heroPos} />
           <h1 className="hero-title">{named.name}</h1>
-          {letter.subtitle && <div className="hero-subtitle">{letter.subtitle}</div>}
+          {letter.subtitle && <div className="hero-subtitle">{studyMode ? setQuotes(letter.subtitle) : letter.subtitle}</div>}
           {/* Streaming audio letter (2026-08-05). Presence + reader come from
               the AUDIO_MANIFEST lazy-corpus global (same bundle as the letter
               corpus, so it's loaded whenever a letter renders). A study chapter

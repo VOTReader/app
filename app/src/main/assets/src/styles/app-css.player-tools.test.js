@@ -22,9 +22,9 @@ describe("the player tile's value", () => {
     expect(v).toMatch(/overflow-wrap:\s*break-word/);
     expect(v).toMatch(/text-align:\s*center/);
   });
-  it('takes three lines at most (Up next is three at 180 % in a 360 px tile, so the row grows no taller)', () => {
+  it('takes four lines at most ("then Letters from Timothy" is four in a 360 px tile, 12-25)', () => {
     const v = block('.np-tool-value');
-    expect(v).toMatch(/-webkit-line-clamp:\s*3/);
+    expect(v).toMatch(/-webkit-line-clamp:\s*4/);
     expect(v).toMatch(/display:\s*-webkit-box/);
     expect(v).toMatch(/-webkit-box-orient:\s*vertical/);
   });

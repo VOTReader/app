@@ -3,6 +3,7 @@ import {
   GARDEN_TOTAL,
   GARDEN_DEFAULT_TIER,
   getGardenTier,
+  gardenSizesNote,
   gardenUrl,
   gardenCacheKey,
   gardenPreload,
@@ -29,6 +30,12 @@ describe('getGardenTier', () => {
   it('falls back to the default tier for an unknown id (never undefined)', () => {
     expect(getGardenTier('nope').id).toBe(GARDEN_DEFAULT_TIER);
     expect(getGardenTier(undefined).id).toBe(GARDEN_DEFAULT_TIER);
+  });
+});
+
+describe('gardenSizesNote', () => {
+  it('counts pages: the first and the last of the 209 are words on white, no photograph', () => {
+    expect(gardenSizesNote()).toBe('For all 209 pages. Pages load as you read.');
   });
 });
 

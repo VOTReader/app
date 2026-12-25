@@ -68,6 +68,17 @@ describe('Letters that cite a reference (FEAT1)', () => {
     expect(citeRow(r.container).textContent).toBe('Letters that cite John 2:11');
   });
 
+  it('with studies among them the list has the row\u2019s number in it: each kind under its own count, a study once ("3" over eight cards, 12-25)', () => {
+    const page = (/** @type {string} */ id) => ({ c: 'studies', sid: 'purity', id, t: id, s: [[ID(3, 16), 0, 1, '1', null, ID(3, 16)]] });
+    /** @type {any} */ (window).VERSE_CITES = { ...FIXTURE, votCites: [...FIXTURE.votCites, page('purity-ch1'), page('purity-ch2')] };
+    const { container } = render(<SrchCard entry={ref({ chapter: 3, verseStart: 16 }, 'John 3:16')} terms={[]} onSelect={() => {}} isDirect />);
+    const row = /** @type {HTMLElement} */ ([...container.querySelectorAll('.srch-direct-also button')].find((b) => /^Letters and studies that cite/.test(b.textContent || '')));
+    expect(row.textContent).toBe('Letters and studies that cite John 3:163');
+    fireEvent.click(row);
+    const list = [...container.querySelectorAll('.srch-cite, .ui-label')].slice(1).map((e) => (e.classList.contains('ui-label') ? e.textContent : 'card'));
+    expect(list, 'under Also').toEqual(['2 letters', 'card', 'card', '1 study', 'card', 'card']);
+  });
+
   it('no row where no letter cites it, and none for a book or a letter', () => {
     let r = render(<SrchCard entry={ref({ chapter: 1, verseStart: 3 }, 'John 1:3')} terms={[]} onSelect={() => {}} isDirect />);
     expect(citeRow(r.container)).toBeNull();

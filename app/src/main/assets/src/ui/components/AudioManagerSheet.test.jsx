@@ -385,11 +385,12 @@ describe('AudioManagerSheet — transport', () => {
     expect(slider.disabled).toBe(true);                 // length unknown until metadata
     expect(slider.max).toBe('1');                       // never advertises max=0
     expect(slider.getAttribute('aria-valuetext')).toBe('0:00 of unknown length');
-    expect(timeSpans()).toEqual(['', '']);              // no "0:00 / 0:00" while it loads
+    expect(timeSpans()).toEqual(['Loading…', '']);      // no "0:00 / 0:00" while it loads
 
     setDuration(300);
     expect(slider.disabled).toBe(false);
     expect(slider.max).toBe('300');
+    emit('playing');                                    // on its way until it sounds
     expect(timeSpans()).toEqual(['0:00', '−5:00']);
 
     act(() => { el().currentTime = 90; el().dispatchEvent(new Event('timeupdate')); });

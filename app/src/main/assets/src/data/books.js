@@ -7305,7 +7305,7 @@ var BOOKS = {
       },
       {
         "num": 10,
-        "title": "Paul Defends His Ministry · Boasting in the Lord",
+        "title": "Paul Defends His Ministry · Boasting in The Lord",
         "sections": [
           {
             "heading": "Paul Defends His Ministry",
@@ -7357,7 +7357,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Boasting in the Lord",
+            "heading": "Boasting in The Lord",
             "verses": [
               {
                 "n": 12,
@@ -8856,10 +8856,10 @@ var BOOKS = {
       },
       {
         "num": 4,
-        "title": "Rejoice in the Lord Always · Contentment in Any Circumstance",
+        "title": "Rejoice in The Lord Always · Contentment in Any Circumstance",
         "sections": [
           {
-            "heading": "Rejoice in the Lord Always",
+            "heading": "Rejoice in The Lord Always",
             "verses": [
               {
                 "n": 1,
@@ -9677,7 +9677,7 @@ var BOOKS = {
       },
       {
         "num": 4,
-        "title": "A Life Pleasing to God · The Coming of the Lord",
+        "title": "A Life Pleasing to God · The Coming of The Lord",
         "sections": [
           {
             "heading": "A Life Pleasing to God",
@@ -9733,7 +9733,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "The Coming of the Lord",
+            "heading": "The Coming of The Lord",
             "verses": [
               {
                 "n": 13,
@@ -9765,10 +9765,10 @@ var BOOKS = {
       },
       {
         "num": 5,
-        "title": "The Day of the Lord · Rejoice Always, Pray Without Ceasing",
+        "title": "The Day of The Lord · Rejoice Always, Pray Without Ceasing",
         "sections": [
           {
-            "heading": "The Day of the Lord",
+            "heading": "The Day of The Lord",
             "verses": [
               {
                 "n": 1,
@@ -12833,10 +12833,10 @@ var BOOKS = {
       },
       {
         "num": 3,
-        "title": "The Day of the Lord Will Come · The New Heavens and New Earth",
+        "title": "The Day of The Lord Will Come · The New Heavens and New Earth",
         "sections": [
           {
-            "heading": "The Day of the Lord Will Come",
+            "heading": "The Day of The Lord Will Come",
             "verses": [
               {
                 "n": 1,
@@ -16192,7 +16192,7 @@ var BOOKS = {
       },
       {
         "num": 13,
-        "title": "The Great Tribulation · The Coming of the Son of Man · No One Knows the Hour",
+        "title": "The Great Tribulation · The Coming of The Son of Man · No One Knows the Hour",
         "sections": [
           {
             "heading": "The Temple Destruction Foretold",
@@ -16302,7 +16302,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "The Coming of the Son of Man",
+            "heading": "The Coming of The Son of Man",
             "verses": [
               {
                 "n": 24,
@@ -21469,7 +21469,7 @@ var BOOKS = {
       },
       {
         "num": 21,
-        "title": "The Widow's Mite · Jerusalem Surrounded by Armies · The Coming of the Son of Man",
+        "title": "The Widow's Mite · Jerusalem Surrounded by Armies · The Coming of The Son of Man",
         "sections": [
           {
             "heading": "The Widow's Mite",
@@ -21588,7 +21588,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "The Coming of the Son of Man",
+            "heading": "The Coming of The Son of Man",
             "verses": [
               {
                 "n": 25,
@@ -22522,7 +22522,7 @@ var BOOKS = {
     "chapters": [
       {
         "num": 1,
-        "title": "The Word Became Flesh · Behold the Lamb of God · The First Disciples",
+        "title": "The Word Became Flesh · Behold The Lamb of God · The First Disciples",
         "sections": [
           {
             "heading": "The Word Became Flesh",
@@ -22647,7 +22647,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Behold the Lamb of God",
+            "heading": "Behold The Lamb of God",
             "verses": [
               {
                 "n": 29,
@@ -23265,7 +23265,7 @@ var BOOKS = {
       },
       {
         "num": 5,
-        "title": "The Healing at Bethesda · The Father and the Son",
+        "title": "The Healing at Bethesda · The Father and The Son",
         "sections": [
           {
             "heading": "The Healing at Bethesda",
@@ -23333,7 +23333,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "The Father and the Son",
+            "heading": "The Father and The Son",
             "verses": [
               {
                 "n": 16,
@@ -24474,7 +24474,7 @@ var BOOKS = {
       },
       {
         "num": 10,
-        "title": "The Good Shepherd · I and the Father Are One",
+        "title": "The Good Shepherd · I and The Father Are One",
         "sections": [
           {
             "heading": "The Good Shepherd",
@@ -24566,7 +24566,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "I and the Father Are One",
+            "heading": "I and The Father Are One",
             "verses": [
               {
                 "n": 22,
@@ -25306,7 +25306,7 @@ var BOOKS = {
       },
       {
         "num": 14,
-        "title": "I Am the Way, the Truth, and the Life · The Promise of the Helper · My Peace I Leave with You",
+        "title": "I Am The Way, The Truth, and The Life · The Promise of the Helper · My Peace I Leave with You",
         "sections": [
           {
             "heading": "My Father's House",
@@ -25330,7 +25330,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "I Am the Way, the Truth, and the Life",
+            "heading": "I Am The Way, The Truth, and The Life",
             "verses": [
               {
                 "n": 5,
@@ -25347,7 +25347,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Show Us the Father",
+            "heading": "Show Us The Father",
             "verses": [
               {
                 "n": 8,
@@ -28089,7 +28089,7 @@ var BOOKS = {
       },
       {
         "num": 10,
-        "title": "Cornelius's Vision · Peter's Vision · Gentiles Receive the Holy Spirit",
+        "title": "Cornelius's Vision · Peter's Vision · Gentiles Receive The Holy Spirit",
         "sections": [
           {
             "heading": "Cornelius's Vision",
@@ -28194,7 +28194,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Gentiles Receive the Holy Spirit",
+            "heading": "Gentiles Receive The Holy Spirit",
             "verses": [
               {
                 "n": 24,
@@ -29582,10 +29582,10 @@ var BOOKS = {
       },
       {
         "num": 19,
-        "title": "Disciples at Ephesus Receive the Holy Spirit · Paul at Ephesus · The Riot at Ephesus",
+        "title": "Disciples at Ephesus Receive The Holy Spirit · Paul at Ephesus · The Riot at Ephesus",
         "sections": [
           {
-            "heading": "Disciples at Ephesus Receive the Holy Spirit",
+            "heading": "Disciples at Ephesus Receive The Holy Spirit",
             "verses": [
               {
                 "n": 1,
@@ -31179,7 +31179,7 @@ var BOOKS = {
     "chapters": [
       {
         "num": 1,
-        "title": "Greeting to the Seven Churches · Vision of the Son of Man",
+        "title": "Greeting to the Seven Churches · Vision of The Son of Man",
         "sections": [
           {
             "heading": "Prologue",
@@ -31224,7 +31224,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Vision of the Son of Man",
+            "heading": "Vision of The Son of Man",
             "verses": [
               {
                 "n": 9,
@@ -31596,10 +31596,10 @@ var BOOKS = {
       },
       {
         "num": 5,
-        "title": "The Scroll and the Lamb · Worthy Is the Lamb",
+        "title": "The Scroll and The Lamb · Worthy Is The Lamb",
         "sections": [
           {
-            "heading": "The Scroll and the Lamb",
+            "heading": "The Scroll and The Lamb",
             "verses": [
               {
                 "n": 1,
@@ -31632,7 +31632,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Worthy Is the Lamb",
+            "heading": "Worthy Is The Lamb",
             "verses": [
               {
                 "n": 8,
@@ -32368,10 +32368,10 @@ var BOOKS = {
       },
       {
         "num": 14,
-        "title": "The 144,000 with the Lamb · The Three Angels · The Harvest of the Earth",
+        "title": "The 144,000 with The Lamb · The Three Angels · The Harvest of the Earth",
         "sections": [
           {
-            "heading": "The 144,000 with the Lamb",
+            "heading": "The 144,000 with The Lamb",
             "verses": [
               {
                 "n": 1,
@@ -32469,10 +32469,10 @@ var BOOKS = {
       },
       {
         "num": 15,
-        "title": "The Song of Moses and of the Lamb · The Seven Angels with the Seven Plagues",
+        "title": "The Song of Moses and of The Lamb · The Seven Angels with the Seven Plagues",
         "sections": [
           {
-            "heading": "The Song of Moses and of the Lamb",
+            "heading": "The Song of Moses and of The Lamb",
             "verses": [
               {
                 "n": 1,
@@ -32857,7 +32857,7 @@ var BOOKS = {
       },
       {
         "num": 19,
-        "title": "The Marriage Supper of the Lamb · The Rider on the White Horse · The Beast and False Prophet Cast into the Lake of Fire",
+        "title": "The Marriage Supper of The Lamb · The Rider on the White Horse · The Beast and False Prophet Cast into the Lake of Fire",
         "sections": [
           {
             "heading": "Hallelujahs in Heaven",
@@ -32885,7 +32885,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "The Marriage Supper of the Lamb",
+            "heading": "The Marriage Supper of The Lamb",
             "verses": [
               {
                 "n": 6,
@@ -135093,7 +135093,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "The Ancient of Days and the Son of Man",
+            "heading": "The Ancient of Days and The Son of Man",
             "verses": [
               {
                 "n": 9,

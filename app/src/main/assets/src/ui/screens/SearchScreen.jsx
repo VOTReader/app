@@ -12,7 +12,7 @@ import { useRefMirror } from '../../hooks/use-ref-mirror.js';
 import { foldReprints } from '../components/srch-reprints.js';
 import { cardHeads, cardPassage, CitingLetters, citedPlace, lettersFor, PLACE_UNIT } from '../components/SrchCard.jsx';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
-import { countOf } from '../../utils/download-tree.js';
+import { citedBy } from '../../utils/scripture-web/verse-cites.js';
 import { SrchYours } from '../components/SrchYours.jsx';
 import { SrchPicks, SrchStart } from '../components/SrchStart.jsx';
 import { SrchSuggest, slashListing } from '../components/SrchSuggest.jsx';
@@ -861,7 +861,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   else if (isDone && state.error) liveText = 'Search didn’t work: ' + state.error;
   else if (isDone) {
     const found = (/** @type {string} */ k) => (tabs[/** @type {'here'} */ (k)].length ? count(k) + ' in ' + SIDE[k] : '');
-    liveText = directEntries.map((d) => d.__label + '.').concat(citing.length ? countOf(citing.length, 'letter') + '.' : '', lineText(line), sideLine, lineText(noneLine),
+    liveText = directEntries.map((d) => d.__label + '.').concat(citing.length ? citedBy(citing).said + '.' : '', lineText(line), sideLine, lineText(noneLine),
       tab !== 'all' ? (list.length ? listCount + '.' : '') : [found('scriptures'), found('volumes')].filter(Boolean).join(', ') + (state.results.length ? '.' : '')).filter(Boolean).join(' ');
   }
 
@@ -995,7 +995,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {citing.length ? (
           <>
-            <SectionLabel>{lettersFor(named, placeLabel(named))}</SectionLabel>
+            <SectionLabel>{lettersFor(named, placeLabel(named), citedBy(citing).kinds)}</SectionLabel>
             <div className="srch-cards"><CitingLetters letters={citing} onOpenCite={onOpenCite} /></div>
           </>
         ) : null}

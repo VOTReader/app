@@ -486,22 +486,21 @@ describe('HomeScreen — Continue reading, and the plan', () => {
       ['wtlb-two-index', { volKey: 'wtlb2', label: 'Words To Live By: Part Two', kind: 'wtlb' }],
       ['answers-home', { volKey: 'answers', label: 'Answers Only God Can Give', kind: 'wtlb' }],
     ]);
-    globalThis.studyAbbrev = (_slug, fallback) => fallback || '';
     try {
       expect(continueLabel({ type: 'letter', letterTitle: 'Impasse', letterNum: 31, volumeScreen: 'wtlb-two-index' }))
-        .toEqual({ title: 'Impasse', place: 'Words To Live By: Part Two, Entry 31' });
+        .toEqual({ title: 'Impasse', place: 'Words To Live By: Part Two · Entry 31' });
       expect(continueLabel({ type: 'letter', letterTitle: 'Regarding the Sabbath', letterNum: 63, volumeScreen: 'answers-home' }))
         .toEqual({ title: 'Regarding the Sabbath', place: 'Answers Only God Can Give' });
       expect(continueLabel({ type: 'letter', letterTitle: 'Chosen by God', letterNum: 1, volumeScreen: 'vot-one-index' }))
-        .toEqual({ title: 'Chosen by God', place: 'Volume One, Letter 1' });
+        .toEqual({ title: 'Chosen by God', place: 'Volume One · Letter 1' });
       expect(continueLabel({ type: 'study-chapter', studySlug: 'purity', studyTitle: 'Purity', chapterNum: 2, chapterTitle: 'The Narrow Gate' }))
-        .toEqual({ title: 'The Narrow Gate', place: 'Purity, Part 2' });
+        .toEqual({ title: 'The Narrow Gate', place: 'Purity · Part 2' });
       expect(continueLabel({ type: 'study-chapter', studySlug: 'purity', studyTitle: 'Purity', chapterNum: 2, chapterTitle: null }))
         .toEqual({ title: 'Part 2', place: 'Purity' });
       expect(continueLabel({ type: 'study-chapter', studyId: 'more-than-a-man', studyChapterId: 'more-than-a-man-ch5', studyTitle: 'YAHUSHUA More Than a Man: YahuShua Is The Fulfillment of All Messianic Prophecy', chapterNum: 5, chapterTitle: 'Section Five: The Characteristics of YahuShua The Messiah' }))
-        .toEqual({ title: 'The Characteristics of YahuShua The Messiah', place: 'YAHUSHUA More Than a Man, Section Five' });
+        .toEqual({ title: 'The Characteristics of YahuShua The Messiah', place: 'YAHUSHUA More Than a Man · Section Five' });
     } finally {
-      delete globalThis.studyAbbrev;
+      delete globalThis.COL_BY_INDEX_SC;
     }
   });
 

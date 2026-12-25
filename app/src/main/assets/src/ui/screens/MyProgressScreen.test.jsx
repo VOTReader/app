@@ -16,6 +16,8 @@ import { MyProgressScreen, _fmtWords } from './MyProgressScreen.jsx';
 import { tallyGroup, countReadFor, mostAnnotatedSources } from '../../utils/progress-stats.js';
 import { countTextWords } from '../../utils/word-count.js';
 import { onIdle } from '../../utils/on-idle.js';
+import { startPlan } from '../../data/plan-catalog.js';
+import { newRun } from '../../data/plan-engine.js';
 
 const STUBBED = [
   'ScreenLayout', 'LibraryNav',
@@ -393,6 +395,22 @@ describe('MyProgressScreen — reading section', () => {
     } finally {
       ['__votCorpus', '__bibleCorpus', '__loadVotCorpus', '__loadBibleCorpus'].forEach((k) => { delete window[k]; });
     }
+  });
+});
+
+describe('MyProgressScreen — reading plans', () => {
+  it('every letter is as many as Reading counts them, and a letter in two plans or two places counts once (12-25)', () => {
+    const now = new Date(), plan = (/** @type {string} */ id, /** @type {any[]} */ items) => ({ ...newRun({ plan: 'x', name: id, tracks: [{ kind: 'letters', by: 'count', items }], pace: { mode: 'days', n: 2 } }, now), id });
+    const li = (/** @type {string} */ k) => ({ k, w: 9, t: k });
+    const runs = [{ ...startPlan('volumes', now), id: 'v' }, plan('Mine', [li('volume-three:unleavened'), li('holy-days:unleavened')])];
+    setupGlobals();
+    globalThis.ReadingPlanStore = mkStore({ all: () => runs, get: (/** @type {string} */ id) => runs.find((r) => r.id === id) });
+    try {
+      const { container } = renderScreen({ readItems: { 'v1:genesis:1': 1 } });
+      expect(container.textContent).toContain('0 of 718');
+      expect(container.textContent).not.toContain('734');
+      expect(container.textContent).toContain('0 of 718 read');   // both plans together
+    } finally { delete globalThis.ReadingPlanStore; }
   });
 });
 

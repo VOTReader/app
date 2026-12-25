@@ -31,7 +31,7 @@ import { SongCover, NextIcon } from './SongParts.jsx';
 import { useSongsOnline } from './SongKeepParts.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
 import { OfflineAudio } from '../../utils/offline-audio.js';
-import { PlayIcon, PauseIcon } from './AudioShelf.jsx';
+import { PlayIcon, PauseIcon, SpinnerIcon } from './AudioShelf.jsx';
 import { AudioManagerSheet } from './AudioManagerSheet.jsx';
 import { placeWord } from './PlayerSheets.jsx';
 import { useStillLoading } from './AudioPlayButton.jsx';
@@ -161,14 +161,6 @@ function BackIcon({ sec }) {
       <path d="M11.5 4.1A8.4 8.4 0 1 1 4.3 9" />
       <path d="M13.9 1.7L11.4 4.1l2.5 2.4" />
       <text x="12.4" y="16" textAnchor="middle" fontSize="7.6" fill="currentColor" stroke="none">{sec}</text>
-    </svg>
-  );
-}
-
-function SpinnerIcon() {
-  return (
-    <svg className="audio-bar-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 4.5a7.5 7.5 0 1 1-7.1 5.1" />
     </svg>
   );
 }

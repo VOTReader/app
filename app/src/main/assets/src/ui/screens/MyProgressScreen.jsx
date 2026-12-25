@@ -28,11 +28,12 @@ import { countMarks } from '../../utils/mark-kinds.js';
 import { BarAction } from '../components/RootNav.jsx';
 import { SectionLabel, ListRow, EmptyState } from '../components/UiParts.jsx';
 import { useOpenList } from '../components/LibraryList.jsx';
-import { countOf } from '../../utils/download-tree.js';
+import { countOf, formatLength } from '../../utils/download-tree.js';
 import { readKind, readWords, countedReads } from '../../utils/read-kind.js';
 import { usePlans, useNow } from '../../utils/plan-runs.js';
 import { planNow, finishedFacts, amountOf } from '../../utils/plan-now.js';
 import { runName } from '../../data/plan-catalog.js';
+import { twinKeys } from '../../utils/reading-order.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
@@ -67,13 +68,6 @@ export function _articleFor(n) {
   const digits = String(Math.max(0, Math.floor(n || 0)));
   const lead = digits.slice(0, digits.length % 3 || 3);
   return lead.charAt(0) === '8' || lead === '11' || lead === '18' ? 'an' : 'a';
-}
-
-/** "3h 24m" / "48 min" — lifetime reading-time display. @param {number} ms */
-function _fmtDuration(ms) {
-  const min = Math.round(Math.max(0, ms || 0) / 60000);
-  if (min < 60) return min + ' min';
-  return Math.floor(min / 60) + 'h ' + (min % 60) + 'm';
 }
 
 export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHistory, settings, readItems, historyCount, historyEnabled, onStartReading,
@@ -239,7 +233,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     ...(measuredWpm ? [{ label: 'Reading pace', value: measuredWpm + ' words a minute' }] : []),
     // Lifetime reading time — the ledger's visibility-honest activeMs sum.
     ...(readingStats && readingStats.totalActiveMs > 60000
-      ? [{ label: 'Time spent reading', value: _fmtDuration(readingStats.totalActiveMs) }] : []),
+      ? [{ label: 'Time spent reading', value: formatLength(readingStats.totalActiveMs / 1000) }] : []),
     // "Read more than once" only appears once one exists — a zero here would just be noise.
     ...(readingStats && readingStats.rereads > 0
       ? [{ label: 'Read more than once', value: readingStats.rereads.toLocaleString('en-US') }] : []),
@@ -285,11 +279,12 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     <ListRow key={r.label} className="prg-fact" noLead one title={r.label} value={r.value} onClick={r.open || undefined} />
   ));
   // mw18 S7: each running plan's line, the plans finished, and what all plans cover with an item in two plans
-  // counted once ("1,230 chapters and letters across your plans").
+  // counted once ("1,230 chapters and letters across your plans"). With prefaces in it a plan has no noun, as the rows of
+  // Reading have none: both say "1 of 718" of The Volumes of Truth.
   const { running: planRuns } = usePlans(), planAt = useNow();
   const planRows = planRuns.map((r) => {
     const items = r.tracks.flatMap((t) => t.items), done = items.filter((it) => it.k in (r.ticks || {})).length, v = planNow(r, planAt);
-    return { id: r.id, name: v.name, line: v.line, pct: items.length ? Math.round(done * 100 / items.length) : 0, counts: done.toLocaleString('en-US') + ' of ' + amountOf(items) };
+    return { id: r.id, name: v.name, line: v.line, pct: items.length ? Math.round(done * 100 / items.length) : 0, counts: done.toLocaleString('en-US') + ' of ' + (items.some((it) => it.p) ? items.length.toLocaleString('en-US') : amountOf(items)) };
   });
   const planStore = /** @type {any} */ (globalThis).ReadingPlanStore;
   /** @type {any[]} */
@@ -300,7 +295,10 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     const keys = new Set(), read = new Set(), going = allPlans.filter((r) => r.status !== 'stopped');
     if (going.length < 2) return '';   // one plan: its own row says it
     for (const r of going) {
-      for (const t of r.tracks || []) for (const it of t.items || []) { keys.add(it.k); if (it.k in (r.ticks || {})) read.add(it.k); }
+      for (const t of r.tracks || []) for (const it of t.items || []) {
+        const k = (it.k.startsWith('holy-days:') && twinKeys().get(it.k)) || it.k;   // one letter, whichever copy a plan holds
+        keys.add(k); if (it.k in (r.ticks || {})) read.add(k);
+      }
     }
     return keys.size ? read.size.toLocaleString('en-US') + ' of ' + keys.size.toLocaleString('en-US') + ' read' : '';
   })();

@@ -174,7 +174,7 @@ describe('PlayerWords', () => {
     expect(lit()).toBe('Receive the gift (John 3:16) with joy.');
   });
 
-  it('shows a study chapter, and says Open the chapter', () => {
+  it('shows a part of a study, and says Open the part, as its page does', () => {
     globalThis.BIBLE_STUDIES = [{ id: 'purity', chapters: [{ id: 'purity-ch1', title: 'Purity', blocks: LETTER.blocks }] }];
     globalThis.AUDIO_MANIFEST['study:purity-ch1'] = [['idStudy', 'T']];
     globalThis.AUDIO_SYNC['study:purity-ch1'] = ROWS;
@@ -182,7 +182,7 @@ describe('PlayerWords', () => {
       AudioPlayer.playLetter({ volKey: 'study', letter: { id: 'purity-ch1', title: 'Purity' }, collectionLabel: 'Purity' });
       draw(4.5);
       expect(lit()).toBe('Many things you must overcome in the years ahead;');
-      expect(document.querySelector('.audio-manager-jump').textContent).toBe('Open the chapter');
+      expect(document.querySelector('.audio-manager-jump').textContent).toBe('Open the part');
     } finally { delete globalThis.BIBLE_STUDIES; }
   });
 
@@ -265,7 +265,7 @@ describe('PlayerWords: a Bible chapter', () => {
   it('shows every verse in the edition playing, the one being read lit', () => {
     act(() => { AudioPlayer.playBibleBook({ volKey: 'bible-brm-kjv', bookId: 'john', label: 'KJV', chapterNum: 1 }); });
     const { rerender } = draw(3, { title: 'John 1' });
-    expect([...box().children].map((p) => p.textContent)).toEqual(['1In the beginning was the Word,', '2The same was in the beginning with God.', '3NKJV 1:3']);
+    expect([...box().children].map((p) => p.textContent)).toEqual(['1 In the beginning was the Word,', '2 The same was in the beginning with God.', '3 NKJV 1:3']);
     expect(lit()).toBe('');                                             // the chapter's heading is being read
     rerender(<PlayerWords track={current()} time={20} title="John 1" onOpen={() => {}} />);
     expect(lit()).toBe('The same was in the beginning with God.');      // verse 3 unproven: 2 holds

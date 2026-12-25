@@ -24,14 +24,15 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from './UiIcon.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
-import { BIBLE_AUDIO_EDITIONS, STUDY_BIBLE_VOL, bibleAudioOffered, displayPartLabel, songIdOfKey, upNextWord } from '../../utils/audio-track.js';
+import { BIBLE_AUDIO_EDITIONS, STUDY_BIBLE_VOL, bibleAudioOffered, displayPartLabel, songIdOfKey } from '../../utils/audio-track.js';
 import { songById } from '../../utils/song-catalog.js';
 import { ShuffleIcon, RepeatIcon, NextIcon, PrevIcon } from './SongParts.jsx';
 import { SongPlayer } from './SongPlayer.jsx';
 import { AudioSeekSlider, formatClock as formatTime } from './AudioSeekSlider.jsx';
 import { useDragToClose } from './SheetHandle.jsx';
-import { hasTextDestination, PlayIcon, PauseIcon } from './AudioShelf.jsx';
-import { SpeedSheet, SleepSheet, VoiceSheet, UpNextSheet, placeWord, useWholeQueue } from './PlayerSheets.jsx';
+import { hasTextDestination, PlayIcon, PauseIcon, SpinnerIcon } from './AudioShelf.jsx';
+import { useStillLoading } from './AudioPlayButton.jsx';
+import { SpeedSheet, SleepSheet, VoiceSheet, UpNextSheet, placeWord, upNextLeft, useWholeQueue } from './PlayerSheets.jsx';
 import { PlayerWords } from './PlayerWords.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { deviceCopy } from '../../utils/device-word.js';
@@ -251,6 +252,12 @@ function Scrubber({ state, marks }) {
   const time = Math.max(0, Number(state.time) || 0);
   // The clock stays hidden until the length is known (brief 3g): no "0:00 / 0:00" while it loads.
   const known = duration > 0;
+  // On its way and not sounding yet: said here as the bar behind this screen says it (12-25). A stall mid-recording keeps
+  // the clock, and what waits for a connection has a line of its own.
+  const track = (state.queue || [])[state.qi];
+  const starting = state.status === 'loading' && !state.waiting && time < 1;
+  const late = useStillLoading(starting, (track && track.url) || '');
+  const word = starting ? (late ? 'Still loading' : 'Loading…') : '';
   return (
     <div className="np-scrub audio-manager-progress">
       {known && marks && marks.length > 1 ? (
@@ -260,9 +267,10 @@ function Scrubber({ state, marks }) {
       ) : null}
       <AudioSeekSlider className="audio-manager-seek" ariaLabel="Playback position" time={state.time} duration={state.duration} playing={state.status === 'playing'} />
       <div className="audio-manager-time np-times" aria-hidden="true">{/* the slider says them */}
-        <span>{known ? formatTime(time) : ''}</span>
-        <span>{known ? '−' + formatTime(Math.max(0, duration - time) / (state.rate || 1)) : ''}</span>
+        <span>{word || (known ? formatTime(time) : '')}</span>
+        <span>{known && !word ? '−' + formatTime(Math.max(0, duration - time) / (state.rate || 1)) : ''}</span>
       </div>
+      <p className="sr-only" role="status">{word}</p>
     </div>
   );
 }
@@ -360,7 +368,8 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const name = heading || current.title || 'this recording';
   const toggleStar = () => toggleSavedRecording(library, current);
   const rateWord = (Math.round(state.rate * 100) / 100) + '×';
-  const upWord = !known ? '' : upcoming ? upNextWord(queue, qi) : 'None left';
+  const upLeft = upNextLeft(state, queue, qi);
+  const upWord = !known ? '' : upNextLeft(state, queue, qi, true) || 'None left';
 
   const play = (
     <button
@@ -371,7 +380,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
       aria-label={active ? 'Pause' : 'Play'}
       aria-busy={loading}
     >
-      {active ? <PauseIcon /> : <PlayIcon />}
+      {loading && !state.waiting ? <SpinnerIcon /> : active ? <PauseIcon /> : <PlayIcon />}
     </button>
   );
   const repeat = state.repeat || 'off';
@@ -457,7 +466,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
             <Tool label={sleepOn ? 'Sleep timer: ' + sleepWord : 'Sleep timer, off'} word="Sleep" value={sleepOn ? sleepWord : 'Off'} on={sleepOn} onClick={() => setSheet('sleep')}><MoonIcon /></Tool>
               <Tool label={voices ? 'Voice, ' + voices.activeLabel :'Voice: ' + (reader || 'this recording has one')} word="Voice"
                 value={voiceTileWord(voices ? voices.activeLabel : reader)} disabled={!voices} className="np-tool-voice" onClick={() => setSheet('voice')}><UiIcon name="mic" /></Tool>
-            <Tool label={'Up next' + (upcoming ? ', ' + upNextWord(queue, qi) : '')} word="Up next" value={upWord} onClick={() => setSheet('upnext')}><ListIcon /></Tool>
+            <Tool label={'Up next' + (upLeft ? ', ' + upLeft : '')} word="Up next" value={upWord} onClick={() => setSheet('upnext')}><ListIcon /></Tool>
           </div>
         </div>
         </>)}

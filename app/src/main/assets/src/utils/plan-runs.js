@@ -101,15 +101,20 @@ export function startAgain(run, now) {
   return next;
 }
 
+/** The plan Read and Yours name: the one whose reading waits today, else the one read last. @param {PlanRun[]} running usePlans' @param {Date} now */
+export function leadPlan(running, now) {
+  const views = running.map((r) => ({ r, v: planNow(r, now) }));
+  return views.find((x) => x.v.state === 'today') || views.find((x) => x.v.state !== 'paused') || views[0];
+}
+
 /**
- * Home's plan row, or null when no plan is followed: the plan whose reading waits, else the one read last. Always a row
+ * Home's plan row, or null when no plan is followed (leadPlan). Always a row
  * of its own, never the Continue card (Corbin 12-22).
  * @param {PlanRun[]} running @param {Date} now
  * @returns {{ id: string, label: string, title: string, sub: string, done: boolean, next?: { day: number, k: string } } | null} next: today's next reading
  */
 export function planLine(running, now) {
-  const views = running.map((r) => ({ r, v: planNow(r, now) }));
-  const pick = views.find((x) => x.v.state === 'today') || views.find((x) => x.v.state !== 'paused') || views[0];
+  const pick = leadPlan(running, now);
   if (!pick) return null;
   const { r, v } = pick, id = r.id;
   if (v.state === 'done') return { id, label: 'Reading plan', title: v.label, sub: v.name + (v.title ? ' · ' + v.when.toLowerCase().replace(/^(?!tomorrow)./, (c) => c.toUpperCase()) + ' ' + v.title : ''), done: true };

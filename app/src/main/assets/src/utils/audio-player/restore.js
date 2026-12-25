@@ -12,6 +12,7 @@ import {
   sectionTracks,
   _slicePartHorizon,
   _songTracks,
+  _volKeyOf,
 } from './catalog.js';
 import {
   _bibleManifest,
@@ -365,10 +366,13 @@ function _queueOf(r) {
 export async function peekRestored() {
   const r = _pendingRestore;
   if (!r) return null;
-  if (r.mode !== 'custom') { try { await _sourceLoad(r); } catch (_e) { /* the placeholder is all there is */ } }
+  if (r.mode !== 'custom' || r.volKey) { try { await _sourceLoad(r); } catch (_e) { /* the placeholder is all there is */ } }
   if (_pendingRestore !== r) return null;
   const { queue, qi, fellBack } = _queueOf(r);
-  return fellBack ? null : { queue, qi };
+  if (fellBack) return null;
+  // On the last one a start queues the unit after it, so the look has it too: "Nothing after this one" stood on the last
+  // letter of a volume whose Play then said "31 left" (12-25).
+  return { queue: qi === queue.length - 1 ? queue.concat(late._unitAfter(r, queue[qi])) : queue, qi };
 }
 
 /**
@@ -379,7 +383,14 @@ export async function peekRestored() {
 export function playRestoredAt(index, track) {
   if (!_pendingRestore || !track) return;
   if (_unreachable(track)) { _offlineNotice(track); return; }
-  Object.assign(_pendingRestore, { qi: index, url: track.url, key: track.key, time: _resumeAt(track), at: 0 });
+  const r = _pendingRestore;
+  const { queue } = _queueOf(r);
+  // A row of the unit after it: the bar goes over into that one, as the run would have (queue.js _crossInto).
+  if (index >= queue.length) {
+    Object.assign(r, r.mode === 'custom' ? { queue: queue.concat(late._unitAfter(r, queue[queue.length - 1])) }
+      : { mode: 'collection', volKey: _volKeyOf(track.key), label: track.sub || null, startKey: null, startReader: null, startPartIndex: null, startIndex: null });
+  }
+  Object.assign(r, { qi: index, url: track.url, key: track.key, time: _resumeAt(track), at: 0 });
   void _rebuildRestoredQueue();
 }
 

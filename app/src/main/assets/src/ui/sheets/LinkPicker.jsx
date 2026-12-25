@@ -35,6 +35,7 @@ import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { navItemPreview, readLately } from '../../utils/nav-index.js';
 import { psalmName } from '../../utils/chapter-name.js';
+import { cutAtWord } from '../../utils/cut-at-word.js';
 import { readersBible } from '../../data/translations.js';
 
 /**
@@ -58,9 +59,7 @@ function verseWords(item) {
   if (!item || !item.verse) return '';
   let t = '';
   try { t = String(navItemPreview(item) || '').replace(/\s+/g, ' ').trim(); } catch (_e) { return ''; }
-  if (t.length <= 70) return t;
-  const cut = t.slice(0, 70);
-  return cut.slice(0, cut.lastIndexOf(' ') > 40 ? cut.lastIndexOf(' ') : 70) + '…';
+  return t.length > 70 ? cutAtWord(t, 70) + '…' : t;
 }
 
 export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, onRequestRefine, lastCreatedLink, onLinkCreated, mode, onPickTarget }) {
@@ -396,7 +395,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   // "Linked to John 15:5", with Undo, Link another and Done in words.
   const showDone = !mode && !!lastCreatedLink;
   const linkedTo = psalmName(lastCreatedLink && lastCreatedLink.target && lastCreatedLink.target.label) || 'the place you chose';
-  const shortSource = sourceText ? (sourceText.length > 40 ? sourceText.slice(0, 38) + '…' : sourceText) : '';
+  const shortSource = sourceText ? (sourceText.length > 40 ? cutAtWord(sourceText, 40) + '…' : sourceText) : '';
 
   return (
     <div className="link-picker-overlay" onClick={onClose}>
@@ -429,7 +428,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
           <div className="navpick-context">
             <div className="navpick-context-source">From {sourceLabel || 'this passage'}</div>
             {sourceText ? (
-              <div className="rd-quote navpick-context-excerpt">{sourceText.length > 90 ? sourceText.slice(0, 88) + '…' : sourceText}</div>
+              <div className="rd-quote navpick-context-excerpt">{shortSource}</div>
             ) : null}
           </div>
         )}

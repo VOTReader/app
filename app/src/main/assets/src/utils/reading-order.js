@@ -84,6 +84,13 @@ const STUDY_ORDER = ['more-than-a-man', MATTHEW_STUDY, 'purity', 'state-of-the-d
 /** A study's row in the index: [id, title, first number, in parts, chapters]. @param {string} id */
 const studyRow = (id) => READING_INDEX.studies.find((s) => s[0] === id);
 
+/** The studies in that order: every list of them, and what plays after one. @param {any[]} studies @returns {any[]} */
+export function inReadingOrder(studies) {
+  const order = readingSections().map((s) => s.id);
+  const at = (/** @type {any} */ s) => { const i = order.indexOf(s.id); return i < 0 ? order.length : i; };
+  return studies.slice().sort((a, b) => at(a) - at(b));
+}
+
 /** An index row as { id, title }. @param {any} row */
 const pageOf = (row) => (Array.isArray(row) ? { id: String(row[1]), title: String(row[0]) } : { id: titleSlug(row), title: String(row) });
 
@@ -203,8 +210,18 @@ export function prevPlace(place) { return step(place, -1); }
 /** What a page's own collection counts it as: "letter", "entry", "chapter", "part", "topic". @param {Place} p */
 export function unitOf(p) {
   if (p.kind === 'letter') return p.col === ANSWERS ? 'topic' : itemNoun(COL_BY_KEY.get(p.col), 1);
-  if (p.kind === 'study' && p.studyId !== MATTHEW_STUDY) { const s = studyRow(p.studyId); return s && !s[3] ? 'part' : 'chapter'; }
-  return p.kind === 'bible' || p.kind === 'study' ? 'chapter' : 'page';
+  return p.kind === 'study' ? studyUnit(p.studyId) : p.kind === 'bible' ? 'chapter' : 'page';
+}
+
+/** What a study calls its pages: "part", or "chapter" where it has parts of its own (and in the Matthew Study Bible). @param {string} id */
+export function studyUnit(id) { const s = studyRow(id); return s && !s[3] ? 'part' : 'chapter'; }
+
+/** What the page a recording reads is called, for "Open the letter" and its like. @param {string} key  "one:<id>", "study:<chapterId>", "bible-kjv:genesis" */
+export function pageWord(key) {
+  const at = key.indexOf(':'), vol = key.slice(0, at), id = key.slice(at + 1);
+  if (vol !== 'study') return vol.startsWith('bible-') ? 'chapter' : itemNoun(COL_BY_KEY.get(vol), 1);
+  const p = built().order.find((x) => x.kind === 'study' && x.chapterId === id);
+  return p ? unitOf(p) : 'chapter';
 }
 
 /** The book, collection or study a page belongs to. @param {Place} p */
@@ -259,6 +276,25 @@ export function placeKey(place) {
   if (place.kind === 'plan-end') return 'plan-end:' + place.runId + ':' + place.day;
   const r = readRefOf(place);
   return r ? r.bid + ':' + r.cid : null;
+}
+
+/** @type {Map<string, string> | null} */
+let _twins = null;
+/**
+ * The letters The Holy Days gathers from the other collections, by placeKey, each to its other place and back:
+ * 'holy-days:unleavened' and 'volume-three:unleavened'. The two have one title (reading-order.test.js holds this to the
+ * graph's own pairs; of two letters named "Devotion" it is the later).
+ * @returns {Map<string, string>}
+ */
+export function twinKeys() {
+  if (_twins) return _twins;
+  const own = new Map(), twins = new Map();
+  for (const { place, title } of built().pages) {
+    if (place.kind !== 'letter' || place.col === ANSWERS) continue;
+    const key = placeKey(place), twin = place.col === 'holydays' && own.get(title);
+    if (twin) twins.set(key, twin).set(twin, key); else own.set(title, key);
+  }
+  return (_twins = twins);
 }
 
 /** The page a key names (placeKey's inverse, for a plan item or a read mark), or null when it names none. @param {string | null} key @returns {Place | null} */

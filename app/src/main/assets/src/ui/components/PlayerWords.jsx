@@ -24,6 +24,7 @@ import { audioSyncStore, audioSyncSectionsStore, bibleSyncStore, loadAudioSync, 
 import { fragmentAt, liveBibleFragments, liveFragments } from './ReadAlongHighlight.jsx';
 import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
 import { useFollowWords, useLiveIndex } from '../../hooks/use-live-words.js';
+import { pageWord } from '../../utils/reading-order.js';
 import { UiIcon } from './UiIcon.jsx';
 
 /** About how many characters a voice reads a second: where the last row ends when no row follows it. */
@@ -211,7 +212,7 @@ export function chapterParas(track, rows) {
 const Paragraph = React.memo(function Paragraph(/** @type {{ para: Para, now: number, lit: boolean }} */ { para, now, lit }) {
   return (
     <p className={'np-words-p' + (para.kind ? ' is-' + para.kind : '') + (para.tight ? ' is-tight' : '') + (lit ? ' is-now' : '')}>
-      {para.n ? <span className="np-words-n">{para.n}</span> : null}
+      {para.n ? <><span className="np-words-n">{para.n}</span>{' '}</> : null}
       {para.pieces.map((p, i) => (p.row < 0 ? p.t : <span key={i} data-row={p.row} className={p.row === now ? 'is-now' : undefined}>{p.t}</span>))}
     </p>
   );
@@ -277,7 +278,7 @@ export function PlayerWords({ track, time, title, onOpen }) {
     box.letGo();
     AudioPlayer.seek(rows[Number(el.dataset.row)][0]);
   };
-  const cue = bible || key.startsWith('study:') ? 'Open the chapter' : 'Open the letter';
+  const cue = 'Open the ' + pageWord(key);
   return (
     <div className="song-lyrics-card np-words">
       <div className="song-lyrics-head">

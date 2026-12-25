@@ -59,7 +59,7 @@ function clearHistory(library) {
   if (!library) return;
   const gone = library.clearRecent();
   if (Array.isArray(gone) && gone.length && typeof library.restoreRecent === 'function') {
-    showUndoToast('vot-toast-history-cleared', 'History cleared', () => library.restoreRecent(gone));
+    showUndoToast('vot-toast-history-cleared', 'Recently played cleared', () => library.restoreRecent(gone));
   }
 }
 

@@ -93,5 +93,5 @@ export function readingMinChip(item, progressKey = null, wpm = null, usual = 0) 
   const at = readingProgress(progressKey, wpm, words);
   if (at && !at.done) return <span className="idx-min-chip in-progress">{at.pct}% read · {at.left} min left</span>;
   const m = readingMinutes(words, wpm);
-  return m > 0 && m !== usual ? <span className="idx-min-chip">{m} min</span> : null;
+  return m > 0 && m !== usual ? <span className="idx-min-chip">{m} min read</span> : null;
 }

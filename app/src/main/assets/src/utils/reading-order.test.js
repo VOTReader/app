@@ -9,7 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   readingOrder, readingSections, orderFrom, nextPlace, prevPlace, indexOfPlace, sectionOf, placeKey, placeOfKey,
-  placeOfNav, navOfPlace, placeName, readRefOf, textOfPlace, endName, MATTHEW_STUDY, GARDEN_DOOR,
+  placeOfNav, navOfPlace, placeName, readRefOf, textOfPlace, endName, studyUnit, pageWord, MATTHEW_STUDY, GARDEN_DOOR,
 } from './reading-order.js';
 import { COLLECTIONS, COL_BY_LETTER_SC, READING_CHAIN } from '../data/scripture-resolution.js';
 import { READING_INDEX } from '../data/reading-index.js';
@@ -210,6 +210,15 @@ describe('a page and its other names', () => {
 
   it('a key that names nothing is null', () => {
     for (const k of ['', null, 'genesis', ':3', 'genesis:', 'no-such-book:3']) expect(placeOfKey(k)).toBe(null);
+  });
+});
+
+describe('what a page is called where only its recording is known (12-25)', () => {
+  it('a part of a study is a part, but in the one that has parts of its own', () => {
+    for (const s of ['purity', 'lamb-of-god', 'state-of-the-dead', 'grace-and-the-law', 'trinity-exposed', 'odds-chart']) expect(studyUnit(s), s).toBe('part');
+    expect([studyUnit('more-than-a-man'), studyUnit('matthew-study')]).toEqual(['chapter', 'chapter']);
+    expect(['study:lamb-of-god-ch3', 'study:more-than-a-man-ch6', 'bible-brm-kjv:hebrews', 'one:chosen-by-god', 'wtlb1:unity', 'holydays:pentecost', ''].map(pageWord))
+      .toEqual(['part', 'chapter', 'chapter', 'letter', 'entry', 'letter', 'letter']);
   });
 });
 

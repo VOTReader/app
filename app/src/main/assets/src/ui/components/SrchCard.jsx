@@ -5,6 +5,7 @@
 import { editionBookId, translationLabel, wordsOf, translateVerse, loadTranslation, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
 import { kjvVisitEdition } from '../../utils/kjv-visit.js';
 import { chapterName, psalmName } from '../../utils/chapter-name.js';
+import { chapterHeading } from '../../utils/chapter-heading.js';
 import { placeName } from '../../utils/reading-order.js';
 import { recall, remember, docKey } from './srch-memory.js';
 import { formsToMark } from '../../utils/marked-forms.js';
@@ -13,6 +14,8 @@ import { UiIcon } from './UiIcon.jsx';
 import { ListGroup, ListRow } from './UiParts.jsx';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { endpointFor } from '../../utils/scripture-web/vot-citations.js';
+import { citedBy } from '../../utils/scripture-web/verse-cites.js';
+import { CitedByKind } from './CitedByKind.jsx';
 import { countOf } from '../../utils/download-tree.js';
 
 /* What one unit of a kind is called in "3 more passages in this letter": the kinds
@@ -88,7 +91,8 @@ const TITLED = { heading: 1, 'chapter-title': 1, 'letter-title': 1, 'wtlb-title'
 /** What a card quotes from: a title hit its title, a heading its heading, else its text. @param {any} doc */
 function cardBody(doc) {
   const titled = Object.prototype.hasOwnProperty.call(TITLED, doc.kind);
-  const body = doc.kind === 'heading' ? (doc.heading || doc.text) : titled ? (doc.title || doc.text) : doc.text;
+  const body = doc.kind === 'heading' ? chapterHeading(doc.bookId, doc.chapterNum, doc.heading || doc.text)
+    : (doc.kind === 'chapter-title' && chapterHeading(doc.bookId, doc.chapterNum)) || (titled ? (doc.title || doc.text) : doc.text);
   return { titled, body };
 }
 
@@ -188,22 +192,18 @@ function useKjvWording(entry) {
 }
 
 /** What they are called: under a verse of Matthew many are the Study Bible's own choice for it (as in ChapterLetters). @param {any} r @param {string} label */
-export const lettersFor = (r, label) => (/^matthew/.test((r && r.bookId) || '') ? 'Letters for ' : 'Letters that cite ') + label;
+export const lettersFor = (r, label, kinds = 'Letters') => kinds + (/^matthew/.test((r && r.bookId) || '') ? ' for ' : ' that cite ') + label;
 
 /** The letters that cite a reference, each opening at the citation. @param {{ letters: any[], onOpenCite: any }} props */
 export function CitingLetters({ letters, onOpenCite }) {
-  return (
-    <>
-      {letters.map((l) => (
-        <button key={l.letterKey} type="button" className="srch-card srch-cite"
-          onClick={() => { const to = endpointFor(l.first); if (to && onOpenCite) onOpenCite(to); }}>
-          <div className="srch-card-top"><span className="srch-card-ref">{l.title}</span></div>
-          <div className="srch-card-loc">{l.collectionName + (l.places > 1 ? ' · ' + countOf(l.places, 'place') : '')}</div>
-          <div className="srch-card-snippet">{l.first.excerpt || 'Paragraph ' + (l.first.paragraph + 1)}</div>
-        </button>
-      ))}
-    </>
-  );
+  return <CitedByKind letters={letters} row={(l) => (
+    <button key={l.letterKey} type="button" className="srch-card srch-cite"
+      onClick={() => { const to = endpointFor(l.first); if (to && onOpenCite) onOpenCite(to); }}>
+      <div className="srch-card-top"><span className="srch-card-ref">{l.title}</span></div>
+      <div className="srch-card-loc">{l.collectionName + (l.places > 1 ? ' · ' + countOf(l.places, 'place') : '')}</div>
+      <div className="srch-card-snippet">{l.first.excerpt || 'Paragraph ' + (l.first.paragraph + 1)}</div>
+    </button>
+  )} />;
 }
 
 /** What useLettersCiting is asked for a reference; null for one across chapters. @param {any} r */
@@ -296,7 +296,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
       : r.kind !== 'ref-bible' || !r.chapter ? null
       : r.verseStart ? { verse: { bookId: r.bookId, chapter: r.chapter, verse: r.verseStart } } : { book: r.bookId, chapter: r.chapter };
     const hasWeb = !!(webStart && openWeb(webStart, { check: true }));
-    const nCites = citing.letters ? citing.letters.length : 0;
+    const cites = citedBy(citing.letters || []), nCites = cites.n;
     // "corinthians 13": the other of the two books (ref-edge.js numberless)
     const twin = r && r.twin ? { ...entry, __label: String(entry.__label).replace(r.bookTitle, r.twin.bookTitle), ref: { ...r, ...r.twin, twin: null } } : null;
     const study = r && r.bookId === 'matthew' ? { ...entry, ref: { ...r, edition: undefined, study: true } } : null;
@@ -326,7 +326,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
             {/* FEAT1 (s-ref): "Letters that cite John 3:16 · 9"; the list opens under the group, in the results' card
                 style, each card opening its letter at the citation (its first one, when it cites the passage twice). */}
             {nCites ? (
-              <ListRow noLead one title={lettersFor(r, entry.__label || '')} value={String(nCites)}
+              <ListRow noLead one title={lettersFor(r, entry.__label || '', cites.kinds)} value={String(nCites)}
                 expanded={citesOpen} onClick={toggleCites} />
             ) : null}
             {hasWeb ? <ListRow noLead one title="See it in the Scripture Web" onClick={() => openWeb(webStart)} /> : null}
@@ -342,7 +342,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   const story = doc.kind === 'passage';   // a Bible story found whole (search/passages.js): it quotes its opening, where it opens
   const isVerse = doc.kind === 'verse' || story;
   const edition = kjv ? translationLabel(kjv.edition) : doc.translation && doc.translation !== 'nkjv' ? wordsOf(translationLabel(doc.translation), doc.bookId, doc.chapterNum, doc.verseNum, doc.verseNum, doc.translation) : '';
-  const metaLine = [edition, isVerse && doc.heading ? cutAtWord(doc.heading, 40) : '', locLine, entry.dated || '', entry.known || ''].filter(Boolean).join(' · ');
+  const metaLine = [edition, isVerse && doc.heading ? cutAtWord(chapterHeading(doc.bookId, doc.chapterNum, doc.heading), 40) : '', locLine, entry.dated || '', entry.known || ''].filter(Boolean).join(' · ');
   const own = cardBody(doc);
   const titled = own.titled;
   const body = kjv ? kjv.text : own.body;

@@ -33,26 +33,22 @@ import { readingChipWpm, readingProgress } from '../components/ReadingMinChip.js
 import { nextVisit } from '../../utils/next-visit.js';
 import { DoorCard } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { chapterTitleParts, studyTitleParts } from '../../utils/study-titles.js';
+import { chapterTitleParts } from '../../utils/study-titles.js';
 import { chapterName } from '../../utils/chapter-name.js';
 
 /** Home's cards, in their default order. */
 export const READ_TILES = Object.freeze(['volumes', 'scriptures', 'answers', 'studies', 'resume', 'web', 'garden', 'surprise']);
 
 /** Home's Continue (and the Library's Recently read): what the newest History row names, in History's own
- *  words (historyEntryWords, visual2-8): the title, then its place, "Words To Live By: Part One, Entry 31" or
- *  "Purity, Part 2". A Bible chapter keeps its short "John 3". @param {any} entry */
+ *  words (historyEntryWords, visual2-8): the title, then its place, "Words To Live By: Part One · Entry 31" or
+ *  "Purity · Part 2". A Bible chapter keeps its short "John 3". @param {any} entry */
 export function continueLabel(entry) {
   if (!entry) return null;
   if (entry.type === 'letter' || entry.type === 'study-chapter') {
     if (entry.type === 'letter' ? !entry.letterTitle : !entry.studyTitle) return null;
     const w = historyEntryWords(entry);
-    if (entry.type === 'study-chapter') {   // the study by its own name ("Purity", not History's short "PURITY — STUDY"), its part without it
-      const study = studyTitleParts(entry.studyTitle).head;
-      return { title: w.title ? chapterTitleParts(w.title, study).name : w.fallback, place: [study, w.title ? w.num : null].filter(Boolean).join(', ') };
-    }
-    const title = w.title || w.fallback;
-    return { title, place: [w.label, w.title ? w.num : null].filter((p) => p && p !== title).join(', ') };
+    const title = w.title && entry.type === 'study-chapter' ? chapterTitleParts(w.title, w.label).name : w.title || w.fallback;   // a study's part, without the study's name
+    return { title, place: [w.label, w.title ? w.num : null].filter((p) => p && p !== title).join(' · ') };
   }
   return entry.bookTitle ? { title: entry.chapterNum ? chapterName(entry.bookTitle, entry.chapterNum) : entry.bookTitle, place: studyBibleOf(entry) } : null;
 }
@@ -75,8 +71,7 @@ export function progressOf(entry) {
 
 /** Where that place belongs, as Home and the Library say it: "Volume Seven · Letter 62", "The Bible". @param {any} entry @param {any} lab */
 export function continueWhere(entry, lab) {
-  // the place's own comma reads as one more dot
-  return (lab.place || (entry.type === 'study-chapter' ? 'Studies' : entry.type === 'letter' ? '' : 'The Bible')).replace(', ', ' · ');
+  return lab.place || (entry.type === 'study-chapter' ? 'Studies' : entry.type === 'letter' ? '' : 'The Bible');
 }
 
 /** The end of the card's facts line: what is left of the place. @param {{ left: number | null, done: boolean } | null} at */
@@ -159,7 +154,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
     answers: { icon: 'answers', label: 'Topics & Doctrines', name: 'Answers Only God Can Give', line: 'The Lord sets the record straight',
       // a fresh visit: the landing forgets a query or an open commandment left from before (Back from a topic keeps them)
       onClick: () => { resetAnswersLanding(); onSelect('answers'); } },
-    studies: { icon: 'studies', label: 'Study Editions', name: 'Studies', line: 'Letter Studies · Matthew Study Bible' },
+    studies: { icon: 'studies', label: 'Study Editions', name: 'Studies', line: 'Bible/Letter Studies · Matthew Study Bible' },
     web: onScriptureWeb ? { icon: 'arcs', name: 'Scripture Web', onClick: onScriptureWeb } : null,
     garden: onGarden ? { icon: 'flower', name: 'The Garden', onClick: onGarden } : null,
     surprise: showSurprise ? { name: 'Surprise me', onClick: openSurprise } : null,

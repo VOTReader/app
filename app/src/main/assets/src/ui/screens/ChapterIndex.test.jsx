@@ -97,16 +97,17 @@ describe('ChapterIndex — current-chapter marker', () => {
     expect([...rows].map((r) => r.getAttribute('aria-current'))).toEqual([null, 'true', null]);
   });
 
-  it('names a row by its number and heading, and an untitled one "Chapter 4"', () => {
+  it('names a row by its number and heading, and an untitled one "Psalm 4"; the Psalms are psalms here as everywhere', () => {
     setupGlobals();
     renderIndex({ book: { ...BOOK, chapters: [...BOOK.chapters, { num: 4, title: '' }] } });
     const rows = [...document.querySelectorAll('.ui-group .sty-row')];
     expect(rows[0].querySelector('.ui-row-title').textContent).toBe('Blessed Is the Man');
-    expect(rows[0].querySelector('.ui-row-num').textContent).toBe('Chapter 1');
-    expect(rows[0].querySelector('.ui-row-num .sr-only').textContent).toBe('Chapter ');
+    expect(rows[0].querySelector('.ui-row-num').textContent).toBe('Psalm 1');
+    expect(rows[0].querySelector('.ui-row-num .sr-only').textContent).toBe('Psalm ');
+    expect(document.querySelector('.ui-group').getAttribute('aria-labelledby') && document.body.textContent).toContain('4 psalms');
     expect(rows[0].querySelector('.ui-row-meta')).toBeNull();
     expect(rows[3].querySelector('.ui-row-num')).toBeNull();
-    expect(rows[3].querySelector('.ui-row-title').textContent).toBe('Chapter 4');
+    expect(rows[3].querySelector('.ui-row-title').textContent).toBe('Psalm 4');
     expect(rows[3].querySelector('.ui-row-meta')).toBeNull();
   });
 
@@ -163,7 +164,7 @@ describe('ChapterIndex — "N min" reading-time chip', () => {
     globalThis.countItemWords = countItemWords;
     globalThis.readingMinutes = readingMinutes;
     renderIndex({ book: WORDY_BOOK });
-    expect(document.querySelector('.idx-min-chip').textContent).toBe('2 min');
+    expect(document.querySelector('.idx-min-chip').textContent).toBe('2 min read');
   });
 
   it('uses the measured pace when ReadingStatsStore has one', () => {
@@ -172,7 +173,7 @@ describe('ChapterIndex — "N min" reading-time chip', () => {
     globalThis.readingMinutes = readingMinutes;
     globalThis.ReadingStatsStore = { measuredWpm: () => 100 };
     renderIndex({ book: WORDY_BOOK });
-    expect(document.querySelector('.idx-min-chip').textContent).toBe('5 min');
+    expect(document.querySelector('.idx-min-chip').textContent).toBe('5 min read');
   });
 
   it('renders no chip when the word counters are absent (guard path)', () => {
@@ -234,7 +235,7 @@ describe('ChapterIndex — commentary-weight chip', () => {
     const WORDY = { ...BOOK, chapters: [{ num: 1, title: 'One', votNotes: [{}, {}, {}], sections: [{ verses: [{ n: 1, text: Array.from({ length: 460 }, () => 'w').join(' ') }] }] }] };
     renderIndex({ book: WORDY, study: true });
     const card = document.querySelector('.ui-group .sty-row');
-    expect(card.querySelector('.idx-min-chip').textContent).toBe('2 min');
+    expect(card.querySelector('.idx-min-chip').textContent).toBe('2 min read');
     expect(card.querySelector('.idx-note-chip').textContent).toBe('3 notes');
   });
 
@@ -245,7 +246,7 @@ describe('ChapterIndex — commentary-weight chip', () => {
     const WORDY = { ...BOOK, chapters: [{ num: 1, title: 'One', votNotes: [{}, {}, {}], sections: [{ verses: [{ n: 1, text: Array.from({ length: 460 }, () => 'w').join(' ') }] }] }] };
     renderIndex({ book: WORDY, study: true });
     const card = document.querySelector('.ui-group .sty-row');
-    expect(card.textContent).toContain('2 min\u00a0· 3 notes');
+    expect(card.textContent).toContain('2 min read\u00a0· 3 notes');
     expect(card.textContent).not.toMatch(/ · /);
   });
 });

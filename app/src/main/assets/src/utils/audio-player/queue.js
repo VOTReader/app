@@ -43,6 +43,7 @@ import { _syncMediaSessionActions } from './media-session.js';
 import { _offlineNotice, _offlineRefuses, _unreachable } from './offline.js';
 import { _forgetPosition, _persist, _rememberOutgoingPosition, _resumeAt, _setLastPersistSec } from './persist.js';
 import { _watchSectionTitles } from './sections.js';
+import { inReadingOrder } from '../reading-order.js';
 import { playSongs } from './songs.js';
 import { chapterPlace, letterPlace, placesReady, placesSoon } from './voice-place.js';
 
@@ -481,15 +482,15 @@ function _collectionsAfter(volKey) {
 }
 
 /**
- * The studies after the one owning `chapterId`, in BIBLE_STUDIES order, each a unit of its own
- * chapters (ra1, 2026-09-21: Lamb of God 14 -> Purity 1, the way a book runs into the next book).
- * A study with no recording is passed over by _extendQueue's empty-tracks rule.
+ * The studies after the one owning `chapterId`, in the order every page lists them (Corbin 12-22, reading-order.js), each a
+ * unit of its own chapters (Purity 6 -> Lamb of God, the way a book runs into the next book; ra1, 2026-09-21).
+ * A study with no recording is passed over by _unitAfter's empty-tracks rule.
  *
  * @param {string} chapterId
  * @returns {{ volKey: string, label: string | null, items: any[] }[]}
  */
 function _studiesAfter(chapterId) {
-  const studies = Array.isArray(_g().BIBLE_STUDIES) ? _g().BIBLE_STUDIES : [];
+  const studies = inReadingOrder(Array.isArray(_g().BIBLE_STUDIES) ? _g().BIBLE_STUDIES : []);
   const at = studies.indexOf(_studyOfChapter(chapterId));
   if (at < 0) return [];
   return studies.slice(at + 1)
@@ -502,27 +503,19 @@ function _studiesAfter(chapterId) {
  *
  * @param {string} volKey
  * @param {string} bookId
+ * @param {string | null} label  the edition's
  * @returns {{ volKey: string, label: string | null, items: any[] }[]}
  */
-function _booksAfter(volKey, bookId) {
+function _booksAfter(volKey, bookId, label) {
   const books = Array.isArray(_g().BIBLE_AUDIO_BOOKS) ? _g().BIBLE_AUDIO_BOOKS : [];
   const at = books.findIndex((b) => Array.isArray(b) && b[0] === bookId);
   if (at < 0) return [];
   const m = _mapFor(volKey);
-  const label = _source ? _source.label : null;
   return books.slice(at + 1)
     .filter((b) => ((m && m[volKey + ':' + b[0]]) || []).length > 0)
     .map((b) => ({ volKey, label, items: [{ id: b[0], title: b[1] }] }));
 }
 
-/**
- * Append the next unit of the site order to the queue. False when there is none — a queue that
- * is neither a collection nor a section run (a saved track, a lone letter with no registry), a
- * key-less last track outside a section run, or the end of the order. Idempotent: refusing twice
- * is the designed path at the end.
- *
- * @returns {boolean}
- */
 /**
  * The tracks a plan's portion plays (playPortion's queue), also what the plan saves to the phone (mw18 S6).
  * @param {Array<{ volKey: string, item: { id?: string, title?: string }, collectionLabel?: string | null, chapterNum?: number | null }> | null | undefined} items
@@ -569,20 +562,27 @@ export function playPortion(opts) {
   return true;
 }
 
-function _extendQueue() {
+/**
+ * What a run that ends in `last` goes on into: the tracks of the next unit of the site order. [] when there is none — a
+ * source that is neither a collection nor a section run (a saved track, a lone letter with no registry), a key-less last
+ * track outside a section run, or the end of the order. Reads only: a start queues them (_extendQueue), and Up next
+ * shows them on a bar that is only restored yet (restore.js peekRestored).
+ * @param {any} source  what the queue was made from (_source, or a restored bar's descriptor) @param {Track | undefined} last
+ * @returns {Track[]}
+ */
+function _unitAfter(source, last) {
   // A songs queue is refused here like a custom one: songs never continue into
   // letters (README §1.1) — a songs queue ends, or wraps under repeat 'all'.
-  if (!_continues()) return false;
+  if (!_continues(source)) return [];
   // Sleep at the end of the queue: the run ends where Up next ends (sleep.js clearSleepTimer joins it up again).
-  if (_state.sleepAtQueueEnd) return false;
-  const last = _state.queue[_state.queue.length - 1];
+  if (_state.sleepAtQueueEnd) return [];
   // A section run's tracks carry key null (one file, many letters); the run
   // belongs to its collection, so the site order continues from THAT (2026-09-20).
   // An edited run's tracks may carry null keys the same way: its descriptor names the collection (s31.1).
-  const volKey = _source.mode === 'section' ? (_source.volKey || '') : ((last ? _volKeyOf(last.key) : '') || _source.volKey || '');
-  if (!volKey) return false;
+  const volKey = source.mode === 'section' ? (source.volKey || '') : ((last ? _volKeyOf(last.key) : '') || source.volKey || '');
+  if (!volKey) return [];
   const units = _isBibleVol(volKey)
-    ? _booksAfter(volKey, /** @type {string} */ (last.key).slice(volKey.length + 1))
+    ? _booksAfter(volKey, /** @type {string} */ (last.key).slice(volKey.length + 1), source.label || null)
     : volKey === 'study'
       ? _studiesAfter(/** @type {string} */ (last.key).slice(volKey.length + 1))
       : _collectionsAfter(volKey);
@@ -590,19 +590,25 @@ function _extendQueue() {
     /** @type {Track[]} */
     const tracks = [];
     // In the listener's Letter Voice where that reader recorded it, as playCollection queues (ra5).
-    for (const item of unit.items) for (const t of playbackTracks(unit.volKey, item, unit.label, _source.reader)) tracks.push(t);
-    if (!tracks.length) continue;   // carded, but nothing recorded yet — pass over it
-    _state.queue = _state.queue.concat(tracks);
-    return true;
+    for (const item of unit.items) for (const t of playbackTracks(unit.volKey, item, unit.label, source.reader)) tracks.push(t);
+    if (tracks.length) return tracks;   // carded, but nothing recorded yet: passed over
   }
-  return false;
+  return [];
+}
+
+/** Append the next unit of the site order to the queue. False when there is none (_unitAfter); refusing twice is the
+ *  designed path at the end. @returns {boolean} */
+function _extendQueue() {
+  const more = _unitAfter(_source, _state.queue[_state.queue.length - 1]);
+  if (more.length) _state.queue = _state.queue.concat(more);
+  return more.length > 0;
 }
 
 /** Does this run go on into the next unit of the site order when it is spent? A collection or section run does,
  *  and so does a run the listener edited out of one (s31.1): a custom source that still names its collection.
- *  @returns {boolean} */
-function _continues() {
-  return !!_source && (_source.mode === 'collection' || _source.mode === 'section' || (_source.mode === 'custom' && !!_source.volKey));
+ *  @param {any} [source] @returns {boolean} */
+function _continues(source = _source) {
+  return !!source && (source.mode === 'collection' || source.mode === 'section' || (source.mode === 'custom' && !!source.volKey));
 }
 
 /* A compilation track (no key) can reach the queue by playTrack (Downloads, the shelves) or a queue edit as well as
@@ -902,4 +908,4 @@ export function switchVoiceInPlace(opts) {
 }
 
 // This module's verbs that the modules below it call (core.js `late`).
-Object.assign(late, { _crossInto, _extendQueue });
+Object.assign(late, { _crossInto, _extendQueue, _unitAfter });

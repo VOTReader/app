@@ -13,6 +13,7 @@ import { editionBookId, translationLabel, wordsOf } from '../../data/translation
 import { sideOf, withPassage } from '../../search/page-order.js';
 import { countOf } from '../../utils/download-tree.js';
 import { chapterName } from '../../utils/chapter-name.js';
+import { chapterHeading } from '../../utils/chapter-heading.js';
 
 /** A verse reference card quotes at most this many verses of its range. */
 const REF_QUOTE_VERSES = 3;
@@ -53,8 +54,7 @@ export function placeLine(p) {
   const book = books && books[editionBookId(p.bookId)];
   if (!book || !Array.isArray(book.chapters)) return '';
   if (p.kind === 'ref-book') return countOf(book.chapters.length, 'chapter');
-  const ch = p.chapterEnd || p.verseStart ? null : book.chapters.find((/** @type {any} */ c) => c.num === p.chapter);
-  return (ch && ch.title) || '';
+  return p.chapterEnd || p.verseStart ? '' : chapterHeading(editionBookId(p.bookId), p.chapter);
 }
 
 /**

@@ -33,6 +33,7 @@ import { useTour } from './hooks/use-tour.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
 import { useBackWatch } from './hooks/use-back-watch.js';
+import { useOneReadMark } from './hooks/use-one-read-mark.js';
 
 const { useState, useEffect } = React;
 
@@ -235,13 +236,15 @@ function App() {
      getReadKey/isRead/markRead/unmarkRead/clearAllProgress/
      clearReadForBook. Called here so settings.markAsRead is in scope
      for the gate. */
-  const {
-    readItems, isRead, markRead, unmarkRead, getReadKey,
-    clearAllProgress, clearReadForBook,
-  } = useReadProgress({
+  const marks = useReadProgress({
     savedReadItems: saved.readItems,
     markAsReadEnabled: settings.markAsRead,
   });
+  // ... and a letter that stands twice has one mark (hooks/use-one-read-mark.js); what is stored is marks.readItems.
+  const {
+    readItems, isRead, markRead, unmarkRead, getReadKey,
+    clearAllProgress, clearReadForBook,
+  } = useOneReadMark(marks);
 
   // Lazy-load the active translation and sweep the editions left behind
   // (hooks/use-translation-loader.js — the effect and its reasons live there).
@@ -378,7 +381,7 @@ function App() {
      lastReadLetterMap/readItems are still App-local useState. */
   usePersistedState({
     tabs, activeTabIdx, theme, lastReadChapters, lastReadLetterMap,
-    activeReadKey, settings, readItems,
+    activeReadKey, settings, readItems: marks.readItems,
   });
 
   // Q8/PF6 lazy-load: BOOKS / MATTHEW / the VOT corpora — and the lazy screen

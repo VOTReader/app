@@ -115,6 +115,16 @@ describe('AudioSavedScreen (listen.html au-saved, au-saved0)', () => {
     expect(screen.queryByRole('button', { name: 'Remove from Saved' })).toBeNull();
   });
 
+  it('the menu opens what the recording reads: a letter, a chapter of the Bible, a part of a study (12-25)', () => {
+    installGlobals({ saved: [{ ...wide, key: 'bible-brm-kjv:hebrews', title: 'Hebrews 3', partLabel: 'Chapter 3', url: 'h' }, { ...wide, key: 'study:purity-ch1', title: 'Purity Part One', url: 'p' }, { ...wide, key: 'study:more-than-a-man-ch6', title: 'Section Six', url: 'm' }] });
+    renderScreen();
+    for (const [name, word] of [['Hebrews 3', 'chapter'], ['Purity Part One', 'part'], ['Section Six', 'chapter']]) {
+      fireEvent.click(screen.getByRole('button', { name: 'More for ' + name }));
+      expect(screen.getByRole('button', { name: 'Open the ' + word })).toBeTruthy();
+      cleanup(); renderScreen();
+    }
+  });
+
   it('search filters the list and says the narrowed count', () => {
     renderScreen();
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search what you saved' }), { target: { value: 'narrow' } });

@@ -140,7 +140,7 @@ describe('the plan today', () => {
     expect(d.past.rows.map((r) => r.gap || r.when)).toEqual(['Dec 13', 'Dec 14', 'Dec 15', 'Dec 16', 'Dec 17', 'Dec 18', 'Dec 19-21']);
     expect(d.ahead.slice(0, 7).map((r) => r.when)).toEqual(['Tomorrow', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday', 'Dec 29']);
     expect(planDaysView(R.paused, NOW).ahead[0].when).toMatch(/^Day \d+$/);
-    expect([d.past.label, planDaysView(R.volumes, NOW).past.label, planDaysView(R.mixedSide, NOW).past.label]).toEqual(['Matthew 1-12', '11 letters', 'Genesis 1-4 and 13 letters']);
+    expect([d.past.label, planDaysView(R.volumes, NOW).past.label, planDaysView(R.mixedSide, NOW).past.label]).toEqual(['Matthew 1-12', '10 letters and a preface', 'Genesis 1-4 and 13 letters']);
   });
 
   it('knows what the reader read on his own', () => {
@@ -164,7 +164,7 @@ describe('words', () => {
   ])('%#', (items, text) => { expect(readingsLabel(items)).toBe(text); });
 
   it('amounts, averages and dates', () => {
-    expect(amountOf(startPlan('everything', NOW).tracks[0].items)).toBe('1,189 chapters and 734 letters');
+    expect(amountOf(startPlan('everything', NOW).tracks[0].items)).toBe('1,189 chapters, 713 letters and 5 prefaces');
     expect([perDay(b('genesis', 1, 'revelation', 0), 365), perDay(b('ruth'), 4), perDay(collectionItems('blessed'), 16)]).toEqual(['about 3 chapters', '1 chapter', 'an entry every 2 days']);
     expect([perDay(b('psalms'), 30), amountOf(b('psalms')), amountOf(collectionItems('wtlb1')), amountOf([...collectionItems('wtlb1'), ...collectionItems('two')])]).toEqual(['5 psalms', '150 psalms', '149 entries', '178 letters']);
     expect([dayWord(key(0), NOW), dayWord(key(1), NOW), dayWord(key(2), NOW), dayWord(key(7), NOW), dayWord('2029-01-03', NOW)]).toEqual(['Today', 'Tomorrow', 'Thursday', 'Dec 29', 'Jan 3, 2029']);

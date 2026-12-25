@@ -200,23 +200,22 @@ describe('mostAnnotatedSources', () => {
     ]);
   });
 
-  it('[28] ranks by marks-per-1k-words when word counts resolve — length alone cannot win', () => {
-    // Long letter: 10 marks over 5000 words = 2.0/1k. Short entry: 3 marks
-    // over 300 words = 10.0/1k. Raw count says the long letter; density
-    // says the short entry the user marked far more intensively.
+  it('ranks by the marks its rows count; marks per 1,000 words decide only between equals', () => {
+    // It chose by density first ([28]), so 3 John with 1 mark stood under "Most marked" and Psalms with 9 did not (12-25).
     globalThis.findEntryContext = (id, kind) => {
       if (kind === 'letter' && id === 'long-letter') return { title: 'Long Letter', collection: 'Volume One', entry: { id, w: 5000 } };
       if (kind === 'wtlb' && id === 'short-entry') return { title: 'Short Entry', collection: 'WTLB', entry: { id, w: 300 } };
+      if (kind === 'letter' && id === 'as-many') return { title: 'As Many', collection: 'Volume One', entry: { id, w: 3000 } };
       return null;
     };
     globalThis.countItemWords = (item) => (item && item.w) || 0;
     try {
-      const ann = { 'letter:long-letter:0': [], 'wtlb:short-entry:0': [] };
+      const ann = { 'letter:long-letter:0': [], 'wtlb:short-entry:0': [], 'letter:as-many:0': [] };
+      for (let i = 0; i < 3; i++) ann['letter:as-many:0'].push({ id: 'A' + i, groupId: 'A' + i });
       for (let i = 0; i < 10; i++) ann['letter:long-letter:0'].push({ id: 'L' + i, groupId: 'L' + i });
       for (let i = 0; i < 3; i++) ann['wtlb:short-entry:0'].push({ id: 'S' + i, groupId: 'S' + i });
-      expect(mostAnnotatedSources(ann, 1)[0]).toMatchObject({ key: 'wtlb:short-entry', per1k: 10, words: 300, count: 3 });
-      // those chosen are listed by the count their rows show
-      expect(mostAnnotatedSources(ann).map((s) => [s.key, s.count])).toEqual([['letter:long-letter', 10], ['wtlb:short-entry', 3]]);
+      expect(mostAnnotatedSources(ann, 1)[0]).toMatchObject({ key: 'letter:long-letter', per1k: 2, words: 5000, count: 10 });
+      expect(mostAnnotatedSources(ann).map((s) => [s.key, s.count])).toEqual([['letter:long-letter', 10], ['wtlb:short-entry', 3], ['letter:as-many', 3]]);
     } finally { delete globalThis.countItemWords; }
   });
 
@@ -421,7 +420,7 @@ describe('buildProgressGroups — non-empty collections and loader edges (tests-
     globalThis.WTLB_TWO = [{ id: 'w2a' }, { id: 'w2b' }];
     globalThis.THE_BLESSED = [{ id: 'b1' }];
     globalThis.HOLY_DAYS = [{ id: 'h1' }];
-    const volumes = groupBooks(buildProgressGroups()[0]);
+    const group = buildProgressGroups()[0], volumes = groupBooks(group);
     expect(volumes.find((b) => b.id === 'volume-three').total).toBe(1);
     expect(volumes.find((b) => b.id === 'volume-seven').total).toBe(1);
     expect(volumes.find((b) => b.id === 'letters-timothy').total).toBe(1);
@@ -429,7 +428,10 @@ describe('buildProgressGroups — non-empty collections and loader edges (tests-
     expect(volumes.find((b) => b.id === 'lords-rebuke').total).toBe(1); // preface now null
     expect(volumes.find((b) => b.id === 'wtlb-two').total).toBe(2);
     expect(volumes.find((b) => b.id === 'the-blessed').total).toBe(1);
-    expect(volumes.find((b) => b.id === 'holy-days').total).toBe(1);
+    // Its letters stand in the others: it has its row and its own count, and no part in the sum (12-25).
+    expect(group.genres[1].books.find((b) => b.id === 'holy-days').total).toBe(1);
+    expect(volumes.find((b) => b.id === 'holy-days')).toBeUndefined();
+    expect(tallyGroup({ 'v1:wtlb-two:w2a': 1, 'v1:holy-days:h1': 1 }, group).read).toBe(1);
   });
 
   it('matthew with no chapters scores 0, and a studies list with no open study drops the genre', () => {

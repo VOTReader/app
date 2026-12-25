@@ -6,6 +6,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { act, render, cleanup, fireEvent, screen } from '@testing-library/react';
 import { startPlan } from '../../data/plan-catalog.js';
+import { todayKey } from '../../data/plan-engine.js';
 import { LibraryScreen, readWhen, plansLine, progressLine, RECENT_ROWS } from './LibraryScreen.jsx';
 
 const GLOBALS = ['ScreenLayout', 'NoteStore', 'LinkStore', 'BookmarkStore', 'JournalStore', 'AnnotationStore', 'ReadingPlanStore', 'ReadingStreakStore', 'COL_BY_INDEX_SC'];
@@ -224,5 +225,9 @@ describe('LibraryScreen — the plans line', () => {
     const run = { ...startPlan('psalms', new Date()), name: 'My plan' };
     expect(plansLine([run])).toBe('My plan · day 1 of 30');
     expect(plansLine([run, run])).toBe('My plan · day 1 of 30 · and 1 more');
+  });
+  it('names the plan Read offers, not the one begun first (12-25)', () => {
+    const now = new Date(), paused = { ...startPlan('volumes', now), name: 'Waits', status: 'paused', paused: todayKey(now) };
+    expect(plansLine([paused, { ...startPlan('psalms', now), name: 'Today' }], now)).toBe('Today · day 1 of 30 · and 1 more');
   });
 });

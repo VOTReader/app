@@ -67,16 +67,17 @@ const _isAndroid = () => /Android/.test(_ua());
 
 const IN_APP_INTRO = deviceCopy('This is the browser inside another app, such as Messenger or Facebook. It can’t add VOTReader to your phone.');
 
-/** The steps per flow: [picture or null, title, note?]. */
+/** The steps per flow: [picture or null, title, note?]. A picture is a crop from a real device, with this app's own address and
+ *  icon in it, or there is none (12-25: nine drawn ones showed votreader.com, which is nobody's, and the icon of before 10-14). */
 const STEPS = {
   'ios-safari': {
     title: 'Add to Home Screen',
     intro: 'In Safari:',
     steps: [
-      ['install/ios-1.jpg', 'Tap the ••• button', 'At the bottom right. On an older iPhone the Share button is on the bottom bar: tap it and go to step 3.'],
-      ['install/ios-2.jpg', 'Tap Share', null],
-      ['install/ios-3.jpg', 'Tap Add to Home Screen', 'Scroll down the list if you do not see it.'],
-      ['install/ios-4.jpg', 'Tap Add', null],
+      [null, 'Tap the ••• button', 'At the bottom right. On an older iPhone the Share button is on the bottom bar: tap it and go to step 3.'],
+      [null, 'Tap Share', null],
+      [null, 'Tap Add to Home Screen', 'Scroll down the list if you do not see it.'],
+      [null, 'Tap Add', null],
     ],
   },
   /* An iPad keeps Share in the bar at the top; it has no bar at the bottom. */
@@ -85,8 +86,8 @@ const STEPS = {
     intro: 'In Safari:',
     steps: [
       [null, 'Tap Share', 'The square with an arrow pointing up, at the top right.'],
-      ['install/ios-3.jpg', 'Tap Add to Home Screen', 'Scroll down the list if you do not see it.'],
-      ['install/ios-4.jpg', 'Tap Add', null],
+      [null, 'Tap Add to Home Screen', 'Scroll down the list if you do not see it.'],
+      [null, 'Tap Add', null],
     ],
   },
   /* Walked on Android 16, Chrome 133, Pixel launcher (2026-11-20): the menu says "Add to Home screen", Chrome then
@@ -97,7 +98,7 @@ const STEPS = {
     title: 'Add to Home Screen',
     intro: 'In Chrome:',
     steps: [
-      ['install/android-1.jpg', 'Tap the menu', 'The three dots at the top right.'],
+      [null, 'Tap the menu', 'The three dots at the top right.'],
       ['install/android-2.jpg', 'Tap Add to Home screen', deviceCopy('Some phones say Install app.')],
       ['install/android-3.jpg', 'Tap Install', 'Not Create shortcut. If a box asks again, tap Install again.'],
       ['install/android-4.jpg', 'Tap Add to home screen', deviceCopy('Your phone may ask this last. Cancel leaves no icon. You can also press and hold the icon in the box and drag it to your home screen.')],
@@ -144,10 +145,10 @@ const STEPS = {
     title: 'Add to Home Screen',
     intro: 'In Samsung Internet:',
     steps: [
-      ['install/samsung-1.jpg', 'Tap the menu', 'The three lines at the bottom right.'],
+      [null, 'Tap the menu', 'The three lines at the bottom right.'],
       ['install/samsung-2.jpg', 'Tap Add page to', null],
       ['install/samsung-3.jpg', 'Tap Home screen', null],
-      ['install/samsung-4.jpg', 'Tap Add', null],
+      [null, 'Tap Add', null],
     ],
   },
   'ios-other': {
@@ -181,8 +182,8 @@ const STEPS = {
     title: 'Install VOTReader on this computer',
     intro: 'In Chrome or Edge:',
     steps: [
-      ['install/desktop-1.jpg', 'Click the install icon', 'At the right end of the address bar.'],
-      ['install/desktop-2.jpg', 'Click Install', null],
+      [null, 'Click the install icon', 'At the right end of the address bar.'],
+      [null, 'Click Install', null],
     ],
   },
 };

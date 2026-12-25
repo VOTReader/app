@@ -3,8 +3,7 @@
    (.heading-dot): a space at a line's end takes no room and shows nothing, so no dot is left hanging there. A screen reader
    hears a comma. One longer than the line itself wraps inside, as any words do. */
 
-/** The headings are kept with a typewriter's apostrophe; they show the one the verses under them have. @param {string} t */
-export const apostrophes = (t) => t.replace(/'/g, '’');
+import { apostrophes } from '../../utils/chapter-heading.js';
 
 /** @param {{ text: string }} props */
 export function Headings({ text }) {

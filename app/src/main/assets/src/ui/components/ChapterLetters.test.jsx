@@ -37,8 +37,8 @@ describe('ChapterLetters', () => {
     await near(false);
     expect([ensureVerseCites.mock.calls.length, row()]).toEqual([0, null]);
     await near();
-    expect(row().textContent).toBe('Letters that quote John 314');
-    expect(row().getAttribute('aria-label'), 'said "John 3 14", like the verse').toBe('Letters that quote John 3, 14 letters');
+    expect(row().textContent).toBe('Letters and studies that quote John 38');
+    expect(row().getAttribute('aria-label'), 'said "John 3 8", like the verse').toBe('Letters and studies that quote John 3, 6 letters, 2 studies');
     expect(ios[0].gone).toBe(true);
     const asked = vi.fn();
     window.addEventListener('vot:verse-sheet', asked, { once: true });
@@ -48,13 +48,18 @@ describe('ChapterLetters', () => {
   it('in Matthew many are the Study Bible’s own choice for a verse and do not quote it: they are letters for the chapter', () => {
     window.VERSE_CITES = CITES;
     render(page({ bookId: 'matthew-plain', chapter: 24, label: 'Matthew 24' }));
-    expect(row().getAttribute('aria-label')).toMatch(/^Letters for Matthew 24, \d+ letters$/);
+    expect(row().getAttribute('aria-label')).toMatch(/^Letters and studies for Matthew 24, \d+ letters, \d studies$/);
   });
   it('is there at once when the file is already on the page: a page come back to is as long as it was', () => {
     window.VERSE_CITES = CITES;
     render(page(JOHN, false));
-    expect(row().textContent).toBe('Letters that quote John 314');
+    expect(row().textContent).toBe('Letters and studies that quote John 38');
     expect(ios).toEqual([]);
+  });
+  it('where no letter quotes it, the row says studies, and counts a study once', () => {
+    window.VERSE_CITES = CITES;
+    render(page({ bookId: 'genesis', chapter: 22, label: 'Genesis 22' }));
+    expect(row().getAttribute('aria-label')).toBe('Studies that quote Genesis 22, 1 study');   // three pages of one
   });
   it('no letters, no row; the page beside the one being read asks for nothing; a file that does not come leaves no row', async () => {
     render(page({ bookId: 'genesis', chapter: 5, label: 'Genesis 5' }));

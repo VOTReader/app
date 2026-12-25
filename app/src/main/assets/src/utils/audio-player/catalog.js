@@ -83,8 +83,10 @@ export function placeOf(track) {
   if (i < 0) return null;
   const g = _g();
   const col = g.COL_BY_KEY && g.COL_BY_KEY.get(volKey);
-  const prefaced = col && typeof g.colPreface === 'function' && g.colPreface(col) ? 1 : 0;
-  return { at: i + 1 - prefaced, of: items.length - prefaced };
+  // A study is no entry of COL_BY_KEY: its preface is its own chapter 0 (The Lamb of God said "4 of 16" on its Part 3).
+  const prefaced = volKey === 'study' ? items[0].num === 0 : col && typeof g.colPreface === 'function' && g.colPreface(col);
+  const before = prefaced ? 1 : 0;
+  return { at: i + 1 - before, of: items.length - before };
 }
 
 /* ── manifest queries ─────────────────────────────────────────────────── */

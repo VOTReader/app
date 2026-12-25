@@ -20,13 +20,12 @@ import { render, cleanup, fireEvent } from '@testing-library/react';
 import { HistoryEntryCard } from './HistoryEntryCard.jsx';
 import { timeAgo } from '../../utils/dates.js';
 
-const GLOBALS = ['COL_BY_INDEX_SC', 'studyAbbrev', 'timeAgo', 'BOOKS_RESTORED', 'StateStore'];
+const GLOBALS = ['COL_BY_INDEX_SC', 'timeAgo', 'BOOKS_RESTORED', 'StateStore'];
 
 beforeEach(() => {
   globalThis.COL_BY_INDEX_SC = new Map([
     ['vot-five-index', { label: 'Volume Five', readKey: 'volume-five' }],
   ]);
-  globalThis.studyAbbrev = (_slug, fallback) => fallback || '';
   globalThis.timeAgo = timeAgo;
 });
 afterEach(() => {
@@ -48,6 +47,18 @@ const LETTER = {
   type: 'letter', key: 'lt:x', letterId: 'x', letterTitle: 'A Letter',
   letterNum: 4, ts: Date.now(),
 };
+
+describe('HistoryEntryCard — a study', () => {
+  const PART = { type: 'study-chapter', key: 'st:x', ts: Date.now(), studySlug: 'lamb-of-god', studyTitle: 'YahuShua The Messiah, The Lamb of God', chapterNum: 8, chapterTitle: 'Wednesday Evening' };
+  it('goes by the name its page says, not "THE LAMB OF GOD — STUDY" (12-25)', () => {
+    show({ ...PART, studyId: 'lamb-of-god', studyChapterId: 'lamb-of-god-ch8' });
+    expect(label()).toBe('YahuShua The Messiah, The Lamb of God');
+    expect(document.querySelector('.history-entry-num').textContent).toBe('Part\u00a08');
+    cleanup();
+    show({ ...PART, studySlug: 'purity', studyTitle: 'Purity - Bible/Letter Study', chapterNum: 1 });   // an old row, without its ids
+    expect(label()).toBe('Purity');
+  });
+});
 
 describe('HistoryEntryCard — letter rows', () => {
   it('names the collection the registry resolves', () => {

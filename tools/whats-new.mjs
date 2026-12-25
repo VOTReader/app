@@ -107,9 +107,13 @@ export function prevItemsOf(doc) {
   return doc.items.map((/** @type {any} */ i) => (i && /^IP(hone|ad)/.test(i.text) ? { ...i, text: 'i' + i.text.slice(1) } : i));   // published with a capital I on 2026-12-24
 }
 
-/** Capitalised, one line, ending in a full stop (a question or an exclamation keeps its own mark). @param {string} s */
+/** Lines already in the commits, in the app's own words (docs/WORDS.md: American spelling, no arrows). */
+const REWORDED = [['misspelt', 'misspelled'], ['Settings > Reading > Poetry in lines sets', 'Poetry in lines, in Settings under Reading, sets']];
+
+/** Capitalised, one line, its quotes curly, ending in a full stop (a question or an exclamation keeps its own mark). @param {string} s */
 function sentence(s) {
-  const t = String(s || '').replace(/\s+/g, ' ').trim().replace(/[.;:,\s]+$/, '');
+  let t = String(s || '').replace(/\s+/g, ' ').trim().replace(/[.;:,\s]+$/, '').replace(/"([^"]*)"/g, '“$1”').replace(/'/g, '’');
+  for (const [from, to] of REWORDED) t = t.replace(from, to);
   if (!t) return '';
   return (/^i[A-Z]/.test(t) ? t : t[0].toUpperCase() + t.slice(1)) + (/[?!]$/.test(t) ? '' : '.');   // iPhone and iPad keep their own small i
 }

@@ -21,7 +21,7 @@
 import { BIBLE_BOOKS } from './canon-books.js';
 import { BIBLE_CHAPTER_WORDS } from './plan-bible-words.js';
 import { READING_WORDS } from './reading-words.js';
-import { COL_BY_KEY, READING_CHAIN } from './scripture-resolution.js';
+import { COL_BY_KEY, OWN_LETTER_COLS, READING_CHAIN } from './scripture-resolution.js';
 import { readingOrder, readingSections, placeKey, placeName, MATTHEW_STUDY } from '../utils/reading-order.js';
 import { newRun, runStatus, todayKey, startFrom } from './plan-engine.js';
 
@@ -102,7 +102,8 @@ const bible = (items) => ({ kind: 'bible', by: 'words', items });
 export const testaments = (items) => [0, 1].map((nt) => bible(items.filter((it) => +(bookAt(it.k.slice(0, it.k.lastIndexOf(':'))) > 38) === nt)));
 
 /**
- * The start page's plans. `pace` is where its slider begins; `line` the quiet line under the name.
+ * The start page's plans. `pace` is where its slider begins; `line` the quiet line under the name. "Every letter" is each
+ * letter once: The Holy Days gathers letters that stand in the others, and is a pick of its own (12-25).
  * @type {{ id: string, name: string, line: string, pace: PlanPace, tracks: () => PlanTrack[], letters?: boolean }[]}
  */
 export const PLAN_KINDS = [
@@ -111,9 +112,9 @@ export const PLAN_KINDS = [
   { id: 'new-testament', name: 'New Testament', line: 'Matthew to Revelation', pace: { mode: 'days', n: 90 }, tracks: () => [bible(bibleItems('matthew-plain', 1, 'revelation'))] },
   { id: 'psalms', name: 'Psalms', line: '150 psalms', pace: { mode: 'days', n: 30 }, tracks: () => [bible(bibleItems('psalms'))] },
   { id: 'john', name: 'John', line: '21 chapters', pace: { mode: 'days', n: 21 }, tracks: () => [bible(bibleItems('john'))] },
-  { id: 'volumes', name: 'The Volumes of Truth', line: 'Every letter, in order', pace: { mode: 'minutes', n: 10 }, letters: true, tracks: () => [letters(LETTER_CHAIN)] },
+  { id: 'volumes', name: 'The Volumes of Truth', line: 'Every letter, in order', pace: { mode: 'minutes', n: 10 }, letters: true, tracks: () => [letters(OWN_LETTER_COLS)] },
   { id: 'everything', name: 'Everything', line: 'Genesis to the last letter', pace: { mode: 'days', n: 365 },
-    tracks: () => [{ kind: 'mixed', by: 'words', items: [...bibleItems('genesis', 1, 'revelation'), ...letters(LETTER_CHAIN).items] }] },
+    tracks: () => [{ kind: 'mixed', by: 'words', items: [...bibleItems('genesis', 1, 'revelation'), ...letters(OWN_LETTER_COLS).items] }] },
 ];
 
 /** @param {string} id */
@@ -128,10 +129,10 @@ const OLD_PLANS = {
   'bible-year': { name: 'Bible in a Year' }, 'new-testament': { name: 'New Testament' }, 'psalms': { name: 'Psalms' },
   'proverbs': { name: 'Proverbs in 31 days' }, 'gospels': { name: 'The Gospels' }, 'matthew-study': { name: 'Matthew Study Bible' },
   'seven-volumes': { name: 'The Seven Volumes', whole: SEVEN }, 'letters-year': { name: 'Letters in a Year', whole: LETTER_CHAIN },
-  'volumes': { name: 'Every letter, in order', whole: LETTER_CHAIN }, 'letters-chrono': { name: 'Letters by date', whole: LETTER_CHAIN },
+  'volumes': { name: 'Every letter, in order', whole: OWN_LETTER_COLS }, 'letters-chrono': { name: 'Letters by date', whole: LETTER_CHAIN },
   'collection': { name: 'One collection', whole: 'own' }, 'blessed': { name: 'The Blessed', whole: ['blessed'] },
   'timothy': { name: 'Timothy', whole: ['timothy'] }, 'holy-days': { name: 'Holy Days', whole: ['holydays'] },
-  'together-year': { name: 'Volumes and Scriptures in a year', whole: LETTER_CHAIN }, 'everything': { name: 'Everything', whole: LETTER_CHAIN },
+  'together-year': { name: 'Volumes and Scriptures in a year', whole: LETTER_CHAIN }, 'everything': { name: 'Everything', whole: OWN_LETTER_COLS },
 };
 
 /** A run's name: its own, else its plan's. @param {any} run */

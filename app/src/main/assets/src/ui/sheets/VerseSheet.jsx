@@ -12,12 +12,14 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { ListRow, Segmented, EmptyState } from '../components/UiParts.jsx';
+import { CitedByKind } from '../components/CitedByKind.jsx';
 import { EditionCompare, VerseWords } from '../components/EditionCompare.jsx';
 import { ensureVerseRelated, relatedVerses, partLabel } from '../../utils/verse-about.js';
 import { bibleReady, compareText, MAX_VERSES } from '../../utils/edition-compare.js';
 import { isTranslationLoaded, translationLabel } from '../../data/translations.js';
 import { endpointFor } from '../../utils/scripture-web/vot-citations.js';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
+import { citedBy } from '../../utils/scripture-web/verse-cites.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { countOf } from '../../utils/download-tree.js';
 import { tongueOf } from '../../utils/book-category.js';
@@ -61,16 +63,15 @@ function Related({ parts, label, edition, onOpen, onWeb }) {
   );
 }
 
-/** @param {{ parts: VersePart[], label: string, but?: string, onOpen: (endpoint: any) => void, onDrawn: () => void }} props */
-function Letters({ parts, label, but, onOpen, onDrawn }) {
-  const { letters } = useLettersCiting(parts, but);
+/** @param {{ letters: any[] | null, label: string, onOpen: (endpoint: any) => void, onDrawn: () => void }} props */
+function Letters({ letters, label, onOpen, onDrawn }) {
   React.useLayoutEffect(() => { if (letters) onDrawn(); }, [!letters]);   // eslint-disable-line react-hooks/exhaustive-deps -- once, as the list comes
   if (!letters) return <p className="sc-compare-note">Loading…</p>;
   if (!letters.length) return <p className="sc-compare-note">{'No letter quotes ' + label + '.'}</p>;
-  return letters.map((l) => (
+  return <CitedByKind letters={letters} row={(/** @type {any} */ l) => (
     <ListRow key={l.letterKey} className="verse-sheet-row" over={l.collectionName + (l.places > 1 ? ' · ' + countOf(l.places, 'place') : '')}
       title={l.title} meta={l.first.excerpt} chevron={false} onClick={() => onOpen(endpointFor(l.first))} />
-  ));
+  )} />;
 }
 
 /**
@@ -94,18 +95,20 @@ export function VerseSheet({ tab, label, parts, edition, offset, web, top = 0, b
   // A long passage is compared, and read in Hebrew or Greek, by its first verses, and says which.
   const first = React.useMemo(() => parts.map((p) => ({ ...p, verseEnd: Math.min(p.verseEnd, p.verse + MAX_VERSES - 1) })), [parts]);
   const compared = first.map(partLabel).join('; ');
+  const { letters } = useLettersCiting(tab === 'letters' ? parts : null, but);
+  const kinds = citedBy(letters || []).kinds;
   return ReactDOM.createPortal(
     <>
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
       <div className="select-sheet verse-sheet" ref={trapRef} data-focus-self="" role="dialog" aria-modal="true" aria-labelledby="verse-sheet-title">
         <SheetHandle onClose={onClose} />
-        <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{but !== undefined ? (but ? 'Other letters' : 'Letters') + (parts.some((p) => p.bookId.startsWith('matthew')) ? ' for ' : ' that quote ') + label : tab === 'compare' || tab === 'words' ? compared : label}</h2></div>
+        <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{but !== undefined ? (but ? 'Other ' + kinds.toLowerCase() : kinds) + (parts.some((p) => p.bookId.startsWith('matthew')) ? ' for ' : ' that quote ') + label : tab === 'compare' || tab === 'words' ? compared : label}</h2></div>
         {but !== undefined ? null : <Segmented label="Show" value={tab} onChange={onTab}
           options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueOf(parts[0].bookId) }]} />}
         {tab === 'words' ? <OriginalWords parts={first} offset={offset} Empty={EmptyState} /> : (
           <div className="verse-sheet-list" ref={listRef}>
             {tab === 'related' ? <Related parts={parts} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
-            {tab === 'letters' ? <Letters parts={parts} label={label} but={but} onOpen={open} onDrawn={goDown} /> : null}
+            {tab === 'letters' ? <Letters letters={letters} label={label} onOpen={open} onDrawn={goDown} /> : null}
             {tab === 'compare' ? <EditionCompare cite={compared} nkjv /> : null}
           </div>
         )}

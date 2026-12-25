@@ -179,19 +179,19 @@ describe('BibleStudyIndex: the minute chip', () => {
     globalThis.countItemWords = () => 460;
     globalThis.readingMinutes = (w) => Math.round(w / 230);
     render(<BibleStudyIndex {...common} />);
-    expect(text(rows()[2], '.idx-min-chip')).toBe('2 min');
+    expect(text(rows()[2], '.idx-min-chip')).toBe('2 min read');
     expect(q('.idx-min-chip', part(0))).toBeNull();
     fireEvent.click(part(0));
-    expect(text(all('.root-sublist .sty-row')[0], '.ui-row-meta .idx-min-chip')).toBe('2 min');
+    expect(text(all('.root-sublist .sty-row')[0], '.ui-row-meta .idx-min-chip')).toBe('2 min read');
   });
   it('a chapter holding prophecy cards says how many and its time with them (studies 12-22); a part and the list, their whole time', () => {
     const text460 = [{ type: 'para', segments: [{ t: 'text', v: Array(460).fill('word').join(' ') }] }];
     const card = { type: 'prophecy-group', ot: { blocks: text460 }, nt: { blocks: text460 } };
     const chapters = STUDY.chapters.map((c) => ({ ...c, blocks: c.id === 'ch3' ? [card, card] : text460 }));
     render(<BibleStudyIndex {...common} study={{ ...STUDY, chapters }} />);
-    expect(text(rows()[2], '.idx-min-chip')).toBe('2 prophecies · 8 min');
-    expect(text(part(0), '.ui-row-meta')).toBe('Who is called · 2 sections · 4 min');
-    expect(text(document, '.ui-label-aside')).toBe('2 parts · 14 min');
+    expect(text(rows()[2], '.idx-min-chip')).toBe('2 prophecies · 8 min to read');
+    expect(text(part(0), '.ui-row-meta')).toBe('Who is called · 2 sections · 4 min to read');
+    expect(text(document, '.ui-label-aside')).toBe('2 parts · 14 min to read');
   });
 });
 

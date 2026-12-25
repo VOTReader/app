@@ -10,7 +10,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** Some titles are kept with typewriter quotes; the site sets them as the text's are. @param {string} t */
-const setQuotes = (t) => t.replace(/"([^"]*)"/g, '“$1”').replace(/'/g, '’');
+export const setQuotes = (t) => t.replace(/"([^"]*)"/g, '“$1”').replace(/'/g, '’');
 
 const TAG_RE = /\s*(?:\((Extensive )?Bible\/Letter Study\)|-\s*Bible\/Letter Study)\s*$/i;
 
@@ -46,7 +46,7 @@ export function studyTitleParts(title, subtitle) {
  * @returns {{ over: string, name: string }}
  */
 export function chapterTitleParts(title, studyHead) {
-  const t = String(title || '').trim();
+  const t = setQuotes(String(title || '').trim());
   const i = t.indexOf(': ');
   if (i < 1 || i > 24 || i + 2 >= t.length) return { over: '', name: t };
   let over = t.slice(0, i).trim();

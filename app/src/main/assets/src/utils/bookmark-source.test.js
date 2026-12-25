@@ -253,6 +253,13 @@ describe('_bookmarkSourceNumber', () => {
     } finally { delete G.COL_BY_KEY; }
   });
 
+  it('a study\'s page goes by the word it wears itself, never "Entry 8" (12-25)', () => {
+    const page = (/** @type {string} */ studyId, /** @type {string} */ studyChapterId, /** @type {string} */ title) => { G.findEntryContext = () => ({ kind: 'study-letter', collection: 'x', title, studyId, studyChapterId, entry: { num: 8 } }); return _bookmarkSourceNumber('letter:' + studyChapterId); };
+    expect(page('lamb-of-god', 'lamb-of-god-ch8', 'Wednesday Evening Near Sundown, Passover (The Burial)')).toBe('Part 8');
+    expect(page('more-than-a-man', 'more-than-a-man-ch13', 'Without Spot or Blemish')).toBe('Chapter 13');
+    expect(page('more-than-a-man', 'more-than-a-man-ch6', 'Section Six: The Ministry of YahuShua The Messiah'), 'its name says it').toBe('');
+  });
+
   it('no resolver loaded means no number', () => {
     expect(_bookmarkSourceNumber('letter:abc')).toBe('');
   });

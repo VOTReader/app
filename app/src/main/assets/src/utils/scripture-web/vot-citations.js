@@ -227,13 +227,16 @@ function sentences(text) {
 /**
  * Tidy a slice of the citation domain for a card: line breaks become a space
  * after a sentence's end and " / " inside one (the way verse is quoted in
- * prose), the separators a removed reference leaves (" - ", " · ", "()") go,
+ * prose), what a removed reference leaves (" - ", " · ", "()", "(Also see )",
+ * ";,, )") goes,
  * and whitespace collapses.
  * @param {string} s
  */
 export function cleanExcerpt(s) {
   return String(s)
-    .replace(/\(\s*\)/g, '')
+    .replace(/([,;])(?:\s*[,;])+/g, (m) => (m.includes(';') ? ';' : ','))
+    .replace(/\((?:\s|[,;]|also|see|quotes|i\.e\.)*\)/gi, '')   // brackets with only the words that led to one
+    .replace(/[,;\s]+\)/g, ')').replace(/\(\s+/g, '(')
     // only the dash a removed reference left: one with nothing after it but punctuation or the
     // line's end ("\s*" before a lookahead that took "\s" let it back off to nothing, so every
     // spaced dash between two words went too: "the Lord — He is good" lost its dash)

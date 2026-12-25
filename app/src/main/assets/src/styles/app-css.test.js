@@ -390,19 +390,20 @@ describe('app.css — large-type caps on rem-scaled chrome', () => {
    1fr`; `1fr` is minmax(auto, 1fr), so the Cinzel caps label's min-content
    pushed the tracks to 197 + 165 px in a 274 px row at Text Size 1.8 and the
    Next card ran 74 px past a 360 px screen behind overflow-x: hidden ("Next
-   Lett"), on every letter and chapter. minmax(0, 1fr) lets the track shrink
-   below its content and the label wraps instead. */
+   Lett"), on every letter and chapter. minmax(0, 1fr) then let a card be narrower
+   than its longest word, which broke ("Misinterpretatio / n", 12-25): now the two
+   go one under the other where a word needs the room, and none is wider than the row. */
 describe('app.css — bottom-nav cards fit the row at large type', () => {
-  it('the two tracks can shrink below their content', () => {
-    const nav = ruleBlock(CSS, '.bottom-nav {');
-    expect(nav).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\)/);
+  it('two cards that do not fit side by side go one under the other', () => {
+    const nav = ruleBlock(CSS.replace(/\/\*[\s\S]*?\*\//g, ''), '.bottom-nav {');
+    expect(nav).toMatch(/display:\s*flex;\s*flex-wrap:\s*wrap/);
   });
   it('the words inside a card wrap rather than running past it (label and title alike)', () => {
     // The card's own rule: `.pager-peek-boundary .bottom-nav-card {` sits earlier in the file.
     const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
     const card = (bare.match(/[\n\r]\s*\.bottom-nav-card \{([^}]*)\}/) || [])[1] || '';
     expect(card).toMatch(/overflow-wrap:\s*(anywhere|break-word)/);
-    expect(card).toMatch(/min-width:\s*0/);
+    expect(card).toMatch(/min-width:\s*auto;\s*max-width:\s*100%/);   // its longest word whole, and never past the row
     const label = ruleBlock(CSS, '.bottom-nav-label {');
     expect(label).toMatch(/overflow-wrap:\s*(anywhere|break-word)/);
   });

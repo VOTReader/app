@@ -313,9 +313,9 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
       { slug: 'bare', title: 'Bare Study' },
     ];
     expect(describeTab({ screen: 'bible-study-index', studyId: 'purity' }))
-      .toEqual({ title: 'Purity', subtitle: 'Bible Letter Study', resolved: true });
+      .toEqual({ title: 'Purity', subtitle: 'Bible/Letter Study', resolved: true });
     expect(describeTab({ screen: 'bible-study-index', studyId: 'gone' }))
-      .toEqual({ title: 'Study', subtitle: 'Bible Letter Study', resolved: false });
+      .toEqual({ title: 'Study', subtitle: 'Bible/Letter Study', resolved: false });
     expect(describeTab({ screen: 'bible-study-chapter', studyId: 'purity', studyChapterId: 'ch1' }))
       .toEqual({ title: 'Chapter One', subtitle: 'Purity', resolved: true });
     expect(describeTab({ screen: 'bible-study-chapter', studyId: 'purity', studyChapterId: 'gone' }))
@@ -323,7 +323,7 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
     expect(describeTab({ screen: 'bible-study-chapter', studyId: 'bare', studyChapterId: 'ch1' }))
       .toEqual({ title: 'Study chapter', subtitle: 'Bare Study', resolved: false });
     expect(describeTab({ screen: 'bible-study-chapter', studyId: 'gone' }))
-      .toEqual({ title: 'Study chapter', subtitle: 'Bible Letter Study', resolved: false });
+      .toEqual({ title: 'Study chapter', subtitle: 'Bible/Letter Study', resolved: false });
   });
 });
 

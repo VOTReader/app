@@ -22,6 +22,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadGlobals } from './gen-reading-index.mjs';
 import { COL_BY_KEY } from '../app/src/main/assets/src/data/scripture-resolution.js';
 import { readingOrder, placeName, MATTHEW_STUDY } from '../app/src/main/assets/src/utils/reading-order.js';
+import { chapterHeading } from '../app/src/main/assets/src/utils/chapter-heading.js';
 import { PLAN_KINDS } from '../app/src/main/assets/src/data/plan-catalog.js';
 import { GARDEN_TOTAL, gardenLetterAt } from '../app/src/main/assets/src/utils/garden.js';
 import { entryHlBase } from '../app/src/main/assets/src/utils/hl-keys.js';
@@ -61,7 +62,8 @@ export function openingWords(entry) {
 /** Every page of the reading order a link may name, first block's key each. @returns {LinkPage[]} */
 export function readingPages() {
   const cols = [...COL_BY_KEY.values()];
-  const data = loadGlobals([...cols.flatMap((c) => [c.globalName, c.prefaceGlobal]).filter(Boolean), 'BOOKS', 'MATTHEW', 'MATTHEW_PLAIN', 'BIBLE_STUDIES']);
+  const data = loadGlobals([...cols.flatMap((c) => [c.globalName, c.prefaceGlobal]).filter(Boolean), 'BOOKS', 'BOOKS_RESTORED', 'MATTHEW', 'MATTHEW_PLAIN', 'BIBLE_STUDIES']);
+  data.BOOKS['matthew-plain'] = data.MATTHEW_PLAIN;
   /** @type {Map<string, any>} */ const entries = new Map();
   for (const c of cols) for (const e of [].concat(data[c.prefaceGlobal] || [], data[c.globalName])) entries.set(c.volKey + ':' + /** @type {any} */ (e).id, e);
   for (const s of data.BIBLE_STUDIES) for (const e of s.chapters || []) entries.set('study:' + e.id, { ...e, cover: s.coverImage });
@@ -71,11 +73,10 @@ export function readingPages() {
     let key = '', title = name.title, from = [name.collection], words = '', image = '';
     if (p.kind === 'bible') {
       key = 'bible:' + p.bookId + ':' + p.chapter + ':1';
-      const book = p.bookId === 'matthew-plain' ? data.MATTHEW_PLAIN : data.BOOKS[p.bookId];
-      words = (book.chapters.find((/** @type {any} */ c) => c.num === p.chapter) || {}).title || '';
+      words = chapterHeading(p.bookId, p.chapter, '', data);
     } else if (p.kind === 'study' && p.studyId === MATTHEW_STUDY) {
       key = 'study:matthew-' + p.chapterId + ':1';
-      words = data.MATTHEW.chapters.find((/** @type {any} */ c) => c.num === p.chapterId).title;
+      words = chapterHeading('matthew', p.chapterId, '', data);
     } else if (p.kind === 'study' || p.kind === 'letter') {
       const e = entries.get((p.kind === 'study' ? 'study' : p.col) + ':' + (p.id || p.chapterId));
       key = p.kind === 'study' ? 'letter:' + p.chapterId + ':0' : keyOfEntry(p.col, e);

@@ -92,7 +92,7 @@ export function readingName(it) {
 const readingOf = (run, it) => ({ k: it.k, ...readingName(it), minutes: minutesFor(Number(it.w) || 1), done: it.k in (run.ticks || {}), own: (run.own || {})[it.k] || '' });
 
 /** The collections of short pieces the app calls entries, by read key (SrchGroup.jsx says the same). */
-const ENTRIES = new Set(['wtlb-one', 'wtlb-two', 'the-blessed', 'holy-days']);
+const ENTRIES = new Set(['wtlb-one', 'wtlb-two', 'the-blessed']);
 
 /** What to call some titled pages together: letters, entries (Words To Live By), topics (Answers) or readings. @param {PlanItem[]} items */
 export function nounOf(items) {
@@ -132,10 +132,10 @@ export function readingsLabel(items) {
   return b + ' and ' + (rest.length === 1 ? readingName(rest[0]).name : count(rest.length, nounOf(rest)));
 }
 
-/** What some readings come to: "1,189 chapters", "3 chapters and 2 letters". @param {PlanItem[]} items */
+/** What some readings come to: "1,189 chapters", "3 chapters and 2 letters", "29 letters and a preface". @param {PlanItem[]} items */
 export function amountOf(items) {
-  const { chapters } = itemKinds(items), rest = items.filter((it) => it.t);
-  return listOf([chapters ? count(chapters, chapterNoun(items.filter((it) => !it.t))) : '', rest.length ? count(rest.length, nounOf(rest)) : ''].filter(Boolean));
+  const { chapters, prefaces: p } = itemKinds(items), rest = items.filter((it) => it.t && !it.p);
+  return listOf([chapters ? count(chapters, chapterNoun(items.filter((it) => !it.t))) : '', rest.length ? count(rest.length, nounOf(rest)) : '', p ? (p === 1 ? 'a preface' : p + ' prefaces') : ''].filter(Boolean));
 }
 
 /** An average day in readings: "about 3 chapters", "a chapter every 2 days", "about 4 readings". @param {PlanItem[]} items @param {number} days */

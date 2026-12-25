@@ -50,10 +50,11 @@ describe('ExpandableText — whole-text mode', () => {
   });
 });
 
-// Sweep low (mw10): with tapToToggle the wrapper was role=button around the real Show more button.
-describe('ExpandableText — tapToToggle', () => {
-  it('has one control, the Show more button, which says whether the text is expanded; a tap anywhere still toggles', () => {
-    const { container } = render(<ExpandableText text={'word '.repeat(80)} threshold={40} tapToToggle={true} />);
+// Sweep low (mw10): the wrapper was role=button around the real Show more button; and a tap on a note's words closed it
+// while they were being chosen (12-25).
+describe('ExpandableText — its one control', () => {
+  it('is the Show more button, which says whether the text is expanded; a tap on the words does nothing', () => {
+    const { container } = render(<ExpandableText text={'word '.repeat(80)} threshold={40} />);
     const wrap = /** @type {HTMLElement} */ (container.firstChild);
     expect(wrap.getAttribute('role')).toBeNull();
     expect(wrap.hasAttribute('tabindex')).toBe(false);
@@ -61,8 +62,10 @@ describe('ExpandableText — tapToToggle', () => {
     const btn = container.querySelector('button');
     expect(btn.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(wrap);
-    expect(btn.getAttribute('aria-expanded')).toBe('true');
-    fireEvent.click(btn);
     expect(btn.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(btn);
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(wrap);
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
   });
 });

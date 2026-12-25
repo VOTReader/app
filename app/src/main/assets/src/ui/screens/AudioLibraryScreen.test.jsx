@@ -265,7 +265,7 @@ describe('AudioLibraryScreen -- Clear history has an Undo', () => {
     renderScreen();
     fireEvent.click(screen.getByRole('button', { name: 'Clear recently played' }));
     const toast = document.getElementById('vot-toast-history-cleared');
-    expect(toast.textContent).toBe('History clearedUndo');
+    expect(toast.textContent).toBe('Recently played clearedUndo');
     fireEvent.click(toast.querySelector('.vot-undo-btn'));
     expect(globalThis.AudioLibraryStore.restoreRecent).toHaveBeenCalledWith(gone);
   });

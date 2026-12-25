@@ -1,0 +1,39 @@
+// @ts-nocheck
+/* "Choose for yourself": five collections said one letter more than their own page, which counts no preface, and the Holy
+   Days held "entries" (12-25). */
+import { describe, it, expect, afterEach } from 'vitest';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { PlanChoose } from './PlanStart.jsx';
+import { collectionItems } from '../../data/plan-catalog.js';
+
+function Choose({ from = [] }) { const [picks, setPicks] = React.useState(from); return <PlanChoose picks={picks} onPicks={setPicks} />; }
+const amount = (name) => screen.getByRole('checkbox', { name }).closest('.pl-box-row').querySelector('.pl-box-amount').textContent;
+const of = (volKey) => collectionItems(volKey).map((it) => it.k.slice(it.k.indexOf(':') + 1));
+afterEach(cleanup);
+
+describe('PlanChoose counts as the pages do', () => {
+  it('a preface is no letter, The Holy Days hold letters, and a study has parts unless it is itself in parts', () => {
+    render(<Choose />);
+    const own = (volKey) => collectionItems(volKey).filter((it) => !it.p).length;
+    expect([amount('Volume One'), amount('Volume Two')]).toEqual([own('one') + ' letters', own('two') + ' letters']);
+    expect(own('one')).toBe(collectionItems('one').length - 1);
+    expect(own('two')).toBe(collectionItems('two').length);
+    expect(amount('Regarding The Holy Days')).toBe('16 letters');
+    expect(amount('Words To Live By: Part One')).toMatch(/ entries$/);
+    expect([amount('YahuShua The Messiah, The Lamb of God'), amount('YAHUSHUA More Than a Man'), amount('Matthew Study Bible')]).toEqual(['16 parts', '31 chapters', '28 chapters']);
+  });
+
+  it('some of a volume: the preface is in neither number', () => {
+    const [preface, first] = of('one'), n = collectionItems('one').length - 1;
+    render(<Choose from={[{ t: 'l', id: 'one', some: [preface, first] }]} />);
+    expect(amount('Volume One')).toBe('1 of ' + n + ' letters');
+    cleanup();
+    render(<Choose from={[{ t: 'l', id: 'one', some: of('one').slice(0, -1) }]} />);
+    expect(amount('Volume One')).toBe(n - 1 + ' of ' + n + ' letters');
+    cleanup();
+    render(<Choose from={[{ t: 'l', id: 'one', some: [preface] }]} />);
+    expect(amount('Volume One')).toBe('Preface');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Volume One' }));
+    expect(amount('Volume One')).toBe(n + ' letters');
+  });
+});

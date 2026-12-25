@@ -29,6 +29,10 @@ describe('read kind (POL5: the mock words "1 letter read" only where true)', () 
     expect(readKind(countedReads({ 'v1:john:3': 1, 'v1:hidden-manna:12': 1 }))).toBe('chapter');
   });
 
+  it('a letter of The Holy Days is counted where it comes from (hooks/use-one-read-mark.js)', () => {
+    expect(Object.keys(countedReads({ 'v1:volume-three:unleavened': 1, 'v1:holy-days:unleavened': 1 }))).toEqual(['v1:volume-three:unleavened']);
+  });
+
   it('words the count', () => {
     expect(readWords(1, 'letter', 'x', 'y')).toBe('letter read');
     expect(readWords(3, 'chapter', 'x', 'y')).toBe('chapters read');

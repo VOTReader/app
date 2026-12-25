@@ -101,6 +101,16 @@ describe('cleanExcerpt / excerptAround / excerptSpan', () => {
     expect(vc.cleanExcerpt('  spaced   out , words  ')).toBe('spaced out, words');
   });
 
+  it('cleanExcerpt takes what led to a removed reference with it: brackets of only such words, doubled marks (12-25)', () => {
+    expect(vc.cleanExcerpt('between them both."\' - (Also see )')).toBe('between them both."\'');
+    expect(vc.cleanExcerpt('from an Old Testament quote. ( quotes )')).toBe('from an Old Testament quote.');
+    expect(vc.cleanExcerpt('"Hades" (from the Greek) (i.e. ):')).toBe('"Hades" (from the Greek):');
+    expect(vc.cleanExcerpt('they know nothing at all,; for all')).toBe('they know nothing at all; for all');
+    expect(vc.cleanExcerpt('(From “Obey The Commandments”;,, )')).toBe('(From “Obey The Commandments”)');
+    expect(vc.cleanExcerpt('please also read - Romans 11 ).')).toBe('please also read - Romans 11).');
+    expect(vc.cleanExcerpt('And they (also, see) stood (see the Letter)')).toBe('And they stood (see the Letter)');
+  });
+
   // night review 11-01 #1: `\s*` backed off to nothing before a lookahead that took `\s`, so every
   // dash with a space each side went, and the card misquoted the letter
   it('cleanExcerpt keeps a spaced dash between words, dropping only the one a removed reference left', () => {

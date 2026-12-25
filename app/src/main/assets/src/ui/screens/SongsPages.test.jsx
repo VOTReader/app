@@ -591,6 +591,21 @@ describe('for a screen reader', () => {
   });
 });
 
+describe('with no connection', () => {
+  it('says that songs still play only where there are some on the phone (12-25)', () => {
+    const kept = vi.spyOn(SongKeep, 'keptIds').mockReturnValue([]);
+    globalThis.NetStatus = NetStatus; NetStatus.reportFailure();
+    try {
+      draw({ k: 'hub' });
+      expect(document.querySelector('.offline-note').textContent).toBe('You\u2019re offline. No songs are on this phone yet.');
+      cleanup();
+      kept.mockReturnValue(['aaaaaaaaaaa1']);
+      draw({ k: 'hub' });
+      expect(document.querySelector('.offline-note').textContent).toBe('You\u2019re offline. The songs on this phone still play.');
+    } finally { act(() => NetStatus.reportOk()); delete globalThis.NetStatus; kept.mockRestore(); }
+  });
+});
+
 describe('while the songs are not in', () => {
   it('asks for them, and with none anywhere offers to try again', async () => {
     _resetSongCatalogForTests();

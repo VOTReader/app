@@ -11,6 +11,7 @@ import { deviceCopy } from '../../utils/device-word.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { SongCatalog } from '../../utils/song-catalog.js';
 import { songFamily } from '../../utils/song-link.js';
+import { SongKeep } from '../../utils/song-keep.js';
 import { SongVotes } from '../../utils/song-votes.js';
 import { groupOf, listOf, placeName, placesIn, songsOf } from '../../utils/song-places.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
@@ -120,7 +121,7 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
   return (
     <ScreenLayout utility={utility} hideTabsBtn={strip || top.k === 'find'}>
       <div className={'songs-screen is-' + top.k}>
-        <OfflineNote text={deviceCopy('You’re offline. The songs on this phone still play.')} />
+        <OfflineNote text={deviceCopy('You’re offline. ' + (SongKeep.keptIds().length ? 'The songs on this phone still play.' : 'No songs are on this phone yet.'))} />
         {body}
       </div>
     </ScreenLayout>

@@ -21,23 +21,23 @@ const cards = (n) => ({ id: 'c', blocks: [para(230), { type: 'prophecy-group', l
 
 describe('study-length', () => {
   it('a chapter with cards says how many prophecies, and its time with the cards in it', () => {
-    expect(cardChapterLength(cards(460))).toBe('1 prophecy · 7 min');
+    expect(cardChapterLength(cards(460))).toBe('1 prophecy · 7 min to read');
     expect(cardChapterLength({ id: 'p', blocks: [para(460)] })).toBe('');
-    expect(cardChapterLength(cards(460), 460)).toBe('1 prophecy · 4 min');   // at the reader's own pace
+    expect(cardChapterLength(cards(460), 460)).toBe('1 prophecy · 4 min to read');   // at the reader's own pace
   });
   it('minutes, then hours and minutes, then whole hours; nothing for a chapter with no words', () => {
-    expect(studyTime([{ blocks: [para(230 * 36)] }])).toBe('36 min');
-    expect(studyTime([{ blocks: [para(230 * 159)] }])).toBe('2 h 39 min');
-    expect(studyTime([{ blocks: [para(230 * 650)] }])).toBe('11 h');
+    expect(studyTime([{ blocks: [para(230 * 36)] }])).toBe('36 min to read');
+    expect(studyTime([{ blocks: [para(230 * 159)] }])).toBe('2 h 39 min to read');
+    expect(studyTime([{ blocks: [para(230 * 650)] }])).toBe('11 h to read');
     expect(studyTime([])).toBe('');
     expect(studyTime([{ id: 'x' }])).toBe('');
   });
   it('the real studies: More Than a Man is hours, and the progress count still leaves its cards out', () => {
     const man = STUDIES.find((s) => s.id === 'more-than-a-man');
     expect(man.chapters.reduce((n, c) => n + countCards(c).groups, 0)).toBe(137);   // 132 until 2026-12-25: five of the book's prophecies had no card of their own
-    expect(studyTime(man.chapters)).toMatch(/^\d+ h$/);
+    expect(studyTime(man.chapters)).toMatch(/^\d+ h to read$/);
     expect(countItemWords(man.chapters[5])).toBeLessThan(300);
-    expect(cardChapterLength(man.chapters[5])).toMatch(/^25 prophecies · 1 h \d+ min$/);
+    expect(cardChapterLength(man.chapters[5])).toMatch(/^25 prophecies · 1 h \d+ min to read$/);
     for (const s of STUDIES) for (const c of s.chapters) expect(studyTime([c]), c.id).not.toBe('');
   });
 });

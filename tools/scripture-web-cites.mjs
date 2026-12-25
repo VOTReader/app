@@ -22,6 +22,13 @@
 import {
   formatAText, formatBText, CITE_KINDS, ENTRY_COLLECTIONS,
 } from '../app/src/main/assets/src/utils/scripture-web/vot-citations.js';
+import { parseFootnoteNote } from '../app/src/main/assets/src/utils/footnote-note.js';
+
+/** The references a note footnote names in its words ("Also See: John 9:6-7", "A. Acts 17:30"), as the note's card links them. @param {any} fn */
+const refsInNote = (fn) => {
+  const { body, notes } = parseFootnoteNote(String(fn.text || ''));
+  return [...body, ...notes.flatMap((l) => l.pieces)].flatMap((x) => (x.t === 'ref' ? [x.ref] : []));
+};
 
 export { ENTRY_COLLECTIONS };
 export const KIND = Object.fromEntries(CITE_KINDS.map((k, i) => [k, i]));
@@ -237,7 +244,9 @@ export function extractCites(input) {
   const { collections, studies, matthew, table, refParts, resolveLetter, resolveCollection, resolveScreen } = input;
   const skip = input.skip || new Set();
   /** @type {Site[]} */
-  const sites = [];
+  let sites = [];
+  /** @type {Set<Site>} the sites that are only a reference named in a note */
+  const named = new Set();
   const prophecy = [];
   const votLinks = [];
   const problems = [];
@@ -286,7 +295,7 @@ export function extractCites(input) {
     }
   }
 
-  // ── 2. Format A scripture footnotes: the marker's block is the paragraph.
+  // ── 2. Format A scripture footnotes, and the references a note names: the marker's block is the paragraph.
   const footnoteSites = (entry, target, kind, where) => {
     if (!entry || !entry.footnotes) return;
     const seen = new Set();
@@ -294,14 +303,16 @@ export function extractCites(input) {
       for (const [num] of formatAText(block).fn) {
         const fn = entry.footnotes[num];
         seen.add(num);
-        if (!fn || fn.type !== 'scripture' || !fn.ref) continue;
-        const spans = spansOf(String(fn.ref));
+        if (!fn || !(fn.type === 'scripture' ? fn.ref : fn.type === 'note')) continue;
+        const spans = fn.type === 'note' ? refsInNote(fn).flatMap(spansOf) : spansOf(String(fn.ref));
+        if (fn.type === 'note' && !spans.length) continue;
         if (!spans.length) { problems.push({ kind: 'footnote-ref', where: `${where} fn ${num}`, what: String(fn.ref) }); continue; }
         for (const [v, ve] of spans) {
           /** @type {Site} */
           const site = { v, ve, target, k: kind, p, fn: num };
           if (sub) site.sub = sub;
           sites.push(site);
+          if (fn.type === 'note') named.add(site);
           counts[CITE_KINDS[kind]]++;
         }
       }
@@ -410,6 +421,14 @@ export function extractCites(input) {
       });
     }
   }
+
+  // A verse a page cites itself is no cite of the note that names it in passing: Zephaniah 3:9 in "Proclaim The Name of The
+  // Lord" stood under the sentence before the one that quotes it (12-25).
+  const cited = new Map();
+  for (const s of sites) if (s.k !== KIND.votNote && !named.has(s)) cited.set(targetKey(s.target), (cited.get(targetKey(s.target)) || []).concat(s));
+  const passing = (s) => named.has(s) && (cited.get(targetKey(s.target)) || []).some((o) => o.v <= s.v && o.ve >= s.ve);
+  for (const s of sites) if (passing(s)) counts[CITE_KINDS[s.k]]--;
+  sites = sites.filter((s) => !passing(s));
 
   // A note whose quotation was not found opens where its letter cites the
   // same verse itself, when it does (the note quotes those words loosely).

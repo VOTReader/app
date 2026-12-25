@@ -32,7 +32,7 @@ import { startHoldAim } from './hold-aim.js';
 import { allWords, marksOn, verseAt, versesOfMark, wordHeld, holdBetweenLines, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
-import { countOf } from '../../utils/download-tree.js';
+import { citedBy } from '../../utils/scripture-web/verse-cites.js';
 import { tabsOpen, subscribeTabsOpen } from '../../utils/tab-switcher-state.js';
 import { tongueOf } from '../../utils/book-category.js';
 import { offsetIn } from '../components/ReadAlongHighlight.jsx';
@@ -1685,7 +1685,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         <Tiles className="sel-verse-tiles">
           <button type="button" className="rd-tile" onClick={() => openAbout('related')} aria-haspopup="dialog"><UiIcon name="arcs" /><span>Related verses</span></button>
           <button type="button" className="rd-tile" onClick={() => openAbout('letters')} aria-haspopup="dialog" disabled={!!quoting && !quoting.length}>
-            <UiIcon name="letters" /><span>{!quoting ? 'Letters' : quoting.length ? countOf(quoting.length, 'letter') : 'No letters'}</span></button>
+            <UiIcon name="letters" /><span>{!quoting ? 'Letters' : citedBy(quoting).said || 'No letters'}</span></button>
           <button type="button" className="rd-tile" onClick={() => openAbout('compare')} aria-haspopup="dialog" aria-label="Compare translations"><UiIcon name="list" /><span>Compare</span></button>
           <button type="button" className="rd-tile" onClick={() => openAbout('words')} aria-haspopup="dialog">
             <b className="ow-tile" aria-hidden="true">{tongueOf(verses.parts[0].bookId) === 'Hebrew' ? 'א' : 'α'}</b><span>{tongueOf(verses.parts[0].bookId)}</span></button>

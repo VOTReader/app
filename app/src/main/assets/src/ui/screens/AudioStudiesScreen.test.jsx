@@ -134,8 +134,8 @@ describe('the Studies screen (listen.html au-studies)', () => {
     expect(screen.getByRole('heading', { name: 'Studies' })).toBeTruthy();
     // a study is named as the Studies list names it: its name, less the "- Bible/Letter Study" its title ends in
     expect(titles('With audio')).toEqual(['Purity', STUDIES[1].title]);   // the order of the Studies page (12-22)
-    expect(screen.getByText('3 chapters · 2 recorded')).toBeTruthy();
-    expect(screen.getByText('2 chapters · all recorded')).toBeTruthy();
+    expect(screen.getByText('3 parts · 2 recorded')).toBeTruthy();
+    expect(screen.getByText('2 parts · all recorded')).toBeTruthy();
     expect(screen.getByText('2 studies')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Open ' + STUDIES[1].title }));
     expect(onOpenStudy).toHaveBeenCalledWith('lamb-of-god');
@@ -176,7 +176,7 @@ describe('a study in the recordings screen', () => {
     const onOpenText = vi.fn();
     render(<AudioCollectionScreen volKey="study:lamb-of-god" onBack={noop} onOpenText={onOpenText} {...common} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('YahuShua The Messiah, The Lamb of God');
-    expect(document.querySelector('.listen-sum').textContent).toBe('Bible/Letter Study · 2 chapters');
+    expect(document.querySelector('.listen-sum').textContent).toBe('Bible/Letter Study · 2 parts');
     // Codex critique 4: the count names what a listener will skip, and each name opens its text.
     const skip = document.querySelector('.audio-collection-text-only');
     expect(skip.textContent).toBe('Text only: Preface');
@@ -184,7 +184,7 @@ describe('a study in the recordings screen', () => {
     expect(onOpenText).toHaveBeenCalledWith(expect.objectContaining({ key: 'study:lamb-of-god-ch0' }));
     // Each row: the chapter's number badge, then its title (the letters' shape).
     const rows = [...document.querySelectorAll('.listen-rec .ui-row-title')];
-    expect(rows.map((n) => n.querySelector('.listen-rec-num').textContent)).toEqual(['Chapter 1, ', 'Chapter 2, ']);   // the word and the comma are for a voice: "1Chosen by God"
+    expect(rows.map((n) => n.querySelector('.listen-rec-num').textContent)).toEqual(['Part 1, ', 'Part 2, ']);   // the word and the comma are for a voice: "1Chosen by God"
     expect(rows.map((n) => n.lastChild.textContent)).toEqual(['I Am The Passover', 'Anointing']);
     fireEvent.click(screen.getByText('Play all').closest('button'));
     expect(player.playCollection).toHaveBeenCalledWith(expect.objectContaining({ volKey: 'study', items: STUDIES[1].chapters, collectionLabel: STUDIES[1].title }));

@@ -629,16 +629,6 @@ const studyShortTitle = (t) => {
   }
   return t.trim();
 };
-const STUDY_ABBREVS = {
-  'more-than-a-man': 'YAHUSHUA MORE THAN A MAN \u2014 STUDY',
-  'odds-chart': 'ODDS CHART \u2014 STUDY',
-  'lamb-of-god': 'THE LAMB OF GOD \u2014 STUDY',
-  'state-of-the-dead': 'STATE OF THE DEAD \u2014 STUDY',
-  'grace-and-the-law': 'GRACE AND THE LAW \u2014 STUDY',
-  'trinity-exposed': 'THE TRINITY EXPOSED \u2014 STUDY',
-  'purity': 'PURITY \u2014 STUDY'
-};
-const studyAbbrev = (slug, fallback) => STUDY_ABBREVS[slug] || (fallback ? studyShortTitle(fallback) : '');
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

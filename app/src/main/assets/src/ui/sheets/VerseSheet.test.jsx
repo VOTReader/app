@@ -110,12 +110,19 @@ describe('the lists around a verse', () => {
     expect(sheet()).toBeNull();
   });
 
-  it('the tile says how many letters quote it, and the list has as many; with none it cannot be pressed', () => {
+  it('the tile says how many letters and studies quote it, and the list has them apart; with none it cannot be pressed', () => {
     tapped('bible:john:3:16', 'For God so loved the world');
-    const n = Number(/^(\d+) letters$/.exec(tile(/letters?$/).textContent || '')?.[1]);
-    expect(n).toBeGreaterThan(1);
-    fireEvent.click(tile(/letters?$/));
-    expect(sheet().querySelectorAll('.verse-sheet-row')).toHaveLength(n);
+    const said = tile(/letters?, /).textContent || '', [, letters, studies] = /^(\d+ letters?), (\d+ stud(?:y|ies))$/.exec(said) || [];
+    fireEvent.click(tile(/letters?, /));
+    const labels = [...sheet().querySelectorAll('.verse-sheet-list > .ui-label')];
+    expect(labels.map((l) => l.textContent)).toEqual([letters, studies]);
+    const rows = [...sheet().querySelectorAll('.verse-sheet-list > *')], second = rows.indexOf(labels[1]);
+    expect(second - 1).toBe(Number.parseInt(letters, 10));
+    // a study once, however many of its pages: they are named over their rows
+    expect(new Set(rows.slice(second + 1).map((r) => (r.querySelector('.ui-row-over')?.textContent || '').split(' · ')[0])).size).toBe(Number.parseInt(studies, 10));
+    cleanup();
+    tapped('bible:genesis:22:8', 'And Abraham said');
+    expect(tile(/^1 study$/)).toBeTruthy();   // "1 letter" stood here for a page of More Than a Man (12-25)
     cleanup();
     tapped('bible:1-chronicles:1:2', 'Cainan, Mahalalel, Jared');
     expect(/** @type {HTMLButtonElement} */ (tile(/^No letters$/)).disabled).toBe(true);
@@ -132,7 +139,7 @@ describe('the lists around a verse', () => {
     await act(async () => { /** @type {HTMLElement} */ (document.querySelector('script[src*="verse-cites"]')).dispatchEvent(new Event('load')); });
     expect(list.querySelectorAll('.verse-sheet-row').length).toBeGreaterThan(20);
     expect(list.scrollTop).toBe(4000);
-    expect(screen.getByRole('dialog', { name: 'Letters for Matthew 24' }), 'the Study Bible’s choice for a verse is no quote of it').toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Letters and studies for Matthew 24' }), 'the Study Bible’s choice for a verse is no quote of it').toBeTruthy();
   });
 
   it('from a chapter’s end or a footnote: the letters alone, without the one he is in, and Back opens them again', () => {
@@ -140,12 +147,12 @@ describe('the lists around a verse', () => {
     const ask = (/** @type {any} */ detail) => act(() => { window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail })); });
     const at = { tab: 'letters', label: 'John 3', parts: [{ bookId: 'john', chapter: 3 }] }, rows = () => document.querySelectorAll('.verse-sheet-row').length;
     ask({ ...at, but: '' });
-    expect(screen.getByRole('dialog', { name: 'Letters that quote John 3' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Letters and studies that quote John 3' })).toBeTruthy();
     expect(screen.queryByRole('radio')).toBeNull();
     const n = rows();
     expect(n).toBeGreaterThan(5);
     ask({ ...at, but: 'three/born-again' });
-    expect(screen.getByRole('dialog', { name: 'Other letters that quote John 3' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Other letters and studies that quote John 3' })).toBeTruthy();
     expect(rows()).toBe(n - 1);
     fireEvent.click(/** @type {HTMLElement} */ (document.querySelector('.verse-sheet-row')));
     expect(screen.queryByRole('dialog')).toBeNull();

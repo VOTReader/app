@@ -71,8 +71,9 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
     const on = parts.filter(Boolean);
     return on.length ? on.map((p, i) => <React.Fragment key={i}>{i ? '\u00a0· ' : null}{p}</React.Fragment>) : null;
   };
+  const piece = book.id === 'psalms' ? 'Psalm' : 'Chapter';
   /** The next card's "Chapter 5" when a heading is its name; an untitled chapter is named "Chapter 5" itself. */
-  const where = (ch) => (titleOf(ch) ? 'Chapter ' + ch.num : null);
+  const where = (ch) => (titleOf(ch) ? piece + ' ' + ch.num : null);
   const bookmark = (ch) => (hasBookmark(ch.num)
     ? <span className="sty-bm"><UiIcon name="mark" size="sm" filled /><span className="sr-only">Bookmarked</span></span>
     : null);
@@ -99,20 +100,20 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
         actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}
     >
       <div className="sty" ref={pageRef}>
-        <ContentsHero label={eyebrow || 'The Holy Bible'} title={book.title} line={(book.subtitle ? book.subtitle + ' · ' : '') + countOf(chapters.length, 'chapter')}>
+        <ContentsHero label={eyebrow || 'The Holy Bible'} title={book.title} line={(book.subtitle ? book.subtitle + ' · ' : '') + countOf(chapters.length, piece.toLowerCase())}>
           {/* The recorded edition (null = Settings 'Off'): the book from its first chapter, auto-advance carrying
               on; a book the edition's manifest does not carry hides it. */}
           {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, bibleAudio.bookId || book.id) ? <HeroListen {...bibleHero(bibleAudio, { ...book, id: bibleAudio.bookId || book.id })} /> : null}
         </ContentsHero>
         {study && book.preface ? <StudyIntroduction preface={book.preface} onInAppLink={onInAppLink} /> : null}
         {next ? (
-          <NextCard step={step.k} title={<Headings text={titleOf(next) || 'Chapter ' + next.num} />}
+          <NextCard step={step.k} title={<Headings text={titleOf(next) || piece + ' ' + next.num} />}
             meta={facts([where(next), minChip(next)])} onClick={() => onSelect(next.num)} />
         ) : null}
-        <ListGroup label="Chapters" numbers={chapters.length} aside={chapters.length > 99 ? 'Go to a psalm' : undefined} onAside={() => setPicking(true)}>
+        <ListGroup label={piece + 's'} numbers={chapters.length} aside={chapters.length > 99 ? 'Go to a psalm' : undefined} onAside={() => setPicking(true)}>
           {chapters.map((ch) => (
-            <ListRow key={ch.num} noLead className="sty-row" title={<Headings text={titleOf(ch) || 'Chapter ' + ch.num} />} place={'ch|' + ch.num}
-              num={titleOf(ch) ? ch.num : named ? '' : undefined} numLabel="Chapter" meta={rowFacts(ch)}
+            <ListRow key={ch.num} noLead className="sty-row" title={<Headings text={titleOf(ch) || piece + ' ' + ch.num} />} place={'ch|' + ch.num}
+              num={titleOf(ch) ? ch.num : named ? '' : undefined} numLabel={piece} meta={rowFacts(ch)}
               current={ch.num === currentChapter} onClick={() => onSelect(ch.num)} />
           ))}
         </ListGroup>

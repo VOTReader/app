@@ -35,7 +35,9 @@ import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-ve
 import { byHand, deviceCopy, deviceWord } from '../../utils/device-word.js';
 import { openWrite } from '../../utils/write-door.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
-import { fillPct } from '../../utils/progress-stats.js';
+import { fillPct, groupBooks, tallyGroup } from '../../utils/progress-stats.js';
+import { twinRead } from '../../hooks/use-one-read-mark.js';
+import { countOf } from '../../utils/download-tree.js';
 import { describeMissingMedia, SESSION_ONLY_LINE } from '../../utils/backup-verify.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
@@ -180,7 +182,7 @@ function HistoryClearRow({ historyCount, onClearHistory }) {
     <>
       <div className="settings-row ws2-history" data-found={f.place ? '' : undefined}>
         <div className="settings-row-head">
-          <SetRowText place={f.place} label={<>{historyCount} {historyCount === 1 ? 'entry' : 'entries'}</>} />
+          <SetRowText place={f.place} label={countOf(historyCount, 'visit')} />
           {!confirming && (
             <button type="button" className="ui-btn is-small is-danger ws2-text-btn" disabled={historyCount === 0}
               onClick={(e) => { e.stopPropagation(); setConfirming(true); }}>Clear history</button>
@@ -614,10 +616,10 @@ export function _verifyWords(r) {
 const RESTORED_RULES = [
   ['Jesus', 'YahuShua', '“YAH Is Salvation” (Zechariah 6:11). The naming verses and the cross inscription keep their capitals: YAHUSHUA (Matthew 1:21; John 19:19).'],
   ['Jesus Christ', 'YahuShua HaMashiach', 'Christ Jesus too: always in the commanded order of the Name.'],
-  ['Christ', 'HaMashiach', '“Ha” is Hebrew for “the,” so “the Christ” becomes simply HaMashiach (Matthew 16:16).'],
+  ['The Christ', 'HaMashiach', '“Ha” is Hebrew for “the” (Matthew 16:16).'],
+  ['Christ, everywhere else', 'Mashiach', 'As in “one body in Mashiach” (Romans 12:5). Hebrew never puts “Ha” on a possessed title: “His Mashiach” (Acts 4:26), “the Lord’s Mashiach” (Luke 2:26).'],
   ['False christs', 'false messiahs', 'A generic plural, not His title. “Antichrist” and “Christian” are unchanged.'],
-  ['His Christ', 'His Mashiach', 'Hebrew never puts “Ha” on a possessed title (Acts 4:26): “the Lord’s Mashiach” (Luke 2:26), “called Mashiach” (Matthew 1:16), “both Lord and Mashiach” (Acts 2:36).'],
-  ['Messiah, in John’s notes', 'the Anointed', 'John’s translation notes render the meaning, so they don’t repeat themselves (John 1:41; 4:25).'],
+  ['Christ, in John’s notes', 'the Anointed', 'John’s translation notes render the meaning, so they don’t repeat themselves (John 1:41; 4:25).'],
   ['Bar-Jesus, Justus', 'unchanged', 'Other bearers of the name are untouched (Acts 13:6; Colossians 4:11), and the KJV’s two Joshua verses (Acts 7:45; Hebrews 4:8) now read “Joshua,” as in the NKJV.'],
 ];
 function TranslationInfoDesc() {
@@ -626,7 +628,7 @@ function TranslationInfoDesc() {
   return (
     <>
       <p className="ws4-rn-quote">“His name is YahuShua HaMashiach”</p>
-      <p className="ws4-rn-src">“Death and Deliverance”; “Proclaim The Name of The Lord”</p>
+      <p className="ws4-rn-src">“Purify Your Faith”</p>
       <p>These editions restore the Name across the New Testament: <strong>1,212 NKJV and 1,217 KJV verses</strong>, each
         checked against the Textus Receptus, the Greek text behind both versions. The Old Testament is not yet restored.</p>
       <div className="ws4-rn-rules">
@@ -1234,7 +1236,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // (v1:answers:*, v1:hidden-manna:*) have no row here, so counting every readItems key let
   // "All Scriptures" pass the sum of the rows, and even its own total (sweep v075).
   const { totalRead, totalItems } = React.useMemo(() => {
-    const allBooks = PROGRESS_GROUPS.flatMap((g) => g.genres.flatMap((gr) => gr.books));
+    const allBooks = PROGRESS_GROUPS.flatMap(groupBooks);
     return {
       totalRead: allBooks.reduce((s, b) => s + countReadFor(readItems, b.id), 0),
       totalItems: allBooks.reduce((s, b) => s + b.total, 0),
@@ -1243,8 +1245,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // Clear All wipes every read mark, off-table ones too, so it stays live while any exists.
   const hasAnyMark = Object.keys(readItems || {}).length > 0;
   const sectionBooks = (grp) => grp.genres.flatMap((gr) => gr.books);
-  const sectionRead = (grp) => sectionBooks(grp).reduce((s, b) => s + countFor(b.id), 0);
-  const sectionTotal = (grp) => sectionBooks(grp).reduce((s, b) => s + b.total, 0);
   const toggleSection = (id) => setOpenSections((prev) => {
     const next = new Set(prev);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -1354,7 +1354,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <OfflineEditionsRow translation={settings.translation || "nkjv"} />
             <SettingsRow
               label="Chapter titles"
-              desc="Under the chapter number, like “The Creation”"
+              desc="Under the chapter number, like “The Creation Week”"
               checked={settings.showChapterTitle !== false}
               onToggle={() => onToggle("showChapterTitle")}
             />
@@ -1983,10 +1983,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               <div className="ws3-progs">
                 {PROGRESS_GROUPS.map((grp) => {
                   const isOpen = openSections.has(grp.id);
-                  const sRead = sectionRead(grp);
+                  const { read: sRead, total: sTotal } = tallyGroup(readItems, grp);
                   return (
                     <div key={grp.id} className="settings-card ws3-prog">
-                      <ProgressRow label={grp.label} read={sRead} total={sectionTotal(grp)} words={wordStats && wordStats[grp.id]} open={isOpen} onToggle={() => toggleSection(grp.id)}
+                      <ProgressRow label={grp.label} read={sRead} total={sTotal} words={wordStats && wordStats[grp.id]} open={isOpen} onToggle={() => toggleSection(grp.id)}
                         canClear={sRead > 0 || sectionBooks(grp).some((b) => hasFrontierFor(b.id))}
                         question={`Clear the read marks and saved places in “${grp.label}”?`}
                         onClear={() => sectionBooks(grp).forEach((b) => onClearBook(b.id))} />
@@ -2003,7 +2003,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                                     <ProgressRow sub label={src.label} read={countFor(src.id)} total={src.total}
                                       open={bookOpen} onToggle={() => toggleSection('book:' + src.id)}
                                       canClear={countFor(src.id) > 0 || hasFrontierFor(src.id)}
-                                      question={`Clear the read marks and saved places in “${src.label}”?`}
+                                      question={`Clear the read marks and saved places in “${src.label}”?` + (twinRead(readItems, src.id) ? ' Letters that stand in two places are cleared in both.' : '')}
                                       onClear={() => onClearBook(src.id)} />
                                     {bookOpen ? (
                                       <ReadProgressItems bookId={src.id} readItems={readItems}

@@ -200,8 +200,8 @@ export function LetterWebLinks({ letter }) {
   const video = letter.videos?.length > 0 || !!letter.videoVoiceUrl || !!letter.videoMusicUrl;
   if (!audio && !video) return null;
   const more = audio ? letter.recordings || [] : [], films = letter.videos || [];
-  // A word too long for half the row broke in its middle ("RIGHTEOUSNE / SS"): then each stands on a row of its own.
-  const wide = [letter.videoVoiceLabel, ...more.concat(films).map((/** @type {any} */ r) => r.label)].some((l) => /\S{13}/.test(l || ''));
+  // A word too long for half the row broke in its middle ("RIGHTEOUSNE / SS", "PUNISHME / NT": capitals are wider): then each stands on a row of its own.
+  const wide = [letter.videoVoiceLabel, ...more.concat(films).map((/** @type {any} */ r) => r.label)].some((l) => /\S{13}|[A-Z]{9}/.test(l || ''));
   return (
     <ListGroup label="On the website" className={'rd-web' + (wide ? ' is-wide' : '')}>
       {audio && letter.audioUrl ? <ListLink title="Audio recording" href={letter.audioUrl} /> : null}

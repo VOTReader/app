@@ -208,7 +208,6 @@ describe('leaks — Progress and History', () => {
     put('readingMinChip', readingMinChip);
     put('BOOKS', {});
     put('LETTERS_V1', []);
-    put('studyAbbrev', (_s, f) => f || '');
     const now = Date.now();
     const H = [
       { type: 'chapter', key: 'ch:psalms:23', bookId: 'psalms', bookTitle: 'Psalms', chapterNum: 23, ts: now - 5 * 60000 },

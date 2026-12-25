@@ -25,7 +25,8 @@ import { HeroPlace } from '../components/HeroPlace.jsx';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
 import { linesBeside, linesOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
 import { keepReadersLine } from '../../utils/keep-line.js';
-import { Headings, apostrophes } from '../components/Headings.jsx';
+import { Headings } from '../components/Headings.jsx';
+import { apostrophes } from '../../utils/chapter-heading.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 

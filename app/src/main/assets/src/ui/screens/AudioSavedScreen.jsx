@@ -17,7 +17,8 @@ import { queueMenuItems } from '../components/queue-menu.js';
 import { SongCatalog } from '../../utils/song-catalog.js';
 import { SongRows, starOff } from '../components/SongRows.jsx';
 import { songLine, songsOfIds } from '../../utils/song-places.js';
-import { remainingLabel } from '../components/AudioShelf.jsx';
+import { remainingLabel, textKeyOf } from '../components/AudioShelf.jsx';
+import { pageWord } from '../../utils/reading-order.js';
 import { formatClock } from '../components/AudioSeekSlider.jsx';
 import { secondsOf } from '../../utils/audio-lengths.js';
 import { readerName } from '../../utils/download-tree.js';
@@ -144,7 +145,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
             ...queueMenuItems({ tracks: [menuTrack], name: trackName(menuTrack) }).map((m) => ({
               id: m.id, icon: m.id === 'next' ? 'next' : 'plus', label: m.id === 'queue' ? 'Add to Up next' : m.text, onSelect: m.onSelect,
             })),
-            ...(hasTextDestination(menuTrack) ? [{ id: 'open', icon: 'book', label: 'Open the letter', onSelect: () => onOpenTrack(menuTrack) }] : []),
+            ...(hasTextDestination(menuTrack) ? [{ id: 'open', icon: 'book', label: 'Open the ' + pageWord(textKeyOf(menuTrack) || ''), onSelect: () => onOpenTrack(menuTrack) }] : []),
           ]} />
       ) : null}
     </ScreenLayout>

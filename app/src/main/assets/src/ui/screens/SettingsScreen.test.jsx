@@ -37,7 +37,7 @@ describe('Mark as Read loads the studies it counts (mw17 A09.3)', () => {
     let landStudies;
     window.loadBibleStudies = vi.fn(() => new Promise((r) => { landStudies = r; }));
     window.__loadMatthewCorpus = vi.fn(() => Promise.resolve());
-    const STUDIES = { id: 'studies', label: 'Studies', genres: [{ label: 'Bible Letter Studies', books: [{ id: 'bible-study-purity', label: 'Purity', total: 7 }] }] };
+    const STUDIES = { id: 'studies', label: 'Studies', genres: [{ label: 'Bible/Letter Studies', books: [{ id: 'bible-study-purity', label: 'Purity', total: 7 }] }] };
     window.buildProgressGroups = () => (window.BIBLE_STUDIES ? [STUDIES] : []);
     try {
       renderSettings({ markAsRead: true }, {}, { expandGroups: false });
@@ -710,6 +710,25 @@ describe('mark-as-read section disclosure', () => {
     expect(screen.getByText('Clear the read marks and saved places in “Genesis”?')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Yes, clear' }));
     expect(onClearBook).toHaveBeenCalledWith('genesis');
+  });
+});
+
+describe('clearing a collection whose letters stand in another too', () => {
+  it('the question says they are cleared in both; of any other it does not (12-25)', () => {
+    teardownSettingsGlobals();
+    setupSettingsGlobals({
+      countReadFor: (/** @type {Record<string, any>} */ items, /** @type {string} */ bid) => Object.keys(items).filter((k) => k.startsWith('v1:' + bid + ':')).length,
+      buildProgressGroups: () => [{
+        id: 'vot', label: 'The Volumes of Truth',
+        genres: [{ label: 'Letters', books: [{ id: 'holy-days', label: 'Regarding The Holy Days', total: 16 }, { id: 'volume-one', label: 'Volume One', total: 29 }] }],
+      }],
+    });
+    renderSettings({ markAsRead: true }, { readItems: { 'v1:holy-days:unleavened': 1, 'v1:volume-one:x': 1 } });
+    fireEvent.click(screen.getByRole('button', { name: /^The Volumes of Truth/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Regarding The Holy Days' }));
+    expect(screen.getByText('Clear the read marks and saved places in “Regarding The Holy Days”? Letters that stand in two places are cleared in both.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Volume One' }));
+    expect(screen.getByText('Clear the read marks and saved places in “Volume One”?')).toBeTruthy();
   });
 });
 

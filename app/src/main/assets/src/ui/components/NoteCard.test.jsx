@@ -136,8 +136,8 @@ describe('what the card shows', () => {
       expect(acts()).toEqual(['Read chapter', 'Compare']);
       cleanup();
       open(7);
-      expect(acts()).toEqual(['Read chapter', 'Compare', '12 letters']);
-      press('12 letters');
+      expect(acts()).toEqual(['Read chapter', 'Compare', '11 letters, 1 study']);
+      press('11 letters, 1 study');
       expect(card()).toBeNull();
       expect(asked.mock.calls[0][0].detail).toEqual({ tab: 'letters', label: 'Matthew 24:30', but: 'two/it-is-time', parts: [{ bookId: 'matthew', chapter: 24, verse: 30, verseEnd: null }] });
       cleanup();

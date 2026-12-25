@@ -36,6 +36,8 @@ import { UiIcon } from './UiIcon.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceWord } from '../../utils/device-word.js';
 import { offerMs, TOAST_SAY_MS } from '../../utils/toast.js';
+import { studyTitleParts } from '../../utils/study-titles.js';
+import { COL_BY_KEY, _boundaryShort } from '../../data/scripture-resolution.js';
 
 /** @param {string | null | undefined} value @returns {string} */
 function trackLabel(value) { return value || 'Untitled recording'; }
@@ -282,7 +284,7 @@ export function queueRowWords(track) {
   const n = part.match(/^Part (\d+)$/);
   const title = trackLabel(track.title) + (n && Number(n[1]) > 1 ? ', part ' + n[1] : '');
   const label = n ? '' : displayPartLabel(track.title, track.partLabel);
-  const sub = [label, chapterTitleOf(track) || track.sub, secs ? formatClock(secs) : ''].filter(Boolean).join(' · ');
+  const sub = [label, chapterTitleOf(track) || track.sub, secs ? formatClock(secs) : ''].filter(Boolean).join('\u00a0· ');   // no line starts with the dot
   return { title, sub };
 }
 
@@ -417,6 +419,26 @@ export function placeWord(track, queue, qi) {
 }
 
 /**
+ * What comes after the playing recording, for the Up next tile and its sheet: "12 left". On the last of a volume, a book
+ * or a study it is where the player goes on by itself, "then The Lord's Rebuke": "31 left" stood there beside "66 of 66"
+ * (12-25). A list the listener made keeps its count. `short`: the tile's three narrow lines hold "The Lamb of God" and
+ * "Holy Days" whole.
+ * @param {any} state @param {any[]} queue @param {number} qi @param {boolean} [short] @returns {string}
+ */
+export function upNextLeft(state, queue, qi, short) {
+  const next = queue[qi + 1];
+  // One Bible edition has one name for all its books, so there a book is told by its key.
+  const unit = (/** @type {any} */ t) => (isBible(t) ? t.key : t.sub);
+  if (!next || !next.key || songIdOfKey(next.key) || state.sourceMode === 'custom' || unit(queue[qi]) === unit(next)) return upNextWord(queue, qi);
+  const books = /** @type {any} */ (globalThis).BIBLE_AUDIO_BOOKS || [];
+  const book = isBible(next) && books.find((/** @type {any} */ b) => next.key.endsWith(':' + b[0]));
+  const name = book ? book[1] : studyTitleParts(next.sub || '').head || trackLabel(next.title), at = (/** @type {any} */ t) => COL_BY_KEY.get(String(t.key).split(':')[0]);
+  return 'then ' + (!short ? name : at(next) ? _boundaryShort(at(queue[qi]), at(next)) : name.split(', ').pop());
+}
+/** @param {any} t */
+const isBible = (t) => String((t && t.key) || '').startsWith('bible-');
+
+/**
  * The queue and the place in it. After a restart the player holds one recording until the first Play rebuilds the
  * rest, so until then the queue is read for the eye alone (AudioPlayer.peekRestored): `known` says it is here.
  * @param {any} state
@@ -482,7 +504,7 @@ export function UpNextSheet({ state, onClose }) {
   const pace = readingPace();
   let left = Math.max(0, (Number(state.duration) || trackSeconds(current) || 0) - (Number(state.time) || 0)) / (state.rate || 1);
   for (let i = qi + 1; i < queue.length && left >= 0; i++) { const s = trackSeconds(queue[i]); left = s ? left + s / (songIdOfKey(queue[i].key) ? 1 : pace) : -1; }
-  const sub = !known ? '' : [upcoming > 0 ? upNextWord(queue, qi) : 'Nothing after this one', upcoming > 0 && left > 0 ? queueTime(left) : ''].filter(Boolean).join(' · ');
+  const sub = !known ? '' : [upcoming > 0 ? upNextLeft(state, queue, qi).replace(/^t/, 'T') : 'Nothing after this one', upcoming > 0 && left > 0 ? queueTime(left) : ''].filter(Boolean).join(' · ');
   const curLeft = Math.max(0, (Number(state.duration) || 0) - (Number(state.time) || 0)) / (state.rate || 1);
   const windowed = queue.length > QUEUE_WINDOW_MIN;
   const to = windowed ? Math.min(queue.length, qi + 1 + QUEUE_PAGE + laterPages * QUEUE_PAGE) : queue.length;

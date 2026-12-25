@@ -6,7 +6,7 @@ import { recall, remember, docKey } from './srch-memory.js';
 import { UiIcon } from './UiIcon.jsx';
 
 /* What a group counts, so the header says "8 letters", not "8 matches": a card is
-   one letter, entry, topic, chapter or verse, and a letter can match in several
+   one letter, entry, topic, page of a study or verse, and a letter can match in several
    places (SrchCard lists them), so "matches" undercounted what a group holds. */
 const GROUP_UNIT = {
   bible: ['verse', 'verses'], matthew: ['verse', 'verses'],

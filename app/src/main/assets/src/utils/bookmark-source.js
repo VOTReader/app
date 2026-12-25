@@ -17,6 +17,7 @@
 
 import { itemNumber } from './item-noun.js';
 import { chapterName } from './chapter-name.js';
+import { placeName } from './reading-order.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 
 /**
@@ -116,6 +117,8 @@ export function _bookmarkSourceNumber(hlKey) {
   var parts = String(hlKey || '').split(':');
   if (parts[0] !== 'letter' && parts[0] !== 'wtlb') return '';
   var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], parts[0]) : null;
+  // A study's page by the word it wears itself ("Part 8", "Chapter 13"), unless its name says it ("Section Six: ...").
+  if (ctx && ctx.studyId) { const sub = placeName({ kind: 'study', studyId: ctx.studyId, chapterId: ctx.studyChapterId }).sub; return ctx.title.includes(sub) ? '' : sub; }
   var num = ctx && ctx.entry ? ctx.entry.num : null;
   if (!num) return '';
   var cols = typeof COL_BY_KEY !== 'undefined' && COL_BY_KEY && typeof COL_BY_KEY.values === 'function' ? Array.from(COL_BY_KEY.values()) : [];

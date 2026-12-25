@@ -394,7 +394,6 @@ describe('axe — History', () => {
     put('readingMinChip', readingMinChip);
     put('BOOKS', {});
     put('LETTERS_V1', []);
-    put('studyAbbrev', (_s, f) => f || '');
   }
   const now = Date.now();
   const HISTORY = [

@@ -16,7 +16,7 @@
 
 import { BIBLE_BOOKS } from './canon-books.js';
 import { bibleItems, collectionItems, studyItems, bookTitle, chapterCount, bookAt, planStudies, LETTER_CHAIN } from './plan-catalog.js';
-import { COL_BY_KEY, COL_BY_READ_KEY } from './scripture-resolution.js';
+import { COL_BY_KEY, COL_BY_READ_KEY, OWN_LETTER_COLS } from './scripture-resolution.js';
 import { MATTHEW_STUDY } from '../utils/reading-order.js';
 
 /** @typedef {import('./plan-engine.js').PlanItem} PlanItem */
@@ -95,7 +95,7 @@ export function picksName(picks) {
     parts.push(bookTitle(p.id) + (p.some ? ' ' + chapterRanges(p.some.map(Number)) : ''));
   }
   const rest = list.filter((p) => p.t !== 'b');
-  if (LETTER_CHAIN.every((v) => rest.some((p) => p.t === 'l' && p.id === v && !p.some))) { parts.push('The Volumes of Truth'); for (const v of LETTER_CHAIN) said.add(v); }
+  if (OWN_LETTER_COLS.every((v) => rest.some((p) => p.t === 'l' && p.id === v && !p.some))) { parts.push('The Volumes of Truth'); for (const v of LETTER_CHAIN) said.add(v); }
   /** @type {PlanItem[]} */ const loose = [];
   for (const p of rest) {
     if (p.t === 'l' && said.has(p.id)) continue;

@@ -49,7 +49,7 @@ export const gardenSizes = () => GARDEN_TIERS.map((t) => ({
 /** What the sizes add up to, and where the pictures are kept: the Android app keeps a page it has shown (and fetches the
  *  rest on Wi-Fi); a browser asks for each one again.
  *  @param {boolean} [keeps] */
-export const gardenSizesNote = (keeps) => `For all ${GARDEN_TOTAL} photographs. ` + (keeps
+export const gardenSizesNote = (keeps) => `For all ${GARDEN_TOTAL} pages. ` + (keeps
   ? 'Pages download as you read, and on Wi-Fi the rest follow.'
   : 'Pages load as you read.');
 

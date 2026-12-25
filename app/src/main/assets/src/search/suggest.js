@@ -13,6 +13,7 @@ import { searchData } from './search-data.js';
 import { worthOf, topicVerses } from './worth.js';
 import { atOnce } from './shares.js';
 import { chapterName } from '../utils/chapter-name.js';
+import { chapterHeading } from '../utils/chapter-heading.js';
 
 /** Rows offered, and the most of a kind among them. */
 const ROWS = 5;
@@ -51,7 +52,7 @@ export function* nameSteps(ms) {
     if (d.kind === 'verse') {
       if (d.corpus !== 'scriptures') continue;
       const h = d.heading ? d.bookId + d.chapterNum + d.heading : '';
-      if (h && !headings.has(h)) headings.set(h, { kind: 'heading', label: d.heading, doc: d, t: plain(d.heading), u: '' });
+      if (h && !headings.has(h)) headings.set(h, { kind: 'heading', label: d.heading, doc: d, t: plain(d.heading), u: plain(chapterHeading(d.bookId, d.chapterNum, d.heading)) });
       const worth = worthOf(d.bookId.replace('-plain', ''), d.chapterNum, d.verseNum);
       // (u: its clauses, so a line typed from where one starts is known for it: "A Psalm of David. The LORD is my shepherd")
       if (worth >= KNOWN) verses.push({ kind: 'verse', label: d.text, doc: d, t: plain(d.text), u: d.text.split(/[.;:,!?]+/).map(plain).join('|'), worth });
@@ -166,7 +167,7 @@ export function suggest(query, { ms = null, names = null, side = '', places = []
   if (names) {
     const his = typed.replace(/ (?:jesus|yeshua|yahshua)(?= |$)/, ' yahushua');   // His name as the letters write it
     if (side !== 'scriptures') for (const n of names.titles) { const a = answers(n, typed, words) || (his !== typed && answers(n, his, his.trim().split(' '))); if (a) put(a + 0.2 * seen(n.doc), { kind: 'title', label: n.label, hint: where(n.doc), doc: n.doc }); }
-    if (bible) for (const n of names.headings) { const a = answers(n, typed, words); if (a) put(a, { kind: 'heading', at: placeOf(n.doc.bookId, n.doc.chapterNum, n.doc.verseNum), label: n.label, hint: where(n.doc), doc: n.doc }); }
+    if (bible) for (const n of names.headings) { const a = answers(n, typed, words); if (a) put(a, { kind: 'heading', at: placeOf(n.doc.bookId, n.doc.chapterNum, n.doc.verseNum), label: chapterHeading(n.doc.bookId, n.doc.chapterNum, n.label), hint: where(n.doc), doc: n.doc }); }
     if (bible) for (let i = 0, at = names.all.indexOf(typed), end = 0; at >= 0; at = names.all.indexOf(typed, end)) {
       while (end <= at) end += names.verses[i++].t.length + 1;
       const n = names.verses[i - 1];

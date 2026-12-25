@@ -19,6 +19,7 @@ import { paceFacts } from '../../utils/plan-pace.js';
 import { useKept } from '../../utils/plan-nav.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 import { chapterName } from '../../utils/chapter-name.js';
+import { studyUnit } from '../../utils/reading-order.js';
 
 /** @typedef {import('../../data/plan-builder.js').Pick} Pick */
 /**
@@ -124,10 +125,13 @@ function BoxRow({ state, name, amount = '', open, onOpen, onToggle, level = 0 })
   );
 }
 
-/** "50 chapters", "2 of 29 letters". @param {Pick[]} picks @param {{ t: any, id: string }} of @param {string} noun */
+/** "50 chapters", "2 of 29 letters". A collection's preface is no letter, as on its own page; a study counts its own. @param {Pick[]} picks @param {{ t: any, id: string }} of @param {string} noun */
 function amountText(picks, of, noun) {
-  const n = of.t === 'b' ? chapterCount(of.id) : wholeItems(of).length, p = pickOf(picks, of);
-  return p && p.some ? p.some.length + ' of ' + count(n, noun) : count(n, noun);
+  const p = pickOf(picks, of), pre = of.t === 'l' ? wholeItems(of).filter((it) => it.p).map(itemId) : [];
+  const all = count((of.t === 'b' ? chapterCount(of.id) : wholeItems(of).length) - pre.length, noun);
+  if (!p || !p.some) return all;
+  const n = p.some.filter((x) => !pre.includes(x)).length;
+  return n ? n + ' of ' + all : 'Preface';
 }
 
 /** @param {{ picks: Pick[], onPicks: (change: (picks: Pick[]) => Pick[]) => void }} props onPicks takes a change, so two quick taps never undo each other */
@@ -178,7 +182,7 @@ export function PlanChoose({ picks, onPicks }) {
       <SectionLabel>The letters</SectionLabel>
       <div className="ui-group">{LETTER_CHAIN.map((v) => line('l', v, COL_BY_KEY.get(v).label, nounOf(wholeItems({ t: 'l', id: v }))))}</div>
       <SectionLabel>Studies and answers</SectionLabel>
-      <div className="ui-group">{planStudies().map((s) => line('s', s.id, s.name, 'chapter'))}{line('l', 'answers', COL_BY_KEY.get('answers').label, 'topic')}</div>
+      <div className="ui-group">{planStudies().map((s) => line('s', s.id, s.name, studyUnit(s.id)))}{line('l', 'answers', COL_BY_KEY.get('answers').label, 'topic')}</div>
     </div>
   );
 }

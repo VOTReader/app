@@ -3986,7 +3986,7 @@ var MATTHEW_PLAIN = {
     },
     {
       "num": 24,
-      "title": "The Great Tribulation · The Coming of the Son of Man · No One Knows the Day or Hour",
+      "title": "The Great Tribulation · The Coming of The Son of Man · No One Knows the Day or Hour",
       "sections": [
         {
           "heading": "The Temple Destruction Foretold",
@@ -4116,7 +4116,7 @@ var MATTHEW_PLAIN = {
           ]
         },
         {
-          "heading": "The Coming of the Son of Man",
+          "heading": "The Coming of The Son of Man",
           "verses": [
             {
               "n": 29,

@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { bibleItems, collectionItems, studyItems, planStudies, PLAN_KINDS, planKind, startPlan, runName, wholeCollections, migrateRp1, bookTitle, LETTER_CHAIN } from './plan-catalog.js';
 import { BIBLE_CHAPTER_WORDS } from './plan-bible-words.js';
 import { itemsWords, totalDays, runStatus, dayItems, resumeAt } from './plan-engine.js';
-import { readingOrder, placeKey, placeOfKey } from '../utils/reading-order.js';
+import { readingOrder, placeKey, placeOfKey, twinKeys } from '../utils/reading-order.js';
 
 const NOW = new Date(2026, 11, 22, 9);
 
@@ -38,7 +38,7 @@ describe('items', () => {
 
 describe('the plans', () => {
   it('the start page\'s seven: whole, in order, counting only their own reading', () => {
-    expect(PLAN_KINDS.map((k) => [k.name, totalDays(startPlan(k.id, NOW))])).toEqual([['The Bible', 365], ['Old and New Testament', 365], ['New Testament', 90], ['Psalms', 30], ['John', 21], ['The Volumes of Truth', 114], ['Everything', 365]]);
+    expect(PLAN_KINDS.map((k) => [k.name, totalDays(startPlan(k.id, NOW))])).toEqual([['The Bible', 365], ['Old and New Testament', 365], ['New Testament', 90], ['Psalms', 30], ['John', 21], ['The Volumes of Truth', 111], ['Everything', 365]]);
     for (const k of PLAN_KINDS) {
       const run = startPlan(k.id, NOW);
       expect([run.name, run.countAnywhere, run.start, runName(run)]).toEqual([k.name, false, '2026-12-22', k.name]);
@@ -46,6 +46,12 @@ describe('the plans', () => {
     }
     expect(startPlan('volumes', NOW, { anywhere: true })).toMatchObject({ countAnywhere: true, countFrom: '2026-12-22' });
     expect(startPlan('nope', NOW)).toBe(null);
+  });
+  it('"Every letter" holds each once: the sixteen of The Holy Days stand in the others (718, as Reading counts them, 12-25)', () => {
+    const keys = startPlan('volumes', NOW).tracks[0].items.map((it) => it.k);
+    expect([keys.length, new Set(keys).size, keys.filter((k) => k.startsWith('holy-days:')).length]).toEqual([718, 718, 0]);
+    expect(startPlan('everything', NOW).tracks[0].items.length).toBe(1189 + 718);
+    for (const b of collectionItems('holydays')) expect(keys).toContain(twinKeys().get(b.k));
   });
   it('John is a chapter a day', () => {
     const run = startPlan('john', NOW);

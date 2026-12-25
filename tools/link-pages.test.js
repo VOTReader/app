@@ -38,7 +38,8 @@ describe('the pages', () => {
   it('says the page’s name, where it is from and how it opens, and nothing of its own', () => {
     expect(page('the-wide-path')).toMatchObject({ title: 'The Wide Path',
       text: expect.stringMatching(/^Volume Two · Letter 1 · Thus says The Lord: Peoples of the earth, why do you corrupt and pollute My garden\?!/) });
-    expect(page('john-3')).toMatchObject({ title: 'John 3', text: 'The Bible · Nicodemus and the New Birth · John the Baptist\'s Final Witness' });
+    expect(page('john-3')).toMatchObject({ title: 'John 3', text: 'The Bible · Nicodemus and the New Birth · John the Baptist’s Final Witness' });
+    expect(page('john-17').text, 'with the Names restored, as its page has it').toMatch(/^The Bible · YahuShua Prays/);
     expect(page('matthew-5')).toMatchObject({ title: 'Matthew 5', ask: '?p=bible:matthew-plain:5:1' });
     expect(page('study-matthew-5').text).toMatch(/^Matthew Study Bible · The Beatitudes/);
     expect(page('wtlb-introduction').title).toBe('Words To Live By: Part One');   // not "Introduction"
