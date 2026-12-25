@@ -12,6 +12,7 @@ import { JournalBlockView } from './JournalViewerScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
+import { passageCopy } from '../../utils/passage-copy.js';
 
 vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
 
@@ -76,6 +77,16 @@ describe('the page an entry is about, while it is written', () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([8, 8]);
     expect(field.value).toBe('He gave. It is said first.');
     expect(JSON.stringify(JournalStore.get(entry.id).blocks)).toBe(was);
+  });
+
+  it('words copied from it name their verse, as on the page itself, to be put into the entry', () => {
+    open(CHAPTER);
+    tap(card());
+    const range = document.createRange();
+    range.selectNodeContents(sheet().querySelector('[data-place="bible:john:3:16"]'));
+    expect(passageCopy(range)).toMatchObject({ body: 'For God so loved the world', reference: 'John 3:16 (NKJV)' });
+    range.setEndAfter(sheet().querySelector('[data-place="bible:john:3:17"]'));
+    expect(passageCopy(range)).toMatchObject({ body: '16 For God so loved the world\n17 For God did not send His Son', reference: 'John 3 (NKJV)' });
   });
 
   it('Back and Escape close the page, not the entry; Ctrl+Z over it undoes nothing', () => {
