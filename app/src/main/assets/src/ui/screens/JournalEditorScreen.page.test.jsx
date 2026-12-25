@@ -114,6 +114,20 @@ describe('the page an entry is about, while it is written', () => {
     expect([...sheet().querySelectorAll('[data-place]')].map((p) => p.dataset.place)).toEqual(['letter:wisdom:0', 'letter:wisdom:1']);
   });
 
+  it('a study\u2019s prophecies stand under their names, each part under its own', () => {
+    const study = { id: 'god-with-us', title: 'God With Us', blocks: [{ type: 'para', segments: [{ t: 'text', v: 'Behold.' }] }, { type: 'prophecy-group', label: 'One with God',
+      ot: { blocks: [{ type: 'para', segments: [{ t: 'text', v: 'Hear, O Israel.' }] }] }, nt: { blocks: [{ type: 'para', segments: [{ t: 'text', v: 'I and My Father are one.' }] }] } }] };
+    globalThis.BIBLE_STUDIES = [{ id: 'm', chapters: [study] }];
+    globalThis.JournalHelpers.refKeyToEndpoint = () => ({ type: 'study-letter' });
+    globalThis.JournalHelpers.resolveLetterCard = () => ({ title: 'God With Us', eyebrow: 'More Than a Man' });
+    try {
+      open({ id: 'c1', type: 'letter-card', volKey: 'study', letterId: 'god-with-us' });
+      tap(card());
+      expect(words()).toEqual(['Behold.', 'One with God', 'Old Testament Prophecy', 'Hear, O Israel.', 'Fulfilled in the New Testament', 'I and My Father are one.']);
+      expect([...sheet().querySelectorAll('[data-place]')].map((p) => p.dataset.place), 'as its page keys them').toEqual(['letter:god-with-us:0', 'letter:god-with-us:1:ot:0', 'letter:god-with-us:1:nt:0']);
+    } finally { delete globalThis.BIBLE_STUDIES; }
+  });
+
   it('the Bible not here yet: it is asked for, and the page says so', async () => {
     books = {};
     globalThis.__loadBibleCorpus = vi.fn(() => Promise.reject(new Error('offline')));

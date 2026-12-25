@@ -8,6 +8,7 @@
 
 import { ActionSheet } from '../components/SelectField.jsx';
 import { unitOfKey, unitParas } from '../components/PlayerWords.jsx';
+import { prophecyCardsOf } from '../components/ProphecyGroup.jsx';
 import { letterKeys, useVerses } from '../screens/JournalViewerScreen.jsx';
 import { isLentVerse, readersBible, translateVerse, translationLang } from '../../data/translations.js';
 import { blockId } from '../../utils/hl-keys.js';
@@ -22,8 +23,14 @@ function lastAt(page) {
 /** A letter's words, paragraph by paragraph, each with the key its page gives it. @param {any} unit @param {string} page */
 function parasOf(unit, page) {
   const list = unit.blocks ? 'blocks' : 'paragraphs';
-  return [...unitParas({ ...unit, [list]: [] }, null), ...unit[list].flatMap((/** @type {any} */ b, /** @type {number} */ i) => (
-    unitParas({ title: unit.title, [list]: [b] }, null).map((p) => ({ ...p, key: page + blockId(b, i) }))))];
+  const head = (/** @type {string} */ t) => ({ kind: 'title', key: undefined, pieces: [{ t }] });
+  /** @returns {any[]} */
+  const those = (/** @type {any[]} */ blocks, /** @type {string} */ under) => blocks.flatMap((b, i) => {
+    const key = under + blockId(b, i);
+    return b.type === 'prophecy-group' ? [head(b.label), ...prophecyCardsOf(b).flatMap((c) => [head(c.tag), ...those(c.blocks, key + ':' + c.type + ':')])]
+      : unitParas({ title: unit.title, [list]: [b] }, null).map((p) => ({ ...p, key }));
+  });
+  return [...unitParas({ ...unit, [list]: [] }, null), ...those(unit[list] || [], page)];
 }
 
 /** @param {{ card: any, left: { current: number | null }, onClose: () => void }} props  left: how far down the page stood when he closed it */

@@ -27,6 +27,7 @@ import { takeInHand } from '../../utils/memo-draft.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { JournalPageSheet } from '../sheets/JournalPageSheet.jsx';
+import { unitOfKey } from '../components/PlayerWords.jsx';
 import { JRN_MARKS, jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
 import { readJournalDrafts, storeJournalDrafts, clearJournalDraft } from '../../utils/journal-drafts.js';
 
@@ -229,7 +230,7 @@ function _showCaret(field, at) {
  *  the caret is back (the sheet's focus trap) and its line in sight. The others do nothing here. @param {{ block: any, still: boolean }} props */
 function WrittenCard({ block, still }) {
   const [up, setUp] = React.useState(false), left = React.useRef(null);
-  var isPage = !still && (block.type === 'chapter-card' || (block.type === 'letter-card' && !block.excerpt && JournalHelpers.resolveLetterCard(block.volKey, block.letterId)));
+  var isPage = !still && (block.type === 'chapter-card' || (block.type === 'letter-card' && !block.excerpt && unitOfKey(block.volKey + ':' + block.letterId)));
   var open = function() { setUp(true); };
   React.useEffect(function() {
     var on = /** @type {any} */ (document.activeElement);

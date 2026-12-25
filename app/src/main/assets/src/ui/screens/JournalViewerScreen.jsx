@@ -194,7 +194,7 @@ export function useVerses(b, need) {
 /** What the key of every paragraph of a letter begins with, whichever collection it is in. @param {string} volKey @param {string} letterId */
 export function letterKeys(volKey, letterId) {
   var ep = JournalHelpers.refKeyToEndpoint('letter:' + volKey + '/' + letterId);
-  return !ep || ep.type === 'letter' ? letterHlPrefix(letterId) : entryHlBase(ep.type, letterId) + ':';
+  return !ep || /letter/.test(ep.type) ? letterHlPrefix(letterId) : entryHlBase(ep.type, letterId) + ':';
 }
 
 /** A passage of Scripture, each verse with its number when there is more than one (utils/passage-verses.js). The words
