@@ -35,6 +35,7 @@ import { dataFile } from './data-file.js';
  * @property {Object<string,string[]>} [NAME_FORMS]  the edition's: more of His names, each searched as its other forms
  * @property {Object<string,string>} BOOK_DISPLAY
  * @property {Object<string,[string, string?]>} [EVERYDAY]  what a reader types -> the word or title the letters use for it, and the topic its verses are of
+ * @property {Object<string,string[]>} [ALIKE]  a word -> the others that sound the same
  * @property {Array<Object>} NAMED_PASSAGES
  * @property {Object<string,Object>} NAMED_PASSAGE_INDEX
  * @property {Object<string,number>} WORD_NUMS
@@ -104,13 +105,14 @@ function passageAt(at) {
   if (to) { if (verses) p.verseEnd = to; else p.chapterEnd = to; }
   return p;
 }
-/** Put the file's words into the shared tables. @param {{ synonyms?: string[], titles?: string[], everyday?: string[][], passages?: string[][] }} file  a row: what it is, its names */
+/** Put the file's words into the shared tables. @param {{ synonyms?: string[], alike?: string[], titles?: string[], everyday?: string[][], passages?: string[][] }} file  a row: what it is, its names */
 export function takeReaderWords(file) {
   const D = typeof window !== 'undefined' && window.VotSearchData;
   if (!D) return;
   const list = (/** @type {string} */ s) => s.split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
-  const map = bare();
+  const map = bare(), alike = bare();
   for (const line of file.synonyms || []) { const group = list(line); for (const w of group) map[w] = group; }
+  for (const line of file.alike || []) { const group = list(line); for (const w of group) alike[w] = group.filter((x) => x !== w); }
   const everyday = bare();
   for (const [to, names, about] of file.everyday || []) for (const n of list(names)) everyday[n] = [to, about];
   const index = bare();
@@ -123,6 +125,7 @@ export function takeReaderWords(file) {
     for (const k of p.keys) index[k] = p;
   }
   D.SYNONYM_MAP = map;
+  D.ALIKE = alike;
   D.TITLE_WORDS = (file.titles || []).map(list);
   D.EVERYDAY = everyday;
   D.NAMED_PASSAGES = passages;

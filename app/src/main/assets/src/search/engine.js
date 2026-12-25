@@ -786,6 +786,25 @@ function nameSlip(line) {
   }
   return best;
 }
+/* A WORD HEARD FOR ANOTHER (2026-12-25). "false profits", "alter of incense" and "pontius pilot" are words some text has, and gave
+   James's ships for Pilate. A line no text says, that a text says with a word sounding the same (search-words.json `alike`), is that
+   line; unless a title holds all of its words, or a text has the word as typed beside its neighbour: there it fits. */
+/** @param {string[]} run  the line's words, joined tokens @returns {{ from: string, to: string }|null} */
+function heardSlip(run) {
+  const own = run.filter((w) => !isStopTerm(w));
+  const T = titlesNow();
+  if (T && T.entries.some((/** @type {any} */ t) => own.every((w) => t.toks.has(w)))) return null;
+  const said = (/** @type {string[]} */ r) => { const at = runHolders(r, 2); return !!at && at.size > 0; };
+  for (const [i, from] of run.entries()) {
+    let l = i - 1, r = i + 1;
+    while (l >= 0 && isStopTerm(run[l])) l--;
+    while (r < run.length && isStopTerm(run[r])) r++;
+    for (const to of (searchData().ALIKE || {})[from] || []) {
+      if (said(run.map((w, k) => (k === i ? to : w))) && !(l >= 0 && said(run.slice(l, i + 1))) && !(r < run.length && said(run.slice(i, r + 1)))) return { from, to };
+    }
+  }
+  return null;
+}
 /** The reader's word this one, near no held word, is a slip of; null for none. @param {string} word */
 function readersWord(word) {
   const budget = slipBudget(word);
@@ -3251,13 +3270,14 @@ async function searchTopic(query, options) {
   }
   let ask = free ? readAsk(plain) : null;
   if (free) await Promise.all([readerWords(), worthReady()]);
-  const slip = free ? nameSlip(plain) : null;
-  if (slip) {
+  const named = free ? nameSlip(plain) : null;
+  const run = joinApostropheS(kjvEncode(plain));
+  if (named || (free && run.length > 1 && run.some((w) => (searchData().ALIKE || {})[w]))) {
     await ensureReady(options);
-    const run = joinApostropheS(kjvEncode(plain));
     // (null: words too common to look for in a row)
     const texts = msIndex && (run.some((w) => !docFreq(w)) ? new Map() : runHolders(run, 2));
-    if (texts && !texts.size) return { ...(await searchTopic(applyCorrections(plain, [slip]), options)), corrections: [slip] };
+    const slip = texts && !texts.size ? named || heardSlip(run) : null;
+    if (slip) return { ...(await searchTopic(applyCorrections(plain, [slip]), options)), corrections: [slip] };
   }
   const self = free ? saidOf(plain) : undefined;
   const own = self && (await ownWords(query, plain, self, options));

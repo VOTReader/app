@@ -1,5 +1,21 @@
 {
- "about": "What a reader types for what the texts say, read by the search beside its index (src/search/search-data.js, takeReaderWords). synonyms: words searched for one another, both ways. titles: words a title is remembered by for its own, met by titles alone (src/search/titles.js). everyday: a word or title the letters use, and what a reader types for it, searched as it (the verses stay the typed word's: src/search/worth.js). passages: a passage and the names it goes by.",
+ "about": "What a reader types for what the texts say, read by the search beside its index (src/search/search-data.js, takeReaderWords). synonyms: words searched for one another, both ways. titles: words a title is remembered by for its own, met by titles alone (src/search/titles.js). everyday: a word or title the letters use, and what a reader types for it, searched as it (the verses stay the typed word's: src/search/worth.js). passages: a passage and the names it goes by. alike: words that sound the same, one read for another where only that makes a line some text says (src/search/engine.js heardSlip).",
+ "alike": [
+  "son, sun", "sons, suns", "peace, piece", "altar, alter", "altars, alters", "prophet, profit", "prophets, profits", "pilate, pilot",
+  "great, grate", "idol, idle", "idols, idles", "reign, rain, rein", "reigns, rains, reins", "reigned, rained", "soul, sole", "souls, soles",
+  "bread, bred", "flour, flower", "pray, prey", "prays, preys, praise", "prayed, preyed", "morning, mourning", "mourn, morn", "heal, heel",
+  "healed, heeled", "whole, hole", "holy, wholly, holey", "night, knight", "lamb, lam", "meat, meet", "throne, thrown", "through, threw",
+  "bear, bare", "bore, boar", "born, borne", "sea, see", "seas, sees, seize", "wait, weight", "weak, week", "steal, steel", "tale, tail",
+  "sight, site, cite", "road, rode", "right, write, rite", "wine, whine", "vain, vein, vane", "council, counsel", "counselor, councilor", "dew, due",
+  "die, dye", "seed, cede", "sow, sew", "sown, sewn", "sower, sewer", "ark, arc", "yoke, yolk", "isle, aisle", "isles, aisles", "hear, here",
+  "heard, herd", "there, their", "hour, our", "heir, air", "heirs, airs", "manna, manner", "mite, might", "lead, led", "passed, past", "pour, poor",
+  "warn, worn", "scent, sent, cent", "cellar, seller", "tears, tares, tiers", "veil, vale", "wail, whale", "way, weigh", "wear, where, ware",
+  "wood, would", "ring, wring", "fowl, foul", "heart, hart", "hearts, harts", "hail, hale", "marry, merry, mary", "cymbal, symbol",
+  "cymbals, symbols", "gate, gait", "guilt, gilt", "hoard, horde", "knead, need", "lyre, liar", "plain, plane", "rest, wrest", "root, route",
+  "sore, soar", "stake, steak", "straight, strait", "vile, vial", "waste, waist", "witch, which", "desert, dessert", "breath, breathe",
+  "clothes, cloths", "lose, loose", "accept, except", "conscience, conscious", "exalt, exult", "lightning, lightening", "canon, cannon",
+  "staff, staph"
+ ],
  "synonyms": [
   "mercy, compassion, pity, loving-kindness, lovingkindness, chesed",
   "love, charity, agape",
@@ -18,6 +34,7 @@
   "immanuel, emmanuel, emanuel, immanu el",
   "abed nego, abendigo",
   "isaac, issac",
+  "michael, micheal",
   "rebekah, rebecca",
   "holy spirit, holy ghost, ruach hakodesh, comforter, advocate, helper",
   "heaven, heavens, paradise, celestial",

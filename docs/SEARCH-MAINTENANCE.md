@@ -146,6 +146,9 @@ NIV, ESV and NLT, 136 before, 151 after (nine of them by hand, `search-words.jso
   whole line one slip from a name there is that name, though every word of it is one ("last super", "loins den":
   `engine.js` `nameSlip`), unless a text says the line. Of 931 such names with one word misspelt 923 are read right, 822
   before; no open search changed.
+- A real word heard for another ("false profits", "alter of incense", "pontius pilot") is no slip by itself, so the pairs are a list,
+  `alike` in `search-words.json` (`engine.js` `heardSlip`). One is read for the other only where that makes a line some text says, no
+  text has the word as typed beside its neighbour, and no title holds the words typed. Of 2,962 bench searches it touches four, all rightly.
 - By ear is for a word nothing is near: "nebakanezzer" is Nebuchadnezzar though a consonant is missing, but "observant" is
   near observing and is no servant.
 - In 776 open searches with one word misspelt, 372 were read as meant before and 549 after; the text wanted was among the
