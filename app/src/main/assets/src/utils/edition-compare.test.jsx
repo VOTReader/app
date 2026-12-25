@@ -37,11 +37,13 @@ const FILES = {
   rnkjv: '/* overlay */\nvar BIBLE_RNKJV = {\n"mark":{"1":[{"n":1,"text":"RNKJV Mark 1:1"}]}\n};\n',
 };
 
+const SHIPPED = { ...FILES };
 let swDescriptor;
 let fetched;
 beforeEach(() => {
   swDescriptor = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
   fetched = [];
+  Object.assign(FILES, SHIPPED);
   OfflineEditions._reset();
   _resetCompareForTests();
   vi.stubGlobal('TRANSLATION_OPTIONS', OPTIONS);
@@ -105,12 +107,13 @@ describe('EditionCompare', () => {
   it('shows each edition on the device under its name, then the one not here by its whole name, fetching only device files', async () => {
     render(<EditionCompare cite="Daniel 7:13" />);
     await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
-    await waitFor(() => expect(screen.getAllByText('KJV 7:13')).toHaveLength(2)); // KJV, and KJV-R over it
+    await waitFor(() => expect(document.querySelector('[data-ed="kjv"]').textContent).toContain('KJV-R')); // over the KJV, and silent here
+    expect(screen.getAllByText('KJV 7:13')).toHaveLength(1);
     expect(screen.getByText('NKJV 7:13')).toBeTruthy(); // NKJV-R, silent here, reads the NKJV
     expect(document.querySelector('.sc-compare-note').textContent).toBe('Tap a translation to read it here.');
     expect(document.querySelector('.sc-compare-get').textContent).toBe('HNVHebrew Names Version');
     const labels = [...document.querySelectorAll('.sc-compare-ed')].map((n) => n.firstChild.textContent);
-    expect(labels).toEqual(['NKJV-R', 'WEB', 'KJV', 'KJV-R', 'HNV']);
+    expect(labels).toEqual(['NKJV-R', 'WEB', 'KJV, KJV-R', 'HNV']);
     expect(fetched.map((u) => /bible-([a-z]+)\.js$/.exec(u)[1]).sort()).toEqual(['rkjv', 'rnkjv', 'web']);
     expect(window.BIBLE_WEB).toBeUndefined(); // read and let go, never put on window
   });
@@ -127,7 +130,7 @@ describe('EditionCompare', () => {
     await waitFor(() => expect(screen.getByText('HNV 7:13')).toBeTruthy());
     expect(screen.getByText('WEB 7:13')).toBeTruthy();
     expect(document.querySelector('.sc-compare-note')).toBeNull();
-    expect([...document.querySelectorAll('.sc-compare-ed')].map((n) => n.firstChild.textContent)).toEqual(['NKJV-R', 'WEB', 'KJV', 'KJV-R', 'HNV']);
+    expect([...document.querySelectorAll('.sc-compare-ed')].map((n) => n.firstChild.textContent)).toEqual(['NKJV-R', 'WEB', 'KJV, KJV-R', 'HNV']);
   });
 
   it('a voice and a keyboard stand on the words that came, or on the name again when they did not', async () => {
@@ -217,15 +220,54 @@ describe('the NKJV beside the others', () => {
     expect(compareText(parts, 'rnkjv', { rnkjv: {} })).toEqual(nkjv);
   });
 
-  it('stands first where asked for, and nowhere else (a note that already gives the verse)', async () => {
+  const names = () => [...document.querySelectorAll('.sc-compare-ed')].map((n) => n.firstChild.textContent);
+
+  it('stands there where asked for, and nowhere else (a note that already gives the verse)', async () => {
     const { unmount } = render(<EditionCompare cite="Daniel 7:13" nkjv />);
     await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
-    const names = () => [...document.querySelectorAll('.sc-compare-ed')].map((n) => n.firstChild.textContent);
-    expect(names()).toEqual(['NKJV', 'NKJV-R', 'WEB', 'KJV', 'KJV-R', 'HNV']);
+    await waitFor(() => expect(names()).toEqual(['NKJV, NKJV-R', 'WEB', 'KJV, KJV-R', 'HNV']));
     unmount();
     render(<EditionCompare cite="Daniel 7:13" />);
     await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
-    expect(names()).toEqual(['NKJV-R', 'WEB', 'KJV', 'KJV-R', 'HNV']);
+    await waitFor(() => expect(names()).toEqual(['NKJV-R', 'WEB', 'KJV, KJV-R', 'HNV']));
+  });
+
+  it('gives way to the reader’s own Bible, which stands on top wherever its words are shown', async () => {
+    vi.stubGlobal('StateStore', { get: () => ({ settings: { translation: 'kjv' } }) });
+    const { unmount } = render(<EditionCompare cite="Daniel 7:13" nkjv />);
+    await waitFor(() => expect(names()).toEqual(['KJV, KJV-R', 'NKJV, NKJV-R', 'WEB', 'HNV']));
+    unmount();
+    render(<EditionCompare cite="Daniel 7:13" />);
+    await waitFor(() => expect(names()).toEqual(['KJV, KJV-R', 'NKJV-R', 'WEB', 'HNV']));
+    expect(document.querySelector('[data-ed="kjv"] .sr-only').textContent).toBe(', King James Version 1769, KJV Restored Name');
+  });
+
+  it('one letter apart is a row of its own, and so is a Bible that lacks the verse', async () => {
+    FILES.rkjv = FILES.rkjv.replace('"mark"', '"daniel":{"7":[{"n":13,"text":"KJV 7:13."}]},"mark"');
+    render(<EditionCompare cite="Daniel 7:13" nkjv />);
+    await waitFor(() => expect(screen.getByText('KJV 7:13.')).toBeTruthy());
+    expect(names()).toEqual(['NKJV, NKJV-R', 'WEB', 'KJV', 'KJV-R', 'HNV']);
+    cleanup();
+    window.__ALL_BOOKS = { ...BOOKS_STUB, daniel: { id: 'daniel', title: 'Daniel', chapters: [] } };
+    render(<EditionCompare cite="Daniel 7:15" nkjv />);
+    await waitFor(() => expect(screen.getAllByText('Not in this translation')).toHaveLength(5));
+    expect(names()).toEqual(['NKJV', 'NKJV-R', 'WEB', 'KJV', 'KJV-R', 'HNV']);
+  });
+
+  it('one brought by a tap stays where it was tapped, and shares a row the next time', async () => {
+    const match = caches.match;
+    let kept = false;
+    FILES.hnv = FILES.web.replace('BIBLE_WEB', 'BIBLE_HNV');
+    vi.stubGlobal('caches', { match: vi.fn(async (url) => (kept && url === editionUrl('hnv') ? {} : match(url))) });
+    const { unmount } = render(<EditionCompare cite="Daniel 7:13" nkjv />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /Hebrew Names Version/ })).toBeTruthy());
+    kept = true;
+    fireEvent.click(screen.getByRole('button', { name: /Hebrew Names Version/ }));
+    await waitFor(() => expect(screen.getAllByText('WEB 7:13')).toHaveLength(2));
+    expect(names()).toEqual(['NKJV, NKJV-R', 'WEB', 'KJV, KJV-R', 'HNV']);
+    unmount();
+    render(<EditionCompare cite="Daniel 7:13" nkjv />);
+    await waitFor(() => expect(names()).toEqual(['NKJV, NKJV-R', 'WEB, HNV', 'KJV, KJV-R']));
   });
 });
 

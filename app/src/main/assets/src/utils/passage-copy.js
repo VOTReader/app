@@ -89,7 +89,7 @@ import { quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
 import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange } from './reading-range.js';
 import { tongueOf } from './book-category.js';
-import { isLentVerse } from '../data/translations.js';
+import { isLentVerse, readersBible } from '../data/translations.js';
 import { placeInMended } from './verse-was.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 
@@ -157,8 +157,7 @@ export function editionOf(key) {
 
 /** The edition the page a verse stands on is shown in ('kjv'), else the reader's own from Settings. @param {string} key */
 function pageEdition(key) {
-  let code = null;
-  try { const s = typeof StateStore !== 'undefined' && StateStore ? StateStore.get() : null; code = s && s.settings ? s.settings.translation : null; } catch (_e) { code = null; }
+  let code = readersBible();
   // rs1: the words copied are the ones on the page. While a recording plays, the chapter shows the recording's
   // edition ("KJV text, to match the recording"), and BibleChapterView names it on the chapter body.
   try {
@@ -166,7 +165,7 @@ function pageEdition(key) {
     const shown = el && el.closest('[data-translation]');
     if (shown) code = shown.getAttribute('data-translation') || code;
   } catch (_e) { /* the page's edition unknown: the reader's */ }
-  return String(code || 'nkjv');
+  return code;
 }
 
 /** cite-r (Corbin 2026-10-26): "When copy pasting, nkjv r and KJV R should drop

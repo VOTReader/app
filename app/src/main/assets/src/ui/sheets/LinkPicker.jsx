@@ -36,6 +36,7 @@ import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { navItemPreview, readLately } from '../../utils/nav-index.js';
 import { psalmName } from '../../utils/chapter-name.js';
+import { readersBible } from '../../data/translations.js';
 
 /**
  * The three corpus scopes, in SearchScreen's order + vocabulary
@@ -48,17 +49,6 @@ const NAVPICK_CORPUS_SCOPES = [
   { id: 'scriptures', label: 'Bible' },
   { id: 'volumes', label: 'Volumes' },
 ];
-
-/** The reader's edition (Settings), so the picker's index is the one Search builds: one for
-    NKJV here sent the next Search open into a ~10 s rebuild, and the two evicted each other
-    from the warm cache (sweep W2, 2026-10-13). StateStore is a global binding, read by name.
-    @returns {string} */
-function readerTranslation() {
-  try {
-    const s = typeof StateStore !== 'undefined' && StateStore ? StateStore.get() : null;
-    return (s && s.settings && s.settings.translation) || 'nkjv';
-  } catch (_e) { return 'nkjv'; }
-}
 
 /**
  * U03.2: a verse row shows the verse's words ("He who has the bride…"), not only "John 3:29 · New Testament", so
@@ -137,7 +127,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
       Promise.all(loaders).then(() => {
         if (cancelled) return;
         const eng = (/** @type {any} */ (window)).VotSearchMini;
-        if (eng && typeof eng.init === 'function') eng.init({ translation: readerTranslation() }).catch(() => {});
+        if (eng && typeof eng.init === 'function') eng.init({ translation: readersBible() }).catch(() => {});
       });
     }, 400);
     return () => { cancelled = true; aliveRef.current = false; clearTimeout(t); };
@@ -171,7 +161,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
       if (!eng) { setContentHits(null); return; }
       try {
         if (!eng.getState().ready) setContentHits('building');
-        const res = await eng.search(q, { limit: 60, corpus: corpusScope, translation: readerTranslation() });
+        const res = await eng.search(q, { limit: 60, corpus: corpusScope, translation: readersBible() });
         if (cancelled) return;
         const seen = new Set();
         const rows = [];

@@ -11,7 +11,7 @@
    device keeps nothing (a page no worker controls), each is fetched so.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { editionVerse } from '../data/translations.js';
+import { editionVerse, readersBible } from '../data/translations.js';
 import { OfflineEditions, editionCodes, editionUrl } from './offline-editions.js';
 import { editionBookId, findBook, splitCompoundRef } from '../data/scripture-resolution.js';
 
@@ -110,21 +110,24 @@ function _baseOf(code) {
 function _inMemory(code) { return !!(/** @type {any} */ (window))['BIBLE_' + code.toUpperCase()]; }
 
 /**
- * Which editions a comparison can show, in the picker's order, and which are not on the device. Reads the
- * offline store as it stands; the caller asks it to check first.
+ * Which editions a comparison can show, the reader's own first and the rest in the picker's order, and which are not on
+ * the device. Reads the offline store as it stands; the caller asks it to check first.
+ * @param {boolean} [nkjv] the NKJV is one of them (no verse of it stands above)
  * @returns {{ shown: string[], missing: string[] }}
  */
-export function compareEditions() {
+export function compareEditions(nkjv = false) {
   const st = OfflineEditions.getState();
   const android = _android();
   const there = (/** @type {string} */ c) => _inMemory(c) || android || st.have.includes(c);
-  const shown = [];
+  const shown = nkjv ? ['nkjv'] : [];
   const missing = [];
   for (const code of editionCodes()) {
     const base = _baseOf(code);
     if (there(code) && (!base || base === 'nkjv' || there(base))) shown.push(code);
     else if (st.phase === 'unsupported' || st.missing.includes(code) || (base && st.missing.includes(base))) missing.push(code);
   }
+  const own = shown.indexOf(readersBible());
+  if (own > 0) shown.unshift(...shown.splice(own, 1));
   return { shown, missing };
 }
 

@@ -2,9 +2,10 @@
    EditionCompare: a reference in every other edition (n166)
    ═══════════════════════════════════════════════════════════════════════
    Under a note card's verse, once its "Compare" is pressed, and in the
-   sheet of a verse chosen on the page (VerseSheet, `nkjv`: with the NKJV as
-   the first row, since no verse stands above it): the same reference in
-   every other edition on this device, each under its short name, then every
+   sheet of a verse chosen on the page (VerseSheet, `nkjv`: with the NKJV
+   among them, since no verse stands above it): the same reference in every
+   other edition on this device, the reader's own first, each under its short
+   name (those with the same words, letter for letter, under one), then every
    edition that is not here yet, by its whole name: a tap brings that one and
    its words stand where its name did (12-23: until then the only way to see
    the King James beside the NKJV was to download all of them, 67 MB). What is
@@ -18,7 +19,7 @@ import { OfflineEditions, editionBytes, formatEditionBytes } from '../../utils/o
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { focusPlace } from '../../utils/focus-return.js';
 import { citedLabel } from '../../utils/passage-copy.js';
-import { bibleReady, compareEditions, compareParts, compareText, readCompare } from '../../utils/edition-compare.js';
+import { bibleReady, compareEditions, compareParts, readCompare } from '../../utils/edition-compare.js';
 
 /** @typedef {import('../../utils/edition-compare.js').CompareText} CompareText */
 
@@ -100,12 +101,10 @@ export function EditionCompare({ cite, nkjv = false }) {
       try { await OfflineEditions.check(); } catch (_e) { /* the store says what it can */ }
       if (!live) return;
       const parts = compareParts(cite);
-      const { shown, missing } = compareEditions();
+      const { shown, missing } = compareEditions(nkjv);
       if (!parts.length) { setSeen({ ...NOTHING, cite, phase: 'ready', none: true }); return; }
-      const first = nkjv ? ['nkjv', ...shown] : shown;
       setSeen((s) => ({ ...s, phase: 'ready', missing, none: false,
-        ...(s.order.length ? {} : { order: [...first, ...missing], away: first.length }),
-        rows: nkjv ? { ...s.rows, nkjv: compareText(parts, 'nkjv') } : s.rows }));
+        ...(s.order.length ? {} : { order: [...shown, ...missing], away: shown.length }) }));
       await readCompare(cite, parts, shown, put, isLive);
     })();
     return () => { live = false; };
@@ -141,12 +140,18 @@ export function EditionCompare({ cite, nkjv = false }) {
   if (!cite) return null;
   /** Still to be asked for: a row that is its name. @param {string} code */
   const away = (code) => !state.rows[code] && state.missing.includes(code) && !state.asked.includes(code);
+  // What a row is by: its words, or its name while it has none. One brought just now keeps the place it was tapped in.
+  const by = state.order.map((code, i) => {
+    const text = i < state.away && state.rows[code];
+    return text && text.some((p) => p.verses.some((v) => v.text)) ? JSON.stringify(text) : code;
+  });
   return (
     <div ref={boxRef} className="sc-compare" role="group" aria-label="Other translations" aria-busy={state.phase !== 'ready' || state.order.some((c) => state.rows[c] === undefined && !away(c))}>
       {state.phase === 'loading' ? <p className="sc-compare-note">Loading…</p> : null}
       {state.none ? <p className="sc-compare-note">This verse can’t be compared.</p> : null}
       {state.order.map((code, i) => {
-        const text = state.rows[code];
+        if (by.indexOf(by[i]) < i) return null;
+        const text = state.rows[code], codes = state.order.filter((_, k) => by[k] === by[i]);
         const hint = i === state.away && state.order.some(away) ? <p className="sc-compare-note">Tap a translation to read it here.</p> : null;
         if (away(code)) {
           return (
@@ -163,7 +168,7 @@ export function EditionCompare({ cite, nkjv = false }) {
           <React.Fragment key={code}>
             {hint}
             <div className="sc-compare-row" data-ed={code}>
-              <span className="sc-compare-ed">{translationLabel(code)}<span className="sr-only">{', ' + translationName(code)}</span></span>
+              <span className="sc-compare-ed">{codes.map(translationLabel).join(', ')}<span className="sr-only">{', ' + codes.map(translationName).join(', ')}</span></span>
               {text === undefined ? <p className="sc-compare-text sc-compare-wait" role="status">Reading…</p>
                 : text === null ? <p className="sc-compare-text sc-compare-none">Couldn’t open this one</p>
                   : <div className="sc-compare-body"><CompareVerses code={code} text={text} /></div>}

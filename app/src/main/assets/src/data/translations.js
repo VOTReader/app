@@ -300,6 +300,11 @@ export function translateVerse(bookId, chNum, verse, translation) {
   return verse.text; // not loaded / verse absent or blank → NKJV fallback
 }
 
+/** The reader's own Bible, from Settings ('nkjv'). StateStore is a global binding, read by name. @returns {string} */
+export function readersBible() {
+  try { return String((typeof StateStore !== 'undefined' && StateStore.get().settings.translation) || 'nkjv'); } catch (_e) { return 'nkjv'; }
+}
+
 /* Sparse overlays whose base is the NKJV itself (no registry `base`): a verse
    they do not carry reads as the NKJV verse. */
 const _NKJV_OVERLAYS = new Set(['rnkjv']);
