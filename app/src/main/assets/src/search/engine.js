@@ -42,7 +42,7 @@ import { lineHolders, LINE_MIN, LINE_LEADS } from './typed-line.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
 import { buildMiniSearchOptions, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
-import { parseReference, fuzzyBookSuggest, levenshtein } from './ref-parser.js';
+import { parseReference, fuzzyBookSuggest, levenshtein, damerau } from './ref-parser.js';
 import { edgeReading, readReference, restWords } from './ref-edge.js';
 import { scopeWord, collectionNamed } from './scope-word.js';
 import { parseTextQuery, applyCorrections } from './query-parse.js';
@@ -56,7 +56,7 @@ import { finishResults } from './stage-finish.js';
 import { rankWords } from './stage-rank.js';
 import { titlesStage } from './stage-titles.js';
 import { wordForms } from './word-forms.js';
-import { slipRank, nearestWord, otherForm, realWord, mayBeSlip, standsBeside } from './near-word.js';
+import { slipRank, nearestWord, otherForm, realWord, mayBeSlip, standsBeside, sound } from './near-word.js';
 import { kjvEncode, kjvEncodeAt, negationOf, PRONOUN_BARE, PRONOUN_PIECE } from './tokenize.js';
 import { snippet, snippetAt, snippetAround, landingSpot, highlightSpans, matchExcerpt, morePlaces, findPlaces, whyMatched } from './snippet.js';
 import {
@@ -641,7 +641,9 @@ function searchCorrected(term, opts, keyword, accept) {
   for (const h of nearHits(word, opts, budget)) for (const t of h.terms || []) docs[t] = (docs[t] || 0) + 1;
   const best = nearestWord(word, docs, budget, accept);
   // one slip from a word is that word, not two others run together ("pasover" is Passover, not "was over")
-  if (best && slipRank(word, best) < 4) return { res: searchUnit(best, opts, keyword), to: best };
+  if (best && (slipRank(word, best) < 4 || (!accept && sound(word) && sound(word) === sound(best)))) return { res: searchUnit(best, opts, keyword), to: best };
+  const heard = accept ? null : heardAs(word);
+  if (heard) return { res: searchUnit(heard, opts, keyword), to: heard };
   /* A name the text splits, typed whole AND a letter off: "abednigo" (Abed-Nego) is a split
      plus a slip, beyond either alone (search benchmark, 2026-10-05). Two parts, one of them an
      indexed word and the other one slip from one, both of three letters or more. */
@@ -670,6 +672,33 @@ function searchCorrected(term, opts, keyword, accept) {
   }
   if (best) return { res: searchUnit(best, opts, keyword), to: best };
   return (weakSplit && !accept && split()) || { res: [], to: null, far: nearestWord(word, docs, 2, (w) => w[0] === word[0]) };
+}
+
+/** @type {{ of: any, words: Map<string, string[]> }|null} this index's words by how they sound (near-word.js) */ let SOUNDS = null;
+/** The consonants a name needs before one of them may be missing or wrong ("nebakanezzer", Nebuchadnezzar). */
+const SOUND_LONG = 6;
+/** The held word that sounds as this one does, the one spelled nearest first; null for none. @param {string} word */
+function heardAs(word) {
+  const s = sound(word);
+  if (!s || typeof msIndex._index.keys !== 'function') return null;
+  if (!SOUNDS || SOUNDS.of !== msIndex) {
+    SOUNDS = { of: msIndex, words: new Map() };
+    for (const w of msIndex._index.keys()) {
+      const k = /^[a-z]+$/.test(w) ? sound(w) : '';
+      if (k) SOUNDS.words.set(k, (SOUNDS.words.get(k) || []).concat(w));
+    }
+  }
+  const bare = (/** @type {string} */ k) => k.replace(/\./g, '');
+  let alike = SOUNDS.words.get(s) || [];
+  if (!alike.length && bare(s).length >= SOUND_LONG) for (const [k, words] of SOUNDS.words) if (damerau(bare(k), bare(s), 1) <= 1) alike = alike.concat(words);
+  let best = null;
+  let bestFar = Infinity;
+  for (const w of alike) {
+    const most = Math.floor(Math.max(w.length, word.length) / 2);
+    const far = damerau(word, w, most);
+    if (w !== word && far <= most && (far < bestFar || (far === bestFar && docFreq(w) > docFreq(/** @type {any} */ (best))))) { best = w; bestFar = far; }
+  }
+  return best;
 }
 
 /* A SLIP OF A WORD ONLY READERS SAY (2026-12-23). "yaweh", "beattitudes" and "apocolypse" are a slip from words no text

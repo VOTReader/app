@@ -18,6 +18,7 @@
 import { searchData } from './search-data.js';
 import { parseTextQuery } from './query-parse.js';
 import { lemma } from './passage.js';
+import { sound } from './near-word.js';
 
 /* NAMED PASSAGES AS READERS TYPE THEM (search audit 2026-09-27). A passage was found
    only by a key typed exactly as it is written, so "the lord's prayer", "the ten
@@ -235,7 +236,11 @@ export function nearBookToken(raw, withVerse) {
     const kk = k.replace(/\s+/g, '');
     if (kk.length > t.length && kk.startsWith(t)) ids.add(D.BOOK_ABBREVS[k]);
   }
-  return ids.size === 1 ? /** @type {string} */ (ids.values().next().value) : null;
+  if (ids.size === 1) return /** @type {string} */ (ids.values().next().value);
+  // ...or the one book that sounds so ("filipians 4 13", "collosions 3:2")
+  const heard = sound(letters);
+  const alike = new Set(heard ? keys.filter((k) => sound(k.replace(/\s+/g, '').replace(/^[123]/, '')) === heard && (/^[123]/.test(k) ? k[0] : '') === (/^[123]/.test(t) ? t[0] : '')).map((k) => D.BOOK_ABBREVS[k]) : []);
+  return alike.size === 1 ? /** @type {string} */ (alike.values().next().value) : null;
 }
 
 /* A REFERENCE AS READERS TYPE IT (search audit 2026-09-27): "John chapter 3", "John 3
@@ -258,6 +263,7 @@ export function refShape(lower) {
     .replace(/^(?:3rd|third)\s+/, '3 ')
     .replace(/\b(?:chapter|chap|ch)\.?\s*(?=\d)/g, '')
     .replace(/(\d)\s*(?:verses|verse|vv|vs|v)\.?\s*(?=\d)/g, '$1:')
+    .replace(/(\d);(?=\d)/g, '$1:')   // the key beside it ("gen 1;1")
     .replace(/(\d)\s*,\s*(?=\d)/g, '$1-');
 }
 

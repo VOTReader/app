@@ -61,6 +61,14 @@ describe('a correction only where it is plausible', () => {
     expect(r.corrections).toEqual([{ from: 'shepard', to: 'shepherd' }]);
     expect(r.results[0].doc.ref).toBe('Psalms 23:1');
   });
+  it('a name three letters off is found by its sound, a word of another language is not (2026-12-25)', async () => {
+    const r = await VotSearchMini.search('endurith forever');
+    expect(r.results[0].doc.ref).toBe('Psalms 136:20');
+    expect((await VotSearchMini.search('proverti')).corrections).toEqual([{ from: 'proverti', to: 'poverty' }]);
+    expect((await VotSearchMini.search('sluggaird')).corrections).toEqual([{ from: 'sluggaird', to: 'sluggard' }]);
+    expect((await VotSearchMini.search('slambour')).corrections).toEqual([{ from: 'slambour', to: 'slumber' }]);
+    expect((await VotSearchMini.search('cuando dormire')).corrections).toEqual([]);
+  });
   it('a real word no text holds is never searched as another: it is named, and the other words are searched (2026-12-22)', async () => {
     // the file's words: "sleet" and "peach" are one slip from "sleep" and "peace"
     expect((await VotSearchMini.search('sleet in safety')).corrections).toEqual([{ from: 'sleet', to: 'sleep' }]);

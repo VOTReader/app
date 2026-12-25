@@ -1,6 +1,6 @@
 /* search/near-word.test.js — how near one spelling is to another, and when a real word may be a slip of a held one. */
 import { describe, it, expect } from 'vitest';
-import { nearestWord, otherForm, realWord, mayBeSlip, standsBeside, skeleton } from './near-word.js';
+import { nearestWord, otherForm, realWord, mayBeSlip, standsBeside, skeleton, sound } from './near-word.js';
 
 describe('the list of real words', () => {
   const list = ' police dessert>desert york ';
@@ -55,5 +55,26 @@ describe('the nearest word to a misspelt one', () => {
     expect(nearestWord('fath', { faith: 40, bath: 2 }, 1, (w) => w !== 'faith')).toBe('bath');
     // a soft c is heard as an s
     expect([skeleton('deciple'), skeleton('disciple'), skeleton('scripture'), skeleton('ceiling')]).toEqual(['dspl', 'dspl', 'scrptr', 'slng']);
+  });
+});
+
+describe('sound: a name as it is heard (2026-12-25)', () => {
+  it('is the same for a name spelled by ear', () => {
+    for (const [typed, held] of [['sinagog', 'synagogue'], ['zakeus', 'zacchaeus'], ['malkizedek', 'melchizedek'], ['filipians', 'philippians'], ['dalila', 'delilah'],
+      ['gethsemany', 'gethsemane'], ['caifas', 'caiaphas'], ['farisees', 'pharisees'], ['propisiation', 'propitiation'], ['apostal', 'apostle'], ['steven', 'stephen'], ['hagger', 'hagar']]) expect([typed, sound(typed)]).toEqual([typed, sound(held)]);
+  });
+  it('is not when the vowels stand between other consonants, or an e is not said', () => {
+    expect(sound('zakeus')).not.toBe(sound('sakes'));
+    expect(sound('caifas')).not.toBe(sound('caves'));
+    expect(sound('salomon')).not.toBe(sound('salmon'));
+  });
+  it('says nothing of a word of fewer than three consonants', () => {
+    for (const w of ['noah', 'judea', 'tiene', 'esau', 'the']) expect(sound(w)).toBe('');
+  });
+  it('settles which of two near words was meant', () => {
+    expect(nearestWord('salomon', { salmon: 8, solomon: 250 }, 1)).toBe('solomon');
+    expect(nearestWord('barabas', { barnabas: 29, barabbas: 17 }, 1)).toBe('barabbas');
+    expect(nearestWord('sirus', { sirs: 10, cyrus: 19 }, 1)).toBe('cyrus');
+    expect(nearestWord('wrold', { world: 400, ruled: 60 }, 1)).toBe('world');
   });
 });

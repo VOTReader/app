@@ -35,6 +35,7 @@ What was added on 2026-12-23, each in one file with its numbers in the header:
 | a round number in digits ("300 men") | the texts that print it in words, after any that print the digits | `numbers.js` |
 | a reference with a translation ("rev 22:12 kjv") | quoted and opened in it | `search-model.js` `editionAsked` |
 | a Bible story ("prodigal son", "david and goliath") | the whole passage, one card | `passages.js`, `search-words.json` |
+| a name as it is heard ("sinagog", "zakeus", "filipians 4 13") | the word, or the book, that sounds so | `near-word.js` `sound` |
 | a word the letters have another word for ("horoscope", "covid") | the letters' own word, and the page says so | `search-words.json` `everyday` |
 | a word one side says only in another form ("protection": the letters say protect) | that form too, for that side | `search-lexicon.json` `words`, `stage-match.js` |
 | a few letters ("sab", "volume 3", "bookmarks") | the thing itself, offered under the box | `suggest.js` |

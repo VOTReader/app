@@ -138,6 +138,14 @@ describe('Bible references as readers type them', () => {
     expect(at('1 thes 4:16')).toBe('1thessalonians 4:16');
     expect(at('jhon 3:16')).toBe('john 3:16');
   });
+  it('a book spelled as it is heard, and the key beside the colon (2026-12-25)', () => {
+    expect(at('filipians 4 13')).toBe('philippians 4:13');
+    expect(at('collosions 3:2')).toBe('colossians 3:2');
+    expect(at('efesians 6:12')).toBe('ephesians 6:12');
+    expect(at('1 thesselonians 4:16')).toBe('1thessalonians 4:16');
+    expect(at('gen 1;1')).toBe('genesis 1:1');
+    for (const words of ['silence 4', 'servant 53', 'galilee 3', 'covenant 12']) expect([words, parseReference(words).kind]).toEqual([words, 'text']);
+  });
 
   it('ordinals, "chapter" and "verse", a translation’s name, a verse list, a pasted dash', () => {
     expect(at('1st cor 13')).toBe('1corinthians 13');

@@ -39,6 +39,23 @@ export function skeleton(/** @type {string} */ w) {
   return w.replace(/s?c(?=[eiy])/g, 's').replace(/[aeiouyh]/g, '').replace(/(.)\1+/g, '$1');
 }
 
+/* A NAME AS IT IS HEARD (2026-12-25). "sinagog", "zakeus" and "malkizedek" are three and four letters off: too far for a
+   slip, and "sinagog" was searched as "shunning". Two words sound alike when their consonants do (ph and f, ch and k, z
+   and s are one), with vowels between the same ones: "zakeus" is Zacchaeus, never "sakes". */
+/** The fewest consonants a word is told by. */
+const SOUND_MIN = 3;
+/** How a word sounds: its consonants, and a dot for the vowels between two of them; '' for a word of too few. @param {string} w */
+export function sound(w) {
+  let s = w.replace(/([^aeiouyl])le(?=s?$)/, '$1el').replace(/^(?:kn|gn|pn)/, 'n').replace(/^wr/, 'r').replace(/^p(?=[st])/, '').replace(/^x/, 's').replace(/^gh/, 'g').replace(/gh/g, '')
+    .replace(/ph/g, 'f').replace(/[cst]i(?=[ao])/g, 's').replace(/t?ch|cch|ck|q/g, 'k').replace(/x/g, 'ks').replace(/s?c(?=[eiy])/g, 's')
+    .replace(/c/g, 'k').replace(/z|sh/g, 's').replace(/th/g, 't').replace(/gg+/g, 'G').replace(/d?g(?=[eiy])/g, 'j').replace(/G/g, 'g').replace(/v/g, 'f');
+  // an e not said ("caves"), the vowels a name ends on ("gethsemany"), an h inside it
+  s = s.slice(0, 1) + s.slice(1).replace(/h/g, '').replace(/([^aeiouysj])e(?=s$)/, '$1').replace(/[aeiouyw]+$/, '');
+  s = (/^[yw][aeiou]/.test(s) ? s[0] : '') + s.replace(/^[yw](?=[aeiou])/, '').replace(/[aeiouyw]+/g, '.');
+  s = s.replace(/([a-z])\1+/g, '$1');
+  return s.replace(/\./g, '').length < SOUND_MIN ? '' : s;
+}
+
 /**
  * The nearest of the words `docs` counts (word -> texts holding it) to a misspelt one: by the slip that makes it
  * (slipRank), and among words at the same slip the one in the most texts (ties alphabetical). A word a likelier slip
@@ -56,11 +73,14 @@ export function skeleton(/** @type {string} */ w) {
 export function nearestWord(word, docs, budget, accept) {
   let best = null;
   let bestCost = Infinity;
+  const said = sound(word);
   for (const w in docs) {
     if (w === word || (accept && !accept(w))) continue;
-    const rank = slipRank(word, w);
+    // a word that sounds the same is never farther than one wrong letter, and a step nearer ("salomon" is Solomon, not salmon)
+    const alike = !!said && sound(w) === said;
+    const rank = alike ? Math.min(3, slipRank(word, w)) : slipRank(word, w);
     if (rank === 4 && budget < 2 && !(word[0] === w[0] && skeleton(word) === skeleton(w) && skeleton(w).length >= 3)) continue;
-    const cost = (rank === 4 ? 99 : rank) * Math.log(FAR_MORE) - Math.log(docs[w]);
+    const cost = ((rank === 4 ? 99 : rank) - (alike ? 1 : 0)) * Math.log(FAR_MORE) - Math.log(docs[w]);
     if (best === null || cost < bestCost || (cost === bestCost && w < best)) {
       best = w;
       bestCost = cost;
