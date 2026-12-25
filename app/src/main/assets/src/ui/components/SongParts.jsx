@@ -143,13 +143,13 @@ export function songwriterOf(track) {
 
 /**
  * The song menu (listen.html au-songmenu): the song and its line, I like it | Not for me, then Play next, Add to the
- * end of Up next, Song page and lyrics, Open the letter, More by its songwriter, Share, Download, the MP3. One menu, the same order on every song row. Save is the row's
+ * end of Up next, Open the letter, More by its songwriter, Share, Download, the MP3. One menu, the same order on every song row. Save is the row's
  * star, not a menu line (listen item 3).
  * `by`: the songwriter whose page it opens over: that page is not offered again. `save`: Saved is a line of its own (a
  * list's rows wear no star).
- * @param {{ song: any, title: string, by?: string, line?: string, save?: boolean, onOpenPage?: () => void, onClose: () => void }} props
+ * @param {{ song: any, title: string, by?: string, line?: string, save?: boolean, onClose: () => void }} props
  */
-export function SongMenuSheet({ song, title, by = '', line = '', save = false, onOpenPage, onClose }) {
+export function SongMenuSheet({ song, title, by = '', line = '', save = false, onClose }) {
   const id = String(song.id);
   useStoreVersion(SongKeep);
   // With no signal a song that is not on the phone cannot play: it is not lined up either (its row's play is off).
@@ -168,7 +168,6 @@ export function SongMenuSheet({ song, title, by = '', line = '', save = false, o
     ...(canPlay ? queueMenuItems({ tracks: [songTrack(song)], name: title }) : []).map((m) => ({
       id: m.id, icon: m.id === 'next' ? 'next' : 'plus', label: m.id === 'queue' ? 'Add to Up next' : m.text, onSelect: m.onSelect,
     })),
-    ...(onOpenPage ? [{ id: 'page', icon: 'music', label: 'Song page and lyrics', onSelect: onOpenPage }] : []),
     ...(letter && typeof window.__openAudioText === 'function'
       ? [{ id: 'letter', icon: 'book', label: 'Open the letter', sub: letter.title, onSelect: () => window.__openAudioText({ key: letter.key, title: letter.title }) }] : []),
     ...(writer && typeof window.__openSongs === 'function'

@@ -430,7 +430,7 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 
 ### `__openAudioText`
 - **Setter:** `src/ui/screen-routes.jsx` — `(track, picked = false)`, reassigned every build: opens the text of a track with the current screen as the back pill. A look, which leaves the reader's own place where it was; `picked` true when the text was chosen there to be read (Read with music)
-- **Consumers:** `src/ui/components/AudioManagerSheet.jsx`, `src/ui/components/SongParts.jsx`, `src/ui/screens/ReadWithMusic.jsx`, `src/ui/screens/SongPage.jsx`, `src/hooks/use-audio-follow.js`
+- **Consumers:** `src/ui/components/AudioManagerSheet.jsx`, `src/ui/components/SongParts.jsx`, `src/ui/components/SongPlayer.jsx`, `src/ui/screens/ReadWithMusic.jsx`, `src/hooks/use-audio-follow.js`
 
 ### `__setBibleAudioEdition`
 - **Setter:** `src/ui/screen-routes.jsx` — sets the Bible recording edition, guarded on the registry and on bibleAudioOffered

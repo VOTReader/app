@@ -328,7 +328,7 @@ boot rebuild both call.
   first; the card's "All N ›" opens the `sung:<key>` list). The song's page names the
   letter alone over a song of its words, "Inspired by Volume Three · 1" over an
   interpretation (utils/song-people.js `songFromLine`). Every other surface (hub,
-  shelves, the song page's "More songs from this letter" and its `letter:<key>`
+  shelves, the song page's "More from this letter" and the `letter:<key>`
   list) still lists every song.
 - **Songs (12-24)** is one page of covers and one page for every list behind it
   (`ui/screens/SongsFront.jsx`, `SongsList.jsx`, `SongsDownload.jsx`; the switch is
@@ -357,6 +357,8 @@ signal; the controls are `ui/components/SongKeepParts.jsx`.
   refused first ("Not enough room: needs 380 MB, 212 MB free."). The first keep calls
   `navigator.storage.persist()`. An iPhone Safari tab (not on the Home Screen) is told to add
   the app instead (Safari clears a site's storage after about a week unused).
+- Offline, a song stands for the first of its versions in that list that is kept (`leadNow` in
+  `utils/song-places.js`): rows, Play all, Shuffle and "Hear it sung" play that one.
 - Offline, a kept song plays; one that is not kept shows "Not on this phone" on the bar for
   3 s (paused), then the next kept song plays; with no kept song ahead a song says "This song
   isn't on this phone. Songs you keep play without internet." with "Kept songs ›" (K3; a
