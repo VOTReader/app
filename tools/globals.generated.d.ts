@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 478 distinct identifiers.
+// Total: 488 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -45,6 +45,7 @@ declare const AudioSongsScreen: any;
 declare const AudioStudiesScreen: any;
 declare const AudioVolumesScreen: any;
 declare const BIBLE_ASV: any;
+declare const BIBLE_ASV_WAS: any;
 declare const BIBLE_AUDIO_BOOKS: any;
 declare const BIBLE_AUDIO_CHAPTERS: any;
 declare const BIBLE_AUDIO_EDITIONS: any;
@@ -52,22 +53,30 @@ declare const BIBLE_AUDIO_MANIFEST: any;
 declare const BIBLE_BOOK_LIST: any;
 declare const BIBLE_BSB: any;
 declare const BIBLE_EBR: any;
+declare const BIBLE_EBR_WAS: any;
 declare const BIBLE_GNV: any;
 declare const BIBLE_HNV: any;
+declare const BIBLE_HNV_WAS: any;
 declare const BIBLE_KJV: any;
+declare const BIBLE_KJV_WAS: any;
 declare const BIBLE_LSV: any;
+declare const BIBLE_LSV_WAS: any;
 declare const BIBLE_NET: any;
+declare const BIBLE_NKJV_WAS: any;
 declare const BIBLE_ORIG: any;
 declare const BIBLE_RKJV: any;
 declare const BIBLE_RNKJV: any;
 declare const BIBLE_RVR: any;
+declare const BIBLE_RVR_WAS: any;
 declare const BIBLE_STUDIES: any;
 declare const BIBLE_SYNC_BRM_KJV: any;
 declare const BIBLE_SYNC_TSOT_MATTHEW: any;
 declare const BIBLE_SYNC_WEB_EBIBLE: any;
 declare const BIBLE_SYNC_WOP_NKJV: any;
 declare const BIBLE_WEB: any;
+declare const BIBLE_WEB_WAS: any;
 declare const BIBLE_YLT: any;
+declare const BIBLE_YLT_WAS: any;
 declare const BOOKS: any;
 declare const BOOKS_RESTORED: any;
 declare const BOOK_INDEX: any;
@@ -385,6 +394,7 @@ declare const noteSourceSegments: any;
 declare const onIdle: any;
 declare const parseRefStr: any;
 declare const persistLink: any;
+declare const placeInMended: any;
 declare const playerIsActive: any;
 declare const readContainer: any;
 declare const readingFontById: any;
@@ -482,6 +492,7 @@ interface Window {
   AudioStudiesScreen: any;
   AudioVolumesScreen: any;
   BIBLE_ASV: any;
+  BIBLE_ASV_WAS: any;
   BIBLE_AUDIO_BOOKS: any;
   BIBLE_AUDIO_CHAPTERS: any;
   BIBLE_AUDIO_EDITIONS: any;
@@ -489,22 +500,30 @@ interface Window {
   BIBLE_BOOK_LIST: any;
   BIBLE_BSB: any;
   BIBLE_EBR: any;
+  BIBLE_EBR_WAS: any;
   BIBLE_GNV: any;
   BIBLE_HNV: any;
+  BIBLE_HNV_WAS: any;
   BIBLE_KJV: any;
+  BIBLE_KJV_WAS: any;
   BIBLE_LSV: any;
+  BIBLE_LSV_WAS: any;
   BIBLE_NET: any;
+  BIBLE_NKJV_WAS: any;
   BIBLE_ORIG: any;
   BIBLE_RKJV: any;
   BIBLE_RNKJV: any;
   BIBLE_RVR: any;
+  BIBLE_RVR_WAS: any;
   BIBLE_STUDIES: any;
   BIBLE_SYNC_BRM_KJV: any;
   BIBLE_SYNC_TSOT_MATTHEW: any;
   BIBLE_SYNC_WEB_EBIBLE: any;
   BIBLE_SYNC_WOP_NKJV: any;
   BIBLE_WEB: any;
+  BIBLE_WEB_WAS: any;
   BIBLE_YLT: any;
+  BIBLE_YLT_WAS: any;
   BOOKS: any;
   BOOKS_RESTORED: any;
   BOOK_INDEX: any;
@@ -910,6 +929,7 @@ interface Window {
   onIdle: any;
   parseRefStr: any;
   persistLink: any;
+  placeInMended: any;
   playerIsActive: any;
   readContainer: any;
   readingFontById: any;

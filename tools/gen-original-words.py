@@ -357,7 +357,7 @@ def js(name, head, obj):
 def main(cache):
     with open(os.path.join(DATA, 'bible-kjv.js'), encoding='utf-8') as f:
         src = f.read()
-    reference = json.loads(src[src.index('{'):src.rindex('}') + 1])
+    reference = json.JSONDecoder().raw_decode(src, src.index('{'))[0]
     ids = dict(zip(USFM, reference))
     spell = grammar(cache)
     words = {**hebrew(cache), **greek(cache)}

@@ -90,6 +90,8 @@ import { quotedPassage, sharedText } from './share-ending.js';
 import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange } from './reading-range.js';
 import { tongueOf } from './book-category.js';
 import { isLentVerse } from '../data/translations.js';
+import { placeInMended } from './verse-was.js';
+import { normalizeExcerptDisplay } from './excerpt-display.js';
 
 /** The Matthew Study Bible's text is its own (corrected) edition, not a translation Settings picks. */
 const STUDY_TAG = ' (Study Bible)';
@@ -573,6 +575,25 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
     keys,
     isPublic,
   };
+}
+
+/**
+ * A mark's kept words as its verse has them now, where a wrong one of ours was mended since (utils/verse-was.js): "make they
+ * name great" is copied, shared and noted as "make thy name great". Read off the page; what is kept stays as it is.
+ * @param {string} groupId @param {string} words
+ * @returns {string}
+ */
+export function mendedWords(groupId, words) {
+  const hosts = new Set([...document.querySelectorAll('mark[data-group-id]')].filter((m) => m.getAttribute('data-group-id') === groupId).map((m) => m.closest('[data-hl-key]')));
+  for (const host of hosts) {
+    const key = host && host.getAttribute('data-hl-key'), text = host && host.textContent;
+    if (!key || !text) continue;
+    for (const a of AnnotationStore.get(key) || []) {
+      const at = a.groupId === groupId && a.text ? placeInMended(text, a, key) : null;
+      if (at) words = words.replace(normalizeExcerptDisplay(a.text), () => normalizeExcerptDisplay(text.slice(at.start, at.end)));
+    }
+  }
+  return words;
 }
 
 /**

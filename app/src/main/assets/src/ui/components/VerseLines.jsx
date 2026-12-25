@@ -9,9 +9,10 @@
    words. `arrange` puts a span before a line, with the space that parts it from the line above: its ::after is the break,
    and pulls the new line out of the hanging room every wrapped row has (app.css .vl). A Psalm's title and words that run on as prose are a box of their own;
    the number stands at the first line after a title that opens the verse, in an empty span too: a tap on it is a tap on the
-   verse (verse-tap.js). A speaker's name inside a verse (the HNV's Song of Solomon) has no number after it.
+   verse (verse-tap.js). Who speaks (the HNV's Song of Solomon) stands above his line, drawn by app.css .verse-said: no letter of
+   it is in the verse.
 
-   The KJV marks no lines, and its text here lacks the titles its Psalms are printed with: its file holds those, and the
+   The KJV marks no lines, and its text here lacks the titles its Psalms are printed with (the Reina-Valera's too): its file holds those, and the
    page sets one above verse 1 (titleOf), outside every verse, so no mark moves.
 
    A line that would begin inside a word (words changed since the file was made) leaves its verse a paragraph.
@@ -22,6 +23,7 @@ import { keepReadersLine } from '../../utils/keep-line.js';
 const FILES = /** @type {Record<string, string>} */ ({
   nkjv: 'lines-nkjv.json', rnkjv: 'lines-nkjv.json', web: 'lines-web.json', hnv: 'lines-hnv.json',
   asv: 'lines-asv.json', bsb: 'lines-bsb.json', net: 'lines-net.json', kjv: 'lines-kjv.json', rkjv: 'lines-kjv.json',
+  rvr: 'lines-rvr.json',
 });
 /** @typedef {{ books: Record<string, string[]>, restored?: Record<string, string[]>, titles?: Record<string, string[]> }} LinesFile */
 /** @type {Map<string, LinesFile>} */ const files = new Map();
@@ -148,19 +150,19 @@ export function linesOf(verses, n, text) {
   return lines;
 }
 
-/** The title that stands above verse 1 and is no part of it (the KJV's Psalms), or ''. @param {Map<number, any> | null} verses */
+/** The title that stands above verse 1 and is no part of it (the KJV's and the RVR's Psalms), or ''. @param {Map<number, any> | null} verses */
 export const titleOf = (verses) => (verses && verses.get(0)) || '';
 
 /** @param {string} code "TA18A29" (tools/gen-verse-lines.mjs) @param {number} n @param {string} text */
 export function linesFrom(code, n, text) {
-  /** @type {Map<number, { kind: string, gap: boolean, after: string }>} */ const at = new Map();
+  /** @type {Map<number, { kind: string, gap: boolean, who?: string, after: string }>} */ const at = new Map();
   /** @type {Set<number>} the spaces lines are parted by */ const spaces = new Set();
   let i = 0, before = '';
-  for (const [, gap, kind, d] of code.matchAll(/(\+?)([TPABC])(\d*)/g)) {
+  for (const [, gap, who, kind, d] of code.matchAll(/(\+?)(?:<([^>]+)>)?([TPABC])(\d*)/g)) {
     i += Number(d || 0);
     if (i && !(i < text.length && /[\s—–]/.test(text[i - 1]))) return null;
     if (i && /\s/.test(text[i - 1])) spaces.add(i - 1);
-    at.set(i, { kind, gap: !!gap, after: before });
+    at.set(i, { kind, gap: !!gap, who, after: before });
     before = kind;
   }
   const first = at.get(0);
@@ -168,16 +170,17 @@ export function linesFrom(code, n, text) {
   /** @param {[number, any][]} parts the verse's pieces, each with its place: a piece starts at every cut */
   const arrange = (parts) => {
     const out = [];
-    let space = null, numbered = first.kind !== 'T';
+    let space = null, numbered = first.kind !== 'T' && !first.who;
     for (let k = 0; k < parts.length;) {
       const start = parts[k][0], line = at.get(start), inside = [];
       if (!line) { space = parts[k++][1]; continue; }
       do inside.push(parts[k++][1]); while (k < parts.length && !at.has(parts[k][0]) && !spaces.has(parts[k][0]));
-      const { kind, gap, after } = line, box = kind === 'T' ? 'verse-title' : kind === 'P' ? 'verse-prose' : '';
+      const { kind, gap, who, after } = line, box = kind === 'T' ? 'verse-title' : kind === 'P' ? 'verse-prose' : '';
       out.push(<span key={'l' + start} className={'vl vl-' + kind.toLowerCase() + (start ? ' vl-next' : '')}>{space}</span>);
       space = null;
       if (gap && start && after !== 'T') out.push(<span key={'g' + start} className="vl-gap" aria-hidden="true" />);
-      if (after === 'T' && !numbered) {
+      if (who) out.push(<span key={'s' + start} className="verse-said" data-said={who} />, <span key={'b' + start} className={'vl vl-next vl-' + kind.toLowerCase()} />);
+      if ((after === 'T' || who) && !numbered) {
         numbered = true;
         out.push(<span key="n" className="verse-num-at" data-n={n} aria-hidden="true" />);
       }
@@ -185,5 +188,5 @@ export function linesFrom(code, n, text) {
     }
     return out;
   };
-  return { cuts: [...at.keys(), ...spaces], arrange, gap: first.gap, title: first.kind === 'T' && at.size > 1 };
+  return { cuts: [...at.keys(), ...spaces], arrange, gap: first.gap, title: !!first.who || (first.kind === 'T' && at.size > 1) };
 }

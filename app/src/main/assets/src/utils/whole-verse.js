@@ -15,6 +15,7 @@
 
 import { resolveVerseText } from '../data/scripture-resolution.js';
 import { wordsIn } from '../renderer/word-char.js';
+import { verseWas } from './verse-was.js';
 
 /** Where a verse holds a neighbor's words in some Bibles: two change places, or about half of one stands under the next number.
  *  The Bibles of a row divide its verses alike; the others have the NKJV's words there, or nearly. Found by laying each chapter
@@ -27,12 +28,13 @@ const MOVED = [
     + 'ephesians:6:2 ephesians:6:3 hebrews:2:13'],
   ['ylt', 'genesis:18:11 genesis:18:12 genesis:18:13 genesis:18:14 1chronicles:16:30 hosea:13:9 romans:9:12'],
   ['gnv', 'jeremiah:4:3 2corinthians:5:14 ephesians:3:17 hebrews:1:1 hebrews:1:2 hebrews:13:6 hebrews:13:7 hebrews:13:8'],
-  ['ebr', 'leviticus:24:10 1kings:16:1 1kings:18:30 1kings:18:31 1kings:22:4 1kings:22:5 isaiah:14:19 isaiah:14:20 luke:17:32 '
+  ['ebr', 'leviticus:24:10 1kings:18:30 1kings:18:31 1kings:22:4 1kings:22:5 isaiah:14:19 isaiah:14:20 luke:17:32 '
     + 'luke:17:33 acts:24:17 acts:24:18'],
   ['asv', '1john:5:7'],
   ['bsb', 'romans:9:12'],
   ['net', 'luke:7:18'],
-  ['web hnv', '1chronicles:27:31 matthew-plain:23:13 matthew-plain:23:14'],
+  ['asv web hnv', '1chronicles:27:31'],
+  ['web hnv', 'matthew-plain:23:13 matthew-plain:23:14'],
   ['bsb net', 'acts:3:19 acts:3:20'],
   ['bsb gnv', '1kings:18:33 1kings:18:34'],
   ['bsb lsv', 'luke:6:18'],
@@ -57,6 +59,8 @@ export function marksWholeVerse(key, ann, edition) {
   if (movedIn(key.slice(6), edition) !== movedIn(key.slice(6), ann.whole)) return false;
   if (ann.whole) return true;
   const [type, bookId, chapter, verse] = key.split(':');
-  const all = type === 'bible' && ann.start < 3 && words(resolveVerseText({ type, bookId, chapter: +chapter, verse: +verse }));
-  return !!all && all === words(ann.text || '');
+  const now = type === 'bible' && ann.start < 3 && resolveVerseText({ type, bookId, chapter: +chapter, verse: +verse });
+  if (!now) return false;
+  // Or made before the NKJV's verse was mended (utils/verse-was.js): on all of it then, on all of it now.
+  return [now, verseWas('NKJV', key, now)?.then].some((t) => t && words(t) === words(ann.text || ''));
 }

@@ -3953,10 +3953,12 @@
     .vl::after { content:''; margin-inline-end:var(--in); }
     .vl-next::after { content:'\A\2060'; content:'\A\2060' / ''; margin-inline-end:calc(var(--in) - var(--hang)); }   /* nothing for a screen reader */
     .vl-gap { display:inline-block; height:2.1em; }
-    .verse-title, .verse-prose { display:inline-block; width:calc(100% + var(--hang)); }
+    .verse-title, .verse-prose, .verse-said { display:inline-block; width:calc(100% + var(--hang)); }
     /* A Psalm's title above verse 1; the number stands at the verse's first line, after it. */
     .verse-title, .psalm-title { padding-bottom:0.5rem; color:var(--text-2); font-size:0.92em; font-style:italic; line-height:min(1.55, var(--lh-read)); }
     .psalm-title { margin:0; padding-inline-start:1.8rem; }   /* the KJV's: outside the verse */
+    .verse-said { color:var(--text-2); font-size:0.92em; font-style:italic; line-height:1.55; }
+    .verse-said::before { content:attr(data-said); }
     .has-title > .verse-num { opacity:0; pointer-events:none; }
     .verse-num-at { display:inline-block; width:var(--gut); margin-inline-start:calc(-1 * (var(--gut) + var(--in, 0px))); margin-inline-end:var(--in, 0px); color:var(--gold); font-family:var(--font-ui); font-size:var(--fs-11); line-height:1; letter-spacing:0.05em; vertical-align:0.95em; }
     .vl-b + .verse-num-at { --in:var(--step); }

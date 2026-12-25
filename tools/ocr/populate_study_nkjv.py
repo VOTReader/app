@@ -43,7 +43,7 @@ print("Loading books.js ...")
 raw = open(f"{DATA}/books.js", encoding='utf-8').read()
 raw = re.sub(r'^/\*.*?\*/\s*', '', raw, flags=re.DOTALL)
 raw = re.sub(r'^var BOOKS\s*=\s*', '', raw).rstrip().rstrip(';')
-BOOKS = json.loads(raw)
+BOOKS = json.JSONDecoder().raw_decode(raw)[0]
 print(f"  {len(BOOKS)} books")
 
 def get_verses_nkjv(bid, ch_num, v_start, v_end=None):
@@ -67,7 +67,7 @@ def get_chapter_nkjv(bid, ch_num):
 print("Loading bible-kjv.js ...")
 raw_kjv = open(f"{DATA}/bible-kjv.js", encoding='utf-8').read()
 raw_kjv = re.sub(r'^var BIBLE_KJV\s*=\s*', '', raw_kjv).rstrip().rstrip(';')
-KJV = json.loads(raw_kjv)
+KJV = json.JSONDecoder().raw_decode(raw_kjv)[0]
 print(f"  {len(KJV)} books")
 
 def get_verses_kjv(bid, ch_num, v_start, v_end=None):

@@ -497,7 +497,7 @@ var MATTHEW_PLAIN = {
             },
             {
               "n": 11,
-              "text": "“Blessed are you when they revile and persecute you, and say all kinds of evil against you falsely for My sake."
+              "text": "Blessed are you when they revile and persecute you, and say all kinds of evil against you falsely for My sake."
             },
             {
               "n": 12,
@@ -2753,7 +2753,7 @@ var MATTHEW_PLAIN = {
             },
             {
               "n": 28,
-              "text": "“Assuredly, I say to you, there are some standing here who shall not taste death till they see the Son of Man coming in His kingdom.”"
+              "text": "Assuredly, I say to you, there are some standing here who shall not taste death till they see the Son of Man coming in His kingdom.”"
             }
           ]
         }
@@ -2927,7 +2927,7 @@ var MATTHEW_PLAIN = {
           "verses": [
             {
               "n": 6,
-              "text": "“Whoever causes one of these little ones who believe in Me to sin, it would be better for him if a millstone were hung around his neck, and he were drowned in the depth of the sea."
+              "text": "“But whoever causes one of these little ones who believe in Me to sin, it would be better for him if a millstone were hung around his neck, and he were drowned in the depth of the sea."
             },
             {
               "n": 7,
@@ -4351,7 +4351,7 @@ var MATTHEW_PLAIN = {
             },
             {
               "n": 28,
-              "text": "Therefore take the talent from him, and give it to him who has ten talents."
+              "text": "So take the talent from him, and give it to him who has ten talents."
             },
             {
               "n": 29,
@@ -4522,7 +4522,7 @@ var MATTHEW_PLAIN = {
           "verses": [
             {
               "n": 17,
-              "text": "Now on the first day of the Feast of Unleavened Bread the disciples came to Jesus, saying to Him, “Where do You want us to prepare for You to eat the Passover?”"
+              "text": "Now on the first day of the Feast of the Unleavened Bread the disciples came to Jesus, saying to Him, “Where do You want us to prepare for You to eat the Passover?”"
             },
             {
               "n": 18,

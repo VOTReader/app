@@ -202,6 +202,7 @@ import { AudioSongsScreen, songsFrameTitle } from './screens/AudioSongsScreen.js
 // React.createElement). JSX conversion lands in Q2.7-2. Riding in
 // bundle-d because that's where its dominant consumers (screens/sheets/
 // components) already live — adds no new bundle, no new script tag.
+import { placeInMended } from '../utils/verse-was.js';
 import { App } from '../app.jsx';
 
 // The search's substitution lexicon (search200 B7, engine.js): fetched beside the index on its first build,
@@ -220,6 +221,8 @@ const loadTranslation = (/** @type {string} */ code) => { wantLines(code); retur
 
 // ── Expose what is read by bare name on window ────────────────────────────────
 Object.assign(window, {
+  // A mark on a verse whose words were mended, for the engine (bundle-c), which draws nothing before App does.
+  placeInMended,
   // Utilities
   relativeDate, onIdle, normalizeExcerptDisplay,
   GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled,

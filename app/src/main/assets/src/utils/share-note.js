@@ -6,13 +6,13 @@
 
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 import { shareText, shareLinkSetting, LINK_NAME, offerOtherLink } from './copy-share.js';
-import { markedWords, passageSourceFor } from './passage-copy.js';
+import { markedWords, mendedWords, passageSourceFor } from './passage-copy.js';
 import { sharedText, canSwapLink } from './share-ending.js';
 
 /** The words a note stands on, as they read on the page.
-    @param {{ fullText?: string }} note @param {{ ann: { text?: string } }[]} segs */
+    @param {{ groupId?: string, fullText?: string }} note @param {{ ann: { text?: string } }[]} segs */
 export function noteAnchor(note, segs) {
-  return normalizeExcerptDisplay(note.fullText || segs.map((s) => s.ann.text || '').join(' … '));
+  return mendedWords(note.groupId || '', normalizeExcerptDisplay(note.fullText || segs.map((s) => s.ann.text || '').join(' … ')));
 }
 
 /**

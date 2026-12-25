@@ -357,7 +357,7 @@ export function BibleChapterView(props) {
                   {' '}
                 </span>
               );
-              return v.n === 1 && psalmTitle ? [<p key="title" className="psalm-title">{psalmTitle}</p>, verse] : verse;
+              return v.n === 1 && psalmTitle ? [<p key="title" className="psalm-title" lang={verseLang}>{psalmTitle}</p>, verse] : verse;
             };
 
             if (!headingsVisible) {

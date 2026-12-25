@@ -336,7 +336,7 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
   // so switching back restores it exactly. See renderer/anchor-resolve.js.
   const valid = annotations
     .map(a => {
-      const at = resolveAnchor(text, a);
+      const at = window.placeInMended?.(text, a, hlKey) || resolveAnchor(text, a);
       if (at) return { ann: a, s: Math.max(0, Math.min(at.start, text.length)), e: Math.max(0, Math.min(at.end, text.length)) };
       // Its words are not in THIS rendering. The verse is, so the mark stays on
       // it (2026-12-24; until then a verse marked in the NKJV was bare in the

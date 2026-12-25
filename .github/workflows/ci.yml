@@ -127,6 +127,12 @@ jobs:
         # gate; fails fast (cheap) before the heavier typecheck/test/build.
         run: npm run validate:data
 
+      - name: Check the Bibles' words
+        # node tools/bible-mends.mjs --check: each book of each Bible against its
+        # sum in tools/bible-sums.json, so no word of Scripture changes unseen.
+        # Mirrors the pre-commit Step 1b gate.
+        run: npm run check:bibles
+
       - name: Check block ids (address stage)
         # node tools/block-ids.mjs --check --base: every markable block keeps
         # its permanent id against the commit before this push (or the PR's

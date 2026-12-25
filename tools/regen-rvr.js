@@ -224,6 +224,7 @@ async function main() {
   fs.writeFileSync(OUT_PATH, `var BIBLE_RVR = ${JSON.stringify(result)};\n`, 'utf8');
   const kb = Math.round(fs.statSync(OUT_PATH).size / 1024);
   console.log(`\nDone. ${BOOKS.length} books, ${jobs.length} chapters, ${total} verses, ${kb} KB -> ${OUT_PATH}`);
+  console.log('Now: node tools/bible-mends.mjs rvr   (what the pages were read wrong in)');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

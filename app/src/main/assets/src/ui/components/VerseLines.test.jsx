@@ -51,6 +51,23 @@ describe('the lines of a verse', () => {
     expect(container.querySelector('[data-hl-key]').textContent).toBe(text);
   });
 
+  it('name who speaks above his line, no letter of it in the verse, and number a verse after its first speaker', () => {
+    const text = 'We will be glad. They are right.';
+    const draw = (code) => render(<HighlightableText text={text} hlKey={KEY} lines={mod.linesFrom(code, 4, text)} />).container;
+    const mid = draw('A+<Beloved>A17');
+    expect(mid.querySelector('[data-hl-key]').textContent).toBe(text);
+    expect([...mid.querySelectorAll('.verse-said')].map((e) => e.dataset.said)).toEqual(['Beloved']);
+    expect(mid.querySelectorAll('.verse-num-at').length).toBe(0);
+    cleanup();
+    const first = draw('+<Friends>AA17');
+    expect(first.querySelector('[data-hl-key]').textContent).toBe(text);
+    expect(first.querySelectorAll('.verse-num-at').length).toBe(1);
+    const said = first.querySelector('.verse-said'), num = first.querySelector('.verse-num-at');
+    expect(said.dataset.said).toBe('Friends');
+    expect(said.compareDocumentPosition(num) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(mod.linesFrom('+<Friends>AA17', 4, text).title).toBe(true);
+  });
+
   it('a line that would begin inside a word leaves the verse a paragraph', () => {
     expect(mod.linesFrom('TA19A24', 1, TEXT)).toBe(null);
     expect(mod.linesFrom('TA18A2500', 1, TEXT)).toBe(null);

@@ -43,8 +43,7 @@ def flat_map(path, translation):
     src = open(path, encoding="utf-8").read()
     if not src.startswith(prefix):
         raise SystemExit(f"{path}: not a flat translation file ({prefix.strip()} …)")
-    body = src[len(prefix):].rstrip()
-    return json.loads(body[:-1] if body.endswith(";") else body)
+    return json.JSONDecoder().raw_decode(src, len(prefix))[0]   # BIBLE_X_WAS may follow
 
 
 def chapter_rows(flat, book, ch):

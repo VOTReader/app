@@ -9,7 +9,7 @@ import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { snapshotGroups, offerUndoRemoved, changeMarks } from '../../utils/annotation-undo.js';
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
-import { markedWords, passageSourceFor } from '../../utils/passage-copy.js';
+import { markedWords, mendedWords, passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -51,7 +51,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const isNote = typeof NoteStore !== 'undefined' && !!NoteStore.get(groupId);
   const segs = AnnotationStore.getByGroup ? AnnotationStore.getByGroup(groupId) : [];
   // Write-time normalize (see SelectionToolbar): old collapsed ann.text must not seed a fresh note's fullText.
-  const words = normalizeExcerptDisplay((segs.length ? segs.map(s => s.ann.text || '') : [ann.text || '']).join(' … '));
+  const words = mendedWords(groupId, normalizeExcerptDisplay((segs.length ? segs.map(s => s.ann.text || '') : [ann.text || '']).join(' … ')));
 
   const remove = () => {
     const gone = snapshotGroups([groupId]);   // A06.6

@@ -1695,7 +1695,7 @@ var BOOKS = {
               },
               {
                 "n": 16,
-                "text": "“This is the covenant that I will make with them after those days, says the Lord: I will put My laws into their hearts, and in their minds I will write them,”"
+                "text": "“This is the covenant that I will make with them after those days, says the LORD: I will put My laws into their hearts, and in their minds I will write them,”"
               },
               {
                 "n": 17,
@@ -1756,7 +1756,7 @@ var BOOKS = {
               },
               {
                 "n": 30,
-                "text": "For we know Him who said, “Vengeance is Mine, I will repay,” says the Lord. And again, “The Lord will judge His people.”"
+                "text": "For we know Him who said, “Vengeance is Mine, I will repay,” says the Lord. And again, “The LORD will judge His people.”"
               },
               {
                 "n": 31,
@@ -1784,11 +1784,11 @@ var BOOKS = {
               },
               {
                 "n": 37,
-                "text": "“For yet a little while, And He who is coming will come and will not tarry.”"
+                "text": "“For yet a little while, And He who is coming will come and will not tarry."
               },
               {
                 "n": 38,
-                "text": "“Now the just shall live by faith; But if anyone draws back, My soul has no pleasure in him.”"
+                "text": "Now the just shall live by faith; But if anyone draws back, My soul has no pleasure in him.”"
               },
               {
                 "n": 39,
@@ -2079,11 +2079,11 @@ var BOOKS = {
               },
               {
                 "n": 20,
-                "text": "And if so much as a beast touches the mountain, it shall be stoned or shot with an arrow."
+                "text": "(For they could not endure what was commanded: “And if so much as a beast touches the mountain, it shall be stoned or shot with an arrow.”"
               },
               {
                 "n": 21,
-                "text": "And so terrifying was the sight that Moses said, “I am exceedingly afraid and trembling.”"
+                "text": "And so terrifying was the sight that Moses said, “I am exceedingly afraid and trembling.”)"
               },
               {
                 "n": 22,
@@ -4861,7 +4861,7 @@ var BOOKS = {
               },
               {
                 "n": 11,
-                "text": "But now I have written to you not to keep company with anyone named a brother, who is sexually immoral, or covetous, or an idolater, or a reviler, or a drunkard, or an extortioner— not even to eat with such a person."
+                "text": "But now I have written to you not to keep company with anyone named a brother, who is sexually immoral, or covetous, or an idolater, or a reviler, or a drunkard, or an extortioner—not even to eat with such a person."
               },
               {
                 "n": 12,
@@ -5090,7 +5090,7 @@ var BOOKS = {
               },
               {
                 "n": 26,
-                "text": "I suppose therefore that this is good because of the present distress— that it is good for a man to remain as he is:"
+                "text": "I suppose therefore that this is good because of the present distress—that it is good for a man to remain as he is:"
               },
               {
                 "n": 27,
@@ -5731,7 +5731,7 @@ var BOOKS = {
               },
               {
                 "n": 13,
-                "text": "For by one Spirit we were all baptized into one body— whether Jews or Greeks, whether slaves or free—and have all been made to drink into one Spirit."
+                "text": "For by one Spirit we were all baptized into one body—whether Jews or Greeks, whether slaves or free—and have all been made to drink into one Spirit."
               },
               {
                 "n": 14,
@@ -7312,7 +7312,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 1,
-                "text": "Now I, Paul, myself am pleading with you by the meekness and gentleness of Christ— who in presence am lowly among you, but being absent am bold toward you."
+                "text": "Now I, Paul, myself am pleading with you by the meekness and gentleness of Christ—who in presence am lowly among you, but being absent am bold toward you."
               },
               {
                 "n": 2,
@@ -8840,7 +8840,7 @@ var BOOKS = {
               },
               {
                 "n": 19,
-                "text": "whose end is destruction, whose god is their belly, and whose glory is in their shame— who set their mind on earthly things."
+                "text": "whose end is destruction, whose god is their belly, and whose glory is in their shame—who set their mind on earthly things."
               },
               {
                 "n": 20,
@@ -9224,7 +9224,7 @@ var BOOKS = {
               },
               {
                 "n": 22,
-                "text": "which all concern things which perish with the using— according to the commandments and doctrines of men?"
+                "text": "which all concern things which perish with the using—according to the commandments and doctrines of men?"
               },
               {
                 "n": 23,
@@ -9536,7 +9536,7 @@ var BOOKS = {
               },
               {
                 "n": 5,
-                "text": "For neither at any time did we use flattering words, as you know, nor a cloak for covetousness— God is witness."
+                "text": "For neither at any time did we use flattering words, as you know, nor a cloak for covetousness—God is witness."
               },
               {
                 "n": 6,
@@ -10290,7 +10290,7 @@ var BOOKS = {
               },
               {
                 "n": 7,
-                "text": "for which I was appointed a preacher and an apostle—I am speaking the truth in Christ and not lying— a teacher of the Gentiles in faith and truth."
+                "text": "for which I was appointed a preacher and an apostle—I am speaking the truth in Christ and not lying—a teacher of the Gentiles in faith and truth."
               }
             ]
           },
@@ -12317,7 +12317,7 @@ var BOOKS = {
               },
               {
                 "n": 24,
-                "text": "who Himself bore our sins in His own body on the tree, that we, having died to sins, might live for righteousness— by whose stripes you were healed."
+                "text": "who Himself bore our sins in His own body on the tree, that we, having died to sins, might live for righteousness—by whose stripes you were healed."
               },
               {
                 "n": 25,
@@ -15000,7 +15000,7 @@ var BOOKS = {
               },
               {
                 "n": 8,
-                "text": "For laying aside the commandment of God, you hold the tradition of men —the washing of pitchers and cups, and many other such things you do.”"
+                "text": "For laying aside the commandment of God, you hold the tradition of men—the washing of pitchers and cups, and many other such things you do.”"
               },
               {
                 "n": 9,
@@ -15440,7 +15440,7 @@ var BOOKS = {
               },
               {
                 "n": 25,
-                "text": "When Jesus saw that the people came running together, He rebuked the unclean spirit, saying to it: “Deaf and dumb spirit, I command you, come out of him and enter him no more!”"
+                "text": "When Jesus saw that the people came running together, He rebuked the unclean spirit, saying to it, “Deaf and dumb spirit, I command you, come out of him and enter him no more!”"
               },
               {
                 "n": 26,
@@ -15544,7 +15544,7 @@ var BOOKS = {
               },
               {
                 "n": 46,
-                "text": "where ‘Their worm does not die, And the fire is not quenched.’"
+                "text": "where ‘Their worm does not die And the fire is not quenched.’"
               },
               {
                 "n": 47,
@@ -17989,7 +17989,7 @@ var BOOKS = {
               },
               {
                 "n": 34,
-                "text": "saying, “Let us alone! What have we to do with You, Jesus of Nazareth? Did You come to destroy us? I know who You are— the Holy One of God!”"
+                "text": "saying, “Let us alone! What have we to do with You, Jesus of Nazareth? Did You come to destroy us? I know who You are—the Holy One of God!”"
               },
               {
                 "n": 35,
@@ -21329,7 +21329,7 @@ var BOOKS = {
               },
               {
                 "n": 19,
-                "text": "And the chief priests and the scribes that very hour sought to lay hands on Him, but they feared the people —for they knew He had spoken this parable against them."
+                "text": "And the chief priests and the scribes that very hour sought to lay hands on Him, but they feared the people—for they knew He had spoken this parable against them."
               }
             ]
           },
@@ -23389,7 +23389,7 @@ var BOOKS = {
               },
               {
                 "n": 29,
-                "text": "and come forth— those who have done good, to the resurrection of life, and those who have done evil, to the resurrection of condemnation."
+                "text": "and come forth—those who have done good, to the resurrection of life, and those who have done evil, to the resurrection of condemnation."
               },
               {
                 "n": 30,
@@ -24741,7 +24741,7 @@ var BOOKS = {
               },
               {
                 "n": 20,
-                "text": "Now Martha, as soon as she heard that Jesus was coming, went and met Him, but Mary was sitting in the house."
+                "text": "Then Martha, as soon as she heard that Jesus was coming, went and met Him, but Mary was sitting in the house."
               },
               {
                 "n": 21,
@@ -25117,7 +25117,7 @@ var BOOKS = {
               },
               {
                 "n": 48,
-                "text": "He who rejects Me, and does not receive My words, has that which judges him— the word that I have spoken will judge him in the last day."
+                "text": "He who rejects Me, and does not receive My words, has that which judges him—the word that I have spoken will judge him in the last day."
               },
               {
                 "n": 49,
@@ -25614,7 +25614,7 @@ var BOOKS = {
               },
               {
                 "n": 4,
-                "text": "But these things I have told you, that when the time comes, you may remember that I told you of them. And these things I did not say to you at the beginning, because I was with you."
+                "text": "But these things I have told you, that when the time comes, you may remember that I told you of them. “And these things I did not say to you at the beginning, because I was with you."
               }
             ]
           },
@@ -26141,7 +26141,7 @@ var BOOKS = {
               },
               {
                 "n": 16,
-                "text": "Then he delivered Him to them to be crucified. So they took Jesus and led Him away."
+                "text": "Then he delivered Him to them to be crucified. Then they took Jesus and led Him away."
               }
             ]
           },
@@ -26285,7 +26285,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 1,
-                "text": "Now on the first day of the week Mary Magdalene went to the tomb early, while it was still dark, and saw that the stone had been taken away from the tomb."
+                "text": "Now the first day of the week Mary Magdalene went to the tomb early, while it was still dark, and saw that the stone had been taken away from the tomb."
               },
               {
                 "n": 2,
@@ -28246,7 +28246,7 @@ var BOOKS = {
               },
               {
                 "n": 36,
-                "text": "The word which God sent to the children of Israel, preaching peace through Jesus Christ— He is Lord of all—"
+                "text": "The word which God sent to the children of Israel, preaching peace through Jesus Christ—He is Lord of all—"
               },
               {
                 "n": 37,
@@ -28695,7 +28695,7 @@ var BOOKS = {
               },
               {
                 "n": 32,
-                "text": "And we declare to you glad tidings— that promise which was made to the fathers."
+                "text": "And we declare to you glad tidings—that promise which was made to the fathers."
               },
               {
                 "n": 33,
@@ -29020,7 +29020,7 @@ var BOOKS = {
               },
               {
                 "n": 24,
-                "text": "Since we have heard that some who went out from us have troubled you with words, unsettling your souls, saying, “You must be circumcised and keep the law” —to whom we gave no such commandment—"
+                "text": "Since we have heard that some who went out from us have troubled you with words, unsettling your souls, saying, “You must be circumcised and keep the law”—to whom we gave no such commandment—"
               },
               {
                 "n": 25,
@@ -29401,7 +29401,7 @@ var BOOKS = {
               },
               {
                 "n": 24,
-                "text": "“God, who made the world and everything in it, since He is Lord of heaven and earth, does not dwell in temples made with hands."
+                "text": "God, who made the world and everything in it, since He is Lord of heaven and earth, does not dwell in temples made with hands."
               },
               {
                 "n": 25,
@@ -30567,7 +30567,7 @@ var BOOKS = {
               },
               {
                 "n": 3,
-                "text": "asking a favor against him, that he would summon him to Jerusalem— while they lay in ambush along the road to kill him."
+                "text": "asking a favor against him, that he would summon him to Jerusalem—while they lay in ambush along the road to kill him."
               },
               {
                 "n": 4,
@@ -32400,7 +32400,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 6,
-                "text": "Then I saw another angel flying in the midst of heaven, having the everlasting gospel to preach to those who dwell on the earth— to every nation, tribe, tongue, and people—"
+                "text": "Then I saw another angel flying in the midst of heaven, having the everlasting gospel to preach to those who dwell on the earth—to every nation, tribe, tongue, and people—"
               },
               {
                 "n": 7,
@@ -33803,11 +33803,11 @@ var BOOKS = {
               },
               {
                 "n": 17,
-                "text": "And Cain knew his wife, and she conceived and bore Ē´noch. And he built a city, and called the name of the city after the name of his son—Ē´noch."
+                "text": "And Cain knew his wife, and she conceived and bore Enoch. And he built a city, and called the name of the city after the name of his son—Enoch."
               },
               {
                 "n": 18,
-                "text": "To Ē´noch was born Irad; and Irad begot Mehujael, and Mehujael begot Methushael, and Methushael begot Lamech."
+                "text": "To Enoch was born Irad; and Irad begot Mehujael, and Mehujael begot Methushael, and Methushael begot Lamech."
               },
               {
                 "n": 19,
@@ -33844,7 +33844,7 @@ var BOOKS = {
               },
               {
                 "n": 26,
-                "text": "And as for Seth, to him also a son was born; and he named him Ē´nosh. Then men began to call on the name of the LORD."
+                "text": "And as for Seth, to him also a son was born; and he named him Enosh. Then men began to call on the name of the LORD."
               }
             ]
           }
@@ -34921,7 +34921,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 14,
-                "text": "And the LORD said to Abram, after Lot had separated from him: “Lift your eyes now and look from the place where you are— northward, southward, eastward, and westward;"
+                "text": "And the LORD said to Abram, after Lot had separated from him: “Lift your eyes now and look from the place where you are—northward, southward, eastward, and westward;"
               },
               {
                 "n": 15,
@@ -35575,7 +35575,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 12,
-                "text": "Then the men said to Lot, “Have you anyone else here? Son-in-law, your sons, your daughters, and whomever you have in the city— take them out of this place!"
+                "text": "Then the men said to Lot, “Have you anyone else here? Son-in-law, your sons, your daughters, and whomever you have in the city—take them out of this place!"
               },
               {
                 "n": 13,
@@ -35800,7 +35800,7 @@ var BOOKS = {
               },
               {
                 "n": 3,
-                "text": "And Abraham called the name of his son who was born to him—whom Sarah bore to him— Isaac."
+                "text": "And Abraham called the name of his son who was born to him—whom Sarah bore to him—Isaac."
               },
               {
                 "n": 4,
@@ -36917,7 +36917,7 @@ var BOOKS = {
               },
               {
                 "n": 33,
-                "text": "Then Isaac trembled exceedingly, and said, “Who? Where is the one who hunted game and brought it to me? I ate all of it before you came, and I have blessed him— and indeed he shall be blessed.”"
+                "text": "Then Isaac trembled exceedingly, and said, “Who? Where is the one who hunted game and brought it to me? I ate all of it before you came, and I have blessed him—and indeed he shall be blessed.”"
               },
               {
                 "n": 34,
@@ -38310,7 +38310,7 @@ var BOOKS = {
               },
               {
                 "n": 26,
-                "text": "These were the sons of Dishon:Hemdan, Eshban, Ithran, and Cheran."
+                "text": "These were the sons of Dishon: Hemdan, Eshban, Ithran, and Cheran."
               },
               {
                 "n": 27,
@@ -39250,7 +39250,7 @@ var BOOKS = {
               },
               {
                 "n": 20,
-                "text": "And bring your young est brother to me; so your words will be verified, and you shall not die.” And they did so."
+                "text": "And bring your youngest brother to me; so your words will be verified, and you shall not die.” And they did so."
               },
               {
                 "n": 21,
@@ -40108,7 +40108,7 @@ var BOOKS = {
               },
               {
                 "n": 9,
-                "text": "And Joseph said to his father, “They are my sons, whom God has given me in this place.” And he said, “Please bring them to me, and I will bless them.”"
+                "text": "Joseph said to his father, “They are my sons, whom God has given me in this place.” And he said, “Please bring them to me, and I will bless them.”"
               },
               {
                 "n": 10,
@@ -40323,7 +40323,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 1,
-                "text": "Then Joseph fell on his father’s face, and wept over him, and kissed him."
+                "text": "Then Joseph fell on his father’s face and wept over him, and kissed him."
               },
               {
                 "n": 2,
@@ -40512,7 +40512,7 @@ var BOOKS = {
               },
               {
                 "n": 14,
-                "text": "And they made their lives bitter with hard bondage— in mortar, in brick, and in all manner of service in the field. All their service in which they made them serve was with rigor."
+                "text": "And they made their lives bitter with hard bondage—in mortar, in brick, and in all manner of service in the field. All their service in which they made them serve was with rigor."
               }
             ]
           },
@@ -42453,7 +42453,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 13,
-                "text": "So it was that quails came up at evening and covered the camp, and in the morning the dew lay all around the camp."
+                "text": "So it was that quail came up at evening and covered the camp, and in the morning the dew lay all around the camp."
               },
               {
                 "n": 14,
@@ -42843,7 +42843,7 @@ var BOOKS = {
               },
               {
                 "n": 17,
-                "text": "And Moses brought th e people out of the camp to meet with God, and they stood at the foot of the mountain."
+                "text": "And Moses brought the people out of the camp to meet with God, and they stood at the foot of the mountain."
               },
               {
                 "n": 18,
@@ -50438,7 +50438,7 @@ var BOOKS = {
               },
               {
                 "n": 9,
-                "text": "“All who were numbered according to their armies of the forces with Judah, one hundred and eighty-six thousand four hundred— these shall break camp first."
+                "text": "“All who were numbered according to their armies of the forces with Judah, one hundred and eighty-six thousand four hundred—these shall break camp first."
               }
             ]
           },
@@ -50471,7 +50471,7 @@ var BOOKS = {
               },
               {
                 "n": 16,
-                "text": "“All who were numbered according to their armies of the forces with Reuben, one hundred and fifty-one thousand four hundred and fifty— they shall be the second to break camp."
+                "text": "“All who were numbered according to their armies of the forces with Reuben, one hundred and fifty-one thousand four hundred and fifty—they shall be the second to break camp."
               },
               {
                 "n": 17,
@@ -50508,7 +50508,7 @@ var BOOKS = {
               },
               {
                 "n": 24,
-                "text": "“All who were numbered according to their armies of the forces with Ephraim, one hundred and eight thousand one hundred— they shall be the third to break camp."
+                "text": "“All who were numbered according to their armies of the forces with Ephraim, one hundred and eight thousand one hundred—they shall be the third to break camp."
               }
             ]
           },
@@ -50541,7 +50541,7 @@ var BOOKS = {
               },
               {
                 "n": 31,
-                "text": "“All who were numbered of the forces with Dan, one hundred and fifty-seven thousand six hundred— they shall break camp last, with their standards.”"
+                "text": "“All who were numbered of the forces with Dan, one hundred and fifty-seven thousand six hundred—they shall break camp last, with their standards.”"
               },
               {
                 "n": 32,
@@ -50849,7 +50849,7 @@ var BOOKS = {
               },
               {
                 "n": 15,
-                "text": "And when Aaron and his sons have finished covering the sanctuary and all the furnishings of the sanctuary, when the camp is set to go, then the sons of Kohath shall come to carry them; but they shall not touch any holy thing, lest they die. “ These are the things in the tabernacle of meeting which the sons of Kohath are to carry."
+                "text": "And when Aaron and his sons have finished covering the sanctuary and all the furnishings of the sanctuary, when the camp is set to go, then the sons of Kohath shall come to carry them; but they shall not touch any holy thing, lest they die. “These are the things in the tabernacle of meeting which the sons of Kohath are to carry."
               },
               {
                 "n": 16,
@@ -51100,11 +51100,11 @@ var BOOKS = {
               },
               {
                 "n": 21,
-                "text": "then the priest shall put the woman under the oath of the curse, and he shall say to the woman— “the LORD make you a curse and an oath among your people, when the LORD makes your thigh rot and your belly swell;"
+                "text": "then the priest shall put the woman under the oath of the curse, and he shall say to the woman—“the LORD make you a curse and an oath among your people, when the LORD makes your thigh rot and your belly swell;"
               },
               {
                 "n": 22,
-                "text": "and may this water that causes the curse go into your stomach, and make your belly swell and your thigh rot.” ‘ Then the woman shall say, “Amen, so be it.”"
+                "text": "and may this water that causes the curse go into your stomach, and make your belly swell and your thigh rot.” ‘Then the woman shall say, “Amen, so be it.”"
               },
               {
                 "n": 23,
@@ -51215,7 +51215,7 @@ var BOOKS = {
               },
               {
                 "n": 16,
-                "text": "Then the priest shall bring them before the LORD and offer his sin offering and his burnt offering;"
+                "text": "‘Then the priest shall bring them before the LORD and offer his sin offering and his burnt offering;"
               },
               {
                 "n": 17,
@@ -52433,7 +52433,7 @@ var BOOKS = {
               },
               {
                 "n": 33,
-                "text": "There we saw the giants ( the descendants of Anak came from the giants); and we were like grasshoppers in our own sight, and so we were in their sight.”"
+                "text": "There we saw the giants (the descendants of Anak came from the giants); and we were like grasshoppers in our own sight, and so we were in their sight.”"
               }
             ]
           }
@@ -55027,7 +55027,7 @@ var BOOKS = {
               },
               {
                 "n": 8,
-                "text": "They killed the kings of Midian with the rest of those who were killed— Evi, Rekem, Zur, Hur, and Reba, the five kings of Midian. Balaam the son of Beor they also killed with the sword."
+                "text": "They killed the kings of Midian with the rest of those who were killed—Evi, Rekem, Zur, Hur, and Reba, the five kings of Midian. Balaam the son of Beor they also killed with the sword."
               },
               {
                 "n": 9,
@@ -56193,7 +56193,7 @@ var BOOKS = {
               },
               {
                 "n": 42,
-                "text": "“And the LORD said to me, ‘Tell them, “Do not go up nor fight, for I am not among you; lest you be defeated before your enemies.”"
+                "text": "“And the LORD said to me, ‘Tell them, “Do not go up nor fight, for I am not among you; lest you be defeated before your enemies.” ’"
               },
               {
                 "n": 43,
@@ -56312,7 +56312,7 @@ var BOOKS = {
               },
               {
                 "n": 23,
-                "text": "And the Avim, who dwelt in villages as far as Gaza— the Caphtorim, who came from Caphtor, destroyed them and dwelt in their place.)"
+                "text": "And the Avim, who dwelt in villages as far as Gaza—the Caphtorim, who came from Caphtor, destroyed them and dwelt in their place.)"
               }
             ]
           },
@@ -56903,7 +56903,7 @@ var BOOKS = {
               },
               {
                 "n": 3,
-                "text": "Therefore hear, O Israel, and be careful to observe it, that it may be well with you, and that you may multiply greatly as the LORD God of your fathers has promised you— ‘a land flowing with milk and honey.’"
+                "text": "Therefore hear, O Israel, and be careful to observe it, that it may be well with you, and that you may multiply greatly as the LORD God of your fathers has promised you—‘a land flowing with milk and honey.’"
               }
             ]
           },
@@ -56945,7 +56945,7 @@ var BOOKS = {
               },
               {
                 "n": 11,
-                "text": "houses full of all good things, which you did not fill, hewn-out wells which you did not dig, vineyards and olive trees which you did not plant— when you have eaten and are full—"
+                "text": "houses full of all good things, which you did not fill, hewn-out wells which you did not dig, vineyards and olive trees which you did not plant—when you have eaten and are full—"
               },
               {
                 "n": 12,
@@ -57533,7 +57533,7 @@ var BOOKS = {
               },
               {
                 "n": 16,
-                "text": "“Take heed to yourselves, lest your heart be deceived, and you turn aside and serve other gods and worship them,"
+                "text": "Take heed to yourselves, lest your heart be deceived, and you turn aside and serve other gods and worship them,"
               },
               {
                 "n": 17,
@@ -57650,7 +57650,7 @@ var BOOKS = {
               },
               {
                 "n": 8,
-                "text": "“You shall not at all do as we are doing here today— every man doing whatever is right in his own eyes—"
+                "text": "“You shall not at all do as we are doing here today—every man doing whatever is right in his own eyes—"
               },
               {
                 "n": 9,
@@ -57944,7 +57944,7 @@ var BOOKS = {
               },
               {
                 "n": 21,
-                "text": "“You shall not eat anything that dies of itself; you may give it to the alien who is within your gates, that he may eat it, or you may sell it to a foreigner; for you are a holy people to the LORD your God. “ You shall not boil a young goat in its mother’s milk."
+                "text": "“You shall not eat anything that dies of itself; you may give it to the alien who is within your gates, that he may eat it, or you may sell it to a foreigner; for you are a holy people to the LORD your God. “You shall not boil a young goat in its mother’s milk."
               }
             ]
           },
@@ -58582,7 +58582,7 @@ var BOOKS = {
               },
               {
                 "n": 12,
-                "text": "Now if the city will not make peace with you, but makes war against you, then you shall besiege it."
+                "text": "Now if the city will not make peace with you, but war against you, then you shall besiege it."
               },
               {
                 "n": 13,
@@ -59264,7 +59264,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 12,
-                "text": "“When you have finished laying aside all the tithe of your increase in the third year— the year of tithing—and have given it to the Levite, the stranger, the fatherless, and the widow, so that they may eat within your gates and be filled,"
+                "text": "“When you have finished laying aside all the tithe of your increase in the third year—the year of tithing—and have given it to the Levite, the stranger, the fatherless, and the widow, so that they may eat within your gates and be filled,"
               },
               {
                 "n": 13,
@@ -59417,7 +59417,7 @@ var BOOKS = {
               },
               {
                 "n": 26,
-                "text": "‘Cursed is the one who does not confirm all the words of this law by observing them.’ “And all the people shall say, ‘Amen!’"
+                "text": "‘Cursed is the one who does not confirm all the words of this law by observing them.’ “And all the people shall say, ‘Amen!’ ”"
               }
             ]
           }
@@ -59802,7 +59802,7 @@ var BOOKS = {
               },
               {
                 "n": 19,
-                "text": "and so it may not happen, when he hears the words of this curse, that he blesses himself in his heart, saying, ‘I shall have peace, even though I follow the dictates of my heart’— as though the drunkard could be included with the sober."
+                "text": "and so it may not happen, when he hears the words of this curse, that he blesses himself in his heart, saying, ‘I shall have peace, even though I follow the dictates of my heart’—as though the drunkard could be included with the sober."
               },
               {
                 "n": 20,
@@ -59822,7 +59822,7 @@ var BOOKS = {
               },
               {
                 "n": 24,
-                "text": "“All nations would say, ‘Why has the LORD done so to this land? What does the heat of this great anger mean?’"
+                "text": "All nations would say, ‘Why has the LORD done so to this land? What does the heat of this great anger mean?’"
               },
               {
                 "n": 25,
@@ -61408,7 +61408,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 1,
-                "text": "And it came to pass when all the kings who were on this side of the Jordan, in the hills and in the lowland and in all the coasts of the Great Sea toward Lebanon— the Hittite, the Amorite, the Canaanite, the Perizzite, the Hivite, and the Jebusite—heard about it,"
+                "text": "And it came to pass when all the kings who were on this side of the Jordan, in the hills and in the lowland and in all the coasts of the Great Sea toward Lebanon—the Hittite, the Amorite, the Canaanite, the Perizzite, the Hivite, and the Jebusite—heard about it,"
               },
               {
                 "n": 2,
@@ -61532,7 +61532,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 1,
-                "text": "Now it came to pass when Adoni-Zedek king of Jerusalem heard how Joshua had taken Ai and had utterly destroyed it— as he had done to Jericho and its king, so he had done to Ai and its king—and how the inhabitants of Gibeon had made peace with Israel and were among them,"
+                "text": "Now it came to pass when Adoni-Zedek king of Jerusalem heard how Joshua had taken Ai and had utterly destroyed it—as he had done to Jericho and its king, so he had done to Ai and its king—and how the inhabitants of Gibeon had made peace with Israel and were among them,"
               },
               {
                 "n": 2,
@@ -61781,7 +61781,7 @@ var BOOKS = {
               },
               {
                 "n": 15,
-                "text": "As the LORD had commanded Moses his servant, so Moses commanded Joshua, and so Joshua did. He left nothing undone of all that the LORD had commanded Moses."
+                "text": "As the LORD had commanded Moses His servant, so Moses commanded Joshua, and so Joshua did. He left nothing undone of all that the LORD had commanded Moses."
               }
             ]
           },
@@ -61866,7 +61866,7 @@ var BOOKS = {
               },
               {
                 "n": 8,
-                "text": "in the mountain country, in the lowlands, in the Jordan plain, in the slopes, in the wilderness, and in the South— the Hittites, the Amorites, the Canaanites, the Perizzites, the Hivites, and the Jebusites:"
+                "text": "in the mountain country, in the lowlands, in the Jordan plain, in the slopes, in the wilderness, and in the South—the Hittites, the Amorites, the Canaanites, the Perizzites, the Hivites, and the Jebusites:"
               },
               {
                 "n": 9,
@@ -61930,7 +61930,7 @@ var BOOKS = {
               },
               {
                 "n": 24,
-                "text": "the king of Tirzah, one— all the kings, thirty-one."
+                "text": "the king of Tirzah, one—all the kings, thirty-one."
               }
             ]
           }
@@ -64798,7 +64798,7 @@ var BOOKS = {
               },
               {
                 "n": 20,
-                "text": "“But if not, let fire come from Abimelech and devour the men of Shechem and Beth Millo; and let fire come from the men of Shechem and from Beth Millo and devour Abimelech!”"
+                "text": "But if not, let fire come from Abimelech and devour the men of Shechem and Beth Millo; and let fire come from the men of Shechem and from Beth Millo and devour Abimelech!”"
               },
               {
                 "n": 21,
@@ -65264,7 +65264,7 @@ var BOOKS = {
               },
               {
                 "n": 7,
-                "text": "And Jephthah judged Israel six years. Then Jephthah the Gileadite died and was buried in among the cities of Gilead."
+                "text": "And Jephthah judged Israel six years. Then Jephthah the Gileadite died and was buried among the cities of Gilead."
               }
             ]
           },
@@ -66212,7 +66212,7 @@ var BOOKS = {
               },
               {
                 "n": 27,
-                "text": "So the children of Israel inquired of the LORD ( the ark of the covenant of God was there in those days,"
+                "text": "So the children of Israel inquired of the LORD (the ark of the covenant of God was there in those days,"
               },
               {
                 "n": 28,
@@ -66433,7 +66433,7 @@ var BOOKS = {
               },
               {
                 "n": 2,
-                "text": "The name of the man was Elimelech, the name of his wife was Naomi, and the names of his two sons were Mahlon and Chilion— Ephrathites of Bethlehem, Judah. And they went to the country of Moab and remained there."
+                "text": "The name of the man was Elimelech, the name of his wife was Naomi, and the names of his two sons were Mahlon and Chilion—Ephrathites of Bethlehem, Judah. And they went to the country of Moab and remained there."
               },
               {
                 "n": 3,
@@ -66905,7 +66905,7 @@ var BOOKS = {
               },
               {
                 "n": 16,
-                "text": "“Do not consider your maidservant a wicked woman, for out of the abundance of my complaint and grief I have spoken until now.”"
+                "text": "Do not consider your maidservant a wicked woman, for out of the abundance of my complaint and grief I have spoken until now.”"
               },
               {
                 "n": 17,
@@ -67315,7 +67315,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 19,
-                "text": "Now his daughter-in-law, Phinehas’s wife, was with child, due to be delivered; and when she heard the news that the ark of God was captured, and that her father-in-law and her husband were dead, she bowed herself and gave birth, for her labor pains came upon her."
+                "text": "Now his daughter-in-law, Phinehas’ wife, was with child, due to be delivered; and when she heard the news that the ark of God was captured, and that her father-in-law and her husband were dead, she bowed herself and gave birth, for her labor pains came upon her."
               },
               {
                 "n": 20,
@@ -69759,7 +69759,7 @@ var BOOKS = {
               },
               {
                 "n": 3,
-                "text": "So he came to the sheepfolds by the road, where there was a cave; and Saul went in to attend to his needs. ( David and his men were staying in the recesses of the cave.)"
+                "text": "So he came to the sheepfolds by the road, where there was a cave; and Saul went in to attend to his needs. (David and his men were staying in the recesses of the cave.)"
               },
               {
                 "n": 4,
@@ -73837,7 +73837,7 @@ var BOOKS = {
               },
               {
                 "n": 13,
-                "text": "Go immediately to King David and say to him, ‘Did you not, my lord, O king, swear to your maidservant, saying, “Assuredly your son Solomon shall reign after me, and he shall sit on my throne“? Why then has Adonijah become king?’"
+                "text": "Go immediately to King David and say to him, ‘Did you not, my lord, O king, swear to your maidservant, saying, “Assuredly your son Solomon shall reign after me, and he shall sit on my throne”? Why then has Adonijah become king?’"
               },
               {
                 "n": 14,
@@ -74151,7 +74151,7 @@ var BOOKS = {
               },
               {
                 "n": 32,
-                "text": "So the LORD will return his blood on his head, because he struck down two men more righteous and better than he, and killed them with the sword— Abner the son of Ner, the commander of the army of Israel, and Amasa the son of Jether, the commander of the army of Judah—though my father David did not know it."
+                "text": "So the LORD will return his blood on his head, because he struck down two men more righteous and better than he, and killed them with the sword—Abner the son of Ner, the commander of the army of Israel, and Amasa the son of Jether, the commander of the army of Judah—though my father David did not know it."
               },
               {
                 "n": 33,
@@ -74475,7 +74475,7 @@ var BOOKS = {
               },
               {
                 "n": 31,
-                "text": "For he was wiser than all men— than Ethan the Ezrahite, and Heman, Chalcol, and Darda, the sons of Mahol; and his fame was in all the surrounding nations."
+                "text": "For he was wiser than all men—than Ethan the Ezrahite, and Heman, Chalcol, and Darda, the sons of Mahol; and his fame was in all the surrounding nations."
               },
               {
                 "n": 32,
@@ -75348,7 +75348,7 @@ var BOOKS = {
               },
               {
                 "n": 21,
-                "text": "that is, their descendants who were left in the land after them, whom the children of Israel had not been able to destroy completely— from these Solomon raised forced labor, as it is to this day."
+                "text": "that is, their descendants who were left in the land after them, whom the children of Israel had not been able to destroy completely—from these Solomon raised forced labor, as it is to this day."
               },
               {
                 "n": 22,
@@ -75725,7 +75725,7 @@ var BOOKS = {
               },
               {
                 "n": 2,
-                "text": "So it happened, when Jeroboam the son of Nebat heard it (he was still in Egypt, for he had fled from the presence of King Solomon and had been dwelling in Egypt ),"
+                "text": "So it happened, when Jeroboam the son of Nebat heard it (he was still in Egypt, for he had fled from the presence of King Solomon and had been dwelling in Egypt),"
               },
               {
                 "n": 3,
@@ -78847,7 +78847,7 @@ var BOOKS = {
               },
               {
                 "n": 5,
-                "text": "Then he commanded them, saying, “This is what you shall do: one-third of you who come on duty on the Sabbath shall be keeping watch over the king’s house,"
+                "text": "Then he commanded them, saying, “This is what you shall do: One-third of you who come on duty on the Sabbath shall be keeping watch over the king’s house,"
               },
               {
                 "n": 6,
@@ -80004,7 +80004,7 @@ var BOOKS = {
               },
               {
                 "n": 29,
-                "text": "‘This shall be a sign to you: You shall eat this year such as grows of itself, And in the second year what springs from the same; Also in the third year sow and reap, Plant vineyards and eat the fruit of them."
+                "text": "‘This shall be a sign to you: ‘You shall eat this year such as grows of itself, And in the second year what springs from the same; Also in the third year sow and reap, Plant vineyards and eat the fruit of them."
               },
               {
                 "n": 30,
@@ -80196,7 +80196,7 @@ var BOOKS = {
               },
               {
                 "n": 11,
-                "text": "“Because Manasseh king of Judah has done these abominations ( he has acted more wickedly than all the Amorites who were before him, and has also made Judah sin with his idols),"
+                "text": "“Because Manasseh king of Judah has done these abominations (he has acted more wickedly than all the Amorites who were before him, and has also made Judah sin with his idols),"
               },
               {
                 "n": 12,
@@ -81296,7 +81296,7 @@ var BOOKS = {
               },
               {
                 "n": 8,
-                "text": "Elishama, Eliada, and Eliphelet— nine in all."
+                "text": "Elishama, Eliada, and Eliphelet—nine in all."
               },
               {
                 "n": 9,
@@ -81573,7 +81573,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 1,
-                "text": "Now the sons of Reuben the firstborn of Israel— he was indeed the firstborn, but because he defiled his father’s bed, his birthright was given to the sons of Joseph, the son of Israel, so that the genealogy is not listed according to the birthright;"
+                "text": "Now the sons of Reuben the firstborn of Israel—he was indeed the firstborn, but because he defiled his father’s bed, his birthright was given to the sons of Joseph, the son of Israel, so that the genealogy is not listed according to the birthright;"
               },
               {
                 "n": 2,
@@ -83550,7 +83550,7 @@ var BOOKS = {
               },
               {
                 "n": 6,
-                "text": "Wherever I have moved about with all Israel, have I ever spoken a word to any of the judges of Israel, whom I commanded to shepherd My people, saying, ‘Why have you not built Me a house of cedar–’ ” ’"
+                "text": "Wherever I have moved about with all Israel, have I ever spoken a word to any of the judges of Israel, whom I commanded to shepherd My people, saying, ‘Why have you not built Me a house of cedar?’ ” ’"
               },
               {
                 "n": 7,
@@ -84734,7 +84734,7 @@ var BOOKS = {
               },
               {
                 "n": 21,
-                "text": "over the half–tribe of Manasseh in Gilead, Iddo the son of Zechariah; over Benjamin, Jaasiel the son of Abner;"
+                "text": "over the half-tribe of Manasseh in Gilead, Iddo the son of Zechariah; over Benjamin, Jaasiel the son of Abner;"
               },
               {
                 "n": 22,
@@ -86190,7 +86190,7 @@ var BOOKS = {
               },
               {
                 "n": 3,
-                "text": "with twelve hundred chariots, sixty thousand horsemen, and people without number who came with him out of Egypt— the Lubim and the Sukkiim and the Ethiopians."
+                "text": "with twelve hundred chariots, sixty thousand horsemen, and people without number who came with him out of Egypt—the Lubim and the Sukkiim and the Ethiopians."
               },
               {
                 "n": 4,
@@ -88291,7 +88291,7 @@ var BOOKS = {
               },
               {
                 "n": 19,
-                "text": "And they spoke against the God of Jerusalem, as against the gods of the people of the earth— the work of men’s hands."
+                "text": "And they spoke against the God of Jerusalem, as against the gods of the people of the earth—the work of men’s hands."
               }
             ]
           },
@@ -89345,11 +89345,11 @@ var BOOKS = {
               },
               {
                 "n": 10,
-                "text": "and the rest of the nations whom the great and noble Osnapper took captive and settled in the cities of Samaria and the remainder beyond the River — and so forth."
+                "text": "and the rest of the nations whom the great and noble Osnapper took captive and settled in the cities of Samaria and the remainder beyond the River—and so forth."
               },
               {
                 "n": 11,
-                "text": "(This is a copy of the letter that they sent him) To King Artaxerxes from your servants, the men of the region beyond the River, and so forth:"
+                "text": "(This is a copy of the letter that they sent him.) To King Artaxerxes from your servants, the men of the region beyond the River, and so forth:"
               },
               {
                 "n": 12,
@@ -89445,7 +89445,7 @@ var BOOKS = {
               },
               {
                 "n": 7,
-                "text": "(They sent a letter to him, in which was written thus) To Darius the king: All peace."
+                "text": "(They sent a letter to him, in which was written thus.) To Darius the king: All peace."
               },
               {
                 "n": 8,
@@ -91158,7 +91158,7 @@ var BOOKS = {
               },
               {
                 "n": 3,
-                "text": "And they stood up in their place and read from the Book of the Law of the LORD their God for one–fourth of the day; and for another fourth they confessed and worshiped the LORD their God."
+                "text": "And they stood up in their place and read from the Book of the Law of the LORD their God for one-fourth of the day; and for another fourth they confessed and worshiped the LORD their God."
               },
               {
                 "n": 4,
@@ -91795,7 +91795,7 @@ var BOOKS = {
               },
               {
                 "n": 36,
-                "text": "and his brethren, Shemaiah, Azarel, Milalai, Gilalai, Maai, Nethanel, Judah, and Hanani, with the musical instruments of David the man of God. Ezra the scribe went before them."
+                "text": "and his brethren, Shemaiah, Azarel, Milalai, Gilalai, Maai, Nethanel, Judah, and Hanani, with the musical instruments of David the man of God. And Ezra the scribe went before them."
               },
               {
                 "n": 37,
@@ -91915,7 +91915,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 15,
-                "text": "In those days I saw people in Judah treading wine presses on the Sabbath, and bringing in sheaves, and loading donkeys with wine, grapes, figs, and all kinds of burdens, which they brought into Jerusalem on the Sabbath day. And I warned them about the day on which they were selling provisions."
+                "text": "In those days I saw people in Judah treading winepresses on the Sabbath, and bringing in sheaves, and loading donkeys with wine, grapes, figs, and all kinds of burdens, which they brought into Jerusalem on the Sabbath day. And I warned them about the day on which they were selling provisions."
               },
               {
                 "n": 16,
@@ -93935,7 +93935,7 @@ var BOOKS = {
               },
               {
                 "n": 8,
-                "text": "They are higher than heaven— what can you do? Deeper than Sheol— what can you know?"
+                "text": "They are higher than heaven—what can you do? Deeper than Sheol—what can you know?"
               },
               {
                 "n": 9,
@@ -104858,11 +104858,11 @@ var BOOKS = {
               },
               {
                 "n": 12,
-                "text": "Let the field be joyful, and all that is in it. Then all the trees of the woods will rejoice before the LORD."
+                "text": "Let the field be joyful, and all that is in it. Then all the trees of the woods will rejoice"
               },
               {
                 "n": 13,
-                "text": "For He is coming, for He is coming to judge the earth. He shall judge the world with righteousness, And the peoples with His truth."
+                "text": "before the LORD. For He is coming, for He is coming to judge the earth. He shall judge the world with righteousness, And the peoples with His truth."
               }
             ]
           }
@@ -104964,11 +104964,11 @@ var BOOKS = {
               },
               {
                 "n": 8,
-                "text": "Let the rivers clap their hands; Let the hills be joyful together before the LORD,"
+                "text": "Let the rivers clap their hands; Let the hills be joyful together"
               },
               {
                 "n": 9,
-                "text": "For He is coming to judge the earth. With righteousness He shall judge the world, And the peoples with equity."
+                "text": "before the LORD, For He is coming to judge the earth. With righteousness He shall judge the world, And the peoples with equity."
               }
             ]
           }
@@ -107955,7 +107955,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 1,
-                "text": "Song of Ascents. “Many a time they have afflicted me from my youth,” Let Israel now say—"
+                "text": "A Song of Ascents. “Many a time they have afflicted me from my youth,” Let Israel now say—"
               },
               {
                 "n": 2,
@@ -111989,7 +111989,7 @@ var BOOKS = {
               },
               {
                 "n": 24,
-                "text": "A proud and haughty man— “Scoffer” is his name; He acts with arrogant pride."
+                "text": "A proud and haughty man—“Scoffer” is his name; He acts with arrogant pride."
               },
               {
                 "n": 25,
@@ -114030,7 +114030,7 @@ var BOOKS = {
               },
               {
                 "n": 27,
-                "text": "Here is what I have found,” says the Preacher, “Adding one thing to the other to find out the reason,"
+                "text": "“Here is what I have found,” says the Preacher, “Adding one thing to the other to find out the reason,"
               },
               {
                 "n": 28,
@@ -117927,7 +117927,7 @@ var BOOKS = {
               },
               {
                 "n": 7,
-                "text": "For in that day every man shall throw away his idols of silver and his idols of gold— sin, which your own hands have made for yourselves."
+                "text": "For in that day every man shall throw away his idols of silver and his idols of gold—sin, which your own hands have made for yourselves."
               },
               {
                 "n": 8,
@@ -118598,7 +118598,7 @@ var BOOKS = {
               },
               {
                 "n": 8,
-                "text": "“Behold, I will bring the shadow on the sundial, which has gone down with the sun on the sundial of Ahaz, ten degrees backward.” So the sun returned ten degrees on the dial by which it had gone down."
+                "text": "Behold, I will bring the shadow on the sundial, which has gone down with the sun on the sundial of Ahaz, ten degrees backward.” So the sun returned ten degrees on the dial by which it had gone down."
               }
             ]
           },
@@ -122159,7 +122159,7 @@ var BOOKS = {
               },
               {
                 "n": 15,
-                "text": "And I will cast you out of My sight, as I have cast out all your brethren— the whole posterity of Ephraim."
+                "text": "And I will cast you out of My sight, as I have cast out all your brethren—the whole posterity of Ephraim."
               }
             ]
           },
@@ -122449,7 +122449,7 @@ var BOOKS = {
               },
               {
                 "n": 21,
-                "text": "For death has come through our windows, Has entered our palaces, To kill off the children— no longer to be outside! And the young men— no longer on the streets!"
+                "text": "For death has come through our windows, Has entered our palaces, To kill off the children—no longer to be outside! And the young men—no longer on the streets!"
               },
               {
                 "n": 22,
@@ -122846,11 +122846,11 @@ var BOOKS = {
             "verses": [
               {
                 "n": 12,
-                "text": "“Therefore you shall speak to them this word: ‘Thus says the LORD God of Israel: “Every bottle shall be filled with wine.” ’ And they will say to you, ‘Do we not certainly know that every bottle will be filled with wine?’"
+                "text": "“Therefore you shall speak to them this word: ‘Thus says the LORD God of Israel: “Every bottle shall be filled with wine.” ’ “And they will say to you, ‘Do we not certainly know that every bottle will be filled with wine?’"
               },
               {
                 "n": 13,
-                "text": "“Then you shall say to them, ‘Thus says the LORD: “Behold, I will fill all the inhabitants of this land—even the kings who sit on David’s throne, the priests, the prophets, and all the inhabitants of Jerusalem— with drunkenness!"
+                "text": "“Then you shall say to them, ‘Thus says the LORD: “Behold, I will fill all the inhabitants of this land—even the kings who sit on David’s throne, the priests, the prophets, and all the inhabitants of Jerusalem—with drunkenness!"
               },
               {
                 "n": 14,
@@ -125065,7 +125065,7 @@ var BOOKS = {
               },
               {
                 "n": 22,
-                "text": "You have given them this land, of which You swore to their fathers to give them— “a land flowing with milk and honey.”"
+                "text": "You have given them this land, of which You swore to their fathers to give them—“a land flowing with milk and honey.”"
               },
               {
                 "n": 23,
@@ -125110,7 +125110,7 @@ var BOOKS = {
               },
               {
                 "n": 32,
-                "text": "because of all the evil of the children of Israel and the children of Judah, which they have done to provoke Me to anger— they, their kings, their princes, their priests, their prophets, the men of Judah, and the inhabitants of Jerusalem."
+                "text": "because of all the evil of the children of Israel and the children of Judah, which they have done to provoke Me to anger—they, their kings, their princes, their priests, their prophets, the men of Judah, and the inhabitants of Jerusalem."
               },
               {
                 "n": 33,
@@ -125126,7 +125126,7 @@ var BOOKS = {
               },
               {
                 "n": 36,
-                "text": "“Now therefore, thus says the LORD, the God of Israel, concerning this city of which you say, ‘It shall be delivered into the hand of the king of Babylon by the sword, by the famine, and by the pestilence’:"
+                "text": "“Now therefore, thus says the LORD, the God of Israel, concerning this city of which you say, ‘It shall be delivered into the hand of the king of Babylon by the sword, by the famine, and by the pestilence:"
               },
               {
                 "n": 37,
@@ -125209,7 +125209,7 @@ var BOOKS = {
               },
               {
                 "n": 10,
-                "text": "“Thus says the LORD: ‘Again there shall be heard in this place— of which you say, “It is desolate, without man and without beast”—in the cities of Judah, in the streets of Jerusalem that are desolate, without man and without inhabitant and without beast,"
+                "text": "“Thus says the LORD: ‘Again there shall be heard in this place—of which you say, “It is desolate, without man and without beast”—in the cities of Judah, in the streets of Jerusalem that are desolate, without man and without inhabitant and without beast,"
               },
               {
                 "n": 11,
@@ -125330,7 +125330,7 @@ var BOOKS = {
               },
               {
                 "n": 9,
-                "text": "that every man should set free his male and female slave—a Hebrew man or woman— that no one should keep a Jewish brother in bondage."
+                "text": "that every man should set free his male and female slave—a Hebrew man or woman—that no one should keep a Jewish brother in bondage."
               },
               {
                 "n": 10,
@@ -125362,7 +125362,7 @@ var BOOKS = {
               },
               {
                 "n": 17,
-                "text": "“Therefore thus says the LORD: ‘You have not obeyed Me in proclaiming liberty, every one to his brother and every one to his neighbor. Behold, I proclaim liberty to you,’ says the LORD— ‘to the sword, to pestilence, and to famine! And I will deliver you to trouble among all the kingdoms of the earth."
+                "text": "“Therefore thus says the LORD: ‘You have not obeyed Me in proclaiming liberty, every one to his brother and every one to his neighbor. Behold, I proclaim liberty to you,’ says the LORD—‘to the sword, to pestilence, and to famine! And I will deliver you to trouble among all the kingdoms of the earth."
               },
               {
                 "n": 18,
@@ -125528,7 +125528,7 @@ var BOOKS = {
               },
               {
                 "n": 12,
-                "text": "he then went down to the king’s house, into the scribe’s chamber; and there all the princes were sitting— Elishama the scribe, Delaiah the son of Shemaiah, Elnathan the son of Achbor, Gemariah the son of Shaphan, Zedekiah the son of Hananiah, and all the princes."
+                "text": "he then went down to the king’s house, into the scribe’s chamber; and there all the princes were sitting—Elishama the scribe, Delaiah the son of Shemaiah, Elnathan the son of Achbor, Gemariah the son of Shaphan, Zedekiah the son of Hananiah, and all the princes."
               },
               {
                 "n": 13,
@@ -125972,7 +125972,7 @@ var BOOKS = {
               },
               {
                 "n": 8,
-                "text": "then they came to Gedaliah at Mizpah— Ishmael the son of Nethaniah, Johanan and Jonathan the sons of Kareah, Seraiah the son of Tanhumeth, the sons of Ephai the Netophathite, and Jezaniah the son of a Maachathite, they and their men."
+                "text": "then they came to Gedaliah at Mizpah—Ishmael the son of Nethaniah, Johanan and Jonathan the sons of Kareah, Seraiah the son of Tanhumeth, the sons of Ephai the Netophathite, and Jezaniah the son of a Maachathite, they and their men."
               },
               {
                 "n": 9,
@@ -127495,7 +127495,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 12,
-                "text": "Now in the fifth month, on the tenth day of the month ( which was the nineteenth year of King Nebuchadnezzar king of Babylon), Nebuzaradan, the captain of the guard, who served the king of Babylon, came to Jerusalem."
+                "text": "Now in the fifth month, on the tenth day of the month (which was the nineteenth year of King Nebuchadnezzar king of Babylon), Nebuzaradan, the captain of the guard, who served the king of Babylon, came to Jerusalem."
               },
               {
                 "n": 13,
@@ -127527,7 +127527,7 @@ var BOOKS = {
               },
               {
                 "n": 20,
-                "text": "The two pillars, one Sea, the twelve bronze bulls which were under it, and the carts, which King Solomon had made for the house of the LORD— the bronze of all these articles was beyond measure."
+                "text": "The two pillars, one Sea, the twelve bronze bulls which were under it, and the carts, which King Solomon had made for the house of the LORD—the bronze of all these articles was beyond measure."
               },
               {
                 "n": 21,
@@ -129609,7 +129609,7 @@ var BOOKS = {
               },
               {
                 "n": 11,
-                "text": "that the house of Israel may no longer stray from Me, nor be profaned anymore with all their transgressions, but that they may be My people and I may be their God,“ says the Lord GOD.’ ”"
+                "text": "that the house of Israel may no longer stray from Me, nor be profaned anymore with all their transgressions, but that they may be My people and I may be their God,” says the Lord GOD.’ ”"
               }
             ]
           },
@@ -130296,7 +130296,7 @@ var BOOKS = {
               },
               {
                 "n": 14,
-                "text": "Fire has come out from a rod of her branches And devoured her fruit, So that she has no strong branch— a scepter for ruling.’ ” This is a lamentation, and has become a lamentation."
+                "text": "Fire has come out from a rod of her branches And devoured her fruit, So that she has no strong branch—a scepter for ruling.’ ” This is a lamentation, and has become a lamentation."
               }
             ]
           }
@@ -131879,7 +131879,7 @@ var BOOKS = {
               },
               {
                 "n": 14,
-                "text": "‘So that no trees by the waters may ever again exalt themselves for their height, nor set their tops among the thick boughs, that no tree which drinks water may ever be high enough to reach up to them. ‘For they have all been delivered to death, To the depths of the earth, Among the children of men who go down to the Pit.’"
+                "text": "So that no trees by the waters may ever again exalt themselves for their height, nor set their tops among the thick boughs, that no tree which drinks water may ever be high enough to reach up to them. ‘For they have all been delivered to death, To the depths of the earth, Among the children of men who go down to the Pit.’"
               },
               {
                 "n": 15,
@@ -132300,7 +132300,7 @@ var BOOKS = {
             "verses": [
               {
                 "n": 23,
-                "text": "I will establish one shepherd over them, and he shall feed them— My servant David. He shall feed them and be their shepherd."
+                "text": "I will establish one shepherd over them, and he shall feed them—My servant David. He shall feed them and be their shepherd."
               },
               {
                 "n": 24,
@@ -132727,7 +132727,7 @@ var BOOKS = {
               },
               {
                 "n": 3,
-                "text": "and say, ‘Thus says the Lord GOD: Behold, I am against you, O Gog, the prince of Rosh, Meshech, and Tubal."
+                "text": "and say, ‘Thus says the Lord GOD: “Behold, I am against you, O Gog, the prince of Rosh, Meshech, and Tubal."
               },
               {
                 "n": 4,
@@ -133334,7 +133334,7 @@ var BOOKS = {
               },
               {
                 "n": 13,
-                "text": "Then he said to me, “The north chambers and the south chambers, which are opposite the separating courtyard, are the holy chambers where the priests who approach the LORD shall eat the most holy offerings. There they shall lay the most holy offerings— the grain offering, the sin offering, and the trespass offering—for the place is holy."
+                "text": "Then he said to me, “The north chambers and the south chambers, which are opposite the separating courtyard, are the holy chambers where the priests who approach the LORD shall eat the most holy offerings. There they shall lay the most holy offerings—the grain offering, the sin offering, and the trespass offering—for the place is holy."
               },
               {
                 "n": 14,
@@ -134398,7 +134398,7 @@ var BOOKS = {
               },
               {
                 "n": 38,
-                "text": "and wherever the children of men dwell, or the beasts of the field and the birds of the heaven, He has given them into your hand, and has made you ruler over them all— you are this head of gold."
+                "text": "and wherever the children of men dwell, or the beasts of the field and the birds of the heaven, He has given them into your hand, and has made you ruler over them all—you are this head of gold."
               },
               {
                 "n": 39,
@@ -139052,7 +139052,7 @@ var BOOKS = {
               },
               {
                 "n": 15,
-                "text": "There the fire will devour you, The sword will cut you off; It will eat you up like a locust. Make yourself many—like the locust! Make yourself many— like the swarming locusts!"
+                "text": "There the fire will devour you, The sword will cut you off; It will eat you up like a locust. Make yourself many—like the locust! Make yourself many—like the swarming locusts!"
               },
               {
                 "n": 16,
@@ -140791,11 +140791,11 @@ var BOOKS = {
               },
               {
                 "n": 8,
-                "text": "And it shall come to pass in all the land,” Says the LORD, “That two-thirds in it shall be cut off and die, But one–third shall be left in it:"
+                "text": "And it shall come to pass in all the land,” Says the LORD, “That two-thirds in it shall be cut off and die, But one-third shall be left in it:"
               },
               {
                 "n": 9,
-                "text": "I will bring the one–third through the fire, Will refine them as silver is refined, And test them as gold is tested. They will call on My name, And I will answer them. I will say, ‘This is My people’; And each one will say, ‘The LORD is my God.’ ”"
+                "text": "I will bring the one-third through the fire, Will refine them as silver is refined, And test them as gold is tested. They will call on My name, And I will answer them. I will say, ‘This is My people’; And each one will say, ‘The LORD is my God.’ ”"
               }
             ]
           }
@@ -141210,3 +141210,4 @@ var BOOKS = {
     ]
   }
 };
+var BIBLE_NKJV_WAS = Object.fromEntries([["genesis:4:17",[[51,"Ē´noch","Enoch"],[137,"Ē´noch","Enoch"]]],["genesis:4:18",[[3,"Ē´noch","Enoch"]]],["genesis:4:26",[[62,"Ē´nosh","Enosh"]]],["genesis:48:9",[[0,"And ",""]]],["exodus:16:13",[[15,"quails","quail"]]],["deuteronomy:20:12",[[49," makes",""]]],["judges:12:7",[[85," in",""]]],["1samuel:4:19",[[34,"s",""]]],["nehemiah:12:36",[[142,""," And"]]],["psalms:96:12",[[92," before the LORD.",""]]],["psalms:96:13",[[0,"","before the LORD. "]]],["psalms:98:8",[[65," before the LORD,",""]]],["psalms:98:9",[[0,"","before the LORD, "]]],["psalms:129:1",[[0,"","A "]]],["matthew-plain:18:6",[[1,"Whoever","But whoever"]]],["matthew-plain:25:28",[[0,"Therefore","So"]]],["matthew-plain:26:17",[[37,"","the "]]],["john:11:20",[[0,"Now","Then"]]],["john:19:16",[[47,"So","Then"]]],["john:20:1",[[3," on",""]]],["hebrews:12:20",[[0,"","(For they could not endure what was commanded: “"],[137,"","”"]]]]);

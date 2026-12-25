@@ -22,6 +22,21 @@ describe('whether a mark was made on a whole verse', () => {
     expect(marksWholeVerse('bible:john:3:17', mark('Now YahuShua Himself, HaMashiach, wept.'))).toBe(true);
   });
 
+  it('one made on the whole of an NKJV verse before its words were mended, in every Bible; not one on a part of it', () => {
+    const now = 'For He is coming to judge the earth. With righteousness He shall judge the world.';
+    g.BOOKS.psalms = { id: 'psalms', title: 'Psalms', chapters: [{ num: 98, sections: [{ verses: [{ n: 9, text: now }] }] }] };
+    const key = 'bible:psalms:98:9', at = now.indexOf('With'), then = 'For He comes to judge the earth. With righteousness He shall judge the world.';
+    expect(marksWholeVerse(key, mark(then), 'kjv')).toBe(false);
+    g.BIBLE_NKJV_WAS = { 'psalms:98:9': [[7, 'comes', 'is coming']] };   // and words that came to it from its neighbor:
+    g.BOOKS.psalms.chapters[0].sections[0].verses.push({ n: 8, text: 'before the LORD, ' + now });
+    g.BIBLE_NKJV_WAS['psalms:98:8'] = [[0, '', 'before the LORD, ']];
+    try {
+      expect(marksWholeVerse(key, mark(then), 'kjv')).toBe(true);
+      expect(marksWholeVerse('bible:psalms:98:8', mark(now), 'kjv')).toBe(true);
+      expect(marksWholeVerse(key, mark(then.slice(0, at - 5), { end: at - 5 }), 'kjv')).toBe(false);
+    } finally { delete g.BIBLE_NKJV_WAS; }
+  });
+
   it('not one on some of the words, wherever they stand', () => {
     expect(marksWholeVerse(KEY, mark(NKJV.slice(0, 60)))).toBe(false);
     expect(marksWholeVerse(KEY, mark('should not perish but have everlasting life'))).toBe(false);

@@ -194,6 +194,7 @@ def build(code, rows, reference):
     path = os.path.join(DATA, f'bible-{code}.js')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(f'var BIBLE_{code.upper()} = {json.dumps(out, ensure_ascii=False, separators=(",", ":"))};\n')
+    print(f'  now: node tools/bible-mends.mjs {code}   (what the module has wrong)')
     print(f'{code}: {total} verses, {os.path.getsize(path)} bytes')
 
 
@@ -203,7 +204,7 @@ if __name__ == '__main__':
     args = ap.parse_args()
     with open(os.path.join(DATA, 'bible-kjv.js'), encoding='utf-8') as f:
         src = f.read()
-    ref = json.loads(src[src.index('{'):src.rindex('}') + 1])
+    ref = json.JSONDecoder().raw_decode(src, src.index('{'))[0]
     BOOK_IDS = list(ref)
     assert len(BOOK_IDS) == 66 and BOOK_IDS[0] == 'genesis' and BOOK_IDS[39] == 'matthew-plain' and BOOK_IDS[65] == 'revelation'
     for edition in (net, ebr, gnv):

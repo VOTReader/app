@@ -4,7 +4,7 @@
    takes on every reading surface: a verse per line, its number and a space,
    footnote digits and icons left out, and the reference on the last line. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, editionOf, sheetReference, quotedPassage, citedLabel, plainText, markedWords } from './passage-copy.js';
+import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, editionOf, sheetReference, quotedPassage, citedLabel, plainText, markedWords, mendedWords } from './passage-copy.js';
 import { readingBlocksIn } from './reading-range.js';
 
 const V37 = 'On the last day, that great day of the feast, YahuShua stood and cried out, saying, “If anyone thirsts, let him come to Me and drink.';
@@ -200,6 +200,24 @@ describe('passageCopy — letters and poems', () => {
     const mark = (/** @type {string} */ s) => '<mark data-group-id="g1">' + s + '</mark>';
     bibleChapter([[1, '“' + mark('Let not your heart be troubled;')], [2, mark('In My Father’s house are many mansions;')]], 'john:14');
     expect(markedWords('g1', 'Let not your heart be troubled; … In My Father’s house are many mansions;')).toBe('1 Let not your heart be troubled;\n2 In My Father’s house are many mansions;');
+  });
+
+  it('a mark made before its verse’s words were mended goes out with the words that stand there now, and its Bible’s name', () => {
+    const g = /** @type {any} */ (globalThis), had = g.AnnotationStore;
+    bibleChapter([[2, 'and I will bless thee, and <mark data-group-id="g1">make thy name great</mark>;']], 'genesis:12');
+    const key = 'bible:genesis:12:2';
+    g.TRANSLATION_OPTIONS = [...g.TRANSLATION_OPTIONS, { id: 'asv', label: 'ASV' }];
+    g.StateStore = { get: () => ({ settings: { copyScripture: 'translation', translation: 'asv' } }) };
+    g.BIBLE_ASV_WAS = { 'genesis:12:2': [[32, 'they', 'thy']] };
+    g.AnnotationStore = { get: () => [{ groupId: 'g1', start: 27, end: 47, text: 'make they name great' }] };
+    try {
+      const now = mendedWords('g1', 'make they name great');
+      expect(now).toBe('make thy name great');
+      expect(markedWords('g1', now)).toBe('make thy name great');
+      expect(passageSourceFor([key], [now.split(' ')])).toMatchObject({ translation: 'ASV' });
+      expect(passageSourceFor([key], [['make', 'they', 'name', 'great']])).toMatchObject({ translation: '' });
+      expect(mendedWords('g2', 'make they name great')).toBe('make they name great');
+    } finally { g.AnnotationStore = had; delete g.BIBLE_ASV_WAS; }
   });
 
   it('the KJV’s psalm title, which stands over verse 1, goes out when it is chosen with it', () => {

@@ -213,7 +213,7 @@ data_changed=$(echo "$staged" | grep '^app/src/main/assets/src/data/' || true)
 # Also run the schema validator when the validator OR its tests change, so a
 # regression in tools/validate-schemas.js is caught even on a commit that
 # stages no data file.
-schema_tool_changed=$(echo "$staged" | grep -E '^tools/validate-schemas' || true)
+schema_tool_changed=$(echo "$staged" | grep -E '^tools/(validate-schemas|bible-(mends|sums))' || true)
 
 if [ -n "$data_changed" ]; then
   echo "[pre-commit] Data files changed — running check_balance.py..."
@@ -270,6 +270,11 @@ if [ -n "$data_changed" ] || [ -n "$schema_tool_changed" ]; then
     exit 1
   fi
   echo "[pre-commit] Schema validation OK."
+  # Every Bible keeps its publisher's words: each book against its sum.
+  if ! node tools/bible-mends.mjs --check; then
+    echo "[pre-commit] A Bible has other words than its publisher's text had here (above). Commit refused."
+    exit 1
+  fi
   echo ""
 fi
 

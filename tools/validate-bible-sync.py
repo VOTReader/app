@@ -79,10 +79,9 @@ def flat_translation_map(translation):
     src = open(path, encoding="utf-8").read()
     if not src.startswith(prefix):
         return None
-    body = src[len(prefix):].rstrip()
-    if not body.endswith(";"):
-        return None
-    return json.loads(body[:-1])
+    # The text is the file's first value; what stood in its mended verses (BIBLE_X_WAS) follows it.
+    verses, end = json.JSONDecoder().raw_decode(src, len(prefix))
+    return verses if src[end:end + 1] == ";" else None
 
 
 def fresh_verses(bab, ed, book, ch, tmp, flat=None, every=None):

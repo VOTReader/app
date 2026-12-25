@@ -29,6 +29,13 @@ describe('the lines files', () => {
     expect([psalms[0], psalms[118]]).toEqual(['', '']);
   }, 60000);
 
+  it('hold the titles of the Reina-Valera\'s 124 Psalms, which its verses here lack', () => {
+    expect(titleProblems('rvr')).toEqual([]);
+    const { psalms } = JSON.parse(fs.readFileSync(fileOf('rvr'), 'utf8')).titles;
+    expect(psalms[22]).toBe('Salmo de David.');
+    expect([psalms[0], psalms[118]]).toEqual(['', '']);
+  }, 60000);
+
   it('are the published ones', () => {
     expect(linesOf('nkjv', 'psalms', 23, 1)).toEqual(['A Psalm of David.', 'The LORD is my shepherd;', 'I shall not want.']);
     expect(linesOf('nkjv', 'isaiah', 53, 5)).toEqual(['But He was wounded for our transgressions,', 'He was bruised for our iniquities;', 'The chastisement for our peace was upon Him,', 'And by His stripes we are healed.']);

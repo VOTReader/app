@@ -134,6 +134,7 @@ async function main() {
 
   const kb = Math.round(fs.statSync(OUT_PATH).size / 1024);
   console.log(`\nDone. ${BOOKS.length} books, ${totalVerses} verses, ${kb} KB → ${OUT_PATH}`);
+  console.log('Now: node tools/bible-mends.mjs kjv   (what the source has wrong)');
 }
 
 main().catch(err => {
