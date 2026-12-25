@@ -19,9 +19,11 @@ import { SongVotes } from './song-votes.js';
 /** @typedef {import('./song-catalog.js').Song} Song */
 /** @typedef {import('./songs-route.js').SongsFrame} SongsFrame */
 /** @typedef {{ v: string, name: string }} SongPlace  a list: its frame's v, and its name */
-/** @typedef {{ id: string, lead: Song, list: Song[], title: string, line: string, sub: string, others: Song[], people: boolean, label: string }} SongLine
- *   one song in a list. list: its versions that belong here, lead first; others: the ones behind its cover; line: who made
- *   it; sub: where its words come from; people: two or more made it, each their own way; label: the heading it stands under */
+/** @typedef {{ id: string, lead: Song, list: Song[], all: Song[], lit: Song[], title: string, line: string, sub: string, others: Song[], people: boolean, label: string }} SongLine
+ *   one song in a list. list: its versions that belong here, lead first; all: every version it has, those first, so its number
+ *   is the one its own page says; lit: those that light its row while they play; others: the ones behind its cover; line: who
+ *   made it; sub: where its words come from; people: two or more made it, each their own way; label: the heading it stands
+ *   under */
 /** @typedef {{ way: string, any: string, options: { k: string, name: string, n: number }[] }} SongWay  one way to narrow a list */
 
 export const WORD_ONLY = 'The Lord’s Word only';
@@ -194,11 +196,12 @@ function choices(way) {
   return OWN_LETTER_COLS.map((col) => ({ k: col, name: volumeName(col) })).concat({ k: 'bible', name: 'Scripture' });
 }
 
-/** Who made it, in one line: "Yah’s Beats", "Isaiah and Taylor", "Yah’s Beats and others". @param {Song[]} list */
+/** Who made it, in one line: "Yah’s Beats", "Isaiah and Taylor", "Yah’s Beats and others" (one more take without a name: "and another"). @param {Song[]} list */
 export function castLine(list) {
   const people = songPeople(list), named = people.filter((p) => p.name);
   if (!named.length) return NAME_UNKNOWN;
-  return named.length > 2 || people.length > named.length ? named[0].name + ' and others' : named.map((p) => p.name).join(' and ');
+  const rest = list.length - named[0].songs.length;
+  return named.length > 2 || people.length > named.length ? named[0].name + (rest > 1 ? ' and others' : ' and another') : named.map((p) => p.name).join(' and ');
 }
 
 /** "December 24", with its year when that is not this one. @param {string} day */
@@ -217,14 +220,15 @@ export const bySeveral = (list) => list.length > 1 && songPeople(list).filter((p
  * @returns {SongLine}
  */
 export function songLine(list, { group = '', label = '', one = false, several = false } = {}) {
-  const lead = list[0], fam = SongCatalog.familyById(lead.f), all = fam ? SongCatalog.versionsOf(fam) : list;
-  const n = list.length > 1 ? list.length + '\u00a0versions' : '';
+  const lead = list[0], fam = SongCatalog.familyById(lead.f);
+  const every = list.concat((fam ? SongCatalog.versionsOf(fam) : []).filter((s) => !list.some((x) => x.id === s.id))), all = one ? list : every;
+  const n = all.length > 1 ? all.length + '\u00a0versions' : '';
   return {
-    id: one ? lead.id : lead.f || lead.id, lead, list, title: (!one && fam && fam.t) || lead.t, label,
-    line: [group === 'person' ? '' : castLine(list), n].filter(Boolean).join(' · '),
+    id: one ? lead.id : lead.f || lead.id, lead, list, all, lit: all, title: (!one && fam && fam.t) || lead.t, label,
+    line: [group === 'person' ? '' : castLine(all), n].filter(Boolean).join(' · '),
     // A letter's own songs (group '') all come from it: how each sounds is what tells them apart.
     sub: (group && songFromLine(lead)) || (group === 'sound' ? '' : versionWord(lead)),
-    others: all.filter((s) => s.id !== lead.id).slice(0, 2), people: several && bySeveral(list),
+    others: every.slice(1, 3), people: several && bySeveral(list),
   };
 }
 

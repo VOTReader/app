@@ -127,24 +127,25 @@ export const SongRow = React.memo(SongRowPlain);
  *   onMenu?: (song: any, row: SongLine) => void }} props
  */
 function PeopleCardPlain({ row, playingId = '', active = false, offline = false, onOpen, onMenu }) {
-  const people = songPeople(row.list);
+  // Whose takes stand in this list; each with all they made of the song, as its page counts them.
+  const people = songPeople(row.list).map((p) => ({ ...p, all: row.all.filter((s) => (s.cr || '') === p.name) }));
   const canPlay = (/** @type {any} */ s) => !offline || SongKeep.isKept(s.id);
   const first = row.list.find(canPlay) || null;
   return (
     <article data-place={row.id} className="sg-card">
       <button type="button" className="sg-card-head" disabled={!first} onClick={() => first && onOpen(first, row)}>
         <span className="sg-card-title">{row.title}</span>
-        <span className="sg-card-n">{songCountLabel(row.list.length, 'version', 'versions')}</span>
+        <span className="sg-card-n">{songCountLabel(row.all.length, 'version', 'versions')}</span>
       </button>
       <div className="sg-rail sg-faces" role="group" aria-label={'Who made ' + row.title}>
         {people.map((p) => {
-          const on = p.songs.find((s) => s.id === playingId), song = on || p.songs.find(canPlay);
+          const on = row.lit.find((s) => s.id === playingId && (s.cr || '') === p.name), song = on || p.songs.find(canPlay);
           return (
             <button key={p.name} type="button" className={'sg-face' + (on ? ' is-current' : '')} disabled={!song} aria-current={on ? 'true' : undefined}
               onClick={() => song && onOpen(song, row)} onContextMenu={song && onMenu ? (event) => { event.preventDefault(); onMenu(song, row); } : undefined}>
-              <CoverStack song={on || p.songs[0]} others={p.songs.filter((s) => s !== (on || p.songs[0])).slice(0, 2)} mark={on ? (active ? 2 : 1) : 0} />
+              <CoverStack song={on || p.songs[0]} others={p.all.filter((s) => s !== (on || p.songs[0])).slice(0, 2)} mark={on ? (active ? 2 : 1) : 0} />
               <span className="sg-face-name"><Name>{personName(p)}</Name></span>
-              <span className="sg-face-word">{song ? personWord(p) : deviceCopy('Not on this phone')}</span>
+              <span className="sg-face-word">{song ? personWord({ name: p.name, songs: p.all }) : deviceCopy('Not on this phone')}</span>
             </button>
           );
         })}
@@ -153,7 +154,7 @@ function PeopleCardPlain({ row, playingId = '', active = false, offline = false,
   );
 }
 /** The face lit on a card: the version of its song that is on. @param {any} p */
-const faceOn = (p) => { const s = p.row.list.find((/** @type {any} */ x) => x.id === p.playingId); return s ? s.id + p.active : ''; };
+const faceOn = (p) => { const s = p.row.lit.find((/** @type {any} */ x) => x.id === p.playingId); return s ? s.id + p.active : ''; };
 export const SongPeopleCard = React.memo(PeopleCardPlain, (a, b) => a.row === b.row && a.offline === b.offline && a.onOpen === b.onOpen
   && a.onMenu === b.onMenu && faceOn(a) === faceOn(b));
 
@@ -193,7 +194,7 @@ export function SongRows({ rows, label, leads, by = '', single = false, action =
   }, [drawn, rows.length]);
   const [menu, setMenu] = React.useState(/** @type {any} */ (null));
   const list = leads || rows.map((r) => r.lead);
-  const isOn = (/** @type {SongLine} */ row) => (single ? row.lead.id === playingId : row.list.some((s) => s.id === playingId));
+  const isOn = (/** @type {SongLine} */ row) => (single ? row.lead.id === playingId : row.lit.some((s) => s.id === playingId));
   // The row of the song that is on opens its page, whichever version of it plays; a face on a card is that very person's.
   const open = useLatestFn((/** @type {any} */ song, /** @type {SongLine} */ row) => { if (!row.people && isOn(row)) requestFullPlayer(); else openSong(song, list, label); });
   const more = useLatestFn((/** @type {any} */ song, /** @type {SongLine} */ row) => setMenu({ song, title: row.title }));

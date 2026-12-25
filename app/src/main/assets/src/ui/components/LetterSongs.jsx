@@ -240,10 +240,11 @@ export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = tru
   const leads = SongCatalog.leadsOf(songs);
   const readLeads = SongCatalog.leadsOf(read);
   const all = songs.concat(read), title = letterTitle || 'Songs from this letter';
-  /** A group's rows, each with its versions that belong to the group. @param {any[]} list @param {any[]} from */
+  /** A group's rows, each with its versions that belong to the group: a song both sung and read aloud is lit in the one that plays.
+   *  @param {any[]} list @param {any[]} from */
   const rows = (list, from) => list.map((lead) => {
     const row = songLine(from.filter((s) => s.f === lead.f), { several: true });
-    return from === read ? { ...row, sub: songClock(lead.d) } : row;
+    return { ...row, lit: row.list, sub: from === read ? songClock(lead.d) : row.sub };
   });
   // What the keep line counts: songs, or recordings once one of them is read aloud.
   const noun = read.length ? 'recording' : 'song';
@@ -262,9 +263,10 @@ export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = tru
       ) : null}
       {/* K1: this letter's songs, every version, kept for listening with no signal. The line counts SONGS (the rows
           above), not versions: a WTLB entry's one row said '20 versions' over 'Keep these 19 songs' (vot-ui 11-15). One song with
-          several versions says 'Download all versions': it sits under that song's row and fits one line at 360 px (hub 11-15). */}
+          several versions says 'Download all versions': it sits under that song's row and fits one line at 360 px (hub 11-15).
+          The song may have more, on other words: the row counts those too, so what is kept is said by its number. */}
       <SongKeepAction ids={all.map((s) => s.id)} noteKey={'keep-letter-' + letterKey}
-        label={count > 1 ? 'Download these ' + count + ' ' + noun + 's' : all.length > 1 ? 'Download all versions' : 'Download this ' + noun} />
+        label={count > 1 ? 'Download these ' + count + ' ' + noun + 's' : all.length > 1 ? 'Download ' + (all.length < SongCatalog.versionsOf(SongCatalog.familyById(all[0].f)).length ? 'these ' + all.length : 'all') + ' versions' : 'Download this ' + noun} />
     </div>
   );
 }

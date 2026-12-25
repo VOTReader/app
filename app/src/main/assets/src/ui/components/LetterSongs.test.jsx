@@ -324,7 +324,7 @@ describe('the verbatim gate', () => {
     with63([plain], [family63('letter-63-c', plain)]);
     render(<LetterSongsCard volKey="flock" letterId={LETTER63.id} letterTitle={LETTER63.title} />);
     expect(labels()).toEqual(['Read aloud']);
-    expect(document.querySelector('.letter-songs-card .songs-row').textContent, 'its length, not "Songs of the Letters"').toMatch(/Intertwined3:2\d/);
+    expect(document.querySelector('.letter-songs-card .sg-row').textContent, 'its length, and no sound').toMatch(/Intertwined.*3:2\d$/);
     cleanup();
     with63([spokenRow({}), plain], [family63('letter-63', spokenRow({})), family63('letter-63-c', plain)]);
     render(<LetterSongsCard volKey="flock" letterId={LETTER63.id} letterTitle={LETTER63.title} />);

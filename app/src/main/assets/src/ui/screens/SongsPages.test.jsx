@@ -38,7 +38,7 @@ const RAW = {
   songs: [
     song(1, 'come', 'Come', 'Ann', 'folk', { ...word, src: LETTER }), song(2, 'come', 'Come (take 2)', 'Ann', 'rock', { ...word, src: LETTER }),
     song(3, 'come', 'Come', 'Ben', 'rock', { ...word, src: LETTER, lang: 'es' }), song(4, 'come', 'Come', null, 'folk', { ...word, src: LETTER }),
-    song(5, 'hear', 'Hear', 'Ann', 'rock', { ...word, src: SECOND }), song(6, 'said', 'Said', 'Ben', 'ambient', { ...word, src: SECOND, dv: 'spoken' }),
+    song(5, 'hear', 'Hear', 'Ann', 'rock', { ...word, src: SECOND }), song(6, 'said', 'Said', 'Ben', 'ambient', { ...word, src: SECOND, dv: 'spoken-music' }),
     song(7, 'verse', 'Verse', 'Ann', 'folk', { ...word, bs: 'bible-words', k: 'bible', src: { k: 'bible', id: 'psalms:23', c: 'h' } }),
     song(8, 'mixed', 'Mixed', 'Ben', 'rock', { bs: 'letter-words', bs2: 'inspired', w: 'part', k: 'letter', src: SECOND }),
     song(9, 'home-a', 'Home', 'Ann', 'rock', { fs: '2026-02-02' }), song(10, 'home-b', 'Home', 'Ann', 'folk', { fs: '2026-02-01' }),
@@ -143,8 +143,31 @@ describe('a list', () => {
     list('snd:rock');
     expect(headings()).toEqual(['The Lord’s Word only', 'Partly the Word', 'In the flock’s own words']);
     expect(titles()).toEqual(['Come', 'Hear', 'Mixed', 'Home']);
-    expect(lines('Come')).toEqual(['Ann and Ben · 2 versions', 'Volume One · 1']);
+    expect(lines('Come')).toEqual(['Ann and others · 4 versions', 'Volume One · 1']);
     expect(lines('Mixed')).toEqual(['Ben', 'With words from Volume Two · 2']);
+  });
+
+  it('a song has one number of versions wherever it stands, the one its page says; what a list plays stays its own', () => {
+    // Ben's second take is not sorted as the Word only: it is in no Word list, and counts all the same.
+    adoptSongCatalog({ ...RAW, songs: RAW.songs.concat(song(20, 'come', 'Come', 'Ben', 'pop', { src: LETTER })) });
+    draw({ k: 'hub' });
+    expect(said(document.querySelector('.sg-card-n'))).toBe('5 versions');
+    expect([...document.querySelectorAll('.sg-face-word')].map(said)).toEqual(['2 versions', '2 versions', 'Folk']);
+    fireEvent.click(b('Play The Lord’s Word only'));
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: [1, 5, 6, 7].map(id), label: 'The Lord’s Word only', shuffle: false });
+    cleanup(); list('snd:folk');
+    expect(lines('Come')[0]).toBe('Ann and others · 5 versions');
+    cleanup(); list('set:maker:Ben');
+    expect(lines('Come')[0]).toBe('5 versions');
+    // The one that is on lights its song's row, in this list or not.
+    cleanup(); player.on(id(20)); list('snd:folk');
+    expect([...document.querySelectorAll('.sg-row.is-current .sg-row-title')].map(said)).toEqual(['Come']);
+  });
+
+  it('one more take without a name is "and another", not "and others"', () => {
+    adoptSongCatalog({ ...RAW, songs: RAW.songs.concat(song(20, 'hear', 'Hear', null, 'pop', { ...word, src: SECOND })) });
+    list('snd:rock');
+    expect(lines('Hear')[0]).toBe('Ann and another · 2 versions');
   });
 
   it('a tap plays the song among its list and opens its page; the one that is on only opens', () => {
