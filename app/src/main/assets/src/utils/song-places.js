@@ -13,7 +13,7 @@ import { deviceCopy } from './device-word.js';
 import { NetStatus } from './net-status.js';
 import { SongCatalog } from './song-catalog.js';
 import { SongKeep } from './song-keep.js';
-import { NAME_UNKNOWN, songFromLine, songPeople, songPlace, versionWord } from './song-people.js';
+import { NAME_UNKNOWN, songFromLine, songPeople, songPlace, songTongue, versionWord } from './song-people.js';
 import { GENRES } from './song-sort.js';
 import { SongVotes } from './song-votes.js';
 
@@ -231,10 +231,10 @@ export function songLine(list, { group = '', label = '', one = false, several = 
   const every = list.concat((fam ? SongCatalog.versionsOf(fam) : []).filter((s) => !list.some((x) => x.id === s.id))), all = one ? list : every;
   const n = all.length > 1 ? all.length + '\u00a0versions' : '';
   return {
-    id: one ? lead.id : lead.f || lead.id, lead, list, all, lit: all, title: (!one && fam && fam.t) || lead.t, label,
+    id: one ? lead.id : lead.f || lead.id, lead, list, all, lit: all, title: one ? lead.t : SongCatalog.songTitle(lead), label,
     line: [group === 'person' ? '' : castLine(all), n].filter(Boolean).join(' · '),
     // A letter's own songs (group '') all come from it: how each sounds is what tells them apart.
-    sub: (group && songFromLine(lead)) || (group === 'sound' ? '' : versionWord(lead)),
+    sub: (group && songFromLine(lead) ? [songFromLine(lead), songTongue(lead)].filter(Boolean).join(' · ') : '') || (group === 'sound' ? '' : versionWord(lead)),
     others: every.filter((s) => s !== lead).slice(0, 2), people: several && bySeveral(list),
   };
 }

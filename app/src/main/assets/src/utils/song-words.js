@@ -13,8 +13,28 @@
 /** @typedef {{ of: string, paras: WordsPara[], clauses: string[], at: { s: number, e: number, c: number }[] }} SongWords
  *    of: the letter whose lines these are ('' for the song's own); at: which clause is sung from which second, [] when not proved */
 
-/** A part of the song named, not sung: "[Chorus]", "(Instrumental)". */
-const MARK = /^\s*[[(].*[\])]\s*$/;
+/** What a part of a song is called, with its number: "Pre-Chorus 2". */
+const PART = '(?:(?:pre|post|final|last)[- \\u2010\\u2011]?)*(?:intro|outro|verse|chorus|hook|bridge|refrain|interlude|instrumental|break(?:down)?|drop|tag|coda|coro|verso|puente|estribillo)s?(?:\\s*\\d+)?\\b';
+/** What is written for the music and not for the voice. */
+const MUSIC = /\b(?:build|final|end|outro|repeat|parte?|choir|spoken|sung|scream(?:s|ed)?|whisper(?:s|ed)?|vocals?|voices?|vox|narrator|solo|guitars?|piano|cello|violins?|strings?|drum\w*|808s?|trumpets?|shofar|horns?|bass\w*|pads?|synths?|beats?|bpm|tempo|fad(?:es?|ing|eout)|swells?|build(?:s|ing|up)|reverb|music|melod(?:y|ic)|delivery|percussion|snares?|kick|harmon(?:y|ies)|harp|silence|rap|ambient|cinematic|instrumentation|acoustic|softly|slow(?:s|ly)?|rhythm(?:ic)?|plea|breath\w*|sigh|chuckle|sample|thunder|(?:fe)?male|both|energy|intensity|shouted|laughs?|pause|selah|glitch|distorted|belt|bounce|tone|chirp|whirring)\b/i;
+/** These are words to sing, not notes: "(Let the violin soar and shake the globe!)". */
+const SUNG = /\b(?:i|i['’](?:m|ll|ve)|you|your|you['’]re|me|my|we|our|us|let|he|his|him|god|lord|yahushua|yahuwah|jesus|are|oh+|yeah|hallelujah)\b/i;
+const NAMED = new RegExp('^[^\\p{L}(]*' + PART + '(?:\\s*/\\s*' + PART + ')?(?:\\s*\\([^)]*\\))?\\s*(?:[\\])]?$|([:\\u2013\\u2014-])\\s*(.*)$)', 'iu');
+const TAIL = new RegExp('\\s*\\(' + PART + '[^()]*\\)?$', 'i');
+
+/**
+ * A line as it is sung: without the part's name and the notes for the music that songwriters write between the words ("Verse 1",
+ * "[Chorus]", "…in Your sigh[Pre-Chorus]", "(soft piano)"), '' when nothing else is in it. A line in round brackets is mostly a second voice.
+ * @param {string} raw @returns {string}
+ */
+export function sungLine(raw) {
+  let t = raw.replace(/[\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]|\*\*|\[[^\]]*\]/g, '').replace(/^[\s#_]+|[\s_]+$/g, '').replace(TAIL, '');
+  const named = NAMED.exec(t);
+  if (named) t = named[2] && !MUSIC.test(named[2]) && (named[1] === ':' || SUNG.test(named[2])) ? named[2] : '';
+  if (/^\([^()]*\)$/.test(t) && (/^\((?:inspired by|<)/i.test(t) || (MUSIC.test(t) && !SUNG.test(t)))) t = '';
+  return /[\p{L}\p{N}]/u.test(t) && !/^lyrics:?$/i.test(t) ? t : '';
+}
+
 /** A line longer than this is prose: it is lit sentence by sentence and keeps to the left. */
 const PROSE = 170;
 const SENTENCE = 110;
@@ -68,7 +88,7 @@ function findLine(line, text, from) {
  * @returns {SongWords | null} null when there are none
  */
 export function songWords(lyrics, letter, only = false) {
-  const lines = ((lyrics && lyrics.lines) || []).filter((l) => !MARK.test(l.t));
+  const lines = ((lyrics && lyrics.lines) || []).map((l) => ({ ...l, t: sungLine(l.t) })).filter((l) => l.t);
   if (!lyrics || !lines.length) return null;
   /** @param {{ s: number, e: number, c: number }[]} at */
   const proved = (at) => (lyrics.synced ? at : []);

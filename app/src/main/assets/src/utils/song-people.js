@@ -28,9 +28,12 @@ export function songPeople(versions) {
   return people.filter((p) => p.name).concat(people.filter((p) => !p.name));
 }
 
+/** The language of a song that is not in English, '' for one that is. @param {Song} s */
+export const songTongue = (s) => (s.lang === 'es' ? 'Spanish' : s.lang === 'fr' ? 'French' : '');
+
 /** A version told from the person's others: its language where that is not English, read aloud, or its sound. @param {Song} s */
 export function versionWord(s) {
-  return s.lang === 'es' ? 'Spanish' : s.lang === 'fr' ? 'French' : isSpokenSong(s) ? 'Spoken' : songSound(s);
+  return songTongue(s) || (isSpokenSong(s) ? 'Spoken' : songSound(s));
 }
 
 /** The line under a person's name: how many they made, or what the one is. @param {SongPerson} person @returns {string} */
@@ -58,6 +61,8 @@ export function songPlace(song) {
   const col = g.COL_BY_KEY && typeof g.COL_BY_KEY.get === 'function' ? g.COL_BY_KEY.get(head) : null;
   const letters = col && typeof g.colLetterArr === 'function' ? g.colLetterArr(col) || [] : [];
   const at = letters.findIndex((/** @type {any} */ l) => l && l.id === id);
+  const opening = at < 0 && col && typeof g.colPreface === 'function' ? g.colPreface(col) : null;
+  if (opening && opening.id === id) return { key: src.id, line: col.label + ' · Preface', title: opening.title || '' };
   if (at < 0) return null;
   const n = Number(letters[at].num) > 0 ? Number(letters[at].num) : at + 1;
   return { key: src.id, line: col.label + ' · ' + n, title: letters[at].title || '' };

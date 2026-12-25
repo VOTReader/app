@@ -30,6 +30,9 @@ describe('where its words come from', () => {
     expect(songPlace(letter())).toEqual({ key: 'wtlb1:come', line: 'Words To Live By: Part One · 2', title: 'Come, Love Awaits You' });
     expect(songPlace(letter({ src: { k: 'letter', id: 'one:wide', c: 'm' } })).line).toBe('Volume One · 19');
     expect(songPlace(song({ src: { k: 'bible', id: 'psalms:146', c: 'h' } }))).toEqual({ key: '', line: 'Psalm 146', title: '' });
+    globalThis.colPreface = (col) => (col.label === 'Volume One' ? { id: 'a-word-of-warning', num: 0, title: 'A Word of Warning' } : null);
+    expect(songPlace(letter({ src: { k: 'letter', id: 'one:a-word-of-warning', c: 'h' } }))).toEqual({ key: 'one:a-word-of-warning', line: 'Volume One · Preface', title: 'A Word of Warning' });
+    delete globalThis.colPreface;
   });
   it('is silent where the link is weak, the letter unknown, or there is none', () => {
     for (const src of [{ k: 'letter', id: 'wtlb1:come', c: 'l' }, { k: 'letter', id: 'wtlb1:gone', c: 'h' }, { k: 'none', id: '', c: 'l' }, { k: 'bible', id: 'nobook:1', c: 'h' }]) expect(songPlace(song({ src }))).toBe(null);

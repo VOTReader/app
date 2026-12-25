@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* song-words: the words stay and the voice changes. Each case is a way a listener would be put at the wrong line. */
 import { describe, it, expect } from 'vitest';
-import { letterLines, songWords, sameLine } from './song-words.js';
+import { letterLines, songWords, sameLine, sungLine } from './song-words.js';
 
 const para = (t, kind = '') => ({ kind, pieces: [{ t }] });
 const POEM = letterLines('wtlb1:come', [
@@ -34,6 +34,23 @@ describe('letterLines', () => {
     expect(letterLines('two:x', [para('Hear Me;'), { ...para('and live.'), tight: true }, para('Amen.')]).paras.map((p) => !!p.tight)).toEqual([false, true, false]);
   });
   it('a letter with no words here is none', () => { expect(letterLines('x:y', [])).toBeNull(); });
+});
+
+describe('sungLine: what a songwriter wrote for the music is not a line of the song (songs-14, 12-25)', () => {
+  it('a part\'s name goes, with or without brackets', () => {
+    for (const t of ['Verse 1', 'Pre-Chorus', 'Chorus:', 'intro', '**Verse 1**', '\u200e[Chorus]', 'Verse 1 — soft, warm, gently rising)', '### HOOK — ALL MEMBERS', 'Outro (optional):',
+      'Chorus / Outro', 'Verse 1]', '[Verse 1', '🎶 Chorus', 'Coro (Chorus)', '---', '†', '+', 'Lyrics:', '(Final Chorus)', '(soft acoustic guitar, low piano, distant wind)', '(spoken word)', '[male choir]']) expect([t, sungLine(t)]).toEqual([t, '']);
+  });
+  it('a label before the words goes and they stay', () => {
+    expect(sungLine('Verse 1: We’ve been wandering, blind in the dark,')).toBe('We’ve been wandering, blind in the dark,');
+    expect(sungLine('I can hear it in Your sigh[Pre-Chorus]')).toBe('I can hear it in Your sigh');
+    expect(sungLine('But I remember You(Chorus)')).toBe('But I remember You');
+    expect(sungLine('[male choir](the first will be last.)')).toBe('(the first will be last.)');
+  });
+  it('a line sung by a second voice stays', () => {
+    for (const t of ['(He is the father I never had)', '(the first will be last)', '(You’re the voice)', '(Let the violin soar and shake the globe!)', '(Not first!)', 'Final round, I ain’t folding when the storm lit',
+      'ONE LAW! (One Choir!)', 'Spoken once, the dark takes flight', 'The One', '你好 ❤️\u200d🔥']) expect([t, sungLine(t)]).toEqual([t, t]);
+  });
 });
 
 describe('songWords', () => {

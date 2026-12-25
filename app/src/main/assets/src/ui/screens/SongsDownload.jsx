@@ -30,11 +30,12 @@ import { SongTiles, SongsPart } from './SongsFront.jsx';
 const size = (/** @type {number} */ b) => formatSongBytes(b).replace(' ', '\u00a0');
 const idsOf = (/** @type {Song[]} */ songs) => songs.map((s) => s.id);
 
-/** The lists with files of their own that hold what `key` holds; [] where there are none. @param {string} key @returns {Shelf[]} */
-export function filesOf(key) {
-  const keys = key === 'all' ? FILE_SETS : key === 'only' ? FILE_SETS.slice(0, 3) : [key];
-  return keys.filter((k) => SongCatalog.zipOf(k)).map((k) => ({ key: k, title: keyName(k) }));
-}
+/** The lists that hold what `key` holds, each with files of its own. @param {string} key @returns {string[]} */
+const listsOf = (key) => (key === 'all' ? FILE_SETS : key === 'only' ? FILE_SETS.slice(0, 3) : [key]);
+/** Those with files now; [] where there are none. @param {string} key @returns {Shelf[]} */
+export const filesOf = (key) => listsOf(key).filter((k) => SongCatalog.zipOf(k)).map((k) => ({ key: k, title: keyName(k) }));
+/** Those whose files are missing: their songs are in none of the others'. @param {string} key @returns {string[]} */
+const lacksOf = (key) => listsOf(key).filter((k) => !SongCatalog.zipOf(k));
 
 /** @param {any} library @returns {any[]} the playlists kept on this phone */
 export const keptSets = (library) => (library && library.songSets ? library.songSets() : []);
@@ -133,7 +134,7 @@ export function SongsTake({ pkey, name, songs, library, noteKey, onMore }) {
         </ActionSheet>
       ) : null}
       {sheet === 'phone' ? <KeepSheet onClose={close} name={name} shelves={shelves} songs={songs} library={library} noteKey={noteKey} /> : null}
-      {sheet === 'mp3' ? <SongFilesSheet onClose={close} title={name} shelves={files} /> : null}
+      {sheet === 'mp3' ? <SongFilesSheet onClose={close} title={name} shelves={files} lacking={lacksOf(pkey)} /> : null}
     </>
   );
 }
@@ -210,7 +211,7 @@ export function SongsDownload({ library }) {
         </div>
         <UiButton icon="dl" disabled={!name || !online || (!mp3 && can !== 'ok')} onClick={() => setSheet(true)}>Download</UiButton>
       </div>
-      {sheet ? (mp3 ? <SongFilesSheet onClose={() => setSheet(false)} title={name} shelves={zips(on)} everything={on[0] === EVERYTHING} />
+      {sheet ? (mp3 ? <SongFilesSheet onClose={() => setSheet(false)} title={name} shelves={zips(on)} everything={on[0] === EVERYTHING} lacking={[...new Set(on.flatMap((v) => lacksOf(key(v))))]} />
         : <KeepSheet onClose={() => setSheet(false)} name={name} shelves={on.map((v) => ({ key: key(v), title: placeName(v, true) }))} songs={songs} library={library} noteKey="keep-down" />) : null}
     </div>
   );

@@ -25,7 +25,7 @@ export function songFamily(v) {
 
 /** @param {any} song @returns {string} */
 export function songLink(song) {
-  return PUBLIC_APP_URL + 'song-' + song.f + '?songs=col:' + songFamily(song.f).col + '&song=' + song.id;
+  return PUBLIC_APP_URL + 'song-' + song.f + '?songs=col:' + (SongCatalog.songVolume(song) || songFamily(song.f).col) + '&song=' + song.id;
 }
 
 /** @param {string} title @param {string} link */

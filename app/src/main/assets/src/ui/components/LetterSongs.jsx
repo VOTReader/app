@@ -253,9 +253,9 @@ export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = tru
     const row = songLine(from.filter((s) => s.f === lead.f), { several: true });
     return { ...row, lit: row.list, sub: from === read ? songClock(lead.d) : row.sub };
   });
-  // What the keep line counts: songs, or recordings once one of them is read aloud.
+  // What the keep line counts: songs, or, once one of them is read aloud, the recordings it takes.
   const noun = read.length ? 'recording' : 'song';
-  const count = leads.length + readLeads.length;
+  const count = leads.length + readLeads.length, takes = read.length ? all.length : count;
 
   return (
     <div className="letter-songs-card">
@@ -273,7 +273,7 @@ export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = tru
           several versions says 'Download all versions': it sits under that song's row and fits one line at 360 px (hub 11-15).
           The song may have more, on other words: the row counts those too, so what is kept is said by its number. */}
       <SongKeepAction ids={all.map((s) => s.id)} noteKey={'keep-letter-' + letterKey}
-        label={count > 1 ? 'Download these ' + count + ' ' + noun + 's' : all.length > 1 ? 'Download ' + (all.length < SongCatalog.versionsOf(SongCatalog.familyById(all[0].f)).length ? 'these ' + all.length : 'all') + ' versions' : 'Download this ' + noun} />
+        label={count > 1 ? 'Download these ' + takes + ' ' + noun + 's' : all.length > 1 ? 'Download ' + (all.length < SongCatalog.versionsOf(SongCatalog.familyById(all[0].f)).length ? 'these ' + all.length : 'all') + ' versions' : 'Download this ' + noun} />
     </div>
   );
 }

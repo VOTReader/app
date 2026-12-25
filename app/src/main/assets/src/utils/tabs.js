@@ -125,7 +125,7 @@ export function describeTab(tab) {
   if (s === 'audio-library-bible') return { title: 'Listen', subtitle: 'The Bible', resolved: true };
   if (s === 'audio-library-studies') return { title: 'Listen', subtitle: 'Bible/Letter Studies', resolved: true };
   if (s === 'audio-library-offline') return { title: 'Listen', subtitle: 'Downloads', resolved: true };
-  if (s === 'audio-library-songs') return { title: 'Songs of the Letters', subtitle: 'Sung by the flock', resolved: true };
+  if (s === 'audio-library-songs') return { title: 'Songs of the Letters', subtitle: 'Made by the flock', resolved: true };
   if (s === 'reading-plans') return { title: 'Reading plans', subtitle: 'Your plans', resolved: true };
   if (s === 'scripture-web') return { title: 'The Scripture Web', subtitle: 'How the verses connect', resolved: true };
 

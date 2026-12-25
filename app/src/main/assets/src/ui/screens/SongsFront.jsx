@@ -100,7 +100,7 @@ export function SongsFront({ onPush }) {
       <SongsPart title="In the flock’s own words" />
       <SongTiles places={own} onPick={list} />
       <div className="ui-group sg-foot"><ListRow lead={<UiIcon name="dl" />} one title="Download everything, or a part" onClick={() => onPush({ k: 'down' })} /></div>
-      <p className="sg-made">{songCountLabel(SongCatalog.familiesFor({}).length) + ', made with Suno by members of the flock.'}</p>
+      <p className="sg-made">{songCountLabel(SongCatalog.familiesFor({}).length, 'AI song', 'AI songs') + ', made by members of the flock.'}</p>
     </div>
   );
 }

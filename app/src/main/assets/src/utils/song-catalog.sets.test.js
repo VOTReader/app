@@ -357,6 +357,26 @@ describe('the order of a list', () => {
   it('a volume reads its Letters in order, each Letter\'s songs closest to the Word first', () => {
     g.COL_BY_KEY = new Map([['one', { key: 'one' }]]);
     g.colLetterArr = () => [{ id: 'first' }, { id: 'second' }];
-    expect(ids(songsInVolume('one', 'all'))).toEqual(['0b0000000002', '0d0000000001', '0e0000000002', '0b0000000001', '0b0000000004']);
+    expect(ids(songsInVolume('one', 'all'))).toEqual(['0b0000000002', '0d0000000001', '0e0000000002', '0b0000000001']);   // a low link says nothing: no volume
+  });
+
+  it('a song stands under the volume its own line names, whatever its family was filed under; the opening page\'s first (songs-5, songs-16)', () => {
+    const of = (id, f, letter) => song({ id, f, t: id, bs: 'letter-words', src: { k: 'letter', id: letter, c: 'h' } });
+    adoptSongCatalog({ ...ORDER, version: 'order.2', songs: [of('f10000000001', 'x', 'five:late'), of('f10000000002', 'x', 'seven:mine'), of('f10000000003', 'y', 'five:open')],
+      families: [fam({ id: 'x', t: 'My Witnesses', feat: 'f10000000001', col: 'five', src: { k: 'letter', id: 'five:late', c: 'h' } }), fam({ id: 'y', t: 'Opening', feat: 'f10000000003', col: 'five' })] });
+    const letters = { five: [{ id: 'early' }, { id: 'late' }], seven: [{ id: 'mine' }] };
+    g.COL_BY_KEY = new Map(Object.keys(letters).map((k) => [k, { key: k, label: 'Volume ' + k }]));
+    g.colLetterArr = (entry) => letters[entry.key];
+    g.colPreface = (entry) => (entry.key === 'five' ? { id: 'open' } : null);
+    expect(ids(songsInVolume('five', 'all'))).toEqual(['f10000000003', 'f10000000001']);
+    expect(ids(songsInVolume('seven', 'all'))).toEqual(['f10000000002']);
+    expect(SongCatalog.songShelfLabel(SongCatalog.songById('f10000000002'))).toBe('Volume seven');
+    delete g.colPreface;
+  });
+
+  it('a song alone goes by its own title, one with versions by its family\'s (songs-8)', () => {
+    adoptSongCatalog({ ...ORDER, version: 'order.3', songs: [song({ id: 'f20000000001', f: 'x', t: 'More Than The Asking' }), song({ id: 'f20000000002', f: 'y', t: 'Two (take 1)' }), song({ id: 'f20000000003', f: 'y', t: 'Two (take 2)' })],
+      families: [fam({ id: 'x', t: 'More Than the Asking', feat: 'f20000000001' }), fam({ id: 'y', t: 'Two', feat: 'f20000000002' })] });
+    expect(['f20000000001', 'f20000000002'].map((id) => SongCatalog.songTitle(SongCatalog.songById(id)))).toEqual(['More Than The Asking', 'Two']);
   });
 });

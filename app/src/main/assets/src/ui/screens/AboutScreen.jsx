@@ -76,8 +76,8 @@ function CreditsBody({ makers }) {
       {/* Songs of the Letters (L8): the consented credits the catalog publishes (never an email), most songs first. */}
       <SectionLabel>Songs of the Letters</SectionLabel>
       <div className="ui-card ws3-credit about-songs-credit">
-        <p className="ws3-credit-title">Sung by the flock</p>
-        <p className="ws3-credit-text">AI songs made by members of the flock with Suno (suno.com), from the words of The Volumes of Truth. Shared freely, never sold.</p>
+        <p className="ws3-credit-title">Made by the flock</p>
+        <p className="ws3-credit-text">AI songs made by members of the flock, most of them with Suno (suno.com). Shared freely, never sold.</p>
         {makers.length ? <p className="ws3-credit-text">With songs by {makers.join(', ')}, and others of the flock.</p> : null}
       </div>
       <SectionLabel>Bible translations</SectionLabel>

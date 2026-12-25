@@ -68,11 +68,11 @@ function sizeWord(b) {
 
 /**
  * What the files of some lists hold, from the catalog now: the files, their songs and bytes, and the songs not in them
- * (newer than a list's file; not sorted yet, when it is everything).
- * @param {{ key: string, title: string }[]} shelves @param {boolean} [everything]
+ * (newer than a list's file; not sorted yet, when it is everything; of a list whose file is missing).
+ * @param {{ key: string, title: string }[]} shelves @param {boolean} [everything] @param {string[]} [lacking] the lists that have no file
  */
-export function filesPlan(shelves, everything = false) {
-  let n = 0, bytes = 0, out = everything ? SongCatalog.songsForKey('unsorted', true).length : 0;
+export function filesPlan(shelves, everything = false, lacking = []) {
+  let n = 0, bytes = 0, out = lacking.concat(everything ? 'unsorted' : []).reduce((all, key) => all + SongCatalog.songsForKey(key, true).length, 0);
   for (const sh of shelves) {
     const z = SongFiles.zipOf(sh.key);
     if (!z) continue;
@@ -84,12 +84,12 @@ export function filesPlan(shelves, everything = false) {
 
 /**
  * The MP3 files of a list, of a few, or of everything.
- * @param {{ onClose: () => void, title: string, shelves: { key: string, title: string }[], everything?: boolean }} props
+ * @param {{ onClose: () => void, title: string, shelves: { key: string, title: string }[], everything?: boolean, lacking?: string[] }} props
  */
-export function SongFilesSheet({ onClose, title, shelves, everything = false }) {
+export function SongFilesSheet({ onClose, title, shelves, everything = false, lacking }) {
   const files = useSongFiles();
   const online = useSongsOnline();
-  const plan = filesPlan(shelves, everything);
+  const plan = filesPlan(shelves, everything, lacking);
   if (!plan.files.length) return null;
   const st = files.allState();
   const total = plan.files.length;
@@ -120,7 +120,7 @@ export function SongFilesSheet({ onClose, title, shelves, everything = false }) 
       <p className="songs-keep-facts"><FileIcon /><span>{mp3sWord(plan.n) + (plan.n > 1 ? ', one version of each song' : '') + SEP + sizeWord(plan.bytes) + SEP + (total > 1 ? total + '\u00a0zip\u00a0files' : 'one\u00a0zip\u00a0file')}</span></p>
       <p className="songs-keep-facts"><UiIcon name="dl" size="sm" /><span>{native ? 'Your browser saves ' + (total > 1 ? 'them' : 'it') + ' in your Downloads folder' : 'Goes to your Downloads folder'}</span></p>
       <p className="songs-keep-facts"><UiIcon name="info" size="sm" /><span>{unpackWords(total > 1)}</span></p>
-      {plan.out ? <p className="songs-files-note">{(plan.out === 1 ? '1 newer song is' : songsWord(plan.out).replace(' songs', ' newer songs') + ' are') + ' not in ' + (total > 1 ? 'these files' : 'this file') + ' yet.'}</p> : null}
+      {plan.out ? <p className="songs-files-note">{(plan.out === 1 ? '1 song is' : songsWord(plan.out) + ' are') + ' not in ' + (total > 1 ? 'these files' : 'this file') + ' yet.'}</p> : null}
       {total > 1 ? <p className="songs-files-note">{native ? 'Each file opens in your browser. If one doesn’t start, tap it below.' : 'If your browser asks to download several files, tap Allow.'}</p> : null}
       {status ? <p className="songs-files-note songs-files-all-status" role="status">{status}</p> : null}
       {st.waiting ? <UiButton kind="text" className="songs-files-all-unwait" onClick={() => files.stopWaiting()}>Stop waiting</UiButton> : null}

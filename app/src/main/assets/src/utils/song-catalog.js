@@ -136,6 +136,10 @@ function _source(v) {
 /** A source link is SHOWN only at high or medium confidence (README §1.4). */
 function _shown(src) { return src.k !== 'none' && !!src.id && (src.c === 'h' || src.c === 'm'); }
 
+/** The letters' collection a song's own words come from ('five'), '' for a song of no letter. Its family's `col` was the first guess of a title
+ *  (12-25: 13 songs stood under a volume their own line did not name). @param {Song} song @returns {string} */
+export function songVolume(song) { return _shown(song.src) && song.src.k === 'letter' ? song.src.id.split(':')[0] : ''; }
+
 /** @param {any} raw @returns {Song | null} */
 function _song(raw) {
   if (!raw || typeof raw !== 'object' || !isSongId(raw.id)) return null;
@@ -835,7 +839,7 @@ const _letterIdx = new Map();
 
 /**
  * A Letter's place in its collection, from the app's registry (COL_BY_KEY, colLetterArr) once the letters have
- * loaded; -1 before that (a volume's songs then file A to Z). The publisher's zips build the same registry from the
+ * loaded, its opening page first (0); -1 before that (a volume's songs then file A to Z). The publisher's zips build the same registry from the
  * shipped Letters (FlockSync songs_sets_members.mjs), so a zip numbers its songs as Play all plays them.
  * @param {string} col @param {string} id @returns {number}
  */
@@ -848,7 +852,7 @@ function _letterAt(col, id) {
   if (!idx || idx.arr !== letters) {
     /** @type {Map<string, number>} */
     const at = new Map();
-    letters.forEach((l, i) => { if (l && typeof l.id === 'string' && !at.has(l.id)) at.set(l.id, i); });
+    [typeof g.colPreface === 'function' ? g.colPreface(entry) : null, ...letters].forEach((l, i) => { if (l && typeof l.id === 'string' && !at.has(l.id)) at.set(l.id, i); });
     idx = { arr: letters, at };
     _letterIdx.set(col, idx);
   }
@@ -862,7 +866,11 @@ function _letterAt(col, id) {
  * @param {SongFamily} fam @param {Song | undefined} lead @returns {number[]}
  */
 function _textPos(fam, lead) {
-  const src = _shown(fam.src) ? fam.src : lead && _shown(lead.src) ? lead.src : null;
+  return _srcPos(_shown(fam.src) ? fam.src : lead && _shown(lead.src) ? lead.src : null);
+}
+
+/** @param {SongFamily['src'] | null} src @returns {number[]} */
+function _srcPos(src) {
   if (!src || (src.k !== 'letter' && src.k !== 'bible')) return [2, 0, 0];
   const cut = src.id.indexOf(':');
   const head = cut > 0 ? src.id.slice(0, cut) : src.id;
@@ -989,10 +997,9 @@ export function songsInVolume(col, split) {
   /** @type {SongRows[]} */
   const rows = [];
   for (const fam of families()) {
-    if (fam.col !== col) continue;
-    const list = versionsOf(fam).filter((s) => !want || basisOf(s) === want || s.bs2 === want);
+    const list = versionsOf(fam).filter((s) => songVolume(s) === col).filter((s) => !want || basisOf(s) === want || s.bs2 === want);
     // The Letter's words lead with the version "Hear it sung" plays; otherwise the family's featured order.
-    if (list.length) rows.push(_rows(fam, want === 'letter-words' ? _vfeatFirst(fam, list) : list));
+    if (list.length) rows.push({ ..._rows(fam, want === 'letter-words' ? _vfeatFirst(fam, list) : list), pos: _srcPos(list[0].src) });
   }
   return _flat(rows.sort(_byLetter));
 }
@@ -1012,6 +1019,12 @@ export function songsForKey(key, one) {
     list = split && split !== 'words' && split !== 'about' ? [] : songsInVolume(col, split || 'all');
   } else list = songsInSet(key);
   return one ? leadsOf(list) : list;
+}
+
+/** What a song is called: by its family's name with its versions, alone by its own, as on its page. @param {Song} song @returns {string} */
+export function songTitle(song) {
+  const fam = familyById(song.f);
+  return (fam && versionsOf(fam).length > 1 && fam.t) || song.t;
 }
 
 /** The first song of each family in a family-grouped list (each family's lead). @param {Song[]} list @returns {Song[]} */
@@ -1074,7 +1087,7 @@ export function songShelfLabel(song) {
   const fam = familyById(song.f);
   const col = fam ? fam.col : '';
   if (song.bs) {
-    if (song.bs === 'letter-words' || song.bs === 'letter-inspired') return _volumeLabel(col);
+    if (song.bs === 'letter-words' || song.bs === 'letter-inspired') return _volumeLabel(songVolume(song) || col);
     return Object.prototype.hasOwnProperty.call(BASIS_SHELVES, song.bs) ? BASIS_SHELVES[/** @type {keyof typeof BASIS_SHELVES} */ (song.bs)] : '';
   }
   if (col && Object.prototype.hasOwnProperty.call(COL_LABELS, col)) return COL_LABELS[/** @type {keyof typeof COL_LABELS} */ (col)];
@@ -1308,6 +1321,8 @@ export const SongCatalog = {
   songsComing,
   songsInSet,
   songsInVolume,
+  songVolume,
+  songTitle,
   songsForKey,
   leadsOf,
   joinedSince,

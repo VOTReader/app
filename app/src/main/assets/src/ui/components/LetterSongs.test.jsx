@@ -196,6 +196,12 @@ describe('SONGS FROM THIS LETTER', () => {
     try {
       render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
       expect(screen.getByRole('button', { name: 'Download all versions · 6 MB' })).toBeTruthy();
+      cleanup();
+      // One of them read aloud: the button names the recordings it takes, not the rows above it (songs-12).
+      const two = catalog({ aaaaaaaaaaa2: { dv: 'spoken' } });
+      adoptSongCatalog({ ...two, songs: two.songs.concat({ ...two.songs.find((s) => s.id === 'aaaaaaaaaaa2'), id: 'aaaaaaaaaaa9' }) });
+      render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
+      expect(screen.getByRole('button', { name: /^Download these 3 recordings · / })).toBeTruthy();
     } finally { delete globalThis.OfflineSongsStore; SongKeep._reset(); }
   });
 

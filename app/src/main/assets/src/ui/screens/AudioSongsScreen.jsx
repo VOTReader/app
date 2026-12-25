@@ -36,7 +36,7 @@ export function songsFrameTitle(frame) {
   if (frame.k === 'find') return 'Find a song';
   if (frame.k === 'down') return 'Download songs';
   if (frame.k === 'readings') return 'Letters read with music';
-  if (frame.k === 'song') { const fam = songFamily(frame.v); return (fam && fam.t) || 'Song'; }
+  if (frame.k === 'song') { const lead = SongCatalog.featuredOf(songFamily(frame.v)); return (lead && SongCatalog.songTitle(lead)) || 'Song'; }
   return placeName(frame.v || '', true);
 }
 

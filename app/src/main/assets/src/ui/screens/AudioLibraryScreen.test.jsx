@@ -351,13 +351,13 @@ describe('AudioLibraryScreen -- the read-along badge', () => {
     const first = renderScreen({ onOpenSongs });
     expect(load).toHaveBeenCalledTimes(1);                        // the hub warms the catalog a tap before Songs
     let row = screen.getByRole('button', { name: /Songs of the Letters/ });
-    expect(row.textContent).toContain('Sung by the flock');
+    expect(row.textContent).toContain('Made by the flock');
     first.unmount();
 
     globalThis.SongCatalog = { loaded: true, subscribe: () => () => {}, getVersion: () => 1, load, familiesFor: () => Array.from({ length: 1082 }, () => ({})) };
     renderScreen({ onOpenSongs });
     row = screen.getByRole('button', { name: /Songs of the Letters/ });
-    expect(row.textContent).toContain('1,082 songs\u00a0· sung by the flock');   // the Songs page's own number: a song in several versions is one
+    expect(row.textContent).toContain('1,082 songs\u00a0· made by the flock');   // the Songs page's own number: a song in several versions is one
     fireEvent.click(row);
     expect(onOpenSongs).toHaveBeenCalledTimes(1);
     delete globalThis.SongCatalog;

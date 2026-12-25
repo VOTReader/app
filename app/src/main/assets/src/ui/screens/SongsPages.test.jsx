@@ -483,6 +483,7 @@ describe('taking songs along', () => {
     fireEvent.click(b('Download'));
     const sheet = within(screen.getByRole('dialog', { name: 'MP3 files' }));
     expect(sheet.getByText('4 MP3s, one version of each song · ' + formatSongBytes(2.5e9) + ' · 3 zip files')).toBeTruthy();
+    expect(sheet.getByText(/not in these files yet/).textContent).toBe('4 songs are not in these files yet.');   // of the lists that have no file (songs-10)
     vi.useFakeTimers();
     fireEvent.click(sheet.getByRole('button', { name: /^Download\u00a0· / }));
     await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
