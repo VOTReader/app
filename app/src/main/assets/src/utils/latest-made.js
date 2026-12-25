@@ -5,7 +5,7 @@
    just made is seen to be there and is one tap away: each list opens newest
    first. The words are the place's own name, as the lists themselves say it.
    A letter's title comes from the lazy letter files; until they land the
-   resolvers hand back the bare id, and a row then says nothing.
+   resolvers make a name of its id, and a row then says nothing.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { _bookmarkSourceLabel } from './bookmark-source.js';
@@ -13,10 +13,11 @@ import { noteSourceLabel } from './note-source.js';
 import { isCountedMark } from './mark-kinds.js';
 import { psalmName } from './chapter-name.js';
 
-/** The label, or '' where it is only the key's own id (its title has not loaded). @param {any} label @param {any} key */
+/** The label, or '' for a letter whose title has not loaded. @param {any} label @param {any} key */
 const named = (label, key) => {
-  const text = String(label || '').trim();
-  return !text || text === String(key || '').split(':')[1] || /^[a-z-]+:/.test(text) ? '' : text;
+  const [kind, id] = String(key || '').split(':'), text = String(label || '').trim(), find = /** @type {any} */ (globalThis).findEntryContext;
+  if (/^(letter|wtlb|blessed|holy-days)$/.test(kind) && !(typeof find === 'function' && find(id, kind)?.title)) return '';
+  return /^[a-z-]+:/.test(text) ? '' : text;
 };
 /** @param {any} x */
 const stamp = (x) => (x ? x.updated || x.created || 0 : 0);

@@ -9,7 +9,9 @@ import { bibleItems, collectionItems, startPlan, wholeCollections } from '../dat
 import { picksOfRun, picksTracks, picksWhole, picksName } from '../data/plan-builder.js';
 
 const NOW = new Date(FIX.now);
-const R = Object.fromEntries(FIX.runs.map((r) => [r.id.slice(3), r]));
+/** The plans as they were kept on 12-22, when Volume Seven still held a letter that has since left the app (12-25). */
+const KEPT = Object.fromEntries(FIX.runs.map((r) => [r.id.slice(3), r]));
+const R = Object.fromEntries(FIX.runs.map((r) => [r.id.slice(3), withNewLetters(r, NOW)]));
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const keys = (run, a, b) => Array.from({ length: b - a }, (_, i) => dayItems(run, a + i).map((it) => it.k));
 const all = (run) => run.tracks.flatMap((t) => t.items.map((it) => it.k));
@@ -63,6 +65,14 @@ describe('a new letter joins the plans that read its collection whole', () => {
     const now = withNewLetters(run, NOW);
     expect(all(now)).not.toContain('letters-timothy:no-such-letter');
     expect(all(now).slice().sort()).toEqual(all(R.timothy).slice().sort());
+  });
+
+  it('so did the letter that left Volume Seven, from a plan kept while it was there: every other letter stays', () => {
+    const left = 'volume-seven:my-anger-runs-deep', was = all(KEPT.volumes), day = runStatus(KEPT.volumes, NOW).day;
+    expect(was).toContain(left);
+    expect(all(R.volumes).slice().sort()).toEqual(was.filter((k) => k !== left).sort());
+    expect(keys(R.volumes, 0, day + 1)).toEqual(keys(KEPT.volumes, 0, day + 1));
+    expect(R.volumes.ticks).toEqual(KEPT.volumes.ticks);
   });
 
   it('one gone from today\'s readings asks for nothing twice: the app saves until nothing changes', () => {

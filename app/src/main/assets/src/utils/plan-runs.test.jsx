@@ -8,6 +8,7 @@ import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
 import { usePlanKeeper, usePlanLine, usePlans, planLine, goOn, startAgain, stopped, deleteRun } from './plan-runs.js';
 import { planNow } from './plan-now.js';
+import { withNewLetters } from './plan-edit.js';
 import { setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
 import { missedDates, pauseRun, runStatus, tickItem, todayKey } from '../data/plan-engine.js';
 import { mergePlanStore } from '../stores/store-merge.js';
@@ -28,7 +29,8 @@ afterEach(() => { vi.useRealTimers(); _resetPlanModeForTests(); delete globalThi
 
 describe('usePlanKeeper', () => {
   it('leaves alone every plan nothing has to move in: no save, no new version', () => {
-    const same = FIX.runs.filter((r) => !['st-byDateMissed', 'st-byDatePassed', 'st-neverRead'].includes(r.id));
+    // As they stand once a letter that left the app on 12-25 is out of them (plan-edit.test.js).
+    const same = FIX.runs.filter((r) => !['st-byDateMissed', 'st-byDatePassed', 'st-neverRead'].includes(r.id)).map((r) => withNewLetters(r, NOW));
     ReadingPlanStore.replaceAll(clone(same));
     const v = ReadingPlanStore.getVersion();
     renderHook(() => usePlanKeeper({ legacy: [], onLegacyMoved: vi.fn() }));

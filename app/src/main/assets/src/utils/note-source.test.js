@@ -99,9 +99,9 @@ describe('noteSourceLabel', () => {
     expect(noteSourceLabel({ keys: ['letter:the-wide-path:2'] })).toBe('The Wide Path');
   });
 
-  it('a letter note falls back to the bare id when the context misses', () => {
+  it('a letter note says its id in words when the letter is not in the app', () => {
     g.findEntryContext = () => null;
-    expect(noteSourceLabel({ keys: ['letter:unknown-letter:0'] })).toBe('unknown-letter');
+    expect(noteSourceLabel({ keys: ['letter:unknown-letter:0'] })).toBe('Unknown Letter');
   });
 
   it('wtlb / blessed / holy-days route through the same title path', () => {
