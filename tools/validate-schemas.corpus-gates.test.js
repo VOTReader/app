@@ -16,6 +16,7 @@ import {
   TEXTUS_RECEPTUS_ONLY_VERSES,
   VERSIFICATION_DIFFERENCES,
   validateTaggedDictValues,
+  LINKED_TEXTS,
   validateTranslationMap,
 } from './validate-schemas.js';
 
@@ -231,13 +232,24 @@ describe('validateTaggedDictValues — a tagged ref must match the bundled trans
     expect(r.errors).toEqual([expect.stringMatching(/does not resolve in the bundled KJV/)]);
   });
 
-  it('compound keys: a labelled part with its own tag is checked, a labelled untagged part is NKJV and skipped', () => {
-    const value = 'Psalm 40:7-8 — 7. nkjv seven 8. nkjv eight | Hebrews 10:7 (KJV) — Then said I, Lo, I come (in the volume of the book it is written of me,) to do thy will, O God.';
+  it('compound keys: a labelled part is the edition the key names, or its own; one that says NKJV is skipped', () => {
+    const value = 'Psalm 40:7-8 (NKJV) — 7. nkjv seven 8. nkjv eight | Hebrews 10:7 (KJV) — Then said I, Lo, I come (in the volume of the book it is written of me,) to do thy will, O God.';
     const r = validateTaggedDictValues([{ 'Psalm 40:7-8, Hebrews 10:7 (KJV)': value }], opts);
     expect(r.errors).toEqual([]);
     expect(r.skipped).toBe(1);
     const bad = value.replace('to do thy will, O God.', 'to do Your will, O God.');
     expect(validateTaggedDictValues([{ 'Psalm 40:7-8, Hebrews 10:7 (KJV)': bad }], opts).errors).toHaveLength(1);
+    // "Watch" note 3 stood under "2 passages KJV" with the NKJV's Psalm, and nothing said so
+    const untagged = value.replace(' (NKJV)', '').replace(' (KJV)', '');
+    expect(validateTaggedDictValues([{ 'Psalm 40:7-8, Hebrews 10:7 (KJV)': untagged }], opts).errors).toEqual([expect.stringMatching(/not the bundled KJV text for Psalm 40:7-8/)]);
+    expect(validateTaggedDictValues([{ 'Psalm 40:7-8, Hebrews 10:7 (KJV)': untagged.replace(/nkjv/g, 'kjv psalm') }], opts).errors).toEqual([]);
+  });
+
+  it('a verse whose link opens an older printing of the edition may have exactly those words', () => {
+    const map = { HNV: { revelation: { '1': [{ n: 18, text: 'and the Living one. I was dead, and behold, I am alive forever and ever. Amen.' }] } } };
+    const o = { where: 'test', translation: (tag) => map[tag] || null, bookIdFor: () => 'revelation' }, ref = 'Revelation 1:18 (HNV)';
+    expect(validateTaggedDictValues([{ [ref]: LINKED_TEXTS[ref] }], o).errors).toEqual([]);
+    expect(validateTaggedDictValues([{ [ref]: LINKED_TEXTS[ref].replace('Amein', 'Amen') }], o).errors).toHaveLength(1);
   });
 
   it('ignores keys with no bundled tag (NKJV default, CJB/NIV tags without a bundle)', () => {

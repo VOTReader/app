@@ -338,7 +338,7 @@ var LETTERS_V4 = [
     "nkjv": {
       "2 Peter 1:20-21": "20. knowing this first, that no prophecy of Scripture is of any private interpretation, 21. for prophecy never came by the will of man, but holy men of God spoke as they were moved by the Holy Spirit.",
       "Proverbs 30:6": "Do not add to His words, Lest He rebuke you, and you be found a liar.",
-      "Genesis 9:22 (CEB)": "Ham, Canaan's father, saw his father naked and told his two brothers who were outside."
+      "Genesis 9:22 (CEB)": "Ham, Canaan’s father, saw his father naked and told his two brothers who were outside."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/mistranslation-and-misinterpretation-leading-to-great-obscurity-among-many-faces",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/mistranslation-and?in=the-volumes-of-truth/sets/volume-four",
@@ -607,6 +607,7 @@ var LETTERS_V4 = [
   {
     "id": "who-is-first",
     "title": "Who Is First",
+    "heading": "Who Is First?",
     "date": "5/24/08",
     "from": "From YahuShua HaMashiach, Our Lord and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
@@ -1976,7 +1977,7 @@ var LETTERS_V4 = [
       }
     },
     "nkjv": {
-      "Matthew 18:6-7": "6. “Whoever causes one of these little ones who believe in Me to sin, it would be better for him if a millstone were hung around his neck, and he were drowned in the depth of the sea. 7. Woe to the world because of offenses! For offenses must come, but woe to that man by whom the offense comes!"
+      "Matthew 18:6-7": "6. “But whoever causes one of these little ones who believe in Me to sin, it would be better for him if a millstone were hung around his neck, and he were drowned in the depth of the sea. 7. Woe to the world because of offenses! For offenses must come, but woe to that man by whom the offense comes!"
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-innocent-are-mine",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=oVetX4O62tw&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=13",
@@ -2252,7 +2253,7 @@ var LETTERS_V4 = [
     "date": "1/5/10",
     "from": "From YahuShua HaMashiach, Our Lord and Savior",
     "spoken": "",
-    "forLine": "For Someone Who Claims the Apostle Paul Was False, and For All Those Who Have Ears to Hear",
+    "forLine": "For Someone Who Claims the Apostle Paul Was False\nAnd For All Those Who Have Ears to Hear",
     "blocks": [
       {
         "type": "para",
@@ -2788,6 +2789,12 @@ var LETTERS_V4 = [
         "text": "Says The Lord."
       },
       {
+        "bid": 19,
+        "type": "heading",
+        "text": "Addendum"
+      },
+      {
+        "bid": 11,
         "type": "para",
         "segments": [
           {
@@ -2805,6 +2812,7 @@ var LETTERS_V4 = [
         ]
       },
       {
+        "bid": 12,
         "type": "para",
         "segments": [
           {
@@ -2826,6 +2834,7 @@ var LETTERS_V4 = [
         ]
       },
       {
+        "bid": 13,
         "type": "para",
         "segments": [
           {
@@ -2839,6 +2848,7 @@ var LETTERS_V4 = [
         ]
       },
       {
+        "bid": 14,
         "type": "para",
         "segments": [
           {
@@ -2880,6 +2890,7 @@ var LETTERS_V4 = [
         ]
       },
       {
+        "bid": 15,
         "type": "poetry",
         "lines": [
           [
@@ -2891,6 +2902,7 @@ var LETTERS_V4 = [
         ]
       },
       {
+        "bid": 16,
         "type": "poetry",
         "lines": [
           [
@@ -2922,6 +2934,7 @@ var LETTERS_V4 = [
         ]
       },
       {
+        "bid": 17,
         "type": "poetry",
         "lines": [
           [
@@ -2939,6 +2952,7 @@ var LETTERS_V4 = [
         ]
       },
       {
+        "bid": 18,
         "type": "poetry",
         "lines": [
           [
@@ -3022,6 +3036,12 @@ var LETTERS_V4 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/obey-god-4",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=HrgXb9YSwHI&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=18",
     "videoVoiceLabel": "Two Part Video Series",
+    "recordings": [
+      {
+        "url": "https://thevolumesoftruth.bandcamp.com/track/addendum-to-obey-god",
+        "label": "Audio Recording (Addendum to \"Obey God\")"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding Scoffers",
@@ -3802,7 +3822,7 @@ var LETTERS_V4 = [
       }
     },
     "nkjv": {
-      "John 3:27 (GNT)": "John answered, “No one can have anything unless God gives it.”",
+      "John 3:27 (GNT)": "John answered, “No one can have anything unless God gives it.",
       "John 15:5": "“I am the vine, you are the branches. He who abides in Me, and I in him, bears much fruit; for without Me you can do nothing.",
       "Acts 19:13-16": "13. Then some of the itinerant Jewish exorcists took it upon themselves to call the name of the Lord Jesus over those who had evil spirits, saying, “We exorcise you by the Jesus whom Paul preaches.” 14. Also there were seven sons of Sceva, a Jewish chief priest, who did so. 15. And the evil spirit answered and said, “Jesus I know, and Paul I know; but who are you?” 16. Then the man in whom the evil spirit was leaped on them, overpowered them, and prevailed against them, so that they fled out of that house naked and wounded."
     },

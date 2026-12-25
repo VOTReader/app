@@ -77,7 +77,7 @@ function fold(src, bare) {
   var lastWasSpace = true;   // leading whitespace never emits; `bare`, none does
   for (var i = 0; i < src.length; i++) {
     var ch = src.charAt(i);
-    if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === ' ') {
+    if (/\s/.test(ch)) {
       if (!lastWasSpace) { out += ' '; map.push(i); lastWasSpace = true; }
       continue;
     }
@@ -186,11 +186,11 @@ function loose(text, stored, s, bounded, bare) {
     return i + fLen - 1 < ft.map.length && bounded(ft.map[i], ft.map[i + fLen - 1] + 1);
   });
   if (f < 0) return null;
-  var rawStart = ft.map[f];
-  var lastIdx = f + fLen - 1;
-  if (rawStart == null || lastIdx >= ft.map.length) return null;
-  var rawEnd = ft.map[lastIdx] + 1;
-  if (!(rawStart < rawEnd)) return null;
+  var rawStart = ft.map[f], rawEnd = ft.map[f + fLen - 1] + 1;
+  // The marks he took at either end (a quotation's first, the sentence's last), where they stand there still.
+  var a = fs.map[0], z = fs.map[fLen - 1] + 1;
+  while (a && rawStart && text[rawStart - 1] === stored[a - 1]) { a--; rawStart--; }
+  while (z < stored.length && text[rawEnd] === stored[z]) { z++; rawEnd++; }
   return { start: rawStart, end: rawEnd, exact: false };
 }
 

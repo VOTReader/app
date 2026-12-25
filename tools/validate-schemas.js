@@ -176,7 +176,7 @@ function walkLetterXrefs(letter) {
 // ── valid enum sets ──────────────────────────────────────────────
 
 const VALID_BLOCK_TYPES = new Set([
-  'para', 'poetry', 'closing', 'closing-fn', 'note', 'scripture', 'intro',
+  'para', 'poetry', 'closing', 'closing-fn', 'note', 'scripture', 'intro', 'heading',
 ]);
 
 const VALID_SEGMENT_TYPES = new Set([
@@ -262,7 +262,7 @@ export function validateFormatA(letters, opts = {}) {
     if (letter.num !== undefined && typeof letter.num !== 'number') {
       errors.push(`${prefix}: "num" must be a number if present`);
     }
-    for (const optStr of ['date', 'audioUrl',
+    for (const optStr of ['date', 'heading', 'audioUrl',
       'soundcloudUrl', 'videoVoiceUrl', 'videoMusicUrl',
       'metaAddendum', 'metaAddendumUrl', 'metaAddendumInternal']) {
       if (letter[optStr] !== undefined && typeof letter[optStr] !== 'string') {
@@ -277,6 +277,19 @@ export function validateFormatA(letters, opts = {}) {
       if (letter[optMeta] !== undefined && typeof letter[optMeta] !== 'string' && !Array.isArray(letter[optMeta])) {
         errors.push(`${prefix}: "${optMeta}" must be a string or a segments array if present`);
       }
+    }
+
+    // heading: only where the website's heading has a mark the title cannot hold
+    if (letter.heading !== undefined && (letter.heading === '' || letter.heading === letter.title)) {
+      errors.push(`${prefix}: "heading" must differ from the title, or not be there`);
+    }
+    // recordings: the website's further recordings, by its own names
+    if (letter.recordings !== undefined) {
+      if (!Array.isArray(letter.recordings) || !letter.recordings.length) errors.push(`${prefix}: "recordings" must be a non-empty array if present`);
+      else letter.recordings.forEach((/** @type {any} */ r, /** @type {number} */ ri) => {
+        if (!r || typeof r.url !== 'string' || !/^https?:\/\//.test(r.url)) errors.push(`${prefix}: recordings[${ri}] missing "url" (an address)`);
+        if (!r || typeof r.label !== 'string' || !r.label) errors.push(`${prefix}: recordings[${ri}] missing "label" (string)`);
+      });
     }
 
     // relatedTopics
@@ -315,6 +328,9 @@ export function validateFormatA(letters, opts = {}) {
           errors.push(`${bp}: invalid block type "${block.type}"`);
           continue;
         }
+        // tight: this block is the next line of the one before it on the page; upright: a poem that is not italic there
+        if (block.tight !== undefined && (block.tight !== true || bi === 0)) errors.push(`${bp}: "tight" is true or not there, and never on the first block`);
+        if (block.upright !== undefined && (block.upright !== true || block.type !== 'poetry')) errors.push(`${bp}: "upright" is true or not there, and only on a poem`);
 
         switch (block.type) {
           case 'para':
@@ -343,6 +359,7 @@ export function validateFormatA(letters, opts = {}) {
             break;
 
           case 'closing':
+          case 'heading':
           case 'note':
             if (typeof block.text !== 'string') {
               errors.push(`${bp}: type="${block.type}" requires "text" (string)`);
@@ -465,6 +482,9 @@ function validateSegments(segments, pathPrefix, errors, fnRefsUsed) {
       errors.push(`${sp}: invalid segment type "${seg.t}"`);
       continue;
     }
+    // Published smaller or larger than the words around it, or underlined.
+    if (seg.size !== undefined && seg.size !== 'small' && seg.size !== 'large') errors.push(`${sp}: "size" is "small" or "large"`);
+    if (seg.u !== undefined && seg.u !== true) errors.push(`${sp}: "u" is true or not there`);
 
     switch (seg.t) {
       case 'text':
@@ -586,6 +606,7 @@ function validateFormatBEntry(entry, prefix, errors, warnings, scriptures) {
     errors.push(`${prefix}: missing or non-array "paragraphs"`);
     return;
   }
+  validateVersions(entry, prefix, errors, refDict);
   for (let pi = 0; pi < entry.paragraphs.length; pi++) {
     const para = entry.paragraphs[pi];
     const pp = `${prefix} paragraph[${pi}]`;
@@ -609,6 +630,24 @@ function validateFormatBEntry(entry, prefix, errors, warnings, scriptures) {
         errors.push(`${pp}: unpaired emphasis marker — "${para.text.slice(0, 60).replace(/\n/g, '\\n')}…" would render a literal _ or ** (close the _italic_ / **bold** span)`);
       }
     }
+  }
+}
+
+/**
+ * `versions`: the edition the website opens for a cite, { "Romans 10:4": "CJB" }. The cite stands in the text without it,
+ * and the words of that edition stand in the dictionary under "Romans 10:4 (CJB)".
+ */
+function validateVersions(entry, prefix, errors, scriptures) {
+  if (entry.versions === undefined) return;
+  if (!entry.versions || typeof entry.versions !== 'object' || Array.isArray(entry.versions) || !Object.keys(entry.versions).length) {
+    errors.push(`${prefix}: "versions" must be a non-empty object if present`);
+    return;
+  }
+  const text = entry.paragraphs.map((p) => (p && p.text) || '').join('\n');
+  for (const [ref, version] of Object.entries(entry.versions)) {
+    if (typeof version !== 'string' || !/^[A-Z][A-Z0-9]+$/.test(version)) errors.push(`${prefix}: versions["${ref}"] must be an edition's letters ("CJB")`);
+    if (!text.includes('{{ref:' + ref + '}}')) errors.push(`${prefix}: versions["${ref}"] names a cite the entry does not have`);
+    if (scriptures && !(ref + ' (' + version + ')' in scriptures)) errors.push(`${prefix}: "${ref} (${version})" has no words in the scriptures dict`);
   }
 }
 
@@ -640,7 +679,8 @@ function validateInlineRefs(text, prefix, errors, warnings, scriptures, footnote
       errors.push(`${prefix}: empty inline ref "{{ref:}}"`);
       continue;
     }
-    if (scriptures && Object.keys(scriptures).length > 0 && !(ref in scriptures)) {
+    // (a whole chapter, "Esther 7", comes from the Bible itself, as a letter's note does)
+    if (scriptures && Object.keys(scriptures).length > 0 && !(ref in scriptures) && !isChapterOnlyRef(ref)) {
       warnings.push(`${prefix}: inline ref "${ref}" not found in scriptures dict`);
     }
   }
@@ -1905,6 +1945,15 @@ const _BUNDLED_TAG_RE = /\s*\((ASV|BSB|HNV|KJV|LSV|WEB|YLT)\)\s*$/i;
 function _normVerseText(s) {
   return String(s).replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
 }
+/**
+ * Verses whose words are the ones the website's link opens, not our file's: it links to blueletterbible.org, which prints an
+ * older Hebrew Names Version than bible-hnv.js (read there 2026-12-25). Exactly these words, or the bundled ones.
+ * @type {Record<string, string>}
+ */
+export const LINKED_TEXTS = Object.freeze({
+  'Zechariah 14:12 (HNV)': 'This will be the plague with which the LORD will strike all the peoples who have warred against Yerushalayim: their flesh will consume away while they stand on their feet, and their eyes will consume away in their sockets, and their tongue will consume away in their mouth.',
+  'Revelation 1:18 (HNV)': 'and the Living one. I was dead, and behold, I am alive forevermore. Amein. I have the keys of Death and of She’ol.',
+});
 /** Join the bundled verse texts for one passage, or null when any verse is absent. */
 function _bundledPassage(map, bookId, chapter, verse, verseEnd) {
   const ch = bookId && map && map[bookId] && map[bookId][String(chapter)];
@@ -1930,7 +1979,7 @@ function _bundledPassage(map, bookId, chapter, verse, verseEnd) {
  * newline in the value is its own error. Compound keys ("Psalm 40:7-8, Hebrews
  * 10:7 (KJV)") are split the way the renderer splits them; each " | " part may
  * carry a "Label — " prefix whose OWN tag decides its translation, and a
- * labelled part without a tag is the NKJV default (not checked here).
+ * labelled part without a tag is the key's edition; one that says (NKJV) is not checked here.
  *
  * @param {any[]} dicts  the owner's ref->text dicts (nkjv / scriptures)
  * @param {{ where?: string, translation: (tag: string) => any,
@@ -1971,7 +2020,7 @@ export function validateTaggedDictValues(dicts, opts) {
           body = lm[2];
           const lt = lm[1].match(_BUNDLED_TAG_RE);
           if (lt) tag = lt[1].toUpperCase();
-          else if (parts.length > 1) tag = null; // a labelled, untagged part reads NKJV
+          else if (/\(NKJV\)\s*$/i.test(lm[1])) tag = null; // a part that names the NKJV; one that names none is the key's edition, as the card's head says
         }
         if (!tag) { skipped++; continue; }
         const map = typeof translation === 'function' ? translation(tag) : null;
@@ -1981,7 +2030,7 @@ export function validateTaggedDictValues(dicts, opts) {
         if (expected == null) { errors.push(`[${where}] "${key}": ${parts[i].ref} does not resolve in the bundled ${tag}`); continue; }
         const got = _normVerseText(body.replace(/(?:^|(?<=\s))\d{1,3}\.\s+/g, ' '));
         const want = _normVerseText(expected);
-        if (got !== want) {
+        if (got !== want && got !== _normVerseText(LINKED_TEXTS[`${parts[i].ref} (${tag})`] || expected)) {
           errors.push(`[${where}] "${key}": the value is not the bundled ${tag} text for ${parts[i].ref}\n         dict: ${got.slice(0, 160)}\n         ${tag.padEnd(4)}: ${want.slice(0, 160)}`);
         }
       }

@@ -270,7 +270,7 @@ function BesideRows({ title, families }) {
 
 const WordsPara = React.memo(function WordsPara(/** @type {{ para: import('../../utils/song-words.js').WordsPara, now: number }} */ { para, now }) {
   return (
-    <p dir="auto" className={(para.verse ? '' : 'is-prose') + (para.kind ? ' is-' + para.kind : '')}>
+    <p dir="auto" className={(para.verse ? '' : 'is-prose') + (para.kind ? ' is-' + para.kind : '') + (para.tight ? ' is-tight' : '')}>
       {para.lines.map((ln, i) => (
         <span key={i} className="sp-line">
           {ln.map((x, k) => <React.Fragment key={x.c}>{k ? ' ' : ''}<span data-c={x.c} className={x.c === now ? 'is-now' : undefined}>{x.t}</span></React.Fragment>)}

@@ -133,6 +133,15 @@ describe('the page an entry is about, while it is written', () => {
     expect([...sheet().querySelectorAll('[data-place]')].map((p) => p.dataset.place)).toEqual(['letter:wisdom:0', 'letter:wisdom:1']);
   });
 
+  it('a letter whose paragraph is the last one\u2019s next line: right under it, and a header line keeps its break', () => {
+    const para = (v, more) => ({ type: 'para', segments: [{ t: 'text', v }], ...more });
+    globalThis.colLetterArr = () => [{ ...LETTER, forLine: 'For One Who Asked\nEven Though They Fell', blocks: [para('Hear Me.'), para('And live.', { tight: true })] }];
+    open({ id: 'c1', type: 'letter-card', volKey: 'four', letterId: 'wisdom' });
+    tap(card());
+    expect(words()).toEqual(['From The Lord\nFor One Who Asked\nEven Though They Fell', 'Hear Me.', 'And live.']);
+    expect([...sheet().querySelectorAll('.jrn-p')].map((p) => p.classList.contains('is-tight'))).toEqual([false, false, true]);
+  });
+
   it('a study\u2019s prophecies stand under their names, each part under its own', () => {
     const study = { id: 'god-with-us', title: 'God With Us', blocks: [{ type: 'para', segments: [{ t: 'text', v: 'Behold.' }] }, { type: 'prophecy-group', label: 'One with God',
       ot: { blocks: [{ type: 'para', segments: [{ t: 'text', v: 'Hear, O Israel.' }] }] }, nt: { blocks: [{ type: 'para', segments: [{ t: 'text', v: 'I and My Father are one.' }] }] } }] };

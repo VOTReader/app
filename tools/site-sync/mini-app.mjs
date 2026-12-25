@@ -11,6 +11,7 @@ import { fakeWiki } from './fake-wiki.mjs';
 import { DATA, SHELVES, COMPILATIONS } from './corpus.mjs';
 import { entryOf } from './letter.mjs';
 import { menuPages } from './look.mjs';
+import { OWN_PAGES } from './bring.mjs';
 import { printRecord } from './record.mjs';
 import { HUB_PAGES, MATTHEW_STUDY_PAGE } from '../../app/src/main/assets/src/utils/site-link.js';
 
@@ -65,6 +66,7 @@ export function miniApp(root) {
     list(c.file, c.list, names.map((n, k) => ({ id: n.toLowerCase().replace(/ /g, '-'), num: k + 1, title: n, paragraphs: [{ align: 'center', text: words[k].replace('<br />', '') }] })));
   });
   for (const t of [...HUB_PAGES, 'From The Volumes of Truth: A Return to the Garden', 'Odds Chart - YahuShua Fulfills Over 200 Messianic Prophecies']) pages[t] = 'A page the app has in a form of its own.';
+  for (const t of Object.keys(OWN_PAGES)) pages[t] = section(t, 'A page with words of its own.');
   const boats = files['wtlb-one.js'].WTLB_ONE[1];
   list('holy-days.js', 'HOLY_DAYS', [{ id: 'hd-boats', num: 1, title: boats.title, type: 'wtlb', sourceLabel: 'Words To Live By: Part One', paragraphs: boats.paragraphs }]);
   pages['Regarding The Holy Days'] = contents([boats.title]);

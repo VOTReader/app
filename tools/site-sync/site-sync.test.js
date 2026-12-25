@@ -1,10 +1,11 @@
 // @ts-nocheck
 /* site-sync, piece by piece, on small pages typed the way the website types them. The whole corpus against the live
-   pages is the sync's own proof (proof.mjs), not a unit test: it needs the site. */
+   pages is the sync's own proof (sync.mjs prove), not a unit test: it needs the site. */
 import { describe, it, expect } from 'vitest';
 import { entryOf, segmentsOf } from './letter.mjs';
 import { carry } from './carry.mjs';
 import { proveLetter, proveCompilationEntry } from './proof.mjs';
+import { sectionsOf } from './bring.mjs';
 import { parse, findVar, valueOf, patchValue, applyEdits } from './patch.mjs';
 import { carryRows } from './audio-offsets.mjs';
 
@@ -102,8 +103,8 @@ describe('an edit is carried, and nothing else changes', () => {
     expect(changes.length).toBeGreaterThan(0);
     expect(carry(entry, page, {}).changes).toEqual([]);         // carried twice, nothing is left
   });
-  it('words put into a run, and words taken out of one, in Volume Two\'s own layout too', () => {
-    const read = (from, to) => carry(was, entryOf('A Letter', OLD.replace(from, to), { link }), { v2: true }).entry.blocks;
+  it('words put into a run, and words taken out of one', () => {
+    const read = (from, to) => carry(was, entryOf('A Letter', OLD.replace(from, to), { link }), {}).entry.blocks;
     expect(read('This is who', 'This indeed is who')[0].segments[0].v).toBe('This indeed is who I am -');
     expect(read('the Trumpet Call', 'the Call')[0].segments[1].v).toBe('the Call.');
     expect(read('All of you', 'All of you, My own')[1]).toEqual({ ...was.blocks[1], lines: [was.blocks[1].lines[0], [{ t: 'italic', v: 'All of you, My own.' }]] });
@@ -120,19 +121,194 @@ describe('the proof reads the page the site renders', () => {
     + '<p><br /><span>This is who I am - <em>the Trumpet Call.</em> Keep watch.<sup id="cite_ref-1" class="reference"><a href="#cite_note-1">&#91;1&#93;</a></sup> Amen.</span></p><p><em>Come,</em><br /><em>All of you.</em></p>'
     + '<ol class="references"><li id="cite_note-1"><span class="mw-cite-backlink"><a href="#cite_ref-1">↑</a></span> <span class="reference-text"><em>See: <a href="https://www.thevolumesoftruth.com/Devotion">"Devotion"</a></em></span></li></ol>';
   const e = entryOf('A Letter', OLD, { link });
-  it('Volume Two: a line may start a paragraph there; a style, or a paragraph run into the next, is found', () => {
+  it('a paragraph of the app that is only a line on the page is `tight`, and one that is none on the page is not', () => {
     const page = html.replace(' Keep watch.', '<br />Keep watch.'), [first, ...rest] = e.blocks, at = first.segments.findIndex((s) => s.v.includes('Keep watch.'));
-    const two = { ...e, blocks: [{ ...first, segments: first.segments.slice(0, at) }, { ...first, segments: first.segments.slice(at).map((s, i) => (i ? s : { ...s, v: s.v.trimStart() })) }, ...rest] };
-    expect(proveLetter(two, page, { v2: true })).toEqual([]);
-    expect(proveLetter(two, page).map((d) => d.kind)).toEqual(['break']);
-    expect(proveLetter(two, html, { v2: true }).map((d) => d.kind)).toEqual(['break']);
-    const bold = { ...two, blocks: two.blocks.map((b, i) => (i !== 1 ? b : { ...b, segments: b.segments.map((s, j) => (j ? s : { ...s, t: 'caps' })) })) };
-    expect(proveLetter(bold, page, { v2: true }).map((d) => d.kind)).toEqual(['style']);
+    const cut = (more) => ({ ...e, blocks: [{ ...first, segments: first.segments.slice(0, at) }, { ...first, ...more, segments: first.segments.slice(at).map((s, i) => (i ? s : { ...s, v: s.v.trimStart() })) }, ...rest] });
+    expect(proveLetter(cut({ tight: true }), page)).toEqual([]);
+    expect(proveLetter(cut({}), page).map((d) => [d.kind, d.app, d.site])).toEqual([['break', 'paragraph before: Keep watch.⟦⟧ Amen. ¶ Come,', 'line before: Keep watch.⟦⟧ Amen. ¶ Come,']]);
+    expect(proveLetter(cut({ tight: true }), html).map((d) => d.kind)).toEqual(['break']);
+    const caps = cut({ tight: true });
+    caps.blocks[1].segments[0].t = 'caps';
+    expect(proveLetter(caps, page).map((d) => d.kind)).toEqual(['style']);
   });
   it('finds nothing where nothing differs, and one character where one does', () => {
     expect(proveLetter(e, html)).toEqual([]);
     expect(proveLetter(e, html.replace('Amen.', 'Amen')).map((d) => d.kind)).toEqual(['words']);
     expect(proveLetter(e, html.replace('/Devotion"', '/Discord"')).map((d) => d.kind)).toEqual(['note']);
+  });
+});
+
+/** A page typed as the website types one, and as it draws it. @param {string} head the header's lines @param {string} body @param {{ heading?: string, after?: string, notes?: string[] }} [o] */
+const both = (head, body, { heading = 'A Letter', after = '', notes = [] } = {}) => {
+  let n = 0;
+  const drawn = (s) => s.replace(/<ref>.*?<\/ref>/g, () => { n++; return '<sup id="cite_ref-' + n + '" class="reference"><a href="#cite_note-' + n + '">&#91;' + n + '&#93;</a></sup>'; })
+    .replace(/\[(https?:\S+)\](?!\()/g, '<a rel="nofollow" class="external autonumber" href="$1">[1]</a>').replace(/^==(.*)==$/gm, '<h2><span class="mw-headline">$1</span></h2>');
+  const html = drawn('==' + heading + '==\n<p>' + head + '</p>\n' + body + '\n' + after)
+    + '<ol class="references">' + notes.map((t, i) => '<li id="cite_note-' + (i + 1) + '"><span class="mw-cite-backlink"><a href="#cite_ref-' + (i + 1) + '">↑</a></span> <span class="reference-text">' + t + '</span></li>').join('') + '</ol>';
+  return { text: '==' + heading + '==\n<p>' + head + '</p>\n' + body + '\n' + after, html };
+};
+const HEAD = '<em>11/13/26 <strong>From The Lord</strong></em><br />\n<em>For All Those Who Have Ears to Hear</em>';
+const P = (words) => '<p style="text-align:justify"><br />\n' + words + '</p>\n', C = (words) => '<p style="text-align:center"><br />\n' + words + '</p>\n';
+const same = (v) => JSON.parse(JSON.stringify(v));
+
+// Until 2026-12-25 these were house rules or went unseen: the proof held none of them against the page.
+describe('what the page shows, the entry has, and the proof tells when it is gone', () => {
+  const read = (p) => { const e = entryOf('A Letter', p.text, { link }); expect(proveLetter(e, p.html)).toEqual([]); return e; };
+  const kinds = (e, p, fn) => { const m = same(e); fn(m); return proveLetter(m, p.html).map((d) => d.kind); };
+
+  it('a heading with a mark the page\'s name cannot hold', () => {
+    const p = both(HEAD, P('Words.'), { heading: 'A Letter?!' }), e = read(p);
+    expect(e).toMatchObject({ id: 'a-letter', title: 'A Letter', heading: 'A Letter?!' });
+    expect(entryOf('A Letter', both(HEAD, P('Words.')).text, { link })).not.toHaveProperty('heading');
+    expect(kinds(e, p, (m) => { delete m.heading; })).toEqual(['heading']);
+  });
+  it('a header line that goes on in the next', () => {
+    const p = both('<em>11/13/26 From The Lord</em><br />\n<em>For Someone Who Asked</em><br />\n<em>And For All Those Who Have Ears to Hear</em><br />\n<em>(Regarding those who say one thing</em><br />\n<em>And do another)</em>', P('Words.')), e = read(p);
+    expect(e).toMatchObject({ forLine: 'For Someone Who Asked\nAnd For All Those Who Have Ears to Hear', noteLine: '(Regarding those who say one thing\nAnd do another)' });
+    expect(kinds(e, p, (m) => { m.forLine = 'For Someone Who Asked, and For All Those Who Have Ears to Hear'; })).toEqual(['header']);
+  });
+  it('a note in the header, and what it opens', () => {
+    const p = both('<em>11/13/26 From The Lord</em><br />\n<em>For All</em><br />\n<em>(Regarding Judas[https://answersonlygodcangive.com/Judas] as proof)</em>', P('Words.')), e = read(p);
+    expect(e.noteLine).toEqual([{ t: 'text', v: '(Regarding Judas' }, { t: 'fn', v: '1' }, { t: 'text', v: ' as proof)' }]);
+    expect(kinds(e, p, (m) => { m.noteLine = '(Regarding Judas as proof)'; })).toEqual(['header']);
+    expect(kinds(e, p, (m) => { m.footnotes[1].url = 'https://answersonlygodcangive.com/Peter'; })).toEqual(['note']);
+  });
+  it('an addendum under its heading, and its recording by the site\'s own name', () => {
+    const audio = '==Audio==\n*[http://a.bandcamp.com/track/one Audio Recording]\n*[https://a.bandcamp.com/track/two Audio Recording (Addendum to "A Letter")]\n';
+    const p = both(HEAD, P('Words.'), { after: '==Addendum==\n' + P('1/2/27 More words.') + audio }), e = entryOf('A Letter', p.text, { link });
+    expect(e.blocks.slice(1)).toEqual([{ type: 'heading', text: 'Addendum' }, { type: 'para', segments: [{ t: 'text', v: '1/2/27 More words.' }] }]);
+    expect(e).toMatchObject({ audioUrl: 'https://a.bandcamp.com/track/one', recordings: [{ url: 'https://a.bandcamp.com/track/two', label: 'Audio Recording (Addendum to "A Letter")' }] });
+    expect(proveLetter(e, p.html)).toEqual([]);
+    expect(kinds(e, p, (m) => { m.blocks.splice(1, 1); })).toEqual(['words']);
+  });
+  it('words underlined, smaller and larger', () => {
+    const p = both(HEAD, P('Pure <u>as</u> virgins, <span style="font-size:xx-small">a still small voice</span>, <span style="font-size:16px">I AM</span>, <span style="font-size:small">Love</span>.')), e = read(p);
+    expect(e.blocks[0].segments).toEqual([{ t: 'text', v: 'Pure' }, { t: 'text', v: 'as', u: true }, { t: 'text', v: 'virgins,' }, { t: 'text', v: 'a still small voice', size: 'small' }, { t: 'text', v: ',' }, { t: 'text', v: 'I AM', size: 'large' }, { t: 'text', v: ', Love.' }]);
+    expect(kinds(e, p, (m) => { delete m.blocks[0].segments[1].u; })).toEqual(['style']);
+    expect(kinds(e, p, (m) => { delete m.blocks[0].segments[3].size; })).toEqual(['style']);
+  });
+  it('a poem that is not italic stands upright, and its closing line is a line of it', () => {
+    const p = both(HEAD, C('Woe to all who sow!<br />\n<em>To all!</em>') + C('Says The Lord.') + C('<em>Says The Lord.</em>')), e = read(p);
+    expect(e.blocks.map((b) => [b.type, !!b.upright])).toEqual([['poetry', true], ['poetry', true], ['closing', false]]);
+    expect(kinds(e, p, (m) => { delete m.blocks[0].upright; })).toEqual(['style']);
+  });
+  it('a paragraph centred there and not here', () => {
+    const p = both(HEAD, C('<em>Come.</em>')), e = read(p);
+    expect(kinds(e, p, (m) => { m.blocks[0] = { type: 'para', segments: m.blocks[0].lines[0] }; })).toEqual(['set']);
+  });
+  it('no space before a note\'s mark but where the page has one', () => {
+    const p = both(HEAD, P('One.<ref>Luke 1:1</ref> Two <ref>Luke 1:2</ref> three.'), { notes: ['Luke 1:1', 'Luke 1:2'] }), e = read(p);
+    expect(e.blocks[0].segments.map((s) => s.v)).toEqual(['One.', '1', 'Two ', '2', 'three.']);
+    expect(kinds(e, p, (m) => { m.blocks[0].segments[0].v = 'One. '; })).toEqual(['words']);
+  });
+  it('a letter that opens with a dream has it before its own header', () => {
+    const p = both('<em>11/1/26 A Dream of a Storm</em>', P('I saw a storm.<br />\nIt came.') + P('<em>11/13/26 <strong>From The Lord</strong></em><br />\n<em>The Interpretation of the Dream Spoken to Timothy</em><br />\n<em>For All</em>') + P('The Day has come.')), e = read(p);
+    expect(e).toMatchObject({ date: '11/13/26', from: 'From The Lord', spoken: 'The Interpretation of the Dream Spoken to Timothy', forLine: 'For All', blocks: [{ type: 'para', segments: [{ t: 'text', v: 'The Day has come.' }] }] });
+    expect(e.sectionIntro).toEqual([{ type: 'heading', text: '11/1/26 A Dream of a Storm' }, { type: 'para', segments: [{ t: 'text', v: 'I saw a storm.\nIt came.' }] }]);
+    expect(kinds(e, p, (m) => { m.sectionIntro[1].segments[0].v = 'I saw a storm. It came.'; })).toEqual(['break']);
+  });
+  it('a passage in the author\'s own correcting comes with its words; an edition only the link names is named', () => {
+    const own = 'John 16:13-14 NKJV (corrected version): 13 However, when It has come, It will guide you. 14 It will glorify Me.', cjb = 'https://www.biblegateway.com/passage/?search=Luke+1%3A1&version=CJB';
+    const p = both(HEAD, P('One.<ref>' + own + '</ref> Two.<ref>[' + cjb + ' Luke 1:1]</ref>'), { notes: [own, '<a href="' + cjb.replace('&', '&amp;') + '">Luke 1:1</a>'] }), e = entryOf('A Letter', p.text, { link });
+    const { entry } = carry({ ...same(e), footnotes: {}, blocks: [] }, e, { textOf: (r) => 'text of ' + r });
+    expect(entry.footnotes).toEqual({ 1: { type: 'scripture', ref: 'John 16:13-14 (corrected version)' }, 2: { type: 'scripture', ref: 'Luke 1:1 (CJB)' } });
+    expect(entry.nkjv).toEqual({ 'John 16:13-14 (corrected version)': '13. However, when It has come, It will guide you. 14. It will glorify Me.', 'Luke 1:1 (CJB)': 'text of Luke 1:1 (CJB)' });
+    expect(proveLetter(entry, p.html)).toEqual([]);
+    expect(kinds(entry, p, (m) => { m.nkjv['John 16:13-14 (corrected version)'] = '13. However, when He has come, He will guide you.'; })).toEqual(['note']);
+    expect(kinds(entry, p, (m) => { m.footnotes[2].ref = 'Luke 1:1'; })).toEqual(['note']);
+  });
+  it('a note\'s own quote marks may be printed ones; http stays where the other site has only that', () => {
+    const to = 'http://trumpetcallofgodonline.com/index.php5?title=Darkness_of_Faces', p = both(HEAD, P('One.<ref>See: [' + to + ' "Darkness of Faces"]</ref>'), { notes: ['See: <a href="' + to + '">"Darkness of Faces"</a>'] }), e = read(p);
+    expect(kinds(e, p, (m) => { m.footnotes[1].text = 'See: “Darkness of Faces”'; })).toEqual([]);
+    expect(kinds(e, p, (m) => { m.footnotes[1].text = 'See: “Darkness of Face”'; })).toEqual(['note']);
+    expect(kinds(e, p, (m) => { m.footnotes[1].url = to.replace('http:', 'https:'); })).toEqual(['note']);
+  });
+});
+
+describe('an edit beside one of these leaves it as it is', () => {
+  const BODY = P('One line of it.<br />\nTwo lines of it.<br />\nThree <u>lines</u> of it.') + C('Woe to all who sow,<br />\nTo all who reap!') + P('Last <span style="font-size:x-small">small</span> words.');
+  const page = (from = '', to = '') => entryOf('A Letter', both(HEAD.replace('For All', 'For One<br />\nAnd For All'), BODY.replace(from, to), { heading: 'A Letter!' }).text, { link });
+  /** The app's: the page's first paragraph is three there, and readers' marks count by them. */
+  const app = () => {
+    const e = same(page()), [p, ...rest] = e.blocks;
+    return { ...e, blocks: [{ bid: 0, type: 'para', segments: [{ t: 'text', v: 'One line of it.' }] }, { bid: 1, type: 'para', tight: true, segments: [{ t: 'text', v: 'Two lines of it.' }] },
+      { bid: 2, type: 'para', tight: true, segments: [{ t: 'text', v: 'Three' }, ...p.segments.slice(1)] }, ...rest.map((b, i) => ({ bid: 3 + i, ...b }))] };
+  };
+  it('the page as it is changes nothing', () => {
+    expect(carry(app(), page())).toEqual({ entry: app(), changes: [], kept: [] });
+  });
+  it.each([['One line', 'One long line', 0], ['Two lines', 'Many lines', 1], ['Three <u>', 'Four <u>', 2], ['<u>lines', '<u>rows', 2], ['who sow', 'who sowed', 3], ['words.', 'words of it.', 4]])('%s > %s', (from, to, at) => {
+    const was = app(), { entry, changes } = carry(was, page(from, to));
+    expect(changes).toHaveLength(1);
+    expect(entry.blocks.map((b) => [b.bid, b.tight, b.upright])).toEqual(was.blocks.map((b) => [b.bid, b.tight, b.upright]));
+    expect(entry.blocks.flatMap((b, i) => (JSON.stringify(b) === JSON.stringify(was.blocks[i]) ? [] : [i]))).toEqual([at]);
+    expect({ ...entry, blocks: 0 }).toEqual({ ...was, blocks: 0 });
+    expect(carry(entry, page(from, to)).changes).toEqual([]);
+  });
+  it('an underline taken away takes that paragraph from the page, and leaves the ones beside it', () => {
+    const { entry } = carry(app(), page('<u>lines</u>', 'lines'));
+    expect(entry.blocks[2]).toEqual({ bid: 2, type: 'para', segments: [{ t: 'text', v: 'Three lines of it.' }], tight: true });
+    expect(entry.blocks.filter((_b, i) => i !== 2)).toEqual(app().blocks.filter((_b, i) => i !== 2));
+  });
+  it('a line the site made a paragraph is `tight` no more', () => {
+    const { entry } = carry(app(), page('it.<br />\nTwo', 'it.<br />\n<br />\nTwo'));
+    expect(entry.blocks.map((b) => [b.bid, !!b.tight])).toEqual([[0, false], [1, false], [2, true], [3, false], [4, false]]);
+  });
+  it('two paragraphs of the page that are one here stay one, whatever word of them is edited', () => {
+    const two = (words) => entryOf('A Letter', both(HEAD, P('One of them.<br />\n<br />\n' + words)).text, { link });
+    const was = { ...same(two('Two of them.')), blocks: [{ bid: 0, type: 'para', segments: [{ t: 'text', v: 'One of them.' }, { t: 'stanza-break' }, { t: 'text', v: 'Two of them.' }] }] };
+    expect(carry(was, two('Two of them.')).changes).toEqual([]);
+    for (const w of ['Both of them.', 'Two of those.']) expect(carry(was, two(w)).entry.blocks).toEqual([{ ...was.blocks[0], segments: [...was.blocks[0].segments.slice(0, 2), { t: 'text', v: w }] }]);
+  });
+  it('a header line that is one line here is parted as on the page; a heading and a recording are taken', () => {
+    const was = { ...app(), forLine: 'For One, and For All Those Who Have Ears to Hear' };
+    delete was.heading;
+    const now = { ...page(), recordings: [{ url: 'https://a.bandcamp.com/track/two', label: 'Another' }] }, { entry, changes } = carry(was, now);
+    expect(changes.map((d) => d.kind)).toEqual(['heading', 'header', 'field']);
+    expect(entry).toEqual({ ...app(), recordings: now.recordings });
+    expect(carry(was, now, { accepted: [changes[0]] }).entry).not.toHaveProperty('heading');
+  });
+  it('a paragraph that holds a house choice is not taken whole from the page', () => {
+    const was = app(), { changes } = carry(was, page('One line', 'One row'));
+    expect(() => carry(was, page('One line of it.', 'One row <u>of</u> it.'), { accepted: changes })).toThrow(/holds a house choice/);
+  });
+  it('a note in the header follows its number', () => {
+    const at = (body) => entryOf('A Letter', both('<em>11/13/26 From The Lord</em><br />\n<em>For All</em><br />\n<em>(Regarding Judas[https://answersonlygodcangive.com/Judas])</em>', body).text, { link });
+    const was = at(P('One.<ref>See: One</ref>')), { entry } = carry(was, at(P('Zero.<ref>See: Zero</ref> One.<ref>See: One</ref>')));
+    expect(entry.noteLine).toEqual(was.noteLine);
+    expect(Object.values(entry.footnotes).map((f) => f.text)).toEqual(['See: "Judas"', 'See: Zero', 'See: One']);
+  });
+});
+
+describe('an entry of Words To Live By against its section', () => {
+  const bg = (ref, v = 'NKJV') => '<a rel="nofollow" class="external autonumber" href="https://www.biblegateway.com/passage/?search=' + encodeURIComponent(ref) + '&amp;version=' + v + '">[1]</a>';
+  const kinds = (text, page, more = {}) => proveCompilationEntry({ paragraphs: [{ align: 'center', text }], ...more }, '<p style="text-align:center">' + page + '</p>').map((d) => d.kind);
+  it('a cite stands a space after its word, and opens the edition the page opens', () => {
+    expect(kinds('He is the goal {{ref:Romans 10:4}}...', 'He is the goal' + bg('Romans 10:4', 'CJB') + '...', { versions: { 'Romans 10:4': 'CJB' } })).toEqual([]);
+    expect(kinds('He is the goal {{ref:Romans 10:4}}...', 'He is the goal' + bg('Romans 10:4', 'CJB') + '...')).toEqual(['note']);
+    expect(kinds('He is the goal {{ref:Romans 10:4}}...', 'He is the goal' + bg('Romans 10:4') + '...', { versions: { 'Romans 10:4': 'CJB' } })).toEqual(['note']);
+    expect(kinds('He is the goal{{ref:Romans 10:4}}...', 'He is the goal' + bg('Romans 10:4') + '...')).toEqual(['words']);
+    expect(kinds('He is the goal {{ref:Romans 10:4}} ...', 'He is the goal' + bg('Romans 10:4') + '...')).toEqual(['words']);
+  });
+  it('one number that opens two passages is two cites, a dot between them', () => {
+    const two = { versions: { 'Psalm 40:7-8': 'KJV', 'Hebrews 10:7': 'KJV' } };
+    expect(kinds('Of Me {{ref:Psalm 40:7-8}} · {{ref:Hebrews 10:7}}.', 'Of Me' + bg('Psalm 40:7-8; Hebrews 10:7', 'KJV') + '.', two)).toEqual([]);
+    expect(kinds('Of Me {{ref:Psalm 40:7-8}}.', 'Of Me' + bg('Psalm 40:7-8; Hebrews 10:7', 'KJV') + '.', two)).toEqual(['note']);
+  });
+  it('a reference written in words', () => {
+    expect(kinds('It is written. {{ref:Matthew 4:4}}', 'It is written. [Matthew 4:4]')).toEqual([]);
+    expect(kinds('Regarding {{ref:Luke 15:11-32}}: Lord', 'Regarding <a href="x">Luke 15:11-32:</a> Lord')).toEqual([]);
+    expect(kinds('It is written. {{ref:Matthew 4:5}}', 'It is written. [Matthew 4:4]')).not.toEqual([]);
+  });
+  it('its words, its marks, and how it is set', () => {
+    expect(kinds('The Letters{{nav:note:*}} are {{ref:Luke 1:1}}', 'The Letters are' + bg('Luke 1:1'), { footnotes: { '*': { type: 'note', text: 'x', url: 'y' } } })).toEqual(['mark']);
+    expect(kinds('One, two.', 'One; two.')).toEqual(['words']);
+    expect(proveCompilationEntry({ paragraphs: [{ align: 'center', text: 'One.' }] }, '<p style="text-align:justify">One.</p>').map((d) => d.kind)).toEqual(['set']);
+  });
+  it('an entry whose section is only a link is read on its own page', () => {
+    const psalm = { title: 'A Psalm of David', paragraphs: [] }, h = (words) => '<h2><span class="mw-headline">A Psalm of David</span></h2>' + words;
+    expect(sectionsOf([psalm], h('<ul><li><a href="/A_Psalm_of_David">A Psalm of David</a></li></ul>'))).toEqual([]);
+    expect(sectionsOf([psalm], h('<p>He is my shepherd.</p>'))).toEqual([{ entry: psalm, html: '<p>He is my shepherd.</p>' }]);
   });
 });
 

@@ -482,7 +482,7 @@ var LETTERS_FLOCK = [
     },
     "nkjv": {
       "Nehemiah 9:17": "They refused to obey, And they were not mindful of Your wonders That You did among them. But they hardened their necks, And in their rebellion They appointed a leader To return to their bondage. But You are God, Ready to pardon, Gracious and merciful, Slow to anger, Abundant in kindness, And did not forsake them.",
-      "Zechariah 6:9-13": "9. The word of the LORD came to me, saying, 10. Take of them of the captivity, even of Heldai, of Toviyah, and of Yedayah; and come the same day, and go into the house of Yoshiyahu the son of Tzefanyah, where they have come from Bavel. 11. Yes, take silver and gold, and make crowns, and set them on the head of Yehoshua the son of Yehotzadak, the Kohen Gadol; 12. and speak to him, saying, 'Thus says the LORD of Hosts, \"Behold, the man whose name is the Branch: and he shall grow up out of his place; and he shall build the temple of the LORD; 13. even he shall build the temple of the LORD; and he shall bear the glory, and shall sit and rule on his throne; and he shall be a Kohen on his throne; and the counsel of shalom shall be between them both.\"' [In Zechariah 6:11, the original Hebrew word for Joshua is Yahushua (יהושע)]"
+      "Zechariah 6:9-13": "9. Then the word of the LORD came to me, saying: 10. “Receive the gift from the captives—from Heldai, Tobijah, and Jedaiah, who have come from Babylon—and go the same day and enter the house of Josiah the son of Zephaniah. 11. Take the silver and gold, make an elaborate crown, and set it on the head of Joshua the son of Jehozadak, the high priest. 12. Then speak to him, saying, ‘Thus says the LORD of hosts, saying: “Behold, the Man whose name is the BRANCH! From His place He shall branch out, And He shall build the temple of the LORD; 13. Yes, He shall build the temple of the LORD. He shall bear the glory, And shall sit and rule on His throne; So He shall be a priest on His throne, And the counsel of peace shall be between them both.” ’ [In Zechariah 6:11, the original Hebrew word for Joshua is Yahushua (יהושע)]"
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/all-things-were-ordained-from-the-beginning-no-other-name-is-given-by-which-you-must-be-saved",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=d_lrgFyY4fc&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=4",
@@ -1363,7 +1363,7 @@ var LETTERS_FLOCK = [
     "date": "3/11/06",
     "from": "From YahuShua HaMashiach, Our Lord and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
-    "forLine": "For The Lord’s Little Flock, For All Believing Parents, and For All Those Who Have Ears to Hear",
+    "forLine": "For The Lord’s Little Flock, For All Believing Parents\nAnd For All Those Who Have Ears to Hear",
     "blocks": [
       {
         "type": "para",
@@ -1672,7 +1672,7 @@ var LETTERS_FLOCK = [
       }
     },
     "nkjv": {
-      "John 6:63 (GNT)": "What gives life is God's Spirit; human power is of no use at all. The words I have spoken to you bring God's life-giving Spirit.",
+      "John 6:63 (GNT)": "What gives life is God’s Spirit; human power is of no use at all. The words I have spoken to you bring God’s life-giving Spirit.",
       "1 Corinthians 3:5-8 (NKJV)": "5. Who then is Paul, and who is Apollos, but ministers through whom you believed, as the Lord gave to each one? 6. I planted, Apollos watered, but God gave the increase. 7. So then neither he who plants is anything, nor he who waters, but God who gives the increase. 8. Now he who plants and he who waters are one, and each one will receive his own reward according to his own labor.",
       "2 Corinthians 6:14-17 (NKJV)": "14. Do not be unequally yoked together with unbelievers. For what fellowship has righteousness with lawlessness? And what communion has light with darkness? 15. And what accord has Christ with Belial? Or what part has a believer with an unbeliever? 16. And what agreement has the temple of God with idols? For you are the temple of the living God. As God has said: “I will dwell in them And walk among them. I will be their God, And they shall be My people.” 17. Therefore “Come out from among them And be separate, says the Lord. Do not touch what is unclean, And I will receive you.”"
     },
@@ -2076,7 +2076,7 @@ var LETTERS_FLOCK = [
     "date": "4/24/08",
     "from": "From The Lord, Our God and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
-    "forLine": "For All Those Who Blow This Trumpet, and For All Those Who Have Ears to Hear",
+    "forLine": "For All Those Who Blow This Trumpet\nAnd For All Those Who Have Ears to Hear",
     "metaAddendum": "“Let All in the Earth Be Brought into Deep and Profound Silence”",
     "metaAddendumLink": { "collection": "Volume Seven", "letterTitle": "Let All in the Earth Be Brought into Deep and Profound Silence" },
     "blocks": [
@@ -2196,8 +2196,8 @@ var LETTERS_FLOCK = [
     },
     "nkjv": {
       "Isaiah 40:13": "Who has directed the Spirit of the LORD, Or as His counselor has taught Him?",
-      "Deuteronomy 27:16-26": "16. ‘Cursed is the one who treats his father or his mother with contempt.’ “And all the people shall say, ‘Amen!’ 17. ‘Cursed is the one who moves his neighbor’s landmark.’ “And all the people shall say, ‘Amen!’ 18. ‘Cursed is the one who makes the blind to wander off the road.’ “And all the people shall say, ‘Amen!’ 19. ‘Cursed is the one who perverts the justice due the stranger, the fatherless, and widow.’ “And all the people shall say, ‘Amen!’ 20. ‘Cursed is the one who lies with his father’s wife, because he has uncovered his father’s bed.’ “And all the people shall say, ‘Amen!’ 21. ‘Cursed is the one who lies with any kind of animal.’ “And all the people shall say, ‘Amen!’ 22. ‘Cursed is the one who lies with his sister, the daughter of his father or the daughter of his mother.’ “And all the people shall say, ‘Amen!’ 23. ‘Cursed is the one who lies with his mother-in-law.’ “And all the people shall say, ‘Amen!’ 24. ‘Cursed is the one who attacks his neighbor secretly.’ “And all the people shall say, ‘Amen!’ 25. ‘Cursed is the one who takes a bribe to slay an innocent person.’ “And all the people shall say, ‘Amen!’ 26. ‘Cursed is the one who does not confirm all the words of this law by observing them.’ “And all the people shall say, ‘Amen!’",
-      "Matthew 5:11-12": "11. “Blessed are you when they revile and persecute you, and say all kinds of evil against you falsely for My sake. 12. Rejoice and be exceedingly glad, for great is your reward in heaven, for so they persecuted the prophets who were before you.",
+      "Deuteronomy 27:16-26": "16. ‘Cursed is the one who treats his father or his mother with contempt.’ “And all the people shall say, ‘Amen!’ 17. ‘Cursed is the one who moves his neighbor’s landmark.’ “And all the people shall say, ‘Amen!’ 18. ‘Cursed is the one who makes the blind to wander off the road.’ “And all the people shall say, ‘Amen!’ 19. ‘Cursed is the one who perverts the justice due the stranger, the fatherless, and widow.’ “And all the people shall say, ‘Amen!’ 20. ‘Cursed is the one who lies with his father’s wife, because he has uncovered his father’s bed.’ “And all the people shall say, ‘Amen!’ 21. ‘Cursed is the one who lies with any kind of animal.’ “And all the people shall say, ‘Amen!’ 22. ‘Cursed is the one who lies with his sister, the daughter of his father or the daughter of his mother.’ “And all the people shall say, ‘Amen!’ 23. ‘Cursed is the one who lies with his mother-in-law.’ “And all the people shall say, ‘Amen!’ 24. ‘Cursed is the one who attacks his neighbor secretly.’ “And all the people shall say, ‘Amen!’ 25. ‘Cursed is the one who takes a bribe to slay an innocent person.’ “And all the people shall say, ‘Amen!’ 26. ‘Cursed is the one who does not confirm all the words of this law by observing them.’ “And all the people shall say, ‘Amen!’ ”",
+      "Matthew 5:11-12": "11. Blessed are you when they revile and persecute you, and say all kinds of evil against you falsely for My sake. 12. Rejoice and be exceedingly glad, for great is your reward in heaven, for so they persecuted the prophets who were before you.",
       "Mark 7:20-23, Matthew 15:11": "Mark 7:20-23 — 20. And He said, “What comes out of a man, that defiles a man. 21. For from within, out of the heart of men, proceed evil thoughts, adulteries, fornications, murders, 22. thefts, covetousness, wickedness, deceit, lewdness, an evil eye, blasphemy, pride, foolishness. 23. All these evil things come from within and defile a man.” | Matthew 15:11 — Not what goes into the mouth defiles a man; but what comes out of the mouth, this defiles a man.”",
       "Matthew 5:44": "But I say to you, love your enemies, bless those who curse you, do good to those who hate you, and pray for those who spitefully use you and persecute you,"
     },
@@ -3846,7 +3846,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Behold, I shall speak, and in a loud voice I shall reveal My will through My servant, and he shall write. "
+            "v": "Behold, I shall speak, and in a loud voice I shall reveal My will through My servant, and he shall write."
           },
           {
             "t": "fn",
@@ -4985,7 +4985,7 @@ var LETTERS_FLOCK = [
     "date": "2/18/11",
     "from": "From The Lord, Our God and Savior",
     "spoken": "",
-    "forLine": "For a Brother in Christ and For The Lord’s Little Flock, and For All Those Who Have Ears to Hear",
+    "forLine": "For a Brother in Christ and For The Lord’s Little Flock\nAnd For All Those Who Have Ears to Hear",
     "blocks": [
       {
         "type": "para",
@@ -6586,7 +6586,8 @@ var LETTERS_FLOCK = [
               "v": "And you shall surely be blessed."
             }
           ]
-        ]
+        ],
+        "upright": true
       },
       {
         "type": "poetry",
@@ -6609,7 +6610,8 @@ var LETTERS_FLOCK = [
               "v": "Rests in Me on the Sabbath Day shall have peace."
             }
           ]
-        ]
+        ],
+        "upright": true
       }
     ],
     "footnotes": {
@@ -6748,7 +6750,7 @@ var LETTERS_FLOCK = [
       }
     },
     "nkjv": {
-      "Jeremiah 7:23-24 (ESV)": "23. But this command I gave them: “Obey my voice, and I will be your God, and you shall be my people. And walk in all the way that I command you, that it may be well with you.” 24. But they did not obey or incline their ear, but walked in their own counsels and the stubbornness of their evil hearts, and went backward and not forward.",
+      "Jeremiah 7:23-24 (ESV)": "23. But this command I gave them: ‘Obey my voice, and I will be your God, and you shall be my people. And walk in all the way that I command you, that it may be well with you.’ 24. But they did not obey or incline their ear, but walked in their own counsels and the stubbornness of their evil hearts, and went backward and not forward.",
       "Ecclesiastes 1:9 (NKJV)": "That which has been is what will be, That which is done is what will be done, And there is nothing new under the sun."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/deplorable",

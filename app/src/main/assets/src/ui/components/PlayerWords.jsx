@@ -30,7 +30,8 @@ const CHARS_PER_SECOND = 14;
 
 /**
  * @typedef {{ t: string, row: number }} Piece a run of words and the timing row that reads it (-1: none does)
- * @typedef {{ kind: '' | 'head' | 'title', n?: number, lead?: boolean, pieces: Piece[] }} Para lead: read before the first timed clause
+ * @typedef {{ kind: '' | 'head' | 'title', n?: number, lead?: boolean, tight?: boolean, pieces: Piece[] }} Para lead: read before the first
+ *   timed clause; tight: the next line of the paragraph before it, with no room between them
  */
 
 /**
@@ -135,24 +136,24 @@ const NO_WORDS = new Set(['prophecy-group', 'cover-image', 'study-image']);
 const bare = (t) => String(t || '').replace(/\s*\([^)]*\)/g, '').replace(/[’']/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
 
 /**
- * A letter's words, paragraph by paragraph: what the voice reads before the body, in the page's order (who it is from,
- * to whom it was spoken, for whom, its note line, the question it answers, the dream it interprets), then its blocks. A line that only repeats the title is left out:
- * the title stands above.
+ * A letter's words, paragraph by paragraph: what the voice reads before the body, in the page's order (the dream it interprets,
+ * who it is from, to whom it was spoken, for whom, its note line, the question it answers), then its blocks. A header line keeps its
+ * own line break. A line that only repeats the title is left out: the title stands above.
  * @param {any} unit @param {any[] | null} rows @returns {Para[]}
  */
 export function unitParas(unit, rows) {
   const title = bare(unit.title);
-  const note = Array.isArray(unit.noteLine)
-    ? unit.noteLine.filter((/** @type {any} */ s) => s && s.t !== 'fn').map((/** @type {any} */ s) => String(s.v || s.label || '')).join('')
-    : unit.noteLine;
-  const head = [unit.from, unit.spoken, unit.forLine, note, unit.metaAddendum && 'Addendum to ' + unit.metaAddendum, unit.preamble]
-    .map((s) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '')).filter((s) => s && bare(s) !== title);
+  // A header line may be segments, for a note's number or a link in it: its words, without the number.
+  const head = [unit.from, unit.spoken, unit.forLine, unit.noteLine, unit.metaAddendum && 'Addendum to ' + unit.metaAddendum, unit.preamble]
+    .map((l) => (Array.isArray(l) ? l.map((s) => (s.t === 'fn' ? '' : String(s.v || s.label || ''))).join('') : l))
+    .map((s) => (typeof s === 'string' ? s.trim().replace(/[^\S\n]+/g, ' ') : '')).filter((s) => s && bare(s) !== title);
   /** @type {Para[]} */
-  const out = head.length ? [{ kind: 'head', lead: true, pieces: [{ t: head.join('\n'), row: -1 }] }] : [];
+  const out = [];
   for (const b of Array.isArray(unit.sectionIntro) ? unit.sectionIntro : []) {
     const t = b.segments ? segmentsDomPieces(b.segments).filter((p) => !p.fn).map((p) => p.text).join('') : String(b.text || '');
     if (t) out.push({ kind: b.type === 'heading' ? 'title' : '', lead: true, pieces: [{ t, row: -1 }] });
   }
+  if (head.length) out.push({ kind: 'head', lead: true, pieces: [{ t: head.join('\n'), row: -1 }] });
   /** @type {Map<number, Array<[number, any[]]>>} */
   const by = new Map();
   (rows || []).forEach((r, i) => { if (!by.has(r[1])) by.set(r[1], []); by.get(r[1]).push([i, r]); });
@@ -160,7 +161,7 @@ export function unitParas(unit, rows) {
     if (!b || NO_WORDS.has(b.type)) return;
     const pieces = blockPieces(unit, bi, by.get(bi) || []);
     if (!pieces.length || (b.type === 'heading' && bare(pieces.map((p) => p.t).join('')) === title)) return;
-    out.push({ kind: b.type === 'heading' ? 'title' : '', pieces });
+    out.push({ kind: b.type === 'heading' ? 'title' : '', ...(b.tight ? { tight: true } : null), pieces });
   });
   return out;
 }
@@ -205,7 +206,7 @@ export function chapterParas(track, rows) {
 /** One paragraph; `now` is the lit row when it stands here, so a new clause redraws two paragraphs, not the letter. */
 const Paragraph = React.memo(function Paragraph(/** @type {{ para: Para, now: number, lit: boolean }} */ { para, now, lit }) {
   return (
-    <p className={'np-words-p' + (para.kind ? ' is-' + para.kind : '') + (lit ? ' is-now' : '')}>
+    <p className={'np-words-p' + (para.kind ? ' is-' + para.kind : '') + (para.tight ? ' is-tight' : '') + (lit ? ' is-now' : '')}>
       {para.n ? <span className="np-words-n">{para.n}</span> : null}
       {para.pieces.map((p, i) => (p.row < 0 ? p.t : <span key={i} data-row={p.row} className={p.row === now ? 'is-now' : undefined}>{p.t}</span>))}
     </p>

@@ -136,10 +136,31 @@ describe('PlayerWords', () => {
     playLetter();
     const r = draw(1);
     const words = [...box().querySelectorAll('.np-words-p')].map((p) => p.textContent);
-    expect(words.slice(0, 3)).toEqual(['From The Lord\nThis question was asked of The Lord.', 'A Dream of a Coming Storm', 'I saw a storm coming.']);
+    // the dream first, as on its page: the letter is its interpretation
+    expect(words.slice(0, 3)).toEqual(['A Dream of a Coming Storm', 'I saw a storm coming.', 'From The Lord\nThis question was asked of The Lord.']);
     expect(lit()).toBe(words.slice(0, 3).join(''));
     r.rerender(<PlayerWords track={current()} time={4.5} title="" onOpen={() => {}} />);
     expect(lit()).toBe('Many things you must overcome in the years ahead;');
+  });
+
+  it('a header line that goes on keeps its break', () => {
+    const unit = { ...LETTER, from: ' From  The Lord ', forLine: 'For One Who Asked if They Can Serve as a Pastor\nEven Though They Fell' };
+    expect(unitParas(unit, null)[0]).toMatchObject({ kind: 'head', pieces: [{ t: 'From The Lord\nFor One Who Asked if They Can Serve as a Pastor\nEven Though They Fell' }] });
+  });
+
+  it('a header line kept in segments gives its words, whichever line it is (The Shadow of The Almighty lost who it is from)', () => {
+    const line = (v) => [{ t: 'text', v }, { t: 'fn', v: '1' }];
+    const unit = { ...LETTER, from: line('The Interpretation of the Vision Given to Timothy'), spoken: line('The Word of The Lord'), forLine: [{ t: 'letter-link', label: 'For All Those', link: {} }, { t: 'text', v: ' Who Have Ears' }] };
+    expect(unitParas(unit, null)[0].pieces[0].t).toBe('The Interpretation of the Vision Given to Timothy\nThe Word of The Lord\nFor All Those Who Have Ears');
+  });
+
+  it('a paragraph that is the last one’s next line stands right under it', () => {
+    const para = (v, more) => ({ type: 'para', segments: [{ t: 'text', v }], ...more });
+    globalThis.colLetterArr = () => [{ ...LETTER, blocks: [para('Hear Me.'), para('Many things must you overcome.', { tight: true }), para('Amen.')] }];
+    globalThis.AUDIO_SYNC = {};
+    playLetter();
+    draw(1);
+    expect([...box().querySelectorAll('.np-words-p')].map((p) => p.classList.contains('is-tight'))).toEqual([false, true, false]);
   });
 
   it('leaves out a header line that only repeats the title', () => {

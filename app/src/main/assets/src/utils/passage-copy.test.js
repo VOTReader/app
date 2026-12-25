@@ -165,6 +165,16 @@ describe('passageCopy — letters and poems', () => {
     expect(/** @type {any} */ (passageCopy(range(q, 0, q, q.childNodes.length))).reference).toBe('Preface (Volume One)');
   });
 
+  it('a paragraph that is its page\'s next line goes out as one, not a blank line away', () => {
+    const body = document.createElement('div');
+    body.innerHTML = '<p class="letter-para" data-hl-key="letter:the-wide-path:0">Hear Me.</p>'
+      + '<p class="letter-para is-tight" data-hl-key="letter:the-wide-path:1">Yet in your arrogance, you go on.</p><p class="letter-para" data-hl-key="letter:the-wide-path:2">Turn back.</p>';
+    document.body.appendChild(body);
+    expect(/** @type {any} */ (passageCopy(range(body, 0, body, 3))).body).toBe('Hear Me.\nYet in your arrogance, you go on.\n\nTurn back.');
+    // chosen without the line before it, it begins the copy
+    expect(/** @type {any} */ (passageCopy(range(body, 1, body, 3))).body).toBe('Yet in your arrogance, you go on.\n\nTurn back.');
+  });
+
   it('a letter\'s own lines go out as lines, an empty one as an empty line, and the page is quoted by one line\'s words', () => {
     const p = document.createElement('p');
     p.className = 'letter-para';
@@ -434,6 +444,9 @@ describe('labels', () => {
   it('a sheet names its NKJV verse, or keeps the translation its reference already names', () => {
     expect(sheetReference('John 3:16')).toBe('John 3:16 (NKJV)');
     expect(sheetReference('John 14:6 (KJV)')).toBe('John 14:6 (KJV)');
+    expect(sheetReference('Revelation 1:18 (HNV & CEB)')).toBe('Revelation 1:18 (HNV & CEB)');
+    expect(sheetReference('John 16:13-15 (corrected version)')).toBe('John 16:13-15 (corrected version)');
+    expect(sheetReference('Matthew 1:23 ("God with us")')).toBe('Matthew 1:23 ("God with us") (NKJV)');
     expect(sheetReference('')).toBe('');
   });
 });
@@ -466,6 +479,16 @@ describe('passageCopy — always ends with where the words are from', () => {
     document.body.appendChild(one);
     expect(/** @type {any} */ (passageCopy(range(one, 0, one, one.childNodes.length))).text)
       .toBe('"For God so loved the world"\n\nJohn 3:16 (NKJV)');
+  });
+
+  it('words copied off a sheet carry its edition apart from the place, one of two names or a corrected one too', () => {
+    for (const [ref, place, translation] of [['Revelation 1:18 (HNV & CEB)', 'Revelation 1:18', 'HNV & CEB'], ['John 16:13-15 (corrected version)', 'John 16:13-15', 'corrected version']]) {
+      const v = document.createElement('div');
+      v.setAttribute('data-copy-ref', ref);
+      v.textContent = 'I am alive forevermore.';
+      document.body.appendChild(v);
+      expect(/** @type {any} */ (passageCopy(range(v, 0, v, 1))).source).toMatchObject({ place, translation, citation: ref });
+    }
   });
 
   it('a block whose entry cannot be named still carries its page\'s name', () => {

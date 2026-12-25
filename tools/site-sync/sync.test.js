@@ -87,7 +87,7 @@ describe('one run', () => {
     app.letters.move('The Second Lantern', 'The Middle Lantern', { leave });
     contents('Volume Three', (w) => w.replace('The Second Lantern', 'The Middle Lantern'));
     expect(await sync()).toBe(DONE);
-    expect(three()[1]).toMatchObject({ id: 'the-second-lantern', num: 2, title: 'The Middle Lantern', formerTitles: ['The Second Lantern'] });
+    expect(three()[1]).toMatchObject({ id: 'the-second-lantern', num: 2, title: 'The Middle Lantern', heading: 'The Second Lantern', formerTitles: ['The Second Lantern'] });   // (its page's own heading was not changed)
     expect(await sync()).toBe(DONE);
     expect(said.at(-1)).toBe('nothing new');
   });
@@ -150,12 +150,16 @@ describe('what it does not know it leaves alone', () => {
     app.letters.edit('Words To Live By: Part One', (w) => w.replace('And the window', 'And<br />\nthe window'));
     await refuses(/the site changed a break: .*the window waits/);
   });
+  it('a section of Words To Live By set another way, its words the same', async () => {
+    app.letters.edit('Words To Live By: Part One', (w) => w.replace('==Boats 0==\n<p style="text-align:center">', '==Boats 0==\n<p style="text-align:justify">'));
+    await refuses(/it does not agree with the page: center: Nine boats came home and > justify: Nine boats/);
+  });
   it('an entry of Words To Live By whose lines do not part as on its page, when anything else is brought', async () => {
     const f = join(dir, 'app', DATA, 'wtlb-one.js');
     writeFileSync(f, readFileSync(f, 'utf8').replace('is lit,\\nAnd', 'is lit,\\n\\nAnd'));
     app.letters.edit('Lantern A', page('Lantern A', 'It was lit.'));
     contents('Volume Three', (w) => w.replace(row('The Third Lantern'), (r) => r + row('Lantern A')));
-    await refuses(/“Kettles 0” does not part its lines as its page does: the app has \[stanza before: And the window/);
+    await refuses(/“Kettles 0” does not agree with its section, break: the app has \[stanza before: And the window/);
   });
   it('a new collection in the menu', async () => {
     app.letters.edit('MediaWiki:Sidebar', (w) => w + '** Volume Eight | Volume Eight\n');

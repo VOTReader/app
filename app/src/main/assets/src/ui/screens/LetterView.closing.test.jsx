@@ -19,6 +19,7 @@ import { Segments } from '../components/Segments.jsx';
 import { renderTextWithScripRefs } from '../../utils/render-text.jsx';
 import { segmentRenderText, segmentsDomText } from '../../utils/segment-dom-text.js';
 import { addendumHeadLines } from '../../utils/closing-breaks.js';
+import { blockId } from '../../utils/hl-keys.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 
 vi.mock('../components/ReadAlongHighlight.jsx', () => ({ ReadAlongHighlight: () => null }));
@@ -71,9 +72,9 @@ function renderLetter(letter) {
   const shim = { footnotes: {}, nkjv: {}, prevLetter: null, nextLetter: null, ...letter };
   return render(<LetterView letter={shim} volKey="one" theme="dark" markAsReadEnabled={false} onNavigate={() => {}} onHome={() => {}} />).container;
 }
-/** The block element LetterView draws for block `bi` (its annotation key ends in ":<bi>"). */
-const blockEl = (c, bi) => [...c.querySelectorAll('[data-hl-key][data-hl-dom]')]
-  .find((el) => el.getAttribute('data-hl-key').endsWith(':' + bi));
+/** The block element LetterView draws for block `bi` (its annotation key ends in the block's id). */
+const blockEl = (c, letter, bi) => [...c.querySelectorAll('[data-hl-key][data-hl-dom]')]
+  .find((el) => el.getAttribute('data-hl-key').endsWith(':' + blockId(letter.blocks[bi], bi)));
 const isClosing = (b) => b.type === 'closing' || b.type === 'closing-fn';
 const midClosings = (letter) => letter.blocks.filter((b, i) => isClosing(b) && i < letter.blocks.length - 1).length;
 
@@ -92,7 +93,7 @@ describe('a closing with more of the letter after it gets clear space', () => {
       if (!isClosing(b)) return;
       const next = letter.blocks[bi + 1];
       // Its own footnote line (closing-fn) stays tucked under it; anything else is a new section.
-      expect(blockEl(c, bi).classList.contains('letter-closing-mid'), `${id} block ${bi}`).toBe(!!next && next.type !== 'closing-fn');
+      expect(blockEl(c, letter, bi).classList.contains('letter-closing-mid'), `${id} block ${bi}`).toBe(!!next && next.type !== 'closing-fn');
     });
   });
 
@@ -101,11 +102,11 @@ describe('a closing with more of the letter after it gets clear space', () => {
     const { letter } = ALL.find(({ letter: l }) => midClosings(l) > 0 && l.blocks[l.blocks.length - 1].type === 'closing');
     const c = renderLetter(letter);
     expect(c.querySelectorAll('.letter-closing-mid').length).toBeGreaterThan(0);
-    expect(blockEl(c, letter.blocks.length - 1).className).toBe('letter-closing');
+    expect(blockEl(c, letter, letter.blocks.length - 1).className).toBe('letter-closing');
   });
 });
 
-describe('a dated addendum header after a closing or a poem breaks as published, same characters', () => {
+describe('a dated addendum header under its heading, a closing or a poem breaks as published, same characters', () => {
   const CASES = {
     christmas: ['10/7/04', 'From The Lord, Our God and Savior', 'The Word of The Lord Spoken to Timothy',
       'For Timothy and His Wife, and For All Those Who Have Ears to Hear', 'Addendum to “Christmas”'],
@@ -114,11 +115,11 @@ describe('a dated addendum header after a closing or a poem breaks as published,
     'god-is-the-fosterer-and-protector-of-those-tossed-away-in-bitter-ignorance': ['10/20/04', 'From The Lord, Our God and Savior', 'The Word of The Lord Spoken to Timothy',
       'For His Wife, and For All Those Who Have Ears to Hear', 'Addendum to “God Is The Fosterer and Protector of Those Tossed Away in Bitter Ignorance”'],
   };
-  const endsOne = (b) => isClosing(b) || b.type === 'poetry';
+  const endsOne = (b) => isClosing(b) || b.type === 'poetry' || b.type === 'heading';   // or the heading over it
   it.each(Object.keys(CASES))('%s', (id) => {
     const letter = byId(id);
     const bi = letter.blocks.findIndex((b, i) => i > 0 && b.type === 'para' && endsOne(letter.blocks[i - 1]) && addendumHeadLines(b.segments));
-    const p = blockEl(renderLetter(letter), bi);
+    const p = blockEl(renderLetter(letter), letter, bi);
     expect(p.classList.contains('letter-addendum-head')).toBe(true);
     const lines = [...p.querySelectorAll('.addendum-head-line')];
     expect(lines.map((l) => l.textContent.trim())).toEqual(CASES[id]);

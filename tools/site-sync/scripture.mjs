@@ -7,10 +7,19 @@
  *                     .textOf('Psalm 113:7 (ASV)')   from the app's ASV
  * null: the app does not carry that translation, or has no such verse. The caller reuses a text a letter already
  * prints for the same reference, or stops.
+ *
+ *   correctedPassage('John 16:13-15 NKJV (corrected version): 13 However, when It, ...')
+ *     -> { ref: 'John 16:13-15 (corrected version)', words: '13. However, when It, ...' }      a note that brings its own words
  */
 const VERSIONS = /** @type {Record<string, string>} */ ({ KJV: 'BIBLE_KJV', ASV: 'BIBLE_ASV', HNV: 'BIBLE_HNV', WEB: 'BIBLE_WEB', YLT: 'BIBLE_YLT' });
 const norm = (/** @type {any} */ s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 const ALIAS = /** @type {Record<string, string>} */ ({ psalm: 'psalms', song: 'songofsolomon', songofsongs: 'songofsolomon', revelations: 'revelation' });
+
+/** A note that gives a passage in words of the author's own correcting; null for any other. @param {string} text @returns {{ ref: string, words: string } | null} */
+export function correctedPassage(text) {
+  const m = /^((?:[1-3] )?[A-Z][A-Za-z ]* \d+:[\d-]+)(?: NKJV)? (\(corrected version\)): (.+)$/s.exec(text);
+  return m && { ref: m[1] + ' ' + m[2], words: m[3].replace(/(^| )(\d+) (?=["“‘]?[A-Z])/g, '$1$2. ') };
+}
 
 /** @param {Record<string, any>} g BOOKS, MATTHEW_PLAIN and any BIBLE_<CODE> */
 export function makeVerses(g) {

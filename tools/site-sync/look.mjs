@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { SHELVES, COMPILATIONS } from './corpus.mjs';
 import { indexRows, compareIndex, plain } from './indexes.mjs';
-import { siteTitle } from './bring.mjs';
+import { siteTitle, OWN_PAGES } from './bring.mjs';
 import { makeLinker } from './links.mjs';
 import { UnknownShape } from './wikitext.mjs';
 import { HUB_PAGES, MATTHEW_STUDY_PAGE } from '../../app/src/main/assets/src/utils/site-link.js';
@@ -79,7 +79,7 @@ export async function look(o) {
   }
 
   // ── which page each name is, and its newest revision
-  const watched = [...COMPILATIONS.map((c) => c.page), ...BY_HAND, ...corpus.read('bible-studies.js', 'BIBLE_STUDIES').map((/** @type {any} */ s) => siteTitle(s.title))];
+  const watched = [...COMPILATIONS.map((c) => c.page), ...Object.keys(OWN_PAGES), ...BY_HAND, ...corpus.read('bible-studies.js', 'BIBLE_STUDIES').map((/** @type {any} */ s) => siteTitle(s.title))];
   const pages = await wiki.revisions([...[...rows.values()].flat().map((r) => r.title), ...letters.map((/** @type {any} */ l) => siteTitle(l.entry.title)), ...watched]);
   const known = {
     siteTitle, pageid: (/** @type {string} */ t) => record.letters[t] && record.letters[t][0],
@@ -159,7 +159,7 @@ export async function look(o) {
     if (!record.letters[p.title]) { odd.push('the app does not know which revision of “' + p.title + '” it has'); continue; }
     const now = await store.get(p.title, p.revid), was = await store.get(p.title, record.letters[p.title][1], true);
     p.revid = now.revid;
-    if (COMPILATIONS.some((c) => c.page === p.title)) news.compilations.push({ page: p.title, was: was.html, now: now.html });
+    if (p.title in OWN_PAGES || COMPILATIONS.some((c) => c.page === p.title)) news.compilations.push({ page: p.title, was: was.html, now: now.html });
     else news.studies.push({ title: p.title, was: was.html, now: now.html });
   }
   await fillAnswers();

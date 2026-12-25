@@ -26,6 +26,7 @@ import { LibraryNav } from '../ui/components/LibraryNav.jsx';
 import { Segments } from '../ui/components/Segments.jsx';
 import { renderTextWithScripRefs } from './render-text.jsx';
 import { segmentRenderText } from './segment-dom-text.js';
+import { blockId } from './hl-keys.js';
 import { AudioPlayer } from './audio-player.js';
 import { formatBDomText, formatBRefScan } from './format-b-dom-text.js';
 import {
@@ -75,7 +76,7 @@ afterEach(() => {
   GLOBALS.forEach((k) => { delete globalThis[k]; });
 });
 
-/** Each annotatable block's live textContent, by block index, from a real LetterView render. */
+/** Each annotatable block's live textContent, by block id, from a real LetterView render. */
 function readerBlocks(letter) {
   const shim = { footnotes: {}, nkjv: {}, prevLetter: null, nextLetter: null, ...letter };
   const { container } = render(
@@ -120,7 +121,8 @@ describe("THE CONTRACT — each picker block holds the reader's textContent", ()
       // Every block the reader lets you annotate, the picker offers (image
       // captions aside: the picker has never listed them).
       letter.blocks.forEach((blk, i) => {
-        if (live.has(String(i)) && blk.type !== 'study-image' && live.get(String(i)).trim() && !letterBlockPieces(blk).length) bad.push(`${letter.id} #${i} (${blk.type}) is annotatable but not offered`);
+        const key = String(blockId(blk, i));
+        if (live.has(key) && blk.type !== 'study-image' && live.get(key).trim() && !letterBlockPieces(blk).length) bad.push(`${letter.id} #${i} (${blk.type}) is annotatable but not offered`);
       });
     }
     expect(checked).toBeGreaterThan(40);

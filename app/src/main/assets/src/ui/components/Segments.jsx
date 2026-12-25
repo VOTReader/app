@@ -5,6 +5,9 @@
 import { renderTextWithScripRefs } from '../../utils/render-text.jsx';
 import { segmentRenderText } from '../../utils/segment-dom-text.js';
 
+/** Segments that are not running words, and never take the guard's space (utils/segment-dom-text.js segmentsDomPieces). */
+const NOT_WORDS = /^(?:fn|letter-link|stanza-break)$/;
+
 export function Segments({ segments, onFnClick, onScripClick, onLetterClick, onInAppLink, highlightText }) {
   const activateOnKey = (event, activate) => {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
@@ -15,6 +18,15 @@ export function Segments({ segments, onFnClick, onScripClick, onLetterClick, onI
     if (event.key === 'Enter') { event.preventDefault(); activate(); }
   };
   return segments.map((seg, i) => {
+    // Published smaller or larger than the words around it ("A still small voice."), or underlined: its words alone, drawn so. The
+    // space the guard below puts before them stays outside, as the published line leaves it.
+    const { size, u, ...plain } = seg;
+    if (size || u) {
+      const gap = !NOT_WORDS.test(seg.t) && segmentRenderText(segments, i) !== (seg.v || '') ? ' ' : null;
+      const words = Segments({ segments: [plain], onFnClick, onScripClick, onLetterClick, onInAppLink, highlightText });
+      const sized = size ? <span className={'seg-' + size}>{words}</span> : words;
+      return <React.Fragment key={i}>{gap}{u ? <u>{sized}</u> : sized}</React.Fragment>;
+    }
     if (seg.t === "fn") {
       // A raised gold number, the same in a letter and in a study; its note opens in the card (NoteCard.jsx), which
       // lights it while it is open (data-note-open).

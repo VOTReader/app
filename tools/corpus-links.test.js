@@ -315,10 +315,11 @@ describe('every cross-reference in the corpus resolves', () => {
 
   it('walks every kind, at today\'s scale (a walk gone blind fails here)', () => {
     // Floors a little under the 2026-11-04 counts: a reshaped data file that the
-    // walk stops seeing drops a count far below its floor.
+    // walk stops seeing drops a count far below its floor. (bible-nav: the last {{nav:esther:7}} became {{ref:Esther 7}}, a cite
+    // like its neighbours; the shape stays, and the small corpus above still walks it.)
     const FLOORS = {
       'letter-link': 850, 'letter-id': 1150, excerpt: 2800, 'also-read': 18, attribution: 1600, 'holy-days-source': 16,
-      footnote: 1350, 'inline-cite': 1900, 'bible-nav': 1, 'matthew-note': 600, 'matthew-cite': 175, 'hidden-manna': 650,
+      footnote: 1350, 'inline-cite': 1900, 'bible-nav': 0, 'matthew-note': 600, 'matthew-cite': 175, 'hidden-manna': 650,
       'verse-range': 14000,
     };
     expect(Object.keys(FLOORS).sort()).toEqual([...KINDS].sort());

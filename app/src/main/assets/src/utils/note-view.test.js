@@ -8,6 +8,9 @@ describe('refHeading', () => {
     expect(refHeading('Isaiah 9:6 (HNV & CEB)')).toEqual({ name: 'Isaiah 9:6', edition: 'HNV & CEB' });
     expect(refHeading('John 14:15-17')).toEqual({ name: 'John 14:15-17', edition: 'NKJV' });
   });
+  it('the NKJV with a word put right is named so', () => {
+    expect(refHeading('John 16:13-15 (corrected version)')).toEqual({ name: 'John 16:13-15', edition: 'NKJV (corrected version)' });
+  });
   it('some other bracket is part of the reference, and claims no edition', () => {
     expect(refHeading('Matthew 1:23 ("God with us")')).toEqual({ name: 'Matthew 1:23 ("God with us")', edition: '' });
   });
@@ -55,6 +58,11 @@ describe('passageOf', () => {
   });
   it('a paragraph keeps its lines, and is found over them', () => {
     expect(passageOf([para('An opening. Hear Me now,\nand live: follow Me.\nAnother word.')], { start: 'Me now, and live', end: '' })).toEqual(['Hear Me now,\nand live: follow Me.']);
+  });
+  it('a paragraph that is the last one\'s next line is its next line here too', () => {
+    const cut = [para('An opening. Hear Me now,'), { ...para('and live: follow Me.'), tight: true }, para('Another word. And more.')];
+    expect(passageOf(cut, { start: 'Hear Me', end: 'follow Me' })).toEqual(['Hear Me now,\nand live: follow Me.']);
+    expect(passageOf(cut, { start: 'and live', end: 'Another word' })).toEqual(['and live: follow Me.', 'Another word.']);
   });
   it('finds nothing rather than guess', () => {
     expect(passageOf(blocks, { start: 'words that are not here', end: '' })).toEqual([]);

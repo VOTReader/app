@@ -2113,7 +2113,7 @@ var LETTERS_V5 = [
       }
     },
     "nkjv": {
-      "Romans 1:20 (NAS)": "For since the creation of the world His invisible attributes, that is, His eternal power and divine nature, have been clearly perceived, being understood by what has been made, so that they are without excuse."
+      "Romans 1:20 (NAS)": "For since the creation of the world His invisible attributes, His eternal power and divine nature, have been clearly seen, being understood through what has been made, so that they are without excuse."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/most-needful",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=Kz0LdWSyT94&list=PLE8FlkxQPQkNIgyNvi80ZOJtvD5LuxQ3J&index=16",
@@ -2576,7 +2576,7 @@ var LETTERS_V5 = [
       }
     },
     "nkjv": {
-      "Matthew 18:6-7": "6. “Whoever causes one of these little ones who believe in Me to sin, it would be better for him if a millstone were hung around his neck, and he were drowned in the depth of the sea. 7. Woe to the world because of offenses! For offenses must come, but woe to that man by whom the offense comes!"
+      "Matthew 18:6-7": "6. “But whoever causes one of these little ones who believe in Me to sin, it would be better for him if a millstone were hung around his neck, and he were drowned in the depth of the sea. 7. Woe to the world because of offenses! For offenses must come, but woe to that man by whom the offense comes!"
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/treasuries-of-wrath-and-mercy",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=ma1o7EMh5PE&list=PLE8FlkxQPQkNIgyNvi80ZOJtvD5LuxQ3J&index=19",
@@ -2833,9 +2833,9 @@ var LETTERS_V5 = [
     },
     "nkjv": {
       "Ecclesiastes 9:5": "For the living know that they will die; But the dead know nothing, And they have no more reward, For the memory of them is forgotten.",
-      "Psalm 146:4 (NAS)": "His spirit departs, he returns to the earth; On that very day his plans perish.",
+      "Psalm 146:4 (NAS)": "His spirit departs, he returns to the earth; In that very day his thoughts perish.",
       "Matthew 24:24": "For false christs and false prophets will rise and show great signs and wonders to deceive, if possible, even the elect.",
-      "Revelation 1:18 (HNV)": "and the Living one. I was dead, and behold, I am alive forever and ever. Amen. I have the keys of Death and of Sheol."
+      "Revelation 1:18 (HNV)": "and the Living one. I was dead, and behold, I am alive forevermore. Amein. I have the keys of Death and of She’ol."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/false-miracles-and-lies-deceived-and-ignorant-people",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=7f8mslxM5Sg&list=PLE8FlkxQPQkNIgyNvi80ZOJtvD5LuxQ3J&index=21",
@@ -2866,7 +2866,7 @@ var LETTERS_V5 = [
     "from": "From The Lord, Our God and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
     "forLine": "For All Those Who Have Ears to Hear",
-    "noteLine": "(Regarding those who say The Volumes of Truth are from the devil, who cite the Letters regarding Judas as proof)",
+    "noteLine": [{ "t": "text", "v": "(Regarding those who say The Volumes of Truth are from the devil, who cite the Letters regarding Judas" }, { "t": "fn", "v": "1" }, { "t": "text", "v": " as proof)" }],
     "blocks": [
       {
         "type": "para",
@@ -2882,7 +2882,13 @@ var LETTERS_V5 = [
         ]
       }
     ],
-    "footnotes": {},
+    "footnotes": {
+      "1": {
+        "type": "note",
+        "text": "See: “Regarding Judas Iscariot”",
+        "url": "https://answersonlygodcangive.com/Regarding_Judas_Iscariot"
+      }
+    },
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/sons-of-the-devil",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=WKzYveFb9Do&list=PLE8FlkxQPQkNIgyNvi80ZOJtvD5LuxQ3J&index=22",
@@ -3578,7 +3584,7 @@ var LETTERS_V5 = [
           [
             {
               "t": "italic",
-              "v": "To make your repentance full; "
+              "v": "To make your repentance full;"
             },
             {
               "t": "fn",

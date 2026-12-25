@@ -546,6 +546,12 @@ var LETTERS_V1 = [
         "text": "Says The Lord."
       },
       {
+        "bid": 16,
+        "type": "heading",
+        "text": "Addendum"
+      },
+      {
+        "bid": 13,
         "type": "para",
         "segments": [
           {
@@ -563,6 +569,7 @@ var LETTERS_V1 = [
         ]
       },
       {
+        "bid": 14,
         "type": "para",
         "segments": [
           {
@@ -572,6 +579,7 @@ var LETTERS_V1 = [
         ]
       },
       {
+        "bid": 15,
         "type": "para",
         "segments": [
           {
@@ -595,6 +603,16 @@ var LETTERS_V1 = [
       {
         "label": "\"Addendum to Christmas\" Video (with voice over)",
         "url": "https://www.youtube.com/watch?v=DBFNBzWPEyk&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=5"
+      }
+    ],
+    "recordings": [
+      {
+        "url": "https://soundcloud.com/the-volumes-of-truth/addendum-to-christmas?in=the-volumes-of-truth/sets/volume-one",
+        "label": "\"Addendum to Christmas\" Audio Recording (Soundcloud)"
+      },
+      {
+        "url": "https://thevolumesoftruth.bandcamp.com/track/addendum-to-christmas",
+        "label": "\"Addendum to Christmas\" Audio Recording (Bandcamp)"
       }
     ],
     "relatedTopics": [
@@ -1029,6 +1047,12 @@ var LETTERS_V1 = [
         ]
       },
       {
+        "bid": 8,
+        "type": "heading",
+        "text": "Addendum"
+      },
+      {
+        "bid": 5,
         "type": "para",
         "segments": [
           {
@@ -1046,6 +1070,7 @@ var LETTERS_V1 = [
         ]
       },
       {
+        "bid": 6,
         "type": "para",
         "segments": [
           {
@@ -1055,6 +1080,7 @@ var LETTERS_V1 = [
         ]
       },
       {
+        "bid": 7,
         "type": "para",
         "segments": [
           {
@@ -1095,9 +1121,9 @@ var LETTERS_V1 = [
       }
     },
     "nkjv": {
-      "Matthew 18:6": "“Whoever causes one of these little ones who believe in Me to sin, it would be better for him if a millstone were hung around his neck, and he were drowned in the depth of the sea.”",
+      "Matthew 18:6": "“But whoever causes one of these little ones who believe in Me to sin, it would be better for him if a millstone were hung around his neck, and he were drowned in the depth of the sea.",
       "Matthew 19:14": "But Jesus said, “Let the little children come to Me, and do not forbid them; for of such is the kingdom of heaven.”",
-      "Exodus 20:13": "“You shall not murder.”"
+      "Exodus 20:13": "“You shall not murder."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/god-is-the-fosterer-and-protector-of-those-tossed-away-in-bitter-ignorance",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/god-is-the-fosterer-and?in=the-volumes-of-truth/sets/volume-one",
@@ -1164,7 +1190,7 @@ var LETTERS_V1 = [
     },
     "nkjv": {
       "John 15:10": "If you keep My commandments, you will abide in My love, just as I have kept My Father’s commandments and abide in His love.",
-      "John 3:36 (CJB)": "Whoever trusts in the Son has eternal life. But whoever disobeys the Son will not see that life but remains subject to God’s wrath."
+      "John 3:36 (CJB)": "Whoever trusts in the Son has eternal life. But whoever disobeys the Son will not see that life but remains subject to God’s wrath.”"
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/belong-to-the-church-without-walls-5",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/belong-to-the-church-without?in=the-volumes-of-truth/sets/volume-one",
@@ -1312,6 +1338,7 @@ var LETTERS_V1 = [
   {
     "id": "what-s-in-a-name",
     "title": "What's In a Name",
+    "heading": "What's In a Name?",
     "date": "10/29/04",
     "from": "From The Lord, Our God and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
@@ -2458,7 +2485,7 @@ var LETTERS_V1 = [
       "Jeremiah 36:4": "Then Jeremiah called Baruch the son of Neriah; and Baruch wrote on a scroll of a book, at the instruction of Jeremiah, all the words of the LORD which He had spoken to him.",
       "Jeremiah 1:5": "“Before I formed you in the womb I knew you; Before you were born I sanctified you; I ordained you a prophet to the nations.”",
       "Jeremiah 1:10": "See, I have this day set you over the nations and over the kingdoms, To root out and to pull down, To destroy and to throw down, To build and to plant.”",
-      "Amos 3:7 (CJB)": "Surely the Lord GOD does nothing, Unless He reveals His secret to His servants the prophets."
+      "Amos 3:7 (CJB)": "ADONAI, God, does nothing without revealing his plan to his servants the prophets."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/duty-4",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/duty?in=the-volumes-of-truth/sets/volume-one",
@@ -3892,6 +3919,7 @@ var LETTERS_V1 = [
   {
     "id": "to-whom-does-the-kingdom-of-heaven-belong",
     "title": "To Whom Does The Kingdom of Heaven Belong",
+    "heading": "To Whom Does The Kingdom of Heaven Belong?",
     "date": "1/2/05",
     "from": "From The Lord, Our God and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
@@ -4121,11 +4149,11 @@ var LETTERS_V1 = [
     },
     "nkjv": {
       "Matthew 19:14": "But Jesus said, “Let the little children come to Me, and do not forbid them; for of such is the kingdom of heaven.”",
-      "Romans 6:23, Ezekiel 18:4, Ezekiel 18:20": "Romans 6:23 — For the wages of sin is death, but the gift of God is eternal life in Christ Jesus our Lord. | Ezekiel 18:4 — Behold, all souls are Mine; The soul of the father As well as the soul of the son is Mine; The soul who sins shall die. | Ezekiel 18:20 — The soul who sins shall die. The son shall not bear the guilt of the father, nor the father bear the guilt of the son. The righteousness of the righteous shall be upon himself, and the wickedness of the wicked shall be upon himself.",
+      "Romans 6:23, Ezekiel 18:4, Ezekiel 18:20": "Romans 6:23 — For the wages of sin is death, but the gift of God is eternal life in Christ Jesus our Lord. | Ezekiel 18:4 — “Behold, all souls are Mine; The soul of the father As well as the soul of the son is Mine; The soul who sins shall die. | Ezekiel 18:20 — The soul who sins shall die. The son shall not bear the guilt of the father, nor the father bear the guilt of the son. The righteousness of the righteous shall be upon himself, and the wickedness of the wicked shall be upon himself.",
       "Matthew 5:8": "Blessed are the pure in heart, For they shall see God.",
-      "Matthew 18:6": "“Whoever causes one of these little ones who believe in Me to sin, it would be better for him if a millstone were hung around his neck, and he were drowned in the depth of the sea.”",
+      "Matthew 18:6": "“But whoever causes one of these little ones who believe in Me to sin, it would be better for him if a millstone were hung around his neck, and he were drowned in the depth of the sea.",
       "Revelation 22:15": "But outside are dogs and sorcerers and sexually immoral and murderers and idolaters, and whoever loves and practices a lie.",
-      "Matthew 18:3-4": "3. and said, “Assuredly, I say to you, unless you are converted and become as little children, you will by no means enter the kingdom of heaven. 4. Therefore whoever humbles himself as this little child is the greatest in the kingdom of heaven.”"
+      "Matthew 18:3-4": "3. and said, “Assuredly, I say to you, unless you are converted and become as little children, you will by no means enter the kingdom of heaven. 4. Therefore whoever humbles himself as this little child is the greatest in the kingdom of heaven."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/to-whom-does-the-kingdom-of-heaven-belong-5",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/to-whom-does-the-kingdom-of?in=the-volumes-of-truth/sets/volume-one",
@@ -5830,7 +5858,7 @@ var LETTERS_V1 = [
       "Matthew 24:42, Luke 21:36, Acts 20:31, 1 Thessalonians 5:6": "Matthew 24:42 — Watch therefore, for you do not know what hour your Lord is coming. | Luke 21:36 — Watch therefore, and pray always that you may be counted worthy to escape all these things that will come to pass, and to stand before the Son of Man.” | Acts 20:31 — Therefore watch, and remember that for three years I did not cease to warn everyone night and day with tears. | 1 Thessalonians 5:6 — Therefore let us not sleep, as others do, but let us watch and be sober.",
       "1 Thessalonians 4:16": "For the Lord Himself will descend from heaven with a shout, with the voice of an archangel, and with the trumpet of God. And the dead in Christ will rise first.",
       "Matthew 21:44": "And whoever falls on this stone will be broken; but on whomever it falls, it will grind him to powder.”",
-      "Psalm 40:7-8, Hebrews 10:7 (KJV)": "Psalm 40:7-8 — 7. Then I said, “Behold, I come; In the scroll of the book it is written of me. 8. I delight to do Your will, O my God, And Your law is within my heart.” | Hebrews 10:7 (KJV) — Then said I, Lo, I come (in the volume of the book it is written of me,) to do thy will, O God."
+      "Psalm 40:7-8, Hebrews 10:7 (KJV)": "Psalm 40:7-8 — 7. Then said I, Lo, I come: in the volume of the book it is written of me, 8. I delight to do thy will, O my God: yea, thy law is within my heart. | Hebrews 10:7 — Then said I, Lo, I come (in the volume of the book it is written of me,) to do thy will, O God."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/watch",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/watch?in=the-volumes-of-truth/sets/volume-one",

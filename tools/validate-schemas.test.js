@@ -152,6 +152,35 @@ describe('validateFormatA', () => {
 
   // ── block validation ────────────────────────────────────────
 
+  // The shapes a letter takes from its page (docs/DATA-FORMATS.md, corpus 89).
+  describe('as published: heading, recordings, tight, upright, size, u', () => {
+    const line = [{ t: 'text', v: 'A line' }];
+    const errorsOf = (/** @type {any} */ o) => validateFormatA([validLetter(o)]).errors;
+
+    it('passes a letter that has them all', () => {
+      expect(errorsOf({
+        heading: 'Test Letter?', recordings: [{ url: 'https://thevolumesoftruth.bandcamp.com/track/x', label: 'Audio Recording' }],
+        blocks: [
+          { type: 'para', segments: [{ t: 'text', v: 'One' }, { t: 'text', v: 'word', u: true }] },
+          { type: 'para', tight: true, segments: [{ t: 'italic', v: 'small', size: 'small' }] },
+          { type: 'poetry', upright: true, lines: [line] },
+          { type: 'heading', text: 'Addendum' },
+        ],
+      })).toEqual([]);
+    });
+
+    it.each([
+      ['a heading that is the title', { heading: 'Test Letter' }, '"heading" must differ'],
+      ['a recording without an address', { recordings: [{ label: 'x' }] }, 'missing "url"'],
+      ['a recording without a name', { recordings: [{ url: 'https://x.y' }] }, 'missing "label"'],
+      ['a first paragraph that is tight', { blocks: [{ type: 'para', tight: true, segments: line }] }, '"tight"'],
+      ['a paragraph that is upright', { blocks: [{ type: 'para', upright: true, segments: line }] }, '"upright"'],
+      ['a size it does not know', { blocks: [{ type: 'para', segments: [{ t: 'text', v: 'x', size: 'tiny' }] }] }, '"size"'],
+      ['an underline that is not true', { blocks: [{ type: 'para', segments: [{ t: 'text', v: 'x', u: 1 }] }] }, '"u"'],
+      ['a heading block without words', { blocks: [{ type: 'heading' }] }, 'requires "text"'],
+    ])('refuses %s', (_what, o, says) => { expect(errorsOf(o)).toEqual([expect.stringContaining(says)]); });
+  });
+
   describe('block validation', () => {
     it('detects invalid block type', () => {
       const letter = validLetter({
@@ -665,6 +694,22 @@ describe('validateFormatB', () => {
   // span that never closes leaves a literal marker on screen. The renderer now
   // pairs markers across soft line breaks, so this check is what stops a future
   // edit from shipping an unpaired one.
+  describe('versions: the edition a cite opens', () => {
+    const cite = [{ align: 'center', text: 'The goal {{ref:Romans 10:4}}...' }];
+    const both = { 'Romans 10:4': 'For Christ is the end', 'Romans 10:4 (CJB)': 'For the goal at which the Torah aims' };
+    const errorsOf = (/** @type {any} */ versions, scriptures = both) => validateFormatB([validEntry({ paragraphs: cite, versions })], { scriptures }).errors;
+
+    it('passes a cite of the text whose edition has its words', () => { expect(errorsOf({ 'Romans 10:4': 'CJB' })).toEqual([]); });
+    it('refuses one without words, one the text does not have, and an empty list', () => {
+      expect(errorsOf({ 'Romans 10:4': 'AMP' })).toEqual([expect.stringContaining('"Romans 10:4 (AMP)" has no words')]);
+      expect(errorsOf({ 'Romans 10:5': 'CJB' })[0]).toContain('names a cite the entry does not have');
+      expect(errorsOf({})).toEqual([expect.stringContaining('non-empty object')]);
+    });
+    it('a whole chapter needs no words in the dictionary', () => {
+      expect(validateFormatB([validEntry({ paragraphs: [{ align: 'center', text: '{{ref:Esther 7}}' }] })], { scriptures: both }).warnings).toEqual([]);
+    });
+  });
+
   describe('emphasis markers', () => {
     const para = (text) => validEntry({ paragraphs: [{ align: 'center', text }] });
     const markerErr = (e) => validateFormatB([e]).errors.filter((x) => /emphasis marker/.test(x));

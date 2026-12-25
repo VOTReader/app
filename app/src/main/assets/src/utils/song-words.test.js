@@ -30,6 +30,9 @@ describe('letterLines', () => {
     expect(l.paras[0].verse).toBe(false);
     expect(l.paras[0].lines[0].length).toBe(4);
   });
+  it('a paragraph that is the last one’s next line stays so under a song', () => {
+    expect(letterLines('two:x', [para('Hear Me;'), { ...para('and live.'), tight: true }, para('Amen.')]).paras.map((p) => !!p.tight)).toEqual([false, true, false]);
+  });
   it('a letter with no words here is none', () => { expect(letterLines('x:y', [])).toBeNull(); });
 });
 

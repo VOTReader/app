@@ -215,13 +215,19 @@ export function WtlbEntryView(props) {
     return () => clearTimeout(t);
   }, [entry.id, inert]);
 
+  /** A cite's passage in the edition the website's own link opens ("Romans 10:4 (CJB)"); the text keeps the cite as it is.
+   *  @param {string} ref */
+  const inItsEdition = (ref) => (entry.versions && entry.versions[ref] ? ref + ' (' + entry.versions[ref] + ')' : ref);
+
   // Pre-scan paragraphs for scripture refs (shared with the link excerpt
   // picker, which has to render the same footnote numbers).
   const refAnalysis = React.useMemo(() => formatBRefScan(entry.paragraphs, footnotesMode),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- identity-based cache key: entry.paragraphs is corpus data (read-only after boot); entry.id uniquely identifies the entry, so [entry.id, footnotesMode] is sufficient. Using [entry, ...] would force re-memoize on any parent re-render that hands a fresh object literal.
     [entry.id, footnotesMode]);
   /* The numbered passages as a letter keeps its footnotes, and the entry's own: a letter the website links to there, under a star. */
-  const footnotes = React.useMemo(() => ({ ...Object.fromEntries(refAnalysis.orderedRefs.map((ref) => [refAnalysis.refNumMap[ref], { type: 'scripture', ref }])), ...entry.footnotes }), [refAnalysis, entry.footnotes]);
+  const footnotes = React.useMemo(() => ({ ...Object.fromEntries(refAnalysis.orderedRefs.map((ref) => [refAnalysis.refNumMap[ref], { type: 'scripture', ref: inItsEdition(ref) }])), ...entry.footnotes }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- entry.versions is corpus data, and refAnalysis is made anew for each entry
+    [refAnalysis, entry.footnotes]);
 
   // One projection per paragraph, rebuilt only when something the render
   // branches on actually changes. refAnalysis is the same pre-scan the renderer
@@ -387,7 +393,7 @@ export function WtlbEntryView(props) {
         }
         return (
           <span key={si} className={'cite-hold' + (refMatch[2] ? ' has-stop' : '')}>
-            <a className="wtlb-cite" href="#" aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); openCite(ref); }}>
+            <a className="wtlb-cite" href="#" aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); openCite(inItsEdition(ref)); }}>
               ({ref})
             </a>
             {refMatch[2]}

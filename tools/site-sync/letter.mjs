@@ -1,23 +1,27 @@
 /**
  * site-sync: a letter's page, as the entry the app keeps (Format A, docs/DATA-FORMATS.md).
  *
- * The house rules, the only ways the app's text may differ from the page's (the proof, proof.mjs, knows the same list):
+ * What the app keeps is what the page shows, in these shapes and no others:
  *   1. a line break inside a paragraph is one line break in its text ("\n"); an empty line starts a new paragraph;
  *   2. white space folds to one space, a no-break space is a space;
- *   3. a footnote mark carries no space on either side (the pill's own margin is the gap);
- *   4. the header's lines are fields: date, from, spoken, forLine, noteLine, metaAddendum; "And For ..." on a line of its
- *      own joins the line before it as ", and For ...";
- *   5. a link with no words ("[1]" on the page) is a footnote, numbered with the others in reading order.
- * Anything the page holds that these rules and the shapes below do not cover is an UnknownShape, never a guess.
+ *   3. the header's lines are fields: date, from, spoken, forLine, noteLine, metaAddendum; a line that goes on in the next has a "\n" there;
+ *   4. a link with no words ("[1]" on the page) is a footnote, numbered with the others in reading order;
+ *   5. words underlined, smaller or larger than the text are segments of their own (`u`, `size`); a poem whose lines are not all
+ *      italic is `upright`;
+ *   6. the heading over the text is `heading` where it is not the page's name; an "Addendum" section is a heading block and its
+ *      paragraphs; a second recording of a kind goes to `recordings`, by the site's own name for it.
+ * Anything the page holds that these do not cover is an UnknownShape, never a guess.
  */
 import { parsePage, readBlocks, lineText, foldSpace, tidyLine, UnknownShape } from './wikitext.mjs';
 import { segmentRenderText } from '../../app/src/main/assets/src/utils/segment-dom-text.js';
+import { correctedPassage } from './scripture.mjs';
 import { SITE_URL, wikiPath, wikiAnchor } from '../../app/src/main/assets/src/utils/site-link.js';
 
 /** @typedef {import('./wikitext.mjs').Run} Run */
 /** @typedef {import('./wikitext.mjs').Block} Block */
 /** @typedef {{ t: string, v?: string, [k: string]: any }} Segment */
 
+const OWN_HEADER = /^\d{1,2}\/\d{1,2}\/\d{2} From (?:The Lord|YahuShua)/;
 const DATE = /^(\d{1,2}\/\d{1,2}\/\d{2}|(?:19|20)\d\d)(?=\s|$)/;
 
 /** A title's id, as the letters' ids were made. @param {string} title */
@@ -32,28 +36,33 @@ const styleOf = (r) => (r.b ? 'bold-italic' : r.i ? 'italic' : 'text');
  * One run of lines as segments: style changes and footnote marks cut it, a line break is "\n" in the text it stands in,
  * and at a seam in front of the words that begin the line.
  * The text is trimmed at a seam, because the reader's own rule (segmentRenderText) puts one space between two styles;
- * where that rule would leave out a space the page has, the earlier segment keeps it.
+ * where that rule would leave out a space the page has, the earlier segment keeps it. So does the one before a footnote's mark.
  * A link to another letter keeps being one (`letter-link`, drawn as its label).
  * @param {Run[][]} lines @param {(url: string) => any} [link] @returns {Segment[]}
  */
 export function segmentsOf(lines, link) {
-  /** @type {Array<{ t: string, v: string, gap: '' | ' ' | '\n', link?: any }>} gap: what stood before it, nothing, white space or a line's end */ const out = [];
+  /** @type {Array<{ t: string, v: string, gap: '' | ' ' | '\n', link?: any, u?: true, size?: string }>} gap: what stood before it, nothing, white space or a line's end */ const out = [];
   /** @type {'' | ' ' | '\n'} */ let space = '';
   lines.forEach((l, k) => {
     if (k) space = '\n';
     for (const r of l) {
-      if (r.ref) { out.push({ t: 'fn', v: String(r.ref), gap: space }); space = ''; continue; }
+      if (r.ref) {
+        if (space === ' ' && out.length && out[out.length - 1].t === 'fn') out.push({ t: 'text', v: ' ', gap: '' });      // "[1] [2]"
+        out.push({ t: 'fn', v: String(r.ref), gap: space });
+        space = '';
+        continue;
+      }
       const text = foldSpace(r.text || '');
       if (!text.trim()) { space = space || (text ? ' ' : ''); continue; }
-      const t = styleOf(r), last = out[out.length - 1];
+      const t = styleOf(r), last = out[out.length - 1], how = { ...(r.u ? { u: /** @type {true} */ (true) } : {}), ...(r.size ? { size: r.size } : {}) };
       const gap = space || (/^ /.test(text) ? ' ' : ''), to = r.href && link ? link(r.href) : null;
-      if (to) out.push({ t: 'letter-link', v: text.trim(), gap, link: to });
-      else if (last && last.t === t) last.v += gap + text.trim();
-      else out.push({ t, v: text.trim(), gap });
+      if (to) out.push({ t: 'letter-link', v: text.trim(), gap, link: to, ...how });
+      else if (last && last.t === t && last.u === how.u && last.size === how.size) last.v += gap + text.trim();
+      else out.push({ t, v: text.trim(), gap, ...how });
       space = / $/.test(text) ? ' ' : '';
     }
   });
-  /** @type {Segment[]} */ const segs = out.map(({ t, v, link: to }) => (to ? { t, label: v, link: to } : { t, v }));
+  /** @type {Segment[]} */ const segs = out.map(({ t, v, link: to, gap: _gap, ...how }) => (to ? { t, label: v, link: to, ...how } : { t, v, ...how }));
   for (let i = 1; i < out.length; i++) {
     if (out[i].gap === '\n') {                                   // the line's own words begin it; a mark's or a link's line, the words before it end
       if (out[i].t !== 'fn' && !out[i].link) segs[i].v = '\n' + segs[i].v;
@@ -61,7 +70,7 @@ export function segmentsOf(lines, link) {
       else throw new UnknownShape('a line break between two marks or links', out[i].v);
       continue;
     }
-    if (out[i].t === 'fn') continue;
+    if (out[i].t === 'fn') { if (out[i].gap && out[i - 1].t !== 'fn' && out[i - 1].v !== ' ') { if (out[i - 1].link) segs[i - 1].label += ' '; else segs[i - 1].v += ' '; } continue; }
     // after a mark the renderer spaces a word; anything else ("there[1] - darkness") keeps the page's own space
     if (out[i - 1].t === 'fn') { if (out[i].gap && !out[i].link && !segmentRenderText(segs, i).startsWith(' ')) segs[i].v = ' ' + segs[i].v; continue; }
     if (out[i].link) { if (out[i].gap) segs[i - 1].v += ' '; continue; }            // a link is drawn as it is: the words beside it keep the space
@@ -88,7 +97,10 @@ function groupsOf(lines) {
   return out;
 }
 
-/** "Says The Lord." standing alone is the letter's closing line. */
+/** Not all of a poem's words are italic on the page. @param {Segment[][]} lines */
+export const isUpright = (lines) => lines.some((l) => l.some((s) => s.t === 'text' && !!s.v && s.v.trim() !== ''));
+
+/** "Says The Lord." standing alone, in italics, is the letter's closing line. */
 const CLOSING = /^(Thus )?[Ss]ays (The|YahuShua|YAHUWAH)\b/;
 
 /**
@@ -101,8 +113,8 @@ export function blocksOf(paras, link) {
     const groups = groupsOf(p.lines);
     if (!groups.length) continue;
     if (p.align === 'center') {
-      if (groups.length === 1 && groups[0].length === 1 && CLOSING.test(lineText(groups[0][0]))) {
-        const segs = segmentsOf(groups[0], link);
+      const segs = groups.length === 1 && groups[0].length === 1 && CLOSING.test(lineText(groups[0][0])) ? segmentsOf(groups[0], link) : [];
+      if (segs.length && segs.every((s) => s.t === 'fn' || (s.t === 'italic' && !s.u && !s.size))) {
         if (segs.some((s) => s.t === 'fn')) out.push({ type: 'closing-fn', segments: segs });
         else out.push({ type: 'closing', text: segText(segs) });
         continue;
@@ -112,7 +124,7 @@ export function blocksOf(paras, link) {
         if (gi) lines.push([{ t: 'stanza-break' }]);
         g.forEach((l) => lines.push(segmentsOf([l], link)));
       });
-      out.push({ type: 'poetry', lines });
+      out.push({ type: 'poetry', ...(isUpright(lines) ? { upright: true } : {}), lines });
       continue;
     }
     for (const g of groups) out.push({ type: 'para', segments: segmentsOf(g, link) });
@@ -135,6 +147,13 @@ function headerValue(runs, ctx) {
   return out;
 }
 
+/** A header value and the line it goes on in. @param {any} a @param {any} b */
+function nextLine(a, b) {
+  if (typeof a === 'string' && typeof b === 'string') return a + '\n' + b;
+  const segs = (/** @type {any} */ v) => (typeof v === 'string' ? [{ t: 'text', v }] : v), [first, ...rest] = segs(b);
+  return [...segs(a), ...(first.t === 'text' ? [{ ...first, v: '\n' + first.v }] : [{ t: 'text', v: '\n' }, first]), ...rest];
+}
+
 /**
  * The header paragraph's lines as fields.
  * @param {Block} p @param {{ link: (url: string) => any }} ctx
@@ -149,17 +168,18 @@ export function headerOf(p, ctx) {
   const mark = lines[0].runs.filter((r) => r.ref).map((r) => ({ t: 'fn', v: String(r.ref) }));
   const from = lines[0].text.slice(m[0].length).trim();
   h.from = mark.length ? [{ t: 'text', v: from }, ...mark] : from;
-  /** Which field the last line went to: a line that carries on joins it. @type {string} */ let last = from ? 'from' : 'date';
+  /** Which field the last line went to: a line that carries on is its next. @type {string} */ let last = from ? 'from' : 'date';
   for (const { text, runs } of lines.slice(1)) {
     const put = (/** @type {string} */ k, /** @type {any} */ v) => {
       if (h[k]) throw new UnknownShape('a second "' + k + '" line in the header', text);
       h[k] = v; last = k;
     };
+    const on = (/** @type {string} */ k) => { h[k] = nextLine(h[k], headerValue(runs, ctx)); };
     const addendum = /^Addendum to (?=[“"])/.exec(text);
     if (/^From /.test(text) && !h.from) put('from', headerValue(runs, ctx));
-    else if (/^The Word of The Lord /.test(text) || /^A Parable Given to /.test(text)) put('spoken', headerValue(runs, ctx));
-    else if (/^And [Ff]or /.test(text) && h.forLine) { h.forLine = h.forLine.replace(/,$/, '') + ', and ' + text.slice(4); last = 'forLine'; }
-    else if (last === 'noteOpen') { h.noteLine += ' ' + text; last = /\)$/.test(text) ? 'noteLine' : 'noteOpen'; }
+    else if (/^The Word of The Lord /.test(text) || /^(?:A Parable Given to|The Interpretation of) /.test(text)) put('spoken', headerValue(runs, ctx));
+    else if (/^And [Ff]or /.test(text) && h.forLine) { on('forLine'); last = 'forLine'; }
+    else if (last === 'noteOpen') { on('noteLine'); last = /\)$/.test(text) ? 'noteLine' : 'noteOpen'; }
     else if (addendum) {
       put('metaAddendum', text.slice(addendum[0].length));
       const l = runs.find((r) => r.href), link = l && ctx.link(/** @type {string} */ (l.href));
@@ -167,7 +187,7 @@ export function headerOf(p, ctx) {
     } else if (/^\(/.test(text) || /^An addendum to /.test(text)) { put('noteLine', headerValue(runs, ctx)); if (/^\(/.test(text) && !/\)$/.test(text)) last = 'noteOpen'; }
     else if (/^For /.test(text) && !h.forLine) put('forLine', headerValue(runs, ctx));
     else if (/^For /.test(text) && h.forLine) put('noteLine', headerValue(runs, ctx));
-    else if (last === 'forLine') { h.forLine += ' ' + text; }
+    else if (last === 'forLine') on('forLine');
     else throw new UnknownShape('a header line this tool does not know', text);
   }
   return h;
@@ -207,7 +227,7 @@ export function linkRows(body) {
   return out;
 }
 
-/** The parts of a letter's page. @param {string} title @param {string} wikitext */
+/** The parts of a letter's page; `heading` is '' on a page that has none. @param {string} title @param {string} wikitext */
 export function readLetterPage(title, wikitext) {
   const { intro, sections } = parsePage(wikitext);
   const above = intro.replace(/<br\s*\/?>|__[A-Z]+__/g, '').trim();
@@ -221,7 +241,7 @@ export function readLetterPage(title, wikitext) {
   if (above) {                                                  // one page was typed without its title heading
     if (!/^<p/.test(above)) throw new UnknownShape('words above the title', above);
     take(sections);
-    return { heading: title, body: intro, named };
+    return { heading: '', body: intro, named };
   }
   if (!sections.length) throw new UnknownShape('a page with no title heading', wikitext.slice(0, 120));
   take(sections.slice(1));
@@ -235,7 +255,7 @@ const SEARCH = /google\.com\/search\?q=site%3Athevolumesoftruth\.com\+%22(.+?)%2
 const VERSION = /[?&;]version=([A-Za-z0-9-]+)/;
 const BOOK = '(?:[1-3] )?[A-Z][a-z]+(?: of [A-Z][a-z]+)?', VERSES = '\\d+:\\d+(?:-\\d+)?(?:, ?\\d+(?:-\\d+)?(?!\\d*:))*';
 /** "Luke 12:48", "1 John 4:7-8, 16", "Joel 2:28, Acts 2:17", "Psalm 113:7 (ASV)" */
-const REF = new RegExp('^' + BOOK + ' ' + VERSES + '(?:[,;] ?(?:' + BOOK + ' )?' + VERSES + ')*(?: \\([A-Za-z0-9 ]+\\))?$');
+const REF = new RegExp('^' + BOOK + ' ' + VERSES + '(?:[,;] ?(?:' + BOOK + ' )?' + VERSES + ')*(?: \\([A-Za-z0-9 &]+\\))?$');
 
 /** An address as the site's own links write it: a [[Page]] link is a page of the site. @param {string} url */
 const addressOf = (url) => {
@@ -245,7 +265,8 @@ const addressOf = (url) => {
 };
 
 /**
- * One of the page's notes as the app keeps it: a scripture reference, or words with a link.
+ * One of the page's notes as the app keeps it: a scripture reference, or words with a link. Not kept, for the caller: `bare`, the page
+ * prints only a number and the words are ours; `words`, the page gives the passage itself.
  * @param {{ body?: string, href?: string }} note
  * @param {{ link: (url: string) => any }} ctx
  */
@@ -262,6 +283,8 @@ export function noteOf(note, ctx) {
   const runs = readBlocks(note.body || '', { inline: true }).blocks.flatMap((b) => b.lines).flatMap((l, k) => (k ? [{ text: ' ' }, ...l] : l));
   // ("Amos 3:7 CJB": the translation stands in brackets in the app)
   const text = foldSpace(runs.map((r) => r.text || '').join('')).trim().replace(/^(.* \d+:[\d-]+) ([A-Z]{3,4})$/, '$1 ($2)');
+  const own = correctedPassage(text);
+  if (own) return { type: 'scripture', ref: own.ref, words: own.words };
   const url = (runs.find((r) => r.href) || {}).href;
   // (a whole chapter is no passage to print: it stays a note that opens the site's link)
   const v = url && VERSION.exec(url);
@@ -277,16 +300,19 @@ function pageNameOf(url) {
   try { return decodeURIComponent(m ? m[1] : url).replace(/_/g, ' '); } catch (_e) { return url; }
 }
 
-/** The recordings and videos a page lists, as the entry's fields. @param {Record<string, string>} named */
+/** The recordings and videos a page lists, as the entry's fields; their three sites all have https. @param {Record<string, string>} named */
 export function mediaOf(named) {
+  const rowsOf = (/** @type {string} */ body) => linkRows(body).map((r) => ({ ...r, url: r.url.replace(/^http:/, 'https:') }));
   /** @type {Record<string, any>} */ const out = {};
-  for (const r of linkRows(named.Audio)) {
+  /** @type {Array<{ url: string, label: string }>} */ const recordings = [];
+  for (const r of rowsOf(named.Audio)) {
     const k = /bandcamp\.com/i.test(r.url) ? 'audioUrl' : /soundcloud\.com/i.test(r.url) ? 'soundcloudUrl' : '';
     if (!k) throw new UnknownShape('a recording this tool does not know', r.url);
-    if (!out[k]) out[k] = r.url;
+    if (!out[k]) out[k] = r.url; else if (out[k] !== r.url) recordings.push({ url: r.url, label: foldSpace(r.label) });
   }
+  if (recordings.length) out.recordings = recordings;
   /** @type {Array<{ label: string, url: string }>} */ const more = [];
-  for (const r of linkRows(named.Videos)) {
+  for (const r of rowsOf(named.Videos)) {
     if (CHANNEL.test(r.url)) continue;
     // The two the app has its own words for; any other film keeps the site's.
     const label = foldSpace(r.label), voice = /voice ?over/i.test(label) || /Part Video Series$/.test(label);
@@ -300,22 +326,26 @@ export function mediaOf(named) {
 
 /**
  * A letter's page as the entry the app keeps, its scripture texts left to the caller (`nkjv` is empty here).
+ * `title` is the page's name; `heading` stands only where the page's own differs from it.
  * @param {string} title @param {string} wikitext @param {{ link: (url: string) => any, timothy?: boolean }} ctx
  */
 export function entryOf(title, wikitext, ctx) {
   const pg = readLetterPage(title, wikitext);
   for (const h of Object.keys(pg.named)) if (!KNOWN_SECTIONS.has(h)) throw new UnknownShape('a section this tool does not know', h);
   const { blocks: paras, refs } = readBlocks(pg.body.replace(/^\s*\*\s+/gm, '<p>').replace(/<references\s*\/>/g, ''), { inline: true });
-  if (pg.named.Addendum) paras.push(...readBlocks(pg.named.Addendum, { refs }).blocks);
-  const body = paras.filter((p) => p.lines.some((l) => l.length));
+  const full = (/** @type {Block} */ p) => p.lines.some((l) => l.length), body = paras.filter(full);
+  const added = pg.named.Addendum ? readBlocks(pg.named.Addendum, { refs }).blocks.filter(full) : [];
   if (!body.length) throw new UnknownShape('a letter with no words', title);
   body.splice(0, 1, ...cutHeader(body[0]));
-  const notes = numberNotes(body, refs);
-  /** @type {Record<string, any>} */ const e = { id: slugOf(title), title };
+  const notes = numberNotes([...body, ...added], refs);
+  /** @type {Record<string, any>} */ const e = { id: slugOf(title), title, ...(pg.heading && pg.heading !== title ? { heading: pg.heading } : {}) };
   const first = lineText(body[0].lines.find((l) => l.length) || []);
   let rest = body;
-  if (DATE.test(first)) { Object.assign(e, headerOf(body[0], ctx)); rest = body.slice(1); } else Object.assign(e, { date: '', from: '', spoken: '', forLine: '' });
-  e.blocks = blocksOf(rest, ctx.link);
+  // One letter (Recompense) opens with a dream, dated and told, and its own header comes after.
+  const own = / From /.test(first) ? 0 : body.findIndex((p, i) => i > 0 && OWN_HEADER.test(lineText(p.lines.find((l) => l.length) || [])));
+  if (DATE.test(first) && own > 0) { e.sectionIntro = [{ type: 'heading', text: body[0].lines.filter((l) => l.length).map(lineText).join('\n') }, ...blocksOf(body.slice(1, own), ctx.link)]; rest = body.slice(own); }
+  if (DATE.test(first)) { Object.assign(e, headerOf(rest[0], ctx)); rest = rest.slice(1); } else Object.assign(e, { date: '', from: '', spoken: '', forLine: '' });
+  e.blocks = [...blocksOf(rest, ctx.link), ...(added.length ? [{ type: 'heading', text: 'Addendum' }, ...blocksOf(added, ctx.link)] : [])];
   e.footnotes = {};
   notes.forEach((n, i) => { e.footnotes[String(i + 1)] = noteOf(n, ctx); });
   e.nkjv = {};

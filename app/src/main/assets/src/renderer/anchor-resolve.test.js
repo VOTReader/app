@@ -126,6 +126,21 @@ describe('resolveAnchor — tier 3: punctuation-insensitive', () => {
   });
 });
 
+// c89: a letter's dash lost its spaces, and the mark over it stopped one character early, before the full stop he had taken.
+describe('resolveAnchor — tier 3: the marks at either end of his words', () => {
+  const now = 'He says, “Whoever is in Me is a new creation—virgin.” Amen...', of = (text) => { const r = resolveAnchor(now, { start: 9, end: 9 + text.length, text }); return now.slice(r.start, r.end); };
+  it('are his still where they stand there', () => {
+    expect(of('a new creation — virgin.')).toBe('a new creation—virgin.');
+    expect(of('“Whoever is in Me is a new creation — virgin.”')).toBe('“Whoever is in Me is a new creation—virgin.”');
+    expect(of('creation — virgin.” Amen...')).toBe('creation—virgin.” Amen...');
+  });
+  it('are not taken where he took none, or where another mark stands', () => {
+    expect(of('a new creation — virgin')).toBe('a new creation—virgin');
+    expect(of('a new creation — virgin!')).toBe('a new creation—virgin');
+    expect(of('(Whoever is in Me is a new creation — virgin')).toBe('Whoever is in Me is a new creation—virgin');
+  });
+});
+
 describe('resolveAnchor — no honest anchor', () => {
   it('returns null when the wording genuinely differs (YLT restructures the verse)', () => {
     const m = mark(NKJV, 'whoever believes in Him');

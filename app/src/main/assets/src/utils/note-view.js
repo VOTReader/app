@@ -5,7 +5,8 @@
    (FootnoteListSection.jsx) name a note the same way:
 
      a verse     its reference, and the edition the words are in
-                 ("John 7:37-39 (GNT)" is John 7:37-39, GNT);
+                 ("John 7:37-39 (GNT)" is John 7:37-39, GNT; "John 16:13-15
+                 (corrected version)" is John 16:13-15, NKJV (corrected version));
      a letter    the letter's title, and the volume it is in;
      words       nothing: the note's own text says it.
 
@@ -20,6 +21,8 @@ import { segmentsLaidText } from './segment-dom-text.js';
 
 /** An edition tag at a reference's end: "(CJB)", "(HNV & CEB)". Anything else in brackets is part of the reference. */
 const EDITION_TAG = /\s*\(([A-Z][A-Z0-9]{1,5}(?:-R)?(?: & [A-Z][A-Z0-9]{1,5})*)\)$/;
+/** The NKJV's words with one of them put right, as the website names it. */
+const CORRECTED = '(corrected version)';
 
 /**
  * A reference as a heading: its name, and the edition its words are from. The corpora bake NKJV verses, so a
@@ -31,6 +34,7 @@ export function refHeading(ref) {
   const r = String(ref || '').trim();
   const m = EDITION_TAG.exec(r);
   if (m) return { name: r.slice(0, m.index).trim(), edition: m[1] };
+  if (r.endsWith(CORRECTED)) return { name: r.slice(0, -CORRECTED.length).trim(), edition: 'NKJV ' + CORRECTED };
   return { name: r, edition: /\)$/.test(r) ? '' : 'NKJV' };
 }
 
@@ -134,14 +138,15 @@ function blockText(b) {
 const MAX_BLOCKS = 4;
 
 /**
- * The passage of a letter that a note's link names, in whole sentences, a paragraph an entry; [] when the letter
- * does not hold the words.
+ * The passage of a letter that a note's link names, in whole sentences, a paragraph an entry (a `tight` one is the
+ * next line of the paragraph before it); [] when the letter does not hold the words.
  * @param {any[] | null | undefined} blocks
  * @param {{ start?: string, end?: string, excerpt?: string }} want
  * @returns {string[]}
  */
 export function passageOf(blocks, { start = '', end = '', excerpt = '' }) {
-  const texts = (Array.isArray(blocks) ? blocks : []).map(blockText);
+  const list = Array.isArray(blocks) ? blocks : [];
+  const texts = list.map(blockText), tight = list.map((b) => !!(b && b.tight));
   const words = start.split(/\s+/);
   const tries = [[start, end], [excerpt, '']];
   // the link's words may run over a paragraph's end, where no one block holds them all: its first few and its last few
@@ -149,16 +154,16 @@ export function passageOf(blocks, { start = '', end = '', excerpt = '' }) {
   for (const cased of [true, false]) {
     const flats = texts.map((t) => plain(t, cased));
     for (const [first, last] of tries) {
-      const hit = first ? passageAt(texts, flats, first, last) : null;
+      const hit = first ? passageAt(texts, tight, flats, first, last) : null;
       if (hit) return hit;
     }
   }
   return [];
 }
 
-/** @param {string[]} texts @param {ReturnType<typeof plain>[]} flats @param {string} first @param {string} last
+/** @param {string[]} texts @param {boolean[]} tight @param {ReturnType<typeof plain>[]} flats @param {string} first @param {string} last
  *  @returns {string[] | null} */
-function passageAt(texts, flats, first, last) {
+function passageAt(texts, tight, flats, first, last) {
   for (let b = 0; b < texts.length; b++) {
     const hit = find(flats[b], first);
     if (!hit) continue;
@@ -168,7 +173,13 @@ function passageAt(texts, flats, first, last) {
       if (!close) continue;
       const to = sentenceEnd(texts[e], close.to);
       if (e === b) return [texts[b].slice(from, to).trim()];
-      return [texts[b].slice(from), ...texts.slice(b + 1, e), texts[e].slice(0, to)].map((t) => t.trim()).filter(Boolean);
+      /** @type {string[]} */
+      const out = [];
+      [texts[b].slice(from), ...texts.slice(b + 1, e), texts[e].slice(0, to)].forEach((t, i) => {
+        if (!t.trim()) return;
+        if (tight[b + i] && out.length) out[out.length - 1] += '\n' + t.trim(); else out.push(t.trim());
+      });
+      return out;
     }
     return [texts[b].slice(from, sentenceEnd(texts[b], hit.to)).trim()];
   }

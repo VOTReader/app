@@ -276,6 +276,16 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
     } finally { LYRICS.aaaaaaaaaaa2 = PLAIN; }
   });
 
+  it('sung on the letter’s lines, a paragraph that is the last one’s next line stands right under it', async () => {
+    const para = (/** @type {string} */ v, more = {}) => ({ type: 'para', segments: [{ t: 'text', v }], ...more });
+    globalThis.colLetterArr = () => [{ id: 'the-open-door', title: 'The Open Door', blocks: [para('Come, love awaits you.'), para('The door is open wide.', { tight: true })] }];
+    adoptSongCatalog(catalog({ aaaaaaaaaaa1: { src: { c: 'h', k: 'letter', id: 'wtlb1:the-open-door' } } }));
+    playFamilyA();
+    const desk = openDesk();
+    await settled();
+    expect([...desk.querySelectorAll('.sp-text p')].map((p) => [p.textContent, p.classList.contains('is-tight')])).toEqual([['Come, love awaits you.', false], ['The door is open wide.', true]]);
+  });
+
   it('a version whose times were not proved begins at its beginning, and no line of it is ever lit', async () => {
     playFamilyA();
     const desk = openDesk();

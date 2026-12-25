@@ -1,60 +1,4 @@
 {
- "Woe to the Church Called Roman and Catholic": {
-  "same": [
-   {
-    "kind": "note",
-    "app": "See: “Trust in God Alone” — “And do not call anyone on earth ‘father’…” (Matthew 23:9) > https://www.thevolumesoftruth.com/Trust_in_God_Alone#:~:text=And%20do%20not,from%20a%20tree.",
-    "site": "See: \"Trust in God Alone\" > https://www.thevolumesoftruth.com/Trust_in_God_Alone#:~:text=And%20do%20not,from%20a%20tree.",
-    "why": "The app adds the words the link points at."
-   }
-  ]
- },
- "Proclaim NOT the Hell of the Churches of Men": {
-  "same": [
-   {
-    "kind": "note",
-    "app": "See: “Q & A: What is the State of the Dead?” > https://www.thevolumesoftruth.com/The_State_of_the_Dead_and_The_Fate_of_the_Wicked:_The_False_Doctrine_of_Hell_and_Eternal_Torment_Exposed#.28.2AVerses_Often_Stumbled_Over.29",
-    "site": "See: \"Q & A: What is the State of the Dead? (*Verses Often Stumbled Over)\" > https://www.thevolumesoftruth.com/The_State_of_the_Dead_and_The_Fate_of_the_Wicked:_The_False_Doctrine_of_Hell_and_Eternal_Torment_Exposed#.28.2AVerses_Often_Stumbled_Over.29",
-    "why": "The same section of the study, named shorter."
-   }
-  ]
- },
- "I Am With You Always": {
-  "same": [
-   {
-    "kind": "note",
-    "app": "John 16:13-15 (corrected: “It” / “the Spirit of Truth”)",
-    "site": "John 16:13-15 NKJV (corrected version): 13 However, when It, the Spirit of Truth, has come, It will guide you into all truth; for It will not speak on Its own authority, but whatever It hears It will speak; and It will tell you things to come. 14 It will glorify Me, for It will take of what is Mine and declare it to you. 15 All things that the Father has are Mine. Therefore I said that It will take of Mine and declare it to you.",
-    "why": "The app names the corrected verse in brackets and prints its text under it."
-   }
-  ]
- },
- "Do Not Look Back; Escape to The Father’s House": {
-  "same": [
-   {
-    "kind": "break",
-    "app": "stanza before: Blessed, therefore, are all those",
-    "site": "paragraph before: Blessed, therefore, are all those",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   },
-   {
-    "kind": "break",
-    "app": "stanza before: They shall be hidden under",
-    "site": "paragraph before: They shall be hidden under",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   }
-  ]
- },
- "Deliverance": {
-  "same": [
-   {
-    "kind": "break",
-    "app": "paragraph before: Beloved, there is but One",
-    "site": "line before: Beloved, there is but One",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   }
-  ]
- },
  "The One Worthy of All Praise": {
   "same": [
    {
@@ -62,31 +6,6 @@
     "app": "Matthew 1:23",
     "site": "(which means “God with us”) - Matthew 1:23",
     "why": "The verse the app prints says the words: \"which is translated, “God with us.”\""
-   }
-  ]
- },
- "Recompense": {
-  "byHand": "The page opens with the dream and its own header; the app keeps the dream as the letter's introduction."
- },
- "Thus Says The Lord against the United States: You Have Hastened the Day": {
-  "same": [
-   {
-    "kind": "break",
-    "app": "paragraph before: Behold, your Savior does continually",
-    "site": "line before: Behold, your Savior does continually",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   },
-   {
-    "kind": "break",
-    "app": "paragraph before: Sons of men, of this",
-    "site": "line before: Sons of men, of this",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   },
-   {
-    "kind": "break",
-    "app": "paragraph before: Behold, I had written it",
-    "site": "line before: Behold, I had written it",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
    }
   ]
  },
@@ -120,43 +39,71 @@
    }
   ]
  },
- "The Lord Comes Nigh; Make the Way Straight for His Return": {
+ "I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly": {
   "same": [
    {
-    "kind": "note",
-    "app": "Zechariah 6:9-13 — In Zechariah 6:11, the original Hebrew word for Joshua is Yahushua (יהושע) > https://www.blueletterbible.org/hnv/zec/6/9/",
-    "site": "Zechariah 6:9-13 [*In Zechariah 6:11, the original Hebrew word for Joshua is Yahushua (יהושע)]",
-    "why": "The app's note says the same and opens the verses."
+    "kind": "heading",
+    "app": "I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly",
+    "site": "I Shall Remove My Hand and My Spirit Shall Be Withdrawn...",
+    "why": "The page's heading is cut short; the page's name and the contents have the whole title."
    }
   ]
  },
- "Sabbath Peace": {
+ "To the Church Who Dwells in the Midst Of and Sits Upon Seven Hills": {
   "same": [
    {
-    "kind": "break",
-    "app": "line before: says The Lord YahuShua.",
-    "site": "no break before: says The Lord YahuShua.",
-    "why": "The page's source has a new line here and no <br>, so the site draws a space. The app's text has only the line break between the two words, and has had it since before readers marked them."
+    "kind": "words",
+    "app": "ever! Sing, “HalleluYah!” Let My",
+    "site": "ever! Sing, \"HalleluYah!\" Let My",
+    "why": "The page has a typewriter's marks here and printed ones everywhere else."
    }
   ]
  },
- "Ears to Hear": {
+ "Introduction": {
   "same": [
    {
-    "kind": "break",
-    "app": "line before: shall My beloved be blessed,",
-    "site": "no break before: shall My beloved be blessed,",
-    "why": "The page's source has a new line here and no <br>, so the site draws a space. The app's text has only the line break between the two words, and has had it since before readers marked them."
+    "kind": "style",
+    "app": "bold>bold, large: WORDS TO LIVE BY...",
+    "site": "bold>bold, large: WORDS TO LIVE BY...",
+    "why": "The page sets these words in another size; an entry of the app holds no sizes."
+   },
+   {
+    "kind": "style",
+    "app": "bold>bold, large: WORDS TO LIVE BY / PART TWO",
+    "site": "bold>bold, large: WORDS TO LIVE BY / PART TWO",
+    "why": "The page sets these words in another size; an entry of the app holds no sizes."
+   },
+   {
+    "kind": "style",
+    "app": "bold>bold, large: The Blessed",
+    "site": "bold>bold, large: The Blessed",
+    "why": "The page sets these words in another size; an entry of the app holds no sizes."
+   },
+   {
+    "kind": "style",
+    "app": "bold>bold, small: (Excerpts from The Volumes of Truth)",
+    "site": "bold>bold, small: (Excerpts from The Volumes of Truth)",
+    "why": "The page sets these words in another size; an entry of the app holds no sizes."
    }
   ]
  },
- "The Word of Truth": {
+ "The Voice of The Lord": {
   "same": [
    {
-    "kind": "break",
-    "app": "line before: a place for those who",
-    "site": "no break before: a place for those who",
-    "why": "The page's source has a new line here and no <br>, so the site draws a space. The app's text has only the line break between the two words, and has had it since before readers marked them."
+    "kind": "style",
+    "app": "plain>plain, small: A still small voice.",
+    "site": "plain>plain, small: A still small voice.",
+    "why": "The page sets these words in another size; an entry of the app holds no sizes."
+   }
+  ]
+ },
+ "Removing The Veil": {
+  "same": [
+   {
+    "kind": "words",
+    "app": "COME!⟦⟧ THE TIME",
+    "site": "COME!⟦⟧THE TIME",
+    "why": "The page has a raised number between the two; the app draws a star there, and the next sentence begins after a space."
    }
   ]
  }

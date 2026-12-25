@@ -233,6 +233,7 @@ var LETTERS_V6 = [
       },
       {
         "type": "para",
+        "tight": true,
         "segments": [
           {
             "t": "text",
@@ -851,7 +852,7 @@ var LETTERS_V6 = [
       }
     },
     "nkjv": {
-      "Psalm 40:8 (ESV)": "I delight to do your will, O my God; your law is within my heart.",
+      "Psalm 40:8 (ESV)": "I delight to do your will, O my God; your law is within my heart.”",
       "Isaiah 14:12-15": "12. “How you are fallen from heaven, O Lucifer, son of the morning! How you are cut down to the ground, You who weakened the nations! 13. For you have said in your heart: ‘I will ascend into heaven, I will exalt my throne above the stars of God; I will also sit on the mount of the congregation On the farthest sides of the north; 14. I will ascend above the heights of the clouds, I will be like the Most High.’ 15. Yet you shall be brought down to Sheol, To the lowest depths of the Pit.",
       "2 Corinthians 10:12": "For we dare not class ourselves or compare ourselves with those who commend themselves. But they, measuring themselves by themselves, and comparing themselves among themselves, are not wise."
     },
@@ -894,7 +895,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "And thus they shall surely deny Me and persecute him. Hate shall well up within their hearts, and they shall seek to destroy him. Yet The Word of God shall speak, and the signs of The Almighty shall testify on his behalf. Behold, the cloud of The Almighty shall hide him, and fire shall fall from Heaven and consume his enemies round about, as in the days of old, says The Lord.\nAnd though you yet resist My words, My Word shall speak and My judgments shall shout. For I have taken to Myself a prophet, and he shall go for Me. He shall prepare My way before Me, even as I have prepared his way before him. He is not holy, nor righteous; he is but a man, a man after My own heart. And though he stumbles as all men and fear grabs hold of him, for he is but flesh, I tell you the truth, I have surely purchased him from among men as part of the special offering. "
+            "v": "And thus they shall surely deny Me and persecute him. Hate shall well up within their hearts, and they shall seek to destroy him. Yet The Word of God shall speak, and the signs of The Almighty shall testify on his behalf. Behold, the cloud of The Almighty shall hide him, and fire shall fall from Heaven and consume his enemies round about, as in the days of old, says The Lord.\nAnd though you yet resist My words, My Word shall speak and My judgments shall shout. For I have taken to Myself a prophet, and he shall go for Me. He shall prepare My way before Me, even as I have prepared his way before him. He is not holy, nor righteous; he is but a man, a man after My own heart. And though he stumbles as all men and fear grabs hold of him, for he is but flesh, I tell you the truth, I have surely purchased him from among men as part of the special offering."
           },
           {
             "t": "fn",
@@ -1465,7 +1466,7 @@ var LETTERS_V6 = [
     "nkjv": {
       "John 1:1-5": "1. In the beginning was the Word, and the Word was with God, and the Word was God. 2. He was in the beginning with God. 3. All things were made through Him, and without Him nothing was made that was made. 4. In Him was life, and the life was the light of men. 5. And the light shines in the darkness, and the darkness did not comprehend it.",
       "John 1:14": "And the Word became flesh and dwelt among us, and we beheld His glory, the glory as of the only begotten of the Father, full of grace and truth.",
-      "Matthew 1:23": "“Behold, the virgin shall be with child, and bear a Son, and they shall call His name Immanuel,” which is translated, “God with us.” (Matthew 1:23)"
+      "Matthew 1:23": "“Behold, the virgin shall be with child, and bear a Son, and they shall call His name Immanuel,” which is translated, “God with us.”"
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-one-worthy-of-all-praise",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=3cBRmRcC2Lw&list=PLE8FlkxQPQkPq8VQsKdAQxdkiIuP0i4Fb&index=12",
@@ -1814,7 +1815,7 @@ var LETTERS_V6 = [
     },
     "nkjv": {
       "Matthew 22:32, Mark 12:27": "Matthew 22:32 — ‘I am the God of Abraham, the God of Isaac, and the God of Jacob’? God is not the God of the dead, but of the living.” | Mark 12:27 — He is not the God of the dead, but the God of the living. You are therefore greatly mistaken.”",
-      "Psalm 146:4 (NAS)": "His spirit departs, he returns to the earth; On that very day his plans perish.",
+      "Psalm 146:4 (NAS)": "His spirit departs, he returns to the earth; In that very day his thoughts perish.",
       "Psalm 31:17, Psalm 115:17": "31:17 — Do not let me be ashamed, O LORD, for I have called upon You; Let the wicked be ashamed; Let them be silent in the grave. | 115:17 — The dead do not praise the LORD, Nor any who go down into silence.",
       "Genesis 2:7, Psalm 104:29": "Genesis 2:7 — And the LORD God formed man of the dust of the ground, and breathed into his nostrils the breath of life; and man became a living being. | Psalm 104:29 — You hide Your face, they are troubled; You take away their breath, they die and return to their dust.",
       "Genesis 1:26-27": "26. Then God said, “Let Us make man in Our image, according to Our likeness; let them have dominion over the fish of the sea, over the birds of the air, and over the cattle, over all the earth and over every creeping thing that creeps on the earth.” 27. So God created man in His own image; in the image of God He created him; male and female He created them."
@@ -2247,6 +2248,7 @@ var LETTERS_V6 = [
   {
     "id": "what-is-man",
     "title": "What Is Man",
+    "heading": "What Is Man?",
     "date": "8/29/11",
     "from": "From YahuShua HaMashiach, Our Lord and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
@@ -2962,7 +2964,7 @@ var LETTERS_V6 = [
       }
     },
     "nkjv": {
-      "Isaiah 2:17 (CJB)": "The pride of man will be bowed down, the arrogance of men will be humiliated, and when that day comes, Adonai alone will be exalted."
+      "Isaiah 2:17 (CJB)": "The pride of man will be bowed down, the arrogance of men will be humiliated, and when that day comes, ADONAI alone will be exalted."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/mouthpieces-of-the-most-high-god",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=lSmsPPgC168&list=PLE8FlkxQPQkPq8VQsKdAQxdkiIuP0i4Fb&index=23",
@@ -3007,7 +3009,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "italic",
-            "v": "Thus the churches of men provide My people with security in false hope, and put forth divinations of peace and safety, preaching prosperity in monologues of false praise and fake passion, abusing My name and misusing My Word, twisting it to uphold their own corrupt foundation, all in the name of unrighteous gain, as it is written. "
+            "v": "Thus the churches of men provide My people with security in false hope, and put forth divinations of peace and safety, preaching prosperity in monologues of false praise and fake passion, abusing My name and misusing My Word, twisting it to uphold their own corrupt foundation, all in the name of unrighteous gain, as it is written."
           },
           {
             "t": "fn",

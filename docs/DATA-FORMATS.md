@@ -71,6 +71,27 @@ with `segments`, set apart above the letter; 3 in Volume Two), `heading` (a `tex
 the letter body (`LetterView.jsx`, class `section-intro-quote`). It is read-tracked (`data-read-seg`) and counted by
 `countItemWords`, but not annotatable. Only Volume Seven uses it today.
 **Inline `t` types:** `text`, `italic`, `bold-italic`, `caps`, `fn`, `stanza-break`, `letter-link`
+
+**What the website's page has and the words alone do not say** (corpus 89; `validate:data` checks each, `sync.mjs prove` holds each to the page):
+
+| Where | Key | What it is |
+|---|---|---|
+| letter | `heading` | the heading over the text, where the website's has a mark the page's name cannot hold (`"Who Is First?"`; 12 letters). `title` stays the letter's name everywhere else: contents, links, search |
+| letter | `recordings` | `[{ "url", "label" }]`: the website's further recordings, by its own names (the addenda of "Christmas" and "Obey God") |
+| letter | `forLine`, `noteLine` | may hold `\n`: a line of its own, as published. `from`, `spoken`, `forLine` and `noteLine` may be segments, for a note's mark or a link in them |
+| `para` | `"tight": true` | on the page this is the last paragraph's next line. It stays a paragraph of its own, because joining the two would take readers' marks off its words, and is drawn without the gap (77, most in Volume Two) |
+| `poetry` | `"upright": true` | these lines are not italic on the page; an `italic` run inside stays italic |
+| `heading` block | `text` | `"Addendum"`, before a dated addendum |
+| any segment | `"size": "small"` or `"large"` | set smaller or larger than the words around it (`"A still small voice."`) |
+| any segment | `"u": true` | underlined |
+
+A word that takes a `size` or a `u` is a segment of its own. The drawn text must stay the same to the letter when a segment is cut:
+`segmentRenderText` (`utils/segment-dom-text.js`) puts a space between two segments that have none.
+
+The numbered Letters from Timothy begin at `bid` 1: until c89 their first paragraph (id 0) said the header once more. A letter with no block of id 0
+has its header drawn under that key (`letter:<id>:0`, `LetterView.jsx`), so a mark or a kept place on the old paragraph stands on the same words. Its
+ids stay as they are: a new block never takes 0.
+
 **A line break in a paragraph** (the website's `<br />`) is one `\n` in the text, where the space between the two words
 would stand: `"I am The I AM.\nI am The Lord Your God."`. Where the style changes at the break it stands in front of the new
 line's words: `{ "t": "italic", "v": "\nNext line" }`; before a footnote's mark or a letter's link it ends the words before it.
@@ -81,7 +102,12 @@ same way (`"Says The Lord, The One who sees,\nThe One who knows."`). An **empty 
 `para`. In eleven paragraphs of before December 2026 it stands inside one, as `\n` and then `{ "t": "stanza-break" }`, because
 a new paragraph would have taken the marks behind it away from their words. A letter's poem has its lines in `lines`, not `\n`.
 `node tools/site-sync/sync.mjs prove` holds every line of every letter against the website's page (Volume Two's own layout
-stands as it is).
+is held to it like the rest).
+
+**The words of a note** (`nkjv`): with no tag they are the app's own NKJV to the letter (`books.js`; Matthew from `matthew-plain.js`), its capitals, its
+LORD and its quotation marks too. A compound is `"Isaiah 2:11 — words | 2:17 — words"`. A key with a tag, `"John 14:6 (CJB)"`, holds that edition's words as it
+prints them; a part of a compound with no tag of its own is the key's edition. An edition the app carries (KJV, ASV, HNV, ...) is compared with its file; two
+HNV verses are the older printing the website links to (`LINKED_TEXTS` in `tools/validate-schemas.js`).
 
 ## Format B: Simple paragraph (WTLB One, WTLB Two, The Blessed)
 
@@ -94,19 +120,22 @@ stands as it is).
     { "align": "center", "text": "The wailing of the penitent\nBrings forth healing;" },
     { "align": "justify", "text": "Plain prose with _italic_ and **bold** and {{ref:Matthew 4:4}} inline scripture refs and {{nav:esther:7}} bible-chapter nav links." }
   ],
-  "scriptures": { "Matthew 4:4": "But He answered..." }    // Optional per-entry NKJV
+  "scriptures": { "Matthew 4:4": "But He answered..." },   // Optional per-entry NKJV
+  "versions": { "Romans 10:4": "CJB" }                     // Optional: the edition the website opens for a cite, where it is not the NKJV
 }
 ```
 
 **Line breaks inside `text`** stand as the website draws them, one `\n` for each `<br>` of the page: `\n` ends a line, `\n\n`
 leaves an empty line between two stanzas, `\n\n\n` two (eight places). None at the start or the end of a paragraph; a `<p>` of
 the page is a paragraph here. Until c87 every break was in the data twice. site-sync's proof holds them to the page
-(`tools/site-sync/proof.mjs` `provedLines`); the three places that differ are named in `accepted.json`.
+(`tools/site-sync/proof.mjs`); a place that differs on purpose is named with its reason in `accepted.json`.
 
 **Inline patterns inside `text`:**
 - `_italic_` (single underscore)
 - `**bold**` (double asterisk)
-- `{{ref:Book Chapter:Verse}}` — tappable scripture popup
+- `{{ref:Book Chapter:Verse}}` — tappable scripture popup; `{{ref:Esther 7}}` opens the whole chapter from the app's own Bible
+- `versions` names another edition for a cite of the entry. The text keeps the plain cite; the card opens `Romans 10:4 (CJB)`, whose words stand in
+  `WTLB_SCRIPTURES` (`wtlb-scriptures.js`) under exactly that key, beside the plain one: the Answers read the same dictionary
 - `{{nav:bookId:chapter}}` — navigate to Bible chapter (e.g. `{{nav:esther:7}}`)
 - `{{nav:note:*}}` — a footnote of the entry's own, drawn as a star; its card is `entry.footnotes["*"]` (`{ type: "note", text, url, link }`, as in Format A). For a letter or an Answers topic the website links to by number
 - `†` — section divider character (The Blessed)

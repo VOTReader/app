@@ -107,6 +107,23 @@ describe('WtlbEntryView scripture sheet text — follows the lazy Bible corpus (
     expect(sheetVerse()).toBe(VERSE);
   });
 
+  it('a cite whose website link opens another edition opens in that one, in the card and in the list; the text keeps the cite', () => {
+    globalThis.WTLB_SCRIPTURES = { [REF]: 'in the NKJV', [REF + ' (CJB)']: 'in the CJB' };
+    const inCjb = (footnotesMode) => React.cloneElement(view(footnotesMode), { entry: { ...ENTRY, versions: { [REF]: 'CJB' } } });
+    render(inCjb(false));
+    expect(document.querySelector('a.wtlb-cite').textContent).toBe('(John 3:16)');
+    fireEvent.click(document.querySelector('a.wtlb-cite'));
+    expect(sheetVerse()).toBe('in the CJB');
+    expect(document.querySelector('.note-card-tag').textContent).toBe('CJB');
+    cleanup();
+    modalRegistry._reset();
+    render(inCjb(true));
+    expect(document.querySelector('.footnote-list-words').textContent).toBe('in the CJB');
+    expect(document.querySelector('.footnote-list-name').textContent).toContain('CJB');
+    fireEvent.click(document.querySelector('.fn-ref, a.wtlb-cite'));
+    expect(sheetVerse()).toBe('in the CJB');
+  });
+
   it('still shows the dict text straight away when the ref is in WTLB_SCRIPTURES', () => {
     globalThis.WTLB_SCRIPTURES = { [REF]: 'dict text' };
     render(view(false));

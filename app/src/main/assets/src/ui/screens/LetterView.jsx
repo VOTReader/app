@@ -143,8 +143,9 @@ export function LetterView(props) {
   /* A one-page study (the Odds Chart) is its own only chapter, titled as the study is: the name goes above and the
      rest of the title is the heading, with no "Part 1" of one. */
   const onePage = !!studyParts && letter.title === volumeLabel && !!studyParts.tail;
+  // `heading`: the website's heading has a mark its page's name cannot hold ("Who Is First?"); lists and links keep the title.
   const named = onePage ? { over: '', name: studyParts.tail }
-    : studyMode ? chapterTitleParts(letter.title, studyParts ? studyParts.head : '') : { over: '', name: letter.title };
+    : studyMode ? chapterTitleParts(letter.title, studyParts ? studyParts.head : '') : { over: '', name: letter.heading || letter.title };
   const heroCol = studyMode ? bandLabel : volumeLabel;
   const heroPos = onePage ? '' : named.over || position;
   // The first block that is words (a title plate or a cover may stand before it): a heading there that only repeats
@@ -264,6 +265,54 @@ export function LetterView(props) {
 
   const hasFn = letter.footnotes ? Object.keys(letter.footnotes).length > 0 : false;
 
+  /* What stands before the text: a study chapter's opening words, or the dream a letter interprets (Recompense), which its page
+     has above the letter's own header, its first line set as a header line is and its words as the letter's. */
+  const intro = letter.sectionIntro && letter.sectionIntro.length > 0 && (
+    <div className={"section-intro-quote" + (studyMode ? "" : " is-dream")}>
+      {/* data-read-seg (NOT data-hl-key): this prose renders in the
+          reading flow and countItemWords counts it, so the read
+          detector has to see it — but it is not annotatable, and
+          giving it an annotation key would silently widen that
+          surface. See use-read-tracker.js's candidates(). */}
+      {letter.sectionIntro.map((block, si) => {
+        if (block.type === "heading") return <h3 key={si} className="section-intro-heading" data-read-seg={"intro-h:" + si}>{block.text}</h3>;
+        if (!block.segments) return null;
+        return (
+          <p key={si} className={studyMode ? "section-intro-text" : "letter-para"} data-read-seg={"intro-p:" + si}>
+            <Segments segments={block.segments} {...fnProps} />
+          </p>
+        );
+      })}
+    </div>
+  );
+
+  /* The letter's header. A line may be segments, for a note's number or a link in it. Fourteen Letters from Timothy had these lines once
+     more as their first paragraph until c89 (block 0): there the header has that paragraph's key, so the marks made on it, and a place
+     kept in it, are on the same words. */
+  const headKey = letter.blocks.some((b, i) => blockId(b, i) === 0) ? null : letterHlKey(letter.id, 0);
+  const headLine = (line) => (Array.isArray(line) ? <Segments segments={line} {...fnProps} /> : line);
+  const header = (
+    <>
+      <div className="meta-date">{letter.date}</div>
+      <div className="meta-from">{headLine(letter.from)}</div>
+      <div className="meta-spoken">{headLine(letter.spoken)}</div>
+      <div className="meta-for">{headLine(letter.forLine)}</div>
+      {letter.noteLine && <div className="meta-note">{headLine(letter.noteLine)}</div>}
+      {letter.metaAddendum && (
+        <div className="meta-addendum">Addendum to{' '}
+          {letter.metaAddendumLink && wrappedInAppLink ? (
+            <a href="#" onClick={(e) => { e.preventDefault(); wrappedInAppLink(letter.metaAddendumLink); }}>{letter.metaAddendum}</a>
+          ) : letter.metaAddendumInternal ? (
+            <a href="#" onClick={(e) => { e.preventDefault(); onNavigate(letter.metaAddendumInternal); }}>{letter.metaAddendum}</a>
+          ) : (
+            <a href={letter.metaAddendumUrl} target="_blank" rel="noopener noreferrer">{letter.metaAddendum}</a>
+          )}
+        </div>
+      )}
+      {letter.preamble && studyMode && <div className="meta-preamble">{letter.preamble}</div>}
+    </>
+  );
+
   return (
     <ScreenLayout
       placeKey={(volKey || '') + ':' + (letter && letter.id)}
@@ -321,44 +370,11 @@ export function LetterView(props) {
       {/* data-copy-key: words copied from this page outside its blocks (the
           intro quote, a heading) still name the letter (utils/passage-copy.js). */}
       <div className="page-wrapper" data-copy-key={'letter:' + letter.id}>
-        <div className="letter-meta">
-          <div className="meta-date">{letter.date}</div>
-          <div className="meta-from">{Array.isArray(letter.from) ? <Segments segments={letter.from} {...fnProps} /> : letter.from}</div>
-          <div className="meta-spoken">{letter.spoken}</div>
-          <div className="meta-for">{letter.forLine}</div>
-          {letter.noteLine && <div className="meta-note">{Array.isArray(letter.noteLine) ? <Segments segments={letter.noteLine} {...fnProps} /> : letter.noteLine}</div>}
-          {letter.metaAddendum && (
-            <div className="meta-addendum">Addendum to{' '}
-              {letter.metaAddendumLink && wrappedInAppLink ? (
-                <a href="#" onClick={(e) => { e.preventDefault(); wrappedInAppLink(letter.metaAddendumLink); }}>{letter.metaAddendum}</a>
-              ) : letter.metaAddendumInternal ? (
-                <a href="#" onClick={(e) => { e.preventDefault(); onNavigate(letter.metaAddendumInternal); }}>{letter.metaAddendum}</a>
-              ) : (
-                <a href={letter.metaAddendumUrl} target="_blank" rel="noopener noreferrer">{letter.metaAddendum}</a>
-              )}
-            </div>
-          )}
-          {letter.preamble && studyMode && <div className="meta-preamble">{letter.preamble}</div>}
-        </div>
+        {studyMode ? null : intro}
+        {headKey ? <div key={headKey} className="letter-meta" data-hl-key={headKey} data-hl-dom={true}><StaticSubtree>{header}</StaticSubtree></div>
+          : <div className="letter-meta">{header}</div>}
 
-        {letter.sectionIntro && letter.sectionIntro.length > 0 && (
-          <div className="section-intro-quote">
-            {/* data-read-seg (NOT data-hl-key): this prose renders in the
-                reading flow and countItemWords counts it, so the read
-                detector has to see it — but it is not annotatable, and
-                giving it an annotation key would silently widen that
-                surface. See use-read-tracker.js's candidates(). */}
-            {letter.sectionIntro.map((block, si) => {
-              if (block.type === "heading") return <h3 key={si} className="section-intro-heading" data-read-seg={"intro-h:" + si}>{block.text}</h3>;
-              if (!block.segments) return null;
-              return (
-                <p key={si} className="section-intro-text" data-read-seg={"intro-p:" + si}>
-                  <Segments segments={block.segments} {...fnProps} />
-                </p>
-              );
-            })}
-          </div>
-        )}
+        {studyMode ? intro : null}
 
         <div className="content-layout">
           {/* data-mark-entry/-blocks: marks a corpus edit moved go back to their words (stores/corpus-mark-remap.js, n4-02) */}
@@ -377,13 +393,14 @@ export function LetterView(props) {
               if (block.type === "heading") return bi === firstWords && headingRepeatsName(block.text, named.name) ? null : (
                 /* A heading that cites a verse ("The Sign of Jonah ({{ref:Matthew 12:39-40}})") draws the reference as
                    the paragraphs do; it showed the raw marker before (studies pass 3). */
-                <h2 key={bi} className={`study-heading study-heading-l${block.level || 2}`}>{block.text.indexOf('{{') >= 0 ? <Segments segments={[{ t: 'text', v: block.text }]} {...fnProps} /> : block.text}</h2>
+                <h2 key={bi} className={studyMode ? `study-heading study-heading-l${block.level || 2}` : 'letter-heading'}>{block.text.indexOf('{{') >= 0 ? <Segments segments={[{ t: 'text', v: block.text }]} {...fnProps} /> : block.text}</h2>
               );
 
               if (block.type === "para") {
-                // A dated addendum header after a closing or a poem (V1 Christmas and God Is The Fosterer, V4 Obey God):
-                // the letter header's lines, same characters (mw-close).
-                const headLines = bi > 0 && /^(closing|closing-fn|poetry)$/.test(letter.blocks[bi - 1].type) ? addendumHeadLines(block.segments) : null;
+                // A dated addendum header under its heading, a closing or a poem (V1 Christmas and God Is The Fosterer,
+                // V4 Obey God): the letter header's lines, same characters (mw-close). A study's headings are its own.
+                const over = bi > 0 ? letter.blocks[bi - 1].type : '';
+                const headLines = (over === 'heading' ? !studyMode : /^(closing|closing-fn|poetry)$/.test(over)) ? addendumHeadLines(block.segments) : null;
                 if (headLines) return (
                   <p key={letter.id + ":" + bi} className="letter-para letter-addendum-head" data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                     <StaticSubtree>
@@ -392,8 +409,9 @@ export function LetterView(props) {
                   </p>
                 );
               }
+              /* `tight`: the last paragraph's next line, as published; a paragraph of its own here, so its marks stay. */
               if (block.type === "para") return (
-                <p key={letter.id + ":" + bi} className={"letter-para" + (studyMode && isFigureRow(block) ? " is-figure-row" : "")} data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
+                <p key={letter.id + ":" + bi} className={"letter-para" + (studyMode && isFigureRow(block) ? " is-figure-row" : "") + (block.tight ? " is-tight" : "")} data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                   <StaticSubtree>
                     <Segments segments={block.segments} {...fnProps} />
                   </StaticSubtree>
@@ -401,8 +419,9 @@ export function LetterView(props) {
               );
 
               if (block.type === "poetry") {
+                const cls = "letter-poetry" + (block.upright ? " is-upright" : "");   // upright: the page has these lines in roman
                 if (block.lines) return (
-                  <div key={letter.id + ":" + bi} className="letter-poetry" data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
+                  <div key={letter.id + ":" + bi} className={cls} data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                     <StaticSubtree>
                       {block.lines.map((line, li) => (
                         <div key={li} className="poetry-line">
@@ -413,7 +432,7 @@ export function LetterView(props) {
                   </div>
                 );
                 return (
-                  <div key={letter.id + ":" + bi} className="letter-poetry" data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
+                  <div key={letter.id + ":" + bi} className={cls} data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                     <StaticSubtree>
                       {(block.segments || []).map((seg, li) => {
                         const lineSeg = { ...seg, v: (seg.v || '').replace(/^\n/, '') };

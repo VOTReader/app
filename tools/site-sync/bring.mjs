@@ -15,7 +15,7 @@ import { SHELVES, COMPILATIONS, KEYS } from './corpus.mjs';
 import { entryOf } from './letter.mjs';
 import { carry, Conflict } from './carry.mjs';
 import { makeLinker } from './links.mjs';
-import { proveLetter, proveCompilationEntry, provedLines, unnamed } from './proof.mjs';
+import { proveLetter, proveCompilationEntry, provedEntry, unnamed } from './proof.mjs';
 import { pageSections, pageTokens, formatBTokens } from './tokens.mjs';
 import { wordEdits, putWords, cellsOf } from './words.mjs';
 import { UnknownShape } from './wikitext.mjs';
@@ -30,10 +30,14 @@ const letterWords = (/** @type {any} */ e) => (e.blocks || []).flatMap((/** @typ
 /** The parts of a compilation's page that are no entry of it. */
 const AROUND = /^(Table of Contents|Audio Recordings?|Audio|Videos?|Navigation|Distribution|Share|Related Topics|Conclusion|Preface)$/;
 
-/** An entry of a compilation and its section of the page: each that has one (a few are pages of their own, "Bound by The Word"). @param {any[]} entries @param {string} html @returns {Array<{ entry: any, html: string }>} */
+/** Entries whose section holds only a link: the words stand on a page of their own. Its name, and the compilation's. @type {Record<string, string>} */
+export const OWN_PAGES = { 'A Psalm of David': 'Words To Live By: Part One', 'Bound by The Word': 'Words To Live By: Part Two' };
+const isEntry = (/** @type {any} */ e, /** @type {string} */ heading) => [entryName(e), sectionName(e.title)].includes(sectionName(heading));
+
+/** An entry of a compilation and its section of the page, or of the page it has to itself (OWN_PAGES). @param {any[]} entries @param {string} html @returns {Array<{ entry: any, html: string }>} */
 export const sectionsOf = (entries, html) => {
-  const secs = pageSections(html).filter((s) => s.title && !AROUND.test(s.title));
-  return entries.flatMap((entry) => { const s = secs.find((x) => sectionName(x.title) === entryName(entry)); return s ? [{ entry, html: s.html }] : []; });
+  const secs = pageSections(html).filter((s) => s.title && !AROUND.test(s.title) && !(s.html.replace(/<[^>]*>/g, '').trim() in OWN_PAGES));
+  return entries.flatMap((entry) => { const s = secs.find((x) => isEntry(entry, x.title)); return s ? [{ entry, html: s.html }] : []; });
 };
 
 /** A page's own part: the words, without the site's lists around them. @param {string} html */
@@ -54,7 +58,6 @@ export function bring(ctx, news) {
       odd.push('“' + title + '”: ' + /** @type {Error} */ (e).message);
     }
   };
-  const isV2 = (/** @type {any} */ shelf) => !!(shelf && shelf.v2);
   /** The words a reference prints: the app's Bible, else what another letter prints for the same one. */
   /** @type {Map<string, string> | null} */ let printed = null;
   const textOf = (/** @type {string} */ ref) => {
@@ -85,7 +88,6 @@ export function bring(ctx, news) {
   /** @type {Map<string, string>} */ const tail = new Map();
   for (const a of news.added || []) safe(a.title, () => {
     if (linker.denied(a.title)) throw new Conflict('its name is one the app keeps out of every list');
-    if (a.shelf.v2) throw new Conflict('a new letter in Volume Two, which has a layout of its own');
     const e = entryOf(a.title, a.page.text, linker);
     if (ids.has(e.id)) throw new Conflict('its id, ' + e.id + ', is another letter\'s');
     if (corpus.letters().some((x) => plain(x.entry.title) === plain(a.title))) throw new Conflict('the app already has a letter of this name');
@@ -100,9 +102,11 @@ export function bring(ctx, news) {
   for (const f of fresh) safe(f.title, () => {
     const e = entryOf(f.title, f.page.text, linker);
     for (const n of Object.values(e.footnotes)) {
+      const { words } = n;
       delete n.bare;
+      delete n.words;
       if (n.type !== 'scripture' || n.ref in e.nkjv) continue;
-      const t = textOf(n.ref);
+      const t = words || textOf(n.ref);
       if (!t) throw new Conflict('no text in the app for ' + n.ref);
       e.nkjv[n.ref] = t;
     }
@@ -118,11 +122,9 @@ export function bring(ctx, news) {
     const rows = [...corpus.letters(), ...corpus.copies()].filter((x) => x.entry.blocks && plain(siteTitle(x.entry.title)) === plain(c.title));
     if (!rows.length) throw new Conflict('the app has no letter for this page');
     const acc = accepted[rows[0].entry.title] || {};
-    if (acc.byHand) return;                                     // kept in a shape of its own: the proof below says whether it still agrees
-    const v2 = isV2(/** @type {any} */ (rows[0]).shelf);
     let changes = 0;
     for (const x of rows) {
-      const r = carry(x.entry, page, { v2, accepted: acc.same || [], textOf });
+      const r = carry(x.entry, page, { accepted: acc.same || [], textOf });
       if (letterWords(r.entry) < letterWords(x.entry) * 0.67) throw new Conflict('the page lost a third of its words or more');
       if (corpus.put(x, r.entry)) changes = Math.max(changes, r.changes.length, 1);
     }
@@ -146,7 +148,7 @@ export function bring(ctx, news) {
 
   // ── Words To Live By and The Blessed: words changed inside a section
   for (const c of news.compilations || []) {
-    const comp = COMPILATIONS.find((x) => x.page === c.page);
+    const comp = COMPILATIONS.find((x) => x.page === (OWN_PAGES[c.page] || c.page));
     if (!comp) { odd.push('“' + c.page + '”: no such compilation'); continue; }
     const was = pageSections(c.was), now = pageSections(c.now), entries = corpus.read(comp.file, comp.list);
     const heads = (/** @type {typeof was} */ s) => s.map((x) => x.title).filter((t) => t && !AROUND.test(t));
@@ -158,9 +160,12 @@ export function bring(ctx, news) {
     was.forEach((s, i) => {
       if (equal(s.html, now[i].html) || AROUND.test(s.title)) return;
       safe(c.page + ' / ' + (s.title || 'the top of the page'), () => {
-        const edits = wordEdits(pageTokens(s.html), pageTokens(now[i].html));
-        if (!edits.length) return;                              // typed another way, printed the same
-        const name = sectionName(s.title), e = entries.find((/** @type {any} */ x) => entryName(x) === name);
+        const edits = wordEdits(pageTokens(s.html), pageTokens(now[i].html)), e = entries.find((/** @type {any} */ x) => isEntry(x, s.title));
+        const agrees = (/** @type {any} */ entry) => {
+          const left = provedEntry(entry, now[i].html, accepted[e.title]);
+          if (left.length) throw new Conflict('it does not agree with the page: ' + left.map((d) => d.app + ' > ' + d.site).slice(-3).join(' | '));
+        };
+        if (!edits.length) { if (e) agrees(e); return; }        // typed another way: printed the same, or a cite opens another edition now
         if (!e) throw new Conflict('the app has no entry for this section');
         const twins = corpus.copies().filter((x) => x.entry.paragraphs && x.entry.title === e.title);
         for (const x of [{ file: comp.file, name: comp.list, entry: e }, ...twins]) {
@@ -169,8 +174,7 @@ export function bring(ctx, news) {
             next.paragraphs.map((/** @type {any} */ p) => ({ get: () => p.text, set: (/** @type {string} */ v) => { p.text = v; } })), edits);
           const after = proveCompilationEntry(next, now[i].html);
           if (after.length > before) throw new Conflict('the entry and the page would differ: ' + after.map((d) => d.app + ' > ' + d.site).slice(-3).join(' | '));
-          const lines = provedLines(next, now[i].html, accepted[e.title]);
-          if (lines.length) throw new Conflict('its lines do not part as on the page: ' + lines.map((d) => d.app + ' > ' + d.site).slice(-3).join(' | '));
+          agrees(next);
           corpus.put(x, next);
         }
         done.push({ what: 'words', title: e.title, id: e.id, shelf: { index: c.page }, changes: edits.length });
@@ -194,7 +198,7 @@ export function bring(ctx, news) {
   for (const c of [...(news.letters || []), ...fresh]) safe(c.title, () => {
     for (const x of [...corpus.letters(), ...corpus.copies()]) {
       if (!x.entry.blocks || plain(siteTitle(x.entry.title)) !== plain(c.title)) continue;
-      const left = unnamed(proveLetter(x.entry, c.page.html, { v2: isV2(/** @type {any} */ (x).shelf) }), accepted[x.entry.title]);
+      const left = unnamed(proveLetter(x.entry, c.page.html), accepted[x.entry.title]);
       for (const d of left) odd.push('“' + c.title + '”' + (x.file === 'holy-days.js' ? ' (the Holy Days\' copy)' : '') + ' does not agree with its page, ' + d.kind + ': the app has [' + d.app + '], the site [' + d.site + ']');
     }
   });

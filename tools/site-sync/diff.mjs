@@ -4,7 +4,7 @@
  *   align(a, b)            the pairs of tokens that are the same words, in order (Myers)
  *   differences(a, b, opt) [{ kind, a0, a1, b0, b1, app, site }]
  *     words   the characters differ (or a gap between them: "am - the" / "am—the", "“ Letter ”" / "“Letter”")
- *     style   the same characters, drawn in another style
+ *     style   the same characters, drawn in another style, underlined, or in another size
  *     mark    a footnote's mark is missing, added or stands elsewhere
  *     break   the same words, but a paragraph, stanza or line starts at another place
  * `app` and `site` quote the place with a few words around it, so a line can be read, listed (accepted.json) and compared.
@@ -60,7 +60,15 @@ export function read(toks, from, to) {
   }
   return s;
 }
-const names = /** @type {Record<string, string>} */ ({ t: 'plain', i: 'italic', b: 'bold', c: 'small capitals' });
+const names = /** @type {Record<string, string>} */ ({ t: 'plain', i: 'italic', b: 'bold', c: 'small capitals', l: 'a link', T: 'underlined', I: 'italic, underlined', B: 'bold, underlined', C: 'small capitals, underlined', L: 'a link, underlined' });
+const sizes = /** @type {Record<string, string>} */ ({ s: ', small', l: ', large' });
+/** How a character of a word is drawn. @param {Token} t @param {number} k */
+const drawn = (t, k) => names[/** @type {string} */ (t.st)[k]] + (sizes[(t.sz || '')[k]] || '');
+/** The first character of a word drawn another way there; -1: none. (The page does not say which of its links open a letter.) @param {Token} s @param {Token} t */
+const redrawn = (s, t) => (s.st === t.st && s.sz === t.sz ? -1 : /** @type {string} */ (s.st).split('').findIndex((c, k) => {
+  const d = /** @type {string} */ (t.st)[k], link = /l/i.test(c + d);
+  return (link ? (c < 'a') !== (d < 'a') : c !== d) || (sizes[(s.sz || '')[k]] || '') !== (sizes[(t.sz || '')[k]] || '');
+}));
 const words = ['', 'line', 'stanza', 'paragraph'];
 
 /**
@@ -83,12 +91,11 @@ export function differences(a, b, opt = {}) {
     if (x >= a.length || y >= b.length) break;
     const s = a[x], t = b[y];
     if (s.brk !== t.brk && x && y) { if (opt.breaks !== false) add('break', x, x + 1, y, y + 1, (words[s.brk] || 'no break') + ' before: ' + read(a, x, x + 5), (words[t.brk] || 'no break') + ' before: ' + read(b, y, y + 5)); }
-    // (a mark carries no space before it: the pill's own margin is the gap)
-    if (!!s.gap !== !!t.gap && x && y && s.fn === undefined && !s.brk && !t.brk) add('words', x, x + 1, y, y + 1, read(a, x - 2, x + 2), read(b, y - 2, y + 2));
-    const at = opt.styles === false || s.st === t.st ? -1 : /** @type {string} */ (s.st).split('').findIndex((c, k) => c !== /** @type {string} */ (t.st)[k] && c !== 'l' && /** @type {string} */ (t.st)[k] !== 'l');
+    if (!!s.gap !== !!t.gap && x && y && !s.brk && !t.brk) add('words', x, x + 1, y, y + 1, read(a, x - 2, x + 2), read(b, y - 2, y + 2));
+    const at = opt.styles === false || s.fn !== undefined ? -1 : redrawn(s, t);
     if (at >= 0) {
       const last = out[out.length - 1];
-      const how = names[/** @type {string} */ (s.st)[at]] + '>' + names[/** @type {string} */ (t.st)[at]];
+      const how = drawn(s, at) + '>' + drawn(t, at);
       if (last && last.kind === 'style' && last.a1 === x && last.b1 === y && last.app.startsWith(how + ': ')) { last.a1 = x + 1; last.b1 = y + 1; last.app = how + ': ' + read(a, last.a0, x + 1); last.site = how + ': ' + read(b, last.b0, y + 1); } else add('style', x, x + 1, y, y + 1, how + ': ' + read(a, x, x + 1), how + ': ' + read(b, y, y + 1));
     }
   }

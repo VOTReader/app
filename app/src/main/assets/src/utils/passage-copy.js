@@ -25,7 +25,8 @@
      start is copied numbered, then a space; a single verse is numbered only
      when its number was selected;
    - a letter's paragraphs a blank line apart, a poem's lines (<div> or <br>)
-     a line apart; footnote digits and note / link / bookmark icons left out
+     and a paragraph that is its page's next line (.is-tight) a line apart;
+     footnote digits and note / link / bookmark icons left out
      (ANNOTATION_CHROME, the one list the annotation recorder uses);
    - only the reading blocks: the hero, headings, ornaments and nav cards a
      select-all sweeps up are not the passage, and the swipe previews of the
@@ -297,13 +298,14 @@ export function passageReference(keys) {
 }
 
 /** A sheet's reference for the verse text it shows: the reference itself when
-    it names its translation ("John 14:6 (KJV)"), otherwise with " (NKJV)" (the
-    letters cite the NKJV, and a sheet falls back to the NKJV corpus).
+    it names its translation ("John 14:6 (KJV)", "(HNV & CEB)", "(corrected
+    version)"), otherwise with " (NKJV)" (the letters cite the NKJV, and a sheet
+    falls back to the NKJV corpus).
     @param {string} ref */
 export function sheetReference(ref) {
   const r = String(ref || '').trim();
   if (!r) return '';
-  return /\([A-Za-z][A-Za-z0-9-]*\)$/.test(r) ? r : r + ' (NKJV)';
+  return /\([A-Za-z][A-Za-z0-9& -]*\)$/.test(r) ? r : r + ' (NKJV)';
 }
 
 /** What a page or a sheet declares for its words outside any verse block:
@@ -321,7 +323,7 @@ function declaredOrigin(range) {
   const literal = host.getAttribute('data-copy-ref');
   if (literal) {
     // A verse sheet's "John 14:6 (KJV)": its place and its translation, apart (SHARE1).
-    const m = /^(.*?)\s*\(([A-Za-z][A-Za-z0-9 -]*)\)$/.exec(literal);
+    const m = /^(.*?)\s*\(([A-Za-z][A-Za-z0-9& -]*)\)$/.exec(literal);
     const place = m ? m[1] : literal;
     return { reference: literal, target: null, kind: 'scripture', place, translation: m ? m[2] : '', title: place, citation: literal };
   }
@@ -548,7 +550,7 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
       // cp4: one verse is named by its reference alone, never numbered.
       if (n && manyVerses && (picked || p.fromTop)) body = n + ' ' + body;
     }
-    if (i > 0) text += isVerseKey(parts[i - 1].key) && isVerseKey(p.key) ? '\n' : '\n\n';
+    if (i > 0) text += (isVerseKey(parts[i - 1].key) && isVerseKey(p.key)) || p.el.classList.contains('is-tight') ? '\n' : '\n\n';
     text += body;
   });
   // The KJV's psalm title stands over verse 1, in no block of its own: chosen with it, it goes out over it.

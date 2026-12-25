@@ -431,7 +431,8 @@ var LETTERS_REBUKE = [
               "v": "If you have no fear of God in your hearts!..."
             }
           ]
-        ]
+        ],
+        "upright": true
       },
       {
         "type": "poetry",
@@ -1532,7 +1533,7 @@ var LETTERS_REBUKE = [
       }
     },
     "nkjv": {
-      "John 15:10 (CEB)": "If you keep my commandments, you will remain in my love, just as I kept my Father's commandments and remain in his love."
+      "John 15:10 (CEB)": "If you keep my commandments, you will remain in my love, just as I kept my Father’s commandments and remain in his love."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/established-3",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=BFPi7_uF214&list=PL6D1BC949E9840878&index=7",
@@ -3184,7 +3185,8 @@ var LETTERS_REBUKE = [
           [
             {
               "t": "italic",
-              "v": "I AM LORD!"
+              "v": "I AM LORD!",
+              "size": "large"
             }
           ]
         ]
@@ -5859,6 +5861,7 @@ var LETTERS_REBUKE = [
   {
     "id": "enemies-of-the-lord-come-forth",
     "title": "Enemies of The Lord, Come Forth",
+    "heading": "Enemies of The Lord, Come Forth!",
     "date": "9/23/11",
     "from": "From The Lord, Our God and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
@@ -6683,6 +6686,7 @@ var LETTERS_REBUKE = [
   {
     "id": "the-cup-of-the-wrath-of-my-fury-is-come-to-the-full",
     "title": "THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL",
+    "heading": "THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL!",
     "date": "10/7/11",
     "from": "From The Lord, Our God and Savior",
     "spoken": "",

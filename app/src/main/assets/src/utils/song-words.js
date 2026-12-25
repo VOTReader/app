@@ -7,7 +7,8 @@
    stand still and the other version begins at its beginning. */
 
 /** @typedef {{ t: string, s: number, e: number }} LyricLine */
-/** @typedef {{ kind: string, verse: boolean, lines: { t: string, c: number }[][] }} WordsPara its lines, each cut into the clauses that are lit */
+/** @typedef {{ kind: string, tight?: boolean, verse: boolean, lines: { t: string, c: number }[][] }} WordsPara its lines, each cut into the clauses
+ *    that are lit; tight: the next line of the paragraph before it */
 /** @typedef {{ of: string, paras: WordsPara[], clauses: string[] }} LetterLines */
 /** @typedef {{ of: string, paras: WordsPara[], clauses: string[], at: { s: number, e: number, c: number }[] }} SongWords
  *    of: the letter whose lines these are ('' for the song's own); at: which clause is sung from which second, [] when not proved */
@@ -24,11 +25,11 @@ const words = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ’'‘]/g,
 /**
  * A letter's paragraphs as lines and clauses.
  * @param {string} of the letter's key
- * @param {{ kind: string, lead?: boolean, pieces: { t: string }[] }[]} paras
+ * @param {{ kind: string, lead?: boolean, tight?: boolean, pieces: { t: string }[] }[]} paras
  * @returns {LetterLines | null} null for a letter with no words here
  */
 export function letterLines(of, paras) {
-  const texts = paras.filter((p) => !p.lead).map((p) => ({ kind: p.kind, lines: p.pieces.map((x) => x.t).join('').split('\n').map((l) => l.trim()).filter(Boolean) }))
+  const texts = paras.filter((p) => !p.lead).map((p) => ({ kind: p.kind, tight: p.tight, lines: p.pieces.map((x) => x.t).join('').split('\n').map((l) => l.trim()).filter(Boolean) }))
     .filter((p) => p.lines.length);
   if (!texts.length) return null;
   const short = texts.filter((p) => p.lines.every((l) => l.length <= SENTENCE)).length > texts.length / 2;
@@ -36,7 +37,7 @@ export function letterLines(of, paras) {
   const clauses = [];
   return { of, clauses, paras: texts.map((p) => {
     const verse = (short || p.lines.length > 1) && p.lines.every((l) => l.length <= PROSE);
-    return { kind: p.kind, verse, lines: p.lines.map((l) => (verse || l.length < SENTENCE ? [l] : l.split(/(?<=[.!?;][”’"')\]]*)\s+/)).map((t) => ({ t, c: clauses.push(t) - 1 }))) };
+    return { kind: p.kind, ...(p.tight ? { tight: true } : null), verse, lines: p.lines.map((l) => (verse || l.length < SENTENCE ? [l] : l.split(/(?<=[.!?;][”’"')\]]*)\s+/)).map((t) => ({ t, c: clauses.push(t) - 1 }))) };
   }) };
 }
 

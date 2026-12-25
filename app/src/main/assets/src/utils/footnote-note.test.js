@@ -146,11 +146,11 @@ describe('footnote-note over every note footnote in the corpus', () => {
     expect(notes.filter((fn) => joinFootnoteNote(parseFootnoteNote(fn.text)) !== fn.text).map((fn) => fn.text.slice(0, 60))).toEqual([]);
   });
 
-  it('finds the census: nested markers in 2 notes, a source letter in 3, references in 8', () => {
+  it('finds the census: nested markers in 2 notes, a source letter in 3, references in 6', () => {
     const parsed = notes.map((fn) => parseFootnoteNote(fn.text));
     expect(parsed.filter((n) => n.notes.length).length).toBe(2);
     expect(parsed.filter((n) => n.body.some((p) => p.t === 'letter')).length).toBe(3);
-    expect(parsed.filter((n) => n.body.concat(...n.notes.map((l) => l.pieces)).some((p) => p.t === 'ref')).length).toBe(8);
+    expect(parsed.filter((n) => n.body.concat(...n.notes.map((l) => l.pieces)).some((p) => p.t === 'ref')).length).toBe(6);
   });
 
   it('every source letter and every Answers or letter page a note links to is in the app', () => {

@@ -31,10 +31,10 @@ export const COMPILATIONS = [
   { page: 'The Blessed: More Declarations of Blessedness From The Lord, Our God and Savior', file: 'the-blessed.js', list: 'THE_BLESSED' },
 ];
 /** The keys of a letter in the order the files write them (Volume Two has its own). */
-export const KEYS = ['id', 'title', 'formerTitles', 'date', 'from', 'spoken', 'forLine', 'noteLine', 'metaAddendum', 'metaAddendumUrl', 'metaAddendumLink', 'preamble', 'sectionIntro', 'blocks', 'footnotes', 'nkjv',
-  'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel', 'videoMusicUrl', 'videos', 'bibleStudies', 'relatedTopics', 'addendum', 'addendumUrl', 'addendumLink', 'num'];
-const KEYS_V2 = ['id', 'num', 'title', 'formerTitles', 'date', 'from', 'spoken', 'forLine', 'noteLine', 'metaAddendum', 'metaAddendumUrl', 'metaAddendumLink', 'preamble', 'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel',
-  'videoMusicUrl', 'videos', 'bibleStudies', 'relatedTopics', 'addendum', 'addendumUrl', 'addendumLink', 'footnotes', 'nkjv', 'blocks'];
+export const KEYS = ['id', 'title', 'heading', 'formerTitles', 'date', 'from', 'spoken', 'forLine', 'noteLine', 'metaAddendum', 'metaAddendumUrl', 'metaAddendumLink', 'preamble', 'sectionIntro', 'blocks', 'footnotes', 'nkjv',
+  'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel', 'videoMusicUrl', 'videos', 'recordings', 'bibleStudies', 'relatedTopics', 'addendum', 'addendumUrl', 'addendumLink', 'num'];
+const KEYS_V2 = ['id', 'num', 'title', 'heading', 'formerTitles', 'date', 'from', 'spoken', 'forLine', 'noteLine', 'metaAddendum', 'metaAddendumUrl', 'metaAddendumLink', 'preamble', 'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel',
+  'videoMusicUrl', 'videos', 'recordings', 'bibleStudies', 'relatedTopics', 'addendum', 'addendumUrl', 'addendumLink', 'footnotes', 'nkjv', 'blocks'];
 
 /** A value whatever the order of its keys. @param {any} v */
 const canon = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
@@ -117,7 +117,7 @@ export class Corpus {
         const i = ids.indexOf(e.id);
         if (i < 0) { add.set(last, [...(add.get(last) || []), e]); continue; }
         last = i;
-        mine.push(...patchValue(f.src, findEntry(f.ast, l.name, e.id), l.was[i], e, order));
+        mine.push(...patchValue(f.src, findEntry(f.ast, l.name, e.id) || findVar(f.ast, l.name), l.was[i], e, order));   // (a dictionary of verses has no id: the variable itself)
       }
       for (const [after, entries] of add) mine.push(insertAfter(f.src, findVar(f.ast, l.name), after, entries));
       if (mine.length) edits.set(l.file, [...(edits.get(l.file) || []), ...mine]);

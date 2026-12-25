@@ -4,7 +4,8 @@
  *
  *   node tools/site-sync/sync.mjs run               look at both sites; bring in what is new or changed; prove it; gate; commit
  *   node tools/site-sync/sync.mjs look              the first step alone: say what is new, write nothing
- *   node tools/site-sync/sync.mjs prove             prove every letter against its page (the first time, one request a letter)
+ *   node tools/site-sync/sync.mjs prove             prove every letter against its page (the first time, one request a letter), and that a run
+ *                                                   which found every page changed would change nothing
  *   node tools/site-sync/sync.mjs seen "<page>"...  these pages are level with the app now (a study or a chart carried by hand)
  *
  * It reads all it needs before it writes, about one request a second, and only pages whose revision changed (record.json).
@@ -34,8 +35,8 @@ import { makeWiki, SiteDown } from './wiki.mjs';
 import { Corpus, COMPILATIONS, DATA } from './corpus.mjs';
 import { makeVerses } from './scripture.mjs';
 import { look, pageStore } from './look.mjs';
-import { bring, sectionsOf, siteTitle } from './bring.mjs';
-import { proveLetter, provedLines, unnamed } from './proof.mjs';
+import { bring, sectionsOf, siteTitle, OWN_PAGES } from './bring.mjs';
+import { proveLetter, provedEntry, unnamed } from './proof.mjs';
 import { readRecord, writeRecord, noteRecord } from './record.mjs';
 import { convertAnswers, derive, drawnTexts, gates, message, runner, StepFailed } from './derive.mjs';
 
@@ -65,29 +66,42 @@ function open(o) {
     accepted: json(resolve(tool, 'accepted.json'), {}), redirects: json(resolve(o.root, 'tools/site-pages.json')).redirects };
 }
 
-/** Every letter that is not in `skip`, against its page at the revision the app is level with; of Words To Live By and
- * The Blessed (and the Holy Days' copies) where the lines part. @param {ReturnType<typeof open>} a @param {Set<string>} skip */
+/** Every letter that is not in `skip`, against its page at the revision the app is level with, and every entry of Words To
+ * Live By and The Blessed (and the Holy Days' copies) against its section. @param {ReturnType<typeof open>} a @param {Set<string>} skip */
 async function proveAll(a, skip) {
   /** @type {string[]} */ const odd = [];
   let n = 0;
   for (const x of [...a.corpus.letters(), ...a.corpus.copies()]) {
     const title = siteTitle(x.entry.title), rec = a.record.letters[title];
     if (!x.entry.blocks || skip.has(title) || !rec) continue;
-    const page = await a.store.get(title, rec[1], true), left = unnamed(proveLetter(x.entry, page.html, { v2: !!(/** @type {any} */ (x).shelf || {}).v2 }), a.accepted[x.entry.title]);
+    const page = await a.store.get(title, rec[1], true), left = unnamed(proveLetter(x.entry, page.html), a.accepted[x.entry.title]);
     n++;
     for (const d of left) odd.push('“' + title + '” does not agree with its page, ' + d.kind + ': the app has [' + d.app + '], the site [' + d.site + ']');
   }
   const copies = a.corpus.copies().map((x) => x.entry).filter((e) => e.paragraphs);
-  for (const c of COMPILATIONS) {
-    const rec = a.record.letters[c.page];
-    if (skip.has(c.page) || !rec) continue;
-    const entries = a.corpus.read(c.file, c.list), page = await a.store.get(c.page, rec[1], true);
+  for (const name of [...COMPILATIONS.map((c) => c.page), ...Object.keys(OWN_PAGES)]) {
+    const rec = a.record.letters[name], c = COMPILATIONS.find((x) => x.page === (OWN_PAGES[name] || name));
+    if (skip.has(name) || !rec || !c) continue;
+    const entries = a.corpus.read(c.file, c.list), page = await a.store.get(name, rec[1], true);
     for (const x of sectionsOf([...entries, ...copies.filter((h) => entries.some((/** @type {any} */ e) => e.title === h.title))], page.html)) {
       n++;
-      for (const d of provedLines(x.entry, x.html, a.accepted[x.entry.title])) odd.push('“' + x.entry.title + '” does not part its lines as its page does: the app has [' + d.app + '], the site [' + d.site + ']');
+      for (const d of provedEntry(x.entry, x.html, a.accepted[x.entry.title])) odd.push('“' + x.entry.title + '” does not agree with its section, ' + d.kind + ': the app has [' + d.app + '], the site [' + d.site + ']');
     }
   }
   return { n, odd };
+}
+
+/** What a run would write if every letter's page were new to it: nothing, while the reader of the pages and the app's letters say the same.
+ * (The corpus in memory is changed by it, and must not be saved.) @param {ReturnType<typeof open>} a @returns {Promise<string[]>} */
+async function carryAll(a) {
+  /** @type {any[]} */ const letters = [];
+  for (const title of new Set(a.corpus.letters().filter((/** @type {any} */ x) => x.entry.blocks).map((/** @type {any} */ x) => siteTitle(x.entry.title)))) {
+    const rec = a.record.letters[title];
+    if (rec) letters.push({ title, page: await a.store.get(title, rec[1], true) });
+  }
+  const { odd } = bring(a, { letters });
+  return [...odd.filter((t) => !/does not agree with its page/.test(t)), ...a.corpus.differences().map((/** @type {any} */ d) => '“' + d.now.title + '” (' + d.file + ') would be changed by a run: '
+    + [...new Set([...Object.keys(d.was || {}), ...Object.keys(d.now)])].filter((k) => JSON.stringify((d.was || {})[k]) !== JSON.stringify(d.now[k])).join(', '))];
 }
 
 /** Says what is odd once: the file for whoever puts it right, and the call. @param {Options} o @param {string} state @param {string[]} odd @param {Array<{ title: string, revid: number }>} byHand */
@@ -203,6 +217,7 @@ async function main(argv) {
   const a = open(o);
   if (what === 'prove') {
     const { n, odd } = await proveAll(a, new Set());
+    odd.push(...await carryAll(a));
     for (const t of odd) o.log(t);
     o.log(n + ' letters and entries proved, ' + odd.length + ' differences');
     return odd.length ? ODD : DONE;

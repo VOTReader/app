@@ -9,7 +9,7 @@
  *   parsePage(wikitext) -> { intro, sections: [{ heading, level, body }] }
  *   readBlocks(body)    -> { blocks: [{ kind: 'p', align, indent, lines: Run[][] }], refs: Ref[] }
  *
- * A Run is { text, i, b, u, small?, href? } (white space folded to single spaces, entities decoded), { ref: n }, or
+ * A Run is { text, i, b, u, size?, href? } (white space folded to single spaces, entities decoded), { ref: n }, or
  * { ref: -1, href } for a link with no words, which the page prints as a bare number.
  * Line breaks: every <br> ends a line; two in a row leave an empty line between them, as the page shows.
  */
@@ -23,7 +23,8 @@ export class UnknownShape extends Error {
   }
 }
 
-/** @typedef {{ text?: string, i?: boolean, b?: boolean, u?: boolean, small?: boolean, href?: string, ref?: number }} Run */
+/** @typedef {'' | 'small' | 'large'} Size */
+/** @typedef {{ text?: string, i?: boolean, b?: boolean, u?: boolean, size?: Size, href?: string, ref?: number }} Run */
 /** @typedef {{ kind: 'p', align: 'justify' | 'center' | 'left' | 'right', indent: boolean, lines: Run[][] }} Block */
 
 const ENTITIES = /** @type {Record<string, string>} */ ({
@@ -94,24 +95,31 @@ function styleOf(s) {
 }
 
 const NEAR_WHITE = /^(#f2f2f2|#fff(fff)?|white|hsl\(0, ?0%, ?95%\)|rgb\(242, ?242, ?242\))$/;
-const SMALL = /^(xx-small|x-small|small|smaller)$/;
+const PX = /** @type {Record<string, number>} */ ({ 'xx-small': 9, 'x-small': 10, smaller: 11, small: 13, medium: 16, larger: 17, large: 18, 'x-large': 24, 'xx-large': 32,
+  0: 10, 1: 10, 2: 13, 3: 16, 4: 18, 5: 24, 6: 32, 7: 48 });
+/** A size of type beside the site's own text, which is 14 px: smaller, larger, or '' for about the same. @param {string} v a font-size, or a <font>'s number @returns {Size} */
+export function sizeOf(v) {
+  const s = v.trim().toLowerCase(), px = s in PX ? PX[s] : /^[\d.]+px$/.test(s) ? parseFloat(s) : NaN;
+  if (!(px > 0)) throw new UnknownShape('a size of type this tool does not know', v);
+  return px < 12 ? 'small' : px >= 16 ? 'large' : '';
+}
 
-/** @param {string} tag @param {Record<string, string>} attrs */
+/** What a <span> or <font> says of its words' size; undefined: nothing. @param {string} tag @param {Record<string, string>} attrs */
 function checkSpan(tag, attrs) {
-  let small = false;
+  /** @type {Size | undefined} */ let size;
   for (const [k, v] of Object.entries(attrs)) {
-    if (tag === 'font' && k === 'size') { small = small || /^[012]$/.test(v.trim()); if (!/^[0-7]$/.test(v.trim())) throw new UnknownShape('a font size this tool does not know', v); continue; }
+    if (tag === 'font' && k === 'size') { size = sizeOf(v); continue; }
     if (tag === 'span' && k === 'style') {
       for (const [p, val] of Object.entries(styleOf(v))) {
         if (p === 'color' && NEAR_WHITE.test(val)) continue;
-        if (p === 'font-size') { small = small || SMALL.test(val); continue; }
+        if (p === 'font-size') { size = sizeOf(val); continue; }
         throw new UnknownShape('a span style this tool does not know', p + ': ' + val);
       }
       continue;
     }
     throw new UnknownShape('an attribute this tool does not know on <' + tag + '>', k + '="' + v + '"');
   }
-  return small;
+  return size;
 }
 
 /** @param {Record<string, string>} attrs */
@@ -144,7 +152,9 @@ export function readBlocks(body, opt = {}) {
   const refs = opt.refs || [];
   /** @type {Block[]} */ const blocks = [];
   /** @type {Block | null} */ let cur = null;
-  /** @type {Array<{ tag: string, small: boolean }>} */ const open = [];
+  /** @type {Array<{ tag: string, size?: Size }>} */ const open = [];
+  /** The size the words stand in: the innermost tag's that names one. @returns {{ size?: Size }} */
+  const sized = () => { const o = open.filter((x) => x.size !== undefined).pop(); return o && o.size ? { size: o.size } : {}; };
   let i = 0, b = 0, u = 0, wikiI = false, wikiB = false;
   /** @type {string | null} */ let href = null;
   let at = 0;
@@ -164,7 +174,7 @@ export function readBlocks(body, opt = {}) {
     if (!raw) return;
     const text = foldSpace(decodeEntities(raw));
     if (!text.trim() && !cur) return;
-    /** @type {Run} */ const run = { text, i: i > 0 || wikiI, b: b > 0 || wikiB, u: u > 0, small: open.some((o) => o.small) };
+    /** @type {Run} */ const run = { text, i: i > 0 || wikiI, b: b > 0 || wikiB, u: u > 0, ...sized() };
     if (href) run.href = href;
     put(run);
   };
@@ -194,7 +204,7 @@ export function readBlocks(body, opt = {}) {
       const label = m[9] === undefined ? '' : m[9];
       const inner = readBlocks(label, { refs, inline: true }).blocks.flatMap((x) => x.lines.flat());
       if (!inner.length) { put({ ref: -1, href: m[8] }); continue; }   // "[1]": a note the page numbers by itself
-      for (const r of inner) put({ ...r, i: r.i || i > 0 || wikiI, b: r.b || b > 0 || wikiB, u: r.u || u > 0, href: m[8] });
+      for (const r of inner) put({ ...sized(), ...r, i: r.i || i > 0 || wikiI, b: r.b || b > 0 || wikiB, u: r.u || u > 0, href: m[8] });
       continue;
     }
     if (m[0][0] === "'") {                                      // ''italic'' '''bold'''
@@ -223,10 +233,10 @@ export function readBlocks(body, opt = {}) {
     const attrs = attrsOf(m[6] || '');
     switch (tag) {
       case 'p': { const p = paragraphOf(attrs); start(p.align, p.indent); break; }
-      case 'em': case 'i': i++; open.push({ tag, small: false }); break;
-      case 'strong': case 'b': b++; open.push({ tag, small: false }); break;
-      case 'u': u++; open.push({ tag, small: false }); break;
-      case 'span': case 'font': open.push({ tag, small: checkSpan(tag, attrs) }); break;
+      case 'em': case 'i': i++; open.push({ tag }); break;
+      case 'strong': case 'b': b++; open.push({ tag }); break;
+      case 'u': u++; open.push({ tag }); break;
+      case 'span': case 'font': open.push({ tag, size: checkSpan(tag, attrs) }); break;
       default: throw new UnknownShape('a tag this tool does not know', m[0]);
     }
     if (tag !== 'p' && tag !== 'span' && tag !== 'font' && Object.keys(attrs).length) throw new UnknownShape('an attribute this tool does not know', m[0]);
@@ -245,7 +255,7 @@ export function tidyLine(line) {
   for (const r of line) {
     if (r.ref) { out.push(r); continue; }
     const last = out[out.length - 1];
-    if (last && !last.ref && last.i === r.i && last.b === r.b && last.u === r.u && last.href === r.href && last.small === r.small) last.text = foldSpace(/** @type {string} */ (last.text) + r.text);
+    if (last && !last.ref && last.i === r.i && last.b === r.b && last.u === r.u && last.href === r.href && last.size === r.size) last.text = foldSpace(/** @type {string} */ (last.text) + r.text);
     else out.push({ ...r });
   }
   // One space at a seam: the later run gives it up (a style change never doubles it).

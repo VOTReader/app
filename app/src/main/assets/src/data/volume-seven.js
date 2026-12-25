@@ -28,7 +28,8 @@ var LETTERS_V7_PREFACE = {
             "v": "The day is done, and the sun is setting upon this age of men."
           }
         ]
-      ]
+      ],
+      "upright": true
     },
     {
       "type": "poetry",
@@ -103,7 +104,8 @@ var LETTERS_V7_PREFACE = {
             "v": "Says The Lord."
           }
         ]
-      ]
+      ],
+      "upright": true
     }
   ],
   "footnotes": {},
@@ -657,7 +659,7 @@ var LETTERS_V7 = [
       }
     },
     "nkjv": {
-      "Genesis 3:19": "In the sweat of your face you shall eat bread Till you return to the ground, For out of it you were taken; For dust you are, And to dust you shall return.",
+      "Genesis 3:19": "In the sweat of your face you shall eat bread Till you return to the ground, For out of it you were taken; For dust you are, And to dust you shall return.”",
       "Ezekiel 33:4-5": "4. then whoever hears the sound of the trumpet and does not take warning, if the sword comes and takes him away, his blood shall be on his own head. 5. He heard the sound of the trumpet, but did not take warning; his blood shall be upon himself. But he who takes warning will save his life."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/punishment-2",
@@ -1008,7 +1010,7 @@ var LETTERS_V7 = [
           },
           {
             "t": "italic",
-            "v": "And oh how blessed are those who strive always to make their repentance full, "
+            "v": "And oh how blessed are those who strive always to make their repentance full,"
           },
           {
             "t": "fn",
@@ -1579,6 +1581,7 @@ var LETTERS_V7 = [
   {
     "id": "the-prophets-are-sent-out-true-and-false-the-high-minded-abased-the-lowly-uplifted-the-great-and-terrible-day-of-the-lord-is-near-and-who-shall-stand",
     "title": "The Prophets Are Sent Out, True and False; the High-Minded Abased, the Lowly Uplifted... The Great and Terrible Day of The Lord Is Near, and Who Shall Stand",
+    "heading": "The Prophets Are Sent Out, True and False; the High-Minded Abased, the Lowly Uplifted... The Great and Terrible Day of The Lord Is Near, and Who Shall Stand?!",
     "date": "9/29/07",
     "from": "From The Lord, Our God and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
@@ -1589,7 +1592,7 @@ var LETTERS_V7 = [
         "segments": [
           {
             "t": "text",
-            "v": "I am The Lord your God who brought His people out of Egypt. I am The Lord God of Heaven and Earth. I am THE GOD; there is none besides Me. Behold, I came down to you in the flesh, and many beheld My face in The Redeemer. And now I am come again, "
+            "v": "I am The Lord your God who brought His people out of Egypt. I am The Lord God of Heaven and Earth. I am THE GOD; there is none besides Me. Behold, I came down to you in the flesh, and many beheld My face in The Redeemer. And now I am come again,"
           },
           {
             "t": "fn",
@@ -2295,14 +2298,14 @@ var LETTERS_V7 = [
     "sectionIntro": [
       {
         "type": "heading",
-        "text": "A Dream of a Coming Storm Given to a Brother in Christ (11/25/07)"
+        "text": "11/25/07 A Dream of a Coming Storm Given to a Brother in Christ"
       },
       {
         "type": "para",
         "segments": [
           {
             "t": "text",
-            "v": "I saw a storm coming. The area where the storm was approaching from was just the open sky, but there was the sense that it was coming from out over the ocean. I could not tell which coast I was looking out from, but I knew I was looking from America. The storm clouds were approaching and getting darker and thicker. Then three tornadoes, or waterspouts, broke down out of the storm, all at once, and headed for the shore. After a small lapse of time, I saw myself climbing up some stairs in a house to my bed in an upper room. I laid down in this bed, and realized that my resting place had changed. The head of the bed had shifted from facing the west, and it was now facing the east."
+            "v": "I saw a storm coming. The area where the storm was approaching from was just the open sky, but there was the sense that it was coming from out over the ocean. I could not tell which coast I was looking out from, but I knew I was looking from America. The storm clouds were approaching and getting darker and thicker. Then three tornadoes, or waterspouts, broke down out of the storm, all at once, and headed for the shore.\nAfter a small lapse of time, I saw myself climbing up some stairs in a house to my bed in an upper room. I laid down in this bed, and realized that my resting place had changed. The head of the bed had shifted from facing the west, and it was now facing the east."
           }
         ]
       }
@@ -2351,7 +2354,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/recompense",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=jhS2mMDVTvk&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=9",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the United States",
@@ -3054,7 +3056,7 @@ var LETTERS_V7 = [
     "from": "From YahuShua HaMashiach, Our Lord and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy, For All Those Who Have Ears to Hear",
     "forLine": "",
-    "noteLine": "(Regarding those who say the Holy Spirit would never tell you to obey The Moral Law, The Ten Commandments)",
+    "noteLine": "(Regarding those who say the Holy Spirit would never tell you to obey\nThe Moral Law, The Ten Commandments)",
     "blocks": [
       {
         "type": "para",
@@ -3342,7 +3344,8 @@ var LETTERS_V7 = [
           [
             {
               "t": "italic",
-              "v": "A still small voice."
+              "v": "A still small voice.",
+              "size": "small"
             }
           ],
           [
@@ -3638,6 +3641,7 @@ var LETTERS_V7 = [
   {
     "id": "thus-says-the-lord-against-the-united-states-you-have-hastened-the-day",
     "title": "Thus Says The Lord against the United States: You Have Hastened the Day",
+    "heading": "Thus Says The Lord against the United States: You Have Hastened the Day!",
     "date": "5/21/08",
     "from": "From The Lord, Our God and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
@@ -3658,6 +3662,7 @@ var LETTERS_V7 = [
       },
       {
         "type": "para",
+        "tight": true,
         "segments": [
           {
             "t": "text",
@@ -3773,6 +3778,7 @@ var LETTERS_V7 = [
       },
       {
         "type": "para",
+        "tight": true,
         "segments": [
           {
             "t": "text",
@@ -3782,6 +3788,7 @@ var LETTERS_V7 = [
       },
       {
         "type": "para",
+        "tight": true,
         "segments": [
           {
             "t": "text",
@@ -3878,10 +3885,10 @@ var LETTERS_V7 = [
       }
     },
     "nkjv": {
-      "Genesis 18:20-33, Genesis 19:1-25": "18:20-33 — 20. And the LORD said, “Because the outcry against Sodom and Gomorrah is great, and because their sin is very grave, 21. I will go down now and see whether they have done altogether according to the outcry against it that has come to Me; and if not, I will know.” 22. Then the men turned away from there and went toward Sodom, but Abraham still stood before the LORD. 23. And Abraham came near and said, “Would You also destroy the righteous with the wicked? 24. Suppose there were fifty righteous within the city; would You also destroy the place and not spare it for the fifty righteous that were in it? 25. Far be it from You to do such a thing as this, to slay the righteous with the wicked, so that the righteous should be as the wicked; far be it from You! Shall not the Judge of all the earth do right?” 26. So the LORD said, “If I find in Sodom fifty righteous within the city, then I will spare all the place for their sakes.” 27. Then Abraham answered and said, “Indeed now, I who am but dust and ashes have taken it upon myself to speak to the Lord: 28. Suppose there were five less than the fifty righteous; would You destroy all of the city for lack of five?” So He said, “If I find there forty-five, I will not destroy it.” 29. And he spoke to Him yet again and said, “Suppose there should be forty found there?” So He said, “I will not do it for the sake of forty.” 30. Then he said, “Let not the Lord be angry, and I will speak: Suppose thirty should be found there?” So He said, “I will not do it if I find thirty there.” 31. And he said, “Indeed now, I have taken it upon myself to speak to the Lord: Suppose twenty should be found there?” So He said, “I will not destroy it for the sake of twenty.” 32. Then he said, “Let not the Lord be angry, and I will speak but once more: Suppose ten should be found there?” And He said, “I will not destroy it for the sake of ten.” 33. So the LORD went His way as soon as He had finished speaking with Abraham; and Abraham returned to his place. | 19:1-25 — 1. Now the two angels came to Sodom in the evening, and Lot was sitting in the gate of Sodom. When Lot saw them, he rose to meet them, and he bowed himself with his face toward the ground. 2. And he said, “Here now, my lords, please turn in to your servant’s house and spend the night, and wash your feet; then you may rise early and go on your way.” And they said, “No, but we will spend the night in the open square.” 3. But he insisted strongly; so they turned in to him and entered his house. Then he made them a feast, and baked unleavened bread, and they ate. 4. Now before they lay down, the men of the city, the men of Sodom, both old and young, all the people from every quarter, surrounded the house. 5. And they called to Lot and said to him, “Where are the men who came to you tonight? Bring them out to us that we may know them carnally.” 6. So Lot went out to them through the doorway, shut the door behind him, 7. and said, “Please, my brethren, do not do so wickedly! 8. See now, I have two daughters who have not known a man; please, let me bring them out to you, and you may do to them as you wish; only do nothing to these men, since this is the reason they have come under the shadow of my roof.” 9. And they said, “Stand back!” Then they said, “This one came in to stay here, and he keeps acting as a judge; now we will deal worse with you than with them.” So they pressed hard against the man Lot, and came near to break down the door. 10. But the men reached out their hands and pulled Lot into the house with them, and shut the door. 11. And they struck the men who were at the doorway of the house with blindness, both small and great, so that they became weary trying to find the door. 12. Then the men said to Lot, “Have you anyone else here? Son-in-law, your sons, your daughters, and whomever you have in the city— take them out of this place! 13. For we will destroy this place, because the outcry against them has grown great before the face of the LORD, and the LORD has sent us to destroy it.” 14. So Lot went out and spoke to his sons-in-law, who had married his daughters, and said, “Get up, get out of this place; for the LORD will destroy this city!” But to his sons-in-law he seemed to be joking. 15. When the morning dawned, the angels urged Lot to hurry, saying, “Arise, take your wife and your two daughters who are here, lest you be consumed in the punishment of the city.” 16. And while he lingered, the men took hold of his hand, his wife’s hand, and the hands of his two daughters, the LORD being merciful to him, and they brought him out and set him outside the city. 17. So it came to pass, when they had brought them outside, that he said, “Escape for your life! Do not look behind you nor stay anywhere in the plain. Escape to the mountains, lest you be destroyed.” 18. Then Lot said to them, “Please, no, my lords! 19. Indeed now, your servant has found favor in your sight, and you have increased your mercy which you have shown me by saving my life; but I cannot escape to the mountains, lest some evil overtake me and I die. 20. See now, this city is near enough to flee to, and it is a little one; please let me escape there (is it not a little one?) and my soul shall live.” 21. And he said to him, “See, I have favored you concerning this thing also, in that I will not overthrow this city for which you have spoken. 22. Hurry, escape there. For I cannot do anything until you arrive there.” Therefore the name of the city was called Zoar. 23. The sun had risen upon the earth when Lot entered Zoar. 24. Then the LORD rained brimstone and fire on Sodom and Gomorrah, from the LORD out of the heavens. 25. So He overthrew those cities, all the plain, all the inhabitants of the cities, and what grew on the ground.",
+      "Genesis 18:20-33, Genesis 19:1-25": "18:20-33 — 20. And the LORD said, “Because the outcry against Sodom and Gomorrah is great, and because their sin is very grave, 21. I will go down now and see whether they have done altogether according to the outcry against it that has come to Me; and if not, I will know.” 22. Then the men turned away from there and went toward Sodom, but Abraham still stood before the LORD. 23. And Abraham came near and said, “Would You also destroy the righteous with the wicked? 24. Suppose there were fifty righteous within the city; would You also destroy the place and not spare it for the fifty righteous that were in it? 25. Far be it from You to do such a thing as this, to slay the righteous with the wicked, so that the righteous should be as the wicked; far be it from You! Shall not the Judge of all the earth do right?” 26. So the LORD said, “If I find in Sodom fifty righteous within the city, then I will spare all the place for their sakes.” 27. Then Abraham answered and said, “Indeed now, I who am but dust and ashes have taken it upon myself to speak to the Lord: 28. Suppose there were five less than the fifty righteous; would You destroy all of the city for lack of five?” So He said, “If I find there forty-five, I will not destroy it.” 29. And he spoke to Him yet again and said, “Suppose there should be forty found there?” So He said, “I will not do it for the sake of forty.” 30. Then he said, “Let not the Lord be angry, and I will speak: Suppose thirty should be found there?” So He said, “I will not do it if I find thirty there.” 31. And he said, “Indeed now, I have taken it upon myself to speak to the Lord: Suppose twenty should be found there?” So He said, “I will not destroy it for the sake of twenty.” 32. Then he said, “Let not the Lord be angry, and I will speak but once more: Suppose ten should be found there?” And He said, “I will not destroy it for the sake of ten.” 33. So the LORD went His way as soon as He had finished speaking with Abraham; and Abraham returned to his place. | 19:1-25 — 1. Now the two angels came to Sodom in the evening, and Lot was sitting in the gate of Sodom. When Lot saw them, he rose to meet them, and he bowed himself with his face toward the ground. 2. And he said, “Here now, my lords, please turn in to your servant’s house and spend the night, and wash your feet; then you may rise early and go on your way.” And they said, “No, but we will spend the night in the open square.” 3. But he insisted strongly; so they turned in to him and entered his house. Then he made them a feast, and baked unleavened bread, and they ate. 4. Now before they lay down, the men of the city, the men of Sodom, both old and young, all the people from every quarter, surrounded the house. 5. And they called to Lot and said to him, “Where are the men who came to you tonight? Bring them out to us that we may know them carnally.” 6. So Lot went out to them through the doorway, shut the door behind him, 7. and said, “Please, my brethren, do not do so wickedly! 8. See now, I have two daughters who have not known a man; please, let me bring them out to you, and you may do to them as you wish; only do nothing to these men, since this is the reason they have come under the shadow of my roof.” 9. And they said, “Stand back!” Then they said, “This one came in to stay here, and he keeps acting as a judge; now we will deal worse with you than with them.” So they pressed hard against the man Lot, and came near to break down the door. 10. But the men reached out their hands and pulled Lot into the house with them, and shut the door. 11. And they struck the men who were at the doorway of the house with blindness, both small and great, so that they became weary trying to find the door. 12. Then the men said to Lot, “Have you anyone else here? Son-in-law, your sons, your daughters, and whomever you have in the city—take them out of this place! 13. For we will destroy this place, because the outcry against them has grown great before the face of the LORD, and the LORD has sent us to destroy it.” 14. So Lot went out and spoke to his sons-in-law, who had married his daughters, and said, “Get up, get out of this place; for the LORD will destroy this city!” But to his sons-in-law he seemed to be joking. 15. When the morning dawned, the angels urged Lot to hurry, saying, “Arise, take your wife and your two daughters who are here, lest you be consumed in the punishment of the city.” 16. And while he lingered, the men took hold of his hand, his wife’s hand, and the hands of his two daughters, the LORD being merciful to him, and they brought him out and set him outside the city. 17. So it came to pass, when they had brought them outside, that he said, “Escape for your life! Do not look behind you nor stay anywhere in the plain. Escape to the mountains, lest you be destroyed.” 18. Then Lot said to them, “Please, no, my lords! 19. Indeed now, your servant has found favor in your sight, and you have increased your mercy which you have shown me by saving my life; but I cannot escape to the mountains, lest some evil overtake me and I die. 20. See now, this city is near enough to flee to, and it is a little one; please let me escape there (is it not a little one?) and my soul shall live.” 21. And he said to him, “See, I have favored you concerning this thing also, in that I will not overthrow this city for which you have spoken. 22. Hurry, escape there. For I cannot do anything until you arrive there.” Therefore the name of the city was called Zoar. 23. The sun had risen upon the earth when Lot entered Zoar. 24. Then the LORD rained brimstone and fire on Sodom and Gomorrah, from the LORD out of the heavens. 25. So He overthrew those cities, all the plain, all the inhabitants of the cities, and what grew on the ground.",
       "Leviticus 19:18": "You shall not take vengeance, nor bear any grudge against the children of your people, but you shall love your neighbor as yourself: I am the LORD.",
-      "John 14:6 (CJB)": "I AM the Way — and the Truth and the Life; no one comes to the Father except through me.",
-      "Acts 4:12 (CJB)": "There is salvation in no one else! For there is no other name under heaven given to mankind by whom we must be saved!"
+      "John 14:6 (CJB)": "Yeshua said, “I AM the Way — and the Truth and the Life; no one comes to the Father except through me.",
+      "Acts 4:12 (CJB)": "There is salvation in no one else! For there is no other name under heaven given to mankind by whom we must be saved!”"
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/thus-says-the-lord-against-the-united-states-you-have-hastened-the-day-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=ujYi3sLzoTA&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=16",
@@ -3941,6 +3948,7 @@ var LETTERS_V7 = [
   {
     "id": "shout-his-name",
     "title": "Shout His Name",
+    "heading": "Shout His Name!",
     "date": "6/19/08",
     "from": "From The Lord, Our God and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
@@ -5993,7 +6001,7 @@ var LETTERS_V7 = [
     "date": "8/19/09",
     "from": "From The Lord, Our God and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
-    "forLine": "For All Those Who Shall Be Sent In the Day, and For All Those Who Have Ears to Hear",
+    "forLine": "For All Those Who Shall Be Sent In the Day\nAnd For All Those Who Have Ears to Hear",
     "blocks": [
       {
         "type": "para",
@@ -7273,7 +7281,7 @@ var LETTERS_V7 = [
       "Colossians 1:16-17": "16. For by Him all things were created that are in heaven and that are on earth, visible and invisible, whether thrones or dominions or principalities or powers. All things were created through Him and for Him. 17. And He is before all things, and in Him all things consist.",
       "John 1:1-5": "1. In the beginning was the Word, and the Word was with God, and the Word was God. 2. He was in the beginning with God. 3. All things were made through Him, and without Him nothing was made that was made. 4. In Him was life, and the life was the light of men. 5. And the light shines in the darkness, and the darkness did not comprehend it.",
       "John 1:14": "And the Word became flesh and dwelt among us, and we beheld His glory, the glory as of the only begotten of the Father, full of grace and truth.",
-      "Matthew 1:23": "“Behold, the virgin shall be with child, and bear a Son, and they shall call His name Immanuel,” which is translated, “God with us.” (Matthew 1:23)"
+      "Matthew 1:23": "“Behold, the virgin shall be with child, and bear a Son, and they shall call His name Immanuel,” which is translated, “God with us.”"
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/as-i-am-so-shall-it-be-with-those-i-am-sending-the-mystery-of-god-revealed-to-the-chosen",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=uVaosY1xm0s&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=27",
@@ -9623,7 +9631,7 @@ var LETTERS_V7 = [
     },
     "nkjv": {
       "Matthew 13:15 (KJV)": "For this people’s heart is waxed gross, and their ears are dull of hearing, and their eyes they have closed; lest at any time they should see with their eyes, and hear with their ears, and should understand with their heart, and should be converted, and I should heal them.",
-      "Amos 3:7 (NLT)": "Indeed, the Sovereign Lord never does anything until he reveals his plans to his servants the prophets."
+      "Amos 3:7 (NLT)": "Indeed, the Sovereign LORD never does anything until he reveals his plans to his servants the prophets."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-voice-of-the-almighty-god",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=K16tpN0bcPw&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=38",
@@ -9790,7 +9798,7 @@ var LETTERS_V7 = [
     "date": "4/8/10",
     "from": "From YahuShua HaMashiach, Our Lord and Savior",
     "spoken": "",
-    "forLine": "For All Those Who Call of Themselves Christian, and For All Those Who Have Ears to Hear",
+    "forLine": "For All Those Who Call of Themselves Christian\nAnd For All Those Who Have Ears to Hear",
     "blocks": [
       {
         "type": "para",
@@ -11472,6 +11480,7 @@ var LETTERS_V7 = [
   {
     "id": "vengeance-is-mine-i-shall-repay",
     "title": "Vengeance Is Mine, I Shall Repay",
+    "heading": "Vengeance Is Mine, I Shall Repay!",
     "date": "6/7/10",
     "from": "From The Lord, Our God and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
@@ -13298,6 +13307,7 @@ var LETTERS_V7 = [
   {
     "id": "my-word-is-fire",
     "title": "My Word Is Fire",
+    "heading": "My Word Is Fire!",
     "date": "8/6/10",
     "from": "From The Lord, Our God and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
@@ -13588,7 +13598,7 @@ var LETTERS_V7 = [
       "1": {
         "type": "note",
         "text": "Also read: \"Darkness of Faces\"",
-        "url": "https://trumpetcallofgodonline.com/index.php5?title=Darkness_of_Faces"
+        "url": "http://trumpetcallofgodonline.com/index.php5?title=Darkness_of_Faces"
       }
     },
     "nkjv": {},
@@ -14200,7 +14210,7 @@ var LETTERS_V7 = [
       "1": {
         "type": "note",
         "text": "Also read: \"Darkness of Faces\"",
-        "url": "https://trumpetcallofgodonline.com/index.php5?title=Darkness_of_Faces"
+        "url": "http://trumpetcallofgodonline.com/index.php5?title=Darkness_of_Faces"
       }
     },
     "nkjv": {},
@@ -14688,7 +14698,7 @@ var LETTERS_V7 = [
           },
           {
             "t": "text",
-            "v": "\nAnd now you raise your voices against Me once again, with renewed fervor, because of this Word. Thus I shall indeed punish you for all these things, I shall indeed stretch out My hand and break your pride. For as the firm hand of a father humbles a haughty daughter and disciplines an unruly son "
+            "v": "\nAnd now you raise your voices against Me once again, with renewed fervor, because of this Word. Thus I shall indeed punish you for all these things, I shall indeed stretch out My hand and break your pride. For as the firm hand of a father humbles a haughty daughter and disciplines an unruly son"
           },
           {
             "t": "fn",
