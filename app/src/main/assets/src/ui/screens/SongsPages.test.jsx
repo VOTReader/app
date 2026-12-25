@@ -417,10 +417,11 @@ describe('taking songs along', () => {
     draw({ k: 'hub' }, { k: 'down' });
     fireEvent.click(screen.getByRole('radio', { name: /^MP3 files/ }));
     expect([...document.querySelectorAll('.sg-tile-name')].map((x) => x.textContent)).toEqual(['Volume One', 'Ann', 'Flock originals']);
-    expect(box(/^Everything/).textContent).toMatch(/4 songs/);
+    expect(said(box(/^Everything/))).toMatch(/4 MP3sOne version of each · /);
+    expect(said(screen.getByRole('status'))).toMatch(/^Everything4 MP3s · /);
     fireEvent.click(b('Download'));
     const sheet = within(screen.getByRole('dialog', { name: 'MP3 files' }));
-    expect(sheet.getByText('4 songs · ' + formatSongBytes(2.5e9) + ' · 3 zip files')).toBeTruthy();
+    expect(sheet.getByText('4 MP3s, one version of each song · ' + formatSongBytes(2.5e9) + ' · 3 zip files')).toBeTruthy();
     vi.useFakeTimers();
     fireEvent.click(sheet.getByRole('button', { name: /^Download\u00a0· / }));
     await act(async () => { await vi.advanceTimersByTimeAsync(4000); });

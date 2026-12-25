@@ -158,6 +158,8 @@ export function SongsDownload({ library }) {
     const songs = songsFor(vs);
     return { n: SongCatalog.leadsOf(songs).length, b: bytesOf(songs) };
   };
+  // Files are counted as files: a song both sung and spoken has one of each, so they are more than the songs.
+  const counted = (/** @type {number} */ n) => (mp3 ? songCountLabel(n, 'MP3', 'MP3s') : songCountLabel(n));
   const pick = (/** @type {string} */ v) => setPicked((was) => (v === EVERYTHING ? (was[0] === v ? [] : [v])
     : was.indexOf(v) >= 0 ? was.filter((x) => x !== v) : was.filter((x) => x !== EVERYTHING).concat(v)));
   const on = picked.filter(has), songs = React.useMemo(() => songsFor(on), [on.join()]);   // eslint-disable-line react-hooks/exhaustive-deps -- the names are what it reads
@@ -174,8 +176,8 @@ export function SongsDownload({ library }) {
         {cover}
         <span className="sg-row-text">
           <span className="sg-row-title">{name}</span>
-          <span className="sg-row-line">{songCountLabel(n)}</span>
-          <span className="sg-row-line">{(mp3 || all === n ? '' : songCountLabel(all, 'version', 'versions') + '\u00a0· ') + size(b)}</span>
+          <span className="sg-row-line">{counted(n)}</span>
+          <span className="sg-row-line">{(mp3 ? 'One version of each\u00a0· ' : all === n ? '' : songCountLabel(all, 'version', 'versions') + '\u00a0· ') + size(b)}</span>
         </span>
         <span className="sg-tick"><UiIcon name="check" size="sm" /></span>
       </button>
@@ -204,7 +206,7 @@ export function SongsDownload({ library }) {
       <div className="dl-footer">
         <div className="dl-footer-text" role="status">
           <p>{name || 'Nothing picked'}</p>
-          {name ? <p className="dl-footer-sub">{online ? songCountLabel(total.n) + ' · ' + size(total.b) : 'Go online to download'}</p> : null}
+          {name ? <p className="dl-footer-sub">{online ? counted(total.n) + ' · ' + size(total.b) : 'Go online to download'}</p> : null}
         </div>
         <UiButton icon="dl" disabled={!name || !online || (!mp3 && can !== 'ok')} onClick={() => setSheet(true)}>Download</UiButton>
       </div>

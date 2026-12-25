@@ -51,6 +51,9 @@ export function songFile(song) {
   };
 }
 
+/** What the files hold: a song both sung and spoken has an MP3 of each, so they are more than the songs. @param {number} n */
+const mp3sWord = (n) => n.toLocaleString('en-US') + (n === 1 ? ' MP3' : ' MP3s');
+
 /** "4 of 10 files" @param {number} n */
 function filesWord(n) {
   return n === 1 ? '1 file' : n + ' files';
@@ -114,7 +117,7 @@ export function SongFilesSheet({ onClose, title, shelves, everything = false }) 
           : cellular && online ? 'You aren’t on Wi-Fi. If you wait, leave the app open.' : '';
   return (
     <ActionSheet open onClose={onClose} title="MP3 files" sub={title} className="songs-keep-sheet songs-files-sheet songs-files-all-sheet" confirm={confirm}>
-      <p className="songs-keep-facts"><FileIcon /><span>{songsWord(plan.n) + ' · ' + formatSongBytes(plan.bytes) + (total > 1 ? ' · ' + total + ' zip files' : ' · one zip file')}</span></p>
+      <p className="songs-keep-facts"><FileIcon /><span>{mp3sWord(plan.n) + (plan.n > 1 ? ', one version of each song' : '') + SEP + sizeWord(plan.bytes) + SEP + (total > 1 ? total + '\u00a0zip\u00a0files' : 'one\u00a0zip\u00a0file')}</span></p>
       <p className="songs-keep-facts"><UiIcon name="dl" size="sm" /><span>{native ? 'Your browser saves ' + (total > 1 ? 'them' : 'it') + ' in your Downloads folder' : 'Goes to your Downloads folder'}</span></p>
       <p className="songs-keep-facts"><UiIcon name="info" size="sm" /><span>{unpackWords(total > 1)}</span></p>
       {plan.out ? <p className="songs-files-note">{(plan.out === 1 ? '1 newer song is' : songsWord(plan.out).replace(' songs', ' newer songs') + ' are') + ' not in ' + (total > 1 ? 'these files' : 'this file') + ' yet.'}</p> : null}
@@ -127,7 +130,7 @@ export function SongFilesSheet({ onClose, title, shelves, everything = false }) 
             const name = f.title + (f.parts > 1 ? ', part ' + f.part + ' of ' + f.parts : '');
             const done = st.started.has(f.id);
             return (
-              <ListRow key={f.id} noLead title={name} meta={songsWord(f.n) + ' · ' + sizeWord(f.b)} chevron={false}
+              <ListRow key={f.id} noLead title={name} meta={mp3sWord(f.n) + ' · ' + sizeWord(f.b)} chevron={false}
                 mark={done ? { label: 'Started' } : null} ariaLabel={'Download ' + name + (done ? ', started' : '')}
                 onClick={online ? () => files.downloadFile(f) : undefined} />
             );
