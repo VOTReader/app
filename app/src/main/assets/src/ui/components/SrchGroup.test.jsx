@@ -37,7 +37,7 @@ describe('SrchGroup', () => {
     expect(count('wtlb1', items)).toBe('2 entries');
     expect(count('bible', items)).toBe('2 verses');
     expect(count('answers', items)).toBe('2 topics');
-    expect(count('bible-studies', items)).toBe('2 chapters');
+    expect(count('bible-studies', items)).toBe('2 parts');
     expect(count('zz', items)).toBe('2 matches');
   });
 

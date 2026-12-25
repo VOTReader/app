@@ -32,9 +32,9 @@
         position fields (the study ones too, v060); no-origin falls back to goHome. Wrong fallback =
         Back from search loses the user's place.
 
-     E) The Matthew dual-routing in handleSearchSelect. Volumes corpus
-        Matthew = study mode ('matthew' → matthew-ch); Scriptures
-        corpus Matthew = plain mode ('matthew-plain' → bible-ch).
+     E) The Matthew dual-routing in handleSearchSelect. A reference opens
+        the Bible's Matthew ('matthew-plain' → bible-ch), whose words its
+        card quotes; the row that says `study` the Study Bible ('matthew').
         Crossed wires here means user searches in Scriptures and
         lands in the Study Bible (or vice versa) — invisible bug
         because both screens look superficially similar.
@@ -503,23 +503,22 @@ describe('useSearch — handleSearchSelect (__direct refs)', () => {
     expect(setFromSurprise).toHaveBeenCalledWith(false);
   });
 
-  it('ref-bible routes to matthew-ch (Volumes corpus = study Matthew)', () => {
+  it('ref-bible routes to matthew-ch for the Study Bible\u2019s row', () => {
     const { result, props } = setup();
     act(() => { result.current.handleSearchSelect({
-      __direct: true, __corpus: 'volumes',
-      ref: { kind: 'ref-bible', bookId: 'matthew', chapter: 5 },
+      __direct: true,
+      ref: { kind: 'ref-bible', bookId: 'matthew', chapter: 5, study: true },
     }); });
     expect(props.setBookId).toHaveBeenCalledWith('matthew');
     expect(props.setChapterNum).toHaveBeenCalledWith(5);
     expect(props.setScreen).toHaveBeenCalledWith('matthew-ch');
   });
 
-  it('ref-bible routes to bible-ch with matthew-plain (Scriptures corpus = plain Matthew)', () => {
-    // Crossed-wires regression target: Scriptures-corpus Matthew hits
-    // must go to bible-ch (plain mode), not matthew-ch (study mode).
+  it('ref-bible routes to bible-ch with matthew-plain, whichever tab is open', () => {
+    // The card quotes the Bible's words ("NKJV"), so "Open Matthew 24" opens the Bible (12-25).
     const { result, props } = setup();
     act(() => { result.current.handleSearchSelect({
-      __direct: true, __corpus: 'scriptures',
+      __direct: true,
       ref: { kind: 'ref-bible', bookId: 'matthew', chapter: 5 },
     }); });
     expect(props.setBookId).toHaveBeenCalledWith('matthew-plain');
@@ -609,11 +608,14 @@ describe('useSearch — handleSearchSelect (__direct refs)', () => {
     expect(props.setLetterId).not.toHaveBeenCalled();
   });
 
-  it('ref-book routes to bible-idx (or matthew-idx for matthew)', () => {
+  it('ref-book routes to bible-idx (or matthew-idx for the Study Bible)', () => {
     const { result, props } = setup();
+    act(() => { result.current.handleSearchSelect({ __direct: true, ref: { kind: 'ref-book', bookId: 'matthew' } }); });
+    expect(props.setBookId).toHaveBeenLastCalledWith('matthew-plain');
+    expect(props.setScreen).toHaveBeenLastCalledWith('bible-idx');
     act(() => { result.current.handleSearchSelect({
-      __direct: true, __corpus: 'volumes',
-      ref: { kind: 'ref-book', bookId: 'matthew' },
+      __direct: true,
+      ref: { kind: 'ref-book', bookId: 'matthew', study: true },
     }); });
     expect(props.setBookId).toHaveBeenCalledWith('matthew');
     expect(props.setChapterNum).toHaveBeenCalledWith(null);
@@ -656,8 +658,6 @@ describe('useSearch — handleSearchSelect (Orama doc results)', () => {
     expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [1], edition: 'kjv', landed: true });
     open({ bookId: 'matthew', chapter: 5, verseStart: 3 });
     expect(props.setBookId).toHaveBeenLastCalledWith('matthew-plain');
-    open({ bookId: 'matthew', chapter: 5, verseStart: 3, edition: undefined });
-    expect(props.setBookId).toHaveBeenLastCalledWith('matthew');
   });
 
   it('a Bible story found whole opens at its first verse and lights them all, to the chapter\'s end when it runs on', () => {

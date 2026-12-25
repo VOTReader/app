@@ -35,6 +35,7 @@ const PAGES = [
   { label: 'The Volumes of Truth', names: 'volumes,volumes of truth,letters', go: 'volumes-home', side: 'volumes' },
   { label: 'Answers', names: 'answers only god can give', go: 'answers-home', side: 'volumes' },
   { label: 'Studies', names: 'bible studies', go: 'studies-home', side: 'volumes' },
+  { label: 'Matthew Study Bible', names: 'study bible,matthew study,study edition,scriptures of truth,the scriptures of truth,tsot', go: 'matthew-idx' },
   { label: 'The Scripture Web', names: 'scripture web', go: 'scripture-web' },
   { label: 'The Garden', names: 'garden,a return to the garden', go: 'garden' },
   { label: 'About', names: 'about votreader,about this app', go: 'about' },

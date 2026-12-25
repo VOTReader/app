@@ -2,9 +2,10 @@
    SrchCard — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { translationLabel, wordsOf, translateVerse, loadTranslation, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
+import { editionBookId, translationLabel, wordsOf, translateVerse, loadTranslation, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
 import { kjvVisitEdition } from '../../utils/kjv-visit.js';
 import { chapterName, psalmName } from '../../utils/chapter-name.js';
+import { placeName } from '../../utils/reading-order.js';
 import { recall, remember, docKey } from './srch-memory.js';
 import { formsToMark } from '../../utils/marked-forms.js';
 import { snippetText, markSpans } from './SrchSnippet.jsx';
@@ -102,14 +103,12 @@ export function cardHeads(doc) {
   const named = doc.kind !== 'verse' && doc.kind !== 'heading' && doc.kind !== 'chapter-title' && !!doc.title;
   let headline = named ? doc.title : refLine;
   let locLine = (named && refLine && refLine !== doc.title) ? refLine : '';
-  // A study chapter leads with its own title. The index folds the study's name into
-  // both its title and its location, so the card said the long name twice.
-  const cut = doc.kind === 'bible-study' && doc.title ? doc.title.indexOf(' \u2014 ') : -1;
-  if (cut > 0) {
-    const study = doc.title.slice(0, cut);
-    const num = String(doc.ref || '').indexOf(study) === 0 ? String(doc.ref).slice(study.length).trim() : '';
-    headline = doc.title.slice(cut + 3);
-    locLine = study + (num ? ' \u00b7 Chapter ' + num : '');
+  // A study's page is called what the study calls it: its own title, then the study and "Part 3" (the index folds
+  // the study's name into both).
+  const page = doc.kind === 'bible-study' ? placeName(/** @type {any} */ ({ kind: 'study', studyId: doc.letterId, chapterId: doc.studyChapterId })) : null;
+  if (page && page.title) {
+    headline = page.title;
+    locLine = [page.collection, page.sub].filter(Boolean).join(' \u00b7 ');
   }
   // A study note leads with its verse and names the letter it quotes under it (notes-index.js keeps that in `heading`).
   if (doc.kind === 'study-note' && doc.heading) locLine = doc.heading;
@@ -187,6 +186,9 @@ function useKjvWording(entry) {
   const text = translateVerse(doc.bookId, doc.chapterNum, { n: doc.verseNum, text: doc.text }, edition);
   return text && text !== doc.text ? { edition, text } : null;
 }
+
+/** What they are called: under a verse of Matthew many are the Study Bible's own choice for it (as in ChapterLetters). @param {any} r @param {string} label */
+export const lettersFor = (r, label) => (/^matthew/.test((r && r.bookId) || '') ? 'Letters for ' : 'Letters that cite ') + label;
 
 /** The letters that cite a reference, each opening at the citation. @param {{ letters: any[], onOpenCite: any }} props */
 export function CitingLetters({ letters, onOpenCite }) {
@@ -286,7 +288,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
     /* WA4 (s-ref): Listen plays the passage's chapter, shown only where a recording of it exists
        (listenRef.can, screen-routes planPortion); "Also" offers the Scripture Web at the passage, shown
        only where the web has a door for it (__openScriptureWeb check). */
-    const chap = r && r.kind === 'ref-bible' && r.bookId && r.chapter ? { bid: r.bookId, cid: r.chapter } : null;
+    const chap = r && r.kind === 'ref-bible' && r.bookId && r.chapter ? { bid: editionBookId(r.bookId), cid: r.chapter } : null;
     const canListen = !!(chap && listenRef && listenRef.can(chap));
     const openWeb = typeof window !== 'undefined' ? /** @type {any} */ (window).__openScriptureWeb : null;
     const webStart = typeof openWeb !== 'function' || !r || !r.bookId ? null
@@ -297,6 +299,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
     const nCites = citing.letters ? citing.letters.length : 0;
     // "corinthians 13": the other of the two books (ref-edge.js numberless)
     const twin = r && r.twin ? { ...entry, __label: String(entry.__label).replace(r.bookTitle, r.twin.bookTitle), ref: { ...r, ...r.twin, twin: null } } : null;
+    const study = r && r.bookId === 'matthew' ? { ...entry, ref: { ...r, edition: undefined, study: true } } : null;
     return (
       <>
         <div className="srch-card card-direct">
@@ -316,13 +319,14 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
             ) : null}
           </div>
         </div>
-        {twin || hasWeb || nCites ? (
+        {twin || study || hasWeb || nCites ? (
           <ListGroup label="Also" className="srch-direct-also">
             {twin ? <ListRow noLead one title={twin.__label} value="Open" onClick={() => onSelect(twin)} /> : null}
+            {study ? <ListRow noLead one title="Matthew Study Bible" value="Open" onClick={() => onSelect(study)} /> : null}
             {/* FEAT1 (s-ref): "Letters that cite John 3:16 · 9"; the list opens under the group, in the results' card
                 style, each card opening its letter at the citation (its first one, when it cites the passage twice). */}
             {nCites ? (
-              <ListRow noLead one title={'Letters that cite ' + (entry.__label || '')} value={String(nCites)}
+              <ListRow noLead one title={lettersFor(r, entry.__label || '')} value={String(nCites)}
                 expanded={citesOpen} onClick={toggleCites} />
             ) : null}
             {hasWeb ? <ListRow noLead one title="See it in the Scripture Web" onClick={() => openWeb(webStart)} /> : null}

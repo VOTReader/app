@@ -3,7 +3,7 @@
    here a small fixture of the same shape. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
-import { SrchCard } from './SrchCard.jsx';
+import { SrchCard, lettersFor } from './SrchCard.jsx';
 
 // John: chapters of 51, 25 and 36 verses, so John 3:16 is verse id 51 + 25 + 15 = 91.
 const ID = (/** @type {number} */ ch, /** @type {number} */ v) => [0, 51, 76][ch - 1] + v - 1;
@@ -44,6 +44,17 @@ describe('Letters that cite a reference (FEAT1)', () => {
     fireEvent.click(cards[0]);
     expect(onOpenCite).toHaveBeenCalledTimes(1);
     expect(onOpenCite.mock.calls[0][0]).toMatchObject({ type: 'letter', letterId: 'the-wide-path', key: 'letter:the-wide-path:4' });
+  });
+
+  it('Matthew opens the Bible, whose words the card quotes; the Study Bible is a row, and its letters are "for" the verse', () => {
+    const onSelect = vi.fn(), can = vi.fn(() => true), play = vi.fn();
+    const m = { ...ref({}, 'Matthew 24:30'), ref: { kind: 'ref-bible', bookId: 'matthew', bookTitle: 'Matthew', chapter: 24, verseStart: 30 } };
+    const { getByText } = render(<SrchCard entry={m} terms={[]} onSelect={onSelect} isDirect listenRef={{ can, play }} />);
+    fireEvent.click(getByText('Listen'));
+    expect(play.mock.calls[0][0]).toEqual({ bid: 'matthew-plain', cid: 24 });
+    fireEvent.click(getByText('Matthew Study Bible'));
+    expect(onSelect.mock.calls[0][0].ref).toMatchObject({ bookId: 'matthew', chapter: 24, verseStart: 30, study: true });
+    expect([lettersFor(m.ref, 'Matthew 24:30'), lettersFor({ bookId: 'john' }, 'John 3:16')]).toEqual(['Letters for Matthew 24:30', 'Letters that cite John 3:16']);
   });
 
   it('a range and a chapter take in every verse in them', () => {

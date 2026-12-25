@@ -14,7 +14,7 @@ const GROUP_UNIT = {
   v5: ['letter', 'letters'], v6: ['letter', 'letters'], v7: ['letter', 'letters'],
   rebuke: ['letter', 'letters'], flock: ['letter', 'letters'], timothy: ['letter', 'letters'], letters: ['letter', 'letters'],
   wtlb1: ['entry', 'entries'], wtlb2: ['entry', 'entries'], blessed: ['entry', 'entries'], holydays: ['letter', 'letters'],
-  answers: ['topic', 'topics'], 'bible-studies': ['chapter', 'chapters'],
+  answers: ['topic', 'topics'], 'bible-studies': ['part', 'parts'],
 };
 
 /* Cards render a page at a time: a group can hold hundreds now that each

@@ -961,7 +961,7 @@ describe('what is offered as it is typed', () => {
     const r = await typed(p);
     expect(texts('.srch-suggest-item')).toEqual(['SabbathSearch the word', 'Remember the Sabbath dayExodus 20:8', 'Sabbath PeaceWords To Live By', 'BookmarksOpen']);
     click('.srch-suggest-item', 'Remember');
-    expect(p.onSelect).toHaveBeenLastCalledWith({ __direct: true, __corpus: 'all', ref: { kind: 'ref-bible', bookId: 'exodus' } }, [], '', []);
+    expect(p.onSelect).toHaveBeenLastCalledWith({ __direct: true, ref: { kind: 'ref-bible', bookId: 'exodus' } }, [], '', []);
     click('.srch-suggest-item', 'Sabbath Peace');
     expect(p.onSelect).toHaveBeenLastCalledWith({ doc: SAB[2].doc }, [], '', []);
     expect(window.addRecentSearch.mock.calls.map((c) => c[0]), 'kept by name').toEqual(['Remember the Sabbath day', 'Sabbath Peace']);

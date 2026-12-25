@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-c4a903cbef';
+const CACHE_VERSION = 'v1.0.2-d8ed2de157';
 const CORPUS_VERSION = 'c89'; // c88->c89 (2026-12-25): the Letters exactly as published: headings, header lines, lines, notes and the notes' Bible words. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '4d91e262262c';
+const WORKER_FINGERPRINT = 'cc830b448f55';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -369,9 +369,9 @@ const ASSET_INTEGRITY = {
   './': '28ed8f1db31b6537dd28212220968a7bd5697fe29e2e21d9ffab23cfe6d75387',
   './dist/app.min.css': 'ffb3e3844eacad8f003b84ac827f56d97511e43bfddbee6d90754166fcdafa0a',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '13853bdf05afe492a76c78262f64be4a5bde70e2ca6a832ac54787bea23c42ec',
+  './dist/bundle-b.js': '6c4f161a0be89d817f6dad9aa5b780923efe5796c877d2585dd31e5306dce071',
   './dist/bundle-c.js': 'e10ef54fa3fb02169a8a079ccde7048c76376f38a7ed7c1175d254d15ad758e7',
-  './dist/bundle-d.js': '883f1284613737f01a447584bcfe0d3a60b619848af1e8e2cfdfc7aececc8f43',
+  './dist/bundle-d.js': '5e586eb6caf3c8c263dc2ad869d3014edb5b7b32159c7bd79c7984b0ec9be047',
   './dist/bundle-w.js': 'f0fcb6de11bf9049c789499b80bd3472ec8480cd0ccb4f2d2829b74ac9dd9742',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',

@@ -10,7 +10,7 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useRefMirror } from '../../hooks/use-ref-mirror.js';
 import { foldReprints } from '../components/srch-reprints.js';
-import { cardHeads, cardPassage, CitingLetters, citedPlace, PLACE_UNIT } from '../components/SrchCard.jsx';
+import { cardHeads, cardPassage, CitingLetters, citedPlace, lettersFor, PLACE_UNIT } from '../components/SrchCard.jsx';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { countOf } from '../../utils/download-tree.js';
 import { SrchYours } from '../components/SrchYours.jsx';
@@ -554,23 +554,22 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const directEntries = React.useMemo(() => {
     const p = lacking ? lacking.ref : named;
     if (!p || (side && side !== (p.kind === 'ref-letter' ? 'volumes' : 'scriptures'))) return [];
-    const curCorpus = settings.searchCorpus || 'all';
     const out = [];
     if (p.kind === 'ref-bible' || p.kind === 'named-passage') {
       const lbl = placeLabel(p);
       const quote = refQuote(p, shown);
-      out.push({ __direct: true, __corpus: curCorpus, __label: lbl, __sub: quote || placeLine(p), __quote: !!quote,
+      out.push({ __direct: true, __label: lbl, __sub: quote || placeLine(p), __quote: !!quote,
         __trans: [quote ? refWords(p, shown) : shown === visit ? translationLabel(shown) : '', typedIn && !typedIn.id ? typedIn.name + ' is not in the app' : ''].filter(Boolean).join(' · '),
         ref: visit ? { ...p, edition: visit } : p });
     } else if (p.kind === 'ref-letter') {
       const lr = letterRefCards(p, /** @type {any} */ (window).VotSearchData, window);
-      for (const c of lr.cards) out.push({ __direct: true, __corpus: curCorpus, ...c });
+      for (const c of lr.cards) out.push({ __direct: true, ...c });
     } else if (p.kind === 'ref-book') {
-      out.push({ __direct: true, __corpus: curCorpus, __label: p.bookTitle, __sub: placeLine(p), ref: p });
+      out.push({ __direct: true, __label: p.bookTitle, __sub: placeLine(p), ref: p });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the collections' letters load with the index, and the cards read them off window.
-  }, [named, lacking, side, settings.searchCorpus, settings.translation, buildInfo.ready, typedIn, shown]);
+  }, [named, lacking, side, settings.translation, buildInfo.ready, typedIn, shown]);
 
   // A letter reference to a letter that is not there says so, instead of a card that does nothing.
   const letterRefMissing = React.useMemo(() => {
@@ -729,7 +728,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     if (s.go) { if (onOpenPlace) onOpenPlace(s.go); return; }
     recordSearch(s.label);
     if (s.doc) onSelect({ doc: s.doc }, [], '', []);
-    else onSelect({ __direct: true, __corpus: settings.searchCorpus || 'all', ref: pickEngine().parse(s.query, { corpus: 'all' }) }, [], '', []);
+    else onSelect({ __direct: true, ref: pickEngine().parse(s.query, { corpus: 'all' }) }, [], '', []);
   };
 
   /* WA3 (s-inpage, X-hidden row 67): opened from a letter or a chapter, one row finds the words in it. The row
@@ -996,7 +995,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {citing.length ? (
           <>
-            <SectionLabel>{'Letters that cite ' + placeLabel(named)}</SectionLabel>
+            <SectionLabel>{lettersFor(named, placeLabel(named))}</SectionLabel>
             <div className="srch-cards"><CitingLetters letters={citing} onOpenCite={onOpenCite} /></div>
           </>
         ) : null}

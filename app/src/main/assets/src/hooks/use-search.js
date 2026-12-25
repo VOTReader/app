@@ -522,9 +522,8 @@ export function useSearch({
     // Direct parsed reference (from __direct entries)
     if (entry && entry.__direct && entry.ref) {
       const r = entry.ref;
-      // Scriptures corpus → plain Matthew (bible-ch). Volumes/All → study.
-      // (a translation typed with the reference opens the plain Matthew: the Study Bible reads one)
-      const useStudyMatthew = entry.__corpus !== 'scriptures' && !r.edition;
+      // The card quotes the Bible's Matthew, so it opens that; its row "Matthew Study Bible" (SrchCard) says `study`.
+      const useStudyMatthew = !!r.study;
       if (r.kind === 'ref-bible' || r.kind === 'named-passage') {
         const matthewHit = r.bookId === 'matthew' || r.bookId === 'matthew-plain';
         const effectiveBookId = matthewHit ?

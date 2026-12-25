@@ -13,7 +13,8 @@ const routes = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..
 describe('search-places', () => {
   it('a page by its own name, by another it goes by, whatever the case and marks', () => {
     for (const [typed, go] of [['Volume 3', 'vot-three-index'], ['volume three', 'vot-three-index'], ['v7', 'vot-seven-index'], ['The Lord’s Rebuke', 'vot-rebuke-index'],
-      ['bookmarks', 'bookmarks-index'], ['my notes', 'notes-index'], ['settings', 'settings'], ['dark mode', 'settings'], ['Songs', 'audio-library-songs'], ['holy days', 'holy-days-index']]) {
+      ['bookmarks', 'bookmarks-index'], ['my notes', 'notes-index'], ['settings', 'settings'], ['dark mode', 'settings'], ['Songs', 'audio-library-songs'], ['holy days', 'holy-days-index'],
+      ['study bible', 'matthew-idx'], ['The Scriptures of Truth', 'matthew-idx']]) {
       const place = placeNamed(typed);
       expect(place && place.go, typed).toBe(go);
     }

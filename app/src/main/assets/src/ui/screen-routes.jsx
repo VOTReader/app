@@ -761,6 +761,7 @@ export function buildScreenRoutes({
   const _openFromSearch = (/** @type {string} */ to) => {
     const origin = { screen: 'search', label: 'Search', returnOrigin: navOrigin || null };
     if (to === SONGS_SCREEN) { _openSongs([{ k: 'hub', q: '' }], { screen: 'search' }); return; }
+    if (to === 'matthew-idx') { handleSearchSelect({ __direct: true, ref: { kind: 'ref-book', bookId: 'matthew', study: true } }); return; }
     if (to === 'garden') { setNavOrigin({ ...origin, garden: true }); handleVolumeSelect('garden'); return; }
     if (to === 'answers-home') openAnswersLandingFromSearch('');
     else if (to === 'studies-home' || COLLECTIONS.some((c) => c.indexScreen === to)) pushFromLetter({ sourceScreen: 'search', sourceLetterTitle: 'Search', destSnapshot: { screen: to } });
