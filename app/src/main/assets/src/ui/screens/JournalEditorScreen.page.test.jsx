@@ -157,6 +157,21 @@ describe('the page an entry is about, while it is written', () => {
     expect(words()).toEqual(['These verses open once you are online.']);
   });
 
+  it('from the line under a quote or a photo too: closed, the caret is in it again', () => {
+    open(CHAPTER);
+    const entry = JournalStore.all()[0];
+    cleanup();
+    JournalStore.update(entry.id, { blocks: [...entry.blocks, { id: 'q1', type: 'quote', text: 'A saying.', cite: 'Someone' }] });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    const cite = screen.getByLabelText('Quote citation');
+    act(() => { cite.focus(); cite.setSelectionRange(3, 3); });
+    tap(card());
+    expect(sheet()).toBeTruthy();
+    close();
+    expect(document.activeElement).toBe(cite);
+    expect(cite.selectionStart).toBe(3);
+  });
+
   it('who was not writing gets no keyboard: the card has the focus again', () => {
     const { field } = open(CHAPTER);
     act(() => { field.blur(); });

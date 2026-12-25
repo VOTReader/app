@@ -21,7 +21,7 @@ function jrnInteractiveProps(activate, role) {
     role: semanticRole,
     tabIndex: 0,
     onClick: activate,
-    onMouseDown: function(e) { if (/** @type {any} */ (document.activeElement).tagName === 'TEXTAREA') e.preventDefault(); },   // who is writing keeps the caret
+    onMouseDown: function(e) { if (/^(TEXTAREA|INPUT)$/.test(/** @type {any} */ (document.activeElement).tagName)) e.preventDefault(); },   // who is writing keeps the caret, in a caption too
     onKeyDown: function(e) {
       if (e.target !== e.currentTarget) return;
       if (e.key !== 'Enter' && !(semanticRole === 'button' && e.key === ' ')) return;
