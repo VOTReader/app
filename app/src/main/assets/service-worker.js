@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-7a74afbe5a';
+const CACHE_VERSION = 'v1.0.2-056d7aac1a';
 const CORPUS_VERSION = 'c88'; // c87->c88 (2026-12-25): one letter that is not the volume's leaves Volume Seven, with its recording. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '611176e7c1ca';
+const WORKER_FINGERPRINT = '938b8dad0a44';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -371,7 +371,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '4a918559c8196a573a3dc4fba72e930b9cf324f4b76d5a2187fc23e2e0286dda',
   './dist/bundle-c.js': 'be01f2a8b058268a4a867c307463c8bbc3dd21b497beaf59d2b4f3e035bc8558',
-  './dist/bundle-d.js': 'a26ff857a7f04dc4df8486f83ba8e08e202171701d0b2ac8fdd91ff2a5ed3cce',
+  './dist/bundle-d.js': '22ed8ce286f0b508100fcab733d8bf824122ecee61a1ad0a5a8a01bfd4f2bae4',
   './dist/bundle-w.js': '105334ac4db2d88c6748ee2f43660f05040520332cc4fe7feb98b59b30ec61c9',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -388,7 +388,7 @@ const ASSET_INTEGRITY = {
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': '3676f766a27673db6d2c3b628a74296b86477b5a0f11d72c4f91737b083df35a',
-  './search-lexicon.json': '65a217453b9875e3694f9c05cfd7b98586bfb13d4a425f683b737e6e6a6163bd',
+  './search-lexicon.json': 'bb4cd4ae1c4632b019a405884b4e5d5236699ed694a9eef083a15745e2a6fdb3',
   './search-words.json': '6f35a8fd6adccef1ee9a8449772022ed0f4edca195da8b55e80e6fb406aa05ad',
   './search-worth.json': 'f8ada5908c5f325a0a431427d4b9ab3772a4694443b42508434391f511326378',
 };

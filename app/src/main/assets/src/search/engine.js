@@ -339,11 +339,11 @@ function storyWindow(ids, lookup, mask, wanted, score) {
  */
 function searchUnit(term, opts, keyword) {
   const V = twinNow();
-  if (KEPT.ms !== msIndex || KEPT.twin !== V || KEPT.docs !== msIndex.documentCount) KEPT = { ms: msIndex, twin: V, docs: msIndex.documentCount, units: new Map(), n: 0 };
+  if (KEPT.ms !== msIndex || KEPT.twin !== V || KEPT.docs !== msIndex.documentCount) KEPT = keptFor(msIndex, V);
   const key = [!!keyword, !!opts.prefix, opts.fuzzy || 0, opts.combineWith || '', term].join('|');
   let hits = KEPT.units.get(key);
   clearTimeout(LET_GO);
-  LET_GO = setTimeout(() => { KEPT = { ms: null, twin: null, docs: 0, units: new Map(), n: 0 }; }, KEPT_MS);
+  LET_GO = setTimeout(() => { KEPT = keptFor(null, null); }, KEPT_MS);
   if (hits) { KEPT.units.delete(key); KEPT.units.set(key, hits); return hits; }
   hits = readUnit(term, opts, keyword, V);
   KEPT.units.set(key, hits);
@@ -357,8 +357,9 @@ function searchUnit(term, opts, keyword) {
 const KEPT_HITS = 50000;
 const KEPT_MS = 30000;
 /** @type {any} */ let LET_GO = 0;
-/** @type {{ ms: any, twin: any, docs: number, units: Map<string, any[]>, n: number }} */
-let KEPT = { ms: null, twin: null, docs: 0, units: new Map(), n: 0 };
+/** What is kept of an index: each word's hits, `n` in all, and the words near a slip (nearSlip). */
+const keptFor = (/** @type {any} */ ms, /** @type {any} */ twin) => ({ ms, twin, docs: ms ? ms.documentCount : 0, units: /** @type {Map<string, any[]>} */ (new Map()), near: /** @type {Map<string, any>} */ (new Map()), n: 0 });
+let KEPT = keptFor(null, null);
 function readUnit(/** @type {string} */ term, /** @type {any} */ opts, /** @type {boolean|undefined} */ keyword, /** @type {any} */ V) {
   const bm25 = keyword ? KEYWORD_BM25 : BM25_PARAMS;
   const body = msIndex.search(term, { ...opts, fields: ['text'], bm25 }) || [];
@@ -611,9 +612,11 @@ function splitCompound(word) {
  * spelling of it in parts is still that word.
  * @param {(w: string) => boolean} [accept]  only the nearest word it accepts (no split): a word only its forms found
  * `far`: nothing found, and the word two slips off that most texts hold, its first letter kept, to offer.
- * @returns {{ res: any[], to: string | null, real?: boolean, far?: string | null }}
+ * @param {string[]} [around]  the two words typed before it and the two after, as the index holds them ('' for none)
+ * `stands`: the word stands beside one of them in some text.
+ * @returns {{ res: any[], to: string | null, real?: boolean, far?: string | null, stands?: boolean }}
  */
-function searchCorrected(term, opts, keyword, accept) {
+function searchCorrected(term, opts, keyword, accept, around) {
   const tokens = kjvEncode(term);
   if (tokens.length !== 1) return { res: searchUnit(term, { ...opts, fuzzy: FUZZY }, keyword), to: null };
   const word = tokens[0];
@@ -637,12 +640,11 @@ function searchCorrected(term, opts, keyword, accept) {
     return turned !== word && termExists(turned) ? { res: searchUnit(turned, opts, keyword), to: turned } : { res: [], to: null };
   }
   const budget = slipBudget(word);
-  const docs = Object.create(null);
-  for (const h of nearHits(word, opts, budget)) for (const t of h.terms || []) docs[t] = (docs[t] || 0) + 1;
-  const best = nearestWord(word, docs, budget, accept);
+  const { docs, beside } = nearSlip(word, opts, budget, around);
+  const best = nearestWord(word, docs, budget, accept, beside);
   // one slip from a word is that word, not two others run together ("pasover" is Passover, not "was over")
-  if (best && (slipRank(word, best) < 4 || (!accept && sound(word) && sound(word) === sound(best)))) return { res: searchUnit(best, opts, keyword), to: best };
-  const heard = accept ? null : heardAs(word);
+  if (best && (slipRank(word, best) < 4 || (!accept && sound(word) && sound(word) === sound(best)))) return { res: searchUnit(best, opts, keyword), to: best, stands: !!beside && beside(best) > 0 };
+  const heard = accept ? null : heardAs(word, !best);
   if (heard) return { res: searchUnit(heard, opts, keyword), to: heard };
   /* A name the text splits, typed whole AND a letter off: "abednigo" (Abed-Nego) is a split
      plus a slip, beyond either alone (search benchmark, 2026-10-05). Two parts, one of them an
@@ -670,15 +672,17 @@ function searchCorrected(term, opts, keyword, accept) {
       }
     }
   }
-  if (best) return { res: searchUnit(best, opts, keyword), to: best };
+  if (best) return { res: searchUnit(best, opts, keyword), to: best, stands: !!beside && beside(best) > 0 };
   return (weakSplit && !accept && split()) || { res: [], to: null, far: nearestWord(word, docs, 2, (w) => w[0] === word[0]) };
 }
 
 /** @type {{ of: any, words: Map<string, string[]> }|null} this index's words by how they sound (near-word.js) */ let SOUNDS = null;
 /** The consonants a name needs before one of them may be missing or wrong ("nebakanezzer", Nebuchadnezzar). */
 const SOUND_LONG = 6;
-/** The held word that sounds as this one does, the one spelled nearest first; null for none. @param {string} word */
-function heardAs(word) {
+/** The held word that sounds as this one does, the one spelled nearest first; null for none. `nearly`: or as one of its
+    consonants less, where no word is near ("observant" is near observing, and no servant).
+    @param {string} word @param {boolean} nearly */
+function heardAs(word, nearly) {
   const s = sound(word);
   if (!s || typeof msIndex._index.keys !== 'function') return null;
   if (!SOUNDS || SOUNDS.of !== msIndex) {
@@ -690,7 +694,7 @@ function heardAs(word) {
   }
   const bare = (/** @type {string} */ k) => k.replace(/\./g, '');
   let alike = SOUNDS.words.get(s) || [];
-  if (!alike.length && bare(s).length >= SOUND_LONG) for (const [k, words] of SOUNDS.words) if (damerau(bare(k), bare(s), 1) <= 1) alike = alike.concat(words);
+  if (nearly && !alike.length && bare(s).length >= SOUND_LONG) for (const [k, words] of SOUNDS.words) if (damerau(bare(k), bare(s), 1) <= 1) alike = alike.concat(words);
   let best = null;
   let bestFar = Infinity;
   for (const w of alike) {
@@ -699,6 +703,42 @@ function heardAs(word) {
     if (w !== word && far <= most && (far < bestFar || (far === bestFar && docFreq(w) > docFreq(/** @type {any} */ (best))))) { best = w; bestFar = far; }
   }
   return best;
+}
+
+/** The words near a slip, each with the texts that hold it, and how they stand beside the words typed `around` it. Kept for
+    the next key, as a word's hits are (searchUnit): a slip stays in the line while the rest is typed. */
+function nearSlip(/** @type {string} */ word, /** @type {any} */ opts, /** @type {number} */ budget, /** @type {string[]|undefined} */ around) {
+  const key = [word, budget, ...(around || [])].join('|');
+  if (KEPT.ms === msIndex && KEPT.near.has(key)) return KEPT.near.get(key);
+  /** @type {Record<string, number>} */ const docs = Object.create(null);
+  for (const h of nearHits(word, opts, budget)) for (const t of h.terms || []) docs[t] = (docs[t] || 0) + 1;
+  const near = { docs, beside: besideOf(docs, around) };
+  if (KEPT.ms === msIndex && storeNow()) KEPT.near.set(key, near);
+  return near;
+}
+/** Times enough: a word that fits there is told from one that does not, the commoner of two that do is not ("the kyes of
+    the kingdom" are the keys, though "the eyes of the" stands sixty times). */
+const FITS = 5;
+/** How well each word of `words` stands between the words typed `around` a slip (two before it, two after), in the texts:
+    nearestWord's `beside`; undefined while their tokens are not read, or for a word alone. */
+function besideOf(/** @type {Record<string, number>} */ words, /** @type {string[]|undefined} */ around) {
+  const S = storeNow();
+  const [first, before, after, last] = (around || []).map((w) => (S && S.ids.get(w)) ?? -1);
+  if (!S || !around || (before < 0 && after < 0)) return undefined;
+  const ids = Object.keys(words).filter((w) => S.ids.has(w)).slice(0, 255);
+  const mark = new Uint8Array(S.words.length);
+  ids.forEach((w, i) => { mark[/** @type {number} */ (S.ids.get(w))] = i + 1; });
+  // one of them beside it, or both in a row: before it, after it
+  const n = ids.map(() => [0, 0, 0, 0]);
+  for (let k = 0; k < S.toks.length; k++) {
+    const i = mark[S.toks[k]];
+    if (!i) continue;
+    if (S.toks[k - 1] === before) { n[i - 1][0]++; if (S.toks[k - 2] === first) n[i - 1][1]++; }
+    if (S.toks[k + 1] === after) { n[i - 1][2]++; if (S.toks[k + 2] === last) n[i - 1][3]++; }
+  }
+  const fits = (/** @type {number} */ times) => Math.log(Math.min(times, FITS) + 1);
+  const worth = new Map(ids.map((w, i) => [w, fits(n[i][0]) + fits(n[i][2]) + 2 * (fits(n[i][1]) + fits(n[i][3]))]));
+  return (/** @type {string} */ w) => worth.get(w) || 0;
 }
 
 /* A SLIP OF A WORD ONLY READERS SAY (2026-12-23). "yaweh", "beattitudes" and "apocolypse" are a slip from words no text
@@ -2577,6 +2617,8 @@ const ENGINE = {
   otherForm: (/** @type {string} */ w) => otherForm(REAL_WORDS, w),
   /** A word some text holds, or one that is a word all the same: no slip of a title's ("cremation", Creation). */
   isWord: (/** @type {string} */ w) => termExists(w) || realWord(REAL_WORDS, w) !== null || isTopicWord(w),
+  /** The list of real words is read: a word on neither side of it is none. */
+  knowsWords: () => !!REAL_WORDS,
   formMisspelt,
   alignOn: () => ALIGN_ON,
   alignLexicon: () => ALIGN_LEXICON,

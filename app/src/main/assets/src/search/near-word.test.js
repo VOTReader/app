@@ -1,6 +1,6 @@
 /* search/near-word.test.js — how near one spelling is to another, and when a real word may be a slip of a held one. */
 import { describe, it, expect } from 'vitest';
-import { nearestWord, otherForm, realWord, mayBeSlip, standsBeside, skeleton, sound } from './near-word.js';
+import { nearestWord, otherForm, realWord, mayBeSlip, slipCost, standsBeside, skeleton, sound } from './near-word.js';
 
 describe('the list of real words', () => {
   const list = ' police dessert>desert york ';
@@ -58,6 +58,27 @@ describe('the nearest word to a misspelt one', () => {
   });
 });
 
+describe('what a slip costs (2026-12-25)', () => {
+  it('a letter left out, a doubled one, a vowel for a vowel or a letter for one like it is one slip', () => {
+    for (const [typed, meant] of [['fath', 'faith'], ['untill', 'until'], ['seperate', 'separate'], ['babtized', 'baptized']]) expect(slipCost(typed, meant), typed).toBe(1);
+    expect(slipCost('farisees', 'pharisees')).toBe(0); // the same letters to the ear
+  });
+  it('another consonant costs more, and a wrong first letter more again', () => {
+    expect(slipCost('pirate', 'pilate')).toBeGreaterThan(slipCost('pirete', 'pirate'));
+    expect(slipCost('nood', 'good')).toBeGreaterThan(slipCost('goon', 'good'));
+  });
+  it('the word meant is the one people misspell so', () => {
+    expect(nearestWord('loak', { cloak: 30, look: 700 }, 1)).toBe('look');
+    expect(nearestWord('agin', { gain: 60, again: 900 }, 1)).toBe('again');
+    expect(nearestWord('whot', { who: 5000, what: 3000 }, 1)).toBe('what');
+  });
+  it('the words typed beside it settle what the spelling can not', () => {
+    const near = { goats: 130, ghost: 90 };
+    expect(nearestWord('goast', near, 1)).toBe('goats');
+    expect(nearestWord('goast', near, 1, undefined, (w) => (w === 'ghost' ? Math.log(91) : 0))).toBe('ghost'); // "holy goast"
+  });
+});
+
 describe('sound: a name as it is heard (2026-12-25)', () => {
   it('is the same for a name spelled by ear', () => {
     for (const [typed, held] of [['sinagog', 'synagogue'], ['zakeus', 'zacchaeus'], ['malkizedek', 'melchizedek'], ['filipians', 'philippians'], ['dalila', 'delilah'],
@@ -73,8 +94,9 @@ describe('sound: a name as it is heard (2026-12-25)', () => {
   });
   it('settles which of two near words was meant', () => {
     expect(nearestWord('salomon', { salmon: 8, solomon: 250 }, 1)).toBe('solomon');
+    expect(nearestWord('repentant', { unrepentant: 2, repentance: 122 }, 2)).toBe('repentance'); // not its opposite
     expect(nearestWord('barabas', { barnabas: 29, barabbas: 17 }, 1)).toBe('barabbas');
-    expect(nearestWord('sirus', { sirs: 10, cyrus: 19 }, 1)).toBe('cyrus');
+    expect(nearestWord('farisees', { foresees: 2, pharisees: 90 }, 1)).toBe('pharisees');
     expect(nearestWord('wrold', { world: 400, ruled: 60 }, 1)).toBe('world');
   });
 });

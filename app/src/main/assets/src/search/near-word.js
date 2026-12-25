@@ -30,8 +30,47 @@ export function slipRank(word, cand) {
   return 4;
 }
 
-/** nearestWord's: how many times the texts one step of slipRank is worth. */
-const FAR_MORE = 40;
+/* WHAT A SLIP COSTS (2026-12-25). slipRank alone took "loak up to heaven" for cloak and "love neven fails" for even. Of
+   3,600 misspellings people have made (the lists of Birkbeck, Aspell and Wikipedia), each put into a search whose words
+   are known, it read 71 in 100 as the word meant, and 88 in 100 of 5,400 slips of the keys. Told what people do and which
+   word stands between its neighbours in the texts, 86 and 94. The numbers below are fitted on both
+   (docs/SEARCH-MAINTENANCE.md, "A misspelt word"). */
+/** Consonants written for one another. */
+const LIKE = ['ckqs', 'sz', 'fv', 'gj', 'td', 'mn', 'bp', 'uw'];
+const KEYS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+/** Do two letters lie side by side on the keys? */
+const keysTouch = (/** @type {string} */ a, /** @type {string} */ b) => {
+  const at = [a, b].map((c) => { const row = KEYS.findIndex((r) => r.includes(c)); return [row, row < 0 ? 99 : KEYS[row].indexOf(c) + [0, 0.25, 0.75][row]]; });
+  return Math.abs(at[0][0] - at[1][0]) < 2 && Math.abs(at[0][1] - at[1][1]) < 1.2;
+};
+/** In slips, where a letter left out, one doubled, and a vowel or a like consonant for another are 1: the key beside the
+    one meant, two letters swapped, any other letter too many or wrong, and what the first letter adds. */
+const KEY = 1.25, SWAP = 1, DEAR = 1.9, FIRST = 0.3;
+/** nearestWord's, in slips: a word that sounds the same, e times the texts, how well it stands beside its
+    neighbours. */
+const ALIKE = 0.1, TEXTS = 0.1, BESIDE = 0.35;
+/** What it costs to have typed `word` for `cand`. @param {string} word @param {string} cand */
+export function slipCost(word, cand) {
+  [word, cand] = [word, cand].map((w) => w.replace(/ph/g, 'f'));
+  const vowel = (/** @type {string} */ c) => 'aeiouy'.includes(c);
+  const wrong = (/** @type {string} */ a, /** @type {string} */ b) => (a === b ? 0 : (vowel(a) && vowel(b)) || LIKE.some((l) => l.includes(a) && l.includes(b)) ? 1 : keysTouch(a, b) ? KEY : DEAR);
+  /** @type {number[][]} */ const cost = [];
+  for (let i = 0; i <= word.length; i++) {
+    const x = word[i - 1];
+    const beside = i ? [word[i - 2], word[i]].filter(Boolean) : [];
+    const extra = i && (vowel(x) || x === 'h' || beside.includes(x) ? 1 : beside.some((y) => keysTouch(x, y)) ? KEY : DEAR) + (i === 1 ? FIRST : 0);
+    cost.push([]);
+    for (let j = 0; j <= cand.length; j++) {
+      let c = i || j ? Infinity : 0;
+      if (i) c = cost[i - 1][j] + extra;
+      if (j) c = Math.min(c, cost[i][j - 1] + (j === 1 ? 1 + FIRST : 1));
+      if (i && j) c = Math.min(c, cost[i - 1][j - 1] + wrong(x, cand[j - 1]) + (i === 1 && j === 1 && x !== cand[0] ? FIRST : 0));
+      if (i > 1 && j > 1 && x === cand[j - 2] && word[i - 2] === cand[j - 1]) c = Math.min(c, cost[i - 2][j - 2] + SWAP);
+      cost[i].push(c);
+    }
+  }
+  return cost[word.length][cand.length];
+}
 
 /** A word's consonants as heard: vowels and h dropped, a soft c an s, doubles single ("shepard" and "shepherd": sprd;
     "deciple" and "disciple": dspl). */
@@ -57,30 +96,29 @@ export function sound(w) {
 }
 
 /**
- * The nearest of the words `docs` counts (word -> texts holding it) to a misspelt one: by the slip that makes it
- * (slipRank), and among words at the same slip the one in the most texts (ties alphabetical). A word a likelier slip
- * away gives way to one in FAR_MORE times as many texts for each step ("sabath" is the Sabbath, not Sabtah of Genesis
- * 10:7). Beyond one slip for a
- * word of seven letters or fewer (`budget` 1), unless it is the same word by ear: the same first letter and the same
- * three consonants or more ("shepard" is shepherd, sprd). Fewer say too little to hear a word by: "tiene" is no "then"
- * (tn), "oiga" no "og" (g) (search W2, the UX walk's Spanish, 2026-12-02).
+ * The nearest of the words `docs` counts (word -> texts holding it) to a misspelt one: by what the slip costs (slipCost),
+ * how many texts hold it ("sabath" is the Sabbath, not Sabtah of Genesis 10:7) and how it stands beside the words typed
+ * around it. Beyond one slip for a word of seven letters or fewer (`budget` 1), unless it is the same word by ear: the
+ * same first letter and the same three consonants or more ("shepard" is shepherd, sprd). Fewer say too little to hear a
+ * word by: "tiene" is no "then" (tn), "oiga" no "og" (g) (search W2, the UX walk's Spanish, 2026-12-02).
  * @param {string} word
  * @param {Record<string, number>} docs
  * @param {number} budget  the slips allowed (engine.js searchCorrected)
  * @param {(w: string) => boolean} [accept]  only a word it accepts
+ * @param {(w: string) => number} [beside]  how well it stands beside its neighbours, in the logarithm of the times it does
  * @returns {string|null}
  */
-export function nearestWord(word, docs, budget, accept) {
+export function nearestWord(word, docs, budget, accept, beside) {
   let best = null;
   let bestCost = Infinity;
   const said = sound(word);
   for (const w in docs) {
-    if (w === word || (accept && !accept(w))) continue;
-    // a word that sounds the same is never farther than one wrong letter, and a step nearer ("salomon" is Solomon, not salmon)
+    // (a word with a beginning put to it is another: "repentant" is not unrepentant)
+    if (w === word || (w.length > word.length + 1 && w.endsWith(word)) || (accept && !accept(w))) continue;
     const alike = !!said && sound(w) === said;
-    const rank = alike ? Math.min(3, slipRank(word, w)) : slipRank(word, w);
-    if (rank === 4 && budget < 2 && !(word[0] === w[0] && skeleton(word) === skeleton(w) && skeleton(w).length >= 3)) continue;
-    const cost = ((rank === 4 ? 99 : rank) - (alike ? 1 : 0)) * Math.log(FAR_MORE) - Math.log(docs[w]);
+    if (!alike && budget < 2 && slipRank(word, w) === 4 && !(word[0] === w[0] && skeleton(word) === skeleton(w) && skeleton(w).length >= 3)) continue;
+    // a word that sounds the same is nearer ("salomon" is Solomon, not salmon)
+    const cost = slipCost(word, w) - (alike ? ALIKE : 0) - Math.log(docs[w]) * TEXTS - (beside ? beside(w) * BESIDE : 0);
     if (best === null || cost < bestCost || (cost === bestCost && w < best)) {
       best = w;
       bestCost = cost;

@@ -11,11 +11,12 @@ import { kjvEncode } from './tokenize.js';
 import { joinApostropheS } from './ranking.js';
 import { accumulate } from './stage-match.js';
 import { isTopicWord } from './worth.js';
+import { slipRank } from './near-word.js';
 
 /** Search each word nothing of its own found as its nearest spelling. @param {any} ctx */
 export async function typoFallback(ctx) {
   const { units, unheard, heard, heardOwn, unitOpts, navAlso, keyword, spent, pause } = ctx;
-  const { searchCorrected, slipOf, formMisspelt, isStopTerm, readersWord } = ctx.eng;
+  const { searchCorrected, slipOf, formMisspelt, isStopTerm, readersWord, isWord, knowsWords } = ctx.eng;
   /* THE TYPO FALLBACK WAITS FOR THE WHOLE FAMILY (2026-09-26). A typed word that
      finds nothing as typed but whose forms or synonyms do is a real word this
      corpus happens to inflect differently ("prays", where the text says pray and
@@ -51,16 +52,31 @@ export async function typoFallback(ctx) {
      choose: the results are still what the other words found. */
   /** @type {Array<{from: string, to: string}>} */
   const instead = [];
-  for (let u = 0; u < (navAlso ? 0 : unheard.length); u++) {
-    const unit = unheard[u];
-    if (heardOwn[unit.origin]) continue;
+  const line = joinApostropheS(kjvEncode(ctx.wanted || ''));
+  /* A WORD THAT IS NONE IS A SLIP, THOUGH LONGER ONES START WITH IT (2026-12-25). "wat is truth" was searched for water,
+     "do not tak revenge" for taken. A word is typed to its end when another follows it; if it is then no word, of the
+     texts or any other, the one a slip away that stands beside its neighbours in some text is meant. (A word with an s
+     is that word: "mens translations", "noahs ark".) */
+  const half = (/** @type {any} */ x) => {
+    const w = x.literal && knowsWords && knowsWords() ? kjvEncode(x.term) : [];
+    return w.length === 1 && w[0].length > 2 && line.indexOf(w[0]) >= 0 && (!heardOwn[x.origin] || line.indexOf(w[0]) < line.length - 1) &&
+      ![w[0], w[0].replace(/s$/, '')].some(isWord);
+  };
+  for (const unit of navAlso ? [] : unheard.concat((units || []).filter((/** @type {any} */ x) => heard[x.origin] && unheard.indexOf(x) < 0 && half(x)))) {
+    const begun = heard[unit.origin] && half(unit);
+    if (heardOwn[unit.origin] && !begun) continue;
     if (spent()) { const r = await pause(); if (r) return r; }
     if (/\d/.test(unit.term)) continue;   // a number is not a typo: "316" is not "16"
     const typed = kjvEncode(unit.term);
     // a word readers have voted verses for is a word (worth.js), no slip of another: "insecure" is not "secure"
     if (!heard[unit.origin] && isTopicWord(unit.term)) { absent.push(typed[0]); continue; }
+    const at = line.indexOf(typed[0]);
+    const near = (/** @type {((w: string) => boolean)|undefined} */ accept) => searchCorrected(unit.term, unitOpts(unit), keyword, accept, at < 0 ? undefined : [-2, -1, 1, 2].map((k) => line[at + k] || ''));
     let fixed;
-    try { fixed = searchCorrected(unit.term, unitOpts(unit), keyword, heard[unit.origin] ? (w) => formMisspelt(typed, w) : undefined); } catch { continue; }
+    try {
+      fixed = begun ? near((w) => slipRank(typed[0], w) < 4) : { res: [], to: null };
+      if (!fixed.stands) fixed = near(heard[unit.origin] ? (w) => formMisspelt(typed, w) : undefined);
+    } catch { continue; }
     if (!fixed.res.length) {
       if (heard[unit.origin]) continue;
       const to = !fixed.real && readersWord && typed.length === 1 ? readersWord(typed[0]) : null;
@@ -96,7 +112,6 @@ export async function typoFallback(ctx) {
   // a word alone, too far from any to be searched as it, is offered the nearest ("deciple": Did you mean disciple?)
   if (far && content.size === 1 && !found.length) nearWords.push(far);
   ctx.nearWords = nearWords;
-  const line = absent.length && slipOf ? joinApostropheS(kjvEncode(ctx.wanted || '')) : [];
   for (const word of absent) {
     if (spent()) { const r = await pause(); if (r) return r; }
     const at = line.indexOf(word);

@@ -36,6 +36,7 @@ What was added on 2026-12-23, each in one file with its numbers in the header:
 | a reference with a translation ("rev 22:12 kjv") | quoted and opened in it | `search-model.js` `editionAsked` |
 | a Bible story ("prodigal son", "david and goliath") | the whole passage, one card | `passages.js`, `search-words.json` |
 | a word and the place it is in ("faith in hebrews", "sabbath volume 3") | every text there that says the words comes first, and its side leads All | `scope-word.js`, `engine.js` `searchNamed` |
+| a misspelt word ("doubting thomes", "do not tak revenge") | the word meant: by the slip, and by the words typed beside it | `near-word.js`, `stage-typo.js` |
 | a name as it is heard ("sinagog", "zakeus", "filipians 4 13") | the word, or the book, that sounds so | `near-word.js` `sound` |
 | a word the letters have another word for ("horoscope", "covid") | the letters' own word, and the page says so | `search-words.json` `everyday` |
 | a word one side says only in another form ("protection": the letters say protect) | that form too, for that side | `search-lexicon.json` `words`, `stage-match.js` |
@@ -82,7 +83,8 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
   (header of `tools/build-semantic.py`).
 - Real words no text holds (`words` in `search-lexicon.json`): `node tools/build-real-words.mjs <wordnet dict dir>`. A
   typed word on the list is never searched as another ("york" as "work"); the page says no text holds it. A word a new
-  letter brings is found before the list is asked, so an old list does no harm.
+  letter brings is found before the list is asked, so an old list does no harm. It also holds the common words that only
+  start longer ones here ("jim"), since a finished word on neither side is taken for a slip.
   - A slip that lands on a real word is offered, never searched: "No text has the word “dessert”. Search desert
     instead." The words typed beside it decide first (`slipOf`: "pontius pirate" is Pilate, "away in a manager" is
     manger), then the word the list names (`dessert>desert`). `result.instead` holds it.
@@ -124,6 +126,26 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
 (`src/data/bible-bsb.js`), which reads much as the NIV and ESV do, in `search-kjv-twin.json` after each one's KJV words. They are read for a line typed and nothing else (header of `src/search/kjv-twin.js`), and never shown: the card
 is in the reader's own edition. Of 250 such lines, 98 found their verse first before, 228 after; of 156 of the most quoted lines of the
 NIV, ESV and NLT, 136 before, 151 after (nine of them by hand, `search-words.json` `passages`).
+
+## A misspelt word (12-25)
+
+- `near-word.js` `nearestWord` names the word meant by three things: what the slip costs (`slipCost`: a letter left out, one
+  doubled, two swapped, a vowel for a vowel or a letter for one that sounds like it is 1, the key beside it 1.25, any other
+  1.9), how many texts hold the word, and whether it stands between the words typed around it, two on each side
+  (`engine.js` `besideOf`).
+- The numbers are fitted on two sets, both put into open searches whose words are known: 3,662 misspellings people have
+  made (the lists of Birkbeck, Aspell and Wikipedia) and 5,466 slips of the keys (swapped, beside, left out, doubled). The
+  rule before named the word meant in 71 and 88 of 100, this one in 86 and 94. A flat top: no single number moves it by
+  more than one in a hundred.
+- That a word fits between its neighbours counts, not how often (`FITS`): "the eyes of the" stands sixty times, and "the
+  kyes of the kingdom" are the keys.
+- A word with another typed after it is finished. When no text holds it and the list of real words does not either, it is a
+  slip, though longer words start with it ("wat is truth" had been searched for water).
+- By ear is for a word nothing is near: "nebakanezzer" is Nebuchadnezzar though a consonant is missing, but "observant" is
+  near observing and is no servant.
+- In 776 open searches with one word misspelt, 372 were read as meant before and 549 after; the text wanted was among the
+  first five in 638 before and 651 after (668 with nothing misspelt). The scripts and lists are in the search lane's folder
+  (`out/next-1225/slips`: `slipbench.mjs` measures, `slipfit3.mjs` and `slipkeys.mjs` fit, `ears.mjs` tries names by ear).
 
 ## The reader's words (`app/src/main/assets/search-words.json`), kept by hand
 
@@ -171,6 +193,8 @@ NIV, ESV and NLT, 136 before, 151 after (nine of them by hand, `search-words.jso
   of the words they share. It understood more, and took remembered lines for troubles: "my enemies surround me" was "enemies and conflict", not
   Psalm 17:9. A sentence is now looked up whole. Matching a subject's name with the small words left off did the same: "my hope is you" is not
   the subject hope.
+- **What a verse is worth, for the reader's own words (12-25).** The better known of the verses the meaning model names, let
+  into the first five: 7 searches of 446 won, 7 lost, at every weight tried.
 - **What a verse is worth, for a passage or a quote.** It helps a word or a topic, where the words cannot say which verse
   is meant. On stories it put famous verses over the story's own.
 

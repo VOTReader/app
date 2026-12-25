@@ -159,6 +159,34 @@ describe('typoFallback', () => {
     expect(ctx.eng.searchCorrected.mock.calls[0][3]).toBeUndefined();
   });
 
+  describe('a finished word that is none, though longer ones start with it (2026-12-25)', () => {
+    const TAK = { term: 'tak', origin: 1, literal: true };
+    const TAKE = { res: [{ id: 'd1', score: 2, kind: 'verse', terms: ['take'], kjv: 1 }], to: 'take', stands: true };
+    const half = (/** @type {any} */ o = {}, /** @type {any} */ eng = {}) => {
+      const ctx = makeCtx({ units: [TAK], heard: { 1: true }, heardOwn: { 1: true }, keyword: 'not tak revenge', wanted: 'not tak revenge', ...o });
+      Object.assign(ctx.eng, { isWord: (/** @type {string} */ w) => w !== 'tak', knowsWords: () => true, searchCorrected: vi.fn(() => TAKE), ...eng });
+      return ctx;
+    };
+    it('is the word a slip away that stands beside its neighbours', async () => {
+      const ctx = half();
+      await typoFallback(ctx);
+      expect(ctx.corrections).toEqual([{ from: 'tak', to: 'take' }]);
+      expect(ctx.eng.searchCorrected.mock.calls[0].slice(4)).toEqual([['', 'not', 'revenge', '']]);
+      expect(ctx.eng.searchCorrected.mock.calls[0][3]('taken')).toBe(false);
+    });
+    it('stays while it is still being typed, when it is a word, and when no list says what a word is', async () => {
+      for (const ctx of [half({ wanted: 'not tak' }), half({}, { isWord: () => true }), half({}, { knowsWords: () => false })]) {
+        await typoFallback(ctx);
+        expect(ctx.eng.searchCorrected).not.toHaveBeenCalled();
+      }
+    });
+    it('stays when the near word stands beside neither neighbour and is no form of it', async () => {
+      const ctx = half({}, { formMisspelt: () => false, searchCorrected: (/** @type {any[]} */ ...a) => (a[3]('take') ? { ...TAKE, stands: false } : { res: [], to: null }) });
+      await typoFallback(ctx);
+      expect(ctx.corrections).toEqual([]);
+    });
+  });
+
   it('searches with the unit options the match stage built', async () => {
     const unitOpts = vi.fn(() => ({ prefix: true, fuzzy: false }));
     const ctx = makeCtx({ unheard: [SHEPERD], unitOpts });
@@ -166,7 +194,7 @@ describe('typoFallback', () => {
     await typoFallback(ctx);
     expect(unitOpts).toHaveBeenCalledWith(SHEPERD);
     expect(ctx.eng.searchCorrected).toHaveBeenCalledWith(
-      'sheperd', { prefix: true, fuzzy: false }, 'sheperd', undefined,
+      'sheperd', { prefix: true, fuzzy: false }, 'sheperd', undefined, undefined,
     );
   });
 

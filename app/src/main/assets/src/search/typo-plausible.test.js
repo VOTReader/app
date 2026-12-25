@@ -23,6 +23,7 @@ const GLOBALS = {
       { num: 4, sections: [{ heading: '', verses: [verse(8, 'I will both lie down in peace, and sleep; then I shall dwell in safety.')] }] },
     ] },
     proverbs: { id: 'proverbs', title: 'Proverbs', chapters: [
+      { num: 29, sections: [{ heading: '', verses: [verse(18, 'Observing the law, the servant is happy.')] }] },
       { num: 6, sections: [{ heading: '', verses: [verse(10, 'A little sleep, a little slumber, then poverty will come, and the odds are against you.'), verse(9, 'How long will you slumber, O sluggard? When will you rise from your sleep?')] }] },
     ] },
   },
@@ -68,6 +69,9 @@ describe('a correction only where it is plausible', () => {
     expect((await VotSearchMini.search('sluggaird')).corrections).toEqual([{ from: 'sluggaird', to: 'sluggard' }]);
     expect((await VotSearchMini.search('slambour')).corrections).toEqual([{ from: 'slambour', to: 'slumber' }]);
     expect((await VotSearchMini.search('cuando dormire')).corrections).toEqual([]);
+  });
+  it('a word near one of the texts\' is that word, not a farther one that sounds nearly like it: "observant" is no servant', async () => {
+    expect((await VotSearchMini.search('observant')).corrections).toEqual([{ from: 'observant', to: 'observing' }]);
   });
   it('a real word no text holds is never searched as another: it is named, and the other words are searched (2026-12-22)', async () => {
     // the file's words: "sleet" and "peach" are one slip from "sleep" and "peace"
