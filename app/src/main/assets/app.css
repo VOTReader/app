@@ -2027,6 +2027,7 @@
       .sg-face-name { margin-top: 8px; }
       .sg-face-word { color: var(--text-2); }
       .sg-face:disabled, .sg-row.is-unavailable .sg-row-main { opacity: .45; cursor: default; }
+      @media (min-width: 700px) { .sg-face { width: 132px; } }   /* there is room: "YahuShua & The Volumes of Truth" stood in four lines */
       .vot-large-text .sg-face { width: clamp(164px, 5.7rem, 66vw); }
       .vot-large-text .sg-face > .sg-cv { max-width: 156px; }
       /* a row: the cover flush in the card's left end */
