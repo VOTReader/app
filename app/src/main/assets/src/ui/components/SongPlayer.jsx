@@ -220,6 +220,9 @@ function VersionTile({ song, name, more = '', count = 0, on, off, label, onClick
   );
 }
 
+/** Which take a version is, by its label ("Cinematic · Take 6"); the ones without a number come first. @param {Song} s */
+const takeOf = (s) => Number((/\btake (\d+)/i.exec(s.v) || [])[1]) || 0;
+
 /** One person's songs, over the page he is on. @param {string} name @returns {(() => void) | null} */
 function personPage(name) {
   const known = name && typeof window !== 'undefined' && typeof window.__openSongs === 'function'
@@ -317,7 +320,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const { people, versions } = React.useMemo(() => {
     const all = SongCatalog.versionsOf(fam);
     const list = song && !all.some((s) => s.id === song.id) ? [song].concat(all) : all;
-    const by = songPeople(list);
+    const by = songPeople(list).map((p) => ({ ...p, songs: p.songs.slice().sort((a, b) => takeOf(a) - takeOf(b)) }));
     return { people: by, versions: by.flatMap((p) => p.songs) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a song's versions change with the catalog alone
   }, [fam, song && !fam ? song.id : '']);
