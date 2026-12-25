@@ -125,6 +125,7 @@ export function LetterView(props) {
   React.useEffect(() => { setExpandSignal(0); setAllExpanded(cardsOpenRef.current()); }, [letter.id]);
 
   const mainRef = React.useRef(null);
+  const introRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   /* search200 UX B10 (1): a landing mid-letter names the letter in a band pinned under
      the top bar once this hero has scrolled away (MiniTitleBand). Its eyebrow is the
      hero's own; an inert peek draws it too (TABS2), so a peek landed mid-page shows it as the page it becomes. */
@@ -220,8 +221,15 @@ export function LetterView(props) {
     const inPara = Number.isInteger(para) && para >= 0 && para < blocks.length
       ? (excerpt ? excerptLanding(excerpt, [_squash(_blockText(blocks[para]))], terms) : { index: -1, off: null }) : null;
     const { index: found, off } = inPara ? { index: para, off: inPara.index === 0 ? inPara.off : null }
-      : excerptLanding(excerpt, blocks.map((b) => _squash(_blockText(b))), terms);
+      : excerptLanding(excerpt, blocks.map((b) => _squash(_blockText(b))).concat((letter.sectionIntro || []).map((/** @type {any} */ b) => _squash(b.type === 'heading' ? b.text : _blockText(b)))), terms);
     if (found < 0) return;
+    if (found >= blocks.length) {   // in what stands before the letter (the dream before "Recompense")
+      const introTimer = setTimeout(() => {
+        const el = introRef.current && /** @type {HTMLElement | undefined} */ (introRef.current.children[found - blocks.length]);
+        if (el) scrollLandingIntoView(el, landingRange(el, excerpt), scrollBehavior());
+      }, 150);
+      return () => clearTimeout(introTimer);
+    }
     const hlKey = letterHlKey(letter.id, blockId(blocks[found], found));
     setSurpriseBlockKey(hlKey);
     setSurpriseBlockOff(off);   // the rows' domain is the block's DOM text; the squash and any footnote numbers before the landing drift it by a few characters
@@ -268,7 +276,7 @@ export function LetterView(props) {
   /* What stands before the text: a study chapter's opening words, or the dream a letter interprets (Recompense), which its page
      has above the letter's own header, its first line set as a header line is and its words as the letter's. */
   const intro = letter.sectionIntro && letter.sectionIntro.length > 0 && (
-    <div className={"section-intro-quote" + (studyMode ? "" : " is-dream")}>
+    <div className={"section-intro-quote" + (studyMode ? "" : " is-dream")} ref={introRef}>
       {/* data-read-seg (NOT data-hl-key): this prose renders in the
           reading flow and countItemWords counts it, so the read
           detector has to see it — but it is not annotatable, and
@@ -597,7 +605,7 @@ export function LetterView(props) {
           Settings → Reading. */}
       {/* Opened from search: every place the words appear, marked, and the pill
           that steps between them. Live pane only, like the read-along. */}
-      {!inert && <FindInUnit anchor={surpriseAnchor} unitId={letter.id} mainRef={mainRef} noun={unit.toLowerCase()} keyPrefix={letterHlPrefix(letter.id)} />}
+      {!inert && <FindInUnit anchor={surpriseAnchor} unitId={letter.id} mainRef={mainRef} beforeRef={introRef} noun={unit.toLowerCase()} keyPrefix={letterHlPrefix(letter.id)} />}
       <JournalHereMenu {...journal} />
       {!inert && <ReadAlongHighlight volKey={volKey} letterId={letter.id} mainRef={mainRef} onListen={AudioPlayer.hasAudio(volKey, letter.id) ? () => AudioPlayer.playLetter({ volKey, letter, collectionLabel: volumeLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} seekTo={surpriseBlockKey} seekOffset={surpriseBlockOff} nearIds={[ends.prev, ends.next].map((e) => (e ? e.place.id || e.place.chapterId : null))} />}
 

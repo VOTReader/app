@@ -86,6 +86,10 @@ describe('readUnitText with a key prefix — the unit’s own blocks only', () =
       + '<p data-hl-key="letter:v:9" style="display:none">a hidden flood</p>';
     const { flat } = readUnitText(root, 'letter:v:');
     expect(flat.trim().replace(/\s+/g, ' ')).toBe('a flood came a flood of judgment');
+    // ...and what stands before the letter, read first
+    const before = document.createElement('div');
+    before.innerHTML = '<h3>A Dream</h3><p>I saw a flood</p>';
+    expect(readUnitText(root, 'letter:v:', before).flat.trim().replace(/\s+/g, ' ')).toBe('A Dream I saw a flood a flood came a flood of judgment');
   });
 });
 

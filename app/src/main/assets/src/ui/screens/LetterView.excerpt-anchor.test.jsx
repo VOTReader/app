@@ -74,6 +74,17 @@ describe('LetterView — an excerpt anchor lands on the block that holds it', ()
     expect(seekToSeen.at(-1)).toBe('letter:the-wide-path:2');
   });
 
+  it('words of what stands before the letter land there, and on no block of its own', () => {
+    Element.prototype.scrollIntoView = function () { scrolled.push(this.getAttribute('data-read-seg') || this.getAttribute('data-hl-key')); };
+    const letter = { ...LETTER, sectionIntro: [{ type: 'heading', text: 'A Dream of a Coming Storm' }, { type: 'para', segments: [{ v: 'I saw a storm coming, and three tornadoes broke down out of it.' }] }] };
+    const { unmount } = renderLetter({ letter, surpriseAnchor: { type: 'excerpt', text: 'three tornadoes broke down out of it.' } });
+    act(() => { vi.advanceTimersByTime(200); });
+    unmount();
+    renderLetter({ letter, surpriseAnchor: { type: 'excerpt', text: 'still small voice spoke to him in the cave' } });
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(scrolled).toEqual(['intro-p:1', 'letter:the-wide-path:2']);
+  });
+
   it('hands the read-along WHERE in the block the words start (seekOffset), so the seek lands on the clause', () => {
     renderLetter({ surpriseAnchor: { type: 'excerpt', text: 'spoke to him in the cave' } });
     act(() => { vi.advanceTimersByTime(200); });

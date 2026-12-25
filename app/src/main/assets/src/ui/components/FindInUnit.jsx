@@ -86,9 +86,10 @@ const LETTER = /\p{L}/u;
  * starts with it are read (the outermost ones; a hidden one is skipped).
  * @param {Element | null} root
  * @param {string} [keyPrefix]
+ * @param {Element | null} [before]  what stands before the unit's blocks and is read with them (a letter's introduction)
  * @returns {{ flat: string, segs: Array<{ node: Text, start: number, end: number }> }}
  */
-export function readUnitText(root, keyPrefix) {
+export function readUnitText(root, keyPrefix, before) {
   /** @type {Array<{ node: Text, start: number, end: number }>} */
   const segs = [];
   let flat = '';
@@ -125,6 +126,7 @@ export function readUnitText(root, keyPrefix) {
     }
     return false;
   };
+  if (before) { walk(before); sep(); }
   for (const b of root.querySelectorAll('[data-hl-key]')) {
     if (!(b.getAttribute('data-hl-key') || '').startsWith(keyPrefix)) continue;
     const outer = b.parentElement && b.parentElement.closest('[data-hl-key]');
@@ -422,9 +424,10 @@ function inView(root, place) {
  * @param {string} props.unitId  the unit on screen (the anchor names the one it was made for)
  * @param {{ current: Element | null }} props.mainRef  the unit's body
  * @param {string} [props.noun]  "letter", "entry", "topic", "chapter": the pill's accessible name
+ * @param {{ current: Element | null }} [props.beforeRef]  what stands before it and is read with it
  * @param {string} [props.keyPrefix]  the unit's block keys ('letter:<id>:'): only those blocks are read
  */
-export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix = '' }) {
+export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter', keyPrefix = '' }) {
   const searchFind = (anchor && anchor.type === 'excerpt' && anchor.find && Array.isArray(anchor.find.terms) && anchor.find.terms.length
     && (!anchor.letterId || anchor.letterId === unitId)) ? anchor.find : null;
   const [closed, setClosed] = React.useState(false);
@@ -472,7 +475,7 @@ export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix
 
   const openAsk = () => {
     const root = mainRef.current;
-    fromRef.current = root ? readingAt(root, readUnitText(root, keyPrefix).segs) : 0;
+    fromRef.current = root ? readingAt(root, readUnitText(root, keyPrefix, beforeRef && beforeRef.current).segs) : 0;
     setQ('');
     setTyped(null);
     setAsking(true);
@@ -517,7 +520,7 @@ export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix
     // a landing whose excerpt this text does not hold: where the page came to rest says which place it is on (below)
     let unplaced = false;
     const build = () => {
-      const { flat, segs } = readUnitText(root, keyPrefix);
+      const { flat, segs } = readUnitText(root, keyPrefix, beforeRef && beforeRef.current);
       /** @type {Array<{ start: number, span: number, ranges: Range[], rel: Range[] }>} */
       const found = [];
       // `typed`: the words the reader typed, so a hit says whether it is one of them (findPlaces' `rel`)

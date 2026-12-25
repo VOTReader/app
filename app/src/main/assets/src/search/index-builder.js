@@ -44,10 +44,13 @@ function bookGenre(bookId) {
 /** Flatten a letter's blocks (prose segments, poetry lines) into one body
     string, in the reader's text (utils/segment-dom-text.js): no footnote
     numbers, a letter-link's label, the renderer's spacing. LetterView lands a
-    search excerpt in this same domain. */
+    search excerpt in this same domain. What stands before a letter (its
+    sectionIntro: the dream before "Recompense") is found with it, after its own words.
+    A study's is not in the index: it quotes letters, found there, and names them. */
 function letterText(letter) {
   if (!letter || !letter.blocks) return '';
-  return letter.blocks.map(blockReadText).join(' ').replace(/\s+/g, ' ').trim();
+  const before = (letter.sectionIntro || []).map((/** @type {any} */ b) => (b.type === 'heading' ? b.text + '.' : blockReadText(b)));
+  return letter.blocks.map(blockReadText).concat(before).join(' ').replace(/\s+/g, ' ').trim();
 }
 
 /** A Format B paragraph (WTLB, The Blessed, Holy Days, Answers) in the words

@@ -347,6 +347,15 @@ describe('buildDocs — defaults, missing corpora and fallback shapes', () => {
     expect(buildDocs({ translation: 'nkjv' }).filter((d) => d.bookId === 'matthew')).toEqual([]);
   });
 
+  it('what stands before a letter is found with it, after its own words; what a study opens with is a letter\u2019s, and found there', () => {
+    const para = (/** @type {string} */ v) => ({ type: 'para', segments: [{ t: 'text', v }] });
+    G.LETTERS_V1 = [{ id: 'r', num: 1, title: 'Recompense', sectionIntro: [{ type: 'heading', text: 'A Dream of a Storm' }, para('I saw a storm coming.')], blocks: [para('Thus says The Lord.')] }];
+    G.BIBLE_STUDIES = [{ slug: 's', title: 'Study', chapters: [{ id: 's1', num: 1, title: 'One', sectionIntro: [para('My name is one.')], blocks: [para('The study begins.')] }] }];
+    const at = (/** @type {string} */ kind) => (buildDocs({ translation: 'nkjv' }).find((d) => d.kind === kind) || {}).text;
+    expect(at('letter')).toBe('Thus says The Lord. A Dream of a Storm. I saw a storm coming.');
+    expect(at('bible-study')).toBe('The study begins.');
+  });
+
   it('letter collections: missing preface, null letters and default fields', () => {
     G.LETTERS_V1 = [null, {}, { id: 'x', title: 'X' }];
     G.LETTERS_V2 = [{ id: 'y', num: 2, title: 'Y', blocks: [{ segments: [{ v: 'why' }] }] }];
