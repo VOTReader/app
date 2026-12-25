@@ -185,7 +185,6 @@ function bootSW({ fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, cli
   // `crypto` is passed EXPLICITLY rather than left to resolve off globalThis:
   // the SW's integrity check needs crypto.subtle.digest, and under jsdom the
   // global `crypto` does not reliably carry .subtle. Node's webcrypto always does.
-  // eslint-disable-next-line no-new-func
   const run = new Function('self', 'caches', 'fetch', 'console', 'Request', 'crypto', src);
   run(self, caches, fetchFn, { log() {}, warn: (...args) => warnLog.push(args), error() {} }, FakeRequest, webcrypto);
   return { handlers, caches, claimed, cacheModes, attempts, heads, warnLog, postedMessages, skipped, failSkip: () => { skipped.fail = true; } };
