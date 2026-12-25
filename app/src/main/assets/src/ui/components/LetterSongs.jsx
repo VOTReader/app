@@ -44,7 +44,7 @@ import { listenInPlan } from '../../utils/plan-mode.js';
 import { listenFace, pausedHere, useStillLoading } from './AudioPlayButton.jsx';
 import { useAudioPositions } from './AudioShelf.jsx';
 import { SongCatalog } from '../../utils/song-catalog.js';
-import { SongListRow, songCountLabel, currentSongId, playerIsActive } from './SongParts.jsx';
+import { SongListRow, songClock, songCountLabel, currentSongId, playerIsActive } from './SongParts.jsx';
 import { SongKeepAction, useSongsOnline } from './SongKeepParts.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
 import { NotOnPhonePill, useListenMinutes } from './OfflineAudioControls.jsx';
@@ -258,7 +258,7 @@ export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = tru
     };
     // W-02: the row plays; "N versions ›" opens the song page.
     return (
-      <SongListRow key={lead.f} song={lead} title={title} line={count > 1 ? '' : lead.v || 'Songs of the Letters'}
+      <SongListRow key={lead.f} song={lead} title={title} line={count > 1 ? '' : lead.v || (list === read ? songClock(lead.d) : 'Songs of the Letters')}
         versions={count} onVersions={() => open([{ k: 'song', v: lead.f }])}
         current={playingFam} playing={playingFam && active} onPlay={play} />
     );

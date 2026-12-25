@@ -73,7 +73,7 @@ const SECTIONS = [
 const ONLY = 'only';
 const SETS = [
   { name: 'words', sec: 'only', title: 'The Letters, sung', line: '', about: 'Songs that sing a Letter, word for word.' },
-  { name: 'spoken', sec: 'only', title: 'Spoken word', line: '', about: 'A Letter or Scripture, read aloud over music.' },
+  { name: 'spoken', sec: 'only', title: 'Spoken word', line: '', about: 'A Letter or Scripture, read aloud.' },
   { name: 'scripture', sec: 'only', title: 'Scripture, sung', line: '', about: 'Songs that sing Scripture, word for word.' },
   { name: 'partly', sec: 'partly', title: 'Partly the Word', line: 'The songwriter’s own song, quoting a Letter or Scripture', about: 'Songs in the songwriter’s own words that quote a Letter, or Scripture.', eyebrow: 'The Word, and the songwriter’s own' },
   { name: 'about', sec: 'own', title: 'About a Letter', line: 'One Letter’s message, retold', about: 'Songs about one Letter, in the songwriter’s own words.' },

@@ -194,7 +194,7 @@ describe('a set\'s list', () => {
     const onPush = renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:spoken' }]);
     const set = setOf('spoken');
     expect(document.querySelector('.bar-title').textContent).toBe('Spoken word');
-    expect(screen.getByText('A Letter or Scripture, read aloud over music.')).toBeTruthy();
+    expect(screen.getByText('A Letter or Scripture, read aloud.')).toBeTruthy();
     expect([...document.querySelectorAll('.songs-row .ui-row-title')].map((t) => t.textContent))
       .toEqual(set.leads.map((s) => SongCatalog.familyById(s.f).t));
     const readings = rowOf('Whole Letters', 'Letters read with music');

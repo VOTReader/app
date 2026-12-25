@@ -8,7 +8,7 @@
         'part'  the maker's own song, quoting whole lines of a Letter or of Scripture
         'own'   the maker's own words
      k  whose the words are: 'letter', 'bible', or 'both'
-     g, g2  what it sounds like, and what it sounds like next (GENRES)
+     g, g2  what it sounds like, and what it sounds like next (GENRES); a reading with no music in it has neither
    A catalog published before it had them is filled in from song-sort-table.js,
    and a song neither knows is read from the older fields: its basis and the
    style tags of the folder it came from.
@@ -53,7 +53,7 @@ const table = () => (_table || (_table = { words: read(SORTED_WORDS), genres: re
  * A song's sorting, from its raw catalog row.
  * @param {any} raw @param {string[]} tags its style tags
  * @returns {{ w: string, k: string, g: string, g2: string, from: string, heard: boolean }} '' for what nothing says; heard: the
- *   sound came from the song itself, not from its old tags
+ *   sound (or that there is none) came from the song itself, not from its old tags
  */
 export function songSort(raw, tags) {
   const id = String(raw.id);
@@ -61,6 +61,8 @@ export function songSort(raw, tags) {
   let w = WORDS.indexOf(raw.w) >= 0 ? raw.w : '';
   let k = w && KINDS.indexOf(raw.k) >= 0 ? raw.k : '';
   if (!w) { const t = (table().words.get(known) || '').split(':'); w = t[0]; k = t[1] || ''; }
+  // Read aloud with no music at all: no sound to name, whatever its row, the table or an old tag says.
+  if (raw.dv === 'spoken') return { w, k, g: '', g2: '', from: SORTED_FROM[id] || '', heard: true };
   let g = isGenre(raw.g) ? raw.g : '';
   let g2 = g && isGenre(raw.g2) && raw.g2 !== g ? raw.g2 : '';
   if (!g) { const t = (table().genres.get(known) || '').split(':'); g = t[0]; g2 = t[1] || ''; }
@@ -77,15 +79,15 @@ export function songSort(raw, tags) {
 const OLD_NAMES = ['pop', 'hip-hop', 'worship', 'cinematic', 'folk', 'rock', 'r&b', 'dance', 'world', 'country', 'reggae', 'a cappella', 'blues'];
 /**
  * A version's name with the sound it has, where the catalog put the style of its folder: "Main version · Hip-hop · Taylor"
- * of a song that sounds like rock is "Main version · Rock · Taylor".
+ * of a song that sounds like rock is "Main version · Rock · Taylor"; of one with no sound, "Main version · Taylor".
  * @param {string} name @param {string} g @param {string} g2 @returns {string}
  */
 export function versionName(name, g, g2) {
   const parts = name.split(' · ');
   const old = (/** @type {string} */ p) => OLD_NAMES.indexOf(p.toLowerCase()) >= 0;
   const at = parts.findIndex(old);
-  if (at < 0 || !isGenre(g)) return name;
-  const sounds = [GENRES[g]].concat(isGenre(g2) ? [GENRES[g2]] : []);
+  if (at < 0) return name;
+  const sounds = [g, g2].filter(isGenre).map((k) => GENRES[k]);
   return parts.slice(0, at).concat(sounds, parts.slice(at).filter((p) => !old(p))).join(' · ');
 }
 

@@ -28,7 +28,14 @@ describe('what a song is', () => {
     expect(versionName('Main version · Hip-hop · Cinematic · Taylor', 'rock', '')).toBe('Main version · Rock · Taylor');
     expect(versionName('Spoken · Cinematic', 'ambient', 'cinematic')).toBe('Spoken · Calm · Cinematic');
     expect(versionName('Take 2', 'rock', '')).toBe('Take 2');
-    expect(versionName('Dance', '', '')).toBe('Dance');
+    expect(versionName('Spoken · Cinematic', '', '')).toBe('Spoken');
+  });
+  it('read aloud with no music, it has no sound, whatever its row, the table or an old tag says (seven, 12-24)', () => {
+    for (const id of ['f5a7ff0b3f6b', '64840302dbcd', '05d03ffed4b9', 'f6a4d5e0a0bb', '83dbc6ce75d1', '2ecaa7e92132', 'eee2899f4f25']) {
+      expect(songSort({ id }, []).g, 'the table still names one').not.toBe('');
+      expect(songSort({ id, dv: 'spoken', g: 'rock', g2: 'folk' }, ['cinematic', 'spoken'])).toMatchObject({ g: '', g2: '', heard: true });
+    }
+    expect(songSort({ id: 'f5a7ff0b3f6b', dv: 'spoken-music' }, []).g, 'music under the voice has a sound').toBe('cinematic');
   });
   it('the table names only sounds the app has', () => {
     for (const key of Object.keys(SORTED_GENRES)) for (const g of key.split(':')) expect(GENRES).toHaveProperty(g);
