@@ -257,8 +257,10 @@ export function titleKey(s) {
 
 /**
  * Find a letter, entry or topic by its title among the registry's keys
- * ("<collection>::<title>"). Answers first when the link was the Answers
- * site's, otherwise anything but Answers first.
+ * ("<collection>::<title>"). When the link was the Answers site's, a topic
+ * only: before the Answers have loaded there is none, and a letter of the same
+ * name ("The One Who Stays, Lets") is another text. Otherwise anything but
+ * Answers first.
  * @param {Iterable<string>} keys
  * @param {string} title
  * @param {boolean} [answers]
@@ -277,5 +279,5 @@ export function findTitleIn(keys, title, answers = false) {
     if (collection !== 'null' && titleKey(letterTitle) === want) hits.push({ collection, letterTitle });
   }
   const isAnswers = (/** @type {{ collection: string }} */ h) => h.collection === 'Answers Only God Can Give';
-  return hits.find((h) => isAnswers(h) === answers) || hits[0] || null;
+  return hits.find((h) => isAnswers(h) === answers) || (!answers && hits[0]) || null;
 }

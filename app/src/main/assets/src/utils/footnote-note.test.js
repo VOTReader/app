@@ -96,6 +96,9 @@ describe('inAppTitleForUrl / findTitleIn', () => {
     expect(findTitleIn(keys, 'The One Who Stays, Lets', true)).toEqual({ collection: 'Answers Only God Can Give', letterTitle: 'The One Who Stays, Lets' });
     expect(findTitleIn(keys, 'the one who stays lets', false)).toEqual({ collection: 'Volume Seven', letterTitle: 'The One Who Stays, Lets' });
     expect(findTitleIn(keys, 'Nothing')).toBeNull();
+    // Before the Answers have loaded: not the letter of that name.
+    expect(findTitleIn(keys.slice(0, 1), 'The One Who Stays, Lets', true)).toBeNull();
+    expect(findTitleIn(keys.slice(1), 'The One Who Stays, Lets', false)).toEqual({ collection: 'Answers Only God Can Give', letterTitle: 'The One Who Stays, Lets' });
     expect(titleKey('Regarding “Another Messiah”')).toBe(titleKey('Regarding "Another Messiah"'));
   });
 });

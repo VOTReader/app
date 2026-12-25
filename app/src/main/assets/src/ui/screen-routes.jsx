@@ -1838,7 +1838,7 @@ export function buildScreenRoutes({
 
     'holy-days-index': () => _wrapVot((
       <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Regarding The Holy Days" eyebrow="The Volumes of Truth" letters={colLetterArr(COL_BY_KEY.get('holydays')).map((e) => ({ ...e, date: e.date || e.sourceLabel || '' }))} {...colIdxProps('holydays')} after={<HolyDaysWebLinks />} />
+        <VolumeLetterIndex volumeTitle="Regarding The Holy Days" eyebrow="The Volumes of Truth" letters={colLetterArr(COL_BY_KEY.get('holydays'))} {...colIdxProps('holydays')} after={<HolyDaysWebLinks />} />
       </ScreenLayout>
     )),
 

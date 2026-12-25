@@ -7,7 +7,7 @@
    header as an ordinary paragraph, its lines parted by "\n" (by a space until 2026-12-25):
      [italic "10/7/04"] [bold-italic "From The Lord, Our God and Savior"]
      [italic "The Word of The Lord Spoken to Timothy For Timothy and His Wife, ... Addendum to “Christmas”"]
-   (V1 L3 Christmas, V4 Obey God). The published page breaks it like a letter's own header:
+   (V1 L3 Christmas, V1 L6 God Is The Fosterer, V4 Obey God). The published page breaks it like a letter's own header:
    date / From ... / The Word of The Lord Spoken to Timothy / For ... / Addendum to ....
 
    addendumHeadLines(segments) returns those lines, or null when the paragraph is not such a header.

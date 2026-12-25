@@ -406,6 +406,15 @@ describe('lookupVersesFromBooks', () => {
   });
   it('returns null for an unknown book / missing chapter / missing verse', () => {
     expect(lookupVersesFromBooks('Xyz 1:1')).toBeNull();
+  });
+  it("Matthew is the NKJV's, though the study's own Matthew has loaded beside it", () => {
+    const of = (/** @type {string} */ id, /** @type {string} */ text) => ({ id, title: 'Matthew', chapters: [{ num: 3, sections: [{ verses: [{ n: 13, text }] }] }] });
+    window.__ALL_BOOKS = { ...BOOKS, matthew: of('matthew', 'Then YahuShua came from Galilee'), 'matthew-plain': of('matthew-plain', 'Then Jesus came from Galilee') };
+    expect(lookupVersesFromBooks('Matthew 3:13')).toBe('Then Jesus came from Galilee');
+    window.__ALL_BOOKS = { ...BOOKS, matthew: of('matthew', 'Then YahuShua came from Galilee') };
+    expect(lookupVersesFromBooks('Matthew 3:13')).toBe('Then YahuShua came from Galilee');
+  });
+  it('a place that is not there is null', () => {
     expect(lookupVersesFromBooks('John 99:1')).toBeNull();
     expect(lookupVersesFromBooks('John 3:99')).toBeNull();
     expect(lookupVersesFromBooks('Xyz 1')).toBeNull();   // chapter-only still needs a real book

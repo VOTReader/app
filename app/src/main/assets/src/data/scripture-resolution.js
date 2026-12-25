@@ -539,7 +539,8 @@ export function lookupVersesFromBooks(ref) {
 
   // Default NKJV path
   const books = _allBooks();
-  const book = books[bookKey];
+  // Matthew's NKJV is 'matthew-plain'; 'matthew' is the study's own text, and once that had loaded a note showed its words as the NKJV's.
+  const book = books[editionBookId(bookKey)] || books[bookKey];
   const chapter = (book && book.chapters || []).find(c => c.num === p.chapter);
   if (!chapter) return null;
   const allVerses = chapter.sections ?

@@ -338,7 +338,7 @@ export function LetterView(props) {
               )}
             </div>
           )}
-          {letter.preamble && <div className="meta-preamble">{letter.preamble}</div>}
+          {letter.preamble && studyMode && <div className="meta-preamble">{letter.preamble}</div>}
         </div>
 
         {letter.sectionIntro && letter.sectionIntro.length > 0 && (
@@ -363,6 +363,8 @@ export function LetterView(props) {
         <div className="content-layout">
           {/* data-mark-entry/-blocks: marks a corpus edit moved go back to their words (stores/corpus-mark-remap.js, n4-02) */}
           <div className="letter-body" ref={mainRef} data-mark-entry={'letter:' + letter.id + ':'} data-mark-blocks={letter.blocks.length}>
+            {/* The question a letter answers (four of Volume Two's): its first paragraph, as published. No block, so no mark moves. */}
+            {letter.preamble && !studyMode && <p className="letter-para is-question">{letter.preamble}</p>}
             {letter.blocks.map((block, bi) => {
               if (block.type === "intro") return (
                 <p key={letter.id + ":" + bi} className="letter-intro" data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
@@ -379,10 +381,9 @@ export function LetterView(props) {
               );
 
               if (block.type === "para") {
-                // A dated addendum header after a closing (V1 Christmas, V4 Obey God): the letter
-                // header's lines, same characters (mw-close).
-                const prevType = bi > 0 && letter.blocks[bi - 1].type;
-                const headLines = (prevType === "closing" || prevType === "closing-fn") ? addendumHeadLines(block.segments) : null;
+                // A dated addendum header after a closing or a poem (V1 Christmas and God Is The Fosterer, V4 Obey God):
+                // the letter header's lines, same characters (mw-close).
+                const headLines = bi > 0 && /^(closing|closing-fn|poetry)$/.test(letter.blocks[bi - 1].type) ? addendumHeadLines(block.segments) : null;
                 if (headLines) return (
                   <p key={letter.id + ":" + bi} className="letter-para letter-addendum-head" data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                     <StaticSubtree>

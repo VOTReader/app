@@ -50,12 +50,10 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
 
   /** Where the item sits: "Letter 12", or "Preface" (the first fact on its row and on the next card). */
   const overOf = (item) => (item === preface ? 'Preface' : item.num != null ? cap(noun) + ' ' + item.num : null);
-  /** Its facts: the date in words and the reading time. */
+  /** Its facts: the book it is from (a Holy Days letter), the date in words and the reading time. */
   const factsOf = (item) => {
-    const date = item === preface ? '' : letterDate(item.date);
-    const chip = minChip(item);
-    if (!date && !chip) return null;
-    return <>{date}{date && chip ? '\u00a0· ' : null}{chip}</>;
+    const facts = [item.sourceLabel, item === preface ? '' : letterDate(item.date), minChip(item)].filter(Boolean);
+    return facts.length ? facts.map((f, i) => <React.Fragment key={i}>{i ? '\u00a0· ' : null}{f}</React.Fragment>) : null;
   };
   /** The next card's line: "Letter 12 · April 18, 2005 · ~7 min". */
   const nextFacts = (item) => {

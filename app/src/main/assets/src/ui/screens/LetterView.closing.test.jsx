@@ -105,16 +105,19 @@ describe('a closing with more of the letter after it gets clear space', () => {
   });
 });
 
-describe('a dated addendum header after a closing breaks as published, same characters', () => {
+describe('a dated addendum header after a closing or a poem breaks as published, same characters', () => {
   const CASES = {
     christmas: ['10/7/04', 'From The Lord, Our God and Savior', 'The Word of The Lord Spoken to Timothy',
       'For Timothy and His Wife, and For All Those Who Have Ears to Hear', 'Addendum to “Christmas”'],
     'obey-god': ['2/4/10', 'From YahuShua HaMashiach, Our Lord and Savior', 'The Word of The Lord Spoken to Timothy',
       'For The Lord’s Little Flock, and For All Those Who Have Ears to Hear'],
+    'god-is-the-fosterer-and-protector-of-those-tossed-away-in-bitter-ignorance': ['10/20/04', 'From The Lord, Our God and Savior', 'The Word of The Lord Spoken to Timothy',
+      'For His Wife, and For All Those Who Have Ears to Hear', 'Addendum to “God Is The Fosterer and Protector of Those Tossed Away in Bitter Ignorance”'],
   };
+  const endsOne = (b) => isClosing(b) || b.type === 'poetry';
   it.each(Object.keys(CASES))('%s', (id) => {
     const letter = byId(id);
-    const bi = letter.blocks.findIndex((b, i) => i > 0 && b.type === 'para' && isClosing(letter.blocks[i - 1]));
+    const bi = letter.blocks.findIndex((b, i) => i > 0 && b.type === 'para' && endsOne(letter.blocks[i - 1]) && addendumHeadLines(b.segments));
     const p = blockEl(renderLetter(letter), bi);
     expect(p.classList.contains('letter-addendum-head')).toBe(true);
     const lines = [...p.querySelectorAll('.addendum-head-line')];
@@ -125,12 +128,12 @@ describe('a dated addendum header after a closing breaks as published, same char
     expect(p.textContent).toBe(segmentsDomText(letter.blocks[bi].segments));
   });
 
-  it('only those two qualify; any other paragraph after a closing renders as before', () => {
+  it('only those three qualify; any other paragraph after a closing or a poem renders as before', () => {
     const hits = [];
     ALL.forEach(({ letter }) => letter.blocks.forEach((b, i) => {
-      if (i > 0 && b.type === 'para' && isClosing(letter.blocks[i - 1]) && addendumHeadLines(b.segments)) hits.push(letter.id);
+      if (i > 0 && b.type === 'para' && endsOne(letter.blocks[i - 1]) && addendumHeadLines(b.segments)) hits.push(letter.id);
     }));
-    expect(hits).toEqual(['christmas', 'obey-god']);
+    expect(hits.sort()).toEqual(Object.keys(CASES).sort());
     expect(renderLetter(byId('ears-to-hear')).querySelector('.letter-addendum-head')).toBeNull();
   });
 });

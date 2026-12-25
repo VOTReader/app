@@ -2422,6 +2422,7 @@
     /* PERF4: defer off-screen paragraph layout/paint on long letters (DOM-preserving —
        the imperative [data-hl-dom] annotation passes + scroll-to-highlight still work). */
     .letter-para { font-size:var(--fs-18); line-height:min(1.8, var(--lh-read)); color:var(--cream); margin-bottom:1.8rem; content-visibility:auto; contain-intrinsic-size:auto 140px; white-space:pre-line; } /* a letter's own line breaks ("\n" in its text) */
+    .letter-para.is-question { font-style:italic; color:var(--cream-dim); }   /* what was asked of The Lord, as the letters set it that hold it as their first paragraph */
     /* A word wider than the reading column (a letter title in an attribution,
        at a large Text Size) wraps rather than pushing the page sideways — the
        .bottom-nav-card rule of 2026-09-05, for the body text too. */
@@ -2523,14 +2524,17 @@
        "A day of rest from pain and sorrow, ..." 125 px past the column at 180 % on its side and on tablets (lw-ui-17). */
     /* At large text most lines wrap, and their rows stood as far apart as the lines do: the rows of one line close up and
        the room goes above and below it, so a line of one row is as tall as ever. */
-    .poetry-line, .entry-line { --lh-row:clamp(1.56, calc(1.9 - (var(--font-scale, 1) - 1.3) * 0.9), 1.9); padding:calc((1.9 - var(--lh-row)) * 0.5em) 0; font-size:var(--fs-16); line-height:var(--lh-row); color:var(--cream); display:block; white-space:normal; text-wrap:balance; }
+    .poetry-line, .entry-line, .letter-closing, .letter-closing-fn { --lh-row:clamp(1.56, calc(1.9 - (var(--font-scale, 1) - 1.3) * 0.9), 1.9); font-size:var(--fs-16); line-height:var(--lh-row); }
+    .poetry-line, .entry-line { padding:calc((1.9 - var(--lh-row)) * 0.5em) 0; color:var(--cream); display:block; white-space:normal; text-wrap:balance; }
     .poetry-line { font-style:italic; }
-    .stanza-break { height:0.9rem; display:block; }
+    .stanza-break { height:2.2rem; display:block; }   /* the room between two poems: 117 empty lines inside one had 14 px, all others 35 */
     /* No line above a closing (Corbin 2026-11-26: nothing drawn inside the text but footnotes and references).
        It had a hairline with 2rem of padding under it; the space above stays, the line and its padding go. */
-    .letter-closing { text-align:center; font-family:var(--font-body); font-size:var(--fs-18); font-style:italic; color:var(--cream-dim); margin-top:2rem; }
+    /* It is a line of the poem it ends, so it has the poem's size (the rule above), as published: at 18 px beside 16 the last
+       line stood out, and broke ("Lord and Savior of / men."). */
+    .letter-closing { text-align:center; font-family:var(--font-body); font-style:italic; color:var(--cream-dim); margin-top:2rem; }
     .letter-closing-fn { text-align:center; margin-top:0.5rem; }
-    .letter-closing, .letter-closing-fn { white-space:pre-line; } /* its lines, as published */
+    .letter-closing, .letter-closing-fn { white-space:pre-line; text-wrap:pretty; } /* its lines, as published */
     /* A closing with more of the letter after it (an addendum, the next word of the same letter):
        clear space, so what follows reads as a new section (mw-close, Corbin 2026-10-24). */
     .letter-closing-mid { margin-bottom:2.6rem; }
@@ -2964,6 +2968,7 @@
     }
     @media (hover: hover) { .wtlb-cite:hover, .wtlb-cite:active { color:var(--gold-bright); } }
     .cite-hold { white-space:nowrap; }   /* a cite and the comma after it: no line breaks between them (WtlbEntryView) */
+    .cite-hold.has-stop .wtlb-cite { margin-right:0; padding-right:0; }   /* nor a gap, which 24 cites had before their comma or "..." */
     /* ── RELATED / AUDIO ── */
     .related-section { display:block; }
     /* A WTLB entry's end matter holds only the songs card (L4); with no songs it is empty, and an empty section draws no rule. */
@@ -4184,6 +4189,7 @@
        column of an auto-fit grid that is one for empty (0 px: the four links stood as wordless pillars). Never more than
        two columns, so the two mean the same here. */
     .rd-web { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(40%, calc(5.95 * var(--ts-body) + 48px))), 1fr)); }
+    .rd-web.is-wide { grid-template-columns: 1fr; }
     .rd-web > .ui-row { gap: 6px; padding: 9px 8px 9px 14px; }
     .rd-web .ui-row-title { font-size: var(--ts-body); }
     :is(.vol-grid, .rd-web) > .ui-row:last-child:nth-child(odd) { grid-column: 1 / -1; }

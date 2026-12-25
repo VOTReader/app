@@ -32,7 +32,7 @@ import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { HeroPlace } from '../components/HeroPlace.jsx';
-import { itemNumber } from '../../utils/item-noun.js';
+import { itemNoun, itemNumber } from '../../utils/item-noun.js';
 import { ReadingEndRow } from '../components/ReadingEndRow.jsx';
 import { ReadingTip } from '../components/ReadingTip.jsx';
 import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
@@ -108,7 +108,7 @@ export function WtlbEntryView(props) {
   const heroRef = React.useRef(null);
   // (An Answers topic names itself in its running head instead.)
   // s23.7: the hero and the band name the entry in the same words (an entry with no number keeps no dangling " · ")
-  const place = itemNumber(typeof COL_BY_KEY !== 'undefined' ? COL_BY_KEY.get(volKey) : null, entry.num);
+  const col = typeof COL_BY_KEY !== 'undefined' ? COL_BY_KEY.get(volKey) : null, place = itemNumber(col, entry.num), noun = itemNoun(col, 1);
   const miniTitle = isAns ? null : (
     <MiniTitleBand heroRef={heroRef} pageKey={entry.id} title={entry.title}
       eyebrow={[partLabel, place].filter(Boolean).join(' · ')} />
@@ -386,7 +386,7 @@ export function WtlbEntryView(props) {
           return <React.Fragment key={si}>{footnoteMark(info.num, si)}{refMatch[2]}</React.Fragment>;
         }
         return (
-          <span key={si} className="cite-hold">
+          <span key={si} className={'cite-hold' + (refMatch[2] ? ' has-stop' : '')}>
             <a className="wtlb-cite" href="#" aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); openCite(ref); }}>
               ({ref})
             </a>
@@ -545,7 +545,7 @@ export function WtlbEntryView(props) {
                 vot-ui letter-end: above Prev/Next, so an entry ends on Next entry as a letter does (U01.3). */}
             <div className="related-section">
               <JournalHere {...journal} />
-              <LetterSongsCard volKey={volKey} letterId={entry.id} letterTitle={entry.title} showSongs={showSongs} unit="entry" />
+              <LetterSongsCard volKey={volKey} letterId={entry.id} letterTitle={entry.title} showSongs={showSongs} unit={noun} />
             </div>
 
             <EndNav />
@@ -563,7 +563,7 @@ export function WtlbEntryView(props) {
           whole paragraph. Both halves are separately gated in Settings.  */}
       {/* Opened from search: every place the words appear, marked, and the pill
           that steps between them. Live pane only, like the read-along. */}
-      {!inert && <FindInUnit anchor={surpriseAnchor} unitId={entry.id} mainRef={wtlbMainRef} noun={partLabel === 'Answers' ? 'topic' : 'entry'} keyPrefix={wtlbHlPrefix(entry.id)} />}
+      {!inert && <FindInUnit anchor={surpriseAnchor} unitId={entry.id} mainRef={wtlbMainRef} noun={partLabel === 'Answers' ? 'topic' : noun} keyPrefix={wtlbHlPrefix(entry.id)} />}
       <JournalHereMenu {...journal} />
       {!inert && <ReadAlongHighlight volKey={volKey} letterId={entry.id} mainRef={wtlbMainRef} onListen={AudioPlayer.hasAudio(volKey, entry.id) ? () => AudioPlayer.playLetter({ volKey, letter: entry, collectionLabel: partLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} offsetMapFn={paraOffsetMap} seekTo={landedPara >= 0 ? paraKey(entry, landedPara) : null} seekOffset={landedOff} />}
 

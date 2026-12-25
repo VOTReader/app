@@ -12,6 +12,7 @@ import { noteFace, linkedPassage, inAppLinkForTitle, openInAppPage } from '../..
 import { webDoorsOf } from '../../utils/web-doors.js';
 import { ensureVerseCites, lettersOf } from '../../utils/scripture-web/verse-cites.js';
 import { countOf } from '../../utils/download-tree.js';
+import { itemNoun } from '../../utils/item-noun.js';
 import { readingHost, placeOfTab } from '../../utils/reading-list.js';
 import { useGoToRef, warmBible } from '../../hooks/use-go-to-ref.js';
 import { EditionCompare } from './EditionCompare.jsx';
@@ -42,7 +43,7 @@ function openWord(link) {
   if (link.study) return 'Open study';
   const cols = typeof COLLECTIONS !== 'undefined' && Array.isArray(COLLECTIONS) ? COLLECTIONS : [];
   const col = cols.find((c) => c && c.registryLabel === link.collection);
-  return !col || col.kind === 'letter' ? 'Read letter' : 'Read entry';
+  return 'Read ' + itemNoun(col, 1);
 }
 
 /**
