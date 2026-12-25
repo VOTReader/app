@@ -353,8 +353,8 @@ signal; the controls are `ui/components/SongKeepParts.jsx`.
 - Offline, a kept song plays; one that is not kept shows "Not on this phone" on the bar for
   3 s (paused), then the next kept song plays; with no kept song ahead a song says "This song
   isn't on this phone. Songs you keep play without internet." with "Kept songs ›" (K3; a
-  reading keeps the readings' notice). Kept rows carry a quiet ⤓ "On this phone"; the desk in
-  song mode has a quiet Keep / "On this phone · Remove" row, the kept song page a Remove.
+  reading keeps the readings' notice). Kept rows carry a quiet ⤓ "On this phone"; Download, or
+  Remove from this phone, is in the ⋯ of a song's page. There a version that cannot play is dim.
 - A song goes on Recently played when it first really plays ('playing'), not at the tap: an
   offline skip over a song that never played does not file it (K3, device check 09-25).
 - The bytes never ride the backup (user-data-parity exempts `offline-songs` by name); the

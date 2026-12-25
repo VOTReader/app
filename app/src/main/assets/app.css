@@ -1569,7 +1569,7 @@
       .sp-tile.is-on .sp-cover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
       .sp-tile-name { margin-top: 8px; color: var(--text-2); font-size: min(var(--fs-13), 19px); line-height: 1.24; overflow-wrap: anywhere; }
       .sp-tile.is-on .sp-tile-name { color: var(--accent); }
-      .sp-n { font-variant-numeric: tabular-nums; opacity: 0.8; }
+      .sp-n { font-variant-numeric: tabular-nums; }
       .sp-chips { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 5px var(--side); scrollbar-width: none; }
       .sp-chip { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 3px 12px 3px 5px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--text-2); font-size: min(var(--fs-15), 20px); white-space: nowrap; cursor: pointer; }
       .sp-chip .sp-cover { width: 34px; height: 34px; border-radius: 7px; }
@@ -1605,8 +1605,8 @@
       .sp-walls > section { width: calc(50% - 6px); display: flex; flex-direction: column; justify-content: space-between; }
       .sp-walls > .is-full, .vot-large-text .sp-walls > section { width: 100%; }
       .sp-who { flex: 1; display: flex; align-items: center; width: fit-content; min-height: 44px; margin: 8px 0 4px; padding: 0; border: 0; background: none; color: var(--text-1); font-family: inherit; font-size: var(--fs-17); font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere; }
-      .sp-wall { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; }
-      .sp-walls > :not(.is-full) .sp-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sp-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px 12px; }
+      .sp-walls > :not(.is-full) .sp-wall { grid-template-columns: repeat(auto-fill, 84px); }
       .vot-large-text .sp-walls .sp-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .sp-wall .sp-tile { align-items: stretch; text-align: left; }
       .sp-wall .sp-tile-pic { width: 100%; height: auto; aspect-ratio: 1; }

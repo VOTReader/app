@@ -415,7 +415,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const width = side ? room.w / 2 - 12 : room.w;
   const rowed = versions.length > 2;
   const size = Math.round(Math.max(72, side ? Math.min(width * 0.5, room.h - (rowed ? 246 : 192))
-    : many ? Math.min(width * 0.53, 218, room.h * 0.32) * (large ? 0.72 : 1) : (song && !song.lyr ? Math.min(width * 0.8, 340, room.h * 0.42) : Math.min(width * 0.64, 264, room.h * 0.38)) * (large ? 0.8 : 1)));
+    : many ? Math.min(width * 0.53, 218, room.h * 0.32) * (large || room.h < 700 ? 0.72 : 1) : (song && !song.lyr ? Math.min(width * 0.8, 340, room.h * 0.42) : Math.min(width * 0.64, 264, room.h * 0.38)) * (large ? 0.8 : 1)));
   const tight = large || room.h < 800;
   const byPerson = people.length > 1;
   const nearPerson = near ? near.cr || '' : '';
@@ -552,7 +552,7 @@ function VersionsSheet({ title, people, versions, now, line, live, isOff, onGo, 
           const open = openPerson(p.name);
           return (
             <section key={p.name} className={p.songs.length > 1 ? 'is-full' : ''}>
-              {open ? <button type="button" className="sp-who" onClick={open}><span>{personName(p)}<UiIcon name="chev" size="sm" /></span></button> : <h3 className="sp-who">{personName(p)}</h3>}
+              {open ? <button type="button" className="sp-who" onClick={open}><span>{breakable(personName(p))}<UiIcon name="chev" size="sm" /></span></button> : <h3 className="sp-who">{personName(p)}</h3>}
               <div className="sp-wall" role="radiogroup" aria-label={personName(p)}>
                 {p.songs.map((/** @type {Song} */ s) => (
                   <VersionTile key={s.id} song={s} name={versionWord(s) || songClock(s.d)} more={versionWord(s) ? songClock(s.d) : ''} on={s.id === now} off={isOff(s)} label={said(s)} onClick={() => { onGo(s); }} />
