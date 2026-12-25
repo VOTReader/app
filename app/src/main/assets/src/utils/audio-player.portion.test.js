@@ -106,6 +106,29 @@ describe('playPortion — today’s portion as one queue that stops (mw18 C5)', 
     delete globalThis.__votAudioListened;
   });
 
+  it('begun from a line while that very chapter sounds: it plays, and no ring turns (Safari sends no "playing" for that)', () => {
+    vi.useFakeTimers();
+    const day = { label: 'Day 1', items: [2, 3].map((n) => ({ volKey: 'bible-brm-kjv', item: { id: 'jonah' }, collectionLabel: 'KJV', chapterNum: n })) };
+    AudioPlayer.playPortion(day);
+    expect(AudioPlayer.getState().status).toBe('loading');
+    el().readyState = 4;
+    el().dispatchEvent(new Event('playing'));
+    AudioPlayer.playPortion(day);
+    expect(AudioPlayer.getState().status).toBe('playing');
+    vi.advanceTimersByTime(60000);
+    expect([AudioPlayer.getState().status, AudioPlayer.getState().waiting, AudioPlayer.needsLine()]).toEqual(['playing', false, false]);
+    el().pause();
+    AudioPlayer.playPortion(day);
+    expect(AudioPlayer.getState().status, 'from a pause the browser says when it sounds').toBe('loading');
+    vi.useRealTimers();
+  });
+
+  it('Play next in the middle of a book comes after the chapter being read, not after the book', () => {
+    AudioPlayer.playBibleBook({ volKey: 'bible-brm-kjv', bookId: 'jonah', label: 'KJV', chapterNum: 1 });
+    AudioPlayer.playNext(AudioPlayer.playbackTracks('vol1', LETTER_A, 'Volume One'));
+    expect(AudioPlayer.getState().queue.map((t) => t.url)).toEqual(['brm1_jonah_001', 'idA1', 'idA2', 'brm1_jonah_002', 'brm1_jonah_003'].map((id) => (/^id/.test(id) ? URL_OF : OT)(id)));
+  });
+
   it('passes over items with no recording, and starts nothing when none has one', () => {
     expect(AudioPlayer.playPortion({ items: [{ volKey: 'vol1', item: { id: 'nope', title: 'Nope' } }] })).toBe(false);
     expect(AudioPlayer.getState().queue.length).toBe(0);

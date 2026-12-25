@@ -175,6 +175,25 @@ describe('audio-player — waiting for the connection', () => {
     expect(a.currentTime).toBe(200);
   });
 
+  it('a verse tapped on a line gone silent: the same silence at its place is watched too, not "Loading" for good', () => {
+    at(200);
+    const a = main();
+    a.readyState = 2;
+    a.dispatchEvent(new Event('waiting'));
+    vi.advanceTimersByTime(9000);
+    AudioPlayer.seek(300);
+    expect(a.currentTime).toBe(300);
+    const before = a.loads.length;
+    vi.advanceTimersByTime(30999);
+    expect(st()).toMatchObject({ status: 'loading', waiting: false });
+    vi.advanceTimersByTime(1);
+    expect(st()).toMatchObject({ status: 'loading', waiting: true, time: 300 });
+    expect(a.loads.length).toBe(before + 1);
+    sounds();
+    expect(st()).toMatchObject({ status: 'playing', waiting: false });
+    expect(a.currentTime).toBe(300);
+  });
+
   it('slow is not silent: with a little coming all the time it is left alone', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
     AudioPlayer.seek(200);

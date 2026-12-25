@@ -754,7 +754,8 @@ function _enqueue(tracks, where) {
   let at = q.length;
   if (where === 'next') {
     at = _state.qi + 1;
-    while (at < q.length && cur.key && q[at].key === cur.key) at++;
+    // A letter's parts share its key; so do a book's chapters, which are recordings of their own.
+    while (at < q.length && cur.key && !_isBibleVol(_volKeyOf(cur.key)) && q[at].key === cur.key) at++;
   }
   const queue = q.slice();
   queue.splice(at, 0, ...list);

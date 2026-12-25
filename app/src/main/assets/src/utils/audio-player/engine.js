@@ -526,7 +526,8 @@ function _watchDry() {
   const at = _el.currentTime;
   const check = () => {
     _stallTimer = null;
-    if (_state.status !== 'loading' || _state.waiting || !_el || _el.currentTime !== at) return;
+    if (_state.status !== 'loading' || _state.waiting || !_el) return;
+    if (_el.currentTime !== at) { _watchDry(); return; }   // a verse tapped or a skip meanwhile: the same silence, at another place
     const quiet = Date.now() - _lastData;
     if (quiet < STALL_MS) { _stallTimer = setTimeout(check, STALL_MS - quiet); return; }
     _errorTime = _state.time;
@@ -727,6 +728,8 @@ export function _start(placeOf) {
   if (_native && at > 0) {
     try { el.currentTime = at; _nativePlaced = at; } catch (_e) { /* the seek after the load still lands it */ }
   }
+  // Started again while it sounds (a plan's day from here): Safari fires no 'playing' for a play() on what plays already.
+  const sounding = !_native && !el.paused && !el.error && el.src === src && el.readyState >= 3;
   const p = el.play();
   _readySpare();
   // play() rejects on autoplay policy / load failure; the 'error' listener owns
@@ -759,6 +762,7 @@ export function _start(placeOf) {
       if (hung()) { if (!_native && _streamed(track)) _waitOn(); } else if (_state.status === 'loading') _watchDry();
     }, _pictured(track) ? PICTURE_MS : STALL_MS);
   }, STALL_MS);
+  if (sounding) el.dispatchEvent(new Event('playing'));   // last: it ends the watch above, as a real one does
 }
 
 /**
