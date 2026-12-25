@@ -19,7 +19,7 @@ import { EmptyState, ListGroup, ListRow, SectionLabel, UiButton } from '../compo
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { ListNone, ListSearch } from '../components/LibraryList.jsx';
-import { SongKeepAction, useSongKeep } from '../components/SongKeepParts.jsx';
+import { SongKeepAction, useSongKeep, useSongsOnline } from '../components/SongKeepParts.jsx';
 import { findSongFamilies, songCountLabel, songNameIs } from '../components/SongParts.jsx';
 import { CoverStack, SongRows, playList, starOff, useLatestFn } from '../components/SongRows.jsx';
 import { SongsTake, TakeLine, keptSets } from './SongsDownload.jsx';
@@ -44,6 +44,9 @@ const howMany = (list) => {
   const n = bySong(list).length;
   return songCountLabel(n) + (n < list.length ? ' · ' + songCountLabel(list.length, 'version', 'versions') : '');
 };
+
+/** With no signal a song's row stands for what is on the phone (leadNow): what changes the rows then, '' with one. */
+const useNear = () => { const keep = useSongKeep(); return useSongsOnline() ? '' : 'near' + keep.getVersion(); };
 
 /** The names to choose from, one a row, how many songs each holds. @param {{ title: string, options: { k: string, name: string, n?: number }[], value: string,
  *   onPick: (k: string) => void, onClose: () => void }} props */
@@ -151,11 +154,12 @@ export function SongsList({ frame, library, onPush, onReplaceTop, onBrowse = nul
   const letters = typeof window.__votCorpus !== 'undefined' ? window.__votCorpus.getVersion() : 0;
   // A reader's own lists change under them (a star, a thumb, a song played); the catalog's only with the catalog.
   const own = yours ? [library && library.getVersion(), SongVotes.getVersion(), kept && keep.getVersion()].join() : '';
+  const near = useNear();
   const { songs, rows, ways } = React.useMemo(() => {
     const list = listOf(frame, library);
     return kept ? { ...list, rows: list.rows.map((r) => ({ ...r, sub: formatSongBytes(r.lead.b) })) } : list;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the frame by what it says, the stores by their versions
-  }, [JSON.stringify(frame), SongCatalog.getVersion(), letters, own]);
+  }, [JSON.stringify(frame), SongCatalog.getVersion(), letters, own, near]);
   const [way, setWay] = React.useState('');
   const removeRow = useLatestFn((/** @type {any} */ s) => { void keep.remove([s.id]); });
   const remove = React.useCallback((/** @type {any} */ s) => (
@@ -217,7 +221,7 @@ export function SongsFindField({ value, onChange }) {
 
 /** What is found: people, lists, then songs, the ones of just that name first. @param {{ query: string, onPush: (f: any) => void }} props */
 export function SongsFind({ query, onPush }) {
-  const q = query.trim(), letters = typeof window.__votCorpus !== 'undefined' ? window.__votCorpus.getVersion() : 0;
+  const near = useNear(), q = query.trim(), letters = typeof window.__votCorpus !== 'undefined' ? window.__votCorpus.getVersion() : 0;
   const found = React.useMemo(() => {
     /** @type {any[]} */
     const sung = [];
@@ -230,7 +234,7 @@ export function SongsFind({ query, onPush }) {
       rows: tellApart([...exact, ...named.filter((f) => exact.indexOf(f) < 0)].map(line('Songs')).concat(SongCatalog.rankFamilies(sung).map(line('From a letter with these words')))),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the catalog and the letters by their versions
-  }, [q, SongCatalog.getVersion(), letters]);
+  }, [q, SongCatalog.getVersion(), letters, near]);
   if (!q) return null;
   const places = (/** @type {string} */ label, /** @type {any[]} */ list, round = '') => (list.length ? (
     <ListGroup label={label} className={'sg-places' + round}>

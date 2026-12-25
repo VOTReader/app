@@ -18,6 +18,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
 import { SongCatalog, songThumbUrl } from '../../utils/song-catalog.js';
 import { songPeople, personName, versionWord, songPlace, songFromLine } from '../../utils/song-people.js';
+import { leadNow } from '../../utils/song-places.js';
 import { letterLines, songWords, sameLine } from '../../utils/song-words.js';
 import { shareSongs, songLink } from '../../utils/song-link.js';
 import { SongKeep, formatSongBytes } from '../../utils/song-keep.js';
@@ -249,11 +250,11 @@ function besideSong(fam) {
 /** @param {{ title: string, families: any[] }} props */
 function BesideRows({ title, families }) {
   if (!families.length) return null;
-  const ids = families.map((f) => (SongCatalog.featuredOf(f) || {}).id);
+  const leads = families.map((f) => leadNow(SongCatalog.versionsOf(f))), ids = leads.map((s) => s.id);
   return (
     <ListGroup label={title} className="sp-beside">
       {families.map((f, i) => {
-        const versions = SongCatalog.versionsOf(f), people = songPeople(versions), one = versions[0];
+        const versions = SongCatalog.versionsOf(f), people = songPeople(versions), one = leads[i];
         const who = people.length > 1 ? people[0].name ? people[0].name + ' and ' + (people.length - 1) + (people.length > 2 ? ' others' : ' other') : '' : personName(people[0]);
         return (
           <ListRow key={f.id} lead={<SongCover song={one} className="ui-row-lead is-cover" />} title={f.t} chevron={false}

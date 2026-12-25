@@ -406,6 +406,19 @@ describe('the hero row offline', () => {
     render(<LetterListenRow volKey="wtlb1" letter={WTLB} collectionLabel="Part One" />);
     expect(screen.getByRole('button', { name: 'Hear it sung' }).disabled).toBe(false);
     expect(screen.getByRole('status').textContent).toBe('You’re offline. This isn’t on this phone.');
+    fireEvent.click(screen.getByRole('button', { name: 'Hear it sung' }));   // and plays that one, not the letter's first
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: ['aaaaaaaaaaa2'], startId: 'aaaaaaaaaaa2', label: 'Come, Love Awaits You' });
+  });
+
+  it('offline the song under the letter stands for its version on the phone, the moment the signal goes', () => {
+    vi.spyOn(SongKeep, 'isKept').mockImplementation((id) => id === 'aaaaaaaaaaa2');
+    vi.spyOn(SongKeep, 'statusOf').mockImplementation((id) => (id === 'aaaaaaaaaaa2' ? 'kept' : ''));
+    render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
+    act(() => { NetStatus.reportFailure(); });
+    const row = document.querySelector('.sg-row-main');
+    expect(row.disabled).toBe(false);
+    fireEvent.click(row);
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: ['aaaaaaaaaaa2'], startId: 'aaaaaaaaaaa2', label: 'Come, Love Awaits You' });
   });
 
   it('the row comes back when the network does', () => {

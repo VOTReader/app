@@ -277,6 +277,38 @@ describe('a list', () => {
     expect(line('Mixed')[0].textContent).toMatch(/^Not on this /);
     expect(b(/^Hear/).disabled).toBe(false);
   });
+
+  it('without a signal a song is played by its version on the phone, wherever songs are played', async () => {
+    await install({ kept: [id(3)] });   // Ben's "Come", a rock song; Ann's leads
+    list('snd:rock');
+    expect(b(/^Come/).textContent).not.toMatch(/On this/);
+    act(() => { NetStatus.reportFailure(); });
+    expect(b(/^Come/).disabled).toBe(false);
+    fireEvent.click(b('Play all'));
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: [3, 5, 8, 9].map(id), label: 'Rock', shuffle: false });
+    fireEvent.click(b(/^Come/));
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: [3, 5, 8, 9].map(id), label: 'Rock', startId: id(3) });
+    cleanup(); list('snd:folk');   // his is no folk song: the one here is not on the phone
+    expect(b(/^Come/).disabled).toBe(true);
+    cleanup(); draw({ k: 'hub' });
+    fireEvent.click(b('Play The Lord’s Word only'));
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: [3, 5, 6, 7].map(id), label: 'The Lord’s Word only', shuffle: false });
+    cleanup(); draw({ k: 'hub' }, { k: 'find', q: 'come' });
+    fireEvent.click(document.querySelector('.sg-card-head, .sg-row-main'));
+    expect(player.playSongs.mock.lastCall[0].startId).toBe(id(3));
+  });
+
+  it('without a signal every song there is, is what is on the phone', async () => {
+    const many = Array.from({ length: 1100 }, (_, i) => song(100 + i, 'f' + (i >> 1), 'Song ' + i, 'Dee', 'pop'));
+    many.push(...Array.from({ length: 600 }, (_, i) => song(2000 + i, 'g' + i, 'More ' + i, 'Dee', 'pop')));
+    adoptSongCatalog({ ...RAW, songs: many, families: [...new Set(many.map((s) => s.f))].map((f) => ({ id: f, t: f })) });
+    await install({ kept: [id(101), id(2001)] });
+    act(() => { NetStatus.reportFailure(); });
+    list('set:all');
+    fireEvent.click(b('Shuffle'));
+    const asked = player.playSongs.mock.lastCall[0];
+    expect([asked.filter, [...asked.ids].sort()]).toEqual([undefined, [id(101), id(2001)]]);
+  });
 });
 
 describe('a reader’s own songs', () => {

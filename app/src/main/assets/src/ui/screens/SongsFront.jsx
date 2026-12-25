@@ -7,7 +7,7 @@
    A cover opens its list; a list is one page further and nothing lies behind it but the song itself (SongsList). */
 
 import { SongCatalog } from '../../utils/song-catalog.js';
-import { WORD_ONLY, castLine, faceOf, placeName, placesIn, songLine, songOfTheDay, songsOf } from '../../utils/song-places.js';
+import { WORD_ONLY, castLine, faceOf, leadsNow, placeName, placesIn, songLine, songOfTheDay, songsOf } from '../../utils/song-places.js';
 import { ListRow } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { songCountLabel } from '../components/SongParts.jsx';
@@ -67,8 +67,8 @@ export function SongsFront({ onPush }) {
   const { playingId, active } = useSongNow();
   const offline = !useSongsOnline();
   const list = (/** @type {string} */ v) => onPush({ k: 'list', v });
-  const only = SongCatalog.leadsOf(songsOf('set:only'));
-  const today = songOfTheDay(), several = SongCatalog.leadsOf(songsOf('set:several'));
+  const only = leadsNow(songsOf('set:only'));
+  const today = songOfTheDay(), several = leadsNow(songsOf('set:several'));
   const card = React.useMemo(() => (today.length ? songLine(today, { group: 'word', several: true }) : null), [today]);
   const fresh = songsOf('top:new'), own = placesIn('own').concat({ v: 'set:all', name: placeName('set:all') });
   const slide = useSlide('top:new');

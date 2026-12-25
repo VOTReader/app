@@ -50,7 +50,7 @@ import { SongRows, openSong } from './SongRows.jsx';
 import { SongKeepAction, useSongsOnline } from './SongKeepParts.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
 import { NotOnPhonePill, useListenMinutes } from './OfflineAudioControls.jsx';
-import { songLine } from '../../utils/song-places.js';
+import { leadNow, leadsNow, songLine } from '../../utils/song-places.js';
 import { ListGroup, ListLink, SectionLabel } from './UiParts.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 
@@ -140,7 +140,8 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
   const sing = () => {
     if (songHere) { AudioPlayer.toggle(); return; }
     const play = (/** @type {any[]} */ list) => {
-      if (list.length) openSong(list[0], SongCatalog.leadsOf(list), letter.title || 'Songs from this letter');
+      const leads = leadsNow(list);
+      if (leads.length) openSong(leadNow(leads), leads, letter.title || 'Songs from this letter');
     };
     if (!coming) { play(songs); return; }
     if (asked) return;
@@ -234,11 +235,12 @@ export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = tru
   const letterKey = volKey + ':' + letterId;
   const songs = useLettersSongs(showSongs, letterKey);
   const read = useLettersSongs(showSongs, letterKey, true);
+  useSongsOnline();
+  useStoreVersion(SongKeep);
   if (!songs.length && !read.length) return null;
 
   /** One per verbatim family, led by its `vfeat` (the version that sings the letter's words). */
-  const leads = SongCatalog.leadsOf(songs);
-  const readLeads = SongCatalog.leadsOf(read);
+  const leads = leadsNow(songs), readLeads = leadsNow(read);
   const all = songs.concat(read), title = letterTitle || 'Songs from this letter';
   /** A group's rows, each with its versions that belong to the group: a song both sung and read aloud is lit in the one that plays.
    *  @param {any[]} list @param {any[]} from */

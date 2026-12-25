@@ -13,6 +13,7 @@
 
 import { deviceCopy } from '../../utils/device-word.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
+import { NetStatus } from '../../utils/net-status.js';
 import { SongKeep } from '../../utils/song-keep.js';
 import { personName, personWord, songPeople } from '../../utils/song-people.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -34,7 +35,12 @@ const BY_NAME = 1000;
  * @param {Song[]} leads @param {Song | null} song @param {string} label
  */
 export function queueOf(leads, song, label) {
-  if (leads.length > BY_NAME) return { filter: {}, onePerFamily: true, label };
+  if (leads.length > BY_NAME) {
+    // The filter knows only each song's first version: with no signal, what is on the phone goes by name.
+    const here = NetStatus.isOffline() ? leads.filter((s) => SongKeep.isKept(s.id)) : [];
+    if (!here.length || here.length > BY_NAME) return { filter: {}, onePerFamily: true, label };
+    leads = here;
+  }
   const at = !song || leads.some((s) => s.id === song.id) ? -1 : leads.findIndex((s) => s.f && s.f === song.f);
   return { ids: leads.map((s, i) => (i === at && song ? song.id : s.id)), label };
 }

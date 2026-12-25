@@ -465,6 +465,25 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
     } finally { NetStatus._reset(); delete globalThis.OfflineSongsStore; SongKeep._reset(); }
   });
 
+  it('with no signal a song beside it plays the version that is on the phone', async () => {
+    const { SongKeep } = await import('../../utils/song-keep.js'), { NetStatus } = await import('../../utils/net-status.js');
+    adoptSongCatalog({ ...SONG_FIXTURE, families: SONG_FIXTURE.families.map((f) => (f.id === 'fam-c' ? { ...f, t: 'Come, Love Awaits You' } : f)) });
+    const recs = new Map(['aaaaaaaaaaa1', 'ccccccccccc1'].map((id) => [id, { id, blob: new Blob([new Uint8Array(4)]), bytes: 4, sha256: '', keptAt: 1 }]));
+    globalThis.OfflineSongsStore = { all: async () => [...recs.values()], get: async (id) => recs.get(id) || null, put: async () => {}, delete: async () => {} };
+    if (!globalThis.indexedDB) globalThis.indexedDB = {};
+    SongKeep._reset();
+    await SongKeep.ready();
+    try {
+      act(() => { AudioPlayer.playSongs({ ids: ['aaaaaaaaaaa1'] }); });
+      const desk = openDesk();
+      act(() => { NetStatus.reportFailure(); });
+      Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
+      fireEvent.click(within(within(desk).getByRole('group', { name: 'Another song with this name' })).getByRole('button', { name: /^Play / }));
+      await settled();
+      expect(playing()).toBe('song:ccccccccccc1');
+    } finally { NetStatus._reset(); delete globalThis.OfflineSongsStore; SongKeep._reset(); }
+  });
+
   it('with no signal a version that is not on the phone is dim, and a tap on it leaves what plays', async () => {
     const { NetStatus } = await import('../../utils/net-status.js');
     try {

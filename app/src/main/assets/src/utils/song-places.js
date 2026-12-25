@@ -10,6 +10,7 @@
 
 import { OWN_LETTER_COLS } from '../data/scripture-resolution.js';
 import { deviceCopy } from './device-word.js';
+import { NetStatus } from './net-status.js';
 import { SongCatalog } from './song-catalog.js';
 import { SongKeep } from './song-keep.js';
 import { NAME_UNKNOWN, songFromLine, songPeople, songPlace, versionWord } from './song-people.js';
@@ -20,8 +21,8 @@ import { SongVotes } from './song-votes.js';
 /** @typedef {import('./songs-route.js').SongsFrame} SongsFrame */
 /** @typedef {{ v: string, name: string }} SongPlace  a list: its frame's v, and its name */
 /** @typedef {{ id: string, lead: Song, list: Song[], all: Song[], lit: Song[], title: string, line: string, sub: string, others: Song[], people: boolean, label: string }} SongLine
- *   one song in a list. list: its versions that belong here, lead first; all: every version it has, those first, so its number
- *   is the one its own page says; lit: those that light its row while they play; others: the ones behind its cover; line: who
+ *   one song in a list. lead: the version that plays (leadNow); list: its versions that belong here; all: every version it
+ *   has, those first, so its number is the one its own page says; lit: those that light its row while they play; others: the ones behind its cover; line: who
  *   made it; sub: where its words come from; people: two or more made it, each their own way; label: the heading it stands
  *   under */
 /** @typedef {{ way: string, any: string, options: { k: string, name: string, n: number }[] }} SongWay  one way to narrow a list */
@@ -210,17 +211,23 @@ function dayName(day) {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 }
 
+/** What plays of a song: the first of these versions; with no signal, the first of them on the phone. @param {Song[]} list */
+export const leadNow = (list) => (NetStatus.isOffline() && list.find((s) => SongKeep.isKept(s.id))) || list[0];
+
+/** One version of each song of a list, in its order. @param {Song[]} list */
+export const leadsNow = (list) => bySong(list).map(leadNow);
+
 /** Songs that sing the words of several people's own takes stand as the letter's card; a row otherwise. @param {Song[]} list */
 export const bySeveral = (list) => list.length > 1 && songPeople(list).filter((p) => p.name).length > 1;
 
 /**
- * One song's row. @param {Song[]} list its versions that belong here, lead first
+ * One song's row. @param {Song[]} list its versions that belong here, the one that leads first
  * @param {{ group?: string, label?: string, one?: boolean, several?: boolean }} [o] group: the list it stands in; one: the list
  *   is of single recordings (a reader's own), not of songs; several: two or more people's takes get the letter's card
  * @returns {SongLine}
  */
 export function songLine(list, { group = '', label = '', one = false, several = false } = {}) {
-  const lead = list[0], fam = SongCatalog.familyById(lead.f);
+  const lead = leadNow(list), fam = SongCatalog.familyById(lead.f);
   const every = list.concat((fam ? SongCatalog.versionsOf(fam) : []).filter((s) => !list.some((x) => x.id === s.id))), all = one ? list : every;
   const n = all.length > 1 ? all.length + '\u00a0versions' : '';
   return {
@@ -228,7 +235,7 @@ export function songLine(list, { group = '', label = '', one = false, several = 
     line: [group === 'person' ? '' : castLine(all), n].filter(Boolean).join(' · '),
     // A letter's own songs (group '') all come from it: how each sounds is what tells them apart.
     sub: (group && songFromLine(lead)) || (group === 'sound' ? '' : versionWord(lead)),
-    others: every.slice(1, 3), people: several && bySeveral(list),
+    others: every.filter((s) => s !== lead).slice(0, 2), people: several && bySeveral(list),
   };
 }
 
