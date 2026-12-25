@@ -94,7 +94,7 @@ import {
 import { _flushOnHide, _onBeforeUpdateReload, peekRestored, playRestoredAt, _resumeAfterUpdate } from './audio-player/restore.js';
 import { liveLetter, sectionLetterKeyAt, sectionMarks, sectionOpeningKey, _watchSectionTitles } from './audio-player/sections.js';
 import { _sleepOnVisible, clearSleepTimer, getSleepRemainingSeconds, setSleepAtQueueEnd, setSleepAtTrackEnd, setSleepTimer } from './audio-player/sleep.js';
-import { playSongs, setRepeat, setShuffle, switchSongVersion } from './audio-player/songs.js';
+import { holdSong, playSongs, setRepeat, setShuffle, switchSongVersion } from './audio-player/songs.js';
 import {
   dismissFinished,
   finished,
@@ -229,6 +229,7 @@ export const AudioPlayer = {
   playPortion,
   portionTracks,
   playSongs,
+  holdSong,
   setShuffle,
   switchSongVersion,
   setRepeat,

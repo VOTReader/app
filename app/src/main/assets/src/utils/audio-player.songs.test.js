@@ -527,22 +527,63 @@ describe('songs - the sweep n3 paths', () => {
     expect(AudioPlayer.getState().queue).toHaveLength(1);   // the bar stays, Play tries again
   });
 
-  it('a song page queue (every take): switching takes keeps one copy, and a restart rebuilds it exactly (s2r M1 M2)', async () => {
+  it('every version queued: a change goes to its place, none is dropped or doubled, and a restart rebuilds it (s2r M1 M2)', async () => {
     AudioPlayer.playSongs({ filter: { family: 'fam-a' }, startId: 'aaaaaaaaaaa1', label: 'Come' });
     expect(AudioPlayer.getState().queue.map((t) => t.key)).toEqual(['song:aaaaaaaaaaa1', 'song:aaaaaaaaaaa2']);
     AudioPlayer.switchSongVersion('aaaaaaaaaaa2');
-    expect(AudioPlayer.getState().queue.map((t) => t.key)).toEqual(['song:aaaaaaaaaaa2']);
+    expect(AudioPlayer.getState().queue.map((t) => t.key)).toEqual(['song:aaaaaaaaaaa1', 'song:aaaaaaaaaaa2']);
+    expect(AudioPlayer.getState().qi).toBe(1);
     AudioPlayer.playSongs({ filter: { family: 'fam-a' }, startId: 'aaaaaaaaaaa1', label: 'Come' });
     AudioPlayer.next();
     expect(AudioPlayer.switchSongVersion('aaaaaaaaaaa1')).toBe(true);
     const live = AudioPlayer.getState();
-    expect(live.queue.map((t) => t.key)).toEqual(['song:aaaaaaaaaaa1']);
+    expect(live.queue.map((t) => t.key)).toEqual(['song:aaaaaaaaaaa1', 'song:aaaaaaaaaaa2']);
+    expect(live.qi).toBe(0);
     AudioPlayer.toggle();
     await load();
     AudioPlayer.toggle();
     await vi.waitFor(() => expect(AudioPlayer.getState().status).not.toBe('idle'));
     await vi.waitFor(() => expect(AudioPlayer.getState().queue.map((t) => t.key)).toEqual(live.queue.map((t) => t.key)));
     expect(AudioPlayer.getState().qi).toBe(live.qi);
+  });
+
+  it('another version goes on at the line being sung: its clock says so at once, the element seeks once it can', () => {
+    AudioPlayer.playSongs({ filter: { family: 'fam-a' }, onePerFamily: true, startId: 'aaaaaaaaaaa1' });
+    el().readyState = 1;
+    expect(AudioPlayer.switchSongVersion('aaaaaaaaaaa2', { at: 37.5 })).toBe(true);
+    expect(AudioPlayer.getState().time).toBe(37.5);
+    expect(el().src).toBe(SONG_URL(1, 'aaaaaaaaaaa2'));
+    el().readyState = 1;
+    el().dispatchEvent(new Event('loadedmetadata'));
+    expect(el().currentTime).toBe(37.5);
+  });
+
+  it('a song a friend sent is held: on the bar, silent, nothing asked for; Play begins it with its list behind it', async () => {
+    const before = FakeAudio.last;
+    expect(AudioPlayer.holdSong('aaaaaaaaaaa2', { filter: {}, label: 'All songs' })).toBe(true);
+    const s = AudioPlayer.getState();
+    expect(s).toMatchObject({ status: 'paused', restoring: true, time: 0, sourceLabel: 'All songs' });
+    expect(s.queue.map((t) => t.key)).toEqual(['song:aaaaaaaaaaa2']);
+    expect(FakeAudio.last).toBe(before);                       // no element made, so no request
+    expect(localStorage.getItem('vot-audio-pos')).toBeNull();
+    AudioPlayer.toggle();
+    await vi.waitFor(() => expect(AudioPlayer.getState().restoring).toBe(false));
+    const live = AudioPlayer.getState();
+    expect(live.queue[live.qi].key).toBe('song:aaaaaaaaaaa2');
+    expect(live.queue.length).toBeGreaterThan(1);
+    expect(live.queue.filter((t) => /song:a/.test(t.key))).toHaveLength(1);   // one version of each song
+    expect(el().src).toBe(SONG_URL(1, 'aaaaaaaaaaa2'));
+    expect(el().plays).toBe(1);
+  });
+
+  it('held over something playing: that stops, keeps its place, and the reload brings the held song', async () => {
+    AudioPlayer.playSongs({ ids: ['bbbbbbbbbbb1'] });
+    const was = el();
+    expect(AudioPlayer.holdSong('aaaaaaaaaaa2', { ids: ['aaaaaaaaaaa1', 'aaaaaaaaaaa2'] })).toBe(true);
+    expect(was.paused).toBe(true);
+    expect(AudioPlayer.getState()).toMatchObject({ status: 'paused', restoring: true });
+    expect(JSON.parse(localStorage.getItem('vot-audio-pos')).key).toBe('song:aaaaaaaaaaa2');
+    expect(AudioPlayer.holdSong('not-an-id')).toBe(false);
   });
 
   it('offline, a failed song waits for the connection instead of walking the queue', () => {

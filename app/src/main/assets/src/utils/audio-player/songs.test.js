@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   downIds: /** @type {string[]} */ ([]),
   filterSongs: /** @type {any[]} */ ([]),
   songsById: /** @type {any} */ ({}),
-  offlineRefuses: false,
+  offlineRefuses: /** @type {any} */ (false),
   state: /** @type {any} */ ({ status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, failed: null, repeat: 'off' }),
   late: /** @type {any} */ ({}),
   songUrl: (/** @type {string} */ id) => 'https://cdn.example/songs/' + id + '.mp3',
@@ -23,6 +23,9 @@ const h = vi.hoisted(() => ({
   countPlay: vi.fn(),
   setSongSkips: vi.fn(),
   start: vi.fn(),
+  startAt: vi.fn((/** @type {any} */ placeOf) => { h.place = placeOf(h.state.queue[h.state.qi]); h.start(); }),
+  place: -1,
+  applyUndoSnapshot: vi.fn(() => true),
   syncMediaSessionActions: vi.fn(),
   offlineNotice: vi.fn(),
   forgetPosition: vi.fn(),
@@ -77,13 +80,14 @@ vi.mock('../song-votes.js', () => ({ downVotedIds: () => h.downIds }));
 
 vi.mock('./credit.js', () => ({ _countPlay: h.countPlay }));
 
-vi.mock('./engine.js', () => ({ _setSongSkips: h.setSongSkips, _start: h.start }));
+vi.mock('./engine.js', () => ({ _setSongSkips: h.setSongSkips, _start: h.start, _startAt: h.startAt }));
 
 vi.mock('./media-session.js', () => ({ _syncMediaSessionActions: h.syncMediaSessionActions }));
 
-vi.mock('./offline.js', () => ({ _offlineNotice: h.offlineNotice, _offlineRefuses: () => h.offlineRefuses }));
+vi.mock('./offline.js', () => ({ _offlineNotice: h.offlineNotice, _offlineRefuses: (/** @type {any} */ q) => (typeof h.offlineRefuses === 'function' ? h.offlineRefuses(q) : h.offlineRefuses) }));
 
 vi.mock('./persist.js', () => ({
+  _applyUndoSnapshot: h.applyUndoSnapshot,
   _forgetPosition: h.forgetPosition,
   _persist: h.persist,
   _rememberOutgoingPosition: h.rememberOutgoingPosition,
@@ -316,12 +320,62 @@ describe('audio-player songs', () => {
     expect(h.source.startKey).toBeNull();
   });
 
-  it('switchSongVersion holds the chosen take once in the queue', () => {
-    h.source = { mode: 'songs', one: false, ids: [A, D], filter: null, swaps: null };
-    h.state.queue = [songTrack(A), songTrack(D)];
-    expect(S.switchSongVersion(D)).toBe(true);
-    expect(h.state.queue.map((/** @type {any} */ t) => t.key)).toEqual(['song:' + D]);
-    expect(h.state.qi).toBe(0);
+  it('switchSongVersion moves to a version the queue holds already, and drops none', () => {
+    h.source = { mode: 'songs', one: false, ids: [A, B, D], filter: null, swaps: null };
+    h.state.queue = [songTrack(A), songTrack(B), songTrack(D)];
+    expect(S.switchSongVersion(D, { at: 12 })).toBe(true);
+    expect(h.state.queue.map((/** @type {any} */ t) => t.key)).toEqual(['song:' + A, 'song:' + B, 'song:' + D]);
+    expect(h.state.qi).toBe(2);
+    expect(h.place).toBe(12);
+    expect(h.source.ids).toEqual([A, B, D]);
+    expect(h.persist).toHaveBeenCalledTimes(1);
+  });
+
+  it('switchSongVersion goes on at the second asked for, else at the top', () => {
+    const at = (/** @type {any} */ opts) => {
+      h.source = { mode: 'songs', one: true, ids: null, swaps: null };
+      h.state.queue = [songTrack(A), songTrack(B)];
+      expect(S.switchSongVersion(D, opts)).toBe(true);
+      return h.place;
+    };
+    expect(at({ at: 41.25 })).toBe(41.25);
+    expect(at(undefined)).toBe(0);
+    expect(at({ at: -3 })).toBe(0);
+    expect(at({ at: NaN })).toBe(0);
+  });
+
+  it('switchSongVersion offline: a version that is not on the phone is refused and nothing moves', () => {
+    h.offlineRefuses = (/** @type {any[]} */ q) => q.every((t) => t.key === 'song:' + D);
+    h.source = { mode: 'songs', one: true, ids: null, swaps: null };
+    h.state.queue = [songTrack(A), songTrack(B)];
+    expect(S.switchSongVersion(D, { at: 9 })).toBe(false);
+    expect(h.offlineNotice).toHaveBeenCalledWith(expect.objectContaining({ key: 'song:' + D }));
+    expect(h.state.queue[0].key).toBe('song:' + A);
+    expect(h.source.swaps).toBeNull();
+    expect(h.start).not.toHaveBeenCalled();
+  });
+
+  it('holdSong puts the song on the bar without a sound: a stamped songs snapshot at 0, its list behind it', () => {
+    h.state.status = 'idle';
+    expect(S.holdSong(D, { filter: { col: 'x' }, label: ' Rock ' })).toBe(true);
+    expect(h.applyUndoSnapshot).toHaveBeenCalledWith(expect.objectContaining({
+      v: 2, mode: 'songs', label: 'Rock', key: 'song:' + D, startKey: 'song:' + D, time: 0, one: true, filter: { col: 'x' }, at: Date.now(),
+    }));
+    expect(h.start).not.toHaveBeenCalled();
+    expect(h.persist).not.toHaveBeenCalled();   // the last session's place is still the stored one
+  });
+
+  it('holdSong: the song on the bar already stays; an unknown one is refused; what played is stopped first', () => {
+    h.late.stop = vi.fn(() => { h.state.status = 'idle'; });
+    h.state.queue = [songTrack(A)];
+    expect(S.holdSong(A)).toBe(true);
+    expect(S.holdSong('999999999999')).toBe(false);
+    expect(S.holdSong('nope')).toBe(false);
+    expect(h.applyUndoSnapshot).not.toHaveBeenCalled();
+    expect(h.late.stop).not.toHaveBeenCalled();
+    expect(S.holdSong(B, { ids: [A, B] })).toBe(true);
+    expect(h.late.stop).toHaveBeenCalledTimes(1);
+    expect(h.persist).toHaveBeenCalledTimes(1);
   });
 
   it('switchSongVersion with a pending restore rebuilds, then retries once', async () => {

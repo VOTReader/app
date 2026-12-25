@@ -9,7 +9,7 @@ const METHODS = [
   'subscribe', 'getVersion', 'getShape', 'getState', 'getPreciseTime', 'needsLine',
   'hasAudio', 'prewarm', 'collectionHasAudio', 'sectionsFor', 'sectionTracks',
   'readerLabel', 'renditionsFor', 'setPreferredReader', 'playbackTracks', 'playableNow', 'listenResume', 'listenHere', 'goesOnWith',
-  'playLetter', 'playCollection', 'playSection', 'playBibleBook', 'playPortion', 'portionTracks', 'playSongs',
+  'playLetter', 'playCollection', 'playSection', 'playBibleBook', 'playPortion', 'portionTracks', 'playSongs', 'holdSong',
   'setShuffle', 'switchSongVersion', 'setRepeat',
   'bibleChapterStart', 'bibleChapterOfTrack', 'placeOf', 'sectionLetterKeyAt', 'sectionOpeningKey', 'liveLetter', 'sectionMarks',
   'playTrack', 'toggle', 'next', 'prev', 'seek', 'skip', 'skipSeconds', 'setSkipSeconds', 'clampSkipSeconds', 'setPlaybackRate',

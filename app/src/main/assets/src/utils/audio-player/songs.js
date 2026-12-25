@@ -24,10 +24,10 @@ import {
   _state,
 } from './core.js';
 import { _countPlay } from './credit.js';
-import { _setSongSkips, _start } from './engine.js';
+import { _setSongSkips, _start, _startAt } from './engine.js';
 import { _syncMediaSessionActions } from './media-session.js';
 import { _offlineNotice, _offlineRefuses } from './offline.js';
-import { _forgetPosition, _persist, _rememberOutgoingPosition, _setLastPersistSec } from './persist.js';
+import { _applyUndoSnapshot, _forgetPosition, _persist, _rememberOutgoingPosition, _setLastPersistSec } from './persist.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
 
@@ -62,6 +62,9 @@ function _newSeed() {
   return ((Math.floor(Math.random() * 0xffffffff) ^ Date.now()) >>> 0) || 1;
 }
 
+/** @param {unknown} label @returns {string} */
+function _listLabel(label) { return (typeof label === 'string' && label.trim().slice(0, 120)) || 'Songs of the Letters'; }
+
 /**
  * Play songs from the catalog. Either `ids` (an explicit list: a family's
  * versions, the saved songs) or a `filter` ({ col, style, letter, family, q,
@@ -82,7 +85,7 @@ export function playSongs(opts) {
   const shuffle = !!o.shuffle;
   const seed = shuffle ? ((Number.isInteger(o.seed) ? /** @type {number} */ (o.seed) >>> 0 : 0) || _newSeed()) : 0;
   const startKey = isSongId(o.startId) ? 'song:' + o.startId : null;
-  const label = typeof o.label === 'string' && o.label.trim() ? o.label.trim().slice(0, 120) : 'Songs of the Letters';
+  const label = _listLabel(o.label);
   /** @type {any} */
   let desc;
   if (Array.isArray(o.ids)) {
@@ -110,6 +113,33 @@ export function playSongs(opts) {
   _countPlay();
   _start();
   return true;
+}
+
+/**
+ * A song somebody sent, ready on the bar and silent: that very version at its beginning, with the list it belongs to
+ * (`ids` or `filter`, as playSongs takes them, one version of each song) behind it. Play is the first sound and the
+ * first request. It is a restored bar (persist.js), so Play builds the queue; what the last session left is not
+ * overwritten until then. The song on the bar already stays as it is. False with no catalog, or no such song.
+ * @param {unknown} id
+ * @param {{ ids?: string[], filter?: any, label?: string }} [opts]
+ * @returns {boolean}
+ */
+export function holdSong(id, opts) {
+  const song = isSongId(id) ? songById(id) : null;
+  const track = song ? _songTracks([song])[0] : null;
+  if (!track) return false;
+  const cur = _state.queue[_state.qi];
+  if (_state.status !== 'idle' && cur && cur.key === track.key) return true;
+  const o = opts || {};
+  const live = _state.status !== 'idle' && !_pendingRestore;
+  if (live) late.stop();   // it keeps the place of what was playing
+  const held = _applyUndoSnapshot({
+    v: 2, mode: 'songs', volKey: 'song', label: _listLabel(o.label), qi: 0, key: track.key, time: 0, track,
+    startKey: track.key, ids: Array.isArray(o.ids) ? o.ids : undefined, filter: o.filter, one: true,
+    d: song?.d || undefined, at: Date.now(),
+  });
+  if (held && live) _persist();
+  return held;
 }
 
 /** The repeat mode in force — songs queues only; every other queue plays through. @returns {'off'|'one'|'all'} */
@@ -141,20 +171,22 @@ export function setRepeat(mode) {
 }
 
 /**
- * Play another version of the song playing, from its start, IN ITS PLACE: the queue, its place in it (and so the
+ * Play another version of the song playing, from its start or from second `at` (the line being sung), IN ITS PLACE: the queue, its place in it (and so the
  * songs already heard), its label, shuffle and repeat all stay (README 3.6; sweep n3-02 - the desk rebuilt the queue
  * as a fresh list, which dropped shuffle, label and history and cut a restored queue to 50). A described queue keeps
- * the choice as a swap its rebuild replays; an explicit list swaps the id. False when nothing songs is playing or
- * `id` is not another version of the same song.
+ * the choice as a swap its rebuild replays; an explicit list swaps the id. A queue that holds the version already
+ * ("Play all") moves to it and keeps the rest. False when nothing songs is playing, `id` is not another version of the
+ * same song, or it is not on the phone and there is no signal (said, and what plays goes on).
  * @param {unknown} id
+ * @param {{ at?: number }} [opts]
  * @returns {boolean}
  */
-export function switchSongVersion(id) {
+export function switchSongVersion(id, opts) {
   if (!isSongId(id)) return false;
   if (_pendingRestore) {
     // The restored bar stands in for a queue not built yet: build it, then switch in it. Only once it is built: a
     // rebuild refused offline leaves the bar restored, and asking again looped forever (W5).
-    void late._rebuildRestoredQueue().then((built) => { if (built) switchSongVersion(id); });
+    void late._rebuildRestoredQueue().then((built) => { if (built) switchSongVersion(id, opts); });
     return true;
   }
   const src = _source;
@@ -168,34 +200,32 @@ export function switchSongVersion(id) {
   if (!from || !to || curId === id || to.f !== from.f) return false;
   const track = _songTracks([to])[0];
   if (!track) return false;
-  // The chosen take is in the queue once, here: a queue of every take (the song page's) held it at another place
-  // too, and it played twice (the refutation of s2r, M1).
-  /** @type {Track[]} */
-  const queue = [];
-  let qi = 0;
-  _state.queue.forEach((t, i) => {
-    if (i === _state.qi) { qi = queue.length; queue.push(track); } else if (t.key !== track.key) queue.push(t);
-  });
-  /** @type {any} */
-  let desc;
-  if (custom) {
-    desc = src;
-  } else if (src.one && !Array.isArray(src.ids)) {
-    // One take per song ("Shuffle all songs", 900 of them): the descriptor stays small and keeps the choice as a
-    // swap, keyed by the catalog's take at this place, which its rebuild replays over the same order.
-    const swaps = { ...(cleanSongSwaps(src.swaps) || {}) };
-    const orig = Object.keys(swaps).find((k) => swaps[k] === curId) || curId;
-    if (orig === id) delete swaps[orig]; else swaps[orig] = /** @type {string} */ (id);
-    desc = { ...src, swaps: Object.keys(swaps).length ? swaps : null };
+  if (_offlineRefuses([track])) { _offlineNotice(track); return false; }
+  const held = _state.queue.findIndex((t) => t.key === track.key);
+  if (held >= 0) {
+    _state.qi = held;   // every version of it is queued: this one's own place, and none is dropped or heard twice
   } else {
-    // Otherwise the queue as it now stands becomes the explicit list, so a restart rebuilds exactly it (M2).
-    desc = { ...src, ids: queue.map((t) => songIdOfKey(t.key)).filter(isSongId), filter: null, one: false, swaps: null, wrap: false, startKey: null };
+    /** @type {any} */
+    let desc = src;
+    const queue = _state.queue.slice();
+    queue[_state.qi] = track;
+    if (!custom && src.one && !Array.isArray(src.ids)) {
+      // One take per song ("Shuffle all songs", 900 of them): the descriptor stays small and keeps the choice as a
+      // swap, keyed by the catalog's take at this place, which its rebuild replays over the same order.
+      const swaps = { ...(cleanSongSwaps(src.swaps) || {}) };
+      const orig = Object.keys(swaps).find((k) => swaps[k] === curId) || curId;
+      if (orig === id) delete swaps[orig]; else swaps[orig] = /** @type {string} */ (id);
+      desc = { ...src, swaps: Object.keys(swaps).length ? swaps : null };
+    } else if (!custom) {
+      // Otherwise the queue as it now stands becomes the explicit list, so a restart rebuilds exactly it (M2).
+      desc = { ...src, ids: queue.map((t) => songIdOfKey(t.key)).filter(isSongId), filter: null, one: false, swaps: null, wrap: false, startKey: null };
+    }
+    _setSource(desc);
+    _state.queue = queue;
   }
-  _setSource(desc);
-  _state.queue = queue;
-  _state.qi = qi;
-  _forgetPosition(track.url);   // from the start
-  _start();
+  _forgetPosition(track.url);
+  const at = Math.max(0, Number(opts && opts.at) || 0);
+  _startAt((t) => (t.key === track.key ? at : 0));
   _setLastPersistSec(-1);
   _persist();
   return true;
