@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-d3edc80533';
+const CACHE_VERSION = 'v1.0.2-694c9b27a9';
 const CORPUS_VERSION = 'c87'; // c86->c87 (2026-12-25): the lines of Words To Live By, The Blessed and the Letters stand where the website has them. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '2bf233e1b9b9';
+const WORKER_FINGERPRINT = 'd2f53a5c9b60';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -367,7 +367,7 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '18114a54e4deb6474aebb5776e53e2b416ff3f75e44195942eb1bb300b4b29f8',
-  './dist/app.min.css': '89347e640d4ca7761b5854635e5ad7a56aa83742b1b6f2876f0a47ea68bdce2a',
+  './dist/app.min.css': '20bbf4b4870619c9b338dd9e4bbc04e8c912ec142b7a1c37c6da822f64a7cdfc',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '315b6a88a59be14bc91b71dfe56011503810b0c92ba732874322c4a5653105cd',
   './dist/bundle-c.js': 'be01f2a8b058268a4a867c307463c8bbc3dd21b497beaf59d2b4f3e035bc8558',
