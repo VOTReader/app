@@ -141,6 +141,10 @@ NIV, ESV and NLT, 136 before, 151 after (nine of them by hand, `search-words.jso
   kyes of the kingdom" are the keys.
 - A word with another typed after it is finished. When no text holds it and the list of real words does not either, it is a
   slip, though longer words start with it ("wat is truth" had been searched for water).
+- A phrase of `search-words.json` counts as a neighbour that fits, whatever the texts say: "holy goast" is the ghost. And a
+  whole line one slip from a name there is that name, though every word of it is one ("last super", "loins den":
+  `engine.js` `nameSlip`), unless a text says the line. Of 931 such names with one word misspelt 923 are read right, 822
+  before; no open search changed.
 - By ear is for a word nothing is near: "nebakanezzer" is Nebuchadnezzar though a consonant is missing, but "observant" is
   near observing and is no servant.
 - In 776 open searches with one word misspelt, 372 were read as meant before and 549 after; the text wanted was among the

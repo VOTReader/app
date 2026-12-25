@@ -35,6 +35,8 @@
                 sentence quoting a verse (as a sentence target's would: word for word, 80% of 3-grams, or NEAR QUOTE)
                 has that verse answer a gist of the block as a near member; the block stays the original. A sentence
                 target's quoted verse is its original, as before.
+   A NAME OF BOTH (errata 2026-12-25, hunt rt2-04 and rt2-07) a letter's title that is a passage's name too ("Lost Sheep"):
+                the passage's card, with the letter the first text under it, answers a title case (search-bench.mjs judge).
    ─────────────────────────────────────────────────────────────────── */
 
 const gram = (w, i) => w[i] + ' ' + w[i + 1] + ' ' + w[i + 2];

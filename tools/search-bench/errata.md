@@ -139,3 +139,10 @@ are the engine's misses to fix with general rules.
 - **hunt sli-80**, near: John 1:5. "the darkness has not overcome it" is the verse in a modern Bible, word for word; the letter
   wanted says "shall not overcome it".
 - **hunt w3-rt-08**, near: Matthew 8:26. "why are you so afraid" is what it says, as Mark 4:40, the verse wanted, does: a parallel.
+
+## 2026-12-25: a name of both
+
+- **hunt rt2-04, rt2-07, rule change: A NAME OF BOTH** (titles "Born Again" and "Lost Sheep", typed "born gain" and "lots
+  sheep"). A line one slip from a passage's name is now read as that name (`engine.js` nameSlip), so these two answer as
+  "born again" and "lost sheep" always did: the passage's card, and the letter so titled the first text under it. The reader
+  sees both at once. The rule: a title case passes under a named passage's card when its text is the first one there.

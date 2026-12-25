@@ -248,7 +248,8 @@ function judge(c, r, cls) {
   /** @type {string | null} a sentence target whose first hit is in its class: 'on' the sentence, or 'off' it (the ladder's landed count) */
   let landing = null;
   if (!f) why = 'no results';
-  else if (f.card) { pass = cardPasses(f, c); strict = pass; if (!pass) why = 'a ' + f.card + ' card leads'; }
+  // A NAME OF BOTH (rules.mjs, errata 2026-12-25): the passage's card, and the letter so titled the first text under it
+  else if (f.card) { pass = cardPasses(f, c) || (f.card === 'bible' && f.p.kind === 'named-passage' && c.style === 'title' && rank === 1); strict = pass; if (!pass) why = 'a ' + f.card + ' card leads'; }
   else {
     const k = unitKey(f.hit.doc);
     const card = (d) => (d.title || d.ref || '') + '|' + String(d.text || '').slice(0, 80);

@@ -56,7 +56,7 @@ import { finishResults } from './stage-finish.js';
 import { rankWords } from './stage-rank.js';
 import { titlesStage } from './stage-titles.js';
 import { wordForms } from './word-forms.js';
-import { slipRank, nearestWord, otherForm, realWord, mayBeSlip, standsBeside, sound } from './near-word.js';
+import { slipCost, slipRank, nearestWord, otherForm, realWord, mayBeSlip, standsBeside, sound } from './near-word.js';
 import { kjvEncode, kjvEncodeAt, negationOf, PRONOUN_BARE, PRONOUN_PIECE } from './tokenize.js';
 import { snippet, snippetAt, snippetAround, landingSpot, highlightSpans, matchExcerpt, morePlaces, findPlaces, whyMatched } from './snippet.js';
 import {
@@ -737,23 +737,56 @@ function besideOf(/** @type {Record<string, number>} */ words, /** @type {string
     if (S.toks[k + 1] === after) { n[i - 1][2]++; if (S.toks[k + 2] === last) n[i - 1][3]++; }
   }
   const fits = (/** @type {number} */ times) => Math.log(Math.min(times, FITS) + 1);
-  const worth = new Map(ids.map((w, i) => [w, fits(n[i][0]) + fits(n[i][2]) + 2 * (fits(n[i][1]) + fits(n[i][3]))]));
+  // "holy goast": no text need say holy ghost, the readers do (search-words.json)
+  const pairs = (/** @type {string} */ w) => [[around[1], w], [w, around[2]]].filter((p) => p.every((x) => x && !isStopTerm(x)));
+  const said = (/** @type {string} */ w) => pairs(w).some((p) => readers().lines.includes(' ' + p.join(' ') + ' '));
+  const worth = new Map(ids.map((w, i) => [w, said(w) ? 3 * fits(FITS) : fits(n[i][0]) + fits(n[i][2]) + 2 * (fits(n[i][1]) + fits(n[i][3]))]));
   return (/** @type {string} */ w) => worth.get(w) || 0;
 }
 
 /* A SLIP OF A WORD ONLY READERS SAY (2026-12-23). "yaweh", "beattitudes" and "apocolypse" are a slip from words no text
    holds and the search knows all the same: what is typed for the texts' own words and the names passages go by
    (search-words.json), and the topics' names (worth.js). */
-/** @type {{ of: any, words: Record<string, number> }|null} */ let READERS = null;
-/** The reader's word this one, near no held word, is a slip of; null for none. @param {string} word */
-function readersWord(word) {
+/** @type {{ of: any, words: Record<string, number>, lines: string, names: Map<string, string[]> }|null} */ let READERS = null;
+/** The words; the names of several (" holy ghost | burning bush "), a space around each word; and each name by what is left of
+    it without one word ("holy _"). */
+function readers() {
   const D = searchData();
   if (!READERS || READERS.of !== D.SYNONYM_MAP) {
-    READERS = { of: D.SYNONYM_MAP, words: Object.create(null) };
-    for (const w of [D.SYNONYM_MAP, D.EVERYDAY || {}, D.NAMED_PASSAGE_INDEX || {}].flatMap((m) => Object.keys(m)).concat(topicWords())) if (/^[a-z]{4,}$/.test(w)) READERS.words[w] = 1;
+    const all = [D.SYNONYM_MAP, D.EVERYDAY || {}, D.NAMED_PASSAGE_INDEX || {}].flatMap((m) => Object.keys(m));
+    READERS = { of: D.SYNONYM_MAP, words: Object.create(null), lines: ' ' + all.filter((w) => w.includes(' ')).join(' | ') + ' ', names: new Map() };
+    for (const name of new Set(all)) for (const [gap] of gaps(name)) READERS.names.set(gap, (READERS.names.get(gap) || []).concat(name));
+    for (const w of all.concat(topicWords())) if (/^[a-z]{4,}$/.test(w)) READERS.words[w] = 1;
   }
+  return READERS;
+}
+/** A line without each of its words in turn, and that word ("the" before it aside); none for a word alone. @param {string} line @returns {string[][]} */
+function gaps(line) {
+  const words = line.toLowerCase().replace(/['\u2018\u2019.?!]/g, '').trim().replace(/^the\s+/, '').split(/\s+/);
+  return words.length < 2 ? [] : words.map((w, i) => [words.map((x, k) => (k === i ? '_' : x)).join(' '), w]);
+}
+/* A NAME SEARCH KNOWS, ONE SLIP OFF (2026-12-25). "last super", "loins den" and "hose on the rock" are words of the texts, and
+   gave Zechariah and 1 Samuel; "sremon on the mount" lost its card. A line no text says that is one slip from a name of
+   search-words.json is that name. A last word that only begins the name's is still being typed. */
+/** @param {string} line @returns {{ from: string, to: string }|null} */
+function nameSlip(line) {
+  const typed = gaps(line);
+  let best = null;
+  let least = 4;
+  for (const [i, [gap, from]] of typed.entries()) {
+    for (const name of readers().names.get(gap) || []) {
+      const to = gaps(name)[i][1];
+      if (to === from) return null;   // the name itself
+      const cost = slipCost(from, to);
+      if (slipRank(from, to) < 4 && cost < least && lemma(from) !== lemma(to) && !(i === typed.length - 1 && to.startsWith(from))) { best = { from, to }; least = cost; }
+    }
+  }
+  return best;
+}
+/** The reader's word this one, near no held word, is a slip of; null for none. @param {string} word */
+function readersWord(word) {
   const budget = slipBudget(word);
-  return nearestWord(word, READERS.words, budget, (w) => budget < 2 || levenshtein(word, w, budget) <= budget);
+  return nearestWord(word, readers().words, budget, (w) => budget < 2 || levenshtein(word, w, budget) <= budget);
 }
 
 /** How many slips a word of its length may hold (round(0.2 x length), at least one, at most maxFuzzy). */
@@ -3195,6 +3228,14 @@ async function searchTopic(query, options) {
   }
   let ask = free ? readAsk(plain) : null;
   if (free) await Promise.all([readerWords(), worthReady()]);
+  const slip = free ? nameSlip(plain) : null;
+  if (slip) {
+    await ensureReady(options);
+    const run = joinApostropheS(kjvEncode(plain));
+    // (null: words too common to look for in a row)
+    const texts = msIndex && (run.some((w) => !docFreq(w)) ? new Map() : runHolders(run, 2));
+    if (texts && !texts.size) return { ...(await searchTopic(applyCorrections(plain, [slip]), options)), corrections: [slip] };
+  }
   const self = free ? saidOf(plain) : undefined;
   const own = self && (await ownWords(query, plain, self, options));
   if (own) return own;
