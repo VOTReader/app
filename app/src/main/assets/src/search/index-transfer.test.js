@@ -1,6 +1,7 @@
 /* An index in parts (sr9, 2026-10-14; kept so since 12-23): what the page assembles, from the worker's messages or from
    the bytes they are kept as, is the index MiniSearch.loadJSON makes of the same index's JSON, and no part is large. */
 import { describe, it, expect } from 'vitest';
+import Whole from 'minisearch';   // (the vendored copy leaves out loadJSON and discard)
 import MiniSearch from './vendor/minisearch.js';
 import { indexParts, indexAssembler } from './index-transfer.js';
 import { bytesOf, messagesIn } from './bytes.js';
@@ -27,7 +28,7 @@ const crossed = (/** @type {any} */ ms) => Array.from(indexParts(ms), (m) => str
 const kind = (/** @type {any} */ a) => Object.prototype.toString.call(a);   // (a clone's arrays are another realm's here)
 
 describe('an index in parts', () => {
-  const built = new MiniSearch(OPTIONS);
+  const built = new Whole(OPTIONS);
   built.addAll(docs);
   built.discard('d7'); // a discarded document: dirtCount and the maps' gaps travel too
   const json = JSON.stringify(built);
@@ -37,7 +38,7 @@ describe('an index in parts', () => {
     ['kept as bytes and read back', () => messagesIn(/** @type {ArrayBuffer} */ (atOnce(bytesOf(indexParts(built))).buffer))],
   ])('%s, it is the index loadJSON makes, its words in the same order', (_how, msgs) => {
     const ms = assembled(msgs());
-    const loaded = /** @type {any} */ (MiniSearch.loadJSON(json, OPTIONS));   // its own: a search takes a discarded text's words out
+    const loaded = /** @type {any} */ (Whole.loadJSON(json, OPTIONS));   // its own: a search takes a discarded text's words out
     expect(JSON.stringify(ms)).toBe(JSON.stringify(loaded));
     expect([...ms._index.keys()]).toEqual([...loaded._index.keys()]);
     for (const q of ['shepherd waters', 'cedar', 'letter 450', 'w8999']) {
@@ -75,14 +76,14 @@ describe('an index in parts', () => {
     const empty = new MiniSearch(OPTIONS);
     const msgs = crossed(empty);
     expect(msgs).toHaveLength(1);
-    expect(JSON.stringify(assembled(msgs))).toBe(JSON.stringify(MiniSearch.loadJSON(JSON.stringify(empty), OPTIONS)));
+    expect(JSON.stringify(assembled(msgs))).toBe(JSON.stringify(Whole.loadJSON(JSON.stringify(empty), OPTIONS)));
   });
 
   it('stored fields that carry no text cross as they are', () => {
     const noText = { fields: ['title', 'text'], storeFields: ['title', 'kind'], idField: 'id' };
     const ms = new MiniSearch(noText);
     ms.addAll([{ id: 'a', kind: 'verse', title: '', text: 'grace' }, { id: 'c', kind: 'letter', title: 'Letter c', text: 'cedar' }]);
-    expect(JSON.stringify(assembled(crossed(ms), noText))).toBe(JSON.stringify(MiniSearch.loadJSON(JSON.stringify(ms), noText)));
+    expect(JSON.stringify(assembled(crossed(ms), noText))).toBe(JSON.stringify(Whole.loadJSON(JSON.stringify(ms), noText)));
   });
 
   it('a part before the head, and one it does not know, are refused', () => {

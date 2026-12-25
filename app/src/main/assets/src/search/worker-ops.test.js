@@ -2,6 +2,7 @@
    page it is alive every few seconds, so the page waits out a slow download and gives up only a silent worker. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { handleWorkerMessage } from './worker-ops.js';
+import Whole from 'minisearch';   // (the vendored copy leaves out loadJSON and discard)
 import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';
 import { indexAssembler } from './index-transfer.js';
@@ -55,7 +56,7 @@ describe('build', () => {
       const page = new MiniSearch(OPTIONS);
       page.addAll(docs);
       // as a restore of its JSON has it (a term tree assembled in its own order: loadJSON's)
-      expect(JSON.stringify(ms)).toBe(JSON.stringify(MiniSearch.loadJSON(JSON.stringify(page), OPTIONS)));
+      expect(JSON.stringify(ms)).toBe(JSON.stringify(Whole.loadJSON(JSON.stringify(page), OPTIONS)));
       expect(posts.filter((p) => p.done && p.id < 9).map((p) => p.count)).toEqual([1000, 2000, 2300]);
       expect(posts.find((p) => p.id === 9 && p.done)).toMatchObject({ docCount: 2300 });
       expect(put).toHaveBeenCalledTimes(1);

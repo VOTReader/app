@@ -53,7 +53,7 @@ export const BUDGETS = [
   { file: 'app.min.css', measured: 498764, max: 513727 },   // render-blocking <link> in index.html
   { file: 'cold-boot total', parts: ['bundle-a.js', 'bundle-b.js', 'bundle-c.js', 'bundle-d.js', 'app.min.css'], measured: 3238570, max: 3335727 },
   // ── fetched on first use ──
-  { file: 'bundle-w.js', measured: 41390, max: 42632 },   // the search worker
+  { file: 'bundle-w.js', measured: 37210, max: 38326 },   // the search worker
   // ── lazy, but still fetched + parsed on the reader's device ──
   { file: 'bundle-a-bible.js', measured: 4995158, max: 5145013 },
   { file: 'bundle-a-matthew.js', measured: 546701, max: 563102 },
