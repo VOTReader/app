@@ -401,7 +401,7 @@ async function runTheme(theme) {
   await step('web', async () => {
     await tab('Read'); await ev(() => window.__openScriptureWeb({ book: 'genesis' })); await sleep(3000); await stop('web-guide');
     await ev(() => { const e = [...document.querySelectorAll('.sw-guide-close')].find((b) => /^got it$/i.test(b.textContent.trim())); if (e) e.click(); }); await sleep(800);
-    await ev(() => { const e = [...document.querySelectorAll('.sw-whole')].find((b) => /^whole web$/i.test(b.textContent.trim())); if (e) e.click(); }); await sleep(1500); await stop('web-main');
+    await ev(() => { const e = [...document.querySelectorAll('.sw-whole')].find((b) => /^whole web$/i.test(b.textContent.trim())); if (e) e.click(); }); await page.waitForFunction(() => !document.querySelector('.sw-wbot .sw-whole'), { timeout: 10000 }).catch(() => {}); await sleep(1500); await stop('web-main');
     await ev(() => { const e = document.querySelector('.sw-goto-btn'); if (e) e.click(); }); await sleep(800); await stop('web-goto');
     // LIGHT2: with SwiftShader WebGL the web draws, so its sheets and cards open too (geometry: the web lies a quarter turn clockwise at 412x915)
     const swClick = (re) => ev((re) => { const b = [...document.querySelectorAll('button, [role="button"]')].find((x) => x.getBoundingClientRect().width > 0 && new RegExp(re, 'i').test((x.getAttribute('aria-label') || x.textContent).replace(/\s+/g, ' ').trim())); if (b) b.click(); return !!b; }, re);

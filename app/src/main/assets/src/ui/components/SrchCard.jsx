@@ -191,7 +191,7 @@ function useKjvWording(entry) {
   return text && text !== doc.text ? { edition, text } : null;
 }
 
-/** What they are called: under a verse of Matthew many are the Study Bible's own choice for it (as in ChapterLetters). @param {any} r @param {string} label */
+/** What they are called: under a verse of Matthew many are the Study Bible's own choice for it (as in ChapterLetters). @param {any} r @param {string} label @param {string} [kinds] */
 export const lettersFor = (r, label, kinds = 'Letters') => kinds + (/^matthew/.test((r && r.bookId) || '') ? ' for ' : ' that cite ') + label;
 
 /** The letters that cite a reference, each opening at the citation. @param {{ letters: any[], onOpenCite: any }} props */

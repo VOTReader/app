@@ -86,7 +86,7 @@ export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLette
             const go = () => onVotLetterClick(n.vol, n.letter, n.excerpt), fold = canTap && n.excerpt;
             const parts = votNoteParts(n, 'vot-note', canTap && !fold);
             if (fold) return <FoldRow key={key} num={num} mark="" className=" is-letter" name={parts[0]} label={[n.ref, n.word, votNoteVolLabel(n), n.letter].filter(Boolean).join(', ')} from={pageOf(n)} words={parts[1]} open={open} onToggle={onToggle}
-              more={<div className="note-acts"><NoteAct icon="note" label={openWord({ collection: n.vol })} onClick={go} /></div>} />;
+              more={<div className="note-acts"><NoteAct icon="note" label={openWord({ collection: n.vol, letterTitle: n.letter })} onClick={go} /></div>} />;
             return <div key={key} className="ui-group">{canTap ? <button className="vot-note vot-note-tappable" onClick={go}>{parts}</button>
               : <div className="vot-note" {...ann(num)}><StaticSubtree>{parts}</StaticSubtree></div>}</div>;
           }} />

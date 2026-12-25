@@ -6,7 +6,7 @@
 // _entry.js (renderer), index.html top-level decls + window.X = …,
 // src/data/*.js top-level UPPER_CASE_DECL, plus a hand-maintained
 // VENDOR list inside the generator script.
-// Total: 481 distinct identifiers.
+// Total: 477 distinct identifiers.
 
 export const projectGlobals = {
   ANSWERS: "readonly",
@@ -108,7 +108,6 @@ export const projectGlobals = {
   GardenPosStore: "readonly",
   GardenView: "readonly",
   GardenWarningFlagStore: "readonly",
-  HIDDEN_MANNA: "readonly",
   HIDDEN_MANNA_TITLES: "readonly",
   HL_COLORS: "readonly",
   HOLY_DAYS: "readonly",
@@ -225,7 +224,6 @@ export const projectGlobals = {
   SRCH_GROUP_META: "readonly",
   SRCH_KIND_LABEL: "readonly",
   SRCH_QUICK_PICKS: "readonly",
-  STUDY_ABBREVS: "readonly",
   Safari7DayModal: "readonly",
   ScreenLayout: "readonly",
   ScriptureWebScreen: "readonly",
@@ -370,7 +368,6 @@ export const projectGlobals = {
   hlId: "readonly",
   holdUpdateReload: "readonly",
   isContainerMagic: "readonly",
-  isHiddenManna: "readonly",
   isNewerBackup: "readonly",
   isStoreWriteFenced: "readonly",
   jrnPinIcon: "readonly",
@@ -422,7 +419,6 @@ export const projectGlobals = {
   splitCompoundRef: "readonly",
   srchGroupKey: "readonly",
   srchSortCanonical: "readonly",
-  studyAbbrev: "readonly",
   studyCoverage: "readonly",
   studyCoverageDetail: "readonly",
   studyShortTitle: "readonly",

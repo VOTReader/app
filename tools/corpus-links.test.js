@@ -55,11 +55,10 @@ const KNOWN_BREAKS = [
   //  fixed in the data the same day, CORPUS_VERSION c76; 39 -> 11.)
   // (excerpt 7, words quoted from a letter that does not hold them, all in the studies: fixed with corpus 90, whose text is the books' and the
   //  website's own; 11 -> 4.)
-  // ── matthew-cite (1): a reference missing from MATTHEW_NKJV renders as untappable commentary.
-  { kind: 'matthew-cite', where: 'matthew.js chapter 11 scripture 11:13-14', target: 'Malachi 4:4-6' },
+  // (matthew-note 3 and matthew-cite 1: fixed or gone with corpus 90; 4 -> 0.)
 ];
 // The count the list started at. Lower it as entries go; never raise it.
-const KNOWN_CEILING = 1;
+const KNOWN_CEILING = 0;
 
 const keyOf = (b) => `${b.kind} | ${b.where} | ${b.target}`;
 /** a − b, as multisets of keys. */
@@ -325,7 +324,7 @@ describe('every cross-reference in the corpus resolves', () => {
 
   it('the known list only shrinks', () => {
     expect(KNOWN_BREAKS.length).toBeLessThanOrEqual(KNOWN_CEILING);
-    expect(KNOWN_CEILING).toBeLessThanOrEqual(1);
+    expect(KNOWN_CEILING).toBeLessThanOrEqual(0);
     for (const b of KNOWN_BREAKS) expect(KINDS).toContain(b.kind);
   });
 });
