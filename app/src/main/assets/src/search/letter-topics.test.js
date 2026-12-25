@@ -15,6 +15,7 @@ describe('subjectOf: a subject by any of its names', () => {
     expect(nameOf('Lonely')).toBe('loneliness');
     expect(nameOf('sabbath')).toBe('the Sabbath');
     expect(nameOf('suicide')).toBe('suicide');
+    for (const q of ['state of the dead', 'resurrection of the dead']) expect(nameOf(q), q).toBeNull();   // teachings, with a study of their own
     expect(nameOf('zorbplex')).toBeNull();
     expect(nameOf('alcohol')).toBe('drinking');
     for (const q of ['wrath', 'widow', 'wine', 'wilderness', 'judas', 'forsaken', 'blasphemy']) expect(nameOf(q), q).toBeNull();   // the letters' own words
