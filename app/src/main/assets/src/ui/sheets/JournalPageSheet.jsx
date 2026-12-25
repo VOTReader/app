@@ -1,0 +1,52 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   JournalPageSheet — Cluster D (esbuild bundle-d.js)
+   ═══════════════════════════════════════════════════════════════════════
+   The page an entry is about, over the entry while it is written: a tap on the entry's card of a chapter or a letter
+   (JournalEditorScreen) brings its words up in a sheet, at the line he last had on it. Closed, the caret is where it was.
+   Words only, to look at: the editor stays as it is underneath, and nothing here writes to the entry.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { ActionSheet } from '../components/SelectField.jsx';
+import { unitOfKey, unitParas } from '../components/PlayerWords.jsx';
+import { letterKeys, useVerses } from '../screens/JournalViewerScreen.jsx';
+import { isLentVerse, readersBible, translateVerse, translationLang } from '../../data/translations.js';
+import { blockId } from '../../utils/hl-keys.js';
+import { placeTarget } from '../../utils/scroll-place.js';
+
+/** The place he last had in a page, in whichever tab that was (use-scroll-memory's). @param {string} page */
+function lastAt(page) {
+  const all = (StateStore.get().tabs || []).flatMap((/** @type {any} */ t) => Object.values({ ...t.placesLeft, ...t.scrollPositions }));
+  return all.filter((/** @type {any} */ p) => p && String(p.anchorKey).startsWith(page)).sort((/** @type {any} */ a, /** @type {any} */ b) => (b.at || 0) - (a.at || 0))[0];
+}
+
+/** A letter's words, paragraph by paragraph, each with the key its page gives it. @param {any} unit @param {string} page */
+function parasOf(unit, page) {
+  const list = unit.blocks ? 'blocks' : 'paragraphs';
+  return [...unitParas({ ...unit, [list]: [] }, null), ...unit[list].flatMap((/** @type {any} */ b, /** @type {number} */ i) => (
+    unitParas({ title: unit.title, [list]: [b] }, null).map((p) => ({ ...p, key: page + blockId(b, i) }))))];
+}
+
+/** @param {{ card: any, left: { current: number | null }, onClose: () => void }} props  left: how far down the page stood when he closed it */
+export function JournalPageSheet({ card, left, onClose }) {
+  const wordsRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  const { bookId, chapter, isStudy } = card, code = readersBible(), { verses, waits } = useVerses(card, !!bookId);
+  const unit = bookId ? null : unitOfKey(card.volKey + ':' + card.letterId);
+  const page = !bookId ? letterKeys(card.volKey, card.letterId) : (isStudy ? 'study:' + bookId + '-' : 'bible:' + bookId + ':') + chapter + ':';
+  React.useLayoutEffect(() => {
+    const box = !waits && wordsRef.current && wordsRef.current.parentElement;
+    if (!box) return undefined;
+    box.scrollTop = left.current ?? placeTarget(box, lastAt(page)).y;
+    return () => { left.current = box.scrollTop; };
+  }, [waits]);   // eslint-disable-line react-hooks/exhaustive-deps -- once, as the words come
+  return (
+    <ActionSheet open portal onClose={onClose} className="verse-sheet" title={unit ? unit.title : JournalHelpers.resolveChapterCard(bookId, chapter).title}>
+      <div className="jrn-viewer-blocks" ref={wordsRef} data-copy-key={page.slice(0, -1)}>
+        {unit ? parasOf(unit, page).map((p, i) => <p key={i} className={p.kind === 'title' ? 'jrn-h2' : 'jrn-p'} data-place={p.key}>{p.pieces.map((x) => x.t).join('')}</p>)
+          : waits ? <p className="jrn-p">{waits}</p> : verses.map((v) => {
+            const text = isStudy ? v.text : translateVerse(bookId, chapter, v, code);
+            return <p key={v.n} className="jrn-p" data-place={page + v.n} dir="auto" lang={isStudy ? undefined : translationLang(code, text)}><sup className="verse-sup">{v.n}{!isStudy && isLentVerse(bookId, chapter, v.n, code) ? ' NKJV' : ''}</sup>{text}</p>;
+          })}
+      </div>
+    </ActionSheet>
+  );
+}

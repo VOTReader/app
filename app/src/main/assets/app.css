@@ -2634,6 +2634,7 @@
     .select-sheet.verse-sheet { display:flex; flex-direction:column; height:clamp(75dvh, 36rem, 92dvh); max-height:min(92dvh, 48rem); padding-bottom:0; overflow:hidden; outline:none; }   /* rem: taller with the reader's text */
     .verse-sheet > * { flex:none; }
     .verse-sheet > .verse-sheet-list { flex:1; min-height:0; margin:8px calc(-1 * var(--gutter)) 0; padding:0 var(--gutter) calc(var(--dock-sys) + var(--sp-6)); overflow-y:auto; overscroll-behavior:contain; }
+    .verse-sheet > .ui-sheet-body { flex:1; min-height:0; margin:0 calc(-1 * var(--gutter)); padding-bottom:var(--dock-sys); overflow-y:auto; overscroll-behavior:contain; }
     .verse-sheet .sc-compare { margin-top:0; }
     .verse-sheet .sc-compare-row:first-child { box-shadow:none; }
     .verse-sheet .ui-seg-item { flex:1 1 auto; }

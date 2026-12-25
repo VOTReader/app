@@ -26,6 +26,7 @@ import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 import { takeInHand } from '../../utils/memo-draft.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
+import { JournalPageSheet } from '../sheets/JournalPageSheet.jsx';
 import { JRN_MARKS, jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
 import { readJournalDrafts, storeJournalDrafts, clearJournalDraft } from '../../utils/journal-drafts.js';
 
@@ -222,6 +223,24 @@ function _showCaret(field, at) {
   upTo.remove();
   var line = parseFloat(getComputedStyle(field).lineHeight) || 0, bar = parseFloat(getComputedStyle(column).scrollPaddingBottom) || 0;
   column.scrollTop += Math.max(low - box.bottom + bar, Math.min(0, low - line - box.top - 8));
+}
+
+/** A card in the entry being written. That of a page brings the page up over the entry, to look at (JournalPageSheet); closed,
+ *  the caret is back (the sheet's focus trap) and its line in sight. The others do nothing here. @param {{ block: any, still: boolean }} props */
+function WrittenCard({ block, still }) {
+  const [up, setUp] = React.useState(false), left = React.useRef(null);
+  var isPage = !still && (block.type === 'chapter-card' || (block.type === 'letter-card' && !block.excerpt && JournalHelpers.resolveLetterCard(block.volKey, block.letterId)));
+  var open = function() { setUp(true); };
+  React.useEffect(function() {
+    var on = /** @type {any} */ (document.activeElement);
+    if (!up && left.current != null && on.closest('.jrn-grow')) _showCaret(on, on.selectionEnd);
+  }, [up]);
+  return (
+    <>
+      <JournalBlockView block={block} callbacks={isPage ? { onChapterCard: open, onLetterCard: open } : {}} />
+      {up ? <JournalPageSheet card={block} left={left} onClose={function() { setUp(false); }} /> : null}
+    </>
+  );
 }
 
 /** A part that carries marks, while nobody writes in it: its words as they are read, not "**grace** {{ref:John 1:16}}". A tap
@@ -753,7 +772,7 @@ export function JournalEditorScreen(props) {
     var k = (e.ctrlKey || e.metaKey) && !e.altKey ? e.key.toLowerCase() : '';
     if (k !== 'z' && k !== 'y') return;
     e.preventDefault();
-    step(k === 'y' || e.shiftKey ? 1 : -1);
+    if (e.currentTarget.contains(e.target)) step(k === 'y' || e.shiftKey ? 1 : -1);   // not from a page up over the entry
   }
   // Parts deleted and past their toast: until the page is left Undo can still bring one back whole, after a call too.
   // Then what it took with it goes. Killed in the background, the next open takes the marks (noteCutParts,
@@ -1792,7 +1811,7 @@ export function JournalEditorScreen(props) {
     return (
       <div {...common}>
         {gapUI(idx)}
-        <JournalBlockView block={b} callbacks={{}} />
+        <WrittenCard block={b} still={arranging} />
         {blockDeleteUI(idx)}
         {blockDragUI(idx)}
       </div>

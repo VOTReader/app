@@ -20,6 +20,7 @@ function jrnInteractiveProps(activate, role) {
     role: semanticRole,
     tabIndex: 0,
     onClick: activate,
+    onMouseDown: function(e) { if (/** @type {any} */ (document.activeElement).tagName === 'TEXTAREA') e.preventDefault(); },   // who is writing keeps the caret
     onKeyDown: function(e) {
       if (e.target !== e.currentTarget) return;
       if (e.key !== 'Enter' && !(semanticRole === 'button' && e.key === ' ')) return;
@@ -172,33 +173,46 @@ function Passage({ text, draw, name, onOpen }) {
   );
 }
 
-/** A passage of Scripture, each verse with its number when there is more than one (utils/passage-verses.js). The words
- *  are the block's own; an old block that kept only its place gets them from the Bible.
- *  @param {{ block: any, onOpen?: (() => void) | null | false }} props */
-function VersePassage({ block, onOpen }) {
-  var b = block;
+/** The verses of the chapter a card or a passage names, its Bible fetched where they are needed. `waits`: what to say until then.
+ *  @param {any} b @param {boolean} need @returns {{ verses: any[], waits: string }} */
+export function useVerses(b, need) {
   var study = !!b.isStudy;
   useStoreVersionByName(study ? '__matthewCorpus' : '__bibleCorpus');
   const [failed, setFailed] = React.useState(false);
   var book = study ? _matthew() : _allBooks()[b.bookId];
   var chapter = book && (book.chapters || []).find(function(c) { return c.num === b.chapter; });
-  var vb = JournalHelpers.resolveVerseBlock(b.ref, b.text);
-  var wanted = !book && (!vb.text || b.verseEnd > b.verse);
+  var wanted = !book && need;
   React.useEffect(function() {
     var load = wanted ? /** @type {any} */ (window)[study ? '__loadMatthewCorpus' : '__loadBibleCorpus'] : null;
     if (load) Promise.resolve(load()).catch(function() { setFailed(true); });
   }, [wanted, study, setFailed]);
+  return { verses: chapter ? (chapter.verses || (chapter.sections || []).flatMap(function(s) { return s.verses || []; })) : [],
+    waits: !wanted ? '' : failed ? 'These verses open once you are online.' : 'Loading\u2026' };
+}
+
+/** What the key of every paragraph of a letter begins with, whichever collection it is in. @param {string} volKey @param {string} letterId */
+export function letterKeys(volKey, letterId) {
+  var ep = JournalHelpers.refKeyToEndpoint('letter:' + volKey + '/' + letterId);
+  return !ep || ep.type === 'letter' ? letterHlPrefix(letterId) : entryHlBase(ep.type, letterId) + ':';
+}
+
+/** A passage of Scripture, each verse with its number when there is more than one (utils/passage-verses.js). The words
+ *  are the block's own; an old block that kept only its place gets them from the Bible.
+ *  @param {{ block: any, onOpen?: (() => void) | null | false }} props */
+function VersePassage({ block, onOpen }) {
+  var b = block;
+  var vb = JournalHelpers.resolveVerseBlock(b.ref, b.text);
+  var { verses, waits } = useVerses(b, !vb.text || b.verseEnd > b.verse);
   if (!vb.text) {
     return (
       <div className="jrn-passage">
-        {wanted ? <div className="jrn-source">{failed ? 'These verses open once you are online.' : 'Loading\u2026'}</div> : null}
+        {waits ? <div className="jrn-source">{waits}</div> : null}
         <Source name={vb.cite} onOpen={onOpen} />
       </div>
     );
   }
   var draw = function(/** @type {string} */ t) {
     if (!vb.isExcerpt) return <VerseWithNumbers text={t} refStr={b.ref} />;
-    var verses = chapter ? (chapter.verses || (chapter.sections || []).flatMap(function(s) { return s.verses || []; })) : [];
     return versePieces(t, verses.filter(function(v) { return v.n >= (b.verse || 1); })).map(function(p, i) {
       return <React.Fragment key={i}>{i ? ' ' : null}{p.n != null ? <sup className="verse-sup">{p.n}</sup> : null}{p.text}</React.Fragment>;
     });
@@ -754,7 +768,7 @@ export function JournalViewerScreen(props) {
       var ep = JournalHelpers.refKeyToEndpoint('letter:' + volKey + '/' + letterId);
       // A part of a letter opens the letter where those words stand.
       if (ep && part && part.excerpt && part.blockKey != null) {
-        ep = Object.assign({}, ep, { key: (ep.type === 'letter' ? letterHlPrefix(letterId) : entryHlBase(ep.type, letterId) + ':') + part.blockKey, text: part.excerpt });
+        ep = Object.assign({}, ep, { key: letterKeys(volKey, letterId) + part.blockKey, text: part.excerpt });
       }
       if (ep && onNavigateToLink) onNavigateToLink(ep, sourceMeta);
     },
