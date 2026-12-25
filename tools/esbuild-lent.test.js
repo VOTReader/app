@@ -6,7 +6,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as espree from 'espree';
 import { execFileSync } from './test-spawn.js'; // esbuild does not run in a page's environment
-import { HANDED_FUNCTIONS, LENT, SHORT, THERE, handedOver, optionsOf, settle, settleOurs } from './esbuild-lent.mjs';
+import { HANDED_FUNCTIONS, LENT, OF_THE_PAGE, SHORT, THERE, handedOver, optionsOf, ownNames, settle, settleOurs } from './esbuild-lent.mjs';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets');
 const read = (/** @type {string} */ p) => readFileSync(resolve(ASSETS, p), 'utf8');
@@ -103,16 +103,20 @@ describe('modules bundle-d takes from bundle-b', () => {
     expect(read('dist/bundle-d.js')).not.toMatch(new RegExp('\\bReact\\.(?:' + names.join('|') + ')\\b'));
   });
 
+  it('asks an object for a name of its own the short way', () => {
+    expect(settle('Object.prototype.hasOwnProperty.call(o, k)')).toBe('Object.hasOwn(o, k)');
+  });
+
   it('no file it answers for gives one of those names to something of its own', () => {
     const { own, answered } = namesOfItsOwn(settle, Object.keys(THERE), true);
     expect(own).toEqual([]);
     expect(answered).toBeGreaterThan(50);
   });
 
-  it('bundle-d does not ask whether what bundle-b hands over is there', () => {
-    const names = handedOver();
-    expect(names).toEqual(expect.arrayContaining(['PlatformBridge', 'StateStore', 'COLLECTIONS', 'votNoteVolLabel']));
-    expect(names.filter((n) => !/^[\w$]+$/.test(n))).toEqual([]);
+  it('bundle-d does not ask whether what bundle-b, the page and itself put there is there', () => {
+    const names = [...handedOver(), ...ownNames(), ...OF_THE_PAGE];
+    expect(names).toEqual(expect.arrayContaining(['PlatformBridge', 'StateStore', 'COLLECTIONS', 'votNoteVolLabel', 'AudioPlayer', 'HomeScreen']));
+    expect(names.filter((n) => !/^(?:window\.)?[\w$]+$/.test(n))).toEqual([]);
     expect(HANDED_FUNCTIONS.filter((n) => !names.includes(n))).toEqual([]);
     expect(settleOurs("typeof StateStore !== 'undefined' && typeof StateStore === 'undefined'", names)).toBe('true && false');
     expect(settleOurs("typeof colPreface === 'function' || typeof colPreface !== 'function'", names)).toBe('true || false');
@@ -120,10 +124,13 @@ describe('modules bundle-d takes from bundle-b', () => {
     const d = read('dist/bundle-d.js'), b = read('dist/bundle-b.js');
     expect(names.filter((n) => new RegExp('typeof ' + n.replace(/\$/g, '\\$') + '[<>]"u"').test(d))).toEqual([]);
     expect(b.indexOf('Object.assign(window,{') < b.indexOf('window.__lent'), 'handed over before bundle-d can start').toBe(true);
+    const page = read('index.html'), start = page.indexOf('<script src="dist/bundle-d.js">');
+    for (const n of OF_THE_PAGE) expect([n, page.search(new RegExp('^\\s*(?:const )?' + n.replace('.', '\\.') + ' = ', 'm'))]).toEqual([n, expect.toSatisfy((/** @type {number} */ at) => at > 0 && at < start)]);
     // each of the functions is one where it is made
     const src = readdirSync(resolve(ASSETS, 'src'), { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f)).map((f) => read('src/' + f)).join('\n');
-    expect(HANDED_FUNCTIONS.filter((n) => !new RegExp('(?:function ' + n + '\\b|(?:const|let) ' + n + ' = (?:async )?(?:\\(|\\w+ =>|function\\b))').test(src))).toEqual([]);
-    expect(namesOfItsOwn((c) => settleOurs(c, names), names, false).own, 'no parameter or variable of its own has such a name').toEqual([]);
+    expect(HANDED_FUNCTIONS.filter((n) => !OF_THE_PAGE.includes(n) && !new RegExp('(?:function ' + n + '\\b|(?:const|let) ' + n + ' = (?:async )?(?:\\(|\\w+ =>|function\\b))').test(src))).toEqual([]);
+    const asks = (/** @type {string} */ own) => { const [f, n] = own.split(': '); return !LENT.includes(f) && read('src/' + f).includes('typeof ' + n + ' '); };
+    expect(namesOfItsOwn((c) => settleOurs(c, names), names, false).own.filter(asks), 'no file asks for one of these and has a parameter or variable of its own by that name').toEqual([]);
   });
 
   it('passes on the flags it knows, and refuses one it does not', () => {

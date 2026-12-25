@@ -142,26 +142,38 @@ export const THERE = /** @type {Record<string, string>} */ ({
 const ASKED = new RegExp('\\btypeof (' + Object.keys(THERE).join('|').replaceAll('.', '\\.') + ") ([!=])== '(undefined|function|object)'", 'g');
 /** The source asks whether they are there because the tests run in Node, where some are not. In a page the answer is always the same, so the
  *  build gives it, and what was only for the other answer goes (12-24: 9 KB of the two bundles). @param {string} code @returns {string} */
-export const settle = (code) => code.replace(ASKED, (_all, name, sign, kind) => String((THERE[name] === kind) === (sign === '=')));
+export const settle = (code) => code.replace(ASKED, (_all, name, sign, kind) => String((THERE[name] === kind) === (sign === '=')))
+  .replaceAll('Object.prototype.hasOwnProperty.call(', 'Object.hasOwn(');   // the same question, shorter (both floors have it)
 /** What bundle-b hands over: the names of its entry's Object.assign(window, …). bundle-d reads window.__lent, which bundle-b sets after them, as
  *  it starts: without bundle-b it does not run at all, so for its code they are always there. @returns {string[]} */
-export function handedOver() {
-  const entry = readFileSync(LENDER, 'utf8'), from = entry.indexOf('Object.assign(window, {');
+export const handedOver = () => namesSet(LENDER);
+/** What bundle-d itself puts on the page as it ends its start. Its code runs after that, all but what stands at the top of a module; a name
+ *  asked for there would stop the app at every start, so `npm run smoke:ci` tells. @returns {string[]} */
+export const ownNames = () => namesSet(BORROWER);
+/** What index.html's own scripts set before bundle-d starts. */
+export const OF_THE_PAGE = ['TRANSLATION_OPTIONS', 'window.__loadBibleCorpus', 'window.__loadMatthewCorpus', 'window.__loadVotCorpus'];
+/** The names of an entry's Object.assign(window, { … }). @param {string} file @returns {string[]} */
+function namesSet(file) {
+  const entry = readFileSync(file, 'utf8'), from = entry.indexOf('Object.assign(window, {');
   return entry.slice(from + 23, entry.indexOf('\n});', from)).replace(/\/\/[^\n]*/g, '').split(',').map((n) => n.trim()).filter(Boolean);
 }
 /** Those of them that are functions, where the source asks for that. */
 export const HANDED_FUNCTIONS = ['findEntryContext', 'showToast', 'hideToast', 'colPreface', 'colLetterArr', 'splitCompoundRef', 'lookupVersesFromBooks', 'resolveVerseText',
   'findBook', 'parseRefStr', '_matthew', '_allBooks', '_studies', 'getBuildVersion', 'fetchServerBuildVersion', 'setStoreWriteFence', 'isStoreWriteFenced', 'heldByOtherTab',
-  'announceLibraryChange', 'isNewerBackup', 'suppressNextHistoryPush', 'useModalRegistry', 'bkmId'];
+  'announceLibraryChange', 'isNewerBackup', 'suppressNextHistoryPush', 'useModalRegistry', 'bkmId',
+  // bundle-d's own
+  'loadBibleStudies', '_bookmarkSourceEndpoint', '_bookmarkSourceLabel', 'countItemWords', 'relativeDate', 'readingMinutes', '_bookTitle', 'noteSourceNav',
+  'loadTranslation', 'bookCategory', 'noteSourceLabel', 'groupWordStats', 'releaseTranslationsExcept', 'bibleAudioOffered', 'noteSourceSegments',
+  'srchGroupKey', 'ScreenLayout', 'LibraryNav', 'bookItemsFor', 'countTextWords', 'findSongFamilies', 'translateVerse', ...OF_THE_PAGE.slice(1)];
 /** The same for them: bundle-d's source asks for the tests' sake whether a store is there (12-25: 6 KB). @param {string} code @param {string[]} names @returns {string} */
-export const settleOurs = (code, names) => code.replace(new RegExp('\\btypeof (' + names.join('|').replaceAll('$', '\\$') + ") ([!=])== '(undefined|function)'", 'g'),
+export const settleOurs = (code, names) => code.replace(new RegExp('\\btypeof (' + names.join('|').replace(/[$.]/g, '\\$&') + ") ([!=])== '(undefined|function)'", 'g'),
   (all, name, sign, kind) => (kind === 'undefined' ? String(sign === '!') : HANDED_FUNCTIONS.includes(name) ? String(sign === '=') : all));
 /** esbuild's plugin for it. Not for what came from outside (search/vendor), which gives the name `document` to something of its own; the app's
  *  own files never do (esbuild-lent.test.js). @returns {import('esbuild').Plugin} */
 export const settled = () => ({
   name: 'settled',
   setup(build) {
-    const ours = slashes(resolve(String(/** @type {any} */ (build.initialOptions.entryPoints)[0]))) === BORROWER ? handedOver() : null;
+    const ours = slashes(resolve(String(/** @type {any} */ (build.initialOptions.entryPoints)[0]))) === BORROWER ? [...handedOver(), ...ownNames(), ...OF_THE_PAGE] : null;
     build.onLoad({ filter: /[\\/]src[\\/].*\.jsx?$/ }, (a) => {
       if (/[\\/]vendor[\\/]/.test(a.path)) return undefined;
       const code = readFileSync(a.path, 'utf8'), said = ours ? settleOurs(settle(code), ours) : settle(code);
