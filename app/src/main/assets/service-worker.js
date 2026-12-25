@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-2668963b84';
+const CACHE_VERSION = 'v1.0.2-4109a31876';
 const CORPUS_VERSION = 'c89'; // c88->c89 (2026-12-25): the Letters exactly as published: headings, header lines, lines, notes and the notes' Bible words. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '196eb488a780';
+const WORKER_FINGERPRINT = 'a93d82990eb4';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -390,7 +390,7 @@ const ASSET_INTEGRITY = {
   './search-kjv-twin.json': '3676f766a27673db6d2c3b628a74296b86477b5a0f11d72c4f91737b083df35a',
   './search-lexicon.json': 'bb4cd4ae1c4632b019a405884b4e5d5236699ed694a9eef083a15745e2a6fdb3',
   './search-words.json': '9b8c6e9fbbe81018f7e8dbbb8b4873368cc2dba7db2c0d8b174e37188a91a151',
-  './search-worth.json': 'd2a54b4dcbdbe1b40ee0bb342f396deea963a104a5f0f291a61e2c6c15606af5',
+  './search-worth.json': 'f951ff743445493d48aee76b479f53dc519b5cb50997c4f154a5f4b718339caf',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
 
