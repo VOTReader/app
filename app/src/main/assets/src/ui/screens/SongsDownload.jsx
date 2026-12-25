@@ -170,7 +170,7 @@ export function SongsDownload({ library }) {
       </button>
     );
   };
-  const total = facts(on), name = on.length > 2 ? on.length + ' lists' : on.map((v) => (v === EVERYTHING ? 'Everything' : placeName(v, true))).join(', ');
+  const total = facts(on), name = on.length > 2 ? on.length + ' lists' : on.map((v) => (v === EVERYTHING ? 'Everything' : placeName(v))).join(', ');
   const four = ['snd:worship', 'snd:folk', 'set:partly', 'snd:rock'];
   const way = (/** @type {string} */ id, /** @type {string} */ a, /** @type {string} */ b) => ({ id, label: <span className="sg-way"><b>{a}</b><small>{b}</small></span> });
   return (

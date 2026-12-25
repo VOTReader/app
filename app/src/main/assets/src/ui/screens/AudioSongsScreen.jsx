@@ -11,6 +11,7 @@ import { deviceCopy } from '../../utils/device-word.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { SongCatalog } from '../../utils/song-catalog.js';
 import { songFamily } from '../../utils/song-link.js';
+import { SongVotes } from '../../utils/song-votes.js';
 import { groupOf, listOf, placeName, placesIn, songsOf } from '../../utils/song-places.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
@@ -51,6 +52,7 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
   useStoreVersionByName('__votCorpus');
   React.useEffect(() => {
     if (!SongCatalog.loaded) void SongCatalog.load();
+    void SongVotes.load();   // Liked, and what a shuffle leaves out
     if (typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
   }, []);
   const frames = Array.isArray(route) && route.length ? route : [{ k: 'hub' }];

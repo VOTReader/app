@@ -239,6 +239,17 @@ describe('a reader’s own songs', () => {
     expect(within(screen.getByRole('group', { name: 'Your songs' })).getAllByRole('button').length).toBe(4);
   });
 
+  it('what he liked before is there after a restart, with no song’s menu opened first', async () => {
+    const { _resetSongVotesForTests } = await import('../../utils/song-votes.js');
+    _resetSongVotesForTests();
+    vi.stubGlobal('IDBAdapter', { get: async (_store, key) => (key === 'song-votes' ? { [id(9)]: { v: 1, at: 5 }, [id(1)]: { v: -1, at: 6 } } : null), put: async () => {} });
+    list('liked');
+    await screen.findByText('Home');
+    expect(titles()).toEqual(['Home']);
+    vi.unstubAllGlobals();
+    _resetSongVotesForTests();
+  });
+
   it('an empty one says how it fills and leads to the songs', () => {
     list('liked');
     expect(screen.getByText('No liked songs yet')).toBeTruthy();

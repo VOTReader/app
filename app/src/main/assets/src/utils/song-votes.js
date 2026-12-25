@@ -92,13 +92,6 @@ function _bump() {
   }
 }
 
-/** @param {string} key @returns {Promise<any>} */
-async function _get(key) {
-  const idb = _idb();
-  if (!idb || typeof idb.get !== 'function') return null;
-  try { return await idb.get(META, key); } catch (_e) { return null; }
-}
-
 /** What a read that could not happen answers: no adapter yet (bundle-b), or the get threw. */
 const UNREAD = Symbol('unread');
 /** @param {string} key @returns {Promise<any>} the stored value, or UNREAD */
