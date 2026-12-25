@@ -27,6 +27,7 @@ import { SongCatalog, adoptSongCatalog, _resetSongCatalogForTests } from '../../
 import { songOfTheDay, songsOf } from '../../utils/song-places.js';
 import { NetStatus } from '../../utils/net-status.js';
 import { utilityNav } from '../components/RootNav.jsx';
+import { seriousViolations } from '../a11y/axe-run.js';
 
 const id = (n) => ('000000000000' + n.toString(16)).slice(-12);
 const LETTER = { k: 'letter', id: 'one:first', c: 'h' }, SECOND = { k: 'letter', id: 'two:second', c: 'h' };
@@ -398,6 +399,18 @@ describe('a long list stays quick', () => {
     expect(now.length).toBe(300);
     expect(now.slice(0, 40)).toEqual(nodes);
     expect(now[0]).toBe(nodes[0]);
+  });
+});
+
+describe('for a screen reader', () => {
+  it('no page of Songs, and no sheet over one, has a serious fault (axe)', async () => {
+    document.documentElement.lang = 'en'; document.title = 'VOTReader';
+    for (const [frame, tap] of [[{ k: 'hub' }], [{ k: 'list', v: 'set:only' }, 'Any volume'], [{ k: 'list', v: 'snd:rock' }, /^Download, /], [{ k: 'list', v: 'makers' }], [{ k: 'find', q: 'home' }], [{ k: 'down' }, 'Download']]) {
+      draw(frame);
+      expect(await seriousViolations(document), JSON.stringify(frame)).toEqual([]);
+      if (tap) { fireEvent.click(b(tap)); expect(await seriousViolations(document), String(tap)).toEqual([]); }
+      cleanup();
+    }
   });
 });
 

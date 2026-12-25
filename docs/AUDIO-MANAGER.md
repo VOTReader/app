@@ -330,6 +330,13 @@ boot rebuild both call.
   interpretation (utils/song-people.js `songFromLine`). Every other surface (hub,
   shelves, the song page's "More songs from this letter" and its `letter:<key>`
   list) still lists every song.
+- **Songs (12-24)** is one page of covers and one page for every list behind it
+  (`ui/screens/SongsFront.jsx`, `SongsList.jsx`, `SongsDownload.jsx`; the switch is
+  `AudioSongsScreen.jsx`). `utils/song-places.js` says which lists there are, what each
+  holds and in what order, how it narrows and which cover it wears; a list is its
+  frame's `v` (`utils/songs-route.js`). A tap on a song is `playSongs` and
+  `requestFullPlayer()` (`ui/components/SongRows.jsx` openSong), and a list plays one
+  version of each song.
 
 ### Kept on this phone (K1, 2026-09-25)
 

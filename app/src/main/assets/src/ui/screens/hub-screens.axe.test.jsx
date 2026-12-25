@@ -7,9 +7,7 @@
    be none. Colour contrast and target size need a layout, so they are
    measured in the browser (tools/smoke-ci.js), not here.
 
-   Song page and Letters read with music are frames of the Songs desk: they
-   are drawn by AudioSongsScreen with the player's state and the player's
-   buttons, so they belong to the audio group, not this file. */
+   Songs' own pages are read in SongsPages.test.jsx, over a catalog of songs. */
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
