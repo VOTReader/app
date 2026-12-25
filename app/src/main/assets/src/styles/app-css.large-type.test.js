@@ -29,6 +29,7 @@ describe('app.css — the leading of the words read', () => {
   });
   it('a long name in the verse sheet\'s title ("1 Thessalonians 5") is held to the width of the screen', () => {
     expect(css).toContain('.vot-large-text .verse-sheet .ui-sheet-title { font-size: min(var(--ts-sheet), 13vw); }');
+    expect(css).toContain('.vot-large-text .chapter-letters .ui-row-title { font-size: min(var(--ts-headline), 10vw); }');
   });
   it('no page spaces every letter at large text: only the spaced capitals are held to 1 px', () => {
     expect(css).not.toMatch(/\.screen-scroll \*\s*\{[^}]*letter-spacing/);

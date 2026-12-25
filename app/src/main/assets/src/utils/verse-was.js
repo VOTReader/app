@@ -10,6 +10,8 @@
 
 import { resolveAnchor } from '../renderer/anchor-resolve.js';
 
+/** The restored-name Bibles are their own only where the Name stands: the rest is the NKJV's and the KJV's. @type {Record<string, string>} */
+const UNDER = { RNKJV: 'NKJV', RKJV: 'KJV' };
 const EDITIONS = ['NKJV', 'KJV', 'ASV', 'EBR', 'YLT', 'LSV', 'WEB', 'HNV', 'RVR'];
 
 /** What stood in a verse before it was mended, and its places. @param {string} edition 'NKJV' @param {string} hlKey @param {string} text the verse now
@@ -25,12 +27,13 @@ export function verseWas(edition, hlKey, text) {
 /**
  * @param {string} text a verse as it is drawn @param {{ start: number, end: number, text?: string }} ann a mark on it
  * @param {string} hlKey 'bible:genesis:4:17'
+ * @param {string | null} [page] the Bible on the page ('nkjv'): only its own table is asked. Without it, any that fits.
  * @returns {{ start: number, end: number } | null} null: the verse was never mended, or the mark was made since
  */
-export function placeInMended(text, ann, hlKey) {
+export function placeInMended(text, ann, hlKey, page) {
   // The same letters, but not half of a mended word: "encourage you hearts" is "encourage your hearts" now.
   if (!ann.text || (text.slice(ann.start, ann.end) === ann.text && !/^\p{L}{2}/u.test(text.slice(ann.end - 1)))) return null;
-  for (const edition of EDITIONS) {
+  for (const edition of page ? [UNDER[page.toUpperCase()] || page.toUpperCase()] : EDITIONS) {
     const old = verseWas(edition, hlKey, text), at = old && resolveAnchor(old.then, ann);
     if (!at) continue;
     const here = (/** @type {number} */ i, /** @type {boolean} */ end) => {
@@ -44,7 +47,8 @@ export function placeInMended(text, ann, hlKey) {
       return i + by;
     };
     const start = here(at.start, false), end = here(at.end, true);
-    if (start < end) return { start, end };
+    // Never on a sign alone: "the breach city" is not the period its last word left (Rotherham, 1 Kings 11:27).
+    if (start < end && /[\p{L}\p{N}]/u.test(text.slice(start, end))) return { start, end };
   }
   return null;
 }

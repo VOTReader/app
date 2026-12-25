@@ -589,7 +589,7 @@ export function mendedWords(groupId, words) {
     const key = host && host.getAttribute('data-hl-key'), text = host && host.textContent;
     if (!key || !text) continue;
     for (const a of AnnotationStore.get(key) || []) {
-      const at = a.groupId === groupId && a.text ? placeInMended(text, a, key) : null;
+      const at = a.groupId === groupId && a.text ? placeInMended(text, a, key, host.closest('[data-translation]')?.getAttribute('data-translation')) : null;
       if (at) words = words.replace(normalizeExcerptDisplay(a.text), () => normalizeExcerptDisplay(text.slice(at.start, at.end)));
     }
   }
