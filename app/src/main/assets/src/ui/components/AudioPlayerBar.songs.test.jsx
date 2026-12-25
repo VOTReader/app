@@ -422,6 +422,49 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
     expect(desk.querySelector('.sp-play')).toBeNull();
   });
 
+  /* Two songs sung by the same two people: x1, x2 and y1, y2 by Ann, x3 and y3 by Ben. */
+  const two = () => {
+    const as = (/** @type {string} */ id, f, cr) => ({ ...SONG_FIXTURE.songs[0], id, f, cr, t: 'Song ' + f, v: 'Folk', fs: '2026-01-01' });
+    const ids = { x1: 'eeeeeeeeeee1', x2: 'eeeeeeeeeee2', x3: 'eeeeeeeeeee3', y1: 'fffffffffff1', y2: 'fffffffffff2', y3: 'fffffffffff3' };
+    adoptSongCatalog({ ...SONG_FIXTURE, songs: Object.entries(ids).map(([k, id]) => as(id, k[0], k[1] === '3' ? 'Ben' : 'Ann')),
+      families: ['x', 'y'].map((f) => ({ ...SONG_FIXTURE.families[0], id: f, t: 'Song ' + f, feat: ids[f + '1'], vfeat: ids[f + '1'], n: 3 })) });
+    return ids;
+  };
+  const face = (/** @type {any} */ desk, /** @type {RegExp} */ name) => within(desk.querySelector('.sp-tile').parentElement).getByRole('radio', { name });
+
+  it('a person’s cover plays a version of the song that is on, also when another song of theirs was heard before it', async () => {
+    const ids = two();
+    act(() => { AudioPlayer.playSongs({ ids: [ids.x2, ids.y3] }); });
+    const desk = openDesk();
+    act(() => { AudioPlayer.next(); });
+    await settled();
+    expect(playing()).toBe('song:' + ids.y3);
+    expect(desk.querySelector('.sp-title').textContent).toBe('Song y');
+    fireEvent.click(face(desk, /^Ann/));
+    await settled();
+    expect(playing()).toBe('song:' + ids.y1);
+  });
+
+  it('with no signal a person’s cover stands for the version of theirs that is on the phone, and plays it', async () => {
+    const { SongKeep } = await import('../../utils/song-keep.js'), { NetStatus } = await import('../../utils/net-status.js');
+    const ids = two();
+    const recs = new Map([ids.y2, ids.y3].map((id) => [id, { id, blob: new Blob([new Uint8Array(4)]), bytes: 4, sha256: '', keptAt: 1 }]));
+    globalThis.OfflineSongsStore = { all: async () => [...recs.values()], get: async (id) => recs.get(id) || null, put: async () => {}, delete: async () => {} };
+    if (!globalThis.indexedDB) globalThis.indexedDB = {};
+    SongKeep._reset();
+    await SongKeep.ready();
+    try {
+      act(() => { AudioPlayer.playSongs({ ids: [ids.y3] }); });
+      const desk = openDesk();
+      act(() => { NetStatus.reportFailure(); });
+      Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
+      expect(face(desk, /^Ann/).classList.contains('is-off')).toBe(false);
+      fireEvent.click(face(desk, /^Ann/));
+      await settled();
+      expect(playing()).toBe('song:' + ids.y2);
+    } finally { NetStatus._reset(); delete globalThis.OfflineSongsStore; SongKeep._reset(); }
+  });
+
   it('with no signal a version that is not on the phone is dim, and a tap on it leaves what plays', async () => {
     const { NetStatus } = await import('../../utils/net-status.js');
     try {

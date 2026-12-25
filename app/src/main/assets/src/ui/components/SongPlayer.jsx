@@ -335,8 +335,13 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const at = Math.max(0, versions.findIndex((s) => s.id === (want || id)));
   const isOff = (/** @type {Song} */ s) => !online && s.id !== id && !SongKeep.isKept(s.id);
   /** Each person's version that was heard last: a tap on them comes back to it. */
-  const last = React.useRef(/** @type {Record<string, Song>} */ ({}));
-  if (song) last.current[song.cr || ''] = song;
+  const last = React.useRef(/** @type {Record<string, string>} */ ({}));
+  if (song) last.current[song.cr || ''] = song.id;
+  /** The one a person's cover stands for and plays: heard last, else the first; with no signal, one that is on the phone. */
+  const theirs = (/** @type {string} */ name, /** @type {Song[]} */ songs) => {
+    const can = songs.filter((s) => !isOff(s));
+    return can.find((s) => s.id === last.current[name]) || can[0] || songs[0];
+  };
   const go = (/** @type {Song} */ to) => {
     if (!song || to.id === (want || id)) return false;
     // Not on the phone and no signal: the player says so, and what plays goes on.
@@ -421,7 +426,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const nearPerson = near ? near.cr || '' : '';
   /** One cover for each who made it, theirs that plays or was heard last; for one person's versions, each of them. */
   const row = !rowed ? [] : byPerson
-    ? people.map((p) => ({ key: p.name, song: (near && nearPerson === p.name && near) || last.current[p.name] || p.songs[0], name: personName(p), songs: p.songs, on: nearPerson === p.name }))
+    ? people.map((p) => ({ key: p.name, song: (near && nearPerson === p.name && near) || theirs(p.name, p.songs), name: personName(p), songs: p.songs, on: nearPerson === p.name }))
     : versions.map((s) => ({ key: s.id, song: s, name: versionWord(s) || songClock(s.d), songs: [s], on: !!near && near.id === s.id }));
   const versionsOf = (/** @type {{ songs: Song[] }} */ c) => (c.songs.length > 1 ? c.songs.length + ' versions' : '');
   const rowLabel = (/** @type {{ name: string, songs: Song[] }} */ c) => [c.name, versionsOf(c)].filter(Boolean).join(', ');
