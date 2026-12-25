@@ -51,6 +51,7 @@ async function load(catalog = SONG_FIXTURE) {
   if (catalog) Songs.adoptSongCatalog(catalog);
 }
 
+const playingKey = () => { const s = AudioPlayer.getState(); return s.queue[s.qi].key; };
 function ended() { el().dispatchEvent(new Event('ended')); }
 
 /** A library bridge with a stored reading speed and spies on every counter. */
@@ -101,6 +102,29 @@ describe('playSongs — a songs queue on the one engine', () => {
     expect(el().src).toBe(SONG_URL(1, 'aaaaaaaaaaa1'));
   });
 
+  it('a song tapped in a list has the songs before it one Previous away, by name or by filter, after a restart too', async () => {
+    for (const named of [true, false]) {
+      await load(bigSongCatalog(6));
+      const all = Songs.songQueue({ filter: {}, one: true }).map((s) => s.id);
+      const list = named ? { ids: all } : { filter: {}, onePerFamily: true };
+      AudioPlayer.playSongs({ ...list, startId: all[2] });
+      expect(AudioPlayer.getState().queue.map((t) => t.key)).toEqual(all.map((id) => 'song:' + id));
+      expect(playingKey()).toBe('song:' + all[2]);
+      AudioPlayer.prev();
+      expect(playingKey()).toBe('song:' + all[1]);
+      AudioPlayer.next();
+      AudioPlayer.next();
+      expect(playingKey()).toBe('song:' + all[3]);
+      AudioPlayer.toggle();
+      await load(bigSongCatalog(6));      // a new session
+      AudioPlayer.toggle();
+      await vi.waitFor(() => expect(AudioPlayer.getState().sourceMode).toBe('songs'));
+      expect(playingKey()).toBe('song:' + all[3]);
+      AudioPlayer.prev();
+      expect(playingKey()).toBe('song:' + all[2]);
+    }
+  });
+
   it('refuses without a catalog, and when nothing matches', async () => {
     await load(null);
     expect(AudioPlayer.playSongs({ filter: {} })).toBe(false);
@@ -115,15 +139,15 @@ describe('playSongs — a songs queue on the one engine', () => {
     AudioPlayer.playTrack({ key: 'song:aaaaaaaaaaa1', title: 'x', url: 'https://github.com/VOTReader/votreader-songs/releases/download/songs-v1/aaaaaaaaaaa1.mp3' });
     expect(AudioPlayer.getState().status).toBe('idle');
     expect(el()).toBe(null);   // the element was never even made
-    // …while the exact pattern does play, rebuilt as its family from that version on.
+    // …while the exact pattern does play, at its place in its family.
     AudioPlayer.playTrack({ key: 'song:aaaaaaaaaaa2', title: 'x', url: SONG_URL(1, 'aaaaaaaaaaa2') });
-    expect(AudioPlayer.getState().queue.map((t) => t.key)).toEqual(['song:aaaaaaaaaaa2']);
-    expect(AudioPlayer.getState().sourceMode).toBe('songs');
+    expect(AudioPlayer.getState()).toMatchObject({ sourceMode: 'songs', qi: 1 });
+    expect(playingKey()).toBe('song:aaaaaaaaaaa2');
   });
 
   it('a saved row of a hidden duplicate plays its kept twin; a taken-down song does not play', async () => {
     AudioPlayer.playTrack({ key: 'song:aaaaaaaaaaa3', title: 'x', url: SONG_URL(1, 'aaaaaaaaaaa3') });
-    expect(AudioPlayer.getState().queue[0].key).toBe('song:aaaaaaaaaaa2');
+    expect(playingKey()).toBe('song:aaaaaaaaaaa2');
     await load({ ...SONG_FIXTURE, songs: SONG_FIXTURE.songs.map((s) => (s.id === 'bbbbbbbbbbb1' ? { ...s, hid: true } : s)) });
     AudioPlayer.playTrack({ key: 'song:bbbbbbbbbbb1', title: 'x', url: SONG_URL(2, 'bbbbbbbbbbb1') });
     expect(AudioPlayer.getState().status).toBe('idle');
@@ -521,10 +545,9 @@ describe('songs - the sweep n3 paths', () => {
     expect(AudioPlayer.getState().qi).toBe(0);
     expect(AudioPlayer.getState().status).toBe('paused');
     AudioPlayer.playSongs({ filter: {}, startId: Songs.songQueue({ filter: {} })[3].id });
-    expect(AudioPlayer.getState().queue).toHaveLength(1);
-    el().dispatchEvent(new Event('error'));            // the last (only) song: nothing to skip to
-    expect(AudioPlayer.getState().status).toBe('paused');
-    expect(AudioPlayer.getState().queue).toHaveLength(1);   // the bar stays, Play tries again
+    expect(AudioPlayer.getState()).toMatchObject({ qi: 3 });
+    el().dispatchEvent(new Event('error'));            // the last song: nothing to skip to
+    expect(AudioPlayer.getState()).toMatchObject({ status: 'paused', qi: 3 });   // the bar stays, Play tries again
   });
 
   it('every version queued: a change goes to its place, none is dropped or doubled, and a restart rebuilds it (s2r M1 M2)', async () => {

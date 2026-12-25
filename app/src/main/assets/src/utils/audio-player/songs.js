@@ -66,6 +66,19 @@ function _newSeed() {
 function _listLabel(label) { return (typeof label === 'string' && label.trim().slice(0, 120)) || 'Songs of the Letters'; }
 
 /**
+ * What describes a plain list that keeps the song asked for in its own place, so Previous has the songs before it
+ * (12-24: Next and Previous are always another song of the list). In a one-version-per-song list the version asked for
+ * stands where the catalog's was, as a switch does. A song the list does not hold comes before it, as ever.
+ * @param {any} desc @param {string} id
+ */
+function _placed(desc, id) {
+  const songs = songQueue(desc), song = songById(id);
+  if (!song || songs.some((s) => s.id === id)) return desc;
+  const own = desc.one && songs.find((s) => s.f === song.f);
+  return own ? { ...desc, swaps: { [own.id]: id } } : { ...desc, startKey: 'song:' + id };
+}
+
+/**
  * Play songs from the catalog. Either `ids` (an explicit list: a family's
  * versions, the saved songs) or a `filter` ({ col, style, letter, family, q,
  * lang, dl }; `{}` is every song). `shuffle` plays them in a seeded order
@@ -73,8 +86,9 @@ function _listLabel(label) { return (typeof label === 'string' && label.trim().s
  * queues ONE version of each song — the "Shuffle all songs" rule, so 912
  * different songs play before any repeats — and defaults to `shuffle`: a
  * shuffle started from a filter is one version per family unless the caller
- * says otherwise. `startId` is the song to begin with. False when nothing
- * started (no catalog, nothing matched, or offline).
+ * says otherwise. `startId` is the song to begin with; the songs before it in a
+ * plain list are one Previous away. False when nothing started (no catalog,
+ * nothing matched, or offline).
  *
  * @param {{ ids?: string[], filter?: any, startId?: string, shuffle?: boolean, onePerFamily?: boolean, seed?: number, label?: string }} opts
  * @returns {boolean}
@@ -91,25 +105,26 @@ export function playSongs(opts) {
   if (Array.isArray(o.ids)) {
     // An explicit list is ordered ONCE, here, and stored as played: shuffling
     // ids at every rebuild would reorder a queue the listener already hears.
-    // A shuffled list opens on the chosen song, the rest in the seeded order; a
-    // plain one is forward-only from it, like every other queue.
+    // A shuffled list opens on the chosen song, the rest in the seeded order.
     const ids = o.ids.filter(isSongId).slice(0, SONG_IDS_MAX);
     const startId = startKey ? /** @type {string} */ (o.startId) : '';
     const order = shuffle ? (startId ? [startId] : []).concat(_shuffleIds(ids.filter((id) => id !== startId), seed)) : ids;
-    const list = songQueue({ ids: order, startKey: shuffle ? null : startKey });
+    const list = songQueue(_placed({ ids: order }, startId));
     desc = { mode: 'songs', volKey: 'song', label, ids: list.map((s) => s.id), filter: null, one: false, seed, shuffle, startKey: null };
   } else {
     const one = typeof o.onePerFamily === 'boolean' ? o.onePerFamily : shuffle;
-    desc = { mode: 'songs', volKey: 'song', label, ids: null, filter: normalizeSongFilter(o.filter), one, seed, shuffle, startKey, down: shuffle ? _downNow() : null };
+    desc = { mode: 'songs', volKey: 'song', label, ids: null, filter: normalizeSongFilter(o.filter), one, seed, shuffle, startKey: shuffle ? startKey : null, down: shuffle ? _downNow() : null };
+    if (startKey && !shuffle) desc = _placed(desc, /** @type {string} */ (o.startId));
   }
   const queue = _songTracks(songQueue(desc));
   if (!queue.length) return false;
-  if (_offlineRefuses(queue)) { _offlineNotice(queue[0]); return false; }
+  const qi = Math.max(0, queue.findIndex((t) => t.key === startKey));
+  if (_offlineRefuses(queue.slice(qi))) { _offlineNotice(queue[qi]); return false; }
   _rememberOutgoingPosition();   // R8b — the reading being left keeps its place
   _setPendingRestore(null);
   _setSource(desc);
   _state.queue = queue;
-  _state.qi = 0;
+  _state.qi = qi;
   _countPlay();
   _start();
   return true;
@@ -135,9 +150,9 @@ export function holdSong(id, opts) {
   // What was playing keeps its place. Its element says 'error' once it is emptied (src=''), later than the song is held:
   // let go of that too, or the held song would say there is no signal.
   if (live) { late.stop(); _releaseEl(); }
+  const list = _placed({ ids: Array.isArray(o.ids) ? o.ids : undefined, filter: o.filter, one: true, startKey: null }, song?.id || '');
   const held = _applyUndoSnapshot({
-    v: 2, mode: 'songs', volKey: 'song', label: _listLabel(o.label), qi: 0, key: track.key, time: 0, track,
-    startKey: track.key, ids: Array.isArray(o.ids) ? o.ids : undefined, filter: o.filter, one: true,
+    v: 2, mode: 'songs', volKey: 'song', label: _listLabel(o.label), qi: 0, key: track.key, time: 0, track, ...list,
     d: song?.d || undefined, at: Date.now(),
   });
   if (held && live) _persist();

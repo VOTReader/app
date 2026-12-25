@@ -360,7 +360,7 @@ describe('audio-player songs', () => {
     h.state.status = 'idle';
     expect(S.holdSong(D, { filter: { col: 'x' }, label: ' Rock ' })).toBe(true);
     expect(h.applyUndoSnapshot).toHaveBeenCalledWith(expect.objectContaining({
-      v: 2, mode: 'songs', label: 'Rock', key: 'song:' + D, startKey: 'song:' + D, time: 0, one: true, filter: { col: 'x' }, at: Date.now(),
+      v: 2, mode: 'songs', label: 'Rock', key: 'song:' + D, startKey: null, time: 0, one: true, filter: { col: 'x' }, swaps: { [A]: D }, at: Date.now(),
     }));
     expect(h.start).not.toHaveBeenCalled();
     expect(h.persist).not.toHaveBeenCalled();   // the last session's place is still the stored one
