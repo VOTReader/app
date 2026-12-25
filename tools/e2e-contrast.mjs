@@ -559,16 +559,16 @@ async function runTheme(theme) {
     await tap('^read genesis'); await sleep(1800); await stop('plan-mode');
   });
 
-  // songs, a song page, the song player and its lyrics; Downloads and its pickers
+  // songs: the first page, a list, its menu and its size, finding, Download; a song's page (the player) and its lyrics
   await step('songs', async () => {
     await tab('Listen'); await tap('^songs of the letters');
-    await page.waitForFunction(() => !!document.querySelector('.songs-word'), { timeout: 30000 }); await sleep(2000); await top(); await stop('songs');
-    await must(click('.songs-sound-name', '^rock'), 'Rock tile'); await sleep(1200); await top(); await stop('songs-sound');
-    await must(click('.songs-row .ui-row-menu', null, 2), 'song menu'); await stop('song-menu');
-    await click('.ui-sheet-action', '^(save|keep)'); await sleep(700);
-    await must(click('.songs-row .ui-row-menu', null, 2), 'song menu'); await must(click('.ui-sheet-action', '^song page'), 'song page action'); await sleep(1200); await top(); await stop('song-page');
-    await ev(() => { const b = document.querySelector('.bar-back, [aria-label^="Back to"]'); if (b) b.click(); }); await sleep(900);
-    await must(click('.songs-row .ui-row-main', null, 2), 'song row'); await sleep(2500);
+    await page.waitForFunction(() => !!document.querySelector('.sg-card'), { timeout: 30000 }); await sleep(2000); await top(); await stop('songs');
+    await must(click('.sg-tile-name', '^rock'), 'Rock cover'); await sleep(1200); await top(); await stop('songs-sound');
+    await must(click('.sg-row .ui-row-menu', null, 2), 'song menu'); await stop('song-menu'); await esc();
+    await must(click('.sg-acts .ui-btn', '[MG]B$'), 'the size button'); await sleep(600); await stop('songs-take');
+    await must(click('.ui-sheet-action', '^everything'), 'Everything, or another list'); await sleep(1200); await top(); await stop('songs-download');
+    await ev(() => { const b = document.querySelector('.bar-back'); if (b) b.click(); }); await sleep(900);
+    await must(click('.sg-row .sg-row-main', null, 2), 'song row'); await sleep(2500); await esc();
     await tab('Read'); await must(click('.audio-bar-summary'), 'audio bar'); await sleep(1500); await stop('song-player');
     await ev(() => { const w = document.querySelector('.sp-words'); if (w) w.dispatchEvent(new WheelEvent('wheel', { deltaY: 200, bubbles: true })); }); await sleep(1500); await stop('song-lyrics'); await esc(3);   // the words take the page
   });

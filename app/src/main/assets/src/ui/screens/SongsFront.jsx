@@ -40,7 +40,7 @@ export function SongTiles({ places, onPick, line, picked = null, className = 'sg
       {places.map(({ v, name }) => {
         const on = picked ? picked(v) : undefined;
         return (
-          <button key={v} type="button" className={'sg-tile' + (on ? ' is-picked' : '')} aria-pressed={on} onClick={() => onPick(v)}>
+          <button key={v} type="button" className={'sg-tile' + (on ? ' is-picked' : '')} role={picked ? 'checkbox' : undefined} aria-checked={on} onClick={() => onPick(v)}>
             <CoverStack song={faceOf(v)}>{picked ? <span className="sg-tick"><UiIcon name="check" size="sm" /></span> : null}</CoverStack>
             <span className="sg-tile-name"><Name>{name}</Name></span>
             {line ? <span className="sg-tile-line">{line(v)}</span> : null}

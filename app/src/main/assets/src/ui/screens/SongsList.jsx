@@ -21,7 +21,7 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { ListNone, ListSearch } from '../components/LibraryList.jsx';
 import { SongKeepAction, useSongKeep } from '../components/SongKeepParts.jsx';
 import { findSongFamilies, songCountLabel, songNameIs } from '../components/SongParts.jsx';
-import { CoverStack, SongRows, playList, useLatestFn } from '../components/SongRows.jsx';
+import { CoverStack, SongRows, playList, starOff, useLatestFn } from '../components/SongRows.jsx';
 import { SongsTake, TakeLine, keptSets } from './SongsDownload.jsx';
 import { readingLetters } from './ReadWithMusic.jsx';
 
@@ -153,7 +153,7 @@ export function SongsList({ frame, library, onPush, onReplaceTop, onBrowse = nul
   const [way, setWay] = React.useState('');
   const removeRow = useLatestFn((/** @type {any} */ s) => { void keep.remove([s.id]); });
   const remove = React.useCallback((/** @type {any} */ s) => (
-    <button type="button" className="song-keep-remove" onClick={() => removeRow(s)} aria-label={'Remove ' + s.t + deviceCopy(' from this phone')}>Remove</button>
+    <button type="button" className="ui-row-star" onClick={() => removeRow(s)} title="Remove" aria-label={'Remove ' + s.t + deviceCopy(' from this phone')}><UiIcon name="x" /></button>
   ), [removeRow]);
   const leads = rows.map((r) => r.lead), cuts = /** @type {any} */ (frame);
   const cutName = (/** @type {any} */ w) => (w.options.find((/** @type {any} */ o) => o.k === cuts[w.way]) || { name: w.any }).name;
@@ -183,11 +183,12 @@ export function SongsList({ frame, library, onPush, onReplaceTop, onBrowse = nul
           {key && rows.length ? <button type="button" className="bar-action sg-share" onClick={() => shareSongs(name, playlistLink(key))} aria-label={'Share ' + name} title="Share"><UiIcon name="share" size="sm" /></button> : null}
         </div>
       ) : null}
+      {v === 'set:spoken' ? <p className="sg-note">A Letter or Scripture, read aloud.</p> : null}
       {asked ? <PickSheet title={WAY_OF[way]} value={cuts[way] || ''} onPick={narrow} onClose={() => setWay('')} options={[{ k: '', name: asked.any }, ...asked.options]} /> : null}
       {kept ? <KeptHead songs={songs} library={library} onPush={onPush} /> : null}
       {readings ? <ListGroup className="sg-places"><ListRow noLead one title="Letters read with music" value={songCountLabel(readings, 'letter', 'letters')} onClick={() => onPush({ k: 'readings' })} /></ListGroup> : null}
       {rows.length ? (
-        <SongRows key={v} rows={rows} label={label} leads={leads} single={yours} by={group === 'person' ? name : ''} action={kept ? remove : null}
+        <SongRows key={v} rows={rows} label={label} leads={leads} single={yours} by={group === 'person' ? name : ''} action={kept ? remove : v === 'saved' ? starOff : null}
           heading={(t, n) => <SectionLabel aside={t ? n.toLocaleString('en-US') : undefined}>{t || songCountLabel(n)}</SectionLabel>} />
       ) : <EmptyState icon={none[0]} title={none[1]} text={none[2]} action={onBrowse ? { label: 'Browse the songs', onClick: onBrowse } : null} />}
     </>

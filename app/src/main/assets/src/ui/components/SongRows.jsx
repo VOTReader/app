@@ -16,6 +16,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { SongKeep } from '../../utils/song-keep.js';
 import { personName, personWord, songPeople } from '../../utils/song-people.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { audioLibraryStore } from './AudioShelf.jsx';
 import { requestFullPlayer } from './player-open.js';
 import { KeepIcon, useSongsOnline } from './SongKeepParts.jsx';
 import { SongCover, SongEq, SongMenuSheet, currentSongId, playerIsActive, songCountLabel } from './SongParts.jsx';
@@ -65,7 +66,7 @@ export function useSongNow() {
 /** A name that is one long word breaks where its own words do: "Escritura|Moderna", "Steadfast|Repetition|0776".
  *  @param {{ children: string }} props */
 export function Name({ children }) {
-  const parts = children.split(/(?<=[a-z])(?=[A-Z\d])/);
+  const parts = children.split(' ').map((w) => (w.length > 11 ? w.replace(/([a-z])(?=[A-Z\d])/g, '$1\n') : w)).join(' ').split('\n');
   return <>{parts.map((p, i) => <React.Fragment key={i}>{i ? <wbr /> : null}{p}</React.Fragment>)}</>;
 }
 
@@ -87,7 +88,7 @@ export function CoverStack({ song, others = [], mark = 0, className = '', childr
 /**
  * One song. @param {{ key?: any, row: SongLine, mark?: number, keep?: string, off?: boolean, onOpen: (song: any, row: SongLine) => void,
  *   onMenu?: (song: any, row: SongLine) => void, action?: any }} props  keep: where it stands with the phone (SongKeep.statusOf);
- *   off: no signal and not on the phone; action: a button of the list's own (Remove)
+ *   off: no signal and not on the phone; action: a button of the list's own (the star of Saved, the x of what is on the phone)
  */
 function SongRowPlain({ row, mark = 0, keep = '', off = false, onOpen, onMenu, action = null }) {
   const { lead, title } = row;
@@ -151,6 +152,13 @@ function PeopleCardPlain({ row, playingId = '', active = false, offline = false,
 const faceOn = (p) => { const s = p.row.list.find((/** @type {any} */ x) => x.id === p.playingId); return s ? s.id + p.active : ''; };
 export const SongPeopleCard = React.memo(PeopleCardPlain, (a, b) => a.row === b.row && a.offline === b.offline && a.onOpen === b.onOpen
   && a.onMenu === b.onMenu && faceOn(a) === faceOn(b));
+
+/** The star at the end of a saved song's row: a tap takes it off the list. @param {any} song */
+export const starOff = (song) => (
+  <button type="button" className="ui-row-star is-on" title="Saved" aria-label={'Remove ' + song.t + ' from Saved'} onClick={() => audioLibraryStore().toggleSongSaved(song.id)}>
+    <UiIcon name="star" filled />
+  </button>
+);
 
 /** The newest `fn` behind one name that never changes, so a memoized row's tap acts on the list as it is now.
  * @template {(...args: any[]) => any} F @param {F} fn @returns {F} */

@@ -159,7 +159,7 @@ export function SongsDownload({ library }) {
   const wide = (/** @type {string} */ v, /** @type {string} */ name, /** @type {any} */ cover) => {
     const { n, b } = facts([v]), all = songsOf(v).length;
     return (
-      <button type="button" className={'sg-every' + (picked.indexOf(v) >= 0 ? ' is-picked' : '')} aria-pressed={picked.indexOf(v) >= 0} onClick={() => pick(v)}>
+      <button type="button" className={'sg-every' + (picked.indexOf(v) >= 0 ? ' is-picked' : '')} role="checkbox" aria-checked={picked.indexOf(v) >= 0} onClick={() => pick(v)}>
         {cover}
         <span className="sg-row-text">
           <span className="sg-row-title">{name}</span>

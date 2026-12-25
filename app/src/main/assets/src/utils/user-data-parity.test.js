@@ -347,8 +347,8 @@ describe('user-data parity — STORE_NAMES (the IDB schema)', () => {
     }
     expect(writers.sort()).toEqual(Object.keys(META_WRITERS).sort());
     // song-votes.js: only the votes map is the reader's; the outbox, the install id, the
-    // first-thumbs-down note and the downloaded tallies are this device's own.
-    expect(Object.values(SONG_VOTE_KEYS).sort()).toEqual(['song-votes', 'song-votes-down-note', 'song-votes-install', 'song-votes-outbox', 'songs-votes']);
+    // first-thumbs-down note are this device's own.
+    expect(Object.values(SONG_VOTE_KEYS).sort()).toEqual(['song-votes', 'song-votes-down-note', 'song-votes-install', 'song-votes-outbox']);
     expect(SONG_VOTES_META).toBe(SONG_VOTE_KEYS.votes);
   });
 

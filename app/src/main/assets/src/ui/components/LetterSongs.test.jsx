@@ -28,6 +28,8 @@ const { player, setPlayerState, audio } = vi.hoisted(() => {
   return { player, setPlayerState: (next) => { playerState = next; }, audio };
 });
 vi.mock('../../utils/audio-player.js', () => ({ AudioPlayer: player }));
+const { page } = vi.hoisted(() => ({ page: { open: 0 } }));
+vi.mock('./player-open.js', () => ({ requestFullPlayer: () => { page.open += 1; return true; } }));
 
 import { LetterListenRow, LetterSongsCard, LetterWebLinks } from './LetterSongs.jsx';
 import { adoptSongCatalog, _resetSongCatalogForTests, SongCatalog } from '../../utils/song-catalog.js';
@@ -35,7 +37,6 @@ import { SONG_FIXTURE, VERBATIM_FIXTURE } from '../../utils/song-catalog.fixture
 import { NetStatus } from '../../utils/net-status.js';
 import * as PlanMode from '../../utils/plan-mode.js';
 import { SongKeep } from '../../utils/song-keep.js';
-import * as ReactDOM from 'react-dom';
 
 const WTLB = { id: 'come-love-awaits-you', title: 'Come, Love Awaits You' };
 const ONE = { id: 'the-letter', title: 'The Letter' };
@@ -54,6 +55,7 @@ beforeEach(() => {
   player.listenResume.mockReset();
   player.listenResume.mockReturnValue(null);
   window.__openSongs = vi.fn();
+  page.open = 0;
 });
 
 afterEach(() => {
@@ -65,11 +67,12 @@ afterEach(() => {
 });
 
 describe('the hero row: LISTEN and HEAR IT SUNG', () => {
-  it('shows HEAR IT SUNG beside a filled LISTEN, and one tap plays the featured song then the rest', () => {
+  it('shows HEAR IT SUNG beside a filled LISTEN: one tap plays the featured version and opens its page, one version of each song after it', () => {
     render(<LetterListenRow volKey="wtlb1" letter={WTLB} collectionLabel="Part One" />);
     expect(screen.getByRole('button', { name: 'Listen' }).className).toContain('letter-listen-pill');
     fireEvent.click(screen.getByRole('button', { name: 'Hear it sung' }));
-    expect(player.playSongs).toHaveBeenCalledWith({ ids: ['aaaaaaaaaaa1', 'aaaaaaaaaaa2'], startId: 'aaaaaaaaaaa1', label: 'Come, Love Awaits You' });
+    expect(player.playSongs).toHaveBeenCalledWith({ ids: ['aaaaaaaaaaa1'], startId: 'aaaaaaaaaaa1', label: 'Come, Love Awaits You' });
+    expect(page.open).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: 'Listen' }));
     expect(player.playLetter).toHaveBeenCalledWith({ volKey: 'wtlb1', letter: WTLB, collectionLabel: 'Part One' });
   });
@@ -139,9 +142,9 @@ describe('a clock tick does not walk the catalog (structure-n2)', () => {
   it('the songs card draws no clock, so a tick does not redraw it', () => {
     render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
     expect(document.querySelector('.letter-songs-card')).not.toBeNull();
-    const getState = vi.spyOn(player, 'getState');
+    const drawn = vi.spyOn(SongKeep, 'statusOf');   // asked once for each song a drawing shows
     for (let i = 0; i < 5; i++) act(() => { player._tick(); });
-    expect(getState, 'the card read the player again on a tick').not.toHaveBeenCalled();
+    expect(drawn, 'the card was drawn again on a tick').not.toHaveBeenCalled();
   });
 });
 
@@ -150,27 +153,25 @@ describe('SONGS FROM THIS LETTER', () => {
     render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} unit="entry" />);
     expect(document.querySelector('.letter-songs-card .ui-label').textContent).toBe('Songs from this entry');
   });
-  it('lists the letter\'s songs as in-app rows: a tap on the row plays (W-02), its menu opens the song page', () => {
-    render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
+  it('a song one person made is a row: a tap plays it and opens its page, and its menu is the one every song has', () => {
+    render(<LetterSongsCard volKey="one" letterId={ONE.id} letterTitle={ONE.title} />);
     const card = document.querySelector('.letter-songs-card');
     expect(card.querySelector('.ui-label').textContent).toBe('Songs from this letter');
-    const row = card.querySelector('.songs-row');
-    expect(row.textContent).toContain('2\u00a0versions');
-    fireEvent.click(within(row).getByRole('button', { name: /Play Come, Love Awaits You/ }));
-    expect(player.playSongs).toHaveBeenCalledWith(expect.objectContaining({ startId: 'aaaaaaaaaaa1' }));
-    player.playSongs.mockClear();
-    expect(window.__openSongs).not.toHaveBeenCalled();                     // the row body: sound, not a page
-    expect(within(row).queryByRole('button', { name: /versions/ })).toBeNull();   // no "N versions ›" link on the row
-    // The song page is in the row's menu (W3d): Song page and lyrics.
-    globalThis.ReactDOM = ReactDOM;
-    globalThis.useModalRegistry = () => {};
-    globalThis.useFocusTrap = () => null;
-    try {
-      fireEvent.click(within(row).getByRole('button', { name: 'More for Come, Love Awaits You' }));
-      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Song page and lyrics' }));
-      expect(window.__openSongs).toHaveBeenCalledWith([{ k: 'song', v: 'fam-a' }], 'Come, Love Awaits You');
-    } finally { for (const k of ['ReactDOM', 'useModalRegistry', 'useFocusTrap']) delete globalThis[k]; }
+    fireEvent.click(within(card).getByRole('button', { name: /^The Letter/ }));
+    expect(player.playSongs).toHaveBeenCalledWith({ ids: ['ccccccccccc2'], startId: 'ccccccccccc2', label: 'The Letter' });
+    expect(page.open).toBe(1);
+    expect(window.__openSongs).not.toHaveBeenCalled();
+    expect(within(card).getByRole('button', { name: 'More for The Letter' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /All .* of this letter/ })).toBeNull();   // one song: no "All"
+  });
+
+  it('a song several people made is a cover for each of them, and a tap plays theirs', () => {
+    adoptSongCatalog(catalog({ aaaaaaaaaaa2: { cr: 'Taylor' } }));
+    render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
+    const faces = within(screen.getByRole('group', { name: 'Who made Come, Love Awaits You' })).getAllByRole('button');
+    expect(faces.map((f) => f.textContent.replace('♪', ''))).toEqual(['hmarie777Country', 'TaylorPop']);
+    fireEvent.click(faces[1]);
+    expect(player.playSongs).toHaveBeenCalledWith({ ids: ['aaaaaaaaaaa2'], startId: 'aaaaaaaaaaa2', label: WTLB.title });
   });
 
   it('shows three songs, then "All N songs of this letter ›" to the letter\'s list', () => {
@@ -182,7 +183,7 @@ describe('SONGS FROM THIS LETTER', () => {
     adoptSongCatalog({ ...SONG_FIXTURE, songs: SONG_FIXTURE.songs.concat(extra),
       families: SONG_FIXTURE.families.concat(extra.map((s) => ({ id: s.f, t: s.t, feat: s.id, n: 1, col: 'wtlb1', src: s.src, lb: '' }))) });
     render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
-    expect(document.querySelectorAll('.letter-songs-card .songs-row').length).toBe(3);
+    expect(document.querySelectorAll('.letter-songs-card .sg-row').length).toBe(3);
     fireEvent.click(screen.getByRole('button', { name: /All 4 songs of this letter/ }));
     expect(window.__openSongs).toHaveBeenCalledWith([{ k: 'list', v: 'sung:wtlb1:come-love-awaits-you' }], 'Come, Love Awaits You');
   });
@@ -273,7 +274,7 @@ describe('the verbatim gate', () => {
     expect(player.playSongs).toHaveBeenCalledWith({ ids: ['179aabfb6748'], startId: '179aabfb6748', label: 'Come, Love Awaits You' });
     cleanup();
     render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
-    expect(document.querySelectorAll('.letter-songs-card .songs-row').length).toBe(1);
+    expect(document.querySelectorAll('.letter-songs-card .sg-row').length).toBe(1);
   });
 
   it('a mixed family: the pill and the card play its verbatim vfeat, never the featured interpretation', () => {
@@ -283,8 +284,8 @@ describe('the verbatim gate', () => {
     cleanup();
     player.playSongs.mockClear();
     render(<LetterSongsCard volKey="wtlb1" letterId={KINGDOM.id} letterTitle={KINGDOM.title} />);
-    fireEvent.click(document.querySelector('.letter-songs-card .songs-row .ui-row-main'));
-    expect(player.playSongs).toHaveBeenLastCalledWith(expect.objectContaining({ ids: ['00000000cab2'], startId: '00000000cab2' }));
+    fireEvent.click(document.querySelector('.letter-songs-card .sg-row-main'));
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: ['00000000cab2'], startId: '00000000cab2', label: 'The Kingdom' });
   });
 
   it('a catalog row with no vs field counts as false: no pill, no card', () => {
@@ -314,7 +315,7 @@ describe('the verbatim gate', () => {
     cleanup();
     render(<LetterSongsCard volKey="flock" letterId={LETTER63.id} letterTitle={LETTER63.title} />);
     expect(labels()).toEqual(['Read with music']);
-    fireEvent.click(document.querySelector('.letter-songs-card .songs-row .ui-row-main'));
+    fireEvent.click(document.querySelector('.letter-songs-card .sg-row-main'));
     expect(player.playSongs).toHaveBeenLastCalledWith({ ids: ['b680c925aeed'], startId: 'b680c925aeed', label: LETTER63.title });
   });
 
@@ -340,7 +341,7 @@ describe('the verbatim gate', () => {
     cleanup();
     render(<LetterSongsCard volKey="flock" letterId={LETTER63.id} letterTitle={LETTER63.title} />);
     expect(labels()).toEqual(['Songs from this letter', 'Read with music']);
-    const rows = document.querySelectorAll('.letter-songs-card .songs-row .ui-row-main');
+    const rows = document.querySelectorAll('.letter-songs-card .sg-row-main');
     fireEvent.click(rows[0]);
     expect(player.playSongs).toHaveBeenLastCalledWith(expect.objectContaining({ ids: ['630000000001'], startId: '630000000001' }));
     fireEvent.click(rows[rows.length - 1]);
@@ -350,7 +351,7 @@ describe('the verbatim gate', () => {
     cleanup();
     setPlayerState({ queue: [{ key: 'song:b680c925aeed' }], qi: 0, status: 'playing' });
     render(<LetterSongsCard volKey="flock" letterId={LETTER63.id} letterTitle={LETTER63.title} />);
-    expect(Array.from(document.querySelectorAll('.letter-songs-card .songs-row')).filter((n) => n.classList.contains('is-current')).length).toBe(1);
+    expect(Array.from(document.querySelectorAll('.letter-songs-card .sg-row')).filter((n) => n.classList.contains('is-current')).length).toBe(1);
   });
 
   it('"All N songs of this letter" counts the verbatim families only', () => {
@@ -362,7 +363,7 @@ describe('the verbatim gate', () => {
     adoptSongCatalog({ ...VERBATIM_FIXTURE, songs: VERBATIM_FIXTURE.songs.concat(extra),
       families: VERBATIM_FIXTURE.families.concat(extra.map((s) => ({ id: s.f, t: s.t, feat: s.id, n: 1, col: 'wtlb1', src: s.src, lb: '', vs: s.vs, vfeat: s.vs ? s.id : null, nvs: s.vs ? 1 : 0 }))) });
     render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
-    expect(Array.from(document.querySelectorAll('.letter-songs-card .songs-row .ui-row-title')).map((n) => n.textContent)).not.toContain('Extra i1');
+    expect(Array.from(document.querySelectorAll('.letter-songs-card .sg-row-title')).map((n) => n.textContent)).not.toContain('Extra i1');
     expect(screen.getByRole('button', { name: /All 4 songs of this letter/ })).toBeTruthy();
   });
 });

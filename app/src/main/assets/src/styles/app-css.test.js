@@ -255,7 +255,7 @@ describe('app.css — Progress is sections of rows, not boxes', () => {
     expect(CSS).not.toMatch(/\.prg-hero|\.prg-stat|\.prg-listen-hero/);
   });
   it('sets each row on a card of its own, --apart from the next, as every list on a page and in a sheet (Corbin 12-22)', () => {
-    const on = '.ui-group:not(.is-whole, .song-versions)';
+    const on = '.ui-group:not(.is-whole)';
     expect(ruleBlock(CSS, on + ' {')).toMatch(/gap:\s*var\(--apart\)[^}]*border:\s*0/);
     expect(ruleBlock(CSS, on + ' > * {')).toMatch(/border:\s*1px solid var\(--line\)[^}]*background:\s*var\(--surface-1\)/);
     expect(CSS).not.toMatch(/\.prg-row \+ \.prg-row::before/);
@@ -820,24 +820,12 @@ describe('app.css — a sheet handle row never swallows a tap meant for the head
   });
 });
 
-/* SONGS' PLAY ALL AND SHUFFLE STACK AT LARGE TEXT (vot-ui walk, 2026-11-18). A collection's or shelf's list
-   (AudioSongsScreen) keeps .ui-btn-row's two 1fr columns, and at text 2.0 'Play all' + 'Shuffle' ran past the
-   screen's right edge; Listen's own collection row already stacked (.listen-coll-actions). Both stack now. */
-describe('app.css — the Songs list buttons stack at large text', () => {
-  it('one column for both Listen rows', () => {
-    expect(CSS).toMatch(/\.vot-large-text \.songs-list-actions \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+/* SONGS' PLAY ALL AND SHUFFLE MAKE ROOM AT LARGE TEXT (vot-ui walk, 2026-11-18): at text 2.0 they ran past the screen's
+   right edge. A list's buttons wrap (.sg-acts), Listen's own collection row stacks (.listen-coll-actions). */
+describe('app.css — the Songs list buttons wrap at large text', () => {
+  it('both Listen rows make room', () => {
+    expect(CSS).toMatch(/\.vot-large-text \.sg-acts \{ flex-wrap: wrap; \}/);
     expect(CSS).toMatch(/\.vot-large-text \.listen-coll-actions > \.ui-btn \{ flex-basis: 100%; min-width: 0;/);   // that row is flex: its first button is as wide as "Continue Letter 4"
-  });
-});
-
-/* A KEPT SONG'S NAME GETS THE ROW (vot-ui walk, 2026-11-18). On Kept on this phone each row carries Remove, the star
-   and the menu, and at 360 they left the name a ~60 px column ('Honor / Me!', its line four lines tall). The name
-   takes the row; Remove, star and menu sit together on the line under it, at the right. */
-describe('app.css — a kept song row wraps its actions under the name', () => {
-  it('the row wraps, the main part takes the line, Remove leads the actions to the right', () => {
-    expect(ruleBlock(CSS, '.songs-row:has(> .song-keep-remove) {')).toMatch(/flex-wrap:\s*wrap/);
-    expect(ruleBlock(CSS, '.songs-row:has(> .song-keep-remove) > .ui-row-main {')).toMatch(/flex:\s*1 1 100%/);
-    expect(ruleBlock(CSS, '.songs-row > .song-keep-remove {')).toMatch(/margin-left:\s*auto/);
   });
 });
 

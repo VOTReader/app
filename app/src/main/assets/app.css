@@ -1006,7 +1006,7 @@
       .pager-viewport .screen-scroll { scrollbar-gutter: stable; }
       /* A page is laid out whole before it is seen: true heights, so its place and its scrollbar are exact and nothing
          is drawn late as it slides in. */
-      .pager-page .letter-para, .pager-page .letter-poetry, .pager-page .section-block, .pager-page .songs-list > .songs-row { content-visibility: visible; }
+      .pager-page .letter-para, .pager-page .letter-poetry, .pager-page .section-block { content-visibility: visible; }
       /* The line under the top bar is the page's own, once it has scrolled: it slides with it. */
       .page-edge { position: absolute; top: 0; left: 0; right: 0; height: 1px; z-index: 6; pointer-events: none; background: var(--hairline); opacity: 0; transition: opacity 160ms ease; }
       .page-edge.is-scrolled { opacity: 1; }
@@ -1888,96 +1888,34 @@
       .settings-downloads-bar > span { display:block; height:100%; background:var(--gold); }
       .offline-editions-bar { margin:0 0.95rem 0.45rem; }
       @media (max-width:560px) { .audio-library-screen { padding-left:var(--gutter); padding-right:var(--gutter); } }
-      /* ── SONGS OF THE LETTERS: the hub and its lists (L2, 2026-09-25). The approved pictures final-01/02/07 and their
-         build rules: primary actions FILLED gold, secondary OUTLINED, 56 px covers, one 44 px round play per row that
-         fills gold while its song plays, navigation rows with a plain chevron (never circled). Tokens only. ── */
+      /* ── SONGS OF THE LETTERS: the page they stand on, the pieces the letter pages, the player and the readings share, what is
+         kept on the phone and the MP3 files. The pages' own parts are under SONGS (12-24) below. Tokens only. ── */
       .songs-screen { width:100%; max-width:860px; margin:0 auto; padding:4px var(--gutter) 2.5rem; background:var(--bg); }
       .songs-hero { padding:.55rem 0 1rem; }
-      .songs-screen h1 { margin:.2rem 0 0; color:var(--cream); font-family:inherit; font-size:var(--fs-30); font-weight:500; line-height:1.15; }
-      /* W3d listen: the hub's line, Find (.ui-field), the chips (.ui-chip) with More styles in gold (au-songs) */
       .songs-intro { margin:4px 2px 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
-      .songs-controls { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
       .songs-outline-action { min-height: var(--btn-h); display: inline-flex; align-items: center; justify-content: center; gap: .6rem; padding: .5rem 1.2rem; border: 1px solid var(--btn-line); border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; cursor: pointer; }
       .songs-outline-action { background: none; color: var(--btn-text); }
       .songs-outline-action svg { width:22px; height:22px; flex:none; }
       .songs-section { margin-top:1.4rem; }
-      /* W3d listen: a song row is a .ui-row (au-style). A list runs to 900 rows: those off screen skip layout and paint
-         (n3-04, as PERF4's .letter-para); body.scroll-restoring lifts it. */
-      .songs-list > .songs-row { content-visibility:auto; contain-intrinsic-size:auto 66px; overflow-clip-margin:14px; }
-      .songs-row .ui-row-lead.is-cover { width:52px; height:52px; border:0; border-radius:10px; background:var(--surface-2); }
-      .songs-row.is-current .ui-row-title { color:var(--accent); }
-      .songs-row.is-unavailable .ui-row-main { opacity:.45; }
-      .songs-row-kept { margin-right:4px; vertical-align:-3px; }
-      .songs-row-kept svg { width:16px; height:16px; }
       .song-cover { position:relative; flex:none; width:56px; height:56px; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; border:1px solid var(--gold-border); border-radius:7px; background:var(--bg3); }
       .song-cover-note { color:var(--gold-dim); font-size:var(--fs-24); line-height:1; }
       .song-cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-      .songs-row-len { flex:none; color:var(--cream-dim); font-size:var(--fs-15); font-style:italic; font-variant-numeric:tabular-nums; }
       .song-play { flex:none; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; padding:0; border: 1.3px solid var(--btn-line); border-radius:50%; background: none; color: var(--accent); cursor:pointer; }
       .song-play svg { width:20px; height:20px; }
       .song-play:not(.is-playing) svg { margin-left:2px; }
       .song-play.is-playing { border-color: var(--accent); background: var(--accent-soft); }
-      /* Two columns while a tile stays 10rem wide (rem grows with Text size), else one; never more than two. Two
-         fixed columns left a title 48 px at 150% and 0 px at 300% (pl-l0, Songs at large text). */
-      /* pl-l0 (player brief section 7): at 200% text a shelf row ran to 449 px on a 412 px screen. The grid's one
-         column grew to the row's min-content (the title's longest word plus a count that could not wrap); now the
-         column never passes the screen, the count wraps before the title has to, and the title keeps its words whole. */
-      /* Songs at large text (Text size 1.8 and up: the root class vot-large-text, as mw19 pins the reader): px
-         gutters, row covers and lengths hidden (the title needs the width; the bar hides its type mark the same way,
-         player brief 3a), a shelf's count under its title, the versions link free to wrap. At 300% the hub ran to 458-663 px on a 412 px screen. */
       .vot-large-text .songs-outline-action { padding-left:16px; padding-right:16px; letter-spacing:0; }
-      .vot-large-text .songs-row .song-cover, .vot-large-text .songs-row-len { display:none; }
       .vot-large-text .songs-row-copy strong { overflow-wrap:anywhere; }
       .songs-empty { margin:.5rem 0; color:var(--cream-dim); font-style:italic; }
       .songs-state { padding:1.5rem 0; color:var(--cream-dim); text-align:center; }
       .songs-state p { margin:0 0 1rem; font-size:var(--fs-18); font-style:italic; }
-      .songs-skeleton { display:grid; gap:.8rem; margin-top:1rem; }
-      .songs-skeleton-row { display:flex; align-items:center; gap:.85rem; }
-      .songs-skeleton-row > span:first-child { width:56px; height:56px; flex:none; border-radius:7px; background:var(--gold-faint); }
-      .songs-skeleton-row > span:last-child { flex:1; display:grid; gap:.45rem; }
-      .songs-skeleton-row i { display:block; height:.8rem; border-radius:4px; background:var(--gold-faint); }
-      .songs-skeleton-row i + i { width:55%; }
+      .songs-skeleton { display:grid; gap:10px; margin-top:8px; }
+      .songs-skeleton > span { height:88px; border-radius:var(--r-card); background:var(--gold-faint); }
       .songs-outline-action:focus-visible, .songs-row-main:focus-visible, .song-play:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
-      @media (hover:hover) {.songs-outline-action:hover, .song-play:not(.is-playing):hover { background:var(--gold-faint); }.songs-row-main:hover .songs-row-copy strong { color:var(--gold-bright); } }
-      @media (max-width:360px) { .songs-row-len { display:none; } }
-      /* task-1720 (vot-eye later pass, 360): names that were cut wrap. A collection's name on Songs of the Letters wraps
-         beside its count ('Words To Live By: Part ...' twice read alike); a song's title takes two lines at most, its
-         byline wraps ('Spoken · Dance · ...'); the star and the menu keep their 44 px. A songs screen's bar title takes
-         two lines in the 56 px bar (two at 22 px are 51 px). The mini player's title stays one line: a second needs
-         about 60 px and the bar holds about 55. */
-      .songs-cols .ui-row-title { white-space:normal; overflow-wrap:break-word; text-wrap:pretty; }
-      .songs-row .ui-row-title { white-space:normal; overflow-wrap:break-word; text-wrap:pretty; }
-      .songs-row .ui-row-meta { white-space:normal; overflow-wrap:break-word; }
+      @media (hover:hover) { .songs-outline-action:hover, .song-play:not(.is-playing):hover { background:var(--gold-faint); } .songs-row-main:hover .songs-row-copy strong { color:var(--gold-bright); } }
+      /* a letter's title in the bar over its songs: two lines (task-1720) */
       .screen-layout:has(> .screen-scroll .songs-screen) > .top-nav > .bar-title { white-space:normal; overflow-wrap:break-word; text-wrap:balance; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; padding-block:2px; }
-      /* W3d listen: the song page (au-song): cover, title, one line, Play | Save, the vote, From the letter and Lyrics rows. */
-      .song-page { display:flex; flex-direction:column; align-items:center; padding-top:10px; text-align:center; }
-      .song-page-cover { width:min(232px, 58vw); height:auto; aspect-ratio:1; border:0; border-radius:var(--r-sheet); box-shadow:0 18px 44px rgba(0,0,0,.5); }
-      .song-page-cover .song-cover-note { font-size:var(--fs-48); }
-      .song-page .song-page-what { margin:20px 0 0; }
-      .songs-screen .song-page h1 { margin-top:4px; text-wrap:balance; }
-      .song-page-about .ui-row-title, .song-page-about .ui-row-meta { white-space:normal; overflow-wrap:break-word; }
-      .song-page-line { text-wrap:balance; margin:6px 0 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); line-height:var(--lh-meta); }
-      .song-page-actions { width:100%; margin-top:18px; }
-      .song-page-actions > .ui-btn { flex:1 1 0; }
-      .song-page-save.is-saved { color:var(--accent); }
-      .song-page-save.is-saved svg { fill:currentColor; }   /* the filled star every row wears */
-      .song-page-about, .song-page .songs-section { width:100%; margin-top:8px; text-align:left; }
-      .song-page-lyrics { padding:16px; border: 1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
-      .song-page-lyrics p { margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-body); line-height:1.5; }
-      .song-page-lyrics p.is-break { height:.75em; }
-      .song-version { display:flex; align-items:center; gap:12px; padding:8px 6px 8px 10px; border: 1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
-      .song-version.is-current { box-shadow:inset 0 0 0 1px var(--accent-ring); }
-      .song-version-main { flex:1; min-width:0; display:flex; align-items:center; gap:12px; min-height:48px; padding:0; border:0; background:none; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-body); text-align:left; cursor:pointer; }
-      .song-version-label { overflow-wrap:break-word; }
-      .song-version.is-current .song-version-label { color:var(--accent); }
-      .song-page-more { width:100%; margin-top:8px; }
-      /* A04.7: Hebrew lines (dir="auto" finds them) run right to left and stand upright; italic Hebrew is a slant no
-         Hebrew type has. */
-      .song-page-lyrics p:dir(rtl) { font-style: normal; }
-      .song-version-main:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-      /* Keep on this phone (K1, picture r2-more-screens, third panel): a card in three states — KEEP FOR OFFLINE
-         LISTENING with a filled KEEP · 64 MB, KEEPING… with a thin bar and Cancel, AVAILABLE OFFLINE with a check —
-         and the same states on one line for a list and a letter's songs card. Tokens only. */
+      /* What is kept on the phone: how far a download has got, on one line. */
       .song-keep-svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
       .song-keep-note { margin: 0; color: var(--cream-dim); font-size: var(--fs-15); font-style: italic; line-height: 1.35; }
       .song-keep-note[role="status"] { color: var(--cream); font-style: normal; }
@@ -1992,19 +1930,12 @@
       .song-keep-line.is-note { color: var(--cream-dim); font-style: italic; }
       .song-keep-line-label { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: .5rem; }
       .song-keep-line .song-keep-bar { flex: 1 0 100%; }
-      .song-keep-remove { flex: none; min-height: 44px; padding: 0 .6rem; border: 1px solid var(--gold-border); border-radius: 999px; background: transparent; color: var(--cream); font: inherit; font-size: var(--fs-14); cursor: pointer; }
       .song-keep-remove-all { margin-top: .4rem; }
-      /* 11-18: on Kept on this phone, Remove + star + menu left the name ~60 px at 360 ('Honor / Me!'). The name takes the row; Remove, star and menu sit together under it, at the right. */
-      .songs-row:has(> .song-keep-remove) { flex-wrap: wrap; row-gap: 0; }
-      .songs-row:has(> .song-keep-remove) > .ui-row-main { flex: 1 1 100%; }
-      .songs-row > .song-keep-remove { margin-left: auto; }
       .song-keep-restore { margin-top: .9rem; padding: .75rem .9rem; border: 1px solid var(--gold); border-radius: 10px; }
       .song-keep-restore p { margin: 0; color: var(--cream); font-size: var(--fs-16); }
       .song-keep-restore .song-keep-action { margin-top: .6rem; }
-      /* K3: the Kept list's Remove all asks in the one confirm (.ui-confirm); only its spacing here. */
-      .songs-list-hero .ui-confirm { margin-top: .8rem; }
       /* W2-02: a kept song's row leads its second line with a quiet ⤓ (its words are for screen readers). */
-      .songs-row-kept { flex: none; display: inline-flex; align-items: center; color: var(--gold); }
+      .songs-row-kept { flex: none; display: inline-flex; align-items: center; margin-right: 4px; vertical-align: -3px; color: var(--gold); }
       /* sy4-3 song votes (Corbin 2026-10-22; pictures calls/song-voting-mockups 05-08, spec lanes/design/out/sv-mock/README.md
          "Components"): bare 1.75 px line thumbs, 22 px in 48 px targets, 4 px apart, no circle or box. None = taupe outlines,
          Liked = thumb-up solid gold, Not for me = thumb-down solid taupe (never red). No numbers anywhere. */
@@ -2016,25 +1947,10 @@
       .song-vote-up.is-on { color: var(--gold); }
       .song-vote:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; }
       @media (hover: hover) { .song-vote:hover { color: var(--gold-bright); } }
-      .song-version > .song-vote-pair { margin-right: -4px; }
-      /* Large text: when the row is narrower than ~22rem (the title column would fall under ~45% of it: about 125-150 %
-         on a 412 px phone), the pair takes its own line under the meta, left-aligned with the title; the ▶ stays right. */
-      .song-version { flex-wrap: wrap; container-type: inline-size; }
-      @container (max-width: 22rem) {
-        .song-version > .song-vote-pair { order: 10; flex: 1 0 100%; margin: -4px 0 0 -13px; }
-      }
       /* The song page's question: a centred line above the seek bar, not a transport control (07). */
       .song-vote-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .35rem; margin: .35rem 0 .25rem; }
       .song-vote-ask-q { color: var(--vote-taupe); font-family: var(--font-ui); font-size: var(--ts-meta); text-align: center; }
       .song-vote-pair.is-large .song-vote-svg { width: clamp(30px, 1.6rem, 36px); height: clamp(30px, 1.6rem, 36px); }
-      /* sy4-3 shelves (pictures song-voting 01-04): All-time loved / New as three tiles each, See all = one
-         page with two tabs (Popular removed, Corbin 10-30). Tiles carry no vote UI and no numbers; a family with versions says "3 versions". */
-      .songs-top-tile { display: flex; flex-direction: column; width: min(8.6rem, 40vw); min-width: 0; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
-      .songs-top-tile .songs-top-cover { display: block; width: 100%; height: 100%; border: 0; border-radius: 0; }
-      .songs-top-title { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 8px; font-family: var(--font-serif); font-size: var(--fs-15); line-height: 1.25; overflow-wrap: anywhere; }
-      .songs-top-meta { margin-top: 2px; overflow: hidden; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); white-space: nowrap; text-overflow: ellipsis; }
-      .songs-top-tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
-      @media (hover: hover) { .songs-top-tile:hover .songs-top-title { color: var(--gold-bright); } }
       /* The first thumbs-down (08): once per install, anchored to the thumb-down; OK or a tap elsewhere closes it. */
       .song-vote-note { position: fixed; z-index: 1000; display: flex; align-items: center; gap: .6rem; max-width: min(20rem, calc(100vw - 16px)); padding: .45rem .35rem .45rem .85rem; border: 1px solid var(--line); border-radius: var(--r-field); background: var(--sheet); color: var(--text-1); box-shadow: var(--shadow-float); }
       .song-vote-note p { margin: 0; font-size: var(--fs-15); line-height: 1.3; }
@@ -2043,28 +1959,14 @@
       .song-vote-note::after { content: ''; position: absolute; left: var(--caret-x, 50%); bottom: -6px; width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: inherit; }
       .song-vote-note.is-below::after { top: -6px; bottom: auto; border: 0; border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
       .songs-row-kept .song-keep-svg { width: 15px; height: 15px; stroke-width: 2.1; }
-      /* W2-06 + the desk's keep row: a quiet underlined Remove / Keep beside "On this phone". */
       .letter-songs-card .song-keep-action { margin-top: .5rem; }
-      .song-keep-cancel:focus-visible, .song-keep-remove:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-      /* Letters read with music (L7, picture final-06): READINGS in outlined cards, a READ-ALONG pill and the round play. */
-      /* songs-sort slice 2 (pictures out/songs-sort/sheet-1..3): playlist rows with a mosaic of up to four covers, a
-         playlist's keep and Share line, a volume's chips with counts, the keep sheet. */
-      .songs-set-row .ui-row-lead.songs-set-cover { display: grid; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 12px; }
-      .songs-set-what { margin: 0 0 var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-      .songs-set-tools { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: var(--apart); margin-top: var(--apart); }
-      .songs-set-tools .song-files-action { display: grid; gap: .35rem; }
-      .song-files-action p.song-keep-line > span:last-child, .song-files-action .song-keep-line-label > span:last-child { flex: 1 1 0; min-width: 0; }
-      .songs-set-tools > .song-keep-note { order: 3; flex-basis: 100%; margin: 0; }
-      .songs-set-chips { flex-wrap: wrap; margin: 14px 0 0; }
-      .songs-chip-n { margin-left: .45em; color: var(--text-2); font-variant-numeric: tabular-nums; }
-      .ui-chip[aria-checked="true"] :is(.songs-chip-n, .srch-tab-n) { color: inherit; }
-      .songs-keep-for { margin: 0 0 var(--sp-2); color: var(--text-2); font-family: var(--font-ui); }
+      .song-keep-cancel:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+      .ui-chip[aria-checked="true"] .srch-tab-n { color: inherit; }
       .songs-keep-sheet .ui-group { margin-bottom: var(--sp-3); }
       .songs-keep-facts { display: flex; align-items: center; gap: 10px; margin: 6px 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
       .songs-keep-facts .song-keep-svg, .songs-keep-facts .ui-i { flex: none; width: 18px; height: 18px; }
-      /* Download the files (songs-sort 11-28): the sheet's browser note, and the other way under each sheet */
+      /* Download the files (songs-sort 11-28): the sheet's notes */
       .songs-files-note { margin: 4px 2px 0 30px; color: var(--text-3); font-family: var(--font-ui); font-size: var(--ts-meta); }
-      .songs-keep-sheet .songs-files-other { margin: var(--sp-3) 0 0; }
       /* Download everything (download-all 11-29): ten file rows push the foot below the fold, so its buttons stay
          at the sheet's bottom edge as the list scrolls under them (the restore's counts in Settings
          too, on a small phone); the run's status reads as a note, in full colour. */
@@ -2074,11 +1976,10 @@
       .songs-files-all-sheet .songs-files-all-status { color: var(--text-1, var(--cream)); }
       .songs-files-all-sheet .songs-files-all-unwait { margin: 2px 0 0 22px; }
       .songs-files-all-sheet .songs-files-all-list { margin-top: var(--sp-2); }
-      .song-files-after { margin: 0 0 0 30px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
+      /* Letters read with music (L7, picture final-06): the play first, Read-along a quiet pill. */
       .reading-list { display: grid; gap: 8px; }
       .reading-row { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
       .reading-row.is-current { box-shadow: inset 0 0 0 1px var(--accent-ring); }
-      /* songs-sort: the row's base layout went with the Songs redesign (0cc7d6476) and left a bare grey button. */
       .reading-row .songs-row-main { flex: 1 1 10em; min-width: 0; display: flex; align-items: center; gap: .6rem; min-height: var(--tap); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
       .reading-row .songs-row-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
       .reading-row .songs-row-copy strong { color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); }
@@ -2086,8 +1987,6 @@
       .reading-along { position: relative; flex: none; min-height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: var(--surface-2); color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; cursor: pointer; }
       .reading-along::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 22px); bottom: calc(50% - 22px); }
       .reading-along:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-      @media (max-width: 380px) { .reading-row .songs-row-len { display: none; } }
-
       /* ── SONGS (12-24, design five: D:/Swarm/lanes/vot-overhaul/out/songs2). The covers lead: a page of them, and one page
          for every list. Sizes of words are the reader's; covers, icons and gaps are px, so the words keep the width at large
          text. Drawn by ui/components/SongRows.jsx and ui/screens/Songs*.jsx. ── */
@@ -2114,8 +2013,10 @@
       .sg-find + .sg-part { margin-top: 14px; }
       .sg-more { margin-top: 12px; }
       .sg-made { margin: 20px 2px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); text-align: center; text-wrap: balance; }
+      .sg-note { margin: 10px 2px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
       .sg-foot { margin-top: 30px; }
       .sg-foot .ui-row { gap: 14px; padding: 12px 14px 12px 16px; }
+      .sg-foot .ui-row-title { font-size: var(--ts-body); }
       .sg-foot .ui-row > .ui-i:first-child { flex: none; color: var(--accent); }
       /* covers three across, or on a shelf that slides */
       .sg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(96px, 26%), 1fr)); gap: 18px 12px; }
@@ -2164,7 +2065,7 @@
       .sg-row-line { margin-top: 3px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: 1.32; }
       .sg-row-line + .sg-row-line { margin-top: 1px; }
       .sg-row-line.is-quiet { color: var(--text-3); }
-      .sg-row > .song-keep-remove { margin-right: 4px; }
+      .sg-row > .ui-row-star { margin: 0 -10px 0 0; }
       .sg-row > .ui-row-menu { margin: 0; }
       .vot-large-text .sg-row .sg-cv { width: 64px; }
       .vot-large-text .sg-row-text { padding-left: 18px; }
@@ -2209,68 +2110,6 @@
       :is(.sg-strip > button, .sg-row-main, .sg-card-head):focus-visible { outline-offset: -3px; }
       @media (hover: hover) { .sg-row:has(> .sg-row-main:hover), .sg-find:hover, .sg-every:hover { border-color: var(--btn-line); } }
 
-      /* ── SONGS v2 (songs-modern, 2026-11-29): the art leads. One search and one line of style chips; a hero that
-         shuffles everything; Your songs as tiles; the first playlists as cards; shelves and volumes as rails that
-         scroll sideways; a list wears its covers and a washed-out backdrop of the first; a playlist's Keep, Download
-         and Share are three tiles under Play all and Shuffle; song rows sit on the ground with no card and no
-         hairlines, the one playing marked on its cover. Tokens only; fixed light ink only on a dark scrim over art. ── */
-      .songs-screen { --songs-pad: var(--gutter); }
-      /* a rail: one line that scrolls sideways and bleeds to the screen's edges, so the next card peeks */
-      .songs-rail { display: flex; gap: 12px; margin: 0 calc(var(--songs-pad) * -1); padding: 2px var(--songs-pad) 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-left: var(--songs-pad); scrollbar-width: none; }
-      .songs-rail::-webkit-scrollbar, .songs-chip-line::-webkit-scrollbar { display: none; }
-      .songs-rail > * { flex: none; scroll-snap-align: start; }
-      /* a line of chips that slides, bleeding to the screen's edges as a rail does */
-      .songs-chips.songs-chip-line { position: relative; flex-wrap: nowrap; margin: 14px calc(var(--songs-pad) * -1) 0; padding: 4px var(--songs-pad); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-      .songs-chip-line > .ui-chip { flex: none; }
-      /* the Lord's Word only: the hub's first card, what plays on top and its three sets under a hairline */
-      .songs-word { display: grid; gap: var(--apart); margin-top: 14px; }
-      .songs-partly { margin-top: 10px; }
-      .songs-row-only { color: var(--accent); }
-      /* the sounds: two columns of small doors, each with a cover of its own */
-      .songs-sounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .songs-sound { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 60px; padding: 7px 10px 7px 7px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card-fill); color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
-      @media (max-width: 379.98px) { .songs-sound { gap: 9px; padding-right: 6px; } .songs-sound .song-cover.song-cover { width: 40px; height: 40px; } .songs-word-rows .ui-row-title { font-size: var(--ts-body); } :root:not(.vot-large-text) .songs-word-rows .ui-row-value { margin: 0 -5px; } }
-      .songs-made { text-wrap: balance; }
-      .songs-sound .song-cover { width: 46px; height: 46px; border: 0; border-radius: 9px; }
-      .songs-sound-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-      .songs-sound-name { font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; line-height: 1.2; overflow-wrap: break-word; }
-      .songs-sound-n { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); line-height: 1.3; }
-      .songs-section > .songs-sounds-more { display: flex; width: max-content; margin: 6px auto 0; }
-      .vot-large-text .songs-top-title { display: block; -webkit-line-clamp: unset; }
-      .vot-large-text .songs-top-meta { white-space: normal; overflow-wrap: break-word; }
-      .vot-large-text .songs-sounds { grid-template-columns: minmax(0, 1fr); }
-      .songs-sound-facts { margin-top: 14px; }
-      .songs-sound-facts + .songs-list-actions { margin-top: 10px; }
-      .songs-made { margin: 18px 2px 0; text-align: center; }
-      /* Your songs: two columns of tiles, an icon chip and the name over its count */
-      .songs-mine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .songs-mine-tile { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 8px 12px 8px 8px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
-      .songs-mine-icon { flex: none; display: grid; place-items: center; width: 36px; height: 44px; border-radius: 11px; background: var(--surface-2); color: var(--accent); }
-      .songs-mine-icon svg { width: 20px; height: 20px; }
-      .songs-mine-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-      .songs-mine-title { font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; line-height: 1.25; overflow-wrap: break-word; }
-      .songs-mine-value { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); line-height: 1.3; }
-      .vot-large-text .songs-mine { grid-template-columns: minmax(0, 1fr); }
-      /* a mosaic of up to four covers: a playlist's card, a list's header, a volume's card */
-      .songs-mosaic { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px; overflow: hidden; border-radius: 12px; background: var(--surface-2); }
-      .songs-mosaic .song-cover { width: 100%; height: 100%; min-width: 0; border: 0; border-radius: 0; }
-      .songs-mosaic .song-cover:only-child { grid-column: 1 / 3; grid-row: 1 / 3; }
-      .songs-mosaic .song-cover:first-child:nth-last-child(2), .songs-mosaic .song-cover:first-child:nth-last-child(2) + .song-cover { grid-row: 1 / 3; }
-      .songs-mosaic .song-cover:first-child:nth-last-child(3) { grid-row: 1 / 3; }
-      .songs-mosaic .song-cover-note { display: none; }
-      .songs-sets .ui-row.songs-set-row + .ui-row::before { left: 80px; }
-      .songs-makers .songs-set-row .ui-row-lead.songs-set-cover { border-radius: 50%; }
-      .ui-group.songs-files-all { margin-top: 12px; }
-      /* a shelf's tiles ride a rail: the cover with a small gold play on it, the title, one quiet line */
-      .songs-top-art { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
-      .songs-top-play { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--accent); background: rgba(0, 0, 0, 0.72); color: var(--accent); }
-      .songs-top-play svg { width: 14px; height: 14px; margin-left: 2px; }
-      .songs-top-tile.is-current .songs-top-title { color: var(--accent); }
-      /* From the letters: every volume with songs, in reading order, on a rail */
-      .songs-col-card { display: flex; flex-direction: column; width: min(8.6rem, 40vw); padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
-      .songs-col-card .songs-col-cover { width: 100%; height: auto; aspect-ratio: 1; border: 0; border-radius: 14px; }
-      .songs-col-title { margin-top: 8px; font-family: var(--font-serif); font-size: var(--fs-15); line-height: 1.25; overflow-wrap: break-word; }
-      .songs-col-n { margin-top: 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); }
       /* the song now playing: three bars over its cover, moving while it sounds */
       .song-eq { position: absolute; display: flex; align-items: center; justify-content: center; gap: 3px; background: rgba(0, 0, 0, 0.58); pointer-events: none; }
       .song-eq i { display: block; width: 3px; height: 16px; border-radius: 2px; background: #f0cf7a; transform: scaleY(0.4); }
@@ -2279,65 +2118,10 @@
       .song-eq.is-on i:nth-child(3) { animation-delay: -0.6s; }
       @keyframes song-eq { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
       @media (prefers-reduced-motion: reduce) { .song-eq.is-on i { animation: none; transform: scaleY(0.8); } }
-      .songs-top-art .song-eq { inset: 0; }
-      .songs-row .ui-row-main { position: relative; }
-      .songs-row .song-eq { left: 0; top: 50%; width: 52px; height: 52px; margin-top: -26px; border-radius: 10px; }
-      .vot-large-text .songs-row .song-eq { display: none; }
-      /* song rows are cards like every list's (.ui-group); the one playing has the brighter line */
-      .songs-list > .songs-row { padding: 6px 8px; }
-      .songs-list > .songs-row.is-current { border-color: var(--accent-ring); }
-      .songs-row .ui-row-title { font-size: var(--ts-body); }
-      /* a list's header: its mosaic, where it lives, what it is, how much. No wash of color behind it (Corbin 12-22) */
-      /* a picked chip or a Saved button over the wash keeps a solid ground under its tint */
-      .songs-list-hero .ui-chip[aria-checked="true"], .song-page .song-page-save.is-saved { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface-1); }
-      .songs-list-hero { padding-top: 6px; }
-      .songs-list-hero + .songs-section { margin-top: 0; }
-      .songs-list-head { display: flex; align-items: center; gap: 16px; }
-      .songs-list-art { flex: none; width: 112px; height: 112px; border-radius: 16px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
-      body.light .songs-list-art { box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16); }   /* a wide shadow greys the facts beside it */
-      body.light .song-page-cover { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); }   /* the same: the gold line under it read 3.49:1 */
-      .songs-list-facts { flex: 1; min-width: 0; }
-      .songs-list-eyebrow { margin: 0 0 4px; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; line-height: var(--lh-label); }
-      .songs-list-facts .songs-set-what { margin: 0 0 6px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.35; text-wrap: pretty; }
-      .songs-list-facts .songs-intro { margin: 0; }
-      .vot-large-text .songs-list-head { flex-direction: column; align-items: flex-start; }
-      .songs-list-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-      .songs-list-actions > :only-child { grid-column: 1 / -1; }
-      /* a playlist's tools: Keep, Download and Share, one quiet line under Play all; a keep or a download under way is a line under them */
-      .songs-set-tools > .song-keep-action, .songs-set-tools > .song-files-action { order: 2; flex: 1 1 100%; min-width: 0; margin: 0; }
-      .songs-set-tools > .is-tile, .songs-set-tools > .songs-tool { order: 0; flex: 1 1 auto; width: auto; }
-      .songs-tool { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-width: 0; min-height: var(--tap); padding: 4px 5px; border: 1px solid var(--line); border-radius: var(--r-pill); background: none; color: var(--btn-text); font-family: var(--font-ui); text-align: center; cursor: pointer; }
-      .songs-share-btn:only-child { padding: 4px 18px; }
-      .songs-tool svg { flex: none; width: 19px; height: 19px; color: var(--accent); }
-      .songs-tool-name { font-size: var(--ts-value); font-weight: 500; line-height: 1.25; }
-      .songs-tool.is-on .songs-tool-name { color: var(--accent); }
-      .songs-tool:disabled { opacity: 0.5; cursor: default; }
-      .songs-set-tools .song-keep-line { padding: 0 2px; }
-      .vot-large-text .songs-set-tools > .is-tile, .vot-large-text .songs-set-tools > .songs-tool { flex: 1 1 100%; }
-      /* lw-data-10: the Keep tile's own note (no room, a failed keep, no connection) is a line under the tiles, as Share's
-         is: inside the tile's column it ran six words deep and stretched Download and Share beside it. */
-      .songs-set-tools > .song-keep-action.is-tile { display: contents; }
-      .songs-set-tools > .song-keep-action.is-tile > .songs-tool { order: 0; flex: 1 1 auto; width: auto; }
-      .vot-large-text .songs-set-tools > .song-keep-action.is-tile > .songs-tool { flex: 1 1 100%; }
-      .songs-set-tools > .song-keep-action.is-tile > .song-keep-note { order: 3; flex-basis: 100%; margin: 0; }
-      .vot-large-text .songs-tool { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 2px 10px; min-height: var(--tap); padding: 10px 14px; text-align: left; }
-      .vot-large-text .songs-tool svg { margin: 0; }
-      /* the song page: the cover large over its own wash, each version a card with its play first */
-      .song-page-about { margin-top: 14px; }
-      .ui-group.song-versions { display: grid; gap: 8px; border: 0; border-radius: 0; background: none; overflow: visible; }
-      .song-version-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-      .song-version .songs-row-len { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; }
       .songs-screen .song-play { width: 40px; height: 40px; }
       .songs-screen .song-play svg { width: 18px; height: 18px; }
-      /* Letters read with music: surface cards, the play first, Read-along a quiet pill */
-      .reading-row .songs-row-len { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; }
       /* an empty list sits a little higher than a whole empty screen */
       .songs-screen .ui-empty { padding-top: 36px; }
-      .songs-mine-tile, .songs-sound, .songs-top-tile, .songs-col-card, .songs-tool { transition: transform 0.12s ease; -webkit-tap-highlight-color: transparent; }
-      .songs-mine-tile:active, .songs-sound:active, .songs-top-tile:active, .songs-col-card:active, .songs-tool:active { transform: scale(0.97); }
-      @media (prefers-reduced-motion: reduce) { .songs-mine-tile, .songs-sound, .songs-top-tile, .songs-col-card, .songs-tool { transition: none; } }
-      .songs-mine-tile:focus-visible, .songs-sound:focus-visible, .songs-col-card:focus-visible, .songs-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
       /* Listen / Play All (AudioPlayButton): the kit's outlined button, in the text's flow, so it grows with Text Size. */
       .hero-play-pill {
         position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -2359,9 +2143,8 @@
       .hero-play-pill:disabled { opacity: .45; cursor: default; transform: none; }
       .hero-offline-line, .offline-note { margin: .6rem auto 0; max-width: 34rem; color: var(--cream-dim); font-size: var(--fs-14); font-style: italic; line-height: 1.45; text-align: center; }
       .offline-note { margin: 0 auto 1rem; padding: 0 1rem; }
-      .songs-row.is-unavailable .song-play, .songs-row.is-unavailable .songs-row-copy strong,
-      .song-version.is-unavailable > button, .reading-row.is-unavailable > button { opacity: .45; }
-      .song-version.is-unavailable > button, .reading-row.is-unavailable > button { cursor: default; }
+      .reading-row.is-unavailable > button { opacity: .45; }
+      .reading-row.is-unavailable > button { cursor: default; }
       /* The row it stands in, under a page's title. */
       .hero-play-row { margin-top: 1.1rem; display: flex; justify-content: center; }
       /* D4b (downloads brief 3a, 3j; pictures 15, 16, 21): beside a Listen pill, its download (a round icon with the size
@@ -2651,7 +2434,7 @@
        position once real heights render in (~1-2 s later). One frame only; the
        forced layout populates the `auto` remembered sizes, so re-engaging the
        optimization changes no geometry. */
-    body.scroll-restoring .letter-para, body.scroll-restoring .section-block, body.scroll-restoring .songs-list > .songs-row { content-visibility: visible; }
+    body.scroll-restoring .letter-para, body.scroll-restoring .section-block, body.scroll-restoring .sg-rows > * { content-visibility: visible; }
     .letter-intro { font-size:var(--fs-18); line-height:var(--lh-read); color:var(--cream); margin-bottom:1.8rem; }
     /* A study's headings: centred, set as the UI pass sets a section label (UI face, 600, caps, --track-label, accent). */
     .study-heading { font-family:var(--font-ui); font-size:var(--fs-15); font-weight:500; letter-spacing:var(--track-label); color: var(--label); text-transform:uppercase; text-align:center; margin:2.4rem 0 1rem; line-height:var(--lh-label); text-wrap:balance; }
@@ -3394,14 +3177,14 @@
     /* THINGS STAND APART (Corbin 12-22: "clearer delineation and spaces between various UI elements", and of the first pictures:
        "this is how I want all lists to look, icons where applicable, and space between"): each row of a list is a card of its own,
        --apart from the next, on a page and in a sheet, as Home's cards are. One box ruled into rows is only for what is one
-       thing: a table of counts, a page's points (.is-whole). A song's versions keep their own look. */
-    .ui-group:not(.is-whole, .song-versions) { display: grid; gap: var(--apart); border: 0; border-radius: 0; background: none; overflow: visible; }
-    .ui-group:not(.is-whole, .song-versions) > * { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
+       thing: a table of counts, a page's points (.is-whole). */
+    .ui-group:not(.is-whole) { display: grid; gap: var(--apart); border: 0; border-radius: 0; background: none; overflow: visible; }
+    .ui-group:not(.is-whole) > * { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     .ui-row { position: relative; display: flex; align-items: center; gap: calc(6px + var(--tight)); width: 100%; min-height: var(--row-h); margin: 0; padding: 10px calc(4px + var(--tight)) 10px calc(6px + var(--tight)); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; box-sizing: border-box; transition: background-color var(--press) ease; }
     .ui-row-press { cursor: pointer; }
     :is(.ui-row, .root-sublist) + .ui-row::before, :is(.ui-row, .root-sublist) + .root-sublist::before {
       content: ''; position: absolute; top: 0; left: calc(12px + var(--icon-chip) + 2 * var(--tight)); right: 0; height: 1px; background: var(--hairline); pointer-events: none; }   /* 66 px: under the text */
-    .ui-group:not(.is-whole, .song-versions) > *::before { content: none; }
+    .ui-group:not(.is-whole) > *::before { content: none; }
     .root-sublist { position: relative; }
     .ui-row.no-lead { padding-left: var(--card-pad); }
     .ui-row + :is(.ui-row.no-lead)::before, :is(.ui-row.no-lead) + .ui-row::before { left: var(--card-pad); }
@@ -3541,7 +3324,7 @@
     .listen-chapters-all { display: flex; width: fit-content; margin: var(--sp-2) auto var(--sp-3); }
     /* Studies pass 3 (hub, 2026-11-18): a study's row is its name with the rest of its title under it (.sty-sub), whole. */
     .listen-studies .ui-row-title { white-space: normal; overflow-wrap: break-word; }
-    :is(.listen-studies, .song-page-about) .ui-row-meta { white-space: normal; }
+    .listen-studies .ui-row-meta { white-space: normal; }
     .listen-recs .ui-row-meta { white-space: normal; }   /* lw-ui-14c (lw-engine-13 F4): "Text-to-speech · 2:10" lost 17-20 px at 320 / 100 % in a Pixel's serif; the length takes the next line instead */
     /* -- end W3c listen */
     /* -- W3d listen: Songs (listen.html au-styles, au-songmenu, au-songs2) */
@@ -8819,7 +8602,6 @@ body.light .install-ask-go { color: #fff; }
     }
     /* An engine without flex-basis: min-content keeps the rows as they were. */
     .vot-large-text .listen-coll-actions > .ui-btn { flex-basis: 100%; min-width: 0; height: auto; padding-block: 6px; white-space: normal; text-align: center; }
-    .vot-large-text .songs-list-actions { grid-template-columns: minmax(0, 1fr); }   /* 11-18: the Songs list's Play all + Shuffle ran off the right edge at 2.0 */
     .screen-layout:has(> .screen-scroll .listen-coll) > .top-nav > .bar-title { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-block: 2px; }
     .listen-rec .ui-row-meta .coverage-badge { margin-left: var(--sp-2); }
     .ui-row-star { flex: none; display: flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); margin: -6px -4px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-3); cursor: pointer; }
@@ -8930,13 +8712,13 @@ body.light .install-ask-go { color: #fff; }
       mark.hl-mark { cursor: pointer; }
       .home-tile.is-lifted, .home-tile.is-lifted *, .tab-tile.is-lifted * { cursor: grabbing; }
       :is(.ui-btn, .ui-chip, .ui-seg-item, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
-        .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-pick, .pl-box-main, .pl-chapter, .pl-finish, .navpick-row, .navpick-ch-btn, .prophecy-card-header,
-        .voice-pill, .inline-echo-pill, .ws2-radio, .ws2-nav.settings-row-head, .ans-group-topic, .songs-tool, .song-version-main, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
+        .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-pick, .pl-box-main, .pl-chapter, .pl-finish, .navpick-row, .navpick-ch-btn, .prophecy-card-header,
+        .voice-pill, .inline-echo-pill, .ws2-radio, .ws2-nav.settings-row-head, .ans-group-topic, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
         .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-current="true"]) { background-color: var(--hover); }
       .ui-row:has(> .ui-row-main:hover), .hlx-row-wrap:has(> .hlx-row:hover), .dl-row-main:hover, :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
       :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn, .np-close, .np-star, .np-flat:not(.is-on),
         .note-card-back, .note-card-x, .lib-search-clear, .rd-field-clear, .ui-notice-x, .settings-step-btn, .audio-manager-round):hover:not(:disabled) { border-radius: 50%; background-color: var(--hover); color: var(--text-1); }
-      :is(.note-row, .jrn-card, .ui-card.sty-next, .songs-sound, .songs-mine-tile, .songs-col-card, .search-screen .srch-cards > button.srch-card):hover { border-color: var(--btn-line); }
+      :is(.note-row, .jrn-card, .ui-card.sty-next, .search-screen .srch-cards > button.srch-card):hover { border-color: var(--btn-line); }
       .tab-tile-open:hover ~ .tab-tile-pic { box-shadow: 0 0 0 1px var(--btn-line); }
       .pl-check:hover > span, .ui-row-lead.is-play:hover { border-color: var(--accent); }
       .hlx-color:not([aria-checked="true"]):hover > span, .note-sheet-color-hit:hover > :not(.active), :is(.sel-color-btn, .lib-colour):not(.active, [aria-checked="true"]):hover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--btn-line); }

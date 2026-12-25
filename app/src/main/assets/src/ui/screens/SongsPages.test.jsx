@@ -70,6 +70,7 @@ const draw = (...route) => render(<AudioSongsScreen route={route} onPush={push} 
 const list = (v, o = {}) => draw({ k: 'hub' }, { k: 'list', v, ...o });
 const b = (name, at = screen) => at.getByRole('button', { name });
 const said = (el) => (el ? el.textContent : '').replace(/\u00a0/g, ' ');
+const box = (name) => screen.getByRole('checkbox', { name });
 const titles = () => [...document.querySelectorAll('.sg-row-title, .sg-card-title')].map((e) => e.textContent);
 const headings = () => [...document.querySelectorAll('h2.ui-label')].map((e) => e.textContent);
 const line = (title) => [...document.querySelectorAll('.sg-row')].find((r) => r.querySelector('.sg-row-title').textContent === title).querySelectorAll('.sg-row-line');
@@ -317,12 +318,12 @@ describe('taking songs along', () => {
   it('Download: everything first, or any lists, each with its size; the foot says what is picked', () => {
     draw({ k: 'hub' }, { k: 'down' });
     const foot = () => said(screen.getByRole('status'));
-    expect(b(/^Everything/).textContent).toMatch(/8 songs11 versions/);
+    expect(box(/^Everything/).textContent).toMatch(/8 songs11 versions/);
     expect(foot()).toMatch(/^Everything8 songs · /);
-    fireEvent.click(b(/^Folk/));
-    expect(b(/^Everything/).getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(box(/^Folk/));
+    expect(box(/^Everything/).getAttribute('aria-checked')).toBe('false');
     expect(foot()).toMatch(/^Folk3 songs/);
-    fireEvent.click(b(/^Rock/));
+    fireEvent.click(box(/^Rock/));
     expect(foot()).toMatch(/^Folk, Rock6 songs/);
     const keep = vi.spyOn(SongKeep, 'keep').mockResolvedValue({ ok: true });
     fireEvent.click(b('Download'));
@@ -335,7 +336,7 @@ describe('taking songs along', () => {
     draw({ k: 'hub' }, { k: 'down' });
     fireEvent.click(screen.getByRole('radio', { name: /^MP3 files/ }));
     expect([...document.querySelectorAll('.sg-tile-name')].map((x) => x.textContent)).toEqual(['Ann', 'Flock originals']);
-    expect(b(/^Everything/).textContent).toMatch(/4 songs/);
+    expect(box(/^Everything/).textContent).toMatch(/4 songs/);
     fireEvent.click(b('Download'));
     const sheet = within(screen.getByRole('dialog', { name: 'MP3 files' }));
     expect(sheet.getByText('4 songs · ' + formatSongBytes(2.5e9) + ' · 3 zip files')).toBeTruthy();

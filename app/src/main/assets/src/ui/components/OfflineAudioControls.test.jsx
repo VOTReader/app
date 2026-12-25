@@ -385,7 +385,7 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     expect(window.__openSongs).toHaveBeenCalledWith([{ k: 'list', v: 'kept' }], 'Downloads');
     fireEvent.click(getByRole('tab', { name: 'Choose' }));   // and Choose leads to the songs to pick from
     fireEvent.click(getByRole('button', { name: /^Songs/ }));
-    expect(window.__openSongs).toHaveBeenLastCalledWith([{ k: 'hub' }], 'Downloads');
+    expect(window.__openSongs).toHaveBeenLastCalledWith([{ k: 'down' }], 'Downloads');
     delete window.__openSongs;
     cleanup();
     // beside recordings: both count, and the button that takes the recordings does not claim to take the songs

@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════
      SongFilesSheet   the publisher's ready-made zips of one list or of several (Songs' Download, a list's size button):
                       what they hold, one button that hands them to the browser in turn, and each a row of its own
-     SongFileRow      one song's "Download the MP3"
+     songFile         one song's own MP3, for its menu and its page
    Each zip unpacks to a folder named for its list; a list over 1 GB comes in parts that unpack into the same one. */
 
 import { SongFiles, unpackWords } from '../../utils/song-files.js';
@@ -14,6 +14,8 @@ import { useSongsOnline } from './SongKeepParts.jsx';
 import { ActionSheet } from './SelectField.jsx';
 import { ListGroup, ListRow, UiButton } from './UiParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
+import { NetStatus } from '../../utils/net-status.js';
+import { sayDone } from './queue-menu.js';
 import { networkType } from '../../utils/metered-link.js';
 
 /** A music file. */
@@ -37,25 +39,16 @@ function songsWord(n) {
 }
 
 /**
- * A song page's "Download the MP3": the version Play plays, as "Title - Maker.mp3" in Downloads. Not drawn in the
- * Android app (no download handler there yet) or where the browser cannot.
- * @param {{ song: any }} props
+ * One song's own MP3, "Title - Maker.mp3", for its menu and its page. Null where the browser cannot save it, in the
+ * Android app (no download handler there yet) and with no signal.
+ * @param {any} song @returns {{ id: string, label: string, sub: string, icon: string, onSelect: () => void } | null}
  */
-export function SongFileRow({ song }) {
-  const files = useSongFiles();
-  const online = useSongsOnline();
-  const avail = files.availability();
-  if (!song || avail === 'native' || avail === 'none') return null;
-  const st = files.stateOfOne(song.id);
-  const meta = st === 'saving' ? 'Downloading…'
-    : st === 'saved' ? 'Saved to your Downloads folder'
-      : st === 'failed' ? 'Couldn’t download it. Tap to try again'
-        : !online ? 'Go online to download'
-          : formatSongBytes(song.b) + ' · plays in any music player';
-  return (
-    <ListRow noLead title="Download the MP3" meta={meta} chevron={false}
-      onClick={online && st !== 'saving' ? () => { void files.downloadOne(song); } : undefined} />
-  );
+export function songFile(song) {
+  if (SongFiles.availability() !== 'files' || NetStatus.isOffline()) return null;
+  return {
+    id: 'mp3', label: 'Download the MP3', sub: formatSongBytes(song.b) + ' · for any music player', icon: 'music',
+    onSelect: () => { void SongFiles.downloadOne(song).then(() => sayDone(SongFiles.stateOfOne(song.id) === 'failed' ? 'Couldn’t download it. Try again.' : 'Saved to your Downloads folder: ' + song.t)); },
+  };
 }
 
 /** "4 of 10 files" @param {number} n */

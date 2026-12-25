@@ -11,10 +11,12 @@
 
 import { ActionSheet } from '../components/SelectField.jsx';
 import { ListNone, ListSearch } from '../components/LibraryList.jsx';
-import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
+import { EmptyState, ListGroup, ListRow, RowPlay, SectionLabel } from '../components/UiParts.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { queueMenuItems } from '../components/queue-menu.js';
-import { SongListRow, songClock, currentSongId } from '../components/SongParts.jsx';
+import { SongCatalog } from '../../utils/song-catalog.js';
+import { SongRows, starOff } from '../components/SongRows.jsx';
+import { songLine, songsOfIds } from '../../utils/song-places.js';
 import { remainingLabel } from '../components/AudioShelf.jsx';
 import { formatClock } from '../components/AudioSeekSlider.jsx';
 import { secondsOf } from '../../utils/audio-lengths.js';
@@ -23,27 +25,8 @@ import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../ho
 import { deviceCopy } from '../../utils/device-word.js';
 import { foldLower } from '../../utils/fold-accents.js';
 
-/** The song catalog (bundle-d's SongCatalog), or null before it is wired. @returns {any} */
-function songCatalog() {
-  return typeof SongCatalog !== 'undefined' ? SongCatalog : null;
-}
-
-/** The saved song ids as songs, a hidden duplicate shown as the song it stands for, unknown ids dropped.
- *  @param {any} library @returns {any[]} */
-function savedSongs(library) {
-  const cat = songCatalog();
-  if (!cat || !cat.loaded || !library || typeof library.songSaved !== 'function') return [];
-  const out = [];
-  const seen = new Set();
-  for (const id of library.songSaved()) {
-    let s = cat.songById(id);
-    if (s && s.hid && s.dup) s = cat.songById(s.dup);
-    if (!s || s.hid || seen.has(s.id)) continue;
-    seen.add(s.id);
-    out.push(s);
-  }
-  return out;
-}
+/** The saved song ids as songs. @param {any} library @returns {any[]} */
+const savedSongs = (library) => (library && typeof library.songSaved === 'function' ? songsOfIds(library.songSaved()) : []);
 
 /** "N saved", and "N of M saved" while a search narrows it. @param {number} shown @param {number} total */
 function savedLabel(shown, total) {
@@ -71,9 +54,8 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
   }, []);
   useStoreVersionByName('__votCorpus');
   // The song catalog is fetched once per launch; the saved songs name themselves once it is in.
-  const cat = songCatalog();
-  useStoreVersion(cat);
-  React.useEffect(() => { if (cat && !cat.loaded) void cat.load(); }, [cat]);
+  useStoreVersion(SongCatalog);
+  React.useEffect(() => { if (!SongCatalog.loaded) void SongCatalog.load(); }, []);
 
   const [query, setQuery] = React.useState('');
   const [menuFor, setMenuFor] = React.useState(/** @type {string | null} */ (null));
@@ -89,25 +71,18 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
   const queue = Array.isArray(state.queue) ? state.queue : [];
   const current = queue[state.qi] || null;
   const active = state.status === 'playing' || state.status === 'loading';
-  const songNow = currentSongId(state);
   const menuTrack = menuFor ? saved.find((t) => t.url === menuFor) : null;
 
   /** @param {any} track */
   const playTrack = (track) => { if (current && current.url === track.url) AudioPlayer.toggle(); else AudioPlayer.playTrack(track); };
-  /** @param {any} song */
-  const playSong = (song) => {
-    if (songNow === song.id) AudioPlayer.toggle();
-    else AudioPlayer.playSongs({ ids: songs.map((s) => s.id), startId: song.id, label: 'Saved' });
-  };
-
   const utility = { title: 'Saved', onBack, backLabel };
   // Songs are starred but their list (the song catalog) is not in yet: that is not "Nothing saved yet".
   const songIds = library && typeof library.songSaved === 'function' ? library.songSaved().length : 0;
-  if (!total && songIds && cat && !cat.loaded) {
+  if (!total && songIds && !SongCatalog.loaded) {
     return (
       <ScreenLayout utility={utility}>
         <div className="root-screen listen-saved">
-          {cat.error ? (
+          {SongCatalog.error ? (
             <EmptyState icon="star" title="You’re offline"
               text={(songIds === 1 ? '1 song is saved.' : songIds + ' songs are saved.') + deviceCopy(' The list loads once you’re online.')} />
           ) : (
@@ -122,18 +97,18 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
       <ScreenLayout utility={utility}>
         <div className="root-screen listen-saved">
           <EmptyState icon="star" title="Nothing saved yet"
-            text="Tap the star beside any recording or song."
+            text="Tap the star beside a recording, or Save in a song’s menu."
             action={onOpenVolumes ? { label: 'Browse The Volumes of Truth', onClick: onOpenVolumes } : undefined} />
         </div>
       </ScreenLayout>
     );
   }
 
-  // The row a song has on every list: its cover, its star, its menu.
-  const songRows = shownSongs.map((song) => (
-    <SongListRow key={'song:' + song.id} song={song} title={song.t} mark line={song.cr || (cat ? cat.songShelfLabel(song) : '')} len={song.d ? songClock(song.d) : ''}
-      current={songNow === song.id} playing={songNow === song.id && active} onPlay={() => playSong(song)} />
-  ));
+  // The row a song has on every list, and its star, which takes it off this one.
+  const songRows = shownSongs.length ? (
+    <SongRows single rows={shownSongs.map((s) => songLine([s], { group: 'yours', one: true }))} leads={songs} label="Saved" action={starOff}
+      heading={() => <SectionLabel aside="Newest first">{shownTracks.length ? 'Songs' : savedLabel(shown, total)}</SectionLabel>} />
+  ) : null;
   return (
     <ScreenLayout utility={utility}>
       <div className="root-screen listen-saved">
@@ -141,7 +116,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
 
         {/* Fix list 30: songs carry no saved time, so they cannot merge into the recordings' order; each kind is its own
             group, newest first, and with both the songs have their own heading. */}
-        <ListGroup label={savedLabel(shown, total)} aside={shownTracks.length && shownSongs.length ? 'Recordings, newest first' : 'Newest first'} className={shownTracks.length ? '' : 'songs-list'}>
+        {shownTracks.length ? <ListGroup label={savedLabel(shown, total)} aside={shownSongs.length ? 'Recordings, newest first' : 'Newest first'}>
           {shownTracks.map((track) => {
             const name = trackName(track);
             const playing = !!(current && current.url === track.url && active);
@@ -159,9 +134,8 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
                 menu={{ label: 'More for ' + name, onClick: () => setMenuFor(track.url) }} />
             );
           })}
-          {shownTracks.length ? null : songRows}
-        </ListGroup>
-        {shownTracks.length && shownSongs.length ? <ListGroup label="Songs" aside="Newest first" className="songs-list">{songRows}</ListGroup> : null}
+        </ListGroup> : null}
+        {songRows}
         {!shown ? <ListNone noun="saved recordings or songs" typed={query} /> : null}
       </div>
       {menuTrack ? (

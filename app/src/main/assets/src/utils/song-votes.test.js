@@ -4,9 +4,9 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  SONG_VOTE_URL, SONG_TALLY_URL, SONG_VOTE_KEYS,
+  SONG_VOTE_URL, SONG_VOTE_KEYS,
   loadSongVotes, voteOf, setSongVote, tapSongVote, voteToSend, downVotedIds, downNoteSeen, markDownNoteSeen,
-  flushSongVotes, pendingSongVotes, postSongVote, normalizeSongTally, loadSongTally, lovedSongIds,
+  flushSongVotes, pendingSongVotes, postSongVote,
   likedSongIds, SongVotes, _resetSongVotesForTests,
 } from './song-votes.js';
 
@@ -331,41 +331,6 @@ describe('the first-👎 note shows once per install', () => {
     globalThis.IDBAdapter = idb;
     await loadSongVotes();
     expect(downNoteSeen()).toBe(true);
-  });
-});
-
-describe('the tallies (votes.json)', () => {
-  const tally = { v: 1, min: 3, songs: { [A]: [5, 3], [B]: [9, 0] }, popular: [A], loved: [B, A] };
-  const answer = (status, body) => vi.fn(async (url) => ({ status, ok: status === 200, url, text: async () => JSON.stringify(body) }));
-
-  it('reads loved in its published order', async () => {
-    globalThis.fetch = answer(200, tally);
-    await loadSongTally();
-    expect(globalThis.fetch.mock.calls[0][0]).toBe(SONG_TALLY_URL);
-    expect(lovedSongIds()).toEqual([B, A]);
-    expect(SongVotes.popularIds).toBeUndefined();
-    expect(SongVotes.tallyLoaded).toBe(true);
-    expect(idb.data.get(SONG_VOTE_KEYS.tally)).toEqual(tally);
-  });
-
-  it('a 404 (nothing published yet) is "no votes yet", loaded and empty', async () => {
-    globalThis.fetch = answer(404, {});
-    await loadSongTally();
-    expect(SongVotes.tallyLoaded).toBe(true);
-    expect(lovedSongIds()).toEqual([]);
-  });
-
-  it('offline, the last good copy answers', async () => {
-    idb.data.set(SONG_VOTE_KEYS.tally, tally);
-    globalThis.fetch = fakeFetch('net');
-    await loadSongTally();
-    expect(lovedSongIds()).toEqual([B, A]);
-  });
-
-  it('refuses a file of another version and drops ids that are not songs', () => {
-    expect(normalizeSongTally({ v: 2, popular: [A] })).toBe(null);
-    expect(normalizeSongTally(null)).toBe(null);
-    expect(normalizeSongTally({ v: 1, popular: [A, 'x', 3, C], loved: 'no' })).toEqual({ min: 3, songs: {}, popular: [A, C], loved: [] });
   });
 });
 

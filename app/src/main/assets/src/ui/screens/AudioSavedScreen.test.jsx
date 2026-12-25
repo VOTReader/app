@@ -18,6 +18,8 @@ const { player, setPlayerState } = vi.hoisted(() => {
 vi.mock('../../utils/audio-player.js', () => ({ AudioPlayer: player }));
 
 import { AudioSavedScreen } from './AudioSavedScreen.jsx';
+import { SongCatalog, adoptSongCatalog, _resetSongCatalogForTests } from '../../utils/song-catalog.js';
+import { NetStatus } from '../../utils/net-status.js';
 import * as Shelf from '../components/AudioShelf.jsx';
 import * as AudioTrack from '../../utils/audio-track.js';
 import * as AudioCoverage from '../../utils/audio-coverage.js';
@@ -53,6 +55,10 @@ function installGlobals({ saved = [wide, narrow] } = {}) {
   };
 }
 
+/** The catalog with one song in it. */
+const S1 = '0000000000a1';
+const oneSong = (o = {}) => NetStatus._reset() || adoptSongCatalog({ schema: 1, songs: [{ id: S1, t: 'A Test Song', cr: 'The flock', d: 125, sh: 1, g: 'rock', f: 'one', ...o }], families: [{ id: 'one', t: 'A Test Song' }] });
+
 function renderScreen(overrides = {}) {
   return render(
     <AudioSavedScreen
@@ -65,6 +71,7 @@ function renderScreen(overrides = {}) {
 }
 
 beforeEach(() => {
+  _resetSongCatalogForTests(); globalThis.fetch = vi.fn(() => Promise.reject(new TypeError('offline')));
   setPlayerState({ queue: [], qi: 0, status: 'idle', time: 0, duration: 0 });
   Object.values(player).forEach((value) => { if (typeof value === 'function' && 'mockClear' in value) value.mockClear(); });
   installGlobals();
@@ -152,96 +159,77 @@ describe('AudioSavedScreen (listen.html au-saved, au-saved0)', () => {
     const onOpenVolumes = vi.fn();
     renderScreen({ onOpenVolumes });
     expect(screen.getByText('Nothing saved yet')).toBeTruthy();
-    expect(screen.getByText(/Tap the star beside any recording or song/)).toBeTruthy();
+    expect(screen.getByText(/Tap the star beside a recording, or Save in a song’s menu/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Browse The Volumes of Truth' }));
     expect(onOpenVolumes).toHaveBeenCalled();
   });
 
   // PL-LISTEN (REVIEW-listen 8): only songs saved and the song list not in yet read "Nothing saved yet".
-  it('only songs saved, their list not loaded yet: says so, never "Nothing saved yet"', () => {
+  it('only songs saved, their list not loaded yet: says so, never "Nothing saved yet"', async () => {
     installGlobals({ saved: [] });
     globalThis.AudioLibraryStore.songSaved = () => ['s1', 's2'];
-    globalThis.SongCatalog = { loaded: false, error: false, subscribe: () => () => {}, getVersion: () => 0, load: vi.fn(), songById: () => null };
     try {
       const first = renderScreen();
       expect(screen.queryByText('Nothing saved yet')).toBeNull();
       expect(screen.getByText('Loading your saved songs')).toBeTruthy();
       first.unmount();
-      globalThis.SongCatalog.error = true;   // no signal, and no copy kept
+      await SongCatalog.load();   // no signal, and no copy kept
       renderScreen();
       expect(screen.queryByText('Nothing saved yet')).toBeNull();
       expect(screen.getByText('You’re offline')).toBeTruthy();
       expect(screen.getByText(/2 songs are saved/)).toBeTruthy();
-    } finally { delete globalThis.SongCatalog; }
+    } finally { _resetSongCatalogForTests(); }
   });
 
   it('a saved song sits in the same list, with its own play and star', () => {
-    globalThis.SongCatalog = {
-      loaded: true, subscribe: () => () => {}, getVersion: () => 0, load: vi.fn(),
-      songById: (id) => (id === 's1' ? { id: 's1', t: 'A Test Song', cr: 'The flock', d: 125 } : null),
-      isWordOnly: () => false, songMixLabel: () => '', songShelfLabel: () => '', familyById: () => null, songMakers: () => [],
-    };
-    globalThis.AudioLibraryStore.songSaved = () => ['s1', 'gone'];
+    oneSong();
+    globalThis.AudioLibraryStore.songSaved = () => [S1, 'gone'];
     globalThis.AudioLibraryStore.isSongSaved = () => true;
     globalThis.AudioLibraryStore.toggleSongSaved = vi.fn();
     player.playSongs = vi.fn();
     try {
       renderScreen();
       expect(screen.getByText('3 saved')).toBeTruthy();
-      expect(document.querySelector('.songs-row .ui-row-meta').textContent.replace(/\u00a0/g, ' ')).toBe('The flock · 2:05');
+      expect([...document.querySelectorAll('.sg-row-line')].map((x) => x.textContent)).toEqual(['The flock', 'Rock']);
       expect(screen.getByRole('button', { name: 'More for A Test Song' })).toBeTruthy();   // the row a song has everywhere, its menu too
-      fireEvent.click(screen.getByRole('button', { name: 'Play A Test Song' }));
-      expect(player.playSongs).toHaveBeenCalledWith({ ids: ['s1'], startId: 's1', label: 'Saved' });
+      fireEvent.click(screen.getByRole('button', { name: /^A Test Song/ }));
+      expect(player.playSongs).toHaveBeenCalledWith({ ids: [S1], startId: S1, label: 'Saved' });
       fireEvent.click(screen.getByRole('button', { name: 'Remove A Test Song from Saved' }));
-      expect(globalThis.AudioLibraryStore.toggleSongSaved).toHaveBeenCalledWith('s1');
-    } finally {
-      delete globalThis.SongCatalog;
-      delete player.playSongs;
-    }
+      expect(globalThis.AudioLibraryStore.toggleSongSaved).toHaveBeenCalledWith(S1);
+    } finally { delete player.playSongs; }
   });
 
   /* review of batch 50 (sheets-3): a phone types ' where a title has ’, and the row shows the songwriter. */
   it('finds a song by a plain apostrophe and by the songwriter its row shows, and a recording without its accents', () => {
-    globalThis.SongCatalog = {
-      loaded: true, subscribe: () => () => {}, getVersion: () => 0, load: vi.fn(),
-      songById: (id) => (id === 's1' ? { id: 's1', t: 'Ain\u2019t Been Doing Good', cr: 'YahuShua Reign', d: 208 } : null),
-      isWordOnly: () => false, songMixLabel: () => '', songShelfLabel: () => '', familyById: () => null, songMakers: () => [],
-    };
+    oneSong({ t: 'Ain\u2019t Been Doing Good', cr: 'YahuShua Reign', f: '' });
     installGlobals({ saved: [{ ...wide, title: 'The Lord\u2019s Jesús' }, narrow] });
-    globalThis.AudioLibraryStore.songSaved = () => ['s1'];
+    globalThis.AudioLibraryStore.songSaved = () => [S1];
     globalThis.AudioLibraryStore.isSongSaved = () => true;
     const found = (typed) => {
       fireEvent.change(screen.getByRole('searchbox', { name: 'Search what you saved' }), { target: { value: typed } });
-      return [...document.querySelectorAll('.ui-row-title')].map((x) => x.textContent);
+      return [...document.querySelectorAll('.ui-row-title, .sg-row-title')].map((x) => x.textContent);
     };
     try {
       renderScreen();
       for (const typed of ['Ain\'t', 'ain\u2019t been', 'yahushua reign']) expect(found(typed), typed).toEqual(['Ain\u2019t Been Doing Good']);
       expect(found('lord\'s jesus')).toEqual(['The Lord\u2019s Jesús']);
-    } finally { delete globalThis.SongCatalog; }
+    } finally { _resetSongCatalogForTests(); }
   });
 
   /* Fix list 30: songs always followed every recording under one 'Newest first', so a song saved a minute ago sat
      under recordings saved weeks back. Songs carry no saved time to merge by, so each kind is its own group, each
      newest first, and the headings say which is which. */
   it("songs and recordings are labelled groups, each newest first (fix list 30)", () => {
-    globalThis.SongCatalog = {
-      loaded: true, subscribe: () => () => {}, getVersion: () => 0, load: vi.fn(),
-      songById: (id) => (id === 's1' ? { id: 's1', t: 'A Test Song', cr: 'The flock', d: 125 } : null),
-      isWordOnly: () => false, songMixLabel: () => '', songShelfLabel: () => '', familyById: () => null, songMakers: () => [],
-    };
-    globalThis.AudioLibraryStore.songSaved = () => ['s1'];
+    oneSong();
+    globalThis.AudioLibraryStore.songSaved = () => [S1];
     try {
       renderScreen();
-      const groups = [...document.querySelectorAll('.ui-group')];      expect(groups).toHaveLength(2);
-      expect(groups[1].getAttribute('aria-labelledby')).toBeTruthy();
-      expect(document.getElementById(groups[1].getAttribute('aria-labelledby')).textContent).toMatch(/^Songs/);
-      expect(groups[1].textContent).toContain('A Test Song');
-      expect(groups[0].textContent).not.toContain('A Test Song');
+      expect(document.querySelector('.ui-group').textContent).not.toContain('A Test Song');
+      const songs = document.querySelector('.sg-rows');
+      expect(songs.previousElementSibling.textContent).toMatch(/^Songs/);
+      expect(songs.textContent).toContain('A Test Song');
       expect(screen.getByText('Recordings, newest first')).toBeTruthy();
       expect(screen.getByText('Newest first')).toBeTruthy();
-    } finally {
-      delete globalThis.SongCatalog;
-    }
+    } finally { _resetSongCatalogForTests(); }
   });
 });

@@ -17,7 +17,9 @@ import { adoptSongCatalog, _resetSongCatalogForTests } from '../../utils/song-ca
 import { SONG_FIXTURE, VERBATIM_FIXTURE } from '../../utils/song-catalog.fixture.js';
 import { AudioPlayerBar } from './AudioPlayerBar.jsx';
 import { textKeyOf, hasTextDestination } from './AudioShelf.jsx';
-import { _resetSongLyricsForTests, lyricLineAt, SongListRow } from './SongParts.jsx';
+import { _resetSongLyricsForTests, lyricLineAt } from './SongParts.jsx';
+import { SongRows } from './SongRows.jsx';
+import { songLine } from '../../utils/song-places.js';
 import { songById } from '../../utils/song-catalog.js';
 
 class FakeAudio extends EventTarget {
@@ -441,7 +443,7 @@ describe('a song row\'s ⋯: Play next / Add to queue (pl-l2 L3)', () => {
     playFamilyA();
     const before = AudioPlayer.getState().queue.length;
     const song = songById('bbbbbbbbbbb1');
-    render(<SongListRow song={song} title="Lead Me To That Place" onPlay={() => {}} />);
+    render(<SongRows rows={[songLine([song])]} label="Songs" />);
     fireEvent.click(screen.getByRole('button', { name: 'More for Lead Me To That Place' }));
     // W3d: the row's menu is the song sheet (listen.html au-songmenu).
     const sheet = screen.getByRole('dialog', { name: 'Lead Me To That Place' });
@@ -462,7 +464,7 @@ describe('a song row\'s menu with no signal', () => {
     const { NetStatus } = await import('../../utils/net-status.js');
     try {
       const song = songById('bbbbbbbbbbb1');
-      render(<SongListRow song={song} title="Lead Me To That Place" onPlay={() => {}} />);
+      render(<SongRows rows={[songLine([song])]} label="Songs" />);
       act(() => { NetStatus.reportFailure(); });
       fireEvent.click(screen.getByRole('button', { name: 'More for Lead Me To That Place' }));
       const sheet = screen.getByRole('dialog', { name: 'Lead Me To That Place' });

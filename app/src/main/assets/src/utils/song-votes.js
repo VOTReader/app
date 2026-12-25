@@ -1,6 +1,6 @@
 // @ts-check
 /* ═══════════════════════════════════════════════════════════════════════
-   song-votes — 👍 / 👎 on songs: this device's votes, the outbox, the tallies
+   song-votes — 👍 / 👎 on songs: this device's votes, and the outbox
    ═══════════════════════════════════════════════════════════════════════
    Corbin 2026-10-22 (DECISIONS "Song voting"): one vote per song version,
    changeable, the lit one tapped again clears it. 👎 is PRIVATE: it never
@@ -20,24 +20,16 @@
 
    Kept in IDB's `meta` store (no DB_VERSION bump; the service worker opens
    the same database to drain the outbox): `song-votes` {id: {v, at}},
-   `song-votes-outbox` {id: vote body}, `song-votes-install`, the first-👎
-   note flag, and `songs-votes` (the last good votes.json).
+   `song-votes-outbox` {id: vote body}, `song-votes-install`, and the first-👎
+   note flag. (An older build also left `songs-votes` there, a copy of the
+   published tallies: no list of what is loved or popular is drawn since 12-24.)
 
-   The tallies come back as votes.json beside catalog.json, written by each
-   daily publish (D:/FlockSync/songs_publish.py): {v: 1, min, songs: {id:
-   [liked, liked_last_30d]}, popular: [ids], loved: [ids]}. A 404 (before the
-   first publish) is "no votes yet". The app shows no numbers from it, ever
-   (no like or play counts): only the order of the All-time loved shelf (its
-   popular list is published but unread since Corbin 10-30 removed Popular).
-
-   In bundle-d beside song-catalog.js; screens read the `SongVotes` global
-   (ui/_entry-d.js), never by import.
+   In bundle-d beside song-catalog.js.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { isSongId } from './audio-track.js';
 
 export const SONG_VOTE_URL = 'https://votes.votreader.workers.dev/v1/vote';
-export const SONG_TALLY_URL = 'https://votreader.github.io/songs/votes.json';
 /** The Background Sync tag the service worker drains the outbox on. */
 export const SONG_VOTE_SYNC_TAG = 'song-votes';
 
@@ -47,19 +39,15 @@ export const SONG_VOTE_KEYS = Object.freeze({
   outbox: 'song-votes-outbox',
   install: 'song-votes-install',
   downNote: 'song-votes-down-note',
-  tally: 'songs-votes',
 });
 const INSTALL_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const FETCH_TIMEOUT_MS = 15000;
-/** The tallies change once a day: asked again at most this often while the app runs. */
-const TALLY_RECHECK_MS = 6 * 3600 * 1000;
 /** A vote the Worker would refuse as too old (90 days) is dropped instead of retried forever. */
 const MAX_AGE_MS = 89 * 24 * 3600 * 1000;
 
 /** @typedef {1 | -1 | 0} VoteValue */
 /** @typedef {{ v: 1 | -1, at: number }} VoteEntry */
 /** @typedef {{ install: string, song: string, v: 1 | 0, at: number }} VoteBody */
-/** @typedef {{ min: number, songs: Record<string, [number, number]>, popular: string[], loved: string[] }} VoteTally */
 
 /** IDBAdapter is bundle-b, reached at call time (song-catalog's rule). */
 const _idb = () => /** @type {any} */ (globalThis).IDBAdapter || null;
@@ -77,9 +65,6 @@ let _votes = new Map();
 let _outbox = {};
 let _install = '';
 let _downNoteSeen = false;
-/** @type {VoteTally | null} */
-let _tally = null;
-let _tallyAt = 0;
 let _version = 0;
 /** @type {Promise<void> | null} */
 let _loadPromise = null;
@@ -95,8 +80,6 @@ let _outboxHeld = false;
 const _preLoadCleared = new Set();
 /** @type {Promise<void> | null} */
 let _flushing = null;
-/** @type {Promise<void> | null} */
-let _tallyLoading = null;
 let _gen = 0;
 /** @type {(() => void) | null} */
 let _unlisten = null;
@@ -403,88 +386,6 @@ export function flushSongVotes() {
 /** What waits to be sent (tests, and a look from the console). @returns {VoteBody[]} */
 export function pendingSongVotes() { return Object.values(_outbox); }
 
-/* ── the tallies (votes.json) ─────────────────────────────────────────── */
-
-/** @param {unknown} v @returns {string[]} */
-const _ids = (v) => (Array.isArray(v) ? v.filter(isSongId).slice(0, 2000) : []);
-
-/**
- * Validate a votes.json. Null when it is not one this build reads.
- * @param {unknown} raw @returns {VoteTally | null}
- */
-export function normalizeSongTally(raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const r = /** @type {any} */ (raw);
-  if (r.v !== 1) return null;
-  /** @type {Record<string, [number, number]>} */
-  const songs = {};
-  if (r.songs && typeof r.songs === 'object' && !Array.isArray(r.songs)) {
-    for (const [id, pair] of Object.entries(r.songs)) {
-      if (isSongId(id) && Array.isArray(pair)) songs[id] = [Math.max(0, Number(pair[0]) || 0), Math.max(0, Number(pair[1]) || 0)];
-    }
-  }
-  const min = Number(r.min);
-  return { min: Number.isFinite(min) && min > 0 ? min : 3, songs, popular: _ids(r.popular), loved: _ids(r.loved) };
-}
-
-/** @returns {Promise<{ raw: unknown } | 'none' | null>} the file, 'none' (404: no votes published yet), or null (failed) */
-async function _fetchTally() {
-  const f = /** @type {any} */ (globalThis).fetch;
-  if (typeof f !== 'function') return null;
-  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : null;
-  try {
-    const res = await f(SONG_TALLY_URL, { cache: 'no-cache', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined });
-    if (res && res.status === 404) return 'none';
-    if (!res || !res.ok) return null;
-    return { raw: JSON.parse(await res.text()) };
-  } catch (_e) {
-    return null;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-
-/**
- * Load the tallies: network first, the last good copy when it fails. A 404
- * (nothing published yet) is an empty tally: All-time loved stays hidden.
- * Asked again at most every TALLY_RECHECK_MS.
- * @returns {Promise<void>}
- */
-export function loadSongTally() {
-  if (_tallyLoading) return _tallyLoading;
-  if (_tally && Date.now() - _tallyAt < TALLY_RECHECK_MS) return Promise.resolve();
-  const gen = _gen;
-  _tallyLoading = (async () => {
-    await Promise.resolve();
-    try {
-      _tallyAt = Date.now();
-      const fresh = await _fetchTally();
-      if (gen !== _gen) return;
-      const next = fresh === 'none' ? { min: 3, songs: {}, popular: [], loved: [] } : fresh ? normalizeSongTally(fresh.raw) : null;
-      if (next) {
-        _tally = next;
-        if (fresh !== 'none') void _put(SONG_VOTE_KEYS.tally, /** @type {any} */ (fresh).raw);
-        _bump();
-        return;
-      }
-      if (!_tally) {
-        const last = normalizeSongTally(await _get(SONG_VOTE_KEYS.tally));
-        if (gen !== _gen) return;
-        _tally = last || { min: 3, songs: {}, popular: [], loved: [] };
-        _tallyAt = Date.now() - TALLY_RECHECK_MS + 60 * 1000;   // a failed ask may run again in a minute
-        _bump();
-      }
-    } finally {
-      if (gen === _gen) _tallyLoading = null;
-    }
-  })();
-  return _tallyLoading;
-}
-
-/** All-time loved, ranked, one version per family. @returns {string[]} */
-export function lovedSongIds() { return _tally ? _tally.loved : []; }
-
 /* ── the store ────────────────────────────────────────────────────────── */
 
 /** Test seam: forget everything in memory. */
@@ -493,8 +394,6 @@ export function _resetSongVotesForTests() {
   _outbox = {};
   _install = '';
   _downNoteSeen = false;
-  _tally = null;
-  _tallyAt = 0;
   _version = 0;
   _loadPromise = null;
   _loaded = false;
@@ -502,7 +401,6 @@ export function _resetSongVotesForTests() {
   _outboxHeld = false;
   _preLoadCleared.clear();
   _flushing = null;
-  _tallyLoading = null;
   _gen++;
   _listeners.clear();
   if (_unlisten) { _unlisten(); _unlisten = null; }
@@ -514,8 +412,6 @@ export const SongVotes = {
   subscribe(cb) { _listeners.add(cb); return () => { _listeners.delete(cb); }; },
   getVersion() { return _version; },
   load: loadSongVotes,
-  loadTally: loadSongTally,
-  get tallyLoaded() { return !!_tally; },
   voteOf,
   setVote: setSongVote,
   tap: tapSongVote,
@@ -525,5 +421,4 @@ export const SongVotes = {
   markDownNoteSeen,
   flush: flushSongVotes,
   pending: pendingSongVotes,
-  lovedIds: lovedSongIds,
 };

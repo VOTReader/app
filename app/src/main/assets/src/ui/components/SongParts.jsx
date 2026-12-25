@@ -13,7 +13,6 @@
    plays, tokens only.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { deviceCopy } from '../../utils/device-word.js';
 import { songThumbUrl, songById, SONGS_HOST, SongCatalog, songTrack } from '../../utils/song-catalog.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
 import { PlayIcon, PauseIcon, audioLibraryStore } from './AudioShelf.jsx';
@@ -21,7 +20,8 @@ import { SheetHandle } from './SheetHandle.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
 import { shareSongs, songLink } from '../../utils/song-link.js';
 import { NetStatus, isNetworkError } from '../../utils/net-status.js';
-import { KeepIcon, songDownload, useSongsOnline } from './SongKeepParts.jsx';
+import { songDownload, useSongsOnline } from './SongKeepParts.jsx';
+import { songFile } from './SongFilesParts.jsx';
 import { useSongVote } from './SongVoteParts.jsx';
 import { SongVotes } from '../../utils/song-votes.js';
 import { queueMenuItems } from './queue-menu.js';
@@ -105,16 +105,6 @@ export function songLyricsFoot(verbatim, letter) {
 }
 
 /**
- * The song a family row speaks for: the version the player holds when it is
- * one of this family's, else the family's featured one.
- * @param {string} familyId @param {string} playingId @returns {boolean}
- */
-export function familyIsPlaying(familyId, playingId) {
-  const song = playingId ? songById(playingId) : null;
-  return !!(song && song.f === familyId);
-}
-
-/**
  * A song's cover: the publisher's square thumb, over a ♪ tile that shows while
  * it loads, when it fails, and offline. Decorative (the row names the song).
  * @param {{ song: any, large?: boolean, className?: string }} props
@@ -158,74 +148,6 @@ export function SongPlayButton({ playing, label, onClick, disabled = false }) {
   );
 }
 
-/**
- * One song row (walk W-02, 2026-09-25): a tap ANYWHERE on the row plays its song (a family row plays its lead
- * version) — for an older listener the natural first tap must make sound. The round ▶ stays as the visible
- * affordance and the pause state, and is the row's accessible control (the row-wide hit area is a pointer
- * convenience, out of the tab order like the bar's pull-tab). A family with more than one version carries a
- * tappable "N versions ›" in its second line (44 px tall) that opens its song page. `children` sit before the ▶
- * (the Kept list's Remove). A row whose song is kept on this phone leads its second line with a quiet ⤓ "On this
- * phone" (W2-02): offline, those are the rows that play, and every other row is disabled (Corbin 2026-10-05: "Disable
- * certain features when offline"; NetStatus via useSongsOnline). The row now playing can always pause. `mark`: a song
- * whose every word is a Letter's or Scripture's says "The Word only" first, in gold (a list that holds all kinds).
- * @param {{ key?: any, song: any, title: string, mark?: boolean, line?: string, versions?: number, onVersions?: () => void, len?: string,
- *   current?: boolean, playing?: boolean, onPlay: () => void, children?: any, by?: string }} props
- */
-export function SongListRow({ song, title, mark = false, by = '', line = '', versions = 0, onVersions, len = '', current = false, playing = false, onPlay, children = null }) {
-  // Each row hears the keep store and Saved itself: the letter card and the hub draw rows without subscribing to them.
-  useStoreVersion(SongKeep);
-  const library = audioLibraryStore();
-  useStoreVersion(library);
-  const [menuOpen, setMenuOpen] = React.useState(false);
-  const id = song && song.id ? String(song.id) : '';
-  const keep = SongKeep.statusOf(id);
-  const kept = keep === 'kept';
-  const off = !useSongsOnline() && !kept && !current;
-  // W3d (listen.html au-style): cover, title, one meta line ("maker · 4:30", "4:10 · 2 versions"), the star, one menu.
-  // A hybrid says so first (hub 11-28): "Partly the Letter's words · 4:30", wherever its row shows (Partly the Word
-  // holds Letter and Bible hybrids alike, so the mark tells them apart there too).
-  const only = mark && keep !== 'keeping' && SongCatalog.isWordOnly(song);
-  const many = versions > 1 ? versions + '\u00a0versions' : '';
-  // With "The Word only" before it the line has room for one more thing: how many versions, else the maker, else how long.
-  const meta = keep === 'keeping' ? 'Downloading…' : keep === 'failed' ? 'It didn’t download' : only ? many || line || len : [SongCatalog.songMixLabel(song), line, len, many].filter(Boolean).join(' · ');
-  const saved = !!id && !!library && typeof library.isSongSaved === 'function' && library.isSongSaved(id);
-  const openPage = onVersions || (song && song.f && typeof window !== 'undefined' && typeof window.__openSongs === 'function'
-    ? () => window.__openSongs([{ k: 'song', v: song.f }], '') : undefined);
-  return (
-    <div data-place={id || undefined} className={'ui-row songs-row' + (current ? ' is-current' : '') + (off ? ' is-unavailable' : '')}
-      onContextMenu={id ? (event) => { event.preventDefault(); setMenuOpen(true); } : undefined}>
-      <button type="button" className="ui-row-main" onClick={onPlay} disabled={off} aria-current={current ? 'true' : undefined}
-        aria-label={(playing ? 'Pause ' : 'Play ') + title}>
-        <SongCover song={song} className="ui-row-lead is-cover" />
-        {current ? <SongEq on={playing} /> : null}
-        <span className="ui-row-text">
-          <span className="ui-row-title">{title}</span>
-          {meta || kept || only ? (
-            <span className="ui-row-meta">
-              {kept ? <span className="songs-row-kept" title={deviceCopy('On this phone')}><KeepIcon /><span className="sr-only">{deviceCopy('On this phone')}</span></span> : null}
-              {only ? <span className="songs-row-only">The Word only</span> : null}{only && meta ? '\u00a0· ' : ''}{whole(meta)}
-            </span>
-          ) : null}
-        </span>
-      </button>
-      {children}
-      {id && library ? (
-        <button type="button" className={'ui-row-star' + (saved ? ' is-on' : '')} title={saved ? 'Saved' : 'Save'}
-          aria-label={(saved ? 'Remove ' + title + ' from Saved' : 'Save ' + title)} onClick={() => library.toggleSongSaved(id)}>
-          <UiIcon name="star" filled={saved} />
-        </button>
-      ) : null}
-      {id ? (
-        <button type="button" className="ui-row-menu" aria-label={'More for ' + title} title={'More for ' + title} aria-haspopup="dialog"
-          onClick={(event) => { event.stopPropagation(); setMenuOpen(true); }}>
-          <UiIcon name="more" />
-        </button>
-      ) : null}
-      {menuOpen ? <SongMenuSheet song={song} title={title} by={by} line={line} onOpenPage={openPage} onClose={() => setMenuOpen(false)} /> : null}
-    </div>
-  );
-}
-
 /** Who made the song a track is, '' for a reading or before the catalog is here. @param {any} track @returns {string} */
 export function songwriterOf(track) {
   const song = songById(songIdOfKey(track && track.key) || '');
@@ -234,7 +156,7 @@ export function songwriterOf(track) {
 
 /**
  * The song menu (listen.html au-songmenu): the song and its line, I like it | Not for me, then Play next, Add to the
- * end of Up next, Song page and lyrics, Open the letter, More by its songwriter, Share, Download. One menu, the same order on every song row. Save is the row's
+ * end of Up next, Song page and lyrics, Open the letter, More by its songwriter, Share, Download, the MP3. One menu, the same order on every song row. Save is the row's
  * star, not a menu line (listen item 3).
  * `by`: the songwriter whose page it opens over: that page is not offered again. `save`: Saved is a line of its own (a
  * list's rows wear no star).
@@ -247,7 +169,7 @@ export function SongMenuSheet({ song, title, by = '', line = '', save = false, o
   const canPlay = useSongsOnline() || SongKeep.isKept(id);
   const vote = useSongVote(id);
   const letter = songLetterOf(song);
-  const keep = songDownload(song, title);
+  const keep = songDownload(song, title), file = songFile(song);
   const writer = song.cr !== by && SongCatalog.songMakers().some((m) => m.name === song.cr && m.n > 1) ? song.cr : '';
   // The song's collection, not the row's line (a style list's row names its maker): "Letters from Timothy · 2:53".
   // Its shelf by its sorted basis; a song not sorted yet names none (hub 11-28).
@@ -266,6 +188,7 @@ export function SongMenuSheet({ song, title, by = '', line = '', save = false, o
       ? [{ id: 'writer', icon: 'pen', label: 'More by ' + writer, onSelect: () => window.__openSongs([{ k: 'list', v: 'set:maker:' + writer }], '') }] : []),
     ...(song.f ? [{ id: 'share', icon: 'share', label: 'Share', onSelect: () => shareSongs(title, songLink(song)) }] : []),
     ...(keep ? [keep] : []),
+    ...(file ? [file] : []),
   ];
   const tap = (/** @type {1 | -1} */ v) => { SongVotes.tap(id, v); };
   return (

@@ -7,13 +7,14 @@
                        outlined ♪ HEAR IT SUNG (when the catalog links a song
                        that SINGS THE LETTER'S OWN WORDS, verbatim, to this
                        letter with medium or high confidence). One tap to
-                       sound: the first verbatim family's `vfeat`, then the
-                       rest of this letter's verbatim songs. BOTH pills show a
-                       playing state (W3-08) and pause on a second tap.
+                       sound, and the song's own page opens over the letter: the
+                       first verbatim family's `vfeat`, then the letter's other
+                       songs. BOTH pills show a playing state (W3-08) and pause
+                       on a second tap.
      LetterSongsCard   SONGS FROM THIS LETTER, a related card below the text
                        and above the external ↗ links: up to 3 verbatim families
-                       as in-app rows (a tap plays its `vfeat`; "N versions ›"
-                       opens the song), then "All N songs of this letter ›"
+                       as Songs draws them (SongRows: a row, or a cover for each
+                       person who made it), then "All N songs of this letter ›"
                        (verbatim families), then READ WITH MUSIC, the flock's
                        recordings that read the letter aloud, and the keep line (K1).
 
@@ -44,11 +45,13 @@ import { listenInPlan } from '../../utils/plan-mode.js';
 import { listenFace, pausedHere, useStillLoading } from './AudioPlayButton.jsx';
 import { useAudioPositions } from './AudioShelf.jsx';
 import { SongCatalog } from '../../utils/song-catalog.js';
-import { SongListRow, songClock, songCountLabel, currentSongId, playerIsActive } from './SongParts.jsx';
+import { songClock, songCountLabel, playerIsActive } from './SongParts.jsx';
+import { SongRows, openSong } from './SongRows.jsx';
 import { SongKeepAction, useSongsOnline } from './SongKeepParts.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
 import { NotOnPhonePill, useListenMinutes } from './OfflineAudioControls.jsx';
-import { ListGroup, ListLink } from './UiParts.jsx';
+import { songLine } from '../../utils/song-places.js';
+import { ListGroup, ListLink, SectionLabel } from './UiParts.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 
 /** Songs of this letter shown in the card before "All N songs". */
@@ -137,7 +140,7 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
   const sing = () => {
     if (songHere) { AudioPlayer.toggle(); return; }
     const play = (/** @type {any[]} */ list) => {
-      if (list.length) AudioPlayer.playSongs({ ids: list.map((s) => s.id), startId: list[0].id, label: letter.title || 'Songs from this letter' });
+      if (list.length) openSong(list[0], SongCatalog.leadsOf(list), letter.title || 'Songs from this letter');
     };
     if (!coming) { play(songs); return; }
     if (asked) return;
@@ -228,58 +231,34 @@ export function offlineLine(listenOff, singOff) {
  * @param {{ volKey: string, letterId: string, letterTitle?: string, showSongs?: boolean, unit?: string }} props
  */
 export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = true, unit = 'letter' }) {
-  // The card draws no clock: getShape skips the 1 Hz ticks that getVersion counts.
-  React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), AudioPlayer.getShape);
   const letterKey = volKey + ':' + letterId;
   const songs = useLettersSongs(showSongs, letterKey);
   const read = useLettersSongs(showSongs, letterKey, true);
   if (!songs.length && !read.length) return null;
 
-  /** One row per verbatim family, led by its `vfeat` (the version that sings the letter's words). */
+  /** One per verbatim family, led by its `vfeat` (the version that sings the letter's words). */
   const leads = SongCatalog.leadsOf(songs);
   const readLeads = SongCatalog.leadsOf(read);
-  const all = songs.concat(read);
-  const st = AudioPlayer.getState();
-  const playingId = currentSongId(st);
-  const active = playerIsActive(st);
-  const open = (frames) => { if (typeof window.__openSongs === 'function') window.__openSongs(frames, letterTitle || ''); };
-
-  /** A family's row: a tap plays it, then the rest of its own group (`list`). @param {any} lead @param {any[]} list */
-  const row = (lead, list) => {
-    const fam = SongCatalog.familyById(lead.f);
-    const count = fam ? SongCatalog.versionsOf(fam).length : 1;
-    const playingSong = playingId ? SongCatalog.songById(playingId) : null;
-    // A family with a sung take and a spoken one has a row in each group: the row of the take that plays is the one lit.
-    const playingFam = !!(playingSong && playingSong.f === lead.f && (list.some((s) => s.id === playingId) || !all.some((s) => s.id === playingId)));
-    const title = (fam && fam.t) || lead.t;
-    const play = () => {
-      if (playingFam) { AudioPlayer.toggle(); return; }
-      AudioPlayer.playSongs({ ids: list.map((s) => s.id), startId: lead.id, label: letterTitle || 'Songs from this letter' });
-    };
-    // W-02: the row plays; "N versions ›" opens the song page.
-    return (
-      <SongListRow key={lead.f} song={lead} title={title} line={count > 1 ? '' : lead.v || (list === read ? songClock(lead.d) : 'Songs of the Letters')}
-        versions={count} onVersions={() => open([{ k: 'song', v: lead.f }])}
-        current={playingFam} playing={playingFam && active} onPlay={play} />
-    );
-  };
+  const all = songs.concat(read), title = letterTitle || 'Songs from this letter';
+  /** A group's rows, each with its versions that belong to the group. @param {any[]} list @param {any[]} from */
+  const rows = (list, from) => list.map((lead) => {
+    const row = songLine(from.filter((s) => s.f === lead.f), { several: true });
+    return from === read ? { ...row, sub: songClock(lead.d) } : row;
+  });
   // What the keep line counts: songs, or recordings once one of them is read aloud.
   const noun = read.length ? 'recording' : 'song';
   const count = leads.length + readLeads.length;
 
   return (
     <div className="letter-songs-card">
-      {leads.length ? (
-        <ListGroup label={'Songs from this ' + unit} className="songs-list">
-          {leads.slice(0, CARD_SONGS).map((lead) => row(lead, songs))}
-          {/* Past three songs, the rest are one tap away. A song's own versions live on its song page. */}
-          {leads.length > CARD_SONGS ? (
-            <ListLink title={'All ' + songCountLabel(leads.length) + ' of this letter'} className="letter-songs-all" onClick={() => open([{ k: 'list', v: 'sung:' + letterKey }])} />
-          ) : null}
-        </ListGroup>
+      {leads.length ? <SongRows rows={rows(leads.slice(0, CARD_SONGS), songs)} leads={leads} label={title} heading={() => <SectionLabel>{'Songs from this ' + unit}</SectionLabel>} /> : null}
+      {/* Past three songs, the rest are one tap away. */}
+      {leads.length > CARD_SONGS ? (
+        <ListGroup className="letter-songs-all"><ListLink title={'All ' + songCountLabel(leads.length) + ' of this letter'}
+          onClick={() => { if (typeof window.__openSongs === 'function') window.__openSongs([{ k: 'list', v: 'sung:' + letterKey }], letterTitle || ''); }} /></ListGroup>
       ) : null}
       {readLeads.length ? (
-        <ListGroup label={read.some((s) => s.dv === 'spoken') ? 'Read aloud' : 'Read with music'} className="songs-list">{readLeads.map((lead) => row(lead, read))}</ListGroup>
+        <SongRows rows={rows(readLeads, read)} label={title} heading={() => <SectionLabel>{read.some((s) => s.dv === 'spoken') ? 'Read aloud' : 'Read with music'}</SectionLabel>} />
       ) : null}
       {/* K1: this letter's songs, every version, kept for listening with no signal. The line counts SONGS (the rows
           above), not versions: a WTLB entry's one row said '20 versions' over 'Keep these 19 songs' (vot-ui 11-15). One song with

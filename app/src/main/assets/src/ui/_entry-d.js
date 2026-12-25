@@ -53,15 +53,13 @@ import { SongVotes } from '../utils/song-votes.js';
 // The shared song pieces (cover, round play, clock, icons, the choice sheet): the bar and the desk draw a song with them,
 // and the lazy Songs screens read them as globals. The route helpers keep the Songs stack in the tab's audioColKey.
 import {
-  songClock, songCountLabel, currentSongId, playerIsActive, songLetterOf, familyIsPlaying, SongCover, SongEq,
-  SongPlayButton, SongListRow, findSongFamilies,
+  songClock, playerIsActive, SongPlayButton, findSongFamilies,
 } from './components/SongParts.jsx';
 // Keep on this phone (K1): ONE keep store beside the player that plays kept songs from it; the lazy Songs screens and
 // Settings read it and its controls as globals.
 import { SongKeep, formatSongBytes } from '../utils/song-keep.js';
 // Is the network there (2026-10-05): ONE store beside the player; screens read the NetStatus global.
 import { NetStatus } from '../utils/net-status.js';
-import { SongKeepAction, useSongKeep, KeptIcon } from './components/SongKeepParts.jsx';
 /* The Listening Library's screens read these as globals: their tests put stand-ins there. */
 import { BIBLE_AUDIO_EDITIONS, bibleAudioOffered } from '../utils/audio-track.js';
 import { bibleEditionCoverage, studyCoverage, studyCoverageDetail } from '../utils/audio-coverage.js';
@@ -246,10 +244,8 @@ Object.assign(window, {
   runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries,
   summarizeBackupManifest, formatVerifyReport, describeBackupKinds,
   AudioPlayer, OfflineAudio, AudioLengths, SongCatalog, SongVotes,
-  songClock, songCountLabel, currentSongId, playerIsActive, songLetterOf, familyIsPlaying,
-  SongCover, SongEq, SongPlayButton, SongListRow,
-  findSongFamilies,
-  SongKeep, formatSongBytes, NetStatus, SongKeepAction, useSongKeep, KeptIcon,
+  songClock, playerIsActive, SongPlayButton, findSongFamilies,
+  SongKeep, formatSongBytes, NetStatus,
   // …and the shelf parts + audio tables the Listening Library reads as free globals.
   BIBLE_AUDIO_EDITIONS, bibleAudioOffered,
   bibleEditionCoverage,

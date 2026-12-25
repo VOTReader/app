@@ -384,7 +384,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
                 <>
                   {/* Songs download on their own pages (a playlist, a song's menu): the way there, beside the rest. */}
                   <ListGroup label="Songs of the Letters" className="dl-phone">
-                    <ListRow noLead title="Songs" meta="By playlist or one by one" onClick={() => openSongs({ k: 'hub' })} />
+                    <ListRow noLead title="Songs" meta="Everything, or any list" onClick={() => openSongs({ k: 'down' })} />
                   </ListGroup>
                   {byThemselves}
                 </>
