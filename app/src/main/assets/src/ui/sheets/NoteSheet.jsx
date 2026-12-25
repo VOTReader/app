@@ -7,6 +7,7 @@ import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { noteCanKeepHighlight, deleteNoteWithUndo, sayNoteSaved } from '../../utils/annotation-undo.js';
 import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
 import { noteAnchor, shareNote } from '../../utils/share-note.js';
+import { noteSourceLabel } from '../../utils/note-source.js';
 import { relativeDate } from '../../utils/dates.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -218,8 +219,8 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   // The note stays open on screen, so a refused share can point the reader at its text (utils/share-note.js).
   const share = () => { void shareNote(note, segs); };
 
-  // r-note / r-note-view (the UI pass, mock v2 readers): one bottom sheet. Writing: a title, the words as a
-  // quote, the text area, "Colour" (style switch, blank + ten), a Notebook row, Cancel | Save. Reading: the
+  // r-note / r-note-view (the UI pass, mock v2 readers): one bottom sheet. Writing: the place, its words as a
+  // quote that stays in sight over his own (app.css), the text area, "Colour" (style switch, blank + ten), a Notebook row, Cancel | Save. Reading: the
   // colour dot, "Note" and a close, the quote, the note, "when · notebook", then Edit / Notebook / Share /
   // Delete as four worded buttons (no menu inside a menu).
   const nbNames = (note.notebookIds || []).map(id => { const nb = NotebookStore.get(id); return nb ? nb.name : null; }).filter(Boolean);
@@ -249,7 +250,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
         {mode === 'edit' ? (
           <>
             <div className="ui-sheet-head">
-              <h2 className="ui-sheet-title" id="note-sheet-title">{note.body ? 'Edit note' : 'New note'}</h2>
+              <h2 className="ui-sheet-title" id="note-sheet-title" aria-label={(note.body ? 'Edit note, ' : 'New note, ') + noteSourceLabel(note)}>{noteSourceLabel(note)}</h2>
             </div>
             <div className="rd-note-middle" ref={middleRef}>
             <div className="rd-quote note-sheet-anchor">{truncatedAnchor}</div>

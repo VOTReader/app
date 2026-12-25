@@ -5420,6 +5420,13 @@
       .rd-note-sheet:has(> .rd-note-head) { overflow-y: auto; overscroll-behavior: contain; }
       .rd-note-sheet:has(> .rd-note-head) > .rd-note-middle { flex: none; overflow: visible; }
     }
+    /* What he writes about stays in sight over his words, as a note is long and the keyboard up. Where the screen holds few
+       lines (large text) it goes with them, and the place over it is no larger than its longest name on one line. */
+    @container note-sheet (min-height: 18rem) {
+      .rd-note-middle:has(> .note-sheet-grow) { scroll-padding-top: calc(4.35 * var(--ts-body) + 14px); }
+      .rd-quote:has(+ .note-sheet-grow) { position: sticky; top: 2px; z-index: 1; background: var(--sheet); box-shadow: 0 0 0 12px var(--sheet); }
+    }
+    .rd-note-sheet > .ui-sheet-head > .ui-sheet-title { overflow: hidden; font-size: min(var(--ts-sheet), 8.5vw); text-overflow: ellipsis; white-space: nowrap; }
     .rd-note-head { display: flex; align-items: center; gap: 4px; margin: 0 0 12px; }
     .rd-note-head .ui-sheet-title { flex: 1; min-width: 0; margin: 0; }
     .note-sheet-color-hit { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -13px; padding: 0; border: 0; background: none; cursor: pointer; }

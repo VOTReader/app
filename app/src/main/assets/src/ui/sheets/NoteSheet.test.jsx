@@ -79,6 +79,24 @@ describe('NoteSheet while reading', () => {
 });
 
 describe('NoteSheet while writing', () => {
+  it('is titled with the place; a voice still hears whether the note is new', () => {
+    const about = (/** @type {string[]} */ ...keys) => { const note = window.NoteStore.get(); window.NoteStore.get = () => ({ ...note, keys }); };
+    setupStores();
+    about('bible:john:3:16', 'bible:john:3:17');
+    render(<NoteSheet groupId="g1" startInEditMode onClose={() => {}} />);
+    expect(screen.getByRole('dialog', { name: 'New note, John 3:16-17' })).toBeTruthy();
+    expect(/** @type {HTMLElement} */ (document.getElementById('note-sheet-title')).textContent, 'drawn: the place alone').toBe('John 3:16-17');
+    cleanup();
+    setupStores({ body: 'Saved note' });
+    about('bible:john:3:16');
+    render(<NoteSheet groupId="g1" startInEditMode onClose={() => {}} />);
+    expect(screen.getByRole('dialog', { name: 'Edit note, John 3:16' })).toBeTruthy();
+  });
+  it('the words it is about stand at the head of what scrolls, right before his own (app.css holds them there)', () => {
+    setupStores();
+    const { container } = render(<NoteSheet groupId="g1" startInEditMode onClose={() => {}} />);
+    expect(container.querySelector('.rd-note-middle > .rd-quote:first-child + .note-sheet-grow')).not.toBeNull();
+  });
   it('the box is as tall as its words, and Save stands outside what scrolls', () => {
     setupStores({ body: 'Saved note' });
     const { container } = render(<NoteSheet groupId="g1" startInEditMode onClose={() => {}} />);

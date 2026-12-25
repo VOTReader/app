@@ -17,6 +17,23 @@ function rule(sel) {
   return m ? m[2] : null;
 }
 
+/* The verse he writes about was gone after some 200 letters at large text, 520 at the usual size (412 px, the keyboard up). */
+describe('the words a note is about, while it is written', () => {
+  const at = CSS.indexOf('@container note-sheet (min-height:');
+  const room = CSS.slice(at, CSS.indexOf('\n    }', at));
+  it('stay over his own, on the sheet\'s ground, and only where the screen holds enough lines', () => {
+    expect(at).toBeGreaterThan(-1);
+    expect(room).toMatch(/\.rd-quote:has\(\+ \.note-sheet-grow\) \{[^}]*position: sticky;[^}]*background: var\(--sheet\)/);
+    expect(CSS.match(/\.rd-quote:has\(\+ \.note-sheet-grow\)/g), 'nowhere else: at large text they go with the page').toHaveLength(1);
+  });
+  it('and the caret is brought up below them, not under them', () => {
+    expect(room).toMatch(/\.rd-note-middle:has\(> \.note-sheet-grow\) \{ scroll-padding-top:/);
+  });
+  it('the place over them is one line, small enough at large text for the longest reference', () => {
+    expect(rule('.rd-note-sheet > .ui-sheet-head > .ui-sheet-title')).toMatch(/font-size: min\(var\(--ts-sheet\), 8\.5vw\);.*white-space: nowrap/);
+  });
+});
+
 describe('the note sheet\'s Notebook row', () => {
   it('the notebook names shrink with the row and break anywhere rather than run off the sheet', () => {
     const b = rule('.note-edit-nb-row .ui-row-value');
