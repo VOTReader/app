@@ -30,12 +30,13 @@ import { whole } from './UiParts.jsx';
 const BY_NAME = 1000;
 
 /**
- * What a list hands the player: one version of each song, `song` in its own song's place.
+ * What a list hands the player: its rows as they stand; `song`, where it has no row (a version off a card), in its own song's place.
  * @param {Song[]} leads @param {Song | null} song @param {string} label
  */
 export function queueOf(leads, song, label) {
   if (leads.length > BY_NAME) return { filter: {}, onePerFamily: true, label };
-  return { ids: leads.map((s) => (song && s.f && s.f === song.f ? song.id : s.id)), label };
+  const at = !song || leads.some((s) => s.id === song.id) ? -1 : leads.findIndex((s) => s.f && s.f === song.f);
+  return { ids: leads.map((s, i) => (i === at && song ? song.id : s.id)), label };
 }
 
 /** A tap on a song: it plays, the rest of its list after it, and its page opens. @param {Song} song @param {Song[]} leads @param {string} label */

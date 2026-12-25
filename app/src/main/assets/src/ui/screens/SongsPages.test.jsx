@@ -325,6 +325,19 @@ describe('finding', () => {
   });
 });
 
+describe('a list that holds two versions of one song', () => {
+  it('a tap plays that very row, with every other row before and after it', async () => {
+    await install({ saved: [1, 5, 2, 7].map(id) });
+    list('saved');
+    const rows = [...document.querySelectorAll('.sg-row-main')];
+    expect(rows.length).toBe(4);
+    fireEvent.click(rows.find((r) => /take 2/.test(r.textContent)));
+    const { ids, startId } = player.playSongs.mock.calls[0][0];
+    expect(startId).toBe(id(2));
+    expect(ids.slice().sort()).toEqual([1, 2, 5, 7].map(id));
+  });
+});
+
 describe('taking songs along', () => {
   it('a list’s size opens three ways; on the phone it is every version or one of each, and the playlist is remembered', () => {
     const keep = vi.spyOn(SongKeep, 'keep').mockResolvedValue({ ok: true });
