@@ -229,6 +229,14 @@ describe('placeTarget', () => {
       expect(placeTarget(letter(3000), half)).toEqual({ y: 1500, anchored: true });
     });
 
+    it('what stood under the title band stands there again, not what the band covered', () => {
+      const el = letter(1000), band = document.createElement('div');
+      band.className = 'mini-title';
+      stubRect(band, rect(50, 100, 60));
+      el.appendChild(band);
+      expect(placeTarget(el, half)).toEqual({ y: 470, anchored: true });   // 1060 of 2000 is 530 of 1000
+    });
+
     it('the same size: the exact pixel', () => {
       expect(placeTarget(letter(2000), half)).toEqual({ y: 1000, anchored: true });
     });

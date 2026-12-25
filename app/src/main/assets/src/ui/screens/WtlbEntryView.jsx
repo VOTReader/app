@@ -281,6 +281,17 @@ export function WtlbEntryView(props) {
     return null;
   };
 
+  /** A line's segments, a cite with the comma or full stop that follows it: a cite is drawn as one box, and Chrome would
+   *  break a line between the two. @param {string} line @returns {string[]} */
+  const segmentsOf = (line) => {
+    const parts = splitFormatBInline(line);
+    parts.forEach((seg, i) => {
+      const stop = i > 0 && parts[i - 1].startsWith('{{ref:') ? /^[,.;:!?…”’"')\]]+/.exec(seg) : null;
+      if (stop) { parts[i - 1] += stop[0]; parts[i] = seg.slice(stop[0].length); }
+    });
+    return parts;
+  };
+
   // Render a plain-text run, converting soft line breaks (\n) to <br/>. Because
   // a _italic_/**bold** span can wrap a whole stanza, its breaks live INSIDE the
   // <em>/<strong>; this fragmenting happens here in the leaf text segments so the
@@ -322,7 +333,7 @@ export function WtlbEntryView(props) {
   // so _italic_/**bold** markers that close after a line break still pair (the
   // splitter matches across \n). renderText turns the breaks back into <br/>.
   const renderLine = (line, consumeRef) => {
-    const parts = splitFormatBInline(line);
+    const parts = segmentsOf(line);
     return parts.map((seg, si) => {
       if (!seg) return null;
       if (seg.startsWith('**') && seg.endsWith('**')) return <strong key={si}>{renderLine(seg.slice(2, -2), consumeRef)}</strong>;
@@ -367,17 +378,20 @@ export function WtlbEntryView(props) {
           );
         }
       }
-      const refMatch = seg.match(/^\{\{ref:(.+)\}\}$/);
+      const refMatch = seg.match(/^\{\{ref:([^}]+)\}\}(.*)$/);
       if (refMatch) {
         const ref = refMatch[1].trim();
         const info = consumeRef();
         if (info && footnotesMode && !info.trailing && info.num != null) {
-          return footnoteMark(info.num, si);
+          return <React.Fragment key={si}>{footnoteMark(info.num, si)}{refMatch[2]}</React.Fragment>;
         }
         return (
-          <a key={si} className="wtlb-cite" href="#" aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); openCite(ref); }}>
-            ({ref})
-          </a>
+          <span key={si} className="cite-hold">
+            <a className="wtlb-cite" href="#" aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); openCite(ref); }}>
+              ({ref})
+            </a>
+            {refMatch[2]}
+          </span>
         );
       }
       const noteMatch = seg.match(NOTE_RE);
@@ -399,6 +413,25 @@ export function WtlbEntryView(props) {
       }
       return <React.Fragment key={si}>{renderText(seg, 's' + si)}</React.Fragment>;
     });
+  };
+
+  /** A centred paragraph's lines, each to be a block of its own as a line of a Letter's poem is (app.css .entry-line), so that
+   *  one that wraps is told from the next: Chrome balances nothing in a block with a <br>. An _italic_ or **bold** run over
+   *  several lines is a run on each. The <br> stays, last in its line: marks, copying and find read the same words and breaks.
+   *  @param {string} text @param {() => any} consumeRef @returns {any[][]} */
+  const linesOf = (text, consumeRef) => {
+    /** @type {any[][]} */ const lines = [[]];
+    segmentsOf(text).forEach((seg, si) => {
+      if (!seg) return;
+      const mark = seg.startsWith('**') && seg.endsWith('**') ? 2 : seg.startsWith('_') && seg.endsWith('_') ? 1 : 0;
+      const Run = mark === 2 ? 'strong' : mark ? 'em' : React.Fragment;
+      const runs = mark ? linesOf(seg.slice(mark, -mark), consumeRef) : seg.startsWith('{{') || seg.indexOf('\n') < 0 ? [renderLine(seg, consumeRef)] : seg.split('\n');
+      runs.forEach((run, i) => {
+        if (i) lines.push([]);
+        if (run.length) lines[lines.length - 1].push(<Run key={si}>{run}</Run>);
+      });
+    });
+    return lines;
   };
 
   // ONE Back on an Answers topic (U5): the nav ‹ goes where the old "Back to …" pill went (the
@@ -486,7 +519,9 @@ export function WtlbEntryView(props) {
                   data-hl-dom={true}
                 >
                   <StaticSubtree>
-                    {renderLine(p.text, consumeRef)}
+                    {p.align !== 'center' ? renderLine(p.text, consumeRef) : linesOf(p.text, consumeRef).map((line, li, all) => (
+                      <span key={li} className="entry-line">{line}{li < all.length - 1 ? <br /> : null}</span>
+                    ))}
                   </StaticSubtree>
                 </p>
               );

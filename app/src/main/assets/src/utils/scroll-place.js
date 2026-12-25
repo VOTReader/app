@@ -76,14 +76,18 @@ function lineTop(el, [key, at, off]) {
   return box ? box.top - el.getBoundingClientRect().top + el.scrollTop - off : null;
 }
 
+/** @param {Element} el */
+const bandOf = (el) => { const band = el.querySelector('.mini-title'); return band ? band.getBoundingClientRect().height : 0; };
+
 /**
- * A saved offset into its paragraph, as it is at the paragraph's height now.
+ * A saved offset into its paragraph, as it is at the paragraph's height now: the same share of it stands under the title band.
  * @param {number} off @param {any} saved @param {number} height  the paragraph's, now @param {number} rest  from its end to the page's
+ * @param {number} band  how much of the column's top the title band covers
  */
-function offsetNow(off, saved, height, rest) {
+function offsetNow(off, saved, height, rest, band) {
   const was = saved.anchorH;
   if (!(off > 0)) return off;
-  return off <= was ? off * height / was : height + (off - was) * (saved.anchorTail > 0 ? rest / saved.anchorTail : 1);
+  return off <= was ? (off + band) * height / was - band : height + (off - was) * (saved.anchorTail > 0 ? rest / saved.anchorTail : 1);
 }
 
 /**
@@ -103,7 +107,7 @@ export function placeTarget(el, saved) {
     const other = saved.anchorH > 0 && Math.abs(height - saved.anchorH) > 1;
     const line = other && legacyY > 0 && Array.isArray(saved.line) ? lineTop(page, saved.line) : null;
     if (line == null && anchorOff < 0 && isFirstContent(el, anchorKey)) return { y: orTop(legacyY), anchored: true };
-    const y = orTop(Math.round(line != null ? line : aTop + (other ? offsetNow(anchorOff, saved, height, page.scrollHeight - aTop - height) : anchorOff)));
+    const y = orTop(Math.round(line != null ? line : aTop + (other ? offsetNow(anchorOff, saved, height, page.scrollHeight - aTop - height, bandOf(page)) : anchorOff)));
     return { y, anchored: !saved.anchorTail || y <= page.scrollHeight - page.clientHeight + 2 };
   }
   return { y: orTop(legacyY), anchored: false };

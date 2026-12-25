@@ -146,6 +146,17 @@ describe('what it does not know it leaves alone', () => {
     app.letters.edit('Words To Live By: Part One', (w) => w + '==Oars==\n<p>Two oars.</p>\n');
     await refuses(/its sections changed; new: Oars/);
   });
+  it('a line of Words To Live By that parts at another place now', async () => {
+    app.letters.edit('Words To Live By: Part One', (w) => w.replace('And the window', 'And<br />\nthe window'));
+    await refuses(/the site changed a break: .*the window waits/);
+  });
+  it('an entry of Words To Live By whose lines do not part as on its page, when anything else is brought', async () => {
+    const f = join(dir, 'app', DATA, 'wtlb-one.js');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('is lit,\\nAnd', 'is lit,\\n\\nAnd'));
+    app.letters.edit('Lantern A', page('Lantern A', 'It was lit.'));
+    contents('Volume Three', (w) => w.replace(row('The Third Lantern'), (r) => r + row('Lantern A')));
+    await refuses(/“Kettles 0” does not part its lines as its page does: the app has \[stanza before: And the window/);
+  });
   it('a new collection in the menu', async () => {
     app.letters.edit('MediaWiki:Sidebar', (w) => w + '** Volume Eight | Volume Eight\n');
     await refuses(/names something new: Volume Eight/);

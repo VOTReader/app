@@ -134,13 +134,15 @@ export const unnamed = (found, accepted) => found.filter((d) => !((accepted && a
 /**
  * An entry of a compilation (Words To Live By, The Blessed) against its section of the page. A reference is a mark in the
  * app ({{ref:Matthew 4:4}}, drawn "(Matthew 4:4)"; {{nav:note:*}}, drawn as a footnote's star) and a numbered link, a named
- * link or bracketed words on the page.
+ * link or bracketed words on the page. A line, a stanza and the empty lines before it stand where the page has them.
  * @param {any} e @param {string} html its section @returns {{ kind: string, app: string, site: string }[]}
  */
 export function proveCompilationEntry(e, html) {
   const mine = formatBTokens(e.paragraphs), page = pageTokens(html), pairs = align(mine, page);
   const out = differences(mine, page, { pairs }).map((d) => ({ kind: d.kind, app: d.app, site: d.site }));
   for (const [x, y] of pairs) {
+    const a = mine[x].brs, b = page[y].brs;                     // a stanza on both sides: with as many empty lines
+    if (a && b && a !== b) out.push({ kind: 'break', app: a - 1 + ' empty before: ' + read(mine, x, x + 5), site: b - 1 + ' empty before: ' + read(page, y, y + 5) });
     const mark = mine[x].fn, to = page[y].fn;
     if (mark === undefined || !to || /^r/.test(to)) continue;
     if (mark.startsWith('note ')) {                             // a note of the entry's own: the letter or topic the page's number opens
@@ -153,6 +155,10 @@ export function proveCompilationEntry(e, html) {
   }
   return out;
 }
+
+/** Where an entry's lines part and its section's do not, or the other way, but for what accepted.json names. @param {any} e @param {string} html @param {any} accepted */
+export const provedLines = (e, html, accepted) => unnamed(proveCompilationEntry(e, html).filter((d) => d.kind === 'break'), accepted);
+
 const plainRef = (/** @type {string} */ s) => s.replace(/^Psalms /, 'Psalm ').replace(/\s+/g, ' ').toLowerCase();
 
 /** "…/passage/?search=Matthew+4%3A4&version=NKJV" as "Matthew 4:4". @param {string} url */

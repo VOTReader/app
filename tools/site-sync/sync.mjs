@@ -31,11 +31,11 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { loadCorpus } from '../corpus-links.js';
 import { makeWiki, SiteDown } from './wiki.mjs';
-import { Corpus, DATA } from './corpus.mjs';
+import { Corpus, COMPILATIONS, DATA } from './corpus.mjs';
 import { makeVerses } from './scripture.mjs';
 import { look, pageStore } from './look.mjs';
-import { bring, siteTitle } from './bring.mjs';
-import { proveLetter, unnamed } from './proof.mjs';
+import { bring, sectionsOf, siteTitle } from './bring.mjs';
+import { proveLetter, provedLines, unnamed } from './proof.mjs';
 import { readRecord, writeRecord, noteRecord } from './record.mjs';
 import { convertAnswers, derive, drawnTexts, gates, message, runner, StepFailed } from './derive.mjs';
 
@@ -65,7 +65,8 @@ function open(o) {
     accepted: json(resolve(tool, 'accepted.json'), {}), redirects: json(resolve(o.root, 'tools/site-pages.json')).redirects };
 }
 
-/** Every letter that is not in `skip`, against its page at the revision the app is level with. @param {ReturnType<typeof open>} a @param {Set<string>} skip */
+/** Every letter that is not in `skip`, against its page at the revision the app is level with; of Words To Live By and
+ * The Blessed (and the Holy Days' copies) where the lines part. @param {ReturnType<typeof open>} a @param {Set<string>} skip */
 async function proveAll(a, skip) {
   /** @type {string[]} */ const odd = [];
   let n = 0;
@@ -75,6 +76,16 @@ async function proveAll(a, skip) {
     const page = await a.store.get(title, rec[1], true), left = unnamed(proveLetter(x.entry, page.html, { v2: !!(/** @type {any} */ (x).shelf || {}).v2 }), a.accepted[x.entry.title]);
     n++;
     for (const d of left) odd.push('“' + title + '” does not agree with its page, ' + d.kind + ': the app has [' + d.app + '], the site [' + d.site + ']');
+  }
+  const copies = a.corpus.copies().map((x) => x.entry).filter((e) => e.paragraphs);
+  for (const c of COMPILATIONS) {
+    const rec = a.record.letters[c.page];
+    if (skip.has(c.page) || !rec) continue;
+    const entries = a.corpus.read(c.file, c.list), page = await a.store.get(c.page, rec[1], true);
+    for (const x of sectionsOf([...entries, ...copies.filter((h) => entries.some((/** @type {any} */ e) => e.title === h.title))], page.html)) {
+      n++;
+      for (const d of provedLines(x.entry, x.html, a.accepted[x.entry.title])) odd.push('“' + x.entry.title + '” does not part its lines as its page does: the app has [' + d.app + '], the site [' + d.site + ']');
+    }
   }
   return { n, odd };
 }
@@ -90,7 +101,8 @@ function callOnce(o, state, odd, byHand) {
     + '\n\n## What to do\n\nLook at the page on the website and at the app\'s entry, and put right whichever of these it is:\n\n'
     + '- the site has a form the reader does not know: teach it (tools/site-sync/wikitext.mjs, letter.mjs or indexes.mjs) with a test;\n'
     + '- the app and the page differ and should: name the difference in tools/site-sync/accepted.json with its reason;\n'
-    + '- an entry has to be made or changed by hand (a study, a chart, a new collection, a letter taken away): do it, then\n'
+    + '- an entry has to be made or changed by hand (a study, a chart, a new collection, a letter taken away, a new section of Words To Live By\n'
+    + '  or The Blessed, whose text has one "\\n" for each <br> of the page: docs/DATA-FORMATS.md, Format B): do it, then\n'
     + '  `node tools/site-sync/sync.mjs seen "<page>"`.\n\nThe text is copied as published. An entry\'s id never changes. Then run `node tools/site-sync/sync.mjs run` again.\n');
   if (!fresh.length) { o.log('(called for this before)'); return; }
   if (!o.call) { o.log('see ' + file); return; }
@@ -116,7 +128,7 @@ export async function run(o, write) {
     }
     if (since) writeFileSync(waitFile, 'null');
     const made = bring(a, seen.news), odd = [...seen.odd, ...made.odd];
-    if (!odd.length && made.done.length) odd.push(...(await proveAll(a, new Set([...seen.news.letters, ...seen.news.added].map((x) => x.title)))).odd);
+    if (!odd.length && made.done.length) odd.push(...(await proveAll(a, new Set([...[...seen.news.letters, ...seen.news.added].map((x) => x.title), ...seen.news.compilations.map((/** @type {any} */ c) => c.page)]))).odd);
     for (const d of made.done) if (d.what !== 'number') o.log(d.what + ': ' + d.title + (d.from ? ' (was ' + d.from + ')' : ''));
     for (const t of seen.topics.changed) o.log('Answers: ' + t);
     if (odd.length) {
@@ -192,7 +204,7 @@ async function main(argv) {
   if (what === 'prove') {
     const { n, odd } = await proveAll(a, new Set());
     for (const t of odd) o.log(t);
-    o.log(n + ' letters proved, ' + odd.length + ' differences');
+    o.log(n + ' letters and entries proved, ' + odd.length + ' differences');
     return odd.length ? ODD : DONE;
   }
   if (what === 'seen' && names.length) {

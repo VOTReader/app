@@ -14,13 +14,13 @@
 // eslint-disable-next-line no-unused-vars -- a classic-script global, read by tools/check-audio-sync.js
 var AUDIO_SYNC_SECTIONS = {
 "1U0xmOIDAo6Q99aZMeKh-3CYVDninq62g":{
-"wtlb1:introduction":[[4.2, 0, -1, -1, 0], [5.31, 0, 30, 50, 0], [6.97, 0, 58, 91, 0], [12.66, 0, 99, 131, 0]],
-"wtlb1:come-love-awaits-you":[[61.0, 0, 0, 54, 0], [66.16, 1, 0, 40, 0], [69.32, 1, 42, 82, 0], [72.5, 2, 0, 33, 0]],
-"wtlb1:crowning-glory":[[118.5, 0, 0, 40, 0], [121.7, 1, 0, 50, 0], [125.34, 1, 52, 90, 0]]
+"wtlb1:introduction":[[4.2, 0, -1, -1, 0], [5.31, 0, 28, 48, 0], [6.97, 0, 55, 88, 0], [12.66, 0, 94, 126, 0]],
+"wtlb1:come-love-awaits-you":[[61.0, 0, 0, 54, 0], [66.16, 1, 0, 40, 0], [69.32, 1, 41, 81, 0], [72.5, 2, 0, 33, 0]],
+"wtlb1:crowning-glory":[[118.5, 0, 0, 40, 0], [121.7, 1, 0, 50, 0], [125.34, 1, 51, 89, 0]]
 },
 "1xFRVnuKEBAjhk3ccHkl6nWkJFv7zo7rL":{
-"wtlb2:introduction":[[3.0, 0, 2, 18, 0], [4.51, 0, 24, 32, 0], [5.66, 1, 1, 21, 0]],
-"wtlb2:the-bridegroom-approaches":[[90.0, 0, -1, -1, 0], [94.34, 0, 49, 212, 0], [106.0, 0, 213, 237, 0]],
+"wtlb2:introduction":[[3.0, 0, 2, 18, 0], [4.51, 0, 23, 31, 0], [5.66, 1, 1, 21, 0]],
+"wtlb2:the-bridegroom-approaches":[[90.0, 0, -1, -1, 0], [94.34, 0, 47, 210, 0], [106.0, 0, 211, 235, 0]],
 "wtlb2:the-only-way":[[150.25, 0, 0, 40, 0]]
 }
 };

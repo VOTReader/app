@@ -47,4 +47,19 @@ describe('WtlbEntryView: the end of an entry', () => {
     expect([prose.className, prose.style.textAlign]).toEqual(['letter-para is-justify', '']);
     expect([line.className, line.style.textAlign]).toEqual(['letter-poetry', 'center']);
   });
+
+  /* A line that wraps is told from the next one only as a block of its own; marks and copying go by the text and the <br>. */
+  it('each line of a centered paragraph is a block of its own, a run of italics over several too, and the words are as before', () => {
+    view({ entry: { ...ENTRY, paragraphs: [{ align: 'center', text: '_Listen,\n\nO **My** people_ {{ref:Matthew 4:4}}\nSays The Lord' }] } });
+    const p = document.querySelector('.letter-body > p');
+    expect([...p.querySelectorAll('.entry-line')].map((e) => e.innerHTML.replace(/<(sup|a|span)[^>]*>.*<\/\1>/g, '[cite]')))
+      .toEqual(['<em>Listen,</em><br>', '<br>', '<em>O <strong>My</strong> people</em> [cite]<br>', 'Says The Lord']);
+    expect(p.querySelectorAll('br').length).toBe(3);
+  });
+  it('the comma after a cite stays on its line', () => {
+    view({ footnotesMode: false, entry: { ...ENTRY, paragraphs: [{ align: 'center', text: 'Remain in My love {{ref:John 15:10}}, and those\nWho remember {{ref:Genesis 2:3}}...' }] } });
+    const p = document.querySelector('.letter-body > p');
+    expect([...p.querySelectorAll('.cite-hold')].map((e) => e.textContent)).toEqual(['(John 15:10),', '(Genesis 2:3)...']);
+    expect(p.textContent).toBe('Remain in My love (John 15:10), and thoseWho remember (Genesis 2:3)...');
+  });
 });

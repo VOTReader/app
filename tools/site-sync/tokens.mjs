@@ -10,6 +10,7 @@
  *                             st   one style letter per character: t plain, i italic, b bold, c small capitals, l a link to a letter
  *                             brk  what starts here: 3 a paragraph, 2 a stanza (after an empty line), 1 a line, 0 nothing
  *                             at   where each character sits in the entry (the app's side only)
+ *                             brs  the line breaks before a stanza, where they were counted: 2 leave one empty line, 3 two
  *   { fn, gap, brk, at }      a footnote's mark; `fn` is its number as printed
  *
  * The app's text is read through the app's own renderer rule (segmentRenderText), so what is compared is what is drawn.
@@ -17,7 +18,7 @@
 import { segmentRenderText } from '../../app/src/main/assets/src/utils/segment-dom-text.js';
 import { decodeEntities, UnknownShape } from './wikitext.mjs';
 
-/** @typedef {{ w?: string, fn?: string, gap: boolean, st?: string, brk: number, at?: any, ats?: any[] }} Token */
+/** @typedef {{ w?: string, fn?: string, gap: boolean, st?: string, brk: number, brs?: number, at?: any, ats?: any[] }} Token */
 export const PARA = 3, STANZA = 2, LINE = 1;
 
 const STYLE = /** @type {Record<string, string>} */ ({ text: 't', italic: 'i', 'bold-italic': 'b', bold: 'b', caps: 'c', closing: 'i' });
@@ -26,24 +27,25 @@ const STYLE = /** @type {Record<string, string>} */ ({ text: 't', italic: 'i', '
 export function tokenizer() {
   /** @type {Token[]} */ const out = [];
   /** @type {Token | null} */ let cur = null;
-  let brk = PARA, gap = false;
+  let brk = PARA, gap = false, brs = 0;
+  const counted = () => { const n = brk === STANZA ? brs : 0; brs = 0; return n ? { brs: n } : {}; };
   const close = () => { cur = null; };
   return {
     out,
-    /** The next thing starts a paragraph, a stanza or a line. @param {number} n */
-    break(n) { close(); brk = Math.max(brk, n); gap = true; },
+    /** The next thing starts a paragraph, a stanza or a line. @param {number} n @param {number} [count] the line breaks that stand there */
+    break(n, count = 0) { close(); brk = Math.max(brk, n); brs = count; gap = true; },
     /** @param {string} text @param {string} style @param {(k: number) => any} [where] place of character k */
     text(text, style, where) {
       for (let k = 0; k < text.length; k++) {
         const c = text[k];
         if (/[\s\u00a0]/.test(c)) { close(); gap = true; continue; }
-        if (!cur) { cur = { w: '', st: '', gap: gap || brk > 0, brk, ats: [] }; out.push(cur); brk = 0; gap = false; }
+        if (!cur) { cur = { w: '', st: '', gap: gap || brk > 0, brk, ...counted(), ats: [] }; out.push(cur); brk = 0; gap = false; }
         cur.w += c; cur.st += style;
         /** @type {any[]} */ (cur.ats).push(where ? where(k) : null);
       }
     },
     /** @param {string} n @param {any} [at] */
-    mark(n, at) { close(); out.push({ fn: n, gap, brk, at }); brk = 0; gap = false; },
+    mark(n, at) { close(); out.push({ fn: n, gap, brk, ...counted(), at }); brk = 0; gap = false; },
   };
 }
 
@@ -81,7 +83,8 @@ export function headerLines(e) {
 }
 
 /**
- * The words of a Format B entry's paragraphs: **bold**, _italic_, {{ref:...}} and {{nav:note:...}} read as WtlbEntryView draws them.
+ * The words of a Format B entry's paragraphs: **bold**, _italic_, {{ref:...}} and {{nav:note:...}} read as WtlbEntryView draws them;
+ * "\n" ends a line, "\n\n" leaves an empty one, as one <br> and two do on the page.
  * @param {Array<{ align?: string, text: string }>} paragraphs @returns {Token[]}
  */
 export function formatBTokens(paragraphs) {
@@ -95,7 +98,7 @@ export function formatBTokens(paragraphs) {
       if (s[k] === '_') { ital = !ital; k++; continue; }
       if (s.startsWith('{{ref:', k)) { const e = s.indexOf('}}', k); t.mark(s.slice(k + 6, e).trim(), { p: pi, k, n: e + 2 - k }); k = e + 2; blank = 0; continue; }
       if (s.startsWith('{{nav:note:', k)) { const e = s.indexOf('}}', k); t.mark('note ' + s.slice(k + 11, e), { p: pi, k, n: e + 2 - k }); k = e + 2; blank = 0; continue; }
-      if (s[k] === '\n') { blank++; if (blank === 1) t.break(LINE); else if (blank > 2) t.break(STANZA); k++; continue; }
+      if (s[k] === '\n') { blank++; t.break(blank > 1 ? STANZA : LINE, blank); k++; continue; }   // one break ends a line, two leave an empty one
       if (!/\s/.test(s[k])) blank = 0;
       const at = k;
       t.text(s[k], bold ? 'b' : ital ? 'i' : 't', () => ({ p: pi, k: at }));
@@ -139,10 +142,11 @@ export function pageTokens(html) {
   let i = 0, b = 0, at = 0, brs = 0, m;
   /** @type {string[]} */ const styles = [];
   /** the sup or link being skipped, whose words are the site's number for a note */ let skip = '';
+  const lines = () => { if (brs) t.break(brs > 1 ? STANZA : LINE, brs); brs = 0; };
   const words = (/** @type {string} */ s) => {
     if (!s || skip) return;
     const text = decodeEntities(s);
-    if (text.trim()) { if (brs) { t.break(brs > 1 ? STANZA : LINE); brs = 0; } }
+    if (text.trim()) lines();
     t.text(text, b ? 'b' : i ? 'i' : 't');
   };
   const re = new RegExp(HTML.source, 'g');
@@ -158,10 +162,10 @@ export function pageTokens(html) {
     if (tag === 'strong' || tag === 'b') { b += close ? -1 : 1; if (b < 0) b = 0; continue; }
     if (tag === 'sup' && !close && /\breference\b/.test(attr(a, 'class'))) {
       const n = /\[(\d+)\]/.exec(decodeEntities(html.slice(at, html.indexOf('</sup>', at)).replace(/<[^>]*>/g, '')));
-      if (brs) { t.break(brs > 1 ? STANZA : LINE); brs = 0; }
+      lines();
       t.mark('r' + (n ? n[1] : '?')); skip = 'sup'; continue;
     }
-    if (tag === 'a' && !close && /\bautonumber\b/.test(attr(a, 'class'))) { if (brs) { t.break(brs > 1 ? STANZA : LINE); brs = 0; } t.mark(attr(a, 'href')); skip = 'a'; continue; }
+    if (tag === 'a' && !close && /\bautonumber\b/.test(attr(a, 'class'))) { lines(); t.mark(attr(a, 'href')); skip = 'a'; continue; }
     if (['span', 'font', 'a', 'u', 'small', 'big', 'sup', 'sub', 'blockquote'].includes(tag)) { styles.push(tag); continue; }
     throw new UnknownShape('a tag this tool does not know on the rendered page', m[0]);
   }

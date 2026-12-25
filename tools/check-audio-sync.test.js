@@ -80,7 +80,7 @@ const ALT_ASSET = '10YOeEUf9I2MnOb2yuV0oQBBPNvMvZFXW';
 // Real rows, copied verbatim from the shipped audio-sync.js (the gate passes
 // on them today, so they are the clean-row fixtures).
 const A_ROWS = [[25.86, 0, 0, 19, 0], [27.87, 0, 20, 94, 0]];
-const B_ROWS = [[16.62, 0, 1, 44, 0], [18.86, 0, 48, 83, 0]];
+const B_ROWS = [[16.62, 0, 1, 44, 0], [18.86, 0, 47, 82, 0]];
 const ALT_ROWS = [[23.69, 0, 0, 36, 0], [26.14, 0, 37, 98, 0]];
 
 const tmpDirs = [];

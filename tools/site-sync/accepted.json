@@ -230,5 +230,35 @@
  },
  "My Anger Runs Deep": {
   "unlisted": "The site has its page, and no contents page names it (since 2010); the app has it for its recording."
+ },
+ "Sabbath Peace": {
+  "same": [
+   {
+    "kind": "break",
+    "app": "line before: says The Lord YahuShua.",
+    "site": "no break before: says The Lord YahuShua.",
+    "why": "The page's source has a new line here and no <br>, so the site draws a space. The app's text has only the line break between the two words, and has had it since before readers marked them."
+   }
+  ]
+ },
+ "Ears to Hear": {
+  "same": [
+   {
+    "kind": "break",
+    "app": "line before: shall My beloved be blessed,",
+    "site": "no break before: shall My beloved be blessed,",
+    "why": "The page's source has a new line here and no <br>, so the site draws a space. The app's text has only the line break between the two words, and has had it since before readers marked them."
+   }
+  ]
+ },
+ "The Word of Truth": {
+  "same": [
+   {
+    "kind": "break",
+    "app": "line before: a place for those who",
+    "site": "no break before: a place for those who",
+    "why": "The page's source has a new line here and no <br>, so the site draws a space. The app's text has only the line break between the two words, and has had it since before readers marked them."
+   }
+  ]
  }
 }

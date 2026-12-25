@@ -36,6 +36,19 @@ describe('lineToKeep', () => {
     expect(lineToKeep(col, 100)).toEqual(['k', 400, -10]);
   });
 
+  /* A poem's empty line has no character: a place left with one at the top was kept without its line. */
+  it('an empty line at the top is not the line: the next one is', () => {
+    document.body.innerHTML = '<div id="col"><p data-hl-key="k"><span>one<br></span><span><em><br></em></span><span>two</span></p></div>';
+    const col = /** @type {HTMLElement} */ (document.getElementById('col')), p = /** @type {HTMLElement} */ (col.firstElementChild);
+    const box = (/** @type {number} */ top, /** @type {number} */ height) => /** @type {any} */ ({ top, bottom: top + height, height, width: 200 });
+    p.getBoundingClientRect = () => box(75, 90);
+    [...p.querySelectorAll('span')].forEach((e, i) => { e.getBoundingClientRect = () => box(75 + 30 * i, 30); });
+    [...p.querySelectorAll('br, em')].forEach((e) => { e.getBoundingClientRect = () => box(105, 30); });
+    Range.prototype.getClientRects = /** @this {Range} */ function () { return /** @type {any} */ ([box(/** @type {Text} */ (this.startContainer).data === 'one' ? 75 : 135, 30)]); };
+    col.getBoundingClientRect = () => box(106, 800);
+    expect(lineToKeep(col, 106)).toEqual(['k', 3, 29]);
+  });
+
   it('past the text there is no line to keep', () => {
     const { col } = letter();
     col.scrollTop = 1200;

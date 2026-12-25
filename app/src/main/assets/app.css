@@ -2516,13 +2516,15 @@
        Size a centred heading ("Misinterpretation") ran 76 px past a phone, so
        anywhere lets that word break, and max-width keeps the box in the column. */
     .letter-poetry { margin:2.2rem auto; display:block; width:fit-content; text-align:center; max-width:100%; overflow-wrap:anywhere; text-wrap:pretty; }
-    /* A line that does wrap leaves no word alone under it ("HE is The King of / Glory!": 464 lines of the entries at 412 px).
-       An entry's lines part with <br>, where Chrome balances nothing, so they take pretty; a letter's are blocks of their own.
+    /* A line that does wrap leaves no word alone under it ("HE is The King of / Glory!": 464 lines of the entries at 412 px)
+       and is balanced, which tells its rows from the lines around it: a letter's lines and an entry's are blocks of their own.
+       Chrome balances nothing in a block with a <br>: an Answer's centred lines take pretty.
        A line wraps (centred, as a phone has always drawn it) only where it does not fit: nowrap above 480 px ran
        "A day of rest from pain and sorrow, ..." 125 px past the column at 180 % on its side and on tablets (lw-ui-17). */
     /* At large text most lines wrap, and their rows stood as far apart as the lines do: the rows of one line close up and
        the room goes above and below it, so a line of one row is as tall as ever. */
-    .poetry-line { --lh-row:clamp(1.56, calc(1.9 - (var(--font-scale, 1) - 1.3) * 0.9), 1.9); padding:calc((1.9 - var(--lh-row)) * 0.5em) 0; font-size:var(--fs-16); line-height:var(--lh-row); color:var(--cream); font-style:italic; display:block; white-space:normal; text-wrap:balance; }
+    .poetry-line, .entry-line { --lh-row:clamp(1.56, calc(1.9 - (var(--font-scale, 1) - 1.3) * 0.9), 1.9); padding:calc((1.9 - var(--lh-row)) * 0.5em) 0; font-size:var(--fs-16); line-height:var(--lh-row); color:var(--cream); display:block; white-space:normal; text-wrap:balance; }
+    .poetry-line { font-style:italic; }
     .stanza-break { height:0.9rem; display:block; }
     /* No line above a closing (Corbin 2026-11-26: nothing drawn inside the text but footnotes and references).
        It had a hairline with 2rem of padding under it; the space above stays, the line and its padding go. */
@@ -2960,6 +2962,7 @@
       transition:color 0.18s ease;
     }
     @media (hover: hover) { .wtlb-cite:hover, .wtlb-cite:active { color:var(--gold-bright); } }
+    .cite-hold { white-space:nowrap; }   /* a cite and the comma after it: no line breaks between them (WtlbEntryView) */
     /* ── RELATED / AUDIO ── */
     .related-section { display:block; }
     /* A WTLB entry's end matter holds only the songs card (L4); with no songs it is empty, and an empty section draws no rule. */

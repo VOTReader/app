@@ -6,5714 +6,2876 @@ B. Zephaniah 3:9 \u2014 \u201CFor then I will restore to the peoples a pure lang
 A. Acts 17:30 \u2014 \u201CTruly, these times of ignorance God overlooked, but now commands all men everywhere to repent,\u201D
 B. Zephaniah 3:9 \u2014 \u201CFor then I will restore to the peoples a pure language, That they all may call on the name of the LORD, To serve Him with one accord.\u201D`,link:{collection:"Volume Three",letterTitle:"Death and Deliverance"}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/one-lord-one-god-one-savior",soundcloudUrl:"https://soundcloud.com/the-volumes-of-truth/one-lord-one-god-one-savior?in=the-volumes-of-truth/sets/letters-from-timothy",relatedTopics:[{label:"Regarding Sacred Names",url:"https://answersonlygodcangive.com/Regarding_Sacred_Names"},{label:"The Name of The Lord",url:"https://answersonlygodcangive.com/The_Name_of_The_Lord"}],addendum:"\u201CAnd He Shall Be Called I AM\u201D",addendumLink:{collection:"Volume One",letterTitle:"And He Shall Be Called I AM"},num:14}],LETTERS_FLOCK_PREFACE={id:"be-my-examples",title:"Be My Examples",date:"",from:"",spoken:"",forLine:"",blocks:[{type:"poetry",lines:[[{t:"italic",v:"Beloved, be My examples..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Order your speech like David,"}],[{t:"italic",v:"And conduct yourselves as Daniel..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Let your speech express your"}],[{t:"italic",v:"Love for Me in every situation,"}],[{t:"italic",v:"And let your conduct reveal My spirit"}],[{t:"italic",v:"In you in open and in secret..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Beloved, prepare as though I were"}],[{t:"italic",v:"Coming to take you this very day;"}],[{t:"italic",v:"Walk with Me as though we walk"}],[{t:"italic",v:"Together in the Garden already..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/be-my-examples",videoVoiceUrl:"https://www.youtube.com/watch?v=mxTKg1d70I0&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=1",videos:[{label:"Video short (with voice over)",url:"https://www.youtube.com/shorts/9MuSAaQ7474"},{label:"Video short (with music)",url:"https://www.youtube.com/shorts/qD4FWdGuUDw"}],relatedTopics:[{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"}],isPreface:!0},LETTERS_FLOCK=[{id:"seek-the-light-only",title:"Seek The Light Only",date:"11/14/04",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Timothy\u2019s Sister, and For All Those Who Have Ears to Hear",noteLine:"(Regarding rebuking demons)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Woe, I say to you; demons are not to be trifled with. There is but One, and One only, to whom complete authority over demons is given - YahuShua The Messiah, He who is called Jesus and Christ. For those who have not truly received of the Spirit are vulnerable to the wiles of the devil. And those who take it upon themselves to cast out demons are in grave danger, and will be easily overpowered by them."},{t:"fn",v:"1"},{t:"text",v:"Yet there are those few who are chosen by God, who may rebuke demons in YahuShua\u2019s name, but only those to whom it is given. And this is not of their own authority, but The Messiah\u2019s authority."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore those who seek to understand the dark"}],[{t:"italic",v:"Will soon find themselves trapped"}],[{t:"italic",v:"In the midst of it, unable to break free..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet those who seek The Light will find it,"}],[{t:"italic",v:"And I will show them The Way;"}],[{t:"italic",v:"In these darkness has no foothold..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"Acts 19:13-16"}},nkjv:{"Acts 19:13-16":"13. Then some of the itinerant Jewish exorcists took it upon themselves to call the name of the Lord Jesus over those who had evil spirits, saying, \u201CWe exorcise you by the Jesus whom Paul preaches.\u201D 14. Also there were seven sons of Sceva, a Jewish chief priest, who did so. 15. And the evil spirit answered and said, \u201CJesus I know, and Paul I know; but who are you?\u201D 16. Then the man in whom the evil spirit was leaped on them, overpowered them, and prevailed against them, so that they fled out of that house naked and wounded."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/seek-the-light-only",videoVoiceUrl:"https://www.youtube.com/watch?v=Eld5LewDEdI&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=2",relatedTopics:[{label:"Regarding Spiritual Warfare",url:"https://answersonlygodcangive.com/Regarding_Spiritual_Warfare"},{label:"Regarding Demons",url:"https://answersonlygodcangive.com/Regarding_Demons"},{label:"Regarding Demons (Bible)",url:"http://trumpetcallofgodonline.com/index.php5?title=Regarding_Demons"},{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"}],num:1},{id:"adorn-yourself-with-the-word-of-god",title:"Adorn Yourself with The Word of God",date:"11/18/04",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Timothy and His Wife, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"Question asked by Timothy, for his wife: Lord, is it OK to wear jewelry with symbols of faith, such as crosses?"}]},{type:"para",segments:[{t:"italic",v:"[The Lord answered]"},{t:"text",v:"Timothy, you shall not adorn yourself with jewelry of any kind, save the band of your union with your wife. Rather, adorn yourself with The Word of God. Yea, put on Messiah and walk in His ways, striving always to bear His likeness. And let your wife adorn herself in like manner. For she is beautiful as she is, as I have made her. Yet to you, Beloved, I say this: You may wear such symbols in remembrance of The Son\u2019s sacrifice, in all humility and love, if they are worn close to the body, in private. For I tell you the truth, a symbol of faith worn in a modest fashion is not a graven image. Therefore have peace, for I know your heart."}]},{type:"para",segments:[{t:"text",v:"Yet woe to those who wear such symbols for the sake of vanity, or as a trophy or sign of their own goodness or beliefs. For by their actions they do always blaspheme, taking the name of The Lord in vain, though they have not opened their mouths to speak. And woe to those who dwell in the limelight, whose showmanship is likened unto a star. Woe to those who adorn themselves with all manner of sparkling ornaments, fine jewelry and expensive apparel, while also bearing symbols of the cross, for theirs is the greater sin. Thus under the guise of pretense and false glory is their true raiment hidden. For they do not know Me, neither do I live in them. For what do all these things have to do with Me? Is it not the humble, penitent man who gives Me glory in all his ways? For he seeks to honor Me, to please Me above all else. He wants no part in the ways of this world, neither does he seek glory for himself. By his actions he shines forth, seeking glory for The One alone who is God."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore let all those who truly know Me"}],[{t:"italic",v:"Proclaim My name first by their ways,"}],[{t:"italic",v:"Then with their mouths..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For honor only spoken of is but wind,"}],[{t:"italic",v:"The veil of the hypocrite who knows not"}],[{t:"italic",v:"Where he is going, having no remorse"}],[{t:"italic",v:"Over where he has been..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/adorn-yourself-with-the-word-of-god",videoVoiceUrl:"https://www.youtube.com/watch?v=FZ3BtaVqSaY&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=3",relatedTopics:[{label:"Regarding the Wearing of Jewelry",url:"https://answersonlygodcangive.com/Regarding_the_Wearing_of_Jewelry"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Take No Part",url:"https://answersonlygodcangive.com/I_Am_Calling_You_Out#Take_No_Part"},{label:"Woe to Those Who Walk in Pretense",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Walk_in_Pretense"}],num:2},{id:"all-things-were-ordained-from-the-beginning-no-other-name-is-given-by-which-you-must-be-saved",title:"All Things Were Ordained from the Beginning; No Other Name Is Given By Which You Must Be Saved",date:"4/18/05",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"This question was asked of The Lord: Lord, did dinosaurs exist as science suggests?"}]},{type:"para",segments:[{t:"italic",v:"[The Lord answered]"},{t:"text",v:"Dinosaurs did indeed exist and dwell upon the earth. For they, along with the plants and other animals of their day, were laid to rest as an earthen foundation for those who would come after. For I tell you the truth, all things were in the garden at the beginning, neither destroying nor given to destruction, until the day evil entered in, desecrating that which The Lord God had made. Therefore put your trust in no man, nor put your faith in men of science, for they do greatly err. Trust not their devices, nor give heed to their instruments. For all their lofty assertions are mere theories and hypotheses, retrospect, yet they account them as fact. And that which they put forth as proof is soon disproved in the light of new \u201Cevidence\u201D or understanding, discovery after so-called discovery seen through tainted eyes, to the darkness of many faces. Indeed the knowledge of man is infinitesimal, when compared with the knowledge of God, coming to nothing before the light of My Glory. For only one proof stands forever, lasting from generation to generation - The Word of God. Therefore give heed, all you who know His name, and come to repentance. For the Day of The Lord approaches, and soon the end sign shall appear, and every eye shall see."}]},{type:"para",segments:[{t:"text",v:"What then shall you do, O men of science and learning? Shall you flee to the mountains and hide yourselves in the rocks? Shall you continue to bury your heads in the sand? Your words are wind, your devices dust, and your knowledge of no effect, when confronted with the Glory of God revealed in His Holy One. For He is The Truth Absolute, yes, He who was crucified for your transgressions. Yet you need not flee to the mountains, nor hide yourselves in the caves or among the rocks, but fear The Lord your God, and humble yourselves in the sight of The King. Call on His name, and I, yes I, The One True God, shall grant you a reprieve and restore your life, even unto life everlasting. For it is written:"},{t:"italic",v:"The Lord your God is ready to pardon, gracious and merciful, slow to anger, abundant in kindness, and will not forsake those who repent."},{t:"fn",v:"1"}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore do not wait,"}],[{t:"italic",v:"But call upon The Salvation of God..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For He is called Jesus and Christ..."}]]},{type:"poetry",lines:[[{t:"italic",v:"His name: YAHUSHUA"},{t:"fn",v:"2"},{t:"italic",v:"HAMASHIACH..."}]]},{type:"poetry",lines:[[{t:"italic",v:"The only name under Heaven"}],[{t:"italic",v:"By which you must be saved."}]]}],footnotes:{1:{type:"scripture",ref:"Nehemiah 9:17"},2:{type:"scripture",ref:"Zechariah 6:9-13"}},nkjv:{"Nehemiah 9:17":"They refused to obey, And they were not mindful of Your wonders That You did among them. But they hardened their necks, And in their rebellion They appointed a leader To return to their bondage. But You are God, Ready to pardon, Gracious and merciful, Slow to anger, Abundant in kindness, And did not forsake them.","Zechariah 6:9-13":`9. The word of the LORD came to me, saying, 10. Take of them of the captivity, even of Heldai, of Toviyah, and of Yedayah; and come the same day, and go into the house of Yoshiyahu the son of Tzefanyah, where they have come from Bavel. 11. Yes, take silver and gold, and make crowns, and set them on the head of Yehoshua the son of Yehotzadak, the Kohen Gadol; 12. and speak to him, saying, 'Thus says the LORD of Hosts, "Behold, the man whose name is the Branch: and he shall grow up out of his place; and he shall build the temple of the LORD; 13. even he shall build the temple of the LORD; and he shall bear the glory, and shall sit and rule on his throne; and he shall be a Kohen on his throne; and the counsel of shalom shall be between them both."' [In Zechariah 6:11, the original Hebrew word for Joshua is Yahushua (\u05D9\u05D4\u05D5\u05E9\u05E2)]`},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/all-things-were-ordained-from-the-beginning-no-other-name-is-given-by-which-you-must-be-saved",videoVoiceUrl:"https://www.youtube.com/watch?v=d_lrgFyY4fc&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=4",relatedTopics:[{label:"Regarding Science",url:"https://answersonlygodcangive.com/Regarding_Science"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding the End Sign",url:"https://answersonlygodcangive.com/Regarding_the_End_Sign"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:'The Name of The Lord - "YahuShua"',url:"https://answersonlygodcangive.com/The_Name_of_The_Lord#YahuShua"},{label:"Regarding Dinosaurs",url:"https://answersonlygodcangive.com/Regarding_Dinosaurs"}],num:3},{id:"even-to-children-is-the-spirit-given",title:"Even to Children Is The Spirit Given",date:"4/27/05",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Timothy and His Wife, and For All Those Who Have Ears to Hear",noteLine:"(Regarding their daughter who is seven)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"My spirit has been poured out on all nations, upon every man, woman and child. Who has received it? Who has heard My voice and received of Me, as I truly am? Behold, a child of light has received, and within her heart she has heard. Even at a very young age does she hunger and thirst for righteousness. And so I have placed within her knowledge, and My spirit speaks to her in her dreams."}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, even a child does dream dreams"}],[{t:"italic",v:"And prophesy in these last days..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore listen and have understanding,"}],[{t:"italic",v:"For the dreams and visions of the little ones"}],[{t:"italic",v:"Are liken unto pure gold, which has been"}],[{t:"italic",v:"Tried in a furnace seven times..."}]]},{type:"poetry",lines:[[{t:"italic",v:"No impurities found."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/even-to-children-is-the-spirit-given",videoVoiceUrl:"https://www.youtube.com/watch?v=FEKjG7bfcEo&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=5",relatedTopics:[{label:"Regarding The Holy Spirit",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Spirit"},{label:"Regarding the Voice of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Voice_of_The_Lord"}],num:4},{id:"in-due-time",title:"In Due Time",date:"5/4/05",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Timothy, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Timothy, the time is coming and is already here, when My people shall seek you out for nourishment and peace, that you might ease their troubled hearts. And in My name shall you feed them, and I Myself shall grant them peace. I AM THE LORD. Yet others shall also come forth to blaspheme, attempting to spoil that which I have given you. They will utterly fail. Yet in their defeat, some will come to know true repentance and pass from judgment into life."}]},{type:"poetry",lines:[[{t:"italic",v:"For only those in union with The Messiah"}],[{t:"italic",v:"Shall inherit the riches of Eden,"}],[{t:"italic",v:"And only those who fully accept"}],[{t:"italic",v:"His sacrifice shall be restored..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For from the garden did you come forth,"}],[{t:"italic",v:"And to the garden shall you return;"}],[{t:"italic",v:"Yet not in the former manner, but in glory..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Created anew, says The Lord."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/in-due-time-2",videoVoiceUrl:"https://www.youtube.com/watch?v=AmkpNrzD4sc&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=6",relatedTopics:[{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"Regarding The Kingdom and Heaven",url:"https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"}],num:5},{id:"discord",title:"Discord",date:"7/2/05",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Timothy, and For All Those Who Have Ears to Hear",metaAddendum:"\u201CHearts Changed\u201D",metaAddendumLink:{collection:"Volume Two",letterTitle:"Hearts Changed"},blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His servant:"},{t:"text",v:"Timothy, meet all those with countenances turned against you with love, understanding, patience and truth. For I am with you. Remember it is I they mock, it is My Word they oppose. And on account of their hardened hearts, they refuse to believe and do always stumble over doubt. For they have no understanding; indeed, the ways of The Lord are foreign to them. Thus when confronted with the Truth, they reject it, lest the foundation upon which they stand crack, and the status quo to which they have grown accustomed crumble. Thus you shall walk in My ways, Timothy, that by your example they may in time come to see. For you shall indeed be brought to the forefront, with all eyes fixed upon you. And in the day I send you, I shall dwell in you like a flame of fire; the light of My glory shall rest upon you, and from within you I shall shine bright. Watch and see, therefore. For the wonders of God shall be shown in the heavens above and upon the earth beneath. And behold, even through My servants, the prophets, shall My glory be revealed..."},{t:"italic",v:"Of which you are one, Timothy, one among many, of the number I am sending, says The Lord."}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/discord",videoVoiceUrl:"https://www.youtube.com/watch?v=ZbrXGKkIs7s&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=7",relatedTopics:[{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"}],num:6},{id:"all-things-fulfilled-and-restored-in-the-kingdom",title:"All Things Fulfilled and Restored in The Kingdom",date:"8/4/05",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For His Nephew, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"This question was asked by Timothy, for his nephew: Lord, will we have our pets with us in the Kingdom?"}]},{type:"para",segments:[{t:"italic",v:"[The Lord answered]"},{t:"text",v:"Hear and have understanding: The power of God is revealed through The Son. For The Son is all in all as The Father; He is in Me, and I in Him - We are One. Beloved one,"},{t:"italic",v:"all things that are and were created were created through Him and for Him. Through Him all things came to be, and nothing in all creation was made apart from Him; in Him do all things consist."},{t:"fn",v:"1"},{t:"text",v:"It is written:"},{t:"italic",v:"No eye has seen, no ear has heard, no one has imagined all the things which I have prepared for those who love Me."},{t:"fn",v:"2"},{t:"italic",v:"Therefore ask, and you shall surely receive."},{t:"fn",v:"3"},{t:"italic",v:"For it shall surely come to pass in that day, before you call I will answer, and while you are yet speaking I will hear."},{t:"fn",v:"4"},{t:"text",v:"For My love is an overflowing fountain, restoring all things, even unto your beloved pets."}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, The Restoration is coming, coming quickly!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"All things restored as in the beginning;"}],[{t:"italic",v:"A garden where nothing is destroyed,"}],[{t:"italic",v:"And none are given to destruction;"}],[{t:"italic",v:"No more pain or tears, no more sickness or death..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Only life is, and shall be, forever!..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"Colossians 1:16-17"},2:{type:"scripture",ref:"1 Corinthians 2:9"},3:{type:"scripture",ref:"Matthew 7:7"},4:{type:"scripture",ref:"Isaiah 65:24"}},nkjv:{"Colossians 1:16-17":"16. For by Him all things were created that are in heaven and that are on earth, visible and invisible, whether thrones or dominions or principalities or powers. All things were created through Him and for Him. 17. And He is before all things, and in Him all things consist.","1 Corinthians 2:9":"But as it is written: \u201CEye has not seen, nor ear heard, Nor have entered into the heart of man The things which God has prepared for those who love Him.\u201D","Matthew 7:7":"\u201CAsk, and it will be given to you; seek, and you will find; knock, and it will be opened to you.","Isaiah 65:24":"\u201CIt shall come to pass That before they call, I will answer; And while they are still speaking, I will hear."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/all-things-fulfilled-and-restored-in-the-kingdom",videoVoiceUrl:"https://www.youtube.com/watch?v=ex4HhTmg2uY&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=8",relatedTopics:[{label:"Regarding The Kingdom and Heaven",url:"https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"},{label:"Regarding Creation",url:"https://answersonlygodcangive.com/Regarding_Creation"},{label:"The Father and The Son are One",url:"https://answersonlygodcangive.com/The_Father_and_The_Son_are_One"},{label:'The Coming of The Lord - "I Am Coming Quickly"',url:"https://answersonlygodcangive.com/The_Coming_of_The_Lord#I_Am_Coming_Quickly"}],num:7},{id:"a-stone-of-stumbling",title:"A Stone of Stumbling",date:"8/25/05",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"It is the penitent man who shall know God, and penitent you must be; die to yourselves daily. Cast off the skin of this world and walk with Me as I am, and not as you would have Me be. Beloved ones, do you long to obey? Then obey. Do you wish to stay clean? Then stay clean. Doubt is your enemy, doubt is a stone of stumbling at your feet. For I tell you the truth, one whose faith has come to completion, having received the full revelation of who I am, will not sin. For only the face of The Holy One is before their eyes. Beloved ones, only One is without sin, The Son of Man. Yet the desire to sin is still within you, and now also The Truth, and so the battle rages. Therefore, beware. For doubt leads to disobedience, and to disobey God is sin, and the penalty of sin is death. Yet I have overcome death, having written your name in the Book of Life from the very foundation of the world. What is left then? Only the death of sin itself, and the passing away of death. Beloved, cast off your sins, depart quickly from temptation, and to the accuser turn a deaf ear. For I tell you the truth, evil has lost its grip on the redeemed..."},{t:"italic",v:"Therefore hear My words, and also do them; give heed to My speech, and embrace all I have given you; drink deeply from this cup, and be created anew, says The Lord your Redeemer."}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/a-stone-of-stumbling",videoVoiceUrl:"https://www.youtube.com/watch?v=S6B5qrOT3EE&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=9",relatedTopics:[{label:"Regarding True Repentance",url:"https://answersonlygodcangive.com/Regarding_True_Repentance"},{label:"Regarding Doubt",url:"https://answersonlygodcangive.com/Regarding_Doubt"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding_Sin",url:"https://answersonlygodcangive.com/Regarding_Sin"}],num:8},{id:"above-reproach",title:"Above Reproach",date:"10/8/05",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For a Brother in Christ, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His servant:"},{t:"text",v:"My son, why do you question Me in this way? To question My servant is to question Me. Therefore listen and have understanding, that My will may be fulfilled in you."}]},{type:"para",segments:[{t:"text",v:"That which you call the Old Testament was indeed written through My servants and prophets of old, and all who were wise gave heed, obeying the writing thereof. Yet even then that which would come to be written in the New Testament already existed, awaiting the day I would send out My apostles and prophets to proclaim the Good News. Was it the Old Testament? No. It was the New Testament, never before seen, heard or published. And now the time has come for Me to send out My apostles and prophets once again, to announce My coming and to set all these crooked paths straight"},{t:"fn",v:"1"},{t:"text",v:"; behold, it is time to blow the Trumpet and prepare My way before Me."},{t:"fn",v:"2"},{t:"text",v:"Does that which My messengers proclaim agree with the Bible? Yes. For the words in these Letters are My words; as are the words in your Bible My words, though they have been greatly misinterpreted and mistranslated by men. Therefore put no difference between them. For to reject any part of My Word is to reject the whole. I tell you the truth, the three books are one, one on-going testament to My glory."},{t:"fn",v:"3"},{t:"text",v:"Thus much of what My servants proclaim, you have already heard. Yet they will also declare that which you have not heard (nor have you understood, because of man\u2019s doctrine in you). Therefore, again I say to you, what My prophets of the end of this age write is indeed new to many, yet remains in perfect agreement with the prophets of old."},{t:"italic",v:"For I do not change"},{t:"fn",v:"4"},{t:"text",v:";"},{t:"italic",v:"I shall surely make My plans known."},{t:"fn",v:"5"}]},{type:"poetry",lines:[[{t:"italic",v:"For My spirit has spoken throughout"}],[{t:"italic",v:"The generations, in its steadfastness and quiet;"}],[{t:"italic",v:"Yet few have ears to hear, few are willing"}],[{t:"italic",v:"To open their hearts and receive My correction..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet now the time has come for those"}],[{t:"italic",v:"Who say they are My people to be tried,"}],[{t:"italic",v:"It is time for their works to be tested;"}],[{t:"italic",v:"For the Word of My mouth shall declare it"},{t:"fn",v:"6"},{t:"italic",v:","}],[{t:"italic",v:"And in the Day of The Lord it shall surely be made plain"},{t:"fn",v:"7"},{t:"italic",v:"..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Every false way exposed, every perverse tradition torn in pieces,"}],[{t:"italic",v:"Every detestable doctrine crushed beneath the weight of the Truth"},{t:"fn",v:"8"},{t:"italic",v:"..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"Isaiah 42:16, Isaiah 45:2 (NKJV)"},2:{type:"scripture",ref:"Isaiah 40:3 (NKJV)"},3:{type:"note",text:'Also read: "YaHuWaH Is One; And His Word, One"',url:"https://www.thevolumesoftruth.com/Words_To_Live_By:_Part_One#YAHUWAH_Is_One.3B_And_His_Word.2C_One",link:{collection:"Words To Live By: Part One",letterTitle:"YAHUWAH Is One; And His Word, One"}},4:{type:"scripture",ref:"Malachi 3:6"},5:{type:"scripture",ref:"Amos 3:7"},6:{type:"note",text:'See: "Thus Says The Lord Regarding the Churches of Men"',url:"https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"},7:{type:"scripture",ref:"1 Corinthians 3:11-15"},8:{type:"scripture",ref:"Matthew 21:44"}},nkjv:{"Isaiah 42:16, Isaiah 45:2 (NKJV)":"42:16 \u2014 I will bring the blind by a way they did not know; I will lead them in paths they have not known. I will make darkness light before them, And crooked places straight. These things I will do for them, And not forsake them. | 45:2 \u2014 \u2018I will go before you And make the crooked places straight; I will break in pieces the gates of bronze And cut the bars of iron.","Isaiah 40:3 (NKJV)":"The voice of one crying in the wilderness: \u201CPrepare the way of the LORD; Make straight in the desert A highway for our God.","Malachi 3:6":"\u201CFor I am the LORD, I do not change; Therefore you are not consumed, O sons of Jacob.","Amos 3:7":"Surely the Lord GOD does nothing, Unless He reveals His secret to His servants the prophets.","1 Corinthians 3:11-15":"11. For no other foundation can anyone lay than that which is laid, which is Jesus Christ. 12. Now if anyone builds on this foundation with gold, silver, precious stones, wood, hay, straw, 13. each one\u2019s work will become clear; for the Day will declare it, because it will be revealed by fire; and the fire will test each one\u2019s work, of what sort it is. 14. If anyone\u2019s work which he has built on it endures, he will receive a reward. 15. If anyone\u2019s work is burned, he will suffer loss; but he himself will be saved, yet so as through fire.","Matthew 21:44":"And whoever falls on this stone will be broken; but on whomever it falls, it will grind him to powder.\u201D"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/above-reproach",videoVoiceUrl:"https://www.youtube.com/watch?v=iW3xH8mJlk0&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=10",relatedTopics:[{label:"Setting All These Crooked Paths Straight",url:"https://answersonlygodcangive.com/Main_Page#Setting_All_These_Crooked_Paths_Straight"},{label:"Regarding the Mistranslation and Misinterpretation of the Scriptures",url:"https://answersonlygodcangive.com/Regarding_the_Mistranslation_and_Misinterpretation_of_the_Scriptures"},{label:"The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:"I Am The Lord, I Do Not Change",url:"https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"}],num:9},{id:"for-a-testimony-and-as-a-lamentation",title:"For a Testimony and as a Lamentation",date:"2/24/06",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Timothy, and For All Those Who Have Ears to Hear",metaAddendum:"\u201CWoe to the Captives of This World\u201D",metaAddendumLink:{collection:"Volume Three",letterTitle:"Woe to the Captives of This World"},blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His watchman:"},{t:"text",v:"Timothy, hear the voice of The Lord your God and give heed, and obey all I command you. Give unto this strange people a testimony, an example, even in your own body every Sabbath, the seventh day of each week. No, not on the first, nor on the second, but on the seventh you shall take up a fast. You shall partake of no food or drink, save bread without leaven and purified water. This shall be for a testimony to My people, to those who are near and to those who remain afar off. For My watchmen shall eat no earthly bread, nor drink from any man-made fountain. They shall receive only that which comes down from their Father in Heaven."},{t:"italic",v:"Freely you have received, Timothy, freely give."},{t:"fn",v:"1"}]},{type:"poetry",lines:[[{t:"italic",v:"For indeed, The Bread of Life was sent,"}],[{t:"italic",v:"And has been broken for all..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Blessed, therefore, are those who eat"}],[{t:"italic",v:"Of The True Bread, and drink continuously"}],[{t:"italic",v:"From The Fountain of Living Waters,"}],[{t:"italic",v:"For they shall inherit everlasting life..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"Matthew 10:8"}},nkjv:{"Matthew 10:8":"Heal the sick, cleanse the lepers, raise the dead, cast out demons. Freely you have received, freely give."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/for-a-testimony-and-as-a-lamentation",videoVoiceUrl:"https://www.youtube.com/watch?v=9PPJD3Odk1g&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=11",relatedTopics:[{label:"Regarding Fasting",url:"https://answersonlygodcangive.com/Regarding_Fasting"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"God Speaks About The Sabbath",url:"https://answersonlygodcangive.com/God_Speaks_About_The_Sabbath"}],num:10},{id:"as-you-have-received-so-shall-you-give",title:"As You Have Received, So Shall You Give",date:"3/11/06",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, For All Believing Parents, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"italic",v:"Whoever receives My message receives Me, and I sanctify them. Yet whoever does not receive My message is against Me. And he who does not gather with Me scatters abroad, as it is written."},{t:"fn",v:"1"},{t:"text",v:"Likewise all those I have sanctified must also sanctify their own children, in My name. For they are Mine, and I have given them to you; even as you are The Father\u2019s, and He has given you to Me. Therefore, I ask you, where are you and how is your house? It is in disarray, letting those who abide there chase after the world. Do you not know that this world is condemned, and"},{t:"italic",v:"all who love the world have made themselves enemies of God?"},{t:"fn",v:"2"},{t:"text",v:"All children must obey their parents, and parents, you must cause them to obey. There is no quarrel. Would you say to Me,"},{t:"italic",v:"\u201CYes, Lord, I have heard you, but let me sleep and go my own way, and tomorrow I shall obey\u201D?"},{t:"text",v:"Not so, beloved ones - tomorrow is ending; behold, the sun is already setting upon this age of men."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore now is the accepted time,"}],[{t:"italic",v:"Now is the time of action..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For all those who know The Truth"}],[{t:"italic",v:"Must share the Truth."}]]},{type:"para",segments:[{t:"text",v:"Yet if you withhold, and those in your household continue in sin, assuredly I say to you, they shall fall under judgment and their blood I will require of you. However if you share the Truth with those of your household, and they refuse it, they shall surely suffer wrath, yet you shall be delivered"},{t:"fn",v:"3"},{t:"text",v:"..."},{t:"italic",v:"Yet oh how blessed are those who share the Truth, and those of their household receive it!"}]},{type:"poetry",lines:[[{t:"italic",v:"So again, I ask you, where do you stand?..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And these of your household,"}],[{t:"italic",v:"Where are they and where are they going?..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I tell you the truth, your work is not finished"}],[{t:"italic",v:"Until all I have given you is returned to Me..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"Matthew 12:30"},2:{type:"scripture",ref:"James 4:4"},3:{type:"scripture",ref:"Ezekiel 3:18-19"}},nkjv:{"Matthew 12:30":"He who is not with Me is against Me, and he who does not gather with Me scatters abroad.","James 4:4":"Adulterers and adulteresses! Do you not know that friendship with the world is enmity with God? Whoever therefore wants to be a friend of the world makes himself an enemy of God.","Ezekiel 3:18-19":"18. When I say to the wicked, \u2018You shall surely die,\u2019 and you give him no warning, nor speak to warn the wicked from his wicked way, to save his life, that same wicked man shall die in his iniquity; but his blood I will require at your hand. 19. Yet, if you warn the wicked, and he does not turn from his wickedness, nor from his wicked way, he shall die in his iniquity; but you have delivered your soul."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/as-you-have-received-so-shall-you-give",videoVoiceUrl:"https://www.youtube.com/watch?v=fMpdWUSeDJ0&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=12",relatedTopics:[{label:"Regarding Parenting",url:"https://answersonlygodcangive.com/Regarding_Parenting"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"}],num:11},{id:"obedience",title:"Obedience",date:"6/28/06",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:[{t:"text",v:"(Addendum to \u201C"},{t:"letter-link",label:"Abide in the Doctrine of The Messiah",link:{collection:"Volume Three",letterTitle:"Abide in the Doctrine of The Messiah"}},{t:"text",v:"\u201D)"}],blocks:[{type:"para",segments:[{t:"italic",v:"This question was asked of The Lord: Lord, how can we convert the sinner from their ways, and bring them the Good News and your warning, if we are to remain separate?"}]},{type:"para",segments:[{t:"text",v:"Beloved ones, did you think you could change the hearts of the afflicted by human power?"},{t:"italic",v:"Human power is of no use at all."},{t:"fn",v:"1"},{t:"text",v:"I soften the hearts of the seekers, pierce the hearts of the insolent, and harden the hearts of the wicked. And what of you, Timothy? Have you saved even one of these thousands who have returned to Me? Did you author all these words? Did you give the newly redeemed understanding? Did you pour out your spirit upon them? Timothy, have peace, I know your heart, yet I will continue to make you an example to the people. Beloved ones, all of Timothy\u2019s apparent success in the conversion of these thousands, and soon to be many ten thousands, is answered in one word:"},{t:"italic",v:"Obedience."},{t:"text",v:"He has obeyed My voice - I gave him the seeds, he planted, you watered, and I brought forth the increase."},{t:"fn",v:"2"},{t:"text",v:"So then how shall you change even one thought or action of those you love, by keeping their company? How shall you teach the blind? What words will the deaf hear? Can you heal the tongues of the dumb? Beloved, I shall teach them. And if they forbear, I will rebuke them, I Myself shall abase them. Therefore, as it is written:"},{t:"italic",v:"Do not be unequally yoked together with unbelievers. For what fellowship does righteousness have with lawlessness? And what communion does light have with darkness? And what accord does The Messiah have with belial? Or what part does a believer have with an unbeliever?"},{t:"fn",v:"3"}]},{type:"poetry",lines:[[{t:"italic",v:"Beloved, kick not your foot against the stones,"}],[{t:"italic",v:"For you will only limp away, wounded by the effort..."}]]},{type:"poetry",lines:[[{t:"italic",v:"You shall go where I send you..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"John 6:63 (GNT)"},2:{type:"scripture",ref:"1 Corinthians 3:5-8 (NKJV)"},3:{type:"scripture",ref:"2 Corinthians 6:14-17 (NKJV)"}},nkjv:{"John 6:63 (GNT)":"What gives life is God's Spirit; human power is of no use at all. The words I have spoken to you bring God's life-giving Spirit.","1 Corinthians 3:5-8 (NKJV)":"5. Who then is Paul, and who is Apollos, but ministers through whom you believed, as the Lord gave to each one? 6. I planted, Apollos watered, but God gave the increase. 7. So then neither he who plants is anything, nor he who waters, but God who gives the increase. 8. Now he who plants and he who waters are one, and each one will receive his own reward according to his own labor.","2 Corinthians 6:14-17 (NKJV)":"14. Do not be unequally yoked together with unbelievers. For what fellowship has righteousness with lawlessness? And what communion has light with darkness? 15. And what accord has Christ with Belial? Or what part has a believer with an unbeliever? 16. And what agreement has the temple of God with idols? For you are the temple of the living God. As God has said: \u201CI will dwell in them And walk among them. I will be their God, And they shall be My people.\u201D 17. Therefore \u201CCome out from among them And be separate, says the Lord. Do not touch what is unclean, And I will receive you.\u201D"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/obedience",videoVoiceUrl:"https://www.youtube.com/watch?v=TdIoFyT8nRk&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=13",relatedTopics:[{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Staying Separate",url:"https://answersonlygodcangive.com/Regarding_Staying_Separate"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"}],num:12},{id:"receive-of-that-which-is-seasoned-with-salt-and-flavored-with-honey",title:"Receive of That Which Is Seasoned with Salt and Flavored with Honey",date:"9/4/06",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Timothy and His Wife, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"text",v:"Beloved, write these words and receive My blessing, says The Lord."}]},{type:"para",segments:[{t:"text",v:"For I have indeed blessed you and your wife, and will yet bring upon you another blessing, in accordance with My will. For you have willingly eaten of that which is heavily seasoned with salt; even of its bitterness, you have fully accepted. Yet those against Me will not eat, nor will they partake of that which I have offered them. For they want no part with Me as I truly am, nor will they drink from My cup. Therefore you, My beloved servants, are the first of My little flock and have bore much fruit. Thus you will also bear the weight of this burden. And because you are the first, and have stood firm for My name\u2019s sake, you shall also bear the brunt of persecution and slander from those who shall come forth to fight against Me. Indeed, you shall be accused by those of this world of subversion and hate, and labeled as false servants and heretics by those who claim to serve Me yet remain void of the Spirit, a continual hissing brought forth from this most wicked generation."}]},{type:"para",segments:[{t:"text",v:"So then, Timothy, My prophet, and you Beloved, My scribe, trust in My ways and do all I command you: Take now one tenth of an epha of cornmeal, and mix it with water. Season it with salt, add flax, and flavor it also with honey. Bake it into cakes, and eat one cake for each meal, and give thanks. Do this for seven days, as a cleansing and as a testament within your own bodies. For the yoke of bitterness is upon you, and your faith shall be tested, yet what I shall give you will be sweet in your mouth like honey. And once ingested, it shall cause a heaviness, a purging of impurities, to the allaying of every doubt. Also take up a fast from all that is impure and filled with sugar. For this is also a metaphor and a testament against the world. For the things of this world do indeed seem sweet at first, and are presented in a manner which seems nourishing, yet I tell you the truth, they are poison and lead only to death. For the thoughts of man are from below, earthly, fleshly; all his works are evil, a way heavy-laden with sin."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore avoid the things of this world,"}],[{t:"italic",v:"Which I hate, and walk free..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And be separate from those who push out"}],[{t:"italic",v:"The lip, from all who tread the wide path..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Come out from among them,"}],[{t:"italic",v:"And receive only that which comes down"}],[{t:"italic",v:"From your Father in Heaven."}]]},{type:"para",segments:[{t:"text",v:"So then, My beloved servants, hear and understand: As you, Timothy, must endure, so in like manner shall your wife endure, yet her time shall be cut short. Therefore to your wife, salt and honey, then The Blessing. And to you, My son, first salt and honey, then great bitterness and great glory before The Blessing comes. In this find wisdom. For all I have spoken shall surely come to pass, during the times and seasons which The Father has set within His own authority. And most assuredly, I say to you, the season is upon you."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore as you do in your body,"}],[{t:"italic",v:"Likewise shall I do in the world and among"}],[{t:"italic",v:"Those who claim to be of My body..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For great want is coming, yet for you, The Blessing..."}]]},{type:"poetry",lines:[[{t:"italic",v:"From whose hand you shall receive an abundance"}],[{t:"italic",v:"And share with those to whom I send you..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I AM THE LORD."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/receive-of-that-which-is-seasoned-with-salt-and-flavored-with-honey",relatedTopics:[{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Fasting",url:"https://answersonlygodcangive.com/Regarding_Fasting"},{label:"Regarding Staying Separate",url:"https://answersonlygodcangive.com/Regarding_Staying_Separate"},{label:"Come Out From Among Them",url:"https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_From_Among_Them_-_Section_One"}],num:13},{id:"given-to-teach",title:"Given to Teach",date:"6/26/07",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For a Brother in Christ, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His servant:"},{t:"text",v:"My son, the teacher who has received of Me teaches not only by speaking, but by listening and by example, walking in My ways. And when those with sincere hearts come inquiring of Me, then shall those who I have called to teach do so, according to how I Myself lead them. And to the rest of My disciples, I say this: If you have grown wise in the Word by the reading, and have also received the love of the Truth, you also may help the sincere seeker by sharing that which is written in the Scriptures and Volumes of Truth, according to how My spirit leads you. For I am The Only Master, having never ceased from being your Teacher, and lo, I am with you always, even to the end of this age."}]},{type:"poetry",lines:[[{t:"italic",v:"Beloved, apart from Me, one can do nothing;"}],[{t:"italic",v:"Human power is of no use at all..."}]]},{type:"poetry",lines:[[{t:"italic",v:"A faithful, humble servant is what I require,"}],[{t:"italic",v:"One who listens to My voice and gives heed"}],[{t:"italic",v:"To My leading, at all times and in every season..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For only those who have ears to hear are given to teach;"}],[{t:"italic",v:"Yet to the rest, it is not given..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I AM THE LORD."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/given-to-teach",videoVoiceUrl:"https://www.youtube.com/watch?v=ret1aRYLawQ&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=14",relatedTopics:[{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Spiritual Gifts",url:"https://answersonlygodcangive.com/Regarding_Spiritual_Gifts"}],num:14},{id:"the-rod-of-discipline",title:"The Rod of Discipline",date:"3/22/08",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"When a child comes of age by sin and continues therein, despite the word of their parents or the Word of The Lord written in the Scriptures of Truth, they must be punished. Failing to respond with swift correction and discipline will only encourage further disobedience and sin."}]},{type:"para",segments:[{t:"text",v:"You have heard it said,"},{t:"italic",v:"to spare the rod is to hate your child."},{t:"fn",v:"1"},{t:"text",v:"This Scripture is true. Yet I tell you the truth, the rod is discipline, and not that of physical punishment. O vain and ignorant people, stop perverting the Scriptures of Truth! Humble yourselves, that you may gain wisdom! A child\u2019s disobedience is brought forth from a troubled heart and an unsettled spirit, wrought in ignorance. How then shall a beating correct the heart, or striking them with a rod bring about a right spirit?! Beloved, do not exasperate your children by bringing them into subjection by abuse. Rather take them by the hand, and lead them in the ways of The Lord, with love. For the love of a father is displayed in tenderness and kindness, and is also revealed through the correction and discipline of those he loves. Therefore, as it is written:"},{t:"italic",v:"Let the children first learn and show piety at home, and requite their parents, for this is good and acceptable before God."},{t:"fn",v:"2"}]}],footnotes:{1:{type:"scripture",ref:"Proverbs 13:24"},2:{type:"scripture",ref:"1 Timothy 5:4"}},nkjv:{"Proverbs 13:24":"He who spares his rod hates his son, But he who loves him disciplines him promptly.","1 Timothy 5:4":"But if any widow has children or grandchildren, let them first learn to show piety at home and to repay their parents; for this is good and acceptable before God."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-rod-of-discipline-3",videoVoiceUrl:"https://www.youtube.com/watch?v=Of2clCGYCqE&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=15",relatedTopics:[{label:"Regarding Parenting",url:"https://answersonlygodcangive.com/Regarding_Parenting"}],num:15},{id:"let-them-eat-silence",title:"Let Them Eat Silence",date:"4/24/08",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Blow This Trumpet, and For All Those Who Have Ears to Hear",metaAddendum:"\u201CLet All in the Earth Be Brought into Deep and Profound Silence\u201D",metaAddendumLink:{collection:"Volume Seven",letterTitle:"Let All in the Earth Be Brought into Deep and Profound Silence"},blocks:[{type:"para",segments:[{t:"text",v:"Yet you ask,"},{t:"italic",v:"\u201CWhat of those who are in agreement, and those who do not fight against you, Lord, even all these who remain on our part?\u201D"},{t:"text",v:"What of yourselves? For whose glory do you write? Is My Word in need of supports to prop it up?"},{t:"italic",v:"For what shall one add to or take away from the Word of The Lord Most High?"},{t:"fn",v:"1"}]},{type:"para",segments:[{t:"text",v:"Therefore, let all My beloved say,"},{t:"italic",v:"\u201CAmen!\u201D"},{t:"fn",v:"2"},{t:"text",v:"Or let them stay silent, abiding in quiet reverence before The Lord. And to the rest, those who cease not from pushing out the lip against The Lord\u2019s anointed, let them flee in terror at the coming of The Lord. Let them seek to hide themselves from the face of Him who sits on the throne. My servants, let them speak against you by the walls, both in open and in secret. For what is it to you? Against whom do they speak? Whose voice is it they withstand? Your own?"},{t:"italic",v:"Rather count it all joy that you have suffered scorn on My account, for great is your reward in Heaven."},{t:"fn",v:"3"},{t:"text",v:"Beloved, trust and obey. For how can one blow the trumpet while talking? And how shall one behold My form, while caught up in all these perverse disputings of the heart and mind, soon brought forth in speech, leading to even more ungodliness? My servants, give no occasion to the adversary, when it is within your power to do so; give the mocker no voice at all. For I tell you, by this you have surely blessed him. For as it is written,"},{t:"italic",v:"a man is defiled by that which is brought forth from his heart and given voice by his mouth."},{t:"fn",v:"4"},{t:"text",v:"Moreover, on the Day of Judgment he will surely give answer for every word he has spoken in his arrogance, to justify his rebellion, all in the name of pride. I AM THE LORD."}]},{type:"para",segments:[{t:"text",v:"Therefore give the scoffer no consideration at all, honor none of their requests. Let them eat silence and abide in their shame. Leave them to their turmoil, that they might consider their ways and repent. Beloved, let them alone."},{t:"italic",v:"Rather pray for your adversaries."},{t:"fn",v:"5"},{t:"text",v:"For they do not fight against you; they contend with Me, says The Lord."}]}],footnotes:{1:{type:"scripture",ref:"Isaiah 40:13"},2:{type:"scripture",ref:"Deuteronomy 27:16-26"},3:{type:"scripture",ref:"Matthew 5:11-12"},4:{type:"scripture",ref:"Mark 7:20-23, Matthew 15:11"},5:{type:"scripture",ref:"Matthew 5:44"}},nkjv:{"Isaiah 40:13":"Who has directed the Spirit of the LORD, Or as His counselor has taught Him?","Deuteronomy 27:16-26":"16. \u2018Cursed is the one who treats his father or his mother with contempt.\u2019 \u201CAnd all the people shall say, \u2018Amen!\u2019 17. \u2018Cursed is the one who moves his neighbor\u2019s landmark.\u2019 \u201CAnd all the people shall say, \u2018Amen!\u2019 18. \u2018Cursed is the one who makes the blind to wander off the road.\u2019 \u201CAnd all the people shall say, \u2018Amen!\u2019 19. \u2018Cursed is the one who perverts the justice due the stranger, the fatherless, and widow.\u2019 \u201CAnd all the people shall say, \u2018Amen!\u2019 20. \u2018Cursed is the one who lies with his father\u2019s wife, because he has uncovered his father\u2019s bed.\u2019 \u201CAnd all the people shall say, \u2018Amen!\u2019 21. \u2018Cursed is the one who lies with any kind of animal.\u2019 \u201CAnd all the people shall say, \u2018Amen!\u2019 22. \u2018Cursed is the one who lies with his sister, the daughter of his father or the daughter of his mother.\u2019 \u201CAnd all the people shall say, \u2018Amen!\u2019 23. \u2018Cursed is the one who lies with his mother-in-law.\u2019 \u201CAnd all the people shall say, \u2018Amen!\u2019 24. \u2018Cursed is the one who attacks his neighbor secretly.\u2019 \u201CAnd all the people shall say, \u2018Amen!\u2019 25. \u2018Cursed is the one who takes a bribe to slay an innocent person.\u2019 \u201CAnd all the people shall say, \u2018Amen!\u2019 26. \u2018Cursed is the one who does not confirm all the words of this law by observing them.\u2019 \u201CAnd all the people shall say, \u2018Amen!\u2019","Matthew 5:11-12":"11. \u201CBlessed are you when they revile and persecute you, and say all kinds of evil against you falsely for My sake. 12. Rejoice and be exceedingly glad, for great is your reward in heaven, for so they persecuted the prophets who were before you.","Mark 7:20-23, Matthew 15:11":"Mark 7:20-23 \u2014 20. And He said, \u201CWhat comes out of a man, that defiles a man. 21. For from within, out of the heart of men, proceed evil thoughts, adulteries, fornications, murders, 22. thefts, covetousness, wickedness, deceit, lewdness, an evil eye, blasphemy, pride, foolishness. 23. All these evil things come from within and defile a man.\u201D | Matthew 15:11 \u2014 Not what goes into the mouth defiles a man; but what comes out of the mouth, this defiles a man.\u201D","Matthew 5:44":"But I say to you, love your enemies, bless those who curse you, do good to those who hate you, and pray for those who spitefully use you and persecute you,"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/let-them-eat-silence",videoVoiceUrl:"https://www.youtube.com/watch?v=qH23Pg32Shs&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=16",relatedTopics:[{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"Regarding Staying Separate",url:"https://answersonlygodcangive.com/Regarding_Staying_Separate"},{label:"Woe to the Nay-sayers and Mockers",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_the_Nay-sayers_and_Mockers"},{label:"Regarding Prayer",url:"https://answersonlygodcangive.com/Regarding_Prayer"}],num:16},{id:"slothful-servants",title:"Slothful Servants",date:"6/19/08",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His servants:"},{t:"text",v:"Have I not called to each one of you, saying,"},{t:"italic",v:"\u201CServe Me\u201D?"},{t:"text",v:"Yet you hesitate. Behold, I have spoken to you on many occasions, even placing it upon your hearts, yet you procrastinate, sitting upon your hands, saying within yourselves,"},{t:"italic",v:"\u201CTomorrow I will serve God; later I will pick up the trumpet.\u201D"},{t:"text",v:"Thus you are no watchmen. Yet for this reason, I have called you out. Know you not, that one in league with My watchman has by association become the same? Therefore I spoke to you, saying,"},{t:"italic",v:"\u201CBeloved, come and walk with Me this far.\u201D"},{t:"text",v:"Yet you answered,"},{t:"italic",v:"\u201CHow far?!\u201D"},{t:"text",v:"I have said,"},{t:"italic",v:"\u201CDo this.\u201D"},{t:"text",v:"Yet what have you done? How is it you stand up, yet begrudgingly? Where is your joy in service? Where is the sound of My name put forth in power, with steadfast belief and unwavering trust?"}]},{type:"poetry",lines:[[{t:"italic",v:"Beloved, serve Me as I have loved you,"}],[{t:"italic",v:"And do so rejoicing as you go,"}],[{t:"italic",v:"For I am with you..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And I shall surely provide all you need,"}],[{t:"italic",v:"Even as I have done from the beginning"},{t:"fn",v:"1"},{t:"italic",v:"..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"Matthew 6:8"}},nkjv:{"Matthew 6:8":"\u201CTherefore do not be like them. For your Father knows the things you have need of before you ask Him."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/slothful-servants",videoVoiceUrl:"https://www.youtube.com/watch?v=aT9K7WS5WBo&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=17",relatedTopics:[{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"}],num:17},{id:"the-son-of-man-who-is-in-heaven-also-came-from-heaven-and-sits-at-the-right-hand-of-power",title:"The Son of Man Who Is in Heaven Also Came from Heaven, and Sits at the Right Hand of Power",date:"2/26/09",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"This question was asked regarding John 3:13, where YahuShua said, \u201CNo one has gone up into Heaven; there is only The One who has come down from Heaven, The Son of Man\u201D: Lord, how can this be, when the Bible also says Elijah went up into Heaven in a whirlwind, and Enoch was also taken by God?"}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord YahuShua:"},{t:"text",v:"I am in The Father, and The Father is in Me; The Father and The Son are One. Therefore no man who has died has ever risen, nor ascended to Heaven, nor sat down at the right hand of Power, save The Son of Man only. Neither has anyone ascended or descended, in the manner of The Holy One. For there is only One who came down from Heaven, who also went up to Heaven, The Messiah. And no man has, nor ever shall, come on the clouds of heaven with power and great glory, as The Son of God. I AM THE LORD."}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-son-of-man-who-is-in-heaven-also-came-from-heaven",videoVoiceUrl:"https://www.youtube.com/watch?v=tN_JUUp6o5w&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=18",relatedTopics:[{label:"The Father and The Son are One",url:"https://answersonlygodcangive.com/The_Father_and_The_Son_are_One"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:'The Coming of The Lord - "In Power and Great Glory"',url:"https://answersonlygodcangive.com/The_Coming_of_The_Lord#In_Power_and_Great_Glory"}],num:18},{id:"make-your-decision",title:"Make Your Decision",date:"8/18/09",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For a Brother in Christ, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His servant:"},{t:"text",v:"My son, when you have truly made your decision, I Myself shall finish it. Look not to tomorrow, for today is the day. Today is when you must decide, even this very moment - it is time to overcome. Indeed you must be willing to give up your life for My sake, or how shall I send you? For as it is written:"},{t:"italic",v:"Those who do not take up their cross and follow Me are not fit to be My disciples, for they have shown themselves unworthy of Me. And how shall one who loves his father or mother, or son or daughter, more than Me, escape? For they too have shown themselves unworthy of Me."},{t:"fn",v:"1"},{t:"italic",v:"Thus many are called, yet few are chosen."},{t:"fn",v:"2"},{t:"text",v:"Yet understand this: As I have spoken it, so shall it be. For there is a day coming, when I shall come upon My chosen and overshadow My elect, a day when all My faithful ones shall fly away, the day My beloved are made new. And in that day, the prophet\u2019s reward shall be yours also, if you too remain faithful."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore gird up your loins,"}],[{t:"italic",v:"And become the man of God you aspire to be;"}],[{t:"italic",v:"Stand firm for My cause and do not waver;"}],[{t:"italic",v:"Draw very close and receive of Me..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For indeed My grace is sufficient"}],[{t:"italic",v:"For all those who trust in Me..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"Matthew 10:37-38, Luke 21:36"},2:{type:"scripture",ref:"Matthew 22:14 (NKJV)"}},nkjv:{"Matthew 10:37-38, Luke 21:36":"Matthew 10:37-38 \u2014 37. He who loves father or mother more than Me is not worthy of Me. And he who loves son or daughter more than Me is not worthy of Me. 38. And he who does not take his cross and follow after Me is not worthy of Me. | Luke 21:36 \u2014 Watch therefore, and pray always that you may be counted worthy to escape all these things that will come to pass, and to stand before the Son of Man.\u201D","Matthew 22:14 (NKJV)":"\u201CFor many are called, but few are chosen.\u201D"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/make-your-decision",videoVoiceUrl:"https://www.youtube.com/watch?v=mL2UyjyUv-w&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=19",relatedTopics:[{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Staying Separate",url:"https://answersonlygodcangive.com/Regarding_Staying_Separate"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"}],num:19},{id:"give-thanks-without-ceasing-and-be-set-apart",title:"Give Thanks Without Ceasing, and Be Set Apart",date:"11/26/09",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy During an Online Fellowship",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding Thanksgiving)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to those who have chosen not to remain separate:"},{t:"text",v:"Do not deny Me, neither in word or by deed. Do not keep silent, but testify to the glory of who I truly am. Again I say to you, do not deny Me for the sake of others or in an effort to keep the peace, for there is no peace. For I tell you the truth, pretense is unbecoming of a servant of The Lord. For pretense is a false witness, and to conceal a matter is akin to a lie. Therefore regarding those among you who choose to take part in this holiday of men, I say this: Let not one of you sin while doing so. Rather give thanks to The One True God, in the name of The Son. For by Him do all things consist, and through Him were all things made, even all these worlds. Yet wiser still is the one who draws close to Me and sees past this holiday\u2019s veneer, for it is of men and the world. I have no part in it, nor is it in My honor. Be separate from the world therefore, be separate from the unfruitful works of men, as I have called you. Have no fellowship with the unbeliever, nor keep the company of those who push out the lip and make light of My words or persecute My servants. I AM THE LORD."}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/give-thanks-without-ceasing-and-be-set-apart",videoVoiceUrl:"https://www.youtube.com/watch?v=-ugiNQAnDhs&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=20",relatedTopics:[{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"Regarding the Holidays of Men",url:"https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men"},{label:"Regarding Staying Separate",url:"https://answersonlygodcangive.com/Regarding_Staying_Separate"}],num:20},{id:"devotion",title:"Devotion",date:"3/7/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding the preparation of unleavened bread during The Feast of Unleavened Bread)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His servants:"},{t:"text",v:"You shall partake only of that which is molded by the hands of a believing bride in each household, doing so with love and great joy in remembrance of Me. For I am He who molded you, and yet molds you still, even as I had unleavened you from the beginning by My sacrifice, remembering you during My Passion. Therefore, take and eat of that which I have provided. Do not go roundabout, nor seek that which is created by the hands of men; accept no replacements. Rather trust in My ways and see with greater eyes, rejoicing in every act of devotion, for I AM HE. Yet for those of you who have no wife, or dwell with a spouse who remains unwilling, you shall prepare the bread with your own hands, and be set apart for these seven days of the feast."}]},{type:"para",segments:[{t:"text",v:"Thus concerning spouses who remain rebellious, I say this: Ask of them nothing, nor partake of anything they offer during My Holy Days. For they have shown themselves unworthy of Me. For though you are two of one flesh by marriage, a division in spirit has occurred. And as it is written:"},{t:"italic",v:"Whatever you bind on earth will be bound in Heaven, and whatever you loose on earth will be loosed in Heaven."},{t:"fn",v:"1"},{t:"text",v:"Thus in the same way, when a division occurs on earth because of Me, so also is there a division in Heaven, says The Lord."}]},{type:"poetry",lines:[[{t:"italic",v:"For My bride cleaves to Me, she honors Me"}],[{t:"italic",v:"And walks in My ways, and remains faithful..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet any who claim to be My bride, who knowingly"}],[{t:"italic",v:"Commit adultery with the pagan and the heathen,"}],[{t:"italic",v:"While cleaving to the ways of this world"}],[{t:"italic",v:"Or the churches of men, dishonor Me..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Thus between us a great gulf has formed..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And so shall it remain, until the day comes"}],[{t:"italic",v:"And is fulfilled, when she cries out, saying,"}],[{t:"italic",v:"\u201CBlessed is He who comes in The Name of The Lord!\u201D"}]]}],footnotes:{1:{type:"scripture",ref:"Matthew 18:18"}},nkjv:{"Matthew 18:18":"\u201CAssuredly, I say to you, whatever you bind on earth will be bound in heaven, and whatever you loose on earth will be loosed in heaven."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/devotion",videoVoiceUrl:"https://www.youtube.com/watch?v=nQjhhK4Yg6A&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=20",relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"},{label:"Regarding the True Bride",url:"https://answersonlygodcangive.com/Regarding_The_True_Church#Section_2_-_The_True_Bride"}],num:21},{id:"witnesses-for-my-name-and-my-glory-trumpeters-of-my-coming",title:"Witnesses for My Name and My Glory, Trumpeters of My Coming",date:"3/25/10",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Those in Men\u2019s Fellowship, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord YahuShua:"},{t:"text",v:"My sons, is there not a prophet among you? Do not those who love The Truth heed the Call? And do not My sheep listen to My voice and follow Me? How is it I have been with you this long, and still you fail to discern? Are not My plans made known and My will plainly written in all these Letters, even as the Scriptures of Truth? And yet My prophet stands still, and My servants remain unmoved, chained by fear and self-doubt."}]},{type:"para",segments:[{t:"text",v:"Therefore I ask you, who is a wise and prudent servant? Is he not the one who seeks out My will with prayer and fasting, one who waits upon The Lord in all patience and faith, with all trust? Yet I tell you the truth, you are not My servants only, you are also My friends, sons, some of whom I shall send in the Day. Therefore you shall study My words, to know them, striving each day to walk in them, as you prepare My way before Me. Therefore awaken your hearts and pay attention, be prepared. Be attentive and eager to follow My leading, giving heed to My spirit - hear and so do. Be vigilant, My sons, and always be ready to proclaim My words, at all times and in every season, at every venue. Reprove, rebuke and exhort, convict this generation of its evil ways. Be as adamant stones, immovable, yet also willing to teach, answering all who bring forth sincere questions of faith. I AM THE LORD."}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/witnesses-for-my-name-and-my-glory-2",videoVoiceUrl:"https://www.youtube.com/watch?v=e63pMYVymqY&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=21",relatedTopics:[{label:"Discernment",url:"https://answersonlygodcangive.com/Main_Page#Discernment"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Prayer",url:"https://answersonlygodcangive.com/Regarding_Prayer"},{label:"Regarding Fasting",url:"https://answersonlygodcangive.com/Regarding_Fasting"},{label:"Regarding Patience",url:"https://answersonlygodcangive.com/Regarding_Patience"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"}],num:22},{id:"hidden-treasures-in-the-fields-of-the-first-harvest",title:"Hidden Treasures in the Fields of the First Harvest",date:"3/26/10",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Those in Men\u2019s Fellowship, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"text",v:"My sons, trust in My ways and look not to your own, says The Lord. For I do indeed have many hidden treasures in this field. Thus I am sending you out to seek the few, that I may bless them by you. It is not the many for which you are sent out this day, but the few."}]},{type:"para",segments:[{t:"text",v:"Therefore, this is what I command you: Go to the college nearby, and go into every open building, seeking a place to display My Word. Be attentive, break not the rules, nor disobey any guideline. For that done which is acceptable shall remain for the next passerby, and that removed due to a violation profits no one."}]},{type:"poetry",lines:[[{t:"italic",v:"So then do as I command you;"}],[{t:"italic",v:"Neither add to, nor take away;"}],[{t:"italic",v:"Be watchful and wide awake."}]]},{type:"para",segments:[{t:"text",v:"For there are many treasures round about, many who seek Me in dry places, many who have yet to be found. You will not find them all this day, neither shall you be led to each one. Rather it is I who shall call them out. I, Myself, shall breach the barrier, which surrounds their hearts; I alone shall cause them to see and take notice; behold, even I shall draw them to this Word, both those who will hear and those who will forbear. Therefore go with joy on your faces, and with eagerness in your hearts, and share My gifts. And when it is accomplished, then you may go and do as you please. Yet understand this: It is not My will that each one you meet leave contented or reveal their gratitude, only that the message be placed in their hands. For I am The Lord, and My Word always convicts."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore let all things be separated,"}],[{t:"italic",v:"Let all choose and make their decision;"}],[{t:"italic",v:"Let the first harvest be separated, bundled and taken,"}],[{t:"italic",v:"And let the rest be left to be purged by fire..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For you, My sons, are sent to divide"}],[{t:"italic",v:"The harvest, not to bring it in..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For again I say to you,"}],[{t:"italic",v:"Many are called, yet few are chosen..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/hidden-treasures-in-the-fields-of-the-first-harvest",relatedTopics:[{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Adding to or Taking Away From The Word of God",url:"https://answersonlygodcangive.com/Regarding_Adding_to_or_Taking_Away_From_The_Word_of_God"}],num:23},{id:"a-spectacle-for-my-name-s-sake",title:"A Spectacle For My Name\u2019s Sake",date:"4/28/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Watchmen, and For All Those Who Have Ears to Hear",metaAddendum:"\u201CBlow the Trumpet, Sound the Alarm\u201D",metaAddendumLink:{collection:"Volume Seven",letterTitle:"Blow the Trumpet, Sound the Alarm"},blocks:[{type:"para",segments:[{t:"text",v:"My sons, go and be to them as a loathsome sore which can not be cast off or healed, an offensive odor in the nostrils of all who hate Me. Yes, go and make of yourselves a spectacle for My name\u2019s sake - stir them up! Serve them the truth absolute and My strong rebuke. Serve them every word of My hot displeasure, and do not relent but continue on, until a great outcry has come forth against you, says The Lord. And when I call you to depart from one place, seek out another, leaving your blessing with those who have given heed, blessing them in My name, even all who have shed tears of repentance upon hearing the Word of The Lord. Yet turn away from those who hate Me, wiping off the dirt from the underside of your shoes as a testament against them."},{t:"italic",v:"You will know them by their fruits,"},{t:"fn",v:"1"},{t:"text",v:"by the darkness of their faces, and by every word which proceeds from their mouths. I AM THE LORD."}]}],footnotes:{1:{type:"scripture",ref:"Matthew 7:16-21"}},nkjv:{"Matthew 7:16-21":"16. You will know them by their fruits. Do men gather grapes from thornbushes or figs from thistles? 17. Even so, every good tree bears good fruit, but a bad tree bears bad fruit. 18. A good tree cannot bear bad fruit, nor can a bad tree bear good fruit. 19. Every tree that does not bear good fruit is cut down and thrown into the fire. 20. Therefore by their fruits you will know them. 21. \u201CNot everyone who says to Me, \u2018Lord, Lord,\u2019 shall enter the kingdom of heaven, but he who does the will of My Father in heaven."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/a-spectacle-for-my-names-sake",videoVoiceUrl:"https://www.youtube.com/watch?v=0nru1J61--A&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=22",relatedTopics:[{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"}],num:24},{id:"go-out-and-trumpet",title:"Go Out and Trumpet",date:"5/8/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Beloved, the time has come for you to go out and trumpet, to serve My correction to the churches of men, to put My words in the hands of the people. Thus you shall go to every church nearby, to your neighbors and to your countrymen, to all who reside within your reach. And when you approach a church, and see there a sign which says \u201CNo Soliciting,\u201D you shall still go forth. For I AM THE LORD. And when you go into the cities and towns, and to all places where people congregate to buy and sell, and again see a sign which says \u201CNo Soliciting,\u201D you shall not go forth, but you shall remain outside and hand My Word to the passerby. I AM THE LORD."}]},{type:"poetry",lines:[[{t:"italic",v:"Beloved ones, it is time for you"}],[{t:"italic",v:"To stand up, to make a stand;"}],[{t:"italic",v:"It is time to spread My words abroad"}],[{t:"italic",v:"And blow this Trumpet..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Or to depart and walk through dry places..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/go-out-and-trumpet",videoVoiceUrl:"https://www.youtube.com/watch?v=0jURewKMOa0&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=23",relatedTopics:[{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"}],num:25},{id:"a-trying-of-your-trust-a-testing-of-your-resolve-your-faith-revealed",title:"A Trying of Your Trust, a Testing of Your Resolve... Your Faith Revealed",date:"5/14/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"text",v:"Little flock, hear My words and give heed to My commands."}]},{type:"para",segments:[{t:"text",v:"In your doings I am well pleased, yet you have not awaited My command. Have I commanded you to keep this feast at such a time as this? Behold, even Timothy ran ahead and did not await My command. Therefore hear the Word of My mouth, for it is I who commands you; yes I, The Lord of Heaven and Earth, YAHUWAH, The One alone who causes to be."}]},{type:"para",segments:[{t:"bold-italic",v:"For thus says The Lord:"},{t:"text",v:"You also must be tried, you also must be tested. For this Pentecost is and shall be, yet is not and shall be no longer. Therefore you shall indeed keep this day, which is set apart, holy. And you shall do so by service, honoring Me by doing that which I command you. For some this shall be a new beginning, and to others a falling away - a testing of your resolve, a trying of your trust, an exercise in obedience according to your faith. Yet remember this: No matter your decision, I know your hearts. And behold, some have fallen away already. Therefore, this is what you shall do on this Pentecost, even a week before the time: You shall go out and warn them from Me. You shall warn those in the churches of men, as many as you are able on this day. Yet the one to whom this Trumpet was given shall not go with you, nor shall he leave his house; neither he nor his wife shall go out. They shall remain separate and pray, making intercession for you and for those held captive in the churches of men. I AM THE LORD. Behold, I have set before you a stone of stumbling, over which many shall fall. I have called you into service, according to your faith. Indeed I have given you much, therefore much shall I require, and only a very few shall remain. And so that which was begun shall be finished - the first of two is ending, and the second is about to begin; even as three are accomplished, one is ending, and three wait upon the horizon, soon to be fulfilled."}]},{type:"para",segments:[{t:"text",v:"Therefore you must ask yourselves, little flock,"},{t:"italic",v:"\u201CWhere have all these seeds been sown? Have they taken root? Or are they choked by the multitude of weeds which have sprung up?\u201D"},{t:"text",v:"Beware, for the birds gather, and wait eagerly to devour all seeds which have fallen by the wayside."}]},{type:"poetry",lines:[[{t:"italic",v:"Thus only that which is first shall bear fruit;"}],[{t:"italic",v:"For that which is foremost bears fruit according"}],[{t:"italic",v:"To the Seed and The One who has sown it..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet that which is put first by men, which is not"}],[{t:"italic",v:"Of the Seed nor of The Sower, must die;"}],[{t:"italic",v:"It must be uprooted and cast into the fire..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/a-trying-of-your-trust-a-testing-of-your-resolve-your-faith-revealed",relatedTopics:[{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding The Holy Days of God (Pentecost)",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God#Pentecost"},{label:"Regarding_Prayer",url:"https://answersonlygodcangive.com/Regarding_Prayer"},{label:"Regarding the Churches of Men",url:"https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"},{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"}],num:26},{id:"stand-fast",title:"Stand Fast",date:"5/31/10",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Those in Men\u2019s Fellowship, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Calamities shall increase, reaching far and wide, and many ten thousands shall fall; multitudes shall lie down in death, and all shall fear. Behold, a great wailing shall be heard from one end of the earth to the other, and many will turn against Me. Even amongst all these scattered flocks shall there be many who turn away and mock My promises. And thus that which is written shall be fulfilled. Behold, even some among this little flock shall fall away, saying within themselves,"},{t:"italic",v:"\u201CWhere is the promise of His coming?\u201D"},{t:"fn",v:"1"},{t:"text",v:"Yet you, My sons, don\u2019t"},{t:"italic",v:"you"},{t:"text",v:"fall away - hold fast."}]},{type:"poetry",lines:[[{t:"italic",v:"Set your feet solidly upon The Rock,"}],[{t:"italic",v:"Fix your eyes upon The King,"}],[{t:"italic",v:"Set your shoulders straight"}],[{t:"italic",v:"And stand fast in battle array..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For The Holy One is coming down,"}],[{t:"italic",v:"On a day which no one knows,"}],[{t:"italic",v:"And at an hour you do not expect..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore prepare and make ready..."}]]},{type:"poetry",lines:[[{t:"italic",v:"It is time."}]]}],footnotes:{1:{type:"scripture",ref:"2 Peter 3:3-4"}},nkjv:{"2 Peter 3:3-4":"3. knowing this first: that scoffers will come in the last days, walking according to their own lusts, 4. and saying, \u201CWhere is the promise of His coming? For since the fathers fell asleep, all things continue as they were from the beginning of creation.\u201D"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/stand-fast",videoVoiceUrl:"https://www.youtube.com/watch?v=3HDzeZRUFMU&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=25",relatedTopics:[{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding the Birth Pangs",url:"https://answersonlygodcangive.com/Regarding_the_Birth_Pangs"},{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"Regarding The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"Regarding the Day and Hour Unknown",url:"https://answersonlygodcangive.com/Regarding_the_Day_and_Hour_Unknown"}],num:27},{id:"begin-again-in-me",title:"Begin Again in Me",date:"6/7/10",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For a Brother in Christ, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"text",v:"Begin again in Me, says The Lord, for I have not left you. Behold, I am with you, even to the end of this age."}]},{type:"para",segments:[{t:"text",v:"My son, you are forgiven. And in true forgiveness, there is no remembrance of past offenses; behold, even your sins of tomorrow are washed away. Therefore fix your gaze upon Me, focus not on your sin; give temptation no power, and to the accuser turn a deaf ear. Beloved, turn aside and come to Me. Regain the line and together we shall walk, choosing the good and refusing the evil, until you also have forgotten your sin. Behold, it is separated from you as far as the east is from the west. Therefore do not revive your sins, let evil die, and let the man you were pass away."},{t:"italic",v:"For if The Son sets you free, then you are truly free, as it is written."},{t:"fn",v:"1"}]},{type:"poetry",lines:[[{t:"italic",v:"Indeed, come all who struggle and are heavy-laden,"}],[{t:"italic",v:"And I will give you rest..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Take My yoke upon you and learn from Me,"}],[{t:"italic",v:"For I am gentle and lowly in heart,"}],[{t:"italic",v:"And in Me you will find rest for your souls..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For My yoke is easy, and My burden light,"},{t:"fn",v:"2"}],[{t:"italic",v:"For all those who trust in Me..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"John 8:36"},2:{type:"scripture",ref:"Matthew 11:28-30"}},nkjv:{"John 8:36":"Therefore if the Son makes you free, you shall be free indeed.","Matthew 11:28-30":"28. Come to Me, all you who labor and are heavy laden, and I will give you rest. 29. Take My yoke upon you and learn from Me, for I am gentle and lowly in heart, and you will find rest for your souls. 30. For My yoke is easy and My burden is light.\u201D"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/begin-again-in-me",videoVoiceUrl:"https://www.youtube.com/watch?v=PkZQVKcUVdU&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=26",relatedTopics:[{label:"Regarding Forgiveness",url:"https://answersonlygodcangive.com/Regarding_Forgiveness"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Sin",url:"https://answersonlygodcangive.com/Regarding_Sin"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"}],num:28},{id:"serve-me-as-i-have-loved-you-says-the-lord",title:"Serve Me as I Have Loved You, Says The Lord",date:"6/10/10",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",metaAddendum:"\u201CBe Instant In and Out of Season\u201D",metaAddendumLink:{collection:"Volume Four",letterTitle:"Be Instant In and Out of Season"},blocks:[{type:"para",segments:[{t:"text",v:"Beloved ones, there are many sheep in this field, yet most have wandered and gone their own way. Behold, many rage as lions, and others bleat like goats, yet they are no lions nor are they goats. They are ill sheep, living in a pasture which is greatly polluted, the stink thereof bringing forth a thick fog of delusion and fear. Therefore, from this field I have called a select few, to be My examples; not according to their own righteousness, nor by their own strength or intellect, but according to My Word and by My spirit which dwells within them. These have forsaken everything for the sake of their Shepherd. They follow Me wheresoever I go. They listen to My voice and heed the call, and will by no means follow another."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, little flock,"}],[{t:"italic",v:"You also shall strive to be My examples..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Beloved ones, serve Me as I have loved you..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And remember, whatsoever you do"}],[{t:"italic",v:"For another, you have done it for Me;"}],[{t:"italic",v:"And whatsoever you do to another,"}],[{t:"italic",v:"Whether in goodness or in malice,"}],[{t:"italic",v:"You have done it also to Me..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/serve-me-as-i-have-loved-you-says-the-lord",videoVoiceUrl:"https://www.youtube.com/watch?v=SYANyqGydhw&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=26",relatedTopics:[{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"}],num:29},{id:"offenses-must-come",title:"Offenses Must Come",date:"7/4/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For a Brother in Christ, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"text",v:"My son, I have called you to trumpet, to proclaim the Truth, to set all these crooked paths straight according to that which I have spoken to this generation; to be that example which also speaks to the truth of who I am, testifying by action according to the Spirit and The Word of Truth, to the bearing of much fruit in The Beloved. Yet by cleverness of words and witty speeches, which are void of the Spirit, have you caused offenses, as though My words were not enough. Indeed offenses shall come, let them come, yet they shall not come by My servant\u2019s words, but by My Word alone. My son, I have called you out. And you shall indeed be as a watchman for My people, that you may aid My servant in the blowing of this Trumpet. Therefore this is the food, with which you shall feed them: My Word, and My Word alone, lest you be exalted in your own name. For by My Word alone shall the sleepers be awakened, and by My Word alone shall the rebellious be warned. Even some shall be brought forward because of this, and they shall blaspheme My words, that the hidden state of their heart may be exposed. I AM THE LORD. Thus My servants shall cause no offense at all, save that which comes by the trumpeting of this Word. And of those who come forward, who are offended in Me because of My words, take nothing to yourself, lest you disavow the promises which must be met, for which you are also called. Again I say to you, let no guile be found in your mouth. Let only the song of The Lamb be upon your lips, as you blow this Trumpet to all within your reach. And when one who claims to know Me comes and asks you for more, feed them from My plate. And when they take offense and seek to cast down My words, warn them from Me, then quickly turn away as you shake the dust off your feet. For they fight not against you, but against Me, says The Lord."}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/offenses-must-come",videoVoiceUrl:"https://www.youtube.com/watch?v=1_v3Tir9CTk&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=27",relatedTopics:[{label:"Setting All These Crooked Paths Straight",url:"https://answersonlygodcangive.com/Main_Page#Setting_All_These_Crooked_Paths_Straight"},{label:"Regarding The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:"The Volumes of Truth (Amos 3:7)",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth#Amos_3:7"},{label:"God Speaks Regarding Those Who Bear False Witness Against His Servants",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_Against_His_Servants"}],num:30},{id:"the-fear-of-the-lord",title:"The Fear of The Lord",date:"8/5/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",metaAddendum:"\u201CIn Spirit and in Truth\u201D",metaAddendumLink:{collection:"Volume Five",letterTitle:"In Spirit and in Truth"},blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"It is written,"},{t:"italic",v:"The fear of The Lord is the beginning of wisdom, and knowledge of The Holy One is understanding."},{t:"fn",v:"1"},{t:"text",v:"Therefore all else is vanity, a false way, leading to great vexation of spirit. For I AM THE LORD. From the beginning it was I who had done it; even to the end shall I perform it; and behold, all is fulfilled according to My will."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore to fear The Lord your God"}],[{t:"italic",v:"Is indeed the beginning of wisdom..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For how can one know Me,"}],[{t:"italic",v:"Unless they first acknowledge Me?"}],[{t:"italic",v:"And how can one fear Me, unless they"}],[{t:"italic",v:"Believe, I AM WHO I AM?..."}]]},{type:"poetry",lines:[[{t:"italic",v:"He who causes to be,"}],[{t:"italic",v:"He who called all things into existence,"}],[{t:"italic",v:"The Creator of Heaven and Earth."}]]}],footnotes:{1:{type:"scripture",ref:"Proverbs 9:10"}},nkjv:{"Proverbs 9:10":"\u201CThe fear of the LORD is the beginning of wisdom, And the knowledge of the Holy One is understanding."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-fear-of-the-lord",videoVoiceUrl:"https://www.youtube.com/watch?v=LXAJjf1dsc0&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=28",relatedTopics:[{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"}],num:31},{id:"to-be-set-apart",title:"To Be Set Apart",date:"9/7/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding the Feast of Trumpets)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His servants:"},{t:"text",v:"Beloved ones, hear My words. For I have indeed set you apart to do My will. Therefore you shall honor and celebrate this feast in My name. You shall do all I command you, even that which the world and other believers do not yet understand. This night, you shall blow the trumpet as the sun dips below the horizon, doing so with great sorrow in your hearts, because of that which this world has chosen in all their forsaking of Me; even as a lamentation over all this wickedness mankind has wrought in the earth, which shall come to a swift end at the setting of the sun upon this age of men. Then when morning comes, you shall once again sound the trumpet as the sun breaks the horizon, doing so with great joy in your hearts..."},{t:"italic",v:"For My Kingdom comes!"}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/to-be-set-apart",videoVoiceUrl:"https://www.youtube.com/watch?v=hcb2Klosbpw&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=29",relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"}],num:32},{id:"a-wise-servant-and-the-line",title:"A Wise Servant and the Line",date:"10/5/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy During Fellowship",forLine:"For a Brother in Christ, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"A brother in Christ said: I\u2019m being faced with a few dilemmas. A close friend made me the godfather of her son. They are having a birthday celebration for him this Sabbath, then having him christened at a local church. I\u2019ve been praying about this, and feel that it would be okay to go to the birthday, but I\u2019m not sure about the christening. I want to do what is right in The Lord\u2019s sight, having proper reasoning for my decision."}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"My son, before you have I set many things of great importance, yet I have heard no answer, nor have you offered yourself in place of your lack. And now you ask of obedience, stumbling over those things from which you were to remain separate."},{t:"italic",v:"Therefore, this is what I say to you:"},{t:"text",v:"One who serves Me in truth must show themselves fully worthy, embracing the call of The Lord wholeheartedly, or how shall I send them? I speak not of being made worthy according to My sacrifice, but of giving up your life in this world for My sake, loving Me more than these, bearing your cross after Me."}]},{type:"para",segments:[{t:"text",v:"Behold, I shall speak, and in a loud voice I shall reveal My will through My servant, and he shall write. "},{t:"fn",v:"1"},{t:"text",v:" And the line shall be declared, it shall be set, and no one shall pass over it. I tell you a mystery: Those who heed the call and come out will pass to one side, and those who refuse to the other - one on this side, and many more on the other. And those who pass over to those who remain on this side shall escape. Yet those who continue to reject My voice and rebel against Me shall remain, left to walk through the valley until death comes to claim them. I AM THE LORD."}]},{type:"para",segments:[{t:"italic",v:"[A brother in Christ]"},{t:"text",v:"Amen. I may have been foolish, I am not seeing with greater eyes. Is that birthday on the Sabbath wrong also? I\u2019m so caught up in these small matters. This is not good."}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"My son, a wise servant who lacks understanding seeks out a prophet of The Lord who is true, that he might receive understanding by the Word of My mouth. Yet wiser still is the man who seeks out the things of God by way of Him who was sent and is about to return, that he might understand by the Word of The Lord spoken already. For any plate left uneaten quickly grows cold, says The Lord."}]}],footnotes:{1:{type:"note",text:'See: "I Am Calling You Out! (Part 2)... Come Out of the Churches of Men and I Will Receive You! Says The Lord"',url:"https://www.thevolumesoftruth.com/I_Am_Calling_You_Out!_(Part_2)..._Come_Out_of_the_Churches_of_Men_and_I_Will_Receive_You!_Says_The_Lord#I_Am_Calling_You_Out.21_.28Part_2.29..._Come_Out_of_the_Churches_of_Men_and_I_Will_Receive_You.21_Says_The_Lord",link:{collection:"Volume Seven",letterTitle:"I Am Calling You Out! (Part 2)... Come Out of the Churches of Men and I Will Receive You! Says The Lord"}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/a-wise-servant-and-the-line",relatedTopics:[{label:"Regarding Staying Separate",url:"https://answersonlygodcangive.com/Regarding_Staying_Separate"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"I Am Calling You Out",url:"https://answersonlygodcangive.com/I_Am_Calling_You_Out"},{label:"God Speaks About The Sabbath",url:"https://answersonlygodcangive.com/God_Speaks_About_The_Sabbath"},{label:"Discernment",url:"https://answersonlygodcangive.com/Main_Page#Discernment"}],num:33},{id:"fixed",title:"Fixed",date:"10/28/10",from:"From The Lord, Our God and Savior",spoken:"",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:[{t:"text",v:"(Addendum to \u201C"},{t:"letter-link",label:"Trees of the Field",link:{collection:"Volume Five",letterTitle:"Trees of the Field"}},{t:"text",v:"\u201D)"}],blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Behold these multitudes who call of themselves Christian and Jew, they have misplaced that which I had given them"},{t:"fn",v:"1"},{t:"text",v:", deceiving themselves. For they think within themselves,"},{t:"italic",v:"\u201CI too carry an axe, with which I shall cut down every messenger sent to us,\u201D"},{t:"text",v:"perceiving falsely that they are able to cut them down with ease, as though My servants and the Word they carry were a dry tree, having not weight enough in its roots to remain standing..."},{t:"italic",v:"Behold, the winds shall blow, the earth shall shake, and this same Word"},{t:"fn",v:"2"},{t:"italic",v:"which they endeavored to cut down shall fall hard upon them, and My witnesses shall indeed rule over them. For My Word never returns void! Says The Lord."}]},{type:"para",segments:[{t:"text",v:"Yet of this Word"},{t:"fn",v:"3"},{t:"text",v:"which you have considered, it shall be fulfilled in more ways than one - some of which you have understood according to that which I have given you, and some shall be hidden from your eyes until the day is upon you. I AM THE LORD."}]}],footnotes:{1:{type:"note",text:'See: "Follow Me"',url:"https://www.thevolumesoftruth.com/Follow_Me#:~:text=And%20of%20My%20gifts%2C%20what%20have%20you%20done%20with%20them%3F%20My%20lost%20sheep%2C%20where%20have%20you%20laid%20them%3F%20They%20lie%20next%20to%20your%20faith%2C%20which%20has%20also%20been%20misplaced.",link:{collection:"Volume Three",letterTitle:"Follow Me",excerpt:"And of My gifts, what have you done with them? My lost sheep, where have you laid them? They lie next to your faith, which has also been misplaced."}},2:{type:"note",text:'See: "The Volumes of Truth Online Edition"',url:"https://www.thevolumesoftruth.com/Main_Page#The_Volumes_of_Truth_Online_Edition"},3:{type:"note",text:'See: "Trees of the Field"',url:"https://www.thevolumesoftruth.com/Trees_of_the_Field",link:{collection:"Volume Five",letterTitle:"Trees of the Field"}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/fixed",relatedTopics:[{label:"Regarding Pride",url:"https://answersonlygodcangive.com/Regarding_Pride"},{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:"Regarding the 144,000 Witnesses",url:"https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"}],num:34},{id:"keeping-the-wolves-at-bay",title:"Keeping the Wolves at Bay",date:"11/9/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding those who persecute The Lord\u2019s servants, because of The Volumes of Truth)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Have I not said,"},{t:"italic",v:"\u201CWhatsoever one finds to justify their rejection of My Word, let it be sufficient for them\u201D?"},{t:"text",v:"For what are their accusations to Me? - Wind. Refuse, fit to be thrown out or cast upon the dunghill. Therefore, let them have their self-perceived victory and sit at ease in their rebellion. Let them revel in their hubris, and walk boldly in their wickedness, until death comes to claim them. But let not My servants return evil for evil; rather let them pray. Again I say to you, let them alone. For the wicked do always open their mouths against Me; they cease not from speaking against My servants, with a froward mouth and a lying tongue. They fight against Me without cause, returning evil for good, and hatred for My love. Thus they remain in their sins, their guilt uncovered, as they continue to tread the wide path. For vanity is a rope, and pride builds the gallows; envy leads to hate, and jealousy brings forth evil thoughts. Therefore, I ask you, what part do you have with them? Says The Lord."}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/keeping-the-wolves-at-bay",videoVoiceUrl:"https://www.youtube.com/watch?v=mem6BGejQNk&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=30",relatedTopics:[{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"}],num:35},{id:"the-time-has-passed",title:"The Time Has Passed",date:"11/11/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding requests to join online fellowship)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Have I not provided a bounty? Have I not poured out and sent forth the call? Therefore let those who have come out"},{t:"fn",v:"1"},{t:"text",v:"abide in Me until the time, and eat also of this bread. For I shall be with them, yes, even I Myself shall be with them, close at hand, and they shall fellowship with Me in the secret place. They have all they need. Yet as for this table, the door is shut, that it may be for a testimony of that which is coming quickly and of that which I am about to do. Yet let those who reject Me and My Word, even this blessing which I have given to this generation, walk through dry places. For I have left them desolate. And so they must walk, they must tread the path they have chosen, until the time be changed, until they are broken without hand. I AM THE LORD."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, again I say,"}],[{t:"italic",v:"To all those who have ears to hear:"}],[{t:"italic",v:"Seek not the table, but He who sits at it..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"note",text:'See: "I Am Calling You Out! (Part 2)"',url:"https://www.thevolumesoftruth.com/I_Am_Calling_You_Out!_(Part_2)..._Come_Out_of_the_Churches_of_Men_and_I_Will_Receive_You!_Says_The_Lord",link:{collection:"Volume Seven",letterTitle:"I Am Calling You Out! (Part 2)... Come Out of the Churches of Men and I Will Receive You! Says The Lord"}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-time-has-passed",videoVoiceUrl:"https://www.youtube.com/watch?v=vBOfCvLYRKY&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=31",relatedTopics:[{label:"The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"}],num:36},{id:"i-know-my-sheep",title:"I Know My Sheep",date:"12/1/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For a Sister in Christ, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"Regarding this quote from the Letters: \u201CTherefore I am coming quickly, and will take from among you those who are ready, those who have treated others as they would be treated, and done to others as they would do unto Me; yes, all those in whom I see of Myself shall be snatched away\u201D... A sister in Christ said, \u201CWhen I read things like this, my stomach goes in knots. I can\u2019t do these things. I try to do unto others as I do unto The Lord, but it has become a burden to me. I can\u2019t do it, so if I can\u2019t do it, why would God leave me behind for not being able to?\u201D"}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Beloved daughter, how is it you have come this far and now endeavor to paint Me as the one who is to blame for your unwillingness, as the author of your sins, like those in the churches of men?"},{t:"fn",v:"1"},{t:"text",v:"I AM NOT THAT JESUS!"},{t:"fn",v:"2"},{t:"text",v:"Nor is there one in all the earth who is like Me. There are none like Me, beloved, nor has there ever been one whose love surpasses understanding, a love without end. For I had paid the ransom from the beginning, a dowry the likes of which has never been seen, a bride-price from The God of Heaven. Beloved, I stretched out My hands for you; I bore the weight of your sins, I carried your burdens! Therefore is My grace sufficient for you. Yet you must choose to stand up and walk in Me, relying on My strength in your times of weakness, by which My strength and your trust is made perfect. Have I not said,"},{t:"italic",v:"\u201CIn obedience is your love made perfect,\u201D"},{t:"text",v:"and,"},{t:"italic",v:"\u201CWho you choose, not what you choose, is the answer\u201D?"},{t:"text",v:"And when you have chosen Me, is it not also your reasonable service to walk in Me?"}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, again I say, choose..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For I am The Only Way,"}],[{t:"italic",v:"The Only Truth, The Only Life..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"note",text:'Search The Volumes of Truth for "the author of sin"',url:"https://www.google.com/search?q=site%3Athevolumesoftruth.com+%22the+author+of+sin%22&ei=En9JY9T6MbSZptQPgu-UgAM&ved=0ahUKEwjUy_O5g-D6AhW0jIkEHYI3BTAQ4dUDCA4&uact=5&oq=site%3Athevolumesoftruth.com+%22the+author+of+sin%22&gs_lcp=Cgdnd3Mtd2l6EANKBAhBGAFKBAhGGABQrQdYrQdgsRBoAXAAeACAAUyIAUySAQExmAEAoAECoAEBwAEB&sclient=gws-wiz"},2:{type:"note",text:'See: "Regarding Another Messiah"',url:"https://answersonlygodcangive.com/Regarding_Another_Messiah"}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/i-know-my-sheep",videoVoiceUrl:"https://www.youtube.com/watch?v=WWAR_Ko-vds&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=32",videos:[{label:"Video (excerpt set to music)",url:"https://www.youtube.com/watch?v=nSsyYCmSVk4&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=27"}],relatedTopics:[{label:'Regarding "Another Messiah"',url:"https://answersonlygodcangive.com/Regarding_Another_Messiah"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"}],num:37},{id:"watchmen",title:"Watchmen",date:"12/15/10",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Those in Men\u2019s Fellowship, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord YahuShua:"},{t:"text",v:"I have cleansed My well beloved, even every vessel, as many as are willing to receive, as many as are willing to walk in My ways and make their repentance full."},{t:"fn",v:"1"},{t:"text",v:"Yet who among you has truly received? Who among you has made every effort to cast off his old nature and walk free? Who has come to Me naked that he may be clothed in My righteousness, that I might gird him with My strength? My sons, My way is not easy. And those sent to prepare My way before Me shall indeed be persecuted and slandered, hated by all nations because of Me; yes, even by those who say they are My people, yet are not My people, for they refuse to accept Me as I truly am. Yet the power of My strength shall be fulfilled in My servant\u2019s weakness, in accordance with their love and faithfulness, and by their willingness to lay down their life, that they might receive of My life..."},{t:"italic",v:"A man in desperate thirst who refuses every cup from men, yet gladly drinks from Mine; a man whose hunger has brought forth within him a great void, which can not be filled by any earthly bread, a man who strives to live by every word that proceeds from the mouth of God; a man who carries Me within him, bearing the scars of My Passion in his heart, always."}]}],footnotes:{1:{type:"note",text:'See: "Regarding True Repentance"',url:"https://answersonlygodcangive.com/Regarding_True_Repentance"}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/watchmen",videoVoiceUrl:"https://www.youtube.com/watch?v=42mcGfNb_ME&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=33",relatedTopics:[{label:"Regarding True Repentance",url:"https://answersonlygodcangive.com/Regarding_True_Repentance"},{label:"Regarding the 144,000 Witnesses",url:"https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"}],num:38},{id:"trust-comes-by-service-and-sacrifice",title:"Trust Comes by Service and Sacrifice",date:"1/3/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",metaAddendum:"\u201CTreasuries of Wrath and Mercy\u201D",metaAddendumLink:{collection:"Volume Five",letterTitle:"Treasuries of Wrath and Mercy"},blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Little flock, consider nothing you have done thus far as anything more than your reasonable service."},{t:"fn",v:"1"},{t:"text",v:"Or is your love limited and your compassion conditional? When will you open to Me and be healed? When will your hearts burst inside you, setting you free? Yet because you are dull of hearing, and your hearts remain calloused and hard, I tell you plainly, you live in kings\u2019 houses! And to those of you who yet resist My words, I say this: Are not all your needs met, as though you dwell in the court? What lack have you, save that which remains wanting in your heart?"}]},{type:"poetry",lines:[[{t:"italic",v:"For I tell you the truth..."}]]},{type:"poetry",lines:[[{t:"italic",v:"ALL who forsake the poor"}],[{t:"italic",v:"And the needy, and the fatherless"}],[{t:"italic",v:"And the widow, do not know Me,"}],[{t:"italic",v:"And have no place with Me at My supper,"}],[{t:"italic",v:"Until they become as those they have forsaken..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For by no other means will they"}],[{t:"italic",v:"Learn true compassion."}]]},{type:"para",segments:[{t:"text",v:"Beloved, to drink My blood is to receive of Me, to give up everything is to walk in Me, to suffer is to know Me, and to die for another is to know the depths of My love. Yet I do not ask you to die for another, only that you push through - that you shatter all this stained glass with which you surround yourselves; that you be broken in pieces and truly become My disciples; that you love one another, even all those I send to you..."},{t:"italic",v:"That you surrender your lives and be created anew, trusting in Me to supply all that is needful, trust which comes by service and sacrifice, says The Lord."}]}],footnotes:{1:{type:"note",text:'See: "Reasonable Service"',url:"https://www.thevolumesoftruth.com/Reasonable_Service",link:{collection:"Volume Six",letterTitle:"Reasonable Service"}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/trust-comes-by-service-and-sacrifice",videoVoiceUrl:"https://www.youtube.com/watch?v=T8ud4z_SqPU&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=34",relatedTopics:[{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"God Speaks Regarding Those Who Forsake the Poor and the Needy",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Forsake_the_Poor_and_the_Needy"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"}],num:39},{id:"blessed-are-those-who-hunger-and-thirst-for-righteousness",title:"Blessed Are Those Who Hunger and Thirst for Righteousness",date:"1/22/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"This question was asked: What does the following verse in The Letters mean: \u201COne who is awakened can not remain so, unless they receive of Me and also eat of that which I provide\u201D?"},{t:"fn",v:"1"},{t:"italic",v:""}]},{type:"para",segments:[{t:"italic",v:"[The Lord answered]"},{t:"text",v:"One who has truly received of Me has tasted, and within them a great hunger builds. Yet the one who has not truly received does not hunger, nor do they thirst. For these partaking of My food involves effort, in where they quickly grow weary, as they slowly fade back into slumber; their newfound faith dying due to their lack, a need which remained covered, hidden under the guise of pretense, says The Lord."}]}],footnotes:{1:{type:"note",text:'See: "Awaken... Partake of The Living Bread"',url:"https://www.thevolumesoftruth.com/Awaken..._Partake_of_The_Living_Bread#Awaken..._Partake_of_The_Living_Bread",link:{collection:"Volume Four",letterTitle:"Awaken... Partake of The Living Bread"}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/blessed-are-those-who-hunger-and-thirst-for-righteousness",videoVoiceUrl:"https://www.youtube.com/watch?v=cXvnfVetvoc&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=35",relatedTopics:[{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"}],num:40},{id:"the-heart-of-the-matter",title:"The Heart of the Matter",date:"1/31/11",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"I have mourned, yet who has offered to wipe My tears? I was poured out, mocked, beaten and scourged, pierced, yet who has come forward to kiss My wounds? Behold, My own people reject Me! And those who call of themselves Christian have hated both Me and My Word, refusing to walk in My ways, nor will they receive correction! Behold, even now they persecute Me, slandering all those I send - their hearts consumed with envy, their eyes blazing with contempt! Therefore what more shall be done, beloved? What more shall I speak? What more will they hear, if they reject that which has already been given?"}]},{type:"para",segments:[{t:"text",v:"And what of you, beloved? You have indeed entered in, yet who among you has mourned or stopped to consider? For I tell you the truth, you also push out the hand as you refuse to be broken, you also deny Me in favor of your own way. Behold, pretense and hypocrisy abound, yes, even among you, little flock. For each of you look outwardly, as you lean upon the perceived faith and knowledge of others. You accept little and eat even less, refusing accountability. And when you partake of My words, you read them as one afar off, as one who hears yet only slightly, straining to listen only when it suits you, partaking of My Word as one devours a piece of fruit. How then shall I heal you? How then shall you shed the skin of this world and be set free? Little flock, how is it you exalt yourselves above the churches, though your eyes remain dim and your ears dull, seeing and hearing yet only in part? Have you forgotten the line, by which those who have the Word of God in their midst are tried,"},{t:"fn",v:"1"},{t:"text",v:"and the time of testing which was to come and is now here? Beloved ones, the time has passed for the churches of men. Will you also come running at the last moment, only to find the door is shut to you also? The Day of The Lord is here! Yet not one of you trembles, not one has rushed out to warn their neighbor. Even among your beloved, of whom you say you love, you have yet to speak to the heart of the matter. Yet you say,"},{t:"italic",v:"\u201CLook at us! We have seen and heard. Behold, we are the real church, The Lord\u2019s body, a church without walls.\u201D"},{t:"text",v:"Yet I tell you the truth, you have closed yourselves in, rebuilding every wall which I have torn down. Thus I am about to shut the door to this table, little flock; I must bring these banquets to a close. What then shall you do when there is no one left to feed you, no one upon which to lean? Yet there is a fellowship which remains most needful, a private place reserved for My people, a banquet which was prepared from the beginning, given freely to all who hunger and thirst. Yet who among you has truly desired to know it?"}]},{type:"poetry",lines:[[{t:"italic",v:"Beloved, I seek not a relationship"}],[{t:"italic",v:"Of convenience, nor a kiss on the cheek"}],[{t:"italic",v:"As you swiftly pass Me by..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I seek union..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, I ask you once again,"}],[{t:"italic",v:"Do you really love Me?"}]]}],footnotes:{1:{type:"note",text:'See: "The Measuring Line"',url:"https://www.thevolumesoftruth.com/The_Measuring_Line#:~:text=Therefore%20hear%20My,of%20the%20world.",link:{collection:"Volume Five",letterTitle:"The Measuring Line",excerpt:"Therefore hear My words, and have understanding:"}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-heart-of-the-matter",relatedTopics:[{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"God Speaks Regarding Those Who Bear False Witness Against His Servants",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_Against_His_Servants"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Pride",url:"https://answersonlygodcangive.com/Regarding_Pride"},{label:"Regarding The True Church",url:"https://answersonlygodcangive.com/Regarding_The_True_Church"}],num:41},{id:"true-repentance",title:"True Repentance",date:"2/5/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy During Fellowship",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"A brother in Christ said: I don\u2019t think I ever find myself putting others before me. Lord, help me."}]},{type:"para",segments:[{t:"italic",v:"[The Lord replied]"},{t:"text",v:"My son, does not conviction also bring about revelation in those in whom My spirit dwells? And when it is finished, does it not also lead to repentance, producing new and righteous works?... A deep desire to be set free in My love, followed by a sincere unyielding commitment to make your love perfect through obedience;"},{t:"italic",v:"the shedding of the skin of this world, the crucifying of your old man with his sinful ways, the putting on of the new man who is renewed in the knowledge of The Holy One, conforming to the image of Him who created him."},{t:"fn",v:"1"},{t:"text",v:"For this, My son, is true repentance, says The Lord."}]},{type:"para",segments:[{t:"italic",v:"A brother in Christ said: Thank You, Lord, for the correction You have given us. Lord, have we truly repented?"}]},{type:"para",segments:[{t:"italic",v:"[The Lord answered]"},{t:"text",v:"My son, your question can only be answered by tasting the salt in one\u2019s tears, says The Lord."}]}],footnotes:{1:{type:"scripture",ref:"Colossians 3:9-10"}},nkjv:{"Colossians 3:9-10":"9. Do not lie to one another, since you have put off the old man with his deeds, 10. and have put on the new man who is renewed in knowledge according to the image of Him who created him,"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/true-repentance",videoVoiceUrl:"https://www.youtube.com/watch?v=qq6HyWYzWvY&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=37",relatedTopics:[{label:"Regarding True Repentance",url:"https://answersonlygodcangive.com/Regarding_True_Repentance"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"}],num:42},{id:"ears-to-hear",title:"Ears to Hear",date:"2/11/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding the gift of prophecy)",blocks:[{type:"para",segments:[{t:"text",v:"It is written:"},{t:"italic",v:"There is no prophecy apart from My will, and without My voice there can be no prophesying. And without My spirit, no man may hear, nor shall he behold a vision, nor is he able to understand. Thus he is only a prophet in that self-same moment in which I speak to him and cause him to hear, prophesying only as long as I cause him to speak or to write My words. I AM THE LORD."},{t:"fn",v:"1"}]},{type:"para",segments:[{t:"text",v:"Beloved ones, all My sheep hear My voice. Yet each receives in proportion to their faith and in accordance with My will and purpose. For a willing, humble heart is open to Me, and one who is deeply in love with Me will hear My voice. Yet this is not equal, nor shall every servant hear My voice in the same way. For a prophet hears My voice, while another is moved deep within, while still others may only discern My leading, and this also is according to My will and purpose. Yet do not be at all surprised by this. For the Scriptures testify to the same, and I will surely do according to the counsel of My own will. And that which I do has a perfect work within the hearts of My beloved, coming to fruition in those who remain in My love, those meet for The Master\u2019s use."}]},{type:"para",segments:[{t:"italic",v:"Hear and understand:"},{t:"text",v:"I have spoken to My prophets throughout the generations (for I change not), and each was given that which was required to accomplish My will among the people."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore rejoice, My sons and daughters!"}],[{t:"italic",v:"For The Most High has come down to you;"}],[{t:"italic",v:"And behold, I have caused My servants to hear,"}],[{t:"italic",v:"To receive wisdom by the power of My own spirit..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Lo, by the Word of My mouth shall"}],[{t:"italic",v:"My beloved be blessed, the prideful humbled"}],[{t:"italic",v:"And the haughty abased..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For the Word of The Lord never returns void..."}]]},{type:"closing",text:"Says The Lord."},{type:"para",segments:[{t:"italic",v:"Yet understand this also:"},{t:"text",v:"That which I commanded be written in a book was named according to the one who received it, so all may know to whom I have spoken, lest any lay claim to My words as though they were their own, polluting them, bringing upon themselves quick judgment and great recompense. And so it is to this day; I speak to whomever I choose, and it is noted that this is the one to whom I have spoken - Let not another lay claim! Beloved ones, human power is of no use at all. You are but vessels for My glory. And when one departs from this wisdom and falls away, My Word also grows quiet as My hand is removed. And I shall surely humble them, according to the length of time I dictate as needful. Yet if one turns and does not cease from fighting against Me, the very same shall have their name stricken from My Book. I AM THE LORD."}]}],footnotes:{1:{type:"note",text:'See: "Gnashing Children"',url:"https://www.thevolumesoftruth.com/Gnashing_Children#:~:text=And%20what%20is,AM%20THE%20LORD.",link:{collection:"A Testament Against The World: The Lord's Rebuke",letterTitle:"Gnashing Children",excerpt:"And what is a prophet?"}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/ears-to-hear-3",videoVoiceUrl:"https://www.youtube.com/watch?v=G-6KxfM3p4U&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=37",relatedTopics:[{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:"Regarding the Voice of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Voice_of_The_Lord"},{label:"About The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:"Regarding Spiritual Gifts",url:"https://answersonlygodcangive.com/Regarding_Spiritual_Gifts"}],num:43},{id:"kindle-the-flame-of-your-hearts-on-the-sabbath-day",title:"Kindle the Flame of Your Hearts on The Sabbath Day",date:"2/18/11",from:"From The Lord, Our God and Savior",spoken:"",forLine:"For a Brother in Christ and For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"This question was asked during an online fellowship: I have a question about preparing food on the Sabbath. Is this allowed? Exodus 35:3 says: \u201CYou shall kindle no fire throughout your dwellings on the Sabbath day.\u201D We need fire to heat up food. Or is this an ordinance?"}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"That which is needful do."},{t:"italic",v:"For the Sabbath was made for man, and not man for the Sabbath, as it is written."},{t:"fn",v:"1"},{t:"text",v:"Therefore prepare your meals as desired, in accordance with the needs of your household. In doing so, you have kindled no fire within your dwelling, nor have you gone out to gather wood."}]},{type:"poetry",lines:[[{t:"italic",v:"Yet the servant who is wise prepares"}],[{t:"italic",v:"For the Sabbath on the sixth day,"}],[{t:"italic",v:"In anticipation of the seventh..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For I desire that all My people"}],[{t:"italic",v:"Rest on the Sabbath Day."}]]}],footnotes:{1:{type:"scripture",ref:"Mark 2:27"}},nkjv:{"Mark 2:27":"And He said to them, \u201CThe Sabbath was made for man, and not man for the Sabbath."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/kindle-the-flame-of-your-hearts-on-the-sabbath-day-2",videoVoiceUrl:"https://www.youtube.com/watch?v=Hbntq2SzyRw&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=39",relatedTopics:[{label:"God Speaks About The Sabbath",url:"https://answersonlygodcangive.com/God_Speaks_About_The_Sabbath"}],num:44},{id:"consider",title:"Consider",date:"3/7/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"I have brought you up as My own children. I have nourished you with good food, yes, with very fine food and satisfying drink. I have dwelt in the midst of you, and among you I have spoken plainly, revealing the truth of who I am. Behold, I have laid My heart open before your eyes, and into your ears I have spoken. As a harpist playing soft music, beautiful music, plucking each string with delicate fingers, I revealed the song of My heart to you. With precise strokes, in gentle tones of healing, with many notes of unending love and by soothing vibrations of peace, did the sound of My love speak. And I, even I, The Lord of Hosts, did not withhold from you. Yea, even the fierceness of My wrath was not hidden from you; neither did I conceal the weight of My sorrow. My judgments I have declared openly, and into the ears of My prophet did I reveal the full measure of My indignation. And still I am not known among you; I remain hidden from your eyes. Therefore consider the fear of The Lord, and gain wisdom; consider the knowledge of The Lord, that your understanding may be full; partake of the fullness of this tree, and consider the root thereof."}]},{type:"para",segments:[{t:"italic",v:"My children, seek My glory and look to My Righteousness, for The Kingdom of Heaven is at hand! Look into My eyes, open your ears to My voice, for the mouth of The Lord has spoken! Return to the first works; it is time to be consumed in your First Love!"}]},{type:"poetry",lines:[[{t:"italic",v:"Beloved, see the Word of The Lord,"}],[{t:"italic",v:"Drink deeply from this vine..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Consider My Mercy and the name of Love,"}],[{t:"italic",v:"That you may know Me as I truly am,"}],[{t:"italic",v:"That we may be one..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Consider, for it is time..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/consider",videoVoiceUrl:"https://www.youtube.com/watch?v=Yry9MUy9Jgo&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=39",relatedTopics:[{label:"Regarding The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"}],num:45},{id:"my-words-are-pure",title:"My Words are Pure",date:"3/7/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"text",v:"Little flock, I have taken from you My lampstand, and from you this table is removed. For I do always what is right by My children, says The Lord."}]},{type:"para",segments:[{t:"text",v:"Beloved, are you still without knowledge? Are you still without understanding? The humble receive of My gifts, and the pure in heart shall behold My face forever. Yet among you I see some who look elsewhere for fulfillment, running to and fro, seeking here a little and there a little, that you might ease your troubled hearts - This should not be! I see a flock who is always seeking after something new, as though you had itching ears. And when I grew quiet, and removed My mouthpiece from you, you immediately sought after another. Yes, you went out, and behold, another endeavored to speak on My behalf. Yet from the overflow of his heart was the message brought forth; I did not speak to him, nor did I command him to write. Thus you are not yet able to distinguish the voice of The Lord from your own, nor are you able to distinguish the voice of recollection from that which My prophets hear. Therefore, O faithless children, I have indeed stepped back from you, that you might strain to hear, that you might let go of your pride and fall down heavily, that you might break and be humbled, and remember. For I have called to you many times, yet you have not come to Me without condition. I have spoken a multitude of words, yet you retain no knowledge, nor have you given heed. I have served you food and drink from My own table, yet you are never satisfied."}]},{type:"poetry",lines:[[{t:"italic",v:"Yet My words are pure..."}]]},{type:"poetry",lines:[[{t:"italic",v:"A solid foundation beneath the feet"}],[{t:"italic",v:"Of My beloved, a sure way for all who believe..."}]]},{type:"poetry",lines:[[{t:"italic",v:"My words are a strong staff in the hand"}],[{t:"italic",v:"Of all those who do them, and all who place"}],[{t:"italic",v:"Their trust in Me will never falter..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/my-words-are-pure",videoVoiceUrl:"https://www.youtube.com/watch?v=eWCf_44U-F8&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=40",relatedTopics:[{label:"Regarding The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"}],num:46},{id:"the-way-of-the-lord-is-equal",title:"The Way of The Lord Is Equal",date:"3/15/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Little flock, how is it you say within yourselves the way of The Lord is not equal? How is it you feel as though upon this servant I have poured a bounty, yet you remain desolate? Beloved ones, by whose power were you called forth into existence? To whose joy were you created? By whose favor were you born into this world by way of water and blood? Therefore, again I say to you, who you choose is everything. For I do not withhold My love, yet on account of your flesh you do always step backward. Consider the woman who touched My robes and was made whole. Tell Me, how is it that she received and you do not? Was she so highly favored, that she should receive and you should not? Beloved, come close and walk beside Me, for you are indeed highly favored! And all who grab hold of Me shall surely share in all that is Mine. Little flock, My ways are equal, yet the ways of My people remain unequal. For I have indeed poured out My life for you, yet each one must decide how deeply they drink. Do you not see? My blessings are equal for all who receive of My blessings, and My grace sufficient for all who trust in Me. Thus among those who come to Me, one is not favored over another, nor is My love bestowed by measure. Rather it is you who receive by measure, resisting on account of all these deceitful weights, trust which remains altogether lacking. Therefore do not confuse My love with the calling I have purposed for another, nor compare the gifts of the Spirit with The Blessing. For those I have called to serve shall indeed be given gifts, each in accordance with their faith and My will. And those who receive the greater gifts shall also bear the greater burden, even in the heat of the Day."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, again I say to you,"}],[{t:"italic",v:"The Lord\u2019s ways are indeed equal,"}],[{t:"italic",v:"Yet the ways of men remain unequal..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet those who grab hold of their First Love"}],[{t:"italic",v:"With all their heart, with all their mind,"}],[{t:"italic",v:"With all their strength and with all their soul,"}],[{t:"italic",v:"Shall never go hungry, nor shall they thirst anymore;"}],[{t:"italic",v:"Nor shall the heat of the noonday"}],[{t:"italic",v:"Sun do them any harm..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yea, even all their tears shall be wiped away"}],[{t:"italic",v:"In the house of The Lord."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-way-of-the-lord-is-equal",videoVoiceUrl:"https://www.youtube.com/watch?v=RQ8WynhtSpM&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=41",relatedTopics:[{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Spiritual Gifts",url:"https://answersonlygodcangive.com/Regarding_Spiritual_Gifts"}],num:47},{id:"a-rare-bundle",title:"A Rare Bundle",date:"3/15/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Beloved, you are to be a flock set apart, a rare bundle who has the Word of The Lord in their midst, a blameless people, servants who do what is right and good at all times and in every season, disciples who do not hide what they are doing. Neither shall you break the laws of your land, nor devise schemes to hide from your persecutors. Or do you yet lack faith, unwilling to endure for My name\u2019s sake? Yet I tell you this, the days are evil. And the day is indeed coming quickly, when times and laws shall be changed, and evil shall reign for a short season. And in that day and at that time, you shall not obey the laws of your land, which I hate; nor shall you honor any appointed time or season, which causes you to sin against The Lord your God. I AM THE LORD."}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/a-rare-bundle",videoVoiceUrl:"https://www.youtube.com/watch?v=W48lC0eqgFI&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=42",relatedTopics:[{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"}],num:48},{id:"cut-off",title:"Cut Off",date:"5/8/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Those Who Have Gone Astray, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Behold, I put forth My hand and offered you bread, I opened My mouth and breathed upon you blessings from above, offering you wisdom, with stern and loving counsel. Yet you do not embrace Me, resisting My voice, disobeying My commands, seeking always to go roundabout, though I Myself had spoken to you, saying,"},{t:"italic",v:"\u201CNo more shall My servants go roundabout when they hear no answer; nor shall they go roundabout when My answer is not to their liking. For Timothy is My prophet, he speaks for Me, and by him have I made My plans known.\u201D"}]},{type:"para",segments:[{t:"text",v:"Yet you do not believe. Therefore you are cut off, My hand removed, until the time be changed."}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/cut-off-2",videoVoiceUrl:"https://www.youtube.com/watch?v=ul5aIWLHzp8&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=43",relatedTopics:[{label:"Regarding The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"}],num:49},{id:"a-right-heart-bridles-the-tongue-and-a-forgiving-heart-absolves-every-hurt-bringing-peace-to-the-mind",title:"A Right Heart Bridles the Tongue; And a Forgiving Heart Absolves Every Hurt, Bringing Peace to the Mind",date:"8/8/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Timothy and His Wife, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His servants:"},{t:"text",v:"You have been faithful, and from your mouths you have testified of My glory. Yet I tell you, let judgment be no more upon your lips, and cause unforgiveness to pass from your hearts. When a brother or sister has gone astray, and done that which I said they shall not do, I ask you, what is that to you? Do they not answer to their own master? Judge not another\u2019s servant, but to your own Master be true. Beloved, speak not one word concerning those who have hurt you, not one more word against those who have betrayed you. Forgive them, pray for them, and let them go their way. Beloved, love your enemies and pray for those who betray you, and double for those who fight against you, for they have lifted up their heel against Me. Let resentment pass from your heart, and no more let your tongue cause you to stumble on their account. For each is accountable for their own heart and that which flows from it, even to every idle word."}]},{type:"poetry",lines:[[{t:"italic",v:"Beloved, be My examples..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Order your speech like David,"}],[{t:"italic",v:"And conduct yourselves as Daniel..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Let your speech express your"}],[{t:"italic",v:"Love for Me in every situation,"}],[{t:"italic",v:"And let your conduct reveal My spirit"}],[{t:"italic",v:"In you in open and in secret..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Beloved, prepare as though I were"}],[{t:"italic",v:"Coming to take you this very day;"}],[{t:"italic",v:"Walk with Me as though we walk"}],[{t:"italic",v:"Together in the Garden already..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/a-right-heart-bridles-the-tongue-and-a-forgiving-heart-absolves-every-hurt-bringing-peace-to-the-mind",videoVoiceUrl:"https://www.youtube.com/watch?v=gVtw5MdeckU&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=44",relatedTopics:[{label:"Regarding Unforgiveness",url:"https://answersonlygodcangive.com/Regarding_Unforgiveness"},{label:"Regarding Forgiveness",url:"https://answersonlygodcangive.com/Regarding_Forgiveness"},{label:"Regarding Prayer",url:"https://answersonlygodcangive.com/Regarding_Prayer"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Patience",url:"https://answersonlygodcangive.com/Regarding_Patience"},{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"Regarding Staying Separate",url:"https://answersonlygodcangive.com/Regarding_Staying_Separate"}],num:50},{id:"repentance",title:"Repentance",date:"8/13/11",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For a Brother in Christ, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"A brother in Christ asked this question: Will you ask The Lord if He is pleased with my wife\u2019s repentance?"}]},{type:"para",segments:[{t:"italic",v:"[The Lord answered]"},{t:"text",v:"In repentance I am always well pleased. Therefore let the penitent now turn fully to God,"},{t:"italic",v:"and do works meet for repentance."},{t:"fn",v:"1"},{t:"text",v:"Let them no more be as the hypocrite, but let them walk close behind Me, abiding in the shadow of The Almighty."},{t:"italic",v:"And let the wife in her youth learn piety at home, for this is good and acceptable before God."},{t:"fn",v:"2"}]},{type:"poetry",lines:[[{t:"italic",v:"And what more shall I speak than"}],[{t:"italic",v:"That which I have spoken already?..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore believe My words,"}],[{t:"italic",v:"And also do them, says The Lord."}]]}],footnotes:{1:{type:"scripture",ref:"Matthew 3:8"},2:{type:"scripture",ref:"1 Timothy 5:4"}},nkjv:{"Matthew 3:8":"Therefore bear fruits worthy of repentance,","1 Timothy 5:4":"But if any widow has children or grandchildren, let them first learn to show piety at home and to repay their parents; for this is good and acceptable before God."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/repentance",videoVoiceUrl:"https://www.youtube.com/watch?v=0KhyyGJiil0&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=45",relatedTopics:[{label:"Regarding Unforgiveness",url:"https://answersonlygodcangive.com/Regarding_Unforgiveness"},{label:"Regarding True Repentance",url:"https://answersonlygodcangive.com/Regarding_True_Repentance"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Being Born Again",url:"https://answersonlygodcangive.com/Regarding_Being_Born_Again"}],num:51},{id:"set-your-house-in-order",title:"Set Your House in Order",date:"8/13/11",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For a Brother in Christ, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"A Brother in Christ asked this question: I know The Lord has said correction is not to come from without, but from within. I also know that He has appointed me as head over this house. So is it my place, as head of the household, to correct the younger brothers and sisters staying here, or is that the responsibility of their parents alone? Or was I just \u201Ccorrecting from without\u201D?"}]},{type:"para",segments:[{t:"italic",v:"[The Lord answered]"},{t:"text",v:"My son, did I not say to you that it is time to set your house in order? How is it you have not understood My speech? For the outward appearance of a man means little, yet the inward man I know, and this is the house which must first be set in order. For what man is able to manage the affairs of his earthly household, when his spiritual house remains in disarray? And what temple is offered to The Lord without first being cleaned and swept? Yet you I have made, by My own hands were you created, even now you are as clay. Beloved son, you are that temple which is being cleaned and swept. How is it then you yet hold on to those things which are yours no longer? Why do you grasp at that which is being swept away?"}]},{type:"para",segments:[{t:"text",v:"Now concerning the correction and discipline of the younger brothers and sisters in your household, here is wisdom: A daughter can have only one father, and the father\u2019s friend is to share in the father\u2019s concern, because he is a friend and also a brother. Yet the father is the head of his daughter, and the friend is only to lend an ear. And one who shares his household with others shall lead by example, remembering that the host is also a servant, even to every guest, no matter the length of their stay."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, seek to make your house"}],[{t:"italic",v:"A house of God, both within and without."}]]},{type:"poetry",lines:[[{t:"italic",v:"For you are My son, and these"}],[{t:"italic",v:"With you are My sons and daughters."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore let all of you agree together"}],[{t:"italic",v:"And make haste, for the angels of Heaven"}],[{t:"italic",v:"Must soon ascend and descend upon The Son of Man..."}],[{t:"stanza-break"}],[{t:"italic",v:"Says The Lord."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/set-your-house-in-order",relatedTopics:[{label:"Regarding Parenting",url:"https://answersonlygodcangive.com/Regarding_Parenting"}],num:52},{id:"the-valley-of-discontent",title:"The Valley of Discontent",date:"8/20/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"text",v:"Is there not a prophet among you, that you might seek him out to know My will? And who is a prophet of The Most High God? Who have I declared, and who among this generation have I appointed to speak for Me? Is there not one among you, who I have commanded to write My words in a book? Or have you taken it upon yourselves to stand in his stead?"}]},{type:"para",segments:[{t:"bold-italic",v:"Therefore hear the Word of The Lord, for thus says The Lord:"},{t:"text",v:"Each of you seek your own will. You follow the counsels and dictates of your own hearts, always seeking but never finding, listening but failing to hear. Yet from the beginning I taught you, speaking to you of that which pleases Me, of that which is right and good in My eyes. Beloved ones, I do not stand divided against Myself. Neither shall I break faith with that which I have spoken, neither the former nor the latter. Therefore have your wanton desires come full circle; thus has your selfishness brought you to this place. For you have become as those who say,"},{t:"italic",v:"\u201CDo not prophesy to us right things. Speak only pleasant words. Tell us what we want to hear.\u201D"},{t:"text",v:"Yet The Word of God has spoken; the Scriptures do not lie, and My every Letter is Truth. Behold, I have put forth a great multitude of words to bless you, a great number of loving and stern speeches. I have called this generation to repent, and have given ample warning. And those who cupped their ears heard My voice, and those who received of Me wrote My words in their heart, sincerely seeking to do them, that they might honor Me and bring glory to My name. Yet many in this little flock have given the scoffer occasion to blaspheme, doing those things which I did not command - always running ahead or lagging behind, never content to walk beside Me, unwilling to accept Me as I truly am."}]},{type:"para",segments:[{t:"text",v:"Beloved, awake! For I tell you the truth, ALL have entered in! Yes, you reside in the Day of The Lord, you walk in the Day of Troubles already; and behold, the Great and Terrible Day is close at hand. It is awesome and dreadful, and shall be very terrible, the Day in which all shall be tried, when all things are tested, the Day in which all the works of men shall burn."}]},{type:"closing",text:"For I AM THE LORD, And there is but One Escape..."},{type:"poetry",lines:[[{t:"italic",v:"Whether one lives or dies,"}],[{t:"italic",v:"There is but One Salvation..."}]]},{type:"poetry",lines:[[{t:"italic",v:"No matter the time or the season,"}],[{t:"italic",v:"There is but One..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Declares The Almighty."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-valley-of-discontent",videoVoiceUrl:"https://www.youtube.com/watch?v=2yodiLoS2cg&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=46",relatedTopics:[{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"The Way, The Truth, The Life",url:"https://answersonlygodcangive.com/The_Way,_The_Truth,_The_Life"}],num:53},{id:"in-one-accord",title:"In One Accord",date:"10/10/11",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding Men\u2019s Fellowship)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His servants:"},{t:"text",v:"You shall meet on the Sabbath, at a time which is pleasing to all members, both near and far. The time spent together in My Word shall be kept holy, for I am holy. And where two or three are gathered together in My name, there I am in the midst of them. Therefore I have placed this opportunity before My sons, once again, that they might prepare their hearts and make ready, that they might come together and fellowship with Me in one accord. For I am indeed coming quickly."}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, the signs of My coming"}],[{t:"italic",v:"Are made plain and are revealed in the"}],[{t:"italic",v:"World everyday, even in every corner,"}],[{t:"italic",v:"Yet that which I am doing is not"}],[{t:"italic",v:"Easily discerned by men..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For their hearts are hard, and they"}],[{t:"italic",v:"Remain slow of understanding..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore great trust is required,"}],[{t:"italic",v:"And must be born of real belief,"}],[{t:"italic",v:"Knowing I AM WHO I AM."}]]},{type:"para",segments:[{t:"text",v:"Thus those who say they know Me, yet do not embrace Me as I am, remain daunted. For their trust was not founded upon The Rock, but upon the shifting sands of human expectation and arrogant assumption, which led them into their own private interpretation of My Word, having also forgotten that no prophecy of Scripture is to be interpreted by an individual on his own. For no prophecy or Scripture has ever come about by the power of man\u2019s will. Rather, as it is written:"},{t:"italic",v:"Those chosen by God were given ears to hear His voice, and by the power of His spirit, according to His will, they received a message from God."},{t:"fn",v:"1"},{t:"text",v:"Thus I have allowed this fellowship to continue, that My glory may be revealed among you, that your trust may be established upon true knowledge and the revelation of who I am; not by searching here a little or there a little, that you might somehow confirm your own perverse expectations or arrogant assumptions, that you might somehow find a way to alleviate your troubled hearts, seeking in vain for that peace which is yours already, if you would only believe. My sons, do not come together in fellowship for the sake of regaining something you feel you have lost, or in an effort to heal this breach which you yourselves have created, or so your trust may once again be propped up by the perceived faith or knowledge of another. Rather come together in union, one with the other, in Me, that the glory of who I am may no longer be polluted among you, that My words may no longer be mistreated by you in an effort to fulfill your own selfish desires. Therefore, let My words be read aloud or played in your hearing, whether understanding is quick in coming or hidden from your eyes. Let My words be heard as they are - no more, no less."}]},{type:"poetry",lines:[[{t:"italic",v:"My sons, listen to the sound of My voice!"}],[{t:"italic",v:"Fall in love with Me as at the first,"}],[{t:"italic",v:"Come to Me anew as in the beginning..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Beloved, it is time to acquiesce,"}],[{t:"italic",v:"To fully surrender to the truth of who I am..."}]]},{type:"poetry",lines:[[{t:"italic",v:"To be submersed in My spirit,"}],[{t:"italic",v:"To be baptized in My love,"}],[{t:"italic",v:"To seek first The Kingdom of God"}],[{t:"italic",v:"And His Righteousness, which I am!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Then shall that which is needful be added to you..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I AM THE LORD."}]]}],footnotes:{1:{type:"scripture",ref:"2 Peter 1:20-21 (CJB)"}},nkjv:{"2 Peter 1:20-21 (CJB)":"20. First of all, understand this: no prophecy of Scripture is to be interpreted by an individual on his own; 21. for never has a prophecy come as a result of human willing \u2014 on the contrary, people moved by the Ruach HaKodesh spoke a message from God."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/in-one-accord",relatedTopics:[{label:"The Coming of The Lord",url:"https://answersonlygodcangive.com/The_Coming_of_The_Lord"},{label:"Discernment",url:"https://answersonlygodcangive.com/Main_Page#Discernment"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding Pride",url:"https://answersonlygodcangive.com/Regarding_Pride"},{label:"Regarding the Mistranslation and Misinterpretation of the Scriptures",url:"https://answersonlygodcangive.com/Regarding_the_Mistranslation_and_Misinterpretation_of_the_Scriptures"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"}],num:54},{id:"my-bride-is-chosen",title:"My Bride Is Chosen",date:"10/27/11",from:"From The Lord, Our God and Savior",spoken:"",forLine:"For The Lord\u2019s Little Flock and for All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His Little flock:"},{t:"text",v:"I am not at all satisfied with what I see. For you tread the line with one foot, and with the other you seek to run back into the world. Beloved, did I not tell you that I would treat this little flock as I treated My people, Israel, in the wilderness? And is there not a prophet among you, even as Moses walked among Israel, repeating My every word to the multitude? Yet do not concern yourselves with their number, nor compare, but consider the message and look upon the example. For the size of a flock matters little. Rather it was the message and the example, which spoke throughout the generations. For the heart of every hearer is precious in My sight, yet those full of complaints shall be rebuked and chastened. Yet the heart of the scoffer is an abomination to The Lord. For I do not change."}]},{type:"para",segments:[{t:"text",v:"Therefore I ask you, who among you has remained faithful? Who among you holds a listening ear, eager to receive My every word? Yea, who among this great multitude called Christian has truly devoted themselves to Me? Little flock, did you think I had not seen it?! Did you think I would stay silent at a time such as this?! Even now I hear you saying within yourselves,"},{t:"italic",v:"\u201CSpeak no more the word of The Lord, lest I feel convicted and further burdened. Cast these cords from me, for the weight of this yoke is too heavy. I no longer wish to stand and bear it, I no longer wish to embrace it. Let me go my own way.\u201D"}]},{type:"para",segments:[{t:"text",v:"Thus as a flower which springs up in a stony place, as a plant which has no depth of earth, so also are you, little flock. For your trust is easily toppled, and your faith withers for lack of water, for you have no root. Behold, many thorns have sprung up, yet you make no effort to break free! Beloved, when will you open to Me? When will you drink from this fountain? When will you pick up your cross and follow after Me? Disobedient children, come out from among them, and be joined unto Me!"}]},{type:"poetry",lines:[[{t:"italic",v:"The time has passed, beloved ones..."}],[{t:"stanza-break"}],[{t:"italic",v:"My bride is chosen."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/my-bride-is-chosen",relatedTopics:[{label:"I Am The Lord, I Do Not Change",url:"https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"},{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"I Am Calling You Out",url:"https://answersonlygodcangive.com/I_Am_Calling_You_Out"},{label:"The True Bride",url:"https://answersonlygodcangive.com/Regarding_The_True_Church#The_True_Bride"}],num:55},{id:"offerings",title:"Offerings",date:"2/27/12",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"text",v:"Little flock, hear now and understand, says The Lord."}]},{type:"para",segments:[{t:"text",v:"For thousands of years My people have brought Me offerings, even from the very beginning. Indeed many gifts have been placed upon My altar, yet not all were accepted..."},{t:"italic",v:"A gift of love is accepted, a gift of worship is well-pleasing in My sight, a gift of thanksgiving is a very wise offering indeed."},{t:"text",v:"Yet those who come to leave their gift for their own sake, or for the sake of the onlooker, are not accepted."},{t:"italic",v:"And those who offer a gift, and then remember that a brother or sister has something against them, should leave their gift and go and be reconciled to their brother or sister, and then come and offer their gift, as it is written."},{t:"fn",v:"1"},{t:"text",v:"And those who offer a gift for those in need, with no thought to whom it is truly offered, let them keep their gift and do with it as they please; it is not accepted. And those who give begrudgingly do not know Me. How is it that many of you must be prompted to do a good deed? Has goodness now become a burden to you? Or is the one in the mirror your only concern? Do not be fooled, but remember:"},{t:"italic",v:"It is who you choose that defines what you do."},{t:"fn",v:"2"},{t:"italic",v:"And faith without works is dead, even as works done without faith are dead also. And one who bears their own burdens must also bear the heat of the day. Yet one who lets go, cutting every cord that binds them to this world, walks free, and shall be given eagle\u2019s wings. For idle hands lack bread, and an idle heart lacks trust; their backs are bent down always, their countenances fallen, their eyelids have grown very heavy. Yet love strengthens the spirit and washing another\u2019s feet is good for the soul, renewing the whole of the body."},{t:"text",v:"Little flock, why do you hold on so tightly to that which is passing away, and grasp that which is not your own? Why do you cast off knowledge and depart from trust, choosing rather to embrace your own selfish expectations, which only cause you to stumble? I am very displeased. Yet I remain always The Good Teacher, who continually reminds His students of that which He has taught them before they lose sight of The Goal. I remain also The Faithful Shepherd, who calls to His sheep before they have wandered too far, The Wise and Loving Father who makes the sins of His beloved known early, while they are still able to step easily off the crooked path, says The Lord."}]}],footnotes:{1:{type:"scripture",ref:"Matthew 5:23-24"},2:{type:"note",text:'See: "Choose Me"',url:"https://www.thevolumesoftruth.com/Choose_Me#Choose_Me",link:{collection:"Volume Four",letterTitle:"Choose Me"}}},nkjv:{"Matthew 5:23-24":"23. Therefore if you bring your gift to the altar, and there remember that your brother has something against you, 24. leave your gift there before the altar, and go your way. First be reconciled to your brother, and then come and offer your gift."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/offerings",videoVoiceUrl:"https://www.youtube.com/watch?v=mJiW8kMeaKo&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=48",relatedTopics:[{label:"Regarding Tithing",url:"https://answersonlygodcangive.com/Regarding_Tithing"}],num:56},{id:"a-bitter-cup-a-heavy-burden",title:"A Bitter Cup, a Heavy Burden",date:"5/25/12",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"There are some among this little flock who have taken it upon themselves to speak on My behalf, striving to attain that which they do not understand. Yet they are no mouthpieces, nor have I called them to this office. Yet sons and daughters they remain."}]},{type:"para",segments:[{t:"text",v:"Therefore, this is what I say to them: Draw back your hand from the page, and place your pen back on the table, remove your fingers from the keys, and make no effort to operate within the gift of prophecy. For upon you this gift is not bestowed, nor have I marked you with My signet. Beloved ones, search the Scriptures so you may know; read My Letters, that you may understand. For the cup of The Lord is a heavy burden, a bitter cup filled with tears and sorrow. Therefore, I ask you, are you able to drink it? I tell you the truth, you are not at all able. For you do not know what you seek, nor do you understand. For the weight of this burden is very heavy, a path heavy-laden with suffering and death, great tribulation. For as it is written:"},{t:"italic",v:"My way is not easy. And those sent to prepare My way before Me shall indeed be persecuted and slandered, hated by all nations."},{t:"fn",v:"1"},{t:"text",v:"Thus I ask you once again, are you able to drink of this cup? Are you able to bear the full weight of this burden? Beloved, it is not My will that you do so, says The Lord."}]}],footnotes:{1:{type:"note",text:'See: "Watchmen"',url:"https://www.thevolumesoftruth.com/Watchmen#:~:text=My%20way%20is%20not%20easy.%20And%20those%20sent%20to%20prepare%20My%20way%20before%20Me%20shall%20indeed%20be%20persecuted%20and%20slandered%2C%20hated%20by%20all%20nations%20because%20of%20Me%3B%20yes%2C%20even%20by%20those%20who%20say%20they%20are%20My%20people%2C%20yet%20are%20not%20My%20people%2C%20for%20they%20refuse%20to%20accept%20Me%20as%20I%20truly%20am.",link:{collection:"Letters to The Lord's Little Flock",letterTitle:"Watchmen",excerpt:"My way is not easy. And those sent to prepare My way before Me shall indeed be persecuted and slandered, hated by all nations because of Me; yes, even by those who say they are My people, yet are not My people, for they refuse to accept Me as I truly am."}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/a-bitter-cup-a-heavy-burden",videoVoiceUrl:"https://www.youtube.com/watch?v=jRQzcUJP5QQ&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=47",relatedTopics:[{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding the 144,000 Witnesses",url:"https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"},{label:"Regarding Spiritual Gifts",url:"https://answersonlygodcangive.com/Regarding_Spiritual_Gifts"}],num:57},{id:"the-sabbath-was-made-for-man-and-not-man-for-the-sabbath",title:"The Sabbath Was Made for Man, and Not Man for The Sabbath",date:"1/24/13",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"",forLine:"For a Brother in Christ, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"text",v:"On the Sabbath, do those things which are pleasing in My sight, that we may be glad together. Come to Me and receive peace, for in Me shall you find rest, says The Lord."}]},{type:"para",segments:[{t:"text",v:"Therefore, My son, give ear to My speech, and let your heart leap with joy in My presence."},{t:"italic",v:"For I made the Sabbath for man, and not man for the Sabbath."},{t:"fn",v:"1"},{t:"text",v:"Yet very few understand its true purpose, nor can any comprehend the full scope of its meaning, until the day they enter in. For the Sabbath is more than rest, and the Commandment"},{t:"fn",v:"2"},{t:"text",v:"more than peace, for a day in The Lord is as a thousand years! Therefore, as I rested on the seventh day, so also shall My people."},{t:"italic",v:"For I had blessed and sanctified the seventh day from the beginning"},{t:"fn",v:"3"},{t:"text",v:", a day set apart and holy, even as those in whom I dwell are set apart and holy."}]},{type:"poetry",lines:[[{t:"text",v:"My son, follow Me, walk in My footsteps,"}],[{t:"text",v:"And you shall surely be blessed."}]]},{type:"poetry",lines:[[{t:"text",v:"For the servant who walks in My ways"}],[{t:"text",v:"Shall know Me, and the disciple who"}],[{t:"text",v:"Rests in Me on the Sabbath Day shall have peace."}]]}],footnotes:{1:{type:"scripture",ref:"Mark 2:27"},2:{type:"scripture",ref:"Exodus 20:8-11"},3:{type:"scripture",ref:"Genesis 2:3"}},nkjv:{"Mark 2:27":"And He said to them, \u201CThe Sabbath was made for man, and not man for the Sabbath.","Exodus 20:8-11":"8. \u201CRemember the Sabbath day, to keep it holy. 9. Six days you shall labor and do all your work, 10. but the seventh day is the Sabbath of the LORD your God. In it you shall do no work: you, nor your son, nor your daughter, nor your male servant, nor your female servant, nor your cattle, nor your stranger who is within your gates. 11. For in six days the LORD made the heavens and the earth, the sea, and all that is in them, and rested the seventh day. Therefore the LORD blessed the Sabbath day and hallowed it.","Genesis 2:3":"Then God blessed the seventh day and sanctified it, because in it He rested from all His work which God had created and made."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-sabbath-was-made-for-man-and-not-man-for-the-sabbath",videoVoiceUrl:"https://www.youtube.com/watch?v=4NRp2XT0LPs&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=50",bibleStudies:[{label:"Grace AND The Law (Bible/Letter Study)",url:"https://www.thevolumesoftruth.com/Grace_AND_The_Law_(Bible/Letter_Study)",link:{collection:"Grace AND The Law (Bible/Letter Study)",letterTitle:"Grace AND The Law (Bible/Letter Study)"}}],relatedTopics:[{label:"God Speaks About The Sabbath",url:"https://answersonlygodcangive.com/God_Speaks_About_The_Sabbath"},{label:"Regarding The Kingdom and Heaven",url:"https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"}],num:58},{id:"deplorable",title:"Deplorable",date:"12/26/16",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For a Brother in Christ, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"A brother in Christ asked this question: Is this Scripture, \u201CThose who knowingly celebrate Easter and its deplorable traditions hate My resurrection\u201D"},{t:"fn",v:"1"},{t:"italic",v:"equal to saying those who knowingly celebrate Christmas and its deplorable traditions hate His birth?"}]},{type:"para",segments:[{t:"italic",v:"[The Lord answered]"},{t:"text",v:"My son, is it not implied? Is it not self-evident in the eyes of those who have received understanding? For they are indeed equal. Thus ALL who knowingly celebrate these so-called holidays in the name of The Messiah, whom they call Jesus and Christ, while reveling in all their deplorable traditions, hate both Me and My Word, doing those things which I said they shall not do. Yea, from the beginning I said,"},{t:"italic",v:"\u201CObey My voice, and I will be your God and you shall be My people. And walk in all the ways that I have commanded you, that it may be well with you.\u201D Yet they do not obey nor incline the ear, but walk always in the counsel and stubbornness of their own evil hearts, going backward and not forward, as it is written."},{t:"fn",v:"2"},{t:"text",v:"For they worship another god and have fallen in love with another messiah - an impostor, an idol - of which they continually mold to meet their own perverse desires."},{t:"fn",v:"3"},{t:"italic",v:"Thus there is indeed nothing new under the sun."},{t:"fn",v:"4"},{t:"text",v:"For as it was in the days of old with My people Israel, so it is this day also among those who say they are My people..."},{t:"italic",v:"Yet they are NOT My people! Says The Lord."}]}],footnotes:{1:{type:"note",text:'See: "Join Not in the Error of the People"',url:"https://www.thevolumesoftruth.com/Join_Not_in_the_Error_of_the_People#:~:text=Thus%20says%20The%20Lord%20YahuShua%3A%20Those%20who%20knowingly%20celebrate%20Easter%20and%20its%20deplorable%20traditions%20hate%20My%20resurrection.",link:{collection:"Volume Six",letterTitle:"Join Not in the Error of the People",excerpt:"Those who knowingly celebrate Easter and its deplorable traditions"}},2:{type:"scripture",ref:"Jeremiah 7:23-24 (ESV)"},3:{type:"note",text:'See: "Regarding "Another Messiah""',url:"https://answersonlygodcangive.com/Regarding_Another_Messiah"},4:{type:"scripture",ref:"Ecclesiastes 1:9 (NKJV)"}},nkjv:{"Jeremiah 7:23-24 (ESV)":"23. But this command I gave them: \u201CObey my voice, and I will be your God, and you shall be my people. And walk in all the way that I command you, that it may be well with you.\u201D 24. But they did not obey or incline their ear, but walked in their own counsels and the stubbornness of their evil hearts, and went backward and not forward.","Ecclesiastes 1:9 (NKJV)":"That which has been is what will be, That which is done is what will be done, And there is nothing new under the sun."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/deplorable",videoVoiceUrl:"https://www.youtube.com/watch?v=azUVDewL79c&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=48",relatedTopics:[{label:"Woe to Those Who Celebrate Pagan-laced Holidays",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Celebrate_Pagan-laced_Holidays"},{label:"The Holidays of Men Are an Abomination to The Lord",url:"https://answersonlygodcangive.com/Regarding_What_is_an_Abomination_to_The_Lord#The_Holidays_of_Men_Are_an_Abomination_to_The_Lord"},{label:"Regarding the Holidays of Men",url:"https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men"},{label:"God Speaks About Idolatry",url:"https://answersonlygodcangive.com/God_Speaks_About_Idolatry"},{label:"God Speaks About Materialism",url:"https://answersonlygodcangive.com/God_Speaks_About_Materialism"},{label:"God Speaks Regarding Those Who Take His Name in Vain",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Take_His_Name_in_Vain"},{label:'Regarding "Another Messiah"',url:"https://answersonlygodcangive.com/Regarding_Another_Messiah"},{label:"Man's Holidays vs. God's Holy Days (comparison)",url:"https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men#Man.27s_Holidays_vs._God.27s_Holy_Days_.28comparison.29"}],num:59},{id:"self-evident",title:"Self-Evident",date:"11/13/17",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",noteLine:"(Regarding the false flat earth theory)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Why do my people embrace foolishness? How is it they still have itching ears? For the truth is easily discerned by those who love The Truth. Yet a lie only causes confusion, breeding an air of doubt."}]},{type:"para",segments:[{t:"text",v:"Therefore look to the heavens above, and upon the earth beneath, for the truth of the matter is self-evident. For all these worlds, which I have created, testify to the truth. From the crescent moon to the lunar eclipse, to every planet and star within your view, all testify to the same. Yet even the shadow at the feet of My servants is proof. And what of the departing ship as it dips below the horizon, or the tall towers as they rise from the earth on long approach? Do I need mention the lofty mountains, or the lone island in the midst of the sea? And how is it that those who dwell in Asia walk about in daylight, yet for you it is night? Therefore consider, for these are but a few of many examples, which remain self-evident. I AM THE LORD."}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/self-evident",videoVoiceUrl:"https://www.youtube.com/watch?v=1eQUTf1z59I&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=49",relatedTopics:[{label:"Regarding the Flat Earth Theory",url:"https://answersonlygodcangive.com/Regarding_the_Flat_Earth_Theory"}],num:60},{id:"by-order-of-magnitude",title:"By Order of Magnitude",date:"2/14/22",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",metaAddendum:"\u201CJudgment and Woe\u201D",metaAddendumLink:{collection:"A Testament Against The World: The Lord's Rebuke",letterTitle:"Judgment and Woe"},blocks:[{type:"para",segments:[{t:"text",v:"Beloved ones, I have spoken a multitude of words in your hearing, I have given a shout and poured out My spirit. Behold, I have whispered into the ears of this generation, to every man, woman and child. Yet who gave heed? Who stood up and proclaimed My coming? Who among men stood firm for who I truly am?! Who bowed down and gave Me glory? Who among this great multitude fell on their faces in true repentance? Who among those, who say they are My people, sought to make their repentance full?! Yea, the little children gave heed, the hearts of the little ones skipped a beat; they, alone, embraced My voice. For they remember, and seek to return to the place from whence they came. Yet this foolish and most wicked generation despised Me in their zeal, and refused to give heed, plugging their ears when I called, turning their backs when I drew near! Thus I removed My Spirit from the people and drew back My hand from the multitude, and they were forsaken - That they might stumble, that they might fall, that they might reap all they have sown in their arrogance, suffocating on account of their greed, until they drown in the depths of their vanity, to their own shame."}]},{type:"para",segments:[{t:"text",v:"For I tell you the truth, that which is tipped can not be set upright again, and that which has been set in motion can not be stopped. Lo, even that which was held captive in the depths of silence has been released, behold, it comes forth, increasing by order of magnitude... And can in no wise be put back again, says The Lord."}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/by-order-of-magnitude",videoVoiceUrl:"https://www.youtube.com/watch?v=yf8J-2zkJZc&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=50",relatedTopics:[{label:"Regarding The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:"Regarding True Repentance",url:"https://answersonlygodcangive.com/Regarding_True_Repentance"},{label:"Regarding Children\u2019s Inheritance on Earth and in Heaven",url:"https://answersonlygodcangive.com/Regarding_Children%E2%80%99s_Inheritance_on_Earth_and_in_Heaven"},{label:"Woe to the Nay-sayers and Mockers",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_the_Nay-sayers_and_Mockers"},{label:"The One Who Stays, Lets",url:"https://answersonlygodcangive.com/The_One_Who_Stays,_Lets"},{label:"Regarding Pollution and Mankind's Exploitation of the Earth",url:"https://answersonlygodcangive.com/Regarding_Pollution_and_Mankind%27s_Exploitation_of_the_Earth"}],num:61},{id:"together-in-one-place",title:"Together in One Place",date:"10/20/23",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding online fellowship)",blocks:[{type:"para",segments:[{t:"text",v:"See, I have gathered you together in one place once again, according to My will and in accord with My servant's willingness to see to your further edification, to the nurturing of that which has sprouted within you, and according to the one among you who asked. Thus those of you who wish to see with new eyes and restored vision shall indeed see. And those of you who long to hear shall indeed hear. For it is time. It is time to ask, it is time to listen with all attentiveness... And know, that I AM HE\u2014He who sees, yes He, who knows. For it is not My will that one of you be left, that not one of you falter before the time. Rather it is My will that you rise up in Me, even as I shall arise in you, that I may gather you to Myself, that you may be with Me where I am, always. Yet YOU must choose."}]},{type:"para",segments:[{t:"text",v:"Therefore again I say to you, ask, and it shall surely be given you; eat and be satisfied, for I am with you, yes, even to the end of this age, which is upon you. Yes My beloved ones, the time has come, the Day is here! Therefore prepare and make ready, even deep within your hearts. For the Great Day has indeed come."}]},{type:"poetry",lines:[[{t:"italic",v:"It is time for The Father to glorify His name"}],[{t:"italic",v:"Once again, as in the days of old\u2026"}],[{t:"stanza-break"}],[{t:"italic",v:"To strike fear into the hearts of all nations,"}],[{t:"italic",v:"To cause His name to resound in all the earth,"}],[{t:"italic",v:"To lead a great multitude to repentance, before the time\u2026"}]]},{type:"closing",text:"Says The Lord YahuShua."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/together-in-one-place",videoVoiceUrl:"https://www.youtube.com/watch?v=9SdT4e6kVEE&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=54",relatedTopics:[{label:"Regarding Teaching",url:"https://answersonlygodcangive.com/Regarding_Spiritual_Gifts#-_Teaching"},{label:"Regarding The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"Regarding the Gathering Up (Rapture)",url:"https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"}],num:62},{id:"intrinsically-and-intimately-intertwined",title:"Intrinsically and Intimately Intertwined",date:"10/11/24",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"For a sister in Messiah, who is being accused of living as an adulterer because she was previously married and divorced and is now remarried.",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord YahuShua:"},{t:"text",v:"Is it right to destroy a new life for the sake of an old one? Is it right to murder a child in the womb, in an effort to regain a path which was only imagined, a life which is yet to be and has not yet been? For you know not what tomorrow will bring; nor can one grab hold of the future as though they can shape it to their own liking, for they know not what tomorrow will bring."}]},{type:"para",segments:[{t:"text",v:"Dreams and aspirations are indeed good, a gift given you when I made you at the first, when I set you apart from every living creature that dwells upon the earth. And what of the path of the new person, shall you prevent them from walking it? What of the dreams and aspirations of the person not yet born from the womb, are theirs any less valid, because they have yet to consider them? Is it right to rob them of their life, because someone has told you that it is your body, your choice?"}]},{type:"para",segments:[{t:"text",v:"In the same way, is it right to destroy the life you have for the sake of that which has been or for fear of that which might be, though only imagined? Are there not other lives involved, yea, many who are affected by your decisions? Or is it YOUR life, YOUR choice, by which you selfishly invalidate the lives of those connected to yours? For I tell you the truth, they are intrinsically and intimately intertwined."}]},{type:"para",segments:[{t:"text",v:"Therefore, again I say to you, see with greater eyes! For as it is written:"},{t:"italic",v:"The very moment one has a change of heart do they pass from judgment into life"},{t:"fn",v:"1"},{t:"text",v:", the same moment when all that went before is remembered no more, the moment when all who come to me in sincere repentance are made new; becoming a caretaker of that which is and shall be, a wise servant who is careful not to repeat their sins of the past as they look to the Day, their eyes fixed upon The Goal."}]},{type:"para",segments:[{t:"text",v:"Therefore let no one steal from My glory, nor pollute My name, anymore. Let no one attempt to make My sacrifice of no effect, for they know not on whose behalf they speak, unaware of whose mouthpiece they have become. Rather pray for them, yet listen not to their dark speeches. For they do always bear false witness of Me as they cease not from misusing the Scriptures, lacking knowledge, stumbling always over the letter; focused only on the accusation, though they themselves are guilty of the same; forgetting that"},{t:"italic",v:"you are washed, that you are sanctified, justified in My Name"},{t:"fn",v:"2"},{t:"text",v:", as it is written."}]},{type:"para",segments:[{t:"text",v:"I AM THE LORD."}]}],footnotes:{1:{type:"note",text:'See: "Death and Deliverance"',url:"https://www.thevolumesoftruth.com/Death_and_Deliverance#:~:text=I%20tell%20you%20the%20truth%2C%20the%20very%20moment%20one%20has%0AA%20change%20of%20heart%20do%20they%20pass%20from%20judgment%20into%20life...",link:{collection:"Volume Three",letterTitle:"Death and Deliverance",excerpt:"I tell you the truth, the very moment one has A change of heart do they pass from judgment into life..."}},2:{type:"scripture",ref:"1 Corinthians 6:11"}},nkjv:{"1 Corinthians 6:11":"And such were some of you. But you were washed, but you were sanctified, but you were justified in the name of the Lord Jesus and by the Spirit of our God."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/intrinsically-and-intimately-intertwined",videoVoiceUrl:"https://www.youtube.com/watch?v=mepeKC_jalo&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=55",relatedTopics:[{label:"God Speaks Regarding Adultery Committed in Marriage",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Adultery_Committed_in_Marriage"},{label:"Thus Says The Lord Regarding Abortion",url:"https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"},{label:"Regarding Pride",url:"https://answersonlygodcangive.com/Regarding_Pride"},{label:"Regarding Forgiveness",url:"https://answersonlygodcangive.com/Regarding_Forgiveness"},{label:"Regarding True Repentance",url:"https://answersonlygodcangive.com/Regarding_True_Repentance"},{label:"Regarding Polluting the Name of The Lord",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Take_His_Name_in_Vain#Polluting_the_Name_of_The_Lord_.28Section_One.29"},{label:"God Speaks Regarding Those Who Bear False Witness in His Name",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_in_His_Name"},{label:"Regarding the Mistranslation and Misinterpretation of the Scriptures",url:"https://answersonlygodcangive.com/Regarding_the_Mistranslation_and_Misinterpretation_of_the_Scriptures"}],num:63},{id:"without-compromise",title:"Without Compromise",date:"12/13/25",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Much have I asked of My people, and much will be required of them. Yet true obedience is rare, and just a very few keep their covenants with Me. And of those who accept My words in The Volumes, I do indeed ask more, yea much is required of them."}]},{type:"para",segments:[{t:"text",v:"Yet both the lukewarm and the committed rationalize their every decision, and weigh their obedience in the balances with deceptive weights; conceding when they should take a stand, proceeding when they should err on the side of devotion, even of caution\u2014disobedience that weakens their commitment, preventing them from entering into a deeper and more profound covenant with Me. Yet the flesh is weak and the mind easily swayed by the perceived pressures of this world, as they shut their ears to the true leading of My spirit, the still small voice all but silent. Thus I tell you plainly, there are some here who assert they are true followers of The Way, yet continually betray their own hearts and break their every covenant with Me. Yes, even among this little flock, there are still some who forsake My Sabbaths, and others who abandon every good and upright stance for the sake of convenience or in an effort not to offend."}]},{type:"para",segments:[{t:"text",v:"Beloved ones, self-justification is not at all becoming of a servant of The Lord, and has no place at My feet. False rationale and the Word of The Lord are incompatible. Indeed, disobedience is irreconcilable with true devotion."},{t:"italic",v:"And I have already told you that one who has stepped in front of Me can by no means walk in My footsteps."},{t:"fn",v:"1"},{t:"text",v:"And still you fail to discern. Instead you rationalize your every decision, and seek to justify your every action, when you know I have spoken to the contrary. Or have you forgotten,"},{t:"italic",v:"it is Who you choose that defines what you do?"},{t:"fn",v:"2"},{t:"text",v:"Discern! Search and discern. And if you remain unsure, ask. And if you still lack understanding or remain at an impasse, I ask you, is there not a prophet among you? Yet you remain hesitant for fear of an answer that will not be to your liking, a proclamation that flies in the face of your preconceived notions and self-affirmations of righteousness\u2014a house of cards which you have built up by vanity, easily toppled by that which you know to be true in your heart already, ignoring it in an effort to relieve the short term pressures of this world; a world which seeks only to weaken your stance and chip away at your integrity, that you might betray your faith, rejoicing when you stumble, taking much pride in your fall."}]},{type:"para",segments:[{t:"text",v:"Therefore, as I spoke to those in the churches, so I speak to you; that you may begin again in Me and be renewed; that you may continue to bear much fruit in My name until the time, the day I finish you:"}]},{type:"poetry",lines:[[{t:"italic",v:"Beloved, listen closely"}],[{t:"italic",v:"And take My words to heart,"}],[{t:"italic",v:"All you who call of yourselves Christian:"}],[{t:"italic",v:"I ask you, do you really love Me?..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Then follow Me..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Beloved ones, listen closely"}],[{t:"italic",v:"And take My words to heart,"}],[{t:"italic",v:"All you who call of yourselves Christian:"}],[{t:"italic",v:"Do you really love Me?..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Then obey My Word! Follow Me!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Beloved, listen closely"}],[{t:"italic",v:"And take My words to heart,"}],[{t:"italic",v:"All you who call of yourselves Christian:"}],[{t:"italic",v:"Do you really love Me?!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Then heed My voice and come out!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"FOLLOW ME!"},{t:"fn",v:"3"}]]}],footnotes:{1:{type:"note",text:'See: "Pride Goes Before a Fall"',url:"https://www.thevolumesoftruth.com/Pride_Goes_Before_a_Fall#:~:text=And%20how%20can%20one%20who%20has%20stepped%20in%20front%20of%20Me%20walk%20in%20My%20footsteps%3F",link:{collection:"Volume Five",letterTitle:"Pride Goes Before a Fall",excerpt:"And how can one who has stepped in front of Me walk in My footsteps?"}},2:{type:"note",text:'See: "Choose Me"',url:"https://www.thevolumesoftruth.com/Choose_Me#:~:text=Therefore%20who%20you%20choose%2C%20not%20what%20you%20choose%2C%20is%20the%20answer.%20For%20who%20you%20choose%20defines%20what%20you%20do.",link:{collection:"Volume Four",letterTitle:"Choose Me",excerpt:"Therefore who you choose, not what you choose, is the answer. For who you choose defines what you do."}},3:{type:"note",text:'See: "Follow Me"',url:"https://www.thevolumesoftruth.com/Follow_Me#:~:text=gnashing%20of%20teeth.-,Therefore%20listen%20closely%0AAnd%20take%20My%20words%20to%20heart%2C%0AAll,FOLLOW%20ME!,-Jump%20up",link:{collection:"Volume Three",letterTitle:"Follow Me",excerpt:"Therefore listen closely And take My words to heart, All you who call of yourselves Christian:"}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/without-compromise",relatedTopics:[{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding The Holy Spirit",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Spirit"},{label:"God Speaks About The Sabbath",url:"https://answersonlygodcangive.com/God_Speaks_About_The_Sabbath"},{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:"Regarding Pride",url:"https://answersonlygodcangive.com/Regarding_Pride"},{label:"Regarding The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"}],num:64},{id:"revelation",title:"Revelation",date:"5/10/26",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"text",v:"I am The Lord your God; therefore heed My words, and prepare. For I have drawn very close to awaken the hearts of My elect, those who have sought Me and in whom I am known. For these recognize My words, and acknowledge My works, and give Me glory. They know the sound of My voice and recognize those I send and the fruit thereof. For I had made a covenant with them, that in the fullness of time I would make Myself known to them, declaring My Word as I reveal My glory\u2014at an acceptable time, on a Day and also an hour."}]},{type:"para",segments:[{t:"text",v:"And so it begins. Deceptions have come forth, veiled and covered over and obscured before the people. Yet all is known to Me. Yes, even that which is hidden or obscured by both man and spirit is before My eyes\u2014as one sitting at a table who looks upon that in front of him, or as a rich man who is aware of which of his servants have turned against him, aware of those who make plans and devise evil schemes in secret, to poison him, to defame him, and to take away his life, that they might grab hold of his possessions and steal his inheritance."}]},{type:"para",segments:[{t:"text",v:"Yet I AM THE LORD. From the foundation of the world, from time immemorial, from everlasting to everlasting, I AM HE!\u2014Creator of all things, known and unknown, seen and unseen, things near and things distant. Yes, I am He who created all these worlds and those who dwell upon them, those of the earth and those not of the earth, each after their own kind according to the place they were brought forth. And so it is revealed, yet also remains hidden, cloaked in deception, to the darkness of many faces. For the disingenuous chatter, and those who scheme seek to gain advantage, even to discredit that which is and shall be. For the others do indeed watch, close at hand and from afar off, taking account, some for good and some for evil; even as the spiritual pass through the barriers, some to do good and others evil; yea, even as those bound in darkness must be set free for a short season. For the days are evil, and that which is written by My servants must come to pass, both the former and the latter."}]},{type:"para",segments:[{t:"text",v:"Yet again I say, I am The Lord, and this is MY earth and MY children\u2014MY WILL shall be done! And woe, even three times woe, to those who attempt to interfere! Woe to all who lead my people astray! For death waits at the door and the mouth of Sheol is open, ready to receive them; death for those below, and destruction for those above, even as those who pass in between shall be destroyed in the light of My Glory. For I set the boundaries and declare My judgments and execute the punishment; I rebuke and bring forth conviction, give correction and implement the discipline. And who is able to deliver themselves from My hand or escape the strength of My arm when it is stretched out in anger? Neither those below, nor those above, nor those who pass in between; ALL are subject to My will and My judgment."}]},{type:"poetry",lines:[[{t:"italic",v:"For I have indeed set the line"}],[{t:"italic",v:"And established the boundary,"}],[{t:"italic",v:"And woe to those who refuse to follow it"}],[{t:"italic",v:"And to those who pass over it..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet those who acknowledge Me shall find respite,"}],[{t:"italic",v:"And those who turn back to Me in sincere"}],[{t:"italic",v:"Unyielding repentance shall be sheltered."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet only those who embrace"}],[{t:"italic",v:"The Holy One of Israel, in spirit and in truth,"}],[{t:"italic",v:"shall escape all these things..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/revelation",soundcloudUrl:"https://soundcloud.com/the-volumes-of-truth/revelation?in=the-volumes-of-truth/sets/letters-to-the-lords-little-flock",relatedTopics:[{label:"Regarding The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:"Regarding Faith",url:"https://answersonlygodcangive.com/Regarding_Faith"},{label:"Regarding the Day and Hour Unknown",url:"https://answersonlygodcangive.com/Regarding_the_Day_and_Hour_Unknown"},{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"},{label:"Regarding Creation",url:"https://answersonlygodcangive.com/Regarding_Creation"},{label:"Regarding Aliens",url:"https://answersonlygodcangive.com/Regarding_Aliens"},{label:"Regarding Angels",url:"https://answersonlygodcangive.com/Regarding_Angels"},{label:"Regarding Demons",url:"https://answersonlygodcangive.com/Regarding_Demons"},{label:"The Coming of The Lord",url:"https://answersonlygodcangive.com/The_Coming_of_The_Lord"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding True Repentance",url:"https://answersonlygodcangive.com/Regarding_True_Repentance"},{label:"Regarding the Gathering Up (Rapture)",url:"https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"}],num:65},{id:"a-division-in-spirit",title:"A Division in Spirit",date:"11/13/26",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding Spouses\u2014believing and unbelieving)",blocks:[{type:"para",segments:[{t:"text",v:"When those of a faithful heart dwell with a spouse who openly ridicules and rejects My Word in The Volumes of Truth, a division occurs on earth and in Heaven."},{t:"italic",v:"And though they are two of one flesh by marriage, a division in spirit has also occurred, as it is written;"},{t:"fn",v:"1"},{t:"text",v:"the final division leading to a multitude of tears on earth and in Heaven. And when those who strive to obey My Word dwell with a spouse who does not, though they claim to believe, a similar division also occurs, the consequence of which is the same as those who do not believe. For I tell you the truth, one who knowingly disobeys one of My commands disobeys the whole, and one who does not strive to obey lacks belief, honoring Me with their lips though their love has begun to wane; as one who for a pretense appears to walk with Me, yet only in an effort to keep the peace, for fear of upsetting the status quo. They have forgotten how to follow Me, how to walk in My footsteps, or even beside Me as a close friend, but now walk at a distance, glancing My way only at certain times and during certain seasons, having loved another more than Me, even themselves."}]},{type:"para",segments:[{t:"text",v:"Yet I tell you, it is not My will that any write a bill of divorcement in either situation (only for abuse may one separate). Yet if an unbelieving spouse wishes to depart and sever the bond, let them do so, let them go their way. Yet if they wish to stay, let them stay, yet do not take part in any of their deeds which grieve The Lord, nor have any part in their rebellion. And though you remain together, remain separate according to obedience. Be an example of true devotion and faithfulness,"},{t:"italic",v:"that by your example they may in time come to see, as I have already told you."},{t:"fn",v:"2"},{t:"text",v:"And regarding the children, keep them separate from the scoffer and unbeliever, as you are able. Make your case, and follow My leading, yet there is no need for bitter discourse. Keep the peace and remember the fruit of the Spirit, for the sake of your children, especially the young ones, for they are Mine. Yet of the older children, those who are of age and understand, they may choose for themselves, whether to embrace The Way or flee from it, until which time I bring them back again, the day they come running."}]},{type:"poetry",lines:[[{t:"italic",v:"For there are many who scoff,"}],[{t:"italic",v:"And many who remain lukewarm,"}],[{t:"italic",v:"A great multitude who make excuses."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet the Glory of The Lord"}],[{t:"italic",v:"Shall render all points moot,"}],[{t:"italic",v:"Setting every heart on fire,"}],[{t:"italic",v:"Bringing forth much wailing"}],[{t:"italic",v:"And gnashing of teeth."}]]},{type:"poetry",lines:[[{t:"italic",v:"I AM THE LORD."}]]}],footnotes:{1:{type:"note",text:'See: "Devotion"',url:"https://www.thevolumesoftruth.com/Devotion#:~:text=For%20though%20you%20are%20two%20of%20one%20flesh%20by%20marriage%2C%20a%20division%20in%20spirit%20has%20occurred.",link:{collection:"Letters to The Lord's Little Flock",letterTitle:"Devotion",excerpt:"For though you are two of one flesh by marriage, a division in spirit has occurred."}},2:{type:"note",text:'See: "Discord"',url:"https://www.thevolumesoftruth.com/Discord#:~:text=that%20by%20your%20example%20they%20may%20in%20time%20come%20to%20see.",link:{collection:"Letters to The Lord's Little Flock",letterTitle:"Discord",excerpt:"that by your example they may in time come to see."}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/a-division-in-spirit",soundcloudUrl:"https://soundcloud.com/the-volumes-of-truth/a-division-in-spirit?in=the-volumes-of-truth/sets/letters-to-the-lords-little-flock",relatedTopics:[{label:"Regarding Marriage",url:"https://answersonlygodcangive.com/Regarding_Marriage"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding Staying Separate",url:"https://answersonlygodcangive.com/Regarding_Staying_Separate"},{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"}],num:66}],LETTERS_REBUKE_PREFACE={id:"a-warning",title:"A Warning",date:"",from:"",spoken:"",forLine:"",blocks:[{type:"poetry",lines:[[{t:"italic",v:"Thus says The Lord"}],[{t:"italic",v:"To everyone who hears or"}],[{t:"italic",v:"Looks upon the words of this Book:"}]]},{type:"poetry",lines:[[{t:"italic",v:"If anyone adds to these words,"}],[{t:"italic",v:"I will add to them the punishments"}],[{t:"italic",v:"Written in this Book."}],[{t:"stanza-break"}],[{t:"italic",v:"And if anyone takes anything"}],[{t:"italic",v:"Away from the words in the Book"}],[{t:"italic",v:"Of this prophecy, I will take away"}],[{t:"italic",v:"Their share in The Tree of Life"}],[{t:"italic",v:"And The Holy City, as it is written."},{t:"fn",v:"1"}]]},{type:"poetry",lines:[[{t:"italic",v:"For as I am so shall I be,"}],[{t:"italic",v:"As I have spoken so I speak,"}],[{t:"italic",v:"And that which was written by"}],[{t:"italic",v:"My prophets of old remains standing,"}],[{t:"italic",v:"Even to this day."}]]},{type:"poetry",lines:[[{t:"italic",v:"I AM THE LORD."}]]}],footnotes:{1:{type:"scripture",ref:"Revelation 22:18-19"}},nkjv:{"Revelation 22:18-19":"18. For I testify to everyone who hears the words of the prophecy of this book: If anyone adds to these things, God will add to him the plagues that are written in this book; 19. and if anyone takes away from the words of the book of this prophecy, God shall take away his part from the Book of Life, from the holy city, and from the things which are written in this book."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/a-warning",videoVoiceUrl:"https://www.youtube.com/watch?v=UGM0FH9k4NA&list=PL6D1BC949E9840878&index=1",relatedTopics:[{label:"Regarding Adding to or Taking Away From The Word of God",url:"https://answersonlygodcangive.com/Regarding_Adding_to_or_Taking_Away_From_The_Word_of_God"},{label:"I Am The Lord, I Do Not Change",url:"https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"}],isPreface:!0},LETTERS_REBUKE=[{id:"the-word-of-the-lord",title:"The Word of The Lord",date:"3/22/12",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord God:"},{t:"text",v:"Behold, the oaks of Bashan are toppled! The strongest among them are snapped as twigs; the most ancient among them are easily fallen, toppled by the wind! The cedars of Lebanon have no power! Their uprightness is brought down to the ground; they are all bent backward! Behold, their darkness is consumed in the light of day! Every shadow flees away, says The Lord."}]},{type:"para",segments:[{t:"text",v:"For The Lord has come out of His holy temple, and the Word of The Lord blows upon the face of the whole earth! Strong and upright is The Word of The Most Holy, righteousness is found in all His ways; a rock, a mighty mountain is The Lord! Behold, His Word is a tower of strength, a strong wall which stands forever! Its height rises above the tallest mountain, its length can not be skirted, nor is there one in all creation who can break through! No army can stand against the sound of His Trumpet, nor is there a weapon forged which can break down the wall!"}]},{type:"poetry",lines:[[{t:"italic",v:"For as it is written:"}]]},{type:"poetry",lines:[[{t:"italic",v:"The Word of God is living and powerful,"}],[{t:"italic",v:"Sharper than any double-edged sword..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Piercing to where the soul meets the spirit,"}],[{t:"italic",v:"Cutting through to where the joint meets the bone,"}],[{t:"italic",v:"Even to the marrow..."}]]},{type:"poetry",lines:[[{t:"italic",v:"A discerner of the thoughts,"}],[{t:"italic",v:"A judge of the innermost intentions,"}],[{t:"italic",v:"Revealing the heart of every hearer."},{t:"fn",v:"1"}]]}],footnotes:{1:{type:"scripture",ref:"Hebrews 4:12"}},nkjv:{"Hebrews 4:12":"For the word of God is living and powerful, and sharper than any two-edged sword, piercing even to the division of soul and spirit, and of joints and marrow, and is a discerner of the thoughts and intents of the heart."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-word-of-the-lord",videoVoiceUrl:"https://www.youtube.com/watch?v=eYo_k9MlONk&list=PL6D1BC949E9840878&index=2",relatedTopics:[{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"},{label:"Regarding The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"}],num:1},{id:"gnashing-children",title:"Gnashing Children",date:"1/10/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord God:"},{t:"text",v:"I have spoken, and sent My messengers before My face. Yet this foolish people can in no wise see, nor are they able to hear. They refuse to look past My messengers; they refuse to acknowledge the Word of The Living God! Yet what is the messenger to you, O ignorant and vain peoples? Why do you consider, so carefully, seeking to find fault with those I send? Why do you concern yourselves with those I choose, and why do you judge those through whom I speak? And what is a prophet? Is he not a man, My servant, whom I have chosen and called? And when does My servant become a prophet, and what is the length of time he remains as such? Lo, he is only a prophet in that self-same moment in which I speak to him and cause him to hear, prophesying only as long as I cause him to speak or to write My words. I AM THE LORD. For there is no prophecy apart from My will, and without My voice there can be no prophesying. And without My spirit, no man may hear, nor shall he behold a vision, nor is he able to understand. Apart from The Holy One, there is no knowledge; only vanities and lies, false glory, evil divinations. Seek therefore true knowledge, and you shall also receive understanding! Get wisdom and heal these blinded eyes, unstop the deafness which plagues your ears! Here is wisdom: If I send a message, even two of the same, each to separate houses by way of two different messengers, then what is that to you? Indeed, what are the messengers to The Message? Am I not The Sender? Have I not the power to speak through whomever I choose, and send whomever I choose? Or would you have sin prevent Me?! Lo, shall I speak through donkeys instead, for they have no sin? Shall I send the birds of the air to be My messengers, for they have no sin? Shall the sins of men prevent Me in anywise?! Shall My voice be stopped by any means?!"},{t:"italic",v:"Behold, by the mouth of Caiaphas I did speak and declare My will and the means by which you would be saved, though he had the greater sin!"},{t:"fn",v:"1"}]},{type:"poetry",lines:[[{t:"italic",v:"FOR I AM THE LORD; I DO NOT CHANGE!"}],[{t:"italic",v:"My words declare My glory, My message reveals"}],[{t:"italic",v:"My majesty and the power of My strength!"}]]},{type:"poetry",lines:[[{t:"italic",v:"STOP STARING AT MY MESSENGERS!"}],[{t:"italic",v:"Look past them and see with greater eyes!"}]]},{type:"para",segments:[{t:"text",v:"Therefore, O ignorant and vain peoples, flee from all these arrogant pastors and prideful teachers, blind guides who closely adhere to every form of doctrine and tradition of men, while forsaking Me and My Word! Escape all these chains and come out from among them, and seek to buy new oil from those who sell the pure oil; they will not withhold, for I have sent them; they will gladly pour out. Yea, they have received an abundance of oil from the storehouses by which you may surely relight your lamps, if you so choose to receive them."}]},{type:"para",segments:[{t:"text",v:"Hurry now, darkness has fallen, and soon the fullness of night will come in where no one will be able to work, save those who will be set up as beacons. These are they who shall be both seen and unseen, those who will pass through the multitudes unnoticed, yet clearly set on a hill. I tell you, no man in authority will find them, nor can any device of men track them, nor shall any do them harm. For I shall be with them and in them, and remain always their rearguard, says The Lord. For indeed, many will come, saying,"},{t:"italic",v:"\u201CLet us slay them!\u201D"},{t:"text",v:"Yet I warn you, though many thousands were slain in times past, and a thousand more were sent, in the Day of The Lord\u2019s Anger it shall not be so! For strong is The Lord, and in My prophets I shall surely come to dwell, even as a flame of fire!"},{t:"italic",v:"Behold, each one shall possess the power of the trumpets of Jericho, and they shall surely give a shout!"},{t:"fn",v:"2"},{t:"text",v:"And woe to all who come against them!"}]},{type:"poetry",lines:[[{t:"text",v:"Therefore come forth, all you wicked!"}],[{t:"text",v:"Seek out My witnesses to do them harm,"}],[{t:"italic",v:"If you have no fear of God in your hearts!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Lift up your voices, all you mockers,"}],[{t:"italic",v:"Make yourselves known, all you scoffers,"}],[{t:"italic",v:"All you who remain blinded in your pride"}],[{t:"italic",v:"And deafened by your arrogance!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"COME OUT, ALL YOU GNASHING CHILDREN!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For The Lord your God has prepared a great slaughter!"}]]}],footnotes:{1:{type:"scripture",ref:"John 11:49-50"},2:{type:"scripture",ref:"Joshua 6:1-21"}},nkjv:{"John 11:49-50":"49. And one of them, Caiaphas, being high priest that year, said to them, \u201CYou know nothing at all, 50. nor do you consider that it is expedient for us that one man should die for the people, and not that the whole nation should perish.\u201D","Joshua 6:1-21":"1. Now Jericho was securely shut up because of the children of Israel; none went out, and none came in. 2. And the LORD said to Joshua: \u201CSee! I have given Jericho into your hand, its king, and the mighty men of valor. 3. You shall march around the city, all you men of war; you shall go all around the city once. This you shall do six days. 4. And seven priests shall bear seven trumpets of rams\u2019 horns before the ark. But the seventh day you shall march around the city seven times, and the priests shall blow the trumpets. 5. It shall come to pass, when they make a long blast with the ram\u2019s horn, and when you hear the sound of the trumpet, that all the people shall shout with a great shout; then the wall of the city will fall down flat. And the people shall go up every man straight before him.\u201D 6. Then Joshua the son of Nun called the priests and said to them, \u201CTake up the ark of the covenant, and let seven priests bear seven trumpets of rams\u2019 horns before the ark of the LORD.\u201D 7. And he said to the people, \u201CProceed, and march around the city, and let him who is armed advance before the ark of the LORD.\u201D 8. So it was, when Joshua had spoken to the people, that the seven priests bearing the seven trumpets of rams\u2019 horns before the LORD advanced and blew the trumpets, and the ark of the covenant of the LORD followed them. 9. The armed men went before the priests who blew the trumpets, and the rear guard came after the ark, while the priests continued blowing the trumpets. 10. Now Joshua had commanded the people, saying, \u201CYou shall not shout or make any noise with your voice, nor shall a word proceed out of your mouth, until the day I say to you, \u2018Shout!\u2019 Then you shall shout.\u201D 11. So he had the ark of the LORD circle the city, going around it once. Then they came into the camp and lodged in the camp. 12. And Joshua rose early in the morning, and the priests took up the ark of the LORD. 13. Then seven priests bearing seven trumpets of rams\u2019 horns before the ark of the LORD went on continually and blew with the trumpets. And the armed men went before them. But the rear guard came after the ark of the LORD, while the priests continued blowing the trumpets. 14. And the second day they marched around the city once and returned to the camp. So they did six days. 15. But it came to pass on the seventh day that they rose early, about the dawning of the day, and marched around the city seven times in the same manner. On that day only they marched around the city seven times. 16. And the seventh time it happened, when the priests blew the trumpets, that Joshua said to the people: \u201CShout, for the LORD has given you the city! 17. Now the city shall be doomed by the LORD to destruction, it and all who are in it. Only Rahab the harlot shall live, she and all who are with her in the house, because she hid the messengers that we sent. 18. And you, by all means abstain from the accursed things, lest you become accursed when you take of the accursed things, and make the camp of Israel a curse, and trouble it. 19. But all the silver and gold, and vessels of bronze and iron, are consecrated to the LORD; they shall come into the treasury of the LORD.\u201D 20. So the people shouted when the priests blew the trumpets. And it happened when the people heard the sound of the trumpet, and the people shouted with a great shout, that the wall fell down flat. Then the people went up into the city, every man straight before him, and they took the city. 21. And they utterly destroyed all that was in the city, both man and woman, young and old, ox and sheep and donkey, with the edge of the sword."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/gnashing-children",videoVoiceUrl:"https://www.youtube.com/watch?v=ei0foTLAP3U&list=PL6D1BC949E9840878&index=3",relatedTopics:[{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"Regarding Prophets (False)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(False)"},{label:"Regarding the Churches of Men",url:"https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"},{label:"Regarding the 144,000 Witnesses",url:"https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding Spiritual Gifts",url:"https://answersonlygodcangive.com/Regarding_Spiritual_Gifts"}],num:2},{id:"you-have-entered-in",title:"You Have Entered In",date:"1/31/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Who are all these who stand before Me in arrogant accord? What people is this who have despised Me and My Word? Ignorant and sinful people, you have all become as false gods before Me, detestable idols meet only to be broken in pieces! For each one of you, from the least to the greatest, have turned from Me, each to his own way!..."},{t:"italic",v:"You worship yourselves!"},{t:"text",v:"Yes, you uphold every false image and stand firm for the sake of your own detestable doctrines! You revel in your perverse traditions, to your own shame! You flee all accountability and rest comfortably in your sin, bearing a multitude of bitter fruit in unrighteousness!..."},{t:"italic",v:"Lawless people, you have despised both Me and My Law! Therefore it shall weigh heavily upon you, and you shall bear its weight in the Day of The Lord, every jot and every tittle! Says The Lord."}]},{type:"para",segments:[{t:"bold-italic",v:"Therefore hear the Word of The Living God, for thus says The Lord:"},{t:"text",v:"You have entered in; yes, The Day is here and ALL have entered in! Therefore grab hold of The Holy One of Israel,"},{t:"italic",v:"and pray that you are counted worthy to escape!"},{t:"fn",v:"1"},{t:"text",v:"Fall on your faces and wail loudly, die to yourselves, cry out! Call upon the name of Salvation, and repent! Did I not say to you that all your knowledge was useless,"},{t:"fn",v:"2"},{t:"text",v:"and all your thoughts and imaginings were in vain? For I am The Lord, and I shall surely do according to the counsel of My own will. Yet the scholars cry,"},{t:"italic",v:"\u201CFalse!\u201D"},{t:"text",v:"And those who call of themselves Christian plot in vain against My messengers. And the people of Israel walk proudly, exalting themselves by their own knowledge, though they remain ignorant, for The Truth remains hidden from their eyes"},{t:"fn",v:"3"},{t:"text",v:"..."},{t:"italic",v:"Oh My people, when will you cast yourselves down?! When will you be humbled?! When will you forsake your so-called knowledge and be set free?! I AM THE LORD! YES, I AM HE! There is no knowledge apart from Me, and there can be no understanding save it is given you by Mashiach! HE is your Master!"}]},{type:"para",segments:[{t:"italic",v:"Have you not felt these pangs, O earth?! Have you not recoiled in pain, O heavens?! Has not fear grabbed hold of you, O mighty nations?! Blind and hard peoples, REPENT! For My face is turned against you, My shoulders are set, and My hand is ready to strike! Behold, I shall strike the waters, and they shall rise up against you; from bitterness to the raging of the seas, the waters shall oppress you! I shall strike the mountains, and they shall speak and bring forth a great noise; they shall consume you and bury your cities! I shall strike the heavens, and it shall rain down fire and flooding rain, with a great multitude of hail! Lo, I shall strike the foundations of the earth, and the whole world shall be shaken! Says The Lord."}]},{type:"poetry",lines:[[{t:"italic",v:"FOR I AM THE LORD WHO REIGNS!"}],[{t:"italic",v:"He who stretched out the heavens"}],[{t:"italic",v:"And laid the foundations of the earth!"}],[{t:"italic",v:"YAHUWAH, He who formed it and causes to be!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For the whole world is but a footstool beneath My feet,"}],[{t:"italic",v:"A rock in My hand made of limestone, easily broken..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"Luke 21:36"},2:{type:"note",text:'See: "your knowledge is useless"',url:"https://www.google.com/search?hl=en&ei=j07cXJSoJuGBk-4P0KiTqA0&q=site%3Athevolumesoftruth.com+%22your+knowledge+is+useless%22&oq=site%3Athevolumesoftruth.com+%22your+knowledge+is+useless%22&gs_l=psy-ab.12...34364.34364..38158...0.0..0.89.89.1......0....2j1..gws-wiz.fVZ9VIsUWzc"},3:{type:"scripture",ref:"2 Corinthians 3:14-16"}},nkjv:{"Luke 21:36":"Watch therefore, and pray always that you may be counted worthy to escape all these things that will come to pass, and to stand before the Son of Man.\u201D","2 Corinthians 3:14-16":"14. But their minds were blinded. For until this day the same veil remains unlifted in the reading of the Old Testament, because the veil is taken away in Christ. 15. But even to this day, when Moses is read, a veil lies on their heart. 16. Nevertheless when one turns to the Lord, the veil is taken away."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/you-have-entered-in",videoVoiceUrl:"https://www.youtube.com/watch?v=4PqGeK5Nlx0&list=PL6D1BC949E9840878&index=4",videos:[{label:"Video (excerpts set music)",url:"https://www.youtube.com/watch?v=7GRSWckHJ1o&list=PLSVchFJ22QYKZW4CHtZ43YBxdHUTgS9rv&index=2"}],relatedTopics:[{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding the Birth Pangs",url:"https://answersonlygodcangive.com/Regarding_the_Birth_Pangs"},{label:"Nature Shall Rise Up and Fight Against This Generation",url:"https://answersonlygodcangive.com/Nature_Shall_Rise_Up_and_Fight_Against_This_Generation"}],num:3},{id:"blood-pours-down",title:"Blood Pours Down",date:"2/14/11",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Blood pours down, a waterfall of tears flow down! Rivers of tears and blood run through the desolate places, yet no growth is seen; nothing at all sprouts forth from the hard and cracked ground! The sound of the charadrion is not heard, neither do the doves come out of their hiding places in the morning; no song is heard..."},{t:"italic",v:"Blood pours down to cover the mountains! Blood pours down and tears cover the land! Blood and tears fall upon the parched ground, yet only dust and ashes remain."},{t:"text",v:"The earth cries out in the morning, and the people mourn at eventide; from dusk until the dawn, the bodies are piled up in heaps! The whole world loves violence, and over all this murder barely a tear is shed; the voice of weeping and lamentation is rarely heard above a whisper. And the cries of every unborn child is muffled by the sound of their mother\u2019s dying womb, as her heart becomes stone..."},{t:"italic",v:"The light of her eyes darkening; her life, forfeit."},{t:"text",v:"Mankind is covered in wickedness! The breadth of the whole earth is filled with every kind of evil! Every tree is dry and bears bitter fruit! For the heart of man is black, the void within him deep, a widening chasm filled with deep darkness, sheer cliffs on every side!..."},{t:"italic",v:"Every branch withers, no more will leaves appear, dry and dead branches ready to be broken off and cast into the fire."}]},{type:"para",segments:[{t:"text",v:"The heart of The Lord your God is very heavy. The heart of The Lord is enraged, and is very heavy. The sorrow of The Lord is deep and infinite."}]},{type:"para",segments:[{t:"text",v:"My people, let it be known to you, I take no pleasure at all in what I must do, in what must be done - NO PLEASURE AT ALL! Says The Lord. As My hand draws back, blood pours down! As I strike the earth in My anger, My tears run down! As famine spreads forth across the land, My heart is rent inside Me over the hardness of men\u2019s hearts! As My face fills with the heat of My fury, My eyes are set ablaze with fire over that which I see! My tears run down, My blood pours down. As My own servants turn from Me and run, as My own beloved, whom I have called sons and daughters, turn and fight against Me, as My own body betrays Me, My blood pours down, My tears run down."}]},{type:"poetry",lines:[[{t:"italic",v:"As the nations come together and bind"}],[{t:"italic",v:"My hands and My feet, My tears run down..."}]]},{type:"poetry",lines:[[{t:"italic",v:"As they bruise Me and spit in My eyes,"}],[{t:"italic",v:"While mocking Me, My tears run down..."}]]},{type:"poetry",lines:[[{t:"italic",v:"As they pierce My side, My blood and"}],[{t:"italic",v:"Tears run down together!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"As My own people drive in the nails still,"}],[{t:"italic",v:"I am risen up from My place with My arms"}],[{t:"italic",v:"Spread apart, waiting to receive them!"}],[{t:"italic",v:"My blood runs down, the tears run down..."}]]},{type:"poetry",lines:[[{t:"italic",v:"OH MY PEOPLE, WHY HAVE"}],[{t:"italic",v:"YOU FORSAKEN ME?!"}]]},{type:"para",segments:[{t:"text",v:"Hard generation! Sleeping children! Even My own fall asleep, unable to watch with Me for one hour; their hearts hardened, unwilling to weep with Me in this last hour. Do you not understand My sorrows, little flock? They refuse to be healed! Therefore, I must destroy them!..."},{t:"italic",v:"My blood runs down, and they refuse it! My tears fall like rain upon the nations, yet they will not lift their head, nor do they hold out their tongue to drink it! Where have all My children gone?! They choose death! THEY CHOOSE DEATH! And at the Last Day, they shall surely receive it; they shall taste of it to the fullest! Therefore do My tears run down; therefore do the rivers run like death through the waste places."},{t:"text",v:"Beloved, they heap up death, only to throw themselves upon the heap! Lo, they have made their covenant with death, and with the grave they are in agreement! They burn candles and make sacrifices to other gods; yea, they bow down to them! Behold, they shall be slaughtered and burned together!..."},{t:"italic",v:"The whole field is diseased, every leaf is blighted and withers, every stalk is rotten even to the roots! It must be purged and burned with fire! Therefore do My tears run down; therefore does My sorrow continue on, forever. The wound is incurable! Therefore My love will weep, and My heart will wail, forever."}]},{type:"para",segments:[{t:"text",v:"Have you not read My words, little flock? Are your ears yet dull in hearing? Yet My words shall not return void. For the beasts of the earth languish, and the creatures of flight fail to soar, for they know what is coming. Lo, I have nourished and brought forth young children to weep in your places, for you were unwilling. And still the mighty stand proud, and the feeble follow close behind in their example, refusing to bow down, covering themselves in pretense while wearing many disguises, until the face they behold in the mirror has become unrecognizable to them."}]},{type:"poetry",lines:[[{t:"italic",v:"THEY DO NOT KNOW ME!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"My blood runs down, yet I do not know them!"}],[{t:"italic",v:"My tears run down, yet My own people remain"}],[{t:"italic",v:"Unclean, hiding always in their deceitful houses!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"From the least to the greatest, I tell you,"}],[{t:"italic",v:"They have surely hated Me!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore I am come down to take My spoil,"}],[{t:"italic",v:"To purge and to slaughter! Blood and fire!"}],[{t:"italic",v:"Rivers of blood and pillars of smoke!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"This world is condemned,"}],[{t:"italic",v:"And The Father has declared its end!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I AM COME DOWN!"},{t:"fn",v:"1"},{t:"italic",v:"..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"note",text:'Also read: "I AM COME"',url:"https://www.thevolumesoftruth.com/I_AM_COME",link:{collection:"Volume Five",letterTitle:"I AM COME"}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/blood-pours-down-2",videoVoiceUrl:"https://www.youtube.com/watch?v=tlRcOvInlsM&list=PL6D1BC949E9840878&index=5",videoVoiceLabel:"Two Part Video Series (with voice over)",relatedTopics:[{label:"Lamentations From The Lord",url:"https://answersonlygodcangive.com/Lamentations_From_The_Lord"},{label:"New Heights in Wickedness",url:"https://answersonlygodcangive.com/New_Heights_in_Wickedness"},{label:"Thus Says The Lord Regarding Abortion",url:"https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"Regarding The Crucifixion",url:"https://answersonlygodcangive.com/Regarding_The_Crucifixion"},{label:"Regarding the Second Death",url:"https://answersonlygodcangive.com/Regarding_the_Second_Death"},{label:"God Speaks About Idolatry",url:"https://answersonlygodcangive.com/God_Speaks_About_Idolatry"},{label:"Regarding Pride",url:"https://answersonlygodcangive.com/Regarding_Pride"},{label:"Woe to Those Who...",url:"https://answersonlygodcangive.com/Woe_to_Those_Who..."}],num:4},{id:"the-glory-of-men-must-die",title:"The Glory of Men Must Die",date:"2/22/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Did you think My wrath would tarry forever? Did you think My judgment sleeps? Are My eyes closed to all these atrocities committed upon the earth, day and night without ceasing?! Are My ears also stopped from hearing? Lo, I have seen and I have heard!..."},{t:"italic",v:"My face draws near to this earth, My eyes are filled with fire and fury! My forehead wrinkles and is set hard against you, O inhabitants of the earth, for it is time!"},{t:"text",v:"It is time to shake the cities of men by measure, and to bring up wrath from beneath! City by city shall be punished, one here and another there! Behold, it shall come upon them suddenly, and men shall fear, and with great perplexity shall their hearts fail; a great trembling shall now come upon all people!..."},{t:"italic",v:"THE TERROR OF THE LORD IS AT HAND!"},{t:"fn",v:"1"},{t:"text",v:"It shall come in swiftly, and you shall not know from where it shall come! It shall come upon city after city without warning, for I have caused the earth to become angry! Lo, the depths of the earth tremble at My nearness, and soon this planet shall rage!..."},{t:"italic",v:"It shall rage against you, O deceitful generation! It shall devour and consume this generation, scouring from the earth all man has made!"},{t:"text",v:"The Scriptures do not lie! And My prophets speak, yet the people refuse to hear; they will not listen! Even My own people will not believe! Yet their belief is not at all required. For My will is set and can in no wise be turned back. The truth of My Word stands; it speaks throughout the generations and echoes throughout eternity! For I am The Lord, YAHUWAH, I am EL Shaddai, and I shall surely perform all I have spoken! I shall not cease, nor relent, nor shall I be turned back from My purpose!..."},{t:"italic",v:"The kingdoms of men must die, and the evil of men must be destroyed; all must be wiped away!"},{t:"text",v:"Peoples of the earth, you have hated life, you have polluted My garden! Diseased and awful generation, you have destroyed the garden! And so I am come to cleanse, and to wipe away! I am come down, My face is very near! Do you feel the heat of My wrath, O ignorant and vain peoples?! You retain no knowledge at all! Only greed and wickedness, wickedness upon wickedness, passes before your eyes without ceasing, and oh how you love to have it so! DEAD GENERATION, YOUR HEARTS ARE STONE! Day after day you build up wrath, the vessels overflow! Day by day, the bodies are stacked up in heaps! Day by day, the unborn are slaughtered, whole generations of people murdered without cause, multitudes of innocent cast off as refuse! Yet you think Me too harsh, and My punishments too severe, My judgments unfair."}]},{type:"poetry",lines:[[{t:"italic",v:"I AM THE LORD, AND THIS IS MY EARTH!"}],[{t:"italic",v:"THESE ARE MY CHILDREN!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"All you see, from the ground beneath your feet"}],[{t:"italic",v:"To the farthest reaches of the universe, is MINE,"}],[{t:"italic",v:"And I shall do as I please!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I shall do according to the counsel"}],[{t:"italic",v:"Of My own will,"},{t:"fn",v:"2"},{t:"italic",v:"for I am God!"}]]},{type:"para",segments:[{t:"text",v:"Therefore, O peoples of the earth, because you have slaughtered the innocent and murdered your neighbor, lo, you have even made for yourselves laws that all may do their pleasure in unrighteousness and perform evil at their leisure, so then shall I also declare MY Law, and it shall fall hard upon the backs of all nations! Yea, I have put forth the decree and hasten to carry out your sentences, O peoples of the earth! And what is the sentence, you ask?..."},{t:"italic",v:"Look upon the slaughtered innocent! Look upon their torn and broken bodies; behold how they are torn in pieces! See how their blood pours down and their limbs are strewn about! LOOK! Look how they are scraped out of their mother\u2019s womb! Look upon the works of your hands, you evil and most wicked generation! LOOK UPON YOUR WICKEDNESS! LOOK UPON ALL YOU HAVE DONE!"}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord God, Creator of Heaven and Earth:"},{t:"text",v:"Because of this blood which remains on your hands, because of all the multitudes of slain you have piled up in heaps, because of the evil works of your hands in where you have agreed together, to both do and allow them, to make them law, THUS SHALL I IN LIKE MANNER DO UNTO YOU! IN LIKE MANNER SHALL YOU RECEIVE AT MY HAND! Lo, even double shall you receive at My hand, and double again, until there is no place found that is not laid waste, until every land is polluted by the stink of rotting corpses! Both man and beast shall lie down in death together; they shall be as refuse upon the land! I shall tear down your cities and break apart all your dwelling places! I shall tear your leaders in pieces and pour out the blood of your mighty men upon the ground, until it reaches unto the neck!"},{t:"fn",v:"3"},{t:"text",v:"Behold, all mighty and evil men shall be torn in pieces, with their limbs strewn about in the open fields and in the waste places!"},{t:"fn",v:"4"},{t:"text",v:"Behold, the great army, the astonishing company, the assemblage of nations who have come together to fight against The Holy One of Israel,"},{t:"fn",v:"5"},{t:"text",v:"shall be broken in pieces without hand! For strong is The Lord, and sharp is the sword which proceeds from His mouth!"},{t:"fn",v:"6"},{t:"text",v:"Behold I, even I, The Lord of Hosts, shall scrape every last vestige of man and his inventions from the earth at the Last Day! For I am God, and the glory of My strength is revealed in My Holy One!"}]},{type:"poetry",lines:[[{t:"italic",v:"The glory of men must die!"}],[{t:"italic",v:"Declares The Lord of Hosts,"}],[{t:"italic",v:"The Only Creator, The God of Israel..."}]]},{type:"poetry",lines:[[{t:"italic",v:"YES, I AM HE, YAHUWAH!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Hurry now, those who hear!"}],[{t:"italic",v:"Hurry now, those who know Me!"}],[{t:"italic",v:"Hurry and kiss The Son!"},{t:"fn",v:"7"}],[{t:"italic",v:"Hurry now and kiss Me upon My face,"}],[{t:"italic",v:"All you who know My name!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"YAHUSHUA-YAHUWAH!"}]]}],footnotes:{1:{type:"scripture",ref:"Isaiah 2:19 (NKJV)"},2:{type:"scripture",ref:"Ephesians 1:11 (NKJV)"},3:{type:"scripture",ref:"Revelation 14:20"},4:{type:"scripture",ref:"Revelation 19:17-18"},5:{type:"scripture",ref:"Revelation 19:19"},6:{type:"scripture",ref:"Revelation 19:15"},7:{type:"scripture",ref:"Psalm 2:12 (NKJV)"}},nkjv:{"Isaiah 2:19 (NKJV)":"They shall go into the holes of the rocks, And into the caves of the earth, From the terror of the LORD And the glory of His majesty, When He arises to shake the earth mightily.","Ephesians 1:11 (NKJV)":"In Him also we have obtained an inheritance, being predestined according to the purpose of Him who works all things according to the counsel of His will,","Revelation 14:20":"And the winepress was trampled outside the city, and blood came out of the winepress, up to the horses\u2019 bridles, for one thousand six hundred furlongs.","Revelation 19:17-18":"17. Then I saw an angel standing in the sun; and he cried with a loud voice, saying to all the birds that fly in the midst of heaven, \u201CCome and gather together for the supper of the great God, 18. that you may eat the flesh of kings, the flesh of captains, the flesh of mighty men, the flesh of horses and of those who sit on them, and the flesh of all people, free and slave, both small and great.\u201D","Revelation 19:19":"And I saw the beast, the kings of the earth, and their armies, gathered together to make war against Him who sat on the horse and against His army.","Revelation 19:15":"Now out of His mouth goes a sharp sword, that with it He should strike the nations. And He Himself will rule them with a rod of iron. He Himself treads the winepress of the fierceness and wrath of Almighty God.","Psalm 2:12 (NKJV)":"Kiss the Son, lest He be angry, And you perish in the way, When His wrath is kindled but a little. Blessed are all those who put their trust in Him."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-glory-of-men-must-die",videoVoiceUrl:"https://www.youtube.com/watch?v=wQUHWgyx-Ro&list=PL6D1BC949E9840878&index=6",videoVoiceLabel:"Two Part Video Series (with voice over)",relatedTopics:[{label:"Woe to the Peoples of the Earth",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_the_Peoples_of_the_Earth"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Nature Shall Rise Up and Fight Against This Generation",url:"https://answersonlygodcangive.com/Nature_Shall_Rise_Up_and_Fight_Against_This_Generation"},{label:"Regarding Pollution and Mankind's Exploitation of the Earth",url:"https://answersonlygodcangive.com/Regarding_Pollution_and_Mankind%27s_Exploitation_of_the_Earth"},{label:"Thus Says The Lord Regarding Abortion",url:"https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"},{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"},{label:'The Name of The Lord - "YAHUSHUA-YAHUWAH"',url:"https://answersonlygodcangive.com/The_Name_of_The_Lord#YAHUSHUA-YAHUWAH"}],num:5},{id:"established",title:"Established",date:"3/7/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Why do My people step backward in astonishment? Why are they taken aback by My words spoken to this generation, as though I have now become their enemy? Is it not rather you who have made yourselves enemies of God?! For I tell you the truth, by your many adulteries you have revealed who is first, and by your rebellion you have declared your allegiance! Yet you can only serve one master. Thus you, My people, have made your choice, for you are not My people! Yet those who"},{t:"italic",v:"remain in My love"},{t:"fn",v:"1"},{t:"text",v:"have chosen their need, even of that which is most needful, in where My clay must be remolded fully, until every last vessel of honor is completed and set upright. Yet the vessels of wrath shall never be established; they shall be ground to dust beneath My feet! Behold, even now their life pours out of them! For pride strangles the strongest among them, arrogance eats the flesh of the mighty man, and the proud look of the oppressor shall bring desolations and plagues upon him! For The Lord your God is great in power, and the strength of The Lord is made ready! The Word of The Lord has spoken and shall surely strike through, from the piercing of the heart to the stealing of the breath! For this most wicked generation has surely robbed Me; thus I shall also rob them! Says The Lord. Their lives are forfeit, and shall be required of them in one day! Behold, in a day they did not look for, and at a time they did not expect, their hearts shall be stilled in death and their breath shall flee away! For their foreheads are hardened, and with their mouths they strike at My messengers! As a stonecutter strikes the stone, so do these strike at My witnesses; in the strength of their pride, they strike with the hammer! Yet I shall make their arms heavy, and their mallets shall never find the mark; nor shall their chisel break the surface, and their wedge shall have no place; scoring shall be of no help to them, nor shall their technique yield any result. For My messengers can not be cracked, nor is there one able to break them. From The Rock are they forged, and with a heart like adamant stone have I made them unwavering in My purpose. For the zeal of The Lord of Hosts has established them, and upon their foreheads the name of The Father and The Son is written."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, I shall dash the rebellious in pieces"}],[{t:"italic",v:"Upon the rocks, and send the jackals"}],[{t:"italic",v:"To carry away their carcasses!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For they have trusted in false glory"}],[{t:"italic",v:"And wear shame as a garment,"}],[{t:"italic",v:"Cursing My name without ceasing,"}],[{t:"italic",v:"And against My servants they bring"}],[{t:"italic",v:"Railing accusations of every kind!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet My servants are established still..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"John 15:10 (CEB)"}},nkjv:{"John 15:10 (CEB)":"If you keep my commandments, you will remain in my love, just as I kept my Father's commandments and remain in his love."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/established-3",videoVoiceUrl:"https://www.youtube.com/watch?v=BFPi7_uF214&list=PL6D1BC949E9840878&index=7",relatedTopics:[{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"God Speaks Regarding Those Who Bear False Witness Against His Servants",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_Against_His_Servants"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding the 144,000 Witnesses",url:"https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"}],num:6},{id:"the-god-of-israel-has-set-his-face-to-pour-out-judgment",title:"The God of Israel Has Set His Face To Pour Out Judgment",date:"3/15/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Hear the Word of The Lord, for thus says The Lord:"},{t:"text",v:"The pride of man is grievous, and the heart of man grows increasingly wicked; his eyes are darkened, his mind filled with deceits."},{t:"italic",v:"Behold, the whole earth is corrupt and filled with violence! Lo, even My own people fight against Me! Indeed, all flesh have corrupted their way before Me"},{t:"fn",v:"1"},{t:"text",v:"..."}]},{type:"para",segments:[{t:"text",v:"Therefore I shall bring calamity in waves, great destruction upon this generation of evil men, evil men who are set under the authority of evil men, hidden evil in high places! For I am come to stir up the multitudes, and to shake the nations mightily! Behold, I shall grab hold of the Pacific plate, and twist! I shall press down hard, and it shall tip, it shall crack, it shall surely buckle! In that day, the waters shall flow backward! No more shall I cause the ocean to know its place! No more shall I say to the waters, \u201CYou shall proceed no further!\u201D For I shall strike the northernmost parts, until they are no more! I shall reach down to the south, into the great treasuries of ice and snow, and push them into the sea in one day! And the seas shall increase by measure before the eyes of all these multitudes, before the eyes of all those who dwell near the coastline, and before the paled faces of the wealthy, who by greed and evil gain have constructed tall towers and built extravagant houses upon the shore! Therefore, watch! Be awestruck in astonishment, O foolish people who build on the sand!"},{t:"fn",v:"2"},{t:"text",v:"Watch how swiftly calamity overtakes you, how the waters inundate and swallow up the shores, how the land shrinks back at the power of the sea! Says The Lord."},{t:"italic",v:"Behold, I will show wonders in the heavens above and in the earth beneath, blood and fire and pillars of smoke! The sun shall be turned into darkness and the moon into blood, as it is written!"},{t:"fn",v:"3"},{t:"text",v:"Satan\u2019s strongholds shall be swallowed up, and all these vines of wickedness shall be uprooted and cast into the depths of the sea! City by city shall be oppressed and broken down, when I call nature to rise up and fight against you! Then you will know, I AM THE LORD! For the word of the wisest among you shall fail, and the knowledge of the most learned shall be accounted as dung, when calamity upon calamity breaks out in every corner! Says The Lord. Behold, My every burning tear, which you have caused, shall rain down in torrents of flooding rain,"},{t:"italic",v:"with a great multitude of hail mixed with fire and blood!"},{t:"fn",v:"4"},{t:"text",v:"It shall inundate the cities and towns, while still other places shall be left utterly desolate! Behold, the dry and cracked ground shall speak in the hollows of the waste places as a testament against you, O most wicked generation! For My anger is kindled, the heat of My fury has come up into My face,"},{t:"italic",v:"and shall scorch the earth in the day I repay you for all your wickedness!"},{t:"fn",v:"5"},{t:"text",v:"Says The Lord."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore hear My words,"}],[{t:"italic",v:"And heed the sound of this Trumpet!"}],[{t:"italic",v:"For I am God alone; there is none besides Me!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"YAHUWAH, He who causes to be!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"YAHUSHUA, He by whom all things consist!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yes, He who is and was and is to come, The Almighty!"}]]}],footnotes:{1:{type:"scripture",ref:"Genesis 6:11-12 (NKJV)"},2:{type:"scripture",ref:"Matthew 7:26-27"},3:{type:"scripture",ref:"Joel 2:30-31"},4:{type:"scripture",ref:"Revelation 8:7"},5:{type:"scripture",ref:"Revelation 16:8"}},nkjv:{"Genesis 6:11-12 (NKJV)":"11. The earth also was corrupt before God, and the earth was filled with violence. 12. So God looked upon the earth, and indeed it was corrupt; for all flesh had corrupted their way on the earth.","Matthew 7:26-27":"26. \u201CBut everyone who hears these sayings of Mine, and does not do them, will be like a foolish man who built his house on the sand: 27. and the rain descended, the floods came, and the winds blew and beat on that house; and it fell. And great was its fall.\u201D","Joel 2:30-31":"30. \u201CAnd I will show wonders in the heavens and in the earth: Blood and fire and pillars of smoke. 31. The sun shall be turned into darkness, And the moon into blood, Before the coming of the great and awesome day of the LORD.","Revelation 8:7":"The first angel sounded: And hail and fire followed, mingled with blood, and they were thrown to the earth. And a third of the trees were burned up, and all green grass was burned up.","Revelation 16:8":"Then the fourth angel poured out his bowl on the sun, and power was given to him to scorch men with fire."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-god-of-israel-has-set-his-face-to-pour-out-judgment",videoVoiceUrl:"https://www.youtube.com/watch?v=BcLQOi9mD7E&list=PL6D1BC949E9840878&index=8",relatedTopics:[{label:"New Heights in Wickedness",url:"https://answersonlygodcangive.com/New_Heights_in_Wickedness"},{label:"Regarding the Days of Noah",url:"https://answersonlygodcangive.com/Regarding_the_Days_of_Noah"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Nature Shall Rise Up and Fight Against This Generation",url:"https://answersonlygodcangive.com/Nature_Shall_Rise_Up_and_Fight_Against_This_Generation"},{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"},{label:'"He Who Was and Is and Is to Come"',url:"https://answersonlygodcangive.com/The_Coming_of_The_Lord#He_Who_Was_and_Is_and_Is_to_Come"}],num:7},{id:"trust-in-god-alone",title:"Trust in God Alone",date:"3/15/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord God:"},{t:"text",v:"Do not put your trust in idols, nor in any man-made image forged of stone or marble, or of wood or brass, gold or of fine metal..."},{t:"italic",v:"There is no life in it!"},{t:"text",v:"For they can not speak or walk; they have no power at all. Yea, men bear them upon their shoulders, for they can not move from their places. They have no strength, they are helpless, worthless images carved in futility and must be borne. Look how easily they are toppled by the wind and broken in pieces, when the earth is shaken but a little. And do not put your trust in any man, though he speaks with a clever tongue, with many enticing words of unity and peace and many great promises. And though others bow down to him and give him glory, you shall not place your trust in any man! For man is but flesh, easily crushed beneath the weight of a single branch falling from a tree. For the whole world is My footstool, and the vastness of the universe is but a garment declaring My glory. And who among men is able to comprehend its scope? Says The Creator of Heaven and Earth, your Maker, yes I, The God of All."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, again I call you to kiss The Son"}],[{t:"italic",v:"And bow before your King!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For He alone is your salvation,"}],[{t:"italic",v:"He alone is your only escape!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"He is The Light, The Only Way, The Only Truth!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"There is no life apart from Him;"}],[{t:"italic",v:"Apart from Him is only darkness and death,"}],[{t:"italic",v:"The wide path which leads to destruction..."}]]},{type:"poetry",lines:[[{t:"italic",v:"YAHUSHUA-YAHUWAH"}],[{t:"italic",v:"Is His name, The Mashiach!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"The Bearer of your cross, The Lover of your soul,"}],[{t:"italic",v:"The Risen One, The Mighty One of Jacob..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Immanu El!"}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/trust-in-god-alone-3",videoVoiceUrl:"https://www.youtube.com/watch?v=EQCg301LiBw&list=PL6D1BC949E9840878&index=10",relatedTopics:[{label:"God Speaks About Idolatry",url:"https://answersonlygodcangive.com/God_Speaks_About_Idolatry"},{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"},{label:"The Name of The Lord",url:"https://answersonlygodcangive.com/The_Name_of_The_Lord"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"}],num:8},{id:"the-fire-is-kindled",title:"The Fire Is Kindled",date:"4/22/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"The Word of My mouth breaks apart the mountains! Behold, whole ranges of mountains bow down when I pass by! Look how the earth trembles at My nearness and shakes beneath My footsteps!... And still the people say,"},{t:"italic",v:"\u201CThere is no God in Israel.\u201D"}]},{type:"para",segments:[{t:"text",v:"The enemies of The Lord gather and set themselves in battle array; they gather together to destroy My holy mountain! They seek to break apart My covenants and slaughter My people! The cleverest among them devise evil schemes, and the most knowledgeable forge weapons of war. Yet the banner of The Lord is risen up, the might of The Holy One is lifted high! Behold, I am poised in My strength, and My face is set to defend! And when I strike, who shall withstand My assault?! Who shall be left, when the hand of The Almighty is stretched out against them?! For My hand is swifter than an eagle, the strength of My arm has crushed leviathan, and I shall not withhold! My wrath shall burst forth like the terrible mountain! The heat of My countenance shall melt the hills, and the rivers of the valleys shall run dry at My presence! For My eyes are like flames of fire, My tears fall and scorch the earth! Says The Lord..."},{t:"italic",v:"Behold, the whole world is set ablaze at the outward glance of The Almighty in His hot displeasure! - A cleansing fire, a purifying flame, of which none shall quench! THE FIRE IS KINDLED!"},{t:"fn",v:"1"}]}],footnotes:{1:{type:"scripture",ref:"Luke 12:49"}},nkjv:{"Luke 12:49":"\u201CI came to send fire on the earth, and how I wish it were already kindled!"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-fire-is-kindled-3",videoVoiceUrl:"https://www.youtube.com/watch?v=PltZIM1Eykk&list=PL6D1BC949E9840878&index=10",relatedTopics:[{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding Israel",url:"https://answersonlygodcangive.com/Regarding_Israel"},{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"}],num:9},{id:"the-breach",title:"The Breach",date:"5/6/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord God of Israel, to the generation of the slaughter:"},{t:"text",v:"I have come down to you, and with brevity I speak to you. With shortness of speech and in a very stern voice, I have proclaimed your error. Is not the will of The Most High written in His Book? Are not My decrees made known, even My Law? Lo, even within you did I place discernment, that you may know right from wrong, that you may choose the good and refuse the evil. Yet what is this before My eyes, day and night?! What is this you have chosen?! Look at what you embrace, O most wicked generation!..."},{t:"italic",v:"You have hated justice, and The Promise is a loathsome sore in your eyes! You rage against My covenants and My people you do hate; My messengers are loathed in all the earth! The cause of the needy and the widow you have not known, and from the fatherless you withdraw your hand! You have forsaken and murdered the innocent; your feet stand in pools of their blood!"}]},{type:"poetry",lines:[[{t:"italic",v:"Your sins gather in strength; night and day"}],[{t:"italic",v:"They increase and testify to your demise!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"The stain of death covers you, the pit beckons you!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, a fissure has formed beneath your feet,"}],[{t:"italic",v:"The gap widens quickly!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Lo, in the midst of you a great valley has emerged,"}],[{t:"italic",v:"Deep darkness and death spreads forth in every direction,"}],[{t:"italic",v:"Multitudes of dead and dry bones!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet you refuse to see, neither will you listen!"}],[{t:"italic",v:"For you have grown accustomed"}],[{t:"italic",v:"To the sound of wailing,"}],[{t:"italic",v:"And the silence of death pleases you!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, FALL!..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-breach-2",videoVoiceUrl:"https://www.youtube.com/watch?v=dGZukr8Gm4Y&list=PL6D1BC949E9840878&index=11",relatedTopics:[{label:"The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:"Woe to Those Who...",url:"https://answersonlygodcangive.com/Woe_to_Those_Who..."},{label:"New Heights in Wickedness",url:"https://answersonlygodcangive.com/New_Heights_in_Wickedness"}],num:10},{id:"wrath-and-recompense",title:"Wrath and Recompense",date:"5/6/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to the peoples of the earth:"},{t:"text",v:"I have come to breach the wall! I am come to tear down your towers and break apart your cities! I am come to uproot every tree and to pull out all your well-groomed hedges, to stomp upon all these briers and thorns which spread across the land! I am come down to break apart every foundation, to shatter in pieces!"}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to the churches of men:"},{t:"text",v:"I shall splinter all your wooden houses, and the pieces thereof shall lodge beneath your well-manicured fingers! - Festering, until your sores ooze in the midst of your discoloration! I am come forth to break off the bones, pestilence comes forth to gnaw off your dead fingers, to devour all these dead members!"}]},{type:"poetry",lines:[[{t:"italic",v:"For I am risen up in My anger!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I am come down in My hot displeasure,"}],[{t:"italic",v:"To make the west as Sodom and the east as Gomorrah,"},{t:"fn",v:"1"}],[{t:"italic",v:"To repay the nations for all their wickedness!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"To make an end!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Says YAHUWAH Elohim Tz\u2019va\u2019ot,"}],[{t:"italic",v:"Asher Hayah V\u2019 Hoveh V\u2019 Yavo."}]]}],footnotes:{1:{type:"scripture",ref:"2 Peter 2:6, Jude 1:7"}},nkjv:{"2 Peter 2:6, Jude 1:7":"2 Peter 2:6 \u2014 and turning the cities of Sodom and Gomorrah into ashes, condemned them to destruction, making them an example to those who afterward would live ungodly; | Jude 1:7 \u2014 as Sodom and Gomorrah, and the cities around them in a similar manner to these, having given themselves over to sexual immorality and gone after strange flesh, are set forth as an example, suffering the vengeance of eternal fire."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/wrath-and-recompense-2",videoVoiceUrl:"https://www.youtube.com/watch?v=pVhK2VYVjn8&list=PL6D1BC949E9840878&index=12",relatedTopics:[{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding The True Church",url:"https://answersonlygodcangive.com/Regarding_The_True_Church"}],num:11},{id:"the-generation-of-wrath",title:"The Generation of Wrath",date:"5/27/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord of Hosts, to the generation of wrath:"},{t:"text",v:"You know not the anger of The Lord, nor of My jealousy which burns in the fierceness of My wrath! For the Way of The Lord is not known, and the atrocities committed against the innocent you have hidden from your eyes; you refuse to see! Therefore calamity shall not cease from before your eyes, and destruction shall increase in every corner! Destruction from on high shall increase before you, and the wrath of God shall chase you from behind! The strength of your heart shall give way, and you shall lie down heavily, until death comes to take you and darkness closes in. And still the Way of The Lord is not known. Not one has heard the weeping of The Holy One, no one thirsts. Who has come out to drink? Who has eaten from this Tree? Who, among this lying generation, has opened their mouth in truth?! Who among you sees? Who among you knows? My messengers know, and My prophets have seen; behold, upon their lips I have placed the Word of Truth. And still the Way of The Lord is not known! For the prophets of The Lord are hated, and those who call of themselves Christian persecute and slander My messengers without cause! Behold, My faithful servants are hated by My own people, and in the world they are cast off with rarely a mention! For the Way of The Lord is not known, and the fear of The Lord is forgotten!..."},{t:"italic",v:"This generation has no love for God in their hearts!"}]},{type:"para",segments:[{t:"bold-italic",v:"Therefore, thus says The Lord God:"},{t:"text",v:"Behold the generation of My wrath! Look upon this great multitude of wicked and deceived peoples; look deep into this darkness! Take a lantern and search, go from house to house, and see if there is one who remembers The Way! See if there are any who know Me, if there is one who embraces Me as I truly am! And yet the people say,"},{t:"italic",v:"\u201CWhere has all this darkness come from, and for what cause has all this violence come upon us? For what reason is all this devastation come upon us?!\u201D"},{t:"text",v:"Is this not the Day which was spoken of? Says The Lord. Is this not the Day prophesied throughout the generations, even from the beginning, that it should come? Is this not the Day of Clouds and Thick Darkness?! For I tell you the truth, it has come, all have entered in!"}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, the outcry of the prophets has"}],[{t:"italic",v:"Come forth, the Word of The Lord is here!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"It comes to pass before your eyes,"}],[{t:"italic",v:"It increases and fills the earth!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, hear the Word of The Lord and give heed!"}],[{t:"italic",v:"Hear the Word of The Lord from aforetime, and of this day!"}],[{t:"italic",v:"Hear the Call and the Testimony, and tremble"}],[{t:"italic",v:"In fear at the Proclamation of The Lord!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For the decree is sent down;"}],[{t:"italic",v:"Judgment is set and ready to be poured out!"}]]},{type:"para",segments:[{t:"text",v:"Lo, calamity has broken forth already, announcing the coming of The Holy One. His messengers prepare His way before Him, the earth trembles at His nearness. Lo, His hands gather His flock together, and His soft voice calls to His lambs..."},{t:"italic",v:"Behold, the house is broken into, yet who is aware of it?"},{t:"text",v:"Behold, the bundles are tied and set in their places, and still the people mock! And those called Christian say,"},{t:"italic",v:"\u201CAre we not the chosen? Yes, we are the elect of God\u201D.."},{t:"text",v:". Woe, I say to you! Woe to you and all your arrogant houses; you have surely deceived yourselves!"}]},{type:"poetry",lines:[[{t:"italic",v:"Bow down therefore and humble yourselves,"}],[{t:"italic",v:"Heed the call and depart from"}],[{t:"italic",v:"Your filthy houses, and repent!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Forsake all these man-made doctrines and"}],[{t:"italic",v:"Perverse traditions, put away all these pagan holidays!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"STOP POLLUTING MY NAME AND MY GLORY!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Stand apart from those who persecute My messengers"}],[{t:"italic",v:"And mock My promises, and I may yet receive you!"}]]},{type:"para",segments:[{t:"text",v:"Am I not The Lord God who sees, The One who knows? Yet My people hide their faces from Me, and cover their shame in an effort to appear righteous before men. Do I not search the hearts and minds, even to the innermost? Therefore who is it you seek to please, and for what cause do you wear all this fine apparel? For what reason do you wear these masks and cover your heads? For what purpose is this masquerade?! For I tell you the truth, the sluggard is at ease among you, the so-called faithful worship themselves, and the supposed devout follow after men! Am I not The Lord? And if I am The Lord your God, then how is it you seek after vain glories and refuse to accept Me as I am?! For vanity is a rope, and pride builds the gallows. Is not Haman your brother and Cain your close friend? And of their reward you have made yourselves fully worthy! Is not wisdom justified by her children and wickedness the delight of fools? For I tell you the truth, death is at the door and the pit is dug deep, Gei-Hinnom waits patiently and Sheol is made ready, and the wicked shall be cast into it! THE EVIL OF HEART SHALL SURELY DESCEND INTO IT! For death and wickedness are married, and the grave is never full. By evil deeds do the wicked consummate their union, by their every word do they confirm their agreement, until the fire consumes them and darkness hides them away. For the place of the deceased is known, yet those consumed by the fire shall never be found. They shall cease to exist, their names blotted out forever."}]},{type:"para",segments:[{t:"bold-italic",v:"Hear, therefore, the bitter grievance of The Lord:"},{t:"text",v:"The heart of man has grown increasingly wicked; he seeks only to steal, kill and destroy. His ravenous appetite is never abated, and his lusts are never full. For his hunger only increases in the pursuit of evil gain, his thirst deepening with every drop of blood he spills..."},{t:"italic",v:"Therefore he shall surely have his fill! Evil shall reign and wickedness shall overtake him! I shall give him blood to drink, and in the midst of his fullness he shall starve! Behold, I shall oppress the kingdoms of men day and night, and the hand of The Lord shall weigh heavily upon them! And at the height of their transgression, I SHALL TREAD THEM DOWN!"}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, as grapes in the winepress of the wrath"}],[{t:"italic",v:"Of My fury, I shall tread them down!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"The back of the high man shall be bent,"}],[{t:"italic",v:"And the neck of the evil man shall be broken..."}]]},{type:"poetry",lines:[[{t:"italic",v:"ALL thrones, dominions, principalities"}],[{t:"italic",v:"And powers shall be bowed down!..."}]]},{type:"closing",text:"FOR I AM THE ONLY LORD OF HOSTS!"}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-generation-of-wrath-full-letter",videoVoiceUrl:"https://www.youtube.com/watch?v=a-ZnErbsSwQ&list=PL6D1BC949E9840878&index=13",videoVoiceLabel:"Five Part Video Series (with voice over)",relatedTopics:[{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:"Regarding the Churches of Men",url:"https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"},{label:"False Doctrines Within the Churches of Men Regarding...",url:"https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..."},{label:"Woe to Those Who Celebrate Pagan-laced Holidays",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Celebrate_Pagan-laced_Holidays"},{label:"Regarding the Mistranslation and Misinterpretation of the Scriptures",url:"https://answersonlygodcangive.com/Regarding_the_Mistranslation_and_Misinterpretation_of_the_Scriptures"},{label:"God Speaks Regarding Those Who Bear False Witness in His Name",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_in_His_Name"},{label:"God Speaks Regarding Those Who Take His Name in Vain",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Take_His_Name_in_Vain"},{label:"Regarding Staying Separate",url:"https://answersonlygodcangive.com/Regarding_Staying_Separate"},{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"},{label:"Regarding Pride",url:"https://answersonlygodcangive.com/Regarding_Pride"},{label:"God Speaks Regarding Covetousness",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Covetousness"},{label:"New Heights in Wickedness",url:"https://answersonlygodcangive.com/New_Heights_in_Wickedness"},{label:"Regarding the First Death",url:"https://answersonlygodcangive.com/Regarding_the_First_Death"},{label:"Regarding the Second Death",url:"https://answersonlygodcangive.com/Regarding_the_Second_Death"}],num:12},{id:"spiritual-famine",title:"Spiritual Famine",date:"6/6/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"italic",v:"I HAVE SENT FAMINE UPON THE LAND, even as in the day I caused a famine throughout the land of Israel. No, not a famine of bread, nor a thirst for water, but of hearing the words of The Lord."},{t:"fn",v:"1"},{t:"text",v:"As it was then, so it is this day also. From the churches of men and from the devout"},{t:"fn",v:"2"},{t:"text",v:"I have removed My hand, and from My people I have taken back My spirit."},{t:"fn",v:"3"},{t:"text",v:"Lo, one full day has passed since I left them desolate, in severe thirst, with nothing at all to nourish them. I have left them in darkness, with no light to guide them, the still small voice silent."},{t:"fn",v:"4"},{t:"text",v:"And what is this I hear among the churches of men and those devout in Israel, even among those who have recognized Mashiach in Israel? What voice do I hear lifted up to Heaven, crying out for guidance, longing for My presence and the Word of The Lord? What sound from the people has entered into the ears of The Holy One?!"}]},{type:"poetry",lines:[[{t:"italic",v:"I HEAR NOTHING!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Not a word is spoken, no outcry is made!"}],[{t:"italic",v:"No repentance is offered, no plea is lifted up!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"No one thirsts, not one hungers, not one of them"}],[{t:"italic",v:"Seeks The Light or grasps My robe, that I might guide"}],[{t:"italic",v:"Them through this darkness, through this desolate land!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"None listen for My voice!"}]]},{type:"para",segments:[{t:"text",v:"Behold, I have spoken a multitude of words, a great number of speeches, Letter after Letter, Volume after Volume! Yet they will not eat of this bread, for they are already full! Nor will they drink from this cup, for they are drunken! Nor can they lift their heads to look upon this glory, for the weight of their sin remains upon them. They refuse to see, their eyes are blinded! They will not listen, their ears are unclean! They cover their faces and stop their ears! Foolish people, most wicked generation, I do not know you! Fill up then the full measure of your error, according to the perverse doctrines of your fathers! Bear the sin of your heresies, drink from the cup of your blasphemies, to the fullest! Yes, I hear your songs and your spiritual hymns, offered up to God..."},{t:"italic",v:"HE LOOKS NOTHING LIKE ME!"},{t:"fn",v:"5"},{t:"text",v:"I see your uplifted hands, and I hear all these prayers offered up in the name of Christ..."},{t:"italic",v:"HE LOOKS NOTHING LIKE ME!"},{t:"text",v:"Perverse generation, the Day of The Lord is here; yes, I have declared it! In these very Letters and by My servants, I have made it known! Lo, through this man I have spoken it, for he does seek to honor Me..."},{t:"italic",v:"I HAVE BROUGHT GLORY TO MY NAME!"},{t:"text",v:"Yet you have hated both Me and My Word! You have rejected the voice of The Living God, you have loathed the messengers of The Most High! Therefore shall I also reject you, for your ways are loathsome in My sight! I have left you in famine, and now I shall leave you utterly desolate."}]},{type:"para",segments:[{t:"text",v:"For I have called to My lambs; their hearts sing in anticipation. I have called to My sheep; they have embraced My voice. Yea, I have entered in and gathered them together. Behold, the harvest is separated, all is ready, the door is shut. I have but to call out, and the first election shall pass from your sight, and the gate shall be shut. For the door is shut already, the time has passed; no more shall pass through."}]},{type:"poetry",lines:[[{t:"italic",v:"I tell you the truth, you have done this!"}],[{t:"italic",v:"You have decided, your decision is made!"}],[{t:"italic",v:"Yes, YOU have shut the door to ME!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore is it also shut to you..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And it shall not be opened again"}],[{t:"italic",v:"Until you breathe your last, testifying to"}],[{t:"italic",v:"The Name of Glory and Him crucified,"}],[{t:"italic",v:"Until the time I open it anew..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, I shall open the gates of the city"}],[{t:"italic",v:"And the dead shall pass through,"}],[{t:"italic",v:"The martyrs of The Lord lifted up to glory!"}]]}],footnotes:{1:{type:"scripture",ref:"Amos 8:11"},2:{type:"note",text:'"Devout" in this context refers to the so-called devout in Israel who reject the Messiahship of YahuShua'},3:{type:"note",text:'See: "My Hand is Removed"',url:"https://answersonlygodcangive.com/The_One_Who_Stays,_Lets#.22My_Hand_is_Removed.22"},4:{type:"note",text:'See: "I Shall Remove My Hand and My Spirit Shall Be Withdrawn..."',url:"https://www.thevolumesoftruth.com/I_Shall_Remove_My_Hand_and_My_Spirit_Shall_Be_Withdrawn..._And_That_Purposed_from_the_Beginning_Shall_Be_Done,_It_Shall_Be_Accomplished_Swiftly#:~:text=Therefore%20I%20shall,darkness%20be%20thick",link:{collection:"Volume Seven",letterTitle:"I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly",excerpt:"Therefore I shall indeed remove My hand, and My spirit shall return to Me"}},5:{type:"note",text:'See: "Regarding "Another Messiah""',url:"https://answersonlygodcangive.com/Regarding_Another_Messiah"}},nkjv:{"Amos 8:11":"\u201CBehold, the days are coming,\u201D says the Lord GOD, \u201CThat I will send a famine on the land, Not a famine of bread, Nor a thirst for water, But of hearing the words of the LORD."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/spiritual-famine-2",videoVoiceUrl:"https://www.youtube.com/watch?v=unxZmGW8WCw&list=PL6D1BC949E9840878&index=21",relatedTopics:[{label:"My Hand is Removed",url:"https://answersonlygodcangive.com/The_One_Who_Stays,_Lets#.22My_Hand_is_Removed.22"},{label:"My Spirit is Removed",url:"https://answersonlygodcangive.com/The_One_Who_Stays,_Lets#.22My_Spirit_is_Removed.22"},{label:"Regarding the Churches of Men",url:"https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"},{label:"Regarding Israel",url:"https://answersonlygodcangive.com/Regarding_Israel"},{label:"Regarding The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:'Regarding "Another Messiah"',url:"https://answersonlygodcangive.com/Regarding_Another_Messiah"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:'Regarding the Gathering Up ("Rapture")',url:"https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"}],num:13},{id:"i-am-lord",title:"I AM LORD",date:"6/8/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"The love of man has grown cold, and the heart of man has become increasingly wicked. Their hands work evil everyday, and with their feet they run swiftly to commit violence against their neighbor; lo, they make plans and devise evil schemes against their neighbors! They murder the innocent without cause and rob the poor! Behold, they murder and dismember the helpless, and the heartless applaud them! And every night, they love to lie down in their abominations. Therefore, My face is set to consume them from off the land, to destroy them in all the earth! Wrath shall increase, and recompense shall overflow by measure! It shall come down like flooding rain, and the tears shall flow like streams of water in the waste places! The face of wrath is shown up, the heat of vengeance has come forth to kill the inhabitants of the earth!"}]},{type:"poetry",lines:[[{t:"italic",v:"The Lord of Hosts has come out of His temple;"}],[{t:"italic",v:"He has stepped down from His dwelling place"}],[{t:"italic",v:"To look upon the evil works of men, and to repay"}],[{t:"italic",v:"All this wickedness done by their hands..."}]]},{type:"poetry",lines:[[{t:"italic",v:"The Lord God of Hosts is come down,"}],[{t:"italic",v:"To make the west as Sodom"}],[{t:"italic",v:"And the east as Gomorrah."},{t:"fn",v:"1"}]]},{type:"para",segments:[{t:"text",v:"The hand of The Lord is raised in battle, the arm of The Lord is stretched out to destroy! The army of The Lord rushes forward to slay His enemies and to deliver every captive! Behold, there shall be a great war declared against The Holy One of Israel, yet He shall strike through, laying their armies waste, slaying every last one of them with the sword of His mouth, consuming them in the brightness of His coming! Even all who raise their fists against Him shall surely perish in that day! For I am God, and I am to be greatly feared! My reverence shall last throughout all generations, even forever! For I am YAH! YAHUWAH is My name!"}]},{type:"para",segments:[{t:"bold-italic",v:"Hear now, the indignation of The Lord God of Israel; hear Me, you disgusting multitude:"},{t:"text",v:"I SHALL CONSUME YOU! As the locust consumes the vine, as the swarm eats up the field and every green thing, so shall I consume the wicked from off the land! I shall consume you utterly, destroying you in all the earth! For the places of the wicked shall never be found!"}]},{type:"poetry",lines:[[{t:"italic",v:"Peoples of the earth,"}],[{t:"italic",v:"I had given you dominion over"}],[{t:"italic",v:"My good earth and over every animal..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Now I give the earth and every"}],[{t:"italic",v:"Animal dominion over you,"}],[{t:"italic",v:"To destroy, to kill and to consume!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"There shall be no hiding place;"}],[{t:"italic",v:"There shall be no place of refuge!"}]]},{type:"para",segments:[{t:"text",v:"If you hide in the depths of the earth, the hand of The Lord shall plunge down to meet you! If you climb high into the mountains, the face of The Almighty in His anger will be there waiting! If you dive into the depths of the sea, I shall call leviathan to open his mouth and swallow you! If you run out into the desert, lo, it shall open up and bury you at My command! And if you fly higher than the eagle, the breath of My nostrils shall bring you down to the earth in a heap!"}]},{type:"poetry",lines:[[{t:"italic",v:"Yet the complaint of the people increases"}],[{t:"italic",v:"Against The Lord, and in their unbelief"}],[{t:"italic",v:"They question, saying, \u201CHow can this be?!\u201D..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, The God of Heaven shall give answer!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I AM LORD!"}]]}],footnotes:{1:{type:"scripture",ref:"2 Peter 2:6, Jude 1:7"}},nkjv:{"2 Peter 2:6, Jude 1:7":"2 Peter 2:6 \u2014 and turning the cities of Sodom and Gomorrah into ashes, condemned them to destruction, making them an example to those who afterward would live ungodly; | Jude 1:7 \u2014 as Sodom and Gomorrah, and the cities around them in a similar manner to these, having given themselves over to sexual immorality and gone after strange flesh, are set forth as an example, suffering the vengeance of eternal fire."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/i-am-lord-2",videoVoiceUrl:"https://www.youtube.com/watch?v=Tby0PiZqnRU&list=PL6D1BC949E9840878&index=21",relatedTopics:[{label:"The Days of Noah Revived",url:"https://answersonlygodcangive.com/Regarding_the_Days_of_Noah#The_Days_of_Noah_Revived"},{label:"Thus Says The Lord Regarding Abortion",url:"https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"},{label:'The Name of The Lord - "YAHUWAH"',url:"https://answersonlygodcangive.com/The_Name_of_The_Lord#YAHUWAH"}],num:14},{id:"the-power-and-the-majesty-of-the-lord",title:"The Power and the Majesty of The Lord",date:"6/11/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Behold the power and majesty of The Lord; hear and understand! Peoples of the earth, see the Word of The Lord! Behold My words and take warning, receive My words and bow down heavily, speak My name aloud and REPENT! Depart swiftly from your wicked ways, run quickly, and I may yet have mercy upon you! O ignorant and vain peoples, you lack knowledge and all wisdom has departed from you! Have you forgotten it is I, who was and is and is to come, The One who made heaven and earth, The Almighty?! Yes, I AM HE, The Everlasting; from the beginning, it was I who had done it!"},{t:"italic",v:"Are not the depths broken up, when I speak but a single word in My anger? Do not the mountains bow down and the islands flee away at My presence? Are not the mountains torn and the rocks broken in pieces when I pass by? Is it not I who brings forth the earthquake and kindles the fire?"},{t:"fn",v:"1"},{t:"text",v:"Behold, the continents shall break apart when My anger is fully aroused! When I step down, they shall give way! They shall surely crumble and break apart violently, and great shall be the sound of it! Awesome and terrible shall it be in that day, the power and might of The Lord put on open display! For I am come down to execute My Word! And when the feet of Him, called Holy and True, step upon the mountains and stand fast upon the Mount, oh how great and terrible shall it be on that day! Who shall endure His coming?! Who will be able to stand?!"}]},{type:"poetry",lines:[[{t:"italic",v:"Blessed, therefore, are the sons of men who bow down;"}],[{t:"italic",v:"Blessed are all those who fear The Lord..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Blessed are those who truly know Me,"}],[{t:"italic",v:"Who give heed to My words, to do them..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Blessed also are all those who say, \u201CYes, Lord\u201D,"}],[{t:"italic",v:"To My every decree and proclamation,"}],[{t:"italic",v:"Seeking always to obey My every command..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For their reward is coming, coming very quickly..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"1 Kings 19:11-12"}},nkjv:{"1 Kings 19:11-12":"11. Then He said, \u201CGo out, and stand on the mountain before the LORD.\u201D And behold, the LORD passed by, and a great and strong wind tore into the mountains and broke the rocks in pieces before the LORD, but the LORD was not in the wind; and after the wind an earthquake, but the LORD was not in the earthquake; 12. and after the earthquake a fire, but the LORD was not in the fire; and after the fire a still small voice."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-power-and-the-majesty-of-the-lord-2",videoVoiceUrl:"https://www.youtube.com/watch?v=Kb9dBCt9Jj4&list=PL6D1BC949E9840878&index=22",relatedTopics:[{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"}],num:15},{id:"the-days-of-the-martyred-prophets-are-at-an-end",title:"The Days of the Martyred Prophets Are at an End",date:"6/25/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"italic",v:"The days of the martyred prophets are over, the Day of The Lord is here! The anger of The Almighty is put on open display and the might of The Holy One shall be made fully known! Therefore sing amen to The Holy One of Israel, all you My elect! Bow down and give Me perfect praise, all you My holy ones! Break forth into singing, all you My chosen! Praise your King!"}]},{type:"para",segments:[{t:"text",v:"Peoples of the earth, I am come down and I have searched. I have went from house to house and peered into every temple, that I might behold the ways of man, that I may look upon his works and discern his heart and know his mind. For I am The Lord, and I love judgment."}]},{type:"poetry",lines:[[{t:"italic",v:"Justice shall be poured out and punishment sent down!"}],[{t:"italic",v:"For I am The God of Judgment, The God of Recompense!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, The God of Vengeance is risen up"}],[{t:"italic",v:"In His fierce anger and is come down in"}],[{t:"italic",v:"His overflowing indignation, to repay!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"TO TAKE VENGEANCE ON ALL HIS ENEMIES!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Amen and amen!"}]]},{type:"para",segments:[{t:"text",v:"Let it be done, let it come to pass quickly! With great swiftness let wrath overflow, until evil is swept away and the wickedness of men is wiped clean, until every tower crumbles and every city is consumed with fire, until I have utterly destroyed all the works of man, UNTIL I HAVE BLOTTED OUT THE KINGDOMS OF MEN! Let their temples come down with a great crash, and let every religion be crushed beneath the weight of their idols! Let them pine away in their lies and waste away in their deceptions, UNTIL THEY ARE NO MORE!"}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, I call to the prophets of every religion!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"To every prophet of the wicked one,"}],[{t:"italic",v:"To every soothsayer and prognosticator,"}],[{t:"italic",v:"To every scoffer and evil man"}],[{t:"italic",v:"Who seek to harm My anointed,"}],[{t:"italic",v:"Even to every person who plots ill will"}],[{t:"italic",v:"In their hearts against My messengers..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Come forward and fight against My witnesses!"}],[{t:"italic",v:"COME OUT AND FIGHT AGAINST ME!"}],[{t:"italic",v:"That I may cut you down and purge you"}],[{t:"italic",v:"From your places, that you may be"}],[{t:"italic",v:"No more before My face!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, I shall make of you a great slaughter!"}]]},{type:"para",segments:[{t:"text",v:"Yes, come and make plans and devise your evil schemes, and come and strike at My prophets that you might do them harm! For the days of the martyred prophets are at an end; the time of recompense is here! Hurry now, come forward, that I may strike you down where you stand, that I may take your life from you in a moment, that I may litter the streets with your rotting corpses! Says The Lord God. Thus shall the prophets of The Lord be made plain, and the prophets of the wicked one be exposed. For the false prophets shall become rotting corpses in every land, scattered across every nation!"}]},{type:"poetry",lines:[[{t:"italic",v:"Yet the prophets of The Lord"}],[{t:"italic",v:"Shall march free, undaunted!"}],[{t:"italic",v:"Behold, they shall fly,"}],[{t:"italic",v:"They shall be given eagle\u2019s wings!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Lo, the strength of Samson shall be theirs,"}],[{t:"italic",v:"And the power of The Lord"}],[{t:"italic",v:"Shall proceed from their nostrils!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"The Word of The Lord shall"}],[{t:"italic",v:"Blow mightily in all the earth!"}],[{t:"italic",v:"For I have put My words in their mouths!..."}]]},{type:"closing",text:"Says YAHUSHUA-YAHUWAH."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-days-of-the-martyred-prophets-are-at-an-end-2",videoVoiceUrl:"https://www.youtube.com/watch?v=iNt0NznIyVw&list=PL6D1BC949E9840878&index=23",relatedTopics:[{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:"Regarding Prophets (False)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(False)"},{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"}],num:16},{id:"revoked",title:"REVOKED",date:"7/2/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"From the beginning I had written to you by the pen of My prophets, even to the showing of great signs and wonders. Behold, I came down in the flesh, and spoke with My people face to face. And in one day the sins of My people were purged, in one moment the pain of death was overcome."},{t:"italic",v:"For I am The Lord."},{t:"text",v:"I have declared the end from the beginning, I have spoken of things to come, many wondrous and terrible things. I have set up great kings, and I have cast them down. I have called forth armies to conquer, and I Myself have conquered great armies. I have humbled whole nations and scattered their peoples, and behold, I have also brought them back again."},{t:"italic",v:"For I am The Lord, and there is no other; there is none like Me."}]},{type:"para",segments:[{t:"text",v:"And thus I speak to you now, little flock, even as I have spoken it to My servant already: All of you have stumbled. Yet some of you have departed, returning to the world and the ways of men..."},{t:"italic",v:"A world which hates Me and blasphemes My name at every turn, a world which pollutes My name without ceasing, a world which loathes its Creator! A world which loves abomination and from righteousness is far removed, a great multitude of dying people who hate LIFE! A world which destroys MY EARTH AND MY CHILDREN, a most wicked generation who MURDERS WITHOUT REMORSE!... A world which even now breathes its last... Beloved, I weep! My heart is rent inside Me!"},{t:"text",v:"And what of your country and people, little flock? What of this mighty nation? Prepare your hearts, beloved, prepare your hearts for death. For the end of all things is at hand. For the Day of The Lord shall declare it; in the Day of The Lord\u2019s Anger, it shall surely be made plain! Therefore, I have commanded My servant that he not celebrate this holiday"},{t:"fn",v:"1"},{t:"text",v:"with his peers, nor with his community, for he must remain separate. For if he were to join them in their celebration, I tell you the truth, it would be death he celebrates and captivity he honors. For this nation\u2019s independence is lost, its freedom REVOKED!"}]},{type:"poetry",lines:[[{t:"italic",v:"Beloved, your nation has come to its end; I give it over!"}],[{t:"italic",v:"No more shall I defend its people"}],[{t:"italic",v:"And protect its borders!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For they have utterly forsaken Me,"}],[{t:"italic",v:"And now must I also forsake them!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore cry bitter tears, little flock,"}],[{t:"italic",v:"And weep, be overcome with sorrow,"}],[{t:"italic",v:"For the end of a nation is a terrible thing..."}]]},{type:"poetry",lines:[[{t:"italic",v:"It is wrought with much betrayal"}],[{t:"italic",v:"And falls with a mighty crash,"}],[{t:"italic",v:"Bringing forth death and great mourning;"}],[{t:"italic",v:"The sound of which shall shake every land"}],[{t:"italic",v:"And every people, and they too shall fall!"}]]},{type:"para",segments:[{t:"text",v:"Yet from ruin they shall arise and band together. And in desperation, they shall make a covenant and sign an agreement. And once again they shall blaspheme the name of The Lord Most High, and walk proudly. Thus upon the heels of desolation shall their final destruction be written, in the blood of the slain."}]},{type:"para",segments:[{t:"italic",v:"Thus I shall send forth My witnesses, 144,000! They shall run as one mighty in battle, breaking through the lines, tearing down the walls, leaping over every barrier! From city to city they shall declare The Lord\u2019s Rebuke, pronouncing My judgment upon the multitudes!"}]},{type:"poetry",lines:[[{t:"italic",v:"And thus shall I bring great calamity"}],[{t:"italic",v:"Upon the cities and high places of men,"}],[{t:"italic",v:"Until My wrath is satisfied"}],[{t:"italic",v:"And My fierce anger has abated..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Until the feet of The Holy One of Israel"}],[{t:"italic",v:"Stand upon the Mount, bringing forth"}],[{t:"italic",v:"Judgment unto victory absolute..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I AM THE LORD."}]]}],footnotes:{1:{type:"note",text:"The 4th of July - Independence Day (U.S.A.)"}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/revoked-2",videoVoiceUrl:"https://www.youtube.com/watch?v=cQVNwdyJjNI&list=PL6D1BC949E9840878&index=22",relatedTopics:[{label:"Regarding Salvation",url:"https://answersonlygodcangive.com/Regarding_Salvation"},{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"},{label:"Regarding What is an Abomination to The Lord",url:"https://answersonlygodcangive.com/Regarding_What_is_an_Abomination_to_The_Lord"},{label:"Regarding the United States",url:"https://answersonlygodcangive.com/Regarding_the_United_States"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding the Holidays of Men",url:"https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men"},{label:"Regarding the 144,000 Witnesses",url:"https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"}],num:17},{id:"abasement",title:"ABASEMENT",date:"7/26/11",from:"From The Lord, Our God and Savior",spoken:"",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord of Hosts, to all the sons and daughters of this, the last generation of men:"},{t:"text",v:"You have all inherited the error of your fathers, you have altogether become like them! Behold, you have surpassed the sins of ancient Egypt, when I poured out My wrath upon them! Your wickedness has increased beyond every tribe, people and nation, which has dwelt upon the earth!"}]},{type:"poetry",lines:[[{t:"italic",v:"THIS GENERATION IS WICKED"}],[{t:"italic",v:"BEYOND MEASURE!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Thus great wrath is stirred up,"}],[{t:"italic",v:"And My indignation has come to the full!"}],[{t:"italic",v:"My anger is fully aroused and"}],[{t:"italic",v:"Shall surely be poured out..."}]]},{type:"poetry",lines:[[{t:"italic",v:"RECOMPENSE for all nations!"}],[{t:"italic",v:"RECOMPENSE for all these churches of men"}],[{t:"italic",v:"Who have spoken presumptuously in My name!"}],[{t:"italic",v:"RECOMPENSE for all these corrupt workers"}],[{t:"italic",v:"Who have done falsely on My behalf!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I HAVE NOT SENT YOU!"}]]},{type:"para",segments:[{t:"text",v:"And you, O peoples of the earth, I have seen how you perform every form of evil at your leisure! You cease not from reveling in that which I hate! Behold, you murder the innocent, day and night, and plot evil against your neighbor! You stand up for the rights of those who commit abomination, and clap your hands as wickedness is celebrated openly in the streets!..."},{t:"italic",v:"O MOST PERVERSE AND ABOMINABLE GENERATION, SHALL I NOT REPAY?!"},{t:"text",v:"Behold, My body is persecuted in every land, and My bride is murdered at the hands of idolaters! My people are bruised and beaten, My servants slandered and hated without cause! Therefore I am come down to take vengeance, to pour out wrath upon this people for all their wickedness!..."},{t:"italic",v:"I SHALL IMPART RECOMPENSE IN FULL!"},{t:"text",v:"For I am The Lord, He who stretched out the heavens and hung the earth upon nothing. I am He who created all these worlds, He who causes all things to be. I am He who formed man from the dust of the earth and gave him breath, and he became a living soul. Behold, I spoke all life into existence, yes, I am He who called all things into existence, saying,"},{t:"italic",v:"\u201CArise and declare My glory!\u201D"},{t:"text",v:"For all creation obeys the sound of My voice. Yea, the whole universe declares My glory, for I am He who commanded the stars to shine their light and the galaxies to take their form. Behold, My voice reaches across the universe, and reverence is spread out before Me. For I command the hills to bow down and the mountains to be brought low, and it is so. Yea, the whole earth trembles when I pass by, for I am great in power and My glory has no equal! Thus the fear of The Lord goes before Me, and obedience follows after Me, says The Lord. Yet you peoples of the earth have turned from Me, and have rebelled against Me days without end! Thus I call upon the sons of men, even all who dwell upon the earth, to repent, to turn from your wicked ways, to bring forth new works worthy of repentance..."},{t:"italic",v:"Oh that justice would well up like water, and righteousness as an ever-flowing stream."},{t:"fn",v:"1"},{t:"text",v:"Yet you will not listen, you refuse to hear! WAYWARD GENERATION! Yes even you, O churches of men, have run far from Me, seeking always to be loosed from all accountability as you build yourselves up in your own false glory, that you might receive praise and recognition from men!"}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, in your arrogance you have"}],[{t:"italic",v:"Taken it upon yourselves to preach"}],[{t:"italic",v:"MY Word from the pulpit, polluting it,"}],[{t:"italic",v:"As though My words were subject to you"}],[{t:"italic",v:"And your own private interpretation!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"O most arrogant and deceived generation,"}],[{t:"italic",v:"How long must I suffer you?!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"How long shall you attempt to rebuild"}],[{t:"italic",v:"Babylon and raise up Babel?!"}],[{t:"italic",v:"For you have restored Sodom and"}],[{t:"italic",v:"Revived Gomorrah from the dead!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Surely the days of Noah have come in!"}]]},{type:"para",segments:[{t:"bold-italic",v:"Therefore, thus declares The Lord God:"},{t:"text",v:"As surely as the sun sets and night follows, so shall the light of this world be taken. And as a closing door darkens a room, so shall I leave those who remain to all their darkened temples in which they sought to hide themselves. For I know the thoughts of the mind, and I have heard what their hearts have spoken in secret, saying,"},{t:"italic",v:"\u201CLet us hide from The God of Israel and cast off His Word sent to us. Let us persecute His messengers and cast stones at His prophets, that we may remain at ease in our deceptions. For we shall never be made the fool, nor shall we let any of our words fall to the ground, nor shall we allow any of our works to burn in the Day. Hush now, let us continue in secret, and let us hide the truth from the people concerning our error, lest our congregation depart from us. For we shall continue to wear our pretense as a garment and our false righteousness as a cloak, and we shall wear it well.\u201D"},{t:"text",v:"Therefore, because you have brought forth such a great number of false accusations against My prophets, and have utterly rejected this Word which I have spoken to this generation, and because you have endeavored to cover your intentions by pretense and sway My people with many empty words and lofty speeches, and because you have lulled them to sleep by all your vain practices, so too shall I bring forth charges and declare all your wrongdoings before the people!..."},{t:"italic",v:"Behold, I shall bring forth judgment against you, and My words shall strip you naked! Yes, I shall reveal all your secret parts, and you shall walk naked through the streets in that day, shamefully exposed! In that day, humiliation shall be your only garment and death your only hiding place! Therefore, let repentance come forth from your lips and righteous works flow from your hands, as your feet seek to regain the line!"},{t:"text",v:"Yet you continue to forsake The Living God, as you cast off My every decree in favor of your own way! You continue to corrupt MY Word and profane MY Commandments! Behold, you justify your sins in the name of Grace, and spit upon My glory everyday! Thus you shall surely be made to pass through the fire, for you have made yourselves fully worthy! -"},{t:"italic",v:"Refinement in the Day of The Lord!"}]},{type:"poetry",lines:[[{t:"italic",v:"YOU ARE ALL AS LUKEWARM WATER!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Your churches are as stagnant pools,"}],[{t:"italic",v:"Which sour My stomach!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Your doctrines are foul, an awful smell"}],[{t:"italic",v:"In My nostrils, and your traditions leave"}],[{t:"italic",v:"A bitter taste in My mouth!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"THUS I MUST SPIT YOU OUT!"}],[{t:"italic",v:"I SHALL SURELY VOMIT"}],[{t:"italic",v:"YOU FROM MY MOUTH!"}]]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"The folly of this people is great, for they have sought to raise themselves above Me! They have no fear of God in their hearts! They mislead the penitent, as they push the sincere of heart far from Me! They hold fast to their own selfish desires, and refuse to let go of even one of their false doctrines! And as a babe clings to its mother\u2019s breast, so also do these people among the churches of men cling to all their perverse traditions, of which I hate! At every turn they hide their faces from Me, as they sink deeper and deeper into the mire of their fornications! Yet I remain faithful, and My Word true, says The Lord..."},{t:"italic",v:"Therefore recompense has risen up, and The Lord\u2019s Rebuke is sent down! And with strong discipline shall I feed them, and with swift judgment shall I fill their cups! For the Day has surely come."},{t:"text",v:"Did you think I had not seen it, O sons and daughters of men? Nothing escapes My sight, nor do My eyes rest when the sun sets beneath the horizon; there is no hiding place from the knowledge of The Lord. And what is man, that he should liken himself to ME?! Or the glory of man, that he should raise himself above Me? Foolish people, Godless generation, you do not know Me at all! Nor do you have any love for the Truth, that you might really know Me! You care not to learn My ways, lest you feel obligated to walk in them! Instead you cast them off, yea you hide them under false pretenses, claiming they have passed away!..."},{t:"italic",v:"Ignorant and deceived generation, vain peoples, that which you have cast off has come to claim you, and you shall not escape, for your own words have ensnared you! Behold, that which you claim has entrapped you, and on account of all this filthy pretense are you held captive!"}]},{type:"para",segments:[{t:"bold-italic",v:"Therefore, thus says The Lord:"},{t:"text",v:"CHURCHES OF MEN, AWAKEN FROM YOUR SLUMBER! Your service to Me is in vain! For you have grown very tired, and with heavy-laden eyes have you looked upon My people, closing your eyes to My Word as it really is, as anger builds within your hearts over that which I have sent to you! Behold, with false righteousness you judge others and push out the hand! And with great arrogance you cast My words asunder, as though you were above reproach! Yet I tell you, you have mistaken pride for wisdom, and much learning for understanding. WOE TO YOU! Says The Lord. Woe to the learned! Woe to every high-minded scoffer who is wise in his own eyes! Woe to every arrogant pastor and prideful preacher! YOUR ABASEMENT IS COMING AND SHALL BE VERY SEVERE!"}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, with a shout and with a mighty"}],[{t:"italic",v:"Trumpet blast, it comes very quickly!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And though your ears do not hear"}],[{t:"italic",v:"And your eyes do not see, that which"}],[{t:"italic",v:"I have declared shall surely come,"}],[{t:"italic",v:"And woe to those who are left!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For in a moment, and on a day you"}],[{t:"italic",v:"Do not expect, your hearts shall be pierced"}],[{t:"italic",v:"And your every false expectation struck through!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For as the scythe cuts through the stalk,"}],[{t:"italic",v:"As the sweeping blow fells many plants at once,"}],[{t:"italic",v:"So shall the sharpness of realization cut to the heart"}],[{t:"italic",v:"Of this people, and in that same moment the"}],[{t:"italic",v:"Loftiness of many shall be brought down..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, multitudes shall fall hard upon the ground!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Declares The Lord."}]]}],footnotes:{1:{type:"scripture",ref:"Amos 5:24 (CJB)"}},nkjv:{"Amos 5:24 (CJB)":"Instead, let justice well up like water, and righteousness like an ever-flowing stream."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/abasement-2",videoVoiceUrl:"https://www.youtube.com/watch?v=v4vj7-yOaFo&list=PL6D1BC949E9840878&index=25",videoVoiceLabel:"Four Part Video Series (with voice over)",relatedTopics:[{label:"New Heights in Wickedness",url:"https://answersonlygodcangive.com/New_Heights_in_Wickedness"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Woe to the Churches of Men",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_the_Churches_of_Men"},{label:"God Speaks Regarding Those Who Bear False Witness in His Name",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_in_His_Name"},{label:"Thus Says The Lord Regarding Abortion",url:"https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"},{label:"Hate",url:"https://answersonlygodcangive.com/God_Speaks_About_Committing_Murder_Within_the_Heart#Hate"},{label:"Regarding What is an Abomination to The Lord",url:"https://answersonlygodcangive.com/Regarding_What_is_an_Abomination_to_The_Lord"},{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"},{label:"Regarding Creation",url:"https://answersonlygodcangive.com/Regarding_Creation"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"Regarding True Repentance",url:"https://answersonlygodcangive.com/Regarding_True_Repentance"},{label:"Regarding the Churches of Men",url:"https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"},{label:"Regarding Pride",url:"https://answersonlygodcangive.com/Regarding_Pride"},{label:"Regarding the Mistranslation and Misinterpretation of the Scriptures",url:"https://answersonlygodcangive.com/Regarding_the_Mistranslation_and_Misinterpretation_of_the_Scriptures"},{label:"Regarding Sodom and Gomorrah Revived",url:"https://answersonlygodcangive.com/Regarding_Sodom_and_Gomorrah_Revived"},{label:"Regarding the Days of Noah",url:"https://answersonlygodcangive.com/Regarding_the_Days_of_Noah"},{label:"Woe to Those Who Come Against God's Messengers",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Come_Against_God.27s_Messengers"},{label:"Woe to Those Who Walk in Pretense",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Walk_in_Pretense"},{label:"Regarding Adding to or Taking Away From The Word of God",url:"https://answersonlygodcangive.com/Regarding_Adding_to_or_Taking_Away_From_The_Word_of_God"},{label:"False Doctrines Within the Churches (Index)",url:"https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..."},{label:"The Day and Hour of God's Wrath",url:"https://answersonlygodcangive.com/Regarding_the_Day_and_Hour_Unknown#The_Day_and_Hour_of_God.27s_Wrath"}],num:18},{id:"thus-says-the-god-of-judgment",title:"Thus Says The God of Judgment",date:"7/27/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord God of Israel:"},{t:"text",v:"Who are these who betray Me and turn against My servants, who seek to devour My prophets and attack My faithful servants? As a lion, they seek out My servants and attack them as the prey; as a starving lion, they turn on those sent to them! In their fierce hunger, they seek to devour their own, for they are in great famine. Who are all these who have despised Me, whose indignation is risen up against My servants without cause? Behold, each one seeks to devour his own brother and steal from his own Father! They do greatly dishonor their Father and lift up their hand to destroy their brother! They trample upon their neighbor and slander their close friend!"}]},{type:"poetry",lines:[[{t:"italic",v:"In this time of famine their hearts have hardened,"}],[{t:"italic",v:"And in them a heart like a beast has taken form!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yea, they are not alone, wickedness dwells there!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And like a beast in the wilderness who is"}],[{t:"italic",v:"Without inhibition, as one who has no master,"}],[{t:"italic",v:"They lash out without thought or consideration!"}]]},{type:"para",segments:[{t:"text",v:"Behold, they stalk their prey and attack their neighbor without cause! They bear false witness against their neighbor and slander their own brother; they seek justice without cause! Therefore shall MY justice be swift, MY judgment shall fall hard upon them, for I am come out! Behold, I am come down to make of them a great slaughter! For The God of Heaven, The Lord over all the earth, shall punish them! I shall strike this world for its iniquity, severely oppressing every inhabitant in My judgment! The whole world shall be struck in My fierce indignation! Says The Lord. For the wicked gather like locusts, and their sin spreads forth like a swarm, devouring and polluting the land! Therefore their pain shall be great, and their affliction intolerable! And who will be able to endure it?! Behold, their distress shall surpass Egypt as in the days of Moses, when I severely afflicted them! They shall choke in their affliction, they shall gasp for air in their distress, until darkness comes to claim them!"}]},{type:"poetry",lines:[[{t:"italic",v:"For the wicked increase in their iniquity everyday,"}],[{t:"italic",v:"And their sin is always before My face;"}],[{t:"italic",v:"See how they do revel in it, look at how"}],[{t:"italic",v:"They bask in it, to their own destruction!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For they have all become as brute beasts!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"They have made themselves fully worthy,"}],[{t:"italic",v:"Yes, they are worthy and made ready;"}],[{t:"italic",v:"They are prepared for the slaughter!..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/thus-says-the-god-of-judgment-2",videoVoiceUrl:"https://www.youtube.com/watch?v=yzJAfkVT08U&list=PL6D1BC949E9840878&index=25",relatedTopics:[{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"God Speaks Regarding Those Who Bear False Witness Against His Servants",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_Against_His_Servants"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"}],num:19},{id:"every-idle-word",title:"EVERY IDLE WORD",date:"8/2/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Who are these who speak dark counsel without knowledge? Who are these who walk about in arrogant accord, with their foreheads wrinkled and their hearts hardened? Who are all these who speak with serpents\u2019 tongues? I do not know them! From them My spirit is far removed! Their houses shall be devastated, for they have brought swift destruction upon their own heads! Yes, I am The Lord who is bringing swift destruction upon the houses of the wicked, even upon every one who has come out to fight against Me! The cleverest among them shall be made the fool, and the most cunning shall be left to their own devices, and who shall deliver them?!"}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore come out against Me,"}],[{t:"italic",v:"All you mockers! Says The Lord..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For behold, this dying generation ceases not"}],[{t:"italic",v:"From mocking MY Word and those sent to them!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Come forward therefore, and secure yourselves"}],[{t:"italic",v:"Among their ranks, that you may share in their reward!"}],[{t:"italic",v:"Be set apart in your unjust cause, set yourselves"}],[{t:"italic",v:"Hard against My will, until it consumes you!"}]]},{type:"para",segments:[{t:"text",v:"Increase your slander and continue in your false witnessing, that I may repay you -"},{t:"italic",v:"Prepare yourselves for death!"},{t:"text",v:"For all those who rebel against Me, and seek harm against My messengers, have made themselves meet for destruction! For I have prepared a fire; behold, it is already kindled! Lo, within the mouths of My witnesses I have placed coals from the altar, and I shall surely increase their flame, until every scoffer is put to shame and everyone who slanders is uncovered and sent away in their nakedness! For the pride of the wicked is a hook by which they catch themselves, and their arrogance is a bridle by which they lead themselves into rebellion against The Lord!"},{t:"italic",v:"Therefore, because you have raged against Me and your tumult has come up into My ears, I will put MY hook in your nose and MY bridle in your lips, and I will turn you back by the way which you came!"},{t:"fn",v:"1"},{t:"text",v:"Says The Lord."}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to all those who call of themselves Christian, yet never cease from pushing out the lip against The Lord\u2019s anointed:"},{t:"text",v:"Your error is very grievous! Hold your tongue, lest all I have spoken concerning the scoffer and the wicked come upon you, leaving your houses utterly devastated and your sanctuaries in ruinous heaps! For it shall surely be accounted to you, in accordance with your every idle word!"}]},{type:"poetry",lines:[[{t:"italic",v:"REPENT, THEREFORE!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And turn back from this wicked way you have chosen,"}],[{t:"italic",v:"And I may yet have mercy upon you..."}]]},{type:"closing",text:"Says The Lord God."}],footnotes:{1:{type:"scripture",ref:"2 Kings 19:28, Isaiah 37:29 (NKJV)"}},nkjv:{"2 Kings 19:28, Isaiah 37:29 (NKJV)":"2 Kings 19:28 \u2014 Because your rage against Me and your tumult Have come up to My ears, Therefore I will put My hook in your nose And My bridle in your lips, And I will turn you back By the way which you came. | Isaiah 37:29 \u2014 Because your rage against Me and your tumult Have come up to My ears, Therefore I will put My hook in your nose And My bridle in your lips, And I will turn you back By the way which you came.\u201D \u2019"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/every-idle-word-2",videoVoiceUrl:"https://www.youtube.com/watch?v=LUrr_ANL1HI&list=PL6D1BC949E9840878&index=25",relatedTopics:[{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"God Speaks Regarding Those Who Bear False Witness Against His Servants",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_Against_His_Servants"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"}],num:20},{id:"the-two-lampstands",title:"The Two Lampstands",date:"8/15/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"I have looked upon all the souls who dwell under Heaven, I have waited upon those who call of themselves by My name, calling to them. Yet only blasphemy is heard, many harsh and unfeeling answers. Therefore let the dead care for the dead, and let the mocker fall in the midst of their calamity; let every scoffer walk in the valley with the desolate. For My anger sleeps no longer, and the fire of The Lord is kindled! For the cities of men have raged against Me, and the city of innocent blood shall be torn in pieces! Says The Lord."}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, I called to the sea, to the great multitude"}],[{t:"italic",v:"Of waters, and there was no answer!..."}],[{t:"stanza-break"}],[{t:"italic",v:"I shouted to the earth and blew the Trumpet upon"}],[{t:"italic",v:"The four winds of heaven, yet no cry was heard,"}],[{t:"italic",v:"No response was lifted up to Heaven!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Only raised fists were seen, many milling"}],[{t:"italic",v:"About gnashing upon their teeth,"}],[{t:"italic",v:"Lashing out against their neighbor!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"So I turned My face away from them"}],[{t:"italic",v:"And set My back against the sea,"}],[{t:"italic",v:"And the earth, it was forsaken."}]]},{type:"para",segments:[{t:"text",v:"Then was a great cry lifted up, and oh such a sorrowful sound was heard! So I said to My two lampstands,"},{t:"italic",v:"\u201CTake a coal from the fire which surrounds the altar, and eat of it. Consume it fully and go down. For I have made these people as kindling, and this multitude as wood, that they may come and fight against you, that they may be given up to the flame. Open your mouths wide that they may be consumed!\u201D"}]},{type:"para",segments:[{t:"text",v:"For I have prepared an offering, lo it is prepared and waits for its time, says The Lord God of Israel. For indeed I tell you, lo, The Lord your God reveals it to you, Eliyahu and Moshe are about to come down! Says YAHUWAH."}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-two-lampstands-2",videoVoiceUrl:"https://www.youtube.com/watch?v=IivJmYKVPr8&list=PL6D1BC949E9840878&index=28",relatedTopics:[{label:"Regarding the Two Witnesses",url:"https://answersonlygodcangive.com/Regarding_the_Two_Witnesses"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"}],num:21},{id:"the-hypocrite-s-portion",title:"The Hypocrite\u2019s Portion",date:"8/20/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord against every church of men, against all those who falsely call of themselves by My name:"},{t:"text",v:"I have nourished and brought up children, and they have rebelled against Me; they have altogether forsaken Me for their own way!..."},{t:"italic",v:"Foolish and disobedient children!"},{t:"text",v:"They refuse to listen, for by their own hearts are they led. Yes, they follow the dictates of their own hearts, and give heed to their own self-serving desires; to their own voices they give heed. They listen only to the sound of their own voices!..."},{t:"italic",v:"Therefore, all I have spoken against them shall surely come upon them."}]},{type:"poetry",lines:[[{t:"italic",v:"My children are foolish and have"}],[{t:"italic",v:"Gone astray, with no one to lead them!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"They have released their grasp"}],[{t:"italic",v:"And hold fast to one another;"}],[{t:"italic",v:"They are married to their own expectations!"}],[{t:"italic",v:"They know not how to discern"}],[{t:"italic",v:"Their right hand from their left..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, all I have spoken against them"}],[{t:"italic",v:"Shall surely come upon them."}]]},{type:"para",segments:[{t:"text",v:"I had called them to be blameless in the world and to be at peace, to do justly and love mercy, to walk humbly with their God. Yet they could by no means sit still, nor were they at ease. Rather they have gone out polluting My name and desecrating My words in Scripture! For they have hated both Me and My will, and in their hearts My prophet has altogether become as Micaiah, who was hated by the king for speaking the Truth as he heard from God!"},{t:"fn",v:"1"},{t:"text",v:"..."},{t:"italic",v:"Therefore, all I have spoken against them shall surely come upon them."}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, they walk in the valley"}],[{t:"italic",v:"Of their own choosing, and have rejected"}],[{t:"italic",v:"That which I, Myself, had provided for them!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And one who mistreats My gifts shall"}],[{t:"italic",v:"By no means retain them..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And that which is given shall not be owned,"}],[{t:"italic",v:"As though one had received it by their own power;"}],[{t:"italic",v:"Rather it is to be cherished, with thanksgiving..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And one who takes and corrupts My gifts,"}],[{t:"italic",v:"For their own gain, shall be left desolate."}]]},{type:"para",segments:[{t:"text",v:"And who are all these who ignore good and wise counsel, while seeking to assert their own authority? I did not send them, yet they went out. I Myself called to them, yet voices on the wind drew them away. And who are all these who have raised their voices against My servants, while polluting My name and Scripture?! Have you not also departed from your Husband, even as the unbeliever?! Thus those who were to be without blame have given many others cause to blaspheme My name, to disregard My prophet on their account!..."},{t:"italic",v:"This should not be!"},{t:"text",v:"Yet what place do the disobedient have with Me, and what portion do the insolent share in? Have they not made their decisions clear and their unbelief known? Is it not revealed plainly, as though it were worn upon the sleeve?"}]},{type:"poetry",lines:[[{t:"italic",v:"For I tell you, all who disobey My voice,"}],[{t:"italic",v:"In favor of their own way, shall not"}],[{t:"italic",v:"Hear My voice when the shout is made;"}],[{t:"italic",v:"And all who forsake the little ones"}],[{t:"italic",v:"Shall also be forsaken..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet every lamb is Mine..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yes, every lamb shall be gone from this place!"}],[{t:"italic",v:"And who in all the earth is able to prevent Me?"}],[{t:"italic",v:"Who is able to move Me aside?!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For I shall surely do My own pleasure, I shall surely"}],[{t:"italic",v:"Uphold My every word and complete MY will;"}],[{t:"italic",v:"MY name shall be exalted in all the earth!..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"1 Kings 22:5-18"}},nkjv:{"1 Kings 22:5-18":"5. Also Jehoshaphat said to the king of Israel, \u201CPlease inquire for the word of the LORD today.\u201D 6. Then the king of Israel gathered the prophets together, about four hundred men, and said to them, \u201CShall I go against Ramoth Gilead to fight, or shall I refrain?\u201D So they said, \u201CGo up, for the Lord will deliver it into the hand of the king.\u201D 7. And Jehoshaphat said, \u201CIs there not still a prophet of the LORD here, that we may inquire of Him?\u201D 8. So the king of Israel said to Jehoshaphat, \u201CThere is still one man, Micaiah the son of Imlah, by whom we may inquire of the LORD; but I hate him, because he does not prophesy good concerning me, but evil.\u201D And Jehoshaphat said, \u201CLet not the king say such things!\u201D 9. Then the king of Israel called an officer and said, \u201CBring Micaiah the son of Imlah quickly!\u201D 10. The king of Israel and Jehoshaphat the king of Judah, having put on their robes, sat each on his throne, at a threshing floor at the entrance of the gate of Samaria; and all the prophets prophesied before them. 11. Now Zedekiah the son of Chenaanah had made horns of iron for himself; and he said, \u201CThus says the LORD: \u2018With these you shall gore the Syrians until they are destroyed.\u2019 \u201D 12. And all the prophets prophesied so, saying, \u201CGo up to Ramoth Gilead and prosper, for the LORD will deliver it into the king\u2019s hand.\u201D 13. Then the messenger who had gone to call Micaiah spoke to him, saying, \u201CNow listen, the words of the prophets with one accord encourage the king. Please, let your word be like the word of one of them, and speak encouragement.\u201D 14. And Micaiah said, \u201CAs the LORD lives, whatever the LORD says to me, that I will speak.\u201D 15. Then he came to the king; and the king said to him, \u201CMicaiah, shall we go to war against Ramoth Gilead, or shall we refrain?\u201D And he answered him, \u201CGo and prosper, for the LORD will deliver it into the hand of the king!\u201D 16. So the king said to him, \u201CHow many times shall I make you swear that you tell me nothing but the truth in the name of the LORD?\u201D 17. Then he said, \u201CI saw all Israel scattered on the mountains, as sheep that have no shepherd. And the LORD said, \u2018These have no master. Let each return to his house in peace.\u2019 \u201D 18. And the king of Israel said to Jehoshaphat, \u201CDid I not tell you he would not prophesy good concerning me, but evil?\u201D"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-hypocrites-portion-2",videoVoiceUrl:"https://www.youtube.com/watch?v=r_W3RhSd0ZM&list=PL6D1BC949E9840878&index=32",relatedTopics:[{label:"Regarding the Churches of Men",url:"https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"},{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:'Regarding the Gathering Up ("Rapture")',url:"https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"}],num:22},{id:"generation-s-end",title:"Generation\u2019s End",date:"9/14/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"Streams of water flow down from the mountains, springs of water burst forth from the rocks, rivers of water overflow their banks, and still the thirst of this people is not quenched. Multitudes of dead and dying peoples fill the streets and the alleyways. No hope is found, no light breaks through the open spaces. The darkness grows and is very thick; many darkened and ill faces wandering about, treading the broad way. The light of life dims as their hearts grow cold. Their countenances are always downcast, for there is no hope in man. Affection is all but lost, compassion is forgotten, and loving one another has no place in man\u2019s designs. For natural affection departs from the hearts of the wicked, and lustful endeavors consume them. Filthiness has made a home, and perversion is praised and celebrated openly in the streets, as the innocent look upon them with wonder."}]},{type:"poetry",lines:[[{t:"italic",v:"You deranged and most wicked generation,"}],[{t:"italic",v:"I have looked upon you, I know all your doings!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"How long will you tempt Me?!"}],[{t:"italic",v:"How long shall you rebuild Sodom"}],[{t:"italic",v:"And make Gomorrah your home?!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"My heart tears inside Me,"}],[{t:"italic",v:"Each and every time I look at you!"}]]},{type:"para",segments:[{t:"text",v:"Israel does not know Me, and those who call of themselves Christian pollute My name and My Word without ceasing!..."},{t:"italic",v:"They are unrelenting!"},{t:"text",v:"I can no more listen to their foul speech, I can no more bear the sight of them! The God of Israel is dead in their eyes, The Salvation of God has no part with them, unless I change and become like them, unless I bow down and give heed to their demands, that I altogether conform to their image! And what more shall I say then? What more shall I do for a people such as this?! They will not listen, they refuse to give heed! They squeeze their eyes shut with all their strength, while clasping their hands over their ears tightly! What is left then? - Only that I gather what little light remains, and every innocent child..."},{t:"italic",v:"I must make room! I must clear My way before Me! I must break this people and destroy all they have made! It must be done, the wrath of God must be poured out, the cleansing fire must rage! - Until every last vestige of man\u2019s invention is gone from the earth, until every last stronghold of evil is broken down and utterly destroyed, until every last hint of sin is cleansed from this place! FOR I AM HOLY, The Only God whose name is One!"}]},{type:"poetry",lines:[[{t:"italic",v:"And though it greatly pains My heart,"}],[{t:"italic",v:"A wound which shall last forever, it must be done..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For if I do not do this, My people shall never have a name;"}],[{t:"italic",v:"They shall never dwell in My holy place, they shall never"}],[{t:"italic",v:"See The Light or know life as it was in the beginning..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Until the sanctuary is cleansed, I can not dwell"}],[{t:"italic",v:"With My people, both with them and in them..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Unless I make a full end, there can be no restoration."}]]},{type:"para",segments:[{t:"text",v:"If I do not complete My task, never again shall I walk with My beloved in the garden, never again shall the little children come to Me and gather around..."},{t:"italic",v:"Open your eyes, cast yourselves down! Let your hearts melt before The Holy Fire, embrace My Purifying Flame! My dying children, you are the last generation, the last of these kingdoms of men!"},{t:"text",v:"I love you, yet you choose death! You have forsaken Me and forced My hand! The stink of your perversions fills My nostrils, your murders stain My courts, the broken bodies of the innocent and the blameless are piled up in heaps before My eyes! And still you say within yourselves,"},{t:"italic",v:"\u201CWe have done no wrong, we have provoked no god to anger. There is no judgment to come. We do not retain God in our thoughts, His Law is far from us. We do not know Him, nor do we need Him.\u201D"}]},{type:"poetry",lines:[[{t:"italic",v:"O most wicked and loathsome generation,"}],[{t:"italic",v:"I have seen it! I have seen and know!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"The Living God has come down,"}],[{t:"italic",v:"The Salvation of God is here;"}],[{t:"italic",v:"He has seen and knows!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"He has searched, He has went"}],[{t:"italic",v:"Through the multitudes and looked,"}],[{t:"italic",v:"He has peered deep within..."}]]},{type:"poetry",lines:[[{t:"italic",v:"He has called and pleaded;"}],[{t:"italic",v:"Behold, He has poured Himself out!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And still His life departs from this people!"}]]},{type:"para",segments:[{t:"text",v:"His light is all but gone from their eyes, as they fade into a slumber from which there is no escape, a sleep from which the wicked of heart shall never awake - Death..."},{t:"italic",v:"What a horrible and sad thing this is! What a mournful cry is heard from the mouth of The Holy One of Israel, \u201CMy people! Beloved children! WHY HAVE YOU FORSAKEN ME?!\u201D"}]},{type:"poetry",lines:[[{t:"italic",v:"Thus I must finish My Book and close this chapter..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For the desolate shall have no name, and this most"}],[{t:"italic",v:"Wicked generation is cut off from their legacy;"}],[{t:"italic",v:"Their wickedness shall not rise up a second time!"}],[{t:"italic",v:"They shall never pass this way again..."}]]},{type:"poetry",lines:[[{t:"italic",v:"A whole generation of dead and dying people,"}],[{t:"italic",v:"A great multitude of peoples who refuse to drink,"}],[{t:"italic",v:"A great and mighty people slain by their own hand..."}]]},{type:"poetry",lines:[[{t:"italic",v:"A whole generation of children who I have loved"}],[{t:"italic",v:"With My whole heart, even unto death..."}]]},{type:"poetry",lines:[[{t:"italic",v:"A whole generation wiped from the face of the earth..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/generations-end-2",videoVoiceUrl:"https://www.youtube.com/watch?v=8zZ7ATZjRpQ&list=PL6D1BC949E9840878&index=33",relatedTopics:[{label:"Woe to the Peoples of the Earth",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_the_Peoples_of_the_Earth"},{label:"New Heights in Wickedness",url:"https://answersonlygodcangive.com/New_Heights_in_Wickedness"},{label:"Regarding Sodom and Gomorrah Revived",url:"https://answersonlygodcangive.com/Regarding_Sodom_and_Gomorrah_Revived"},{label:"Regarding Israel",url:"https://answersonlygodcangive.com/Regarding_Israel"},{label:"Polluting the Name of The Lord",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Take_His_Name_in_Vain#Polluting_the_Name_of_The_Lord_.28Section_One.29"},{label:'Regarding "Another Messiah"',url:"https://answersonlygodcangive.com/Regarding_Another_Messiah"},{label:'Regarding the Gathering Up ("Rapture")',url:"https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Lamentations From The Lord",url:"https://answersonlygodcangive.com/Lamentations_From_The_Lord"},{label:"Thus Says The Lord Regarding Abortion",url:"https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"Regarding the Second Death",url:"https://answersonlygodcangive.com/Regarding_the_Second_Death"}],num:23},{id:"enemies-of-the-lord-come-forth",title:"Enemies of The Lord, Come Forth",date:"9/23/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord God:"},{t:"text",v:"ENEMIES OF THE LORD, COME FORTH! Be drawn out, all you detestable birds! Come forth and be drawn out! Come and fight, make a stand, O enemies of The King! Let the ruthless step forward and the evil of heart stand up in their place, and give the order! Come forth, all you mighty men; be gathered together against The Lord and His anointed!"}]},{type:"poetry",lines:[[{t:"italic",v:"Come out to conquer and seek your"}],[{t:"italic",v:"Prize, all you men of false valor!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Come out in the name of your god,"}],[{t:"italic",v:"All you wicked men of allah!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Come out in the name of your false"}],[{t:"italic",v:"Prophet, that I may tread you down,"}],[{t:"italic",v:"That I may reach down and make of you"}],[{t:"italic",v:"A great slaughter, that My sword may"}],[{t:"italic",v:"Pierce the heart of your god and cut"}],[{t:"italic",v:"Off the head of your prophet!..."}]]},{type:"closing",text:"FOR I AM THE LORD WHO IS MIGHTY IN BATTLE!"},{type:"para",segments:[{t:"text",v:"Behold, My name shall resound in all the earth when I come out mightily in battle, when I stretch out My hand for slaughter, to take vengeance upon all My enemies! I am come to break apart, to shatter in pieces! Behold, I am come down to kill, to murder the gods of the earth! I shall lop off the head of every idol and strike through the heart of every god, of which YOU have created! Every graven image shall bow down heavily! Every religion of man shall burn!"}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord God of Israel:"},{t:"text",v:"I DECLARE WAR, WAR UPON ALL MY ENEMIES! - Upon every inhabitant, upon all friends of this world! Upon everyone who persecutes My bride or throws stones at My messengers, whether in word or by deed! Upon all who speak in My name, saying,"},{t:"italic",v:"\u201CThus says The Lord\u201D,"},{t:"text",v:"when I have NOT spoken it! And upon ALL who murder the innocent and the blameless; a double portion have I reserved for them! Says The Lord. Behold, the mouth of The Lord has spoken, and shall not repent: I AM COME OUT TO DESTROY! - To pillage the sanctuaries! To break apart and tear down the walls! To make a mockery of every sacred and solemn assembly! To cast out your members and to scatter the devout of every religion, stripping them of all their detestable garments! I shall uncover them, they shall be shamefully exposed, left to flee into the mountains naked! And behold, they shall surely call to the mountains and to the rocks, saying,"},{t:"italic",v:"\u201CFall on us, and hide us from the face of Him who sits on the throne and from the wrath of The Lamb!\u201D"},{t:"text",v:"FOR I AM THE LORD! HOT IS MY ANGER!"}]},{type:"para",segments:[{t:"text",v:"Yet the prophets of The Lord shall stand fast; they can not be shaken. The witnesses of The Lord shall shout and not be moved. Behold, I am sending them with staff in hand, and none shall prevent them by any means."}]},{type:"poetry",lines:[[{t:"italic",v:"My Word shall speak, and judgment"}],[{t:"italic",v:"Shall be declared against the cities of men..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, it shall come down from above,"}],[{t:"italic",v:"And it shall rise up from beneath;"}],[{t:"italic",v:"From places unseen shall judgment"}],[{t:"italic",v:"Come forth to consume and to destroy!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Strike the staff! Says The Most High - STRIKE!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Strike the ground and the water!"}],[{t:"italic",v:"Let this multitude be divided!"}],[{t:"italic",v:"Let the waters be turned to blood!"}],[{t:"italic",v:"Let the fear of The Lord be greatly increased!"}]]},{type:"para",segments:[{t:"text",v:"For the enemies of The Lord pursue My people as prey, and the camp of the righteous is surrounded on every side! Yet the enemies of The Lord shall be swallowed up, and the great army shall be consumed! For My Word shall speak, and the power of The Lord shall be called down from Heaven in that day!"}]},{type:"para",segments:[{t:"text",v:"Behold, I have called out My servants, I have searched their hearts; lo, they are ready to be set in their places. My house is set in order, every place is prepared, I am ready to receive My guests. My army is assembled, each man is being moved into position, each man to his appointment. And lo, the sickles are placed in the hands of the reapers, the first harvest is ready..."},{t:"italic",v:"Behold, The Ladder reaches from the earth to Heaven!"},{t:"text",v:"Ears open, the Trumpet is raised, and The Son of Man is eager to open His mouth. Make ready and prepare, for I have declared neither the day nor the hour. Yet the season is made plain, and the days of revelation are upon you. Wait and watch, therefore, for The Son of Man is sent down; My Word does not lie. And though many twist and turn My words to their own advantage, aligning them with their own expectation, to their own hurt, My words do not lie. My every Letter shall come to pass, according to My will..."},{t:"italic",v:"And oh what a cry shall be heard, oh what an uproar shall ensue, and much gnashing of teeth! Yet The Holy One is sent down, and behold, the bride says, \u201CGod is with us!\u201D"}]},{type:"poetry",lines:[[{t:"italic",v:"My Word lies not!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"The Shepherd is sent down and gathers together His sheep;"}],[{t:"italic",v:"He beckons to every lamb, drawing them close..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And in a day you do not expect, and at an hour"}],[{t:"italic",v:"You can not predict, He shall pass through the gate"}],[{t:"italic",v:"And His sheep with Him, and every lamb..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I AM THE LORD."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/enemies-of-the-lord-come-forth-2",videoVoiceUrl:"https://www.youtube.com/watch?v=TmHqJsA1UMU&list=PL6D1BC949E9840878&index=30",relatedTopics:[{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"God Speaks About Idolatry",url:"https://answersonlygodcangive.com/God_Speaks_About_Idolatry"},{label:"Woe to Those Who...",url:"https://answersonlygodcangive.com/Woe_to_Those_Who..."},{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:"Regarding the 144,000 Witnesses",url:"https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"},{label:"Regarding the Day and Hour Unknown",url:"https://answersonlygodcangive.com/Regarding_the_Day_and_Hour_Unknown"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"The Volumes of Truth",url:"https://answersonlygodcangive.com/The_Volumes_of_Truth"},{label:'Regarding the Gathering Up ("Rapture")',url:"https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"}],num:24},{id:"shiloh",title:"Shiloh",date:"9/23/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"When I gathered the waters together in one place, was it not so? And is it not so, even to this day? When I called for the locusts to come forth into the land of Egypt, to eat up every green thing, did they not obey My voice? Says The Lord. Behold, did not I, even I, form man from the stuff of the earth and breathe into him life? Am I not He who created the heavens and the earth? Shall I not take what is Mine, and do with it as I please? Shall I not discipline My own children, and strike those who rebel against Me?"}]},{type:"poetry",lines:[[{t:"italic",v:"I AM THE LORD!"}],[{t:"italic",v:"And there is no God besides Me!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet the people kindle fire upon MY altar"}],[{t:"italic",v:"And steal from MY sanctuary;"}],[{t:"italic",v:"They cease not from destroying MY holy things!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For they are desolate and have no knowledge!"}],[{t:"italic",v:"They take not one word into their hearts"}],[{t:"italic",v:"And ignore My every decree!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"They have not known Me,"}],[{t:"italic",v:"Though I have walked among them."}]]},{type:"para",segments:[{t:"text",v:"Behold, they are dying and welcome death, though My life was poured out for them! They will not drink, they no longer wish to eat, that I might sustain them! For their every fountain is polluted, and the bread they serve is filled with rottenness!..."},{t:"italic",v:"Therefore, I shall vomit them from My mouth!"},{t:"text",v:"For the lukewarm have no place at My table, and have no interest in the Truth as it really is; Truth has departed from them! Only pretense remains and is worn proudly. Thus falsehoods rise up, bearing chains of imprisonment; harlotries increase, bringing forth illness, infecting the whole of the body..."},{t:"italic",v:"Therefore shall their fornications eat their flesh as their new wine inflames them! For insolent cords bind the proud, and rebellion is a rope by which the foolish hang themselves, says The Lord."},{t:"text",v:"For I am God over all the earth, and lo, I have indeed drawn back My hand that you may fall. Behold, My spirit is removed, that you may do all this wickedness which dwells within your hearts. For the nations have no favor with God, and the people called by My name do not know Me!..."},{t:"italic",v:"Therefore must I also stretch out My arm, and perform all I have spoken against them! I shall bring every word to pass, of which I have spoken in My anger; every Letter shall be accomplished, that My wrath may be satisfied!"},{t:"text",v:"My people, how long shall you pollute My name?! How long shall you forsake My Sabbaths?! My people forsake My ways and will not hallow My Sabbaths; behold, My Commandments have no place in their hearts! Therefore, the dissident shall never prosper, for My every word is law!..."},{t:"italic",v:"Thus shall I kindle a fire in their courts, and bring upon them a fierce wind; great disaster shall befall them in one day!"}]},{type:"para",segments:[{t:"text",v:"Woe to those who cry,"},{t:"italic",v:"\u201CImmanu El!\u201D,"},{t:"text",v:"then break My Commandments by permission in HIS name; you know nothing of grace, and from you My spirit is far removed! Woe to those who say,"},{t:"italic",v:"\u201CWe are delivered!\u201D,"},{t:"text",v:"then persecute those sent to them; that by which you have judged shall return atop your own heads! Woe to those who love their houses of worship and lift up empty praise in My name, then turn their backs on the Word of My mouth and refuse My correction; you have secured your place in the valley!"}]},{type:"poetry",lines:[[{t:"italic",v:"Woe to those who stop their ears to the"}],[{t:"italic",v:"Voice of God, and follow after men!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yours shall be a bitter place,"}],[{t:"italic",v:"Filled with remorse and many tears;"}],[{t:"italic",v:"Hardship and troubles shall be your daily bread!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Woe to every man who teaches eternal torment"}],[{t:"italic",v:"And preaches everlasting burning..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Woe to all those who embrace wicked"}],[{t:"italic",v:"And bitter doctrine, and hold it"}],[{t:"italic",v:"Over the heads of the ignorant!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I DO NOT KNOW YOU!"}],[{t:"italic",v:"NOR HAVE YOU ANY KNOWLEDGE"}],[{t:"italic",v:"OF WHO I TRULY AM, AT ALL!"}]]},{type:"para",segments:[{t:"text",v:"For your famine is great, your poverty severe, a very desolate people! Offer up no praises to My glory, and make no open supplications; I will not listen to your cause, nor will I hear your prayers; I do not accept your worship! Says The Lord. For dogs lick up vomit, and maggots devour rotting flesh, and do not swine wallow in their own filth? Yet you have wallowed in your uncleanness days without end, licking up doctrine meet for the dogs! Look now, death is near! The Day of Calamity is here and the Great Day is very near, where the flesh of the harlot shall be eaten and all her dead members shall be torn in pieces and strewn about! - Rotting flesh, maggot\u2019s food, meet to be burned in the fire! Yet you say,"},{t:"italic",v:"\u201CThis word is false! For we are fat and very rich; not one of us is desolate. Our every doctrine is well accepted, for we are God\u2019s elect, and our church is the true church and only bride. How dare you say we are filthy and shall be torn in pieces! We will live forever and will never be a widow!\u201D"}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"You are a widow already, very poor and desolate, a great number of starving people and very desolate, a perverse people who have made God in their own image."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, because you have eaten"}],[{t:"italic",v:"Up My people and held My children captive,"}],[{t:"italic",v:"So shall you eat the flesh of"}],[{t:"italic",v:"Your own arm in your captivity!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Every house of worship shall be torn down!"}],[{t:"italic",v:"Every community devastated!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Even as Shiloh!"},{t:"fn",v:"1"}]]}],footnotes:{1:{type:"scripture",ref:"Jeremiah 7:12-14"}},nkjv:{"Jeremiah 7:12-14":"12. \u201CBut go now to My place which was in Shiloh, where I set My name at the first, and see what I did to it because of the wickedness of My people Israel. 13. And now, because you have done all these works,\u201D says the LORD, \u201Cand I spoke to you, rising up early and speaking, but you did not hear, and I called you, but you did not answer, 14. therefore I will do to the house which is called by My name, in which you trust, and to this place which I gave to you and your fathers, as I have done to Shiloh."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/shiloh-2",videoVoiceUrl:"https://www.youtube.com/watch?v=YDQlxs5RA2Y&list=PL6D1BC949E9840878&index=35",videoVoiceLabel:"Two Part Video Series (with voice over)",relatedTopics:[{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"},{label:"Regarding Creation",url:"https://answersonlygodcangive.com/Regarding_Creation"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"Woe to Those Who Walk in Pretense",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Walk_in_Pretense"},{label:"Regarding the Churches of Men",url:"https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"},{label:"God Speaks Regarding Adultery Committed Against Him",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Adultery_Committed_Against_Him"},{label:"Regarding Pride",url:"https://answersonlygodcangive.com/Regarding_Pride"},{label:"The One Who Stays, Lets",url:"https://answersonlygodcangive.com/The_One_Who_Stays,_Lets"},{label:"Polluting the Name of The Lord",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Take_His_Name_in_Vain#Polluting_the_Name_of_The_Lord"},{label:"God Speaks About The Sabbath",url:"https://answersonlygodcangive.com/God_Speaks_About_The_Sabbath"},{label:"Regarding The Ten Commandments",url:"https://answersonlygodcangive.com/Regarding_The_Ten_Commandments"},{label:"My Spirit is Removed",url:"https://answersonlygodcangive.com/The_One_Who_Stays,_Lets#.22My_Spirit_is_Removed.22"},{label:"Woe to Those Who Come Against God's Messengers",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Come_Against_God.27s_Messengers"},{label:"Woe to the Churches of Men",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_the_Churches_of_Men"},{label:"Woe to the Nay-sayers and Mockers",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_the_Nay-sayers_and_Mockers"},{label:"Woe to Those Who...",url:"https://answersonlygodcangive.com/Woe_to_Those_Who..."},{label:"Regarding Hell and Eternal Torment",url:"https://answersonlygodcangive.com/Regarding_Hell_and_Eternal_Torment"},{label:"False Doctrines Within the Churches (Index)",url:"https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..."},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"Regarding The True Church",url:"https://answersonlygodcangive.com/Regarding_The_True_Church"}],num:25},{id:"the-cup-of-the-wrath-of-my-fury-is-come-to-the-full",title:"THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL",date:"10/7/11",from:"From The Lord, Our God and Savior",spoken:"",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord God:"},{t:"text",v:"Peoples of the earth, your atrocities have kindled a great fire within Me! I am enraged as I look upon all these murdered innocent! My fury has come up into My face as I look upon all your false gods, O adulterous and perverse generation! Lo, multitudes of idols fill every corner! Both the believer and unbeliever bow down together and serve their gods! ALL nations worship the works of their own hands, for they have placed their own creations and the love of their own ideas above their Creator! False deities abound, while science and corrupt religion rule over them! Mere theories become truth and doctrine, and lawlessness is widely accepted! And behold, the love of money has become their new taskmaster, and materialism their god!"}]},{type:"poetry",lines:[[{t:"italic",v:"Sins of every kind imaginable flow through every land!"}],[{t:"italic",v:"Yea, as a mighty river it flows into every nation,"}],[{t:"italic",v:"Reaching unto new heights in wickedness as the walls"}],[{t:"italic",v:"Are broken down, overtopped by these quickly rising waters!"}],[{t:"italic",v:"The levees are eroded from beneath, they are"}],[{t:"italic",v:"Undermined continually, widening the breach!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, a great flood of sin has ensued,"}],[{t:"italic",v:"A terrible deluge covers the face of the whole earth,"}],[{t:"italic",v:"And still the fear of The Lord is all but forgotten!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"THUS THE CUP OF THE WRATH"}],[{t:"italic",v:"OF MY FURY IS COME TO THE FULL!"}]]},{type:"para",segments:[{t:"text",v:"Behold, My Kingdom comes, and My will shall be done on earth as in Heaven. Even as I had purposed it from the beginning, so shall it be done to this generation. For My throne is set high above the highest heavens, and the earth is but a footstool set beneath My feet. FOR I AM THE LORD! YAHUWAH IS MY NAME! Therefore, let the enemies of The Lord be gathered! Let them be gathered together in one place for judgment! Let the hills melt in the heat of My wrath, and the mountains crumble under the weight of My fury!..."},{t:"italic",v:"LET THE WHOLE EARTH BE BOWED DOWN! - Until everything high and lofty is brought down, and every stronghold of man is broken and collapses with a great crash! Until every nation is plowed like a field and every city is left in ruinous heaps! Says The Lord."}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Cut down the trees and lay the forest bare! Let neither stump nor root be left in it! Break off the branches and destroy every vine! For the vine of man is wickedness, and the stronghold of man a dwelling place of evil. Behold, the pillar of man is a tree of abomination! His every branch bears only diseased fruit, infecting the masses! For his roots plunge ever deeper into darkness, that he might secure his place and gain strength in his rebellion against The Lord! Therefore, I must remove My sheep and gather up every lamb, and destroy all these kingdoms of men!..."},{t:"italic",v:"NO MORE shall My sheep be hurt by all these briers and thorns! NO MORE shall they become entangled! NO MORE shall My lambs be given up to the slaughter, O most wicked generation! NO MORE shall My beloved be made subject to you! For I must call My children home, that they may be with Me where I am."},{t:"text",v:"Yet many refuse My voice, and will not listen to the sound of this Trumpet. For they plug their ears and hide their faces; they ignore My call and loathe My messengers! - Obstinate children who endeavor to grab hold of My robes with one hand, while pushing Me away with the other! For I reach down to them, with both hands I bend down to embrace them, yet they want no part with Me as I truly am! Behold, I have offered them bread from My own table, manna from Heaven has been sent down to them, and how do they repay Me?! - WITH EVIL! Stomping upon My bread, refusing all manna provided them! Yea, they loathe My correction and break My Commandments, DOING SO IN THE NAME OF THE HOLY ONE! Yes, in MY OWN NAME they do these things! By permission they claim they are free to do all these things! By permission, UNDER GRACE, they excuse themselves, that they might do all this evil in My name!"},{t:"italic",v:"LAWLESS PEOPLE, PERVERSE AND DEGENERATE GENERATION! Your so-called faith is a loathsome sore upon the skin, a canker upon the lips of all who sing Me praises in your courts! Thus I declare to you, I NEVER KNEW YOU! Depart from Me, you who practice lawlessness! Says The Lord."}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Shall you provoke Me to anger?! Shall you forsake The Moral Law, in the name of grace and Him crucified, that you might provoke Me to anger?! I tell you the truth, you know nothing of grace, and the true nature of The Holy One is hidden from your eyes! For your knowledge is useless! Your learned leaders desecrate My name and pollute the minds of My people everyday! And when they heard of My anger, they did not repent, neither were they ashamed, nor did they know how to blush! And when I commanded this Trumpet be blown, did they perk up their ears to listen?! Did they come close to know the heart of the matter?! NO! Instead they mocked and refused to give heed, turning their backs on The Holy One of Israel!"}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, thus declares The Lord to this"}],[{t:"italic",v:"Most foolish and perverse generation:"}]]},{type:"poetry",lines:[[{t:"italic",v:"YOU SHALL NOT BE LIFTED UP,"}],[{t:"italic",v:"NOR SHALL YOU ESCAPE"}],[{t:"italic",v:"THE DAY OF THE LORD!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"DEATH SHALL BE YOUR ONLY RELIEF,"}],[{t:"italic",v:"AND MARTYRDOM YOUR ONLY ESCAPE!..."}]]},{type:"closing",text:"Says The Lord God."},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to all these blind and deaf children, to all these desolate people:"},{t:"text",v:"How is it you refuse My voice and question My ways without ceasing, and have yet to consider your own? Test your hearts! Look upon your motives! Shall you question My ways, though you yet stand in judgment for your own actions, which were brought forth from your own deceitful hearts?! I tell you the truth, the lies thereof have led you astray, and the tablets thereof lack justice! For My cause is not pleaded before the people, and the jury of your peers upholds every evil platform. Therefore their cause shall crush them, and their controversy shall consume them in the Day of Judgment! Says The Lord. Behold, the cause of The Lord is forgotten among you, and the controversy of The Lord is held in secret, My every decree forsaken! Yet the cause of The Lord shall be fulfilled in His messengers, and the controversy of The Lord shall be trumpeted from the rooftops, and the sins of this people shall be exposed! For they have altogether hated Me!"}]},{type:"poetry",lines:[[{t:"italic",v:"For every man is led by the deceits of his flesh,"}],[{t:"italic",v:"He is married to the selfish desires of his own heart,"}],[{t:"italic",v:"As he casts off the written Law of God to his own hurt..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, My Commandments are regarded"}],[{t:"italic",v:"As foreign and out of date, and My Law"}],[{t:"italic",v:"Antiquated and obsolete, in the eyes of this"}],[{t:"italic",v:"So-called modern generation of enlightened people..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet I tell you, you are all perverse in My sight,"}],[{t:"italic",v:"A whole generation of arrogant"}],[{t:"italic",v:"And high-minded people!..."}]]},{type:"closing",text:"Says The Lord."},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"And what of you, O churches of men? What has happened to you?! WHY HAVE YOU ALSO FORSAKEN ME?! How is it you have altogether become like the heathen, with the vanity of the world gleaming in your eyes, with the lusts thereof filling your hearts and minds?! I DO NOT KNOW YOU! Your self-created god is an abomination to Me, and this \u201CJesus\u201D you speak of is foreign to Me, a great desecration of My image, an affront to My name and My glory! My people, look! Look at all these material things you have acquired! Look upon all these idols you serve! You are surrounded on every side, you are boxed in with no escape!..."},{t:"italic",v:"Therefore I am come down to destroy all these detestable things! Therefore I am come to wipe them from the face of the earth! For the multitude of all these idols must I destroy the kingdoms of men!"},{t:"text",v:"O foolish and captive children, I am The Only God, your Creator, your Fashioner, The Maker of all things, The God who formed you by His own hands..."},{t:"italic",v:"I gave you breath!..."},{t:"text",v:"And still you bring unwarranted charges against Me and think My ways unfair! Shall you continue to persecute those sent to you, provoking Me to anger?! I tire of all your accusations, your unending presumptuous ways weary Me! I can no longer bear to look upon all your lies and falsehoods! For your heresies have grown unimpeded, filling your unjust courts, which I hate!..."},{t:"italic",v:"O abominable vine, how long shall you grow contrary to the Way I have established?! How long shall you oppose My Word and pollute My name, by upholding your own way?! I AM THE LORD!"},{t:"text",v:"My children, the judgment of your hearts is unjust and very foolish, for you have sought to draw charges against The Great I AM! Thus these courts in which you seek to weigh Me are unfair, and shall be your undoing! For your weights are deceitful, and your arrogant hearts corrupt! Shall you attempt to persecute The Lord your God?! Oh yes, you have persecuted Me days without end! For you have loathed My messengers and spit upon My servants! You have slandered My bride and lifted up your heel against My elect! Shall I not then bring charges against YOU, even against you, O churches of men?! Shall I not judge your courts, and recompense your deeds upon your own heads?! Shall I not correct My people, and bring upon them swift discipline?! Shall I not rain down judgment and pour out justice upon this wicked generation?!..."},{t:"italic",v:"Lo, the decree has went forth, the sentence has been declared, and behold, I shall institute the punishment without delay! For you have all dealt unjustly with Me! Says The Lord God."}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"And do I now also lack justice in your eyes?! Have My ways become unfair in your sight?! Shall you continue to cast off My servants as madmen, because they have forsaken everything to follow Me?! Yet day and night you watch over your precious idols and secure all your cherished possessions, that you might sit at ease upon your thrones of vanity! Your goals are foolishness and your words wind, selfish desires and vain pursuits pleasing only to men, plans and aspirations which shall shortly come to nothing, passing from many of you even before the time. For all these things which you love shall be taken from you, and that which you hold most dear shall be snatched from your arms in one day."}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, I shall purge your hearts by calamity,"}],[{t:"italic",v:"And empty your minds by astonishment,"}],[{t:"italic",v:"And you shall break on account of all these"}],[{t:"italic",v:"Things coming to pass before your eyes!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"SPIRIT AND BODY"}],[{t:"italic",v:"SHALL BE BROKEN TOGETHER!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For I have come to purify and to take away,"}],[{t:"italic",v:"And to destroy, that the defiant may be broken"}],[{t:"italic",v:"And the high-minded bent backward,"}],[{t:"italic",v:"That the evil of heart may be cast face down"}],[{t:"italic",v:"In the midst of great calamity!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Multitudes of dead bodies strewn about"}],[{t:"italic",v:"In the waste places of every city,"}],[{t:"italic",v:"The streets and alleyways stained red with blood!"}]]},{type:"para",segments:[{t:"text",v:"For the defiant stand proud; they shall be humbled. And the high-minded speak foolishly with their mouths wide open, leading many astray; they shall be severely abased. Yet the evil of heart shall have no place. For they shall be brought down into the silence of death, for this is their due reward. Yet the stench of their rotting corpses shall testify on their behalf, and the sight of their broken bodies shall speak loudly in one accord. And The Lord, alone, shall be exalted in that day! Yet The Lord is not without mercy. Therefore those in whom I see of Myself, in whom I am shown to be foremost, shall escape; and after, those who willingly bow down and call upon My name in truth shall be delivered. Yet My people remain foolish. For they think themselves wise in their own eyes, and in their arrogance they rest upon their own doctrine while embracing every tradition I hate. Look how they love their idols and prize their great statues! They seek renown from among their own, that they might receive praise from men. And oh how they love their churches, and revere this false image in which they have recreated Me. Brood of vipers, congregations of sly and deceitful snakes, all you soothsayers and smooth-talkers who lull My people to sleep and seduce My children to commit fornication with the harlot, with your speech you woo My people to follow you into death! Your counsel brings them down to the pit! You provide My people with security in false hope, and put forth divinations of peace and safety, preaching prosperity in monologues of false praise and fake passion, abusing My name and misusing My Word, twisting it to uphold your own corrupt foundation, all in the name of unrighteous gain!..."},{t:"italic",v:"SHALL I NOT REPAY?! SHALL NOT MY DISCIPLINE BE MOST SEVERE?! Says The Lord."}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Churches of men, have you taken no thought to My judgments? How is it you have ignored My every admonition, admonitions which you were to ponder on your beds at night and dwell upon while gazing at your reflection in the morning? Lo, I have whispered to you in a still small voice, yet you had no ears to hear. I have written to you by the pen of My prophets, yet you refused to see. I have shouted to you by the mouth of My messengers, yet you would not give heed. Rather you think Me evil, and My speech contemptible! Yet in My love I spoke to you, and in My mercy I have warned you. And behold, many of My servants were pricked in their hearts and have confronted these men in authority. Yes, they have pointed the finger at all these perverse doctrines and are unsettled by all these detestable traditions, for they are the Called Out. Yes, My servants are unsettled and have come out, for I have pricked them in their hearts to the cause of the great division. For I, Myself, have brought this sword."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, let the uproar ensue!"}],[{t:"italic",v:"For the name of God has been polluted and"}],[{t:"italic",v:"The sanctity of My Word corrupted, for evil gain!"}],[{t:"italic",v:"The churches of men are unclean!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore must My people come out from among them,"}],[{t:"italic",v:"That I may break apart all these false foundations,"}],[{t:"italic",v:"That I may bring down all these"}],[{t:"italic",v:"High walls and towering steeples..."}]]},{type:"poetry",lines:[[{t:"italic",v:"FOR THUS DECLARES THE LORD:"}],[{t:"italic",v:"LET THE SPIRES BE TURNED UPSIDE DOWN!"}],[{t:"italic",v:"MAKE WAY FOR THE COMING OF THE LORD!"}],[{t:"italic",v:"LET THE POWER AND GLORY OF THE LORD"}],[{t:"italic",v:"BE SEEN WITHOUT OBSTRUCTION!"}]]},{type:"para",segments:[{t:"text",v:"Behold, a great battle cry is heard! The voices of My watchmen are lifted up against their own people, for the enemy dwells within the gates! My witnesses fight in the name of righteousness, yet those within the gate will not give heed! They refuse to come out of their sanctuaries, they will not depart from their man-made temples! - WICKED AND SLOTHFUL SERVANTS! They know not which master they serve, yet I tell you, they serve satan, and by their rebellion have they declared their allegiance! For they have hated Me and My Sabbaths! And of My Book, they see it only as a lever by which they may move the people to conform to their will, perverting My Word in Scripture! For the love of money they seek always to expand their churches, increasing their storehouses of wealth and building up their riches, by authority IN MY NAME! Shall I not repay?! Shall I not set all these crooked paths straight?! For the heart of this people is corrupt; they remain lost in their own deceptions! THUS THEY HAVE INDEED PROVOKED ME TO ANGER! Therefore, as it is written:"},{t:"italic",v:"I shall make My words in the mouths of My prophets fire, and this people wood, and it shall devour them!"},{t:"fn",v:"1"},{t:"text",v:"For the people treat My words with contempt, and do not cease from crying,"},{t:"italic",v:"\u201CFalse! False!\u201D"},{t:"text",v:"Behold, they liken My prophets to predators, and speak of My messengers as though they were brute beasts risen up from the past, as snakes rearing their heads across the ages. Therefore, My servants shall indeed bite them! As the adder they shall rear their heads and strike! Like the fangs of a venomous snake shall their words pierce and flow into the veins! And with the strength of a brute beast shall My servants pass through the midst of them. And not one shall have strength enough to withstand them or prevent them, by any means. For I am great in power, and nothing in all creation is able to restrain Me! Nor shall any prevent My Word from speaking, when I pour out My fury upon the desolate! Says The Lord."}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Behold, My own people flee from the Word of My mouth; look how they run from My every proclamation! I can not speak to them, for they do always resist Me, nor do they seek Me in truth! Lo, they fight against Me by their every word and deed! THEY DO NOT KNOW ME! For the sake of pretense, they draw near to Me with their mouths and honor Me with their lips, yet their hearts are far from Me! I AM EXCEEDINGLY REMOVED! They do not think about Me, nor do I dwell in their thoughts; I am purged from their consciences! They have not pondered My Law as David, nor have they mourned like Daniel. They have turned from Me, and the Way of The Lord they have not known, adding to and taking away from My Commandments, ignoring My every decree. Thus I have opened My mouth in correction and raised My voice in strong rebuke. Yet they cast off My words spoken to this generation, and want no part with Me as I truly am. Behold, I have become as a foreigner to them, of a tongue which they do not understand! INDEED, THEY REFUSE TO UNDERSTAND! Yet in My mercy I have spoken to them in their own language, with brevity, using few figures of speech, that they might repent and return to Me, and walk again in the first works while not at all ignoring the latter, that they might heed My voice and come out. Yet they will not give heed, nor will they come out; they will not repent. Indeed they refuse to return, nor will they walk in the Way of The Lord. For when I speak, they think Me too harsh, claiming My words to be overtones of a forgotten past. They refuse My teaching, saying it is too hard and does not fit with their established doctrine. Indeed, they despise My food and will not eat from My plate, and want nothing to do with My table..."},{t:"italic",v:"REGURGITATED FOOD IS THEIR DELIGHT, AND DISEASED DOCTRINE THE ONLY ACCEPTED PLATE! For they have grown accustomed to their own filthy table!"}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, their forefathers call out to them"}],[{t:"italic",v:"From the grave; their wicked cause continues!"}],[{t:"italic",v:"In the faces of their descendants it is clearly seen,"}],[{t:"italic",v:"And upon their lips the blasphemy of their"}],[{t:"italic",v:"Forefathers is clearly heard, even to this day!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And so they persecute Me in their deceitful courts,"}],[{t:"italic",v:"And place Me on trial because of My words!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Lo, they deny The Truth and put"}],[{t:"italic",v:"The Author of Life to an open shame!..."}]]},{type:"closing",text:"Says The Lord."},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"How long shall this perverse and arrogant people weigh Me in the balances with preweighted scales, holding Me up against their own corrupt doctrine, placing Me opposite deceitful weights?! To this day I am treated as a criminal, I am spit upon everyday, BEATEN AND SCOURGED BY MY OWN PEOPLE! How many times shall you crucify Me?! HOW LONG SHALL YOU PIERCE YOUR KING, O CHURCHES OF MEN?! For no man of God is pleasant in their sight, no messenger is accepted unless they deal wickedly, unless they speak to them lies and pleasant things! Unless they prophesy to them deceits, they will not be accepted, nor will they listen! Have I not spoken the Truth to them, that they may know it? Have I not sung to them, that they may learn the melody of My song? Have I not sent many servants to help them, to lead them from their self-imprisonment? For as it is written:"},{t:"italic",v:"I have stretched out My hands all day long to a rebellious people who walk in a way that is not good, according to their own thoughts, a people who continually provoke Me to anger to My face."},{t:"fn",v:"2"},{t:"text",v:"Yet I have sent down both the early and latter rain in due season, to a desolate people who are in dire thirst, that I might cool their tongues, a people who walk through very dry places, seeking always to hide themselves from the heat of the noonday sun."},{t:"fn",v:"3"},{t:"text",v:" Yet they will not drink, nor are they hidden, for their sins remain uncovered."}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, I poured out My life for them"}],[{t:"italic",v:"In fountains of living waters,"}],[{t:"italic",v:"For My love runs deep..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet they forsake Me still..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, the Great and Dreadful Day"}],[{t:"italic",v:"Of The Lord is declared, the days"}],[{t:"italic",v:"Of martyrdom set, the day in which"}],[{t:"italic",v:"The court of God shall be cleansed..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And the hearts of many shall be remade,"}],[{t:"italic",v:"Established anew in the blood of The Lamb,"}],[{t:"italic",v:"Even the remnant whom The Lord shall call."}]]},{type:"para",segments:[{t:"text",v:"Therefore, again I say to you, test your hearts by the line which is true, by the line which I have given you. No longer tempt The Lord your God, nor claim My ways unfair or My judgments unjust. Am I unfair? Is The Lord your God unjust? Or are your hearts so corrupt, that you can no longer discern your right hand from your left? Are your heads so covered with blackness, that your eyes can no longer penetrate this darkness which surrounds you? For I tell you the truth, you have blocked My way before Me by your traditions, and have covered My righteousness with filthy rags of doctrine! Behold, I am hidden from your eyes! Therefore give answer, O churches of men, where am I found? Do I stand upon your pulpits? Am I seen only in your images of stained glass? Am I bent down and overlain with a cloth, which you call the altar? Am I a god found only in your rituals? Am I a god of religious sacraments to you?..."},{t:"italic",v:"OR AM I GOD, THE GOD?!... He who defends the cause of the fatherless and the orphan! He who commands His people to provide shelter for the homeless and to uphold the cause of the needy, the aged and the widow! Do I not uphold the scales of truth, weighing all in the balances?! Am I not the discerner of the heart and of the mind, He who knows the innermost thoughts and intentions?! Says The Lord."}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Behold, the heart of this people is waxed gross! For they say,"},{t:"italic",v:"\u201CThe Lord is our God!\u201D"},{t:"text",v:"Yet they forsake My Sabbaths and take no pleasure in My Commandments, choosing rather to walk in their own way!..."},{t:"italic",v:"I AM NOT THEIR GOD!"},{t:"text",v:"For they desire a god without authority, a god who does not see, lest I look upon them and judge them too harshly. For My ways are not sufficient for them, nor will they abandon their sin. They are unwilling to leave behind all they have built up in their vanity, and return to Me. Thus their arrogance remains uplifted, and their pride securely enthroned beneath them, says The Lord. Therefore, it is no longer sufficient that I send only one prophet or a single witness. For the foreheads of this modern generation are as hard as adamant stone, multitudes of dead and dying people with countenances set hard against The Lord and His anointed. Thus I shall not send just one, nor am I sending thirty or sixty, or even one hundred men to this obstinate people, but 144,000! For the sake of mercy I am sending them, and for a trumpet and alarm against the cities, the special offering who shall not suffer at the hands of men, nor be given up to the slaughter. For The Lord their God shall dwell in them and amongst them, with a portion far greater than the prophet Elijah of old. Therefore, woe to all who refuse My messengers and shut their ears to My prophets! Woe to all the inhabitants of the earth, who walk contrary to the Way I have set before them! For who can escape the righteous anger of God?! Who can sidestep the Way of The Lord?! For My fire is unquenchable, consuming wrath from The Almighty! For The God of Recompense is come down, and all shall know Me!..."},{t:"italic",v:"The Glory of The Invisible God revealed, the might of The Holy One put on open display!"},{t:"text",v:"Behold, the wicked and evil of heart shall perish at My own hand, the ungodly and the defiled shall be destroyed together; they shall be consumed! For all those who refuse Me shall die in their uncleanness! All those who willingly forsake Me shall be cast into eternal darkness, into the void of lifeless nothingness, forever! For these did not seek out My Salvation which came down in the flesh, they wanted no part with Him who was sent; they refused to accept Me as I truly am."}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, My own blood was poured out for them,"}],[{t:"italic",v:"Yet they continued to curse My name!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I offered them new garments, robes of white,"}],[{t:"italic",v:"As white as snow, yet they pushed out the hand"}],[{t:"italic",v:"And stiffened their necks, and did not cease"}],[{t:"italic",v:"From lifting up their heel against Me!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore My sword shall be fully unsheathed,"}],[{t:"italic",v:"And My robe soaked with blood, when I lift up"}],[{t:"italic",v:"My voice against them and strike them"}],[{t:"italic",v:"With the sword of My mouth!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For behold, it is written before Me:"}],[{t:"italic",v:"I will not be silent, but will surely repay,"}],[{t:"italic",v:"Recompense in full even into their bosom,"}],[{t:"italic",v:"Their iniquities and the iniquities of their"}],[{t:"italic",v:"Forefathers together! Says The Lord"},{t:"fn",v:"4"},{t:"italic",v:"..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, REPENT!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For the mouth of YAHUWAH has spoken!"}]]}],footnotes:{1:{type:"scripture",ref:"Jeremiah 5:14"},2:{type:"scripture",ref:"Isaiah 65:2-3"},3:{type:"note",text:'Also read: "I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly"',url:"https://www.thevolumesoftruth.com/I_Shall_Remove_My_Hand_and_My_Spirit_Shall_Be_Withdrawn..._And_That_Purposed_from_the_Beginning_Shall_Be_Done,_It_Shall_Be_Accomplished_Swiftly#I_Shall_Remove_My_Hand_and_My_Spirit_Shall_Be_Withdrawn...:~:text=And%20those%20on,night%20has%20fallen%3F",link:{collection:"Volume Seven",letterTitle:"I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly",excerpt:"And those on the inside who peer outward remain blinded, able to perceive only a shadow of what truly is, holding up the hand against the brightness, for fear of the noonday sun which is about to come in."}},4:{type:"scripture",ref:"Isaiah 65:6-7"}},nkjv:{"Jeremiah 5:14":"Therefore thus says the LORD God of hosts: \u201CBecause you speak this word, Behold, I will make My words in your mouth fire, And this people wood, And it shall devour them.","Isaiah 65:2-3":"2. I have stretched out My hands all day long to a rebellious people, Who walk in a way that is not good, According to their own thoughts; 3. A people who provoke Me to anger continually to My face; Who sacrifice in gardens, And burn incense on altars of brick;","Isaiah 65:6-7":"6. \u201CBehold, it is written before Me: I will not keep silence, but will repay\u2014 Even repay into their bosom\u2014 7. Your iniquities and the iniquities of your fathers together,\u201D Says the LORD, \u201CWho have burned incense on the mountains And blasphemed Me on the hills; Therefore I will measure their former work into their bosom.\u201D"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/the-cup-of-the-wrath-of-my-fury-is-come-to-the-full-full-letter",videoVoiceUrl:"https://www.youtube.com/watch?v=NCYImxBCfW4&list=PL6D1BC949E9840878&index=30",videoVoiceLabel:"Twelve Part Video Series (with voice over)",relatedTopics:[{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Thus Says The Lord Regarding Abortion",url:"https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"},{label:"God Speaks About Idolatry",url:"https://answersonlygodcangive.com/God_Speaks_About_Idolatry"},{label:"Regarding Science",url:"https://answersonlygodcangive.com/Regarding_Science"},{label:"God Speaks About Materialism",url:"https://answersonlygodcangive.com/God_Speaks_About_Materialism"},{label:"Regarding Sin",url:"https://answersonlygodcangive.com/Regarding_Sin"},{label:"Regarding What is an Abomination to The Lord",url:"https://answersonlygodcangive.com/Regarding_What_is_an_Abomination_to_The_Lord"},{label:"Woe to Those Who...",url:"https://answersonlygodcangive.com/Woe_to_Those_Who..."},{label:'Regarding the Gathering Up ("Rapture")',url:"https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"},{label:"Regarding the Churches of Men",url:"https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"},{label:"Come Out of the Churches of Men",url:"https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_of_the_Churches_of_Men_-_Section_One"},{label:"Regarding Scoffers",url:"https://answersonlygodcangive.com/Regarding_Scoffers"},{label:"Regarding The Ten Commandments",url:"https://answersonlygodcangive.com/Regarding_The_Ten_Commandments"},{label:"God Speaks Regarding Those Who Take His Name in Vain",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Take_His_Name_in_Vain"},{label:"Regarding Pride",url:"https://answersonlygodcangive.com/Regarding_Pride"},{label:'Regarding "Another Messiah"',url:"https://answersonlygodcangive.com/Regarding_Another_Messiah"},{label:"God Speaks Regarding Those Who Bear False Witness in His Name",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_in_His_Name"},{label:"Regarding Adding to or Taking Away From The Word of God",url:"https://answersonlygodcangive.com/Regarding_Adding_to_or_Taking_Away_From_The_Word_of_God"},{label:"False Doctrines Within the Churches of Men Regarding...",url:"https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..."},{label:"Regarding Prophets (True)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(True)"},{label:"Regarding the 144,000 Witnesses",url:"https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"},{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"}],num:26},{id:"far-removed",title:"Far Removed",date:"2/15/12",from:"From The Lord, Our God and Savior",spoken:"",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord, to all those who dwell within these detestable walls; to all these who stand inside these undesirable gates, hear the Word of The Lord:"},{t:"text",v:"Shall you trust in the works of your own hands, O sons of men? How long shall you be wise in your own eyes? For that which you have erected shall be your undoing, and that which you uphold shall surely collapse upon your own heads. For I have seen it! Says The Lord. Yes, I have looked upon you, O perverse and most deceitful generation! I have seen the rebellion within your hearts and how your minds betray you, even each one his neighbor and every one his own close friend! Behold, I have peered deep into each temple, and upon every place of worship have My eyes been set. Thus I open My mouth to speak, and with a loud voice I declare your transgressions before the people."}]},{type:"poetry",lines:[[{t:"italic",v:"Lo, I detest the sight of you, O churches of men,"}],[{t:"italic",v:"And in bitterness I have spit you from My mouth!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, blasphemy is heard from every pulpit,"}],[{t:"italic",v:"And perversion is laid upon every altar!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"CHURCHES OF MEN, YOUR HOUSES"}],[{t:"italic",v:"ARE COVERED IN THE FILTH OF"}],[{t:"italic",v:"THE PAGAN AND DRIP WITH THE"}],[{t:"italic",v:"POLLUTED BLOOD OF THE HEATHEN!"}]]},{type:"para",segments:[{t:"text",v:"For by your harlotries have you set the stage for the deceiver, while each one of you claps the hands and offers up praises to your soothsayers!..."},{t:"italic",v:"False prophets and teachers whose words seem oh so wise in your eyes, whose voices are smooth, soothing your itching ears... Prepared speeches, soft songs, lulling you to sleep as you rest comfortably in your padded chairs, slowly fading into all this darkness in which you are so easily ensnared, thick darkness from which you will not escape, says The Lord."},{t:"text",v:"For you have surely polluted My name and desecrated My Commandments, putting The Holy One to an open shame, crucifying Him again and again in your hearts! Behold, He has altogether become as one dead in your eyes!..."},{t:"italic",v:"Yet I tell you the truth, I AM COME!"},{t:"fn",v:"1"}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, I am risen up out of My place, and I have"}],[{t:"italic",v:"Come forth to punish the inhabitants of the earth,"}],[{t:"italic",v:"To pour out judgment upon all those who"}],[{t:"italic",v:"Cease not from doing evil in My sight!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I HAVE COME FORTH TO DELIVER"}],[{t:"italic",v:"JUSTICE IN ALL THE EARTH,"}],[{t:"italic",v:"RECOMPENSE FOR ALL NATIONS!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, this generation is dead"}],[{t:"italic",v:"In My eyes, I see no life in them!"}],[{t:"italic",v:"For from this people I am far removed!..."}]]},{type:"closing",text:"Says The Lord."},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to the churches of men:"},{t:"text",v:"Your cups are full of spoiled wine, yet oh how you love to sip from them. I hear you say,"},{t:"italic",v:"\u201CThe body of Christ\u201D"},{t:"text",v:"as you take and eat, yet not one of you truly receives of Him. Indeed, you stand in the midst of pools of water, immersing yourselves, yet you remain unclean. For I do not know you! Says The Lord. Therefore depart from Me, all you workers of lawlessness, all you hard-hearted people who reject Me and My words and push out the hand against My rebuke! Depart from Me, all you blind guides who have failed to recognize Me! DEPART! For with you I am sorely displeased! Says The Lord God."}]},{type:"poetry",lines:[[{t:"italic",v:"For you have allowed the pagan to enter in"}],[{t:"italic",v:"And take his throne upon the altar, as the"}],[{t:"italic",v:"Congregation gives ear to the deceiver,"}],[{t:"italic",v:"Welcoming his every word!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, the churches of men have fallen!..."}],[{t:"italic",v:"They are fallen!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Even every one of them has forsaken Me!"}],[{t:"italic",v:"All have went backward, and not forward!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Each one refuses to obey, nor will they"}],[{t:"italic",v:"Incline the ear, but follow the counsels and"}],[{t:"italic",v:"Dictates of their own evil hearts!"}]]},{type:"para",segments:[{t:"text",v:"Lo, with open palms they greedily receive false testimony, as they give ear to every false prophet and teacher who comes to them speaking lies and pleasant things, saying,"},{t:"italic",v:"\u201CPeace, peace\u201D..."},{t:"text",v:"Yet there is no peace!"}]},{type:"para",segments:[{t:"bold-italic",v:"Therefore, thus says The Lord to this insolent people who dwell amongst the churches of men:"},{t:"text",v:"You are dead, though you yet live. How long shall you commit adultery against your God?! How long shall you break My Commandments and ignore My every decree, one after another, then come and stand before Me, saying,"},{t:"italic",v:"\u201CWe are delivered to do all these things\u201D?..."},{t:"text",v:"You are not delivered! Indeed, there is nothing new under the sun, for to this day My people say,"},{t:"italic",v:"\u201CThis is the temple of The Lord, the temple of The Lord, the temple of The Lord. Our God dwells here, and His spirit has come to rest upon us. Therefore we will honor Him with our rituals, and open our mouths in praise. For we are the true bride; yes, WE are His chosen people.\u201D"},{t:"text",v:"Woe, I say to you, for you are all rebellious houses! - A most prideful and wayward generation, a multitude of deceived peoples! Your worship is in vain, it is not accepted! I take no pleasure at all in your offerings, for that which you offer up in My name is unclean!..."},{t:"italic",v:"Behold, all your rituals are like polluted fountains, yet you love to drink! Yea, your every tradition is like refuse spread out before My face, yet you revel in it! For you have not known Me, nor do you recognize My voice."}]},{type:"poetry",lines:[[{t:"italic",v:"Thus you did not come out at My calling,"}],[{t:"italic",v:"Nor are you able to pass through the gate..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For one who truly desires Me seeks Me out;"}],[{t:"italic",v:"And one who is in love with Me obeys My"}],[{t:"italic",v:"Commands and gives heed to My every decree..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet you prefer the voice of a hired man,"}],[{t:"italic",v:"Having altogether forgotten the voice of your Shepherd."}]]},{type:"para",segments:[{t:"bold-italic",v:"Therefore, thus says The Lord:"},{t:"text",v:"Again I tell you, I HAVE SEEN IT! And as I live, says The Lord, so also do I declare it through the pen of My prophets; lo, I have sworn it in the heat of My wrath, and will also do it! Behold! I have purposed destruction upon all your abominable temples! I have declared calamity for all your grand houses, until all these riches are consumed!..."},{t:"italic",v:"Every building which stands so high and lofty, every whitewashed wall which conceals abomination, every upright pillar, every established column, all must come down, all must be broken in pieces! - Until only dust and ashes remain, until the foot of the high man can find no level ground upon which to stand and rest, until the hand of the proud finds no place to lean upon in his weariness."},{t:"text",v:"For only then will they be separate, only then will they come out from among them, says The Lord. For I alone am The Kingdom, The Power and The Glory, forever and ever. Amen..."},{t:"italic",v:"Therefore, let My name resound! Let it go forth to break off the branches and level the forests! Let it stir up the hurricane and devastate the coastlands! Let it bring forth the whirlwind against those far inland! Let the lightning strike down every wall and set every city on fire, in the name of The Lord!"},{t:"text",v:"Behold, the ground beneath your feet is unsteady, O mighty nations! Feel it tremble at the presence of The Lord, and watch in astonishment how it shrinks back at The Lord\u2019s rebuke! For I shall thrust the rocks upward and pull apart the mountains! Blood and fire and pillars of smoke! Therefore see The Word of The Lord, O peoples of the earth! Listen to the sound of My voice, and repent! Give Me glory! For there is a worship in which I am well pleased, yet you have not known it. Indeed, there is a praise in which I delight, yet from you I have not heard it. For you honor Me with your lips, yet your hearts remain far from Me."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, I have spit you"}],[{t:"italic",v:"From My mouth, O churches of men!"}],[{t:"italic",v:"I have vomited you out, O peoples of the earth!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Until I have pursued My enemies and"}],[{t:"italic",v:"Wounded them, until I have destroyed them,"}],[{t:"italic",v:"That they should no more stand..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Until truth brings forth conviction"}],[{t:"italic",v:"And humility is born of sincere repentance,"}],[{t:"italic",v:"Until My people are broken without hand,"}],[{t:"italic",v:"Until the whole world has fallen under My feet..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Until the hearts of My beloved cry out My name in truth"}],[{t:"italic",v:"And no more pollute My name in their unjust cause..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Until My people are once again made whole..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"note",text:'Also read: "I AM COME"',url:"https://www.thevolumesoftruth.com/I_AM_COME",link:{collection:"Volume Five",letterTitle:"I AM COME"}}},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/far-removed-2",videoVoiceUrl:"https://www.youtube.com/watch?v=S4KeVCgnVZc&list=PL6D1BC949E9840878&index=49",videoVoiceLabel:"Two Part Video Series (with voice over)",relatedTopics:[{label:"Regarding the Churches of Men",url:"https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"},{label:"God Speaks Regarding Those Who Bear False Witness in His Name",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_in_His_Name"},{label:"Regarding Prophets (False)",url:"https://answersonlygodcangive.com/Regarding_Prophets_(False)"},{label:"Polluting the Name of The Lord",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Take_His_Name_in_Vain#Polluting_the_Name_of_The_Lord_.28Section_One.29"},{label:"Regarding The Ten Commandments",url:"https://answersonlygodcangive.com/Regarding_The_Ten_Commandments"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding Baptism",url:"https://answersonlygodcangive.com/Regarding_Baptism"},{label:"God Speaks Regarding Adultery Committed Against Him",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Adultery_Committed_Against_Him"},{label:"The True Bride",url:"https://answersonlygodcangive.com/Regarding_The_True_Church#The_True_Bride"},{label:"Regarding Pride",url:"https://answersonlygodcangive.com/Regarding_Pride"},{label:"Come Out From Among Them",url:"https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_From_Among_Them_-_Section_One"},{label:"THERE IS NO OTHER",url:"https://answersonlygodcangive.com/THERE_IS_NO_OTHER"},{label:"Regarding the Voice of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Voice_of_The_Lord"},{label:"Regarding True Repentance",url:"https://answersonlygodcangive.com/Regarding_True_Repentance"}],num:27},{id:"a-new-and-terrible-thing",title:"A New and Terrible Thing",date:"12/5/11",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"Behold, I have come down; yes, I am here! I have come down to dwell in My chosen and to deliver My elect, even every lamb! For I am The Lord, and My jealousy has come to the full! I shall no more tolerate all this injustice and murder, all these abominations, all this wickedness! I shall no more endure all this persecution, even by My own people who pollute My name day and night, without ceasing! For I shall stand upon the earth in My fierce anger, and repay! And I shall defend My elect and protect the weak and the needy, and the cause of the widow shall be fulfilled in her deliverance!..."},{t:"italic",v:"For I am Lord and God, The Deliverer! Yes, I AM HE!"},{t:"text",v:"Behold! Look! For The Lord your God shall do a new thing, a new and terrible thing, an astonishment, a great wonder, the likes of which this world has never seen! The faces of the multitudes shall pale, the hearts of many shall fail them for fear! Many shall collapse, gathering blackness, on account of that which is coming to pass before their eyes! - The mighty and awesome power of The Lord your God put on open display! For who can stand against His coming?! Who will not fall down at the sound of His voice?!"}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"It is time! My hand shall reach down; lo, it shall plunge into the earth! It shall pass through every tomb and every mausoleum, through every grave! Behold, My hand shall pass through the dust and sift the sands of the desert. Even unto the depths of the sea, My hand shall grab hold, and the whole earth shall give up its dead -"},{t:"italic",v:"Every child of God, every servant of The Most High, every sheep beloved of The Shepherd."},{t:"text",v:"Then shall I turn to the multitudes and pass through; behold, I shall pass through and steal them away! -"},{t:"italic",v:"Babes from every womb, children from every corner, and My elect from every nation!"}]},{type:"poetry",lines:[[{t:"italic",v:"The world shall be left utterly desolate and in tears;"}],[{t:"italic",v:"Heavy sorrows shall overtake every land!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, an outcry shall rise up"}],[{t:"italic",v:"Such as has never been heard!"}],[{t:"italic",v:"Much weeping and lamentation, anger and many"}],[{t:"italic",v:"Raised fists, a great gnashing of teeth!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yes, among every tribe, people and nation,"}],[{t:"italic",v:"A great noise shall be heard!"}],[{t:"italic",v:"For three full days it shall not subside,"}],[{t:"italic",v:"And for three full nights it shall not lessen..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Thus shall their first reward be given,"}],[{t:"italic",v:"For they have shown themselves fully worthy;"}],[{t:"italic",v:"Then shall they know, I AM THE LORD!"}]]},{type:"poetry",lines:[[{t:"italic",v:"And thus shall the Great and Terrible"}],[{t:"italic",v:"Day of The Lord begin!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, the wrath of The Lamb!"}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/a-new-and-terrible-thing",videoVoiceUrl:"https://www.youtube.com/watch?v=D8RlevS_N9Y&list=PL6D1BC949E9840878&index=49",relatedTopics:[{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:'Regarding the Gathering Up ("Rapture")',url:"https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"},{label:"Regarding the Birth Pangs",url:"https://answersonlygodcangive.com/Regarding_the_Birth_Pangs"}],num:28},{id:"judgment-and-woe",title:"Judgment and Woe",date:"2/12/22",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord God:"},{t:"text",v:"Behold, the time has come; the time has come for Me to open My mouth, once again. Yet not as in the former manner, nor as at the first; but in fiery anger, in devastating monologues of fierce rebuke, unrelenting diatribes of judgment and woe, setting a whole generation ablaze!... There shall be wailing and gnashing of teeth. Yea, I shall speak through the Sent, and they shall pronounce My judgment! - Upon all the cities of men, upon the waste places, upon the towns and villages! Upon every religion of man, upon every idol, upon every false image of the Gentiles, upon every god of every land, upon everything high and lifted up! Upon all who reject Messiah; yes, even upon those who have marred His image before the people shall My discipline be most severe! -"},{t:"italic",v:"Until the glory of man is turned backward, and the pride of man is bowed down, and the arrogance of man is utterly humiliated, as it is written."},{t:"fn",v:"1"},{t:"text",v:"And behold I, yes I, The Only Lord of Hosts, shall heed the voice of a man in that day. And woe to all who come against them!"}]},{type:"para",segments:[{t:"text",v:"Behold, in an unheard word I shall whisper to the foundations of the earth, and they shall quiver, they shall begin to shake. Yea, I shall increase the sound of My voice, and the continents shall bend to My will. They shall crack and move about in their places, as one bound struggling to break free, as one overcome with panic desperate to flee. For the countenance of The Holy One has changed; His demeanor is set to defend, to avenge and pour out judgment, to shake the earth violently!..."}]},{type:"para",segments:[{t:"text",v:"Behold! The Wrath of The Lamb!..."}]},{type:"para",segments:[{t:"text",v:"THE LION!"}]}],footnotes:{1:{type:"scripture",ref:"Isaiah 2:11,17"}},nkjv:{"Isaiah 2:11,17":"2:11 \u2014 The lofty looks of man shall be humbled, The haughtiness of men shall be bowed down, And the LORD alone shall be exalted in that day. | 2:17 \u2014 The loftiness of man shall be bowed down, And the haughtiness of men shall be brought low; The LORD alone will be exalted in that day,"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/judgment-and-woe",videoVoiceUrl:"https://www.youtube.com/watch?v=G70FSwFw9mI&list=PL6D1BC949E9840878&index=45",videoMusicUrl:"https://www.youtube.com/watch?v=DuBPE9FrkfA&list=PLSVchFJ22QYKZW4CHtZ43YBxdHUTgS9rv&index=1",relatedTopics:[{label:"I Am The Lord, I Do Not Change",url:"https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"},{label:"Regarding the 144,000 Witnesses",url:"https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"The Religions of Men Are an Abomination to The Lord",url:"https://answersonlygodcangive.com/Regarding_What_is_an_Abomination_to_The_Lord#The_Religions_of_Men_Are_an_Abomination_to_The_Lord"},{label:"God Speaks About Idolatry",url:"https://answersonlygodcangive.com/God_Speaks_About_Idolatry"},{label:"The gods of the Gentiles Are an Abomination to The Lord",url:"https://answersonlygodcangive.com/Regarding_What_is_an_Abomination_to_The_Lord#The_gods_of_the_Gentiles_Are_an_Abomination_to_The_Lord"},{label:"Woe to the Nay-sayers and Mockers",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_the_Nay-sayers_and_Mockers"},{label:'Regarding "Another Messiah"',url:"https://answersonlygodcangive.com/Regarding_Another_Messiah"},{label:"The Pride of Man Shall Be Bowed Down",url:"https://answersonlygodcangive.com/Regarding_Pride#The_Pride_of_Man_Shall_Be_Bowed_Down"},{label:"Woe to Those Who Come Against God's Messengers",url:"https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Come_Against_God.27s_Messengers"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"}],num:29},{id:"overthrow",title:"Overthrow",date:"6/27/22",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"text",v:"I shall devastate every coastland and pour out judgment on every city where satan dwells, upon every state that continues in the slaughter of the innocent! Behold, I shall pour out double! Yes double, even double again, upon all who murder My precious gifts, as it is written!"},{t:"fn",v:"1"},{t:"text",v:"And those who reject My Word spoken to this generation shall by no means be spared! Yet upon those places which have put a stop to the slaughter of the unborn, I shall stay My hand, yet only slightly. They shall not receive double. They shall receive only that which is due them, according to that which I see, and in accordance with their every idle word. For though the slaughter of the innocent is very grievous, over which My indignation burns hot, it remains but one of many sins, yea, a great multitude of transgressions by which this generation has provoked Me to anger."}]},{type:"poetry",lines:[[{t:"italic",v:"Thus I shall rain down judgment from heaven"}],[{t:"italic",v:"Upon every tribe, tongue, people and nation"},{t:"fn",v:"2"},{t:"italic",v:","}],[{t:"italic",v:"And bring up horrible calamity from beneath"},{t:"fn",v:"3"},{t:"italic",v:"..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And such as are for death, to death;"}],[{t:"italic",v:"And such as are for the sword, to the sword;"}],[{t:"italic",v:"And such as are for the famine, to the famine;"}],[{t:"italic",v:"And such as are for the captivity, to the captivity,"}],[{t:"italic",v:"As it is written"},{t:"fn",v:"4"},{t:"italic",v:"..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I AM THE LORD."}]]}],footnotes:{1:{type:"note",text:'See: "The Innocent Are Mine"',url:"https://www.thevolumesoftruth.com/The_Innocent_Are_Mine#:~:text=And%20yes%20double%2C%20even%20double%20again%2C%20upon%20all%20who%20murder%20My%20precious%20gifts!%20Declares%20The%20Lord.",link:{collection:"Volume Four",letterTitle:"The Innocent Are Mine",excerpt:"And yes double, even double again, upon all who murder My precious gifts! Declares The Lord."}},2:{type:"note",text:'See: "The Last Trump"',url:"https://www.thevolumesoftruth.com/The_Last_Trump#:~:text=Behold%2C%20judgment%20shall%20rain%20down%20from%20Heaven%20upon%20every%20tribe%2C%20tongue%20and%20people%20%2D%20RECOMPENSE%20FOR%20ALL%20NATIONS!",link:{collection:"Volume Three",letterTitle:"The Last Trump",excerpt:"Behold, judgment shall rain down from Heaven upon every tribe, tongue and people - RECOMPENSE FOR ALL NATIONS!"}},3:{type:"note",text:'See: "As It Was in the Days of Noah, So Shall the Coming of The Son of Man Be"',url:"https://www.thevolumesoftruth.com/As_It_Was_in_the_Days_of_Noah,_So_Shall_the_Coming_of_The_Son_of_Man_Be#:~:text=And%20upon%20the%20earth%20shall%20I%20rain%20down%20judgment%2C%0AAnd%20bring%20up%20horrible%20calamity%20from%20beneath%3B",link:{collection:"Volume Five",letterTitle:"As It Was in the Days of Noah, So Shall the Coming of The Son of Man Be",excerpt:"And upon the earth shall I rain down judgment"}},4:{type:"scripture",ref:"Jeremiah 15:2"}},nkjv:{"Jeremiah 15:2":"And it shall be, if they say to you, \u2018Where should we go?\u2019 then you shall tell them, \u2018Thus says the LORD: \u201CSuch as are for death, to death; And such as are for the sword, to the sword; And such as are for the famine, to the famine; And such as are for the captivity, to the captivity.\u201D \u2019"},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/overthrow",videoVoiceUrl:"https://www.youtube.com/watch?v=alSVZcbKZzA&list=PL6D1BC949E9840878&index=45",relatedTopics:[{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"Regarding the United States",url:"https://answersonlygodcangive.com/Regarding_the_United_States"},{label:"Thus Says The Lord Regarding Abortion",url:"https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"},{label:"Woe to Those Who...",url:"https://answersonlygodcangive.com/Woe_to_Those_Who..."}],num:30}],WTLB_ONE=[{id:"introduction",num:1,title:"Introduction",paragraphs:[{align:"center",text:`**WORDS TO LIVE BY...**
 
-
-
 _**More Words of Wisdom**_
-
 _**From The Lord, Our God and Savior**_
 
 
-
-
 For all those who have dedicated
-
 Themselves to Me by means of The Truth,
-
 Those who have recognized My words
-
 And also do them...
 
-
-
 Those who came to Me empty
-
 That I might fill them up,
-
 That they might be truly dedicated to Me...
 
-
-
 Even as I had dedicated Myself to them also,
-
 That we may become one...
 
-
-
 Set apart in My glory, for My glory,
-
 To the joy of their Father in Heaven...
-
 
 Says The Lord YahuShua.`},{align:"justify",text:"Behold, My words shall never pass away. For as I am, so also is My Word. For it proceeds from Me, being manifest by He Who Is True, also being called The Word... Living... Always feeding His flock The Word, which is written for their nourishment, which is to be received through that part of Himself which is also in Me, says The Lord God. ~ [From \u201CThe Word of My Mouth\u201D ~ Volume 7]"},{align:"center",text:`It is written:
 
-
-
 \u201CMan shall not live by bread alone,
-
 But by every word that proceeds
-
 From the mouth of God.\u201D
 
-
-
 {{ref:Matthew 4:4}}`}]},{id:"come-love-awaits-you",num:2,title:"Come, Love Awaits You",paragraphs:[{align:"center",text:"Come, all those who know not My ways; I will show you."},{align:"center",text:`Come, all those who have been abandoned;
-
 I will comfort you and give you shelter.`},{align:"center",text:`Come, all those who are crippled;
-
 Let us run and leap for joy together!`},{align:"center",text:`Come, all those faithless;
-
 I shall fill your cup, and watch how it overflows!`},{align:"center",text:`Come, all murderers;
-
 Watch Me raise you, and all who sleep, from the grave.`},{align:"center",text:`Come, all you who blaspheme, I will give you a new voice;
-
 Bring with you all those who are blind and deaf,
-
 For they too shall see and hear!`},{align:"center",text:`Indeed, come all those who have sinned against Me, take My hand!
-
 I will lead you to the waters where I shall wash you,
-
 And where your new clothes hang upon the tree
-
 Which grows next to the stream.`},{align:"center",text:`Come one, come all! Ask, and it shall be given you!
-
 For all things are possible with God
-
 And made manifest through The Son...
 
-
-
 Says The Lord YahuShua.`}]},{id:"crowning-glory",num:3,title:"Crowning Glory",paragraphs:[{align:"center",text:"The love of God is His crowning glory..."},{align:"center",text:`And that love is revealed in the glory of The Son,
-
 By which His beloved are also crowned.`}]},{id:"the-spirit-of-truth-brings-conviction",num:4,title:"The Spirit of Truth Brings Conviction",paragraphs:[{align:"justify",text:"This question was asked of The Lord, regarding {{ref:Luke 15:11-32}} Lord, have I become hard like the older son? Have I put my hand to tasks, and forgotten to build up compassion for those who have gone astray? Is this story meant to convict me, Lord?"},{align:"center",text:"[The Lord answered]"},{align:"center",text:`If your heart is convicted,
-
 Then has it not also given answer
-
 To your prayer already,
-
 Revealing the Spirit which dwells
-
 Within you, of what sort it is?`},{align:"center",text:`For only the Spirit of Truth will bring forth
-
 Conviction unto righteousness,
-
 Bearing much fruit in The Beloved...
 
-
-
 Says The Lord.`}]},{id:"the-first-stitch",num:5,title:"The First Stitch",paragraphs:[{align:"center",text:`The first stitch, to mend any rent,
-
 Are the words \u201CI\u2019m sorry\u201D...
 
-
-
 Says The Lord.`}]},{id:"yahuwah-is-one-and-his-word-one",num:6,title:"YAHUWAH Is One; And His Word, One",paragraphs:[{align:"justify",text:"The Old Testament is The Father revealing Himself, while pointing to The Son. The New Testament is The Son revealing Himself while pointing to The Father, also fulfilling the Messianic prophecies of the Old Testament in Himself. The Letters are The Father and The Son revealing themselves as One, even as the Word of God is one, with The Letters being the culmination of the whole - not separate, but one."},{align:"center",text:`Therefore, to reject any part of
-
 The Lord\u2019s Word is to reject the whole.`},{align:"center",text:"The three books are one..."},{align:"center",text:"One on-going testament to God\u2019s glory."},{align:"justify",text:"_(\u201CThe Letters\u201D refers to The Volumes of Truth.)_"}]},{id:"removing-the-veil",num:7,title:"Removing The Veil",footnotes:{"*":{type:"note",text:'See: "I AM COME"',url:"https://www.thevolumesoftruth.com/I_AM_COME",link:{collection:"Volume Five",letterTitle:"I AM COME"}}},paragraphs:[{align:"justify",text:`_Thus says The Lord:_ Those who receive of Me begin to see with eyes wide open, with the deafness of their ears healing quickly.
-
 Yet those who have not received rely upon the spirit of men to discern, and stumble greatly; rejecting My Word spoken to this generation, while at the same time polluting My Word from aforetime; firmly securing the veil which remains atop their heads, covering their faces in an attempt to hide their shame.`},{align:"center",text:`Therefore, I have spoken it and shall
-
 Say it again before this perverse
-
 And most wicked generation,
-
 Though they can in no wise bear to hear it...`},{align:"center",text:"I AM COME!{{nav:note:*}} THE TIME IS HERE!"},{align:"center",text:`And behold I, The Lord your God,
-
 Will do nothing until I have revealed
-
 My plans to My servants, the prophets,
-
 And this I have done.`}]},{id:"serving-others-in-love",num:8,title:"Serving Others in Love",paragraphs:[{align:"center",text:`Beloved, by serving others in love,
-
 Putting their needs before your own...`},{align:"center",text:`By sacrificing yourself,
-
 Your desires, your wants, your will,
-
 Your body, even your very life...`},{align:"center",text:`Will you learn what it truly means
-
 To wash each other\u2019s feet,
-
 Says The Lord.`}]},{id:"prayers-of-the-sincere-in-heart",num:9,title:"Prayers of the Sincere in Heart",paragraphs:[{align:"justify",text:"Prayer request: Please pray that pride won\u2019t become an issue for me, because I just wanna walk with YahuShua only."},{align:"center",text:"[The Lord answered]"},{align:"center",text:`In your request is wisdom;
-
 For those of a sincere heart,
-
 Whose prayer is to flee from pride,
-
 Have received of their request
-
 Already in the asking...`},{align:"center",text:`Whereby they have also begun
-
 To build up a hedge about themselves,
-
 Because of their intent...
 
-
-
 Says The Lord.`}]},{id:"touching-the-heart-of-god",num:10,title:"Touching the Heart of God",paragraphs:[{align:"center",text:`The hard of heart have no knowledge;
-
 Even all revelation is hidden from their eyes.`},{align:"center",text:`Yet one who shares in My cup,
-
 Weeping heavily upon My chest,
-
 Has touched the heart of God.`},{align:"center",text:`For sincere tears open the door to My fullness,
-
 Yet a hard heart is a locked door...
 
-
-
 Says The Lord.`}]},{id:"matters-of-the-heart",num:11,title:"Matters of the Heart",paragraphs:[{align:"center",text:`The wailing of the penitent
-
 Brings forth healing;
-
 Yet the words of the wicked
-
 Cause only pain.
 
-
-
 Love flows outward from
-
 The hearts of the righteous;
-
 Yet the love of the wicked
-
 Grows cold, as hate enters in.`}]},{id:"what-is-pure",num:12,title:"What Is Pure?",paragraphs:[{align:"center",text:`Giving thanks to God
-
 In My name is pure worship,
-
 Yet the wicked man
-
 Demands honor for himself.`},{align:"center",text:`The heart of a child is pure,
-
 Yet the heart of the mature is corrupt...
 
-
-
 Says The Lord YahuShua.`}]},{id:"the-spirit-of-unity",num:13,title:"The Spirit of Unity",paragraphs:[{align:"justify",text:`The spirit of unity is in Me, walking in My footsteps, doing unto others as you would have them do unto you; remembering that all you do to others, whether good or bad, you have done also to Me.
-
 Have I not spoken to this already, in the Gospel of My servant, John? For I said to love one another, and to wash each other\u2019s feet, and that you can do nothing apart from Me.`},{align:"center",text:`Therefore be one in Me,
-
 Even as I long to be one with you,
-
 Even as The Father and I are One,
-
 That our love may be made perfect in One...`},{align:"center",text:`You in Me, I in you,
-
 To the joy of The Father...
 
-
-
 Says The Lord YahuShua.`}]},{id:"a-wise-guide",num:14,title:"A Wise Guide",paragraphs:[{align:"center",text:`One who endeavors to teach My flock,
-
 Using the Word of My own mouth,
-
 Must grow very wise in the hearing
-
 And must be wide awake in the Spirit...`},{align:"center",text:"Discerning, says The Lord."}]},{id:"the-true-jew",num:15,title:"The True Jew",paragraphs:[{align:"justify",text:`This question was asked: What is the definition of a true Jew?
 
-
-
 [The Lord answered] The definition of a true Jew is this: YahuShua. Therefore, all those in whom I dwell are Jews indeed. For they are true, even as I am true... _Let none, therefore, bring even one railing accusation against MY olive tree! Says The Lord._`}]},{id:"finishing-the-race",num:16,title:"Finishing the Race",paragraphs:[{align:"center",text:`It is the man who endures through the pain,
-
 And perseveres through every obstacle,
-
 Who finishes the race.`},{align:"center",text:`Yet the man who surrenders all to The Lord
-
 Will fly with eagle\u2019s wings.`}]},{id:"dual-paths",num:17,title:"Dual Paths",paragraphs:[{align:"center",text:`Let those who do wickedly
-
 Walk in the way they have chosen,
-
 Until their foot becomes ensnared.`},{align:"center",text:`And let those who are Mine seek
-
 Righteousness apart from the wicked,
-
 Until they are lifted up,
-
 High upon healing wings!...
 
-
-
 Says The Lord.`}]},{id:"leading-others-in-righteousness",num:18,title:"Leading Others in Righteousness",paragraphs:[{align:"center",text:"Can any man lead while wielding a whip?"},{align:"center",text:"Yet The Lord is above all."}]},{id:"grace-to-the-humble",num:19,title:"Grace to the Humble",paragraphs:[{align:"center",text:`Behold, The Lord raises His voice
-
 Within the hearts of the elect!
-
 Yet His silence bears witness
-
 Against those who refuse to hear.
 
-
-
 Pride is a veil held fast
-
 Over the heads of the arrogant;
-
 It shall cover them in the day of darkness.
-
 Yet the way of the elect is a crown of glory,
-
 And grace covers them.`}]},{id:"i-know-my-own",num:20,title:"I Know My Own",paragraphs:[{align:"justify",text:`Those who are Mine receive of Me. For I know My own, and they seek Me; My bride is chosen. Yet those who reject Me and My Word have not known Me, nor will they receive; My spirit is far removed.
-
 Those who set themselves apart from Me, whether by word or deed or by pretense, their hearts are revealed; these shall be left to walk through very dry places. Yet those who seek Me in truth shall be drawn in quickly, whether they are near or far, for I know My own. And those who are married unto Me shall surely enter in.
-
 Therefore, judge no more by human standards, discern by right standards, according to My love and the knowledge you have received in Me.`},{align:"center",text:`For I AM THE LORD, whose will is set
-
 And can in no wise be turned back;
-
 Even from the beginning,
-
 It was decided and accomplished.`},{align:"center",text:"For I AM..."},{align:"center",text:`And My bride has always been
-
 Predestined in The Beloved,
-
 Says The Lord.`}]},{id:"strength-in-weakness",num:21,title:"Strength in Weakness",paragraphs:[{align:"center",text:`A man\u2019s strength is revealed
-
 In confronting his greatest weakness,
-
 Yet a man\u2019s greatest strength
-
 Becomes his enemy
-
 When pride enters in.`},{align:"center",text:`Yet My strength is made perfect
-
 In My servant\u2019s weakness...
 
-
-
 Says The Lord.`}]},{id:"stop-lying-to-your-children",num:22,title:"Stop Lying to Your Children",paragraphs:[{align:"justify",text:"(Regarding Santa, the Easter Bunny, the Tooth Fairy and the like)"},{align:"justify",text:"No lie is of the Truth. Yet the little ones are of The Truth, and remain with Me and in Me. Even now I call to them, for My lambs know My voice. And that which came from Me must soon return to Me."},{align:"justify",text:"Therefore, be separate from the ways of this world, and order your conduct according to The Word of Truth. And no more speak lies to your children, for this is sin."},{align:"center",text:`Rather feed them with The Bread
-
 Which came down from Heaven,
-
 The Bread which I am,
-
 The Way, The Truth, The Life;
-
 For this alone is pleasing to God.`},{align:"center",text:`Anything to the contrary
-
 Is of the world and the evil one,
-
 No matter its disguise...
-
-
 
 Says The Lord YahuShua.`}]},{id:"all-i-have-is-yours",num:23,title:"All I Have Is Yours...",paragraphs:[{align:"center",text:`For in knowing Me you possess all things...
 
-
-
 Says The Lord.`}]},{id:"the-only-fountain-of-knowledge",num:24,title:"The Only Fountain of Knowledge",paragraphs:[{align:"justify",text:`That which is revealed to one may not yet be revealed to another. And those who have seen, have seen, yet most have only understood dimly. Therefore trust is required, and comes before understanding, for understanding can only come from Me. For I am The Only Fountain, The Only Knowledge in which is life.
-
 Beloved, when one loses sight of Me or turns away, understanding darkens. Yet one who keeps Me in front of them, coming to Me at all times and in every season, in them understanding brightens and they will have peace. For they abide in Me, and rest in the knowing that all things are held within My understanding, and are given and received according to the good pleasure of My will.`},{align:"center",text:`And indeed, this is sufficient for them.
 
-
 For they had first sought after
-
 The Kingdom of God and His righteousness,
-
 By which much revelation was added to them,
-
 According to the Spirit which I have
-
 Poured out for them...
 
-
-
 Says The Lord YahuShua.`}]},{id:"mature-faith",num:25,title:"Mature Faith",paragraphs:[{align:"center",text:`Blessed are those who answer, \u201CYes, Lord,\u201D
-
 For their faith is revealed.`},{align:"center",text:`Blessed are those who pray, \u201CYour will be done, Lord,\u201D
-
 For they have great trust.`},{align:"center",text:`Blessed are those who say, \u201CAmen, Lord,\u201D
-
 At all times and in every season,
-
 For they have understood.`},{align:"center",text:`Blessed are those who know, I AM WHO I AM;
-
 They shall have peace...
 
-
-
 Says The Lord.`}]},{id:"blessed-is-the-name-of-the-lord",num:26,title:"Blessed Is The Name of The Lord",paragraphs:[{align:"center",text:`By My name is your heart sealed;
-
 For in My name is the Spirit given,
-
 The Spirit which also testifies of My name.`},{align:"center",text:`By My name are you established in life,
-
 As a bride prepared for her husband.`},{align:"center",text:`Therefore, everyone who refuses
-
 To take My name shall not see life,
-
 For there is but One Way into life...`},{align:"center",text:"I am The Way, says The Lord YahuShua."}]},{id:"sabbath-peace",num:27,title:"Sabbath Peace",paragraphs:[{align:"center",text:`On the Sabbath,
-
 Let no unclean thing come from your mouth;
-
 Let only praise and beauty come forth.`},{align:"center",text:`Let My grace be your covering,
-
 Let gentleness and humility be your companion.`},{align:"center",text:`And soon you will wear a crown of glory
-
 Atop your head,
 says The Lord YahuShua.`}]},{id:"two-robes",num:28,title:"Two Robes",paragraphs:[{align:"justify",text:"Can one wear two robes without constraint? Or can one place one robe over another, and it not tear? Is it wise to put on one robe, while wearing another already? And shall one attempt to wear a robe of white, to conceal a soiled one beneath? Will they not both become unclean?"},{align:"center",text:`Therefore, take off the one
-
 Which is soiled and cast it away!
-
 That the other may be worn properly
-
 And without constraint...`},{align:"center",text:`Lest it tear, revealing your shame...
 
-
-
 Says The Lord YahuShua.`}]},{id:"healing-by-faith",num:29,title:"Healing by Faith",paragraphs:[{align:"justify",text:"Faith is believing I AM WHO I AM, and that I am able to perform it. Faith can by no means be attained, nor can one grab hold of it by human means."},{align:"justify",text:`For there are works done without faith, which are dead; and a faith which has works, which is also dead. Yet your faith came by My works, which enabled you to believe I AM WHO I AM. And all good works, which come forth from you, are My works also.
-
 Therefore if one is to be healed in accordance with My will, that same one must surrender to Me and My will, making no effort to increase their faith by human power as a means to a desired end.`},{align:"center",text:"Rather they acquiesce..."},{align:"center",text:`Knowing that all things will be done
-
 In their proper time and season,
-
 According to the love
-
 Of their Father in Heaven...`},{align:"center",text:"Doubting nothing..."},{align:"center",text:"Says The Lord."}]},{id:"revelation-is-greater-than-knowledge",num:30,title:"Revelation Is Greater Than Knowledge",paragraphs:[{align:"justify",text:"While praying about those who have discounted The Lord\u2019s words in The Volumes of Truth, those who think they have attained such great knowledge, The Lord spoke and said..."},{align:"center",text:`The knowledge they possess is earthly,
-
 But I am Heavenly!`},{align:"center",text:`What they have received is from below,
-
 But I am from above!`},{align:"center",text:`All they know is passing away,
-
 Yet I abide forever!`},{align:"center",text:`They dwell in the darkness, even now,
-
 And remain void of understanding,
-
 Yet I AM HE who dwells
-
 In the unapproachable light!...
 
-
-
 Says The Lord YahuShua.`}]},{id:"the-companion-of-fools",num:31,title:"The Companion of Fools",paragraphs:[{align:"center",text:"Unrighteous jealousy is the companion of fools."},{align:"center",text:`For those who envy also grab hold of jealousy,
-
 Walking hand in hand with covetousness.`}]},{id:"deliverance",num:32,title:"Deliverance",paragraphs:[{align:"center",text:`Blessed are those who run to Me,
-
 For they shall be blessed in My presence.`},{align:"center",text:`Even more blessed are those
-
 Who run to Me, then obey My Word,
-
 For their blessing is complete
-
 And they are at peace...`},{align:"center",text:"Deliverance they shall surely know, says The Lord."}]},{id:"trust-obey-and-love",num:33,title:"Trust, Obey and Love",paragraphs:[{align:"center",text:`Trust with abandonment,
-
 Obey without expectation,
-
 And love without condition.`},{align:"center",text:`For in this shall you truly know Me,
-
 With your faith progressing
-
 Quickly toward perfection...
 
-
-
 Says The Lord.`}]},{id:"who-you-are",num:34,title:"Who You Are",paragraphs:[{align:"center",text:`Who you are at home reveals
-
 The person you remain.`},{align:"center",text:`Therefore, do not be as the hypocrite
-
 Who has two faces, for I see all your doings,
-
 I know your heart.`},{align:"center",text:`For by a man\u2019s actions is his heart revealed,
-
 And by his mouth is he defined before others...
 
-
-
 Says The Lord YahuShua.`}]},{id:"who-you-choose",num:35,title:"Who You Choose",paragraphs:[{align:"center",text:"Here is wisdom:"},{align:"center",text:`Who you choose, not what
-
 You choose, is the answer;
-
 For who you choose defines what you do.`},{align:"center",text:`And whosoever chooses another,
-
 And not Me in truth, has chosen themselves,
-
 And has done according to their own will...
 
-
-
 Says The Lord YahuShua.`}]},{id:"embracing-the-gift",num:36,title:"Embracing The Gift",paragraphs:[{align:"center",text:`The Holy Days are the
-
 Stepping stones to Heaven...`},{align:"center",text:`In understanding their meaning shall you
-
 Progress quickly along the path I have laid...`},{align:"center",text:`And when I have fulfilled them to the last
-
 The journey shall be complete,
-
 For those who have accepted and received...
 
-
-
 Says The Lord YahuShua.`}]},{id:"notoriety",num:37,title:"Notoriety",paragraphs:[{align:"center",text:`Notoriety is a stumbling block at the
-
 Feet of the prideful, and fame puffs up;
-
 Pride goes before a fall, and fame is short-lived;
-
 Lo, a famous man is honored
-
 More in his death than in his life.`},{align:"center",text:`Yet what does it profit?
-
 For the meek shall inherit the earth.`}]},{id:"forbidden-fruit",num:38,title:"Forbidden Fruit",paragraphs:[{align:"center",text:`If the love of money is the root of all kinds of evil,
-
 Then pride is the tree and notoriety its branches;
-
 Death shall be the reward
-
 Of all those who eat from it...`},{align:"center",text:`Yea darkness is reserved for all those
-
 Who take shelter in its shade.`}]},{id:"evident",num:39,title:"Evident",paragraphs:[{align:"center",text:`If wisdom is justified by her children,
-
 Then the folly of fools is evident
-
 And the way of the wicked is death.`},{align:"center",text:`Yet the humility of the meek shall hide them
-
 In the Day of The Lord\u2019s Anger.`}]},{id:"the-meek-and-the-foolish",num:40,title:"The Meek and the Foolish",paragraphs:[{align:"center",text:`The wise are quiet and know when to speak,
-
 And the humble are barely noticed.`},{align:"center",text:`Yet the prideful announce themselves as with a trumpet,
-
 And the plight of the slothful is made plain by their complaint.`}]},{id:"walking-in-the-word",num:41,title:"Walking in The Word",paragraphs:[{align:"center",text:`Rejoice in the wisdom of The Lord,
-
 And find joy in His correction.`},{align:"center",text:`For only those who have received
-
 Of the Spirit of Truth are able to see,
-
 And only those who love The Truth
-
 Are able to hear.`},{align:"center",text:`Yet only those who embrace
-
 The Messiah fully, who also write
-
 His words upon their hearts, will do them;
-
 And peace, the kind of which only The Lord
-
 Can give, shall be their companion.`}]},{id:"narrow-is-the-way",num:42,title:"Narrow Is The Way",paragraphs:[{align:"justify",text:`Very narrow is the way, yet look how easily a little child passes through...
 
-
 Men and women of this world, you stand too tall, your girth is too wide. Lose this height therefore and bow down, for you are puffed up; as fatted cattle you have become meet for the slaughter. Therefore, refuse all this rotten food fed to the masses, and eat no more from the filthy plates served in the churches of men. Rather partake of the food I give you, and be satisfied. For I tell you the truth, until you decrease in the world\u2019s eyes, and are humbled in your own, you shall by no means pass through. For the first harvest shall be lowly, of the lowly, says The Lord.`}]},{id:"due-reward",num:43,title:"Due Reward",paragraphs:[{align:"justify",text:"The high man stands proud, and the man of low degree is tread down! The eyes of The Lord have seen it, the ears of The Lord have heard it! Therefore shall the error of the proud be exposed, and the look of the lofty be brought low! For the span of My holy mountain is great, filling the breadth of the whole earth; the weight of the stone, infinite! And woe to those who are crushed beneath it! Says The Lord of Hosts."},{align:"center",text:`Yet the man of low degree shall arise,
-
 And the humble sleeper shall awake from his slumber.`},{align:"center",text:`They together shall inherit the land,
-
 They together shall live in the top of The Mountain!`},{align:"center",text:`And the broken shall receive healing atop The Stone...
 
-
-
 Says The Lord.`}]},{id:"wonderful",num:44,title:"Wonderful",paragraphs:[{align:"justify",text:`The power of The Lord is without end! His love covers His creation like a blanket, and the light of His glory reaches beyond the stars of heaven! His majesty is beyond comprehension; it transcends space and time! The Everlasting is His name!
-
 The express image of The Holy is revealed, He is known of His own! His glory shines from the east even unto the west, The Sh\u2019khinah of The Father\u2019s only Son!
-
 WONDERFUL is His name! WONDERFUL are His ways! He wears TRUTH as a garment, and GLORY is His vesture, and LOVE is His crowning glory! All life proceeds from Him; He holds all things together by the Word of His power!`},{align:"center",text:`His way is from everlasting,
-
 And with His mouth He testifies
-
 To the Truth, always!`},{align:"center",text:`Therefore, let us testify also;
-
 The Father and The Son are One! ONE!...
 
-
-
 YAHUSHUA-YAHUWAH!`}]},{id:"glad-service",num:45,title:"Glad Service",paragraphs:[{align:"center",text:`A right heart brings forth glad service,
-
 And a joyful giver reaps what he sows;
-
 Life in abundance shall be his reward.`},{align:"center",text:`Yet the heart of the wicked seeks his own way;
-
 And he too shall reap according
-
 To that which he has sown,
-
 Welcoming death when it comes.`}]},{id:"building-the-gallows",num:46,title:"Building the Gallows",paragraphs:[{align:"center",text:`Vanity is a rope, and pride builds the gallows;
-
 Envy leads to hate, and jealousy
-
 Brings forth evil thoughts.`},{align:"center",text:`Therefore, beware of the thoughts of your heart,
-
 Lest you follow in Haman\u2019s error {{nav:esther:7}}
-
 And walk in the way of Cain, {{ref:1 John 3:12}} \xB7 {{ref:Genesis 4:8}}
-
 To your own demise, says The Lord.`}]},{id:"walking-together-in-the-father-s-joy",num:47,title:"Walking Together in The Father\u2019s Joy",paragraphs:[{align:"justify",text:`Blessed is the man who gives out of the abundance of his heart. For one such as this gives, knowing in his heart that all he has is Mine and all I have is his, given and received according to the knowledge of My will for those who believe. For this man knows what it is to be My servant. He is bound by nothing, a man who walks free in all the earth, blessing the name of The Lord his God with enduring trust.
-
 Therefore those who give out of obligation know not the joy of The Lord, nor of the freedom which comes by service, helping others in My name.`},{align:"center",text:`Yet the servant whose heart leaps with joy
-
 At the thought of washing the feet of the poor,
-
 Who also eagerly seeks out the afflicted,
-
 To give them comfort, knows that whatsoever
-
 They do for another they have also done for Me.`},{align:"center",text:"For these know Me, and I live in them."},{align:"center",text:`And together we shall walk,
-
 Choosing the good and refusing the evil,
-
 Until we walk together anew in My kingdom...
 
-
-
 Says The Lord.`}]},{id:"reconciliation-in-marriage",num:48,title:"Reconciliation in Marriage",paragraphs:[{align:"center",text:`An unyielding heart sows discord in marriage,
-
 And stubbornness shuts the door to reconciliation.`},{align:"center",text:`Yet the one who is first to say,
-
 \u201CI\u2019m sorry\u201D is wise, defusing any argument;
-
 And the one who is quick to forgive
-
 Heals the breach.`}]},{id:"surrender",num:49,title:"Surrender",paragraphs:[{align:"center",text:`The unbroken remain proud,
-
 And fools speak assertions
-
 Without knowledge; they are bound.`},{align:"center",text:`Yet the one who holds their tongue is wise,
-
 And the one who surrenders all
-
 Shall gain The Victory.`}]},{id:"ears-to-hear",num:50,title:"Ears to Hear",paragraphs:[{align:"justify",text:`A willing, humble heart is open to Me, and one who is deeply in love with Me will hear My voice. Yet this is not equal, nor shall every servant hear My voice in the same way.
-
 Hear and understand: I have spoken to My prophets throughout the generations (for I change not), and each was given that which was required to accomplish My will among the people. Therefore rejoice, My sons and daughters, for The Most High has come down to you! And behold, I have caused My servants to hear, to receive wisdom by the power of My own spirit!`},{align:"center",text:`Lo, by the Word of My mouth
 shall My beloved be blessed,
-
 The prideful humbled and the haughty abased.`},{align:"center",text:`For the Word of The Lord never returns void...
 
-
-
 Says The Lord.`}]},{id:"a-waving-banner",num:51,title:"A Waving Banner",paragraphs:[{align:"justify",text:"To the unbeliever, My Word, no matter its color or brilliance, shall be as gray clouds on a dark and dreary day. And to those pricked in their hearts, it shall be to them as an after image which ceases not from before their eyes, as a flash of lightning remains in the eyes of the one who beheld it even after they have shut their eyes to it."},{align:"center",text:`Yet to the believer My words are cause
-
 For celebration, a time to stop and pay attention,
-
 For the mouth of The Living God has spoken!`},{align:"center",text:`Both the color and brilliance they recognize,
-
 For their eyes are wide open.`},{align:"center",text:`For them, The Source and The Author is clear,
-
 For they see with the heart and not with the mind...
 
-
-
 Says The Lord.`}]},{id:"believing-without-seeing",num:52,title:"Believing without Seeing",paragraphs:[{align:"justify",text:"Look not outwardly for that which can only be discerned from within, and search not in the world for that which is not of this world, for I have already come... _I dwell within the hearts of men! And My spirit testifies on My behalf!_"},{align:"center",text:`Therefore, let the hungry come to Me and eat!
-
 Let the thirsty rush to My side and drink!`},{align:"center",text:`And let those who seek Me turn not their heads;
-
 Let them be still and listen for My voice...
 
-
-
 Says The Lord, Your Life.`}]},{id:"freedom",num:53,title:"Freedom",paragraphs:[{align:"center",text:`Demand nothing of Me,
-
 And I shall give you everything.`},{align:"center",text:`Demand everything of yourself, and I will
-
 Take it from you, and you shall be set free...
 
-
-
 Says The Lord YahuShua.`}]},{id:"treading-water",num:54,title:"Treading Water",paragraphs:[{align:"justify",text:"The servant who doubts is like a man who is tossed about on the waves of the sea. He is useless, spending all of his time trying to stay afloat, consumed with keeping his head above water."},{align:"center",text:`Yet the man whose trust does not waver
-
 Fears not the boisterous winds,
-
 Nor do the billowing waves trouble him.`},{align:"center",text:`For he takes My hand, and together
 We shall walk, upon the water...
 
-
-
 Says The Lord YahuShua.`}]},{id:"bearing-fruit-in-due-season",num:55,title:"Bearing Fruit in Due Season",paragraphs:[{align:"justify",text:"Though men speak evil of you and others depart before the time, while still others question your sanity, I tell you, My words shall bear much fruit in due season. Yet the wicked will not understand, and the lukewarm will forsake them, and the worldly will seek to bind them and place them in a corner."},{align:"center",text:`Yet those who are wise will understand,
-
 And in them shall a flame arise,
-
 In them shall My words be written;
-
 Behold, they shall bear fruit
-
 In accordance with My likeness!`},{align:"center",text:`For they were bound to Me from
-
 The beginning, and did not waver...
-
-
 
 Says The Lord your Redeemer.`}]},{id:"the-devoted-servant",num:56,title:"The Devoted Servant",paragraphs:[{align:"center",text:`What is the least thing done in service toward Me,
 Compared with that which My servant
-
 Wishes to do most for himself?
 
-
-
 Yet the servant who is truly devoted
-
 To Me puts no difference between them;
-
 In his eyes they are one and the same;
-
 In his heart the former fulfills the latter.
-
-
 
 For have I not said,
 \u201CA right heart brings forth glad service\u201D?...
 
-
-
 Says The Lord.`}]},{id:"impaired-vision",num:57,title:"Impaired Vision",paragraphs:[{align:"justify",text:"I saw a star fall from Heaven, while the sons of men laughed. For they have no vision, neither are they able to see beyond that which is in front of them. And even this they deny, for they love deception and the truth is not at all convenient."},{align:"center",text:`Yet the sons of God hold their tongues,
-
 And open not their mouths.`},{align:"center",text:`As tears run down their faces,
-
 They look upon creation with new eyes
-
 And restored vision, embracing The Promise,
-
 Abiding in The Hope of Salvation...
 
-
-
 Says The Lord.`}]},{id:"the-holy-flame",num:58,title:"The Holy Flame",paragraphs:[{align:"justify",text:`Hear and seek to understand: The Word of God is fire, each word a burning flame in the midst of an immense fire. The countenance of The Lord is a fire, and a flame within a fire. The glory of The Lord is perfect, a pure light, a flame within a flame, a fire engulfing all creation!
-
 YAHUWAH is One, and His name, One; His name is in Him and is Him. YAHUWAH is His name, and His name is One with Him. They are not separate, but one, even as The Father and The Son are One - a flame within a flame, within an immense fire.
-
 YAHUWAH has no beginning and no end, even as His name. Therefore nothing is outside YAHUWAH, for His being is infinite. And those who pass outside creation enter into His eternal glory, or are burned up in His devouring fire, in His everlasting flame.
-
 Therefore no one may come to The Father except through The Son, YAHUSHUA, The Purifying Flame. For only The Holy Flame may dwell within The Fire, for YAH is holy. And all those void of The Flame will consume away; they shall cease to exist. For ALL must pass through the fire, ALL are subject to the power of The Flame - the wicked purged, and the penitent purified.`}]},{id:"more",num:59,title:"More",paragraphs:[{align:"center",text:`I have seen the sun rise upon the mountains of Israel, I have seen the light of the moon illuminate the valleys of Judah, I have even seen the stars fall from the heavens! Yet never have I seen a wonder such as this, never have I beheld such a wondrous thing!
-
 I have seen a brilliant light, a perfect likeness! Behold, I have stepped into the fire! Yet instead of burning, I received understanding; and in place of my wounds, I received healing in this flame!
-
 What a wondrous and beautiful place! Such overwhelming, pure love in the light of His glory, consuming me where I stand, strengthening me as I fall down, my tears flowing as my life departs from me! Yet I do not die. Rather the presence of The Lord of Hosts rises up in me!
-
 Is this Heaven? Yes! It is The Kingdom! For before me is the likeness of a Man, bright and shining! He is beckoning me! I see the holes in His hands and in His feet, as I am pulled toward His open arms!`},{align:"center",text:`I am losing myself,
-
 Yet I feel as though I am being born!
-
 I was dead, and now I am alive again,
-
 The man I was passing away as His life rushes in!`},{align:"center",text:`And what more can I say?
-
 What more shall I ask of Him?...`},{align:"center",text:"Only this: MORE!"}]},{id:"the-selfless-servant",num:60,title:"The Selfless Servant",paragraphs:[{align:"justify",text:`The selfless servant shall be filled and put to use in all the earth, dwelling always in the inner courts of My love, where grace and truth flow as a river which never runs dry, partaking of My glory, bearing fruit in kind. For he who dwells in the secret place of The Most High abides in the shadow of The Almighty, and from this servant nothing is withheld.
-
 Lo, within him are written The Commandments of God, and engraven upon his heart is the name of love and pure righteousness. In his mind\u2019s eye he sees the holy sacrifice, the salvation of many. With his lips he sings the song of The Lamb, and with his mouth he testifies to the glory of The Lord, without ceasing.
-
-
 For great is YAHUWAH his God, and holy is The One who is poured out! For the mouths of the pure in heart are open, and He shall surely fill them up, even as a welcomed rain in the height of summer, says The Lord.`}]},{id:"made-whole",num:61,title:"Made Whole",paragraphs:[{align:"center",text:"This is wisdom: I AM HE!"},{align:"center",text:`And this is understanding:
-
 I abide forever! All healing is in Me!`},{align:"center",text:`Therefore everyone who comes to Me is made whole,
-
 And everyone who lives in Me shall abide forever...
 
-
-
 Says The Lord.`}]},{id:"eternal-fire",num:62,title:"Eternal Fire",paragraphs:[{align:"center",text:`The Lord our God has kindled a fire;
-
 His heart is set ablaze over His beloved!
 
-
-
 Thus all who willingly pass through
-
 The Flame shall be purified,
-
 Refined and restored in the image
-
 In which He created them.`},{align:"center",text:`Yet the wicked shall never be established;
-
 Their places shall be removed,
-
 Burned up, utterly consumed!`},{align:"center",text:`For The Lord our God is a consuming fire,
-
 The Purifying Flame!`}]},{id:"the-sower-and-the-reaper",num:63,title:"The Sower and The Reaper",paragraphs:[{align:"justify",text:"Such troubled children, always divided. None have learned to walk, not one truly knows Me. Yea, darkness is overhead, and many have fallen back to sleep. In the height of summer they withered, under the heat of the noonday sun they became faint and fell down. And now the time of the harvest is here, relief is very near, yet who opens their eyes to look upon Me?"},{align:"center",text:"Who stands up and bears their burden gladly?..."},{align:"center",text:`That all might eat and rejoice in their labors,
-
 That all might rejoice and give thanks together
-
 For the bounty which I have provided...`},{align:"center",text:`Looking to the day when the plowman overtakes the reaper,
-
 And the treader of grapes Him who sows seed... {{ref:Amos 9:13}}
 
-
-
 Says The Lord.`}]},{id:"the-salvation-day",num:64,title:"The Salvation Day",paragraphs:[{align:"center",text:"The Salvation Day of Men is four-fold:"},{align:"center",text:`It was ordained before the foundation
-
 Of the world, fulfilled at My birth,
-
 Finished at My death on the cross,
-
 And solidified eternally upon My resurrection...
 
-
-
 Says The Lord YahuShua.`}]},{id:"the-truth-endures-forever",num:65,title:"The Truth Endures Forever",paragraphs:[{align:"center",text:`The power of a lie is only as strong as those who believe it;
-
 Yet The Truth will set you free.`},{align:"center",text:`All lies are born of the evil one and shall perish;
-
 Yet The Truth endures forever.`}]},{id:"anathema",num:66,title:"Anathema",paragraphs:[{align:"justify",text:"_Thus says The Lord:_ As it is written, My people are destroyed for lack of knowledge! And because they have rejected knowledge, I must also reject them! {{ref:Hosea 4:6}}_... In all their forsaking of Me are they taken away! On account of their pride they reject Me, and in their arrogance do they hold fast to their own way, treading the wide path! Therefore are the walls of Jerusalem broken down! Thus is the vineyard of The Lord tread down! Behold, the vats overflow, every vessel is tipped, all new wine evaporates in the fire! And still, My people are not saved!_"}]},{id:"the-redeemer",num:67,title:"The Redeemer",paragraphs:[{align:"center",text:`Behold, I had come,
-
 The Son who was completely blameless,
-
 To bear the guilt of all The Father\u2019s children...`},{align:"center",text:`The Just for the unjust;
-
 The Innocent for the guilty;
-
 The Son of Man for the sons of men...
 
-
-
 Says The Lord YahuShua.`}]},{id:"letting-go",num:68,title:"Letting Go",paragraphs:[{align:"center",text:"Here is wisdom:"},{align:"center",text:`For one to depart this world
-
 They must first depart in spirit,
-
 Willingly forsaking their life in this world,
-
 Fully embracing Mine...`},{align:"center",text:`Coming to Me free,
-
 Without any form of malice
-
 In their heart toward another...`},{align:"center",text:"Then shall they be taken, says The Lord."}]},{id:"true-fellowship",num:69,title:"True Fellowship",paragraphs:[{align:"center",text:`True fellowship comes not by words
-
 Spoken amongst a group of united people.`},{align:"center",text:`Rather it starts with the heart,
-
 And is found in the stillness of My spirit,
-
 Where My peace mends the broken
-
 And My gentle caress gladdens the heart.`},{align:"center",text:`For all those found at the feet of The Lord
-
 Are covered with grace,
-
 And those who abide in My love
-
 Are indeed of one accord...
 
-
-
 Says The Lord.`}]},{id:"walk-humbly-with-your-god",num:70,title:"Walk Humbly with Your God",paragraphs:[{align:"justify",text:"Hear and understand: The moment pride enters a man, and the moment he stands in front of Me to look elsewhere, is the same moment My hand is removed. For I have shown you, My servants, what is good and that which I require: _That you should do justly, love mercy, and walk humbly with your God. {{ref:Micah 6:8}}_"},{align:"center",text:`Yet how can one behold My face while
-
 Looking elsewhere, seeking glory for themselves?`},{align:"center",text:`And how can one who has stepped
-
 In front of Me walk in My footsteps?`},{align:"center",text:`Beloved, how shall one who runs away from Me,
-
 To tread another path, take My hand?...
-
-
 
 Says The Lord.`}]},{id:"faith",num:71,title:"Faith",paragraphs:[{align:"justify",text:"When My servant no longer seeks to see with his eyes, nor hear with his ears, the fulfillment of those things written, then he will know his faith is near to completion, says The Lord. For one who must see with his eyes lacks trust, and one who has itching ears lacks understanding."},{align:"center",text:`Yet the servant who truly believes is no longer
 Bound by the need for confirmation;
-
 He seeks not after signs, nor does
-
 He sit idle waiting for the news.`},{align:"center",text:`For his trust is complete, his understanding full,
-
 And he is at peace, walking in the ways of The Lord.`}]},{id:"walking-free",num:72,title:"Walking Free",paragraphs:[{align:"center",text:`One who bears their own burdens
-
 Must also bear the heat of the day.`},{align:"center",text:`Yet one who lets go, cutting every cord that
-
 Binds them to this world, walks free,
-
 And shall be given eagle\u2019s wings...
 
-
-
 Says The Lord.`}]},{id:"antidote",num:73,title:"Antidote",paragraphs:[{align:"center",text:`Judging another man\u2019s servant poisons the heart
-
 And corrupts every good intention.`},{align:"center",text:`Yet judging one\u2019s own judgment,
-
 Taking every thought captive,
-
 Renders this poison neutral and of no effect...
 
-
 Righteous discernment according to
-
 That which the Spirit reveals, says The Lord.`}]},{id:"idle-hands",num:74,title:"Idle Hands",paragraphs:[{align:"center",text:`Idle hands lack bread, and an idle heart lacks trust;
-
 Their backs are bent down always, their countenances fallen,
-
 Their eyelids have grown very heavy.`},{align:"center",text:`Yet love strengthens the spirit, and washing another\u2019s feet
-
 Is good for the soul, renewing the whole of the body...
 
-
-
 Says The Lord.`}]},{id:"i-remain-always",num:75,title:"I Remain Always",paragraphs:[{align:"center",text:`I remain always The Good Teacher,
-
 Who continually reminds His students
-
 Of that which He has taught them
-
 Before they lose sight of The Goal.`},{align:"center",text:`I remain also The Faithful Shepherd,
-
 Who calls to His sheep before they
-
 Have wandered too far...`},{align:"center",text:`The Wise and Loving Father,
-
 Who makes the sins of His beloved
-
 Known early, while they are still able
-
 To step easily off the crooked path...
 
-
-
 Says The Lord YahuShua.`}]},{id:"elect-and-precious",num:76,title:"Elect and Precious",paragraphs:[{align:"center",text:`You are more than the filth that covers you,
-
 More than the sin that fills you,
-
 Much more than the choices you make;
-
 For I see your beauty, I know your heart
-
 And the love which you have for Me.
-
-
 
 Behold, I know you as you are and will be, with Me where I am.
 
-
-
 You are not that which you choose in a moment of weakness;
-
 You are that which I have created, and will become
-
 That which I restore, and will remain always
-
 A beautiful, finished work, elect and precious,
-
 My everlasting treasure, even as I shall be yours also.
 
-
-
 For I know My own, says The Lord.`}]},{id:"grace-and-the-moral-law",num:77,title:"Grace AND The Moral Law",footnotes:{"*":{type:"note",text:'See: "Salvation Is Given and Must Be Received; Once Received, Forever Shall It Belong to the Redeemed"',url:"https://www.thevolumesoftruth.com/Salvation_Is_Given_and_Must_Be_Received;_Once_Received,_Forever_Shall_It_Belong_to_the_Redeemed",link:{collection:"Volume Seven",letterTitle:"Salvation Is Given and Must Be Received; Once Received, Forever Shall It Belong to the Redeemed"}}},paragraphs:[{align:"justify",text:`Hear and understand: Salvation can in no wise depart from you, once received.{{nav:note:*}} Therefore, seek to please The Father AND keep The Law.
-
 For how can one who walks in Me by grace also walk in that which had condemned them? Shall My people reach toward Heaven with their hands, while their feet continue to tread the wide path which leads to destruction? And how shall one who loves Me take My hand and walk beside Me, with one foot on the good ground and the other in the grave?
-
 Therefore knowledge must increase, and sin decrease, to enter The Kingdom of Heaven. For one who is under grace bears fruit of the same; and The One who kept The Law of The Father revealed that grace by works.`},{align:"center",text:"So then, Grace is first and everlasting."},{align:"center",text:`Then comes works, the first works done in faith,
-
 Even the first fruits bore in your lives...`},{align:"center",text:`Which is to love The Father and one another,
-
 By keeping The Law, says The Lord.`}]},{id:"a-desirable-union",num:78,title:"A Desirable Union",paragraphs:[{align:"justify",text:`_Thus says The Lord to those who seek Him:_ Do you abide in Me? Have you received of that which I offer? For until one has stilled their heart and quieted the thoughts of their mind, they shall by no means hear that which the Spirit speaks. How then shall they walk in My will, if they are unable to discern?
-
 Yet everyone who looks for Me, with all their heart and with all their soul, shall surely find Me! And everyone who seeks My will, in all trust, shall know it! And in the secret place of My presence shall we break bread together, set apart from the many plots of the evil one, away from the noise of this world.`},{align:"center",text:`For this is where quiet understanding abounds
-
 And the will of The Lord is made plain...`},{align:"center",text:`Where the broken receive peace and every
-
 Sin is absolved in My healing embrace;
-
 Where the heart of every son rests
-
 Securely in the hands of his Father,
-
 And where the hearts of My daughters are
-
 Restored and shine anew in My likeness...`},{align:"center",text:`A desirable union, fulfilling every desire
-
 Of the heart in My love, says The Lord.`}]},{id:"consider-my-love",num:79,title:"Consider My Love",paragraphs:[{align:"center",text:`Behold My hands and My feet, and consider My love;
-
 For the scars of My passion remain,
-
 A holy, everlasting covenant
-
 Written in the blood of The Lamb.`},{align:"center",text:`Taste and see, beloved, drink!
-
 Until that which is veiled is veiled no longer,
-
 Until the void within your heart is filled.`},{align:"center",text:`For My love was written in every stripe I endured for you,
-
 Poured out in every drop of blood I shed for you,
-
 Revealed when you pierced My hands and My feet.`},{align:"center",text:"Beloved, I am married unto you!..."},{align:"center",text:`A union sealed forever in the blood we share...
 
-
-
 Says The Lord YahuShua.`}]},{id:"a-man-of-god",num:80,title:"A Man of God",paragraphs:[{align:"center",text:`A man of God is humble and quiet
-
 Until called upon to speak,
-
 A man of low degree who treads softly
-
 Until called upon to act...`},{align:"center",text:`A lowly man who is completely in love with Me,
-
 Who does not his own will nor seek his own way...`},{align:"center",text:`A man who waits upon The Lord,
-
 And hesitates not when the command
-
 Comes down from the mouth of The Lord his God...`},{align:"center",text:`A man after My own heart, My servant, My friend...
 
-
-
 Says The Lord.`}]},{id:"the-reward",num:81,title:"The Reward",paragraphs:[{align:"justify",text:"He who trusts in The Lord shall receive healing wings and soar high above the storm! At the call of The Most High, he shall ascend the heights of the heavens with The Lord beside him! Yea, Beauty shall be his dwelling place, and in the sanctuary of God\u2019s mercy shall he worship He who sits on the throne! In one accord and with one spirit shall all praise The God of Jacob, sharing in the depths of Mashiach, as love flows from one heart to another! For YAHUWAH is God alone, He who laid the foundations of the earth, The One who is and was and is to come, The Almighty! YAHUSHUA-YAHUWAH!"},{align:"center",text:"Blessed, therefore, are all those who escape!"},{align:"center",text:`For they have called upon the name
-
 Of The Lord, in sincerity and in truth,
-
 And have given up everything to follow Him.`},{align:"center",text:"Indeed, they have received their reward."}]},{id:"love-has-saved-them",num:82,title:"Love Has Saved Them",paragraphs:[{align:"center",text:`Those who were full shall be left empty,
-
 So they may be truly filled up, and those
-
 Who were thought of as first shall be last.`},{align:"center",text:`Yet those who were forsaken as last
-
 Shall be first partakers of The Glory.
 
 
-
-
 And those without knowledge shall be given
-
 Great knowledge, for Love has saved them.`},{align:"center",text:`Yet those who had attained great knowledge
-
 Shall be brought down to shame, so they too
-
 May be glorified in My presence,
-
 For Love has saved them...
 
-
-
 Says The Lord.`}]},{id:"offering-a-gift",num:83,title:"Offering a Gift",paragraphs:[{align:"center",text:`A gift demanded is no gift at all;
-
 And anyone forced to receive a gift
-
 Never truly receives it.`},{align:"center",text:`Thus when offering a gift,
-
 One does not demand its acceptance,
-
 Lest the gift be polluted and a division occur,
-
 Causing both to depart offended...
 
-
-
 Says The Lord.`}]},{id:"accepting-the-gift",num:84,title:"Accepting The Gift",paragraphs:[{align:"center",text:`What is life without love?
-
 And what is love without the
-
 Free will to choose love?`},{align:"center",text:`I tell you the truth,
-
 A gift commanded is no gift at all!`},{align:"center",text:`Yet a gift accepted is where you
-
 Shall find life, love and salvation...
 
-
-
 Says The Lord.`}]},{id:"who-do-you-serve",num:85,title:"Who Do You Serve?",paragraphs:[{align:"center",text:"No servant is greater than his master..."},{align:"center",text:`How he serves others shows the master he serves;
-
 How he serves his master reveals the master within him;
-
 And what the master suffers will his servant suffer also,
-
 For he serves in his name.
 
 
-
-
 No one can serve two masters...`},{align:"center",text:`Either he will hate the one and love the other,
-
 Or he will be devoted to the one and despise the other {{ref:Matthew 6:24}}...
 
-
-
 Says The Lord.`}]},{id:"embracing-the-call-of-the-lord",num:86,title:"Embracing the Call of The Lord",paragraphs:[{align:"justify",text:`There is no greater love than to lay down your life for another, and blessed is the one who embraces the calling of The Lord wholeheartedly. For a servant such as this lays down his life each day, bearing his cross after Me. Upon waking he kneels down at the feet of The Lord, with an open heart and open hands. And in this servant My soul delights.
-
 For the servants of The Most High uphold My cause. And as My love is poured out, it fills the hearts of the penitent, even as My stern correction and harsh discipline comes swiftly upon the defiant. For My ways are not human ways. For I do what is right by My children, doing that which is most needful for each one, that they may come to Me in their due season. I AM THE LORD.`}]},{id:"blowing-the-trumpet",num:87,title:"Blowing The Trumpet",paragraphs:[{align:"center",text:`My servants, to warn your brothers and sisters,
-
 Even to your neighbors and countrymen,
-
 Whether they will hear or whether
-
 They will forbear, is LOVE.`},{align:"center",text:`For only an evil man would fail to warn his fellows,
-
 When he had knowledge of coming calamity.`},{align:"center",text:`And only a wicked man meet for death would save himself,
-
 While forsaking those nearby to the sword...
 
-
-
 Says The Lord.`}]},{id:"a-pillar-of-strength",num:88,title:"A Pillar of Strength",paragraphs:[{align:"justify",text:"My forgiveness runs far and wide, entering deep into the hearts of those who come to Me in sincere repentance. Yet many of My sheep believe themselves to be above reproach, and in this do they greatly err. Therefore let all My beloved grow wise in Me, and learn also to walk in My ways. For I am a pillar of strength to those of low degree! I uphold the powerless and steady the weary, as I renew the hearts of My elect!"},{align:"center",text:`Behold, I fill all those who come to Me empty with
-
 Spirit and grace, as they walk with Me into everlasting life!
-
 Indeed, they shall experience life in abundance, forevermore!...`},{align:"center",text:`Life of such a kind, which is only found in Me and I am...
 
-
-
 Says The Lord.`}]},{id:"without-condition",num:89,title:"Without Condition",paragraphs:[{align:"center",text:"Learn the lesson of obedience in The Lord."},{align:"center",text:`For obedience is far greater than
-
 Witnessing a prophecy come to pass,
-
 And much greater than receiving healing
-
 By a miracle, for obedience is born of love.`},{align:"center",text:`For those who have no trust seek after signs,
-
 And those who remain in unbelief wait for miracles.`},{align:"center",text:`Yet only those who love Me, without condition,
-
 Will remain faithful, and only those who truly
-
 Know Me will endure in times of trouble...
 
-
-
 Says The Lord.`}]},{id:"rejoicing-over-my-sons-and-daughters",num:90,title:"Rejoicing Over My Sons and Daughters",paragraphs:[{align:"justify",text:`My glory is revealed in the lives of all My children, no matter what path they had chosen, no matter how they have tread. I know My own, and I know when each will come to Me and how each shall come to walk in Me. And by this I am glorified, even as each shall also share in My glory.
-
 For to one, it is as the son who remained faithful to his father, and never lost his inheritance, but kept it close his whole life. Yet to the other, it is as the prodigal son {{ref:Luke 15:11-32}} who went out and wasted his inheritance in the world, yet was met with much rejoicing when he returned home. For the one who was faithful remained in his father\u2019s love, and was rejoiced over his whole life; and the other returned to his father\u2019s love, and was met with much rejoicing. Yet both shall dwell in the house of their Father together, from that day onward, sharing equally in all he had laid up in store for them, forever.`},{align:"center",text:`Thus by one I am glorified in their walk,
-
 And by another in their return.
 
-
-
 I AM THE LORD.`}]},{id:"pure-love",num:91,title:"Pure Love",paragraphs:[{align:"justify",text:`The love of man is born from the desires of the flesh and comes forth from a place of longing, to fill a void which remains empty; affections built upon conditions and unrealistic expectations, learned in a world without natural affection - corrupt.
-
 Yet My love is a light which shines in a dark place, warmth which brings peace and healing to those whose hearts have grown cold; a cup overflowing, never-ending, affection in its purest form - unconditional.`},{align:"justify",text:"Therefore come to Me, beloved, that our hearts may be satisfied! For all those who sincerely long for Me shall surely receive of Me, and all those who obey My voice shall surely walk beside Me, and all those who love Me, above all else, shall know the depths of My Mercy. For I shall take them, and they shall dwell with Me, where I am, in The Kingdom of My joy, forever... Says The Lord."}]},{id:"trust-in-the-holy-one",num:92,title:"Trust in The Holy One",paragraphs:[{align:"justify",text:"The presence of The Almighty is a consuming fire, a purifying flame. The cloud of The Almighty is a covering for all who put their trust in Him. The Sanctuary of His peace is in His Holy One, and none shall fear who abide in Him. And though the terror of The Lord comes upon all nations, it shall not approach the penitent, nor shall the trembling of the humble continue without comfort. For The Lord God has a Holy One, and in Him is the loving mercy of God revealed. In His bosom are healing tears and laughter, joy beyond compare, the fullness of love, life without end."},{align:"center",text:`Behold, The Lord has come down to look upon
-
 The rage of the nations, to search the hearts of men...
 
-
-
 The Mighty One has come down to gather His own,
-
 To take from among them the penitent,
-
 Everyone of a contrite heart and humble spirit...
 
-
 Those who do justly and love mercy,
-
 Whose eyes long to look upon their King...
 
-
 Those whose hands reach out for His healing touch,
-
 Whose fingers know His wounds,
-
 Whose lips have tasted of the divine gift,
-
 Drinking from His cup, always.`}]},{id:"choose-me",num:93,title:"Choose Me",paragraphs:[{align:"center",text:"Behold, The Gift is given already!"},{align:"center",text:`Therefore, all those who come to Me, who love Me
-
 With all their heart, with all their mind, with all their soul
-
 And with all their strength, shall be blessed indeed!`},{align:"center",text:`For is it not written:
-
 "Wisdom is justified by her children"? {{ref:Luke 7:35}}`},{align:"center",text:`Therefore, here is wisdom: CHOOSE ME!...
 
-
-
 Says The Lord.`}]},{id:"trust-in-me",num:94,title:"Trust in Me",paragraphs:[{align:"center",text:"I am The First! Behold, I am also The Last!"},{align:"center",text:`Blessed therefore are all those who bow down before Me;
-
 For in them shall the vision be made complete
-
 And The Word established, even as it was
-
 At the first and shall also be at the last.`},{align:"center",text:`Trust in Me therefore, for I AM HE!...
-
-
 
 Says The Lord.`}]},{id:"breaking-through-the-barriers",num:95,title:"Breaking Through the Barriers",paragraphs:[{align:"center",text:`_Thus says The Lord:_ When tears well up, let them burst forth as a flood overflowing the dam; let them break through the barriers!
 
-
 Yet understand this: Let not your tears turn to anger when shed over hurt, nor let resentment come forth, lest you strengthen the dam and build up the barriers, leading to rebellion against The Lord as you hold unforgiveness in your heart. Beloved, let your tears flow when the Spirit convicts you! Let them cleanse your eyes so you may see, as your heart is set free! And no more resist the cleansing of The Lord.`}]},{id:"whose-robes-do-you-wear",num:96,title:"Whose Robes Do You Wear?",paragraphs:[{align:"center",text:`Pay attention to the robes you wear,
-
 And those which you seek to put on.`},{align:"center",text:`Rather be willing to come to The Lord naked,
-
 That He may clothe you with that
-
 Which He has prepared for you.`}]},{id:"treat-everyday-as-the-sabbath",num:97,title:"Treat Everyday as The Sabbath",paragraphs:[{align:"center",text:`Why do you depart from the Sabbath at sundown
-
 And return to the ways of the world, welcoming in again
-
 That which you shut the door to on the Sabbath?`},{align:"center",text:`Rather treat everyday as the Sabbath, and you will do well...
 
-
-
 Says The Lord YahuShua.`}]},{id:"the-sound-of-my-love",num:98,title:"The Sound of My Love",paragraphs:[{align:"center",text:`I have laid My heart open before your eyes,
-
 And into your ears I have spoken.`},{align:"center",text:`As a harpist playing soft music, beautiful music,
-
 Plucking each string with delicate fingers,
-
 I revealed the song of My heart to you.`},{align:"center",text:`With precise strokes, in gentle tones of healing,
-
 With many notes of unending love
-
 And by soothing vibrations of peace,
-
 Did the sound of My love speak.`},{align:"center",text:`And I, even I, The Lord of Hosts, did not withhold from you...
-
-
 
 Says The Lord YahuShua.`}]},{id:"eternity-with-the-lord",num:99,title:"Eternity with The Lord",paragraphs:[{align:"justify",text:`Who are these I have made? And what man have I brought forth from the dust of the earth, that I might share My glory with him? There are none worthy; not one formed from the dust of the earth who knows Me; not one who is righteous, no, not one. All lie down in death, all return to the dust of the earth.
 
-
 _Yet I came down to you in the image in which I formed you, so you might receive of Me and have life, that you might share in My wisdom and find healing, great peace in My love... Exchanging your life for Mine...
-
 That you might roam free in My creation, close to Me, at My side always, until your first days are called ancient and your latter days laughter... Years beyond number...
-
 Thousands of years passing as the setting of the sun, millions of days passing by as a breeze caressing the face of the forever young... Each one remembered as yesterday, says The Lord YahuShua._`}]},{id:"drink-deeply-from-this-vine",num:100,title:"Drink Deeply from This Vine",paragraphs:[{align:"justify",text:"My children, seek My glory and look to My Righteousness, for The Kingdom of Heaven is at hand! Look into My eyes, open your ears to My voice, for the mouth of The Lord has spoken! Return to the first works; it is time to be consumed in your First Love!"},{align:"center",text:`Beloved, see the Word of The Lord,
-
 Drink deeply from this vine!`},{align:"center",text:`Consider My Mercy and the name of Love,
-
 That you may know Me as I truly am,
-
 That we may be one!`},{align:"center",text:"Consider, for it is time, says The Lord."}]},{id:"a-sure-way",num:101,title:"A Sure Way",paragraphs:[{align:"center",text:`My words are pure,
-
 A solid foundation beneath the feet
-
 Of My beloved, a sure way for all who believe.`},{align:"center",text:`My words are a strong staff in the hand
-
 Of all those who do them, and all who place
-
 Their trust in Me will never falter...
 
-
-
 Says The Lord.`}]},{id:"envy",num:102,title:"Envy",paragraphs:[{align:"justify",text:"Envy is a double-ended sword. One end is covetousness, piercing the heart of those who envy; the other is pride, piercing the heart of those being envied. Behold, envy is also a snare. For those who envy are held captive by covetousness, and those who are envied are easily ensnared by pride."},{align:"center",text:`Therefore repent, and place
-
 All your trust in The Messiah.`},{align:"center",text:`Make Him your focus,
-
 Your only desire, and He will keep
-
 Your foot from being taken.`},{align:"center",text:"Indeed, He will preserve your life."}]},{id:"the-feasts-of-the-lord",num:103,title:"The Feasts of The Lord",paragraphs:[{align:"justify",text:"In these Seven is wisdom and understanding, the very mind of God. For the Holy Days are revelation, revealing hidden things kept secret since the world began - signposts of things to come, a foretaste of The Kingdom, a glimpse into the Glory of God even as the Scriptures, unfolding and coming to light as the will of God is manifest, says The Lord."},{align:"center",text:`Behold, four are fulfilled:
-
 Salvation assured, sin and death overcome, the Spirit given.
 
-
-
 Three are coming quickly:
-
 Sin destroyed, evil bound, My seat taken, Judgment...
-
-
 
 A new day, even one thousand years...
 
-
-
 Then a short season, Consummation...
 
-
-
 An everlasting day in The Lord!`}]},{id:"beyond-question",num:104,title:"Beyond Question",paragraphs:[{align:"justify",text:`The Lord is eternal; HE IS! He never ends! His love, His mercy, His justice, His majesty, His glory, His sorrow, all that He is endures forever!
-
 Likewise His creation has no end, no boundaries! There are no limits to contain it, for it is as He is! HE IS THE CREATOR! - Everlasting, eternal, The Alpha and Omega, The Beginning and The End, The First and The Last by whom all things exist and have their being, through whom all living things have life!
-
 Kiss The Son, therefore! Bow down heavily and give Him glory! Let the knowledge of who He is fill your heart with wonder and awe, with great reverence and worship! Give Him thanks and praise! For Holy is The Lord God Almighty, His ways past finding out! For who can understand the knowledge of The Lord contained within creation, or know the depths of His wisdom?! Yet His Glory surrounds us on every side, testifying to His majesty beyond question! Indeed, we are without excuse!`},{align:"center",text:`Behold, even the whole of creation shouts,
-
 \u201CYAHUSHUA is YAHUWAH!\u201D`},{align:"center",text:`For it is He by whom all things consist,
-
 It is He who causes to be!
-
 For The Lord our God is One!`}]},{id:"the-song-of-the-lamb",num:105,title:"The Song of The Lamb",paragraphs:[{align:"justify",text:"Eat of Me, partake of My words, and be filled! Breathe Me in, that the song of The Lamb may dwell within you! For it is the knowledge of My love, the revelation of who I truly am! - A song, a chorus, soon to be a symphony, a great outpouring of revelation to the praise of My glory!"},{align:"center",text:`Beloved, it is also the music we share,
-
 Sweet melodies of grace and peace
-
 Playing softly within your heart,
-
 Each string plucked gently and surely...`},{align:"center",text:`The sound of My love revealed
-
 In you and through you...`},{align:"center",text:`My spirit, My breath,
-
 My life given and received,
-
 Bearing much fruit in The Beloved...
 
-
-
 Says The Lord YahuShua.`}]},{id:"a-sure-foundation",num:106,title:"A Sure Foundation",paragraphs:[{align:"center",text:`Old houses stand upon old foundations,
-
 And new houses upon new foundations;
-
 A new house cannot be built atop another,
-
 Nor does one build a new house
-
 Upon an old foundation.`},{align:"center",text:`No, the old house must be torn down
-
 And the old foundation removed,
-
 Making room for the new foundation
-
 To be poured, that the new house
-
 May rest securely upon it...`},{align:"center",text:`Behold the house!
-
 A house with a sure foundation, a house able
-
 To withstand even the strongest of storms...
 
-
-
 Says The Lord.`}]},{id:"integrity",num:107,title:"Integrity",paragraphs:[{align:"center",text:`Obedience is more than trust,
-
 And trust much more than obedience.`},{align:"center",text:`For obedience by itself
-
 Bears bitter fruit in the end,
-
 And trust left alone becomes a lie...
 
-
-
 Says The Lord.`}]},{id:"remembering-the-ascension-looking-to-the-blessed-hope",num:108,title:"Remembering the Ascension, Looking to the Blessed Hope",paragraphs:[{align:"justify",text:"That which was bitter shall be made sweet, and that which brought tears of sadness shall be turned to great rejoicing. For indeed The Bridegroom was taken from them, and has been a long time in coming. Yet those who have waited with all eagerness shall have their hope realized, and those who watched with steadfast trust shall not be put to shame; neither shall those who have fallen asleep be disappointed."},{align:"center",text:`For the Bride shall have her heart\u2019s desire,
-
 And My prophets their due reward.`},{align:"center",text:`For all those who belong to Me have tasted,
-
 And behold, My prophets have surely seen...
 
-
-
 Says The Lord.`}]},{id:"the-justice-of-god",num:109,title:"The Justice of God",paragraphs:[{align:"justify",text:`The justice of God rests atop the mountain, and comes forth with a great noise! The retribution of The Lord rains down upon the mountains and gathers strength! It rushes down the steep places, catching many unawares! It gathers together and rages through the valleys, leaping over the banks, breaking down the walls, destroying every barrier! A terrible deluge!
-
 Behold, the trees are fallen and torn from their places, their branches broken and mangled, their roots laid bare! Unrecognizable!`},{align:"center",text:`Thus is the wrath of God,
-
 Thus is the Day of The Lord\u2019s Anger:`},{align:"center",text:`Destruction in a moment, a tearing down,
-
 A wiping away, a great threshing,
-
 A carrying away of all that offends!...`},{align:"center",text:`Until all that is hidden is exposed,
-
 And that which is high and lofty
-
 Is brought low...`},{align:"center",text:`Until every fruitful hill is made barren,
-
 And every lush valley is stripped
-
 And bares neither leaf nor fruit\u2026`},{align:"center",text:"Darkness, thick clouds and darkness..."},{align:"center",text:"The shadow of death."}]},{id:"providence",num:110,title:"Providence",paragraphs:[{align:"justify",text:`My people are a strange and peculiar people. Indeed, they are accounted by the multitude as those who are of unsound mind. Yet My servants are men of action, men with strong trust, men of clout in The Lord; men who are unwavering in My purpose who also care for those given them, willing to go wheresoever I send them, unafraid to do whatever is needful.
-
 Yet the plight of the slothful shall be filled with troubles, as the sun sets upon their need. For in their listlessness they were unaware and did not seek after My will, to know it, nor have they risen up to walk in that which I have spoken already. Thus providence is drawn back, until the sluggard has no place.
 
-
 Have I not spoken to these things already, in many Letters? Have I not revealed My will and that in which I am most pleased, by My many words? And still My people draw back from My voice and My servants sit idle and fold the hands, closing their eyes to their need while forsaking those placed under their care, both those near to them and those afar off, says The Lord.`}]},{id:"the-true-church",num:111,title:"The True Church",paragraphs:[{align:"center",text:`I am The Church - Its walls, its pews,
-
 Its pulpit, its altar, its very foundation.`},{align:"center",text:`When sitting in My church, you can behold Heaven;
-
 There is no ceiling to keep you from enlightenment.`},{align:"center",text:`And if I am your sanctuary, your four walls of faith,
-
 Your resting place of worship, The Word and the Spirit,
-
 The Stone upon which all must be broken,
-
 The Very Cornerstone of Life,
-
 Then Heaven is open before the eyes of all
-
 Who dwell in Me and become My body...
 
-
-
 Says The Lord YahuShua.`}]},{id:"charity",num:112,title:"Charity",paragraphs:[{align:"justify",text:"Comfort the sick, lift up the downtrodden, and visit those in prison; clothe the naked, shelter the homeless, and above all feed the hungry; do so in My name. For in Me shall all find comfort, exaltation, companionship, warm coverings and sanctuary from the storm; even food and drink for their soul shall they receive in Me. For all these things are the very definition and purpose of love."},{align:"center",text:"Thus as I am, so also were you created..."},{align:"center",text:"Understand Love."},{align:"center",text:`For in My love were you created,
-
 To receive and to give;
-
 And in the giving does one also receive.`},{align:"center",text:`Therefore, love one another
-
 As I have loved you,
-
 Says The Lord your Redeemer.`}]},{id:"without-hesitation",num:113,title:"Without Hesitation",paragraphs:[{align:"center",text:`Blessed are My servants who seek to
-
 Obey My commands without hesitation,
-
 For their trust is apparent;
-
 Blessed are those who seek to please Me,
-
 For in them am I well pleased.`},{align:"center",text:`For no man can step forward without trust,
-
 And one who is void of belief is
-
 Consumed by doubt and fear.
-
 And I have already told you that pride blinds
-
 The eyes and arrogance stops the ears.`},{align:"center",text:`Therefore let My servants step
-
 Forward without hesitation, and ask,
-
 That their blessing may be compounded
-
 And their belief increased!...
 
-
-
 Says The Lord.`}]},{id:"steadfast-faith",num:114,title:"Steadfast Faith",paragraphs:[{align:"center",text:`Blessed is the wise and faithful servant,
-
 Who gives no thought to how they are
-
 Perceived in the eyes of others.`},{align:"center",text:`For they obey My voice,
-
 And are not dismayed by the looks
-
 Of those who judge without knowledge.`},{align:"center",text:`Indeed, they seek only to please their Master,
-
 Having no need of the approval of others...
 
-
-
 Says The Lord.`}]},{id:"perseverance",num:115,title:"Perseverance",paragraphs:[{align:"center",text:`There can be no birth apart from travail,
-
 For birth is always accompanied
-
 By much travail.`},{align:"center",text:`Yet oh how blessed are those
-
 Who persevere with their hearts
-
 Fixed upon the goal, enduring the pain,
-
 For they shall surely receive their reward...
 
-
-
 Says The Lord.`}]},{id:"one-body",num:116,title:"One Body",paragraphs:[{align:"center",text:"This is the way of The Lord..."},{align:"center",text:`That one in need in My body
-
 Be supported by their brothers and sisters,
-
 With all members becoming one...`},{align:"center",text:"One body, in Me..."},{align:"center",text:`That he who is able to walk in Me
-
 Dwell alongside those who are weak,
-
 For they are in need of strengthening...`},{align:"center",text:"Lo, you shall all wash each other\u2019s feet!..."},{align:"center",text:`Even as I do likewise
-
 Through you and amongst you,
-
 To the praise of My glory...
 
-
-
 Says The Lord YahuShua.`}]},{id:"devotion",num:117,title:"Devotion",paragraphs:[{align:"center",text:`Of My servants I require obedience, with all trust,
-
 Pure service in The Lord...`},{align:"center",text:`An eager servant willing to obey without hesitation,
-
 Even when they lack understanding;
-
 A humble servant who remains in My love,
-
 A disciple who has breathed Me in...`},{align:"center",text:`A devoted son or daughter who loves Me more than these...
-
-
 
 Says The Lord.`}]},{id:"unrestrained",num:118,title:"Unrestrained",paragraphs:[{align:"justify",text:`Consider this, says The Lord; ponder it and also receive it: By good works you will not find Me, yet good works are found in Me. And by My works shall you begin to know Me, for My works shall be done in you.
 
-
 Yet understand this also: Where human power is, pride follows close behind. Yet one who surrenders to The Lord will be given eagle\u2019s wings. Yea nothing shall be impossible for them, for I shall be with them and in them, says The Lord.
-
 In that day, wheresoever I am will My servants be also, and wheresoever I go My servants will follow. And whatsoever I decree will be done in an instant, and those who are chosen will go for Me without hesitation, and that which I speak in this place will be heard in another. And no more shall My servants be restrained, by any means! Declares The Lord. For it is I, The King of Glory, who has spoken it.`}]},{id:"blurred-vision",num:119,title:"Blurred Vision",paragraphs:[{align:"justify",text:`One who answers a matter in the name of The Lord, while being ignorant or unsure, is foolish. And one who judges a matter without knowledge leans upon pride, wearing pretense as a garment.
-
 Thus the one who steps in front of Me shall surely stumble, and the one who seats himself upon My throne shall be cast down. For pride does indeed come before the fall, and those who judge without knowledge shall be made to sit upon the ground. I AM THE LORD.`}]},{id:"responsibility",num:120,title:"Responsibility",paragraphs:[{align:"center",text:`One who does not take responsibility
-
 For their wrong-doings can by
-
 No means place them at My feet;
-
 And until one faces their hurts,
-
 By no means can I heal them.`},{align:"center",text:`For the placing of blame turns the shoulder,
-
 And reluctancy hinders the heart.`},{align:"center",text:`Yet perfect love casts out fear,
-
 And the one who truly knows Me trusts
-
 In My ways and embraces My correction...
-
-
 
 Says The Lord.`}]},{id:"the-broken-and-the-proud",num:121,title:"The Broken and the Proud",paragraphs:[{align:"justify",text:`The broken sinner who repents, I know. Yet the prideful man who considers himself righteous, I do not know. Indeed, he shall be found a liar in the Day of Reckoning. For there is none righteous, no not one, save The Son of Man only.
 
-
 Therefore I ask you, shall the broken sinner be justified in his need, in his fervent desire? He shall indeed be justified in My sight! For I shall clothe him with righteousness and cover him with grace. In his times of weakness My strength shall sustain him, and in My love shall he be made whole. Behold, by My life is he healed!
-
 Yet the proud resist Me, and the arrogant want no part with Me as I truly am. For they have clothed themselves with the glory of men, a quickly fading flower. Their comfort is in their riches, and their solace is in their accomplishments, which shall leave them soiled and bruised in the day of their calamity, says The Lord.`}]},{id:"the-love-of-the-truth",num:122,title:"The Love of The Truth",paragraphs:[{align:"center",text:`Truth is self-evident in the eyes
-
 Of all those who love The Truth.`},{align:"center",text:`Indeed, it resounds within the ears of all those
-
 Who have received of The Truth,
-
 In whom My spirit dwells...
 
-
-
 Says The Lord.`}]},{id:"uncovered",num:123,title:"Uncovered",paragraphs:[{align:"justify",text:`Truth is evident in My eyes, and a lie is never hidden. Therefore, let no one place their unrighteous cause upon the backs of the children, when a wrong is accounted only to the one who performed it. Neither let the disobedience of the one be covered over by the needs of the many. For I have seen it; lo, all is known to Me.
-
 Therefore let My people be tested, let them be refined in the fire, that the quality of their trust and the endurance of their belief may be revealed, says The Holy One of Israel.`}]},{id:"the-holy-place",num:124,title:"The Holy Place",footnotes:{"*":{type:"note",text:'See: "In The Bosom of The Father"',url:"https://www.thevolumesoftruth.com/In_The_Bosom_of_The_Father",link:{collection:"Volume Six",letterTitle:"In The Bosom of The Father"}}},paragraphs:[{align:"center",text:`Beloved, there is a language of which
-
 You know nothing about, says The Lord...
 
-
-
 A language which is pure and beautiful,
-
 A language in need of no words at all;
-
 A language which you shall soon come to know,
-
 A language which I have revealed
-
 To My servant already...
 
-
-
 A language of overwhelming love, pure and undefiled,
-
 Bringing forth much understanding;
-
 A language of power and great glory,
-
 In which all My servants shall come to stand...
 
-
-
 The unspoken Word of God received in the presence
-
 Of The Almighty, The Holiest of Holies,
-
 Revealing the essence of who I am...
-
-
 
 Union in The Spirit of God...
 
-
-
 A place beyond time and space, beyond the knowledge
-
 Contained within creation, surpassing all boundaries,
-
 A place even angels long to know...
 
-
-
 The place where I am and have always been seated,
-
 Where you shall be also...
 
-
-
 A place without time, The Eternal,
-
 The Bosom of The Father{{nav:note:*}}, of which I AM...
 
-
-
 Says The Lord YahuShua.`}]},{id:"a-return-to-the-garden",num:125,title:"A Return to the Garden",paragraphs:[{align:"justify",text:"_Thus says The Lord:_ Behold, The Morning Star is risen, the universe is filled with His glory! And that glory shall abide with men, even in them and among them. I shall be a Father unto them, and they shall be My beloved children, forever! Lo, a return to innocence, paradise lost is paradise found, a return to the garden, the universe your playground."},{align:"center",text:"Thus as I have spoken, so shall it be done:"},{align:"center",text:`The mystery of God revealed,
-
 The counting of days no more...`},{align:"center",text:`Forever young in the presence
-
 Of your Shepherd, your Redeemer,
-
 Your Father, your Brother,
-
 Your Most Beloved Friend,
-
 The Fulfillment of all things
-
 For which your hearts have groaned...`},{align:"center",text:"I AM THE MEANING OF LIFE!..."},{align:"center",text:`And all who live in Me, and I in them,
-
 WILL LIVE FOREVER!`}]},{id:"reformation",num:126,title:"Reformation",paragraphs:[{align:"justify",text:"Why does the heathen rage and shake his fist toward Heaven? Behold, he shall fall with none to catch him, and great shall be his fall! Yet the one who reaches for Me shall be lifted up, and the one who extends the hand shall know My dwelling place."},{align:"center",text:"For as it is written:"},{align:"center",text:`Whoever has, to him more will be given,
-
 And he shall have an abundance...`},{align:"center",text:`But whoever does not have,
-
 Even what he has shall be taken away, {{ref:Matthew 13:12}}
-
 Until the Time of Reformation is complete...
 
-
-
 Says The Lord.`}]},{id:"the-kingdom",num:127,title:"The Kingdom",paragraphs:[{align:"center",text:"The Kingdom of God is a garden..."},{align:"center",text:`Set apart from the many schemes of the adversary,
-
 A place of rest free of briers and thorns...`},{align:"center",text:"A Sabbath..."},{align:"center",text:`A holy place which shall never pass away,
-
 Where no one lies down in death,
-
 Nor shall any be made to slumber...`},{align:"center",text:`My people shall never be covered over again,
-
 For the old order of things has passed away!
-
 Behold, all things have become new!...
-
-
 
 Says The Lord.`}]},{id:"the-word-of-truth",num:128,title:"The Word of Truth",paragraphs:[{align:"justify",text:"My Word is truth! And that which requires understanding shall be given to those of a contrite heart and a humble spirit. For those who love Me obey My Commandments, and those who remember My Sabbaths honor Me and shall know Wisdom. Therefore consider these things carefully."},{align:"center",text:`For I have indeed prepared
 a place for those who seek Me,
-
 For those who long to know Me as I truly am...`},{align:"center",text:`A place for all those accepted in The Beloved,
-
 In whom My spirit dwells...`},{align:"center",text:`The Kingdom without end...
 
-
-
 Says The Lord.`}]},{id:"faith-without-works-is-dead",num:129,title:"Faith Without Works Is Dead",paragraphs:[{align:"center",text:`Let all those who truly know Me
-
 Proclaim My name first by their ways,
-
 Then with their mouths...`},{align:"center",text:`For honor only spoken of is but wind,
-
 The veil of the hypocrite who knows not
-
 Where he is going, having no remorse
-
 Over where he has been...
 
-
-
 Says The Lord.`}]},{id:"faith-and-works",num:130,title:"Faith AND Works",paragraphs:[{align:"center",text:`What is faith without works?
-
 Nothing, a lie spoken in vain.
 
-
-
 And what of works without faith?
-
 Vanity, a false good covering a heart
-
 Which has turned from The Truth...
 
-
-
 Says The Lord.`}]},{id:"just",num:131,title:"Just",paragraphs:[{align:"center",text:`The justice of God is beyond question,
-
 Standing forever in its permanency,
-
 Unwavering for all time...
 
-
-
 Righteous.`}]},{id:"god-is-sovereign",num:132,title:"God Is Sovereign",paragraphs:[{align:"center",text:"God is sovereign, His judgment stands."},{align:"center",text:`Therefore, let the penitent be rewarded equally
-
 To their forgiveness, which is equal.`},{align:"center",text:`And let all evil unrepented be punished in accordance
-
 With evil\u2019s deeds, the final penalty of which
-
 Has remained equal even to this day.`},{align:"center",text:"The Lord does not change."}]},{id:"intentions",num:133,title:"Intentions",paragraphs:[{align:"center",text:`Where there are righteous works, there are also those
-
 Who seek to spoil them for the sake of pride and envy.
-
 And where there is pure knowledge, there are also
-
 Those who defile it among women.
 
-
-
 Yet the ignorance of the meek is no cause for offense,
-
 Nor shall the error of the humble bring forth rebuke.
-
-
 
 For I know the heart and look upon the innermost intentions...
 
-
-
 Says The Lord.`}]},{id:"forgive",num:134,title:"Forgive",paragraphs:[{align:"center",text:`Blessed are those who do not return
-
 Evil for evil, or reviling for reviling,
-
 But rather pray for their enemies.`},{align:"center",text:`Blessed are those who hold no ill-will
-
 In their heart toward another.`},{align:"center",text:`Indeed, blessed are all those who
-
 Forgive everyone who has sinned against them.`},{align:"center",text:`For great shall be their reward in Heaven...
 
-
-
 Says The Lord.`}]},{id:"a-heavy-stone",num:135,title:"A Heavy Stone",paragraphs:[{align:"center",text:`Those who refuse My correction are foolish,
-
 And must walk through dry places.`},{align:"center",text:`And those who refuse to repent have
-
 Secured their place in the valley of death.`},{align:"center",text:`For the pride of man is a heavy stone,
-
 Which increases by weight each day
-
 It remains unbroken...
 
-
-
 Says The Lord.`}]},{id:"insolent-cords",num:136,title:"Insolent Cords",paragraphs:[{align:"center",text:`Insolent cords bind the proud,
-
 And rebellion is a rope by which
-
 The foolish hang themselves...
 
-
-
 Says The Lord.`}]},{id:"the-word-of-god",num:137,title:"The Word of God",paragraphs:[{align:"justify",text:"The Lord your God is a consuming fire, My every word a purifying flame! The presence of The Lord is an oppressive storm, which abases the proud and causes the high-minded to flee! And that which I have spoken to this generation, is it not a sword with which I shall strike to the heart of this people?! For I shall surely set all these crooked paths straight, and burn away the dross!"},{align:"center",text:`Yet for those who trust in Me and in whom My spirit dwells,
-
 My words are like a strong tower set in the midst of battle,
-
 Which can in no wise be broken down!...
 
-
-
 A great trumpet blowing upon the hill outside the city,
-
 Which echoes throughout the waste places!
-
 A waving banner for this generation, a bright light,
-
 A beacon, shining in the midst of this present darkness!...
 
-
-
 A rod of justice for the oppressed and the persecuted,
-
 A loosening of the chains placed upon My people,
-
 The breaking apart of every shackle!...
 
-
-
 Freedom for those who love Me,
-
 Deliverance for those who understand,
-
 Strength for the weak, grace to the humble,
-
 Manna to nourish the penitent...
 
-
-
 Says The Lord.`}]},{id:"my-witnesses-and-my-word",num:138,title:"My Witnesses and My Word",paragraphs:[{align:"justify",text:"_Thus says The Lord:_ My words shall be as fire in the mouths of My witnesses, singeing the ears of every hearer! My words shall carry the full weight of My spirit and be very heavy!"},{align:"center",text:"Behold, I shall cause My words to have weight and power!..."},{align:"center",text:`Weight as a man feels when struggling against the power of the sea,
-
 The waves pushing him backward, toppling him, throwing him down,
-
 Until he has no more breath left in him...`},{align:"center",text:`As the wind knocked out of a man
-
 When he has been struck hard upon the chest,
-
 Leaving him in stunned silence, unable to speak,
-
 For all his thoughts have departed from him...`},{align:"center",text:`FOR I SHALL CAUSE MY STRENGTH TO DWELL
-
 IN MY WORDS LIKE THE ROARING OF THE SEA!`}]},{id:"pride",num:139,title:"Pride",paragraphs:[{align:"center",text:`Only those who know they are sick
-
 Seek out The Physician.`},{align:"center",text:`Yet those who perceive themselves as well
-
 Will in no wise come to Me, keeping Me at bay;
-
 They remain seated firmly in the darkness
-
 Of their own understanding,
-
 Resting upon their laurels by which
-
 They have highly esteemed themselves...
 
-
-
 Says The Lord.`}]},{id:"stained-glass",num:140,title:"Stained Glass",paragraphs:[{align:"center",text:`One who peers through stained glass can not behold
-
 His own image, nor is he able to see those inside clearly;
-
 For he sees only an outline, a blur of color obscuring his vision.
 
-
-
 And those on the inside who peer outward remain blinded,
-
 Able to perceive only a shadow of what truly is,
-
 Holding up the hand against the brightness,
-
 For fear of the noonday sun which is about to come in.
 
-
-
 Thus they prefer the light filtered and the brilliance masked,
-
 By means of all this painted glass.
-
-
 
 What then shall a people such as this do when night has fallen?...
 
-
-
 Says The Lord.`}]},{id:"the-humble-penitent-man",num:141,title:"The Humble, Penitent Man",paragraphs:[{align:"center",text:`It is the humble, penitent man
-
 Who gives Me glory in all his ways;
-
 For he seeks to honor Me,
-
 To please Me above all else.`},{align:"center",text:`He wants no part in the ways of this world,
-
 Neither does he seek glory for himself;
-
 By his actions he shines forth,
-
 Seeking glory for The One alone who is God.`},{align:"center",text:`Thus the man who places Me foremost,
-
 In all things, shall also be first
-
 When The Glory comes...
 
-
-
 Says The Lord.`}]},{id:"the-king-eternal",num:142,title:"The King Eternal",paragraphs:[{align:"justify",text:`Behold, the footsteps of The Lord shake the earth! The footsteps of The Lord shall tread the winepress of the wrath of His fury! The presence of The Lord shall break apart the tall mountains; His power shall bring down every mountain, every high place shall be brought low! For the presence of The Lord is strong and mighty, and the anger of The Lord is hot and burns in the heat of His jealousy! Who can turn back The Lord\u2019s anger, once it is kindled? Who can prevent The Most High from performing His will?! Whose glory is like The Lord\u2019s?!
-
 Who comes as The King above all kings wearing the raiment of God, whose majesty is beyond compare?! Who is able to stand in the day of His wrath, or survive the power of His sword which proceeds from His mouth, the day He strikes through the heart of all people and lays His enemies waste, the day every adversary is consumed in the brightness of His coming?! For He is mighty in battle and His justice is swift, His victory absolute!`},{align:"center",text:"Who is The King of Glory?!"},{align:"center",text:`YahuShua HaMashiach, HE is The King of Glory!
-
 His power is infinite, His love never-ending!`},{align:"center",text:`HE is The King Everlasting,
-
 The King of Righteousness!`},{align:"center",text:`His grace is shed abroad to
-
 Every contrite and humble spirit;
-
 His forgiveness is pure, ever-flowing
-
 Into the hearts of the penitent,
-
 Restoring them to righteousness and life!`},{align:"center",text:`Yes, He is The One and Only King Eternal!
-
 There is no other, there is none like Him!`}]},{id:"in-union-with-the-messiah",num:143,title:"In Union With The Messiah",paragraphs:[{align:"justify",text:`Beloved, there is a day coming when you shall enter My presence and never leave it, a day when you shall behold My face, says The Lord. And wheresoever your heart leads you, there will I be also, with you always where you are. Whether you journey to the heights of the mountains, or to the farthest reaches of creation, there I am, with you where you are. Beloved, all creation is Mine, and all I have is yours. For you are Mine, even as I am yours also... _Together, forever._
-
-
 For the glory you have seen, and that which you have imagined, has until now been measured in a human way. Yet the glory of The Lord is of such a kind! Glory which has always been, glory with no beginning and no end, having neither height, nor depth, nor length, nor width. For My glory is life and that love we share, a gift of understanding which comes by knowledge of The Holy; glory which can not yet be fully realized, nor are there words sufficient to open your understanding... _Fulfillment, which only comes by union._`}]},{id:"my-love-endures-forever",num:144,title:"My Love Endures Forever",paragraphs:[{align:"center",text:`Long after the glory of men has passed away, with the height
-
 Of their kingdoms turned to dust, My love endures!
 
-
-
 Long after the stars you behold in the heavens
-
 Have ceased from shining, My love endures!
-
-
 
 Deeper and wider than space and time, My love endures!
 
-
-
 Even before creation, My love endures; and after, My love remains.
 
-
-
 For I shall be your God, and you shall be My people,
-
 As long as My love endures...
 
-
-
 Says The Lord.`}]},{id:"i-am-god",num:145,title:"I AM GOD",paragraphs:[{align:"justify",text:`I am He who formed the earth and all you see in the heavens, He who set the foundations and called creation forth by the Word of His power and the vastness of His knowledge, causing all things to be!
-
 I made the matrix, and set all things in order; I am He who formed it! I know all the hidden parts; even the most minute detail, by which all things are made, is known to Me! Behold, I see the inward parts; from the innermost depths to that which can not be seen by man, all is known to Me!
-
 Before Me is the whole of creation at all times! No distance is far from Me, no measure is too great for Me, and no weight is too heavy. That which is beyond your comprehension is known to Me each morning, and every evening I behold the whole of creation and consider. For I am The Lord. YAHUWAH is My name.`}]},{id:"the-volumes-of-truth",num:146,title:"The Volumes of Truth",paragraphs:[{align:"justify",text:`_Thus says The Lord:_ Beloved, this Word, even every Volume to every Letter, is the Word of My glory, which I have put forth once again - A testament of My love and sacrifice, the announcement of My coming, a proclamation of truth, revelation of who I really am! The Trumpet Call of God, so all those called and chosen may hear and come to Me in their proper time and season.
-
 Behold, it is also a strong correction for all those who have taken to themselves MY name and MY Word, to pollute it, a plumb line for this wicked generation! For this Word is a waving banner, an ensign to all nations! - A trumpet of alarm and war, the sound of recompense and judgment, which shall soon fall upon every nation!`},{align:"center",text:`For I AM WHO I AM!
-
 The Only Begotten of The Father!
-
 The One True God and Savior!
-
 The Mashiach!...`},{align:"center",text:"YAHUSHUA-YAHUWAH!"}]},{id:"keep-watch",num:147,title:"Keep Watch",paragraphs:[{align:"justify",text:`_Thus declares The Lord:_ All your setting of dates shall come to nothing, and all your precise predictions shall fail, for I may take them before or after. For I am God.
-
 Behold, the first election is made, the time of bundling passed. Thick clouds have risen in the west, the hard rains have come, and who in all the earth is able to prevent it as it draws near, or hinder it when it arrives? Lo, a mighty wind blows in the east, yet who is aware of it until it has overtaken them?
-
 Therefore keep watch, for you know not the time of The Lord\u2019s coming. Whether it be in the first, or in the second, or in the third watch of the night, you know not the time of His return. You know not the day or the hour, says The Lord.`}]},{id:"awaken",num:148,title:"AWAKEN",paragraphs:[{align:"justify",text:`The mountains tremble and the hills quiver, the oxen grumble in their stalls and the lambs leap about in their places. FOR I AM COME.
-
 Do you hear the sound of My heart pounding within My chest, the thunder rumbling as the storm approaches? Look how the lightning flashes upon the southern skies, see how the clouds roil on the western horizon. Behold, the northern lands are anxious, the isles of the east are unsettled and the deserts burn with hatred. FOR I AM COME.
-
 Behold, the trumpet is blown in the four corners, the warning broadcast in all the earth, and still you sleep! AWAKEN! I AM COME! Says The Lord.`}]},{id:"a-psalm-of-david",num:149,title:"A Psalm of David",paragraphs:[{align:"center",text:`YahuShua is my shepherd; I shall not want.
 
 He makes me lie down in green pastures,
-
 He leads me beside still waters, He restores my soul.
-
 He leads me in paths of righteousness, for His name\u2019s sake.
 
 Yea, though I walk through the valley of the shadow
-
 Of death, I will fear no evil, for You are with me;
-
 Your rod and Your staff, they comfort me.
 
 You prepare a table before me in the presence
-
 Of my enemies, you anoint my head with oil,
-
 My cup runs over.
 
 Surely goodness and mercy shall follow me
-
 All the days of my life, and I will dwell
-
 In the house of YAHUWAH, forever.`}]}],WTLB_TWO=[{id:"introduction",num:1,title:"Introduction",paragraphs:[{align:"center",text:`**WORDS TO LIVE BY**
-
 **PART TWO**`},{align:"center",text:`_More Words of Wisdom
-
 From The Lord, Our God and Savior_
 
 
-
-
-
 For all those who have dedicated
-
 Themselves to Me by means of The Truth,
-
 Those who have recognized My words
-
 And also do them...`},{align:"center",text:`Those who came to Me empty
-
 That I might fill them up,
-
 That they might be truly dedicated to Me...`},{align:"center",text:`Even as I had dedicated Myself to them also,
-
 That we may become one...`},{align:"center",text:`Set apart in My glory, for My glory,
-
 To the joy of their Father in Heaven...`},{align:"center",text:`Says The Lord YahuShua.
 
 
-
-
-
 Grow wise in Me, and live according to My Word,
-
 Even according to all these Letters I have given you,
-
 By which I have set all these crooked paths straight.
-
 For My every word is Scripture, My every Letter truth.`},{align:"center",text:`For it is written:
-
 _Man shall not live by bread alone,
-
 But by every word that proceeds
-
 From the mouth of God {{ref:Matthew 4:4}}..._`},{align:"center",text:"Says The Lord."}]},{id:"i-am-the-lord-s",num:2,title:"I Am The Lord's",paragraphs:[{align:"center",text:"**A Prayer Against Temptation**"},{align:"center",text:`I am The Lord\u2019s!
-
 And I will no more give myself to diverse lusts,
-
 To the cares and deceits of my flesh and this world.`},{align:"center",text:`I am The Lord's!
-
 My heart, it is The Lord\u2019s; My mind, it is The Lord\u2019s;
-
 My will, it is The Lord\u2019s; My flesh, it is The Lord\u2019s;
-
 The whole of my body, even all I am, I give to The Lord.`},{align:"center",text:`I am The Lord\u2019s!
-
 Yea, I pour out my life before The Lord,
-
 Even as He poured out His; let me receive it!
-
 In the name of My Love, I call out
-
 In YahuShua\u2019s name, I ask to receive it!`},{align:"center",text:`YahuShua, My Life and My Righteousness,
-
 I want Your life!`},{align:"center",text:`My Lord and my God, I am yours!
-
 Do with me as You please, according to
-
 The good pleasure of Your will...`},{align:"center",text:"I give myself away..."},{align:"center",text:"Amen."}]},{id:"the-bridegroom-approaches",num:3,title:"The Bridegroom Approaches",footnotes:{"*":{type:"note",text:'See: "I AM COME"',url:"https://www.thevolumesoftruth.com/I_AM_COME",link:{collection:"Volume Five",letterTitle:"I AM COME"}}},paragraphs:[{align:"justify",text:`Thus says The Lord: I AM COME!{{nav:note:*}}\u2026
 
-
-
 From the farthest reaches of creation to the deepest depths of the earth, below the foundations, from beyond time and space shall the sound of My voice come forth! IT SHALL RESOUND LOUDLY! I SHALL BE HEARD!
-
 Even within the hearts of men shall My voice burst forth, rushing through their veins, causing each of their members to tingle, a great and wonderful shudder within their spirits to the purging of their souls!
-
-
 
 For I sit higher than the tallest mountain, I am set high above the highest heavens, set apart and holy, set apart in power and great glory!
 
-
-
 Behold, before the beginning was My glory declared, and from the ends of time was My majesty set amongst the stars! Before the earth was made, I wore the universe as a garment!
-
 Who is like Me?! Declares The Alpha. Who holds all existence together by the Word of His power and by the vastness of His knowledge? Says The Omega.
 Answer, young children, answer if you know. Speak My name aloud; withhold not! SHOUT, MY SONS AND DAUGHTERS! Let your hearts burst forth with praise! Let every beat resound within your chests, to the praise of My glory!
-
 Bless the name of pure, unending love! Bless the name of mercy and grace, the name of righteousness! Bless the name of Him who bore your sins upon the tree! KISS THE SON! Says YAHUWAH, The Holy! Kiss Him upon His feet, kiss Him upon His hands, put your hand in His side\u2013TASTE and see! Come close, and kiss My wounds which I received, yes, each one you gave Me. Kiss Me, and be separated no longer; partake of His fullness and receive of Me!
 
-
-
 Awaken your hearts! Rouse from your slumber! YOUR KING COMES TO YOU! He is just, HE is your salvation! His garment is righteousness! Have you grasped it? Hurry, lay hold on Him!
-
 He is My heart, says The Father. Press your ear against My chest, and listen to the sound of My love, every beat of My mercy. Feel the embrace of My arms, strong and gentle\u2013I AM YOUR FATHER! Your heart\u2019s one embrace!
-
-
 
 My children, have you heard? Have you truly considered? THE DESIRE OF AGES IS COME! Therefore sing, sing for Me!...
 
-
-
 THE BRIDEGROOM APPROACHES!`}]},{id:"the-only-way",num:4,title:"The Only Way",paragraphs:[{align:"justify",text:"Beloved children, I say this once again, so you may be saved: Come out! _Come out from among them and be separate! Says The Lord. And no more touch what is unclean, and I will receive you! {{ref:2 Corinthians 6:17}}_"},{align:"center",text:"For there is but One Way!..."},{align:"center",text:`YahuShua HaMashiach,
-
 Yes, He who is called Jesus The Christ,
-
 HE is The Only Way!...`},{align:"center",text:`Therefore follow close behind Him,
-
 In His very footsteps,
-
 And you shall surely live and not die...`},{align:"center",text:`Says The Lord whose dominion is everlasting
-
 And whose authority is absolute,
-
 The Only Lord God of Hosts, The I AM.`}]},{id:"wake-up",num:5,title:"Wake Up",paragraphs:[{align:"center",text:`Wake up and pay attention!
-
 Awaken out of this sleep, be shaken out
-
 Of this slumber, and call upon My name!...`},{align:"center",text:`Seek out My will that you may know it;
-
 Heed the sound of this Trumpet and prepare!...`},{align:"center",text:`For My Kingdom comes, and My will
-
 Shall be done on earth as in Heaven...`},{align:"center",text:"Says The Lord God."}]},{id:"hold-fast",num:6,title:"Hold Fast",paragraphs:[{align:"center",text:`Beloved, prepare your hearts
-
 And do not abandon hope...`},{align:"center",text:`Though much death draws near and
-
 The pain of death increases in every corner,
-
 Though heavy sorrows overtake the land
-
 And tears fill your eyes, hold fast...`},{align:"center",text:"Embrace Me fully and do not waver..."},{align:"center",text:"Says The Lord YahuShua."}]},{id:"splendor",num:7,title:"Splendor",paragraphs:[{align:"center",text:`I created autumn so all may
 Partake of My brushstrokes,
-
 And know I am God, and give Me glory...`},{align:"center",text:`For My splendor is written
-
 In the leaves of the trees;
-
 It is carried upon the wind,
-
 As it moves through the tall grasses;
-
 It soars high above on the wings of eagles,
-
 Yet remains as near as the fragile flower at your feet...`},{align:"center",text:`Behold, everywhere you look,
-
 The hand of God is clearly seen...`},{align:"center",text:"Says The Lord."}]},{id:"in-the-image-of-god",num:8,title:"In The Image of God",paragraphs:[{align:"justify",text:"All have sinned and fall short of the Glory of God; there is none righteous, no, not one. And for this reason YahuShua The Messiah was sent to die for all men; thereby freeing mankind from the chains which held him captive, loosing him from the bonds which bound him to the punishment of sin, which is death."},{align:"center",text:`So then as The Messiah was
-
 Crucified and died, and is risen,
-
 So too must you crucify your life of old...`},{align:"center",text:`Who you were must perish,
-
 Along with your sinful ways,
-
 Then shall you truly be born again...`},{align:"center",text:"Revived and restored in The Image of God..."},{align:"center",text:"Says The Lord."}]},{id:"life-is",num:9,title:"LIFE IS",paragraphs:[{align:"center",text:`Blessed be the name of The One
-
 Who is, and was, and is forevermore,
-
 The Fosterer and Protector of those
-
 Tossed away in bitter ignorance...`},{align:"center",text:"For LIFE IS, before its very conception..."},{align:"center",text:"Says The Lord."}]},{id:"a-gemstone",num:10,title:"A Gemstone",paragraphs:[{align:"center",text:`Like a gemstone shining in the midst of all
-
 This darkness, easily found by the eyes of God,
-
 So shall you be in the day you surrender your life,
-
 The day you give up this fight and return to Me...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"no-walls",num:11,title:"No Walls",paragraphs:[{align:"center",text:`No church named of men
-
 Is the true church - not one...`},{align:"center",text:`Rather each member individually,
-
 Who believes in The Messiah and obeys
-
 His voice, in whom His spirit dwells,
-
 Make up the True Church of His body...`},{align:"center",text:"No walls, only spirit and truth..."},{align:"center",text:"Says The Lord."}]},{id:"marriage",num:12,title:"Marriage",paragraphs:[{align:"center",text:`I gave unto man woman,
-
 From his side did I form her,
-
 And he who was one became two;
-
 And behold, the two became one again in marriage...`},{align:"center",text:"Two of one flesh, man and woman {{ref:Genesis 2:21-24}}..."},{align:"center",text:"And I saw that it was very good..."},{align:"center",text:"Says The Lord."}]},{id:"bitter",num:13,title:"Bitter",paragraphs:[{align:"center",text:`If you dispense the food of God to the hungry,
-
 While using your own salt to salt that which
-
 Has salt in itself, will not the food you offer
-
 Lose its flavor and become bitter in the mouths
-
 Of those who came looking to be fed?...`},{align:"center",text:"Says The Lord."}]},{id:"gone-from-this-place",num:14,title:"Gone From This Place",paragraphs:[{align:"center",text:`The Thief shall enter the house
-
 And steal away all who are not tied down,
-
 Fastened, or shackled to the house...`},{align:"center",text:`And all those in whom He sees of Himself
-
 Shall surely be gone from this place!...`},{align:"center",text:"Says The Lord."}]},{id:"a-modest-answer",num:15,title:"A Modest Answer",paragraphs:[{align:"center",text:`Saying \u201CI don\u2019t know\u201D is truthful,
-
 Humble, a modest answer...`},{align:"center",text:`Yet assertions without knowledge are akin
-
 To a lie, the seeds of pride and vanity...`},{align:"center",text:"Says The Lord."}]},{id:"sanctuary",num:16,title:"Sanctuary",paragraphs:[{align:"center",text:`Come out from among them,
-
 And take refuge in Me...`},{align:"center",text:`For I am your only shelter,
-
 Your only sanctuary from the storm...`},{align:"center",text:"Says The Holy One of Israel."}]},{id:"bless-those-who-curse-you",num:17,title:"Bless Those Who Curse You",paragraphs:[{align:"justify",text:"My children, struggle not against the principles of another, nor rebuke them with your own words, nor correct them by your own understanding. Let go of your personal notions of right and wrong, and strive to love others in spite of yourselves, and have compassion for those with whom you disagree."},{align:"center",text:`Do not judge them,
-
 Nor shun them in your heart...`},{align:"center",text:`_Rather love those who speak against you,_
-
 Because you obey My Word...`},{align:"center",text:`_Bless those who curse you,_
-
 _And pray for those who mistreat you,_
-
 _As it is written {{ref:Matthew 5:44}}..._`},{align:"center",text:"Says The Lord."}]},{id:"the-only-faithful-and-true-witness",num:18,title:"The Only Faithful and True Witness",paragraphs:[{align:"center",text:`I have written it on tablets of stone
-
 And within the heart of man, and within
-
 The pages of My Book it is made plain;
-
 Thus they are without excuse...`},{align:"center",text:"For I am God alone, The Righteous One..."},{align:"center",text:`I alone am holy, just and good;
-
 I alone have divided right from wrong;
-
 I alone have established
-
 The Law and define what is sin;
-
 Behold, I expose the darkness and bring
-
 All hidden things into the light...`},{align:"center",text:`For I alone sit as Judge,
-
 The Only Faithful and True Witness...`},{align:"center",text:"Says The Lord."}]},{id:"created-anew",num:19,title:"Created Anew",paragraphs:[{align:"center",text:"Trust in Me, and you shall be set free..."},{align:"center",text:`For it is the humble,
-
 Penitent man who shall see God;
-
 Behold, he shall look upon My face,
-
 As I restore him in My image...`},{align:"center",text:`For I am the image of The Invisible God,
-
 The perfect reflection of The Father,
-
 The face of The Majesty from on high,
-
 Immanu El...`},{align:"center",text:`Therefore open your heart to Me,
-
 And I shall create you anew...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"humble-and-penitent",num:20,title:"Humble and Penitent",paragraphs:[{align:"center",text:`All upon the earth who have gained maturity
-
 Have become so very poor and desolate...`},{align:"center",text:`For once you were wealthy,
-
 Rich beyond words, for then you knew
-
 The Kingdom of Heaven as a child;
-
 Yet now you are grown, your light
-
 Quickly fading, as the ways of this
-
 World pull you down to the pit...`},{align:"center",text:`Therefore return to Me, humble and penitent;
-
 Come to Me as a child...`},{align:"center",text:"For by no other means shall you pass through {{ref:Matthew 18:3-4}}..."},{align:"center",text:"Says The Lord."}]},{id:"the-pure-of-heart",num:21,title:"The Pure of Heart",paragraphs:[{align:"center",text:"What is a child\u2019s inheritance on earth and in Heaven, if the years of their life be few in number and they remain in their innocence? Assuredly, I say to you, they will inherit The Kingdom of Heaven, for The Father holds the pure of heart in the palm of His right hand. For like the firefly which alights upon the tall grass, so are these little ones, precious lights shining among men."},{align:"center",text:`And though the little ones may suffer
-
 At the hands of men in this world,
-
 I tell you the truth, all arrive at
-
 The Father\u2019s house in a moment,
-
 In the twinkling of an eye...`},{align:"center",text:`Where healing is complete
-
 And every tear is wiped away,
-
 The ways of the world and men forgotten...`},{align:"center",text:`Only love abides, as they look upon
-
 The face of their Father forever...`},{align:"center",text:"Says The Lord."}]},{id:"rest",num:22,title:"Rest",paragraphs:[{align:"center",text:`Many things shall be put to rest in
-
 The Lord\u2019s Day, even death and the grave;
-
 Destruction shall have no place,
-
 And evil shall be far removed...`},{align:"center",text:`_For as it is written:_
-
 _They shall not hurt nor destroy in all_
-
 _My Holy Mountain, for the earth shall be_
-
 _Full of the knowledge of The Lord_
-
 _As the waters cover the sea {{ref:Isaiah 11:9}}..._`},{align:"center",text:`Therefore, beloved ones, pray always
-
 That you are counted worthy to
-
 Enter My rest, that you may abide
-
 In the presence of The Lord, forever...`},{align:"center",text:"Says The Lord."}]},{id:"your-only-salvation",num:23,title:"Your Only Salvation",paragraphs:[{align:"center",text:`O most foolish and deceived generation,
-
 Can anyone cut out their own heart and live?...`},{align:"center",text:`And who is able to walk alone in darkness,
-
 Without a light to guide them?
-
 Who shall uphold them when they stumble
-
 Or catch them when they fall?
-
 Who will bind up their wounds?...`},{align:"center",text:`O ignorant and confused generation,
-
 Deceived peoples, The Stone which you seek
-
 To cast off is LIFE, your only salvation!...`},{align:"center",text:"Says The Lord."}]},{id:"your-help-and-your-shield",num:24,title:"Your Help and Your Shield",paragraphs:[{align:"center",text:"The Mashiach is your help and your shield..."},{align:"center",text:`YahuShua, whom you call Jesus and Christ,
-
 Is The Rock of your Salvation,
-
 The One who is and was and is to come;
-
 For The Father and The Son are One...`},{align:"center",text:`Therefore embrace Me in My Mercy,
-
 And receive of Me in My Great Love...`},{align:"center",text:"Says The Lord God."}]},{id:"the-lord-s-table",num:25,title:"The Lord\u2019s Table",paragraphs:[{align:"center",text:"The Lord\u2019s table is a bounty..."},{align:"center",text:`And those who eat from My plate are
-
 Always full, and those who drink from
-
 My cup shall never go thirsty...`},{align:"center",text:`For My cup overflows,
-
 Bearing fruit in every part of your life,
-
 Bringing forth love and understanding...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"the-sign-of-the-son-of-man",num:26,title:"The Sign of The Son of Man",paragraphs:[{align:"center",text:`The heavens shall be divided,
-
 And divided again, the glory thereof
-
 Stretching from the earth to heaven,
-
 And the clouds shall be rolled back like a scroll...`},{align:"center",text:`Behold the brilliance, O earth!
-
 Be bowed down and weep, O sons of men!
-
 For The One whom you pierced is about to appear! {{ref:Zechariah 12:10}}...`},{align:"center",text:`Let every eye be opened therefore,
-
 Let all in the earth see, until the fullness
-
 Of the revelation is made complete...`},{align:"center",text:`Thus that which was the beginning and the end
-
 Shall also be the end which brings forth
-
 The new beginning...`},{align:"center",text:"Says The Lord."}]},{id:"soiled",num:27,title:"Soiled",paragraphs:[{align:"center",text:`The water of the earth can only cleanse
-
 That which is soiled on the skin;
-
 By no means can it cleanse
-
 That which is soiled in the spirit...`},{align:"center",text:"This is reserved for the blood of The Lamb..."},{align:"center",text:"Says The Lord."}]},{id:"against-god",num:28,title:"Against God",paragraphs:[{align:"center",text:`That which is unnatural is universally known,
-
 Though the men and women of this world deny it;
-
 And that which is against God shall be purged by fire...`},{align:"center",text:`Even all that offends shall be destroyed
-
 And come to a swift end...`},{align:"center",text:"Says The Lord."}]},{id:"walk-with-me",num:29,title:"Walk With Me",paragraphs:[{align:"center",text:`My Word is for all who truly seek Me
-
 And long to know My ways,
-
 Even to walk in them...`},{align:"center",text:`Thus My Word can only be accepted
-
 And understood by those who have
-
 Received the love of the Truth,
-
 For they abide in Me and
-
 My spirit resides within them...`},{align:"center",text:`For how can one who stands
-
 Apart from Me know Me?
-
 And how can one who teaches his
-
 Own way walk with Me in Mine?...`},{align:"center",text:"Says The Lord."}]},{id:"the-water-of-siloam",num:30,title:"The Water of Siloam",paragraphs:[{align:"justify",text:`Men do not have understanding of the Scriptures in themselves. Rather it is a gift from God, received through the Holy Spirit, given to those who have placed all their trust in The Holy One, embracing Me as I truly am. Or have you never read this Scripture: _The fear of The Lord is the beginning of wisdom, and the knowledge of The Holy One is understanding? {{ref:Proverbs 9:10}}_
-
 Therefore to those who have received is all revealed, and to those who have not received is all shut away. Shall the darkness understand the light? For only those of The Light, bathed in His glory, shall see - the rest left blinded.`},{align:"center",text:`For until one calls on the name of
-
 The Messiah, in sincerity and in truth,
-
 By no means shall they receive...`},{align:"center",text:`_For He is The One who had placed_
-
 _The mud upon their eyes to heal them..._`},{align:"center",text:`_Behold, He is also The Water of Siloam_
-
 _Which was sent to wash them,_
-
 _That they might now see {{ref:John 9:6-7}}..._`},{align:"center",text:"Says The Lord."}]},{id:"the-perfect-reflection",num:31,title:"The Perfect Reflection",paragraphs:[{align:"justify",text:`Apart from Me, there is no wisdom! Apart from The Holy One, there is no life! Apart from The Vine, there are no branches!
-
 Behold, the leaves wither and the fruit has been cast down, for the people have no favor with God. Thus every dry branch must be broken off and cast into the fire, all corrupt fruit must be left and tread down.
-
 For the temple of God has lost its form; its comeliness has departed, every chamber is empty. For the heart of man is void, his countenance unyielding. Thus the pride of man has become a chasm, both deep and wide.`},{align:"center",text:`Therefore repent, and receive of Me
-
 As I am, and not as you would have Me be,
-
 That you may be truly born again.`},{align:"center",text:`For I am the perfect reflection of The Father,
-
 The image of The Invisible God...`},{align:"center",text:`I died, behold, I am risen,
-
 And by My life are you saved;
-
 That you might become the perfect
-
 Reflection of Me, The One alone
-
 In whom is everlasting life...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"my-body-my-bride",num:32,title:"My Body, My Bride",paragraphs:[{align:"center",text:`My church has no walls,
-
 And is called by no other name except
-
 The name The Father has given Me...`},{align:"center",text:`Its members are of one mind
-
 And one spirit, of one love,
-
 One flock with one Shepherd...`},{align:"center",text:`A people set apart who keep
-
 The Commandments of The Father
-
 And remain faithful to The Son,
-
 Striving always to walk in My ways...`},{align:"center",text:`For those who truly know Me
-
 Dwell in Me, and I in them;
-
 For they are Mine, even as I am theirs also...`},{align:"center",text:"My body, My bride..."},{align:"center",text:"Says The Lord YahuShua."}]},{id:"the-remnant",num:33,title:"The Remnant",paragraphs:[{align:"center",text:`I am He who searches the hearts
-
 And minds, I know My own;
-
 I know whose love is steadfast,
-
 Whose faith is unmoving...`},{align:"center",text:`And this is the True Church
-
 My people long for, the remnant
-
 Which now is and is yet to come...`},{align:"center",text:`For it is not found outwardly in the world,
-
 But inwardly, in the temple of God...`},{align:"center",text:"I AM THE LORD."}]},{id:"the-truth",num:34,title:"The Truth",paragraphs:[{align:"center",text:`The Scriptures are not malleable;
-
 The Commandments do not change!...`},{align:"center",text:`For The Truth is absolute,
-
 Forever standing on a hill,
-
 Bright and shining,
-
 Immovable, unbreakable!...`},{align:"center",text:`The Everlasting Stone which has
-
 Become The Head of the Corner {{ref:Matthew 21:42}},
-
 The Great Mountain which fills the whole earth {{ref:Daniel 2:35}}...`},{align:"center",text:"Says The Lord."}]},{id:"absolute",num:35,title:"Absolute",paragraphs:[{align:"center",text:"The Word stands forever..."},{align:"center",text:`Immovable and everlasting,
-
 Unchangeable, having complete
-
 Authority over all things,
-
 The light and the dark,
-
 The righteous and the wicked...`},{align:"center",text:`Indeed, the whole universe is
-
 Set within the confines of His will,
-
 Giving heed to Him who created it,
-
 Forever and ever...`},{align:"center",text:"Says The Lord."}]},{id:"twin-daggers",num:36,title:"Twin Daggers",paragraphs:[{align:"center",text:`My words are fire, singeing the forehead
-
 Of the arrogant, setting the countenance
-
 Of the prideful ablaze, twin daggers
-
 Piercing the heart of every hearer...`},{align:"center",text:`Therefore hear the Word of The Lord,
-
 And heed the call...`},{align:"center",text:`For it is a call to repentance, a shout
-
 And a witness, a proclamation of Truth...`},{align:"center",text:`A trumpet of alarm and war, a declaration
-
 Of judgment, a strong rebuke...`},{align:"center",text:"Says The Lord."}]},{id:"abolished",num:37,title:"Abolished",paragraphs:[{align:"center",text:`The reign of evil shall be abolished,
-
 The wicked stricken and the evil of heart
-
 Blotted out, extinguished in the
-
 Lake of My burning heart...`},{align:"center",text:`For My heart is set ablaze in My anger,
-
 And My countenance burns like a raging fire;
-
 My sadness is infinite, the weight of
-
 Unending sorrow covers Me...`},{align:"center",text:`For as I live, says The Lord, I take no
-
 Pleasure in the destruction of the wicked...`},{align:"center",text:`But call all in the earth to repent,
-
 To turn from their evil ways
-
 And return to Me...`},{align:"center",text:"Says The Lord."}]},{id:"every-heart-laid-bare",num:38,title:"Every Heart Laid Bare",paragraphs:[{align:"justify",text:`One Commandment broken are all Commandments broken. One sin committed in The Messiah\u2019s name are all sins accounted to you. One sin repented in His name, all are forgiven you. For I know your thoughts, My children, even your innermost intentions, and I know whether or not you are fully converted in your hearts.
-
 And though you may lie to yourselves, and bear false witness in the sight of many witnesses, nothing is hidden from the eyes of God - every lie exposed, every heart laid bare, in the Day I rise up and judge the earth.`},{align:"center",text:`Come to Me, therefore, in sincerity and in truth;
-
 Humble yourselves in The Messiah\u2019s name...`},{align:"center",text:`For He is The True Light, utterly void of darkness,
-
 The Only Way to follow, The Truth Absolute;
-
 By Him alone shall you walk into everlasting life...`},{align:"center",text:`For only those who walk in Him shall find Me,
-
 And only those in union with Him shall know Me...`},{align:"center",text:"Says The Lord."}]},{id:"the-only-true-religion",num:39,title:"The Only True Religion",paragraphs:[{align:"center",text:"I am The Way, The Truth, and The Life..."},{align:"center",text:`And this is pure, undefiled love,
-
 The only means by which The Law
-
 Of The Father may be fulfilled:
-
 You shall love The Lord your God
-
 With all your heart, with all your mind,
-
 With all your soul and with all your strength;
-
 And yes, beloved, you shall love
-
 Your neighbor as yourself...`},{align:"center",text:`For this is to walk in Me, this is to abide in Me,
-
 The only true religion in which is life...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"true-faith",num:40,title:"True Faith",paragraphs:[{align:"center",text:`True faith has a name,
-
 And true religion yields fruit of the same...`},{align:"center",text:`A Bride who obeys the voice of her
-
 Husband and walks in His ways,
-
 A people worthy to be called by His name...`},{align:"center",text:"Says The Lord."}]},{id:"regain-the-line",num:41,title:"Regain the Line",paragraphs:[{align:"center",text:"Beloved, turn aside and come to Me."},{align:"center",text:`Regain the line and together we shall walk,
-
 Choosing the good and refusing the evil,
-
 Until you also have forgotten your sin.`},{align:"center",text:`Behold, it is separated from you
-
 As far as the east is from the west...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"worthless-images",num:42,title:"Worthless Images",paragraphs:[{align:"justify",text:`Do not put your trust in idols, nor in any man-made image forged of stone or marble, or of wood or brass, gold or of fine metal; there is no life in it! For they can not speak or walk; they have no power at all.
-
 Yea, men bear them upon their shoulders, for they can not move from their places. They have no strength, they are helpless, worthless images carved in futility and must be borne.`},{align:"center",text:`Look how easily they are toppled
-
 By the wind and broken in pieces,
-
 When the earth is shaken but a little...`},{align:"center",text:"Says The Lord."}]},{id:"impotent-leaders",num:43,title:"Impotent Leaders",paragraphs:[{align:"center",text:`Do not put your trust in any man,
-
 Though he speaks with a clever tongue,
-
 With many enticing words of unity
-
 And peace, and many great promises...`},{align:"center",text:`And though others bow down to him
-
 And give him glory, you shall not
-
 Place your trust in any man...`},{align:"center",text:"For man is but flesh..."},{align:"center",text:`Easily crushed beneath the weight
-
 Of a single branch falling from a tree...`},{align:"center",text:"Says The Lord."}]},{id:"the-prince-of-peace",num:44,title:"The Prince of Peace",paragraphs:[{align:"center",text:`YahuShua HaMashiach
-
 Is The Fulfillment of all things,
-
 The Truth and Understanding you seek,
-
 The Meaning of Life...`},{align:"center",text:`HE is The Bread which came down
-
 From Heaven to feed those who hunger,
-
 The Fountain of Living Waters for those
-
 Who thirst, The Prince of Peace...`},{align:"center",text:`The ONLY Way, The ONLY Truth,
-
 The ONLY Life...`},{align:"center",text:"Says The Lord God."}]},{id:"the-goal",num:45,title:"The Goal",paragraphs:[{align:"center",text:`The spirit of The Law is shown
-
 In The Messiah\u2019s vesture, He being the
-
 Same One who taught you The Law anew,
-
 By His example and by His every word and deed...`},{align:"center",text:`For The Law is fulfilled in The Messiah;
-
 Indeed, He is the goal at which the Torah aims {{ref:Romans 10:4}}...`},{align:"center",text:"Says The Lord God."}]},{id:"life-without-end",num:46,title:"Life Without End",paragraphs:[{align:"center",text:"My mercy endures forever..."},{align:"center",text:`And those who receive of My Mercy
-
 Shall likewise endure, forever...`},{align:"center",text:"Says The Lord."}]},{id:"cherished",num:47,title:"Cherished",paragraphs:[{align:"center",text:"The works of men are evil, even from their youth..."},{align:"center",text:`Thus the little children shall be
-
 My inheritance, and the babes My jewels...`},{align:"center",text:`For the innocent come forth as lights shining
-
 Out of darkness, gifts born from the womb;
-
 They are precious; to be cherished
-
 Is every child in their youth...`},{align:"center",text:`For the innocent are of more value
-
 Than gold and silver, prized
-
 Above precious stones...`},{align:"center",text:"Says The Lord."}]},{id:"one",num:48,title:"ONE",paragraphs:[{align:"justify",text:`Give heed to My words and understand. For as I had spoken to My friends in times past, so now do I also speak to you. For the time has come and is coming and is already here, when all signs and wonders shall be made manifest, when all prophecy shall be fulfilled.
 Rejoice, for your redemption draws near! And though the time of great sorrows has come in, hold fast, for these days shall be shortened... _No more pain, no more tears, no more death, all sorrows passing away, rebirth, a time of refreshing which shall never end._`},{align:"center",text:"Therefore, remember My words and have peace:"},{align:"center",text:`One God...
 
-
-
 One Son, The Only Way to The Father...`},{align:"center",text:`One Truth, One Word, One Messiah, One Spirit;
-
 One Food, One Bread and One Drink...`},{align:"center",text:"One Body..."},{align:"center",text:`Of which I am all,
-
 The All in All...`},{align:"center",text:"Says The Lord."}]},{id:"take-your-fill",num:49,title:"Take Your Fill",paragraphs:[{align:"center",text:`Come and drink fully of that which is sweet;
-
 Come and drink also of that which you perceive
-
 To be bitter and very hard to swallow...`},{align:"center",text:"Ingest it fully..."},{align:"center",text:`For it too shall become sweet
-
 When understanding comes...`},{align:"center",text:"Says The Lord."}]},{id:"more-than-the-asking",num:50,title:"More Than the Asking",paragraphs:[{align:"center",text:"Repentance is more than the asking..."},{align:"center",text:`It must come from a deep desire to be
-
 Set free in My love, followed by a sincere
-
 Unyielding commitment to make your
-
 Love perfect through obedience...`},{align:"center",text:`The shedding of the skin
-
 Of this world, the crucifying
-
 Of your old man with his sinful ways...`},{align:"center",text:`The putting on of the new man
-
 Who is renewed in the knowledge
-
 Of The Holy One, conforming to the
-
 Image of Him who created him {{ref:Colossians 3:9-10}}...`},{align:"center",text:"Says The Lord."}]},{id:"lead-by-example",num:51,title:"Lead by Example",paragraphs:[{align:"center",text:`Strive to walk as I walked, and they will see,
-
 For every veil is lifted in Me...`},{align:"center",text:`Be steadfast and forthcoming;
-
 Make honesty your companion
-
 And integrity your close friend...`},{align:"center",text:`Lead by example, with quiet boldness
-
 And steadfast trust, and they will begin to see...`},{align:"center",text:"Says The Lord."}]},{id:"a-shining-example",num:52,title:"A Shining Example",paragraphs:[{align:"center",text:`To abide in the doctrine of The Messiah
-
 Is not mere proclamation or belief...`},{align:"center",text:`To abide in His doctrine is to LIVE by His words,
-
 A shining example of righteousness,
-
 Striving always to make your love
-
 Perfect through obedience...`},{align:"center",text:`That those close to you, even to the passerby,
-
 May see your good works and glorify
-
 Your Father in Heaven...`},{align:"center",text:`_For it is written:
-
 One does not live on bread and
-
 Water alone, but by every word that
-
 Comes from the mouth of God {{ref:Matthew 4:4}}..._`},{align:"center",text:`So then do not just give voice and preach,
-
 But ABIDE in the doctrine of The Messiah...`},{align:"center",text:"By example shall you lead them..."},{align:"center",text:"Says The Lord."}]},{id:"let-the-law-be-written-in-your-heart",num:53,title:"Let The Law Be Written in Your Heart",paragraphs:[{align:"center",text:`I am the fulfillment of The Law,
-
 The very goal at which the Torah aims...`},{align:"center",text:`Thus all those who embrace Me
-
 Are freed from the curse of The Law,
-
 But by no means are they now free
-
 To forsake The Law...`},{align:"center",text:"Rather let The Law be written in your heart..."},{align:"center",text:`For now you are under grace,
-
 And by the power of My own spirit
-
 Are you now able to keep The Law...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"first-partakers",num:54,title:"First Partakers",paragraphs:[{align:"center",text:"God is just in everything..."},{align:"center",text:`And if The Father\u2019s justice is not partial,
-
 Then it shall surely come to pass in these
-
 Latter days, that those who have
-
 Placed themselves first shall be last...`},{align:"center",text:`And those who were seen as last
-
 Shall be first partakers of The Glory...`},{align:"center",text:"Says The Lord."}]},{id:"be-born-again",num:55,title:"Be Born Again",paragraphs:[{align:"center",text:"Repent in sincerity and in truth..."},{align:"center",text:`Return to your First Love,
-
 Walk in the first works;
-
 Embrace The Word of God anew,
-
 Bringing forth works worthy of repentance...`},{align:"center",text:"That you may truly be born again..."},{align:"center",text:"Says The Lord."}]},{id:"a-continual-washing",num:56,title:"A Continual Washing",paragraphs:[{align:"justify",text:`I tell you a mystery: It has been appointed to those who are born twice to die once, but by no means shall they die a second time. Yet those who do not come to Me in repentance shall be born once and die twice. Yet there are some among this generation who shall never taste death, having already passed from judgment into life.
-
 Thus to My chosen elect, there is a death of the body unto resurrection. Yet for those still living at My return, there is a death of another kind - _the crucifying of your old man with his sinful ways, the putting on of the new man who is renewed in the knowledge of the Truth, restored in the image of Him who created him. {{ref:Colossians 3:9-10}}_
-
 Thus when one is born into this world, the child and the mother suffer the pangs of childbirth, until the birth is complete. In the same way, those born of the Spirit shall suffer travail. For they are not yet separated from their flesh or this world, in which they continually stumble.`},{align:"center",text:`So then, being born again is the process
-
 By which you are restored in the image of God,
-
 A continual washing, until you come into glory...`},{align:"center",text:"Says The Lord."}]},{id:"reborn",num:57,title:"Reborn",paragraphs:[{align:"center",text:`As a babe is born naked and wrapped in soft linens,
-
 So also shall My people be reborn -
-
 Naked, void of the things of this world,
-
 Clothed in fine linens of white...`},{align:"center",text:`_Behold, the corruptible has put on incorruption,
-
 And the mortal, immortality, as it is written {{ref:1 Corinthians 15:54}}..._`},{align:"center",text:"Says The Lord."}]},{id:"the-perfect-lamb",num:58,title:"The Perfect Lamb",paragraphs:[{align:"center",text:`I carried the weight of the world\u2019s sin to the cross,
-
 And crucified sin through My suffering -
-
 The penalty of sin abolished as I fell asleep,
-
 The Victory established for all time upon My rising...`},{align:"center",text:`For I am and will always be The Perfect Lamb,
-
 Without spot or blemish, given up for many...`},{align:"center",text:"The Restoration of All Things..."},{align:"center",text:"Says The Lord YahuShua."}]},{id:"one-source",num:59,title:"One Source",paragraphs:[{align:"center",text:"That which glorifies Me can have only one source..."},{align:"center",text:`And that which denies My sacrifice, as though it
-
 Were not enough, steals from My glory,
-
 And this also has one source...`},{align:"center",text:"Says The Lord."}]},{id:"i-shall-not-lose-one",num:60,title:"I Shall Not Lose One",paragraphs:[{align:"center",text:"I forgive all who return to Me..."},{align:"center",text:`Even the one in ninety-nine who goes astray;
-
 Even the one among twelve who betrays Me...`},{align:"center",text:"For I am The Lord..."},{align:"center",text:`And of all those The Father
-
 Has given Me, I shall not lose one...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"fear-not",num:61,title:"Fear Not",paragraphs:[{align:"justify",text:"Beloved, I know when each will come to Me, I know every trial and tribulation. Therefore, call on My name in this time of darkness, in this time of great calamity and fear. Hold fast through all these tears, endure in these times of trouble."},{align:"center",text:`Fear not, for I have overcome the world;
-
 I hold the keys of death and Sheol,
-
 And The Book of Life is held
-
 Securely in My right hand...`},{align:"center",text:`No one can steal you from My love;
-
 No one can pluck you from My hand;
-
 No one can break off what I have grafted in...`},{align:"center",text:`For I know you as you are and as you will be,
-
 With Me where I am...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"true-wisdom",num:62,title:"True Wisdom",paragraphs:[{align:"justify",text:`True wisdom is not of man, nor is it found in the earth, but from above - heavenly, holy. For that created was created according to the wisdom of Him who created it and by whom all things consist, knowing their form from the beginning.
 _Therefore the fear of The Lord is indeed the beginning of wisdom, and the knowledge of The Holy One is understanding, as it is written. {{ref:Proverbs 9:10}}_ For apart from Me there is no knowledge, apart from Me all understanding passes away. For I AM HE, The Only Fountain from which flows all wisdom and knowledge, The Source of all things.`},{align:"center",text:`So then all who receive of Me grow wise,
-
 Receiving of that which is pure,
-
 Learning to walk in that which is eternal...`},{align:"center",text:`As one being led along a mountain stream
-
 Of living waters, filled with a fervent
-
 Desire to seek out its source...`},{align:"center",text:`Drinking from it along the way,
-
 Gaining strength in weakness,
-
 Leaving all behind in their holy pursuit...`},{align:"center",text:"Says The Lord."}]},{id:"the-only-truth",num:63,title:"The Only Truth",paragraphs:[{align:"center",text:"I AM..."},{align:"center",text:"And you are in life because of Me..."},{align:"center",text:`And all that is, even all these worlds
-
 To every star you see in the heavens,
-
 Was made according to the wisdom
-
 Of The Father, brought forth and established
-
 Through The Son, by whom all things consist...`},{align:"center",text:`For I AM, and have always been,
-
 The Way and The Life, The Salvation of God,
-
 The Only Truth from which all understanding flows...`},{align:"center",text:"YAHUSHUA-YAHUWAH."}]},{id:"faithful",num:64,title:"Faithful",paragraphs:[{align:"center",text:`One who truly loves Me speaks about Me,
-
 And remains faithful at all times and in every season;
-
 And one who places Me above all else has shown their
-
 Loved ones who is first, and what faithfulness truly is...`},{align:"center",text:`For there is no true love apart from Me;
-
 Nor can one remain faithful unless
-
 They have received of Me...`},{align:"center",text:`Therefore to speak of Me in the
-
 Company of others is to love them...`},{align:"center",text:`And to deny Me in the company of others
-
 Is to hate them, whereby you have also
-
 Revealed that your comfort is of more
-
 Importance than The Truth, and keeping
-
 The peace more important than their lives...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"patience-and-faith",num:65,title:"Patience and Faith",paragraphs:[{align:"justify",text:"What is the knowledge of man? Is it not a stone of stumbling? And the pride of man, a rock of offense? How then shall the blind see or the deaf hear, unless I heal them? Or how shall one grab hold of the line, unless it is first placed within their reach?"},{align:"center",text:"Yet My servants are wise..."},{align:"center",text:`They fear The Lord, and wait upon Me
-
 With all patience and faith, doubting nothing,
-
 Humble servants who study My Word, knowing
-
 I am The Author and The Finisher thereof...`},{align:"center",text:"When they wake and when they lie down, I am there..."},{align:"center",text:"I am their life, and they are My joy..."},{align:"center",text:"Says The Lord."}]},{id:"impasse",num:66,title:"Impasse",paragraphs:[{align:"justify",text:`When My servants come to an impasse in My Word, according to their own understanding, what is their reaction? They continue on, without hindrance or doubt.
-
 For their relationship with The Author is intimate, their trust without reservation. Thus they remain at peace, and wait upon The Lord for the light of understanding, knowing in their heart every word is true, ready to receive the spirit of the Word, stumbling not over its letter.
-
 And until My people are established firmly upon this premise, they will remain daunted, striving to see but never fully understanding, straining to hear but remaining dull of hearing.`},{align:"center",text:`Thus for My wise and faithful servants,
-
 All barriers are removed...`},{align:"center",text:`For their peace is in the knowing,
-
 I AM WHO I AM, though they yet
-
 Stand at the beginning, unable to see the end...`},{align:"center",text:`An heir of all I will reveal to them
-
 When the fullness of time has come in...`},{align:"center",text:"Says The Lord."}]},{id:"be-joined-unto-me",num:67,title:"Be Joined Unto Me",paragraphs:[{align:"center",text:`I have called My people out, that they might
-
 Come out from among them and be separate...`},{align:"center",text:`A people set apart for My name,
-
 A people who keep The Commandments
-
 And cease not from testifying to My glory,
-
 A people of pure and undefiled faith...`},{align:"center",text:"A people joined unto ME..."},{align:"center",text:"Says The Lord YahuShua."}]},{id:"the-watchmen",num:68,title:"The Watchmen",paragraphs:[{align:"center",text:"Consider the squirrel and its ways..."},{align:"center",text:`Does it not live among the trees,
-
 Running up and down with ease,
-
 Leaping from branch to branch with skill and grace,
-
 Perfectly designed for its abode and purpose?...`},{align:"center",text:"So shall My watchmen be in the Day of The Lord..."},{align:"center",text:`Prepared, according to their task;
-
 Established, according to the Word of My mouth;
-
 Filled, according to their service;
-
 Remade, according to My purpose...`},{align:"center",text:"I AM THE LORD."}]},{id:"a-wise-and-faithful-servant",num:69,title:"A Wise and Faithful Servant",paragraphs:[{align:"center",text:"Who is a wise and faithful servant?..."},{align:"center",text:`Is he not one who receives the blessings
-
 Of his Father without constraint, one who
-
 Embraces My speech, whether soft or hard,
-
 Even of that which I have spoken to another?...`},{align:"center",text:"A servant such as this is wise indeed..."},{align:"center",text:`_For he knows that every good gift
-
 And every perfect gift is from above,
-
 And comes down from The Father of Lights,
-
 With whom there is no variation or
-
 Shadow of turning, as it is written {{ref:James 1:17}}..._`},{align:"center",text:"Says The Lord."}]},{id:"mindfulness",num:70,title:"Mindfulness",paragraphs:[{align:"justify",text:"What is a son who is mindful of his father\u2019s ways, who pays close attention to his every word? Or a servant, who seeks only to serve his master? Or a faithful bride, who seeks always to please her husband in all her ways, whether he is near or far, in her presence or soon returning?"},{align:"center",text:`Beloved ones, be mindful of
-
 These things and grow in wisdom,
-
 Abide in trust and do not waver;
-
 Be at peace...`},{align:"center",text:`For I am indeed coming quickly,
-
 And My reward is with Me...`},{align:"center",text:"Says The Lord."}]},{id:"fixed-upon-the-goal",num:71,title:"Fixed Upon The Goal",paragraphs:[{align:"center",text:`Those who I have called out of a place
-
 Shall in no wise return to it,
-
 Nor shall they look back...`},{align:"center",text:`They shall continue on toward safety,
-
 With their eyes fixed upon The Goal,
-
 Walking always in line with the Spirit...`},{align:"center",text:`Praying without ceasing,
-
 Giving heed to My leading,
-
 Listening for My voice...`},{align:"center",text:"Says The Lord."}]},{id:"renewed",num:72,title:"Renewed",paragraphs:[{align:"center",text:`Only those who seek that which is first,
-
 Who fill themselves up with that which
-
 Is most needful, will finish the day
-
 With strength enough to face tomorrow...`},{align:"center",text:`Therefore seek Me out at every opportunity,
-
 Whether for a moment or for the hour,
-
 That you may be renewed in My presence...`},{align:"center",text:`Looking always to The Blessed Hope,
-
 Having tasted of it while in waiting...`},{align:"center",text:"Says The Lord."}]},{id:"history-has-an-end",num:73,title:"History Has an End",footnotes:{"*":{type:"note",text:'See: "I AM COME"',url:"https://www.thevolumesoftruth.com/I_AM_COME",link:{collection:"Volume Five",letterTitle:"I AM COME"}}},paragraphs:[{align:"center",text:"I AM COME{{nav:note:*}}..."},{align:"center",text:`The One who was has come;
-
 The One who is, is come;
-
 The One who is to come is coming
-
 Quickly to fulfill and complete...`},{align:"center",text:"HISTORY HAS AN END!..."},{align:"center",text:`And His name is The Great I AM,
-
 The Holy One of Israel!...`},{align:"center",text:"YAHUSHUA-YAHUWAH!..."},{align:"center",text:"Immanu El!"}]},{id:"i-am-enough",num:74,title:"I Am Enough",paragraphs:[{align:"center",text:`Beloved ones, you worry, yet I AM HE;
-
 You weep, yet I AM HE;
-
 You stumble, yet I AM HE;
-
 Your hearts tear and break over
-
 All these sorrows, yet I AM HE...`},{align:"center",text:`You struggle and are in turmoil,
-
 You feel lost, yet I AM HE;
-
 You grasp at the wind and have
-
 No understanding, yet I AM HE...`},{align:"center",text:`You are persecuted by those
-
 You love, yet I AM HE;
-
 The world hates you, yet I AM HE;
-
 Everything you have is passing away, yet I AM HE;
-
 Death comes to take you into darkness, yet I AM HE!...`},{align:"center",text:`Do you not understand?! I AM ENOUGH!
-
 The One who sees, The One who knows!
-
 No matter the time or the season,
-
 In every moment of your life, I AM HE!...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"choose",num:75,title:"Choose",footnotes:{"*":{type:"note",text:'See: "Regarding True Repentance"',url:"https://answersonlygodcangive.com/Regarding_True_Repentance"}},paragraphs:[{align:"center",text:`Beloved, it is time to choose,
-
 To make your decision...`},{align:"center",text:`It is time to bring your
-
 Heart forward, and be healed,
-
 To make your repentance full{{nav:note:*}}...`},{align:"center",text:`It is time to fall into Me unreservedly;
-
 Or to depart, and walk through dry places...`},{align:"center",text:"Says The Lord."}]},{id:"gifts-of-the-spirit",num:76,title:"Gifts of the Spirit",paragraphs:[{align:"center",text:`I call My servants out from among them,
-
 I appoint every office, and I Myself
-
 Number their steps before them...`},{align:"center",text:`For My gifts are given through the Spirit,
-
 And must also be received in Me...`},{align:"center",text:`They are in no wise open to claim,
-
 Nor shall anyone on earth assign them...`},{align:"center",text:`For only those in union with
-
 The Messiah are able to walk in them...`},{align:"center",text:"Says The Lord."}]},{id:"in-due-season",num:77,title:"In Due Season",paragraphs:[{align:"justify",text:`I have a great vineyard, with many grapes. I have provided both the early and latter rain and tended every vine, pruning them with sure hands and delicate fingers. Yet many wither, while others fail to produce, and still others are slow to ripen.
-
 I have waited patiently and tended My vineyard, doing all that was necessary to produce a fair crop, and now it is time for harvest. Yet I tell you plainly, it shall be a very lowly crop, a very small harvest, for few have ripened to maturity. Thus they must be left to ripen in their season.`},{align:"center",text:`And though the winds shall be harsh
-
 And the rains rare, behold, even all
-
 Manner of plagues shall come,
-
 I must not gather them
-
 Until their due season...`},{align:"center",text:"Says The Lord."}]},{id:"lukewarm",num:78,title:"Lukewarm",paragraphs:[{align:"center",text:`One who treads the path, going up
-
 And down, stepping on and off at
-
 Their convenience, treads not the path,
-
 But is like one who treads water...`},{align:"center",text:`By no means shall they be able
-
 To keep their head above water,
-
 Nor shall their strength deliver
-
 Them in the Day of Troubles...`},{align:"center",text:"Says The Lord."}]},{id:"revived",num:79,title:"Revived",paragraphs:[{align:"center",text:`Behold, the day and hour is close at hand,
-
 Yea it is very near, when the dead in Messiah
-
 Shall arise and the sleepers shall awake,
-
 When the rotting corpses are revived
-
 And the dust gathers together once again...`},{align:"center",text:`From one end of the earth to the other,
-
 Even from the deepest depths, shall My
-
 People rise up and give Me glory...`},{align:"center",text:`Therefore let the children of Israel prepare,
-
 Let everyone joined to Messiah step forward
-
 And claim their inheritance...`},{align:"center",text:"For I have but to call out your name..."},{align:"center",text:"Says The Holy One of Israel."}]},{id:"the-gathering-up",num:80,title:"The Gathering Up",paragraphs:[{align:"center",text:`Behold, the Glory of God breaks through
-
 The clouds, a mighty trumpet blast
-
 Sounds in all the earth!...`},{align:"center",text:`From the heights of the mountains
-
 To the deepest depths, life bursts forth
-
 In the bodies of the dead!...`},{align:"center",text:`Behold, a loud voice is heard from Heaven:
-
 _\u201CEARTH, GIVE UP YOUR DEAD!_
-
 _BRIDE OF THE BLESSED,_
-
 _COME UP HERE!\u201D..._`},{align:"center",text:"Says The Lord."}]},{id:"in-the-arms-of-the-king",num:81,title:"In the Arms of The King",paragraphs:[{align:"justify",text:"There is a place..."},{align:"justify",text:`A place beyond space and time, where eternity dwells and life has no end, where light takes its form and goodness is revealed, where the eyes of the redeemed may look upon the Glory of God and see His face, where Heaven meets the earth and The Eternal dwells with men...
-
 A place where Everlasting Love can be embraced and healing flows like a gentle stream, a place where time has no meaning and the stars flee away, where the brightness is excellent and the warmth thereof very soothing...
-
 A place where joy comes by knowledge with pure understanding, where fulfillment comes by a strong embrace, and love\u2019s completion is met with great satisfaction through many tears flowing down the cheeks of the forever young; a place where understanding bursts forth in realization, revelation beyond words!...`},{align:"center",text:`A place where the hearts of the chosen are revealed,
-
 Behold, they are uncovered, revealing their true form;
-
 The image in which I created them, restored...`},{align:"center",text:"A simple quiet place, set apart..."},{align:"center",text:"In the arms of The King."}]},{id:"the-creator",num:82,title:"The Creator",paragraphs:[{align:"center",text:`When I consider, all creation is before Me;
-
 From the most minute detail to the greatest,
-
 Nothing is hidden from My eyes...`},{align:"center",text:`Behold, the whole universe abides
-
 Within My understanding...`},{align:"center",text:`For I am LORD and GOD,
-
 Creator of Heaven and Earth.`}]},{id:"the-true-bride",num:83,title:"The True Bride",paragraphs:[{align:"center",text:"The Bride is chosen..."},{align:"center",text:`My blood runs through her veins,
-
 My image is shown upon her face...`},{align:"center",text:`Behold, the light of My coming is reflected
-
 In her eyes, for I have captured her gaze,
-
 And she will by no means look away
-
 Or seek after another...`},{align:"center",text:"Says The Lord."}]},{id:"heed-my-words",num:84,title:"Heed My Words",paragraphs:[{align:"justify",text:"Beloved ones, wait upon Me, with all trust and fear; stand steadfast and be patient. Accept My words, as I have spoken them and as they are written. Do not add to My words, nor take from them; neither form for yourselves any private interpretation. Only give heed to My words and also do them, and prepare."},{align:"center",text:`For My words are indeed that light which
-
 Shines in a dark place, a lamp and a beacon,
-
 Preparing My way before Me...`},{align:"center",text:`Until the new day dawns and
-
 The Morning Star rises, filling the hearts
-
 Of My chosen as they enter in...`},{align:"center",text:"Says The Lord."}]},{id:"followers-of-the-way",num:85,title:"Followers of The Way",paragraphs:[{align:"center",text:`When those who call of
-
 Themselves Christian, ask you,
-
 _\u201CTo which church do you belong?\u201D..._`},{align:"center",text:`You shall answer them:
-
 _\u201CI belong to no church named of men._
-
 _I belong to The Lord, YahuShua HaMashiach,_
-
 _Whom you call Jesus and Christ._
-
 _And together with all those who_
-
 _Remain in His love {{ref:John 15:10}} and obey His voice {{ref:John 3:36}}_
-
 _Is The Church in which I dwell\u201D..._`},{align:"center",text:"Says The Lord."}]},{id:"true-baptism",num:86,title:"True Baptism",paragraphs:[{align:"center",text:`Let My beloved first be baptized
-
 In spirit and in truth, filled
-
 With the knowledge of The Holy,
-
 Nourished by the Word of Truth...`},{align:"center",text:`Let them come to Me in sincere
-
 Repentance, and receive forgiveness
-
 Of sins in The Messiah\u2019s name...`},{align:"center",text:`All burdens lifted, immersed
-
 And purified in the Spirit of God...`},{align:"center",text:`For The Holy One of Israel is
-
 He who baptizes with the Holy Spirit
-
 And with fire, and He knows His own...`},{align:"center",text:"Says The Lord."}]},{id:"the-beginning-of-wisdom",num:87,title:"The Beginning of Wisdom",paragraphs:[{align:"justify",text:`Come together and reason, O sons of men. Look upon the works of My hands, and see with new eyes and restored vision, that you may behold the Truth.
-
 For all the works of man are here for but a moment, then quickly pass away. And that which remains, shall it not become fuel for the fire in the Day of The Lord\u2019s Anger? And the knowledge of man, is it not foolishness in My eyes, coming to nothing before the light of My Glory?`},{align:"center",text:`Therefore fear The Lord your God,
-
 And accept the truth of who I am...`},{align:"center",text:`_For the fear of The Lord is the beginning_
-
 _Of wisdom, and the knowledge_
-
 _Of The Holy One is understanding {{ref:Proverbs 9:10}}..._`},{align:"center",text:"For I am God alone."}]},{id:"remember-the-sabbath",num:88,title:"Remember the Sabbath",paragraphs:[{align:"justify",text:`Those who remember the Sabbath honor Me, and those who rest on the Sabbath rest in Me, as they look to the Day. For I had set the seventh day apart, and sanctified it, from the beginning. {{ref:Genesis 2:3}} Thus it has been a sign between Me and My people, even to this day, and so shall it remain forever.
-
 For as I spoke to the children of Israel, saying, _\u201CSurely My Sabbaths you shall keep, for it is a sign between Me and you throughout your generations, that you may know that I am The Lord who sanctifies you,\u201D{{ref:Exodus 31:13}}_ so also do I speak to you, even to all who are grafted in.`},{align:"center",text:`For those who obey My Commandments
-
 Remain in My love {{ref:John 15:10}}, and those who remember
-
 My Sabbaths keep My company,
-
 For The Holy One of Israel
-
 Dwells in the midst of them...`},{align:"center",text:`For I long for My children to be with Me
-
 Where I am, I am eager to return them
-
 To the Garden, that we may once again
-
 Walk together in the cool of the day.`},{align:"justify",text:`Therefore remember the Sabbath, and I shall remember you. Bless the Sabbath, and I shall bless you. Love one another, as I have loved you.
-
 Put away your works, look not to the cares of this world, and let go of your worries on the Sabbath day; spare yourselves the weight of all these troubles for just one day.`},{align:"center",text:`Let all your thoughts dwell upon
-
 Your God and Savior, and consider;
-
 Yea, let your mind be filled with wonder
-
 And awe over the works of My hands...`},{align:"center",text:`For even The Lord your God,
-
 Creator of Heaven and Earth,
-
 Rested on the seventh day {{ref:Genesis 2:3}}...`},{align:"center",text:"Says The Lord."}]},{id:"prepare-and-watch",num:89,title:"Prepare and Watch",footnotes:{"*":{type:"note",text:'See: "Follow Me"',url:"https://www.thevolumesoftruth.com/Follow_Me#:~:text=And%20of%20My%20gifts%2C%20what%20have%20you%20done%20with%20them%3F%20My%20lost%20sheep%2C%20where%20have%20you%20laid%20them%3F%20They%20lie%20next%20to%20your%20faith%2C%20which%20has%20also%20been%20misplaced.",link:{collection:"Volume Three",letterTitle:"Follow Me",excerpt:"And of My gifts, what have you done with them? My lost sheep, where have you laid them? They lie next to your faith, which has also been misplaced."}}},paragraphs:[{align:"justify",text:`I am indeed coming down to shake the heavens and the earth, to move all from its place; to bring forth that which was hidden and to reveal that which was misplaced{{nav:note:*}}; to open that which was shut and to shut that which was opened.
-
 Therefore prepare, My people, for the time has come; yes, today is the day of salvation! Go forth, beloved ones, and set all these crooked paths straight; regain the line, prepare and watch. For the leaves of the fig tree are upon its branches; summer is near! {{ref:Matthew 24:32-34}}`},{align:"center",text:"Again I say, watch!..."},{align:"center",text:`For The One who ascended
-
 Is about to descend...`},{align:"center",text:`_And lo, I am come, in the Volume_
-
 _Of the Book it is written of Me,_
-
 _To accomplish The Father\u2019s will {{ref:Psalm 40:7-8}} \xB7 {{ref:Hebrews 10:7}}..._`},{align:"center",text:"Says The Lord."}]},{id:"the-first-harvest",num:90,title:"The First Harvest",footnotes:{"*":{type:"note",text:'See: "The Judgment of God Is True and Without Question, Yet the Error of the People Is Great"',url:"https://www.thevolumesoftruth.com/The_Judgment_of_God_Is_True_and_Without_Question,_Yet_the_Error_of_the_People_Is_Great#:~:text=Thus%20says%20The%20Lord%3A%20The%20penalty%20of%20sin%20is%20death.%20Thus%20all%20who%20have%20sinned%20shall%20surely%20die%2C%20all%20shall%20lie%20down%20in%20death.",link:{collection:"Volume Two",letterTitle:"The Judgment of God Is True and Without Question, Yet the Error of the People Is Great",excerpt:"Thus says The Lord: The penalty of sin is death. Thus all who have sinned shall surely die, all shall lie down in death."}}},paragraphs:[{align:"center",text:`It is written, _all shall lie down in death{{nav:note:*}} {{ref:Ecclesiastes 9:2-3}}..._
 
-
-
 Yet there is a people who shall not sleep,
-
 Nor shall they lie down in death -
 A people who shall be awake at My coming,
-
 A people who have received of the divine gift,
-
 A people who know Me and in whom I am known,
-
 For I see of Myself within them.`},{align:"center",text:`They shall be lifted up, not preceding
-
 Those who have fallen asleep in Messiah;
-
 This is the first harvest and resurrection.`},{align:"center",text:`For there is but One Way, One Truth, and One Life;
-
 From the beginning, there is but One...`},{align:"center",text:"I AM HE..."},{align:"center",text:"Says The Lord YahuShua."}]},{id:"to-all-those-who-call-of-themselves-christian",num:91,title:"To All Those Who Call of Themselves Christian",paragraphs:[{align:"center",text:`Listen closely
-
 And take My words to heart,
-
 All you who call of yourselves Christian:
-
 I ask you, do you really love Me?...`},{align:"center",text:"Then follow Me..."},{align:"center",text:`Beloved ones, listen closely
-
 And take My words to heart,
-
 All you who call of yourselves Christian:
-
 Do you really love Me?...`},{align:"center",text:"Then obey My Word! Follow Me!..."},{align:"center",text:`Beloved, listen closely
-
 And take My words to heart,
-
 All you who call of yourselves Christian:
-
 Do you really love Me?!...`},{align:"center",text:`Then heed My voice and come out!
-
 FOLLOW ME!...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"bear-fruit",num:92,title:"Bear Fruit",paragraphs:[{align:"justify",text:"Beloved, bear fruit after the kind I have given you, in open and in secret. For what profit is there in sharing with another that which they believe they already have? And how shall one who pushes out the hand receive a gift?"},{align:"center",text:`Therefore, turn aside from those who
-
 Push out the hand and wag the head...`},{align:"center",text:"Rather seek out the poor, that I may feed them..."},{align:"center",text:`Fill the bowls of the hungry, and place
-
 The cup in the hands of the thirsty;
-
 Give them your portion...`},{align:"center",text:`For My bounty is plentiful,
-
 Given freely to all who hunger
-
 And thirst for righteousness...`},{align:"center",text:"Says The Lord."}]},{id:"the-spirit-of-god",num:93,title:"The Spirit of God",paragraphs:[{align:"justify",text:"Beloved ones, pray to your Father in Heaven, in The Son\u2019s name, and through the Spirit we shall be one. For all My servants move, speak and hear Me through My spirit, and only through The Son shall My children come to know Me as I truly am... _And oh how blessed are those who know Him, for they love Him and obey His voice, having truly received of Him, even of His spirit, the Spirit of God._"},{align:"center",text:`Indeed holy, holy, holy
-
 Is The Lord God Almighty...`},{align:"center",text:`One God, invisible and visible,
-
 The Father and The Son;
-
 And the Spirit called Holy,
-
 Because I am holy...`},{align:"center",text:"Says The Lord."}]},{id:"it-is-time",num:94,title:"It Is Time",paragraphs:[{align:"justify",text:"Behold, the time has come for My name to resound in all the earth, for all who dwell upon the earth to be humbled, to be broken without hand. Indeed, now is the time for all who have ears to hear, to hear and give heed; and for those who refuse, to forbear and rebel against Me."},{align:"center",text:`It is time for My servants to stand up,
-
 To receive My words and also do them;
-
 It is time to blow the trumpet, to sound the alarm...`},{align:"center",text:`It is time for My spirit to be poured out,
-
 For the hand of The Almighty to stir up
-
 The multitudes, for The Word of God
-
 To separate and divide the people...`},{align:"center",text:`It is time for My watchmen to proclaim
-
 The acceptable year of The Lord and the
-
 Day of Vengeance of The Lord their God...`},{align:"center",text:`For the ears of the first election are open,
-
 And within My prophets I have placed
-
 My voice, once again; I have surely
-
 Put My words in their mouths...`},{align:"center",text:"For I am The Lord, and I do not change."}]},{id:"the-spirit-of-the-word",num:95,title:"The Spirit of the Word",paragraphs:[{align:"justify",text:"Do not judge according to human standards, nor by that which is put forth by men as doctrine, for they are greatly misled. _Rather study to show yourself approved unto God, a workman that need not be ashamed, rightly dividing the Word of Truth. {{ref:2 Timothy 2:15}}_ For discernment with fear is righteousness."},{align:"center",text:`Therefore, beloved, remember:
-
 The spirit of the Word, and not the letter,
-
 Is the way, the truth and the life...`},{align:"center",text:`For The Messiah is indeed coming quickly,
-
 To baptize all in fire and glory...`},{align:"center",text:"Those of a wicked heart, in fire..."},{align:"center",text:`And those of the Spirit,
-
 In glory, forever and ever!...`},{align:"center",text:"Says The Lord."}]},{id:"inheritance",num:96,title:"Inheritance",paragraphs:[{align:"center",text:`Behold, My people are afflicted,
-
 And My faithful ones are persecuted,
-
 Imprisoned and put to death!
-
 My little ones are brought to harm,
-
 And the innocent are murdered in droves,
-
 CAST OFF AS REFUSE!...`},{align:"center",text:`Therefore the afflicted shall be
-
 Given wealth beyond imagining,
-
 And the meek shall inherit the earth;
-
 The little ones shall be taken,
-
 And the innocent shall return home...`},{align:"center",text:`And they shall be My sons and daughters,
-
 Forever, life without end...`},{align:"center",text:"Says The Lord."}]},{id:"restoration",num:97,title:"Restoration",paragraphs:[{align:"center",text:"I AM THE RESURRECTION AND THE LIFE!..."},{align:"center",text:`And all who believe in Me shall not die, but live,
-
 For I shall raise them up at the Last Day!...`},{align:"center",text:`No more tears, no more death, no more pain,
-
 For the old order of things has passed away;
-
 All things restored in glory, the glory of everlasting life!...`},{align:"center",text:"I AM RISEN! YOUR REDEEMER LIVES!..."},{align:"center",text:"Says The Holy One of Israel."}]},{id:"call-upon-the-name",num:98,title:"Call Upon The Name",paragraphs:[{align:"justify",text:"The wicked shall surely fall by the word of their own mouth, and by their works shall they stumble into the pit; behold, by their every word and deed have they condemned themselves to death."},{align:"center",text:`Yet if these same ones turn from their
-
 Iniquity, and call upon Me in the name
-
 Of The Messiah, they shall live and not die;
-
 They shall surely be delivered!...`},{align:"center",text:`For they have called upon The Name,
-
 The only name under Heaven
-
 By which you must be saved...`},{align:"center",text:"For He is called Jesus and Christ..."},{align:"center",text:`His name: YAHUSHUA HAMASHIACH,
-
 Both Lord and Savior of men...`},{align:"center",text:"Says YAHUWAH."}]},{id:"all-shall-be-fulfilled",num:99,title:"All Shall Be Fulfilled",paragraphs:[{align:"justify",text:`As I have commanded it, so shall it be done. As I have spoken it, so shall it come to pass. As I have purposed it, so shall it be accomplished. For My glory, all shall be fulfilled.
-
 Thus that which I have spoken by My prophets shall surely be. And though they stumble, they shall by no means fall, for they do continually humble themselves before Me.`},{align:"center",text:`Therefore, blessed is the man who comes
-
 To Me ashamed of his trespasses, whose heart
-
 Is full of grief on account of his sins,
-
 For I am faithful to forgive his sins...`},{align:"center",text:`Indeed I shall lift him up,
-
 And set his feet upon hallowed ground...`},{align:"center",text:"Says The Lord."}]},{id:"daily-bread",num:100,title:"Daily Bread",paragraphs:[{align:"justify",text:`Understand the Word of My mouth and that which is set before you, even upon each of your plates: I have bore you, even twice have you come forth - First by water and blood in the flesh, and a second time in the Spirit, yea even a third time when you shall come into glory.
-
 And behold, that which is first sown in your hearts is The Living Word. And that which grows from Me bears fruit, according to the food and drink I provide, the written Word. Therefore both are necessary, yet one must be first.`},{align:"center",text:`Yet understand this:
-
 One who is awakened can not remain so,
-
 Unless they receive of Me and also
-
 Eat of that which I provide...`},{align:"center",text:`Therefore abide in Me,
-
 And partake daily of My supper...`},{align:"center",text:"Says The Lord."}]},{id:"true-knowledge",num:101,title:"True Knowledge",paragraphs:[{align:"justify",text:`Who among you has committed no murder, whether in heart or in action? Who among you has committed no adultery, whether in heart or in action? Who among you, O peoples of the earth, has committed no sin?!
-
 Behold, all have fallen short of the Glory of God, all have failed utterly in their attempts to gain righteousness; even the works of the most righteous among you are but filthy rags before Me. And for this reason did I come into the world, manifest in the flesh, to bear the full weight of the sin of this world - Immanu El.`},{align:"center",text:`Therefore get wisdom, get understanding,
-
 And seek My face in sincerity and in truth...`},{align:"center",text:`Humble yourselves,
-
 That you may receive true knowledge,
-
 That you may come to know Me as I truly am...`},{align:"center",text:"Says The Lord."}]},{id:"one-fold",num:102,title:"One Fold",paragraphs:[{align:"justify",text:`Where does a shepherd spend his time, and which of his sheep require the most attention? Therefore pray in like manner. For indeed the ill of the flock require the most attention, and the one in ninety-nine who has gone astray shall by no means be forsaken.
-
 And though there are many who stand inside locked gates, while you stand outside, do you not remain all of one fold? And when I have freed them, will you not all rejoice together? Therefore treat them as such, and pray for them, even double, and it shall be well with you. For those who arrive last shall be embraced by those who had arrived first.`},{align:"center",text:`Therefore let your heart remember,
-
 As you look to the day...`},{align:"center",text:"Says The Lord."}]},{id:"mercy",num:103,title:"Mercy",paragraphs:[{align:"justify",text:"Hear and understand the loving mercies of God fulfilled in Me, even of those bitter tears which I have shed over all these who deny Me, over all these who betray Me by all they say and do: Beloved, in My anger I have indeed cast them out, appointing others to run in their stead. Yet I tell you the truth, though they now abide as one sitting along the wayside, they are in no wise broken off. For our bond is love, and any bond forged in My love can never be broken."},{align:"center",text:`Behold, even amongst My flock
-
 Have I received many kisses
-
 After the kind of My son, Judas...`},{align:"center",text:`Yet I tell you the truth, I have
-
 Never lost one who is Mine;
-
 I am in love with My own...`},{align:"center",text:`And though their thoughts betray
-
 Them, having given heed to many lies
-
 And deceptions from within and without,
-
 I know My own, and I will never turn
-
 Away anyone who returns to Me...`},{align:"center",text:"Says The Lord."}]},{id:"peace",num:104,title:"Peace",paragraphs:[{align:"justify",text:`My sons and daughters, from the beginning, I AM WHO I AM and shall be. Even to the end, I AM HE. From everlasting to everlasting, I AM. In this shall you find rest and know peace, says The Lord.
-
 Therefore no longer bind yourselves to what you see, nor concern yourselves with the things of this world and its evil ways. Free yourselves by the knowledge I have given you, by the understanding that I AM WHO I AM, freedom in the knowing I AM HE.`},{align:"center",text:`Beloved ones, I have defeated the world,
-
 I have overcome your sins;
-
 Death is put to death because of Me...`},{align:"center",text:"Behold, I am risen, death is turned backward..."},{align:"center",text:"Only life is and shall be..."},{align:"center",text:"Says The Lord."}]},{id:"refuge",num:105,title:"Refuge",paragraphs:[{align:"center",text:`Beloved, there is but One Refuge,
-
 Only One Way to be found...`},{align:"center",text:`In Mashiach ONLY shall you find
-
 Refuge from all these troubles;
-
 Through Him ONLY have I opened The Way...`},{align:"center",text:`Therefore, My people, call upon the name
-
 Of The Lord in your darkest hour!...`},{align:"center",text:`For it is time for the name of mercy
-
 And pure righteousness to be glorified!
-
 It is time for God\u2019s Salvation to be revealed
-
 To the first election, for the supplications
-
 Of His people to be fulfilled to the fullest!...`},{align:"center",text:"LET THEM BE DELIVERED!..."},{align:"center",text:"Says The Lord."}]},{id:"the-power-of-my-love",num:106,title:"The Power of My Love",paragraphs:[{align:"justify",text:"How long shall the multitudes swear by things made, and place their trust in the works of man?! For the desolate know not the things of God, nor is darkness able to understand; yea, the wicked gnash upon their teeth, the whole body convulses in the wake of mourning, for there is no rest."},{align:"center",text:`Yet My hand caresses the cheeks of the hopeless,
-
 As we watch the dawning of the day together...`},{align:"center",text:`For the strength of My arm uplifts the downtrodden,
-
 My strong embrace heals the sorrowful,
-
 Every beat of My heart revives the dead,
-
 And the sound of My voice frees every captive...`},{align:"center",text:"Behold, the power of My love hides them away!..."},{align:"center",text:"Says The Lord."}]},{id:"the-will-of-god",num:107,title:"The Will of God",paragraphs:[{align:"center",text:`Nothing, nothing in all creation,
-
 Can usurp the will of The Most High God!
-
 Nor shall any run out ahead of Me...`},{align:"center",text:"MY will shall be done on earth as it is in Heaven..."},{align:"center",text:`For it is purposed and can not be moved,
-
 Having been written in everlasting stone
-
 From the very foundation of the world...`},{align:"center",text:"I AM THE LORD."}]},{id:"made-for-the-son",num:108,title:"Made For The Son",paragraphs:[{align:"center",text:`You are and were created in fragile flesh,
-
 Beautifully crafted by the hand of your Father,
-
 Having been made alive in The Son...`},{align:"center",text:`In His image you are and were created,
-
 In love I created you, placing you
-
 In the garden to My own joy...`},{align:"center",text:"My own beloved who have received of My breath..."},{align:"center",text:"Created by The Father, made for The Son..."},{align:"center",text:"Says The Lord."}]},{id:"across-all-boundaries",num:109,title:"Across All Boundaries",paragraphs:[{align:"center",text:`That atoned for by My blood
-
 Is far-reaching, even across all boundaries,
-
 Life and death, time and space...`},{align:"center",text:`For even those before Me were after Me,
-
 And knew The Father, who knowing Him
-
 Knew and saw the time of My coming,
-
 Having repented before The Father
-
 In His name, which is also My name,
-
 The name We shared before the world was made...`},{align:"center",text:`Thus by the heart is one judged,
-
 Of which I know, for nothing is hidden before Me;
-
 I made you and know you, having always known you;
-
 Even those who will yet come to Me, I see and know...`},{align:"center",text:`For I see you as you are and will be,
-
 With Me where I am...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"the-way-is-provided",num:110,title:"The Way Is Provided",paragraphs:[{align:"center",text:`Come now and share in My joy,
-
 Abide in My love, enter into My rest...`},{align:"center",text:`For The Way is provided, The Lamb sacrificed,
-
 My own beating heart stilled in death,
-
 My own blood poured out
-
 So you may return to Me...`},{align:"center",text:`The curtain is torn; the way is open!
-
 Approach and draw near to Me; hear Me calling!...`},{align:"center",text:`For The Ladder of Heaven is joined to earth,
-
 Glorified and named above all names!...`},{align:"center",text:"Says The Lord."}]},{id:"the-tame-of-my-flock",num:111,title:"The Tame of My Flock",paragraphs:[{align:"justify",text:`All who truly receive of Me know Me, and I live in them. And if I live in them, then in no wise will these turn away. For one who abides in My love shall never leave it.
-
 For they have tasted of the divine gift and have looked upon My glory. They will not depart from Me, but rest securely at My right hand. These are My sheep, the tame of My flock. They call out and I do hear them, even as I had called to them and they did hear.`},{align:"center",text:`All My sheep hear My voice
-
 And know the sound of My voice,
-
 And seek to follow Me wheresoever I lead them...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"for-my-own-name-s-sake",num:112,title:"For My Own Name\u2019s Sake",paragraphs:[{align:"center",text:`Behold, My own people go the way
-
 Of the ungodly, following after those void
-
 Of the Spirit, married to this world!...`},{align:"center",text:`Yet I shall save them out of all their troubles;
-
 For My own name\u2019s sake will I do it...`},{align:"center",text:`For the sake of Judah, I shall cover them;
-
 For the sake of Jacob, I shall hold them in safety;
-
 And for the sake of David, My servant, I shall
-
 Shelter them under the shadow of My wings...`},{align:"center",text:"Says The Lord."}]},{id:"keeping-the-law",num:113,title:"Keeping The Law",paragraphs:[{align:"center",text:`Say no more, _\u201CGrace versus The Law.\u201D_
-
 Say rather, _\u201CGrace AND The Law\u201D_...`},{align:"center",text:`For Grace is the fulfillment of The Law;
-
 And where there is an absence of grace,
-
 There is lawlessness...`},{align:"center",text:`Therefore, keeping The Law
-
 Is a reflection of My own spirit in you...`},{align:"center",text:`And oh how blessed are those who have
-
 Received of Grace, and seek to please The Father
-
 By obeying His Law, and teach men so...`},{align:"center",text:"Grace AND The Law..."},{align:"center",text:"Says The Lord."}]},{id:"nothing-is-hidden-before-me",num:114,title:"Nothing Is Hidden Before Me",paragraphs:[{align:"justify",text:"Nothing exists outside of Me, says The Lord; neither does anything continue outside My will. For even the evil of this present world is set within the confines of My will. For evil acts and brings forth of its own, yet is unaware that nothing is hidden before Me; neither has anything come to pass, nor will be, that I have not already beheld. And this, O arrogant and deceived generation, is why I said, _\u201CAll was written and completed, even before the foundation of the world.\u201D_"},{align:"center",text:`For I am God, THE GOD!
-
 The God of Abraham, The God of Isaac,
 The God of Jacob, The God of all!...`},{align:"center",text:`Even of all that is known and unknown,
-
 The Creator of all things...`},{align:"center",text:`The Everlasting, who is from
-
 Everlasting to everlasting...`},{align:"center",text:"I AM."}]},{id:"not-by-human-means",num:115,title:"Not By Human Means",paragraphs:[{align:"center",text:`What I have prepared can not be seen
-
 With the eyes, nor can it be attained
-
 By human means or mere proclamation...`},{align:"center",text:`Yet within the hearts of My own
-
 It is clearly seen, and upon the lips
-
 Of My bride the testimony is clearly heard...`},{align:"center",text:`For that which has entered into the hearts
-
 Of the chosen shall soon be realized,
-
 And that which has entered into the hearts
-
 Of the wicked shall return upon their own heads...`},{align:"center",text:"For hate brings forth suffering and violence..."},{align:"center",text:`Yet the love of The Messiah brings salvation,
-
 Escape under the shadow of His healing wings!...`},{align:"center",text:"Says The Lord."}]},{id:"according-to-the-number",num:116,title:"According to the Number",paragraphs:[{align:"center",text:"I am The Lord..."},{align:"center",text:`And though I bruise, I will surely heal;
-
 And though I pour out strong judgment,
-
 I will also show mercy...`},{align:"center",text:`For all appointed to captivity shall go into captivity,
-
 Yet I will deliver them, even all who call on the
-
 Name of The Lord in that day...`},{align:"center",text:`And though many will be brought low,
-
 Even down to the depths of darkness and despair,
-
 Behold, from the depths I shall raise
-
 Them up, even high above the heavens;
-
 Even from the ashes shall I bring them forth,
-
 And they shall give Me perfect praise in the
-
 Tabernacle of My glory!...`},{align:"center",text:`And so it is fulfilled, and shall also come to pass:
-
 The first shall be last, and the last
-
 Shall be first partakers of the glory;
-
 Yet all will be saved according
-
 To the number The Lord shall call...`},{align:"center",text:"Says The Lord."}]},{id:"the-bride",num:117,title:"The Bride",paragraphs:[{align:"center",text:`The true bride is chosen;
-
 She has been called out and shall be lifted up!...`},{align:"center",text:`Behold, I will come for her and she will be taken,
-
 Caught up to My Father\u2019s house for one week
-
 In The Lord, and we shall be together forever...`},{align:"center",text:"All tears wiped away..."},{align:"center",text:`Even every tear she shed on the behalf of others;
-
 Every tear she shed for the afflicted and the unborn;
-
 Every tear she shed over all this evil,
-
 On account of all this oppression and death...`},{align:"center",text:`Even every tear she shed in repentance,
-
 In seeking after her Bridegroom...`},{align:"center",text:"Says The Lord."}]},{id:"reverence",num:118,title:"Reverence",paragraphs:[{align:"justify",text:"Peoples of the earth, do you know Me? Do you really know who I am? I am Elohim. YAHUSHUA-YAHUWAH is My name, both God and Savior. For in The Son does the fullness of The Father dwell..."},{align:"justify",text:"Yet I ask you, who among the nations fears Me? Who among this modern generation, among all these multitudes of perverse and vile people, revere My name? Who, among this great multitude, trembles in fear at the coming of The Lord?! And who among the mighty shall be able to stand, when the wrath of God is revealed from Heaven?!"},{align:"center",text:`Therefore repent, and establish My way before Me,
-
 Says The Lord God, and I shall also establish you...`},{align:"center",text:`For I am The Lord, and I shall
-
 Establish justice in all the earth.`}]},{id:"indwelt",num:119,title:"Indwelt",paragraphs:[{align:"center",text:`Who has given heed to the voice
-
 Of The Lord their God?
-
 Who has come out to meet Me?...`},{align:"center",text:`Behold, the lowly have come out,
-
 The poor in spirit have come forth,
-
 The broken have sought Me and
-
 The faithful uphold My cause...`},{align:"center",text:`Yes, these who carry The Messiah
-
 Within them have come forward to
-
 Partake of My supper, and do follow
-
 The Lamb wheresoever He leads them...`},{align:"center",text:`And behold, the day is near when He shall
-
 Call out to His beloved, and all those who
-
 Have ears to hear will be lifted up;
-
 They shall surely be gone from this place!...`},{align:"center",text:"Says The Lord."}]},{id:"blessed-be-the-name",num:120,title:"Blessed Be The Name",paragraphs:[{align:"center",text:`Behold, My name alone stands throughout
-
 The generations, a perpetual covering for My people,
-
 A secure place of shelter for all those who seek My face,
-
 A tower of strength for all who take refuge in Me...
 
-
-
 From everlasting, I AM, and to everlasting shall I be,
-
 The same and unchanging, even as My name...`},{align:"center",text:"For I AM WHO I AM..."},{align:"center",text:`YAHUWAH, The One who causes to be;
-
 YAHUSHUA, He by whom all things
-
 Consist and have life...`},{align:"center",text:`Thus My name is one, even as
-
 The Father and The Son are one,
-
 A just God and a Savior - ONE...`},{align:"center",text:"Says The Lord."}]},{id:"the-holy-days",num:121,title:"The Holy Days",paragraphs:[{align:"center",text:`The significance of The Holy Days is found
-
 In their meaning and revealed by their order...`},{align:"center",text:`Even as all find their fulfillment in The Messiah
-
 And their completion in the coming of The Lord...`},{align:"center",text:"Says The Lord."}]},{id:"set-apart",num:122,title:"Set Apart",paragraphs:[{align:"center",text:`Beloved, stand apart from
-
 This world in word and by deed;
-
 Take your every thought captive
-
 That you may be fully set apart...`},{align:"center",text:`Reveal your love for Me by all you say
-
 And do; put your love on open display!...`},{align:"center",text:`Rest in Me on the Sabbath Day
-
 And receive My blessing;
-
 Honor My Holy Days and remember,
-
 That you may also understand;
-
 Hold fast to The Holy Covenant,
-
 And no longer depart from
-
 The Word of My Commandment...`},{align:"center",text:"Says The Lord."}]},{id:"beloved-awake",num:123,title:"Beloved, Awake",paragraphs:[{align:"center",text:`Beloved, awake! Awake from your slumber!
-
 Awaken your hearts to The Majesty on High!
-
 Embrace the full revelation of
-
 WHO I AM, of all I have done!...`},{align:"center",text:`For the Word of The Lord
-
 Flows like water, My love runs pure...`},{align:"center",text:`Therefore embrace My words and receive
-
 Of My love, that you may be filled with My spirit,
-
 To the bearing of much fruit in The Beloved...`},{align:"center",text:"Says The Lord."}]},{id:"penitent",num:124,title:"Penitent",paragraphs:[{align:"center",text:`It is the penitent man who shall know God,
-
 And penitent you must be; die to yourselves daily...`},{align:"center",text:`Cast off the skin of this world and walk with
-
 Me as I am, and not as you would have Me be...`},{align:"center",text:`Beloved, cast off your sins, depart quickly from
-
 Temptation, and to the accuser turn a deaf ear;
-
 For I tell you the truth, evil has lost
-
 Its grip on the redeemed...`},{align:"center",text:`Therefore hear My words, and also do them;
-
 Give heed to My speech, and embrace
-
 All I have given you...`},{align:"center",text:`Drink deeply from this cup,
-
 And be created anew...`},{align:"center",text:"Says The Lord your Redeemer."}]},{id:"the-god-of-justice",num:125,title:"The God of Justice",paragraphs:[{align:"center",text:"I am The Lord..."},{align:"center",text:`I know what is most needful,
-
 I alone do what is right...`},{align:"center",text:`And though I afflict, I will also heal;
-
 And though I strike the people in My wrath,
-
 I will also bind up their wounds...`},{align:"center",text:`Behold, I shall bring the kingdoms
-
 Of men to utter ruin, and make
-
 The face of the earth a desolation;
-
 For I AM HE who shall create new heavens
-
 And a new earth, in which justice shall
-
 Run down like water and righteousness
-
 Like an ever-flowing stream...`},{align:"center",text:`For as I have spoken, so I speak;
-
 As I am, so shall I be...`},{align:"center",text:`Says The King of Power and Glory,
-
 The Only Lord of Hosts, The Holy One of Israel.`}]},{id:"spare-the-rod",num:126,title:"Spare the Rod",paragraphs:[{align:"justify",text:`You have heard it said, to spare the rod is to hate your child. This Scripture is true. Yet I tell you the truth, the rod is discipline, and not that of physical punishment.
-
 O vain and ignorant people, stop perverting the Scriptures of Truth! Humble yourselves, that you may gain wisdom. A child\u2019s disobedience is brought forth from a troubled heart and an unsettled spirit, wrought in ignorance. How then shall a beating correct the heart, or striking them with a rod bring about a right spirit?`},{align:"center",text:`Beloved, do not exasperate your children
-
 By bringing them into subjection by abuse...`},{align:"center",text:`Rather take them by the hand, and lead
-
 Them in the ways of The Lord, with love...`},{align:"center",text:`For the love of a father is displayed in
-
 Tenderness and kindness, and is also
-
 Revealed through the correction and
-
 Discipline of those he loves...`},{align:"center",text:"Says The Lord."}]},{id:"the-seed-and-the-sower",num:127,title:"The Seed and The Sower",paragraphs:[{align:"justify",text:"Beloved, you must ask yourselves, \u201CWhere have all these seeds been sown? Have they taken root? Or are they choked by the multitude of weeds which have sprung up?\u201D Beware, for the birds gather, and wait eagerly to devour all seeds which have fallen by the wayside."},{align:"center",text:`Thus only that which is first shall bear fruit;
-
 For that which is foremost bears fruit
-
 According to the Seed and
-
 The One who has sown it...`},{align:"center",text:`Yet that which is put first by men, which is
-
 Not of the Seed nor of The Sower, must die;
-
 It must be uprooted and cast into the fire...`},{align:"center",text:"Says The Lord."}]},{id:"true-forgiveness",num:128,title:"True Forgiveness",paragraphs:[{align:"justify",text:"Begin again in Me, says The Lord, for I have not left you. Behold, I am with you, even to the end of this age."},{align:"justify",text:"Beloved, you are forgiven. And in true forgiveness, there is no remembrance of past offenses; behold, even your sins of tomorrow are washed away. Therefore fix your gaze upon Me, focus not on your sin; give temptation no power, and to the accuser turn a deaf ear."},{align:"center",text:`Indeed, come all who struggle and are
-
 Heavy-laden, and I will give you rest...`},{align:"center",text:`Take My yoke upon you and learn from Me,
-
 For I am gentle and lowly in heart,
-
 And in Me you will find rest for your souls...`},{align:"center",text:`For My yoke is easy, and My burden light, {{ref:Matthew 11:28-30}}
-
 For all those who trust in Me...`},{align:"center",text:"Says The Lord."}]},{id:"the-fear-of-the-lord",num:129,title:"The Fear of The Lord",paragraphs:[{align:"justify",text:`It is written: _The fear of The Lord is the beginning of wisdom, and knowledge of The Holy One is understanding. {{ref:Proverbs 9:10}}_
-
 Therefore all else is vanity, a false way, leading to great vexation of spirit. For I AM THE LORD. From the beginning it was I who had done it; even to the end shall I perform it; and behold, all is fulfilled according to My will.`},{align:"center",text:`Therefore to fear The Lord your God
-
 Is indeed the beginning of wisdom...`},{align:"center",text:`For how can one know Me,
-
 Unless they first acknowledge Me?
-
 And how can one fear Me, unless they
-
 Believe, I AM WHO I AM?...`},{align:"center",text:`He who causes to be,
-
 He who called all things into existence,
-
 The Creator of Heaven and Earth...`},{align:"center",text:"Says The Lord."}]},{id:"the-living-bread",num:130,title:"The Living Bread",paragraphs:[{align:"justify",text:`Have I not provided a bounty? Have I not poured out and sent forth the call? Therefore let those who have come out abide in Me until the time, and eat also of this bread. For I shall be with them, yes, even I Myself shall be with them, close at hand, and they shall fellowship with Me in the secret place. They have all they need.
-
 Yet let those who reject Me and My Word, even this blessing which I have given to this generation, walk through dry places. For I have left them desolate. And so they must walk, they must tread the path they have chosen, until the time be changed, until they are broken without hand. I AM THE LORD.`},{align:"center",text:`Therefore, again I say,
-
 To all those who have ears to hear:
-
 Seek not the table, but He who sits at it...`},{align:"center",text:"Says The Lord."}]},{id:"walk-in-me",num:131,title:"Walk In Me",paragraphs:[{align:"justify",text:`There are none like Me, beloved, nor has there ever been one whose love surpasses understanding, a love without end. For I had paid the ransom from the beginning, a dowry the likes of which has never been seen, a bride-price from The God of Heaven.
-
 Beloved, I stretched out My hands for you; I bore the weight of your sins, I carried your burdens! Therefore is My grace sufficient for you. Yet you must choose to stand up and walk in Me, relying on My strength in your times of weakness, by which My strength and your trust is made perfect.
-
 Have I not said, _\u201CIn obedience is your love made perfect,\u201D_ and, _\u201CWho you choose, not what you choose, is the answer\u201D?_ And when you have chosen Me, is it not also your reasonable service to walk in Me?`},{align:"center",text:"Therefore, again I say, choose..."},{align:"center",text:`For I am The Only Way,
-
 The Only Truth, The Only Life...`},{align:"center",text:"Says The Lord."}]},{id:"service-and-sacrifice",num:132,title:"Service and Sacrifice",paragraphs:[{align:"justify",text:"I tell you the truth, ALL who forsake the poor and the needy, and the fatherless and the widow, do not know Me, and have no place with Me at My supper, until they become as those they have forsaken. For by no other means will they learn true compassion."},{align:"center",text:`Beloved, to drink My blood is
-
 To receive of Me...`},{align:"center",text:"To give up everything is to walk in Me..."},{align:"center",text:"To suffer is to know Me..."},{align:"center",text:`And to die for another is to know
-
 The depths of My love.`},{align:"justify",text:"Yet I do not ask you to die for another, only that you push through - that you shatter all this stained glass with which you surround yourselves; that you be broken in pieces and truly become My disciples; that you love one another, even all those I send to you; that you surrender your lives and be created anew, trusting in Me to supply all that is needful... _Trust which comes by service and sacrifice, says The Lord._"}]},{id:"according-to-my-will-and-purpose",num:133,title:"According to My Will and Purpose",paragraphs:[{align:"justify",text:`Beloved ones, all My sheep hear My voice. Yet each receives in proportion to their faith and in accordance with My will and purpose. For a willing, humble heart is open to Me, and one who is deeply in love with Me will hear My voice. Yet this is not equal, nor shall every servant hear My voice in the same way.
-
 For a prophet hears My voice, while another is moved deep within, while still others may only discern My leading, and this also is according to My will and purpose.`},{align:"center",text:`And that which I do has a perfect work
-
 Within the hearts of My beloved, coming to
-
 Fruition in those who remain in My love...`},{align:"center",text:"Those meet for The Master\u2019s use..."},{align:"center",text:"Says The Lord."}]},{id:"in-open-and-in-secret",num:134,title:"In Open and In Secret",paragraphs:[{align:"justify",text:"Beloved, speak not one word concerning those who have hurt you, not one more word against those who have betrayed you. Forgive them, pray for them, and let them go their way. Beloved, love your enemies and pray for those who betray you, and double for those who fight against you, for they have lifted up their heel against Me. Let resentment pass from your heart, and no more let your tongue cause you to stumble on their account. For each is accountable for their own heart and that which flows from it, even to every idle word."},{align:"center",text:"Beloved, be My examples..."},{align:"center",text:`Order your speech like David,
-
 And conduct yourselves as Daniel...`},{align:"center",text:`Let your speech express your love for Me
-
 In every situation, and let your conduct reveal
-
 My spirit in you, in open and in secret...`},{align:"center",text:`Beloved, prepare as though I were
-
 Coming to take you this very day;
-
 Walk with Me as though we walk
-
 Together in the Garden already...`},{align:"center",text:"Says The Lord."}]},{id:"doers-of-the-word",num:135,title:"Doers of the Word",paragraphs:[{align:"center",text:"In repentance I am always well pleased..."},{align:"center",text:`Therefore let the penitent now turn fully to God,
-
 And do works meet for repentance...`},{align:"center",text:`Let them no more be as the hypocrite,
-
 But let them walk close behind Me,
-
 Abiding in the shadow of The Almighty...`},{align:"center",text:`And what more shall I speak than
-
 That which I have spoken already?...`},{align:"center",text:"Therefore believe My words, and also do them..."},{align:"center",text:"Says The Lord."}]},{id:"a-true-disciple",num:136,title:"A True Disciple",paragraphs:[{align:"center",text:`The power of My strength shall be
-
 Fulfilled in My servant\u2019s weakness,
-
 In accordance with their love and faithfulness,
-
 And by their willingness to lay down their life,
-
 That they might receive of My life...`},{align:"center",text:`A man in desperate thirst who refuses every cup
-
 From men, yet gladly drinks from Mine...`},{align:"center",text:`A man whose hunger has brought forth
-
 Within him a great void, which can not
-
 Be filled by any earthly bread...`},{align:"center",text:`A man who strives to live by every word
-
 That proceeds from the mouth of God...`},{align:"center",text:`A man who carries Me within him, bearing the
-
 Scars of My Passion in his heart, always...`},{align:"center",text:"Says The Lord."}]},{id:"serve-me-as-i-have-loved-you",num:137,title:"Serve Me As I Have Loved You",paragraphs:[{align:"justify",text:"From this field I have called a select few, to be My examples; not according to their own righteousness, nor by their own strength or intellect, but according to My Word and by My spirit which dwells within them. These have forsaken everything for the sake of their Shepherd. They follow Me wheresoever I go. They listen to My voice and heed the call, and will by no means follow another."},{align:"center",text:"Therefore, you also shall strive to be My examples..."},{align:"center",text:"Beloved ones, serve Me as I have loved you..."},{align:"center",text:`And remember, whatsoever you do
-
 For another, you have done it for Me;
-
 And whatsoever you do to another,
-
 Whether in goodness or in malice,
-
 You have done it also to Me...`},{align:"center",text:"Says The Lord."}]},{id:"the-narrow-way",num:138,title:"The Narrow Way",paragraphs:[{align:"justify",text:`I have indeed bestowed upon this generation a multitude of gifts, a great number of words, words of warning and unsurpassed wisdom, words of exaltation and correction, calling all in the earth to repent.
-
 Lo, I have expounded many words of unending love, with great passion, revealing My Mercy which endures forever. Behold, I have proclaimed the way of salvation, time and time again, and He whose name is The Salvation of God! Yes, I have blown the trumpet and called forth My watchmen, I have struck the gates and rattled the doors, I have shaken the foundations of the earth! And still the people hold fast, clutching the pillars and shoring up the doors against Me!`},{align:"center",text:`Yet from the beginning I established the line,
-
 A narrow way which I had placed in the
-
 Midst of My people, Israel...`},{align:"center",text:`And in My mercy, I revealed The Way
-
 In which My people should walk...`},{align:"center",text:`Behold, even now I have placed a
-
 Plumb line in the midst of all people,
-
 Setting all these crooked paths straight...`},{align:"center",text:"For I am The Lord, and I do not change."}]},{id:"the-perfect-sacrifice",num:139,title:"The Perfect Sacrifice",paragraphs:[{align:"center",text:`Behold, I had come to you as a man,
-
 Clothed in the flesh, humble, My glory set aside;
-
 God become man, Immanu El...`},{align:"center",text:`Living as all have lived in the body,
-
 Yet not as man lives in the spirit;
-
 For I am clean, having no sin in My body,
-
 Nor in My spirit, having obeyed every
-
 Command of The Father - blameless...`},{align:"center",text:`The Lamb of God without spot or blemish,
-
 Sent to die for the sins of the world,
-
 Bearing the full weight of
-
 Transgression in My own body...`},{align:"center",text:`The perfect sacrifice, acceptable to God,
-
 Whereby all men are reconciled to The Father,
-
 If they so choose to receive of The Free Gift
-
 And walk in My ways...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"the-victory",num:140,title:"The Victory",paragraphs:[{align:"center",text:`All those who repent in My name, with
-
 Sincere remorse in their hearts, are saved...`},{align:"center",text:`For I am The One who makes it
-
 Possible for them to do so...`},{align:"center",text:`And though some have fallen asleep in death,
-
 And others are slain, even by their own hand,
-
 I ask you, shall death have the last word?...`},{align:"center",text:`BY NO MEANS!
-
 For I shall raise them up at the Last Day!...`},{align:"center",text:`For I have granted them the victory, even as
-
 I am The Victory, being The Firstfruits from death...`},{align:"center",text:`Even as those given Me shall likewise be first
-
 When the shout is made...`},{align:"center",text:"Says The Lord."}]},{id:"search-not-in-the-world",num:141,title:"Search Not in the World",paragraphs:[{align:"justify",text:"My grace descends upon all who repent in sincerity and in truth, and My spirit dwells within those who keep The Commandments and testify to My glory. Therefore, receive of Me; then will that which you seek become clear. For your heart\u2019s true desire can not be found in the world... _Seek God!_"},{align:"center",text:`Again I say to you, search not in the world,
-
 For there you will not find Me;
-
 Nor seek Me in the churches of men,
-
 For there you will not find Me...`},{align:"center",text:`For I tell you the truth,
-
 The Kingdom of God is within you...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"ingress",num:142,title:"Ingress",paragraphs:[{align:"justify",text:`Beloved ones, give your attention to those things I have set before you, obey all My commands, and consider that which I require of you... _Trust in Me._
-
 Run not ahead, nor lag behind, but grow wise in My ways. Keep your eyes fixed upon Me, and be keenly aware of My goings out and comings in... _Follow Me._`},{align:"center",text:"Yet remember this..."},{align:"center",text:`The state of your heart
-
 Dictates how much you receive,
-
 And your obedience decides the ingress...`},{align:"center",text:`Your willingness sets the pace, and the strength
-
 Of your grip will keep you from falling...`},{align:"center",text:"Says The Lord."}]},{id:"the-commandments",num:143,title:"The Commandments",paragraphs:[{align:"center",text:`In My love, I laid for you an everlasting
-
 Foundation upon which you were to stand...`},{align:"center",text:`And in My mercy I constructed high walls,
-
 Made with the finest stone, to protect you,
-
 Even from yourselves...`},{align:"center",text:`Engraven stones,
-
 Touched by the finger of God...`},{align:"center",text:"Says The Lord."}]},{id:"my-spirit-dwells-in-my-own",num:144,title:"My Spirit Dwells in My Own",footnotes:{"*":{type:"note",text:'See: "I AM COME"',url:"https://www.thevolumesoftruth.com/I_AM_COME",link:{collection:"Volume Five",letterTitle:"I AM COME"}}},paragraphs:[{align:"justify",text:"Beloved ones, I tell you the truth, the people of this world do not know Me. Therefore I have come close, to unstop the ears of all who long to hear My voice and obey it; I have drawn near, to open the eyes of all who desire to look upon My face and partake of My glory; and behold, I have poured out My spirit to restore the hearts of the penitent, to breathe new life into all those who embrace My words and seek to remain in My love."},{align:"center",text:`For I am come{{nav:note:*}}, and have come already;
-
 And behold, I shall also return
-
 And reveal My glory...`},{align:"center",text:`I have not departed from My people,
-
 For My spirit dwells in My own...`},{align:"center",text:"Yet all must be broken..."},{align:"center",text:`Some broken before the time,
-
 And many more after...`},{align:"center",text:"Says The Lord."}]},{id:"restored",num:145,title:"Restored",paragraphs:[{align:"center",text:"Once you were lost, yet now you are found..."},{align:"center",text:`Once you were naked, yet now you are clothed
-
 In fine linens of white, your filthy rags cast off forever...`},{align:"center",text:`Once you were hungry and very thirsty, starving
-
 In a world of empty promises, lies and vain deceits,
-
 Yet now you are nourished with The Word of Truth...`},{align:"center",text:`Once you were sick, mortally ill,
-
 Yet now you are healed in Me, now you are
-
 Restored because of Me - My body, My bride...`},{align:"center",text:`My precious flower, My pleasant plant, of which
-
 I shall pluck from the earth at the time appointed,
-
 Replanted in the Garden at dawn on the new day...`},{align:"center",text:`Therefore come forth, all My people,
-
 And flourish in the light of The Lord,
-
 And bear much fruit in The Beloved!...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"a-spear-and-a-sword",num:146,title:"A Spear and a Sword",paragraphs:[{align:"center",text:`My every Letter is a spear with which I
-
 Shall pierce the heart of this people...`},{align:"center",text:`Every Volume a sword by which I
-
 Shall divide them asunder...`},{align:"center",text:"A rod and a staff for those who believe..."},{align:"center",text:"I AM THE LORD."}]},{id:"contentions",num:147,title:"Contentions",paragraphs:[{align:"center",text:`Answer not the obstinate, nor strive
-
 With those who reject My words...`},{align:"center",text:`Give no occasion to the adversary,
-
 Nor give the mocker a voice;
-
 Give the scoffer no consideration at all;
-
 Let them eat silence...`},{align:"center",text:"Rather pray for your adversaries..."},{align:"center",text:`For they do not fight against you,
-
 They contend with Me...`},{align:"center",text:"Says The Lord."}]},{id:"labor-of-love",num:148,title:"Labor of Love",paragraphs:[{align:"justify",text:`Beloved ones, treat those of My body as you wish to be treated. Consider not what tomorrow may bring, nor dwell on that which has passed; embrace them as they are in this moment. For the one who stands in front of you is the person they are today. For who they were yesterday has passed away, and the person they will become tomorrow is not yet revealed. For you know not what tomorrow will bring, nor do you truly know that which has passed. You know neither the heart nor the mind, nor are you able to search the thoughts or look upon the innermost intentions.
-
 Therefore, treat all My beloved as you would treat Me. Embrace your brothers and sisters in Messiah as you would embrace Me, walking with Me as I am and not as you would have Me be. For it is written: _According to the judgment with which you judge shall you be judged, and with the measure you use shall it be measured back to you._{{ref:Matthew 7:2}}`},{align:"center",text:`Yet the servant who walks with Me
-
 Moment by moment, treating their
-
 Brother or sister as they wish to be treated,
-
 Shall walk free, unhindered...`},{align:"center",text:`Their every reasonable service
-
 Becoming a labor of love...`},{align:"center",text:"Says The Lord."}]},{id:"do-not-judge",num:149,title:"Do Not Judge",paragraphs:[{align:"justify",text:"It is written: _Do not speak evil of one another. For whoever speaks evil of a brother, or judges a brother, speaks evil of The Law and judges The Law. But if you judge The Law, you are not a doer of what The Law says, but a judge. {{ref:James 4:11}}_"},{align:"center",text:`In the same way, one who speaks evil
-
 Of My messenger and judges My prophet
-
 Speaks evil of Me and judges the Word...`},{align:"center",text:`And one who judges the Word will
-
 By no means obey it, but have set
-
 Themselves up as an authority, a judge,
-
 Held captive by their own evil thoughts.`},{align:"justify",text:"Again, one who refuses My messenger can by no means receive My message, and one who judges him has blinded themselves to the Truth. For there is none righteous, no, not one. Yet The One who sent the message is true. Thus the one who delivers My Word must also be its recipient, or how shall I send him? And all those who judge can do nothing and shall receive nothing; even that which they have shall be taken away, says The Lord."}]},{id:"spiritual-warriors",num:150,title:"Spiritual Warriors",paragraphs:[{align:"justify",text:`What is man? He is but flesh, his power of no use at all. And in his pride he seeks glory for himself, a false valor. And so he continually turns to his own devices, deceiving himself, thinking he stands though he has fallen.
-
 Foolhardy, he rushes into battle where he suffers injury after injury, ignoring his wounds, wounds which remain unhealed, infecting the whole of the body. Yet he continues on in his arrogance, his pride driving him forward, unable to see that he is cast down, saying within himself, \u201CLook at my accomplishments, look upon all I have done!\u201D And all the while satan laughs, saying, _\u201CBehold my acolytes; see how these men of battle have become like me.\u201D_`},{align:"center",text:"Sons and daughters of men, you are no warriors..."},{align:"center",text:`You are casualties, spoils of a war
-
 Which was won from the foundation
-
 Of the world, of which I was also slain...`},{align:"center",text:"For I alone bear the scars of battle..."},{align:"center",text:`Lo, I bear them in My hands and My feet,
-
 Upon My back and in My side, wounds which I
-
 Received in the house of My friends...`},{align:"center",text:"Says The Lord."}]},{id:"an-ensign-to-all-nations",num:151,title:"An Ensign to All Nations",paragraphs:[{align:"center",text:`Let the Trumpet be blown loudly!
-
 Let the call to repentance go out
-
 And the announcement be made!...`},{align:"center",text:`For I have lifted up an ensign to all nations,
-
 I have set up a standard for this sleeping generation...`},{align:"center",text:"A bright and shining lamppost for My people..."},{align:"center",text:`A light, the glory of which shall not be diminished,
-
 But shall only increase by measure...`},{align:"center",text:"Says The Lord."}]},{id:"pure-works",num:152,title:"Pure Works",paragraphs:[{align:"justify",text:`Beloved ones, worship Me as I am and not as you would have Me be! Obey MY voice! Depart from every form of evil and tear down every whitewashed wall of abomination!
-
 Again, I say, be separate and come out from among them, and repent! Return to Me, in spirit and in truth, and in the day I stretch out My hand against the inhabitants of the earth, you shall surely be gone from this place.
-
 My beloved servants, share your gifts: Lift up the poor and help the needy, give drink to the thirsty and feed the hungry, share My love and wash each other\u2019s feet. Yet no longer be a friend of this world, and no more walk in the ways of the churches of men, for they have not known Me.`},{align:"center",text:"Be set apart! Rejoice and give thanks!..."},{align:"center",text:`Honor The Messiah in spirit and in truth,
-
 And walk closely in His example;
-
 Testify of Him, from His birth to His passion;
-
 Glorify His name in all the earth!...`},{align:"center",text:"For HE is the true gift..."},{align:"center",text:"Says The Lord."}]},{id:"escape",num:153,title:"Escape",paragraphs:[{align:"center",text:`Embrace My words, obey that which I have
-
 Spoken to this generation, and you shall surely
-
 Escape all these things which I am about to do.`},{align:"center",text:`For as it was in the days of Lot, when I brought
-
 Him out of the city, so likewise shall I deliver
-
 My people in the Day of Wrath.`},{align:"center",text:`For those in whom The Messiah
-
 Dwells must be taken out of the way;
-
 Then shall I judge the earth and strike the nations.`},{align:"center",text:"For I do not change..."},{align:"center",text:"Says The Lord."}]},{id:"the-wrath-of-god",num:154,title:"The Wrath of God",paragraphs:[{align:"center",text:`Beloved ones, come to Me, and I shall give you rest;
-
 Be drawn to Me, that I may lift you up.`},{align:"center",text:`For I tell you the truth, My wrath is coming;
-
 Behold, My anger is aroused, My fierce
-
 Jealousy burns like a raging fire
-
 And is about to come to the full.`},{align:"center",text:"Yet do not waver, but understand."},{align:"center",text:`For My wrath is required, and the foundation
-
 Of My anger rests solidly upon My jealousy,
-
 By which My unending sorrow is also revealed.`},{align:"center",text:`For My wrath is born of sorrow,
-
 And My anger bursts forth as a husband
-
 Jealous over his bride, My fury as a father
-
 Protecting his children, as one mighty
-
 In battle breaking through the lines...`},{align:"center",text:"Says The Lord."}]},{id:"a-dry-tree",num:155,title:"A Dry Tree",paragraphs:[{align:"center",text:"What is a dry tree to he who holds the axe?"},{align:"center",text:`Yet when the winds pass through and catch
-
 The man sleeping, is he not easily
-
 Crushed by the weight of the tree?`},{align:"center",text:`Indeed, what is this forest full of tall trees
-
 Before Me, standing so tall with roots deeply
-
 Embedded in the world, blocking always the warmth
-
 Of the sun at eventide, casting long shadows
-
 Under which the wicked flock?`},{align:"center",text:"Are they not soon left cold, standing in darkness?"},{align:"center",text:`Are they not as those who seek shelter under a tree
-
 When the rains descend and the thunder crashes,
-
 Who meet a quick end when lightning strikes?...`},{align:"center",text:"Says The Lord."}]},{id:"the-plight-of-the-ungodly",num:156,title:"The Plight of the Ungodly",paragraphs:[{align:"center",text:`The words of scoffers come forth
-
 From a hard and troubled heart,
-
 From a place void of understanding.`},{align:"center",text:`Their words are like chaff, their every lofty
-
 Assertion dust, carried away by the wind.`},{align:"center",text:`As a ship tossed about by rough seas,
-
 So is the plight of the ungodly;
-
 In a dark sea of confusion, they attempt
-
 To sail against every wind of doctrine
-
 Which opposes them.`},{align:"center",text:"Yet all their toil is in vain..."},{align:"center",text:`For I am The Only Truth!
 I am God alone!`}]},{id:"indomitable",num:157,title:"Indomitable",paragraphs:[{align:"center",text:`Behold, all I have spoken
-
 Is established and shall be;
-
 My Word yields to no man.`},{align:"center",text:`For My words are poured out like rain,
-
 And My voice shakes the house like thunder,
-
 My every word a hailstone released from
-
 The treasury of hail, which I have
-
 Reserved for the Time of Trouble.`},{align:"center",text:`Behold, My wrath is a consuming fire,
-
 A mighty earthquake, encompassing
-
 The breadth of the whole earth!...`},{align:"center",text:"Says The Lord."}]},{id:"the-weeping-willow",num:158,title:"The Weeping Willow",paragraphs:[{align:"center",text:`What is the high branch of the palm tree
-
 To that of the weeping willow?
-
 For they know not each other\u2019s place.`},{align:"center",text:`Each bears seed after its own kind,
-
 Yet the ground beneath remains unyielding.
-
 And without the rain, the leaf fades
-
 And the seed flees back into the dust
-
 Of the ground, unable to rise again.`},{align:"center",text:`Therefore are they cut down as the cedars;
-
 They are broken and they are toppled when
-
 Calamity comes to claim them, washed away.`},{align:"center",text:`And who will mourn their passing or
-
 Search out their seed, that they might
-
 Be revived in another place?...`},{align:"center",text:"Says The Lord."}]},{id:"cast-down",num:159,title:"Cast Down",paragraphs:[{align:"justify",text:`Is My Word in need of confirmation by those who say they know Me, yet do not really know Me? Is the Word of My mouth subject to men, whose understanding remains altogether lacking, whose knowledge is corrupt and whose power is of no use at all?
-
 Shall My words be made subject to the approval of any self- appointed apostle, prophet or teacher? Shall flesh usurp the things of God? Can mortal man ascend above the throne of The Eternal? Shall the created rule over The Creator, or the corrupt sit as judge over The Holy? Shall any attempt to occupy My throne and not be cast down?!`},{align:"center",text:`Thus the highly esteemed shall be abandoned,
-
 And the self-appointed severely abased...`},{align:"center",text:`Left to walk through the valley in the
-
 Great and Terrible Day of The Lord,
-
 Until death comes to claim them...`},{align:"center",text:"Declares The Lord."}]},{id:"the-doctrines-of-men",num:160,title:"The Doctrines of Men",paragraphs:[{align:"center",text:`The doctrines of men are a
-
 Loathsome spot on every garment
-
 Worn in the name of truth!...`},{align:"center",text:`A detestable wrinkle within
-
 The tapestry of My glory!...`},{align:"center",text:`A horrible interwoven thread by
-
 Which those who call of themselves
-
 Christian pollute My name and mar
-
 My image before the people...`},{align:"center",text:"Says The Lord."}]},{id:"my-hand-is-removed",num:161,title:"My Hand Is Removed",footnotes:{"*":{type:"note",text:'See: "The One Who Stays, Lets"',url:"https://answersonlygodcangive.com/The_One_Who_Stays,_Lets"}},paragraphs:[{align:"center",text:`The penitent wait and
-
 Bow down in thanksgiving.`},{align:"center",text:`Yet the arrogant and false righteous
-
 Stand up proudly, declaring their
-
 Deliverance, a deliverance which has
-
 Already passed and shall not come.`},{align:"center",text:`For My hand is removed
-
 And My spirit taken.{{nav:note:*}}`},{align:"center",text:`For only those in whom I see of Myself
-
 Shall escape, and only those caught
-
 In My embrace shall fly away...`},{align:"center",text:"Says The Lord."}]},{id:"i-am-god-of-the-living",num:162,title:"I Am God of the Living",paragraphs:[{align:"justify",text:"There is a people who sleep and a flesh which has no life in it, there are many who have been lost to the depths, a great multitude who have returned to the dust of the earth and can not be found. Yet The Lord God knows their names and their dwelling places; not one has passed from My sight, not one has been given up to the void."},{align:"center",text:`Behold, the day and hour is close at hand,
-
 Yea it is very near, when the dead in Messiah
-
 Shall arise and the sleepers shall awake,
-
 When the rotting corpses are revived
-
 And the dust gathers together once again...`},{align:"center",text:`From one end of the earth to the other,
-
 Even from the deepest depths, shall My people
-
 Rise up and give Me glory!...`},{align:"center",text:`Therefore let the children of Israel prepare,
-
 Let everyone joined to Messiah step forward
-
 And claim their inheritance...`},{align:"center",text:`For I have but to call out your name!....
 
-
-
 For I am God of the living,
-
 The One alone worthy of all praise...`},{align:"center",text:"Says The Holy One of Israel."}]},{id:"the-indignation-of-the-lord",num:163,title:"The Indignation of The Lord",paragraphs:[{align:"center",text:`My anger is kindled and
-
 Burns in the heat of My wrath;
-
 My indignation has come to the full
-
 And must be poured out!...`},{align:"center",text:`Like a dark storm building upon
-
 The horizon brings foreboding,
-
 As a great torrent inundates a city and
-
 Running waters quickly overtake a town...`},{align:"center",text:`Like fierce waves beat back the shore
-
 Or a raging sea capsizes a ship,
-
 As the power of the great whirlwind
-
 Causes widespread devastation...`},{align:"center",text:"So shall the indignation of The Lord be!..."},{align:"center",text:"Says The Lord."}]},{id:"a-broadsword",num:164,title:"A Broadsword",paragraphs:[{align:"center",text:`The name of The Lord of Hosts is a broadsword,
-
 And My every word a freshly sharpened blade!
-
 For in My name is great power, and at the sound
-
 Of My name all darkness flees away!`},{align:"center",text:`For as a razor removes the stubble,
-
 And fervent heat burns away the dross,
-
 So shall My name purge the waste places
-
 And cleanse the polluted cities...`},{align:"center",text:`Until all these squawking birds are brought
-
 Down into silence and every tall tower
-
 Is toppled and left in ruins!...`},{align:"center",text:`Until Babel is utterly destroyed and every
-
 Last vestige of man\u2019s invention is wiped
-
 From the face of the earth!...`},{align:"center",text:"Says The Lord God."}]},{id:"signs",num:165,title:"Signs",paragraphs:[{align:"center",text:`Many great signs have been given
-
 To this generation, yet all have went
-
 Greatly ignored by the multitude;
-
 Yet those who are Mine have clearly seen.`},{align:"center",text:`Yet understand this,
-
 These signs are but the first of many,
-
 And shall continue, increasing by measure
-
 Until the time be fulfilled...`},{align:"center",text:`Then shall The Son of Man appear,
-
 Clothed in the brightness of His glory,
-
 A brilliance which has no equal;
-
 Even the blind shall see!...`},{align:"center",text:"Says The Lord."}]},{id:"in-my-footsteps",num:166,title:"In My Footsteps",paragraphs:[{align:"justify",text:`Beloved, I delight in that which one gives to another in My name, and by the works of their own hands and feet in all righteousness. This is the tithe in which I delight most.
-
 Therefore if one comes to you, saying, _\u201CGive me a cup of water,\u201D_ give them a drink in My name. And if another comes, saying, _\u201CI need a shirt, for I am naked and cold,\u201D_ give them your shirt and your coat also. And if this same one asks, _\u201CWill you walk with me this far?\u201D_ Go with them double.`},{align:"center",text:`Therefore, tithe not only
-
 Of your money and material possessions,
-
 But also of your strength and your time,
-
 As one willing to give up their life for My sake.`},{align:"center",text:`For this is to truly know Me,
-
 This is to walk in Me, in My very footsteps,
-
 And to love your neighbor as yourself...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"the-way-of-the-upright",num:167,title:"The Way of the Upright",paragraphs:[{align:"center",text:`Those who have received eyes to see,
-
 See the way ahead clearly and
-
 Without obstruction, and follow it.`},{align:"center",text:`And those who have received ears to hear,
-
 Hear the Truth and obey it...`},{align:"center",text:"Says The Lord."}]},{id:"a-welcomed-rain",num:168,title:"A Welcomed Rain",footnotes:{"*":{type:"note",text:'See: "I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly"',url:"https://www.thevolumesoftruth.com/I_Shall_Remove_My_Hand_and_My_Spirit_Shall_Be_Withdrawn..._And_That_Purposed_from_the_Beginning_Shall_Be_Done,_It_Shall_Be_Accomplished_Swiftly#I_Shall_Remove_My_Hand_and_My_Spirit_Shall_Be_Withdrawn...",link:{collection:"Volume Seven",letterTitle:"I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly"}}},paragraphs:[{align:"justify",text:`Beloved, I have poured out My spirit on all flesh, even as I was poured out for you from the beginning. Yet no one comes to drink, not one is willing to receive of Me as I truly am. Therefore I shall indeed remove My hand, and My spirit shall return to Me.{{nav:note:*}} Behold, from every individual who refuses to give heed to My voice and embrace My correction has it departed already.
-
 Yet let all those who remain in My love understand and have peace. For though My spirit departs from the multitudes and the ensuing darkness be thick, though wickedness overflows and every man of pride who being wise in his own eyes is left confounded, I shall not make a total end.`},{align:"center",text:`For My hand shall remain with the faithful,
-
 And My strength shall be revealed in My anointed.`},{align:"center",text:`Behold, My spirit shall well up within
-
 The hearts of the penitent and come upon
-
 My chosen as a welcomed rain, and they shall
-
 Be greatly increased, shining ever brighter,
-
 Even amidst thick clouds and darkness...`},{align:"center",text:"Says The Lord."}]},{id:"prepare-the-way-of-the-lord",num:169,title:"Prepare the Way of The Lord",paragraphs:[{align:"center",text:`Prepare in the desert the way of The Lord!
-
 Make a straight path in these
-
 Dry and parched lands,
-
 For The Holy One of Israel!`},{align:"center",text:`Let every valley be exalted,
-
 And every mountain and hill brought low!
-
 Let the crooked places be made straight,
-
 And the rough places smooth!`},{align:"center",text:`For The Glory of The Lord shall be
-
 Revealed from Heaven, and all
-
 People shall behold it together!...`},{align:"center",text:"Declares The Lord."}]},{id:"the-joy-of-the-lord",num:170,title:"The Joy of The Lord",paragraphs:[{align:"justify",text:"Beloved, come and be filled with the joy of The Lord, which never fades, nor does it slumber, nor will it ever pass away; a flood of joy flowing into the innermost parts of your being, cascading through your spirit, reaching deep into that hidden place known only to The Lord; a place crafted by My own fingertips, delicately fashioned so those of the flesh may know Me, unlocked and opened by the trusting in and the knowledge of The Greatest of All Loves..."},{align:"justify",text:"A love which surpasses time and space, life and death, a place of perfect peace, yea inside pure and undefiled love; love of such a kind, cleansing every part seen and unseen, known and unknown; the love of such power and majesty, even that which has been corrupted is restored in the image of God... From grace to Grace, from light to The Light..."},{align:"justify",text:"My glory shown in you and through you, bright and shining, a flame brought forth from My own glory, shared with My beloved forever; a flame which can never be put out, nor can it flicker, nor shall it be covered over again! For where I am there is no darkness at all! Says The Lord YahuShua."}]},{id:"a-trumpet-and-alarm",num:171,title:"A Trumpet and Alarm",paragraphs:[{align:"center",text:`Let all who behold My words look upon
-
 Them as an ensign, as a waving banner brought
-
 Forth and set up for this wayward generation,
-
 Even as a trumpet and alarm blowing
-
 Continually upon the wall...`},{align:"center",text:`Let its sound rush through the streets of the cities!
-
 Let its noise be carried into the wilderness,
-
 Even to the outermost isles!`},{align:"center",text:`And let all those who have ears to hear listen,
-
 And be silent before their God, and pray.`},{align:"center",text:`Indeed, let all in the earth partake of My Word
-
 And be brought into deep and profound silence,
-
 And consider...`},{align:"center",text:"Says The Lord."}]},{id:"the-stone",num:172,title:"The Stone",paragraphs:[{align:"center",text:`I shall increase the sound of
-
 My voice seven times, even as Jericho,
-
 Until all things break and all are broken...`},{align:"center",text:`Many broken unto death, ground to dust
-
 Beneath The Stone which shall be placed in Zion,
-
 For The Stone shall become a great mountain
-
 Filling the whole earth...`},{align:"center",text:`While still others, My hidden treasure,
-
 My battered and bruised sheep,
-
 The wild of My flock, are broken and
-
 Come to rest solidly atop this same Stone,
-
 The Rock of My Enduring Promise...`},{align:"center",text:"Says The Lord."}]},{id:"the-lord-your-righteousness",num:173,title:"The Lord Your Righteousness",paragraphs:[{align:"justify",text:`The Lord your God has a Holy One. He is The Head of the body, The True Sanctuary, The Only Life Without End! Behold, He is a strong tower, a fortified city in the day of battle, an all-encompassing fire, The Mighty and Strong One whose rod is made of iron, The Law-Giver... The Source of Life by which all things consist, your Carpenter and Redeemer, The Salvation of God!
-
 Therefore wait upon The Lord with meekness and fear, with unwavering trust; wait for Him! For He is The Fountain of Living Waters for all who thirst, a fruitful vine for the hungry, a wealth of riches for all those who come to Me empty.`},{align:"center",text:`Therefore, beloved, give Him glory!
-
 Lift up your voices with everlasting praise!
-
 Bring thanksgiving to the altar,
-
 And offer up your hearts before Him!`},{align:"center",text:`Shout His name to the heavens,
-
 For He is The Lord your Righteousness!...`},{align:"center",text:"YAHUSHUA HAMASHIACH!..."},{align:"center",text:"IMMANU EL!"}]},{id:"the-voice-of-the-lord",num:174,title:"The Voice of The Lord",paragraphs:[{align:"center",text:`And what of My voice, you ask? Its sound? Its tone? Its passion?
-
 This is what I say to you: Listen, and you shall also know...`},{align:"center",text:`How does water taste to the man
-
 Lost in the desert, dying of thirst?`},{align:"center",text:"How does food taste to the starving?"},{align:"center",text:"How does love feel to the desolate?"},{align:"center",text:`How does the warmth of a fire feel
-
 To those coming in from the cold?`},{align:"center",text:`How does the caress of your
-
 Beloved feel after many days apart?`},{align:"center",text:"How does a father look upon his newborn child?"},{align:"center",text:`How can one describe the sound
-
 Of love which surpasses knowledge,
-
 The sound of what My love is?`},{align:"center",text:"Can you hold the infinite in your hand?!"},{align:"center",text:`Beloved, this is what My voice
-
 Sounds like to those who love Me:`},{align:"center",text:"A still small voice."},{align:"center",text:`And to the rest:
-
 The sound of rushing waters,
-
 Lightnings and thunderings of fury and fiery anger,
-
 With deep and infinite sorrow, bitter anguish!`},{align:"center",text:"Love."},{align:"center",text:"The Voice of Truth."}]},{id:"the-volumes",num:175,title:"The Volumes",paragraphs:[{align:"justify",text:"My Word in The Volumes of Truth is the rod by which the translations of men are to be tested, a light which shines upon the doctrines of men to expose them, revealing them to be blasphemies and heresies before God, all of which shall burn up in the Day, when the fire comes to test the quality of each man\u2019s work."},{align:"center",text:`Therefore, if one professing faith be wise,
-
 He shall humble himself before Me,
-
 Calling upon the name of The Holy One
-
 For knowledge, in where all understanding
-
 Flows to the truly contrite and penitent,
-
 Flowing in pure testimony, free from corruption.`},{align:"center",text:`And by this only shall one be wise in the reading,
-
 Comparing that which was given with that
-
 Which is put forth once again, discerning
-
 The Source and The Author to be the same...`},{align:"center",text:`One Word, One Book,
-
 One on-going Testament to My glory;
-
 By no means shall it be divided into three!...`},{align:"center",text:"Says The Lord."}]},{id:"the-tabernacle-of-my-mercy",num:176,title:"The Tabernacle of My Mercy",paragraphs:[{align:"center",text:`Behold, I shall come in an instant!
-
 In a moment, I shall reach down and take My spoil!`},{align:"center",text:`Therefore, let the remnant of Israel be found
-
 Waiting with eager hands, and let those grafted
-
 Into My olive tree bear summer fruit!`},{align:"center",text:`Let the sprigs sprout quickly,
-
 And let not the seedlings be withered;
-
 Let not the noonday sun wilt or scorch
-
 Any of My pleasant plants.`},{align:"center",text:`Be moved from your places,
-
 Oh My people, and be hidden!
-
 Be exalted, oh My beautiful ones,
-
 And find sanctuary in the tabernacle of My mercy!`},{align:"center",text:`Be sheltered from all this burning heat,
-
 Until the indignation passes by
-
 And The Majesty comes! {{ref:Isaiah 26:20-21}}...`},{align:"center",text:"Says The Lord."}]},{id:"the-only-judge",num:177,title:"The Only Judge",paragraphs:[{align:"justify",text:"Nothing coming from the mouth of those who scoff and shoot out the lip against The Lord\u2019s anointed, whether they be a friend or an enemy, a spouse or a relative, a neighbor or a stranger, a scholar or a teacher, a pastor or a self-appointed prophet or preacher, shall be accounted as true. Neither shall any weight be given to their arguments; it is wind. For I alone sit as judge, says The Lord."}]},{id:"brought-low",num:178,title:"Brought Low",paragraphs:[{align:"center",text:`As the scythe cuts through the stalk,
-
 As the sweeping blow fells many plants at once,
-
 So shall the sharpness of realization cut to the heart
-
 Of this people, and in that same moment the
-
 Loftiness of many shall be brought down...`},{align:"center",text:"Declares The Lord."}]},{id:"the-author-and-the-finisher",num:179,title:"The Author and The Finisher",paragraphs:[{align:"center",text:`If you embrace the Scriptures of Truth,
-
 Yet reject My Word in these Volumes,
-
 You deny the Word of The Lord.`},{align:"center",text:`And if you embrace My Letters,
-
 Yet reject the Bible,
-
 You deny the Word of The Lord.`},{align:"center",text:"For I am The Author and Finisher thereof..."},{align:"center",text:"Says The Lord."}]},{id:"solace",num:180,title:"Solace",paragraphs:[{align:"center",text:"I shall not make a total end..."},{align:"center",text:`For I shall clothe all who come to Me
-
 In sincere repentance with fine robes.`},{align:"center",text:`I shall feed the poor in spirit,
-
 Wipe the tears of the remorseful,
-
 And uphold the broken.`},{align:"center",text:`I shall shelter the penitent and give grace
-
 To the humble, and the pure in heart
-
 Shall behold My face.`},{align:"center",text:`Indeed, all who wash My feet
-
 With their tears shall be comforted
-
 For one week in the house of The Lord...`},{align:"center",text:"Says The Holy One of Israel."}]},{id:"the-almighty",num:181,title:"The Almighty",paragraphs:[{align:"center",text:"I AM THE LORD..."},{align:"center",text:`He who sets up kingdoms and brings them to ruin!
-
 He who set the foundations of the earth
-
 And covered them with beauty!
-
 He who also set the stars in their places
-
 And caused the galaxies to take their form!
-
 He to whom all creation bows down!...`},{align:"center",text:`He whose power is limitless and by whose wisdom
-
 All things were brought forth,
-
 Whose authority is absolute,
-
 The God who reigns in Israel!...`},{align:"center",text:`He who was and is and is to come,
-
 The Almighty!`}]},{id:"refinement",num:182,title:"Refinement",paragraphs:[{align:"center",text:`The lake of My burning heart is a consuming fire,
-
 And in the heat of My jealousy I shall purify
-
 My people seven times, until only that
-
 Which bears My likeness remains...`},{align:"center",text:`The refined lifted up, the wicked consumed,
-
 Destruction of every kind of evil!...`},{align:"center",text:`For I am The Lord who was and is,
-
 Even from the beginning,
-
 And to the end and forever after I remain...`},{align:"center",text:"Says The Lord."}]},{id:"the-planting-of-the-lord",num:183,title:"The Planting of The Lord",paragraphs:[{align:"center",text:`Pretense is not at all becoming of a servant
-
 Of The Lord; neither is the world a garment
-
 Which My elect shall wear.`},{align:"center",text:`Beloved, strip yourselves naked;
-
 Cast off these filthy robes!
-
 Wash yourselves, make yourselves clean!
-
 Turn away from this world, and come to Me!`},{align:"center",text:`Lay yourselves upon the altar and
-
 Become a living sacrifice to The Lord,
-
 The planting of The Lord, My pleasant plants
-
 Set in the midst of My vineyard,
-
 My beautiful ones grafted in...`},{align:"center",text:"Says The Lord."}]},{id:"a-unique-and-lovely-song",num:184,title:"A Unique and Lovely Song",paragraphs:[{align:"justify",text:"Here is wisdom: The prayers of My children are indeed precious in My sight, a unique and lovely song entering My ears. For every song sung in My name, whether in open or in secret, in sorrow or in joy, is received up to Heaven as a memorial before The Holy One of Israel, even as incense before the altar. For that which has come up before Me is a blessing, which is then received back again, a wonderful recompense for fervent prayer on another\u2019s behalf."},{align:"center",text:`Thus that prayed due to a troubled heart
-
 Comes back again, to heal not the heart
-
 Of the one on whose behalf the prayer was offered,
-
 But to mend that which is torn in the
-
 Heart of the one who offered it...`},{align:"center",text:`Whether it be from anger to forgiveness,
-
 Or from anguish to peace,
-
 Or from tears of sadness to tears
-
 Of hope and joyful expectation...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"a-prophet",num:185,title:"A Prophet",paragraphs:[{align:"center",text:"What is a prophet?..."},{align:"center",text:`Is he not a man, My servant,
-
 Whom I have chosen and called?
-
 And when does My servant become a prophet?
-
 And what is the length of time he remains as such?`},{align:"center",text:`Lo, he is only a prophet in that self-same moment
-
 In which I speak to him and cause him to hear,
-
 Prophesying only as long as I cause him
-
 To speak or to write My words.`},{align:"center",text:`For there is no prophecy apart from My will,
-
 And without My voice there can be no prophesying;
-
 And without My spirit, no man may hear,
-
 Nor shall he behold a vision,
-
 Nor is he able to understand.`},{align:"center",text:`Apart from The Holy One,
-
 There is no knowledge...`},{align:"center",text:"I AM THE LORD."}]},{id:"no-equal",num:186,title:"No Equal",paragraphs:[{align:"justify",text:"I am The Lord, He who stretched out the heavens and hung the earth upon nothing. I am He who created all these worlds, He who causes all things to be. I am He who formed man from the dust of the earth and gave him breath, and he became a living soul. Behold, I spoke all life into existence, yes, I am He who called all things into existence, saying, _\u201CArise and declare My glory!\u201D_ For all creation obeys the sound of My voice."},{align:"center",text:`Yea, the whole universe declares My glory!
-
 For I am He who commanded the stars to shine
-
 Their light and the galaxies to take their form.`},{align:"center",text:`Behold, My voice reaches across the universe,
-
 And reverence is spread out before Me;
-
 For I command the hills to bow down and the
-
 Mountains to be brought low, and it is so;
-
 Yea, the whole earth trembles when I pass by!`},{align:"center",text:"For I am great in power and My glory has no equal!"},{align:"center",text:`Thus the fear of The Lord goes before Me,
-
 And obedience follows after Me...`},{align:"center",text:"Says The Lord."}]},{id:"maranatha",num:187,title:"Maranatha",paragraphs:[{align:"justify",text:"Fear God and put all your trust in The Holy One. For the power of The Father is displayed through The Son, for He is the express image of The Holy, The Salvation of God... _He whose hand reaches far and wide, whose strength is almighty, whose wisdom holds all creation in His understanding, whose love endures forever! He whose righteousness comes, and had been stretched out before us, for every eye to see! The end of which shall be as a flood cleansing the sanctuary of His mercy, restoring all things, even to a new heavens and a new earth._"},{align:"center",text:`Behold, it is time for the power
-
 Of God to be made known, for the name
-
 Of The Holy One of Israel to be glorified
-
 Above the heights of the mountains,
-
 To overshadow every hill!...`},{align:"center",text:`It is time for The King to return and gather,
-
 To reveal the glory of His might!...`},{align:"center",text:"Immanu El!"}]},{id:"trust-in-god-alone",num:188,title:"Trust In God Alone",paragraphs:[{align:"center",text:`What is earthly, let it stay earthly;
-
 And what is spiritual, let it stay spiritual.`},{align:"center",text:`Hold not to the earthly nor to the
-
 Understanding of men, nor grab hold
-
 Of any private interpretation of Scripture;
-
 Trust not in the doctrines of men.`},{align:"center",text:`Hold fast to God,
-
 And place all your trust in The Messiah.`}]},{id:"open-your-eyes-to-the-truth",num:189,title:"Open Your Eyes to The Truth",paragraphs:[{align:"justify",text:"Search, and you shall discover the truth, which is God. Dissect life\u2019s structures; there He is, its writer and fashioner. Look deeper and farther than ever before, and there you will find Him. Calculate and count all things which are before your eyes, yes, search the cosmos, study it, and you will begin to know Him. No matter where you point your lenses, there He is, within the scope of your understanding."},{align:"center",text:`Behold, all discoveries lead to God!
-
 Though you need not seek, nor discover,
-
 For the knowledge of God is within you.`},{align:"center",text:`Yet only the shedding of the skin
-
 Of this world and the death of your pride
-
 Shall open your eyes to The Truth -
-
 Which is absolute, forever standing
-
 On a hill, bright and shining,
-
 Immovable, unbreakable!...`},{align:"center",text:`The Everlasting Stone which has
-
 Become The Head of the Corner,
-
 The Great Mountain which
-
 Fills the whole earth!`}]},{id:"seek-the-light",num:190,title:"Seek The Light",paragraphs:[{align:"center",text:`Those who seek to understand the dark
-
 Will soon find themselves trapped
-
 In the midst of it, unable to break free.`},{align:"center",text:`Yet those who seek The Light will find it,
-
 And I will show them The Way;
-
 In these darkness has no foothold...`},{align:"center",text:"Says The Lord."}]},{id:"the-redeemed",num:191,title:"The Redeemed",paragraphs:[{align:"center",text:`Beloved, cast off your sins,
-
 Depart quickly from temptation,
-
 And to the accuser turn a deaf ear.`},{align:"center",text:`For I tell you the truth, evil has lost
-
 Its grip on the redeemed...`},{align:"center",text:"Says The Lord YahuShua."}]},{id:"the-riches-of-eden",num:192,title:"The Riches of Eden",paragraphs:[{align:"center",text:`Only those in union with The Messiah
-
 Shall inherit the riches of Eden,
-
 And only those who fully accept
-
 His sacrifice shall be restored.`},{align:"center",text:`For from the garden did you come forth,
-
 And to the garden shall you return;
-
 Yet not in the former manner, but in glory...`},{align:"center",text:"Created anew..."},{align:"center",text:"Says The Lord."}]},{id:"a-right-heart",num:193,title:"A Right Heart",paragraphs:[{align:"center",text:`A right heart bridles the tongue;
-
 And a forgiving heart absolves every hurt,
-
 Bringing peace to the mind...`},{align:"center",text:"Says The Lord."}]},{id:"the-restoration",num:194,title:"The Restoration",paragraphs:[{align:"center",text:"Behold, The Restoration is coming, coming quickly!..."},{align:"center",text:`All things restored as in the beginning;
-
 A garden where nothing is destroyed,
-
 And none are given to destruction;
-
 No more pain or tears, no more sickness or death...`},{align:"center",text:"Only life is, and shall be, forever!..."},{align:"center",text:"Says The Lord."}]},{id:"unchanging",num:195,title:"Unchanging",paragraphs:[{align:"center",text:`As I have spoken, so I speak;
-
 As I am, so shall I be and have always been...`},{align:"center",text:`For I am The Lord,
-
 And I DO NOT CHANGE.`}]},{id:"the-time-of-testing",num:196,title:"The Time of Testing",paragraphs:[{align:"center",text:`My spirit has spoken throughout
-
 The generations, in its steadfastness and quiet;
-
 Yet few have ears to hear, few are willing
-
 To open their hearts and receive My correction.`},{align:"center",text:`Yet now the time has come for those
-
 Who say they are My people to be tried,
-
 It is time for their works to be tested.`},{align:"center",text:`For the Word of My mouth shall declare it,
-
 And in the Day of The Lord
-
 It shall surely be made plain...`},{align:"center",text:`Every false way exposed,
-
 Every perverse tradition torn in pieces,
-
 Every detestable doctrine crushed
-
 Beneath the weight of the Truth...`},{align:"center",text:"Says The Lord."}]},{id:"all-tears-wiped-away",num:197,title:"All Tears Wiped Away",paragraphs:[{align:"center",text:`Those who grab hold of their First Love
-
 With all their heart, with all their mind,
-
 With all their strength and with all their soul,
-
 Shall never go hungry, nor shall they thirst anymore;
-
 Nor shall the heat of the noonday
-
 Sun do them any harm...`},{align:"center",text:`Yea, even all their tears shall be wiped away
-
 In the house of The Lord...`},{align:"center",text:"Says The Lord."}]},{id:"tipping-point",num:198,title:"Tipping Point",paragraphs:[{align:"justify",text:"I tell you the truth, that which is tipped can not be set upright again, and that which has been set in motion can not be stopped. Lo, even that which was held captive in the depths of silence has been released. Behold, it comes forth, increasing by order of magnitude, and can in no wise be put back again... Says The Lord."}]},{id:"one-salvation",num:199,title:"One Salvation",paragraphs:[{align:"justify",text:"I have put forth a great multitude of words to bless you, a great number of loving and stern speeches. I have called this generation to repent, and have given ample warning. And those who cupped their ears heard My voice, and those who received of Me wrote My words in their heart, sincerely seeking to do them, that they might honor Me and bring glory to My name."},{align:"center",text:`For I AM THE LORD,
-
 And there is but One Escape...`},{align:"center",text:`Whether one lives or dies,
-
 There is but One Salvation...`},{align:"center",text:`No matter the time or the season,
-
 There is but One...`},{align:"center",text:"Declares The Almighty."}]},{id:"trust",num:200,title:"Trust",paragraphs:[{align:"center",text:`Behold, the signs of My coming
-
 Are made plain and are revealed in the
-
 World everyday, even in every corner.`},{align:"center",text:`Yet that which I am doing is not
-
 Easily discerned by men;
-
 For their hearts are hard, and they
-
 Remain slow of understanding.`},{align:"center",text:`Therefore great trust is required,
-
 And must be born of real belief,
-
 Knowing I AM WHO I AM...`},{align:"center",text:"Says The Lord."}]},{id:"acquiesce",num:201,title:"Acquiesce",paragraphs:[{align:"center",text:`Listen to the sound of My voice,
-
 Fall in love with Me as at the first,
-
 Come to Me anew as in the beginning;
-
 Beloved, it is time to acquiesce,
-
 To fully surrender to the truth of who I am!...`},{align:"center",text:`To be submersed in My spirit,
-
 To be baptized in My love,
-
 To seek first The Kingdom of God
-
 And His Righteousness, which I am...`},{align:"center",text:"Then shall that which is needful be added to you..."},{align:"center",text:"I AM THE LORD."}]},{id:"the-lord-s-day",num:202,title:"The Lord\u2019s Day",paragraphs:[{align:"justify",text:`Behold, The Son of Righteousness shall rise up with healing in His wings, and you, My precious beloved, shall go out leaping like calves released from the stall! The King, Himself, shall cultivate the ground in that day, with streams of living waters breaking out behind Him! Behold, new life shall fill every corner, and the desolate places shall be restored! Whole forests shall burst forth from the ground, with every kind of tree and flowering plant, every kind of grass and fern reappearing, and every living creature leaping up from the dust of the earth, once again!
-
 Behold, The Lord\u2019s peace shall be there! And nothing under the sun shall destroy, nor shall anything be given to destruction, in all My holy mountain! For there shall be no predator, nor shall any prey be found, neither shall the strong slay the weak. For as it is written: _The wolf and the lamb shall feed together, the lion shall eat straw like the ox, and dust shall be the serpent\u2019s food. {{ref:Isaiah 65:25}}_ All shall dwell in safety, with every living creature dwelling at peace with its neighbor.
-
 Behold, in that day everlasting righteousness shall reign in all the earth! For The King shall stand up, and all creation shall bow down! And He shall look upon the joy of His heart with gladness, and the blessing shall be fulfilled: _He shall bless them and keep them, and make His face to shine upon them; He shall be gracious to them, and lift up His countenance upon them, and grant them peace. {{ref:Numbers 6:24-26}}_
-
 And thus shall My name be placed upon the children of Israel, even upon all who have been grafted in, and they shall be blessed. Yea, they shall be exceedingly glad, dwelling in the presence of The Lord, forever!
-
 Behold, the multitudes shall break forth into singing! For The Glory of The Lord shall be alive in their hearts, the seal of The Living God shall be upon their foreheads, the Way of The Lord shall dwell in their limbs, and unending praise shall be upon their lips! All their doings shall bear fruit in righteousness, for The Law shall be written there, even in their innermost parts! And behold, The King of Peace shall overflow, and His people shall be satisfied and have rest, our joy complete.`},{align:"center",text:`Therefore, blessed are all those who seek
-
 Forgiveness in YahuShua HaMashiach,
-
 And also receive.`},{align:"center",text:`For in His name shall all find freedom,
-
 Solace under the shadow of His healing wings...`},{align:"center",text:"Life without end..."},{align:"center",text:"Says The Lord God."}]},{id:"bound-by-the-word",num:203,title:"Bound by The Word",paragraphs:[{align:"center",text:`And so The Word was sent,
-
 And came into the world
-
 To seek and to save the lost.`},{align:"center",text:`And behold, He is coming again to deliver His own,
-
 All those who believe and live by The Word;
-
 And to destroy those who fight against The Word,
-
 For they too are bound by The Word.`},{align:"center",text:`For The Word stands forever, immovable and everlasting,
-
 Unchangeable, having complete authority over all things,
-
 The light and the dark, the righteous and the wicked.`},{align:"center",text:`Indeed, the whole universe
-
 Is set within the confines of His will,
-
 Giving heed to Him who created it...`},{align:"center",text:`Forever and ever...
 
 Amen.`}]}],WTLB_SCRIPTURES={"Matthew 4:4":"But He answered and said, \u201CIt is written: \u2018Man shall not live by bread alone, but by every word that proceeds from the mouth of God.\u2019\u201D","Luke 15:11-32":"11. Then He said: \u201CA certain man had two sons. 12. And the younger of them said to his father, \u2018Father, give me the portion of goods that falls to me.\u2019 So he divided to them his livelihood. 13. And not many days after, the younger son gathered all together, journeyed to a far country, and there wasted his possessions with prodigal living. 14. But when he had spent all, there arose a severe famine in that land, and he began to be in want. 15. Then he went and joined himself to a citizen of that country, and he sent him into his fields to feed swine. 16. And he would gladly have filled his stomach with the pods that the swine ate, and no one gave him anything. 17. \u201CBut when he came to himself, he said, \u2018How many of my father\u2019s hired servants have bread enough and to spare, and I perish with hunger! 18. I will arise and go to my father, and will say to him, \u201CFather, I have sinned against heaven and before you, 19. and I am no longer worthy to be called your son. Make me like one of your hired servants.\u201D \u2019 20. \u201CAnd he arose and came to his father. But when he was still a great way off, his father saw him and had compassion, and ran and fell on his neck and kissed him. 21. And the son said to him, \u2018Father, I have sinned against heaven and in your sight, and am no longer worthy to be called your son.\u2019 22. \u201CBut the father said to his servants, \u2018Bring out the best robe and put it on him, and put a ring on his hand and sandals on his feet. 23. And bring the fatted calf here and kill it, and let us eat and be merry; 24. for this my son was dead and is alive again; he was lost and is found.\u2019 And they began to be merry. 25. \u201CNow his older son was in the field. And as he came and drew near to the house, he heard music and dancing. 26. So he called one of the servants and asked what these things meant. 27. And he said to him, \u2018Your brother has come, and because he has received him safe and sound, your father has killed the fatted calf.\u2019 28. \u201CBut he was angry and would not go in. Therefore his father came out and pleaded with him. 29. So he answered and said to his father, \u2018Lo, these many years I have been serving you; I never transgressed your commandment at any time; and yet you never gave me a young goat, that I might make merry with my friends. 30. But as soon as this son of yours came, who has devoured your livelihood with harlots, you killed the fatted calf for him.\u2019 31. \u201CAnd he said to him, \u2018Son, you are always with me, and all that I have is yours. 32. It was right that we should make merry and be glad, for your brother was dead and is alive again, and was lost and is found.\u2019 \u201D","Hosea 4:6":"My people are destroyed for lack of knowledge. Because you have rejected knowledge, I also will reject you from being priest for Me; Because you have forgotten the law of your God, I also will forget your children.","Micah 6:8":"He has shown you, O man, what is good; And what does the LORD require of you But to do justly, To love mercy, And to walk humbly with your God?","Matthew 6:24":'"No one can serve two masters. For either he will hate the one and love the other, or else he will be loyal to the one and despise the other. You cannot serve God and mammon."',"Luke 7:35":"But wisdom is justified by all her children.\u201D","Matthew 13:12":"For whoever has, to him more will be given, and he will have abundance; but whoever does not have, even what he has will be taken away from him.","2 Corinthians 6:17":"Therefore \u201CCome out from among them And be separate, says the Lord. Do not touch what is unclean, And I will receive you.\u201D","Genesis 2:21-24":"21. And the LORD God caused a deep sleep to fall on Adam, and he slept; and He took one of his ribs, and closed up the flesh in its place. 22. Then the rib which the LORD God had taken from man He made into a woman, and He brought her to the man. 23. And Adam said: \u201CThis is now bone of my bones And flesh of my flesh; She shall be called Woman, Because she was taken out of Man.\u201D 24. Therefore a man shall leave his father and mother and be joined to his wife, and they shall become one flesh.","Matthew 5:44":"But I say to you, love your enemies, bless those who curse you, do good to those who hate you, and pray for those who spitefully use you and persecute you,","Matthew 18:3-4":'3. and said, "Assuredly, I say to you, unless you are converted and become as little children, you will by no means enter the Kingdom of Heaven. 4. Therefore whoever humbles himself as this little child is the greatest in the Kingdom of Heaven.',"Isaiah 11:9":"They shall not hurt nor destroy in all My holy mountain, For the earth shall be full of the knowledge of the LORD As the waters cover the sea.","Zechariah 12:10":"\u201CAnd I will pour on the house of David and on the inhabitants of Jerusalem the Spirit of grace and supplication; then they will look on Me whom they pierced. Yes, they will mourn for Him as one mourns for his only son, and grieve for Him as one grieves for a firstborn.","Proverbs 9:10":"\u201CThe fear of the LORD is the beginning of wisdom, And the knowledge of the Holy One is understanding.","John 9:6-7":"6. When He had said these things, He spat on the ground and made clay with the saliva; and He anointed the eyes of the blind man with the clay. 7. And He said to him, \u201CGo, wash in the pool of Siloam\u201D (which is translated, Sent). So he went and washed, and came back seeing.","Matthew 21:42":`YahuShua said to them, "Have you never read in the Scriptures: 'The stone which the builders rejected has become the chief cornerstone. This was The Lord's doing, and it is marvelous in our eyes'?`,"Daniel 2:35":"Then the iron, the clay, the bronze, the silver, and the gold were crushed together, and became like chaff from the summer threshing floors; the wind carried them away so that no trace of them was found. And the stone that struck the image became a great mountain and filled the whole earth.","Romans 10:4":"For Christ is the end of the law for righteousness to everyone who believes.","Colossians 3:9-10":"9. Do not lie to one another, since you have put off the old man with his deeds, 10. and have put on the new man who is renewed in knowledge according to the image of Him who created him,","1 Corinthians 15:54":"So when this corruptible has put on incorruption, and this mortal has put on immortality, then shall be brought to pass the saying that is written: \u201CDeath is swallowed up in victory.\u201D","James 1:17":"Every good gift and every perfect gift is from above, and comes down from the Father of lights, with whom there is no variation or shadow of turning.","John 15:10":"If you keep My commandments, you will abide in My love, just as I have kept My Father\u2019s commandments and abide in His love.","John 3:36":"He who believes in the Son has everlasting life; and he who does not believe the Son shall not see life, but the wrath of God abides on him.\u201D","Genesis 2:3":"Then God blessed the seventh day and sanctified it, because in it He rested from all His work which God had created and made.","Exodus 31:13":"\u201CSpeak also to the children of Israel, saying: \u2018Surely My Sabbaths you shall keep, for it is a sign between Me and you throughout your generations, that you may know that I am the LORD who sanctifies you.","Matthew 24:32-34":'32. "Now learn this parable from the fig tree: When its branch has already become tender and puts forth leaves, you know that summer is near. 33. So you also, when you see all these things, know that it is near, at the doors! 34. Assuredly, I say to you, this generation will by no means pass away till all these things take place.',"Ecclesiastes 9:2-3":"2. All things come alike to all: One event happens to the righteous and the wicked; To the good, the clean, and the unclean; To him who sacrifices and him who does not sacrifice. As is the good, so is the sinner; He who takes an oath as he who fears an oath. 3. This is an evil in all that is done under the sun: that one thing happens to all. Truly the hearts of the sons of men are full of evil; madness is in their hearts while they live, and after that they go to the dead.","2 Timothy 2:15":"Be diligent to present yourself approved to God, a worker who does not need to be ashamed, rightly dividing the word of truth.","Matthew 11:28-30":'28. "Come to Me, all you who labor and are heavy-laden, and I will give you rest. 29. Take My yoke upon you and learn from Me, for I am gentle and lowly in heart, and in Me you will find rest for your souls. 30. For My yoke is easy and My burden is light."',"James 4:11":"Do not speak evil of one another, brethren. He who speaks evil of a brother and judges his brother, speaks evil of the law and judges the law. But if you judge the law, you are not a doer of the law but a judge.","Isaiah 26:20-21":"20. Come, my people, enter your chambers, And shut your doors behind you; Hide yourself, as it were, for a little moment, Until the indignation is past. 21. For behold, the LORD comes out of His place To punish the inhabitants of the earth for their iniquity; The earth will also disclose her blood, And will no more cover her slain.","Isaiah 65:25":"The wolf and the lamb shall feed together, The lion shall eat straw like the ox, And dust shall be the serpent\u2019s food. They shall not hurt nor destroy in all My holy mountain,\u201D Says the LORD.","Numbers 6:24-26":"24. \u201CThe LORD bless you and keep you; 25. The LORD make His face shine upon you, And be gracious to you; 26. The LORD lift up His countenance upon you, And give you peace.\u201D \u2019","Amos 9:13":"\u201CBehold, the days are coming,\u201D says the LORD, \u201CWhen the plowman shall overtake the reaper, And the treader of grapes him who sows seed; The mountains shall drip with sweet wine, And all the hills shall flow with it.","Psalm 40:7-8":"7. Then I said, \u201CBehold, I come; In the scroll of the book it is written of me. 8. I delight to do Your will, O my God, And Your law is within my heart.\u201D","Hebrews 10:7":"Then I said, \u2018Behold, I have come\u2014 In the volume of the book it is written of Me\u2014 To do Your will, O God.\u2019 \u201D","1 John 3:12":"not as Cain who was of the wicked one and murdered his brother. And why did he murder him? Because his works were evil and his brother\u2019s righteous.","Genesis 4:8":"Now Cain talked with Abel his brother; and it came to pass, when they were in the field, that Cain rose up against Abel his brother and killed him.","Isaiah 40:13; Romans 11:34":"Isaiah 40:13 \u2014 Who has directed the Spirit of the Lord, Or as His counselor has taught Him? | Romans 11:34 \u2014 For who has known the mind of the Lord? Or who has become His counselor?","1 Corinthians 2:16":"For 'who has known the mind of the Lord that he may instruct Him?' But we have the mind of Christ.","Matthew 7:2":"For with what judgment you judge, you will be judged; and with the measure you use, it will be measured back to you."},THE_BLESSED=[{id:"introduction",num:1,title:"Introduction",paragraphs:[{align:"center",text:`_**The Blessed **
 
-
-
 **More Declarations of Blessedness**
-
 **From The Lord, Our God and Savior**
-
 **(Excerpts from The Volumes of Truth)**
 
-
-
 Everything which comes from the mouth
-
 Of The Lord your God is a blessing for all!...
 
-
-
 A song for all those
-
 Who have ears to hear!
 
-
-
 A vision to all who have
-
 Eyes to see My splendor,
-
 Painted by The Word of My glory!
 
-
-
 An overflowing fountain inside those
-
 Whose hearts are open to Me!...
-
-
 
 Says The Lord.
 
 
-
-
-
 It is written:
 
-
-
 \u201CMan shall not live by bread alone,
-
 But by every word that proceeds
-
 From the mouth of God.\u201D{{ref:Matthew 4:4}}_`}]},{id:"blessed-are-those-who-seek-me",num:2,title:"Blessed Are Those Who Seek Me",paragraphs:[{align:"center",text:`_Blessed are all those with_
-
 _Their heads raised toward Heaven, _
-
 _Who do continually look up _
-
 _In anticipation of My coming... _
-
-
 
 _They shall surely be gone from this place!_
 
-
-
 \u2020
-
-
 
 _Blessed are the wise who wait and watch, _
-
 _And see these things come to pass _
-
 _During their generation..._
 
-
-
 _Blessed are the faithful,_
-
 _For they shall be lifted up. _
 
-
-
 \u2020
-
-
 
 _Blessed is the one who finds his way to Me, _
-
 _Without the hindrances of men. _
 
-
-
 \u2020
-
-
 
 _Blessed are those who diligently _
-
 _Seek after God, for they will surely find Me..._
 
-
-
 _But know this, I am also He who _
-
 _Corrects and disciplines those He loves. _
 
-
-
 \u2020
-
-
 
 _Blessed is the man who comes to Me _
-
 _Ashamed of his trespasses, whose heart _
-
 _Is full of grief on account of his sins,_
-
 _For I am faithful to forgive his sins..._
 
-
-
 _Indeed I shall lift him up, _
-
 _And set his feet upon hallowed ground._`}]},{id:"blessed-are-those-who-believe-in-me",num:3,title:"Blessed Are Those Who Believe in Me",paragraphs:[{align:"center",text:`_Blessed are those who never lost the pearl,_
-
 _But held it close their whole life._
-
-
 
 \u2020
 
-
-
 _I am not a god of force, for that which I give _
-
 _Must be received with gladness..._
 
-
-
 _And oh how blessed are those _
-
 _Who have truly received,_
-
 _For a multitude of joy awaits them... _
-
-
 
 _Soon lifted up, high upon healing wings!_
 
-
-
 \u2020
-
-
 
 _Blessed are those who believe without seeing;_
-
 _They have received their reward._
 
-
-
 \u2020
-
-
 
 _Blessed are those who put their trust _
-
 _In God and abide in His Son..._
 
-
-
 _For they shall receive _
-
 _Blessing upon blessing, grace upon grace, _
-
 _And wisdom with all trust._
 
-
-
 \u2020
-
-
 
 _Blessed are those who believe in Me..._
 
-
-
 _Even more blessed are those who _
-
 _Embrace Me fully and walk in My ways,_
-
 _For they shall fly away._
-
-
 
 \u2020
 
-
-
 Beloved, I have saved you already,
-
 Having sent The Lamb of God
-
 Slain from the foundation of the world;
-
 He was come into the world,
-
 And you would not receive Him...
 
-
-
 _Blessed are those who have received Him; _
-
 _Grace covers them. _
 
-
-
 Behold, He is coming again,
-
 And He have I poured out on every nation,
-
 Yet you are offended in Him...
 
-
-
 _Blessed are the thirsty, _
-
 _Who have drunk deeply from His cup;_
-
 _They are filled with His glory. _
 
 
-
-
-
 Behold, He shall call out, He shall surely gather,
-
 Yet you will neither see nor hear Him...
 
-
-
 _Blessed are those who have _
-
 _Eyes to see and ears to hear;_
-
 _For they shall surely be gone from this place._
-
-
 
 \u2020
 
-
-
 _As there is only One Way _
-
 _And only One Truth and only One Life, _
-
 _There can be only One Wisdom also... _
-
-
 
 _Blessed are all those who choose Him._
 
-
-
 \u2020
-
-
 
 _Blessed are the feet of those_
-
 _Who bring the Gospel of The Messiah_
-
 _To the hungry and thirsty... _
 
-
-
 _Even more blessed are those _
-
 _Who eat and drink_
-
 _Of that which is offered them._
 
-
-
 \u2020
-
-
 
 _Blessed are the pure in heart, _
-
 _For they shall surely behold My face._
 
-
-
 \u2020
-
-
 
 _Blessed are those who watch _
-
 _And wait eagerly for My coming..._
 
-
-
 _Blessed are their eyes, _
-
 _Though they have yet to see,_
-
 _For they have understood... _
 
-
-
 _Blessed are their feet also, _
-
 _For they walk along the highway _
-
 _Called Holy, and do not tarry..._
 
-
-
 _Lo, they follow close behind Me, _
-
 _Going wheresoever I lead them... _
 
-
-
 _Behold, they have passed_
-
 _From judgment into life,_
-
 _And I have provided The Way._
-
-
 
 \u2020
 
-
-
 _YahuShua is The Gift, _
-
 _Whom you call Christ and Jesus... _
-
-
 
 _Blessed are those who know and accept Him._
 
-
-
 \u2020
-
-
 
 _There is only one name under Heaven,_
-
 _By which you must be saved... _
 
-
-
 _And oh how blessed are those _
-
 _Who put their trust in Him._`}]},{id:"blessed-are-those-who-receive-of-me",num:4,title:"Blessed Are Those Who Receive of Me",paragraphs:[{align:"center",text:`_Blessed are the meek, _
-
 _For they shall inherit the Kingdom on Earth. _
-
-
 
 \u2020
 
-
-
 _Blessed are those who _
-
 _Bless the name of The Lord,_
-
 _And happy are those who have His name_
-
 _Perpetually on their lips..._
 
-
-
 _Life without end to all those _
-
 _Who call upon the name of The Lord,_
-
 _Forever striving to walk in His ways _
-
 _And keep His Commandments..._
-
-
 
 _Fully partaking of the fruit of the Spirit._
 
-
-
 \u2020
-
-
 
 _Blessed are those who have tasted and seen, _
-
 _For they have received of The Divine Gift..._
 
-
-
 _The Lord Himself shall be _
-
 _Their inheritance, forever._
 
-
-
 \u2020
-
-
 
 _All My servants move, speak and hear Me _
-
 _Through My spirit, and only through _
-
 _The Son shall My children come _
-
 _To know Me as I truly am... _
 
-
-
 _And oh how blessed _
-
 _Are those who know Him..._
 
-
-
 _For they love Him and obey His voice, _
-
 _Having truly received of Him, _
-
 _Even of His spirit, the Spirit of God._
 
-
-
 \u2020
-
-
 
 _Blessed is the man who sincerely repents,_
-
 _And also departs from the ways of his flesh..._
 
-
-
 _And happy is the man who loves The Lord _
-
 _With all his heart, with all his soul, _
-
 _With all his mind and with all his strength..._
 
-
-
 _For he knows The Kingdom of Heaven already, _
-
 _And shall soon enter in. _
-
-
 
 \u2020
 
-
-
 _Blessed are those who eat of The True Bread, _
-
 _And drink continuously from _
-
 _The Fountain of Living Waters..._
-
-
 
 _They shall inherit everlasting life._
 
-
-
 \u2020
-
-
 
 _Blessed are all those _
-
 _In whom I see of Myself..._
 
-
-
 _For these have already passed _
-
 _From judgment into life, _
-
 _Seated forever at My right hand._
 
-
-
 \u2020
-
-
 
 _Blessed is the man whose name _
-
 _Is written in The Book of Life..._
 
-
-
 _For he shall inherit everlasting life, _
-
 _And his name shall endure forever._
 
-
-
 \u2020
-
-
 
 _Blessed are those who have the Spirit of God, _
-
 _For God dwells within them._
 
-
-
 \u2020
-
-
 
 _Blessed be the name of The Lord..._
 
-
-
 _Blessed are all those who _
-
 _Receive of His blessings..._
 
-
-
 _Even more blessed are those who are blessed_
-
 _In The Blessing I had sent to them..._
 
-
-
 _For they are baptized in the Spirit of Truth _
-
 _And sprinkled with The Blood of Sprinkling,_
-
 _By which I have blessed all nations, _
-
 _As many as are willing to receive._
 
-
-
 \u2020
-
-
 
 _Blessed are those who embrace Me,_
-
 _For they shall share in My goodness, _
-
 _Even of all that I own!_`}]},{id:"blessed-are-those-who-worship-me",num:5,title:"Blessed Are Those Who Worship Me",paragraphs:[{align:"center",text:`_Blessed are all those who raise their voices _
-
 _To Heaven and give Me perfect praise;_
-
 _Blessed are those who offer up thanksgiving, _
-
 _Without ceasing, in My Holy name..._
 
-
-
 _I shall be their God, _
-
 _And they shall be My people._
 
-
-
 _Yet even more blessed are those _
-
 _Who bow down and kiss the feet of My Son; _
-
 _Their sins are forgiven them..._
 
-
-
 _For those who embrace The Son of God _
-
 _Have touched The Kingdom of Heaven..._
 
-
-
 _Everlasting life is their reward,_
-
 _Dwelling in union with _
-
 _The Messiah, forever._
 
-
-
 \u2020
-
-
 
 _Blessed are those who worship with gratitude, _
-
 _Giving thanks for the birth of My Son..._
 
-
-
 _Even more blessed are those who _
-
 _Worship and give thanks_
-
 _For His death and resurrection._
-
-
 
 \u2020
 
-
-
 _Blessed is he who reveres My name _
-
 _And gives Me perfect praise..._
-
-
 
 _For I am coming quickly!_
 
-
-
 \u2020
-
-
 
 _I am The First! _
-
 _Behold, I am also The Last!... _
 
-
-
 _Blessed therefore are all those _
-
 _Who bow down before Me; _
-
 _For in them shall the vision be made _
-
 _Complete and The Word established, _
-
 _Even as it was at the first _
-
 _And shall also be at the last..._
 
-
-
 _Trust in Me therefore, for I AM HE!_`}]},{id:"blessed-are-those-who-walk-in-my-ways",num:6,title:"Blessed Are Those Who Walk in My Ways",paragraphs:[{align:"center",text:`_Blessed are the sons of men who bow down,_
-
 _Blessed are all those who fear The Lord... _
 
-
-
 _Blessed are those who truly know Me, _
-
 _Who give heed to My words, to do them..._
 
-
-
 _Blessed also are all those who say, \u201CYes, Lord\u201D, _
-
 _To My every decree and proclamation, _
-
 _Seeking always to obey My every command... _
 
-
-
 _For their reward is coming, _
-
 _Coming very quickly. _
 
-
-
 \u2020
-
-
 
 _Blessed are those who _
-
 _Accept The Blessing from God_
-
 _And walk in His ways._
 
-
-
 \u2020
-
-
 
 _Blessed are those given and received in marriage,
-
 Who keep My Commandments..._
 
-
-
 _For they shall experience love, _
-
 _Compassion, understanding, _
-
 _Much joy and earthly fulfillment._
-
-
 
 \u2020
 
-
-
 _Blessed are those who run to Me, _
-
 _For they shall be blessed in My presence..._
 
-
-
 _Even more blessed are those _
-
 _Who run to Me, then obey My Word, _
-
 _For their blessing is complete _
-
 _And they are at peace..._
-
-
 
 _Deliverance they shall surely know._
 
-
-
 \u2020
-
-
 
 _Blessed is he who fears The Lord _
-
 _And finds delight in His Commands..._
 
-
-
 _Blessed are all those who do what _
-
 _They have heard, for these live by faith,_
-
 _And by their example shall many _
-
 _Be led to Salvation. _
 
-
-
 \u2020
-
-
 
 _Those who follow My voice _
-
 _Shall be blessed in it._
 
-
-
 \u2020
-
-
 
 _Blessed are those who fear The Lord _
-
 _Rather than men, taking much _
-
 _Delight in God\u2019s Commands._
 
-
-
 \u2020
-
-
 
 _Blessed are those who answer, \u201CYes, Lord\u201D,_
-
 _For their faith is revealed..._
 
-
-
 _Blessed are those who pray, _
-
 _\u201CYour will be done, Lord\u201D, _
-
 _For they have great trust..._
 
-
-
 _Blessed are those who say, \u201CAmen, Lord\u201D,_
-
 _At all times and in every season, _
-
 _For they have understood... _
 
-
-
 _Blessed are those who know, _
-
 _I AM WHO I AM;_
-
 _They shall have peace._
-
-
 
 \u2020
 
-
-
 _Oh how blessed are those _
-
 _Who have received of Grace,_
-
 _And seek to please The Father _
-
 _By obeying His Law, and teach men so... _
-
-
 
 _Grace AND The Law._
 
-
-
 \u2020
-
-
 
 _Blessed are all those who take _
-
 _Pleasure in My Sabbaths, _
-
 _Who also delight in doing what is right _
-
 _And good on My Holy Days..._
 
-
-
 _They shall be renewed _
-
 _In the presence of The Lord._
 
-
-
 \u2020
-
-
 
 _Blessed are My servants who seek to obey _
-
 _My commands without hesitation, _
-
 _For their trust is apparent... _
 
-
-
 _Blessed are those who seek to please Me, _
-
 _For in them am I well pleased._
 
-
-
 \u2020
-
-
 
 _Blessed are those who come out _
-
 _At the sound of My voice,_
-
 _For I shall surely gather them together..._
 
-
-
 _Indeed, blessed are all those _
-
 _Who obey My voice and heed _
-
 _The word of My Commandment,_
-
 _For they shall be first partakers of The Glory. _
-
-
 
 \u2020
 
-
-
 _It is written: _
-
 _\u201CWho can know the mind of God?\u201D{{ref:Isaiah 40:13; Romans 11:34}}..._
-
-
 
 _Yet I have given you the mind of Mashiach {{ref:1 Corinthians 2:16}}..._
 
-
-
 _Therefore, blessed are all those_
-
 _Who strive always to walk in His ways._
-
-
 
 \u2020
 
-
-
 _Blessed are all those who receive _
-
 _This Word, and obey it..._
-
-
 
 _They shall be set apart. _
 
-
-
 \u2020
 
-
-
 _Blessed are those who diligently _
-
 _Seek to please The Lord their God_
-
 _And keep His Commandments..._
-
-
 
 _They will be lifted up._
 
-
-
 \u2020
 
-
-
 _Blessed are those who _
-
 _Take part in the first harvest..._
-
-
 
 _They shall be first partakers of The Glory._
 
-
-
 \u2020
 
-
-
 _Blessed are those who _
-
 _Come out from among them..._
 
-
-
 _Blessed are those who _
-
 _Obey God rather than men..._
 
-
-
 _Blessed are all those who place _
-
 _Their trust in The Son of God,_
-
 _Striving always to walk in His ways_
-
 _And keep His Commandments..._
 
-
-
 _They shall surely _
-
 _Be taken out of this place._
 
-
-
 \u2020
-
-
 
 _For there is but One Sanctuary _
-
 _In which My people are to take refuge,_
-
 _One Shelter from the heat of the Day..._
 
-
-
 _Blessed, therefore, are all those who embrace Him fully _
-
 _And strive always to walk in His ways..._
 
-
-
 _They shall be hidden under the shadow _
-
 _Of His healing wings, high and lifted up..._
 
-
-
 _Says The Lord._`}]},{id:"blessed-are-those-who-overcome",num:7,title:"Blessed Are Those Who Overcome",paragraphs:[{align:"center",text:`_Blessed are those who overcome _
-
 _For My name\u2019s sake..._
-
-
 
 _To these is there a place of great honor,_
-
 _Where they shall be placed upon the mantle_
-
 _Of The Lord, in His house, forever._
 
-
-
 \u2020
-
-
 
 _Blessed are all those who lose their life_
-
 _In this world, for My sake; _
-
 _They have their reward..._
 
-
-
 _Yet woe to those who hold fast _
-
 _To their life in this world, _
-
 _For all they have is passing away._
-
-
 
 \u2020
 
-
-
 _Blessed are all those who patiently endure _
-
 _For My name\u2019s sake..._
-
-
 
 _They fulfill the promises._
 
-
-
 \u2020
 
-
-
 _Blessed is the one who embraces _
-
 _The calling of The Lord wholeheartedly..._
 
-
-
 _For a servant such as this lays down his life _
-
 _Each day, bearing his cross after Me..._
 
-
-
 _Upon waking he kneels down _
-
 _At the feet of The Lord, _
-
 _With an open heart and open hands..._
-
-
-
 
 
 _And in this servant My soul delights._
 
-
-
 \u2020
-
-
 
 _Blessed are those who crucify their lives of old, _
-
 _And present themselves as a _
-
 _Living sacrifice unto God..._
 
-
-
 _For their prayers have been received _
-
 _Up to Heaven, for a memorial _
-
 _Before The Holy One of Israel._
 
-
-
 \u2020
-
-
 
 _There can be no birth apart from travail, _
-
 _For birth is always accompanied _
-
 _By much travail... _
 
-
-
 _Yet oh how blessed are those _
-
 _Who persevere with their hearts _
-
 _Fixed upon the goal, enduring the pain,_
-
 _For they shall surely receive their reward._
 
-
-
 \u2020
-
-
 
 _Blessed is the wise and faithful servant, _
-
 _Who gives no thought to how they are _
-
 _Perceived in the eyes of others; _
-
 _For they obey My voice, and are not _
-
 _Dismayed by the looks of those _
-
 _Who judge without knowledge..._
 
-
-
 _Indeed, they seek only to please their Master, _
-
 _Having no need of the approval of others._
 
-
-
 \u2020
-
-
 
 _Blessed are those who do not return _
-
 _Evil for evil, or reviling for reviling, _
-
 _But rather pray for their enemies..._
 
-
-
 _Blessed are those who hold no ill-will _
-
 _In their heart toward another..._
 
-
-
 _Indeed, blessed are all those who forgive _
-
 _Everyone who has sinned against them,_
-
 _For great shall be their reward in Heaven._`}]},{id:"blessed-are-those-who-serve-me-as-i-have-loved-them",num:8,title:"Blessed Are Those Who Serve Me as I Have Loved Them",paragraphs:[{align:"center",text:`_Give, and you will also receive..._
 
-
-
 _Yet even more blessed is the one who gives, _
-
 _Expecting nothing in return; _
-
 _For this is to walk in Me, in My very footsteps._
 
-
-
 \u2020
-
-
 
 _Blessed are those who call upon _
-
 _The name of The Messiah_
-
 _In sincerity and in truth,_
-
 _For the Spirit of God dwells within them... _
 
-
-
 _Blessed are those who seek refuge in Him, _
-
 _For they shall find it..._
 
-
-
 _Blessed are all those who love _
-
 _And obey The Son, _
-
 _For they shall be delivered._
-
-
 
 \u2020
 
-
-
 _Blessed is that servant of Mine _
-
 _Who seeks out the poor, _
-
 _Whose heart is eager to help the needy, _
-
 _For they know My ways and seek to please Me... _
 
-
-
 _Blessed also is My servant who gives_
-
 _Out of the abundance they have received, _
-
 _For they walk in My ways..._
 
-
-
 _Yet most blessed is My servant _
-
 _Who gives from their lack,_
-
 _For they do justly, love mercy, _
-
 _And walk humbly with their God..._
-
-
 
 _Indeed, they have understood._
 
-
-
 \u2020
-
-
 
 _Blessed is My servant who gives _
-
 _Out of the abundance of their heart..._
 
-
-
 _A joyful giver,_
-
 _Who knows that all they have is Mine _
-
 _And all I have is theirs._
-
-
 
 \u2020
 
-
-
 _Blessed are those who wait eagerly for My coming,_
-
 _Blessed are all those who keep watch,_
-
 _For I shall bless them with a multitude of _
-
 _Blessings, a great fulfilling of My spirit in them!..._
 
-
-
 _Lo, they shall stand up and march _
-
 _Across these desolate lands!... _
-
-
 
 _They shall stand up! Says The Lord of Hosts..._
 
-
-
 _And I shall bless them _
-
 _And bring glory to My name!_
 
-
-
 \u2020
-
-
 
 _Blessed are the feet of those I am sending, _
-
 _For they have received a message from God._
-
-
 
 \u2020
 
-
-
 _The King shall stand up, _
-
 _And all creation shall bow down!..._
 
-
-
 _And He shall look upon _
-
 _The joy of His heart with gladness, _
-
 _And the blessing shall be fulfilled... _
 
-
-
 _For He shall bless them and keep them, _
-
 _And make His face to shine upon them; _
-
 _He shall be gracious to them, _
-
 _And lift up His countenance upon them, _
-
 _And grant them peace {{ref:Numbers 6:24-26}}... _
 
-
-
 _And thus shall My name be placed _
-
 _Upon the children of Israel, _
-
 _Even upon all who have been grafted in, _
-
 _And they shall be blessed!..._
 
-
-
 _Yea, they shall be exceedingly glad, _
-
 _Dwelling in the presence _
-
 _Of The Lord, forever!_
 
-
-
 _Therefore, blessed are all those
-
 Who seek forgiveness in
-
 YahuShua HaMashiach, _
-
 _And also receive..._
 
-
-
 _For in His name shall all find freedom,_
-
 _Solace under the shadow _
-
 _Of His healing wings!..._
-
-
 
 _Life without end!..._
 
-
-
 _Says The Lord God._`}]}],THE_BLESSED_SCRIPTURES={"Matthew 4:4":"But He answered and said, \u201CIt is written, \u2018Man shall not live by bread alone, but by every word that proceeds from the mouth of God.\u2019 \u201D","Isaiah 40:13; Romans 11:34":"Isaiah 40:13 \u2014 Who has directed the Spirit of the LORD, Or as His counselor has taught Him? | Romans 11:34 \u2014 \u201CFor who has known the mind of the LORD? Or who has become His counselor?\u201D","1 Corinthians 2:16":"For \u201Cwho has known the mind of the LORD that he may instruct Him?\u201D But we have the mind of Christ.","Numbers 6:24-26":"24. \u201CThe LORD bless you and keep you; 25. The LORD make His face shine upon you, And be gracious to you; 26. The LORD lift up His countenance upon you, And give you peace.\u201D \u2019"},HOLY_DAYS=[{id:"the-holy-days",num:1,title:"The Holy Days",type:"wtlb",sourceLabel:"Words To Live By: Part Two",paragraphs:[{align:"center",text:`The significance of The Holy Days is found
-
 In their meaning and revealed by their order...`},{align:"center",text:`Even as all find their fulfillment in The Messiah
-
 And their completion in the coming of The Lord...`},{align:"center",text:"Says The Lord."}],scriptures:{}},{id:"embracing-the-gift",num:2,title:"Embracing The Gift",type:"wtlb",sourceLabel:"Words To Live By: Part One",paragraphs:[{align:"center",text:`The Holy Days are the
-
 Stepping stones to Heaven...`},{align:"center",text:`In understanding their meaning shall you
-
 Progress quickly along the path I have laid...`},{align:"center",text:`And when I have fulfilled them to the last
-
 The journey shall be complete,
-
 For those who have accepted and received...
 
-
-
 Says The Lord YahuShua.`}],scriptures:{}},{id:"the-salvation-day",num:3,title:"The Salvation Day",type:"wtlb",sourceLabel:"Words To Live By: Part One",paragraphs:[{align:"center",text:"The Salvation Day of Men is four-fold:"},{align:"center",text:`It was ordained before the foundation
-
 Of the world, fulfilled at My birth,
-
 Finished at My death on the cross,
-
 And solidified eternally upon My resurrection...
 
-
-
 Says The Lord YahuShua.`}],scriptures:{}},{id:"consider-my-love",num:4,title:"Consider My Love",type:"wtlb",sourceLabel:"Words To Live By: Part One",paragraphs:[{align:"center",text:`Behold My hands and My feet, and consider My love;
-
 For the scars of My passion remain,
-
 A holy, everlasting covenant
-
 Written in the blood of The Lamb.`},{align:"center",text:`Taste and see, beloved, drink!
-
 Until that which is veiled is veiled no longer,
-
 Until the void within your heart is filled.`},{align:"center",text:`For My love was written in every stripe I endured for you,
-
 Poured out in every drop of blood I shed for you,
-
 Revealed when you pierced My hands and My feet.`},{align:"center",text:"Beloved, I am married unto you!..."},{align:"center",text:`A union sealed forever in the blood we share...
 
-
-
 Says The Lord YahuShua.`}],scriptures:{}},{id:"walking-in-the-footsteps-of-the-messiahs-passion",num:5,title:"Walking in the Footsteps of The Messiah\u2019s Passion",type:"letter",sourceLabel:"Volume Four",date:"2/10/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding the Feasts of The Lord)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to those who believe, to those who have ears to hear, eyes to see, and a heart which longs to know Me as I truly am:"},{t:"text",v:"Three are fulfilled, one is, and three are to come, coming quickly. Of the three fulfilled, you shall remember and honor them according to how I command you. The dates and times, the new moons and seasons, are not the focus; rather, YahuShua is the focus. For the significance of these Holy Days is found in their meaning and revealed by their order, even as all find their fulfillment in The Messiah and their completion in the coming of The Lord. Thus you shall not keep My Holy Days as the world, nor as those held captive in the churches of men, nor shall you follow the futile traditions of the Jews. For those who deny The Son deny The Father also; their worship is in vain. For the Jews reject The Son of Salvation, and the churches of men pollute His name and corrupt His image without ceasing. For they do always follow the dictates of their own hearts, and in their stubbornness they hold fast to religion, embracing the commandments of men, walking in every perverse doctrine and tradition thereof, which I hate! Therefore you shall set yourselves apart from them, and do all I command you: You shall honor the Passover a week before the time, beginning Tuesday at sundown. You shall walk in the footsteps of Messiah, and remember, blessing His name and giving thanks according to each day He fulfilled in His Passion. Four holy convocations, plus one, shall be kept."}]},{type:"poetry",lines:[[{t:"italic",v:"As The Messiah kept The Passover,"}],[{t:"italic",v:"So shall you in like manner keep The Passover..."}]]},{type:"poetry",lines:[[{t:"italic",v:"As He was afflicted, you shall fast..."}]]},{type:"poetry",lines:[[{t:"italic",v:"As He slept in the tomb, you shall mourn..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And as He rose from the grave,"}],[{t:"italic",v:"You shall rejoice and sing praises..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, you shall complete the week with joy and feasting..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Then later shall you remember The Bridegroom being taken from you,"}],[{t:"italic",v:"And rejoice in the Blessed Hope of His soon return."}]]},{type:"para",segments:[{t:"text",v:"In this way will you begin to partake of the hidden manna, and your hearts shall be glad, causing you to see with greater eyes; your understanding of the Glory brightening as you enter into a more profound knowledge of the salvation of God, which is accomplished and fulfilled in The Son of Man. For the Holy Days are revelation, revealing hidden things kept secret since the world began - signposts of things to come, a foretaste of The Kingdom, a glimpse into the Glory of God even as the Scriptures, unfolding and coming to light as the will of God is manifest."}]},{type:"para",segments:[{t:"text",v:"And though you are counted as last partakers by the Jews, and scorned by those who dwell in the churches of men, I tell you, you shall be first partakers. For I have set you apart as an example, and by these things shall you bear witness of My comings and goings. For I am The Lord, and I shall surely follow the counsel of My own will. For I do not receive counsel from men, nor shall I follow the line which they have stretched out for Me, that I might adhere to their rules or meet their expectations; rather I do that which is right and good in My own eyes. Therefore those who diligently seek to know The Father must abide in The Son, and obey His voice - living testaments to those without knowledge, an ensign to all nations, soon taken up, first partakers of the Glory."}]},{type:"poetry",lines:[[{t:"italic",v:"Indeed, many who are counted as first will be last,"}],[{t:"italic",v:"And many who are counted as last shall be first..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For those mocked and persecuted"}],[{t:"italic",v:"For My name\u2019s sake must be first..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Even as those who are mocked and persecuted"}],[{t:"italic",v:"Because of this Word shall be first also..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I AM THE LORD."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/walking-in-the-footsteps-of-the-messiahs-passion",videoVoiceUrl:"https://www.youtube.com/watch?v=4McEeRHG1wc&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=20",bibleStudies:[{label:"YahuShua... The Lamb of God: The TRUE Chronology of The Messiah\u2019s Crucifixion and Resurrection",url:"https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",link:{collection:"YahuShua The Messiah, The Lamb of God",letterTitle:"YahuShua The Messiah, The Lamb of God"}}],relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"},{label:"The Coming of The Lord",url:"https://answersonlygodcangive.com/The_Coming_of_The_Lord#The_Coming_of_The_Lord"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"}]},{id:"do-this-in-remembrance-of-me",num:6,title:"Do This in Remembrance of Me",type:"letter",sourceLabel:"Volume Two",date:"4/25/05",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For Timothy, and For All Those Who Have Ears to Hear",noteLine:"(Regarding Passover and the Feast of Unleavened Bread)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Listen and have understanding, for thus says The Lord your Redeemer:"},{t:"text",v:"Only those who truly believe keep the Passover. To them it is a memorial, a time of reflection and the giving of thanks, a Sabbath."}]},{type:"para",segments:[{t:"text",v:"Therefore, Timothy, do not your own pleasure on the Holy Days or on the Sabbath."},{t:"fn",v:"1"},{t:"text",v:"Rather do that which pleases The Lord your God. Keep the feasts holy, and cause your life to follow suit; unleaven your heart. Discern what is most needful, and when in doubt, ask. And concerning the rites and ceremonial symbols of the feasts, consider their meaning and rejoice in their fulfillment, for it is accomplished. Do not agonize over the details, nor stumble over the letter. And concerning that which you partake of for the body, it is of little consequence. Rather feast upon that which sustains your soul. Remember Me and My Passion, as I have shown you; offer up thanksgiving, and consider your salvation and The Loving Mercy of God. For the intent of one\u2019s heart speaks volumes more than the offering put forth by their hands. Yet I tell you the truth, many will there be who enter The Kingdom of Heaven, who did not keep the feasts of The Lord. And many will there be left standing outside the gates, who kept the feasts of The Lord. For those without the gate retain their sin, for they hold fast to malice and have not yet departed from wickedness."},{t:"fn",v:"2"},{t:"text",v:"Yet the hearts of the first election are filled with compassion and a sincere desire to walk in My ways, having called upon My name in sincerity and in truth, as they bring forth new works meet for repentance."},{t:"fn",v:"3"},{t:"text",v:"For where there are righteous works, there are also those who seek to spoil them for the sake of pride and envy. And where there is pure knowledge, there are also those who defile it among women."},{t:"fn",v:"4"},{t:"text",v:"Take heed, therefore, and remember My teaching:"},{t:"italic",v:"Beware of the leaven of the Pharisees and the Sadducees."},{t:"fn",v:"5"},{t:"text",v:"For their like still exists today; only their names and vesture have changed."}]},{type:"poetry",lines:[[{t:"italic",v:"Yet the ignorance of the meek is no cause for offense,"}],[{t:"italic",v:"Nor shall the error of the humble bring forth rebuke;"}],[{t:"italic",v:"For I know the heart and look upon the innermost intentions"},{t:"fn",v:"6"},{t:"italic",v:"..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore keep the feast, not with the old leaven,"}],[{t:"italic",v:"Nor with the leaven of malice and wickedness,"}],[{t:"italic",v:"But with the unleavened bread of sincerity and truth,"}],[{t:"italic",v:"As it is written in accordance with the New Covenant"},{t:"fn",v:"7"},{t:"italic",v:"..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"Isaiah 58:13"},2:{type:"scripture",ref:"Revelation 22:15"},3:{type:"scripture",ref:"Matthew 3:8"},4:{type:"note",text:"\u201CWomen\u201D in this context refers to the churches of men"},5:{type:"scripture",ref:"Matthew 16:6"},6:{type:"scripture",ref:"Jeremiah 17:10"},7:{type:"scripture",ref:"1 Corinthians 5:7-8"}},nkjv:{"Isaiah 58:13":"\u201CIf you turn away your foot from the Sabbath, From doing your pleasure on My holy day, And call the Sabbath a delight, The holy day of the LORD honorable, And shall honor Him, not doing your own ways, Nor finding your own pleasure, Nor speaking your own words,","Revelation 22:15":"But outside are dogs and sorcerers and sexually immoral and murderers and idolaters, and whoever loves and practices a lie.","Matthew 3:8":"Therefore bear fruits worthy of repentance,","Matthew 16:6":"Then Jesus said to them, \u201CTake heed and beware of the leaven of the Pharisees and the Sadducees.\u201D","Jeremiah 17:10":"I, the LORD, search the heart, I test the mind, Even to give every man according to his ways, According to the fruit of his doings.","1 Corinthians 5:7-8":"7. Therefore purge out the old leaven, that you may be a new lump, since you truly are unleavened. For indeed Christ, our Passover, was sacrificed for us. 8. Therefore let us keep the feast, not with old leaven, nor with the leaven of malice and wickedness, but with the unleavened bread of sincerity and truth."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/do-this-in-remembrance-of-me",soundcloudUrl:"https://soundcloud.com/the-volumes-of-truth/do-this-in-remembrance-of-me?in=the-volumes-of-truth/sets/volume-two",videoVoiceUrl:"https://www.youtube.com/watch?v=_k7yeHHdvYc&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=7",bibleStudies:[{label:"YahuShua... The Lamb of God: The TRUE Chronology of The Messiah\u2019s Crucifixion and Resurrection",url:"https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",link:{collection:"YahuShua The Messiah, The Lamb of God",letterTitle:"YahuShua The Messiah, The Lamb of God"}}],relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"},{label:"God Speaks About The Sabbath",url:"https://answersonlygodcangive.com/God_Speaks_About_The_Sabbath"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"Regarding The Kingdom and Heaven",url:"https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"}]},{id:"i-am-the-passover-and-the-lamb-the-new-covenant-with-men",num:7,title:"I Am The Passover and The Lamb, The New Covenant with Men",type:"letter",sourceLabel:"Volume Two",date:"4/18/05",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Messiah who is called Christ, The Holy One of Israel:"},{t:"text",v:"I am The Lamb of God without spot or blemish, the blood which was shed and placed upon the doorposts,"},{t:"fn",v:"1"},{t:"text",v:"delivering My people from the power of sin,"},{t:"fn",v:"2"},{t:"text",v:"which is death."},{t:"fn",v:"3"},{t:"text",v:"I am The Passover."},{t:"fn",v:"4"},{t:"text",v:"For as it is written in The Law, all things must be purified with blood, and without the shedding of blood there can be no remission."},{t:"fn",v:"5"},{t:"text",v:"Thus no one goes to The Father, unless they receive of Me. Unless they eat My flesh and drink My blood, they have no life in them. For whosoever eats My flesh and drinks My blood has everlasting life, and I will raise them up at the Last Day. For My flesh is food indeed, and My blood is drink indeed. Thus all who eat My flesh and drink My blood live in Me, and I in them. I am The Living Bread which came down from Heaven! If anyone eats this bread, he will live forever! And the bread that I gave was My flesh, which was given for the life of the world. This I have already told you."},{t:"fn",v:"6"},{t:"text",v:"Therefore keep the Passover in remembrance of Me and My Passion, according to The New Covenant."},{t:"fn",v:"7"},{t:"text",v:"For it is accomplished, and was sealed forevermore upon My resurrection. For The Lamb was slain, My people redeemed in all the earth; and behold, I am risen, crowned with glory and honor, forever and ever."},{t:"fn",v:"8"},{t:"text",v:"Amen."}]},{type:"para",segments:[{t:"text",v:"Therefore, again I say to you, celebrate Passover, yet not as in the days of Moses; nor as the unbelieving in Israel, upon whom the veil remains, for they have yet to look upon Me."},{t:"fn",v:"9"},{t:"text",v:"For the Passover was a signpost, a shadow of glorious things to come."},{t:"fn",v:"10"},{t:"text",v:"Read the writing thereof and have understanding, take its meaning to heart."},{t:"fn",v:"11"},{t:"text",v:"For the Holy Days are revelation, the Plan of the Ages revealed."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore rejoice, My people, for your Redeemer lives!"}],[{t:"italic",v:"Death has passed over you!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Therefore eat, drink, and give thanks"}],[{t:"italic",v:"In remembrance of Me, and I shall also"}],[{t:"italic",v:"Remember you in the day I gather My own..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Then shall you truly know Me,"}],[{t:"italic",v:"Just as I have always known you,"}],[{t:"italic",v:"Even from the foundation of the world..."}]]},{type:"closing-fn",segments:[{t:"italic",v:"Says He who is, and was, and is to come,"},{t:"fn",v:"12"},{t:"italic",v:"YahuShua, The Salvation of God."}]}],footnotes:{1:{type:"scripture",ref:"Exodus 12:1-27"},2:{type:"scripture",ref:"John 1:29"},3:{type:"scripture",ref:"Romans 6:23"},4:{type:"scripture",ref:"1 Corinthians 5:7"},5:{type:"scripture",ref:"Hebrews 9:22"},6:{type:"scripture",ref:"John 6:48-58"},7:{type:"scripture",ref:"Luke 22:14-20"},8:{type:"scripture",ref:"Hebrews 2:9"},9:{type:"scripture",ref:"Zechariah 12:10"},10:{type:"scripture",ref:"Colossians 2:16-17"},11:{type:"scripture",ref:"Hebrews 10:1-19"},12:{type:"scripture",ref:"Revelation 1:4, Revelation 1:8, Revelation 11:17"}},nkjv:{"Exodus 12:1-27":"1. Now the LORD spoke to Moses and Aaron in the land of Egypt, saying, 2. \u201CThis month shall be your beginning of months; it shall be the first month of the year to you. 3. Speak to all the congregation of Israel, saying: \u2018On the tenth of this month every man shall take for himself a lamb, according to the house of his father, a lamb for a household. 4. And if the household is too small for the lamb, let him and his neighbor next to his house take it according to the number of the persons; according to each man\u2019s need you shall make your count for the lamb. 5. Your lamb shall be without blemish, a male of the first year. You may take it from the sheep or from the goats. 6. Now you shall keep it until the fourteenth day of the same month. Then the whole assembly of the congregation of Israel shall kill it at twilight. 7. And they shall take some of the blood and put it on the two doorposts and on the lintel of the houses where they eat it. 8. Then they shall eat the flesh on that night; roasted in fire, with unleavened bread and with bitter herbs they shall eat it. 9. Do not eat it raw, nor boiled at all with water, but roasted in fire\u2014its head with its legs and its entrails. 10. You shall let none of it remain until morning, and what remains of it until morning you shall burn with fire. 11. And thus you shall eat it: with a belt on your waist, your sandals on your feet, and your staff in your hand. So you shall eat it in haste. It is the LORD\u2019s Passover. 12. \u2018For I will pass through the land of Egypt on that night, and will strike all the firstborn in the land of Egypt, both man and beast; and against all the gods of Egypt I will execute judgment: I am the LORD. 13. Now the blood shall be a sign for you on the houses where you are. And when I see the blood, I will pass over you; and the plague shall not be on you to destroy you when I strike the land of Egypt. 14. \u2018So this day shall be to you a memorial; and you shall keep it as a feast to the LORD throughout your generations. You shall keep it as a feast by an everlasting ordinance. 15. Seven days you shall eat unleavened bread. On the first day you shall remove leaven from your houses. For whoever eats leavened bread from the first day until the seventh day, that person shall be cut off from Israel. 16. On the first day there shall be a holy convocation, and on the seventh day there shall be a holy convocation for you. No manner of work shall be done on them; but that which everyone must eat\u2014that only may be prepared by you. 17. So you shall observe the Feast of Unleavened Bread, for on this same day I will have brought your armies out of the land of Egypt. Therefore you shall observe this day throughout your generations as an everlasting ordinance. 18. In the first month, on the fourteenth day of the month at evening, you shall eat unleavened bread, until the twenty-first day of the month at evening. 19. For seven days no leaven shall be found in your houses, since whoever eats what is leavened, that same person shall be cut off from the congregation of Israel, whether he is a stranger or a native of the land. 20. You shall eat nothing leavened; in all your dwellings you shall eat unleavened bread.\u2019 \u201D 21. Then Moses called for all the elders of Israel and said to them, \u201CPick out and take lambs for yourselves according to your families, and kill the Passover lamb. 22. And you shall take a bunch of hyssop, dip it in the blood that is in the basin, and strike the lintel and the two doorposts with the blood that is in the basin. And none of you shall go out of the door of his house until morning. 23. For the LORD will pass through to strike the Egyptians; and when He sees the blood on the lintel and on the two doorposts, the LORD will pass over the door and not allow the destroyer to come into your houses to strike you. 24. And you shall observe this thing as an ordinance for you and your sons forever. 25. It will come to pass when you come to the land which the LORD will give you, just as He promised, that you shall keep this service. 26. And it shall be, when your children say to you, \u2018What do you mean by this service?\u2019 27. that you shall say, \u2018It is the Passover sacrifice of the LORD, who passed over the houses of the children of Israel in Egypt when He struck the Egyptians and delivered our households.\u2019 \u201D So the people bowed their heads and worshiped.","John 1:29":"The next day John saw Jesus coming toward him, and said, \u201CBehold! The Lamb of God who takes away the sin of the world!","Romans 6:23":"For the wages of sin is death, but the gift of God is eternal life in Christ Jesus our Lord.","1 Corinthians 5:7":"Therefore purge out the old leaven, that you may be a new lump, since you truly are unleavened. For indeed Christ, our Passover, was sacrificed for us.","Hebrews 9:22":"And according to the law almost all things are purified with blood, and without shedding of blood there is no remission.","John 6:48-58":"48. I am the bread of life. 49. Your fathers ate the manna in the wilderness, and are dead. 50. This is the bread which comes down from heaven, that one may eat of it and not die. 51. I am the living bread which came down from heaven. If anyone eats of this bread, he will live forever; and the bread that I shall give is My flesh, which I shall give for the life of the world.\u201D 52. The Jews therefore quarreled among themselves, saying, \u201CHow can this Man give us His flesh to eat?\u201D 53. Then Jesus said to them, \u201CMost assuredly, I say to you, unless you eat the flesh of the Son of Man and drink His blood, you have no life in you. 54. Whoever eats My flesh and drinks My blood has eternal life, and I will raise him up at the last day. 55. For My flesh is food indeed, and My blood is drink indeed. 56. He who eats My flesh and drinks My blood abides in Me, and I in him. 57. As the living Father sent Me, and I live because of the Father, so he who feeds on Me will live because of Me. 58. This is the bread which came down from heaven\u2014not as your fathers ate the manna, and are dead. He who eats this bread will live forever.\u201D","Luke 22:14-20":"14. When the hour had come, He sat down, and the twelve apostles with Him. 15. Then He said to them, \u201CWith fervent desire I have desired to eat this Passover with you before I suffer; 16. for I say to you, I will no longer eat of it until it is fulfilled in the kingdom of God.\u201D 17. Then He took the cup, and gave thanks, and said, \u201CTake this and divide it among yourselves; 18. for I say to you, I will not drink of the fruit of the vine until the kingdom of God comes.\u201D 19. And He took bread, gave thanks and broke it, and gave it to them, saying, \u201CThis is My body which is given for you; do this in remembrance of Me.\u201D 20. Likewise He also took the cup after supper, saying, \u201CThis cup is the new covenant in My blood, which is shed for you.","Hebrews 2:9":"But we see Jesus, who was made a little lower than the angels, for the suffering of death crowned with glory and honor, that He, by the grace of God, might taste death for everyone.","Zechariah 12:10":"\u201CAnd I will pour on the house of David and on the inhabitants of Jerusalem the Spirit of grace and supplication; then they will look on Me whom they pierced. Yes, they will mourn for Him as one mourns for his only son, and grieve for Him as one grieves for a firstborn.","Colossians 2:16-17":"16. So let no one judge you in food or in drink, or regarding a festival or a new moon or sabbaths, 17. which are a shadow of things to come, but the substance is of Christ.","Hebrews 10:1-19":"1. For the law, having a shadow of the good things to come, and not the very image of the things, can never with these same sacrifices, which they offer continually year by year, make those who approach perfect. 2. For then would they not have ceased to be offered? For the worshipers, once purified, would have had no more consciousness of sins. 3. But in those sacrifices there is a reminder of sins every year. 4. For it is not possible that the blood of bulls and goats could take away sins. 5. Therefore, when He came into the world, He said: \u201CSacrifice and offering You did not desire, But a body You have prepared for Me. 6. In burnt offerings and sacrifices for sin You had no pleasure. 7. Then I said, \u2018Behold, I have come\u2014 In the volume of the book it is written of Me\u2014 To do Your will, O God.\u2019 \u201D 8. Previously saying, \u201CSacrifice and offering, burnt offerings, and offerings for sin You did not desire, nor had pleasure in them\u201D (which are offered according to the law), 9. then He said, \u201CBehold, I have come to do Your will, O God.\u201D He takes away the first that He may establish the second. 10. By that will we have been sanctified through the offering of the body of Jesus Christ once for all. 11. And every priest stands ministering daily and offering repeatedly the same sacrifices, which can never take away sins. 12. But this Man, after He had offered one sacrifice for sins forever, sat down at the right hand of God, 13. from that time waiting till His enemies are made His footstool. 14. For by one offering He has perfected forever those who are being sanctified. 15. But the Holy Spirit also witnesses to us; for after He had said before, 16. \u201CThis is the covenant that I will make with them after those days, says the LORD: I will put My laws into their hearts, and in their minds I will write them,\u201D 17. then He adds, \u201CTheir sins and their lawless deeds I will remember no more.\u201D 18. Now where there is remission of these, there is no longer an offering for sin. 19. Therefore, brethren, having boldness to enter the Holiest by the blood of Jesus,","Revelation 1:4, Revelation 1:8, Revelation 11:17":"Revelation 1:4 \u2014 John, to the seven churches which are in Asia: Grace to you and peace from Him who is and who was and who is to come, and from the seven Spirits who are before His throne, | Revelation 1:8 \u2014 \u201CI am the Alpha and the Omega, the Beginning and the End,\u201D says the Lord, \u201Cwho is and who was and who is to come, the Almighty.\u201D | Revelation 11:17 \u2014 saying: \u201CWe give You thanks, O Lord God Almighty, The One who is and who was and who is to come, Because You have taken Your great power and reigned."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/i-am-the-passover-and-the-lamb-the-new-covenant-with-men-2",soundcloudUrl:"https://soundcloud.com/the-volumes-of-truth/i-am-the-passover-and-the-lamb?in=the-volumes-of-truth/sets/volume-two",videoVoiceUrl:"https://www.youtube.com/watch?v=SQNOSo5XNLw&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=4",videos:[{label:"Video (excerpts set to music)",url:"https://www.youtube.com/watch?v=IB6TJi3Q92Y&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=18"}],bibleStudies:[{label:"YahuShua... The Lamb of God: The TRUE Chronology of The Messiah\u2019s Crucifixion and Resurrection",url:"https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",link:{collection:"YahuShua The Messiah, The Lamb of God",letterTitle:"YahuShua The Messiah, The Lamb of God"}}],relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"Regarding The Crucifixion",url:"https://answersonlygodcangive.com/Regarding_The_Crucifixion"},{label:"Regarding the First and Second Resurrection",url:"https://answersonlygodcangive.com/Regarding_the_First_and_Second_Resurrection"},{label:"Regarding Salvation",url:"https://answersonlygodcangive.com/Regarding_Salvation"}]},{id:"keep-the-passover",num:8,title:"Keep The Passover",type:"letter",sourceLabel:"Volume Three",date:"3/20/07",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord:"},{t:"text",v:"My children, keep the Passover. Keep it according to the New Covenant, in faith and love, and remember. Yet you who call of yourselves Christian do always dishonor Me. Behold, you pollute the glory of My sacrifice with filthy traditions and desecrate My resurrection with pagan practices, forsaking those things which you were to keep holy and remember, nor will you incline the ear. Churches of men, know you not that in these Seven (the Holy Days) is wisdom and understanding, the very mind of God?! Yet you choose vanities on top of vanities, embracing corrupt doctrine and pagan-laced tradition, placing your stamp of approval on them. For you are a most perverse and adulterous generation. Churches of men, I am not of this world, yet you are of this world. Thus only those who obey My voice trust in Me, and only those who embrace Me as I truly am are set apart. For I live in them and they follow Me. You claim you trust in Me and that I live in you, yet not one of you obeys My voice; indeed, you ignore My example and refuse to walk in My ways. For if I truly lived in you, then you would do as I did. Beloved, follow Me! Keep the Passover, honor the Holy Days, and remember the Sabbath. Only then will you begin to see, only then will you understand. For the Holy Days are revelation, every Sabbath a blessing, a sign between Me and you that you may know I am The Lord who sanctifies you."}]},{type:"poetry",lines:[[{t:"italic",v:"And behold, four are fulfilled:"}],[{t:"italic",v:"Salvation assured, sin and death overcome, the Spirit given..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Three are coming quickly:"}],[{t:"italic",v:"Sin destroyed, evil bound, My seat taken, Judgment..."}]]},{type:"poetry",lines:[[{t:"italic",v:"A new day, even one thousand years..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Then a short season, consummation..."}]]},{type:"poetry",lines:[[{t:"italic",v:"An everlasting day in The Lord!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Amen, and amen."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/keep-the-passover-2",soundcloudUrl:"https://soundcloud.com/the-volumes-of-truth/keep-the-passover?in=the-volumes-of-truth/sets/volume-three",videoVoiceUrl:"https://www.youtube.com/watch?v=UHSdSNJvX58&list=PLE8FlkxQPQkOki3y3XQqS8Nx49EwLuRld&index=38",bibleStudies:[{label:"YahuShua... The Lamb of God: The TRUE Chronology of The Messiah\u2019s Crucifixion and Resurrection",url:"https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",link:{collection:"YahuShua The Messiah, The Lamb of God",letterTitle:"YahuShua The Messiah, The Lamb of God"}}],relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"Regarding the Holidays of Men",url:"https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men"},{label:"God Speaks About Idolatry",url:"https://answersonlygodcangive.com/God_Speaks_About_Idolatry"},{label:"God Speaks Regarding Those Who Take His Name in Vain",url:"https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Take_His_Name_in_Vain"},{label:"Regarding the Churches of Men",url:"https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"},{label:"Regarding Obedience",url:"https://answersonlygodcangive.com/Regarding_Obedience"},{label:"God Speaks About The Sabbath",url:"https://answersonlygodcangive.com/God_Speaks_About_The_Sabbath"},{label:"Regarding Salvation",url:"https://answersonlygodcangive.com/Regarding_Salvation"},{label:"Regarding The Kingdom and Heaven",url:"https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"}]},{id:"unleavened",num:9,title:"Unleavened",type:"letter",sourceLabel:"Volume Three",date:"4/19/06",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",noteLine:"(Regarding the Feast of Unleavened Bread)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord, The Risen One, your Redeemer:"},{t:"text",v:"I had come to you as a man, clothed in the flesh, humble; My glory set aside, God become man, Immanu El... Living as all have lived in the body, yet not as man lives in the spirit; for I am clean, having no sin in My body, nor in My spirit, having obeyed every command of The Father\u2014blameless."}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord God:"},{t:"text",v:"Behold The Lamb of God without spot or blemish, sent to die for the sins of the world, bearing the full weight of transgression in His own body; the perfect sacrifice, acceptable to God, whereby all men are reconciled to The Father if they so choose to receive of The Free Gift, becoming once again My sons and daughters, free to enter the Garden and My love, from which they shall never again depart."}]},{type:"para",segments:[{t:"bold-italic",v:"Thus says The Risen Lamb:"},{t:"text",v:"Therefore, as I have unleavened all men by My sacrifice, in the same way must those who live in Me crucify their lives daily, bearing their cross after Me. For the first six days of the feast shall be for a physical representation of My command to you:"},{t:"italic",v:"You are forgiven, now go out and sin no more."},{t:"text",v:"Be then separate from the ways of this world and the churches of men, and be for Me a strange and peculiar people who remain in My love, even as I kept The Father\u2019s commands and remain in His love. And the seventh day, it is the consummation of the six gone before, a holy convocation, the cleansing completed, a rest from all works against temptation and the many snares of the evil one. For I am coming quickly, and I shall make a complete end of all iniquity, of all things which lead My people into sin. For I had come at the first to unleaven all men, to heal the hearts of all who receive of Me, to bring peace to the minds of all who believe in Me, to set the captives free\u2014I am The Passover! And now I am returning to make a complete end of all leaven which fills this world; behold, in a week and in the Day shall I accomplish it. Then rest, peace, one thousand years. So then, My children, even all who gather together in My name, have understanding of the Plan of the Ages. In the sixth day, the leaven of sin entered the Garden; and on the seventh, God rested, and blessed the seventh day and sanctified it. Thus here is wisdom:"},{t:"italic",v:"Six days, creation; the seventh, rest, holy. Six days since Adam; the seventh, rest, holy. Six days shall you labor; the seventh, rest, holy. Six days shall you feast; the seventh, rest, holy."}]},{type:"poetry",lines:[[{t:"italic",v:"Therefore, eat and drink in remembrance of Me;"}],[{t:"italic",v:"Be filled with the glory of The Lord!"}],[{t:"italic",v:"For I died; behold, I am risen!..."}]]},{type:"closing",text:"Says The Amen, The Firstborn from the dead, YahuShua HaMashiach, Lord and Savior of men."}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/unleavened",soundcloudUrl:"https://soundcloud.com/the-volumes-of-truth/unleavened?in=the-volumes-of-truth/sets/volume-three",videoVoiceUrl:"https://www.youtube.com/watch?v=z2pjy0bgeYI&list=PLE8FlkxQPQkOki3y3XQqS8Nx49EwLuRld&index=21",bibleStudies:[{label:"YahuShua... The Lamb of God: The TRUE Chronology of The Messiah\u2019s Crucifixion and Resurrection",url:"https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",link:{collection:"YahuShua The Messiah, The Lamb of God",letterTitle:"YahuShua The Messiah, The Lamb of God"}}],relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"Regarding The Crucifixion",url:"https://answersonlygodcangive.com/Regarding_The_Crucifixion"},{label:"Regarding Salvation",url:"https://answersonlygodcangive.com/Regarding_Salvation"},{label:"Regarding the Day of The Lord",url:"https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"},{label:"The Coming of The Lord",url:"https://answersonlygodcangive.com/The_Coming_of_The_Lord"},{label:"Regarding the Day and Hour Unknown",url:"https://answersonlygodcangive.com/Regarding_the_Day_and_Hour_Unknown"},{label:"God Speaks About The Sabbath",url:"https://answersonlygodcangive.com/God_Speaks_About_The_Sabbath"},{label:"Regarding The Kingdom and Heaven",url:"https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"}]},{id:"devotion",num:10,title:"Devotion",type:"letter",sourceLabel:"Letters to The Lord's Little Flock",date:"3/7/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding the preparation of unleavened bread during The Feast of Unleavened Bread)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His servants:"},{t:"text",v:"You shall partake only of that which is molded by the hands of a believing bride in each household, doing so with love and great joy in remembrance of Me. For I am He who molded you, and yet molds you still, even as I had unleavened you from the beginning by My sacrifice, remembering you during My Passion. Therefore, take and eat of that which I have provided. Do not go roundabout, nor seek that which is created by the hands of men; accept no replacements. Rather trust in My ways and see with greater eyes, rejoicing in every act of devotion, for I AM HE. Yet for those of you who have no wife, or dwell with a spouse who remains unwilling, you shall prepare the bread with your own hands, and be set apart for these seven days of the feast."}]},{type:"para",segments:[{t:"text",v:"Thus concerning spouses who remain rebellious, I say this: Ask of them nothing, nor partake of anything they offer during My Holy Days. For they have shown themselves unworthy of Me. For though you are two of one flesh by marriage, a division in spirit has occurred. And as it is written:"},{t:"italic",v:"Whatever you bind on earth will be bound in Heaven, and whatever you loose on earth will be loosed in Heaven."},{t:"fn",v:"1"},{t:"text",v:"Thus in the same way, when a division occurs on earth because of Me, so also is there a division in Heaven, says The Lord."}]},{type:"poetry",lines:[[{t:"italic",v:"For My bride cleaves to Me, she honors Me"}],[{t:"italic",v:"And walks in My ways, and remains faithful..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet any who claim to be My bride, who knowingly"}],[{t:"italic",v:"Commit adultery with the pagan and the heathen,"}],[{t:"italic",v:"While cleaving to the ways of this world"}],[{t:"italic",v:"Or the churches of men, dishonor Me..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Thus between us a great gulf has formed..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And so shall it remain, until the day comes"}],[{t:"italic",v:"And is fulfilled, when she cries out, saying,"}],[{t:"italic",v:"\u201CBlessed is He who comes in The Name of The Lord!\u201D"}]]}],footnotes:{1:{type:"scripture",ref:"Matthew 18:18"}},nkjv:{"Matthew 18:18":"\u201CAssuredly, I say to you, whatever you bind on earth will be bound in heaven, and whatever you loose on earth will be loosed in heaven."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/devotion",videoVoiceUrl:"https://www.youtube.com/watch?v=nQjhhK4Yg6A&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=20",relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"},{label:"Regarding the True Bride",url:"https://answersonlygodcangive.com/Regarding_The_True_Church#Section_2_-_The_True_Bride"}]},{id:"i-am-risen",num:11,title:"I AM RISEN",type:"letter",sourceLabel:"Volume Three",date:"4/21/06",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Everlasting who would be man, Immanu El:"},{t:"italic",v:"I was born into the world of the virgin, the chosen vessel by which the salvation of man would come; Growing, Living as all men, yet remaining unspotted from the world, blameless..."}]},{type:"para",segments:[{t:"italic",v:"Born to die, suffering as no man could endure, the healing of many in the blood of sprinkling, Death; My spirit committed to The Father, all things accomplished, the cup of The Father consumed..."}]},{type:"para",segments:[{t:"italic",v:"The grain of wheat, The Holy Seed, has fallen and died, planted in the heart of the earth for three days and three nights. For I gave My life as a ransom for many, even unto death. I have the power to lay down My life, and behold, I have the power to take it up again."}]},{type:"poetry",lines:[[{t:"italic",v:"I AM THE RESURRECTION AND THE LIFE!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And all who believe in Me shall not die, but live,"}],[{t:"italic",v:"For I shall raise them up at the Last Day!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"No more tears, no more death, no more pain,"}],[{t:"italic",v:"For the old order of things has passed away;"}],[{t:"italic",v:"All things restored in glory, the glory of everlasting life!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"I AM RISEN! YOUR REDEEMER LIVES!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Says The Holy One of Israel."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/i-am-risen",soundcloudUrl:"https://soundcloud.com/the-volumes-of-truth/i-am-risen?in=the-volumes-of-truth/sets/volume-three",videoVoiceUrl:"https://www.youtube.com/watch?v=na0m8NsQkps&list=PLE8FlkxQPQkOki3y3XQqS8Nx49EwLuRld&index=22",videoMusicUrl:"https://www.youtube.com/watch?v=ZlQABsbo7sc&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=21",bibleStudies:[{label:"YahuShua... The Lamb of God: The TRUE Chronology of The Messiah\u2019s Crucifixion and Resurrection",url:"https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",link:{collection:"YahuShua The Messiah, The Lamb of God",letterTitle:"YahuShua The Messiah, The Lamb of God"}}],relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"},{label:'The Name of The Lord - "Immanu El"',url:"https://answersonlygodcangive.com/The_Name_of_The_Lord#Immanu_El"},{label:"The Messiah",url:"https://answersonlygodcangive.com/The_Messiah"},{label:"Regarding The Crucifixion",url:"https://answersonlygodcangive.com/Regarding_The_Crucifixion"},{label:"Regarding The Resurrection",url:"https://answersonlygodcangive.com/Regarding_The_Resurrection"},{label:"Regarding Salvation",url:"https://answersonlygodcangive.com/Regarding_Salvation"},{label:"Regarding The Kingdom and Heaven",url:"https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"}]},{id:"i-shall-remove-my-hand-and-my-spirit-shall-be-withdrawn-and-that-purposed-from-the-beginning-shall-be-done-it-shall-be-accomplished-swiftly",num:12,title:"I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly",type:"letter",sourceLabel:"Volume Seven",date:"5/19/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"italic",v:"This question was asked of The Lord, for a sister in Christ: Lord, is this really the last Pentecost?"}]},{type:"para",segments:[{t:"italic",v:"[The Lord answered]"},{t:"text",v:"Beloved, I have poured out My spirit on all flesh, even as I was poured out for you from the beginning. Yet no one comes to drink, not one is willing to receive of Me as I truly am. I have brought forth the rains in their due season, both the former and the latter, and still the crop wanes and bears only bitter fruit. Behold, the voice of The Lord your God has spoken, yet few have ears to hear, few are willing to open their heart and truly listen. I tell you the truth, before Me stands a very proud people, multitudes of foolish children who can not discern their right hand from their left. Their knowledge is corrupt; all their thoughts and musings only serve to uphold their vile nature. For they do not retain God in their thoughts, and from The Holy they are far removed."}]},{type:"para",segments:[{t:"bold-italic",v:"Therefore, thus says The Lord:"},{t:"text",v:"The churches of men are perverse, their ways corrupt, a wholly ignorant and vain people, multitudes of deceived children, a people who were to prepare My way before Me! Yet they have chosen another way, twisting and segregating the Scriptures, both adding to and taking away, that they may continue to uphold their own corrupt doctrines and filthy traditions, which I hate! Therefore, woe to those who dwell in the churches of men! Woe to all who walk in their ways! HYPOCRITES! And of the hypocrite\u2019s portion they shall surely receive, unless they repent and return to Me wholly and in truth! Says The Lord. For I tell you the truth, behold, I declare it to you plainly, if I were to come down and speak in the former manner, every one of these churches of men would bar My way before Me; even every one of them would cast Me out and seek to have Me arrested! Yet I have indeed passed through the midst of them, and though they have not seen Me, as I live, says The Lord, they have surely rejected Me!"}]},{type:"poetry",lines:[[{t:"italic",v:"I have poured out My spirit, yet they refuse to drink!"}],[{t:"italic",v:"I have spoken to them, yet they shut their ears to My voice!"}],[{t:"italic",v:"I have sent My messengers to them, yet they cast them out"}],[{t:"italic",v:"With great anger and violence, persecuting and slandering them!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Behold, even the least of these, My servants, have been"}],[{t:"italic",v:"Mistreated by these so-called people of faith!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"THEY HAVE SURELY HATED ME!"}]]},{type:"para",segments:[{t:"text",v:"It is written:"},{t:"italic",v:"The heart of this people has waxed gross, their ears are very dull of hearing and their eyes they have shut, lest at any time they should see with their eyes and hear with their ears and understand with their heart, and be fully converted, and I should heal them."},{t:"fn",v:"1"},{t:"text",v:"Yet they have not returned to Me, nor will they repent. How then shall I heal them? For only those who know they are sick seek out The Physician. Yet those who perceive themselves as well will in no wise come to Me. Indeed they remain seated firmly in the darkness of their own understanding, resting upon their laurels by which they highly esteem themselves, as they for a pretense worship another messiah. For one who peers through stained glass can not behold his own image, nor is he able to see those inside clearly. For he sees only an outline, a blur of color obscuring his vision. And those on the inside who peer outward remain blinded, able to perceive only a shadow of what truly is, holding up the hand against the brightness, for fear of the noonday sun which is about to come in."},{t:"fn",v:"2"},{t:"text",v:" Thus they prefer the light filtered and the brilliance masked, by means of all this painted glass. What then shall a people such as this do when night has fallen? Thus the churches of men do always take the name of The Lord in vain, by all they say and do. From the least even unto the greatest, they pollute My name, even to the continual blaspheming of the Spirit. Therefore I shall indeed remove My hand, and My spirit shall return to Me. Behold, from every individual who refuses to give heed to My voice and embrace My correction has it departed already. Yet let all those who remain in My love understand and have peace. For though My spirit departs from the multitudes and the ensuing darkness be thick, though wickedness overflows and every man of pride who being wise in his own eyes is left confounded, I shall not make a total end. For My hand shall remain with the faithful, and My strength shall be revealed in My anointed. Behold, My spirit shall well up within the hearts of the penitent and come upon My chosen as a welcomed rain, and they shall be greatly increased, shining ever brighter, even amidst thick clouds and darkness."}]},{type:"poetry",lines:[[{t:"italic",v:"Behold The Lord\u2019s purpose, for it shall surely"}],[{t:"italic",v:"Be accomplished, it shall surely be done:"}]]},{type:"poetry",lines:[[{t:"italic",v:"From My left hand, judgment shall be poured out"}],[{t:"italic",v:"Upon the desolate, the high-minded and the hypocrite..."}]]},{type:"poetry",lines:[[{t:"italic",v:"Yet under the shadow of My right hand,"}],[{t:"italic",v:"The humble shall be hidden..."}]]},{type:"closing",text:"For I am The Lord, and I do not change."}],footnotes:{1:{type:"scripture",ref:"Matthew 13:15 (KJV)"},2:{type:"note",text:'See: "THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL"',url:"https://www.thevolumesoftruth.com/THE_CUP_OF_THE_WRATH_OF_MY_FURY_IS_COME_TO_THE_FULL#:~:text=Yet%20I%20have%20sent%20down%20both%20the%20early%20and%20latter%20rain%20in%20due%20season%2C%20to%20a%20desolate%20people%20who%20are%20in%20dire%20thirst%2C%20that%20I%20might%20cool%20their%20tongues%2C%20a%20people%20who%20walk%20through%20very%20dry%20places%2C%20seeking%20always%20to%20hide%20themselves%20from%20the%20heat%20of%20the%20noonday%20sun.",link:{collection:"A Testament Against The World: The Lord's Rebuke",letterTitle:"THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL",excerpt:"Yet I have sent down both the early and latter rain in due season, to a desolate people who are in dire thirst, that I might cool their tongues, a people who walk through very dry places, seeking always to hide themselves from the heat of the noonday sun."}}},nkjv:{"Matthew 13:15 (KJV)":"For this people\u2019s heart is waxed gross, and their ears are dull of hearing, and their eyes they have closed; lest at any time they should see with their eyes, and hear with their ears, and should understand with their heart, and should be converted, and I should heal them."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/i-shall-remove-my-hand-and-my-spirit-shall-be-withdrawn-and-that-purposed-from-the-beginning-shall-be-done-it-shall-be-accomplished-swiftly",videoVoiceUrl:"https://www.youtube.com/watch?v=PUowi1iW1iA&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=49",relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"},{label:"Regarding the Churches of Men",url:"https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"},{label:"*Even More Related Topics",url:"https://answersonlygodcangive.com/index.php?search=%225%2F19%2F10%22&title=Special%3ASearch&go=Go"}]},{id:"pentecost",num:13,title:"Pentecost",type:"letter",sourceLabel:"Volume Six",date:"6/6/11",from:"From YahuShua HaMashiach, Our Lord and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:[{t:"text",v:"An addendum to \u201C"},{t:"letter-link",label:"Spiritual Famine",link:{collection:"A Testament Against The World: The Lord's Rebuke",letterTitle:"Spiritual Famine"}},{t:"text",v:"\u201D"}],blocks:[{type:"para",segments:[{t:"text",v:"Little flock, hear and understand the will and discipline of The Lord Most High. For I tell you the truth, Pentecost has been fulfilled; behold, it has passed them by unawares. Yet for some it remains, and shall also continue until the time. For many are called, yet few are chosen. Therefore have compassion and pray for them, beloved. For in the same way, you also looked to the time and waited for My words, yet they did not come. And some of you took it upon yourselves to run ahead, impatient, lacking trust, while still others waited patiently; yet all were unaware of My will, save one."}]},{type:"para",segments:[{t:"text",v:"Beloved, here is wisdom: The penitent wait and bow down in thanksgiving. Yet the arrogant and false righteous stand up proudly, declaring their deliverance, a deliverance which has already passed and shall not come. For My hand is removed and My spirit taken. For only those in whom I see of Myself shall escape, and only those caught in My embrace shall fly away. Thus as you were made to wait, so shall these within the churches of men wait. For they wait for a sound they no longer recognize, for a call to which they have shut their ears, for a shout from Him whom they have not known, a voice they have altogether rejected. For how can one who rejects My voice heed the call? And how can one who turns away from Me, embrace Me when the shout is made? For they have surely joined themselves to another, they embrace another messiah, a false christ, who looks nothing like Me. Therefore they shall surely pass through the fire, for by no other means shall they be saved."},{t:"fn",v:"1"}]},{type:"poetry",lines:[[{t:"italic",v:"This then is what I command you, little flock:"}],[{t:"italic",v:"Have compassion, and pray for your brothers and sisters"}],[{t:"italic",v:"In the churches of men and for the unbelieving of Israel;"}],[{t:"italic",v:"For they must endure much for the sake of My name..."}]]},{type:"poetry",lines:[[{t:"italic",v:"And though the day has passed, lo it has ceased"}],[{t:"italic",v:"For many, it has not altogether passed away..."}]]},{type:"poetry",lines:[[{t:"italic",v:"For My spirit remains with the first election,"}],[{t:"italic",v:"And shall be restored to the penitent after..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{1:{type:"scripture",ref:"1 Corinthians 3:11 (HNV)"}},nkjv:{"1 Corinthians 3:11 (HNV)":"For no one can lay any other foundation than that which has been laid, which is Yeshua the Messiah."},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/pentecost-3",videoVoiceUrl:"https://www.youtube.com/watch?v=QRVuknMEXRg&list=PLE8FlkxQPQkPq8VQsKdAQxdkiIuP0i4Fb&index=10",relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"},{label:"Regarding The Holy Spirit",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Spirit"}]},{id:"to-be-set-apart",num:14,title:"To Be Set Apart",type:"letter",sourceLabel:"Letters to The Lord's Little Flock",date:"9/7/10",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding the Feast of Trumpets)",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord to His servants:"},{t:"text",v:"Beloved ones, hear My words. For I have indeed set you apart to do My will. Therefore you shall honor and celebrate this feast in My name. You shall do all I command you, even that which the world and other believers do not yet understand. This night, you shall blow the trumpet as the sun dips below the horizon, doing so with great sorrow in your hearts, because of that which this world has chosen in all their forsaking of Me; even as a lamentation over all this wickedness mankind has wrought in the earth, which shall come to a swift end at the setting of the sun upon this age of men. Then when morning comes, you shall once again sound the trumpet as the sun breaks the horizon, doing so with great joy in your hearts..."},{t:"italic",v:"For My Kingdom comes!"}]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/to-be-set-apart",videoVoiceUrl:"https://www.youtube.com/watch?v=hcb2Klosbpw&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=29",relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"}]},{id:"atonement",num:15,title:"Atonement",type:"letter",sourceLabel:"Letters from Timothy",date:"2010",from:"Wisdom Given to Timothy",spoken:"",forLine:"For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear",noteLine:"(Regarding The Day of Atonement)",blocks:[{bid:1,type:"para",segments:[{t:"text",v:"Let this day be an offering of abstinence in purity to The Lord, a giving of thanks for your sins atoned for by The Messiah YahuShua; not atonement for your sins, of yourselves, but a free will offering in the name of The Lord your God and Him crucified, rejoicing in the anticipation of The Blessed Hope. And behold, He shall sit upon the throne of His glory and judge the nations. He shall utterly destroy all wickedness from this world, wiping away all that is sin and that which has led His people astray."}]},{bid:2,type:"poetry",lines:[[{t:"italic",v:"And that which was shut shall be opened,"}],[{t:"italic",v:"And that which was open shall be shut in that Day,"}],[{t:"italic",v:"Says The Lord."}]]}],footnotes:{},nkjv:{},audioUrl:"https://thevolumesoftruth.bandcamp.com/track/atonement",soundcloudUrl:"https://soundcloud.com/the-volumes-of-truth/atonement?in=the-volumes-of-truth/sets/letters-from-timothy",videoVoiceUrl:"https://www.youtube.com/watch?v=W5M1VWf_sVc&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=6",relatedTopics:[{label:"Regarding The Holy Days of God",url:"https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"}]},{id:"the-feasts-of-the-lord",num:16,title:"The Feasts of The Lord",type:"wtlb",sourceLabel:"Words To Live By: Part One",paragraphs:[{align:"justify",text:"In these Seven is wisdom and understanding, the very mind of God. For the Holy Days are revelation, revealing hidden things kept secret since the world began - signposts of things to come, a foretaste of The Kingdom, a glimpse into the Glory of God even as the Scriptures, unfolding and coming to light as the will of God is manifest, says The Lord."},{align:"center",text:`Behold, four are fulfilled:
-
 Salvation assured, sin and death overcome, the Spirit given.
 
-
-
 Three are coming quickly:
-
 Sin destroyed, evil bound, My seat taken, Judgment...
-
-
 
 A new day, even one thousand years...
 
-
-
 Then a short season, Consummation...
-
-
 
 An everlasting day in The Lord!`}],scriptures:{}}],HOLY_DAYS_META={audioPlaylist:"https://thevolumesoftruth.bandcamp.com/album/the-holy-days",videoPlaylist:"https://www.youtube.com/playlist?list=PLSVchFJ22QYKKfZ5cAnLm_TxWABElLw7Z"},HIDDEN_MANNA=[{id:"woe-to-dallas",title:"Woe to Dallas",date:"3/31/09",from:"From The Lord, Our God and Savior",spoken:"The Word of The Lord Spoken to Timothy",forLine:"For All Those Who Have Ears to Hear",blocks:[{type:"para",segments:[{t:"bold-italic",v:"Thus says The Lord God:"},{t:"text",v:"Woe to Dallas! Woe to the City of Innocent Blood! Woe to the nation not desired!..."}]},{type:"para",segments:[{t:"text",v:"Day by day, the bodies are piled up in heaps! Day by day, the unborn are slaughtered in droves, because of you! Whole generations of people murdered without cause! Multitudes of innocent cast off as refuse, BECAUSE OF YOU! Fill up then, the measure of the sin of your fathers! Yes, add to your iniquity, that I may also add to you all that which I have purposed in My heart to do! Behold, I shall greatly trouble you, causing nature to rise up and fight against you! I shall leave your people desolate and bring you to utter ruin! Says The Lord."}]},{type:"poetry",lines:[[{t:"italic",v:"Behold, all shall fall and crumble"}],[{t:"italic",v:"Before The Lord, in His anger!"}],[{t:"italic",v:"It shall be shaken down, it shall no more stand!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"All shall crumble under the weight of My fury,"}],[{t:"italic",v:"For all your forsaking of Me, and for all this blood"}],[{t:"italic",v:"Which remains on your hands!..."}]]},{type:"poetry",lines:[[{t:"italic",v:"THE BLOOD OF THE INNOCENT!..."}]]},{type:"closing",text:"Says The Lord."}],footnotes:{},nkjv:{},num:1}],AUDIO_MANIFEST={"blessed:blessed-are-those-who-believe-in-me":[["1LHdgPGb0mLYk2HQgjnpwnLUWfATNh4iu","V"]],"blessed:blessed-are-those-who-overcome":[["1vYV88iCG7loK34jrM7ZJh7aMTB22Wbpv","V"]],"blessed:blessed-are-those-who-receive-of-me":[["1EUvGzf0dbEHxLE0UTi0x1N42nM_n92kA","V"]],"blessed:blessed-are-those-who-seek-me":[["1Enxi1v2BBiLO-souLJdWUwepjcz5M9OT","V"]],"blessed:blessed-are-those-who-serve-me-as-i-have-loved-them":[["1zuRdh_zI-LD_3J46WftnrR5EKPOrIco4","V"]],"blessed:blessed-are-those-who-walk-in-my-ways":[["1bbhjK7_lOADvZqBoMNuCCL-5ndyBTS98","V"]],"blessed:blessed-are-those-who-worship-me":[["1qlylaGJkzwfhBNLVXHIDUMCwjybgbTcN","V"]],"blessed:introduction":[["1Ckhwouo75kkz1frjFet1ToxnCto1Sda7","V"]],"five:a-bruised-reed-swaying-in-the-wind":[["1wDCfnWQ_SOdodxY9Rmtr9rlpiEomGh5b","V"]],"five:a-shout-and-a-trumpet":[["1OOeQ5N67BwgJjlCW_MPvS3Tiidaorqzn","V"]],"five:as-it-was-in-the-days-of-noah-so-shall-the-coming-of-the-son-of-man-be":[["1Ak5Lje8E2KtQy3VP9nY5kOMSQ2mHr-76","V"]],"five:blessed-by-the-word-of-god":[["10UESgUtNug-F2alK6oiwh1xgFmmpsy-1","V"]],"five:breaking-through-the-lines":[["1argyPfl2XuK7skDheuNrBqFh1YI34slx","V"]],"five:brought-to-a-close":[["1ghTwpPh0Nj0srHSRh8GlfoJU6uBujQtn","V"]],"five:death-unto-life":[["1iEuLt4LoWQrJ6bCrhBC6k2u2bJjyoyhh","V"]],"five:deplorable-traditions":[["1g3tYX91CyVDcKIprxLDZe5OrPKenN4CJ","V"]],"five:do-not-look-back-escape-to-the-fathers-house":[["1xUFaaGeTrT0Lp-tBx66S4vE0py1bOOY_","T"]],"five:false-miracles-and-lies-deceived-and-ignorant-people":[["1wisKA8U34CSNTL3jwLa7Bhv1zqedXP7M","V"]],"five:i-am-come":[["1Jj5cp7GnpgSOVJ2UEAZatNnBfPU3QWzi","T"]],"five:i-am-he":[["1bnOlnswq0-4rZevZLsilmOfChTE2jxcD","T"]],"five:in-spirit-and-in-truth":[["1uaBKEIAdmxBZGkY3UqmbsyMseCnXyjeo","V"]],"five:judgment-and-mercy":[["1LycDJKc9_quRLHoNSUzgzLOrXsHOQ07J","V"]],"five:mindful":[["1q_QIA0ovtRU5b9bq8DkoY2GHPvfU5_r-","V"]],"five:most-needful":[["1wvSkJ07237lANCsK-y8037MErGyK2ElG","V"]],"five:my-witnesses-in-the-day":[["1CyiDgOuAQCWtSs6m-pI4RI_bhlLFsiF5","V"]],"five:pride-goes-before-a-fall":[["1elJeOvthDo-Wx92y8n2bKOQt7rYR5h6p","V"]],"five:prophets-hananiah":[["1-NziTFH5BFq-IFXwtO5_RQToV-1gIqyo","V"]],"five:pure-and-undefiled-faith":[["13TouivggdOCw4FF2s2tGoDAg1m38g8RL","V"]],"five:sons-of-the-devil":[["1Pa2lk2WnDDqglDyfyJYL_kX2Ipwsncg8","V"]],"five:tear-down-every-whitewashed-wall-of-abomination":[["14OQUfOUHvKzKr4MKv6zkhU2RSgrGZ61u","V"]],"five:the-measuring-line":[["1CaEsIqu-2xDaPilCwNxObR4mzi8vaQW3","V"]],"five:those-who-are-mine-shall-never-be-cast-off":[["1CL3gVelkGToI4VfOpqN2acL9Vki9eFeG","V"]],"five:those-who-walk-in-my-ways-walk-in-the-light-yet-those-who-forsake-the-way-of-the-lord-abide-in-darkness-already":[["1EKFKsij0nzwN7UwMjIEc7WsEUTvfzk-w","V"]],"five:treason":[["1zMwC60k3gKuVblVEoa9wYjch188_xKif","V"]],"five:treasuries-of-wrath-and-mercy":[["1_MAOkiDbKzVV1nutT5wMsyWhbRTqKjGI","V"]],"five:trees-of-the-field":[["1Uv_e5ceRU7WwbB3g4yEcxQHF0RRFkon_","V"]],"five:women-in-mourning":[["11EQsX-F6eGgI5Y1N2d9Eo3SKrvF37_Dq","V"]],"flock:a-bitter-cup-a-heavy-burden":[["13FeuMO6_hIqqZfHu_LvdLAPmS77FBBBz","V"]],"flock:a-division-in-spirit":[["1B0aNGG4UQOjRIM81osXHN9cye_4xXiON","B"]],"flock:a-rare-bundle":[["1Jmb8vIISrJ5Ae5-6x0YtwjO7EJfezDa2","V"]],"flock:a-right-heart-bridles-the-tongue-and-a-forgiving-heart-absolves-every-hurt-bringing-peace-to-the-mind":[["10vJJHGc9n1A204eyzT_eBPaI_3TF9QdG","V"]],"flock:a-spectacle-for-my-name-s-sake":[["1lp6Z6PPSxQG4QrPM3_e1rd-rL4QDE-q8","V"]],"flock:a-stone-of-stumbling":[["1AuuWmtzTugerNzt1rw-_HXHis9YBA9BA","V"]],"flock:a-trying-of-your-trust-a-testing-of-your-resolve-your-faith-revealed":[["1LPrrlULugjM9z7SNH6PO6xILict5rdxl","V"]],"flock:a-wise-servant-and-the-line":[["1oZAZnKUc06ko3Y7oivpcbZEzALE-SEvG","V"]],"flock:above-reproach":[["1cGAXOS_81WzXv82yAYf9zRbCu22k8xc3","V"]],"flock:adorn-yourself-with-the-word-of-god":[["1tH5w-NpIXw5fNjOdloP2RPm74ZAFjHGU","V"]],"flock:all-things-fulfilled-and-restored-in-the-kingdom":[["1tFPzp2HDA7vIxTcHloukB4WDV-tUqX-N","V"]],"flock:all-things-were-ordained-from-the-beginning-no-other-name-is-given-by-which-you-must-be-saved":[["1va4m-1bbgJGW-jL-BX5AXXppaG_eMBYH","V"]],"flock:as-you-have-received-so-shall-you-give":[["1XSKcS5UGH7dN0wIi3nd0GIx-KRMZD6J_","V"]],"flock:be-my-examples":[["1TkrKgadrHWpolZ-vt2wxmcakz_-DjKbY","V"]],"flock:begin-again-in-me":[["1xKLVdj6SCVwKJGt130xEQTgzxWgfC3zm","V"]],"flock:blessed-are-those-who-hunger-and-thirst-for-righteousness":[["1xwuTKT7RhSi4gHH0376S68ulVVxiaCfL","V"]],"flock:by-order-of-magnitude":[["1LyEVpitMXvY8lqBNonnBnaVL7ehFYm1_","V"]],"flock:consider":[["1Z1an8aKIjvfvzbois57MSRJbdRMeT42f","V"]],"flock:cut-off":[["1swr0muK9R3pWU9vWG8E0pNxlWzXxoPIq","V"]],"flock:deplorable":[["1gDdlSCTLYiBGJnhmSoRLSn-0MB3pSgcu","V"]],"flock:devotion":[["1SPiCvNUv065mGZaHfIpmZYch9nld96ox","V"]],"flock:discord":[["14Fyc_Ne83VFtptwBGc_MkzF0CjJZJ-hk","V"]],"flock:ears-to-hear":[["1eWNkkebH0y70wuzHdH8wu1cx3oPU5VxV","V"]],"flock:even-to-children-is-the-spirit-given":[["1ypuUCKqHcneBTks-Ek36vz-3hE3WRogN","V"]],"flock:fixed":[["1tJV7iajk3AWIa7nqQ0aPuyjj-cseuRAb","V"]],"flock:for-a-testimony-and-as-a-lamentation":[["185co0BLy9h1QnL0rp8ljFazMNwPIvggx","V"]],"flock:give-thanks-without-ceasing-and-be-set-apart":[["12ktqULgsSarXSUjiibURk9UEaqNeczHu","V"]],"flock:given-to-teach":[["1GzslEaafKCzCBhGoh7vNbgDpvVN1cxPJ","V"]],"flock:go-out-and-trumpet":[["13NOB5Pr4rRVwaBzepn_fQ7A7U3cN7Ghb","V"]],"flock:hidden-treasures-in-the-fields-of-the-first-harvest":[["1E8228PbgKx0lIFxzBnMX3tpeQ6khffQr","V"]],"flock:i-know-my-sheep":[["1twDnOqQLNZ4lGt1INx3Km7cAEJaV5e4X","V"]],"flock:in-due-time":[["1gPbzInxYcJK1RZMjtOrjBghTXvJYWK6e","V"]],"flock:in-one-accord":[["1ipXJN93LXnJpux9zlAHdujhzV6fqBrzM","V"]],"flock:intrinsically-and-intimately-intertwined":[["1jDcVBmEoUNRvEowD5Fr9Ced4aJsgTY1U","B"]],"flock:keeping-the-wolves-at-bay":[["17_2RgOPKIsl-mPVaqrTkj0vnVlxFBHHy","V"]],"flock:kindle-the-flame-of-your-hearts-on-the-sabbath-day":[["1Vs8UN_Sm2wr2Peh93aqVYzBpm_qet2QX","V"]],"flock:let-them-eat-silence":[["12LYsyUG43XMSXli0ld2xo_lmLCIQdnjz","V"]],"flock:make-your-decision":[["185VtP3SW55CmcRnQN8jey-5yi80w6pNU","V"]],"flock:my-bride-is-chosen":[["1qnAbSvHg3qsTU8FxMmCVYsCdCZqtcCSD","V"]],"flock:my-words-are-pure":[["1NUM3-gSwizf8TQ5bz_H1eZjpNFcAltFE","V"]],"flock:obedience":[["1c4t7nrmsNmHnh8-lMQsYY8wOZE5nhL_6","V"]],"flock:offenses-must-come":[["12jl4AFlj8om-_CXGIAaH4XaEhxf5W46y","V"]],"flock:offerings":[["1dURLqh4X0WbExN-ZGFoI2bV9YqRpCyg3","V"]],"flock:receive-of-that-which-is-seasoned-with-salt-and-flavored-with-honey":[["1q406WBvtiSm4v7wlOHs3AwB8Uu4E9BXH","V"]],"flock:repentance":[["19ogi7uCbqGq4Ik9Nyqh7gbsbrFklx2xv","V"]],"flock:revelation":[["1tT18SRTcpv4NYTOxcwRB2P-HRZP-xgry","B"]],"flock:seek-the-light-only":[["1C1xb1hoApKr7pQvBF7qtZf6ILePaBVXC","V"]],"flock:self-evident":[["12AK5GbXrYwJxiqAurdlD9ISzXlHezzxx","V"]],"flock:serve-me-as-i-have-loved-you-says-the-lord":[["1UMbiGQjChEZ8Y3AIxXRt6dSX4APUQCH0","V"]],"flock:set-your-house-in-order":[["1kMYrSzsfnSkkctG08aazXGo2C6jnKXhr","V"]],"flock:slothful-servants":[["17zZIH-BahLLvVzoIj4UtPrtHn4hCFC0J","V"]],"flock:stand-fast":[["1-GEe30hrQI2wda3IcwNw_6jxFiBvLaMz","V"]],"flock:the-fear-of-the-lord":[["1zQHVb5rkSYJ9DVkolB-_ZAxj-7mUOEut","V"]],"flock:the-heart-of-the-matter":[["1iJBmNTWyYtEsD6764PrvmfS1J_ines_a","V"]],"flock:the-rod-of-discipline":[["1o18B9tFYTwLEqDxX-brVCgl24TEBOG5A","V"]],"flock:the-sabbath-was-made-for-man-and-not-man-for-the-sabbath":[["1-c7nc6QOWw7CpcmuGw1jYO1Dy60xWVth","V"]],"flock:the-son-of-man-who-is-in-heaven-also-came-from-heaven-and-sits-at-the-right-hand-of-power":[["1DdWfzYSjUWFTWu5F6EnEtcVicB9Sy1O8","V"]],"flock:the-time-has-passed":[["1f531LnKHorvLONIIZ6sRzZps4Pnbn-dh","V"]],"flock:the-valley-of-discontent":[["1We-gAX0oRLQnsjt38gsOlL5MUYD6w5PH","V"]],"flock:the-way-of-the-lord-is-equal":[["1i40Qr5XQ6o7WaceJViFBdbYRxGiYywtZ","V"]],"flock:to-be-set-apart":[["1L0kf4KcVj-_uh_ckbxTqHeBKRkTTsHug","V"]],"flock:together-in-one-place":[["1KAe06ZtZtZvl9RrMF2IA3exMo6zX9MSi","B"]],"flock:true-repentance":[["1dKudtQpr0oxfi1GFRLwQm9mAurcwKH9n","V"]],"flock:trust-comes-by-service-and-sacrifice":[["1EoCAD-rumim6icGLTwHaHggNOYkZj7N_","V"]],"flock:watchmen":[["15FkUU3_BJxC0ElrJTt7ucHuirQjVXb7x","V"]],"flock:without-compromise":[["1cl9lzdU2EZJeShkXUWALx-s-u2XPhb1-","B"]],"flock:witnesses-for-my-name-and-my-glory-trumpeters-of-my-coming":[["1PrEMBnJdWkB0bEWnNrwbJgExpXECllgt","V"]],"four:a-faithful-witness":[["11AW0bLEPGBfofhT06DFK99M_VEHgHCKu","V"]],"four:awaken-partake-of-the-living-bread":[["17rN-pWO8d34NSRZczLT1dZTFsN2TK8OZ","V"]],"four:be-instant-in-and-out-of-season":[["1LNq9wYT9BWPvP5F1zOXNKpKB1SoKigHg","V"]],"four:choose-me":[["1rttnGGyuRFn6zp1HBT78RzHJAEAgG8Jw","V"]],"four:come-to-me-no-more-time-to-tarry":[["1d5e5twXz1gkP1oXLugAN99F0TgJa7yKC","V"]],"four:discernment":[["1g0GFyyaZe2CmEWMW4g6sXKdYmLgh8LVg","V"]],"four:evil-blotted-out-righteousness-reigns":[["10C1gxcH-ecBCEurbwH1vVp7DIU4DeoCp","T"]],"four:fasting":[["1ezp43F14kuZtHTWDqDCWiJey41NZ8XOY","V"]],"four:feed-my-sheep":[["1wQtiO5Fco3e1eJ3Y38830XHxSvIfHDj9","V"]],"four:foremost":[["1QqwFSCRQpTRSYVLARFCQk961BW-c2E3q","V"]],"four:from-betrayal-to-victory":[["1BwUccfWnzyxeh_DCEWfQCUUI_bx7r69r","V"]],"four:hold-fast-and-do-not-waver":[["1qOVvez8wnAu3t-MtMJnupG1H7lO1WCMz","V"]],"four:i-did-not-come-to-bring-peace-but-a-sword":[["11oK6ugNIC45BRhgOGV3s9Gm849AdgCMF","V"]],"four:i-search-the-hearts-and-minds":[["1fKHFPOXSh6qzdhb6AtBYQm9q0df_hH1y","V"]],"four:integrity-with-all-trust":[["16fUTAh7rjolG5YfEou_-j1I4awqGdnbE","V"]],"four:mistranslation-and-misinterpretation-leading-to-great-obscurity-among-many-faces":[["1EixStF686CxblWLhDYdyvSRcVY2dIXBU","V"]],"four:obey-god":[["1TPlEOLFtBikIbr8-hCD2O0g7YRaX4g1Y","V"],["1dxhFdTHf2Zbrz1uAOunZHPUnFM3y3XnZ","V","Addendum"]],"four:spoils-of-war":[["1ieQv7zs-ceK7h0PXiibVh0mjBQd5R1kP","V"]],"four:that-which-is-not-of-me-is-against-me-and-comes-from-the-evil-one-says-the-lord":[["1bZoVAXujD8AJKHS-_AvTPPaN6PFIM-ev","V"]],"four:the-cups-of-the-thirsty":[["1Mqmk0gm2BxBxUHIxyjfGZ8OLhGAwsEUq","V"]],"four:the-day-of-astonishment":[["1af5NontWZyZTaePWviYkhfeKv9yqXPZr","T"]],"four:the-ill-favored-of-the-flock":[["1DrdSWkxrE6jMQuzdnsNz8qtFgrjlKpDe","V"]],"four:the-innocent-are-mine":[["1h9hYKatKDapZwxx6_Nt2vhN8FgFmaSyP","T"]],"four:walking-in-the-footsteps-of-the-messiah-s-passion":[["1rY0nH7CpVF4eMSpbuevCj0Cmak2x0jFp","V"]],"four:who-is-first":[["1pqmHTkxldr5fwseLUdIx5IL_ROujjXKg","V"]],"four:wholly-of-the-lord":[["1UxEIOE4bJ5qeWpfwUzGuTZk8HQWak_Yb","V"]],"four:wisdom":[["1tL3KLKfy-pbs10uUAavEfEzMNDKGvqvI","V"]],"four:without-spot-or-blemish":[["1dxlIATWGqt0D2dtcmBcuMmRJFI6MCvRf","V"]],"four:workers-in-the-field-of-the-lord-s-harvest":[["1-L2ka9qjxELmZDxubb48T58djhuzbVCn","V"]],"holydays:atonement":[["1IN8znoEPtIcFmpGLsNQTUfF1GMjFXbFw","V"]],"holydays:consider-my-love":[["1NiI02RsSwwq9RuCgC94Q0cjqfugPIF89","V"]],"holydays:devotion":[["10wmty83ESOI9deRglzurxKK8iSp_RYJt","V"]],"holydays:do-this-in-remembrance-of-me":[["11vD3EjXEFcDzc_L7RTDvK1rl3uv_DHGa","V"]],"holydays:embracing-the-gift":[["1WoRZIpQ8hns-9DZeV9UW6ujRv6RzGLf5","T"]],"holydays:i-am-risen":[["1xCPltPic3opfNxq0qXCzWgJPZlDUKjkE","V"]],"holydays:i-am-the-passover-and-the-lamb-the-new-covenant-with-men":[["16XSJd_7iagS8zFA5uURPkdsRFSOsdVXD","V"]],"holydays:i-shall-remove-my-hand-and-my-spirit-shall-be-withdrawn-and-that-purposed-from-the-beginning-shall-be-done-it-shall-be-accomplished-swiftly":[["1HrNsRmy0NRq9YGEiyIIpdJ1L0KgoioG4","V"]],"holydays:keep-the-passover":[["1FE7UFD8C4EOFeyjNR-XDU_TJQa9hYEs6","V"]],"holydays:pentecost":[["1MAcUGEcBVs8GL1c1kUlo5oH7yxjhwTFY","V"]],"holydays:the-feasts-of-the-lord":[["1In-_pvgJRkPTQyuHsUr-9WT6ITrFFai9","T"]],"holydays:the-holy-days":[["1hEwuLvMFlm0WhjRpo0-LrhGH159-vF-p","V"]],"holydays:the-salvation-day":[["1VRdo9ToG0uHNKz0jJxeuJWf3VNqcLsr-","V"]],"holydays:to-be-set-apart":[["1oI5tBwIplx7mkGMJPiiSPSb78WewUbUU","V"]],"holydays:unleavened":[["1V940a9u8svN4Q4D7Io2z8tu1gTb2hIvy","V"]],"holydays:walking-in-the-footsteps-of-the-messiahs-passion":[["1I7M96S2bQ8HmGe5lUzZUhOoqtgAHTPxs","V"]],"one:a-word-of-warning":[["1wfYUPc-1_P26Nai7dzB6BDT0kWYNTu8K","B"]],"one:and-he-shall-be-called-i-am":[["14mn_cIgsqV_AXeO7k0mlhqKbzSN42x_x","B"]],"one:be-baptized-in-the-living-waters-of-spirit-and-truth":[["1FXVV-t_MwBAPo8as_SynfuUlfrXaUjol","B"]],"one:belong-to-the-church-without-walls":[["14yO6D6qDheXr_gvaktQme8OX1oWEefiJ","B"]],"one:chosen-by-god":[["1Fz9PkzcsMaywIixcIyRMeEhBqIJPgVFT","B"]],"one:christmas":[["1kKN8gQHs9nVmqQ5DOeauN1a1PcIgHvhC","B"],["1Netz-TUv-L4TwpGEvXHt9u_I-aC_IdPQ","B","Addendum"]],"one:clothed-with-the-presence-of-god":[["1t3a5ZEdzmYKypv4B0gDqDPvJcPapQx7l","V"]],"one:death-and-awakening":[["1NIPL1Iefmi9L3IrJ2iPq_75Dx9VpzW6w","B"]],"one:duty":[["1vZ498mNb6TUY1ntmmwgQdNB0rKM6cGn8","B"]],"one:embrace-the-cornerstone-wherein-flows-springs-of-living-water":[["1eusx3mjxQXxwIw9PkgnG0kKzkXMzFfCC","V"]],"one:god-eternal":[["1bFXbQWBGd0HrrWl1CQEujPVOVK6ogvd5","V"]],"one:god-is-the-fosterer-and-protector-of-those-tossed-away-in-bitter-ignorance":[["1Y_T8TYU6APnkcke07nD3nQ21mUW_SZpw","B"]],"one:honor-not-the-day-of-the-dead-honor-god":[["1iMG11BgyhHybxUok6EMHl3N3Y42Dlpfe","B"]],"one:humility-and-the-word-of-god":[["1qNj3F1WppIEcBLnzZjuISR2asy7l0bt4","B"]],"one:i-shall-correct-and-discipline-all-those-i-love":[["1C9_0C8Y_Lp2fCT5Gi5O95pdFpklG3BWx","B"]],"one:judge-not-others-for-that-by-which-you-judge-is-how-you-shall-be-judged":[["1_hCtwyfkcDYeO7zq-eGhOLTWTXyq9N5Y","B"]],"one:know-that-which-has-been-poured-out-the-word-of-god":[["1-v5ddSzP9wCY8ofmRwXPqjD34gj8Zscm","B"]],"one:make-way-for-the-coming-of-the-lord":[["1Xd2ee-Qjc5tgWFfOWYeptCWpS1-wW_68","B"]],"one:purify-your-faith":[["1CLNVJuWPAF1N5XvFaxUy31lgHnG6Q0W-","B"]],"one:regarding-the-celebration-of-christmas":[["10Qp2cvCKFck4Z3Y2Mtw691vBDVdo8MwZ","B"]],"one:remember-the-sabbath-and-your-god-and-he-shall-remember-you":[["1Fj8MEWJvqMaTmXhyLtfAZZPva1uU1qco","V"]],"one:run-from-the-forest-and-loose-all-that-binds-you":[["19clY9ee3qj8cIwO0O_olXeo4htJlr-I1","B"]],"one:seek-the-lord-and-he-will-open-the-way":[["1RK9c0gRJsP6BDtatkUs_BjBfaygDpzAN","B"]],"one:sex":[["1VgN_TUvA4LFUewh7Ih2U-4tV9HVqXv9u","B"]],"one:the-signs-of-the-coming-of-the-son-of-man":[["12aNgnsJY0EIGOGCp-yENhsBbeLZRu4Eh","B"]],"one:to-he-who-has-understanding-let-him-hear-the-truth-of-the-inheritance-of-sin-and-salvation":[["1OyiG3QcY_PCrTmttIWfbmGZJ5Mp6lQEP","B"]],"one:to-whom-does-the-kingdom-of-heaven-belong":[["1le7D_Jw5w_b1f62FJX-xK6qarf9Jcjto","B"]],"one:watch":[["1vBN4W3FVuEMI4Vdcyza18cUelN1IHOsw","V"]],"one:what-s-in-a-name":[["1BZiABJOJC7NH0zRQi1Qpdm_l62iR6nSE","B"]],"one:wisdom-regarding-those-who-killed-the-messiah-who-is-called-christ":[["1PTfWG847FOMdJzcUuIW8gnndhRURptVi","B"]],"rebuke:a-new-and-terrible-thing":[["1ZNZobi035vRNqAar1SlW4RT6ZcSM712V","T"]],"rebuke:a-warning":[["1wp9DXJhylY65B-jDqLr5_JK6gJXrHBuw","B"]],"rebuke:abasement":[["17O8MuW4un7D-2R8fnSa6AM00OpWPmzxE","T"]],"rebuke:blood-pours-down":[["1Bh_Y_nq241kdVPN9tJ5FsjeSo30zkFpP","T"]],"rebuke:enemies-of-the-lord-come-forth":[["17ondpBTIV75hDzFYeJcne6jyn32VhmLr","T"]],"rebuke:established":[["1yj7ui3DGn_UXVhwm0jQG9ssCSRthYfy3","T"]],"rebuke:every-idle-word":[["1Ms23fHJb2asS42CAG_X6RYTC8LHALJ5d","T"]],"rebuke:far-removed":[["1kt-V_r1xJnxgnxouKPP8mT6Hubi0Fish","T"]],"rebuke:generation-s-end":[["1eKGetFYKpAmTJaUCkplxnvvTQ07yY4Oq","T"]],"rebuke:gnashing-children":[["1MBpJsOT7R7G6YibHKFVx-E2SqsdrM76z","V"]],"rebuke:i-am-lord":[["1KWhBw9P0tuGpgIpN4-iTr66beKarU8Hk","T"]],"rebuke:judgment-and-woe":[["1X3ub658eevs2H8v51dN0aEENgUUY9ZT0","V"]],"rebuke:overthrow":[["1YjLKovCyMCiWXivZducAKGuS1kk71LlH","V"]],"rebuke:revoked":[["1SVfOmuNnjJ2AsaWbXEmkMcTduTS-q82Z","V"]],"rebuke:shiloh":[["1yypUP_w8iBsf5t4B2BPyWb43pj3RGoLv","T"]],"rebuke:spiritual-famine":[["1jYW5V9pcKvl6Vk9bOTJhSv9sX2tk6Qi4","T"]],"rebuke:the-breach":[["12mlGs9B49SifAuKNOiK8Oxnr-3BXbBy-","V"]],"rebuke:the-cup-of-the-wrath-of-my-fury-is-come-to-the-full":[["18yKrVJRu6w81L6BhJUI_Sx88vsTW3uIh","T"]],"rebuke:the-days-of-the-martyred-prophets-are-at-an-end":[["1tc0BtWGBSbS0mTDZiJcKzhZZ1Kya0iYF","T"]],"rebuke:the-fire-is-kindled":[["1qQ_0hKZrgCE43Gf1c75kyb7Xn0gsc4OB","T"]],"rebuke:the-generation-of-wrath":[["1JIZW4DBTSk5FqwmoZR1sVNU0y1ZjERES","V"]],"rebuke:the-glory-of-men-must-die":[["1_UbNnTebbnmJA08Ce-jQv-hGNR55DJFc","T"]],"rebuke:the-god-of-israel-has-set-his-face-to-pour-out-judgment":[["1pbJlVVGiEpUtFgh7IVa4Y5eZSaIyvPpS","V"]],"rebuke:the-hypocrite-s-portion":[["15YLQ3TbibMKS9xOzsnHYisxCdHQ3TNmM","T"]],"rebuke:the-power-and-the-majesty-of-the-lord":[["1xRgEViXejJi9t9gwF05EMoCqV0ntET4l","T"]],"rebuke:the-two-lampstands":[["139PkrChuznuJksKLgCOPYo6ayxrBGuwp","T"]],"rebuke:the-word-of-the-lord":[["1jpxAysZwj6pB2dBj9817jCFu7N8Cgx3t","T"]],"rebuke:thus-says-the-god-of-judgment":[["1nI0w1ZXR9GJ0KxNXAPKL0eVKwBb3IRds","V"]],"rebuke:trust-in-god-alone":[["1lFUnRuiHQ-CLY78p9GQO8VDuaTVDWTyI","V"]],"rebuke:wrath-and-recompense":[["170wDdPxiNNBs2t0sC8pTeZ3QlxNc1684","T"]],"rebuke:you-have-entered-in":[["16CZLotBr9NYzF1LZH8a7a0SCr3oguGUS","V"]],"seven:a-day-of-slaughter":[["1JOL1k7pZxa9Aq9VOHevsFDJ99dVUT4Dg","T"]],"seven:a-day-of-thick-clouds-and-darkness-bitter-sorrows-the-day-of-deliverance-and-judgment-the-day-of-the-lord":[["16X1SFwvmLTvDoEEVVhZQ5e2RtVsihTWD","T"]],"seven:as-i-am-so-shall-it-be-with-those-i-am-sending-the-mystery-of-god-revealed-to-the-chosen":[["140-ksMpIvuDtYXLsvzVkMLMSGQwA7Lue","V"]],"seven:blood":[["1ibAUpVeGapFKlIfZBU4h7LdCFQX72jMB","T"]],"seven:blow-the-trumpet-sound-the-alarm":[["1STFKsAtfCD7gdkzujBEgKyYEatGMWISw","V"]],"seven:captive-children-a-lamentation":[["1BJzFHijG5GbtD5TrqWeqRZaW786rifHn","T"]],"seven:churches-of-men-hear-the-word-of-the-lord":[["1ntNaN5ihLSlftfChERWd-sR0kHihUpjG","V"]],"seven:churches-of-men-you-have-robbed-me-says-the-lord":[["1hFyKAQwhnSVrVT0yIzAizUrUXu-Ozy19","T"]],"seven:depart-from-me":[["1l3_XsHkk6Q42D0B_v8T1hVcD0FvaENcM","T"]],"seven:dividing-the-spoils":[["1fiG9lT6pqvidwqmPnyVgrX0Y-GMpayRy","T"]],"seven:enemies-of-israel-come-forth":[["1LCyFkB08xrvC6NZ1xm2uaYjgaCuoLDB4","T"]],"seven:establish-my-way-before-me-says-the-lord":[["1k9G9HFPJHF_YyJsZqUpbuiv7vyA5KR2v","V"]],"seven:god-s-will":[["1ZBXrIgk3cN6jkCwmJEvB4GN6vgCGJdrM","T"]],"seven:grace-and-the-law":[["1HbQ7VdGc5JfXhfUlJh5qNuz-g84sGnAn","V"]],"seven:i-alone-sit-as-judge-says-the-lord":[["1GlKbo3q1MB7aS3ZIqt2xhnVaClvYW0Or","T"]],"seven:i-am-calling-you-out-part-1":[["1yV-jnQp2df0nHacTh67JQfj8z8urnNHH","V"]],"seven:i-am-calling-you-out-part-2-come-out-of-the-churches-of-men-and-i-will-receive-you-says-the-lord":[["1leXU3qDqcPSBnBtBObJ29hWjZFWtF5xS","T"]],"seven:i-am-come-out-of-my-sanctuary":[["15iUa2Cb0WzyevSGkzMya9b2m5gPLA5AZ","T"]],"seven:i-am-moved-to-wrath":[["1RUL6qunriaccxZhKhjOaASl0jstc0rZx","T"]],"seven:i-can-wait-no-longer":[["1rXu4Zeaqm3olS_ku6TFl7xXzpn7WTyXH","V"]],"seven:i-shall-bring-my-hand-against-all-nations-who-have-forsaken-me":[["1FPdxwRfrFoCpeFWs5nM56GWOk4SjCo69","V"]],"seven:i-shall-remove-my-hand-and-my-spirit-shall-be-withdrawn-and-that-purposed-from-the-beginning-shall-be-done-it-shall-be-accomplished-swiftly":[["1J2ZKSYEP5xsqKghtuZ2bc0zD3N7FIHIK","V"]],"seven:i-will-defend-my-people-israel":[["1DGcCczQBYE4tILp6vC6ThQFJKW73eGLO","V"]],"seven:israel-is-mine":[["1fg4-A5YQUymApsHJwfXUL_oOtsnbjRMC","V"]],"seven:let-all-in-the-earth-be-brought-into-deep-and-profound-silence":[["1HKUSVgZo8Qe3UnWkfbY9trPL6Vlto84d","V"]],"seven:lost-sheep":[["1zPrFcxwk4OsKb1q8SS5Pq_Yx2EbvVYId","V"]],"seven:my-anger-runs-deep":[["1SJYvz4Q1an0qFkKK909gWvA_bh12L6Tv","T"]],"seven:my-word-has-gone-forth-yet-who-has-embraced-it-who-has-cupped-their-ears-to-listen-says-the-lord":[["1cw5gRwHtkKD-eMGeDpAQyPoeOGRnXnrW","V"]],"seven:my-word-is-fire":[["1GB9vJqkRkvfbzF-qSddIFPZbb-QQFYTg","V"]],"seven:proclaim-the-name-of-the-lord":[["1A7v02HvOi0K5LbHf1FcdxsKLVZH6I6Gc","T"]],"seven:punishment":[["1tklp6veD0Z52dFm9gu9CoDaqeiYsJunV","T"]],"seven:recompense":[["1RQnZXSsQkC_5AIEsvjomRvsIxEPYA8GE","T"]],"seven:recompense-wrath-and-glory":[["17pObLD23g-222L3t_7MneB9iDHTl_JjD","T"]],"seven:repent":[["1XiXTRttqpl02ki2ko-P-U8f_xUPpZyVc","T"]],"seven:roaring-lions":[["1N0saAk5WS5-c9lPaSSbDtTAk70EFq_oV","V"]],"seven:salvation-is-given-and-must-be-received-once-received-forever-shall-it-belong-to-the-redeemed":[["1BoY2-4neLtsPTUgvLFDJunUNuEzX43J1","V"]],"seven:shout-his-name":[["1hlorFLfAx6kgDhLZQ4F5qiGGY8BQEIDg","V"]],"seven:sons-of-the-kingdom-witnesses-in-the-day":[["1vSki9BuVa1j62z-hcJtBfQ8OPfDF1WmK","V"]],"seven:the-alarm-of-war":[["1VIbnDsjYep2DPisRqyDWwXBrNVXMHInc","V"]],"seven:the-diviners-divine-false-visions-the-prophets-prophesy-lies-and-every-dreamer-shares-deceptive-dreams-brought-forth-from-their-own-imagination":[["1s4ps2gopMBePyQmQP28e2JMad7_O1-vH","V"]],"seven:the-fatherless-widow":[["1zV1G6aT6QsbhuWYX_g0EdVXtKqRsMPA3","T"]],"seven:the-holy-one-of-israel-is-coming-down":[["1Q5KbkS5wFwV4pK-R7G1eRchy--_NxbtD","V"]],"seven:the-indignation-of-the-lord":[["1MsnekHRg4uNZtmi20vl1WLeX8sE1AJDB","V"]],"seven:the-last-trumpet-before-the-time":[["1fXljdCJl9gQJGUunVe8Ecx8IQANvaM_h","T"]],"seven:the-lord-gives-behold-the-lord-also-takes-away":[["1WlcUZU08kcsX2OryBzQbz0KNqiBIfmaG","V"]],"seven:the-lord-has-purposed":[["1idxISHFM0daRyRa7aidF5deHnJUgb6Wn","V"]],"seven:the-lord-has-spoken-and-will-not-repent-heed-his-words-and-give-him-glory":[["1NeJI84lBiVVuvqe1kmHjYILDJ6E229gb","V"]],"seven:the-one-who-stays-lets":[["1uWrl8KYRq09feVV7iMwK9OXtzcawcCQk","V"]],"seven:the-prophets-are-sent-out-true-and-false-the-high-minded-abased-the-lowly-uplifted-the-great-and-terrible-day-of-the-lord-is-near-and-who-shall-stand":[["1O64wmrrSKfflvRnE9aHPbHYquz1fY3Q3","V"]],"seven:the-sword-comes":[["1jMZvQLQecfrcvypb--1d8wKJZb14Cagb","T"]],"seven:the-voice-of-the-almighty-god":[["1BBYs7RsMiUm61GHDcCYPlSx2dEf7qlzA","T"]],"seven:the-voice-of-truth":[["1cwVWd_rQF3Y9vMsmeEo80FZ82CeZGFLO","T"]],"seven:the-word-of-my-mouth":[["1m16e4OeS9zz0cLtUX0-ikrwaFSqxk8yb","V"]],"seven:the-world-shall-be-shaken":[["1q9s5C4-v-8klxI1J9_vG_2O6Ky7ai8y1","T"]],"seven:thus-declares-the-lord-against-the-nation-once-called-of-itself-under-god":[["1SMCK1v0woQeURXOGAU9ixx5UtiLi5mo6","V"]],"seven:thus-says-the-lord-against-las-vegas":[["1OzVSy8_vmh_HtH9OHMrqvHdpwaOZ7zSM","V"]],"seven:thus-says-the-lord-against-the-united-states-you-have-hastened-the-day":[["1cpvKkMK0WFuZShwB8KSU32m9SXS-A-Fw","V"]],"seven:thus-says-the-lord-by-the-spirit-of-truth-obey-the-commandments":[["1yE2EdlF7ifN4LsXLRBN3wL45Kh0EfuaN","V"]],"seven:thus-says-the-lord-to-the-churches-of-men-and-to-all-their-self-appointed-apostles-prophets-and-preachers":[["1HCSbufqv2ay9c4ztFjbYwWR50YN18W0-","V"]],"seven:thus-says-the-lord-to-the-united-states-and-to-all-the-churches-of-men-which-dwell-within-its-borders":[["1UCCXmXHtPiR_1rAEExePt-EisPkksHvC","V"]],"seven:to-all-those-who-speak-against-the-word-of-the-lord-given-to-timothy":[["1MiZ7Tc5sq2RxscMkER0CFFKjf9f5R7y1","V"]],"seven:to-the-nation-once-called-of-itself-under-god":[["1ld4Kh1lSCs8HT4La8jaTdA7gY2KYi-k7","T"]],"seven:vengeance-is-mine-i-shall-repay":[["1VrZYjmZJaxpqCvB-_D2w6dzYWjHVkXk2","T"]],"seven:warn-them-from-me-says-the-lord":[["1v9Yoi5MLBlh7ek1U4JQbritcgt-f3jLd","V"]],"seven:who-among-you-o-israel-and-among-you-o-olive-branches-has-fasted-unto-me-says-the-lord-god":[["1cDxroFu0DaMRNgM1VlM2WqQh0fs-PItu","V"]],"seven:woe-to-the-megachurches-of-men":[["1QX5VJ--GKMItZsKriWz6ZXhSeiD40_WT","V"]],"seven:woe-to-those-who-bear-false-witness-in-the-lord-s-name-saying-hear-the-word-of-the-lord-when-the-lord-has-not-spoken-it":[["17uLWL1afh4jRsvbnE27HHYalNvJ-XJOl","V"]],"seven:you-shall-not-use-grace-as-a-sword-by-which-you-attempt-to-slay-the-moral-law":[["1qu-DadSMQH9KcXawoTqtyKxpvmHXO-LD","V"]],"six:a-blemish-and-a-stain":[["1h_b56rW75971bgYlbyfDiJO4xkhVZrKM","V"]],"six:a-heavy-stone-a-bitter-burden":[["1qpDjGTkYrbVCykJz-udFxUp36bGj9A5T","T"]],"six:a-just-god-and-a-savior":[["14sHo3ZZyWpgpvLpmp6i8eXCfrvphzNpC","V"]],"six:a-perverse-nation":[["1zJwAFQ_HpDEWGAvO1jcQ_O8rvMqMLoS4","V"]],"six:blessed-hope":[["1lDE-T_PjQmGShCc8Er2NAnMAXvIvuS8h","T"]],"six:delight-in-the-ways-of-the-lord":[["1yUcaUbCElVoOCjLmsU8NGvqv8P_40pwb","V"]],"six:deliverance":[["1BbmFly0eV0JNcqvFbv8_A5U2Ie-qjJOA","V"]],"six:desolations":[["1QTNnNim3QCCZ9rxuNd1VrY42hJ4tcDSZ","V"]],"six:desperation":[["1r-MVEDWLm8T3VJBGdEWjd9vXKzCv6W-u","V"]],"six:freedom-comes-by-sacrifice":[["1lfJyxkinELKASF2SOgyw3t-SLLorqJis","V"]],"six:fulfilled":[["1CXxCaI123K4PFYsRAzzWbxBtpUxc7j8F","V"]],"six:full-circle":[["1vOxrEukQaRh_DgfV-AJRPzUmcD4QBaDi","T"]],"six:gathered":[["16RJE5Z9qp2G5pqhumg2O6F5XarPwAQ5u","V"]],"six:god-of-the-living":[["1OUER24WvqIj978CYZOLgvGvWa_9Udjfk","V"]],"six:i-have-taken-to-myself-a-prophet":[["1BDjbTdyF0Zq_Q7pLvuZ_T_5xL3-tIWiY","V"]],"six:in-the-bosom-of-the-father":[["1xwbN4xBGfcDpFzw2tLO0NNXt3g2i7wyR","T"]],"six:join-not-in-the-error-of-the-people":[["1h2hKVcIsjw6DAJTZQbHRRl32JaIjagz-","V"]],"six:madness":[["12wdvgZsKfmBBwpuXHdYqRXi7vVPiU1EB","V"]],"six:mouthpieces-of-the-most-high-god":[["1Fu99x8ash-fAkmbaR0fiq9t5lVb9iIvy","V"]],"six:narrow-vision":[["1EhjibiYG0-jPx3ZIY3Pr9UAbGQ4h6YCE","V"]],"six:pangs":[["1jsmty45gdrt-Lz2zvexu0cidu_Higi-I","V"]],"six:pentecost":[["1zxGnZWYtHsiRne2SD5YfJR-uHzCZwU7U","V"]],"six:reasonable-service":[["1iCx-ntABCMXoXxSrft-rvQNKuwh2xLW1","V"]],"six:subject-to-no-man":[["18QpevCqYeSCyNSxXmVi-x7Q7yxpuLu5W","V"]],"six:the-harvest-is-separated-all-bundles-set-in-their-places":[["1uqmU9pJ0v32awRyNqhrtBxA2F9DWoJU9","V"]],"six:the-one-worthy-of-all-praise":[["1czLAJZDEN6946nKzi36So66pGons-0lf","V"]],"six:the-parable-of-the-aged-shepherd":[["1GVYjdfOL47VdgH12sLxM_7XAxE20QJX3","V"]],"six:the-pomp-of-the-nations-shall-cease":[["1zmkC5tWWtP5OBtRGZhd13ZMNmAg6dgYo","V"]],"six:walking-through-the-valley":[["1Q8T_rAjWNZ8lm_O1ZjWmOAmpLEuuyLGz","V"]],"six:what-is-man":[["1a0MYxj_PYdxW11ptHL53gH5BvErhp9YR","V"]],"six:without-condition":[["170OL5vlN0TUizSALuZgiF2MkjJlOLKQ6","V"]],"study:lamb-of-god-ch1":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch01","V"]],"study:lamb-of-god-ch10":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch10","V"]],"study:lamb-of-god-ch11":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch11","V"]],"study:lamb-of-god-ch12":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch12","V"]],"study:lamb-of-god-ch13":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch13","V"]],"study:lamb-of-god-ch14":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch14","V"]],"study:lamb-of-god-ch2":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch02","V"]],"study:lamb-of-god-ch3":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch03","V"]],"study:lamb-of-god-ch4":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch04","V"]],"study:lamb-of-god-ch5":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch05","V"]],"study:lamb-of-god-ch6":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch06","V"]],"study:lamb-of-god-ch7":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch07","V"]],"study:lamb-of-god-ch8":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch08","V"]],"study:lamb-of-god-ch9":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch09","V"]],"study:purity-ch1":[["148cSaXguMbc0OhXK0ljXMU8p-BPVyd3D","V"]],"study:purity-ch2":[["1bL8AP1KkjaYMTIpY_nmy3sli_S8XIWuF","V"]],"study:purity-ch3":[["14ZGhduqTilZy_vnwGGt6M7N6LtjMIIDS","V"]],"study:purity-ch4":[["1zexKeIVlmNvTjDPVukj7Aab1dWeRtLEm","V"]],"study:purity-ch5":[["1CD17BHWdLM3dPtmLyTZE-ZDKIc0cumWj","V"]],"study:purity-ch6":[["1tZmlpfKkrX7EN_skn26nzWc5K_U6fbyI","V"]],"three:a-rock-of-offense":[["1KiaGcHOP0RG5D4IgsvWpXsDptmqpk6Kk","V"]],"three:abide-in-the-doctrine-of-the-messiah":[["1H0F0dppICeGlkoh22nC5kPeDRS_anxIw","V"]],"three:awake-all-you-churches-of-men":[["1_f5BlhhUE5hSIzjFuB3jISHYZXOZSp33","V"]],"three:blessed-are-those-who-overcome-for-my-name-s-sake":[["1ioMtmXZZSU_IDall9VlfV20fZfImrdNR","V"]],"three:born-again":[["1-f1q2wuh7cncprtImJCMkdGF2C6E60Dc","V"]],"three:chosen-vessels":[["1MvEI97AlcY4J5fgvdHEfqf1w_MGjb4ms","V"]],"three:culmination":[["17xNEV45vWPyy2p6MnPKsWQVv3hpGt9eQ","T"]],"three:death-and-deliverance":[["1tHi1g0F0YffopYwZoL-_WWHufDNNfzKl","V"]],"three:deceptions":[["14yv3GGkx2_J-cDoPq60fMsfmvL3stc6R","V"]],"three:desolations-are-determined":[["1mT-qaXgiPpebGYH3sWhGIIM7GwkOwj-s","T"]],"three:follow-me":[["1Gp2L66ALdquAqm0GDKtmfD8k1qLW17Dl","V"]],"three:grafted-in":[["1Tu1vdc-G3ywb8vwvduEtbYaEY9FU1DB2","V"]],"three:hallowed-ground":[["194Axu4Nt8R5YXH8i214FKs0LmDMwzJWW","V"]],"three:i-am-risen":[["1k3x1wHsN96SQbZ7WLFq9zsJZqhaTXcoY","V"]],"three:i-am-with-you-always":[["187AmN-rmT2_VafOk4ZaEGHmIwhTrr9PT","V"]],"three:keep-the-passover":[["1su2PwM73mdCj5zNsXWiwTDNV9S-xg5cd","V"]],"three:rebellion-recompense-reformation":[["1xX26xpKBrkf8CWY_8feW-F9CIGlr6z05","V"]],"three:stricken":[["18_X10qzA9CLFz7CTsyHBdHng08ONPlp3","V"]],"three:the-dust-has-been-shaken-off-the-feet-of-god-s-messengers-as-a-testament-against-you-o-churches-of-men":[["1HvYXXGGondJHuyNclpRLAxDdk5zG9eIc","T"]],"three:the-last-trump":[["1QLDtInk_LBMxoiBs0uQqvOyEGGDd426Z","V"]],"three:the-mountains-shall-crumble-and-fall-upon-the-desolate":[["1wEdbGIX4LH_NDr16WpY98VBUilehxpyr","V"]],"three:the-sower-has-sown-yet-the-seeds-have-fallen-among-thorns-and-stony-places":[["1rlv0WacIIP8c6G9VSD-8g3gXzfkueAz6","V"]],"three:the-truth-absolute":[["1C7ZkMStTbRpxny98aqjyuKlifSYI2cD3","V"]],"three:the-vineyard":[["1pTTUiA3xIfqHOgC9uvLZaekRkYFG9G1J","T"]],"three:the-watchman":[["1_PbESDl113qjBFVCkL_gk3zlIY2JECTm","V"]],"three:to-the-church-which-bears-the-name-jehovah":[["1mZE8FcQGC3UtSkpEirHppPVPjjfYxorE","V"]],"three:under-god":[["1-jSuqwk7-a0l8IakPI-jW2DBMYvIYpZV","V"]],"three:unleavened":[["1S_pYxyw-peVYTG35qAZYYy-7I9oTKqcF","V"]],"three:woe-to-the-captives-of-this-world":[["1raj0lVw844iMDSFZCEGQvxFys7_JQMbl","V"]],"three:you-shall-not-desecrate-the-sabbath":[["1gnzdWn6KRqC4jHwUmmD0CF4TdqyTIOG9","V"]],"timothy:atonement":[["1T_EBEqhHljTwLFwvZKkVCHt9gYKRkDop","V"]],"timothy:fear-god-and-put-all-your-trust-in-the-holy-one":[["15tOMdxmFm3pXlPTydBcFLkmV8ly0PB85","V"]],"timothy:humble-yourselves-in-the-sight-of-the-king":[["1PVJeBkisAf42B4kRtDALxO0Pex1Ja3YC","V"]],"timothy:my-redeemer-lives":[["1-0H5PblId0eKQSkohNBEt0dbzkemvUKv","T"]],"timothy:one-lord-one-god-one-savior":[["19LU0XJl01-2cQ1dbWNXe8efPCh6v62Sg","V"]],"timothy:put-all-your-trust-in-the-holy-one":[["1L68TiyERftCQkUywpRVOBGmKE7di4Ign","V"]],"timothy:remember-the-sabbath-day-to-keep-it-holy":[["1MIzJh4zugyQrbCZRo5DvBy29cDBrvIu3","V"]],"timothy:stealing-from-the-power-of-the-cross":[["1kjuHwgNS1lq5xTiY6KLDNcLMdGQyw8I_","V"]],"timothy:the-origin-of-life":[["1Dcat6-WNH_t1UnwUCewLnvPOyjOrmEM-","V"]],"timothy:the-parable-of-the-great-landowner-and-his-beloved-sheep":[["1Mxy-B9ZWmZZjS-F2eq-RgBYd_iug6a9X","V"]],"timothy:the-shadow-of-the-almighty":[["1Aqiriy1sECMUV0inAjbXHuLaacmWBL6t","V"]],"timothy:the-unending-fountain":[["1KMitDTtVkymQ8O9PGrbqQx0T9Qx0seRX","V"]],"timothy:timothy-s-vision-of-yahushua-jesus-standing-upon-the-world":[["12euMv09tPqEktn4tE3yhWS3LqzafKP08","V"]],"timothy:tithing":[["18rfnlU8k5O68HOtdzzSHfM5MluOpl6P4","V"]],"timothy:yahushua-hamashiach-is-king":[["1NNzLgJAjTJeix7iqnH6TVD1wSzjftECi","V"]],"two:a-day-in-the-lord":[["1yAdzXI0NIo9WN1upFhiHbhxwWgnPtc_u","V"]],"two:abortion-murder":[["123cxwo33mYwHgs1EKSj6SHUDD1MRY3aN","V"]],"two:all-have-been-purchased":[["1M_I25QzGebCXtoqhkBgVw7jWr4YOL43Y","V"]],"two:all-shall-reap":[["1lcjmPSBkw-gKRanXrZHhUD_gTYxj5LG5","V"]],"two:bear-much-fruit":[["1_IfVRXLjP94bwEQKTEISy0maSApijUYE","V"]],"two:do-not-be-tempted":[["1g-yC8b3kJvUdZUHnFuTJVy_KqjntuuRX","V"]],"two:do-this-in-remembrance":[["1LswEqKg23tehEUeg15Zuh82OqrucKZpJ","V"]],"two:ensign":[["1joWEmEhBuNLfLP2UuIcaRssse66hf4cz","V"]],"two:hearts-changed":[["13qjoi7twdBuSC23bSJF46rb31SyCNjFA","V"]],"two:heed-the-call":[["1j8jolGG5NOIR8S4qokQtl39UwnYBf3l8","V"]],"two:i-am-the-passover":[["1abjIzFswqCKNIkRWB6mocz_0U1PUiFGU","V"]],"two:it-is-time":[["1LJmBcx1wIp1yjcx-MJZPYMt0KQ6tp52T","V"]],"two:judgment-of-god":[["1AlDiNRx8mQHOP3gpi0gckl_1ZJiUcfM9","V"]],"two:judgment-transgression-word":[["1qVzQ7j406rSCkOAJs0Qw0oOZ3BX7coTN","V"]],"two:living-sacrifices":[["1KFlZWc03H9ou_qp0MVduJnCQGd0UBI98","V"]],"two:one-truth-one-church":[["1aH5bfDZqrBh3zED0sX_U3tdP2wPsv0lL","V"]],"two:proclaim-not-hell":[["15X__zHiBLM1HDI-uI8JbmBSSbrt3p7h9","T"]],"two:seven-hills":[["1BQgz1tH_W895fv-ZryxFxpaeuDTzXMxz","T"]],"two:take-my-people-out":[["1p9raOgIeEdU5Te0Dye6iTQocNIbJoggg","V"]],"two:the-holy-spirit":[["12SfiNkULAAIm6Z85PkV3xgzfulKoDNMj","V"]],"two:the-lord-comes-nigh":[["1vRfrRJ6GybGOxJkERG4Lzm6jHPQ_k8Fv","V"]],"two:the-mark":[["1veghWpr9N9nXRs5Met8f4oqsMPRJYWfd","V"]],"two:the-seventh-day":[["1gapj4N6w88aA1uAjir_Ig8oVZKjGjdgS","V"]],"two:the-true-baptism":[["1MZSsm8EKmkIl8HiRNabbQcBKHZ1k7tUT","V"]],"two:the-wide-path":[["1yopq6eEloxD7WfkSIPdH-BTDgdS4MOOI","V"]],"two:three-aspects":[["1CHvkcdycF3-aabLbPsvJqH9UuGb0uQDV","V"]],"two:transgression":[["1O7omCB1N5JkOiUfIZ2A7WzvZ_km6bTh9","V"]],"two:twice-murdered":[["1B8_mEBQy3CTgI5r_oq9ABIEZan2NNW0a","V"]],"two:woe-to-the-church":[["1pDISbNY-MGIqxxvkNfwjJPnH1Ao_F_d5","T"]],"wtlb1:a-desirable-union":[["12n_n272jnUggZGRaJeKixrLc31MS0bm1","V"]],"wtlb1:a-heavy-stone":[["1SjebGDZVrl1LJKv1Zsz1uww3Tixrvenf","V"]],"wtlb1:a-man-of-god":[["19syXEVUqRSZQ_UvyLBVWR1xlzGjTBXgN","V"]],"wtlb1:a-pillar-of-strength":[["14p4CGkutAWnq595Fk0ZMjp0_9dlZanJ-","V"]],"wtlb1:a-psalm-of-david":[["1NoVsk1SyZPl2JjwHJi5TlvnSB6nInpE9","V"]],"wtlb1:a-return-to-the-garden":[["1pAj5SoKcOT0nOEeUGn6naI_PGnqocXE6","B"]],"wtlb1:a-sure-foundation":[["1YZfbQoqdIylxzE02REg55OV57cpj1R2G","V"]],"wtlb1:a-sure-way":[["1ykOkAlM8eGQgiei8iAm5e3U8QvW2qwLE","V"]],"wtlb1:a-waving-banner":[["1F0k83HMBHU7hj--wWlXrAVS4gEQIgteq","V"]],"wtlb1:a-wise-guide":[["1ZdYg30rVwPEvXN1pvDxu9E-Q2WZPep69","V"]],"wtlb1:accepting-the-gift":[["1Vtp_-mVqOK7sZYEOxMTYNsx9vpWB8yEx","V"]],"wtlb1:all-i-have-is-yours":[["1YZ-qNJLsMmFXBd1peLnbpVOFrtVBWToP","V"]],"wtlb1:anathema":[["13Usslqe9a1GuYgEw8DUbzvb0l66IbWSV","V"]],"wtlb1:antidote":[["17EJnTEgI1iI0_4FkBpw7bNHtWPeUcKX_","V"]],"wtlb1:awaken":[["1dc4mFcOh72SchxDJImQvvmvCaVEYN7P0","V"]],"wtlb1:bearing-fruit-in-due-season":[["1H5iN4xLnPU7JDtPDb6Wvm8xVTcupTYfj","V"]],"wtlb1:believing-without-seeing":[["13hOqGLOo1OOtmv9etgp3anXAbk6R4ELG","V"]],"wtlb1:beyond-question":[["1-eX07boPYjMxJZ7E4p89oa2TJrXNqAjM","V"]],"wtlb1:blessed-is-the-name-of-the-lord":[["14ia0ncYt3aIXgbEO5m0hc74RqZ2YLHIF","V"]],"wtlb1:blowing-the-trumpet":[["1krRrgRh80l_rhXcwebVAktVp5UyRWEhQ","V"]],"wtlb1:blurred-vision":[["1QjYLz2Y25mj4eA5i4qAJdm42fRbTFbtg","V"]],"wtlb1:breaking-through-the-barriers":[["1hweOOxMQKt9eEfXYxnZjvVmp8KfEGljU","V"]],"wtlb1:building-the-gallows":[["1Pt1axpiNjMBgLkqqwy2P3Jr8A9gycMsO","V"]],"wtlb1:charity":[["1pa84Sh-sP4N6bhg-E7q38DPy0K5AZt9O","V"]],"wtlb1:choose-me":[["1x9hoL8qRYyrO9UC1VcOREfV-13h94qVz","V"]],"wtlb1:come-love-awaits-you":[["1wF9GiYRoqt7bTUtvXYWxzYD9x2IyUBQr","V"]],"wtlb1:consider-my-love":[["1zN71hFHVthu3ZJt1RW0x8Kek3TxlSH7Q","V"]],"wtlb1:crowning-glory":[["1FhZ8bYkJ1gFYdKVk9jMnLIHyP1DYKmAN","V"]],"wtlb1:deliverance":[["1tLRtUiHjE0gPGv-neMCdZVYV_f63yIyr","V"]],"wtlb1:devotion":[["1cXLo1rA4Mti4POzHXZq7a50NV5IX6cnD","V"]],"wtlb1:drink-deeply-from-this-vine":[["14Wp69xGFoxChnk9UsH75y-LR88IyDx-R","V"]],"wtlb1:dual-paths":[["1wr51_0CLz25B-TCXdMxL8OVtAH8lvuJP","V"]],"wtlb1:due-reward":[["1eoIL8xxuCwjAjOZQ5wXE5hplXBxyaixC","V"]],"wtlb1:ears-to-hear":[["1YN4UrYVLCytiA-CWTvaO28KEWnJa5WSo","V"]],"wtlb1:elect-and-precious":[["1yIZP6KHDaidbIHtHh4yeWAsoaxnads-X","V"]],"wtlb1:embracing-the-call-of-the-lord":[["1eQG3RAB2_0GbLqyRu2nSepJy68HGwjMq","V"]],"wtlb1:embracing-the-gift":[["1ZhH07zUPCFjRDgwKw22VfCq5dVosCEep","V"]],"wtlb1:envy":[["1otiPZd0vSJx4YEkoUWIUzgjjvJV_2j7U","V"]],"wtlb1:eternal-fire":[["1Yn5zfc93nCsPAgCMYOoFajFTXw3nM3YT","V"]],"wtlb1:eternity-with-the-lord":[["1KgfetHlQnP3foDgLUEaggoBCp6M4Vj3z","V"]],"wtlb1:evident":[["1yf2mFwt8OFrjCcwJNxZbB2bNXdmGFmGR","V"]],"wtlb1:faith":[["1hN3NXQ5ZciVlVA5uElRu7qgpydEnf1hU","V"]],"wtlb1:faith-and-works":[["18noRokI0iV2BvoRBaaXE30hiL1KkxgTf","V"]],"wtlb1:faith-without-works-is-dead":[["16afZ5W8p-jqH8M1DSIEVdcu3Oat3ofiz","V"]],"wtlb1:finishing-the-race":[["1AHTkZ0IIu7S4zXeouXpgAFSF5XbH3S1z","V"]],"wtlb1:forbidden-fruit":[["1WXInEKUBYphkCfbIXdOI1jE-yCfOsvuI","V"]],"wtlb1:forgive":[["1uawnVNECzodb1ZUVXqNr2J8V5AoT4Ipp","V"]],"wtlb1:freedom":[["1GgBrtvvyO1YX9bw1DXGZ0Tt6uVNgOxZe","V"]],"wtlb1:glad-service":[["1rf9kW2N4snEeIguuMVhItP8uEuSX4pwL","V"]],"wtlb1:god-is-sovereign":[["1aPzQFQOt3QGXmozVhe1BLM3q1KVWPEDa","V"]],"wtlb1:grace-and-the-moral-law":[["1HP_idu5vtHA-InR_UPxnezSDLMsG1dZ-","V"]],"wtlb1:grace-to-the-humble":[["1uErNC2mvSUasAgiAINIVZEvIKVgSc2xZ","V"]],"wtlb1:healing-by-faith":[["1tmjFK-vVlGLPkKVmIwQrozPVDIxJdMgj","V"]],"wtlb1:i-am-god":[["1FOcl7axK4WSROIjInYevNibPxDE_OY_p","V"]],"wtlb1:i-know-my-own":[["1aoT4uvdGAKHrlkxW2bkLUbVMALvZcvsv","V"]],"wtlb1:i-remain-always":[["1KfhqXt21S1ZJixUNX63tWs-eKS8viHEt","V"]],"wtlb1:idle-hands":[["1hCxc0lThqluIJhdcNyDqhyLOX27kIE7K","V"]],"wtlb1:impaired-vision":[["1c6BxrnrdVHzqGpVsoTiHXcNvuPZdgBo6","V"]],"wtlb1:in-union-with-the-messiah":[["1aXvA9BoK4IEiW2P35yG3iKyC9acIfkOE","V"]],"wtlb1:insolent-cords":[["14A0St8HykhH6t_QWtw8gZrVEBHQsGMPS","V"]],"wtlb1:integrity":[["1fkXTSX3o0qsvqKEzqZf5qdHOxS3fSFVc","V"]],"wtlb1:intentions":[["1-JwXQfwi4lXucCHwkDQE-zi-PZHd_e7q","V"]],"wtlb1:introduction":[["1iWIhvSiw7Yn8q4PIg7dJp1qvd4xRllPu","V"]],"wtlb1:just":[["16xuyyaKYhByRJTzUUgnz4eunQPfbC4CF","V"]],"wtlb1:keep-watch":[["1tMvQI_NfMnE4YQJkdyAzbEjV2JDs9Bml","V"]],"wtlb1:leading-others-in-righteousness":[["1SvLgPzml6SAikaoQwiCB5wYKKdaFRykc","V"]],"wtlb1:letting-go":[["13x_6YF_TcRuo3M3K98bKX40gXrW_IOEg","V"]],"wtlb1:love-has-saved-them":[["1ZSKuVFFneNnnhsjac8J_qnsWLUsgGECw","V"]],"wtlb1:made-whole":[["1iD5SiFxDgCCAbRJ2Gr3F66z6Qg75vUSg","V"]],"wtlb1:matters-of-the-heart":[["1KEaowNKC1bQ7s5gdAUOhegwa3dN9el4s","V"]],"wtlb1:mature-faith":[["1Tja5CV5EueeGQ4BVcBoNkHl-EvNzbJYr","V"]],"wtlb1:more":[["1JpudfQPkOBFpMd45IZOkfjkrfPn_MAEr","V"]],"wtlb1:my-love-endures-forever":[["1WXTCzgmjhaZOr0s4l7dyEZd2TVUv-Ju8","V"]],"wtlb1:my-witnesses-and-my-word":[["11FLTDNAJ-fH4gEpqCNg58s3e1uN-nPlT","V"]],"wtlb1:narrow-is-the-way":[["19wHUnN7LgvKmT9rnlT4th7z36w8iL3oR","V"]],"wtlb1:notoriety":[["1ilHPw9To_ry-_q4GcfULsfOk1sgHoJXk","V"]],"wtlb1:offering-a-gift":[["1gDpkOGhoh41CnciVxOD0Kae2PKmZlXjA","V"]],"wtlb1:one-body":[["1r2Hd4r6cMBuVTKxfdn9AGkQHt5LaW9tw","V"]],"wtlb1:perseverance":[["1Ns3hvefwvKiX1ZGOqohoPAHACsX56J0J","V"]],"wtlb1:prayers-of-the-sincere-in-heart":[["1fIgAjJXx6LwPQXLmLEaQlCd9F5jmG09o","V"]],"wtlb1:pride":[["1_7TzlMIoT75RQAsJtDRBHlmP8N_emkcK","V"]],"wtlb1:providence":[["1Hfdn_5xnfPai_EEZU-P2sjZhUAOHu8O5","V"]],"wtlb1:pure-love":[["1rs9KDH9xYdss6Shvjhuwhmusm6ZL89Kl","V"]],"wtlb1:reconciliation-in-marriage":[["1ecw2fM2cNcIgLfdOCEHGTzqI_424MCH6","V"]],"wtlb1:reformation":[["1FtzjW_SYlfmPCtxMnKsKVTO2jl1iaYas","V"]],"wtlb1:rejoicing-over-my-sons-and-daughters":[["1UXZGEKBlJTpNquLuODqJH-OTSYjdWhJR","V"]],"wtlb1:remembering-the-ascension-looking-to-the-blessed-hope":[["1Yo4ectXjnv8uFTQvphoff1P-mH40fE3m","V"]],"wtlb1:removing-the-veil":[["1eHrPxF-Tl4zhARoHgDnXQPkBaZ1BhBh6","V"]],"wtlb1:responsibility":[["1BUU0MMgb4e1vbovOGMkERivbcvpLrwzM","V"]],"wtlb1:revelation-is-greater-than-knowledge":[["1hHxXbiVcMN7Hnt9cLSDjI0OAmY-aNCh9","V"]],"wtlb1:sabbath-peace":[["1jLZxR31HTmdEFmndzGRyJNbOi0gGVrXT","V"]],"wtlb1:serving-others-in-love":[["1BTyVKzP8QOelgOjfNxD4UhzIMb8ld7P9","V"]],"wtlb1:stained-glass":[["1rI14UFI4hgTdTDx41NatgF8aGnHMhARx","V"]],"wtlb1:steadfast-faith":[["1ZjDOP3fwQ6dJ-EVgU1EB1Ryh91BfSWHs","V"]],"wtlb1:stop-lying-to-your-children":[["10qwGfVRlPV93oHk8tkrW40NvZ74EDCih","V"]],"wtlb1:strength-in-weakness":[["1yeio31NtfcN8PyTfmRi-F7qN1OoqIpSR","V"]],"wtlb1:surrender":[["1XWCSiViPNE2-5qSl7p31SUbyJPVK1ZWW","V"]],"wtlb1:the-broken-and-the-proud":[["1puRmsKK7A1myELUn8hdygXgoPFIz9P1e","V"]],"wtlb1:the-companion-of-fools":[["13H8jIS6Jp32RgxYqaBLPLcplGP2K0NIR","V"]],"wtlb1:the-devoted-servant":[["1OLn-Ppon8PHez7YtmDEsqWoREiVAXM4m","V"]],"wtlb1:the-feasts-of-the-lord":[["1hgqiJWNbPcGc4YcU5nrqoQlBZvPBKtfZ","V"]],"wtlb1:the-first-stitch":[["1_-Zqgvao6t3irq9l3Lmx3q7VfSpMlIbQ","V"]],"wtlb1:the-holy-flame":[["1QRvI6s5apWhy8Vz5rnHO5gCivZ7uElBR","V"]],"wtlb1:the-holy-place":[["1nvJxt_PXZRqVVYcKlyXFQBuoocQlEpkZ","V"]],"wtlb1:the-humble-penitent-man":[["1cb7deL8beGJvab9aBVstbxsviA8yEgz2","V"]],"wtlb1:the-justice-of-god":[["1a7iiDlbCNS_ZdijSQZOmWoCvaM2p4S5I","V"]],"wtlb1:the-king-eternal":[["1BCzrZLlEsYvyn6Upze03_RFrvHWiuZvb","V"]],"wtlb1:the-kingdom":[["1NC75MNdAyYfp3oOPMGH6h3gcFanLRbcx","V"]],"wtlb1:the-love-of-the-truth":[["1aqqNVB7PxKQxcF42tJd3C2BZkpHGZL_K","V"]],"wtlb1:the-meek-and-the-foolish":[["1S4IGnknSrv0ej0C3z24NmH8XDbjzXv2C","V"]],"wtlb1:the-only-fountain-of-knowledge":[["1QIcgzXJCB6qs-WY9qZUFvvY1Zk-xo3-E","V"]],"wtlb1:the-redeemer":[["1KH9umxAySsSV1eNOTYswp1V1Xn-YPDjT","V"]],"wtlb1:the-reward":[["1b62TqdEP61czDkLXZtObHWe5nkaUq1Kw","V"]],"wtlb1:the-salvation-day":[["1Z5ejX2qXLy6Ok9pOkMPPnY0E309QsLF1","V"]],"wtlb1:the-selfless-servant":[["1vxUWWx6EE08c5djsC7O-hLOUSNZGh0U5","V"]],"wtlb1:the-song-of-the-lamb":[["1yDs3jO3EqbFE5VFxFkSNs9fKmmvWResX","V"]],"wtlb1:the-sound-of-my-love":[["1Bg16FHR-O9aJCwdOw7YQtvv0JL0fRtr_","V"]],"wtlb1:the-sower-and-the-reaper":[["1mJVYTikm_Pj5zcJHF9uOrOVpzrbc-Qqo","V"]],"wtlb1:the-spirit-of-truth-brings-conviction":[["1PHrC1rgpCOWWPA3AzimjaTnkbxj7dih6","V"]],"wtlb1:the-spirit-of-unity":[["1L4vzzKs5ntyABkoEmiGLnf6diRWlbLzp","V"]],"wtlb1:the-true-church":[["16GXdgvqmfMsO7mXzfS5oPgn7yWL-hCse","V"]],"wtlb1:the-true-jew":[["1JtH-l6RY1OCevNGZMUPlo3s2Nl7uOIWM","V"]],"wtlb1:the-truth-endures-forever":[["1BCRjDYU2vLeGc1QYD2RrAuqqY2Bm1xRC","V"]],"wtlb1:the-volumes-of-truth":[["1m7ULKnwgxpj2Bnd6OR0u_sPr69O6rLQ1","V"]],"wtlb1:the-word-of-god":[["16MZf5GQ_Cyeu_ph5ppIkqJ8FVzY0IVoE","V"]],"wtlb1:the-word-of-truth":[["1fThpsO9cbYMJa1G_Bqr_suYZH9ggrjRN","V"]],"wtlb1:touching-the-heart-of-god":[["170e4Pohy5w-hl9QBtqOaU7tpOtiY1cCa","V"]],"wtlb1:treading-water":[["1gcmHxQWUbkzBkoSnCXs5rnOje8BnDMqH","V"]],"wtlb1:treat-everyday-as-the-sabbath":[["1RvuHAfiit_BvRKVNNEAz7cgCxnPw3zPE","V"]],"wtlb1:true-fellowship":[["16-gYFo6n6QubAa_Yy0c0EARisFNOf8C_","V"]],"wtlb1:trust-in-me":[["1C5BAHTrM6oc90QJgw3NSBJwInvqvkHNw","V"]],"wtlb1:trust-in-the-holy-one":[["1drZs2dXhmgVt6wtImQo6UhOQwwcktAGe","V"]],"wtlb1:trust-obey-and-love":[["1Wf918JsXxb16g8RU3tqoJIA-L0AzLXOa","V"]],"wtlb1:two-robes":[["1ovSXsBDFYA6P8UKcpC613ya3rHMh2eau","V"]],"wtlb1:uncovered":[["1UQiPcoLLE5BP0bszpwL8yGCD8urxr8Ix","V"]],"wtlb1:unrestrained":[["1j-tt4uISyJLGv0APcoI_64nwlU8l87c7","V"]],"wtlb1:walk-humbly-with-your-god":[["1ZDx_Y3xKVHCh65CHIPQCVnaLx1D3_fj0","V"]],"wtlb1:walking-free":[["1yOk--SB-pxgNmGjfv6FJFxEs__iHKSy9","V"]],"wtlb1:walking-in-the-word":[["1bW5ZJTYMDM9IQ3qqWlmD_8xwJ_HKtPEF","V"]],"wtlb1:walking-together-in-the-father-s-joy":[["1xvzkA0Pfc8azVclPATc5rw7fod8BN4oo","V"]],"wtlb1:what-is-pure":[["1iGYtEaOpBK7LIPOCoVXc_S_yV7IBZSaE","V"]],"wtlb1:who-do-you-serve":[["1f9fIq1JceZjFL61mXtjufROrqBtadGue","V"]],"wtlb1:who-you-are":[["1O_O5X9v2EGWQRjlP4nkfCNhLBXri1swW","V"]],"wtlb1:who-you-choose":[["1DsysyfQDsZ-U7F8aYakLtNxCg4QtaDr9","V"]],"wtlb1:whose-robes-do-you-wear":[["1lV4BJXoufXmtIDBlKxD7BjfTg43VdyLu","V"]],"wtlb1:without-condition":[["1pKSxaXshlUijMSUt7DsNCj7Jpu4ff8Id","V"]],"wtlb1:without-hesitation":[["1fu4_tXqJEL73-IQf49iuMlO55-Yzc3I1","V"]],"wtlb1:wonderful":[["1t0G-YQj-XQr1FRWsHiYwa-jLn8KsYNR9","V"]],"wtlb1:yahuwah-is-one-and-his-word-one":[["1rvB9WQ2iQQjOe3uqf4MQ7y5kgyOLh5CH","V"]],"wtlb2:a-broadsword":[["1N1MiWiD_4Q1Tqa7RcZv0g_sPiiG2AZbO","V"]],"wtlb2:a-continual-washing":[["1NgKTdztSMbGKgMdFy0Gz5SRAwpU55M5Y","V"]],"wtlb2:a-dry-tree":[["1fVc1C8oXwT6LRiUINF6kIuaORZgl23u0","V"]],"wtlb2:a-gemstone":[["1dy-Z_TSQ5-zoVz325ZtrPTRmp0Y3_CDt","V"]],"wtlb2:a-modest-answer":[["118YIKuWHnRwT97EdzgJbELwDIBFe40TL","V"]],"wtlb2:a-prophet":[["1yQtKB9UMkEhGhgU5mcsycUZSgcdgv2zb","V"]],"wtlb2:a-right-heart":[["1_mVM1tCmGa2XAoAagWMPTi4oiJcvICRp","V"]],"wtlb2:a-shining-example":[["1kxJmgblrVCvrLz3AzEdckoBlCsgnO0b1","V"]],"wtlb2:a-spear-and-a-sword":[["1M4QtlLqWsV0DelMQz5lTLbKE1EVyrcnP","V"]],"wtlb2:a-true-disciple":[["1CKGO2nMUYeC08mFHCBnzt7kOYm2oiYVF","V"]],"wtlb2:a-trumpet-and-alarm":[["1w5KZCtrBH3DDr6gMbEK0S3G6i0uPrQDF","B"]],"wtlb2:a-unique-and-lovely-song":[["1drq8CPtcu85N9rnjRVNM4R2Hqzt8Ib7L","V"]],"wtlb2:a-welcomed-rain":[["1p4cSNNkRu-epocrl4G3_aNn0Mk5_fmOj","V"]],"wtlb2:a-wise-and-faithful-servant":[["1nKz7ynrc85rzEoJcNESWc8yF84-r8cE2","V"]],"wtlb2:abolished":[["186c7l25jfFn3vmqtLG-E8h1GwzBHxKi3","V"]],"wtlb2:absolute":[["1GGUKEtHXFVwQJGESSrXp2rwB0LqYvbAv","V"]],"wtlb2:according-to-my-will-and-purpose":[["1JkF9QpOI8-hYNULpeV0SlwP-2og90E1O","V"]],"wtlb2:according-to-the-number":[["1lHRAN5gr6UKjcit52iH1R9ZeoXyH-Gqt","V"]],"wtlb2:acquiesce":[["1yI7p-tFEtDdrEmwcKYMA51MGUk4YFf-S","B"]],"wtlb2:across-all-boundaries":[["1Agtfb5mbeUxD77_JI74E_QqnBCqEp9Vs","V"]],"wtlb2:against-god":[["1NCj3sEvi7RfGR6NcEjaNIgcpTo3omFrA","V"]],"wtlb2:all-shall-be-fulfilled":[["1MK3C2CKJK7Mh11pDXveVGe7vv4qBR5Wh","V"]],"wtlb2:all-tears-wiped-away":[["1CgtjBr4lfHRKmtJQI66-asZ9M_ihPpqM","V"]],"wtlb2:an-ensign-to-all-nations":[["1fxhJtKisiQ2rAC2dzAl8u5_2dM69EOqC","V"]],"wtlb2:be-born-again":[["1-B6pnBqaSy4Rcf-uIySayISK3EtzaDCM","V"]],"wtlb2:be-joined-unto-me":[["15dWjuSbd84vLNBLzDpgVV1zNo3heYc2J","V"]],"wtlb2:bear-fruit":[["14vW6XKNseT4yo1G4nHgNt6QRR_XYTlIy","V"]],"wtlb2:beloved-awake":[["1Y-iYtxIvopzyDicGRKJjePXKijIlnSWV","V"]],"wtlb2:bitter":[["1wUeCEPeaZW1dTH_zi943Vbu54k6GCqrM","V"]],"wtlb2:bless-those-who-curse-you":[["1qDuRJmJtnW9bFvwJlR-9zYQZxHpb4Esd","V"]],"wtlb2:blessed-be-the-name":[["1-FmtEaCU_j3PR9h3eBojmoZk_vHMxcBC","V"]],"wtlb2:bound-by-the-word":[["1X16dgAJ6B6--4r2sj6VlfxQPfdY2BD7G","V"]],"wtlb2:brought-low":[["1lhOxGaUzOjth2Jm8tYG3a3NKwdzyjpj_","V"]],"wtlb2:call-upon-the-name":[["189WJ3JQX9X5lkwjSyZZ6uVQBEjRWXCul","V"]],"wtlb2:cast-down":[["1ivsARKzKLYRFrivQ35oaLeiwob6GPJTJ","V"]],"wtlb2:cherished":[["1hd20fuVUOZq75D2xFCyS7I0I2iKuXnvu","V"]],"wtlb2:choose":[["1hPW7B76lLO0eleCp3GPfdbO8TuPiNMrX","V"]],"wtlb2:contentions":[["1LFjktIYmTavrZ9P_L0Etq7-GXPaSH1a8","V"]],"wtlb2:created-anew":[["1CBTuIKZQx6wzfkMCfxc5P-y4QAYhLgAT","V"]],"wtlb2:daily-bread":[["1_brc3Y7exUQEItmqwGxqzNBm40V0m1KQ","V"]],"wtlb2:do-not-judge":[["1IcTzDhwSmamH2VWJruLFEqoM9Fac5IUz","V"]],"wtlb2:doers-of-the-word":[["1_-PtslvAOGI4CqS8uD45TbP6lkWcdYKW","V"]],"wtlb2:escape":[["1MSDvt_Y0QLMIUTUTpxAVy6QsAaVm1Oa1","V"]],"wtlb2:every-heart-laid-bare":[["13-08LSd9HpCySLDDP3Xxl2NEmbIK3RUr","V"]],"wtlb2:faithful":[["1QGOiXKtqcci-AxKS8KVb4HzqcLoglHqR","V"]],"wtlb2:fear-not":[["1aPK8j9ZbT8dSQlhxhvGeXbPLNq4QDNb2","V"]],"wtlb2:first-partakers":[["16YpjZ9GHuSDCBv831FX2siq9cyZcb_GZ","V"]],"wtlb2:fixed-upon-the-goal":[["1x5ZgyAF8Qc3he5sbBwpN7z7QMrZQ03wt","V"]],"wtlb2:followers-of-the-way":[["1niezEG9snV54w7Q_M5D9BDI9XlQ72mWk","V"]],"wtlb2:for-my-own-name-s-sake":[["1gcP91ql9cJXY5ejRBligPDwwvHr3ct8G","V"]],"wtlb2:gifts-of-the-spirit":[["1J1LyBOlfut9b_LIR6jddsByr5dkHYi3n","V"]],"wtlb2:gone-from-this-place":[["1TObMeLpiX46zkbLn5HxkSI4GtGi8l-NF","V"]],"wtlb2:heed-my-words":[["1Xq-Ab1jkVbgFAqOXjCNF6IiubMr8fCwI","V"]],"wtlb2:history-has-an-end":[["1XYBErVwsm7o1a0W8YfmzrySdC-crcvMB","V"]],"wtlb2:hold-fast":[["1Jjx8AgxKWxekXsk046wWQa_eokYe6L41","V"]],"wtlb2:humble-and-penitent":[["1JvZE3SwsFAmZm4RotZuiAs2QzBmn64zz","V"]],"wtlb2:i-am-enough":[["1BJNJPIKIJbAhcBCqJu_4c2DS7DoRO5_E","V"]],"wtlb2:i-am-god-of-the-living":[["1Kzos302VQ-cIqfBjSSLvjWznGw7tjmyg","V"]],"wtlb2:i-am-the-lord-s":[["1nK-i3NsyrIc9jmJGH7zjWErsj9ezLgnZ","B"]],"wtlb2:i-shall-not-lose-one":[["13rm_w4J-gY3dSr2T2JbYpDjoB8HPAykY","V"]],"wtlb2:impasse":[["16aXsCcMYrRn_OUy6af93kmV1JCbXOMom","V"]],"wtlb2:impotent-leaders":[["10gb4Wf8dskbVPy00Xo4J8cmNoeShA-Mf","V"]],"wtlb2:in-due-season":[["1Y88fU9OMAg4YwBv640EeplxSjIOOSGBS","V"]],"wtlb2:in-my-footsteps":[["1-nS68lnp54Ft9XmFQ1cvu7GoIOqgO57i","V"]],"wtlb2:in-open-and-in-secret":[["15rro9S3dWLhZz73nQaFzj76N6UXfPNYZ","V"]],"wtlb2:in-the-arms-of-the-king":[["1bY-r-MVZHSdzFG01apZ72pv_RUPcF9kl","V"]],"wtlb2:in-the-image-of-god":[["1BV0WVYmAc89g5JXc4XW5cX06nFoGJBen","V"]],"wtlb2:indomitable":[["1fkGTa0NhqbIxUsBNAEqb-F1cEUoId8QZ","V"]],"wtlb2:indwelt":[["1WyHzdVyQLxEdFDLKGpRvx9oaM7EtdXPf","V"]],"wtlb2:ingress":[["18YfeMYk9516w-n46-N_y9lVEyRzMJstr","V"]],"wtlb2:inheritance":[["1ewYFnG65eyKIEo_1QaAAZbiZ2CxDVBxp","V"]],"wtlb2:introduction":[["1ELu3DvSlthGOzG3LAyLP_ABHT5qlyquO","V"]],"wtlb2:it-is-time":[["1qWk1nFQQOgID9d5ayHFKPg_qHCtU7Xz7","B"]],"wtlb2:keeping-the-law":[["1m6YlhKRr0eeu6yS_f-dVxVmm9-iC5JmJ","V"]],"wtlb2:labor-of-love":[["16ODG98FawdRb2m7ueoB5IFntuVD1xWAz","V"]],"wtlb2:lead-by-example":[["14OmhMWkyKtdGL_nlQleZlIiB79ar2Zh9","V"]],"wtlb2:let-the-law-be-written-in-your-heart":[["1EyN6DLq0QRcP1mNBIfmNQ8UPKqUhILen","V"]],"wtlb2:life-is":[["160iipliqNWkeWFBF4NC09xp3k2k6fSQZ","V"]],"wtlb2:life-without-end":[["1nBRj8Oyhs6ZqLwtxaouxzSg3MfHcla23","V"]],"wtlb2:lukewarm":[["1NAgTsKmwD9h41t3ATUxJthzmRY3Kdawi","V"]],"wtlb2:made-for-the-son":[["1mmdgz9jG98bkftlwzVRMQD9XPUIY8w3C","V"]],"wtlb2:maranatha":[["1Lz_2vs75XHOu6olMfE-uHfsE4dQkECfI","V"]],"wtlb2:marriage":[["1hvJUuruSgaytwUzRZ7zxVVKsEXkgVdr9","V"]],"wtlb2:mercy":[["10kpM533NHgTEHLppf72km7RXWI99hndr","V"]],"wtlb2:mindfulness":[["1pSt7u_xc24bDbTLiYGWauUsmvVjg0jip","V"]],"wtlb2:more-than-the-asking":[["1gKRpnza7qAL81M8zk0rO2hKrk9ru0o-n","B"]],"wtlb2:my-body-my-bride":[["1DR04Dv02rb1PmM_5wzRqpYueud7wO0uh","B"]],"wtlb2:my-hand-is-removed":[["1SyE5NNH2RdiWHA1-2DocFOi6_RH8pMH9","V"]],"wtlb2:my-spirit-dwells-in-my-own":[["1_kFHejSA27l5xcaFmQwtkP4TFKRmSmGB","V"]],"wtlb2:no-equal":[["1J9oxlQ32IV6Vbukqi4HheX0u58w46T7n","V"]],"wtlb2:no-walls":[["1Xo7kTQKYxSygydNRL33pTe-rhcqzAoeo","V"]],"wtlb2:not-by-human-means":[["1bXjg9O8h-azTxPRXiQuT4Vsl1H8LGt1v","V"]],"wtlb2:nothing-is-hidden-before-me":[["1wOGm3ri00pCFjKkuiEJ1god3hpBYr2Qt","V"]],"wtlb2:one":[["1-lek3rnPmg2GVCS6M6PusNEHttFiQoVq","V"]],"wtlb2:one-fold":[["12nxExGhINdxcEedERMILpDq3eXQqp2Th","V"]],"wtlb2:one-salvation":[["1fQdMVR_tL5v0yZEHQ3R05UTHYqVnAAia","V"]],"wtlb2:one-source":[["1gji2eK2h6Rk6t9QaYm0vrkXVdXh9T5ET","V"]],"wtlb2:open-your-eyes-to-the-truth":[["1F4CEY1mixdoByhmCxb4TGK-VfdAhB667","V"]],"wtlb2:patience-and-faith":[["1jsTB88Wqv2JfjdVmItIbAGBGv5zgnGhl","V"]],"wtlb2:peace":[["1xml89bCDkWJJJOAW9n3EUJkCc1GAITlG","V"]],"wtlb2:penitent":[["1OKmiSTaGk3i-Kp3Vcu_50Ge2BaVHAxsd","V"]],"wtlb2:prepare-and-watch":[["11hMhm9T2BctwUexDlvX1Frb8ZaS_bic_","V"]],"wtlb2:prepare-the-way-of-the-lord":[["1QdPbaUQU3btH90ytzDAhDisv3HfoYeNz","V"]],"wtlb2:pure-works":[["1keQ_9nlI9bTxMQMIUtHyC2_tjdPJTY1Z","V"]],"wtlb2:reborn":[["1yI_bY8Ci8581W62KenhZnAr6gERSJaAL","V"]],"wtlb2:refinement":[["1hO48Wb4q796caMFJg9toK_DYOddWax6I","V"]],"wtlb2:refuge":[["1HWuiZ24xC8BbTESqJk-WxlAO9AzZiEBq","V"]],"wtlb2:regain-the-line":[["1VqKsInpoSFWM7AAKx-2HICETVgt0TXx0","V"]],"wtlb2:remember-the-sabbath":[["1XGk1paTqZvVgw5PYBc4U7InEOtbrdkOP","V"]],"wtlb2:renewed":[["1L0uRGy1p6RWqXZldXQEzyM0xKBNnRQzu","V"]],"wtlb2:rest":[["1VWyJx1CqqLF0I2Pjh0zMwZDbgryQR8DF","V"]],"wtlb2:restoration":[["1qWNb7EVHxPOoSVBuCUPBCOM8-8_XE1wq","V"]],"wtlb2:restored":[["1M66r7f3FxstwuuCWE1HwgzCgatp99gJD","V"]],"wtlb2:reverence":[["1GCyg0GRif8KphmtBoBKvpXhHqystQ39Q","V"]],"wtlb2:revived":[["1etDorUFe54alxqAoQtsDP2MLdnhPrp6z","V"]],"wtlb2:sanctuary":[["1NNovZi-YGJzmEKCgj7v5-keYTRBXsHAJ","V"]],"wtlb2:search-not-in-the-world":[["1SfAjFOz4MuS84LDaYTMa6yXdFToFI-a6","V"]],"wtlb2:seek-the-light":[["1mzvcX3HH504fNJ3rzUq3qk-BfeBX98Ac","V"]],"wtlb2:serve-me-as-i-have-loved-you":[["1d6vsKrJUZXk-ueJcUGr0QDZqFvavuT0K","V"]],"wtlb2:service-and-sacrifice":[["1OgWWzDG3Irc2kWBcdRX81NL56Q3C2TkN","V"]],"wtlb2:set-apart":[["1uhJxxHp0EEHZd9SI_UvVWYvkL-nrAZ2z","V"]],"wtlb2:signs":[["1OiY0t-fHeRbUWXhYRQUy2fr-gwI_v6Yw","V"]],"wtlb2:soiled":[["1H3EOIzZqQT2bDC4-_3zxwgUl1IHKBDbL","V"]],"wtlb2:solace":[["19LdX2nPaqPSeEqiukVc2mj18V1FMQVmz","V"]],"wtlb2:spare-the-rod":[["1QLpDIv26vh21ccDDecwTf6k_NkKTEVXT","V"]],"wtlb2:spiritual-warriors":[["1pc1Q6T97OWnrABeGC7I9pW-ve0lgIqkf","V"]],"wtlb2:splendor":[["1t4MmvZPfjoWCkRsnpPW0NBeRJVo45RGv","B"]],"wtlb2:take-your-fill":[["1bSClVb7CoLGezlUNOyzIvr98xeRvQARV","V"]],"wtlb2:the-almighty":[["1-XhDNeG24Ywf_ZHblLCk7JMj-VfPO5ze","B"]],"wtlb2:the-author-and-the-finisher":[["1A1dXw716OYB7OjmaquaFWKdXhiHReH26","V"]],"wtlb2:the-beginning-of-wisdom":[["14eDKp7X4Ta9Jx_QD9NooYv_YEJOP4HuA","V"]],"wtlb2:the-bride":[["143KUCIyoOL7qVHXL2-4F9ajOu5V3cUL8","V"]],"wtlb2:the-bridegroom-approaches":[["121g9HI7PhWUclviAQrAfsvZyvAIhkKng","B"]],"wtlb2:the-commandments":[["1V0vU3BGa3o-l4qmbVplPmKG8P-QCebch","V"]],"wtlb2:the-creator":[["1eIEr4GxuNwLHaMAdfMIIG9G27JpdsdmM","V"]],"wtlb2:the-doctrines-of-men":[["13qwJbXbwXSnXswpMWzjgcxRl2S0dbSjM","V"]],"wtlb2:the-fear-of-the-lord":[["1VHlzKVuXtO0FNgYgRrGiaX0JIToKfrqh","V"]],"wtlb2:the-first-harvest":[["1exevxLVlIavPpi_7Hysow0ATUQ7ReI2h","V"]],"wtlb2:the-gathering-up":[["1lvXASOcUPkyRo2cuDdFBakY5NMhIH-lX","V"]],"wtlb2:the-goal":[["1yhXOjEwDHt9yQqyMik4qxgkVo8iQ48HN","V"]],"wtlb2:the-god-of-justice":[["1gaO2_4ubcy7KAI0tABColVOLeQZDa53y","V"]],"wtlb2:the-holy-days":[["19NmKvn59lIbsvrSOljBfa_SoRmWeoAB8","V"]],"wtlb2:the-indignation-of-the-lord":[["1acuZF7_iAl-SCw-gsmw0-VR9onPPzReY","V"]],"wtlb2:the-joy-of-the-lord":[["1VBnj49WXVYpFTKSSidjZfxchklU0LDWz","V"]],"wtlb2:the-living-bread":[["1xK_D0-TDO0ee5iuZ3zo1nvtNdA9jJzLW","V"]],"wtlb2:the-lord-s-day":[["13q1kpw7Y99eUXilgvVd1LuIZ3awtyzKR","V"]],"wtlb2:the-lord-s-table":[["1LjrH3J4TBrOerLOxf9T5CQSGIozipTJK","V"]],"wtlb2:the-lord-your-righteousness":[["11zrBwvPRNHOnpIbpO_Y6xnPekzGSFgTs","V"]],"wtlb2:the-narrow-way":[["1ib72oSthfeCmMRtLjOMOyfT-QdsxojO8","V"]],"wtlb2:the-only-faithful-and-true-witness":[["1sxqRjSKghLkjjA67BiV7fiTYI8IfXQou","V"]],"wtlb2:the-only-judge":[["1rtwXh8fgFy6yc9lef7SucKdXKBlLIX9d","V"]],"wtlb2:the-only-true-religion":[["1fO5dV2S_-6URBF1_sODNET_xXldbwkBv","B"]],"wtlb2:the-only-truth":[["11ICH1Bhi1O4MiwYOGhfomBWoMpaTIvWC","B"]],"wtlb2:the-only-way":[["15XXMtEjt46CWrH9FQxScnPlaYY9lAokE","V"]],"wtlb2:the-perfect-lamb":[["1tWLLZ7ZyGJqKRA3cCqvJ3lhskD_zz2jO","V"]],"wtlb2:the-perfect-reflection":[["1caNeGTy1KyynZNAOEnpTAW6xo_2_z0Ps","B"]],"wtlb2:the-perfect-sacrifice":[["1l6s08PrFMo17kEHQi1erNN2NXXl9AcVF","V"]],"wtlb2:the-planting-of-the-lord":[["1NSvS4PkjwYTv431SrlPEBeKoDP_bD2CX","V"]],"wtlb2:the-plight-of-the-ungodly":[["1d2PUu5ZTEJXdxbLSs5prm5NiN8rVsEf4","V"]],"wtlb2:the-power-of-my-love":[["1JfqROfbQm5oyJUd3vlCSBSuUcrMzG0Ea","V"]],"wtlb2:the-prince-of-peace":[["16SfROpd2IkoPicX1uYQ9EpiqWmChzrfs","B"]],"wtlb2:the-pure-of-heart":[["1_e4i9e-hawJSSBVTZSGiAt7Q5U4IDoSn","V"]],"wtlb2:the-redeemed":[["1YtlNkuIGyC5OPJQGxc_NXmTgDTExhSxl","V"]],"wtlb2:the-remnant":[["1mfKLm6eoVvE58Y5cPHwiVH7JSemLN-Xh","V"]],"wtlb2:the-restoration":[["1ezgUPLyX6rX-Kga1ukCpJffFgIpud9xd","V"]],"wtlb2:the-riches-of-eden":[["1jMCgnJYFm1g4pYNlxLC0Trf86MLJOb2k","B"]],"wtlb2:the-seed-and-the-sower":[["1JzDvRyDnrjTstif1jlpwNHeR7QZRoExg","V"]],"wtlb2:the-sign-of-the-son-of-man":[["1ZkjYAcnnGmLv3dWOZOXEISsJ7tH6j1Yq","V"]],"wtlb2:the-spirit-of-god":[["1tDTXpqf-9a9uU8KIF25USepTFqAb50J0","V"]],"wtlb2:the-spirit-of-the-word":[["1_huAA_JTbfalwD0BJC1npJBr_ifkiaQZ","V"]],"wtlb2:the-stone":[["1jWdDn9TV5f6FhRaQprrc9IjQLhiMcpWc","V"]],"wtlb2:the-tabernacle-of-my-mercy":[["1fXVBPZ19yrQ7rSeIgSFhY9LFwcEB46Oy","V"]],"wtlb2:the-tame-of-my-flock":[["1SCPdjub2MM-dba06ep6RyL5VEqkhedcg","V"]],"wtlb2:the-time-of-testing":[["1QE0nlWzhLzXXt46DzMtJNtQ1boWPKNtJ","V"]],"wtlb2:the-true-bride":[["1V5XYPMP1A7F5LOoVi2bPc3fxFJahne-k","V"]],"wtlb2:the-truth":[["1E_dea4h5M2GyStXmgg0oF6Rv6z7vSEHH","V"]],"wtlb2:the-victory":[["1cL4MRv1MCOxNdn8hWND3eI3YqV4ZnTKa","V"]],"wtlb2:the-voice-of-the-lord":[["1D9qERASlRYmw-mli5w0fIzFHIv1BpLTo","V"]],"wtlb2:the-volumes":[["1PK0vZGoztkFNYFDgAn7JyAGNEnWDEt73","V"]],"wtlb2:the-watchmen":[["1JBZij-N1W84VIU-6L6R0kE28H8nb3cCD","V"]],"wtlb2:the-water-of-siloam":[["1CtxQe6IU2jf8lwCKWQbDx5hZFGa48Z89","V"]],"wtlb2:the-way-is-provided":[["1MVLF594B_QCg6_6c8vl6GY7pTf-xF_7v","V"]],"wtlb2:the-way-of-the-upright":[["1QyHJ210Sggjmo5EWHZolCOV9Gc722fA0","V"]],"wtlb2:the-weeping-willow":[["1YINfY_b1aXzX9yFNiwHCMcco3b9ADDkL","V"]],"wtlb2:the-will-of-god":[["1KRMheF7UHkyJAz3zCBvk7416XZN6PVh3","V"]],"wtlb2:the-wrath-of-god":[["1DkDPaIwEhyugei80EzEZGkDled2jZtE8","V"]],"wtlb2:tipping-point":[["1pTV24sRHvh38yAPexLPoVb4Uds_z_rVg","V"]],"wtlb2:to-all-those-who-call-of-themselves-christian":[["1H6TKjoLs0jIAmYD9KL7TX8xiXTyM8Vh0","V"]],"wtlb2:true-baptism":[["1Rv99IvWoWqlZB_F5rdFRAyfhA_djAnBC","V"]],"wtlb2:true-faith":[["1fJO6D-YIG_kfxi4Zkbd0Ar8xvsbNuMQA","V"]],"wtlb2:true-forgiveness":[["1ODmqJctC-LZSCafUuGE5irZqQdbqIJQe","V"]],"wtlb2:true-knowledge":[["1aQjhdul_-QmtJm1olCXWaD9qJ8xVVPR3","V"]],"wtlb2:true-wisdom":[["1C8HcmsNMBU5LRwhZ_JdMU_pKgRb221Du","V"]],"wtlb2:trust":[["17N2xgeCrU9_oXdeIi6SmWonAC01SVKid","V"]],"wtlb2:trust-in-god-alone":[["1WrbxMlFyq6U_lYNkXn8siB93QK4QyZpt","V"]],"wtlb2:twin-daggers":[["1C3gH3p_EpnUFYfeuFLscT6_L_RMqIx5E","V"]],"wtlb2:unchanging":[["1p0kHpNTY5HAAhdZTPkctii3jk-p3WwET","V"]],"wtlb2:wake-up":[["14k4EAGSpsHDW-uM-I5sNl_9j-qpumZlb","V"]],"wtlb2:walk-in-me":[["1CpzwHappYUPPsv8Cezcm9sblt4Rsq7pe","V"]],"wtlb2:walk-with-me":[["1F6_GbGeEQ1704Ok7uzQjboI57c4sDZlX","V"]],"wtlb2:worthless-images":[["1gLH-0O1RgocDt6_9YVDsc3siBcy1wrr8","V"]],"wtlb2:your-help-and-your-shield":[["1J9CEAJ6ptRq9bWNb-hHiT-2ADSlsZAsr","V"]],"wtlb2:your-only-salvation":[["1uRzpKOBu4-w0G-mWsxIye8NPv_3a2oPu","V"]]},AUDIO_SECTIONS={wtlb1:[["Part 1 \xB7 Intro\u201319","1U0xmOIDAo6Q99aZMeKh-3CYVDninq62g","V"],["Part 2 \xB7 20\u201339","1LTCwtvaNo8aqhyYBltky8cwfmVFe46su","V"],["Part 3 \xB7 40\u201359","1xhcm20CwarCZoFOKCyLoaYe4PqhKuzRe","V"],["Part 4 \xB7 60\u201380","1R2g_1p9qPEqpK7HKwH1WgQ-GCCxIJRgC","V"],["Part 5 \xB7 81\u2013102","1HsdJgrCInSDCeyTxfLWSnqvyBLAeay88","V"],["Part 6 \xB7 103\u2013124","1YC-YIyk82Lv2_Y-fohBG81pI5cKb8o7E","V"],["Part 7 \xB7 125\u2013148","10blN-6p6efEl97z6BlwkOfKUD4EoQu-3","V"]],wtlb2:[["Section 1 \xB7 Intro\u201328","1xFRVnuKEBAjhk3ccHkl6nWkJFv7zo7rL","V"],["Section 2 \xB7 29\u201356","1qXYaXGe5kEij-hd2D-5teYyVz3AFlEPH","V"],["Section 3 \xB7 57\u201384","12KTun9d9ODS3xU1k5a6lP3gIvOzYcThU","V"],["Section 4 \xB7 85\u2013112","1xuwx0aLnx02zlqY7Tt7nG7GroJWrQzTQ","V"],["Section 5 \xB7 113\u2013140","1NwhiFvn6Q4ESDS9G8uMPQQiYrQZeblPV","V"],["Section 6 \xB7 141\u2013170","1o-MU6yXpW9_1-wn9MIiEkxw_f0OCT-XY","V"],["Section 7 \xB7 171\u2013201","1QPnz9aYFx9wcBDlgwyJay7C2C_60eF7u","V"]]},AUDIO_ALTERNATES={"blessed:blessed-are-those-who-overcome":[["M",[["1t8YWtJfZy8ZHH_rKAXppSk2pzs8AAOPK"]]]],"blessed:blessed-are-those-who-receive-of-me":[["M",[["1b8DzYzqjFAMrEqE_njYHTCapg9-W0qTO","Part 1"],["1NhelynnBgp0lcOgMPP4Bqf8eme7C2tFK","Part 2"]]]],"blessed:blessed-are-those-who-seek-me":[["M",[["14udL71KOCEWDo7d1F8S1j8aMgtP2Lstz"]]]],"blessed:blessed-are-those-who-serve-me-as-i-have-loved-them":[["M",[["1Z3mX6wWwOnziNxhHM_LKmYXDMwnBQ2i-"]]]],"blessed:blessed-are-those-who-walk-in-my-ways":[["M",[["1eA6ED-r83m8XGT68pXdaS9p23rL1tlnM","Part 1"],["1iwf6dXZ_WcsWAlpzjJWfwv2eGFhyXWaB","Part 2"]]]],"blessed:blessed-are-those-who-worship-me":[["M",[["1qDLB_99VDWGkk3t_Fs89r8hZOHM9nveO"]]]],"blessed:introduction":[["M",[["1AGxEMRFj7p3hxggKBXKUHs5mwg4eK-d_"]]]],"one:a-word-of-warning":[["V",[["1uTqPKjQH3x04tFbAuhHI_tox5Gmtj6GG"]]]],"one:and-he-shall-be-called-i-am":[["V",[["190_ELZ_MDHpuctdxtgrWxBk9OqLlWI8K"]]]],"one:be-baptized-in-the-living-waters-of-spirit-and-truth":[["V",[["1WMMeodw68BHhHe-eJAd64QMG29eYNIvH"]]]],"one:belong-to-the-church-without-walls":[["V",[["1VQCL1UI0jBXwB67OuXwQ1REkPwjaHEVG"]]]],"one:chosen-by-god":[["V",[["11ppr4Qumfo1dXs-ysxdrjLiA_qG2PFlI"]]],["M",[["flock-reading-bcf5e4d52ab9"]]]],"one:christmas":[["V",[["10YOeEUf9I2MnOb2yuV0oQBBPNvMvZFXW"],["1NMT3lN0nKi4qit-yZcusKaqN2xkBMxtV","Addendum"]]]],"one:death-and-awakening":[["V",[["1F0FNERHZ-m9rscWXOOwrfGReTzYw_Qid"]]]],"one:duty":[["V",[["1bU4nNkivhDLH2girL1HDSFRt7Tz0yiHz"]]]],"one:god-is-the-fosterer-and-protector-of-those-tossed-away-in-bitter-ignorance":[["V",[["1ExsBeF_obk27_21u1fVsag6lmHur6evQ"]]]],"one:honor-not-the-day-of-the-dead-honor-god":[["V",[["1SJLcTAGpAcKnkKymtTh2s9GiPyMQt0Dv"]]]],"one:humility-and-the-word-of-god":[["V",[["1NEaP9EBRA_XjnzeadQOiMk1m8GoV08eV"]]]],"one:i-shall-correct-and-discipline-all-those-i-love":[["V",[["13xjKwZBfgn4-PSdmMMMLrBcHC8qLxMbL"]]]],"one:judge-not-others-for-that-by-which-you-judge-is-how-you-shall-be-judged":[["V",[["1Yc7eRwFoRfLXxnFbK3VJZretnR6f5p_Z"]]]],"one:know-that-which-has-been-poured-out-the-word-of-god":[["V",[["1TiA4mywq0xIEZL9h3mC3IKBCbBflnXxO"]]]],"one:make-way-for-the-coming-of-the-lord":[["V",[["1DhjRJRxOaRpU_NiMYjp3MW_KK8JR8ElC"]]]],"one:purify-your-faith":[["V",[["1zU5-4H20_UdEoYn5nHwJdYACc7So5leM"]]]],"one:regarding-the-celebration-of-christmas":[["V",[["1MGAtNT65Brzuj1rJoQpFgDR2N6P2-amp"]]]],"one:remember-the-sabbath-and-your-god-and-he-shall-remember-you":[["M",[["1OSM0KAdh3gxBgxNhR5-TR-OcbwMeLsvX"]]]],"one:run-from-the-forest-and-loose-all-that-binds-you":[["V",[["1Jj22OVQ6nDs0SzMsWjhZlT9AFZpHfOnY"]]]],"one:seek-the-lord-and-he-will-open-the-way":[["V",[["1DhstRwcdD_yRnu3SZIOaHhUqh4KZ9yap"]]]],"one:sex":[["V",[["1U44N1rHfN2DCL3a0ugfF0PKhavTFlA5l"]]]],"one:the-signs-of-the-coming-of-the-son-of-man":[["V",[["1qtXkMFoHqA7QiYuLc9bAICFgAo7Y2oL0"]]]],"one:to-he-who-has-understanding-let-him-hear-the-truth-of-the-inheritance-of-sin-and-salvation":[["V",[["1sTHNPwfWb_zd9opxfjius6pyEob5Zwd1"]]]],"one:to-whom-does-the-kingdom-of-heaven-belong":[["V",[["1l_NKftgtVA-dF5V4kQ1UaTKzzm_dlf6v"]]]],"one:what-s-in-a-name":[["V",[["1lw3a53fIXvU81Tx_1KVDcr01CcdnTvSx"]]]],"one:wisdom-regarding-those-who-killed-the-messiah-who-is-called-christ":[["V",[["1ywG-DJWV6c_a81USevlxrbFMgEY-aBlK"]]]],"rebuke:a-warning":[["V",[["1Q3tEEMchVH1OShQlhQiHhhuvlDYILcW_"]]]],"seven:a-day-of-thick-clouds-and-darkness-bitter-sorrows-the-day-of-deliverance-and-judgment-the-day-of-the-lord":[["B",[["190cN7Ycwdlf5UrnfB1HXEnmZ6lI_Vzxk"]]]],"seven:i-am-calling-you-out-part-1":[["V",[["13jrFCNa2nCJOdE8A3cEyUDh22rfxHIKx","Section 1"],["1c2W0aWUvGwSdh8bRW3w6ZsLQyM6lDVbJ","Section 2"],["1yy6cLjzL-3-7AlxrdHCZSI7hZw30T_j1","Section 3"],["1To1_Tib5G48rKkzGhmsmLFVh7jw0GeMw","Section 4"],["1pVziW-_N3MuA7HjOuOJ0PZZKPTbvmdR1","Section 5"],["1CbK7XNd-9OU98n0ojaSWwPedAVwgtAN3","Section 6"],["1ZihFqedZLkuv8S4BTwEIoqTqWW4-fhPg","Section 7"],["1y4fMheGjPocYj8z3McwE2oqcBobAVHWk","Section 8"],["1pheOPURZJmqYPLs5c88qlHCphsCCTIu4","Section 9"],["1z4uqEyBB_kBtONmxiMWlX3yZGE1pPUva","Section 10"],["1wmzxpj5hfzwdf3tVPyJLkeWJU590jObq","Section 11"],["1FCQOYOZ3mLqhDpDvGmg98WLRnzQqhl81","Section 12"]]]],"seven:lost-sheep":[["M",[["1Uf-7VKwuX7FNzLx0Zvd2_eSbEJ3qFqRa"]]]],"seven:the-fatherless-widow":[["M",[["1tOZ3h090Kan08VDTUhs7IZ9o7nXWW-_Q"]]]],"six:without-condition":[["M",[["1xMmjQZcO0fkHUO_Ox4DD5g3pWCk7of1T"]]]],"timothy:the-parable-of-the-great-landowner-and-his-beloved-sheep":[["M",[["1uUnq_yhYJIR5c3dzAiYEfJSyqVWUY9m3"]]]],"timothy:the-shadow-of-the-almighty":[["M",[["1wJ_7-dzWccA8m1sRq8YdNzgdURJPXL3u"]]]],"two:three-aspects":[["M",[["1JpNn-RMk0KUOh4K9J8yLsJK9WuigcLGy"]]]],"wtlb1:a-return-to-the-garden":[["V",[["1x9XgJe1KA7dKa94HfqALOt7PvlZphw2C"]]]],"wtlb1:consider-my-love":[["M",[["1cCnk6mfZ3cpEblDCU6fK4sU5Oz6UK8zs"]]]],"wtlb1:elect-and-precious":[["M",[["1o571xKSD09O8oIxKONHaIKvs5H2FJVt9"]]]],"wtlb1:embracing-the-gift":[["M",[["1LVY_plkwHPz7Ny4rU4B8Lr0pGIUda9Xi"]]]],"wtlb1:introduction":[["M",[["1nrU8te-UGnVKU6rloJ4WMEuklsLyoo1P"]]]],"wtlb1:the-kingdom":[["M",[["1l5ZjlQrlJyD34yx3RwSs1Bg9SGkAoA_q"]]]],"wtlb2:a-trumpet-and-alarm":[["V",[["15p2FZduVkHSlFXi4OTW2UHVmU62djXxs"]]]],"wtlb2:acquiesce":[["V",[["1LkMvml1ejePn2Ou3Wh2Gx0bwqooIbffV"]]]],"wtlb2:it-is-time":[["V",[["1oArYzzyy7lEQz5dwMJXlzKnk_z1wOkz8"]]]],"wtlb2:more-than-the-asking":[["V",[["1f67VckAa_IOFlPEiW8QB_CHBeIs9-5ry"]]]],"wtlb2:my-body-my-bride":[["V",[["1ya83hEZxFImn6FSxq66lbMnjfKssFfUr"]]]],"wtlb2:one-salvation":[["M",[["1OvNB6ivKe-cM_21WFgPn_I1ouMyega4u"]]]],"wtlb2:splendor":[["V",[["1vFa8P87C4ELHuqJReeC5XOYCOkAI_iL4"]]]],"wtlb2:the-almighty":[["V",[["1Fn8IhoM_sMOGQDcDBcSX5SJ6JuN_nkdM"]]]],"wtlb2:the-fear-of-the-lord":[["M",[["13-Mr0Q8Q-chw5MTp93nKSr83xQAtCLlA"]]]],"wtlb2:the-only-true-religion":[["V",[["1_IEv8xvb4TLQTyxk65qgo4wqIrF7vFrq"]]]],"wtlb2:the-only-truth":[["V",[["1Ds4r_Fth0guZ5d8iredY5p7U_6NNyk-e"]]]],"wtlb2:the-perfect-reflection":[["V",[["11ljN8--pZKkR6tmWxiflk6XODjmjgiz6"]]],["M",[["1fXFZGtNasFo2_PYui0bkaqeo5i4vur_E"]]]],"wtlb2:the-prince-of-peace":[["V",[["1JKp1pE7zgosf0DxpJKNLrdZnHo3Emanw"]]]],"wtlb2:the-riches-of-eden":[["V",[["1fnMxSlD5tggvcCgPdjbIVjpsUfnKEzW7"]]]],"wtlb2:the-truth":[["M",[["1na5jLIT-YjjNw9FQH2NVkvE7TAjizwnL"]]]],"wtlb2:the-water-of-siloam":[["M",[["1VeRkKpIXAEFX9FF4tsrXfR5PXA5leqqX"]]]]};

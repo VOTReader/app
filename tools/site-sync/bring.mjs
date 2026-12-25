@@ -15,7 +15,7 @@ import { SHELVES, COMPILATIONS, KEYS } from './corpus.mjs';
 import { entryOf } from './letter.mjs';
 import { carry, Conflict } from './carry.mjs';
 import { makeLinker } from './links.mjs';
-import { proveLetter, proveCompilationEntry, unnamed } from './proof.mjs';
+import { proveLetter, proveCompilationEntry, provedLines, unnamed } from './proof.mjs';
 import { pageSections, pageTokens, formatBTokens } from './tokens.mjs';
 import { wordEdits, putWords, cellsOf } from './words.mjs';
 import { UnknownShape } from './wikitext.mjs';
@@ -29,6 +29,12 @@ export const siteTitle = (appTitle) => SITE_ALIASES[appTitle] || appTitle;
 const letterWords = (/** @type {any} */ e) => (e.blocks || []).flatMap((/** @type {any} */ b) => (b.lines ? b.lines.flat() : b.segments || [{ v: b.text || '' }])).map((/** @type {any} */ s) => String(s.v || '')).join(' ').split(/\s+/).filter(Boolean).length;
 /** The parts of a compilation's page that are no entry of it. */
 const AROUND = /^(Table of Contents|Audio Recordings?|Audio|Videos?|Navigation|Distribution|Share|Related Topics|Conclusion|Preface)$/;
+
+/** An entry of a compilation and its section of the page: each that has one (a few are pages of their own, "Bound by The Word"). @param {any[]} entries @param {string} html @returns {Array<{ entry: any, html: string }>} */
+export const sectionsOf = (entries, html) => {
+  const secs = pageSections(html).filter((s) => s.title && !AROUND.test(s.title));
+  return entries.flatMap((entry) => { const s = secs.find((x) => sectionName(x.title) === entryName(entry)); return s ? [{ entry, html: s.html }] : []; });
+};
 
 /** A page's own part: the words, without the site's lists around them. @param {string} html */
 const ownPart = (html) => pageSections(html).filter((s) => !AROUND.test(s.title)).map((s) => '<p>' + s.title + '</p>' + s.html).join('<p></p>');
@@ -154,7 +160,7 @@ export function bring(ctx, news) {
       safe(c.page + ' / ' + (s.title || 'the top of the page'), () => {
         const edits = wordEdits(pageTokens(s.html), pageTokens(now[i].html));
         if (!edits.length) return;                              // typed another way, printed the same
-        const name = sectionName(s.title), e = entries.find((/** @type {any} */ x) => sectionName(SECTION_ALIASES[x.title] || x.title) === name);
+        const name = sectionName(s.title), e = entries.find((/** @type {any} */ x) => entryName(x) === name);
         if (!e) throw new Conflict('the app has no entry for this section');
         const twins = corpus.copies().filter((x) => x.entry.paragraphs && x.entry.title === e.title);
         for (const x of [{ file: comp.file, name: comp.list, entry: e }, ...twins]) {
@@ -163,6 +169,8 @@ export function bring(ctx, news) {
             next.paragraphs.map((/** @type {any} */ p) => ({ get: () => p.text, set: (/** @type {string} */ v) => { p.text = v; } })), edits);
           const after = proveCompilationEntry(next, now[i].html);
           if (after.length > before) throw new Conflict('the entry and the page would differ: ' + after.map((d) => d.app + ' > ' + d.site).slice(-3).join(' | '));
+          const lines = provedLines(next, now[i].html, accepted[e.title]);
+          if (lines.length) throw new Conflict('its lines do not part as on the page: ' + lines.map((d) => d.app + ' > ' + d.site).slice(-3).join(' | '));
           corpus.put(x, next);
         }
         done.push({ what: 'words', title: e.title, id: e.id, shelf: { index: c.page }, changes: edits.length });
@@ -195,3 +203,4 @@ export function bring(ctx, news) {
 
 /** A section's heading, for finding its entry. @param {string} s */
 const sectionName = (s) => plain(s).replace(/[^a-z0-9"']+/g, ' ').trim();
+const entryName = (/** @type {any} */ e) => sectionName(SECTION_ALIASES[e.title] || e.title);

@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-446916e278';
-const CORPUS_VERSION = 'c86'; // c85->c86 (2026-12-24): every verse of every Bible held against its publisher, and what was wrong here mended. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
+const CACHE_VERSION = 'v1.0.2-b400d54831';
+const CORPUS_VERSION = 'c87'; // c86->c87 (2026-12-25): the lines of Words To Live By and The Blessed stand together, as on the website. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'ee1e34da784e';
+const WORKER_FINGERPRINT = '60629e40dc56';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -367,11 +367,11 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '18114a54e4deb6474aebb5776e53e2b416ff3f75e44195942eb1bb300b4b29f8',
-  './dist/app.min.css': '0e64cbc6da5dd4a28d153a600b0c6f0fbd4787e76df69b97a25c8cc7e63e826c',
+  './dist/app.min.css': '1b70b353571426a988e96a411072fd86622d76de5675265a1a7f1fcad2623415',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': 'd93fb9e6267fbfd8098afaa3419d987c9a404a73769352a7e66574ba7637385c',
+  './dist/bundle-b.js': '79a2a74efd1f9730a476ebdc0d6406fd9697e4ae229489119d40658b76cce865',
   './dist/bundle-c.js': 'ac947160819eafac3a526857a1c08ba50ea620a6f5b0c144489fd4e664a9ea71',
-  './dist/bundle-d.js': 'f53ec4e2cd5cd5f7dfe289f39811ba45de05c4b8d27bc8b456ee56151511dab9',
+  './dist/bundle-d.js': '47408b0d970615fc116cbde1528469a62fadbb757d91638d46959e80f5c8fee4',
   './dist/bundle-w.js': 'efcebe6a9e8d499b47079833f4f606d36b39d3b4cd491f7e7127a0327f261eec',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -406,7 +406,7 @@ const ASSET_REVISIONS = {
   './answers-holidays-vs-holy-days.jpg': '808b401358f38faf6d1667cb5097e70661b06076ecd53324100c7959bd06fe6e',
   './dist/bundle-a-bible.js': '8340c5542f3c374cde8d5a56b01300e65a3118224ed23bd8204d22837313ed54',
   './dist/bundle-a-matthew.js': 'e88268c42ae19fca4c02ac78177a47602936a0313ca59f3e6cc25a9c7976e58c',
-  './dist/bundle-a-vot.js': '8661130a840809497f7ba360f280fe09b70b3b5770927144937eac58f349e309',
+  './dist/bundle-a-vot.js': '865b7a8cc3295186b617dda55cf9a53e90a4e65357b260c23a342b93c9d87cf0',
   './fonts/eb-garamond-latin-wght-italic.woff2': 'db33b9782c179176a605f32f73f570d2d2d248336b158751563d269da44dcc68',
   './fonts/eb-garamond-latin-wght-normal.woff2': '06a500fa681930a277281821b8b30e3af9ecd882e933ffe7c851cae410f6579d',
   './fonts/reading/alegreya-latin-wght-italic.woff2': 'd59e0fe386637fa9111ab7d7d4879b6592d3b53ad127b2f9ac1c38ceeae99bb8',
@@ -488,8 +488,8 @@ const ASSET_REVISIONS = {
   './src/data/answers-meta.js': 'db8fd22e41504b46ab12460879f42b6bdd6123455a1b7ef7556313039848ecc8',
   './src/data/answers.js': '9a2795a0e8bb72b53c36383bbf79aed94373b652d88e2fea01b797c10929a2b1',
   './src/data/audio-lengths.js': '9c8163b8b209b40273acc5d379b81b83fb2e338c57d33a1c10bb3a69441d51a8',
-  './src/data/audio-sync-sections.js': 'b492396d8bc92821c2fc0af0698da783051d10e4207833df6c2a81bd25e5b3d0',
-  './src/data/audio-sync.js': 'fd47060e724fb937235d7aacfa56c63859648c9f1766f7e55709e715fe86c5e6',
+  './src/data/audio-sync-sections.js': '8b41af31112ac26691d8212870d4bf28f8db0498ae78e2f374a77cf95ca53a30',
+  './src/data/audio-sync.js': 'd9225397e6b901f91e3596e08dab3fc983fd1fea46e1e3c2c66e2463c1bf78e6',
   './src/data/bible-asv.js': 'cc7a4c8b406e752787f29af20b145f78f58d5576b3e0ac2f5c52f093d6c987be',
   './src/data/bible-bsb.js': 'c6298eeaaba6bf491a0cbfe6f22ba3d19357ad29c6c88acd6f5bf4791347a6bd',
   './src/data/bible-ebr.js': '1b1d3c0f52cdd57a575f569dcad5581bb16b543ff3dfbbc37a05fb1bbcc0e19c',
@@ -510,10 +510,10 @@ const ASSET_REVISIONS = {
   './src/data/bible-sync-wop-nkjv.js': '0177d77f19afb9cf8eac660eaebabf6dfac98c91f4fc2c867f9b394436533ef3',
   './src/data/bible-web.js': 'b323c8222df9dfe9eeac546eeedc4cd338683a699db2c27d4f66c4ef0760cb9d',
   './src/data/bible-ylt.js': 'e1bc18af3f5027e2518209bce72ee729eade5ad7b11fa80912e88dd685fba54e',
-  './src/data/scripture-web-data.js': '14283a463608cc27ff79626c50db248b23d79958b3cb7dbc4e8e76c2830ce910',
+  './src/data/scripture-web-data.js': '1045a9757f3ce5a4af83f79212245efb3a01be184969f533ea610fd05cc738f7',
   './src/data/strongs-greek.js': '20ba21e46753060df9b670211818be8de78c3fbbb77c9c40f913da8eec8485a2',
   './src/data/strongs-hebrew.js': '042df714aebb786491654734545b2260a9a0f50f445e125a9c2306b37940d8af',
-  './src/data/verse-cites.js': '9dc189bf6a700fcc931f66008b859b73f7694800faef18e750df0f0202835000',
+  './src/data/verse-cites.js': '2301270571ca9261adb558424c6b6f467c02960f6dfa6ee576db43d32f8c4dee',
   './src/data/verse-related.js': '372a101f46a6180974237576c5f28a09e2babf6ea7b3453a9dbba6005f13e455',
   './src/data/words-1chronicles.js': '7cb21da938f9ea6d4a39a4a494cd8a595fb50eb5a38ccc5e7a6bc090b2ed7760',
   './src/data/words-1corinthians.js': '7d10453965d2546bad451e4c8a5841e6a0a98fc31d9245538d5405069539b548',

@@ -87,6 +87,11 @@ the letter body (`LetterView.jsx`, class `section-intro-quote`). It is read-trac
 }
 ```
 
+**Line breaks inside `text`** stand as the website draws them, one `\n` for each `<br>` of the page: `\n` ends a line, `\n\n`
+leaves an empty line between two stanzas, `\n\n\n` two (eight places). None at the start or the end of a paragraph; a `<p>` of
+the page is a paragraph here. Until c87 every break was in the data twice. site-sync's proof holds them to the page
+(`tools/site-sync/proof.mjs` `provedLines`); the three places that differ are named in `accepted.json`.
+
 **Inline patterns inside `text`:**
 - `_italic_` (single underscore)
 - `**bold**` (double asterisk)

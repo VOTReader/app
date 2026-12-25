@@ -24,6 +24,9 @@ export function boxAt(node, at) {
 /** What stands over the first lines of a column once its title has gone: the pinned "Back to" row and the title band. */
 const OVER = '.back-hint-row:not(.at-head), .mini-title';
 
+/** An empty line between two others: it has no character to be found again by. @param {Node} n @returns {boolean} */
+const emptyLine = (n) => n.nodeName === 'BR' || (n.childNodes.length > 0 && [...n.childNodes].every(emptyLine));
+
 /** The first line of a column that shows: below its top, and below what stands over it.
  *  @param {Element} column @param {number} edge  the column's top @returns {Line | null} */
 export function firstLine(column, edge) {
@@ -32,7 +35,7 @@ export function firstLine(column, edge) {
   for (;;) {
     let next = /** @type {Text | Element | null} */ (null);
     for (const n of inside.childNodes) {
-      if (n.nodeType === 3 ? !/** @type {Text} */ (n).data.trim() : n.nodeType !== 1) continue;
+      if (n.nodeType === 3 ? !/** @type {Text} */ (n).data.trim() : n.nodeType !== 1 || emptyLine(n)) continue;
       const box = n.nodeType === 1 ? /** @type {Element} */ (n).getBoundingClientRect() : [...rects(/** @type {Text} */ (n))].pop();
       if (!box || !(box.height > 0) || box.bottom <= top + 1) continue;
       if (n.nodeType === 1 && /fixed|sticky|absolute/.test(getComputedStyle(/** @type {Element} */ (n)).position)) continue;

@@ -103,6 +103,23 @@ describe('a numbered link in Words To Live By', () => {
   });
 });
 
+describe('the lines of Words To Live By stand as on the page', () => {
+  const page = '<p style="text-align:center">The kettle sings,<br />\nThe window waits.<br />\n<br />\nMorning comes<br />\n<br />\n<br />\nTo both.</p>';
+  const breaks = (text) => proveCompilationEntry({ paragraphs: [{ align: 'center', text }] }, page).map((d) => [d.kind, d.app, d.site]);
+  it('one break for a <br>, two for an empty line, three for two empty lines', () => {
+    expect(breaks('The kettle sings,\nThe window waits.\n\nMorning comes\n\n\nTo both.')).toEqual([]);
+  });
+  it('a text with every break doubled is told at every line', () => {
+    expect(breaks('The kettle sings,\n\nThe window waits.\n\n\n\nMorning comes\n\n\n\n\n\nTo both.')).toEqual([
+      ['break', 'stanza before: The window waits. / Morning comes', 'line before: The window waits. / Morning comes'],
+      ['break', '3 empty before: Morning comes / To both.', '1 empty before: Morning comes / To both.'],
+      ['break', '5 empty before: To both.', '2 empty before: To both.']]);
+  });
+  it('a line run on, and a line cut in two', () => {
+    expect(breaks('The kettle sings, The window waits.\n\nMorning\ncomes\n\n\nTo both.').map((d) => d[1].split(':')[0])).toEqual(['no break before', 'line before']);
+  });
+});
+
 describe('a file is changed in its own hand', () => {
   const turn = (src, now) => { const n = findVar(parse(src), 'L'); return applyEdits(src, patchValue(src, n, valueOf(n), now(valueOf(n)))); };
   it('bare keys on one line, quoted keys on many', () => {
