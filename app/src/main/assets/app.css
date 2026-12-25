@@ -2065,7 +2065,7 @@
       .sg-ways-row > .ui-tool.is-on { border-color: var(--accent-ring); color: var(--accent); }
       .sg-share { flex: none; margin: 0 -8px 0 auto; color: var(--accent); }
       .vot-large-text .sg-acts { flex-wrap: wrap; }
-      .sg-pick .ui-row.is-current .ui-row-title { color: var(--accent); }
+      .sg-pick .ui-row[aria-current] :is(.ui-row-title, .ui-row-value) { color: var(--accent); }
       .sg-places .sg-cv.ui-row-lead { width: 48px; height: 48px; border: 0; background: none; }
       .sg-places .sg-cv > .song-cover { border-radius: 9px; }
       /* Download: the same covers, to be ticked */

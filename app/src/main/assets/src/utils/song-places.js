@@ -155,7 +155,8 @@ export function songsOf(v, sp = '', library = null) {
     if (v === 'top:new') return newest();
     if (v.startsWith('letter:')) return SongCatalog.songsForLetter(v.slice(7));
     if (v.startsWith('sung:')) return SongCatalog.songsForLetter(v.slice(5), { verbatim: true });
-    return SongCatalog.songsForKey(v.startsWith('set:') ? v.slice(4) : v + (sp ? ':' + sp : ''), false);
+    const list = SongCatalog.songsForKey(v.startsWith('set:') ? v.slice(4) : v + (sp ? ':' + sp : ''), false);
+    return groupOf(v) === 'word' ? byVolume(list) : list;
   });
 }
 
@@ -166,6 +167,14 @@ const rankOf = (s) => (SongCatalog.isWordOnly(s) ? 0 : SongCatalog.songTier(s) =
 function volumeOf(s) {
   const { k, id, c } = s.src;
   return c === 'l' ? '' : k === 'bible' ? 'bible' : k === 'letter' ? id.split(':')[0] : '';
+}
+
+const VOLUMES = OWN_LETTER_COLS.concat('holydays', 'bible', '');
+/** The Word's songs in the order of the volumes and their letters, by the version that leads each (the catalog goes by the
+ *  song's own letter, and stood one volume inside another). @param {Song[]} list @returns {Song[]} */
+function byVolume(list) {
+  const spot = (/** @type {Song} */ s) => { const vol = volumeOf(s), at = vol && vol !== 'bible' ? songPlace(s) : null; return VOLUMES.indexOf(vol) * 1000 + (at ? Number(/\d+$/.exec(at.line)) : 0); };
+  return bySong(list).map((l) => ({ l, at: spot(l[0]) })).sort((a, b) => a.at - b.at).flatMap((x) => x.l);
 }
 
 /** Does a song answer to what a list is narrowed by? @type {Record<string, (s: Song, k: string) => boolean>} */
@@ -209,7 +218,7 @@ export const bySeveral = (list) => list.length > 1 && songPeople(list).filter((p
  */
 export function songLine(list, { group = '', label = '', one = false, several = false } = {}) {
   const lead = list[0], fam = SongCatalog.familyById(lead.f), all = fam ? SongCatalog.versionsOf(fam) : list;
-  const n = list.length > 1 ? list.length + ' versions' : '';
+  const n = list.length > 1 ? list.length + '\u00a0versions' : '';
   return {
     id: one ? lead.id : lead.f || lead.id, lead, list, title: (!one && fam && fam.t) || lead.t, label,
     line: [group === 'person' ? '' : castLine(list), n].filter(Boolean).join(' · '),

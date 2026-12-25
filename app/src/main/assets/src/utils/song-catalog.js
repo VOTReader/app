@@ -639,6 +639,8 @@ export function isVerbatimSong(song) {
 
 /** The letter's own words, sung. @param {Song} song */
 const _singsWords = (song) => isVerbatimSong(song) && !isSpokenSong(song);
+/** The letter's own words sung in another language. @param {Song} song */
+const _translates = (song) => !!song.lang && song.lang !== 'en' && song.bs === 'letter-words' && !isSpokenSong(song);
 /** The letter's own words, read aloud (over music). @param {Song} song */
 const _readsWords = (song) => isVerbatimSong(song) && isSpokenSong(song);
 
@@ -653,7 +655,8 @@ const _readsWords = (song) => isVerbatimSong(song) && isSpokenSong(song);
  * sung" plays), then its other verbatim versions. A voice that reads the
  * letter over music is not singing it (Corbin 2026-12-23, Letter 63: "Hear it
  * sung is actually just the audio recording for this letter"): those come with
- * `{ verbatim: true, spoken: true }` instead, and only those.
+ * `{ verbatim: true, spoken: true }` instead, and only those. A translation of the words (no `vs`: they are not the
+ * letter's English) stands with the version it goes with, never alone.
  * @param {unknown} letterKey @param {{ verbatim?: boolean, spoken?: boolean }} [opts] @returns {Song[]}
  */
 export function songsForLetter(letterKey, opts) {
@@ -665,7 +668,8 @@ export function songsForLetter(letterKey, opts) {
   for (const fam of familiesFor(f)) {
     let list = _matchingVersions(fam, f);
     if (verbatim) {
-      list = list.filter(opts && opts.spoken === true ? _readsWords : _singsWords);
+      const own = opts && opts.spoken === true ? _readsWords : _singsWords, any = list.some(own);
+      list = list.filter((s) => own(s) || (any && own === _singsWords && _translates(s)));
       const at = list.findIndex((s) => s.id === fam.vfeat);
       if (at > 0) list = [list[at]].concat(list.slice(0, at), list.slice(at + 1));
     }
