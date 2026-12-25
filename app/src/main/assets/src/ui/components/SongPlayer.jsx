@@ -410,10 +410,10 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   };
 
   const width = side ? room.w / 2 - 12 : room.w;
-  const size = Math.round(Math.max(72, side ? Math.min(width * 0.5, room.h * 0.36)
-    : many ? Math.min(width * 0.53, 218, room.h * 0.32) * (large ? 0.72 : 1) : Math.min(width * 0.64, 264, room.h * 0.38) * (large ? 0.8 : 1)));
-  const tight = large || room.h < 560;
   const rowed = versions.length > 2;
+  const size = Math.round(Math.max(72, side ? Math.min(width * 0.5, room.h - (rowed ? 246 : 192))
+    : many ? Math.min(width * 0.53, 218, room.h * 0.32) * (large ? 0.72 : 1) : (song && !song.lyr ? Math.min(width * 0.8, 340, room.h * 0.42) : Math.min(width * 0.64, 264, room.h * 0.38)) * (large ? 0.8 : 1)));
+  const tight = large || room.h < 800;
   const byPerson = people.length > 1;
   const nearPerson = near ? near.cr || '' : '';
   /** One cover for each who made it, theirs that plays or was heard last; for one person's versions, each of them. */
