@@ -1365,6 +1365,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               checked={settings.showSectionHeadings !== false}
               onToggle={() => onToggle("showSectionHeadings")}
             />
+            <SettingsRow
+              label="Poetry in lines"
+              desc="The Psalms and the prophets, set as in a printed Bible"
+              find="psalm psalms poem poems song songs isaiah verse lines paragraph line break print"
+              checked={!!settings.poemLines}
+              onToggle={() => onToggle("poemLines")}
+            />
             {/* Redesign 2026-07-31: Restored names only ever appears inside titles/headings, so with both off the
                 row is gone; it returns when either comes back. */}
             {!(settings.showChapterTitle === false && settings.showSectionHeadings === false) && (

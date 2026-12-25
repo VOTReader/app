@@ -74,6 +74,50 @@ describe('the lines of a verse', () => {
   });
 });
 
+describe('a verse whose reader has not asked for lines (Poetry in lines, off)', () => {
+  const draw = (code, text, n = 1) => { const lines = mod.linesFrom(code, n, text, false); return { lines, box: render(<HighlightableText text={text} hlKey={KEY} lines={lines} />).container }; };
+
+  it('runs on as it always did', () => {
+    expect(mod.linesFrom('AB17+A25', 1, 'He makes me to lie down in green pastures; He leads me beside the still waters.', false)).toBe(null);
+    expect(mod.linesFrom('P', 1, TEXT, false)).toBe(null);
+  });
+
+  it('has its title above it, the number at its first words, and the rest in one run', () => {
+    const { lines, box } = draw(CODE, TEXT);
+    expect(lines).toMatchObject({ title: true, gap: false, run: true });
+    expect(box.querySelector('.verse-title').textContent).toBe('A Psalm of David.');
+    expect([...box.querySelectorAll('.vl')].map((v) => v.textContent)).toEqual(['', ' ']);
+    expect(box.querySelectorAll('.verse-num-at').length).toBe(1);
+    expect(box.querySelector('[data-hl-key]').textContent).toBe(TEXT);
+  });
+
+  it('keeps every letter under its marks', () => {
+    const { lines, box } = draw(CODE, TEXT);
+    act(() => { mark('David. The LORD'); mark('shepherd; I'); });
+    expect(lines.cuts.sort((a, b) => a - b)).toEqual([0, 17, 18]);
+    expect(box.querySelector('[data-hl-key]').textContent).toBe(TEXT);
+    expect([...box.querySelectorAll('mark[data-group-id="shepherd; I"]')].map((m) => m.textContent).join('')).toBe('shepherd; I');
+  });
+
+  it('says who speaks, each on a row of his own', () => {
+    const text = 'Take me away with you. Friends We will be glad. Beloved They are right to love you.';
+    const { box } = draw('A+T23A8+T17A8', text, 4);
+    expect([...box.querySelectorAll('.verse-title')].map((t) => t.textContent)).toEqual(['Friends', 'Beloved']);
+    expect(box.querySelectorAll('.vl-gap').length).toBe(0);
+    expect(box.querySelector('[data-hl-key]').textContent).toBe(text);
+    cleanup();
+    const said = draw('A+<Beloved>A17', 'We will be glad. They are right.', 4).box;
+    expect([...said.querySelectorAll('.verse-said')].map((e) => e.dataset.said)).toEqual(['Beloved']);
+  });
+
+  it('is laid anew when the reader asks for lines, and back', () => {
+    const verses = new Map([[1, CODE]]);
+    expect(mod.linesOf(verses, 1, TEXT, false).cuts.length).toBe(3);
+    expect(mod.linesOf(verses, 1, TEXT, true).cuts.length).toBe(5);
+    expect(mod.linesOf(verses, 1, TEXT, false)).toBe(mod.linesOf(verses, 1, TEXT, false));
+  });
+});
+
 describe('the lines of a chapter', () => {
   const file = { books: { psalms: [null, null, '1' + CODE] } };
   const chapter = () => renderHook(({ n }) => mod.useChapterLines('nkjv', 'psalms', n), { initialProps: { n: 3 } });

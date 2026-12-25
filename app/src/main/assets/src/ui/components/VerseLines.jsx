@@ -16,6 +16,11 @@
    page sets one above verse 1 (titleOf), outside every verse, so no mark moves.
 
    A line that would begin inside a word (words changed since the file was made) leaves its verse a paragraph.
+
+   ONLY WHERE THE READER ASKS FOR IT (Settings > Reading > Poetry in lines; Corbin, 2026-12-25: "The psalms are definitely
+   looking weird lol, they weren't like that before"). On a phone nearly every printed line is a word or two too long, and
+   the leftovers hung in the middle of the page. Without it a verse runs on as it always did, and only a Psalm's title, and
+   who speaks, keep a row of their own (`poem` false).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { keepReadersLine } from '../../utils/keep-line.js';
@@ -137,36 +142,38 @@ export function useChapterLines(edition, bookId, chapter, active = true, lay = k
 /**
  * A verse's lines, or null for a paragraph: `cuts` where one begins, `arrange` for HighlightableText. The same object
  * while the verse has the same words, so a verse is drawn again only when its marks change.
- * @param {Map<number, any> | null} verses @param {number} n @param {string} text
- * @returns {{ cuts: number[], arrange: (parts: [number, any][]) => any, gap: boolean, title: boolean } | null}
+ * @param {Map<number, any> | null} verses @param {number} n @param {string} text @param {boolean} [poem] in lines; else it runs on
+ * @returns {{ cuts: number[], arrange: (parts: [number, any][]) => any, gap: boolean, title: boolean, run: boolean } | null}
  */
-export function linesOf(verses, n, text) {
+export function linesOf(verses, n, text, poem = true) {
   const had = verses && verses.get(n);
   if (!verses || !had) return null;
-  if (had.text === text) return had.lines;
+  if (had.text === text && had.poem === poem) return had.lines;
   const code = typeof had === 'string' ? had : had.code;
-  const lines = linesFrom(code, n, text);
-  verses.set(n, { code, text, lines });
+  const lines = linesFrom(code, n, text, poem);
+  verses.set(n, { code, text, poem, lines });
   return lines;
 }
 
 /** The title that stands above verse 1 and is no part of it (the KJV's and the RVR's Psalms), or ''. @param {Map<number, any> | null} verses */
 export const titleOf = (verses) => (verses && verses.get(0)) || '';
 
-/** @param {string} code "TA18A29" (tools/gen-verse-lines.mjs) @param {number} n @param {string} text */
-export function linesFrom(code, n, text) {
+/** @param {string} code "TA18A29" (tools/gen-verse-lines.mjs) @param {number} n @param {string} text @param {boolean} [poem] */
+export function linesFrom(code, n, text, poem = true) {
   /** @type {Map<number, { kind: string, gap: boolean, who?: string, after: string }>} */ const at = new Map();
-  /** @type {Set<number>} the spaces lines are parted by */ const spaces = new Set();
-  let i = 0, before = '';
+  let i = 0, before = '', own = poem;
   for (const [, gap, who, kind, d] of code.matchAll(/(\+?)(?:<([^>]+)>)?([TPABC])(\d*)/g)) {
     i += Number(d || 0);
     if (i && !(i < text.length && /[\s—–]/.test(text[i - 1]))) return null;
-    if (i && /\s/.test(text[i - 1])) spaces.add(i - 1);
-    at.set(i, { kind, gap: !!gap, who, after: before });
+    if (kind === 'T' || who) own = true;
+    if (poem) at.set(i, { kind, gap: !!gap, who, after: before });
+    else if (!i || who || kind === 'T' || before === 'T') at.set(i, { kind: kind === 'T' ? 'T' : 'A', gap: false, who, after: before });
     before = kind;
   }
+  /** @type {Set<number>} the spaces lines are parted by */
+  const spaces = new Set([...at.keys()].filter((k) => k && /\s/.test(text[k - 1])).map((k) => k - 1));
   const first = at.get(0);
-  if (!first) return null;
+  if (!first || !own) return null;
   /** @param {[number, any][]} parts the verse's pieces, each with its place: a piece starts at every cut */
   const arrange = (parts) => {
     const out = [];
@@ -188,5 +195,5 @@ export function linesFrom(code, n, text) {
     }
     return out;
   };
-  return { cuts: [...at.keys(), ...spaces], arrange, gap: first.gap, title: !!first.who || (first.kind === 'T' && at.size > 1) };
+  return { cuts: [...at.keys(), ...spaces], arrange, gap: first.gap, title: !!first.who || (first.kind === 'T' && at.size > 1), run: !poem };
 }

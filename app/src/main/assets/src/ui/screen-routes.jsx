@@ -1712,6 +1712,7 @@ export function buildScreenRoutes({
         restoredNames={settings.restoredNames}
         showChapterTitle={settings.showChapterTitle !== false}
         showSectionHeadings={settings.showSectionHeadings !== false}
+        poemLines={settings.poemLines}
         titleFocusHidden={titleFocusHidden}
         setTitleFocusHidden={setTitleFocusHidden}
         headingsFocusHidden={headingsFocusHidden}

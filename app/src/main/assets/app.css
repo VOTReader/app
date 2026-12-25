@@ -3951,6 +3951,7 @@
        brings its end, and the margin on it, to the new row). .vl holds the space between two lines, kept by pre-wrap: without it a copy would join their words.
        The largest text takes a smaller --hang: at size 3 on 360 px, 12vw split twice as many words ("shepherd / ;"). */
     .verses-block .verse-lines { --gut:1.8rem; --hang:max(6vw, min(2.25 * var(--fs-18), 12vw, 19.5vw - 0.83 * var(--fs-18))); --step:min(var(--fs-18), 4.5vw); padding-inline-start:calc(var(--gut) + var(--hang)); text-indent:calc(-1 * var(--hang)); }
+    .verses-block .verse-lines.is-run { --hang:0px; }   /* a verse that runs on under its title (Poetry in lines is off) */
     .verse-lines > .verse-num, .verse-lines > [data-hl-key] * { text-indent:0; }   /* the indent is the verse's, not its icons' and boxes' */
     .vl { white-space:pre-wrap; }
     .vl mark { all:unset !important; }   /* no color past a line's last word */
