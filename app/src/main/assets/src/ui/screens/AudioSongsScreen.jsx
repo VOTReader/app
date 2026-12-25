@@ -73,16 +73,19 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
   }, [top.k, top.q, query]);
   const push = (/** @type {any} */ frame) => { if (top.k === 'find') onReplaceTop({ k: 'find', q: query }); onPush(frame); };
 
-  // A link to one song, or a tab left open on an older build's song page.
+  // A link to one song, or a tab left open on an older build's song page (it named the song, or had no list under it).
   const drawn = React.useContext(BgDrawContext);
   React.useEffect(() => {
     if (top.k !== 'song' || !loaded || drawn) return;
-    const song = SongCatalog.songById(top.v) || SongCatalog.featuredOf(songFamily(top.v));
+    const st = AudioPlayer.getState(), sent = SongCatalog.songById(top.v), fam = songFamily(top.v), on = SongCatalog.songById(currentSongId(st));
+    const song = sent || SongCatalog.featuredOf(fam);
     const back = under && under.k === 'list' ? under : null;
     const list = back || { k: 'list', v: 'set:' + ((song && SongCatalog.songTier(song)) || 'all') };
-    if (song) {
+    if ((!sent || !back) && st.status !== 'idle') {   // the old page: what was playing or waiting stays, its page opens if it is this song
+      if (on && fam && on.f === fam.id) requestFullPlayer();
+    } else if (song) {
       const leads = listOf(list, library).rows.map((r) => r.lead), hold = /** @type {any} */ (AudioPlayer).holdSong;
-      if (currentSongId(AudioPlayer.getState()) === song.id || (hold && hold(song.id, queueOf(leads, song, placeName(list.v, true))))) requestFullPlayer();
+      if (currentSongId(st) === song.id || (hold && hold(song.id, queueOf(leads, song, placeName(list.v, true))))) requestFullPlayer();
     }
     if (back) onBack(); else onReplaceTop(list);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for the frame, when the catalog is in

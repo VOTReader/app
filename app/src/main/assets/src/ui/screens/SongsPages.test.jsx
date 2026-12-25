@@ -398,6 +398,28 @@ describe('a frame that names one song', () => {
     expect(back).toHaveBeenCalled();
   });
 
+  it('an older tab’s song page takes nothing off the bar: another version of it opens its page, another song stays as it was', () => {
+    for (const route of [[{ k: 'hub' }, { k: 'list', v: 'snd:rock' }, { k: 'song', v: 'come' }], [{ k: 'hub' }, { k: 'song', v: 'come' }], [{ k: 'hub' }, { k: 'song', v: id(3) }]]) {
+      for (const [on, status, pages] of [[2, 'paused', 1], [2, 'playing', 1], [9, 'paused', 0]]) {
+        opened.n = 0; player.on(id(on), status); draw(...route);
+        expect(player.holdSong, JSON.stringify(route)).not.toHaveBeenCalled();
+        expect(opened.n, on + ' ' + status).toBe(pages);
+        cleanup();
+      }
+    }
+    player.st.queue = [{ key: 'one:first' }]; player.st.status = 'paused';   // a letter, stopped in the middle
+    draw({ k: 'hub' }, { k: 'song', v: 'come' });
+    expect(player.holdSong).not.toHaveBeenCalled(); expect(opened.n).toBe(0);
+    expect(replace).toHaveBeenLastCalledWith({ k: 'list', v: 'set:words' });
+  });
+
+  it('a link sent for one version opens that one, whatever is on the bar', () => {
+    player.on(id(2), 'paused');
+    draw({ k: 'hub' }, { k: 'list', v: 'col:one' }, { k: 'song', v: id(3) });
+    expect(player.holdSong.mock.calls[0][0]).toBe(id(3));
+    expect(opened.n).toBe(1);
+  });
+
   it('a song that is gone leaves its list alone', () => {
     draw({ k: 'hub' }, { k: 'song', v: 'gone' });
     expect(player.holdSong).not.toHaveBeenCalled();

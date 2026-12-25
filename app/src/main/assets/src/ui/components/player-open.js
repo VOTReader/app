@@ -5,16 +5,20 @@ import { deviceCopy } from '../../utils/device-word.js';
 
 /** @type {Set<() => void>} */
 const listeners = new Set();
+let unheard = false;
 
-/** Ask the mounted player bar to open the full player. @returns {boolean} whether anything listened */
+/** Ask the mounted player bar to open the full player. As the app opens a screen can ask before the bar is there: the
+ *  bar hears it as it comes. @returns {boolean} whether anything listened */
 export function requestFullPlayer() {
+  unheard = !listeners.size;
   listeners.forEach((fn) => fn());
-  return listeners.size > 0;
+  return !unheard;
 }
 
 /** @param {() => void} fn @returns {() => void} */
 export function onFullPlayerRequest(fn) {
   listeners.add(fn);
+  if (unheard) { unheard = false; fn(); }
   return () => { listeners.delete(fn); };
 }
 

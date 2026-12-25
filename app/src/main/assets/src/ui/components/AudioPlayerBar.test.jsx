@@ -572,6 +572,16 @@ describe('AudioPlayerBar — the listening desk disclosure', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('a page that asks for the full player before the bar is there gets it as the bar comes, once', () => {
+    playSingleLetter();
+    expect(requestFullPlayer()).toBe(false);
+    const { unmount } = render(<AudioPlayerBar />);
+    expect(screen.getByRole('dialog').classList.contains('audio-manager-sheet')).toBe(true);
+    unmount();
+    render(<AudioPlayerBar />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('the summary names what is playing, where, and how far, then what it opens (s13.1)', () => {
     render(<AudioPlayerBar />);
     playSingleLetter();
